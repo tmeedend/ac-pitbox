@@ -2081,7 +2081,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       - essayer CSP 0.2.11 (l'utilisateur l'a) : aucune version minimale n'est
         exigée, un CSP qui ne sait pas faire produit `errors.gameShotNoImage` ;
       - le lot 4, la capture d'écran comme photo de la voiture, sur une branche
-        à part.
+        à part ;
+      - **les véhicules protégés de plus de 7,5 m** (relevé le 2026-11-21) :
+        l'app du jeu juge aberrante une boîte englobante plus longue que
+        `MAX_CAR_LENGTH` (`pitbox_shot.lua`) et cadre sur une boîte de secours,
+        si bien qu'un camion protégé serait mal cadré même depuis que la
+        caméra d'Officiel recule pour un véhicule trop long (GRILLE§5.6). Le
+        seuil protège aussi des mods à la mauvaise échelle : le relever (quelques
+        minutes) demande d'abord un vrai camion protégé pour voir ce que rend
+        sa boîte.
       **Pièges payés** :
       - la boîte englobante est celle du jeu (`car.aabbCenter`/`aabbSize`), pas
         `getLocalAABB` du nœud de la voiture, qui descend un mètre sous le sol ;
