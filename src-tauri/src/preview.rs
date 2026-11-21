@@ -458,23 +458,8 @@ pub fn prepare(
         &limits,
         driver.as_ref(),
     ));
-    let file = dir.join(format!("{stem}.gltf"));
-
-    if let Ok(meta) = std::fs::metadata(&file) {
-        if meta.len() > 0 {
-            // Touche la date pour que l'éviction LRU (PREVIEW§5.3) voie bien cette
-            // entrée comme récemment utilisée : sans ça, une voiture consultée
-            // tous les jours finirait évincée avant une convertie une fois.
-            touch(&file);
-            let counts = read_counts(&dir, &stem).unwrap_or_default();
-            return Ok(CarPreview {
-                url: url_for(&stem),
-                triangle_count: counts.0,
-                material_count: counts.1,
-                texture_count: counts.2,
-                from_cache: true,
-            });
-        }
+    if let Some(hit) = cached(&dir, &stem) {
+        return Ok(hit);
     }
 
     // Une seule conversion à la fois, et on abandonne celles qu'une sélection
@@ -502,6 +487,26 @@ pub fn prepare(
     })
 }
 
+/// The cache entry `stem`, when it is there and not empty.
+fn cached(dir: &Path, stem: &str) -> Option<CarPreview> {
+    let file = dir.join(format!("{stem}.gltf"));
+    if std::fs::metadata(&file).ok()?.len() == 0 {
+        return None;
+    }
+    // Touche la date pour que l'éviction LRU (PREVIEW§5.3) voie bien cette
+    // entrée comme récemment utilisée : sans ça, une voiture consultée tous
+    // les jours finirait évincée avant une convertie une fois.
+    touch(&file);
+    let counts = read_counts(dir, stem).unwrap_or_default();
+    Some(CarPreview {
+        url: url_for(stem),
+        triangle_count: counts.0,
+        material_count: counts.1,
+        texture_count: counts.2,
+        from_cache: true,
+    })
+}
+
 /// Parse le KN5, y greffe ce qu'il faut et le convertit.
 ///
 /// Le cœur commun de [`prepare`] et de [`prepare_scratch`] : les deux
@@ -521,15 +526,50 @@ fn convert_car(
         resolved,
         skin_dir,
         csp,
-        limits,
         ..
     } = sources;
-    let bytes = std::fs::read(&resolved.path).map_err(|e| format!("{} : {e}", resolved.path.display()))?;
-    let mut model = kn5::parse(&bytes).map_err(|e| match e {
+    let mut model = read_model(&resolved.path)?;
+
+    // Beaucoup de mods de préparation livrent un KN5 volontairement incomplet
+    // et laissent CSP y greffer, skin par skin, les pièces qui changent :
+    // jantes, boucliers, optiques. Sans cette passe, l'aperçu montre une
+    // voiture trouée alors que le jeu l'affiche entière. Après le contrôle
+    // d'enroulement de `read_model`, qui doit juger le modèle d'origine et lui seul.
+    let ext = kn5_gltf::apply_ext_config(&mut model, &resolved.path, skin_dir.as_deref(), csp);
+    for failure in &ext.failures {
+        log::warn!("preview: remplacement CSP ignoré — {failure}");
+    }
+
+    // Le pilote **après** les greffes CSP : celles-ci visent des nœuds de la
+    // voiture par motif de nom, et un mannequin déjà en place pourrait s'y
+    // faire prendre. Après, il n'est visible que de la conversion.
+    if let Some(driver) = driver {
+        graft_driver(&mut model, driver);
+    }
+
+    let options = convert_options(sources, driver);
+    let conversion = kn5_gltf::convert(&model, skin_dir.as_deref(), &options, &|stage| {
+        if progress {
+            use tauri::Emitter;
+            let _ = app.emit("preview://progress", stage.as_str());
+        }
+    })?;
+
+    for warning in &conversion.texture_warnings {
+        log::warn!("preview: texture `{}` ignorée — {}", warning.name, warning.reason);
+    }
+    Ok(conversion)
+}
+
+/// Reads and parses a car's KN5, refusing a protected one: either of its two
+/// checks answers `errors.previewProtected`, which the card turns into its photo.
+fn read_model(path: &Path) -> Result<kn5::Kn5Model, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{} : {e}", path.display()))?;
+    let model = kn5::parse(&bytes).map_err(|e| match e {
         // Un KN5 chiffré (CSP) n'a pas la bonne magie : c'est la seule
         // détection dont on dispose, et on ne tente rien de plus (PREVIEW§4.5).
         kn5::Kn5Error::NotAKn5File => crate::errors::PREVIEW_PROTECTED.to_string(),
-        other => format!("{} : {other}", resolved.path.display()),
+        other => format!("{} : {other}", path.display()),
     })?;
 
     // Deuxième détection, complémentaire à la magie ci-dessus (PREVIEW§4.5bis) : un
@@ -545,45 +585,39 @@ fn convert_car(
     if !kn5_gltf::is_geometry_sane(agreeing, total) {
         return Err(crate::errors::PREVIEW_PROTECTED.to_string());
     }
+    Ok(model)
+}
 
-    // Beaucoup de mods de préparation livrent un KN5 volontairement incomplet
-    // et laissent CSP y greffer, skin par skin, les pièces qui changent :
-    // jantes, boucliers, optiques. Sans cette passe, l'aperçu montre une
-    // voiture trouée alors que le jeu l'affiche entière. Après le contrôle
-    // d'enroulement ci-dessus, qui doit juger le modèle d'origine et lui seul.
-    let ext = kn5_gltf::apply_ext_config(&mut model, &resolved.path, skin_dir.as_deref(), csp);
-    for failure in &ext.failures {
-        log::warn!("preview: remplacement CSP ignoré — {failure}");
+/// Puts the driver in the car, and logs what the graft did.
+fn graft_driver(model: &mut kn5::Kn5Model, driver: &kn5_gltf::DriverGraft) {
+    let stats = kn5_gltf::graft_driver(model, driver);
+    for failure in &stats.failures {
+        log::warn!("preview: pilote ignoré — {failure}");
     }
-
-    // Le pilote **après** les greffes CSP : celles-ci visent des nœuds de la
-    // voiture par motif de nom, et un mannequin déjà en place pourrait s'y
-    // faire prendre. Après, il n'est visible que de la conversion.
-    if let Some(driver) = driver {
-        let stats = kn5_gltf::graft_driver(&mut model, driver);
-        for failure in &stats.failures {
-            log::warn!("preview: pilote ignoré — {failure}");
+    log::debug!(
+        "preview: pilote {} greffé — {} triangles, {} texture(s) habillée(s), {}{}",
+        driver.model.display(),
+        stats.triangles,
+        stats.dressed,
+        match stats.seated {
+            Some(nodes) => format!("{nodes} nœud(s) assis"),
+            None => "assis par DRIVEREYES".to_string(),
+        },
+        match stats.posed {
+            Some(nodes) => format!(", {nodes} nœud(s) posé(s)"),
+            None => ", pose de repos".to_string(),
         }
-        log::debug!(
-            "preview: pilote {} greffé — {} triangles, {} texture(s) habillée(s), {}{}",
-            driver.model.display(),
-            stats.triangles,
-            stats.dressed,
-            match stats.seated {
-                Some(nodes) => format!("{nodes} nœud(s) assis"),
-                None => "assis par DRIVEREYES".to_string(),
-            },
-            match stats.posed {
-                Some(nodes) => format!(", {nodes} nœud(s) posé(s)"),
-                None => ", pose de repos".to_string(),
-            }
-        );
-    }
+    );
+}
 
-    // Le mod déclare lui-même ce que sont ses surfaces — verre, chrome, cuir,
-    // carbone. C'est la seule façon de le savoir : le KN5 seul ne le dit pas
-    // (PREVIEW§4.5ter).
-    let options = kn5_gltf::ConvertOptions {
+/// How this car is converted. The mod itself says what its surfaces are —
+/// glass, chrome, leather, carbon. Only it can: the KN5 alone does not say
+/// (PREVIEW§4.5ter).
+fn convert_options(sources: &CarSources, driver: Option<&kn5_gltf::DriverGraft>) -> kn5_gltf::ConvertOptions {
+    let CarSources {
+        skin_dir, csp, limits, ..
+    } = sources;
+    kn5_gltf::ConvertOptions {
         // Rangement éclaté : c'est le cache, et deux skins d'une même voiture y
         // partagent tout sauf leur livrée (voir `write_entry`).
         layout: kn5_gltf::glb::Layout::Split,
@@ -614,18 +648,7 @@ fn convert_car(
                 .as_str(),
         ),
         ..Default::default()
-    };
-    let conversion = kn5_gltf::convert(&model, skin_dir.as_deref(), &options, &|stage| {
-        if progress {
-            use tauri::Emitter;
-            let _ = app.emit("preview://progress", stage.as_str());
-        }
-    })?;
-
-    for warning in &conversion.texture_warnings {
-        log::warn!("preview: texture `{}` ignorée — {}", warning.name, warning.reason);
     }
-    Ok(conversion)
 }
 
 // --- Vignettes de la grille : la voie parallèle (`SPEC-grille.md` PREVIEW§5.3) -----
