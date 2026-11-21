@@ -357,15 +357,16 @@ struct CarSources {
     ac_install: Option<PathBuf>,
 }
 
+/// `ac_install` is the game folder, where a car's CSP config may also live.
 fn resolve_car(
-    app: &tauri::AppHandle,
+    ac_install: Option<&Path>,
     car_dir: &Path,
     car_id: &str,
     skin_id: Option<&str>,
 ) -> Result<CarSources, String> {
     let resolved = kn5_gltf::resolve_model(car_dir).ok_or(crate::errors::PREVIEW_MODEL_NOT_FOUND)?;
     let skin_dir = kn5_gltf::resolve_skin(car_dir, skin_id);
-    let ac_install = crate::config::load(app).ac_install_path;
+    let ac_install = ac_install.map(Path::to_path_buf);
     let csp = kn5_gltf::CspConfig::locate(car_dir, skin_dir.as_deref(), ac_install.as_deref(), car_id);
     // L'angle demandé est celui des **roues** ; l'animation de braquage, elle,
     // est indexée sur celui du volant. La démultiplication de la voiture fait
@@ -421,7 +422,12 @@ pub fn prepare(
     token: u64,
 ) -> Result<CarPreview, String> {
     let PreviewRequest { skin_id, driver } = *what;
-    let sources = resolve_car(app, car_dir, car_id, skin_id)?;
+    let sources = resolve_car(
+        crate::config::load(app).ac_install_path.as_deref(),
+        car_dir,
+        car_id,
+        skin_id,
+    )?;
     let CarSources {
         ref resolved,
         ref skin_dir,
@@ -669,12 +675,12 @@ pub fn release_scratch(app: &tauri::AppHandle) {
 /// version du convertisseur, donc un mod mis à jour se régénère tout seul.
 /// Quelques `stat`, aucun octet de géométrie lu.
 pub fn car_entry_stem(
-    app: &tauri::AppHandle,
+    ac_install: Option<&Path>,
     car_dir: &Path,
     car_id: &str,
     skin_id: Option<&str>,
 ) -> Result<String, String> {
-    let sources = resolve_car(app, car_dir, car_id, skin_id)?;
+    let sources = resolve_car(ac_install, car_dir, car_id, skin_id)?;
     Ok(entry_stem(&cache_key(
         &sources.resolved.path,
         skin_id,
@@ -701,7 +707,12 @@ pub fn prepare_scratch(
     car_id: &str,
     skin_id: Option<&str>,
 ) -> Result<String, String> {
-    let sources = resolve_car(app, car_dir, car_id, skin_id)?;
+    let sources = resolve_car(
+        crate::config::load(app).ac_install_path.as_deref(),
+        car_dir,
+        car_id,
+        skin_id,
+    )?;
     sweep_side_stores(app, state);
     let stem = entry_stem(&cache_key(
         &sources.resolved.path,

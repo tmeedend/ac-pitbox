@@ -12,7 +12,68 @@ use tauri::{Emitter, Manager};
 
 use super::prelude::*;
 
-use crate::gridthumbs::{GridTemplate, GridThumb, GridThumbStats};
+use crate::gridthumbs::{CarSet, GridTemplate, GridThumb, GridThumbStats, LivePreset};
+
+/// The cars among `ids` — every car of the library when `None` — as the
+/// library walks of `gridthumbs` take them: the base read first and its lock
+/// given back, then the store, the game folder and `ui_prefs.json` beside
+/// them. `None`, logged, when the store or the base cannot be reached: the
+/// walks then answer as if the library were empty, as they always have.
+pub(crate) fn car_set(app: &AppHandle, ids: Option<&[String]>) -> Option<CarSet> {
+    let store = crate::gridthumbs::dir(app)
+        .map_err(|e| log::warn!("gridthumbs: store unavailable, no car walked: {e}"))
+        .ok()?;
+    let cfg = crate::config::load(app);
+    let cars = {
+        let db = app.state::<Db>();
+        let Ok(conn) = db.0.lock() else {
+            log::warn!("gridthumbs: base lock poisoned, no car listed");
+            return None;
+        };
+        let all;
+        let ids = match ids {
+            Some(ids) => ids,
+            None => {
+                all = crate::gridthumbs::library_ids(&conn);
+                &all
+            }
+        };
+        crate::gridthumbs::library_cars(&conn, &cfg, ids)
+    };
+    Some(CarSet {
+        store,
+        ac_install: cfg.ac_install_path.clone(),
+        prefs: crate::ui_prefs::load(app),
+        cars,
+    })
+}
+
+/// [`crate::gridthumbs::card_thumbs`] of the cars among `ids` (the whole
+/// library when `None`), for a lot sent to the showcase or an export. Nothing
+/// is read when `presets` is empty: the thumbnails are off, or unchecked.
+pub(crate) fn card_thumbs_of(
+    app: &AppHandle,
+    ids: Option<&[String]>,
+    presets: &[LivePreset],
+) -> std::collections::HashMap<String, Vec<crate::skeleton::ThumbFile>> {
+    if presets.is_empty() {
+        return Default::default();
+    }
+    car_set(app, ids)
+        .map(|set| crate::gridthumbs::card_thumbs(&set, presets))
+        .unwrap_or_default()
+}
+
+/// What the store has for `stem`, or nothing when the store cannot be reached.
+fn look_up_or_stale(app: &AppHandle, car_stem: &str, template: &GridTemplate) -> GridThumb {
+    match crate::gridthumbs::dir(app) {
+        Ok(store) => crate::gridthumbs::look_up_or_stale(&store, car_stem, template),
+        Err(e) => {
+            log::warn!("gridthumbs: store unavailable, {car_stem} looked up as absent: {e}");
+            GridThumb::absent(&crate::gridthumbs::entry_stem(car_stem, template))
+        }
+    }
+}
 
 /// What the grid already has for this car, **without converting anything**.
 ///
@@ -28,13 +89,13 @@ pub async fn grid_thumbnail(
     template: GridTemplate,
 ) -> Result<GridThumb, String> {
     let car_dir = car_dir(&app, &db, &car_id)?;
-    let app_for_task = app.clone();
+    let ac_install = crate::config::load(&app).ac_install_path;
     let stem = tauri::async_runtime::spawn_blocking(move || {
-        crate::preview::car_entry_stem(&app_for_task, &car_dir, &car_id, skin_id.as_deref())
+        crate::preview::car_entry_stem(ac_install.as_deref(), &car_dir, &car_id, skin_id.as_deref())
     })
     .await
     .map_err(|e| format!("tâche de vignette interrompue : {e}"))??;
-    Ok(crate::gridthumbs::look_up_or_stale(&app, &stem, &template))
+    Ok(look_up_or_stale(&app, &stem, &template))
 }
 
 /// The protected cars of the library still missing an image under one of
@@ -46,7 +107,12 @@ pub async fn protected_grid_cars(
     app: AppHandle,
     templates: Vec<GridTemplate>,
 ) -> Result<Vec<crate::gridthumbs::ProtectedCar>, String> {
-    off_window(app, move |app| Ok(crate::gridthumbs::protected_cars(app, &templates))).await
+    off_window(app, move |app| {
+        Ok(car_set(app, None)
+            .map(|set| crate::gridthumbs::protected_cars(&set, &templates))
+            .unwrap_or_default())
+    })
+    .await
 }
 
 /// What each view still lacks, Pit Box's work and the game's apart
@@ -56,7 +122,13 @@ pub async fn grid_thumbnail_coverage(
     app: AppHandle,
     views: Vec<crate::gridthumbs::CoverageQuery>,
 ) -> Result<Vec<crate::gridthumbs::Coverage>, String> {
-    off_window(app, move |app| Ok(crate::gridthumbs::coverage(app, &views))).await
+    off_window(app, move |app| {
+        Ok(match car_set(app, None) {
+            Some(set) => crate::gridthumbs::coverage(&set, &views),
+            None => vec![crate::gridthumbs::Coverage::default(); views.len()],
+        })
+    })
+    .await
 }
 
 /// Where the protected cars stand under the presets in use, counted by car
@@ -67,7 +139,9 @@ pub async fn protected_grid_summary(
     templates: Vec<GridTemplate>,
 ) -> Result<crate::gridthumbs::ProtectedSummary, String> {
     off_window(app, move |app| {
-        Ok(crate::gridthumbs::protected_summary(app, &templates))
+        Ok(car_set(app, None)
+            .map(|set| crate::gridthumbs::protected_summary(&set, &templates))
+            .unwrap_or_default())
     })
     .await
 }
@@ -93,8 +167,8 @@ pub async fn grid_thumbnails(
     template: GridTemplate,
 ) -> Result<Vec<Option<GridThumb>>, String> {
     off_window(app, move |app| {
+        let cfg = crate::config::load(app);
         let dirs: Vec<Option<std::path::PathBuf>> = {
-            let cfg = crate::config::load(app);
             let db = app.state::<Db>();
             let conn = db.0.lock().map_err(|e| e.to_string())?;
             cars.iter()
@@ -107,8 +181,14 @@ pub async fn grid_thumbnails(
             .map(|(car, dir)| {
                 // No entry is an ordinary case (a folder without a usable
                 // model): the card keeps its photo, as with `grid_thumbnail`.
-                let stem = crate::preview::car_entry_stem(app, &dir?, &car.car_id, car.skin_id.as_deref()).ok()?;
-                Some(crate::gridthumbs::look_up_or_stale(app, &stem, &template))
+                let stem = crate::preview::car_entry_stem(
+                    cfg.ac_install_path.as_deref(),
+                    &dir?,
+                    &car.car_id,
+                    car.skin_id.as_deref(),
+                )
+                .ok()?;
+                Some(look_up_or_stale(app, &stem, &template))
             })
             .collect())
     })
@@ -143,7 +223,8 @@ pub async fn prepare_grid_model(
 /// Stores the PNG the frontend just rendered, and returns its path.
 #[tauri::command]
 pub fn save_grid_thumbnail(app: AppHandle, stem: String, png: Vec<u8>) -> Result<String, String> {
-    crate::gridthumbs::write(&app, &stem, &png).map(|path| path.to_string_lossy().into_owned())
+    crate::gridthumbs::write(&crate::gridthumbs::dir(&app)?, &stem, &png)
+        .map(|path| path.to_string_lossy().into_owned())
 }
 
 /// Remembers that this car will not render, and why (GRILLE§7).
@@ -153,7 +234,10 @@ pub fn save_grid_thumbnail(app: AppHandle, stem: String, png: Vec<u8>) -> Result
 /// changes, since the fingerprint of the mod is in the entry name.
 #[tauri::command]
 pub fn mark_grid_thumbnail_failed(app: AppHandle, stem: String, reason: String) {
-    crate::gridthumbs::mark_failed(&app, &stem, &reason);
+    match crate::gridthumbs::dir(&app) {
+        Ok(store) => crate::gridthumbs::mark_failed(&store, &stem, &reason),
+        Err(e) => log::warn!("gridthumbs: failure of {stem} not remembered, store unavailable: {e}"),
+    }
 }
 
 /// Forgets one car thumbnail — image and failure marker alike — so the next
@@ -166,7 +250,7 @@ pub fn mark_grid_thumbnail_failed(app: AppHandle, stem: String, reason: String) 
 /// behind it.
 #[tauri::command]
 pub fn forget_grid_thumbnail(app: AppHandle, stem: String) -> Result<bool, String> {
-    crate::gridthumbs::forget(&app, &stem)
+    crate::gridthumbs::forget(&crate::gridthumbs::dir(&app)?, &stem)
 }
 
 /// Drops the scratch model. Called once the render is done — and at startup,
@@ -179,13 +263,13 @@ pub fn release_grid_model(app: AppHandle) {
 /// Counters for the settings screen and the generation report (GRILLE§8.2).
 #[tauri::command]
 pub fn grid_thumbnail_stats(app: AppHandle) -> Result<GridThumbStats, String> {
-    crate::gridthumbs::stats(&app)
+    Ok(crate::gridthumbs::stats(&crate::gridthumbs::dir(&app)?))
 }
 
 /// Empties the store, failures included, and returns the bytes freed.
 #[tauri::command]
 pub fn clear_grid_thumbnails(app: AppHandle) -> Result<u64, String> {
-    crate::gridthumbs::clear(&app)
+    crate::gridthumbs::clear(&crate::gridthumbs::dir(&app)?)
 }
 
 /// Drops the images no live preset claims any more.
@@ -196,7 +280,7 @@ pub fn clear_grid_thumbnails(app: AppHandle) -> Result<u64, String> {
 /// so two sets are legitimately alive at once.
 #[tauri::command]
 pub fn sweep_grid_templates(app: AppHandle, templates: Vec<GridTemplate>) -> Result<u32, String> {
-    crate::gridthumbs::sweep_other_templates(&app, &templates)
+    crate::gridthumbs::sweep_other_templates(&crate::gridthumbs::dir(&app)?, &templates)
 }
 
 /// The frozen thumbnail a car in the showcase shows under `preset`

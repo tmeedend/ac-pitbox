@@ -121,7 +121,7 @@ pub async fn bulk_showcase(
         let (cancel, emit) = begin(app);
         let ctx = BulkCtx::new(&emit, "showcase", cancel);
         let cfg = crate::config::load(app);
-        let card_thumbs = crate::gridthumbs::card_thumbs(app, &ids, &thumb_presets);
+        let card_thumbs = super::gridthumbs::card_thumbs_of(app, Some(&ids), &thumb_presets);
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(|e| e.to_string())?;
         Ok(crate::bulk::showcase(

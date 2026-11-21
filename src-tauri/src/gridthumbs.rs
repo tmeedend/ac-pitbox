@@ -29,7 +29,7 @@
 //! answer that cannot change until the mod itself does — and the fingerprint in
 //! the name is exactly what notices that it did.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -261,6 +261,10 @@ pub struct GridThumb {
 
 /// Where thumbnails live: next to the preview cache, and **outside its
 /// ceiling** — see the module header.
+///
+/// The one function here that needs the app: everything else is handed this
+/// folder (or a [`CarSet`]) by the façade, so it runs on a plain temporary
+/// folder in the tests.
 pub fn dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     use tauri::Manager;
     let dir = app
@@ -305,21 +309,31 @@ pub fn is_entry_stem(stem: &str) -> bool {
 }
 
 /// What exists on disk for this entry: the image, or the reason there is none.
-pub fn look_up(app: &tauri::AppHandle, stem: &str) -> GridThumb {
-    let dir = dir(app).ok();
-    let png = dir.as_ref().map(|d| d.join(format!("{stem}.png")));
-    let failed = dir
-        .as_ref()
-        .and_then(|d| std::fs::read_to_string(d.join(format!("{stem}.fail"))).ok())
+pub fn look_up(store: &Path, stem: &str) -> GridThumb {
+    let png = store.join(format!("{stem}.png"));
+    let failed = std::fs::read_to_string(store.join(format!("{stem}.fail")))
+        .ok()
         .map(|reason| reason.trim().to_string())
         .filter(|reason| !reason.is_empty());
-    let from_game = dir.as_ref().is_some_and(|d| d.join(format!("{stem}.game")).is_file());
     GridThumb {
-        stem: stem.to_string(),
-        path: png.filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned()),
+        path: png.is_file().then(|| png.to_string_lossy().into_owned()),
         failed,
-        from_game,
-        stale: false,
+        from_game: store.join(format!("{stem}.game")).is_file(),
+        ..GridThumb::absent(stem)
+    }
+}
+
+impl GridThumb {
+    /// Nothing known for this entry: no image, no failure. What a lookup
+    /// answers when the store itself cannot be reached.
+    pub fn absent(stem: &str) -> GridThumb {
+        GridThumb {
+            stem: stem.to_string(),
+            path: None,
+            failed: None,
+            from_game: false,
+            stale: false,
+        }
     }
 }
 
@@ -337,15 +351,14 @@ pub const STALE_VERSIONS: u32 = 5;
 /// engine version rendered for it (GRILLE§6.5). The entry name stays the
 /// current one — that is where a new render lands —, and `stale` says the
 /// image is not that entry's.
-pub fn look_up_or_stale(app: &tauri::AppHandle, car_stem: &str, template: &GridTemplate) -> GridThumb {
-    let exact = look_up(app, &entry_stem(car_stem, template));
+pub fn look_up_or_stale(store: &Path, car_stem: &str, template: &GridTemplate) -> GridThumb {
+    let exact = look_up(store, &entry_stem(car_stem, template));
     if exact.path.is_some() {
         return exact;
     }
-    let Ok(dir) = dir(app) else { return exact };
-    match stale_stem_in(&dir, car_stem, template) {
+    match stale_stem_in(store, car_stem, template) {
         Some(stale) => {
-            let older = look_up(app, &stale);
+            let older = look_up(store, &stale);
             // A car Pit Box cannot render keeps the image the game made for
             // it under an older version; any other failure has nothing to show.
             if exact.failed.is_some() && !older.from_game {
@@ -437,18 +450,12 @@ fn remove_older_copies(dir: &std::path::Path, stem: &str) {
     }
 }
 
-/// Stores the PNG the frontend just rendered, and returns its path.
+/// Stores a rendered PNG, and returns its path.
 ///
 /// Written under a temporary name then renamed: a thumbnail truncated by a
 /// brutal shutdown would be served forever afterwards, since its name is what
 /// says it exists.
-pub fn write(app: &tauri::AppHandle, stem: &str, png: &[u8]) -> Result<PathBuf, String> {
-    write_in(&dir(app)?, stem, png)
-}
-
-/// [`write`] into a given store folder: the in-game renderer (`gameshot`)
-/// stores its images through here, without an app handle.
-pub fn write_in(dir: &std::path::Path, stem: &str, png: &[u8]) -> Result<PathBuf, String> {
+pub fn write(dir: &Path, stem: &str, png: &[u8]) -> Result<PathBuf, String> {
     if !is_entry_stem(stem) {
         return Err(format!("nom de vignette refusé : {stem}"));
     }
@@ -470,7 +477,7 @@ pub fn write_in(dir: &std::path::Path, stem: &str, png: &[u8]) -> Result<PathBuf
 /// how many protected cars are done. Best-effort: a missing mark costs a count,
 /// not an image.
 pub fn write_from_game(dir: &std::path::Path, stem: &str, png: &[u8]) -> Result<PathBuf, String> {
-    let file = write_in(dir, stem, png)?;
+    let file = write(dir, stem, png)?;
     if let Err(e) = std::fs::write(dir.join(format!("{stem}.game")), b"") {
         log::warn!("gridthumbs: {stem} not marked as rendered by the game — {e}");
     }
@@ -482,12 +489,11 @@ pub fn write_from_game(dir: &std::path::Path, stem: &str, png: &[u8]) -> Result<
 /// `reason` is an i18n key. Best-effort: failing to write it costs one retry at
 /// the next launch, not a bug — but it is logged, because a store that silently
 /// forgets its failures looks exactly like a generation pass that never ends.
-pub fn mark_failed(app: &tauri::AppHandle, stem: &str, reason: &str) {
+pub fn mark_failed(dir: &Path, stem: &str, reason: &str) {
     if !is_entry_stem(stem) {
         log::warn!("gridthumbs: nom de vignette refusé — {stem}");
         return;
     }
-    let Ok(dir) = dir(app) else { return };
     // Une clé i18n, pas un roman : ce que le frontend passe finit relu et
     // affiché, et un message technique de plusieurs kilo-octets n'a rien à
     // faire dans un marqueur qu'on garde pour toujours.
@@ -505,11 +511,10 @@ pub fn mark_failed(app: &tauri::AppHandle, stem: &str, reason: &str) {
 ///
 /// Rendu au bouton qui l'appelle : `true` s'il y avait effectivement quelque
 /// chose à oublier. Utile pour ne pas annoncer un travail qui n'a pas eu lieu.
-pub fn forget(app: &tauri::AppHandle, stem: &str) -> Result<bool, String> {
+pub fn forget(dir: &Path, stem: &str) -> Result<bool, String> {
     if !is_entry_stem(stem) {
         return Err(format!("nom de vignette refusé : {stem}"));
     }
-    let dir = dir(app)?;
     let png = std::fs::remove_file(dir.join(format!("{stem}.png"))).is_ok();
     let failed = std::fs::remove_file(dir.join(format!("{stem}.fail"))).is_ok();
     // The game mark goes with its image: it says how that image was made.
@@ -526,11 +531,10 @@ pub struct GridThumbStats {
     pub bytes: u64,
 }
 
-pub fn stats(app: &tauri::AppHandle) -> Result<GridThumbStats, String> {
-    let dir = dir(app)?;
+pub fn stats(dir: &Path) -> GridThumbStats {
     let mut stats = GridThumbStats::default();
-    let Ok(read) = std::fs::read_dir(&dir) else {
-        return Ok(stats);
+    let Ok(read) = std::fs::read_dir(dir) else {
+        return stats;
     };
     for entry in read.flatten() {
         let name = entry.file_name();
@@ -546,17 +550,16 @@ pub fn stats(app: &tauri::AppHandle) -> Result<GridThumbStats, String> {
             stats.failed += 1;
         }
     }
-    Ok(stats)
+    stats
 }
 
 /// Empties the store and returns the bytes freed.
 ///
 /// Failures go with the images: someone who asks for a clean slate is usually
 /// asking precisely for the protected cars to be tried again.
-pub fn clear(app: &tauri::AppHandle) -> Result<u64, String> {
-    let dir = dir(app)?;
+pub fn clear(dir: &Path) -> Result<u64, String> {
     let mut freed = 0u64;
-    for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+    for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
         let Ok(meta) = entry.metadata() else { continue };
         if meta.is_file() && std::fs::remove_file(entry.path()).is_ok() {
             freed += meta.len();
@@ -579,11 +582,10 @@ pub fn clear(app: &tauri::AppHandle) -> Result<u64, String> {
 ///
 /// An empty list keeps nothing — it is the honest reading of "no preset is in
 /// use", and it cannot happen from the UI, which always binds two.
-pub fn sweep_other_templates(app: &tauri::AppHandle, templates: &[GridTemplate]) -> Result<u32, String> {
-    let dir = dir(app)?;
+pub fn sweep_other_templates(dir: &Path, templates: &[GridTemplate]) -> Result<u32, String> {
     let keep: Vec<String> = templates.iter().map(|t| format!("-t{}", t.fingerprint())).collect();
     let mut removed = 0u32;
-    for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+    for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
         let path = entry.path();
         let Some(stem) = path.file_stem().map(|s| s.to_string_lossy().into_owned()) else {
             continue;
@@ -611,73 +613,93 @@ pub struct LivePreset {
     pub template: GridTemplate,
 }
 
-/// The thumbnails already rendered for this car under each of `presets`, in
-/// the livery `skin_id` — what a skeleton freezes (ESPACE§3.3). Nothing is
-/// converted: a car with no model to name its entry after has none.
-pub fn rendered(
-    app: &tauri::AppHandle,
-    car_dir: &std::path::Path,
-    car_id: &str,
-    skin_id: Option<&str>,
-    presets: &[LivePreset],
-) -> Vec<crate::skeleton::ThumbFile> {
-    if presets.is_empty() {
-        return Vec::new();
-    }
-    let (Ok(store), Ok(car_stem)) = (dir(app), crate::preview::car_entry_stem(app, car_dir, car_id, skin_id)) else {
-        return Vec::new();
-    };
-    presets
-        .iter()
-        .filter_map(|p| {
-            let path = store.join(format!("{}.png", entry_stem(&car_stem, &p.template)));
-            path.is_file().then(|| crate::skeleton::ThumbFile {
-                preset: p.id.clone(),
-                fingerprint: p.template.fingerprint(),
-                path,
-            })
-        })
-        .collect()
+/// The cars the library walks below go over, read from the base by the façade
+/// — its lock given back before any of these functions touches a file — with
+/// what their thumbnails are named and found by.
+pub struct CarSet {
+    /// The thumbnail store, [`dir`].
+    pub store: PathBuf,
+    /// The game folder, where a car's CSP config may also live: it is part of
+    /// a car's entry name (`crate::preview::car_entry_stem`).
+    pub ac_install: Option<PathBuf>,
+    /// `ui_prefs.json`, for the livery of each car's thumbnails.
+    pub prefs: serde_json::Value,
+    pub cars: Vec<LibraryCar>,
 }
 
-/// The grid thumbnails each of these cars shows right now, to be frozen with
-/// its skeleton (ESPACE§3.3): cars that still have their files, in the livery
-/// of their thumbnails (`preferred.ts`). Empty when `presets` is — the thumbnails
-/// are off, or the user unchecked them.
-///
-/// The base first, its lock given back, then the disk: a few `stat` per car.
+impl CarSet {
+    fn entry_stem_of(&self, car_dir: &Path, car_id: &str, skin_id: Option<&str>) -> Option<String> {
+        crate::preview::car_entry_stem(self.ac_install.as_deref(), car_dir, car_id, skin_id).ok()
+    }
+
+    /// The thumbnails already rendered for this car under each of `presets`,
+    /// in the livery `skin_id` — what a skeleton freezes (ESPACE§3.3). Nothing
+    /// is converted: a car with no model to name its entry after has none.
+    fn rendered(
+        &self,
+        car_dir: &Path,
+        car_id: &str,
+        skin_id: Option<&str>,
+        presets: &[LivePreset],
+    ) -> Vec<crate::skeleton::ThumbFile> {
+        let Some(car_stem) = self.entry_stem_of(car_dir, car_id, skin_id) else {
+            return Vec::new();
+        };
+        presets
+            .iter()
+            .filter_map(|p| {
+                let path = self.store.join(format!("{}.png", entry_stem(&car_stem, &p.template)));
+                path.is_file().then(|| crate::skeleton::ThumbFile {
+                    preset: p.id.clone(),
+                    fingerprint: p.template.fingerprint(),
+                    path,
+                })
+            })
+            .collect()
+    }
+
+    /// Every car of the set with a model to render, base content included.
+    fn entries(&self) -> Vec<CarEntry> {
+        self.cars
+            .iter()
+            .filter_map(|car| {
+                let skin = thumbnail_skin(&self.prefs, &car.id);
+                let stem = self.entry_stem_of(&car.dir, &car.id, skin.as_deref())?;
+                Some(CarEntry {
+                    car_id: car.id.clone(),
+                    skin,
+                    stem,
+                    is_stock: car.is_stock,
+                })
+            })
+            .collect()
+    }
+}
+
+/// The grid thumbnails each car of the set shows right now, to be frozen with
+/// its skeleton (ESPACE§3.3): cars that still have their files — not untouched
+/// base content —, in the livery of their thumbnails (`preferred.ts`). Empty
+/// when `presets` is — the thumbnails are off, or the user unchecked them.
 pub fn card_thumbs(
-    app: &tauri::AppHandle,
-    ids: &[String],
+    set: &CarSet,
     presets: &[LivePreset],
 ) -> std::collections::HashMap<String, Vec<crate::skeleton::ThumbFile>> {
     if presets.is_empty() {
         return Default::default();
     }
-    let cars = cars_with_files(app, ids);
-    let prefs = crate::ui_prefs::load(app);
-    cars.into_iter()
-        .filter_map(|(id, dir)| {
-            let skin = thumbnail_skin(&prefs, &id);
-            let thumbs = rendered(app, &dir, &id, skin.as_deref(), presets);
-            (!thumbs.is_empty()).then_some((id, thumbs))
+    set.cars
+        .iter()
+        .filter(|car| !car.is_stock || car.unmanaged)
+        .filter_map(|car| {
+            let skin = thumbnail_skin(&set.prefs, &car.id);
+            let thumbs = set.rendered(&car.dir, &car.id, skin.as_deref(), presets);
+            (!thumbs.is_empty()).then(|| (car.id.clone(), thumbs))
         })
         .collect()
 }
 
-/// The cars among `ids` that still have their files — not in the showcase,
-/// not untouched base content — with their model folder. The base is read and
-/// its lock given back before any file is touched by the caller.
-fn cars_with_files(app: &tauri::AppHandle, ids: &[String]) -> Vec<(String, PathBuf)> {
-    library_cars(app, ids)
-        .into_iter()
-        .filter(|car| !car.is_stock || car.unmanaged)
-        .map(|car| (car.id, car.dir))
-        .collect()
-}
-
 /// A car of the library that is not in the showcase, with its model folder.
-struct LibraryCar {
+pub struct LibraryCar {
     id: String,
     dir: PathBuf,
     is_stock: bool,
@@ -686,24 +708,17 @@ struct LibraryCar {
 }
 
 /// The cars among `ids` that are not in the showcase, with their folder —
-/// base content included. The base is read and its lock given back before any
-/// file is touched by the caller.
-fn library_cars(app: &tauri::AppHandle, ids: &[String]) -> Vec<LibraryCar> {
-    use tauri::Manager;
-    let cfg = crate::config::load(app);
-    let db = app.state::<crate::overlay::Db>();
-    let Ok(conn) = db.0.lock() else {
-        log::warn!("gridthumbs: base lock poisoned, no car listed");
-        return Vec::new();
-    };
+/// base content included. Reads the base only: the caller gives its lock back
+/// before handing them to anything that touches a file.
+pub fn library_cars(conn: &rusqlite::Connection, cfg: &crate::config::AppConfig, ids: &[String]) -> Vec<LibraryCar> {
     ids.iter()
         .filter_map(|id| {
-            let m = crate::overlay::get_mod(&conn, id).ok().flatten()?;
+            let m = crate::overlay::get_mod(conn, id).ok().flatten()?;
             let car = crate::modscan::ModKind::from_column(&m.kind) == crate::modscan::ModKind::Car;
             (car && !m.showcase).then_some(())?;
             Some(LibraryCar {
                 id: id.clone(),
-                dir: crate::preview::car_dir(&conn, &cfg, id)?,
+                dir: crate::preview::car_dir(conn, cfg, id)?,
                 is_stock: m.is_stock,
                 unmanaged: m.is_unmanaged,
             })
@@ -711,30 +726,16 @@ fn library_cars(app: &tauri::AppHandle, ids: &[String]) -> Vec<LibraryCar> {
         .collect()
 }
 
-/// [`card_thumbs`] of every car of the library, for an export (EXPORT§4.3).
-pub fn library_card_thumbs(
-    app: &tauri::AppHandle,
-    presets: &[LivePreset],
-) -> std::collections::HashMap<String, Vec<crate::skeleton::ThumbFile>> {
-    use tauri::Manager;
-    if presets.is_empty() {
-        return Default::default();
-    }
-    let ids: Vec<String> = {
-        let db = app.state::<crate::overlay::Db>();
-        let Ok(conn) = db.0.lock() else {
-            log::warn!("gridthumbs: base lock poisoned, no thumbnail exported");
-            return Default::default();
-        };
-        match crate::overlay::list_mods(&conn) {
-            Ok(mods) => mods.into_iter().map(|m| m.id_interne).collect(),
-            Err(e) => {
-                log::warn!("gridthumbs: mods not listed, no thumbnail exported: {e}");
-                return Default::default();
-            }
+/// Every mod of the library, by id: what a walk over the whole library starts
+/// from. Empty, and logged, when the base cannot list them.
+pub fn library_ids(conn: &rusqlite::Connection) -> Vec<String> {
+    match crate::overlay::list_mods(conn) {
+        Ok(mods) => mods.into_iter().map(|m| m.id_interne).collect(),
+        Err(e) => {
+            log::warn!("gridthumbs: mods not listed, no car walked: {e}");
+            Vec::new()
         }
-    };
-    card_thumbs(app, &ids, presets)
+    }
 }
 
 /// A car whose grid thumbnail only the game can render (GRILLE§7.1), in the
@@ -751,13 +752,13 @@ pub struct ProtectedCar {
 /// Pit Box renderer, or already rendered by the game — that lacks its image
 /// under any of them. A preset added after a run in the game is covered too:
 /// its images are missing for the very cars the game rendered before it.
-pub fn protected_cars(app: &tauri::AppHandle, templates: &[GridTemplate]) -> Vec<ProtectedCar> {
-    let Ok(store) = dir(app) else { return Vec::new() };
-    car_entries(app)
+pub fn protected_cars(set: &CarSet, templates: &[GridTemplate]) -> Vec<ProtectedCar> {
+    let store = &set.store;
+    set.entries()
         .into_iter()
         .filter(|car| {
             let entries = car.entries(templates);
-            known_protected(&store, &entries) && !entries.iter().all(|e| has_image(&store, e))
+            known_protected(store, &entries) && !entries.iter().all(|e| has_image(store, e))
         })
         .map(|car| ProtectedCar {
             car_id: car.car_id,
@@ -778,12 +779,9 @@ pub struct ProtectedSummary {
     pub rendered: u32,
 }
 
-pub fn protected_summary(app: &tauri::AppHandle, templates: &[GridTemplate]) -> ProtectedSummary {
-    let Ok(store) = dir(app) else {
-        return ProtectedSummary::default();
-    };
-    let entries: Vec<Vec<String>> = car_entries(app).iter().map(|car| car.entries(templates)).collect();
-    summarize(&store, &entries)
+pub fn protected_summary(set: &CarSet, templates: &[GridTemplate]) -> ProtectedSummary {
+    let entries: Vec<Vec<String>> = set.entries().iter().map(|car| car.entries(templates)).collect();
+    summarize(&set.store, &entries)
 }
 
 /// [`protected_summary`] over the entry names of each car, one per template.
@@ -821,17 +819,15 @@ pub struct Coverage {
 /// [`Coverage`] of each of `views`, in order. A car is protected for all of
 /// them as soon as one says so. A car that failed for another reason is
 /// counted nowhere: neither renderer would do better.
-pub fn coverage(app: &tauri::AppHandle, views: &[CoverageQuery]) -> Vec<Coverage> {
-    let Ok(store) = dir(app) else {
-        return vec![Coverage::default(); views.len()];
-    };
+pub fn coverage(set: &CarSet, views: &[CoverageQuery]) -> Vec<Coverage> {
     let templates: Vec<GridTemplate> = views.iter().map(|v| v.template.clone()).collect();
-    let cars: Vec<(bool, Vec<String>)> = car_entries(app)
+    let cars: Vec<(bool, Vec<String>)> = set
+        .entries()
         .iter()
         .map(|car| (car.is_stock, car.entries(&templates)))
         .collect();
     let skip: Vec<bool> = views.iter().map(|v| v.skip_stock).collect();
-    count_coverage(&store, &cars, &skip)
+    count_coverage(&set.store, &cars, &skip)
 }
 
 /// [`coverage`] over each car's base-content flag and entry names.
@@ -885,39 +881,6 @@ impl CarEntry {
     fn entries(&self, templates: &[GridTemplate]) -> Vec<String> {
         templates.iter().map(|t| entry_stem(&self.stem, t)).collect()
     }
-}
-
-/// Every car of the library with a model to render, base content included.
-fn car_entries(app: &tauri::AppHandle) -> Vec<CarEntry> {
-    use tauri::Manager;
-    let ids: Vec<String> = {
-        let db = app.state::<crate::overlay::Db>();
-        let Ok(conn) = db.0.lock() else {
-            log::warn!("gridthumbs: base lock poisoned, no car listed");
-            return Vec::new();
-        };
-        match crate::overlay::list_mods(&conn) {
-            Ok(mods) => mods.into_iter().map(|m| m.id_interne).collect(),
-            Err(e) => {
-                log::warn!("gridthumbs: mods not listed, no car listed: {e}");
-                return Vec::new();
-            }
-        }
-    };
-    let prefs = crate::ui_prefs::load(app);
-    library_cars(app, &ids)
-        .into_iter()
-        .filter_map(|car| {
-            let skin = thumbnail_skin(&prefs, &car.id);
-            let stem = crate::preview::car_entry_stem(app, &car.dir, &car.id, skin.as_deref()).ok()?;
-            Some(CarEntry {
-                car_id: car.id,
-                skin,
-                stem,
-                is_stock: car.is_stock,
-            })
-        })
-        .collect()
 }
 
 /// The livery a car's thumbnails are rendered in, as `preferred.ts` keeps it
@@ -1089,21 +1052,8 @@ mod tests {
             std::fs::write(store.join(format!("{name}.png")), b"png").unwrap();
         }
 
-        // Ce que ferait `sweep_other_templates` avec les deux presets vivants :
-        // le corps du balayage, sans `AppHandle` — le module n'a pas de quoi en
-        // fabriquer un, et c'est la règle qu'on veut prouver, pas le chemin du
-        // dossier.
-        let keep: Vec<String> = [template(), vitrine]
-            .iter()
-            .map(|t| format!("-t{}", t.fingerprint()))
-            .collect();
-        for entry in std::fs::read_dir(&store).unwrap().flatten() {
-            let path = entry.path();
-            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-            if !keep.iter().any(|suffix| stem.ends_with(suffix)) {
-                std::fs::remove_file(&path).unwrap();
-            }
-        }
+        let removed = sweep_other_templates(&store, &[template(), vitrine]).unwrap();
+        assert_eq!(removed, 1, "only the preset no longer in use loses its image");
 
         assert!(
             store.join(format!("{}.png", names[0])).is_file(),
@@ -1206,7 +1156,7 @@ mod tests {
         write_from_game(&dir, "v1-0c-t01", b"png").unwrap();
         std::fs::write(dir.join("v1-0c-t02.fail"), protected).unwrap();
         // d: rendered by Pit Box.
-        write_in(&dir, "v1-0d-t01", b"png").unwrap();
+        write(&dir, "v1-0d-t01", b"png").unwrap();
         // e: failed for another reason than protection.
         std::fs::write(dir.join("v1-0e-t01.fail"), "decode failed").unwrap();
         // f: rendered by the game under one, never tried under the other — a
@@ -1278,6 +1228,43 @@ mod tests {
         );
     }
 
+    /// Rule (GRILLE§7, GRILLE§8.2): an entry's life in the store — a failure
+    /// remembered, then an image that replaces it, then both forgotten on the
+    /// user's word — is what the lookup and the counters report at each step.
+    #[test]
+    fn an_entry_is_failed_then_rendered_then_forgotten() {
+        let store = crate::testutil::temp_dir("gridthumbs-entry-life");
+        let stem = entry_stem("v55-abcdef", &template());
+
+        assert_eq!(look_up(&store, &stem).path, None, "nothing at first");
+        mark_failed(&store, &stem, "errors.previewProtected");
+        let failed = look_up(&store, &stem);
+        assert_eq!(
+            failed.failed.as_deref(),
+            Some("errors.previewProtected"),
+            "the failure is read back"
+        );
+        assert_eq!(stats(&store).failed, 1, "and counted");
+
+        write(&store, &stem, b"png").unwrap();
+        let found = look_up(&store, &stem);
+        assert!(found.path.is_some(), "the image is found");
+        assert_eq!(found.failed, None, "a car that renders is no longer a failure");
+        assert_eq!(
+            (stats(&store).generated, stats(&store).failed),
+            (1, 0),
+            "one image, no failure"
+        );
+
+        assert!(forget(&store, &stem).unwrap(), "something was forgotten");
+        assert_eq!(look_up(&store, &stem).path, None, "the image is gone");
+        assert!(!forget(&store, &stem).unwrap(), "forgetting twice finds nothing");
+        assert!(
+            forget(&store, "../escape").is_err(),
+            "a name that is not an entry is refused"
+        );
+    }
+
     /// Rule (GRILLE§6.5): an image an older engine version rendered for the
     /// same car under the same template is found — older converter, older
     /// renderer, the most recent first — and nothing past the window.
@@ -1342,7 +1329,7 @@ mod tests {
         let sibling = entry_stem("v54-abcdef", &other);
         std::fs::write(dir.join(format!("{sibling}.png")), b"png").unwrap();
 
-        write_in(&dir, &entry_stem("v55-abcdef", &template()), b"new").unwrap();
+        write(&dir, &entry_stem("v55-abcdef", &template()), b"new").unwrap();
 
         assert!(!dir.join(format!("{older}.png")).exists(), "the older copy goes");
         assert!(!dir.join(format!("{older}.game")).exists(), "with its mark");

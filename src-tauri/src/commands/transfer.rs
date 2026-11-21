@@ -48,7 +48,7 @@ pub async fn transfer_export(
         };
         let thumbs = transfer::Thumbs {
             include: !thumb_presets.is_empty(),
-            by_car: crate::gridthumbs::library_card_thumbs(app, presets),
+            by_car: super::gridthumbs::card_thumbs_of(app, None, presets),
         };
         transfer::export(
             &app.state::<Db>(),
