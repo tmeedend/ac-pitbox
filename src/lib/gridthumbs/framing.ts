@@ -29,7 +29,7 @@ export function placeCamera(
   camera.fov = template.fov;
   camera.updateProjectionMatrix();
   if (template.gameFraming > 0 && gameFramingFits(radius)) {
-    placeGameCamera(camera);
+    placeGameCamera(camera, boxCorners(box));
     return;
   }
 
@@ -115,15 +115,68 @@ export function gameFramingFits(radius: number): boolean {
   return ratio > 1 / GAME_FRAMING_RANGE && ratio < GAME_FRAMING_RANGE;
 }
 
+type Vec3 = readonly [number, number, number];
+
+function boxCorners(box: ThreeModule.Box3): Vec3[] {
+  const out: Vec3[] = [];
+  for (const x of [box.min.x, box.max.x]) {
+    for (const y of [box.min.y, box.max.y]) {
+      for (const z of [box.min.z, box.max.z]) out.push([x, y, z]);
+    }
+  }
+  return out;
+}
+
+/** Room left around a vehicle the game's camera had to step back for, as a
+ * share of the frame: it fills the frame, which reads as "large" next to a car
+ * taking half of it, without touching the edges. */
+const GAME_CAMERA_BACKOFF_MARGIN = 0.06;
+
+/**
+ * Where the game's camera stands for a vehicle: **its own place**, unless the
+ * vehicle does not fit the frame from there — then further back along its own
+ * axis, just enough. Same angle, same target, same field of view: a lorry or a
+ * bus keeps the look of the series and is never cut (reported on screen: the
+ * Isuzu NPR and UD Quon of a traffic pack went out of the frame). Every car
+ * that fits — all stock cars — stands exactly where it did.
+ *
+ * Pure, and the same in `pitbox_shot.lua` for the cars the game renders.
+ */
+export function gameCameraPosition(corners: readonly Vec3[], aspect: number): Vec3 {
+  const [px, py, pz] = GAME_CAMERA_POSITION;
+  const [tx, ty, tz] = GAME_CAMERA_TARGET;
+  const base = Math.hypot(px - tx, py - ty, pz - tz);
+  // Direction from the target towards the camera, and the frame's axes.
+  const dir: Vec3 = [(px - tx) / base, (py - ty) / base, (pz - tz) / base];
+  const rl = Math.hypot(dir[2], dir[0]);
+  const right: Vec3 = [dir[2] / rl, 0, -dir[0] / rl];
+  const up: Vec3 = [
+    dir[1] * right[2] - dir[2] * right[1],
+    dir[2] * right[0] - dir[0] * right[2],
+    dir[0] * right[1] - dir[1] * right[0],
+  ];
+  const tanV = Math.tan((GAME_CAMERA_FOV * Math.PI) / 360) / (1 + GAME_CAMERA_BACKOFF_MARGIN);
+  const tanH = tanV * aspect;
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let distance = base;
+  for (const [x, y, z] of corners) {
+    const d: Vec3 = [x - tx, y - ty, z - tz];
+    const depth = dot(d, dir);
+    distance = Math.max(distance, depth + Math.abs(dot(d, right)) / tanH, depth + Math.abs(dot(d, up)) / tanV);
+  }
+  return [tx + dir[0] * distance, ty + dir[1] * distance, tz + dir[2] * distance];
+}
+
 /**
  * Places the game's preview camera (`gameFraming`): the same for every car,
  * nothing fitted, nothing recentred — where the car lands in the frame is the
- * point. The template's own framing values do not apply.
+ * point. The template's own framing values do not apply. Only a vehicle too
+ * long for the frame moves it, backwards (`gameCameraPosition`).
  */
-function placeGameCamera(camera: ThreeModule.PerspectiveCamera): void {
+function placeGameCamera(camera: ThreeModule.PerspectiveCamera, corners: Vec3[]): void {
   camera.fov = GAME_CAMERA_FOV;
   camera.clearViewOffset();
-  camera.position.set(...GAME_CAMERA_POSITION);
+  camera.position.set(...gameCameraPosition(corners, camera.aspect));
   camera.near = 0.05;
   camera.far = 100;
   camera.lookAt(...GAME_CAMERA_TARGET);

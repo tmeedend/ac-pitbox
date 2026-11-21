@@ -76,6 +76,30 @@ local function gameFramingFits(radius)
   return ratio > 1 / GAME_FRAMING_RANGE and ratio < GAME_FRAMING_RANGE
 end
 
+-- Room left around a vehicle the game's camera had to step back for
+-- (framing.ts `GAME_CAMERA_BACKOFF_MARGIN`).
+local GAME_CAMERA_BACKOFF_MARGIN = 0.06
+
+-- The game's camera for a vehicle (framing.ts `gameCameraPosition`): its own
+-- place, unless the vehicle does not fit the frame from there — then further
+-- back along its own axis, just enough. Same angle, target and field of view.
+local function gameCameraPosition(bmin, bmax, aspect)
+  local target = GAME_CAMERA_TARGET
+  local base = (GAME_CAMERA_POSITION - target):length()
+  local dir = (GAME_CAMERA_POSITION - target):normalize()
+  local right = vec3(0, 1, 0):cross(dir):normalize()
+  local up = dir:clone():cross(right):normalize()
+  local tanV = math.tan(rad(GAME_CAMERA_FOV) / 2) / (1 + GAME_CAMERA_BACKOFF_MARGIN)
+  local tanH = tanV * aspect
+  local distance = base
+  for _, c in ipairs(corners(bmin, bmax)) do
+    local d = c - target
+    local depth = d:dot(dir)
+    distance = math.max(distance, depth + math.abs(d:dot(right)) / tanH, depth + math.abs(d:dot(up)) / tanV)
+  end
+  return target + dir * distance, distance
+end
+
 -- Largest plausible car box (metres); beyond it the game's box is not trusted.
 local MAX_CAR_LENGTH = 7.5
 local MAX_CAR_HEIGHT = 3.5
@@ -87,8 +111,8 @@ local function placeCamera(bmin, bmax, t, aspect)
   local radius = (bmax - bmin):length() / 2
   if (t.gameFraming or 0) > 0 then
     if gameFramingFits(radius) then
-      local distance = (GAME_CAMERA_POSITION - GAME_CAMERA_TARGET):length()
-      return GAME_CAMERA_POSITION:clone(), GAME_CAMERA_TARGET:clone(), GAME_CAMERA_FOV, distance, false
+      local position, distance = gameCameraPosition(bmin, bmax, aspect)
+      return position, GAME_CAMERA_TARGET:clone(), GAME_CAMERA_FOV, distance, false
     end
   end
 
