@@ -151,7 +151,12 @@ pub async fn audition_engine_native(
     };
     let target = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        crate::enginesound::native_target(&conn, &cfg, &parent_id, sub_id.as_deref(), view)?
+        // Failures past this point are logged by the FMOD thread; this one
+        // happens before it is even asked, and an installed app has no console
+        // for the interface's own note.
+        crate::enginesound::native_target(&conn, &cfg, &parent_id, sub_id.as_deref(), view).inspect_err(|e| {
+            log::warn!("fmod: no native audition for {parent_id} ({sub_id:?}), falling back to the decoder: {e}")
+        })?
     };
     let rev_ceiling = target.rev_ceiling;
     let idle_rev = target.idle_rev;
@@ -175,6 +180,9 @@ pub async fn audition_engine_native(
         limiter_rev: target.limiter_rev,
         ignition_guid: target.ignition_guid,
         idle_rev,
+        other_view: target
+            .other_view
+            .map(|(event_path, guid)| crate::fmod::engine::SwitchRequest { guid, event_path }),
     })?;
     Ok(NativeAudition {
         play,
@@ -283,7 +291,8 @@ pub async fn switch_audition_view(
     };
     let (event_path, guid) = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        crate::enginesound::engine_event(&conn, &cfg, &parent_id, sub_id.as_deref(), view)?
+        crate::enginesound::engine_event(&conn, &cfg, &parent_id, sub_id.as_deref(), view)
+            .inspect_err(|e| log::warn!("fmod: no {view:?} engine event for {parent_id} ({sub_id:?}): {e}"))?
     };
     engine.switch_event(crate::fmod::engine::SwitchRequest { guid, event_path })
 }

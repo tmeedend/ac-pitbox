@@ -117,6 +117,15 @@ de repli. Le décodeur maison reste ce qui alimente la fiche d'un mod de son et
 le seul chemin sans jeu installé ; **son heuristique de ralenti ne doit pas
 être retouchée** (`fsb5-format.md`).
 
+« Démarré sans erreur » n'est pas « joue » : un événement qui ne survit pas à
+ses premières mises à jour compte comme un échec. C'est ce qui arrive quand un
+bank route sa vue vers un bus absent du `common.bank` du jeu. Avant de se
+replier sur le décodeur, on essaie **l'autre vue** du même moteur : un moteur
+entendu de l'habitacle vaut mieux qu'un échantillon. Inversement, un événement
+qui joue sans rien envoyer en sortie pendant trois secondes ne déclenche pas le
+repli — le bank est muet, et le décodeur ferait entendre un autre moteur que
+celui du jeu — mais il laisse une ligne de journal.
+
 ### 4.2 Chargement des DLL
 
 `fmod64.dll` **puis** `fmodstudio64.dll`, depuis le dossier du jeu, sans
@@ -278,6 +287,9 @@ réglage** : changer l'un change l'autre, et le choix tient au redémarrage.
   régime, même gaz, pas de démarreur. La nouvelle vue part avant que
   l'ancienne ne se taise, sans trou. Une voiture qui n'a qu'un des deux
   événements garde celui qu'elle a, sans rien afficher.
+- Une vue que le bank ne sait pas jouer (§4.1) cède la place à l'autre au
+  lancement ; demandée en cours d'écoute, elle est refusée et la vue en cours
+  continue.
 - **En intérieur, l'oreille est la tête du pilote** quand l'aperçu est assis :
   aux yeux de la voiture, tournée là où il regarde. Sans aperçu, elle est au
   milieu de la voiture, face à l'avant.

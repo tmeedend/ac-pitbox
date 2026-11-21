@@ -18,7 +18,7 @@ use std::time::Duration;
 use super::guids::Guid;
 pub use super::listener::{Ear, HeadListener, Listener};
 use super::params::{self, Roles};
-use super::sys::{Attributes3d, Bank, Fmod, PlaybackState, Reverb, System};
+use super::sys::{Attributes3d, Bank, Fmod, Meter, PlaybackState, Reverb, System};
 
 /// How often the system is pumped while idle or playing.
 ///
@@ -91,6 +91,10 @@ pub struct PlayRequest {
     /// Where the engine settles once it has caught. Also the speed the slider
     /// starts at, so the two cannot disagree.
     pub idle_rev: f32,
+    /// The engine event of the other view, played when the one asked for
+    /// cannot be (see [`open_engine`]). `None`, or the same event, when the
+    /// bank has a single engine event.
+    pub other_view: Option<SwitchRequest>,
 }
 
 /// The other view of the engine already playing: same bank, another event.
@@ -219,6 +223,10 @@ struct Loaded {
     /// `None` when the room could not be installed — the engine then plays dry,
     /// which is worse but perfectly usable.
     reverb: Option<Reverb>,
+    /// What leaves for the sound card, read to catch an engine that plays in
+    /// silence. `None` when it could not be installed: nothing is then said
+    /// about silence either way.
+    meter: Option<Meter>,
 }
 
 struct Playing {
@@ -226,6 +234,8 @@ struct Playing {
     /// The engine event `instance` plays, so that switching to the view
     /// already playing is a no-op rather than a restart.
     guid: Guid,
+    /// Its path, for what the log says about it.
+    event_path: String,
     roles: Roles,
     /// The limiter, ready to be struck. Its description is kept rather than an
     /// instance: it only exists while the engine is actually against the stop.
@@ -244,6 +254,65 @@ struct Playing {
     /// struck, and an instance only while it sounds.
     ignition: Option<Ignition>,
     showcase: Option<Showcase>,
+    /// Listens to the output for the first seconds of this event.
+    silence: SilenceWatch,
+}
+
+/// How long an engine event is listened to before being called silent.
+///
+/// Long enough to cover a start sequence (crank, catch and settle add up to
+/// 2.6 s) and the samples' own fade-in; short enough that the log line sits
+/// next to the click that caused it.
+const SILENCE_WINDOW: Duration = Duration::from_secs(3);
+
+/// Loudest output peak still counted as nothing at all: -80 dBFS. A stock
+/// engine at 1 rpm, the quietest it gets, peaks at 0.18 — measured on the GT40
+/// — so nothing audible comes anywhere near.
+const SILENCE_FLOOR: f32 = 1e-4;
+
+/// Watches the output while an engine event starts, and says once whether it
+/// stayed silent.
+///
+/// The case it exists for: `mpp_teslamodel3_perf` reuses a petrol car's bank
+/// and its author emptied every engine event, as befits an electric car. They
+/// play — `Playing`, every parameter accepted — and send exactly 0 to the
+/// output at every engine speed and throttle. Nothing failed, so nothing was
+/// written anywhere, and "I hear nothing" had no trace to be read back from.
+///
+/// Clockless like [`Throttle`]: time comes in through `observe`.
+#[derive(Debug, Default)]
+struct SilenceWatch {
+    elapsed: Duration,
+    loudest: f32,
+    /// Whether any reading came in at all: none means no mixing, which is not
+    /// the same thing as a silent event.
+    heard_anything: bool,
+    done: bool,
+}
+
+impl SilenceWatch {
+    /// Takes one reading, `None` when nothing was mixed since the last one.
+    /// Returns the loudest peak once, at the end of the window, when the event
+    /// stayed below [`SILENCE_FLOOR`] throughout.
+    fn observe(&mut self, dt: Duration, peak: Option<f32>) -> Option<f32> {
+        if self.done {
+            return None;
+        }
+        if let Some(peak) = peak {
+            self.heard_anything = true;
+            self.loudest = self.loudest.max(peak);
+        }
+        self.elapsed += dt;
+        if self.loudest >= SILENCE_FLOOR {
+            self.done = true;
+            return None;
+        }
+        if self.elapsed < SILENCE_WINDOW {
+            return None;
+        }
+        self.done = true;
+        self.heard_anything.then_some(self.loudest)
+    }
 }
 
 /// The ignition event, and the instance of it that is turning right now.
@@ -896,6 +965,9 @@ fn run(rx: Receiver<Command>) {
             if let Err(e) = l.system.update() {
                 log::warn!("fmod: update failed: {e}");
             }
+            if let (Some(meter), Some(p)) = (l.meter, &mut playing) {
+                watch_silence(l, meter, p);
+            }
         }
     }
 
@@ -928,24 +1000,30 @@ fn start(
         }
         // A room, once, for the life of the system. Best effort on purpose: a
         // dry engine is worth playing, a silent one is not.
-        let reverb = match super::guids::master_bus(&request.ac_root) {
-            Some(bus) => match system.install_room_reverb(&bus, request.reverb_wet_db) {
-                Ok(handle) => Some(handle),
-                Err(e) => {
-                    log::warn!("fmod: no room reverb, playing dry: {e}");
-                    None
-                }
-            },
-            None => {
-                log::warn!("fmod: master bus not found in GUIDs.txt, playing dry");
-                None
-            }
-        };
+        let master_bus = super::guids::master_bus(&request.ac_root);
+        if master_bus.is_none() {
+            log::warn!("fmod: master bus not found in GUIDs.txt, playing dry and unmetered");
+        }
+        let reverb = master_bus.and_then(|bus| {
+            system
+                .install_room_reverb(&bus, request.reverb_wet_db)
+                .map_err(|e| log::warn!("fmod: no room reverb, playing dry: {e}"))
+                .ok()
+        });
+        // Best effort too: without it a silent engine goes unremarked, which
+        // is how things were before, not a reason to refuse to play.
+        let meter = master_bus.and_then(|bus| {
+            system
+                .install_output_meter(&bus)
+                .map_err(|e| log::warn!("fmod: no output meter, silence will go unreported: {e}"))
+                .ok()
+        });
         *loaded = Some(Loaded {
             ac_root: request.ac_root.clone(),
             system,
             bank: None,
             reverb,
+            meter,
         });
     }
 
@@ -972,16 +1050,6 @@ fn start(
         l.bank = Some((request.bank.clone(), bank));
     }
     let bank_ready = began.elapsed();
-
-    let desc = l.system.event(&request.guid).map_err(|e| e.to_string())?;
-    let parameters = l.system.parameters(desc).map_err(|e| e.to_string())?;
-    let roles = params::classify(&parameters);
-
-    load_samples(l, desc, &request.event_path)?;
-
-    let samples_ready = began.elapsed();
-
-    let instance = l.system.create_instance(desc).map_err(|e| e.to_string())?;
 
     // The limiter, prepared but silent. Best effort throughout: a car without
     // one, or whose limiter event will not load, simply revs out quietly.
@@ -1034,42 +1102,53 @@ fn start(
         None => (request.rev, request.throttle),
     };
 
-    launch(l, instance, &roles, first_rev, first_throttle, &listener)?;
-
-    // One pump, then check. "Started without error" and "actually audible" are
-    // different claims: an instance can come back virtual (stolen voice) or
-    // already stopped, and that is precisely the case where a user reports
-    // clicking and hearing nothing. Not fatal — the event is playing as far as
-    // FMOD is concerned — but it must leave a trace.
-    let _ = l.system.update();
-    match l.system.playback_state(instance) {
-        Ok(PlaybackState::Playing | PlaybackState::Starting) => {}
-        Ok(other) => log::warn!("fmod: {} started but is {other:?}", request.event_path),
-        Err(e) => log::warn!("fmod: could not read the playback state: {e}"),
+    // The requested view first, then the other one. A view that fails is not
+    // the end of the native path when the other view plays: measured on
+    // `peugeot_504`, whose `engine_ext` dies on start while `engine_int` plays
+    // normally — an engine heard from the seat beats one decoded from a sample.
+    let mut failures = Vec::new();
+    let mut opened = None;
+    for (event_path, guid) in engine_candidates(&request) {
+        match open_engine(l, guid, event_path, first_rev, first_throttle, &listener) {
+            Ok((instance, roles)) => {
+                opened = Some((event_path.to_string(), guid, instance, roles));
+                break;
+            }
+            Err(e) => failures.push(format!("{event_path}: {e}")),
+        }
+    }
+    let Some((event_path, guid, instance, roles)) = opened else {
+        return Err(failures.join("; "));
+    };
+    if !failures.is_empty() {
+        log::warn!(
+            "fmod: playing {event_path} instead of the view asked for — {}",
+            failures.join("; ")
+        );
     }
 
     // **A slow play is felt as a frozen key, so it has to leave a trace.**
     // The interesting case is the *second* audition of the same mod, where
     // nothing should need loading at all — and where the breakdown says which
-    // of the three phases is actually paying. Warn rather than info: the file
+    // of the two phases is actually paying. Warn rather than info: the file
     // log is at Warn, so an info line would be written nowhere on a packaged
     // install, which is precisely where the report comes from.
     let total = began.elapsed();
     if total >= SLOW_PLAY {
         log::warn!(
-            "fmod: {} took {:?} to play (bank {:?}, samples {:?}, start {:?})",
-            request.event_path,
+            "fmod: {} took {:?} to play (bank {:?}, samples and start {:?})",
+            event_path,
             total,
             bank_ready,
-            samples_ready - bank_ready,
-            total - samples_ready,
+            total - bank_ready,
         );
     }
 
-    let report = PlayReport::new(request.event_path, &roles);
+    let report = PlayReport::new(event_path.clone(), &roles);
     *playing = Some(Playing {
         instance,
-        guid: request.guid,
+        guid,
+        event_path,
         roles,
         limiter,
         rev_ceiling: request.rev_ceiling,
@@ -1078,8 +1157,88 @@ fn start(
         startup,
         ignition,
         showcase: None,
+        silence: SilenceWatch::default(),
     });
     Ok(report)
+}
+
+/// The engine events to try, in order: the one asked for, then the other
+/// view when it is a different event. A bank with a single engine event
+/// answers both views with it, and trying it twice would only fail twice.
+fn engine_candidates(request: &PlayRequest) -> Vec<(&str, Guid)> {
+    let mut out = vec![(request.event_path.as_str(), request.guid)];
+    if let Some(other) = request.other_view.as_ref().filter(|o| o.guid != request.guid) {
+        out.push((other.event_path.as_str(), other.guid));
+    }
+    out
+}
+
+/// Opens one engine event and sets it going: description, parameters,
+/// samples, instance, start — then checks it survived its first updates.
+///
+/// "Started without error" and "playing" are different claims. An event
+/// routed into a bus the game's master bank does not have is accepted by
+/// `Start`, then destroyed a couple of updates later: its handle turns invalid and
+/// nothing is ever heard. Measured on `peugeot_504`, whose bank declares
+/// `bus:/CARS` and `vca:/Engine EXT`, absent from the game's `GUIDs.txt` — and
+/// before this check the audition reported success over total silence.
+fn open_engine(
+    l: &Loaded,
+    guid: Guid,
+    event_path: &str,
+    rev: f32,
+    throttle: f32,
+    ear: &Ear,
+) -> Result<(super::sys::EventInstance, Roles), String> {
+    let desc = l.system.event(&guid).map_err(|e| e.to_string())?;
+    let parameters = l.system.parameters(desc).map_err(|e| e.to_string())?;
+    let roles = params::classify(&parameters);
+    load_samples(l, desc, event_path)?;
+    let instance = l.system.create_instance(desc).map_err(|e| e.to_string())?;
+    launch(l, instance, &roles, rev, throttle, ear)?;
+
+    // Pumped until it leaves `Starting`, which is where the verdict is: the
+    // `peugeot_504` exterior still reads `Starting` after one update and is
+    // gone after the second, 20 ms later.
+    for _ in 0..START_SETTLE_TICKS {
+        let _ = l.system.update();
+        let state = l.system.playback_state(instance).map_err(|e| e.to_string());
+        if let Some(why) = dead_after_start(&state) {
+            // Usually already gone; releasing a dead handle only returns an error.
+            let _ = l.system.release_instance(instance);
+            return Err(why);
+        }
+        if !matches!(state, Ok(PlaybackState::Starting)) {
+            break;
+        }
+        std::thread::sleep(TICK);
+    }
+    Ok((instance, roles))
+}
+
+/// How many updates an instance gets to leave `Starting` before it is kept
+/// as it is: a quarter of a second, ten times what the measured case needs.
+/// An instance still starting by then is given the benefit of the doubt.
+const START_SETTLE_TICKS: usize = 12;
+
+/// Reads the state of an instance in the updates after `Start`: `Some(reason)`
+/// when it is gone, `None` when it can be kept.
+///
+/// An unreadable state is a dead instance: the only way to get one right after
+/// a successful `Start` is a handle FMOD has already destroyed
+/// (`FMOD_ERR_INVALID_HANDLE`). A *stopped* one is just as silent — an engine
+/// is a loop, it does not stop by itself.
+fn dead_after_start(state: &Result<PlaybackState, String>) -> Option<String> {
+    match state {
+        Ok(PlaybackState::Playing | PlaybackState::Starting | PlaybackState::Sustaining) => None,
+        Ok(PlaybackState::Unknown(_)) => None,
+        Ok(stopped @ (PlaybackState::Stopped | PlaybackState::Stopping)) => {
+            Some(format!("stopped as soon as it started ({stopped:?})"))
+        }
+        Err(e) => Some(format!(
+            "destroyed as soon as it started ({e}) — its bus is probably missing from the game's master bank"
+        )),
+    }
 }
 
 /// Sets an engine instance going: its engine speed and throttle, where the car
@@ -1146,26 +1305,44 @@ fn switch_event(l: &Loaded, p: &mut Playing, request: &SwitchRequest, ear: &Ear)
     if request.guid == p.guid {
         return Ok(PlayReport::new(request.event_path.clone(), &p.roles));
     }
-    let desc = l.system.event(&request.guid).map_err(|e| e.to_string())?;
-    let parameters = l.system.parameters(desc).map_err(|e| e.to_string())?;
-    let roles = params::classify(&parameters);
-    load_samples(l, desc, &request.event_path)?;
-    let instance = l.system.create_instance(desc).map_err(|e| e.to_string())?;
-
     // Where the engine is now. While the start runs, the next tick sets both
     // anyway; afterwards the slider's speed and the smoothed throttle are
     // exactly what the old instance was last given.
     let rev = if p.startup.is_some() { 0.0 } else { p.manual_rev };
-    launch(l, instance, &roles, rev, p.throttle.current, ear)?;
+    // A view that dies on start fails the switch here, and the old one plays
+    // on: switching `peugeot_504` to its exterior used to leave silence.
+    let (instance, roles) = open_engine(l, request.guid, &request.event_path, rev, p.throttle.current, ear)?;
 
     let previous = std::mem::replace(&mut p.instance, instance);
     p.guid = request.guid;
+    p.event_path = request.event_path.clone();
     p.roles = roles;
+    p.silence = SilenceWatch::default();
     let _ = l.system.stop(previous);
     if let Err(e) = l.system.release_instance(previous) {
         log::warn!("fmod: releasing the previous view failed: {e}");
     }
     Ok(PlayReport::new(request.event_path.clone(), &p.roles))
+}
+
+/// One reading of the output meter, and the log line when the engine event
+/// turns out to be silent (see [`SilenceWatch`]).
+fn watch_silence(l: &Loaded, meter: Meter, p: &mut Playing) {
+    let peak = match l.system.output_peak(meter) {
+        Ok(peak) => peak,
+        Err(e) => {
+            log::warn!("fmod: output meter unreadable, silence will go unreported: {e}");
+            p.silence.done = true;
+            return;
+        }
+    };
+    if let Some(loudest) = p.silence.observe(TICK, peak) {
+        log::warn!(
+            "fmod: {} plays but nothing reached the output in {:?} (peak {loudest:.5}): the bank's engine event is silent",
+            p.event_path,
+            SILENCE_WINDOW,
+        );
+    }
 }
 
 /// Loads an event's samples and waits for them, up to `SAMPLE_WAIT`.
@@ -1330,6 +1507,103 @@ mod tests {
             }
         }
         last
+    }
+
+    fn guid(n: u8) -> Guid {
+        Guid::parse(&format!("{n:08x}-0000-0000-0000-000000000000")).expect("a well-formed guid")
+    }
+
+    fn request_for(view: (&str, Guid), other: Option<(&str, Guid)>) -> PlayRequest {
+        PlayRequest {
+            ac_root: PathBuf::new(),
+            bank: PathBuf::new(),
+            guid: view.1,
+            event_path: view.0.to_string(),
+            rev: 1000.0,
+            throttle: HOLD_THROTTLE,
+            rev_ceiling: 8000.0,
+            reverb_wet_db: DEFAULT_REVERB_WET_DB,
+            limiter_guid: None,
+            limiter_rev: None,
+            ignition_guid: None,
+            idle_rev: 1000.0,
+            other_view: other.map(|(event_path, guid)| SwitchRequest {
+                guid,
+                event_path: event_path.to_string(),
+            }),
+        }
+    }
+
+    /// An instance whose handle is already invalid one update after `Start`
+    /// has been destroyed by FMOD — `peugeot_504`'s `engine_ext`, routed into
+    /// a bus the game does not have. It must count as a failure, not as an
+    /// audition that "worked" in silence (FMOD§4.1).
+    #[test]
+    fn an_instance_destroyed_on_start_is_a_failure() {
+        let invalid =
+            Err("FMOD_Studio_EventInstance_GetPlaybackState failed: FMOD_ERR_INVALID_HANDLE (30)".to_string());
+        let why = dead_after_start(&invalid).expect("a destroyed instance is dead");
+        assert!(why.contains("INVALID_HANDLE"), "the raw FMOD error is kept: {why}");
+        assert!(
+            dead_after_start(&Ok(PlaybackState::Stopped)).is_some(),
+            "an engine loop that stopped by itself is silent too"
+        );
+        for alive in [
+            PlaybackState::Playing,
+            PlaybackState::Starting,
+            PlaybackState::Sustaining,
+        ] {
+            assert_eq!(dead_after_start(&Ok(alive)), None, "{alive:?} is kept");
+        }
+    }
+
+    /// The view asked for comes first, the other one second — and a bank whose
+    /// two views are one event is not tried twice.
+    #[test]
+    fn the_other_view_is_tried_after_the_one_asked_for() {
+        let ext = ("event:/cars/peugeot_504/engine_ext", guid(1));
+        let int = ("event:/cars/peugeot_504/engine_int", guid(2));
+        let request = request_for(ext, Some(int));
+        assert_eq!(engine_candidates(&request), vec![ext, int], "exterior, then interior");
+
+        let single = request_for(ext, Some(ext));
+        assert_eq!(engine_candidates(&single), vec![ext], "one event, one try");
+        assert_eq!(engine_candidates(&request_for(ext, None)), vec![ext], "no other view");
+    }
+
+    /// `mpp_teslamodel3_perf`: an event that plays and sends exactly 0 to the
+    /// output is reported once, at the end of the window.
+    #[test]
+    fn an_engine_that_stays_silent_is_reported_once() {
+        let mut watch = SilenceWatch::default();
+        let mut reports = Vec::new();
+        for _ in 0..(SILENCE_WINDOW.as_millis() / TICK.as_millis() + 50) {
+            reports.extend(watch.observe(TICK, Some(0.0)));
+        }
+        assert_eq!(reports, vec![0.0], "one report, carrying the loudest peak");
+    }
+
+    /// A stock engine at its quietest is far above the floor: never reported,
+    /// even if it only comes in after a silent start (a starter, a fade-in).
+    #[test]
+    fn an_engine_heard_within_the_window_is_never_reported() {
+        let mut watch = SilenceWatch::default();
+        let mut reports = Vec::new();
+        for step in 0..400 {
+            let peak = if step < 100 { 0.0 } else { 0.18 };
+            reports.extend(watch.observe(TICK, Some(peak)));
+        }
+        assert!(reports.is_empty(), "audible within the window: {reports:?}");
+    }
+
+    /// No reading at all means nothing was mixed — a missing audio device, not
+    /// a silent bank — and saying "silent bank" there would send the diagnosis
+    /// the wrong way.
+    #[test]
+    fn no_reading_at_all_is_not_called_silence() {
+        let mut watch = SilenceWatch::default();
+        let reports: Vec<f32> = (0..400).filter_map(|_| watch.observe(TICK, None)).collect();
+        assert!(reports.is_empty(), "nothing measured, nothing claimed");
     }
 
     /// Walks a whole start and returns every step it went through.
@@ -1621,6 +1895,7 @@ mod tests {
             // and a cranking engine would only make it harder to hear.
             ignition_guid: None,
             idle_rev: 1500.0,
+            other_view: None,
         };
 
         eprintln!(
@@ -1682,6 +1957,93 @@ mod tests {
         (ceiling, idle)
     }
 
+    /// A real car folder from the environment, as the app would play it:
+    /// exterior view asked for, interior as the other one. `None` (and a note)
+    /// when the variables are unset, so a stray `--ignored` run passes.
+    fn real_request(car_var: &str) -> Option<PlayRequest> {
+        let (Ok(ac_root), Ok(car_dir)) = (std::env::var("PITBOX_AC_ROOT"), std::env::var(car_var)) else {
+            eprintln!("PITBOX_AC_ROOT or {car_var} unset, skipping");
+            return None;
+        };
+        let ac_root = PathBuf::from(ac_root);
+        let car_dir = PathBuf::from(car_dir);
+        // A library folder is `<car id>\<version>`; a game folder is the id.
+        let car = std::env::var("PITBOX_AC_CAR").unwrap_or_else(|_| {
+            car_dir
+                .parent()
+                .and_then(|p| p.file_name())
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        });
+        let sfx = car_dir.join("sfx");
+        let find = |view| super::super::guids::resolve_engine_event(&sfx, Some(&ac_root), &car, view);
+        let (event_path, guid) = find(super::super::guids::EngineView::Exterior).expect("an engine event");
+        let other_view = find(super::super::guids::EngineView::Interior)
+            .map(|(event_path, guid)| SwitchRequest { guid, event_path });
+        let mut request = request_for((&event_path, guid), None);
+        request.bank = crate::enginesound::find_bank(&sfx).expect("a bank beside GUIDs.txt");
+        request.ac_root = ac_root;
+        request.other_view = other_view;
+        Some(request)
+    }
+
+    /// Reproduces the silent `peugeot_504`: its `engine_ext` is destroyed on
+    /// start, its `engine_int` plays. The audition must land on the latter
+    /// instead of reporting success over silence.
+    ///
+    /// ```text
+    /// PITBOX_AC_ROOT="D:\...\assettocorsa" \
+    ///   PITBOX_DEAD_VIEW_CAR_DIR="D:\AC-Library\cars\peugeot_504\v1.0.10" \
+    ///   cargo test --lib fmod::engine -- --ignored --nocapture a_view_that_dies
+    /// ```
+    #[test]
+    #[ignore = "needs a real Assetto Corsa install and an audio device"]
+    fn a_view_that_dies_on_start_gives_way_to_the_other() {
+        let Some(request) = real_request("PITBOX_DEAD_VIEW_CAR_DIR") else {
+            return;
+        };
+        let asked = request.event_path.clone();
+        let (mut loaded, mut playing) = (None, None);
+        let report = start(&mut loaded, &mut playing, request, Ear::default()).expect("one of the views plays");
+        eprintln!("asked for {asked}, playing {}", report.event_path);
+        assert!(
+            report.event_path.ends_with("engine_int"),
+            "the interior took over: {report:?}"
+        );
+        stop_current(&loaded, &mut playing);
+    }
+
+    /// Reproduces the silent `mpp_teslamodel3_perf`: the engine event plays,
+    /// and the meter has to see that nothing comes out of it.
+    ///
+    /// ```text
+    /// PITBOX_AC_ROOT="D:\...\assettocorsa" \
+    ///   PITBOX_SILENT_CAR_DIR="D:\AC-Library\cars\mpp_teslamodel3_perf\<version>" \
+    ///   cargo test --lib fmod::engine -- --ignored --nocapture an_empty_engine
+    /// ```
+    #[test]
+    #[ignore = "needs a real Assetto Corsa install and an audio device"]
+    fn an_empty_engine_event_is_caught_by_the_meter() {
+        let Some(request) = real_request("PITBOX_SILENT_CAR_DIR") else {
+            return;
+        };
+        let (mut loaded, mut playing) = (None, None);
+        start(&mut loaded, &mut playing, request, Ear::default()).expect("the event plays, silently");
+        let l = loaded.as_ref().expect("a system");
+        let meter = l.meter.expect("an output meter on the master bus");
+        let mut verdict = None;
+        for _ in 0..(SILENCE_WINDOW.as_millis() / TICK.as_millis() + 20) {
+            let _ = l.system.update();
+            std::thread::sleep(TICK);
+            let peak = l.system.output_peak(meter).expect("a reading");
+            let p = playing.as_mut().expect("still playing");
+            verdict = verdict.or(p.silence.observe(TICK, peak));
+        }
+        assert_eq!(verdict, Some(0.0), "silent from start to end of the window");
+        stop_current(&loaded, &mut playing);
+    }
+
     /// Lets a listening session compare dosages of room without a rebuild:
     /// `PITBOX_REVERB_WET=-8`. Defaults to what the app ships.
     fn reverb_wet() -> f32 {
@@ -1730,6 +2092,7 @@ mod tests {
                 limiter_rev: Some(ceiling),
                 ignition_guid: ignition.map(|(_, guid)| guid),
                 idle_rev: idle,
+                other_view: None,
             })
             .expect("the native path must work against a real install");
 
@@ -1818,6 +2181,7 @@ mod tests {
                 // would only delay them.
                 ignition_guid: None,
                 idle_rev: idle,
+                other_view: None,
             })
             .expect("the native path must work against a real install");
 

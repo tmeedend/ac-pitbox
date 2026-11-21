@@ -96,7 +96,7 @@ impl EngineView {
         }
     }
 
-    fn other(self) -> EngineView {
+    pub fn other(self) -> EngineView {
         match self {
             EngineView::Exterior => EngineView::Interior,
             EngineView::Interior => EngineView::Exterior,

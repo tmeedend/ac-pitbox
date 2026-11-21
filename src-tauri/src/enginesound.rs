@@ -319,6 +319,9 @@ pub struct NativeTarget {
     pub bank: PathBuf,
     pub guid: crate::fmod::guids::Guid,
     pub event_path: String,
+    /// The engine event of the other view, played instead when this one
+    /// cannot be — some banks route one view into a bus the game lacks.
+    pub other_view: Option<(String, crate::fmod::guids::Guid)>,
     /// Top of the rev slider for **this** car.
     pub rev_ceiling: f32,
     /// Where this engine ticks over. A flat 900 rpm was wrong by a factor of
@@ -553,6 +556,7 @@ pub fn native_target(
     let dir = sound_dir(conn, cfg, parent_id, sub_id)?;
     let bank = find_bank(&dir).ok_or_else(|| format!("no .bank in {}", dir.display()))?;
     let (event_path, guid) = engine_event_in(&dir, &ac_root, parent_id, view)?;
+    let other_view = engine_event_in(&dir, &ac_root, parent_id, view.other()).ok();
     // The curve belongs to the **car**, never to the sound mod being
     // auditioned: swapping the sound does not change what the engine revs to.
     let car_dir =
@@ -597,6 +601,7 @@ pub fn native_target(
         bank,
         guid,
         event_path,
+        other_view,
         rev_ceiling,
         idle_rev,
         limiter_rev: physics.limiter_rev,

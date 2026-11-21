@@ -241,6 +241,10 @@ type FnCreateDSPByType = unsafe extern "C" fn(*mut c_void, c_int, *mut *mut c_vo
 type FnChannelGroupAddDSP = unsafe extern "C" fn(*mut c_void, c_int, *mut c_void) -> FmodResult;
 type FnDspSetParameterFloat = unsafe extern "C" fn(*mut c_void, c_int, f32) -> FmodResult;
 type FnInstanceSet3DAttributes = unsafe extern "C" fn(*mut c_void, *const Attributes3d) -> FmodResult;
+// The output meter: low-level DLL, like the reverb's half.
+type FnChannelGroupGetDSP = unsafe extern "C" fn(*mut c_void, c_int, *mut *mut c_void) -> FmodResult;
+type FnDspSetMeteringEnabled = unsafe extern "C" fn(*mut c_void, c_int, c_int) -> FmodResult;
+type FnDspGetMeteringInfo = unsafe extern "C" fn(*mut c_void, *mut MeteringInfo, *mut MeteringInfo) -> FmodResult;
 
 struct Api {
     system_create: FnSystemCreate,
@@ -269,6 +273,9 @@ struct Api {
     channel_group_add_dsp: FnChannelGroupAddDSP,
     dsp_set_parameter_float: FnDspSetParameterFloat,
     instance_set_3d_attributes: FnInstanceSet3DAttributes,
+    channel_group_get_dsp: FnChannelGroupGetDSP,
+    dsp_set_metering_enabled: FnDspSetMeteringEnabled,
+    dsp_get_metering_info: FnDspGetMeteringInfo,
 }
 
 /// Resolves one export and reinterprets it as a function pointer.
@@ -338,6 +345,9 @@ impl Fmod {
                 channel_group_add_dsp: symbol(low, "FMOD_ChannelGroup_AddDSP")?,
                 dsp_set_parameter_float: symbol(low, "FMOD_DSP_SetParameterFloat")?,
                 instance_set_3d_attributes: symbol(studio, "FMOD_Studio_EventInstance_Set3DAttributes")?,
+                channel_group_get_dsp: symbol(low, "FMOD_ChannelGroup_GetDSP")?,
+                dsp_set_metering_enabled: symbol(low, "FMOD_DSP_SetMeteringEnabled")?,
+                dsp_get_metering_info: symbol(low, "FMOD_DSP_GetMeteringInfo")?,
             };
 
             Ok(Fmod { studio, low, api })
@@ -367,6 +377,28 @@ unsafe fn load_dll(ac_root: &Path, name: &str) -> Result<HMODULE, FmodError> {
 /// The room reverb inserted on the master bus. Released with the system.
 #[derive(Clone, Copy)]
 pub struct Reverb(*mut c_void);
+
+/// The head DSP of the master bus, with metering switched on: what actually
+/// leaves FMOD for the sound card. Owned by the channel group, released with
+/// the system.
+#[derive(Clone, Copy)]
+pub struct Meter(*mut c_void);
+
+/// `FMOD_DSP_METERING_INFO`, 1.08 layout. Not taken on faith: read back from a
+/// real system playing the GT40, where it gives 0.18 at 1 rpm rising to 1.17 at
+/// 5000 — and exactly 0 on an event whose bank carries nothing audible.
+#[repr(C)]
+struct MeteringInfo {
+    numsamples: c_int,
+    peaklevel: [f32; 32],
+    /// Never read, there for the layout: `numchannels` comes after it.
+    _rmslevel: [f32; 32],
+    numchannels: i16,
+}
+
+/// `FMOD_CHANNELCONTROL_DSP_HEAD`: the last DSP before the signal leaves the
+/// group, so after every insert, the reverb included.
+const DSP_HEAD: c_int = -1;
 
 /// A loaded bank. Unlike an event description, this one has to be given back:
 /// two sound mods for the same car carry the **same event GUIDs** in different
@@ -673,6 +705,10 @@ impl System {
     /// what forces it into existence — but only from the next update, hence the
     /// short wait. The lock is never released: the group is wanted for the life
     /// of the system.
+    ///
+    /// A bus already locked hands its group straight back: locking it a second
+    /// time is refused (code 78, measured when the output meter went onto the
+    /// master bus after the reverb).
     fn bus_channel_group(&self, bus_id: &Guid) -> Result<*mut c_void, FmodError> {
         unsafe {
             let mut bus: *mut c_void = std::ptr::null_mut();
@@ -680,6 +716,10 @@ impl System {
                 "FMOD_Studio_System_GetBusByID",
                 (self.fmod.api.system_get_bus_by_id)(self.raw, bus_id, &mut bus),
             )?;
+            let mut existing: *mut c_void = std::ptr::null_mut();
+            if (self.fmod.api.bus_get_channel_group)(bus, &mut existing) == 0 && !existing.is_null() {
+                return Ok(existing);
+            }
             check(
                 "FMOD_Studio_Bus_LockChannelGroup",
                 (self.fmod.api.bus_lock_channel_group)(bus),
@@ -704,6 +744,50 @@ impl System {
             }
             Err(last)
         }
+    }
+
+    /// Switches metering on at the head of the master bus.
+    ///
+    /// Exists for one diagnosis only: an event can be `Playing` as far as FMOD
+    /// is concerned and still send nothing at all to the output — measured on a
+    /// modded electric car whose author emptied the engine events. Without a
+    /// meter that case leaves no trace anywhere, and "I hear nothing" cannot be
+    /// told apart from a fault of ours after the fact.
+    pub fn install_output_meter(&self, master_bus: &Guid) -> Result<Meter, FmodError> {
+        let group = self.bus_channel_group(master_bus)?;
+        let mut dsp: *mut c_void = std::ptr::null_mut();
+        unsafe {
+            check(
+                "FMOD_ChannelGroup_GetDSP",
+                (self.fmod.api.channel_group_get_dsp)(group, DSP_HEAD, &mut dsp),
+            )?;
+            // Output side only: the input of the head is the same signal
+            // before its own processing, which says nothing more.
+            check(
+                "FMOD_DSP_SetMeteringEnabled",
+                (self.fmod.api.dsp_set_metering_enabled)(dsp, 0, 1),
+            )?;
+        }
+        Ok(Meter(dsp))
+    }
+
+    /// Loudest sample on any channel since the last reading, 0 to 1 (and a
+    /// little above on a hot mix). `None` when nothing was mixed since then —
+    /// no reading is not the same thing as silence.
+    pub fn output_peak(&self, meter: Meter) -> Result<Option<f32>, FmodError> {
+        // SAFETY: plain-old-data, filled by FMOD.
+        let mut output: MeteringInfo = unsafe { std::mem::zeroed() };
+        unsafe {
+            check(
+                "FMOD_DSP_GetMeteringInfo",
+                (self.fmod.api.dsp_get_metering_info)(meter.0, std::ptr::null_mut(), &mut output),
+            )?;
+        }
+        if output.numsamples <= 0 {
+            return Ok(None);
+        }
+        let channels = (output.numchannels.max(0) as usize).min(output.peaklevel.len());
+        Ok(Some(output.peaklevel[..channels].iter().copied().fold(0.0, f32::max)))
     }
 
     /// Changes how much room is mixed in, on a reverb already installed.
