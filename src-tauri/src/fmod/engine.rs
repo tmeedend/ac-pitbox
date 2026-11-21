@@ -299,16 +299,7 @@ fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
     loop {
         match rx.recv_timeout(TICK) {
             Ok(Command::Play(request, reply)) => {
-                stop_current(&loaded, &mut playing);
-                let outcome = start(&mut loaded, &mut playing, request, listener);
-                if let Err(e) = &outcome {
-                    // Not an error the user sees: it is the switch to the
-                    // in-house decoder (FMOD§4.2). But an install packaged as an
-                    // .exe has no console, so without this line a bug report
-                    // carries nothing at all.
-                    log::warn!("fmod: native audition unavailable, falling back to the decoder: {e}");
-                }
-                let _ = reply.send(outcome);
+                let _ = reply.send(play(&mut loaded, &mut playing, request, listener));
             }
             Ok(Command::SetRev(value)) => {
                 if let Some(p) = &mut playing {
@@ -317,19 +308,12 @@ fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
                     // compare against (FMOD§6quater).
                     p.throttle.slider_moved(p.manual_rev, value);
                     p.manual_rev = value;
-                    // Touching the slider mid-start is a takeover like any
-                    // other: the starter falls silent rather than turning under
-                    // an engine the user has already revved.
-                    if p.startup.take().is_some() {
-                        if let Some(l) = &loaded {
-                            drive_starter(l, &mut p.ignition, false);
-                        }
-                    }
-                    // Dragging the slider is an explicit takeover: the routine
-                    // stops rather than fighting the hand that moved it.
-                    if p.showcase.take().is_some() {
-                        p.throttle.take_over();
-                    }
+                    // Touching the slider is a takeover: the starter falls
+                    // silent rather than turning under an engine the user has
+                    // already revved, and the routine stops rather than
+                    // fighting the hand that moved it.
+                    p.end_startup(&loaded);
+                    p.end_showcase();
                 }
                 set_role(&loaded, &playing, |roles| roles.rev.as_ref(), value);
             }
@@ -337,14 +321,8 @@ fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
                 if let Some(p) = &mut playing {
                     // Taking the slider in hand is a takeover, exactly like
                     // moving it: the starter and the showcase both let go.
-                    if p.startup.take().is_some() {
-                        if let Some(l) = &loaded {
-                            drive_starter(l, &mut p.ignition, false);
-                        }
-                    }
-                    if p.showcase.take().is_some() {
-                        p.throttle.take_over();
-                    }
+                    p.end_startup(&loaded);
+                    p.end_showcase();
                     // After `take_over`, which clears the pedal it just set.
                     p.throttle.pedal_set(down);
                 }
@@ -357,95 +335,17 @@ fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
                     }
                 }
             }
-            Ok(Command::Showcase(on)) => {
-                if let Some(p) = &mut playing {
-                    if p.startup.take().is_some() {
-                        if let Some(l) = &loaded {
-                            drive_starter(l, &mut p.ignition, false);
-                        }
-                    }
-                    p.showcase =
-                        on.then(|| Showcase::new(p.manual_rev, p.rev_ceiling, p.limiter.as_ref().map(|l| l.at_rev)));
-                    if !on {
-                        // Hand the engine back to the slider where it left it,
-                        // rather than wherever the last blip happened to stop.
-                        // The throttle goes back to its resting value the same
-                        // way — the next tick is what actually sends it.
-                        p.throttle.take_over();
-                        let manual = p.manual_rev;
-                        set_role(&loaded, &playing, |r| r.rev.as_ref(), manual);
-                    }
-                }
-            }
+            Ok(Command::Showcase(on)) => set_showcase(&loaded, &mut playing, on),
             Ok(Command::SwitchEvent(request, reply)) => {
-                let outcome = match (&loaded, &mut playing) {
-                    (Some(l), Some(p)) => switch_event(l, p, &request, &listener),
-                    _ => Err("nothing is playing".to_string()),
-                };
-                if let Err(e) = &outcome {
-                    log::warn!("fmod: could not switch to {}: {e}", request.event_path);
-                }
-                let _ = reply.send(outcome);
+                let _ = reply.send(switch(&loaded, &mut playing, &request, &listener));
             }
             Ok(Command::Stop) => stop_current(&loaded, &mut playing),
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
 
-        // The showcase advances on the tick, which is why it lives here and not
-        // in the interface: a blip is a couple of hundred milliseconds of
-        // rising engine speed, sampled every 20 ms.
         if let Some(p) = &mut playing {
-            // The start owns the engine while it runs — before the showcase and
-            // before the slider's throttle, both of which would be arguing with
-            // it about the same two parameters.
-            if let Some(startup) = &mut p.startup {
-                let step = startup.tick(TICK);
-                if step.done {
-                    p.startup = None;
-                    p.manual_rev = step.rev;
-                    // Hand back where the engine actually is, not where the
-                    // slider was told it would be.
-                    p.throttle.take_over();
-                }
-                if let Some(l) = &loaded {
-                    drive_starter(l, &mut p.ignition, step.starter);
-                    if let Some(param) = p.roles.rev.as_ref() {
-                        let _ = l
-                            .system
-                            .set_parameter(p.instance, &param.name, step.rev.clamp(param.min, param.max));
-                    }
-                    if let Some(param) = p.roles.throttle.as_ref() {
-                        let _ =
-                            l.system
-                                .set_parameter(p.instance, &param.name, step.throttle.clamp(param.min, param.max));
-                    }
-                }
-            } else if let Some(showcase) = &mut p.showcase {
-                let (rev, throttle) = showcase.tick(TICK);
-                if let Some(l) = &loaded {
-                    drive_limiter(l, &mut p.limiter, rev);
-                }
-                if let (Some(l), Some(param)) = (&loaded, p.roles.rev.as_ref()) {
-                    let _ = l
-                        .system
-                        .set_parameter(p.instance, &param.name, rev.clamp(param.min, param.max));
-                }
-                if let (Some(l), Some(param)) = (&loaded, p.roles.throttle.as_ref()) {
-                    let _ = l
-                        .system
-                        .set_parameter(p.instance, &param.name, throttle.clamp(param.min, param.max));
-                }
-            // Nobody is showing off: the throttle follows the slider's own
-            // direction, which is the only thing that tells accelerating from
-            // lifting off at a given engine speed (FMOD§6quater).
-            } else if let Some(throttle) = p.throttle.tick(TICK) {
-                if let (Some(l), Some(param)) = (&loaded, p.roles.throttle.as_ref()) {
-                    let _ = l
-                        .system
-                        .set_parameter(p.instance, &param.name, throttle.clamp(param.min, param.max));
-                }
-            }
+            advance(&loaded, p);
         }
 
         // Every tick, whether or not anything is playing: this is where FMOD
@@ -466,6 +366,129 @@ fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
     stop_current(&loaded, &mut playing);
 }
 
+/// `Play`: whatever plays stops, and the new audition starts.
+fn play(
+    loaded: &mut Option<Loaded>,
+    playing: &mut Option<Playing>,
+    request: PlayRequest,
+    listener: Ear,
+) -> Result<PlayReport, String> {
+    stop_current(loaded, playing);
+    let outcome = start(loaded, playing, request, listener);
+    if let Err(e) = &outcome {
+        // Not an error the user sees: it is the switch to the in-house decoder
+        // (FMOD§4.2). But an install packaged as an .exe has no console, so
+        // without this line a bug report carries nothing at all.
+        log::warn!("fmod: native audition unavailable, falling back to the decoder: {e}");
+    }
+    outcome
+}
+
+/// `SwitchEvent`: the other view under the audition under way.
+fn switch(
+    loaded: &Option<Loaded>,
+    playing: &mut Option<Playing>,
+    request: &SwitchRequest,
+    listener: &Ear,
+) -> Result<PlayReport, String> {
+    let outcome = match (loaded, playing) {
+        (Some(l), Some(p)) => switch_event(l, p, request, listener),
+        _ => Err("nothing is playing".to_string()),
+    };
+    if let Err(e) = &outcome {
+        log::warn!("fmod: could not switch to {}: {e}", request.event_path);
+    }
+    outcome
+}
+
+impl Playing {
+    /// Ends the start sequence, if one runs, with the starter falling silent.
+    fn end_startup(&mut self, loaded: &Option<Loaded>) {
+        if self.startup.take().is_some() {
+            if let Some(l) = loaded {
+                drive_starter(l, &mut self.ignition, false);
+            }
+        }
+    }
+
+    /// Ends the showcase, if it runs, and takes the throttle back from it.
+    fn end_showcase(&mut self) {
+        if self.showcase.take().is_some() {
+            self.throttle.take_over();
+        }
+    }
+}
+
+/// Starts or stops the showcase (FMOD§6bis). A start under way gives way to it.
+fn set_showcase(loaded: &Option<Loaded>, playing: &mut Option<Playing>, on: bool) {
+    let Some(p) = playing else { return };
+    p.end_startup(loaded);
+    p.showcase = on.then(|| Showcase::new(p.manual_rev, p.rev_ceiling, p.limiter.as_ref().map(|l| l.at_rev)));
+    if !on {
+        // Hand the engine back to the slider where it left it, rather than
+        // wherever the last blip happened to stop. The throttle goes back to
+        // its resting value the same way — the next tick is what actually
+        // sends it.
+        p.throttle.take_over();
+        let manual = p.manual_rev;
+        set_role(loaded, playing, |r| r.rev.as_ref(), manual);
+    }
+}
+
+/// One tick of whoever drives the engine right now.
+///
+/// The showcase advances here, which is why it lives on this thread and not in
+/// the interface: a blip is a couple of hundred milliseconds of rising engine
+/// speed, sampled every 20 ms.
+fn advance(loaded: &Option<Loaded>, p: &mut Playing) {
+    // The start owns the engine while it runs — before the showcase and before
+    // the slider's throttle, both of which would be arguing with it about the
+    // same two parameters.
+    if let Some(startup) = &mut p.startup {
+        let step = startup.tick(TICK);
+        if step.done {
+            p.startup = None;
+            p.manual_rev = step.rev;
+            // Hand back where the engine actually is, not where the slider was
+            // told it would be.
+            p.throttle.take_over();
+        }
+        if let Some(l) = loaded {
+            drive_starter(l, &mut p.ignition, step.starter);
+            drive_instance(l, p, Some(step.rev), Some(step.throttle));
+        }
+    } else if let Some(showcase) = &mut p.showcase {
+        let (rev, throttle) = showcase.tick(TICK);
+        if let Some(l) = loaded {
+            drive_limiter(l, &mut p.limiter, rev);
+            drive_instance(l, p, Some(rev), Some(throttle));
+        }
+    // Nobody is showing off: the throttle follows the slider's own direction,
+    // which is the only thing that tells accelerating from lifting off at a
+    // given engine speed (FMOD§6quater).
+    } else if let Some(throttle) = p.throttle.tick(TICK) {
+        if let Some(l) = loaded {
+            drive_instance(l, p, None, Some(throttle));
+        }
+    }
+}
+
+/// Hands an engine speed, a throttle or both to the playing engine event,
+/// each clamped to its parameter's range. An event without the parameter is
+/// left alone.
+fn drive_instance(l: &Loaded, p: &Playing, rev: Option<f32>, throttle: Option<f32>) {
+    if let (Some(value), Some(param)) = (rev, p.roles.rev.as_ref()) {
+        let _ = l
+            .system
+            .set_parameter(p.instance, &param.name, value.clamp(param.min, param.max));
+    }
+    if let (Some(value), Some(param)) = (throttle, p.roles.throttle.as_ref()) {
+        let _ = l
+            .system
+            .set_parameter(p.instance, &param.name, value.clamp(param.min, param.max));
+    }
+}
+
 fn start(
     loaded: &mut Option<Loaded>,
     playing: &mut Option<Playing>,
@@ -480,42 +503,7 @@ fn start(
     }
 
     if loaded.is_none() {
-        let fmod = Fmod::load(&request.ac_root).map_err(|e| e.to_string())?;
-        let system = System::new(fmod).map_err(|e| e.to_string())?;
-        // The master bank carries the buses every car event routes into, so it
-        // goes first. Missing or refused, it is not fatal on its own — say so
-        // and let the car bank decide.
-        let master = request.ac_root.join("content").join("sfx").join("common.bank");
-        if let Err(e) = system.load_bank(&master) {
-            log::warn!("fmod: master bank {} not loaded: {e}", master.display());
-        }
-        // A room, once, for the life of the system. Best effort on purpose: a
-        // dry engine is worth playing, a silent one is not.
-        let master_bus = super::guids::master_bus(&request.ac_root);
-        if master_bus.is_none() {
-            log::warn!("fmod: master bus not found in GUIDs.txt, playing dry and unmetered");
-        }
-        let reverb = master_bus.and_then(|bus| {
-            system
-                .install_room_reverb(&bus, request.reverb_wet_db)
-                .map_err(|e| log::warn!("fmod: no room reverb, playing dry: {e}"))
-                .ok()
-        });
-        // Best effort too: without it a silent engine goes unremarked, which
-        // is how things were before, not a reason to refuse to play.
-        let meter = master_bus.and_then(|bus| {
-            system
-                .install_output_meter(&bus)
-                .map_err(|e| log::warn!("fmod: no output meter, silence will go unreported: {e}"))
-                .ok()
-        });
-        *loaded = Some(Loaded {
-            ac_root: request.ac_root.clone(),
-            system,
-            bank: None,
-            reverb,
-            meter,
-        });
+        *loaded = Some(Loaded::build(&request.ac_root, request.reverb_wet_db)?);
     }
 
     let l = loaded.as_mut().expect("just built");
@@ -528,62 +516,12 @@ fn start(
         }
     }
 
-    // Swap the car bank only when it actually changes: reloading a 30 MB bank
-    // to play the same mod again would be pure waste.
-    let already = l.bank.as_ref().is_some_and(|(path, _)| *path == request.bank);
-    if !already {
-        if let Some((_, previous)) = l.bank.take() {
-            if let Err(e) = l.system.unload_bank(previous) {
-                log::warn!("fmod: could not unload the previous bank: {e}");
-            }
-        }
-        let bank = l.system.load_bank(&request.bank).map_err(|e| e.to_string())?;
-        l.bank = Some((request.bank.clone(), bank));
-    }
+    l.use_bank(&request.bank)?;
     let bank_ready = began.elapsed();
 
-    // The limiter, prepared but silent. Best effort throughout: a car without
-    // one, or whose limiter event will not load, simply revs out quietly.
-    let limiter = match (request.limiter_guid, request.limiter_rev) {
-        (Some(guid), Some(at_rev)) => match l.system.event(&guid) {
-            Ok(description) => {
-                let _ = l.system.load_sample_data(description);
-                let roles = l
-                    .system
-                    .parameters(description)
-                    .map(|found| params::classify(&found))
-                    .unwrap_or_default();
-                Some(Limiter {
-                    description,
-                    at_rev,
-                    instance: None,
-                    roles,
-                })
-            }
-            Err(e) => {
-                log::warn!("fmod: no limiter event, revving out silently: {e}");
-                None
-            }
-        },
-        _ => None,
-    };
+    let limiter = prepare_limiter(l, request.limiter_guid, request.limiter_rev);
 
-    // The starter, prepared but silent — same treatment as the limiter, and
-    // best effort for the same reason: a car whose ignition event will not load
-    // is a car that starts already running, which is what every Kunos car does.
-    let ignition = request.ignition_guid.and_then(|guid| match l.system.event(&guid) {
-        Ok(description) => {
-            let _ = l.system.load_sample_data(description);
-            Some(Ignition {
-                description,
-                instance: None,
-            })
-        }
-        Err(e) => {
-            log::warn!("fmod: no ignition event, starting already running: {e}");
-            None
-        }
-    });
+    let ignition = request.ignition_guid.and_then(|guid| prepare_ignition(l, guid));
     // A car that has one starts **at rest**: the first mixed block must be a
     // stopped engine, not an idling one, or the start is heard over a running
     // motor (FMOD§6sexies).
@@ -593,30 +531,7 @@ fn start(
         None => (request.rev, request.throttle),
     };
 
-    // The requested view first, then the other one. A view that fails is not
-    // the end of the native path when the other view plays: measured on
-    // `peugeot_504`, whose `engine_ext` dies on start while `engine_int` plays
-    // normally — an engine heard from the seat beats one decoded from a sample.
-    let mut failures = Vec::new();
-    let mut opened = None;
-    for (event_path, guid) in engine_candidates(&request) {
-        match open_engine(l, guid, event_path, first_rev, first_throttle, &listener) {
-            Ok((instance, roles)) => {
-                opened = Some((event_path.to_string(), guid, instance, roles));
-                break;
-            }
-            Err(e) => failures.push(format!("{event_path}: {e}")),
-        }
-    }
-    let Some((event_path, guid, instance, roles)) = opened else {
-        return Err(failures.join("; "));
-    };
-    if !failures.is_empty() {
-        log::warn!(
-            "fmod: playing {event_path} instead of the view asked for — {}",
-            failures.join("; ")
-        );
-    }
+    let (event_path, guid, instance, roles) = open_first_engine(l, &request, first_rev, first_throttle, &listener)?;
 
     // **A slow play is felt as a frozen key, so it has to leave a trace.**
     // The interesting case is the *second* audition of the same mod, where
@@ -651,6 +566,151 @@ fn start(
         silence: SilenceWatch::default(),
     });
     Ok(report)
+}
+
+impl Loaded {
+    /// Loads the game's DLLs, builds the system and its master bank, and puts
+    /// the room and the output meter on the master bus.
+    fn build(ac_root: &std::path::Path, reverb_wet_db: f32) -> Result<Loaded, String> {
+        let fmod = Fmod::load(ac_root).map_err(|e| e.to_string())?;
+        let system = System::new(fmod).map_err(|e| e.to_string())?;
+        // The master bank carries the buses every car event routes into, so it
+        // goes first. Missing or refused, it is not fatal on its own — say so
+        // and let the car bank decide.
+        let master = ac_root.join("content").join("sfx").join("common.bank");
+        if let Err(e) = system.load_bank(&master) {
+            log::warn!("fmod: master bank {} not loaded: {e}", master.display());
+        }
+        // A room, once, for the life of the system. Best effort on purpose: a
+        // dry engine is worth playing, a silent one is not.
+        let master_bus = super::guids::master_bus(ac_root);
+        if master_bus.is_none() {
+            log::warn!("fmod: master bus not found in GUIDs.txt, playing dry and unmetered");
+        }
+        let reverb = master_bus.and_then(|bus| {
+            system
+                .install_room_reverb(&bus, reverb_wet_db)
+                .map_err(|e| log::warn!("fmod: no room reverb, playing dry: {e}"))
+                .ok()
+        });
+        // Best effort too: without it a silent engine goes unremarked, which
+        // is how things were before, not a reason to refuse to play.
+        let meter = master_bus.and_then(|bus| {
+            system
+                .install_output_meter(&bus)
+                .map_err(|e| log::warn!("fmod: no output meter, silence will go unreported: {e}"))
+                .ok()
+        });
+        Ok(Loaded {
+            ac_root: ac_root.to_path_buf(),
+            system,
+            bank: None,
+            reverb,
+            meter,
+        })
+    }
+
+    /// Makes `bank_path` the one car bank loaded, unloading the previous one.
+    fn use_bank(&mut self, bank_path: &std::path::Path) -> Result<(), String> {
+        // Swap the car bank only when it actually changes: reloading a 30 MB bank
+        // to play the same mod again would be pure waste.
+        let already = self.bank.as_ref().is_some_and(|(path, _)| path == bank_path);
+        if !already {
+            if let Some((_, previous)) = self.bank.take() {
+                if let Err(e) = self.system.unload_bank(previous) {
+                    log::warn!("fmod: could not unload the previous bank: {e}");
+                }
+            }
+            let bank = self.system.load_bank(bank_path).map_err(|e| e.to_string())?;
+            self.bank = Some((bank_path.to_path_buf(), bank));
+        }
+        Ok(())
+    }
+}
+
+/// The limiter event, loaded and ready to be struck, when the car has one
+/// and states where it belongs. Best effort throughout: a car without one, or
+/// whose limiter event will not load, simply revs out quietly.
+fn prepare_limiter(l: &Loaded, guid: Option<Guid>, at_rev: Option<f32>) -> Option<Limiter> {
+    match (guid, at_rev) {
+        (Some(guid), Some(at_rev)) => match l.system.event(&guid) {
+            Ok(description) => {
+                let _ = l.system.load_sample_data(description);
+                let roles = l
+                    .system
+                    .parameters(description)
+                    .map(|found| params::classify(&found))
+                    .unwrap_or_default();
+                Some(Limiter {
+                    description,
+                    at_rev,
+                    instance: None,
+                    roles,
+                })
+            }
+            Err(e) => {
+                log::warn!("fmod: no limiter event, revving out silently: {e}");
+                None
+            }
+        },
+        _ => None,
+    }
+}
+
+/// The starter, loaded but silent — same treatment as the limiter, and best
+/// effort for the same reason: a car whose ignition event will not load is a
+/// car that starts already running, which is what every Kunos car does.
+fn prepare_ignition(l: &Loaded, guid: Guid) -> Option<Ignition> {
+    match l.system.event(&guid) {
+        Ok(description) => {
+            let _ = l.system.load_sample_data(description);
+            Some(Ignition {
+                description,
+                instance: None,
+            })
+        }
+        Err(e) => {
+            log::warn!("fmod: no ignition event, starting already running: {e}");
+            None
+        }
+    }
+}
+
+/// The first engine event of the request that plays: its path, GUID, the
+/// instance and its parameter roles.
+fn open_first_engine(
+    l: &Loaded,
+    request: &PlayRequest,
+    rev: f32,
+    throttle: f32,
+    ear: &Ear,
+) -> Result<(String, Guid, super::sys::EventInstance, Roles), String> {
+    // The requested view first, then the other one. A view that fails is not
+    // the end of the native path when the other view plays: measured on
+    // `peugeot_504`, whose `engine_ext` dies on start while `engine_int` plays
+    // normally — an engine heard from the seat beats one decoded from a sample.
+    let mut failures = Vec::new();
+    let mut opened = None;
+    for (event_path, guid) in engine_candidates(request) {
+        match open_engine(l, guid, event_path, rev, throttle, ear) {
+            Ok((instance, roles)) => {
+                opened = Some((event_path.to_string(), guid, instance, roles));
+                break;
+            }
+            Err(e) => failures.push(format!("{event_path}: {e}")),
+        }
+    }
+    let Some(opened) = opened else {
+        return Err(failures.join("; "));
+    };
+    let event_path = &opened.0;
+    if !failures.is_empty() {
+        log::warn!(
+            "fmod: playing {event_path} instead of the view asked for — {}",
+            failures.join("; ")
+        );
+    }
+    Ok(opened)
 }
 
 /// The engine events to try, in order: the one asked for, then the other
