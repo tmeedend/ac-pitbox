@@ -124,7 +124,8 @@ replier sur le décodeur, on essaie **l'autre vue** du même moteur : un moteur
 entendu de l'habitacle vaut mieux qu'un échantillon. Inversement, un événement
 qui joue sans rien envoyer en sortie pendant trois secondes ne déclenche pas le
 repli — le bank est muet, et le décodeur ferait entendre un autre moteur que
-celui du jeu — mais il laisse une ligne de journal.
+celui du jeu : la fiche dit que ce son moteur est muet, et le journal le
+note.
 
 ### 4.2 Chargement des DLL
 

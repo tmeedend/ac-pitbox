@@ -411,6 +411,7 @@
     "triedYes": "Provata ✓",
     "triedNo": "Mai provata",
     "engineSound": "Suono del motore",
+    "engineSilent": "Questo suono del motore è muto.",
     "viewExterior": "Esterno",
     "viewInterior": "Interno",
     "viewEnterCockpit": "Vista interna",

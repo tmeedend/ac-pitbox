@@ -411,6 +411,7 @@
     "triedYes": "Gefahren ✓",
     "triedNo": "Nie gefahren",
     "engineSound": "Motorsound",
+    "engineSilent": "Dieser Motorsound ist stumm.",
     "viewExterior": "Außen",
     "viewInterior": "Innen",
     "viewEnterCockpit": "Innenansicht",

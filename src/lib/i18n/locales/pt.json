@@ -411,6 +411,7 @@
     "triedYes": "Pilotado ✓",
     "triedNo": "Nunca pilotado",
     "engineSound": "Som do motor",
+    "engineSilent": "Este som de motor está mudo.",
     "viewExterior": "Exterior",
     "viewInterior": "Interior",
     "viewEnterCockpit": "Vista interior",

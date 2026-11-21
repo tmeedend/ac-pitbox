@@ -202,11 +202,17 @@ impl FmodEngineHandle {
     }
 }
 
+/// Told the path of an engine event that plays in silence (see
+/// [`SilenceWatch`]), so that the interface can say so. A closure rather than
+/// an `AppHandle`: a domain module importing Tauri's emitter makes the test
+/// binary unrunnable (CLAUDE.md), so the façade does the emitting.
+pub type SilenceSink = Box<dyn Fn(&str) + Send>;
+
 /// Starts the thread. Nothing is loaded yet: the DLLs are only touched on the
 /// first `Play`, so an install without Assetto Corsa never pays for this.
-pub fn spawn() -> FmodEngineHandle {
+pub fn spawn(on_silent: SilenceSink) -> FmodEngineHandle {
     let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || run(rx));
+    std::thread::spawn(move || run(rx, on_silent));
     FmodEngineHandle(Mutex::new(tx))
 }
 
@@ -800,7 +806,7 @@ impl Throttle {
     }
 }
 
-fn run(rx: Receiver<Command>) {
+fn run(rx: Receiver<Command>, on_silent: SilenceSink) {
     let mut loaded: Option<Loaded> = None;
     let mut playing: Option<Playing> = None;
     // Kept across plays: moving the camera, switching sound mod and listening
@@ -966,7 +972,9 @@ fn run(rx: Receiver<Command>) {
                 log::warn!("fmod: update failed: {e}");
             }
             if let (Some(meter), Some(p)) = (l.meter, &mut playing) {
-                watch_silence(l, meter, p);
+                if watch_silence(l, meter, p) {
+                    on_silent(&p.event_path);
+                }
             }
         }
     }
@@ -1326,14 +1334,14 @@ fn switch_event(l: &Loaded, p: &mut Playing, request: &SwitchRequest, ear: &Ear)
 }
 
 /// One reading of the output meter, and the log line when the engine event
-/// turns out to be silent (see [`SilenceWatch`]).
-fn watch_silence(l: &Loaded, meter: Meter, p: &mut Playing) {
+/// turns out to be silent (see [`SilenceWatch`]). True on that one tick.
+fn watch_silence(l: &Loaded, meter: Meter, p: &mut Playing) -> bool {
     let peak = match l.system.output_peak(meter) {
         Ok(peak) => peak,
         Err(e) => {
             log::warn!("fmod: output meter unreadable, silence will go unreported: {e}");
             p.silence.done = true;
-            return;
+            return false;
         }
     };
     if let Some(loudest) = p.silence.observe(TICK, peak) {
@@ -1342,7 +1350,9 @@ fn watch_silence(l: &Loaded, meter: Meter, p: &mut Playing) {
             p.event_path,
             SILENCE_WINDOW,
         );
+        return true;
     }
+    false
 }
 
 /// Loads an event's samples and waits for them, up to `SAMPLE_WAIT`.
@@ -1879,7 +1889,7 @@ mod tests {
         let bank =
             crate::enginesound::find_bank(&bank_dir).unwrap_or_else(|| panic!("no .bank in {}", bank_dir.display()));
 
-        let handle = spawn();
+        let handle = spawn(Box::new(|_| {}));
         let request = PlayRequest {
             ac_root,
             bank,
@@ -2077,7 +2087,7 @@ mod tests {
             None => eprintln!("  no ignition event — the engine is found already running"),
         }
 
-        let handle = spawn();
+        let handle = spawn(Box::new(|_| {}));
         let report = handle
             .play(PlayRequest {
                 ac_root,
@@ -2164,7 +2174,7 @@ mod tests {
         let (ceiling, idle) = car_speeds(&ac_root, &car, &bank);
         let limiter = super::super::guids::resolve_event(&bank_dir, Some(&ac_root), &car, "limiter");
 
-        let handle = spawn();
+        let handle = spawn(Box::new(|_| {}));
         handle
             .play(PlayRequest {
                 ac_root,

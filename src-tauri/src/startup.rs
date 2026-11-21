@@ -318,6 +318,16 @@ pub(crate) fn start_services(app: &App, conn: Connection) {
     // Thread propriétaire du système FMOD (§4.3). Rien n'est chargé
     // ici : les DLL du jeu ne sont touchées qu'à la première écoute,
     // donc une install sans Assetto Corsa ne paie rien.
+    // An engine event that plays in silence is said on screen (FMOD§4.1):
+    // the thread reports it, the event carries it to the detail page.
     #[cfg(windows)]
-    app.manage(fmod::engine::spawn());
+    {
+        use tauri::Emitter;
+        let handle = app.handle().clone();
+        app.manage(fmod::engine::spawn(Box::new(move |event_path| {
+            if let Err(e) = handle.emit("engine://silent", event_path) {
+                log::warn!("fmod: could not tell the interface {event_path} is silent: {e}");
+            }
+        })));
+    }
 }

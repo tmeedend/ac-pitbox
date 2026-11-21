@@ -1,6 +1,7 @@
 <script lang="ts">
   // The rev slider and the throttle-blip button of an engine audition (FMOD§2.4),
-  // shared by the car's "Engine sound" card and the sound mod's own page.
+  // shared by the car's "Engine sound" card and the sound mod's own page — and,
+  // above them, the note that the engine being heard is a silent one (FMOD§4.1).
   //
   // Renders nothing unless the game's real engine is playing AND its event
   // exposes a recognisable rev parameter: the Web Audio fallback plays a frozen
@@ -14,6 +15,7 @@
     engineControls,
     engineRev,
     engineShowcase,
+    engineSilent,
     setEnginePedal,
     setEngineRev,
     setEngineShowcase,
@@ -26,6 +28,9 @@
   });
 </script>
 
+{#if engineSilent()}
+  <p class="silent">{t("detail.engineSilent")}</p>
+{/if}
 {#if revControls}
   <div class="rev">
     <!-- The slider steps aside during the showcase: both drive the same
@@ -52,6 +57,12 @@
 {/if}
 
 <style>
+  .silent {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
   .rev {
     display: flex;
     align-items: flex-end;

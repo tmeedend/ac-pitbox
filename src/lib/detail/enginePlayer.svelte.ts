@@ -8,6 +8,7 @@
 // Rien à voir avec le moteur audio de la musique Big Picture (`music/engine.rs`,
 // côté Rust) : celui-ci est purement Web Audio, dans la webview, et n'a ni
 // playlist ni fondu enchaîné à gérer.
+import { listen } from "@tauri-apps/api/event";
 import {
   auditionEngineNative,
   auditionEngineSound,
@@ -40,6 +41,27 @@ let nativeEntry: { parentId: string; subId: string | null } | null = null;
  * raison que le reste : la fiche se démonte, le son non. */
 let rev = $state(0);
 let showcase = $state(false);
+/** The game's engine plays this event and nothing comes out of it: the bank's
+ * author emptied it, as on a modded electric car (FMOD§4.1). Said by Rust,
+ * three seconds after the start. */
+let silent = $state(false);
+let listeningForSilence = false;
+
+/** Subscribes once, at the first native audition: the event only ever comes
+ * from one. A report about another event — a view switched or a car changed
+ * meanwhile — is not about what plays now. */
+async function listenForSilence(): Promise<void> {
+  if (listeningForSilence) return;
+  listeningForSilence = true;
+  try {
+    await listen<string>("engine://silent", (e) => {
+      if (native?.eventPath === e.payload) silent = true;
+    });
+  } catch (e) {
+    listeningForSilence = false;
+    console.warn(`[son moteur] silence non suivi : ${e}`);
+  }
+}
 
 /** Dernier angle envoyé au moteur, pour ne pas répéter le même. */
 let lastAngle = { azimuth: 999, elevation: 999, distance: 0 };
@@ -122,6 +144,11 @@ export function engineState(parentId: string, subId: string | null): "off" | "lo
   if (playing === key) return "on";
   if (loading === key) return "loading";
   return "off";
+}
+
+/** Whether the engine being heard is a silent one (see `silent`). */
+export function engineSilent(): boolean {
+  return silent;
 }
 
 /** Réglages de l'écoute en cours, `null` quand c'est le repli Web Audio qui
@@ -251,6 +278,7 @@ export async function switchEngineView(interior: boolean): Promise<void> {
     // The engine may have been stopped, or another one started, meanwhile.
     if (!native || nativeEntry !== entry) return;
     native = { ...native, ...switched };
+    silent = false;
     forgetEar();
     placeEar(interior);
   } catch (e) {
@@ -262,6 +290,7 @@ export async function switchEngineView(interior: boolean): Promise<void> {
 export function stopEngine(): void {
   playing = null;
   showcase = false;
+  silent = false;
   if (native) {
     native = null;
     nativeEntry = null;
@@ -315,6 +344,7 @@ export async function toggleEngine(
   // reste le seul chemin fonctionnant sans installation du jeu (FMOD§4.1). Il n'en
   // reste qu'une ligne de journal.
   loading = key;
+  void listenForSilence();
   try {
     const audition = await auditionEngineNative(parentId, subId, interior);
     native = audition;
