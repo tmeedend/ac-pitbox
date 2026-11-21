@@ -17,7 +17,11 @@
 //! unit-tested without a DLL anywhere in sight. `sys` is the Windows-only FFI,
 //! and holds every fact about the ABI that FMOD's own headers get wrong.
 //! `listener` is where the ear sits, as geometry the engine thread hands over.
+//! `drive` is how the engine is driven over time — start, throttle, showcase,
+//! silence — as clockless models the thread ticks, testable without a DLL.
 
+#[cfg(windows)]
+mod drive;
 #[cfg(windows)]
 pub mod engine;
 pub mod guids;
