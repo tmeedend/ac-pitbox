@@ -623,39 +623,7 @@ impl System {
                 (self.fmod.api.system_get_low_level)(self.raw, &mut low),
             )?;
 
-            let mut bus: *mut c_void = std::ptr::null_mut();
-            check(
-                "FMOD_Studio_System_GetBusByID",
-                (self.fmod.api.system_get_bus_by_id)(self.raw, master_bus, &mut bus),
-            )?;
-
-            // A bus has no channel group until something needs one, and locking
-            // is what forces it into existence — but only from the next update.
-            check(
-                "FMOD_Studio_Bus_LockChannelGroup",
-                (self.fmod.api.bus_lock_channel_group)(bus),
-            )?;
-
-            let mut group: *mut c_void = std::ptr::null_mut();
-            let mut last = FmodError::Call {
-                call: "FMOD_Studio_Bus_GetChannelGroup",
-                code: 46, // FMOD_ERR_NOTREADY, in case the loop never runs
-            };
-            for _ in 0..50 {
-                let _ = self.update();
-                let rc = (self.fmod.api.bus_get_channel_group)(bus, &mut group);
-                if rc == 0 && !group.is_null() {
-                    break;
-                }
-                last = FmodError::Call {
-                    call: "FMOD_Studio_Bus_GetChannelGroup",
-                    code: rc,
-                };
-                std::thread::sleep(std::time::Duration::from_millis(5));
-            }
-            if group.is_null() {
-                return Err(last);
-            }
+            let group = self.bus_channel_group(master_bus)?;
 
             let mut dsp: *mut c_void = std::ptr::null_mut();
             check(
@@ -696,6 +664,45 @@ impl System {
                 (self.fmod.api.channel_group_add_dsp)(group, 0, dsp),
             )?;
             Ok(Reverb(dsp))
+        }
+    }
+
+    /// The low-level channel group behind a Studio bus, locked into existence.
+    ///
+    /// A bus has no channel group until something needs one, and locking is
+    /// what forces it into existence — but only from the next update, hence the
+    /// short wait. The lock is never released: the group is wanted for the life
+    /// of the system.
+    fn bus_channel_group(&self, bus_id: &Guid) -> Result<*mut c_void, FmodError> {
+        unsafe {
+            let mut bus: *mut c_void = std::ptr::null_mut();
+            check(
+                "FMOD_Studio_System_GetBusByID",
+                (self.fmod.api.system_get_bus_by_id)(self.raw, bus_id, &mut bus),
+            )?;
+            check(
+                "FMOD_Studio_Bus_LockChannelGroup",
+                (self.fmod.api.bus_lock_channel_group)(bus),
+            )?;
+
+            let mut group: *mut c_void = std::ptr::null_mut();
+            let mut last = FmodError::Call {
+                call: "FMOD_Studio_Bus_GetChannelGroup",
+                code: 46, // FMOD_ERR_NOTREADY, in case the loop never runs
+            };
+            for _ in 0..50 {
+                let _ = self.update();
+                let rc = (self.fmod.api.bus_get_channel_group)(bus, &mut group);
+                if rc == 0 && !group.is_null() {
+                    return Ok(group);
+                }
+                last = FmodError::Call {
+                    call: "FMOD_Studio_Bus_GetChannelGroup",
+                    code: rc,
+                };
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(last)
         }
     }
 

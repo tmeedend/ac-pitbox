@@ -1034,43 +1034,7 @@ fn start(
         None => (request.rev, request.throttle),
     };
 
-    // Set both before starting, so the very first mixed block is already at the
-    // requested engine speed rather than sliding up to it.
-    if let Some(p) = &roles.throttle {
-        let _ = l
-            .system
-            .set_parameter(instance, &p.name, first_throttle.clamp(p.min, p.max));
-    }
-    if let Some(p) = &roles.rev {
-        let _ = l.system.set_parameter(instance, &p.name, first_rev.clamp(p.min, p.max));
-    }
-
-    // The car sits at the origin; the ear goes where the caller last put it.
-    // Both are needed before `start`, or the first mixed block is computed with
-    // the event at the default position.
-    //
-    // **The event faces -Z, the car's tail, and that is deliberate.** The model
-    // itself faces +Z — measured, not assumed: in `ford_gt40.kn5` the
-    // `SUSP_FRONT_*` nodes sit at z = +1.08 to +1.36 and `SUSP_REAR_*` at
-    // z = -1.31, and the converter applies no change of frame at all (see the
-    // header of `kn5-gltf/src/geometry.rs`). Pointing the event at +Z along
-    // with the geometry therefore *looks* right and sounds backwards: standing
-    // at the bonnet gives you the exhaust.
-    //
-    // So `Event Cone Angle` = 0 is the **tail** in AC's banks, not the nose.
-    // Which end of that is responsible — the game passing the car's backward
-    // vector, or the sound designers authoring the cone from the exhaust — is
-    // not something this side can tell, and it does not change what to do.
-    // Only the ear could catch it: the cone readings are symmetric about the
-    // axis, so 0-at-the-nose and 0-at-the-tail measure identically.
-    if let Err(e) = l.system.set_instance_3d(instance, &CAR_ATTRIBUTES) {
-        log::warn!("fmod: could not place the event in space: {e}");
-    }
-    if let Err(e) = l.system.set_listener(&listener.attributes()) {
-        log::warn!("fmod: could not place the listener: {e}");
-    }
-
-    l.system.start(instance).map_err(|e| e.to_string())?;
+    launch(l, instance, &roles, first_rev, first_throttle, &listener)?;
 
     // One pump, then check. "Started without error" and "actually audible" are
     // different claims: an instance can come back virtual (stolen voice) or
@@ -1118,6 +1082,58 @@ fn start(
     Ok(report)
 }
 
+/// Sets an engine instance going: its engine speed and throttle, where the car
+/// and the ear are, then `start`. Shared by a fresh play and by a view switch,
+/// which must open a new instance exactly the same way. On failure the instance
+/// is released, so the caller has nothing to clean up.
+fn launch(
+    l: &Loaded,
+    instance: super::sys::EventInstance,
+    roles: &Roles,
+    rev: f32,
+    throttle: f32,
+    ear: &Ear,
+) -> Result<(), String> {
+    // Set both before starting, so the very first mixed block is already at the
+    // requested engine speed rather than sliding up to it.
+    if let Some(p) = &roles.throttle {
+        let _ = l.system.set_parameter(instance, &p.name, throttle.clamp(p.min, p.max));
+    }
+    if let Some(p) = &roles.rev {
+        let _ = l.system.set_parameter(instance, &p.name, rev.clamp(p.min, p.max));
+    }
+
+    // The car sits at the origin; the ear goes where the caller last put it.
+    // Both are needed before `start`, or the first mixed block is computed with
+    // the event at the default position.
+    //
+    // **The event faces -Z, the car's tail, and that is deliberate.** The model
+    // itself faces +Z — measured, not assumed: in `ford_gt40.kn5` the
+    // `SUSP_FRONT_*` nodes sit at z = +1.08 to +1.36 and `SUSP_REAR_*` at
+    // z = -1.31, and the converter applies no change of frame at all (see the
+    // header of `kn5-gltf/src/geometry.rs`). Pointing the event at +Z along
+    // with the geometry therefore *looks* right and sounds backwards: standing
+    // at the bonnet gives you the exhaust.
+    //
+    // So `Event Cone Angle` = 0 is the **tail** in AC's banks, not the nose.
+    // Which end of that is responsible — the game passing the car's backward
+    // vector, or the sound designers authoring the cone from the exhaust — is
+    // not something this side can tell, and it does not change what to do.
+    // Only the ear could catch it: the cone readings are symmetric about the
+    // axis, so 0-at-the-nose and 0-at-the-tail measure identically.
+    if let Err(e) = l.system.set_instance_3d(instance, &CAR_ATTRIBUTES) {
+        log::warn!("fmod: could not place the event in space: {e}");
+    }
+    if let Err(e) = l.system.set_listener(&ear.attributes()) {
+        log::warn!("fmod: could not place the listener: {e}");
+    }
+    if let Err(e) = l.system.start(instance) {
+        let _ = l.system.release_instance(instance);
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
 /// Swaps the engine event under a running audition (FMOD§6octies).
 ///
 /// **No restart**, and that is the point: the two views live in the same bank,
@@ -1140,26 +1156,7 @@ fn switch_event(l: &Loaded, p: &mut Playing, request: &SwitchRequest, ear: &Ear)
     // anyway; afterwards the slider's speed and the smoothed throttle are
     // exactly what the old instance was last given.
     let rev = if p.startup.is_some() { 0.0 } else { p.manual_rev };
-    if let Some(param) = &roles.rev {
-        let _ = l
-            .system
-            .set_parameter(instance, &param.name, rev.clamp(param.min, param.max));
-    }
-    if let Some(param) = &roles.throttle {
-        let _ = l
-            .system
-            .set_parameter(instance, &param.name, p.throttle.current.clamp(param.min, param.max));
-    }
-    if let Err(e) = l.system.set_instance_3d(instance, &CAR_ATTRIBUTES) {
-        log::warn!("fmod: could not place the event in space: {e}");
-    }
-    if let Err(e) = l.system.set_listener(&ear.attributes()) {
-        log::warn!("fmod: could not place the listener: {e}");
-    }
-    if let Err(e) = l.system.start(instance) {
-        let _ = l.system.release_instance(instance);
-        return Err(e.to_string());
-    }
+    launch(l, instance, &roles, rev, p.throttle.current, ear)?;
 
     let previous = std::mem::replace(&mut p.instance, instance);
     p.guid = request.guid;
