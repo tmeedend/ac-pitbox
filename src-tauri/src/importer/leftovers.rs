@@ -28,6 +28,25 @@ use crate::resources::ExtractionMode;
 use crate::rules::Rules;
 use crate::{archive, identity, layers};
 
+/// A temporary folder for `what`, or `None`, logged: whatever was to go
+/// through it is then left out of the import, and that must leave a trace.
+fn temp_dir_for(what: &str) -> Option<PathBuf> {
+    make_temp_dir()
+        .map_err(|e| log::warn!("{what}: no temporary folder, left out of the import: {e}"))
+        .ok()
+}
+
+/// Removes a temporary folder of ours. A failure only leaves a folder behind in
+/// `%TEMP%`, but it is logged so that the pile can be explained. Already gone
+/// is no failure: an import that moves a folder's content may take it along.
+fn remove_temp(dir: &Path) {
+    match std::fs::remove_dir_all(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => log::warn!("temporary folder {} not removed: {e}", dir.display()),
+    }
+}
+
 /// Archives imbriquées sous `dir`, à n'importe quelle profondeur (§7.3).
 ///
 /// Sert à décider si une source dont **rien** n'est reconnu mérite qu'on
@@ -762,7 +781,7 @@ struct AppLayerPart {
 /// Stages one app's parts in a temporary folder, at their paths inside the
 /// app, and says how many made it. `None` when none did.
 fn stage_app_layer(f: &Filer, app_id: &str, group: &[&AppLayerPart]) -> Option<(PathBuf, usize)> {
-    let staged = make_temp_dir().ok()?;
+    let staged = temp_dir_for(&format!("app layer {app_id}"))?;
     let mut placed = 0usize;
     for part in group {
         // `inner` vide = le reste EST le dossier de l'app : son contenu est
@@ -798,7 +817,7 @@ fn stage_app_layer(f: &Filer, app_id: &str, group: &[&AppLayerPart]) -> Option<(
         }
     }
     if placed == 0 {
-        let _ = std::fs::remove_dir_all(&staged);
+        remove_temp(&staged);
         return None;
     }
     Some((staged, placed))
@@ -885,7 +904,7 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
             }
             Err(e) => log::warn!("app layer {app_id}: {e}"),
         }
-        let _ = std::fs::remove_dir_all(&staged);
+        remove_temp(&staged);
     }
 }
 
@@ -901,12 +920,12 @@ fn keep_unreadable_archive(f: &Filer, root: &Path, p: &Path) -> Option<crate::ot
     // Extension conservée dans l'id, contrairement à une archive lisible : ce
     // qui est rangé EST l'archive, pas ce qu'elle contient.
     let id = format!("{}__{}", f.archive_name, rel.to_string_lossy());
-    let wrap = make_temp_dir().ok()?;
+    let wrap = temp_dir_for(&format!("unreadable archive {}", rel.display()))?;
     let wrapped = wrap.join(rel);
     if let Some(parent) = wrapped.parent() {
         if let Err(e) = std::fs::create_dir_all(parent) {
             log::warn!("keep_unreadable_archive {}: create wrap dir: {e}", rel.display());
-            let _ = std::fs::remove_dir_all(&wrap);
+            remove_temp(&wrap);
             return None;
         }
     }
@@ -926,7 +945,7 @@ fn keep_unreadable_archive(f: &Filer, root: &Path, p: &Path) -> Option<crate::ot
         log::warn!("keep_unreadable_archive {}: could not stage", rel.display());
         None
     };
-    let _ = std::fs::remove_dir_all(&wrap);
+    remove_temp(&wrap);
     out
 }
 
@@ -982,7 +1001,9 @@ fn open_nested(
     let Some(sevenzip) = &f.cfg.sevenzip_exe else {
         return;
     };
-    let Ok(extracted) = make_temp_dir() else { return };
+    let Some(extracted) = temp_dir_for(&format!("nested archive {}", p.display())) else {
+        return;
+    };
     // Une archive imbriquée peut peser autant que celle qui l'entoure (mods
     // CMRT-style). Sans ce signalement, la barre restait figée en fin d'item
     // sans rien dire de ce qu'elle attendait. Pas de pourcentage en
@@ -1007,7 +1028,7 @@ fn open_nested(
             }
         }
     }
-    let _ = std::fs::remove_dir_all(&extracted);
+    remove_temp(&extracted);
 }
 
 /// The content of an opened nested archive: the mods, skins and apps it
@@ -1116,6 +1137,10 @@ fn file_opaque(f: &Filer, extracted: &Path, result: &mut ArchiveResult) {
     let replaced = crate::others::game_files_replaced(f.conn, f.cfg, extracted);
     let Some(mut other) = crate::others::import_other(f.conn, f.library, f.archive_name, extracted, false, f.res_mode)
     else {
+        log::warn!(
+            "nested archive {}: id already known, its content dropped",
+            f.archive_name
+        );
         return;
     };
     if replaced > 0 {
@@ -1145,12 +1170,14 @@ fn wrap_as_other(f: &Filer, p: &Path, rel: &Path, result: &mut ArchiveResult) {
     //   - avec une enveloppe réduite au seul nom, `content/driver` atterrissait
     //     à `ac/driver` au lieu d'`ac/content/driver` (bug réel : le pilote du
     //     Lanzo jonctionné à la racine d'AC, donc invisible pour le jeu).
-    let Ok(wrap) = make_temp_dir() else { return };
+    let Some(wrap) = temp_dir_for(&format!("leftover {}", rel.display())) else {
+        return;
+    };
     let wrapped = wrap.join(rel);
     if let Some(parent) = wrapped.parent() {
         if let Err(e) = std::fs::create_dir_all(parent) {
             log::warn!("import_leftover {}: create wrap dir: {e}", rel.display());
-            let _ = std::fs::remove_dir_all(&wrap);
+            remove_temp(&wrap);
             return;
         }
     }
@@ -1182,5 +1209,5 @@ fn wrap_as_other(f: &Filer, p: &Path, rel: &Path, result: &mut ArchiveResult) {
         // moindre indice — c'est ce qui rendait la collision d'id indétectable.
         log::warn!("import_leftover {}: id already known, leftover dropped", nested_name);
     }
-    let _ = std::fs::remove_dir_all(&wrap);
+    remove_temp(&wrap);
 }
