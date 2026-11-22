@@ -759,6 +759,51 @@ struct AppLayerPart {
     provider: Option<String>,
 }
 
+/// Stages one app's parts in a temporary folder, at their paths inside the
+/// app, and says how many made it. `None` when none did.
+fn stage_app_layer(f: &Filer, app_id: &str, group: &[&AppLayerPart]) -> Option<(PathBuf, usize)> {
+    let staged = make_temp_dir().ok()?;
+    let mut placed = 0usize;
+    for part in group {
+        // `inner` vide = le reste EST le dossier de l'app : son contenu est
+        // la couche, et la racine du staging est donc sa destination.
+        let dest = if part.inner.as_os_str().is_empty() {
+            staged.clone()
+        } else {
+            staged.join(&part.inner)
+        };
+        if let Some(parent) = dest.parent() {
+            if let Err(e) = std::fs::create_dir_all(parent) {
+                log::warn!("app layer {app_id}: create staging dir: {e}");
+                continue;
+            }
+        }
+        // `copy` = la source appartient à l'utilisateur (dossier qu'il
+        // désigne) : on n'y touche pas, exactement comme `import_leftover`.
+        let ok = if part.source.is_dir() {
+            if f.copy {
+                archive::copy_dir(&part.source, &dest).is_ok()
+            } else {
+                archive::move_dir(&part.source, &dest).is_ok()
+            }
+        } else if f.copy {
+            std::fs::copy(&part.source, &dest).is_ok()
+        } else {
+            std::fs::rename(&part.source, &dest).is_ok() || std::fs::copy(&part.source, &dest).is_ok()
+        };
+        if ok {
+            placed += 1;
+        } else {
+            log::warn!("app layer {app_id}: could not stage {}", part.inner.display());
+        }
+    }
+    if placed == 0 {
+        let _ = std::fs::remove_dir_all(&staged);
+        return None;
+    }
+    Some((staged, placed))
+}
+
 /// Range en couches les restes qui visaient l'intérieur d'une app : **une
 /// couche par app**, quel qu'en soit le nombre de fichiers (§8.4).
 ///
@@ -774,45 +819,9 @@ fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveRes
 
     for app_id in by_app {
         let group: Vec<&AppLayerPart> = parts.iter().filter(|p| p.app_id == app_id).collect();
-        let Ok(staged) = make_temp_dir() else { continue };
-        let mut placed = 0usize;
-        for part in &group {
-            // `inner` vide = le reste EST le dossier de l'app : son contenu est
-            // la couche, et la racine du staging est donc sa destination.
-            let dest = if part.inner.as_os_str().is_empty() {
-                staged.clone()
-            } else {
-                staged.join(&part.inner)
-            };
-            if let Some(parent) = dest.parent() {
-                if let Err(e) = std::fs::create_dir_all(parent) {
-                    log::warn!("app layer {app_id}: create staging dir: {e}");
-                    continue;
-                }
-            }
-            // `copy` = la source appartient à l'utilisateur (dossier qu'il
-            // désigne) : on n'y touche pas, exactement comme `import_leftover`.
-            let ok = if part.source.is_dir() {
-                if f.copy {
-                    archive::copy_dir(&part.source, &dest).is_ok()
-                } else {
-                    archive::move_dir(&part.source, &dest).is_ok()
-                }
-            } else if f.copy {
-                std::fs::copy(&part.source, &dest).is_ok()
-            } else {
-                std::fs::rename(&part.source, &dest).is_ok() || std::fs::copy(&part.source, &dest).is_ok()
-            };
-            if ok {
-                placed += 1;
-            } else {
-                log::warn!("app layer {app_id}: could not stage {}", part.inner.display());
-            }
-        }
-        if placed == 0 {
-            let _ = std::fs::remove_dir_all(&staged);
+        let Some((staged, placed)) = stage_app_layer(f, &app_id, &group) else {
             continue;
-        }
+        };
 
         // Décompte face à la base de l'app, quand elle est là. Absente, il n'y a
         // rien à comparer : la couche attend son hôte, et le rapport le dira.
