@@ -2,8 +2,15 @@
 // `pitbox-weather` crate, whose serde names they follow (snake_case).
 import { invoke } from "@tauri-apps/api/core";
 
-/** The five controllers Pit Box knows (METEO§3); anything else is listed without settings. */
-export type KnownController = "base" | "base_schedule" | "base_live" | "pure_ctrl" | "pure_ctrl_static";
+/** The seven controllers Pit Box knows (METEO§3); anything else is listed without settings. */
+export type KnownController =
+  | "base"
+  | "base_schedule"
+  | "base_live"
+  | "pure_ctrl"
+  | "pure_ctrl_static"
+  | "sol2"
+  | "sol2_static";
 
 export interface ControllerInfo {
   /** Folder name under `extension/weather-controllers/`. */

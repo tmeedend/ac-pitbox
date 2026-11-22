@@ -184,31 +184,39 @@ pub fn validate_weather_plan(
 }
 
 /// What base-schedule can play, slot by slot, then whether anything can.
+///
+/// base-schedule is the only controller that plays Pit Box's slots (METEO§11),
+/// so each limit it sets blocks the launch: there is no degraded way to run
+/// unequal durations. The model keeps allowing them (METEO§6) — compilation
+/// refuses, the model does not shrink. `NoControllerForPlan` is added only
+/// when none of these causes explains the refusal.
 fn check_fixed_slots(
     slots: &[WeatherSlot],
     ctx: &WeatherContext,
     origin: &PlanOrigin,
     issues: &mut Vec<WeatherPlanIssue>,
 ) {
+    let before = issues.len();
     if slots.len() > 1 {
         if slots.iter().any(|s| s.duration_min != slots[0].duration_min) {
             issues
-                .push(issue(IssueCode::UnequalSlotDurations, Severity::Warning).remedy(Remedy::EqualiseSlotDurations));
+                .push(issue(IssueCode::UnequalSlotDurations, Severity::Blocking).remedy(Remedy::EqualiseSlotDurations));
         }
         if slots.len() > SCHEDULE_MAX_SLOTS {
             issues.push(
-                issue(IssueCode::TooManySlots, Severity::Warning).remedy(Remedy::ReduceSlotCount {
+                issue(IssueCode::TooManySlots, Severity::Blocking).remedy(Remedy::ReduceSlotCount {
                     max: SCHEDULE_MAX_SLOTS as u8,
                 }),
             );
         }
         for (i, s) in slots.iter().enumerate() {
             if !SCHEDULE_SLOT_MINUTES.contains(&s.duration_min) {
-                issues.push(issue(IssueCode::SlotDurationOutOfRange, Severity::Warning).at(i));
+                issues.push(issue(IssueCode::SlotDurationOutOfRange, Severity::Blocking).at(i));
             }
         }
     }
-    if resolve_controller(origin, slots, &ctx.controllers).is_none() {
+    let explained = issues.len() > before;
+    if !explained && resolve_controller(origin, slots, &ctx.controllers).is_none() {
         let mut blocking = issue(IssueCode::NoControllerForPlan, Severity::Blocking);
         if slots.len() > 1 && !has(ctx, KnownController::BaseSchedule) {
             blocking = blocking.remedy(Remedy::InstallController {
@@ -314,7 +322,8 @@ mod tests {
     }
 
     /// METEO§10.1: what base-schedule cannot play is said, slot by slot, and
-    /// blocks — Pure installed or not, since pureCtrl cannot play Pit Box slots.
+    /// each cause blocks by itself — Pure installed or not, since no other
+    /// controller plays Pit Box slots. No vaguer `NoControllerForPlan` on top.
     #[test]
     fn unplayable_slots_say_why_and_block() {
         let p = plan(PlanContent::Fixed(vec![
@@ -338,11 +347,36 @@ mod tests {
                 IssueCode::UnequalSlotDurations,
                 IssueCode::TooManySlots,
                 IssueCode::SlotDurationOutOfRange,
-                IssueCode::NoControllerForPlan,
             ]
         );
         assert_eq!(issues[2].slot_index, Some(1), "the 45-minute slot is pointed at");
-        assert_eq!(issues[3].severity, Severity::Blocking, "no controller blocks");
+        assert!(
+            issues.iter().all(|i| i.severity == Severity::Blocking),
+            "no degraded way to play them: each cause blocks"
+        );
+    }
+
+    /// METEO§10.1: a playable schedule without base-schedule installed has no
+    /// precise cause to show — then, and only then, `NoControllerForPlan`.
+    #[test]
+    fn a_schedule_without_base_schedule_has_no_controller() {
+        let p = plan(PlanContent::Fixed(vec![slot(Clear, 10), slot(Rain, 10)]));
+        let only_base = vec![ControllerInfo::new("base", "Default")];
+        let issues = validate_weather_plan(
+            &p,
+            &ctx(only_base, RainFxSupport::Supported),
+            &[],
+            PlanUsage::FreeSession,
+            WeatherSeed::Fresh,
+        );
+        assert_eq!(codes(&issues), vec![IssueCode::NoControllerForPlan]);
+        assert_eq!(
+            issues[0].remedy,
+            Some(Remedy::InstallController {
+                id: "base-schedule".into()
+            }),
+            "the fix names the controller"
+        );
     }
 
     /// METEO§10: rain on a track without RainFX warns; a track never launched

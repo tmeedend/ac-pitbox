@@ -3,7 +3,13 @@
 //! interpreted (METEO§3.4).
 //!
 //! Limits and option values below come from each controller's `settings.ini`
-//! (CSP's own and Pure's), read on a real install.
+//! and manifest — CSP's own and Pure's read on a real install, Sol's in its
+//! 2.2.9 archive.
+//!
+//! Pure and Sol are by the same author and mirror each other: `pureCtrl` ↔
+//! `sol2` (dynamic, playing their planner app's own plans) and
+//! `pureCtrl static` ↔ `sol2static` (fixed weather). `sol`, Sol's legacy 2.0
+//! controller, is deliberately left unknown (METEO§3.4).
 
 use serde::{Deserialize, Serialize};
 
@@ -15,15 +21,19 @@ pub enum KnownController {
     BaseLive,
     PureCtrl,
     PureCtrlStatic,
+    Sol2,
+    Sol2Static,
 }
 
 impl KnownController {
-    pub const ALL: [KnownController; 5] = [
+    pub const ALL: [KnownController; 7] = [
         KnownController::Base,
         KnownController::BaseSchedule,
         KnownController::BaseLive,
         KnownController::PureCtrl,
         KnownController::PureCtrlStatic,
+        KnownController::Sol2,
+        KnownController::Sol2Static,
     ];
 
     /// Folder name under `extension/weather-controllers/`, which is also the
@@ -35,6 +45,8 @@ impl KnownController {
             KnownController::BaseLive => "base-live",
             KnownController::PureCtrl => "pureCtrl",
             KnownController::PureCtrlStatic => "pureCtrl static",
+            KnownController::Sol2 => "sol2",
+            KnownController::Sol2Static => "sol2static",
         }
     }
 
@@ -47,6 +59,8 @@ impl KnownController {
             KnownController::BaseLive => "Live",
             KnownController::PureCtrl => "Pure",
             KnownController::PureCtrlStatic => "Pure Static",
+            KnownController::Sol2 => "Sol 2.5 (Sol Planner) dynamic",
+            KnownController::Sol2Static => "Sol 2.5 (Sol Planner) static",
         }
     }
 
@@ -54,11 +68,15 @@ impl KnownController {
         Self::ALL.into_iter().find(|k| k.id() == id)
     }
 
-    /// The controller ignores the weather chosen for the session (manifest:
-    /// `FOLLOWS_SELECTED_WEATHER = 0`), so the condition tiles have no effect
-    /// (METEO§3.3).
+    /// The controller plays its own weather source — live data, or its planner
+    /// app's plans — instead of the session's, so the condition tiles have no
+    /// effect (METEO§3.3). base-schedule's manifest also says
+    /// `FOLLOWS_SELECTED_WEATHER = 0`, but what it plays are Pit Box's slots.
     pub fn overrides_session_weather(self) -> bool {
-        matches!(self, KnownController::PureCtrl | KnownController::BaseLive)
+        matches!(
+            self,
+            KnownController::PureCtrl | KnownController::BaseLive | KnownController::Sol2
+        )
     }
 }
 
@@ -88,7 +106,8 @@ impl ControllerInfo {
     }
 }
 
-/// pureCtrl `START_WETNESS`: "auto" is 1 … "under water" is 6.
+/// `START_WETNESS` of pureCtrl and sol2 — the same list in both: "auto" is 1 …
+/// "under water" is 6.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartWetness {
@@ -107,7 +126,8 @@ impl StartWetness {
     }
 }
 
-/// pureCtrl `START_PUDDLES`: "auto" is 1 … "full" is 5.
+/// `START_PUDDLES` of pureCtrl and sol2 — the same list in both: "auto" is 1 …
+/// "full" is 5.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartPuddles {
@@ -145,6 +165,30 @@ mod tests {
             None,
             "unknown stays unknown"
         );
+    }
+
+    /// METEO§3: Sol's two current controllers are known, its legacy one is
+    /// not; only the dynamic ones replace the session's weather — the static
+    /// ones follow it (`FOLLOWS_SELECTED_WEATHER = 1` in their manifests).
+    #[test]
+    fn sol_mirrors_pure_and_its_legacy_controller_stays_unknown() {
+        assert_eq!(KnownController::from_id("sol2"), Some(KnownController::Sol2));
+        assert_eq!(
+            KnownController::from_id("sol2static"),
+            Some(KnownController::Sol2Static)
+        );
+        assert_eq!(
+            KnownController::from_id("sol"),
+            None,
+            "Sol 2.0 is listed without settings"
+        );
+        for (dynamic, fixed) in [
+            (KnownController::PureCtrl, KnownController::PureCtrlStatic),
+            (KnownController::Sol2, KnownController::Sol2Static),
+        ] {
+            assert!(dynamic.overrides_session_weather(), "{dynamic:?} plays its own plans");
+            assert!(!fixed.overrides_session_weather(), "{fixed:?} follows the session");
+        }
     }
 
     /// pureCtrl's option lists are 1-based ("auto" is 1).

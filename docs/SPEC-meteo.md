@@ -165,7 +165,7 @@ placé dans les commentaires du `settings.ini` de chaque contrôleur. C'est robu
 et universel, mais le résultat est un formulaire technique — exactement ce que
 Pit Box veut éviter.
 
-Le jeu de contrôleurs est stable depuis des années et tient en cinq entrées. Les
+Le jeu de contrôleurs est stable depuis des années et tient en sept entrées. Les
 coder explicitement permet une interface sur mesure ; le coût est qu'un
 contrôleur tiers inconnu n'aura pas de réglages. Compromis assumé.
 
@@ -176,11 +176,24 @@ contrôleur tiers inconnu n'aura pas de réglages. Compromis assumé.
 | `base-live` | Live | Météo réelle via un fournisseur en ligne | 4 clés |
 | `pureCtrl` | Pure | Plans dynamiques pilotés par l'app Pure Planner | 7 clés |
 | `pureCtrl static` | Pure Static | Météo fixe, compatible Pure Planner | aucun |
+| `sol2` | Sol 2.5 (Sol Planner) dynamic | Plans dynamiques pilotés par l'app Sol Planner | 3 clés |
+| `sol2static` | Sol 2.5 (Sol Planner) static | Météo fixe, compatible Sol Planner | aucun |
 
 Les trois `base*` sont livrés avec CSP : **toujours présents**. Les deux
-`pureCtrl*` n'existent que si Pure est installé. **Sans Pure, aucune
-fonctionnalité de l'écran ne disparaît** : seules les durées inégales et le
-non-rebouclage deviennent indisponibles, et la validation le dit avec un remède.
+`pureCtrl*` n'existent que si Pure est installé, les deux `sol2*` que si Sol
+l'est. Pure et Sol sont du même auteur et se répondent exactement : `pureCtrl` ↔
+`sol2`, `pureCtrl static` ↔ `sol2static`. `sol`, le contrôleur 2.0 que Sol livre
+encore à côté de `sol2`, relève du contrôleur inconnu (§3.4).
+
+**`base-schedule` est le seul contrôleur qui joue un plan Pit Box.** Tous les
+autres jouent une météo fixe, ou les plans de leur propre app. Sans Pure ni Sol,
+aucune fonctionnalité de l'écran ne disparaît ; avec eux, Pit Box gagne la
+lecture des plans Pure (§4.1), rien de plus.
+
+**Les plans de Sol Planner ne sont pas lus** : `.ini` indexés dans
+`apps/python/sol_planner/plans/`, avec une durée par segment. Ce serait le
+symétrique du §4.1, mais un second format pour un besoin que personne n'a
+exprimé — extension possible.
 
 ### 3.1 Pure Static — à retenir pour les championnats
 
@@ -202,6 +215,13 @@ preset `"*7"` a produit `__CM_WEATHER_CONTROLLER=pureCtrl static` parce que ce
 réglage était sur Pure Static. Pour imposer `pureCtrl static` depuis Pit Box, il
 faudrait l'envoyer sous la forme d'un contrôleur (§11.1) — **non essayé** ; d'ici
 là, la règle ci-dessus dépend du réglage de CM chez l'utilisateur.
+
+**Décision : Pit Box respecte ce réglage de CM** et n'impose aucun contrôleur à
+une météo fixe. Le choix entre `base`, `pureCtrl static` et `sol2static` est un
+choix que l'utilisateur a fait dans CM ; le passer outre demanderait un canal
+non vérifié, pour un gain qui tient à une recommandation d'auteur. `sol2static`
+devrait figurer dans la même liste de CM quand Sol est installé — non vu ici,
+Sol n'étant pas installé sur la machine de relevé.
 
 ### 3.2 Ce que Pit Box expose, et ce qu'il pilote seul
 
@@ -232,6 +252,13 @@ Les entrées `Random Dry`, `Random Rainy`, `Random Bad` et `Random` de
 besoin, de façon reproductible et sans dépendre de Pure. Deux chemins pour la
 même chose seraient une faute.
 
+**`sol2` — rien d'exposé, puisque Pit Box ne le cible jamais** : il ne joue que
+les plans de Sol Planner, que Pit Box ne lit pas (§3). Ses trois clés sont
+connues pour le jour où ces plans le seront : `START_WETNESS` et `START_PUDDLES`
+ont exactement les listes de `pureCtrl`, et `START_WEATHER` a, valeur pour
+valeur, celle de `CM_WEATHER` (comparées sur l'archive Sol 2.2.9). Une seule
+table couvrira donc les deux familles.
+
 ### 3.3 Réglages qui neutralisent la session
 
 Les manifestes déclarent ce que le contrôleur confisque, parfois sous condition :
@@ -246,9 +273,14 @@ FOLLOWS_SELECTED_WIND        = not SETTINGS/REAL_WIND
 Codées en dur, ces règles tiennent en trois lignes et doivent griser les champs
 correspondants, avec la cause visible à l'écran :
 
-- `pureCtrl` et `base-live` : les tuiles de condition n'ont plus d'effet ;
+- `pureCtrl`, `sol2` et `base-live` : les tuiles de condition n'ont plus d'effet ;
 - `base-live` avec `REAL_TEMPERATURE` coché : Air et Track °C grisés ;
 - `base-live` avec `REAL_WIND` coché : Wind grisé.
+
+`sol2` suit **toujours** les températures et le vent de la session (`1` en dur
+dans son manifeste, là où `pureCtrl` porte une condition) : seules ses tuiles se
+grisent. Les deux contrôleurs statiques, `pureCtrl static` et `sol2static`,
+suivent la météo choisie (`FOLLOWS_SELECTED_WEATHER = 1`) : rien ne se grise.
 
 Sans ce grisage, l'utilisateur règle une pluie qui ne tombera jamais. La
 validation émet `ControllerOverridesWeather` en `Info`.
@@ -753,9 +785,9 @@ enum IssueCode {
     NoControllerForPlan,        // Blocking — no installed controller can play it
     PurePlanButPureMissing,     // Blocking — Pure plan referenced, Pure uninstalled
     UnseededGeneratedPlan,      // Blocking in a championship — seed not fixed (§5.5)
-    UnequalSlotDurations,       // Warning — base-schedule requires equal durations
-    TooManySlots,               // Warning — base-schedule caps at 5
-    SlotDurationOutOfRange,     // Warning — outside 1..=30 min for base-schedule
+    UnequalSlotDurations,       // Blocking — no controller plays unequal durations
+    TooManySlots,               // Blocking — base-schedule caps at 5
+    SlotDurationOutOfRange,     // Blocking — outside 1..=30 min for base-schedule
     PlanShorterThanLaunch,      // Warning — the plan loops before the end (§2.3)
     RaceDurationUnknown,        // Info — no history, race not estimated
     ControllerOverridesWeather, // Info — the controller ignores the session weather
@@ -781,6 +813,12 @@ visuellement.
 
 Précisions sur quelques codes :
 
+- **Durées inégales, plus de cinq créneaux, créneau hors de 1 à 30 minutes :
+  chacun bloque.** `base-schedule` est le seul contrôleur qui joue un plan Pit Box
+  (§3), donc rien ne peut partir « en dégradé ». Le modèle garde des durées par
+  créneau (§6) : c'est la compilation qui refuse, pas le modèle qui se bride.
+  `NoControllerForPlan` ne s'ajoute que lorsqu'aucune de ces causes n'explique le
+  refus — `base-schedule` absent, par exemple.
 - **Sans CSP, `CspMissing` est la seule anomalie rendue** : aucune autre n'a de
   sens sans lui.
 - **« Pluie » au sens de RainFX inclut tout ce qui tombe** : crachin, neige,
@@ -967,10 +1005,10 @@ ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
 | Porteur de la référence | Le lancement ; une manche en contient un ou plusieurs (§1.1, §12) |
 | Météo par session AC | Impossible ; se simule par le temps, bande à deux étages (§2) |
 | Durée de course | Estimée depuis l'historique, jamais inventée, toujours signalée (§2.2) |
-| Contrôleurs | Liste fermée de cinq, codés explicitement (§3) |
+| Contrôleurs | Liste fermée de sept, codés explicitement ; `base-schedule` seul joue un plan Pit Box (§3) |
 | Contrôleur inconnu | Listé sans réglages, jamais interprété (§3.4) |
-| Sans Pure | Rien ne disparaît ; durées égales et rebouclage imposés (§3) |
-| Météo fixe + Pure installé | `pureCtrl static`, sur recommandation de l'auteur (§3.1, §11) |
+| Sans Pure ni Sol | Rien ne disparaît ; durées égales et rebouclage imposés dans tous les cas (§3) |
+| Météo fixe | `"*<id>"` ; le contrôleur (`base`, `pureCtrl static`, `sol2static`) reste le choix de l'utilisateur dans CM (§3.1, §11) |
 | Plans Pure | Lus, jamais écrits, jamais recompilés (§4.1) |
 | Multiplicateur de temps | Hors du plan : sur la session, ou sur la saison en championnat (§4) |
 | Horloge d'un plan Pure | Le plan porte la sienne ; priorité non vérifiée, à tester (§4) |

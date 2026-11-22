@@ -48,7 +48,14 @@ de reprendre. En cas d'écart, la spec fait foi.
         `*$pureCtrl static\t…` pour l'imposer n'a pas été essayé.
       - `pureCtrl` ne joue que des fichiers de plan Pure : la ligne de la spec
         qui lui confiait les créneaux inégaux de Pit Box n'avait aucun canal,
-        elle est retirée (METEO§11).
+        elle est retirée (METEO§11). `base-schedule` est le seul contrôleur
+        qui joue un plan Pit Box, d'où des limites bloquantes (METEO§10.1).
+      - Sol (archive 2.2.9) mire Pure : `sol2` ↔ `pureCtrl`, `sol2static` ↔
+        `pureCtrl static`, mêmes listes d'options. `sol` (2.0) reste inconnu.
+        Les plans de Sol Planner ne sont pas lus — extension possible.
+      - Une session de spécification a travaillé sur l'ancienne version de la
+        spec (avant les relevés dans CM) : partir de `feat/meteo`, pas de
+        `docs/spec-meteo`, qui n'a pas ces corrections.
       - Un plan Pure stocke ses conditions en `ac.WeatherType` (comme
         `base-schedule`), alors que le réglage `CM_WEATHER` de `pureCtrl`
         emploie sa propre liste 1-based. Une valeur `100` y a été vue, de sens
