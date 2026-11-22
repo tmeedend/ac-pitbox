@@ -24,6 +24,7 @@ use crate::config::AppConfig;
 use crate::extras::OwnerKind;
 use crate::import_progress::{ImportCtx, PHASE_EXTRACT};
 use crate::modscan;
+use crate::resources::ExtractionMode;
 use crate::rules::Rules;
 use crate::{archive, identity, layers};
 
@@ -71,36 +72,27 @@ pub(super) fn rescue_nested_archives(
     if nested.is_empty() {
         return false;
     }
+    let f = Filer {
+        ctx,
+        conn,
+        cfg,
+        rules,
+        library,
+        archive_name: source_name,
+        copy,
+        res_mode,
+    };
     let mut discovered: Vec<(String, OwnerKind)> = Vec::new();
     for p in &nested {
-        import_leftover(
-            ctx,
-            conn,
-            cfg,
-            rules,
-            library,
-            source_name,
-            root,
-            p,
-            copy,
-            res_mode,
-            result,
-            0,
-            &mut discovered,
-        );
+        import_leftover(&f, root, p, result, 0, &mut discovered);
     }
     // Le reste (la notice, et tout ce qui entourait le zip) est arbitré ensuite,
     // avec ce qui vient d'en sortir comme propriétaires possibles. `consumed`
     // porte les archives déjà traitées : `collect_leftover` descend dans un
     // dossier qui en contient une, ce qui couvre les deux formes de livraison.
     sweep_leftovers(
-        ctx,
+        &f,
         index,
-        conn,
-        cfg,
-        rules,
-        library,
-        source_name,
         root,
         &nested,
         &discovered,
@@ -109,8 +101,6 @@ pub(super) fn rescue_nested_archives(
         // et il n'y a pas de pack.
         &[],
         None,
-        copy,
-        res_mode,
         result,
     );
     true
@@ -277,15 +267,81 @@ pub(super) fn leftover_rel(raw: &Path, src: &Path) -> Option<PathBuf> {
     Some(Path::new("content").join("driver").join(name))
 }
 
+/// What every leftover of one source is filed with: where the library is, what
+/// the source is called — the prefix of every id it gives — and whether it
+/// belongs to the user (`copy`: a folder they pointed at, never touched) or is
+/// a temporary extraction of ours.
+#[derive(Clone, Copy)]
+pub(super) struct Filer<'a> {
+    pub(super) ctx: &'a ImportCtx,
+    pub(super) conn: &'a Connection,
+    pub(super) cfg: &'a AppConfig,
+    pub(super) rules: &'a Rules,
+    pub(super) library: &'a Path,
+    pub(super) archive_name: &'a str,
+    pub(super) copy: bool,
+    pub(super) res_mode: ExtractionMode,
+}
+
+impl<'a> Filer<'a> {
+    /// The same filing for what comes out of a nested archive: its ids carry
+    /// the nested archive's name, and its content is an extraction of ours.
+    fn nested<'b>(&self, archive_name: &'b str) -> Filer<'b>
+    where
+        'a: 'b,
+    {
+        Filer {
+            archive_name,
+            copy: false,
+            ..*self
+        }
+    }
+}
+
+/// The game root of what lies under `workdir`: the one its recognised mods
+/// give away (§4.5.3), or `workdir` itself when that deduction lands inside a
+/// recognised mod — whose content is never a wrapper to go down into.
+fn game_root_of(workdir: &Path, consumed: &[PathBuf], mod_dirs: &[PathBuf]) -> PathBuf {
+    let deduced = crate::acpath::game_root(workdir, mod_dirs);
+    if consumed.iter().any(|c| deduced.starts_with(c)) {
+        workdir.to_path_buf()
+    } else {
+        deduced
+    }
+}
+
+/// What the sweep of one source gathers as it goes.
+struct Sweep {
+    /// Who a leftover may belong to: the mods recognised in the source, then
+    /// those that come out of its nested archives.
+    owners: Vec<(String, OwnerKind)>,
+    /// The source's pack when it delivers several mods (§4.4): owner of last
+    /// resort of everything around them.
+    pack: Option<(String, OwnerKind)>,
+    /// Owners that received at least one extra: those extras are laid at the
+    /// end of the sweep. Default activation (§4.2) happens before, when their
+    /// tree does not exist yet — without this catch-up they would only be laid
+    /// at the next activation.
+    owners_with_extras: Vec<(String, OwnerKind)>,
+    /// Leftovers aimed inside an app's folder (§8.4). **Gathered, not filed on
+    /// the fly**: a track delivering nine camera files to CamTool must make ONE
+    /// layer, not nine. Flushed after the loop, grouped by app.
+    app_layer_parts: Vec<AppLayerPart>,
+    /// Proposed folders parked by this archive, to be given a remembered
+    /// answer once the sweep is done (§4.6ter).
+    parked_ids: Vec<String>,
+}
+
+impl Sweep {
+    fn owner_of(&self, rel: &Path) -> Option<(String, OwnerKind)> {
+        owner_of_leftover(rel, &self.owners, self.pack.as_ref()).cloned()
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sweep_leftovers(
-    ctx: &ImportCtx,
+    f: &Filer,
     index: usize,
-    conn: &Connection,
-    cfg: &AppConfig,
-    rules: &Rules,
-    library: &Path,
-    archive_name: &str,
     workdir: &Path,
     consumed: &[PathBuf],
     mods: &[(String, OwnerKind)],
@@ -293,8 +349,6 @@ pub(super) fn sweep_leftovers(
     // Nom du pack quand la source livre plusieurs mods (§4.4) : propriétaire
     // de dernier recours de tout ce qui les entoure.
     pack: Option<&str>,
-    copy: bool,
-    res_mode: crate::resources::ExtractionMode,
     result: &mut ArchiveResult,
 ) {
     // Le journal (§4.6) décrit le dernier passage de cette archive : on repart
@@ -302,7 +356,7 @@ pub(super) fn sweep_leftovers(
     // seulement au niveau du mod — une archive réimportée à l'identique classe
     // ses mods en doublons, ce qui saute leur écriture overlay, alors que ce
     // balayage-ci tourne quand même.
-    crate::overlay::clear_decisions_for_archive(conn, archive_name);
+    crate::overlay::clear_decisions_for_archive(f.conn, f.archive_name);
 
     // **Deux racines, et il faut les deux** — c'est ce qui manquait.
     //
@@ -323,35 +377,23 @@ pub(super) fn sweep_leftovers(
     // est le contenu, pas un emballage. Descendre dedans ferait passer les
     // fichiers du mod pour des restes, et l'extraction des annexes les sortirait
     // du dossier de l'auteur : très exactement la règle d'or n°3 (§4.5.1).
-    let deduced = crate::acpath::game_root(workdir, mod_dirs);
-    let game_root: &Path = if consumed.iter().any(|c| deduced.starts_with(c)) {
-        workdir
-    } else {
-        &deduced
-    };
+    let game_root = game_root_of(workdir, consumed, mod_dirs);
+    let game_root: &Path = &game_root;
     // Racine à laquelle rapporter ce reste-ci. Hors de la racine de jeu, on
     // retombe sur la racine de balayage : le chemin obtenu ne mènera nulle part
     // dans AC, ce qui est exactement ce qu'on veut dire de lui.
     let root_of = |p: &Path| if p.starts_with(game_root) { game_root } else { workdir };
 
-    let pack = pack.map(|p| (p.to_string(), OwnerKind::Pack));
-
     let mut leftovers = Vec::new();
     collect_leftover(workdir, consumed, &mut leftovers);
     let leftover_count = leftovers.len();
-    // Mods ayant reçu au moins un ajout : ces ajouts sont posés en
-    // fin de balayage. L'activation par défaut (§4.2) a lieu avant, quand
-    // leur arbre n'existe pas encore — sans ce rattrapage, ils ne
-    // seraient posés qu'à la réactivation suivante.
-    let mut owners_with_extras: Vec<(String, OwnerKind)> = Vec::new();
-    // Restes qui visent l'intérieur du dossier d'une app (§8.4).
-    // **Accumulés, pas rangés au vol** : un circuit qui livre neuf fichiers de
-    // caméras à CamTool doit produire UNE couche, pas neuf. Vidés après la
-    // boucle, groupés par app.
-    let mut app_layer_parts: Vec<AppLayerPart> = Vec::new();
-    // Proposed folders parked by this archive, to be given a remembered
-    // answer once the sweep is done (§4.6ter).
-    let mut parked_ids: Vec<String> = Vec::new();
+    let mut sweep = Sweep {
+        owners: mods.to_vec(),
+        pack: pack.map(|p| (p.to_string(), OwnerKind::Pack)),
+        owners_with_extras: Vec::new(),
+        app_layer_parts: Vec::new(),
+        parked_ids: Vec::new(),
+    };
 
     // Les archives imbriquées passent AVANT leurs voisins : ce qui en sort peut
     // devenir le propriétaire de ce qui les entoure. Cas réel : une archive qui
@@ -360,276 +402,299 @@ pub(super) fn sweep_leftovers(
     // n'est encore connue, et finirait « autre mod » au lieu d'être rangé dans
     // les ressources de la voiture (§4.5.2).
     let (nested, plain): (Vec<PathBuf>, Vec<PathBuf>) = leftovers.into_iter().partition(|p| is_archive_file(p));
-    let mut owners: Vec<(String, OwnerKind)> = mods.to_vec();
     for (i, p) in nested.iter().enumerate() {
-        ctx.file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, i, leftover_count));
-        import_leftover(
-            ctx,
-            conn,
-            cfg,
-            rules,
-            library,
-            archive_name,
-            root_of(p),
-            p,
-            copy,
-            res_mode,
-            result,
-            0,
-            &mut owners,
-        );
+        f.ctx
+            .file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, i, leftover_count));
+        import_leftover(f, root_of(p), p, result, 0, &mut sweep.owners);
+    }
+    for (i, p) in plain.iter().enumerate() {
+        f.ctx
+            .file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, nested.len() + i, leftover_count));
+        sweep_one(f, &mut sweep, root_of(p), p, result);
     }
 
-    for (i, p) in plain.into_iter().enumerate() {
-        ctx.file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, nested.len() + i, leftover_count));
-        let base = root_of(&p);
-        let raw = p.strip_prefix(base).unwrap_or(&p).to_path_buf();
-        // Dossier de jeu livré à nu (`driver/` au lieu de `content/driver/`) :
-        // corrigé avant tout usage, car ce chemin est ce que l'activation
-        // rejouera depuis la racine d'AC (§4.5.3).
-        let normalized = leftover_rel(&raw, &p);
-        let rel = normalized.clone().unwrap_or(raw.clone());
-
-        // Dossier proposé (§4.6ter). Un **dossier** qui ne mène nulle part dans
-        // le jeu n'est ni un ajout ni une annexe : c'est quelque chose que
-        // l'auteur propose — une variante, des textures optionnelles, un pack
-        // de fonds d'écran — et rien sur le disque ne dit lequel des trois.
-        // L'information est dans la notice ou dans l'intention de
-        // l'utilisateur, donc on range et on demande (§4.6).
-        if p.is_dir() && !crate::acpath::leads_into_game(&rel) {
-            let detected = crate::pending::detect(conn, cfg, &p, &owners);
-            // Rayon d'action (§4.6bis) : combien de fichiers du jeu de base ce
-            // dossier remplacerait. C'est le seul chiffre qui dit « ceci ne
-            // concerne pas que ce mod », et il change la réponse.
-            let replaced = crate::others::game_files_replaced(conn, cfg, &p);
-            let owner = owner_of_leftover(&rel, &owners, pack.as_ref()).map(|(id, k)| (id.clone(), *k));
-            let parked = crate::pending::park(
-                conn,
-                library,
-                archive_name,
-                &rel,
-                &p,
-                owner.as_ref().map(|(id, k)| (id.as_str(), *k)),
-                detected,
-                copy,
-                replaced,
-            );
-            if let Some(id) = parked {
-                result.pending += 1;
-                parked_ids.push(id);
-                continue;
-            }
-            // Rangement en attente impossible : on retombe sur le classement
-            // d'avant, qui ne perd rien non plus.
-        }
-
-        // Couche d'app (§8.4) : le chemin vise l'intérieur du dossier d'une
-        // app, donc ce n'est pas un ajout au jeu — c'est une couche de cette
-        // app. Le test passe **avant** la recherche de propriétaire : la cible
-        // est écrite dans le chemin, elle ne dépend pas de qui livre le
-        // fichier. Le propriétaire sert ensuite à nommer la couche, pas à la
-        // router.
-        let aimed = app_layer_targets_under(&rel, &p);
-        if !aimed.consumed_everything {
-            // Reste **mixte** (`apps/` livré en bloc avec du non-app à côté) :
-            // on ne prend rien du tout et on retombe sur le classement d'avant.
-            // Consommer la moitié dupliquerait les fichiers en import « copie »
-            // et laisserait `extras::store` ranger un dossier amputé en
-            // « déplacement » — mieux vaut le comportement connu.
-            if !aimed.parts.is_empty() {
-                log::warn!(
-                    "app layer: {} mélange des chemins d'app et d'autres, laissé en ajouts au jeu",
-                    rel.display()
-                );
-            }
-        } else if !aimed.parts.is_empty() {
-            let provider = owner_of_leftover(&rel, &owners, pack.as_ref()).map(|(id, _)| id.clone());
-            for (app_id, inner, source) in aimed.parts {
-                app_layer_parts.push(AppLayerPart {
-                    app_id,
-                    inner,
-                    source,
-                    provider: provider.clone(),
-                });
-            }
-            continue;
-        }
-
-        {
-            if let Some((owner_id, owner_kind)) = owner_of_leftover(&rel, &owners, pack.as_ref()) {
-                // Journal (§4.6) : seulement les décisions **surprenantes**.
-                // Rattacher `extension/` à la seule voiture de l'archive est la
-                // routine ; le noter à chaque fois noierait ce qu'on veut voir.
-                // Ce qui mérite une ligne, c'est quand l'app a deviné, ou
-                // quand elle a refusé.
-                if normalized.is_some() {
-                    crate::overlay::record_decision(
-                        conn,
-                        Some(owner_id),
-                        archive_name,
-                        "pathNormalized",
-                        &raw.to_string_lossy(),
-                        Some(&rel.to_string_lossy()),
-                    );
-                } else if !deployable(&p, &rel) {
-                    crate::overlay::record_decision(
-                        conn,
-                        Some(owner_id),
-                        archive_name,
-                        "pathRefused",
-                        &rel.to_string_lossy(),
-                        None,
-                    );
-                }
-
-                // Document isolé à la racine de ce qui entoure le mod : une
-                // annexe (§4.5.2), pas un ajout au jeu — il n'a rien à faire dans
-                // AC. Rangé dans les ressources du mod auquel il appartient,
-                // là où l'utilisateur ira le lire.
-                //
-                // « À la racine » vaut pour **les deux** racines : le
-                // `MANUAL.pdf` posé à côté de l'emballage `AC Files/` est une
-                // notice au même titre que le `readme.txt` posé dedans. Le
-                // `rel` d'un reste hors racine de jeu étant compté depuis la
-                // racine de balayage, ce seul test les couvre tous les deux.
-                let is_root_file = p.is_file() && rel.parent().is_some_and(|d| d.as_os_str().is_empty());
-                if is_root_file {
-                    match crate::resources::route_beside_root(&p, res_mode) {
-                        crate::resources::Route::Resources => {
-                            let res_dir = crate::resources::resources_dir_for(
-                                library,
-                                owner_kind.category(),
-                                &[owner_id.as_str()],
-                            );
-                            let dest = res_dir.join(&rel);
-                            if let Err(e) = crate::extras::store(&res_dir, &rel, &p, copy) {
-                                log::warn!("ancillary {}: {e}", dest.display());
-                            }
-                            continue;
-                        }
-                        // Mode « Aucun » : ni contenu, ni ressources — laissé
-                        // dans la source, jamais supprimé. Journalisé parce que
-                        // c'est le seul cas où quelque chose de l'archive
-                        // n'entre pas du tout en bibliothèque : sans trace,
-                        // l'utilisateur croirait la notice perdue.
-                        crate::resources::Route::Drop => {
-                            crate::overlay::record_decision(
-                                conn,
-                                Some(owner_id),
-                                archive_name,
-                                "ancillaryDropped",
-                                &rel.to_string_lossy(),
-                                None,
-                            );
-                            continue;
-                        }
-                        crate::resources::Route::Content => {}
-                    }
-                }
-
-                // **Un fichier qui n'ira jamais dans le jeu n'est pas un ajout
-                // au jeu.** Il était rangé là quand même, listé « hors chemin
-                // de jeu » — au motif qu'un fichier absent sans explication
-                // serait plus déroutant qu'un fichier listé. C'était vrai tant
-                // que rien d'autre ne l'expliquait ; le journal d'import
-                // (`pathRefused`, juste au-dessus) le dit désormais mieux, et
-                // l'onglet « Ajouts au jeu » doit répondre à « qu'est-ce que ce
-                // mod met chez moi ? » (§4.5.5) sans y mêler ce qu'il n'y met
-                // pas.
-                //
-                // Cas réel, LA Canyons : le dossier `Highway Patrol Skins`
-                // **contient** des skins reconnus, donc le balayage y descend
-                // au lieu de le ramasser en bloc — et son `description.jsgme`
-                // en ressortait seul, pour finir listé comme ajout au jeu du
-                // circuit. Les livrées s'installaient parfaitement, et la fiche
-                // annonçait quand même un fichier posé dans `MODS/`.
-                //
-                // Il part donc en ressources, avec son chemin d'archive : c'est
-                // là qu'on range ce qui appartient au mod sans appartenir au
-                // jeu, et le chemin dit d'où il vient.
-                if p.is_file() && !deployable(&p, &rel) {
-                    let res_dir =
-                        crate::resources::resources_dir_for(library, owner_kind.category(), &[owner_id.as_str()]);
-                    if let Err(e) = crate::extras::store(&res_dir, &rel, &p, copy) {
-                        log::warn!("off-game file {} -> resources: {e}", rel.display());
-                    }
-                    continue;
-                }
-                let sat = crate::extras::dir(library, *owner_kind, owner_id);
-                match crate::extras::store(&sat, &rel, &p, copy) {
-                    Ok(placed) => {
-                        result.extras += placed;
-                        let owner = (owner_id.clone(), *owner_kind);
-                        if !owners_with_extras.contains(&owner) {
-                            owners_with_extras.push(owner);
-                        }
-                        continue;
-                    }
-                    // Le repli sur « autre mod » ci-dessous ne perd rien : le
-                    // reste est simplement moins bien rattaché.
-                    Err(e) => log::warn!("extras {} <- {}: {e}", owner_id, rel.display()),
-                }
-            } else {
-                // Rien à quoi le rattacher : la « limite assumée » de §7.3 (pack
-                // multi-mods). Il devient un « autre mod » autonome, ce qui ne
-                // perd rien mais mérite d'être dit — c'est exactement le genre
-                // de rattachement que l'utilisateur, lui, saurait parfois faire.
-                crate::overlay::record_decision(
-                    conn,
-                    None,
-                    archive_name,
-                    "leftoverUnattached",
-                    &rel.to_string_lossy(),
-                    None,
-                );
-            }
-        }
-
-        import_leftover(
-            ctx,
-            conn,
-            cfg,
-            rules,
-            library,
-            archive_name,
-            base,
-            &p,
-            copy,
-            res_mode,
-            result,
-            0,
-            &mut owners,
-        );
-    }
-
-    flush_app_layers(
-        conn,
-        cfg,
-        library,
-        archive_name,
-        app_layer_parts,
-        copy,
-        res_mode,
-        result,
-    );
-
-    for (id, owner) in owners_with_extras {
-        // Seulement si le mod est effectivement déployé : poser les ajouts au jeu
-        // d'un mod inactif mettrait dans AC du contenu que rien n'y annonce.
-        if !is_owner_active(conn, cfg, owner, &id) {
-            continue;
-        }
-        if let Err(e) = crate::extras::deploy(conn, cfg, owner, &id) {
-            log::warn!("deploy_extras {id}: {e}");
-        }
-    }
+    flush_app_layers(f, sweep.app_layer_parts, result);
+    deploy_extras(f, &sweep.owners_with_extras);
 
     // Last, once the owners are in place and their extras deployed: an answer
     // given at a previous import is applied the way the user would apply it
     // from the dialog, after the batch.
-    let reapplied = crate::pending::reapply_remembered(conn, cfg, &parked_ids);
+    let reapplied = crate::pending::reapply_remembered(f.conn, f.cfg, &sweep.parked_ids);
     result.pending -= reapplied.len();
     result.reapplied.extend(reapplied);
+}
+
+/// One leftover that is not an archive: parked for the user, an app layer,
+/// attached to its owner — or, when nothing takes it, an "other mod".
+fn sweep_one(f: &Filer, sweep: &mut Sweep, base: &Path, p: &Path, result: &mut ArchiveResult) {
+    let raw = p.strip_prefix(base).unwrap_or(p).to_path_buf();
+    // Dossier de jeu livré à nu (`driver/` au lieu de `content/driver/`) :
+    // corrigé avant tout usage, car ce chemin est ce que l'activation
+    // rejouera depuis la racine d'AC (§4.5.3).
+    let normalized = leftover_rel(&raw, p);
+    let rel = normalized.clone().unwrap_or(raw.clone());
+
+    // Dossier proposé (§4.6ter). Un **dossier** qui ne mène nulle part dans
+    // le jeu n'est ni un ajout ni une annexe : c'est quelque chose que
+    // l'auteur propose — une variante, des textures optionnelles, un pack
+    // de fonds d'écran — et rien sur le disque ne dit lequel des trois.
+    // L'information est dans la notice ou dans l'intention de
+    // l'utilisateur, donc on range et on demande (§4.6).
+    if p.is_dir() && !crate::acpath::leads_into_game(&rel) {
+        if let Some(id) = park_offered(f, sweep, p, &rel) {
+            result.pending += 1;
+            sweep.parked_ids.push(id);
+            return;
+        }
+        // Rangement en attente impossible : on retombe sur le classement
+        // d'avant, qui ne perd rien non plus.
+    }
+
+    // Couche d'app (§8.4) : le chemin vise l'intérieur du dossier d'une
+    // app, donc ce n'est pas un ajout au jeu — c'est une couche de cette
+    // app. Le test passe **avant** la recherche de propriétaire : la cible
+    // est écrite dans le chemin, elle ne dépend pas de qui livre le
+    // fichier. Le propriétaire sert ensuite à nommer la couche, pas à la
+    // router.
+    if let Some(parts) = aimed_at_apps(sweep, &rel, p) {
+        sweep.app_layer_parts.extend(parts);
+        return;
+    }
+
+    match sweep.owner_of(&rel) {
+        Some(owner) => {
+            journal_path(f, &owner.0, &raw, normalized.as_deref(), p);
+            if attach(f, sweep, &owner, p, &rel, result) {
+                return;
+            }
+        }
+        None => {
+            // Nothing to attach it to — a car and an app in one source, or a
+            // path that names two mods (§7.3). It becomes an "other mod" of its
+            // own, which loses nothing but deserves a line: this is exactly the
+            // kind of attachment the user could sometimes make.
+            crate::overlay::record_decision(
+                f.conn,
+                None,
+                f.archive_name,
+                "leftoverUnattached",
+                &rel.to_string_lossy(),
+                None,
+            );
+        }
+    }
+
+    import_leftover(f, base, p, result, 0, &mut sweep.owners);
+}
+
+/// Parks a folder the author offers (§4.6ter) for the user to decide. `None`
+/// when it could not be parked.
+fn park_offered(f: &Filer, sweep: &Sweep, p: &Path, rel: &Path) -> Option<String> {
+    let detected = crate::pending::detect(f.conn, f.cfg, p, &sweep.owners);
+    // Rayon d'action (§4.6bis) : combien de fichiers du jeu de base ce
+    // dossier remplacerait. C'est le seul chiffre qui dit « ceci ne
+    // concerne pas que ce mod », et il change la réponse.
+    let replaced = crate::others::game_files_replaced(f.conn, f.cfg, p);
+    let owner = sweep.owner_of(rel);
+    crate::pending::park(
+        f.conn,
+        f.library,
+        f.archive_name,
+        rel,
+        p,
+        owner.as_ref().map(|(id, k)| (id.as_str(), *k)),
+        detected,
+        f.copy,
+        replaced,
+    )
+}
+
+/// The app layer parts of this leftover when **all** its files aim inside an
+/// app (§8.4). `None` when it is not for apps, or only partly.
+fn aimed_at_apps(sweep: &Sweep, rel: &Path, p: &Path) -> Option<Vec<AppLayerPart>> {
+    let aimed = app_layer_targets_under(rel, p);
+    if !aimed.consumed_everything {
+        // Reste **mixte** (`apps/` livré en bloc avec du non-app à côté) :
+        // on ne prend rien du tout et on retombe sur le classement d'avant.
+        // Consommer la moitié dupliquerait les fichiers en import « copie »
+        // et laisserait `extras::store` ranger un dossier amputé en
+        // « déplacement » — mieux vaut le comportement connu.
+        if !aimed.parts.is_empty() {
+            log::warn!(
+                "app layer: {} mélange des chemins d'app et d'autres, laissé en ajouts au jeu",
+                rel.display()
+            );
+        }
+        return None;
+    }
+    if aimed.parts.is_empty() {
+        return None;
+    }
+    let provider = sweep.owner_of(rel).map(|(id, _)| id);
+    Some(
+        aimed
+            .parts
+            .into_iter()
+            .map(|(app_id, inner, source)| AppLayerPart {
+                app_id,
+                inner,
+                source,
+                provider: provider.clone(),
+            })
+            .collect(),
+    )
+}
+
+/// Journal (§4.6) : seulement les décisions **surprenantes**.
+/// Rattacher `extension/` à la seule voiture de l'archive est la
+/// routine ; le noter à chaque fois noierait ce qu'on veut voir.
+/// Ce qui mérite une ligne, c'est quand l'app a deviné, ou
+/// quand elle a refusé.
+fn journal_path(f: &Filer, owner_id: &str, raw: &Path, normalized: Option<&Path>, p: &Path) {
+    if let Some(rel) = normalized {
+        crate::overlay::record_decision(
+            f.conn,
+            Some(owner_id),
+            f.archive_name,
+            "pathNormalized",
+            &raw.to_string_lossy(),
+            Some(&rel.to_string_lossy()),
+        );
+    } else if !deployable(p, raw) {
+        crate::overlay::record_decision(
+            f.conn,
+            Some(owner_id),
+            f.archive_name,
+            "pathRefused",
+            &raw.to_string_lossy(),
+            None,
+        );
+    }
+}
+
+/// Attaches a leftover to its owner: a document beside the mod goes to its
+/// resources, so does a file the game will never read, and the rest is one of
+/// its extras (§4.5.3). `false` when it could not be stored, for the caller to
+/// fall back on an "other mod".
+fn attach(
+    f: &Filer,
+    sweep: &mut Sweep,
+    owner: &(String, OwnerKind),
+    p: &Path,
+    rel: &Path,
+    result: &mut ArchiveResult,
+) -> bool {
+    let (owner_id, owner_kind) = owner;
+    if file_beside_root(f, owner, p, rel) {
+        return true;
+    }
+
+    // **Un fichier qui n'ira jamais dans le jeu n'est pas un ajout
+    // au jeu.** Il était rangé là quand même, listé « hors chemin
+    // de jeu » — au motif qu'un fichier absent sans explication
+    // serait plus déroutant qu'un fichier listé. C'était vrai tant
+    // que rien d'autre ne l'expliquait ; le journal d'import
+    // (`pathRefused`, voir `journal_path`) le dit désormais mieux, et
+    // l'onglet « Ajouts au jeu » doit répondre à « qu'est-ce que ce
+    // mod met chez moi ? » (§4.5.5) sans y mêler ce qu'il n'y met
+    // pas.
+    //
+    // Cas réel, LA Canyons : le dossier `Highway Patrol Skins`
+    // **contient** des skins reconnus, donc le balayage y descend
+    // au lieu de le ramasser en bloc — et son `description.jsgme`
+    // en ressortait seul, pour finir listé comme ajout au jeu du
+    // circuit. Les livrées s'installaient parfaitement, et la fiche
+    // annonçait quand même un fichier posé dans `MODS/`.
+    //
+    // Il part donc en ressources, avec son chemin d'archive : c'est
+    // là qu'on range ce qui appartient au mod sans appartenir au
+    // jeu, et le chemin dit d'où il vient.
+    if p.is_file() && !deployable(p, rel) {
+        let res_dir = crate::resources::resources_dir_for(f.library, owner_kind.category(), &[owner_id.as_str()]);
+        if let Err(e) = crate::extras::store(&res_dir, rel, p, f.copy) {
+            log::warn!("off-game file {} -> resources: {e}", rel.display());
+        }
+        return true;
+    }
+    let sat = crate::extras::dir(f.library, *owner_kind, owner_id);
+    match crate::extras::store(&sat, rel, p, f.copy) {
+        Ok(placed) => {
+            result.extras += placed;
+            if !sweep.owners_with_extras.contains(owner) {
+                sweep.owners_with_extras.push(owner.clone());
+            }
+            true
+        }
+        // `sweep_one` then falls back on an "other mod", which loses
+        // nothing: the leftover is just less well attached.
+        Err(e) => {
+            log::warn!("extras {} <- {}: {e}", owner_id, rel.display());
+            false
+        }
+    }
+}
+
+/// A document alone at the root of what surrounds the mod: filed in its
+/// owner's resources, or left in the source in mode « Aucun ». `false` when
+/// the leftover is no such document, or when the mode keeps it as content.
+fn file_beside_root(f: &Filer, owner: &(String, OwnerKind), p: &Path, rel: &Path) -> bool {
+    let (owner_id, owner_kind) = owner;
+    // Document isolé à la racine de ce qui entoure le mod : une
+    // annexe (§4.5.2), pas un ajout au jeu — il n'a rien à faire dans
+    // AC. Rangé dans les ressources du mod auquel il appartient,
+    // là où l'utilisateur ira le lire.
+    //
+    // « À la racine » vaut pour **les deux** racines : le
+    // `MANUAL.pdf` posé à côté de l'emballage `AC Files/` est une
+    // notice au même titre que le `readme.txt` posé dedans. Le
+    // `rel` d'un reste hors racine de jeu étant compté depuis la
+    // racine de balayage, ce seul test les couvre tous les deux.
+    let is_root_file = p.is_file() && rel.parent().is_some_and(|d| d.as_os_str().is_empty());
+    if !is_root_file {
+        return false;
+    }
+    match crate::resources::route_beside_root(p, f.res_mode) {
+        crate::resources::Route::Resources => {
+            let res_dir = crate::resources::resources_dir_for(f.library, owner_kind.category(), &[owner_id.as_str()]);
+            let dest = res_dir.join(rel);
+            if let Err(e) = crate::extras::store(&res_dir, rel, p, f.copy) {
+                log::warn!("ancillary {}: {e}", dest.display());
+            }
+            true
+        }
+        // Mode « Aucun » : ni contenu, ni ressources — laissé
+        // dans la source, jamais supprimé. Journalisé parce que
+        // c'est le seul cas où quelque chose de l'archive
+        // n'entre pas du tout en bibliothèque : sans trace,
+        // l'utilisateur croirait la notice perdue.
+        crate::resources::Route::Drop => {
+            crate::overlay::record_decision(
+                f.conn,
+                Some(owner_id),
+                f.archive_name,
+                "ancillaryDropped",
+                &rel.to_string_lossy(),
+                None,
+            );
+            true
+        }
+        crate::resources::Route::Content => false,
+    }
+}
+
+/// Lays in the game the extras the sweep has just stored, for the owners that
+/// are there themselves.
+fn deploy_extras(f: &Filer, owners: &[(String, OwnerKind)]) {
+    for (id, owner) in owners {
+        // Seulement si le mod est effectivement déployé : poser les ajouts au jeu
+        // d'un mod inactif mettrait dans AC du contenu que rien n'y annonce.
+        if !is_owner_active(f.conn, f.cfg, *owner, id) {
+            continue;
+        }
+        if let Err(e) = crate::extras::deploy(f.conn, f.cfg, *owner, id) {
+            log::warn!("deploy_extras {id}: {e}");
+        }
+    }
 }
 
 /// Ce qu'un reste vise à l'intérieur d'apps, et s'il n'y a que ça dedans.
@@ -702,17 +767,7 @@ struct AppLayerPart {
 /// la base de son hôte, donc `data/x.json`, jamais `apps/python/<id>/data/x.json`,
 /// qui donnerait `apps/python/<id>/apps/python/<id>/data/x.json` à la
 /// composition.
-#[allow(clippy::too_many_arguments)]
-fn flush_app_layers(
-    conn: &Connection,
-    cfg: &AppConfig,
-    library: &Path,
-    archive_name: &str,
-    parts: Vec<AppLayerPart>,
-    copy: bool,
-    res_mode: crate::resources::ExtractionMode,
-    result: &mut ArchiveResult,
-) {
+fn flush_app_layers(f: &Filer, parts: Vec<AppLayerPart>, result: &mut ArchiveResult) {
     let mut by_app: Vec<String> = parts.iter().map(|p| p.app_id.clone()).collect();
     by_app.sort();
     by_app.dedup();
@@ -738,12 +793,12 @@ fn flush_app_layers(
             // `copy` = la source appartient à l'utilisateur (dossier qu'il
             // désigne) : on n'y touche pas, exactement comme `import_leftover`.
             let ok = if part.source.is_dir() {
-                if copy {
+                if f.copy {
                     archive::copy_dir(&part.source, &dest).is_ok()
                 } else {
                     archive::move_dir(&part.source, &dest).is_ok()
                 }
-            } else if copy {
+            } else if f.copy {
                 std::fs::copy(&part.source, &dest).is_ok()
             } else {
                 std::fs::rename(&part.source, &dest).is_ok() || std::fs::copy(&part.source, &dest).is_ok()
@@ -761,10 +816,10 @@ fn flush_app_layers(
 
         // Décompte face à la base de l'app, quand elle est là. Absente, il n'y a
         // rien à comparer : la couche attend son hôte, et le rapport le dira.
-        let base = crate::overlay::get_app(conn, &app_id)
+        let base = crate::overlay::get_app(f.conn, &app_id)
             .ok()
             .flatten()
-            .and_then(|a| crate::libpath::resolve(cfg.library_path.as_deref(), &a.library_path));
+            .and_then(|a| crate::libpath::resolve(f.cfg.library_path.as_deref(), &a.library_path));
         let diff = match &base {
             Some(dir) => identity::diff_content(&staged, dir),
             None => crate::identity::DiffStats {
@@ -779,21 +834,21 @@ fn flush_app_layers(
             group
                 .iter()
                 .find_map(|p| p.provider.clone())
-                .unwrap_or_else(|| archive_name.to_string())
+                .unwrap_or_else(|| f.archive_name.to_string())
                 .as_str(),
         );
         // `copy: false` : le staging est un temporaire à nous, il se vide.
         match layers::store_layer(
-            conn,
-            library,
+            f.conn,
+            f.library,
             &app_id,
             crate::layers::HostKind::App,
             &name,
             &staged,
             false,
             &diff,
-            archive_name,
-            res_mode,
+            f.archive_name,
+            f.res_mode,
         ) {
             Ok(_) => {
                 // Remplacer le script principal d'une app change ce qu'elle
@@ -812,7 +867,7 @@ fn flush_app_layers(
                     host_known: base.is_some(),
                     replaces_main_script,
                 });
-                if let Err(e) = crate::compose::recompose(conn, cfg, &app_id) {
+                if let Err(e) = crate::compose::recompose(f.conn, f.cfg, &app_id) {
                     // App absente : c'est le cas normal d'une couche en attente
                     // (§4.3bis), pas une anomalie — elle sera reprise le jour
                     // où l'app arrive.
@@ -832,19 +887,11 @@ fn flush_app_layers(
 /// Volontairement **pas activée** par l'appelant : le contenu est une archive,
 /// et « poser » une archive dans le dossier du jeu n'a aucun sens. L'utilisateur
 /// la retrouve dans les « autres mods », inerte, et décide quoi en faire.
-fn keep_unreadable_archive(
-    conn: &Connection,
-    library: &Path,
-    archive_name: &str,
-    root: &Path,
-    p: &Path,
-    copy: bool,
-    res_mode: crate::resources::ExtractionMode,
-) -> Option<crate::others::OtherImported> {
+fn keep_unreadable_archive(f: &Filer, root: &Path, p: &Path) -> Option<crate::others::OtherImported> {
     let rel = p.strip_prefix(root).unwrap_or(p);
     // Extension conservée dans l'id, contrairement à une archive lisible : ce
     // qui est rangé EST l'archive, pas ce qu'elle contient.
-    let id = format!("{archive_name}__{}", rel.to_string_lossy());
+    let id = format!("{}__{}", f.archive_name, rel.to_string_lossy());
     let wrap = make_temp_dir().ok()?;
     let wrapped = wrap.join(rel);
     if let Some(parent) = wrapped.parent() {
@@ -855,13 +902,13 @@ fn keep_unreadable_archive(
         }
     }
     // `copy` = la source appartient à l'utilisateur : on n'y touche pas.
-    let placed = if copy {
+    let placed = if f.copy {
         std::fs::copy(p, &wrapped).is_ok()
     } else {
         std::fs::rename(p, &wrapped).is_ok() || std::fs::copy(p, &wrapped).is_ok()
     };
     let out = if placed {
-        let imported = crate::others::import_other(conn, library, &id, &wrap, false, res_mode);
+        let imported = crate::others::import_other(f.conn, f.library, &id, &wrap, false, f.res_mode);
         if imported.is_none() {
             log::warn!("keep_unreadable_archive {id}: id already known, archive dropped");
         }
@@ -878,18 +925,10 @@ fn keep_unreadable_archive(
 /// import à part entière, profondeur limitée à 2 contre une imbrication
 /// pathologique) ou contenu déjà en clair (importé directement comme « autre
 /// mod », `others::import_other` ne perd jamais rien non plus).
-#[allow(clippy::too_many_arguments)]
 pub(super) fn import_leftover(
-    ctx: &ImportCtx,
-    conn: &Connection,
-    cfg: &AppConfig,
-    rules: &Rules,
-    library: &Path,
-    archive_name: &str,
+    f: &Filer,
     root: &Path,
     p: &Path,
-    copy: bool,
-    res_mode: crate::resources::ExtractionMode,
     result: &mut ArchiveResult,
     depth: u8,
     // Mods connus, complété par ceux qui sortent d'une archive imbriquée : c'est
@@ -909,135 +948,42 @@ pub(super) fn import_leftover(
     // destination dépendrait de la présence d'un mod voisin à qui le rattacher.
     let normalized = leftover_rel(raw, p);
     let rel: &Path = normalized.as_deref().unwrap_or(raw);
-    let label = rel.to_string_lossy().into_owned();
-    let nested_name = format!("{archive_name}__{label}");
 
     if depth < 2 && is_archive_file(p) {
-        // Archive imbriquée : son extension n'a pas à rester dans l'id des mods
-        // qui en sortiront.
-        let nested_name = format!("{archive_name}__{}", rel.with_extension("").to_string_lossy());
-        let Some(sevenzip) = &cfg.sevenzip_exe else {
-            return;
-        };
-        let Ok(extracted) = make_temp_dir() else { return };
-        // Une archive imbriquée peut peser autant que celle qui l'entoure (mods
-        // CMRT-style). Sans ce signalement, la barre restait figée en fin d'item
-        // sans rien dire de ce qu'elle attendait. Pas de pourcentage en
-        // revanche : le nombre d'archives imbriquées n'est pas connu d'avance,
-        // donc leur avancement ne se projette sur aucune part fiable de la
-        // barre — une précision inventée serait pire que pas de précision.
-        ctx.phase(PHASE_EXTRACT, label.clone());
-        let nested = archive::extract(sevenzip, p, &extracted);
-        if nested.is_ok() {
-            let found = modscan::scan(&extracted);
-            let subs = modscan::scan_subs(&extracted);
-            let apps = modscan::scan_apps(&extracted);
-            if found.is_empty() && subs.is_empty() && apps.is_empty() {
-                // Composant optionnel (§4.6bis) : deux signaux **ensemble**.
-                // L'auteur l'a emballé à part — personne ne zippe un
-                // sous-dossier de son propre mod par accident — **et** ça
-                // remplace des fichiers du jeu de base, donc ça déborde
-                // largement du mod. Aucun des deux ne suffit : une archive
-                // imbriquée porte très souvent le mod principal (racine réduite
-                // à un readme + un zip), et remplacer du jeu de base est le
-                // quotidien de mods parfaitement obligatoires (shaders, fonts).
-                //
-                // Mesuré avant l'import, qui déplace `extracted`.
-                let replaced = crate::others::game_files_replaced(conn, cfg, &extracted);
-                if let Some(mut other) =
-                    crate::others::import_other(conn, library, &nested_name, &extracted, false, res_mode)
-                {
-                    if replaced > 0 {
-                        // Rangé en bibliothèque — l'import ne jette rien — mais
-                        // laissé **inactif** : aucun des deux défauts n'est sûr
-                        // (installer efface des fichiers du jeu partout ; ne pas
-                        // installer peut faire doublonner l'affichage du mod),
-                        // donc c'est l'utilisateur qui tranche, en fin de lot.
-                        other.optional = true;
-                        other.game_files_replaced = replaced;
-                    } else if let Err(e) = crate::others::activate_other(conn, cfg, &other.id) {
-                        log::warn!("auto_activate_other {}: {e}", other.id);
-                    }
-                    result.others.push(other);
-                }
-            } else {
-                for fm in &found {
-                    if let Ok(imported) = process_found(
-                        conn,
-                        cfg,
-                        rules,
-                        library,
-                        &nested_name,
-                        fm,
-                        false,
-                        None,
-                        None,
-                        false,
-                        ArchiveSource::default(),
-                        // Contenu d'une archive imbriquée : rangé dans la queue
-                        // de la barre, qui n'a pas de part réservée par mod.
-                        &|_| {},
-                    ) {
-                        discovered.push((imported.id_interne.clone(), fm.kind.into()));
-                        result.mods.push(imported);
-                    }
-                }
-                auto_activate(conn, cfg, &result.mods);
-                if !subs.is_empty() {
-                    result.subs.extend(crate::submods::import_subs(
-                        conn,
-                        cfg,
-                        library,
-                        &nested_name,
-                        &subs,
-                        false,
-                        res_mode,
-                    ));
-                }
-                if !apps.is_empty() {
-                    let imported_apps = crate::apps::import_apps(conn, library, &nested_name, &apps, false, res_mode);
-                    auto_activate_apps(conn, cfg, &imported_apps);
-                    // Propriétaires possibles, comme les voitures : la notice
-                    // livrée à côté d'une app appartient à cette app (§4.5.2).
-                    discovered.extend(imported_apps.iter().map(|a| (a.name.clone(), OwnerKind::App)));
-                    result.apps.extend(imported_apps);
-                }
-                let consumed = consumed_paths(&found, &subs, &apps);
-                let mut inner = Vec::new();
-                collect_leftover(&extracted, &consumed, &mut inner);
-                // Même règle des deux racines qu'au balayage de premier niveau
-                // (`sweep_leftovers`) : l'emballage de l'auteur se rencontre
-                // aussi bien dans une archive imbriquée que dehors, et les deux
-                // chemins doivent s'accorder sur ce qu'est un chemin de jeu.
-                let inner_game_root = crate::acpath::game_root(&extracted, &mod_dirs_of(&found));
-                let inner_game_root = if consumed.iter().any(|c| inner_game_root.starts_with(c)) {
-                    extracted.clone()
-                } else {
-                    inner_game_root
-                };
-                for lp in inner {
-                    import_leftover(
-                        ctx,
-                        conn,
-                        cfg,
-                        rules,
-                        library,
-                        &nested_name,
-                        if lp.starts_with(&inner_game_root) {
-                            &inner_game_root
-                        } else {
-                            &extracted
-                        },
-                        &lp,
-                        false,
-                        res_mode,
-                        result,
-                        depth + 1,
-                        discovered,
-                    );
-                }
-            }
-        } else if let Err(e) = &nested {
+        open_nested(f, root, p, rel, result, depth, discovered);
+    } else {
+        wrap_as_other(f, p, rel, result);
+    }
+}
+
+/// Opens a nested archive and files what comes out of it as an import of its
+/// own — or keeps it, unopened and inactive, when it cannot be read (§7.3).
+fn open_nested(
+    f: &Filer,
+    root: &Path,
+    p: &Path,
+    rel: &Path,
+    result: &mut ArchiveResult,
+    depth: u8,
+    discovered: &mut Vec<(String, OwnerKind)>,
+) {
+    // Archive imbriquée : son extension n'a pas à rester dans l'id des mods
+    // qui en sortiront.
+    let nested_name = format!("{}__{}", f.archive_name, rel.with_extension("").to_string_lossy());
+    let Some(sevenzip) = &f.cfg.sevenzip_exe else {
+        return;
+    };
+    let Ok(extracted) = make_temp_dir() else { return };
+    // Une archive imbriquée peut peser autant que celle qui l'entoure (mods
+    // CMRT-style). Sans ce signalement, la barre restait figée en fin d'item
+    // sans rien dire de ce qu'elle attendait. Pas de pourcentage en
+    // revanche : le nombre d'archives imbriquées n'est pas connu d'avance,
+    // donc leur avancement ne se projette sur aucune part fiable de la
+    // barre — une précision inventée serait pire que pas de précision.
+    f.ctx.phase(PHASE_EXTRACT, rel.to_string_lossy().into_owned());
+    match archive::extract(sevenzip, p, &extracted) {
+        Ok(_) => file_nested(&f.nested(&nested_name), &extracted, result, depth, discovered),
+        Err(e) => {
             // Archive illisible (corrompue, format exotique, protégée par mot
             // de passe) : elle disparaissait au nettoyage du temporaire, sans
             // trace ni recours — contraire à §7.3, « l'import ne jette rien ».
@@ -1047,14 +993,139 @@ pub(super) fn import_leftover(
             // du jeu. Elle apparaît donc en « autre mod » inactif — visible,
             // récupérable, et sans rien mettre dans AC.
             log::warn!("nested archive {}: {e} — conservée inactive", p.display());
-            if let Some(other) = keep_unreadable_archive(conn, library, archive_name, root, p, copy, res_mode) {
+            if let Some(other) = keep_unreadable_archive(f, root, p) {
                 result.others.push(other);
             }
         }
-        let _ = std::fs::remove_dir_all(&extracted);
+    }
+    let _ = std::fs::remove_dir_all(&extracted);
+}
+
+/// The content of an opened nested archive: the mods, skins and apps it
+/// carries, then what surrounds them inside it — or, when it carries none, the
+/// whole of it as one "other mod".
+fn file_nested(
+    f: &Filer,
+    extracted: &Path,
+    result: &mut ArchiveResult,
+    depth: u8,
+    discovered: &mut Vec<(String, OwnerKind)>,
+) {
+    let found = modscan::scan(extracted);
+    let subs = modscan::scan_subs(extracted);
+    let apps = modscan::scan_apps(extracted);
+    if found.is_empty() && subs.is_empty() && apps.is_empty() {
+        file_opaque(f, extracted, result);
         return;
     }
+    file_nested_mods(f, &found, &subs, &apps, result, discovered);
 
+    let consumed = consumed_paths(&found, &subs, &apps);
+    let mut inner = Vec::new();
+    collect_leftover(extracted, &consumed, &mut inner);
+    // Même règle des deux racines qu'au balayage de premier niveau
+    // (`sweep_leftovers`) : l'emballage de l'auteur se rencontre
+    // aussi bien dans une archive imbriquée que dehors, et les deux
+    // chemins doivent s'accorder sur ce qu'est un chemin de jeu.
+    let inner_game_root = game_root_of(extracted, &consumed, &mod_dirs_of(&found));
+    for lp in inner {
+        let root = if lp.starts_with(&inner_game_root) {
+            &inner_game_root
+        } else {
+            extracted
+        };
+        import_leftover(f, root, &lp, result, depth + 1, discovered);
+    }
+}
+
+/// Files the mods, skins and apps found in a nested archive, and adds them to
+/// the owners its neighbours may belong to.
+fn file_nested_mods(
+    f: &Filer,
+    found: &[modscan::FoundMod],
+    subs: &[modscan::FoundSub],
+    apps: &[modscan::FoundApp],
+    result: &mut ArchiveResult,
+    discovered: &mut Vec<(String, OwnerKind)>,
+) {
+    for fm in found {
+        if let Ok(imported) = process_found(
+            f.conn,
+            f.cfg,
+            f.rules,
+            f.library,
+            f.archive_name,
+            fm,
+            false,
+            None,
+            None,
+            false,
+            ArchiveSource::default(),
+            // Contenu d'une archive imbriquée : rangé dans la queue
+            // de la barre, qui n'a pas de part réservée par mod.
+            &|_| {},
+        ) {
+            discovered.push((imported.id_interne.clone(), fm.kind.into()));
+            result.mods.push(imported);
+        }
+    }
+    auto_activate(f.conn, f.cfg, &result.mods);
+    if !subs.is_empty() {
+        result.subs.extend(crate::submods::import_subs(
+            f.conn,
+            f.cfg,
+            f.library,
+            f.archive_name,
+            subs,
+            false,
+            f.res_mode,
+        ));
+    }
+    if !apps.is_empty() {
+        let imported_apps = crate::apps::import_apps(f.conn, f.library, f.archive_name, apps, false, f.res_mode);
+        auto_activate_apps(f.conn, f.cfg, &imported_apps);
+        // Propriétaires possibles, comme les voitures : la notice
+        // livrée à côté d'une app appartient à cette app (§4.5.2).
+        discovered.extend(imported_apps.iter().map(|a| (a.name.clone(), OwnerKind::App)));
+        result.apps.extend(imported_apps);
+    }
+}
+
+/// A nested archive that carries no mod: one "other mod" of its own, installed
+/// unless it replaces files of the base game.
+fn file_opaque(f: &Filer, extracted: &Path, result: &mut ArchiveResult) {
+    // Composant optionnel (§4.6bis) : deux signaux **ensemble**.
+    // L'auteur l'a emballé à part — personne ne zippe un
+    // sous-dossier de son propre mod par accident — **et** ça
+    // remplace des fichiers du jeu de base, donc ça déborde
+    // largement du mod. Aucun des deux ne suffit : une archive
+    // imbriquée porte très souvent le mod principal (racine réduite
+    // à un readme + un zip), et remplacer du jeu de base est le
+    // quotidien de mods parfaitement obligatoires (shaders, fonts).
+    //
+    // Mesuré avant l'import, qui déplace `extracted`.
+    let replaced = crate::others::game_files_replaced(f.conn, f.cfg, extracted);
+    let Some(mut other) = crate::others::import_other(f.conn, f.library, f.archive_name, extracted, false, f.res_mode)
+    else {
+        return;
+    };
+    if replaced > 0 {
+        // Rangé en bibliothèque — l'import ne jette rien — mais
+        // laissé **inactif** : aucun des deux défauts n'est sûr
+        // (installer efface des fichiers du jeu partout ; ne pas
+        // installer peut faire doublonner l'affichage du mod),
+        // donc c'est l'utilisateur qui tranche, en fin de lot.
+        other.optional = true;
+        other.game_files_replaced = replaced;
+    } else if let Err(e) = crate::others::activate_other(f.conn, f.cfg, &other.id) {
+        log::warn!("auto_activate_other {}: {e}", other.id);
+    }
+    result.others.push(other);
+}
+
+/// Imports a plain leftover as an "other mod" of its own, and activates it.
+fn wrap_as_other(f: &Filer, p: &Path, rel: &Path, result: &mut ArchiveResult) {
+    let nested_name = format!("{}__{}", f.archive_name, rel.to_string_lossy());
     // `p` est un reste isolé (fichier OU dossier, ex. `extension/` livré à
     // plat à côté d'une app) : enveloppé dans un temp dir qui reconstitue son
     // **chemin relatif à la racine balayée** avant d'appeler
@@ -1075,12 +1146,12 @@ pub(super) fn import_leftover(
         }
     }
     let placed = if p.is_dir() {
-        if copy {
+        if f.copy {
             archive::copy_dir(p, &wrapped).is_ok()
         } else {
             archive::move_dir(p, &wrapped).is_ok()
         }
-    } else if copy {
+    } else if f.copy {
         // `copy` = la source appartient à l'utilisateur (import d'un dossier
         // qu'il désigne, pas d'une extraction temporaire) : on n'y touche pas.
         // Le `rename` inconditionnel d'avant retirait ses fichiers isolés de
@@ -1091,8 +1162,8 @@ pub(super) fn import_leftover(
     };
     if !placed {
         log::warn!("import_leftover {}: could not stage leftover", rel.display());
-    } else if let Some(other) = crate::others::import_other(conn, library, &nested_name, &wrap, false, res_mode) {
-        if let Err(e) = crate::others::activate_other(conn, cfg, &other.id) {
+    } else if let Some(other) = crate::others::import_other(f.conn, f.library, &nested_name, &wrap, false, f.res_mode) {
+        if let Err(e) = crate::others::activate_other(f.conn, f.cfg, &other.id) {
             log::warn!("auto_activate_other {}: {e}", other.id);
         }
         result.others.push(other);

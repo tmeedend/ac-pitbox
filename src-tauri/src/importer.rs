@@ -1183,21 +1183,24 @@ fn file_tail(
     // contenu de zips imbriqués (ex. mods CMRT-style qui livrent une app ET un
     // zip séparé visant `content/gui/...`).
     let consumed = consumed_paths(found, subs, apps);
-    sweep_leftovers(
+    let filer = leftovers::Filer {
         ctx,
-        index,
         conn,
         cfg,
         rules,
         library,
-        name,
+        archive_name: name,
+        copy,
+        res_mode,
+    };
+    sweep_leftovers(
+        &filer,
+        index,
         root,
         &consumed,
         &owners,
         &mod_dirs_of(found),
         pack,
-        copy,
-        res_mode,
         result,
     );
 }
