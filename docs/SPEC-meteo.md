@@ -4,8 +4,10 @@ Spécification de l'entité météo de Pit Box — le `WeatherPlan` — référe
 l'écran de préparation de session, par l'éditeur de championnat et par un futur
 serveur MCP. Le code y renvoie par `METEO§`.
 
-Ce document fixe **le modèle et les signatures**, pas l'interface. Les
-identifiants sont en anglais (l'app l'est), les commentaires en français.
+Ce document fixe **le modèle et les signatures**, pas l'interface. La prose est
+en français comme le reste de `docs/` ; **les blocs de code sont en anglais,
+identifiants et commentaires**, parce que c'est la langue du code qui en
+sortira (le projet est open source, voir CLAUDE.md).
 
 > **Pour le championnat** — cinq points :
 > 1. Un **lancement** porte un `WeatherPlanRef` (§1, §12), et une manche contient un ou plusieurs lancements. Un plan ne connaît ni jour ni ordre : c'est le championnat qui ordonne ses manches.
@@ -102,8 +104,8 @@ bascules en voyant où chaque session commence.
 ```
 
 ```rust
-/// Projette les sessions d'un lancement sur l'axe des minutes.
-/// Pure : l'estimation de la course vient de `lap_times`, passé en entrée.
+/// Projects the sessions of one launch onto the minutes axis.
+/// Pure: the race estimate comes from `lap_times`, passed in.
 fn session_timeline(
     setup: &SessionSetup,
     lap_times: &LapTimeContext,
@@ -113,7 +115,7 @@ struct SessionSpan {
     kind: SessionKind,        // FreePractice | Qualifying | Race
     start_min: f32,
     duration_min: f32,
-    /// true pour une course exprimée en tours : la valeur est une estimation.
+    /// true for a race expressed in laps: the value is an estimate.
     estimated: bool,
 }
 ```
@@ -254,36 +256,36 @@ Ne pas tenter d'interpréter son `settings.ini`.
 ## 4. L'entité
 
 ```rust
-/// Entité nommée de la bibliothèque, au même rang qu'une session sauvegardée.
-/// Référencée par id, jamais copiée.
+/// Named library entity, on a par with a saved session.
+/// Referenced by id, never copied.
 struct WeatherPlan {
-    /// Identifiant stable, généré, jamais réutilisé après suppression.
+    /// Stable generated id, never reused after deletion.
     id: WeatherPlanId,
-    /// Nom affiché. Unique à la création, l'unicité n'est pas garantie dans le temps.
+    /// Display name. Unique at creation; uniqueness is not guaranteed over time.
     name: String,
-    /// Libre, optionnel. Sert à départager deux plans proches.
+    /// Free, optional. Tells two similar plans apart.
     description: Option<String>,
-    /// Provenance : bibliothèque Pit Box, ou plan Pure lu en lecture seule.
+    /// Provenance: Pit Box library, or a Pure plan read in read-only mode.
     origin: PlanOrigin,
-    /// Créneaux explicites, ou recette tirée au lancement (§5).
+    /// Explicit slots, or a recipe drawn at launch (§5).
     content: PlanContent,
-    /// Reboucler sur le premier créneau une fois le dernier écoulé.
-    /// Ignoré par base-schedule, qui reboucle toujours (§2.3).
+    /// Loop back to the first slot once the last one has elapsed.
+    /// Ignored by base-schedule, which always loops (§2.3).
     loop_at_end: bool,
 }
 
 enum PlanContent {
-    /// Créneaux explicites, écrits par l'utilisateur.
+    /// Explicit slots, written by the user.
     Fixed(Vec<WeatherSlot>),
-    /// Recette : les créneaux sont tirés au lancement, à partir d'une graine.
+    /// Recipe: slots are drawn at launch, from a seed.
     Generated(WeatherRecipe),
 }
 
 enum PlanOrigin {
-    /// Créé dans Pit Box, modifiable.
+    /// Created in Pit Box, editable.
     PitBox,
-    /// Lu dans extension/config-ext/PurePlanner/Plans/<kind>/<name>.json.
-    /// Lecture seule : Pit Box n'écrit jamais dans ce dossier.
+    /// Read from extension/config-ext/PurePlanner/Plans/<kind>/<name>.json.
+    /// Read-only: Pit Box never writes into that folder.
     Pure { kind: PurePlanKind, file_stem: String },
 }
 
@@ -310,8 +312,8 @@ la saison, avec surcharge par manche possible mais repliée. Trois raisons :
 **À l'import, `0` se lit comme « non renseigné ».** Les championnats de la
 communauté le portent tous à `0`, comme ils portent tous `time: 46800` et
 `temperature: 18.0` : ce sont des réglages auxquels leurs auteurs n'ont jamais
-touché. Appliquer le défaut de Pit Box, et ne jamais écrire une horloge arrêtée
-dans `race.ini`.
+touché. Appliquer le défaut de Pit Box, et ne jamais envoyer une horloge arrêtée
+dans le preset de lancement.
 
 **Nuance à garder en tête** : `pureCtrl` est le seul contrôleur qui lit le
 multiplicateur, ses plans étant exprimés en temps de jeu. Un plan Pure joué à ×6
@@ -369,7 +371,8 @@ Pure sait tirer au sort en interne (`Random Dry`, `Random Rainy`,
    roulé.
 3. **Cela exclurait ceux qui n'ont pas Pure**, c'est-à-dire le cas par défaut.
 
-Pit Box tire donc les créneaux **juste avant d'écrire `race.ini`**. Le jeu reçoit
+Pit Box tire donc les créneaux **juste avant de composer le preset de
+lancement** (§11.1). Le jeu reçoit
 un plan parfaitement ordinaire, que n'importe quel contrôleur sait jouer. Du
 point de vue du pilote l'effet est identique : il ne sait ni ce qui va tomber, ni
 quand.
@@ -379,20 +382,20 @@ quand.
 ```rust
 struct WeatherRecipe {
     intent: WeatherIntent,
-    /// 0.0 = la météo bouge peu ; 1.0 = elle change souvent.
+    /// 0.0 = the weather barely moves; 1.0 = it changes often.
     volatility: f32,
-    /// Durée totale visée, en minutes. None = déduite de la timeline (§2).
+    /// Target total duration, in minutes. None = derived from the timeline (§2).
     target_duration_min: Option<u16>,
 }
 
 enum WeatherIntent {
-    /// Beau temps : ciel dégagé à partiellement nuageux. Jamais de pluie.
+    /// Fair: clear to partly cloudy sky. Never rain.
     Dry,
-    /// Couvert : nuageux à menaçant, quelques gouttes possibles.
+    /// Overcast: cloudy to threatening, a few drops possible.
     Overcast,
-    /// Pluie : il pleuvra. Intensité et moment inconnus.
+    /// Wet: it will rain. Intensity and timing unknown.
     Wet,
-    /// Imprévisible : tout le vocabulaire autorisé.
+    /// Unpredictable: the whole vocabulary is allowed.
     Unpredictable,
 }
 ```
@@ -413,8 +416,8 @@ au tirage :
 ### 5.4 Le tirage
 
 ```rust
-/// Déterministe : même recette + même graine + même timeline + mêmes indices
-/// climatiques → exactement les mêmes créneaux. Pure, testable.
+/// Deterministic: same recipe + same seed + same timeline + same climate
+/// hints → exactly the same slots. Pure, testable.
 fn generate_slots(
     recipe: &WeatherRecipe,
     seed: u64,
@@ -424,7 +427,7 @@ fn generate_slots(
 
 struct ClimateHints {
     season: Option<Season>,
-    /// __TRACK_GEOTAG_LAT, déjà disponible côté Pit Box.
+    /// __TRACK_GEOTAG_LAT, already available in Pit Box.
     latitude: Option<f32>,
 }
 ```
@@ -462,9 +465,9 @@ mais au contexte qui le référence (§12) :
 
 ```rust
 enum WeatherSeed {
-    /// Tirée à chaque lancement : la surprise se renouvelle.
+    /// Drawn at every launch: the surprise is renewed.
     Fresh,
-    /// Fixée : tous les pilotes d'un même lancement obtiennent le même tirage.
+    /// Fixed: every driver of the same launch gets the same draw.
     Fixed(u64),
 }
 ```
@@ -477,9 +480,9 @@ référence un plan généré sans graine fixée.
 **Une manche stocke une graine ; chaque lancement en dérive la sienne.**
 
 ```rust
-/// Déterministe et stable dans le temps. Ne pas employer le hacheur par défaut
-/// de la bibliothèque standard, dont rien ne garantit la stabilité entre versions :
-/// une archive doit rester rejouable après une mise à jour de Pit Box.
+/// Deterministic and stable over time. Do not use the standard library's
+/// default hasher, whose stability across versions is not guaranteed:
+/// an archive must stay replayable after a Pit Box update.
 fn derive_launch_seed(round_seed: u64, launch_index: u8) -> u64;
 ```
 
@@ -513,9 +516,9 @@ Après la course, l'archive affiche ce qui est réellement tombé.
 
 ```rust
 struct WeatherSlot {
-    /// Vocabulaire fermé, voir §7.
+    /// Closed vocabulary, see §7.
     condition: WeatherCondition,
-    /// Durée en minutes. 1..=1440.
+    /// Duration in minutes. 1..=1440.
     duration_min: u16,
 }
 ```
@@ -620,46 +623,46 @@ l'écran de session ne fait que choisir.
 Scindée en deux : **la collecte lit le disque, la validation est pure.**
 
 ```rust
-/// Lit le disque. Appelée une fois par circuit, mise en cache.
+/// Reads the disk. Called once per track, cached.
 fn collect_weather_context(
     ac_root: &Path,
-    docs_root: &Path,      // Documents\Assetto Corsa — peut être redirigé (OneDrive)
+    docs_root: &Path,      // Documents\Assetto Corsa — may be redirected (OneDrive)
     track_id: &str,
 ) -> Result<WeatherContext, CollectError>;
 
-/// Pure : aucun accès disque, aucune horloge, déterministe.
-/// Pour un plan généré, valide la recette — sans avoir besoin de tirer.
+/// Pure: no disk access, no clock, deterministic.
+/// For a generated plan, validates the recipe — without having to draw.
 fn validate_weather_plan(
     plan: &WeatherPlan,
     ctx: &WeatherContext,
-    timeline: &[SessionSpan],   // vide si le contexte d'appel n'en a pas
+    timeline: &[SessionSpan],   // empty when the calling context has none
     usage: PlanUsage,           // FreeSession | Championship
 ) -> Vec<WeatherPlanIssue>;
 ```
 
 ```rust
 struct WeatherContext {
-    /// None = CSP absent.
+    /// None = CSP missing.
     csp_version: Option<u32>,
-    /// Lus depuis extension/weather-controllers/*/manifest.ini (+ settings.ini
-    /// pour les contrôleurs connus du §3 uniquement).
+    /// Read from extension/weather-controllers/*/manifest.ini (+ settings.ini
+    /// for the controllers known from §3 only).
     controllers: Vec<ControllerInfo>,
     track: TrackWeatherSupport,
 }
 
 struct ControllerInfo {
-    /// Nom du dossier : "base", "base-schedule", "pureCtrl", …
+    /// Folder name: "base", "base-schedule", "pureCtrl", …
     id: String,
-    /// [ABOUT] NAME du manifeste.
+    /// [ABOUT] NAME of the manifest.
     display_name: String,
-    /// Reconnu du §3, ou inconnu (listé sans réglages).
+    /// Known from §3, or unknown (listed without settings).
     known: Option<KnownController>,
 }
 
 enum RainFxSupport {
-    Supported,            // section [RAIN_FX] trouvée
-    NotSupported,         // config CSP présente, pas de [RAIN_FX]
-    ConfigNotDownloaded,  // aucune config CSP : circuit jamais lancé
+    Supported,            // [RAIN_FX] section found
+    NotSupported,         // CSP config present, no [RAIN_FX]
+    ConfigNotDownloaded,  // no CSP config: track never launched
 }
 ```
 
@@ -689,31 +692,31 @@ manche concernée.
 struct WeatherPlanIssue {
     code: IssueCode,
     severity: Severity,
-    /// Créneau concerné, si l'anomalie est locale. None pour un plan généré.
+    /// Slot concerned, when the issue is local. None for a generated plan.
     slot_index: Option<usize>,
     remedy: Option<Remedy>,
 }
 
 enum Severity {
-    Blocking,  // empêche le lancement
-    Warning,   // le lancement part, le résultat ne sera pas celui demandé
-    Info,      // information, rien de cassé
+    Blocking,  // prevents the launch
+    Warning,   // the launch goes ahead, the result won't be the one asked for
+    Info,      // information, nothing broken
 }
 
 enum IssueCode {
     CspMissing,                 // Blocking
-    RainNotSupportedByCsp,      // Warning — version CSP trop ancienne
-    TrackHasNoRainFx,           // Warning — pluie sans effet visuel sur ce circuit
-    TrackConfigNotDownloaded,   // Warning — réparable
-    NoControllerForPlan,        // Blocking — aucun contrôleur installé ne sait le jouer
-    PurePlanButPureMissing,     // Blocking — plan Pure référencé, Pure désinstallé
-    UnseededGeneratedPlan,      // Blocking en championnat — graine non fixée (§5.5)
-    UnequalSlotDurations,       // Warning — base-schedule impose des durées égales
-    TooManySlots,               // Warning — base-schedule plafonne à 5
-    SlotDurationOutOfRange,     // Warning — hors 1..=30 min pour base-schedule
-    PlanShorterThanLaunch,      // Warning — le plan reboucle avant la fin (§2.3)
-    RaceDurationUnknown,        // Info — pas d'historique, course non estimée
-    ControllerOverridesWeather, // Info — le contrôleur ignore la météo de la session
+    RainNotSupportedByCsp,      // Warning — CSP version too old
+    TrackHasNoRainFx,           // Warning — rain without visual effect on this track
+    TrackConfigNotDownloaded,   // Warning — fixable
+    NoControllerForPlan,        // Blocking — no installed controller can play it
+    PurePlanButPureMissing,     // Blocking — Pure plan referenced, Pure uninstalled
+    UnseededGeneratedPlan,      // Blocking in a championship — seed not fixed (§5.5)
+    UnequalSlotDurations,       // Warning — base-schedule requires equal durations
+    TooManySlots,               // Warning — base-schedule caps at 5
+    SlotDurationOutOfRange,     // Warning — outside 1..=30 min for base-schedule
+    PlanShorterThanLaunch,      // Warning — the plan loops before the end (§2.3)
+    RaceDurationUnknown,        // Info — no history, race not estimated
+    ControllerOverridesWeather, // Info — the controller ignores the session weather
 }
 
 enum Remedy {
@@ -750,18 +753,26 @@ fn resolve_controller(plan: &WeatherPlan, ctx: &WeatherContext) -> Option<Contro
 fn compile_weather_plan(plan: &WeatherPlan, target: &ControllerTarget) -> CompiledWeather;
 
 struct CompiledWeather {
-    /// race.ini → [LIGHTING] __CM_WEATHER_CONTROLLER
-    controller_id: String,
-    /// race.ini → [LIGHTING] __CM_WEATHER_TYPE
-    weather_type: i32,
-    /// race.ini → [WEATHER] NAME
-    weather_folder: String,
-    /// → <docs>/cfg/extension/state/lua/wfx_controller/<id>__settings.ini, [SETTINGS]
-    controller_settings: Vec<(String, String)>,
-    /// Créneaux réellement envoyés, et graine du lancement si le plan était généré.
-    /// Archivé avec le résultat de session (§12).
+    /// What goes into the Quick Drive preset's `WeatherId` (§11.1).
+    weather_id: PresetWeather,
+    /// Slots actually sent, and the launch seed if the plan was generated.
+    /// Archived with the session result (§12).
     resolved_slots: Vec<WeatherSlot>,
     resolved_seed: Option<u64>,
+}
+
+enum PresetWeather {
+    /// A weather folder id (`sol_01_clear`): what Pit Box sends today.
+    Folder(String),
+    /// A CSP weather controller, encoded by `encode_controller_weather_id`.
+    Controller {
+        /// Folder name under extension/weather-controllers/: "pureCtrl", "base-schedule"…
+        id: String,
+        /// [ABOUT] NAME of its manifest: "Pure", "Schedule"…
+        display_name: String,
+        /// [SETTINGS] values that differ from the controller's defaults.
+        settings: Vec<(String, String)>,
+    },
 }
 ```
 
@@ -783,24 +794,49 @@ Il ne s'en écarte que si `pureCtrl` est installé et la variabilité élevée.
 L'onglet Live cible `base-live` directement : ce n'est pas un `WeatherPlan` et il
 ne passe pas par `resolve_controller`.
 
-### 11.1 Écriture — deux fichiers, et une dérogation à noter
+### 11.1 Transmission — par le preset Quick Drive, pas par `race.ini`
 
-1. `race.ini` : `__CM_WEATHER_CONTROLLER` et `__CM_WEATHER_TYPE` dans
-   `[LIGHTING]`. Pit Box écrit déjà ces clés.
-2. `<docs>/cfg/extension/state/lua/wfx_controller/<controller_id>__settings.ini` :
-   section `[SETTINGS]`, **uniquement les valeurs qui diffèrent du défaut**.
+**Pit Box n'écrit ni `race.ini` ni les réglages du contrôleur.** Il lance par un
+preset Quick Drive (SESSION§2), CM écrit `race.ini` à partir de lui, et CM est
+maître de ce fichier (règle d'or n°4). La météo voyage donc dans le champ
+`WeatherId` du preset, comme elle le fait déjà pour un dossier météo.
 
-**Piège vérifié** : ce fichier ne contient que les écarts, donc un fichier laissé
-par une session précédente continue de s'appliquer. Pit Box doit **toujours
-réécrire, ou supprimer, le fichier du contrôleur retenu** avant chaque lancement.
-Une manche à plusieurs lancements repasse donc par cette écriture **entre chaque
-lancement**, et non une seule fois pour la manche.
+**Encodage d'un contrôleur, relevé sur des presets réels enregistrés par CM** :
 
-**Dérogation explicite à la règle de lecture seule** : `cfg/extension/state/`
-appartient à CSP. Y écrire est nécessaire et c'est ce que fait Content Manager,
-mais c'est le seul emplacement hors des fichiers propres à Pit Box où
-l'application écrit. Cela ne contredit pas la règle « pas d'export vers CM » :
-écrire dans les fichiers du jeu pour lancer n'est pas exporter. Le dossier
+```
+WeatherId = "*$" + <id> + "\t" + <display_name> + "\t" + <settings>
+            "*$pureCtrl\tPure\t[SETTINGS]\nCM_WEATHER=19"
+```
+
+- `<id>` est le nom de dossier du contrôleur, `<display_name>` le `NAME` de son
+  manifeste ;
+- `<settings>` est un fragment INI, section `[SETTINGS]`, lignes séparées par
+  `\n`, qui ne porte **que les valeurs qui diffèrent du défaut**.
+
+```rust
+/// Builds the `WeatherId` CM expects for a weather controller (METEO§11.1).
+/// Pure: the format was read from presets saved by Content Manager.
+fn encode_controller_weather_id(id: &str, display_name: &str, settings: &[(String, String)]) -> String;
+```
+
+**Ce qui reste à vérifier sur un vrai lancement**, avant d'écrire le code qui en
+dépend — les relevés ci-dessus ne portent que sur `pureCtrl` :
+
+1. ce que CM écrit dans `race.ini` (`[LIGHTING]`, `[WEATHER] NAME`) quand
+   `WeatherId` désigne un contrôleur ;
+2. que CM écrit lui-même
+   `<docs>/cfg/extension/state/lua/wfx_controller/<id>__settings.ini` à partir du
+   fragment, **et qu'il le réécrit ou l'efface quand le fragment est vide** —
+   sans quoi les écarts d'une session précédente continuent de s'appliquer.
+   Indice favorable, pas une preuve : le fichier de `pureCtrl` présent sur la
+   machine de développement porte exactement `CM_WEATHER=5`, la valeur des
+   presets lancés à cette période ;
+3. le même encodage pour `base-schedule` (plusieurs clés) et pour un identifiant
+   qui contient une espace (`pureCtrl static`).
+
+Si le point 2 se révélait faux, Pit Box ne compenserait pas en écrivant dans
+`cfg/extension/state/` sans en discuter d'abord : ce dossier appartient à CSP, et
+y écrire serait une dérogation à la règle d'or n°5. Le dossier
 `PurePlanner/Plans/` reste en lecture stricte (§4.1).
 
 ---
@@ -810,9 +846,9 @@ l'application écrit. Cela ne contredit pas la règle « pas d'export vers CM »
 ```rust
 struct WeatherPlanRef {
     id: WeatherPlanId,
-    /// Dernier nom connu, pour l'affichage si le plan a disparu.
+    /// Last known name, for display if the plan has disappeared.
     last_known_name: String,
-    /// Ignorée si le plan est `Fixed`. Un lancement de championnat doit la fixer.
+    /// Ignored if the plan is `Fixed`. A championship launch must fix it.
     seed: WeatherSeed,
 }
 ```
@@ -870,4 +906,5 @@ ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
 | Interface | Trois onglets : Simple, Plan, Live (§9) |
 | Validation | Collecte impure / validation pure ; un appel par lancement (§10) |
 | Cible d'exécution | Résolue au lancement, après tirage si généré (§11) |
+| Transmission | Par le `WeatherId` du preset Quick Drive ; CM écrit `race.ini` et les réglages du contrôleur (§11.1) |
 | Référence | Vivante en configuration, figée en historique (§12) |
