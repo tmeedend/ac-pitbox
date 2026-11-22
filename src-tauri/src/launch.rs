@@ -232,6 +232,20 @@ pub struct RaceSetup {
     /// Nom du dossier météo (ex. "3_clear").
     #[serde(default)]
     pub weather: String,
+    /// A weather plan instead of the simple weather (METEO§12). When set, the
+    /// launch compiles it and replaces `weather` with the preset `WeatherId`
+    /// it gives (METEO§11.1); a plan that has disappeared leaves `weather` as
+    /// it is.
+    #[serde(default)]
+    pub weather_plan: Option<pitbox_weather::plan::WeatherPlanRef>,
+    /// Wetness and puddles at the start, for a Pure plan only (METEO§3.2).
+    #[serde(default)]
+    pub weather_pure_start: pitbox_weather::compile::PureStartOptions,
+    /// What the plan compiled to — slots sent and launch seed. Written by the
+    /// launch, never read from the screen, and kept with the journaled setup
+    /// so a race says afterwards under what weather it ran (METEO§12).
+    #[serde(default)]
+    pub compiled_weather: Option<pitbox_weather::compile::CompiledWeather>,
     /// Heure du jour (0-24).
     #[serde(default = "default_time")]
     pub time_hours: f32,

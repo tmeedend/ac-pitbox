@@ -34,3 +34,72 @@ export interface WeatherContext {
 export function weatherContext(trackId: string): Promise<WeatherContext> {
   return invoke<WeatherContext>("weather_context", { trackId });
 }
+
+/** Closed vocabulary keyed by CSP's `ac.WeatherType` (METEO§7), stored by name. */
+export type WeatherCondition =
+  | "light_thunderstorm" | "thunderstorm" | "heavy_thunderstorm"
+  | "light_drizzle" | "drizzle" | "heavy_drizzle"
+  | "light_rain" | "rain" | "heavy_rain"
+  | "light_snow" | "snow" | "heavy_snow"
+  | "light_sleet" | "sleet" | "heavy_sleet"
+  | "clear" | "few_clouds" | "scattered_clouds" | "broken_clouds" | "overcast_clouds"
+  | "fog" | "mist" | "smoke" | "haze" | "sand" | "dust"
+  | "squalls" | "tornado" | "hurricane" | "cold" | "hot" | "windy" | "hail";
+
+export interface WeatherSlot {
+  condition: WeatherCondition;
+  /** 1..=1440 minutes. */
+  duration_min: number;
+}
+
+export type WeatherIntent = "dry" | "overcast" | "wet" | "unpredictable";
+
+export interface WeatherRecipe {
+  intent: WeatherIntent;
+  /** 0 = barely moves, 1 = changes often. */
+  volatility: number;
+  target_duration_min: number | null;
+}
+
+export type PlanContent = { fixed: WeatherSlot[] } | { generated: WeatherRecipe };
+
+export type PlanOrigin = "pit_box" | { pure: { kind: "Daycycle" | "Timed" | "Stamp"; file_stem: string } };
+
+export interface WeatherPlan {
+  /** Empty on a plan not stored yet: saving gives it one. */
+  id: string;
+  name: string;
+  description: string | null;
+  origin: PlanOrigin;
+  content: PlanContent;
+  loop_at_end: boolean;
+}
+
+/** A fixed seed is a decimal string: a JSON number would lose a u64 above 2^53 (METEO§5.5). */
+export type WeatherSeed = "fresh" | { fixed: string };
+
+/** What a session holds: a live reference, never a copy (METEO§12). */
+export interface WeatherPlanRef {
+  id: string;
+  last_known_name: string;
+  seed: WeatherSeed;
+}
+
+/** Start options of a Pure plan (METEO§3.2). */
+export interface PureStartOptions {
+  wetness: "auto" | "none" | "low" | "wet" | "slippery" | "under_water";
+  puddles: "auto" | "none" | "some" | "more" | "full";
+}
+
+export function listWeatherPlans(): Promise<WeatherPlan[]> {
+  return invoke<WeatherPlan[]>("list_weather_plans");
+}
+
+/** Creates (empty id) or replaces a plan; resolves to the plan as stored. */
+export function saveWeatherPlan(plan: WeatherPlan): Promise<WeatherPlan> {
+  return invoke<WeatherPlan>("save_weather_plan", { plan });
+}
+
+export function deleteWeatherPlan(id: string): Promise<void> {
+  return invoke<void>("delete_weather_plan", { id });
+}

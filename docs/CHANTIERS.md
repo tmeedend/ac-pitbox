@@ -32,12 +32,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       choix du contrôleur, tirage déterministe des plans par intention,
       dérivation des graines, validation. Puis la collecte sur disque
       (`weather/context.rs`, commande `weather_context`), vérifiée sur
-      l'install réelle. Rien encore à l'écran ni dans le lancement.
-      **Reste** : la frise des sessions
-      (`session_timeline`, durée de course tirée de l'historique), le stockage
-      des plans et leur référence depuis une session, le branchement dans
-      `quickdrive::preset_value`, l'archivage du `CompiledWeather` avec le
-      résultat, l'écran (Simple / Plan / Live) et l'éditeur de plans.
+      l'install réelle. Puis le branchement (METEO§12.1) : plans stockés dans
+      `weather_plans.json`, frise des sessions avec la course estimée sur
+      l'historique, plan compilé une fois au lancement dans `launch_session`,
+      `CompiledWeather` gardé dans le réglage journalisé, référence portée par
+      les sessions enregistrées. Rien encore à l'écran : aucun écran ne pose
+      `weather_plan`, donc aucun lancement réel n'est passé par ce chemin.
+      **Reste** : l'écran (Simple / Plan / Live) et l'éditeur de plans, la
+      bande des sessions, l'affichage de ce qui est tombé dans l'historique,
+      et un premier lancement réel avec un plan.
       **Pièges payés** — relevés sur trois lancements réels depuis CM :
       - Pit Box n'écrit ni `race.ini` ni `cfg/extension/state/` : tout passe
         par le `WeatherId` du preset, et CM **réécrit vide** le fichier de

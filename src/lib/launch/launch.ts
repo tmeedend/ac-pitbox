@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import { PAUSE_SESSION, pauseGridThumbs } from "$lib/gridthumbs/gridThumbs.svelte";
+import type { PureStartOptions, WeatherPlanRef } from "$lib/weather/weather";
 import type { Opponent } from "./opponent";
 
 export type SessionType = "practice" | "hotlap" | "race" | "trackday";
@@ -180,6 +181,10 @@ export interface RaceSetup {
   start_mode: StartMode;
   laps: number;
   weather: string;
+  /** A weather plan instead of `weather`, compiled at launch (METEO§12). Absent = the simple weather. */
+  weather_plan?: WeatherPlanRef | null;
+  /** Start wetness and puddles of a Pure plan (METEO§3.2). */
+  weather_pure_start?: PureStartOptions;
   time_hours: number;
   ambient_c: number | null;
   road_c: number | null;

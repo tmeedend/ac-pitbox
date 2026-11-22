@@ -12,6 +12,7 @@
 //!   only channel through which a plan reaches the game (METEO§11.1).
 //! - `compile`: which controller plays a plan, and with which settings.
 //! - `generate`: the deterministic draw of a generated plan, and its seeds.
+//! - `timeline`: the sessions of a launch on the minutes axis.
 //! - `validate`: what will not play as asked, as data rather than sentences.
 //!
 //! The application reads the disk and hands a `WeatherContext` in.
@@ -22,4 +23,5 @@ pub mod controller;
 pub mod generate;
 pub mod plan;
 pub mod preset;
+pub mod timeline;
 pub mod validate;

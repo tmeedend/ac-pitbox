@@ -1,0 +1,47 @@
+//! Weather plans (docs/SPEC-meteo.md): the library of plans, and what a plan
+//! is validated against on a track. The simple weather of the session screen
+//! keeps its commands in `session.rs`.
+
+use std::path::PathBuf;
+
+use pitbox_weather::plan::WeatherPlan;
+use pitbox_weather::validate::WeatherContext;
+use tauri::Manager;
+
+use super::prelude::*;
+
+/// Where `weather_plans.json` lives.
+pub(super) fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_config_dir().map_err(|e| e.to_string())
+}
+
+/// What a weather plan is validated against on this track (METEO§10): CSP
+/// build, installed controllers, RainFX. Off the window thread: it lists a
+/// folder and reads a few files.
+#[tauri::command]
+pub async fn weather_context(app: AppHandle, track_id: String) -> Result<WeatherContext, String> {
+    off_window(app, move |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        Ok(crate::weather::context::collect_weather_context(&ac, &track_id))
+    })
+    .await
+}
+
+/// The plans of the library (METEO§4).
+#[tauri::command]
+pub fn list_weather_plans(app: AppHandle) -> Result<Vec<WeatherPlan>, String> {
+    Ok(crate::weather::plans::list(&config_dir(&app)?))
+}
+
+/// Creates (empty id) or replaces a plan; returns it as stored, id included.
+#[tauri::command]
+pub fn save_weather_plan(app: AppHandle, plan: WeatherPlan) -> Result<WeatherPlan, String> {
+    crate::weather::plans::save(&config_dir(&app)?, plan)
+}
+
+#[tauri::command]
+pub fn delete_weather_plan(app: AppHandle, id: String) -> Result<(), String> {
+    crate::weather::plans::delete(&config_dir(&app)?, &id)
+}

@@ -30,23 +30,6 @@ pub fn weather_conditions(intent: String, hour: f32, season: Option<String>) -> 
     crate::weather::implicit_conditions(&intent, hour, season.as_deref())
 }
 
-/// What a weather plan is validated against on this track (METEO§10): CSP
-/// build, installed controllers, RainFX. Off the window thread: it lists a
-/// folder and reads a few files.
-#[tauri::command]
-pub async fn weather_context(
-    app: AppHandle,
-    track_id: String,
-) -> Result<pitbox_weather::validate::WeatherContext, String> {
-    off_window(app, move |app| {
-        let ac = crate::config::load(app)
-            .ac_install_path
-            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
-        Ok(crate::weather::context::collect_weather_context(&ac, &track_id))
-    })
-    .await
-}
-
 /// Lever/coucher de soleil du circuit, tels que CSP les calculera (SESSION§3.3) :
 /// coordonnées et fuseau de `data_track_params.ini`, date effective décidée
 /// par `[SEASONS] ALLOW_ADJUSTMENTS`. `None` quand le circuit n'a de position
@@ -104,12 +87,20 @@ pub fn launch_session(
     purpose: Option<LaunchPurpose>,
     snapshot: Option<serde_json::Value>,
 ) -> Result<(), String> {
-    let parsed: crate::launch::RaceSetup = serde_json::from_value(setup.clone()).map_err(|e| e.to_string())?;
+    let mut setup = setup;
+    let mut parsed: crate::launch::RaceSetup = serde_json::from_value(setup.clone()).map_err(|e| e.to_string())?;
     let started_at = crate::sessionlog::now_ms();
     {
         let _game_write = crate::gamestate::GameWrite::begin();
         let cfg = crate::config::load(&app);
         let conn = db.0.lock().map_err(|e| e.to_string())?;
+        // A weather plan is compiled once, here: the preset sent and the one
+        // journaled below carry the same draw (METEO§11).
+        if let (Some(ac), Some(_)) = (cfg.ac_install_path.as_deref(), parsed.weather_plan.as_ref()) {
+            let config_dir = super::weather::config_dir(&app)?;
+            crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed)?;
+            crate::weather::plans::record_compiled(&mut setup, &parsed);
+        }
         crate::launch::launch(&conn, &cfg, &parsed)?;
         let kind = match purpose.unwrap_or_default() {
             LaunchPurpose::Session => crate::sessionlog::LaunchKind::Session,

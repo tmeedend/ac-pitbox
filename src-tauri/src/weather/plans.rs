@@ -1,0 +1,467 @@
+//! Weather plans of the library and their part in a launch (METEO§4, §11, §12).
+//!
+//! The plans live in `weather_plans.json` of the config folder — a file of
+//! their own, written synchronously like every setting that must survive a
+//! restart (golden rule 6), never in the browser's storage. Pure plans are not
+//! stored here: they are read from Pure's folder and stay there (METEO§4.1).
+//!
+//! At launch, a plan reference is compiled ONCE, before anything is written:
+//! the `WeatherId` it gives replaces the setup's simple weather, so the preset
+//! CM receives and the one the journal keeps are the same draw.
+
+use std::path::Path;
+
+use pitbox_weather::compile::{compile_for_launch, CompiledWeather};
+use pitbox_weather::plan::{PlanContent, PlanOrigin, WeatherPlan, WeatherPlanId, WeatherSeed};
+use pitbox_weather::timeline::{session_timeline, LaunchShape};
+use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity};
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+
+use crate::launch::{RaceSetup, SessionType};
+
+const FILE: &str = "weather_plans.json";
+/// Format of the file. Bumped only when an older Pit Box could no longer read it.
+const VERSION: u32 = 1;
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct PlansFile {
+    #[serde(default)]
+    version: u32,
+    #[serde(default)]
+    plans: Vec<WeatherPlan>,
+}
+
+/// The file as it is, or an error when it exists but does not read — in which
+/// case nothing may be written over it: an empty list saved on top would wipe
+/// every plan the user made.
+fn read_file(config_dir: &Path) -> Result<PlansFile, String> {
+    let path = config_dir.join(FILE);
+    match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str(&text).map_err(|e| format!("{FILE} unreadable: {e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(PlansFile::default()),
+        Err(e) => Err(format!("{FILE} unreadable: {e}")),
+    }
+}
+
+fn write_file(config_dir: &Path, plans: Vec<WeatherPlan>) -> Result<(), String> {
+    std::fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
+    let file = PlansFile {
+        version: VERSION,
+        plans,
+    };
+    let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
+    // Synchronous on purpose: the command returns once it is on disk. Written
+    // aside then renamed over: a write cut short would otherwise leave a
+    // truncated file, which lists nothing and refuses every save after it.
+    let path = config_dir.join(FILE);
+    let tmp = config_dir.join(format!("{FILE}.tmp"));
+    std::fs::write(&tmp, text)
+        .and_then(|()| std::fs::rename(&tmp, &path))
+        .map_err(|e| e.to_string())
+        .inspect_err(|e| log::warn!("{FILE} not saved: {e}"))
+}
+
+/// Every plan of the library. An unreadable file lists nothing, and says so in
+/// the log; saving then refuses rather than overwrite it.
+pub fn list(config_dir: &Path) -> Vec<WeatherPlan> {
+    read_file(config_dir)
+        .inspect_err(|e| log::warn!("{e}"))
+        .map(|f| f.plans)
+        .unwrap_or_default()
+}
+
+/// Creates (empty id) or replaces (same id) a plan, and returns it as stored.
+pub fn save(config_dir: &Path, mut plan: WeatherPlan) -> Result<WeatherPlan, String> {
+    if !matches!(plan.origin, PlanOrigin::PitBox) {
+        return Err("a Pure plan is read from Pure's folder, never stored".into());
+    }
+    if matches!(&plan.content, PlanContent::Fixed(slots) if slots.is_empty()) {
+        return Err("a weather plan has at least one slot (METEO§4)".into());
+    }
+    let mut plans = read_file(config_dir)?.plans;
+    if plan.id.0.is_empty() {
+        // Random rather than counted: an id is never reused after deletion,
+        // and there is no counter to keep for that.
+        plan.id = WeatherPlanId(format!("wp-{:016x}", fastrand::u64(..)));
+    }
+    match plans.iter_mut().find(|p| p.id == plan.id) {
+        Some(existing) => *existing = plan.clone(),
+        None => plans.push(plan.clone()),
+    }
+    write_file(config_dir, plans)?;
+    Ok(plan)
+}
+
+/// Removes a plan. An unknown id is not an error: it is already gone.
+pub fn delete(config_dir: &Path, id: &str) -> Result<(), String> {
+    let mut plans = read_file(config_dir)?.plans;
+    let before = plans.len();
+    plans.retain(|p| p.id.0 != id);
+    if plans.len() == before {
+        return Ok(());
+    }
+    write_file(config_dir, plans)
+}
+
+/// What the timeline needs from a session setup: a weekend runs practice and
+/// qualifying in minutes, then the race in laps; the other modes have no set
+/// length in Quick Drive. Practice exists only in a weekend — a race without
+/// qualifying is Quick Drive's Race mode, which has none (`mode_data_race`),
+/// whatever `practice_enabled` says.
+fn launch_shape(setup: &RaceSetup) -> LaunchShape {
+    match setup.session_type {
+        SessionType::Race => LaunchShape {
+            practice_min: (setup.qualify_enabled && setup.practice_enabled).then_some(setup.practice_minutes),
+            qualifying_min: setup.qualify_enabled.then_some(setup.qualify_minutes),
+            race_laps: Some(setup.laps),
+        },
+        _ => LaunchShape::default(),
+    }
+}
+
+/// METEO§2.2: this car's best on this layout, else anyone's.
+fn best_lap_ms(conn: &Connection, setup: &RaceSetup) -> Option<u64> {
+    let layout = setup.track_layout.as_deref().filter(|l| !l.is_empty());
+    let lookup =
+        crate::overlay::personal_best(conn, &setup.car_id, &setup.track_id, layout, None).and_then(|own| match own {
+            Some(ms) => Ok(Some(ms)),
+            None => crate::overlay::track_best_lap(conn, &setup.track_id, layout),
+        });
+    match lookup {
+        Ok(best) => best.and_then(|ms| u64::try_from(ms).ok()),
+        Err(e) => {
+            log::warn!("weather plan: lap history unreadable — {e}");
+            None
+        }
+    }
+}
+
+/// Compiles the setup's plan, if it names one, and puts the result in the
+/// setup: `weather` becomes the plan's `WeatherId`, `compiled_weather` what
+/// was drawn. A plan that no longer exists keeps the simple weather, with a
+/// trace in the log (METEO§12). A plan that cannot be played as asked refuses
+/// the launch (METEO§10.1, `Blocking`).
+pub fn prepare_launch_weather(
+    conn: &Connection,
+    ac_root: &Path,
+    config_dir: &Path,
+    setup: &mut RaceSetup,
+) -> Result<(), String> {
+    setup.compiled_weather = None;
+    let Some(reference) = setup.weather_plan.clone() else {
+        return Ok(());
+    };
+    let Some(plan) = list(config_dir).into_iter().find(|p| p.id == reference.id) else {
+        log::warn!(
+            "weather plan {} ({}) missing — the simple weather is kept",
+            reference.id.0,
+            reference.last_known_name
+        );
+        return Ok(());
+    };
+
+    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
+    let timeline = session_timeline(&launch_shape(setup), best_lap_ms(conn, setup));
+    let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, PlanUsage::FreeSession, reference.seed)
+        .into_iter()
+        .filter(|i| i.severity == Severity::Blocking)
+        .map(|i| i.code)
+        .collect();
+    if !blocking.is_empty() {
+        log::warn!("weather plan {} refused: {blocking:?}", plan.id.0);
+        return Err(crate::errors::WEATHER_PLAN_BLOCKED.into());
+    }
+
+    let seed = match reference.seed {
+        WeatherSeed::Fixed(seed) => seed,
+        WeatherSeed::Fresh => fastrand::u64(..),
+    };
+    let compiled = compile_for_launch(&plan, seed, &timeline, &ctx.controllers, setup.weather_pure_start)
+        .ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
+    setup.weather = compiled.preset.to_weather_id();
+    setup.compiled_weather = Some(compiled);
+    Ok(())
+}
+
+/// Writes what was compiled into the setup the journal keeps, so the archive
+/// tells the weather that really ran, not the plan as it may read later
+/// (METEO§12: live reference in the configuration, frozen capture in the
+/// history).
+pub fn record_compiled(setup_json: &mut serde_json::Value, setup: &RaceSetup) {
+    let (Some(compiled), Some(object)) = (&setup.compiled_weather, setup_json.as_object_mut()) else {
+        return;
+    };
+    object.insert("weather".into(), serde_json::Value::String(setup.weather.clone()));
+    match serde_json::to_value::<&CompiledWeather>(compiled) {
+        Ok(value) => {
+            object.insert("compiled_weather".into(), value);
+        }
+        Err(e) => log::warn!("compiled weather not journaled: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pitbox_weather::condition::WeatherCondition::{Clear, Rain};
+    use pitbox_weather::plan::{WeatherPlanRef, WeatherSlot};
+
+    fn slot(condition: pitbox_weather::condition::WeatherCondition, duration_min: u16) -> WeatherSlot {
+        WeatherSlot {
+            condition,
+            duration_min,
+        }
+    }
+
+    fn plan(name: &str, slots: Vec<WeatherSlot>) -> WeatherPlan {
+        WeatherPlan {
+            id: WeatherPlanId(String::new()),
+            name: name.into(),
+            description: None,
+            origin: PlanOrigin::PitBox,
+            content: PlanContent::Fixed(slots),
+            loop_at_end: false,
+        }
+    }
+
+    /// A practice setup on Spa, as the screen would send it.
+    fn setup(weather_plan: Option<WeatherPlanRef>) -> RaceSetup {
+        let mut setup: RaceSetup = serde_json::from_value(serde_json::json!({
+            "car_id": "ks_praga_r1",
+            "car_skin": null,
+            "track_id": "spa",
+            "track_layout": null,
+            "session_type": "practice",
+            "weather": "sol_01_clear",
+        }))
+        .expect("a minimal setup reads");
+        setup.weather_plan = weather_plan;
+        setup
+    }
+
+    /// An AC install with CSP and the controllers it ships.
+    fn csp_install(ac: &Path) {
+        let config = ac.join("extension").join("config");
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(
+            config.join("data_manifest.ini"),
+            "[VERSION]\nSHADERS_PATCH_BUILD=4305\n",
+        )
+        .unwrap();
+        for (id, name) in [("base", "Default"), ("base-schedule", "Schedule")] {
+            let dir = ac.join("extension").join("weather-controllers").join(id);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("manifest.ini"), format!("[ABOUT]\nNAME = {name}\n")).unwrap();
+        }
+    }
+
+    fn reference(plan: &WeatherPlan) -> WeatherPlanRef {
+        WeatherPlanRef {
+            id: plan.id.clone(),
+            last_known_name: plan.name.clone(),
+            seed: WeatherSeed::Fresh,
+        }
+    }
+
+    /// Golden rule 6, METEO§4: a plan is stored with a fresh id, replaced under
+    /// the same id, removed — and the file reads back after each step.
+    #[test]
+    fn plans_are_created_replaced_and_removed() {
+        let dir = crate::testutil::temp_dir("weather-plans-crud");
+        let stored = save(&dir, plan("Late shower", vec![slot(Clear, 20), slot(Rain, 20)])).unwrap();
+        assert!(stored.id.0.starts_with("wp-"), "an id is given: {}", stored.id.0);
+
+        let renamed = WeatherPlan {
+            name: "Late rain".into(),
+            ..stored.clone()
+        };
+        save(&dir, renamed).unwrap();
+        let plans = list(&dir);
+        assert_eq!(plans.len(), 1, "replaced, not added");
+        assert_eq!(plans[0].name, "Late rain", "the new version is kept");
+
+        delete(&dir, &stored.id.0).unwrap();
+        assert!(list(&dir).is_empty(), "removed");
+        delete(&dir, "wp-gone").expect("an unknown id is already gone");
+    }
+
+    /// An unreadable file is never overwritten: saving on top of it would
+    /// wipe every plan it holds.
+    #[test]
+    fn an_unreadable_file_is_not_overwritten() {
+        let dir = crate::testutil::temp_dir("weather-plans-corrupt");
+        std::fs::write(dir.join(FILE), "{ not json").unwrap();
+        assert!(list(&dir).is_empty(), "nothing listed");
+        assert!(
+            save(&dir, plan("Dry", vec![slot(Clear, 30)])).is_err(),
+            "saving refuses"
+        );
+        assert_eq!(
+            std::fs::read_to_string(dir.join(FILE)).unwrap(),
+            "{ not json",
+            "the file is left as it was"
+        );
+    }
+
+    /// METEO§11, §12: a launch naming a plan sends the plan's WeatherId and
+    /// keeps what it sent; the journal gets both.
+    #[test]
+    fn a_launch_with_a_plan_sends_and_records_its_weather() {
+        let base = crate::testutil::temp_dir("weather-plans-launch");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Late shower", vec![slot(Clear, 20), slot(Rain, 20)])).unwrap();
+
+        let mut s = setup(Some(reference(&stored)));
+        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        assert_eq!(
+            s.weather,
+            "*$base-schedule\tSchedule\t[SETTINGS]\nSLOTS=2\nSLOT_0=15\nSLOT_1=7\nRANDOM=0\nTIME_PER_SLOT=20",
+            "the preset gets the schedule"
+        );
+        assert!(s.compiled_weather.is_some(), "what was sent is kept");
+
+        let mut journal = serde_json::json!({ "car_id": "ks_praga_r1", "weather": "sol_01_clear" });
+        record_compiled(&mut journal, &s);
+        assert_eq!(
+            journal["weather"],
+            serde_json::Value::String(s.weather.clone()),
+            "the journal has the sent weather"
+        );
+        assert_eq!(
+            journal["compiled_weather"]["resolved_slots"][1]["condition"], "rain",
+            "and the slots"
+        );
+    }
+
+    /// METEO§12: a plan that has disappeared keeps the simple weather and
+    /// blocks nothing; a setup without a plan is left untouched.
+    #[test]
+    fn a_missing_plan_keeps_the_simple_weather() {
+        let base = crate::testutil::temp_dir("weather-plans-missing");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let gone = WeatherPlanRef {
+            id: WeatherPlanId("wp-gone".into()),
+            last_known_name: "Gone".into(),
+            seed: WeatherSeed::Fresh,
+        };
+        for reference in [Some(gone), None] {
+            let mut s = setup(reference);
+            prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+            assert_eq!(s.weather, "sol_01_clear", "the simple weather stays");
+            assert!(s.compiled_weather.is_none(), "nothing compiled");
+        }
+    }
+
+    /// METEO§10.1: unequal durations have no controller — the launch is
+    /// refused with a key the screen can translate.
+    #[test]
+    fn an_unplayable_plan_refuses_the_launch() {
+        let base = crate::testutil::temp_dir("weather-plans-blocked");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Uneven", vec![slot(Clear, 10), slot(Rain, 25)])).unwrap();
+        let mut s = setup(Some(reference(&stored)));
+        assert_eq!(
+            prepare_launch_weather(&conn, &ac, &config, &mut s),
+            Err(crate::errors::WEATHER_PLAN_BLOCKED.to_string())
+        );
+        assert_eq!(s.weather, "sol_01_clear", "nothing changed on refusal");
+    }
+
+    /// METEO§2.2: a weekend lays practice, qualifying and race end to end; a
+    /// race without qualifying runs no practice, even with practice switched on.
+    #[test]
+    fn only_a_weekend_runs_practice() {
+        let mut s = setup(None);
+        s.session_type = SessionType::Race;
+        s.laps = 5;
+        s.practice_enabled = true;
+        s.practice_minutes = 20;
+        s.qualify_minutes = 10;
+        s.qualify_enabled = true;
+        let weekend = launch_shape(&s);
+        assert_eq!(
+            (weekend.practice_min, weekend.qualifying_min),
+            (Some(20), Some(10)),
+            "a weekend"
+        );
+        s.qualify_enabled = false;
+        let race = launch_shape(&s);
+        assert_eq!(
+            (race.practice_min, race.qualifying_min, race.race_laps),
+            (None, None, Some(5)),
+            "the race alone"
+        );
+    }
+
+    /// A save leaves no temporary file behind.
+    #[test]
+    fn a_save_leaves_only_the_plans_file() {
+        let dir = crate::testutil::temp_dir("weather-plans-tmp");
+        save(&dir, plan("Dry", vec![slot(Clear, 30)])).unwrap();
+        save(&dir, plan("Wet", vec![slot(Rain, 30)])).unwrap();
+        let names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec![FILE.to_string()], "the file, renamed over itself");
+        assert_eq!(list(&dir).len(), 2, "both plans read back");
+    }
+
+    /// METEO§2.2: the race is estimated from this car's best on the layout,
+    /// else from anyone's on it.
+    #[test]
+    fn the_race_estimate_falls_back_on_the_track_record() {
+        let base = crate::testutil::temp_dir("weather-plans-best");
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let mut s = setup(None);
+        assert_eq!(best_lap_ms(&conn, &s), None, "no history");
+
+        let record = crate::overlay::SessionRecord {
+            id: 0,
+            launch_id: None,
+            cm_file: None,
+            origin: "game".into(),
+            started_at: None,
+            ended_at: 1,
+            mode: "race".into(),
+            car_id: "other_car".into(),
+            skin: String::new(),
+            track_id: "spa".into(),
+            track_layout: None,
+            best_lap_ms: Some(140_000),
+            laps: 3,
+            result: String::new(),
+            quick_drive: None,
+            car_name: None,
+            track_name: None,
+            car_known: false,
+            track_known: false,
+        };
+        crate::overlay::insert_session(&conn, &record).unwrap();
+        assert_eq!(best_lap_ms(&conn, &s), Some(140_000), "anyone's lap on the track");
+
+        crate::overlay::insert_session(
+            &conn,
+            &crate::overlay::SessionRecord {
+                car_id: "ks_praga_r1".into(),
+                best_lap_ms: Some(150_000),
+                ..record
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            best_lap_ms(&conn, &s),
+            Some(150_000),
+            "the car's own lap first, even slower"
+        );
+        s.track_layout = Some("gp".into());
+        assert_eq!(best_lap_ms(&conn, &s), None, "another layout is another track");
+    }
+}

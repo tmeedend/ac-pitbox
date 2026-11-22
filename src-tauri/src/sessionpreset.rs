@@ -847,6 +847,34 @@ mod tests {
         );
     }
 
+    /// METEO§12: a saved session keeps its weather plan as a reference, in our
+    /// block only; the Quick Drive part carries the simple weather, so CM runs
+    /// the file with it. A plan is compiled at launch, never at saving — a
+    /// generated plan saved with its draw would lose its surprise. And a block
+    /// saved before plans existed reads without one.
+    #[test]
+    fn a_saved_session_keeps_its_weather_plan_as_a_reference() {
+        let setup_json = json!({
+            "car_id": "ks_praga_r1", "track_id": "spa", "session_type": "practice",
+            "weather": "sol_01_clear",
+            "weather_plan": { "id": "wp-1", "last_known_name": "Late shower", "seed": "fresh" },
+        });
+        let setup: RaceSetup = serde_json::from_value(setup_json.clone()).unwrap();
+        let preset = preset_with_block(&setup, &json!({ "name": "Spa", "setup": setup_json })).unwrap();
+        assert_eq!(preset["WeatherId"], "sol_01_clear", "CM gets the simple weather");
+        assert_eq!(
+            pitbox_block(&preset).unwrap()["setup"]["weather_plan"]["id"],
+            "wp-1",
+            "the plan travels in our block"
+        );
+
+        let older: RaceSetup = serde_json::from_value(json!({
+            "car_id": "ks_praga_r1", "track_id": "spa", "session_type": "practice", "weather": "3_clear",
+        }))
+        .expect("a setup saved before plans still reads");
+        assert!(older.weather_plan.is_none(), "no plan in it");
+    }
+
     /// Protected rule: a block from a future Pit Box is ignored rather than
     /// half-read — the file then behaves like any CM preset, which always
     /// works.

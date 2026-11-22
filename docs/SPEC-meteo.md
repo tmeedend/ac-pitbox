@@ -505,8 +505,11 @@ Clear < Few clouds < Scattered clouds < Broken clouds < Overcast clouds
   (faible : un cran ; forte : jusqu'à quatre). À variabilité faible, la météo
   glisse ; à variabilité forte, elle peut sauter.
 - La durée totale suit `target_duration_min`, sinon la fin du dernier
-  `SessionSpan`, sinon 60 minutes. Un lancement long reçoit autant de créneaux
-  qu'il en faut pour être couvert, dans la limite de cinq.
+  `SessionSpan`, sinon 60 minutes. Une course de durée inconnue (aucun
+  historique) compte pour une heure après les sessions qui la précèdent : viser
+  la fin de la qualification laisserait toute la course au rebouclage. Un
+  lancement long reçoit autant de créneaux qu'il en faut pour être couvert, dans
+  la limite de cinq.
 - Le résultat est **toujours jouable par `base-schedule`**, livré avec CSP : au
   plus cinq créneaux de durée égale, chacun de 1 à 30 minutes. Au-delà de
   150 minutes, le plan reboucle donc, et la validation le dit
@@ -994,6 +997,35 @@ sous quelle météo elle s'est courue.
 `last_known_name` suivi de `(missing)`, émettre un `Warning`. Jamais de blocage
 ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
 été désinstallé, relève de `PurePlanButPureMissing`.
+
+### 12.1 Stockage, lancement, session enregistrée
+
+- **Les plans de la bibliothèque vivent dans `weather_plans.json`** du dossier
+  de configuration, écrit de façon synchrone (règle d'or n°6). Un fichier
+  illisible n'est jamais écrasé : la liste paraît vide et l'enregistrement
+  refuse, plutôt que d'effacer tous les plans en réécrivant par-dessus. Les
+  plans Pure n'y sont pas copiés (§4.1).
+- **Au lancement, le plan est compilé une seule fois**, avant toute écriture :
+  le `WeatherId` qu'il donne remplace la météo simple de la session, si bien
+  que le preset envoyé à CM et celui que garde le journal portent le même
+  tirage. Une graine `Fresh` est tirée à ce moment-là. La frise vient de la
+  session : essais et qualification d'un week-end en minutes, la course en
+  tours estimée sur le meilleur tour de cette voiture sur ce layout, sinon de
+  n'importe quelle voiture (§2.2).
+- **Une anomalie `Blocking` refuse le lancement**, avec un message traduisible ;
+  les autres le laissent partir.
+- **Le journal garde ce qui a été envoyé** : le `WeatherId` et le
+  `CompiledWeather` (créneaux, graine) sont écrits dans le réglage journalisé
+  de la session (RESULTAT§2).
+- **Une session enregistrée garde la référence, pas le tirage.** Le bloc
+  `PitBox` du `.cmpreset` porte le plan ; la partie lue par CM porte la météo
+  simple, que CM jouera s'il lance le fichier lui-même. Compiler à
+  l'enregistrement figerait le tirage d'un plan généré, qui perdrait sa
+  surprise.
+- **« Relancer » depuis l'historique rejoue la même météo**, tirage compris :
+  c'est la même session, recommencée (RESULTAT§2). Le plan n'est pas recompilé,
+  donc une modification faite depuis n'y entre pas ; pour un nouveau tirage, on
+  repart de l'écran de session.
 
 ---
 

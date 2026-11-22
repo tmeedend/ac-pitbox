@@ -129,14 +129,21 @@ fn force_rain(ranks: &mut [usize], rng: &mut SplitMix64, max_step: usize, hi: us
 }
 
 /// METEO§5.4: the recipe's target, else the end of the last session, else an
-/// hour.
+/// hour. A race of unknown length (no lap history) counts for that hour on top
+/// of the sessions before it — aiming at the end of qualifying would leave the
+/// whole race to the loop.
 fn target_total_min(recipe: &WeatherRecipe, timeline: &[SessionSpan]) -> u32 {
     if let Some(target) = recipe.target_duration_min.filter(|t| *t > 0) {
         return u32::from(target);
     }
-    match timeline_end_min(timeline) {
-        Some(end) if end >= 1.0 => end.ceil() as u32,
-        _ => FALLBACK_DURATION_MIN,
+    let known_end = timeline_end_min(timeline).unwrap_or(0.0).ceil() as u32;
+    if timeline.iter().any(|s| s.estimated && s.duration_min <= 0.0) {
+        return known_end + FALLBACK_DURATION_MIN;
+    }
+    if known_end >= 1 {
+        known_end
+    } else {
+        FALLBACK_DURATION_MIN
     }
 }
 
@@ -270,6 +277,29 @@ mod tests {
         let no_timeline = generate_slots(&recipe(WeatherIntent::Dry, 0.0), 7, &[]);
         let total: u32 = no_timeline.iter().map(|s| u32::from(s.duration_min)).sum();
         assert!(total >= 60, "an hour without a timeline, got {total}");
+    }
+
+    /// METEO§5.4: a race of unknown length still gets its hour, after the
+    /// sessions before it — not a plan that stops at the end of qualifying.
+    #[test]
+    fn a_race_of_unknown_length_counts_for_an_hour() {
+        let weekend = vec![
+            SessionSpan {
+                kind: SessionKind::Qualifying,
+                start_min: 0.0,
+                duration_min: 30.0,
+                estimated: false,
+            },
+            SessionSpan {
+                kind: SessionKind::Race,
+                start_min: 30.0,
+                duration_min: 0.0,
+                estimated: true,
+            },
+        ];
+        let slots = generate_slots(&recipe(WeatherIntent::Dry, 0.0), 7, &weekend);
+        let total: u32 = slots.iter().map(|s| u32::from(s.duration_min)).sum();
+        assert!(total >= 90, "30 min of qualifying + an hour of race, got {total}");
     }
 
     /// METEO§5.5: two launches of the same round draw from different seeds.

@@ -43,6 +43,10 @@ pub const TRACK_NOT_INSTALLED: &str = "errors.trackNotInstalled";
 // A session asked for while Assetto Corsa still runs (SESSION§2.4): one game
 // at a time, whoever started it.
 pub const GAME_RUNNING: &str = "errors.gameRunning";
+// The session's weather plan cannot be played as it stands on this install
+// (METEO§10.1, a `Blocking` issue): the launch is refused rather than run under
+// another weather than the one asked for.
+pub const WEATHER_PLAN_BLOCKED: &str = "errors.weatherPlanBlocked";
 // A thumbnail rendered in the game (GRILLE§7.1): `apps/lua/pitbox_shot` is a
 // real folder, not ours; the game never appeared after Content Manager was
 // asked; it was still running at the deadline; or it closed without having

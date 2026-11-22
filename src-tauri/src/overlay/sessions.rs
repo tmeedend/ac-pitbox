@@ -228,6 +228,17 @@ pub fn personal_best(
     )
 }
 
+/// The best valid lap anyone did on a track layout, whatever the car — the
+/// fallback when the car has never run there (METEO§2.2).
+pub fn track_best_lap(conn: &Connection, track_id: &str, layout: Option<&str>) -> rusqlite::Result<Option<i64>> {
+    conn.query_row(
+        "SELECT MIN(best_lap_ms) FROM session_results
+         WHERE track_id = ?1 AND COALESCE(track_layout, '') = COALESCE(?2, '')",
+        params![track_id, layout],
+        |r| r.get(0),
+    )
+}
+
 /// Whether a copy of CM's was read already.
 pub fn cm_file_seen(conn: &Connection, file: &str) -> rusqlite::Result<bool> {
     conn.query_row("SELECT 1 FROM cm_session_files WHERE file = ?1", [file], |_| Ok(()))

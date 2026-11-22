@@ -46,6 +46,7 @@ pub mod transfer;
 pub mod ui_prefs;
 pub mod updates;
 pub mod usermeta;
+pub mod weather;
 pub mod wiki;
 
 use prelude::*;

@@ -1766,6 +1766,7 @@
     "carNotInstalled": "La voiture choisie n'est pas installée dans Assetto Corsa.",
     "trackNotInstalled": "Le circuit choisi n'est pas installé dans Assetto Corsa.",
     "gameRunning": "Assetto Corsa est déjà lancé. Ferme le jeu pour démarrer une autre session.",
+    "weatherPlanBlocked": "Ce plan météo ne peut pas être joué sur cette installation. Change de plan ou reviens à une météo unique.",
     "carModelsMissing": "Cette voiture utilise les modèles 3D de « {name} », qui n'est ni dans le jeu ni dans la bibliothèque. Réimporte l'archive d'origine pour la retrouver.",
     "steamNotRunning": "Steam n'est pas lancé. Lancez Steam et connectez-vous, puis réessayez.",
     "steamNotSignedIn": "Aucun compte Steam n'est connecté. Lancez Steam et connectez-vous, puis réessayez.",

@@ -4,9 +4,11 @@
 //! **température implicite** (jamais saisie). Périmètre v1 : météo statique.
 //!
 //! `context`: what the weather plans of docs/SPEC-meteo.md are validated
-//! against, read from the install.
+//! against, read from the install. `plans`: their storage, and their
+//! compilation into a launch.
 
 pub mod context;
+pub mod plans;
 
 use std::collections::BTreeSet;
 
