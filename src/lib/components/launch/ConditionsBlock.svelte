@@ -307,10 +307,11 @@
           onchange={(v) => { setup.ambient_c = v; onoverridetemps(); }}
         />
       </div>
-      <!-- With a plan, CSP recomputes the track temperature from the air, the
-           slot's weather and the time of day (base-schedule calls
-           `weatherUtils.setRoadTemperature` every frame): the value set here
-           would be overwritten, so it is switched off (METEO§9.1). -->
+      <!-- With a plan, the track temperature set here is overwritten:
+           base-schedule recomputes it from the air, the slot's weather and the
+           time of day (`weatherUtils.setRoadTemperature`, every frame), and
+           pureCtrl resets it to the air × 1.4 then follows the Pure plan's own
+           values. So it is switched off (METEO§9.1). -->
       <div class="imp temp-imp" title={mode === "plan" ? t("weatherPlan.trackFollowsWeather") : undefined}>
         <div class="ik lbl-key">{t("launch.tempRoadLabel")}</div>
         <NumberStepper

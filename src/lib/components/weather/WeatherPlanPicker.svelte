@@ -43,6 +43,9 @@
   /** Pure's own plans, read in place; the group is absent when there are none
    * (METEO§9). */
   let purePlans = $state<PurePlanSummary[]>([]);
+  /** Both lists have arrived: before that, a plan is not "missing", just not
+   * read yet. */
+  let loaded = $state(false);
   let preview = $state<WeatherPreview | null>(null);
   let editing = $state(false);
 
@@ -51,6 +54,7 @@
       listWeatherPlans().catch(() => []),
       listPurePlans().catch(() => []),
     ]);
+    loaded = true;
     // Nothing to pick from yet: the editor opens on a new plan, its first slot
     // the weather the screen had.
     if (plans.length === 0 && purePlans.length === 0 && untrack(() => openIfEmpty)) editing = true;
@@ -171,7 +175,7 @@
       <option value="" disabled>
         {t(plans.length || purePlans.length ? "weatherPlan.choose" : "weatherPlan.noPlan")}
       </option>
-    {:else if !current && !currentPure}
+    {:else if loaded && !current && !currentPure}
       <option value={setup.weather_plan.id}>
         {t("weatherPlan.missing", { name: setup.weather_plan.last_known_name })}
       </option>

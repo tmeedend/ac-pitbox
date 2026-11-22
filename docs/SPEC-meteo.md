@@ -726,8 +726,9 @@ l'écran de session ne fait que choisir.
   valeurs.
 - **« Piste °C » est éteint en Plan** : `base-schedule` recalcule la
   température de piste en continu, à partir de l'air, de la météo du créneau et
-  de l'heure (`weatherUtils.setRoadTemperature` de CSP). La valeur saisie serait
-  écrasée ; une infobulle le dit.
+  de l'heure (`weatherUtils.setRoadTemperature` de CSP), et `pureCtrl` la remet
+  à l'air × 1,4 avant de suivre les valeurs du plan Pure. La valeur saisie
+  serait écrasée ; une infobulle le dit.
 - **Le groupe « Depuis Pure »** apparaît dans la liste quand Pure a des plans
   enregistrés. Un plan Pure se résume en une ligne (segments, durée, horloge
   quand elle n'est pas ×1) et montre ses deux options de départ, piste mouillée
