@@ -1,0 +1,336 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Pit Box — Championnats</title>
+<style>
+/* Maquette d'écrans : quatre vues empilées, chacune introduite par un kicker mono et une note. */
+:root{
+  --bg:#0a0a0c; --panel:#111113; --card:#161619; --card-2:#1c1c20;
+  --border:#2a2a30; --border-soft:#202026;
+  --text:#e8e8ea; --text-2:#8c8c95; --text-3:#55555e;
+  --accent:#e0341c; --warn:#d8c15a; --ok:#6a9c6f;
+  --mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:19px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--text-2);margin:0 0 8px;max-width:76ch;line-height:1.55}
+.step{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin:34px 0 7px}
+.note{color:var(--text-2);font-size:12.5px;margin:0 0 12px;max-width:76ch;line-height:1.55}
+.note b{color:var(--text)}
+.blk{border:1px solid var(--border);background:var(--card);border-radius:3px;padding:13px 15px 15px}
+.bt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+.lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;color:var(--text-2);text-transform:uppercase;margin-bottom:5px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* en-tête de saison */
+.seasonhead{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.seasonhead h2{font-size:17px;margin:0 0 6px;font-weight:600}
+.meta{font-family:var(--mono);font-size:10.5px;color:var(--text-2);letter-spacing:.04em}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border);
+  border-radius:2px;padding:4px 8px;color:var(--text-2)}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+.prog{min-width:190px}
+.bar{height:5px;background:#0d0d10;border:1px solid var(--border);border-radius:2px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+/* calendrier */
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:8px}
+.rnd{border:1px solid var(--border);background:var(--card-2);border-radius:2px;padding:9px 10px 10px;min-width:0}
+.rnd .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rnd .n{font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:.1em}
+.rnd .w{font-size:12px}
+.rnd .trk{font-size:13px;margin:5px 0 2px;line-height:1.3;overflow-wrap:anywhere}
+.rnd .lay{font-family:var(--mono);font-size:9.5px;color:var(--text-3)}
+.rnd .ft{display:flex;justify-content:space-between;align-items:center;margin-top:9px;
+  border-top:1px solid var(--border-soft);padding-top:7px;font-family:var(--mono);font-size:9px;letter-spacing:.07em}
+.st-done{color:var(--ok)}.st-next{color:var(--accent)}.st-todo{color:var(--text-3)}.st-warn{color:var(--warn)}
+.rnd.next{border-color:var(--accent)}
+.rnd.warn{border-color:rgba(216,193,90,.45)}
+.rnd .pos{color:var(--text-2)}
+
+/* frise lancements / sessions / météo */
+.launch{margin-top:4px}
+.lrow{display:flex;gap:14px;align-items:stretch}
+.lgroup{flex:1;min-width:0}
+.ltag{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--text-3);text-transform:uppercase;margin-bottom:5px;
+  display:flex;justify-content:space-between}
+.seg-row{display:flex;gap:2px;height:30px}
+.seg{border-radius:2px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;color:#0a0a0c;
+  font-weight:600;overflow:hidden;white-space:nowrap}
+.seg.clear{background:#d9b44a}.seg.few{background:#c9b683}.seg.over{background:#6b7280}.seg.rain{background:#3f6ea8;color:#e8e8ea}
+.sess-row{display:flex;gap:2px;height:22px;margin-top:3px}
+.sess{border:1px solid var(--border);border-top:none;border-radius:0 0 2px 2px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--text-2);text-transform:uppercase;background:var(--card-2);min-width:0;overflow:hidden}
+.sess.est{color:var(--text-3);border-style:dashed}
+.cut{width:0;border-left:1px dashed var(--accent);align-self:stretch;position:relative}
+.cut span{position:absolute;top:50%;left:-7px;transform:translateY(-50%);background:var(--card);color:var(--accent);
+  font-family:var(--mono);font-size:9px;padding:2px 0;width:14px;text-align:center}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--text-3);margin-top:4px}
+.banner{border:1px solid rgba(216,193,90,.3);background:rgba(216,193,90,.06);color:var(--warn);font-size:11px;padding:8px 11px;
+  border-radius:2px;margin-top:13px;line-height:1.45}
+.banner .act{color:var(--text-2);text-decoration:underline;text-underline-offset:2px}
+.divider{height:1px;background:var(--border-soft);margin:13px 0}
+.fields{display:flex;gap:16px;flex-wrap:wrap}
+.box{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:5px 9px;font-family:var(--mono);font-size:11px;
+  min-width:64px;display:flex;justify-content:space-between;gap:8px}
+.box .u{color:var(--text-3)}
+.sel{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:7px 11px;font-size:12px;display:flex;
+  justify-content:space-between;align-items:center;color:var(--text);max-width:360px}
+.sel .chev{color:var(--text-3)}
+.inh{font-family:var(--mono);font-size:9px;color:var(--text-3);margin-top:5px;letter-spacing:.05em}
+
+/* grille des engagés */
+.gridwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;color:var(--text-2);text-transform:uppercase;text-align:left;
+  font-weight:400;padding:0 10px 7px;border-bottom:1px solid var(--border)}
+td{padding:7px 10px;border-bottom:1px solid var(--border-soft);font-size:12.5px;vertical-align:middle}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--text-2)}
+tr.me td{background:rgba(224,52,28,.07)}
+.team{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.swatch{width:3px;height:16px;border-radius:1px;flex:none}
+.sub{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.btn{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border);
+  border-radius:2px;padding:6px 10px;color:var(--text-2)}
+.btn.pri{border-color:var(--accent);color:var(--accent)}
+
+/* classements */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.pen{color:var(--warn);font-family:var(--mono);font-size:9px}
+.key{margin-top:34px;border-top:1px solid var(--border-soft);padding-top:16px;color:var(--text-2);font-size:12.5px;line-height:1.6}
+.key b{color:var(--text)}
+.key ul{margin:8px 0 0;padding-left:18px}
+.key li{margin-bottom:6px}
+</style>
+
+<div class="wrap">
+  <h1>Championnats — le calendrier, la manche, la grille, le classement</h1>
+  <p class="lede">Quatre vues d'un même championnat importé de Content Manager : <span class="mono">GPLmania — Formula One 1967 Special</span>, 11 manches, 20 engagés. Le bloc Conditions reprend la bande à deux étages du bloc météo, sans la redessiner.</p>
+
+  <!-- VUE 1 -->
+  <div class="step">Vue 1 · La saison — un calendrier, pas un formulaire</div>
+  <p class="note">Content Manager présente une liste de lignes et un panneau d'options. Ici, une <b>carte par manche</b> : on voit d'un coup où on en est, ce qui a été couru, et la seule manche qui pose problème. Les réglages communs vivent en haut et se surchargent manche par manche.</p>
+
+  <div class="blk">
+    <div class="seasonhead">
+      <div>
+        <h2>GPLmania — Formula One 1967 Special</h2>
+        <div class="meta">11 MANCHES · 20 ENGAGÉS · 7 ÉCURIES · IMPORTÉ DE CONTENT MANAGER</div>
+        <div class="chips">
+          <span class="chip on">Points 9·6·4·3·2·1</span>
+          <span class="chip">Pole +0</span>
+          <span class="chip">Meilleur tour +0</span>
+          <span class="chip">Essais 30 min</span>
+          <span class="chip">Qualifs 15 min</span>
+          <span class="chip">Grille = qualifs</span>
+          <span class="chip">1 résultat écarté</span>
+        </div>
+      </div>
+      <div class="prog">
+        <div class="lab">Saison</div>
+        <div class="mono" style="font-size:12px">4 / 11 manches · 2<sup>e</sup> · 22 pts</div>
+        <div class="bar"><i style="width:36%"></i></div>
+      </div>
+    </div>
+
+    <div class="cal">
+      <div class="rnd">
+        <div class="top"><span class="n">R1 · ZA</span><span class="w">⛅</span></div>
+        <div class="trk">Kyalami 1976</div><div class="lay">rj_kyalami_1976 · 10 tours</div>
+        <div class="ft"><span class="st-done">COURU</span><span class="pos">P3 · 4 PTS</span></div>
+      </div>
+      <div class="rnd">
+        <div class="top"><span class="n">R2 · MC</span><span class="w">⛅</span></div>
+        <div class="trk">Monaco 1966</div><div class="lay">monaco_1966 · 10 tours</div>
+        <div class="ft"><span class="st-done">COURU</span><span class="pos">P1 · 9 PTS</span></div>
+      </div>
+      <div class="rnd">
+        <div class="top"><span class="n">R3</span><span class="w">⛅</span></div>
+        <div class="trk">Sandev 1967</div><div class="lay">sandev_f3ct / sandev67 · 10 tours</div>
+        <div class="ft"><span class="st-done">COURU</span><span class="pos">P6 · 1 PT</span></div>
+      </div>
+      <div class="rnd">
+        <div class="top"><span class="n">R4 · CA</span><span class="w">⛅</span></div>
+        <div class="trk">Mont-Tremblant</div><div class="lay">mt-tremblant_69 / gp · 10 tours</div>
+        <div class="ft"><span class="st-done">COURU</span><span class="pos">P2 · 6 PTS</span></div>
+      </div>
+      <div class="rnd next">
+        <div class="top"><span class="n">R5 · BE</span><span class="w">☔</span></div>
+        <div class="trk">Spa-Francorchamps 1966</div><div class="lay">rj_spa_1966 · 4 tours · sprint</div>
+        <div class="ft"><span class="st-next">PROCHAINE</span><span class="pos">2 LANCEMENTS</span></div>
+      </div>
+      <div class="rnd warn">
+        <div class="top"><span class="n">R6 · FR</span><span class="w">⛅</span></div>
+        <div class="trk">Bugatti 1967</div><div class="lay">bugatti67 · 10 tours</div>
+        <div class="ft"><span class="st-warn">CIRCUIT ABSENT</span><span class="pos">RÉPARER</span></div>
+      </div>
+      <div class="rnd">
+        <div class="top"><span class="n">R7 · GB</span><span class="w">⛅</span></div>
+        <div class="trk">Silverstone 1967</div><div class="lay">ks_silverstone1967 · 10 tours</div>
+        <div class="ft"><span class="st-todo">À VENIR</span><span class="pos"></span></div>
+      </div>
+      <div class="rnd">
+        <div class="top"><span class="n">R8 · DE</span><span class="w">⛅</span></div>
+        <div class="trk">Nürburgring 1967</div><div class="lay">nordschleife · 3 tours</div>
+        <div class="ft"><span class="st-todo">À VENIR</span><span class="pos"></span></div>
+      </div>
+    </div>
+
+    <div class="banner">Manche 6 — le circuit <span class="mono">bugatti67</span> n'est plus dans la bibliothèque. <span class="act">Choisir un autre circuit</span> · <span class="act">Importer le mod</span></div>
+  </div>
+
+  <!-- VUE 2 -->
+  <div class="step">Vue 2 · Une manche — la frise des lancements</div>
+  <p class="note">Une manche est une suite de <b>lancements</b> du jeu. Par défaut il n'y en a qu'un : AC enchaîne essais, qualifications et course sous un seul plan météo, la grille se construit toute seule et la piste se gomme en continu. Ici, une manche sprint : deux lancements, donc <b>deux plans météo</b>, séparés par le trait rouge — le point où le jeu redémarre.</p>
+
+  <div class="blk">
+    <div class="bt">Manche 5 · Spa-Francorchamps 1966</div>
+
+    <div class="launch">
+      <div class="lrow">
+        <div class="lgroup" style="flex:62">
+          <div class="ltag"><span>Lancement 1 · samedi</span><span>Journée sèche</span></div>
+          <div class="seg-row"><div class="seg clear" style="flex:1">☀ Clear · 62 min</div></div>
+          <div class="sess-row">
+            <div class="sess" style="flex:30">Practice · 30 min</div>
+            <div class="sess" style="flex:15">Qualifying · 15 min</div>
+            <div class="sess est" style="flex:17">Sprint · 2 tours ≈ 17 min</div>
+          </div>
+        </div>
+        <div class="cut"><span>↯</span></div>
+        <div class="lgroup" style="flex:38">
+          <div class="ltag"><span>Lancement 2 · dimanche</span><span>Averse en fin de course</span></div>
+          <div class="seg-row">
+            <div class="seg over" style="flex:12">☁ 12 min</div>
+            <div class="seg rain" style="flex:22">☔ Rain · 22 min</div>
+          </div>
+          <div class="sess-row"><div class="sess est" style="flex:1">Race · 4 tours · durée inconnue</div></div>
+        </div>
+      </div>
+      <div class="scale"><span>0 min</span><span>30</span><span>62</span><span>96 min</span></div>
+    </div>
+
+    <div class="banner">Spa 1966 n'a pas de configuration CSP téléchargée : la pluie tombera sans mouiller la piste. <span class="act">Forcer le téléchargement via Content Manager</span><br>Aucun temps au tour connu sur ce circuit avec cette voiture : la durée de la course n'est pas estimée, et le plan du lancement 2 peut reboucler avant l'arrivée.</div>
+
+    <div class="divider"></div>
+    <div style="display:flex;gap:26px;flex-wrap:wrap">
+      <div>
+        <div class="lab">Grille du lancement 2</div>
+        <div class="sel" style="min-width:230px"><span>Inverse des 6 premiers du sprint</span><span class="chev">⌄</span></div>
+        <div class="inh">SURCHARGE — LA SAISON DIT « RÉSULTAT DES QUALIFS »</div>
+      </div>
+      <div>
+        <div class="lab">Conditions de départ</div>
+        <div class="fields">
+          <div class="box"><span>13:00</span></div>
+          <div class="box"><span>18</span><span class="u">°C air</span></div>
+          <div class="box"><span>26</span><span class="u">°C piste</span></div>
+          <div class="box"><span>Green</span></div>
+        </div>
+        <div class="inh">HÉRITÉ DE LA SAISON</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VUE 3 -->
+  <div class="step">Vue 3 · Les engagés — écuries, ballast, restrictor</div>
+  <p class="note">La hiérarchie des écuries se règle par <b>ballast et restrictor</b>, comme le font déjà les auteurs de championnats à la main, et non par le niveau d'IA. On ordonne les écuries, on fixe l'écart, Pit Box répartit — chaque valeur reste modifiable dans sa cellule.</p>
+
+  <div class="blk">
+    <div class="bt">Engagés · 20</div>
+    <div class="tools">
+      <span class="btn pri">Hiérarchie des écuries…</span>
+      <span class="btn">Remplir depuis le vivier</span>
+      <span class="btn">Niveau d'IA 95 ± 0</span>
+      <span class="btn">Colonnes</span>
+    </div>
+    <div class="gridwrap">
+      <table>
+        <thead><tr><th style="width:38px">#</th><th>Pilote</th><th>Écurie</th><th>Voiture · livrée</th><th style="text-align:right">Ballast</th><th style="text-align:right">Restrict.</th><th style="text-align:right">IA</th></tr></thead>
+        <tbody>
+          <tr class="me"><td class="num">1</td><td>Vous<div class="sub">JOUEUR</div></td>
+            <td><div class="team"><span class="swatch" style="background:#1f7a3f"></span>Team Lotus</div></td>
+            <td>Lotus 49<div class="sub">05_jim_clark</div></td><td class="num">0</td><td class="num">0</td><td class="num">—</td></tr>
+          <tr><td class="num">2</td><td>Jim Clark</td>
+            <td><div class="team"><span class="swatch" style="background:#1f7a3f"></span>Team Lotus</div></td>
+            <td>Lotus 49<div class="sub">racing_64</div></td><td class="num">0</td><td class="num">0</td><td class="num">95</td></tr>
+          <tr><td class="num">3</td><td>Chris Amon</td>
+            <td><div class="team"><span class="swatch" style="background:#c62828"></span>Scuderia Ferrari</div></td>
+            <td>Ferrari 312<div class="sub">chris_amon</div></td><td class="num">12</td><td class="num">1</td><td class="num">95</td></tr>
+          <tr><td class="num">4</td><td>Ludovico Scarfiotti</td>
+            <td><div class="team"><span class="swatch" style="background:#c62828"></span>Scuderia Ferrari</div></td>
+            <td>Ferrari 312<div class="sub">ludovico_scarfiotti</div></td><td class="num">12</td><td class="num">1</td><td class="num">95</td></tr>
+          <tr><td class="num">5</td><td>Jack Brabham</td>
+            <td><div class="team"><span class="swatch" style="background:#2f6f8f"></span>Brabham</div></td>
+            <td>Brabham BT24<div class="sub">brabham</div></td><td class="num">24</td><td class="num">2</td><td class="num">95</td></tr>
+          <tr><td class="num">6</td><td>Denny Hulme</td>
+            <td><div class="team"><span class="swatch" style="background:#2f6f8f"></span>Brabham</div></td>
+            <td>Brabham BT24<div class="sub">hulme</div></td><td class="num">24</td><td class="num">2</td><td class="num">95</td></tr>
+          <tr><td class="num">7</td><td>John Surtees</td>
+            <td><div class="team"><span class="swatch" style="background:#b0b0b8"></span>Honda</div></td>
+            <td>Honda RA300<div class="sub">surtees</div></td><td class="num">36</td><td class="num">3</td><td class="num">95</td></tr>
+          <tr><td class="num">8</td><td>Guy Ligier</td>
+            <td><div class="team"><span class="swatch" style="background:#8a6bbf"></span>Cooper</div></td>
+            <td>Cooper T81<div class="sub">ligier</div></td><td class="num">48</td><td class="num">4</td><td class="num">95</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="inh" style="margin-top:9px">12 LIGNES SUIVANTES MASQUÉES · ÉCART ENTRE LA PREMIÈRE ET LA DERNIÈRE ÉCURIE : 48 KG / RESTRICTOR 4</div>
+  </div>
+
+  <!-- VUE 4 -->
+  <div class="step">Vue 4 · Le classement — pilotes et écuries, et l'arbitrage</div>
+  <p class="note">Le classement des écuries est la somme des points de leurs pilotes. Une pénalité ajoutée après coup garde son motif et se lit dans le classement : c'est le premier étage du règlement sportif, celui qui ne demande ni app in-game ni lecture automatique.</p>
+
+  <div class="cols">
+    <div class="blk">
+      <div class="bt">Pilotes · après 4 manches</div>
+      <div class="gridwrap">
+        <table style="min-width:0">
+          <thead><tr><th style="width:34px">P</th><th>Pilote</th><th style="text-align:right">Pts</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td>Chris Amon <span class="sub">Ferrari</span></td><td class="num">25</td></tr>
+            <tr class="me"><td class="num">2</td><td>Vous <span class="sub">Lotus</span></td><td class="num">22</td></tr>
+            <tr><td class="num">3</td><td>Jack Brabham <span class="sub">Brabham</span><div class="pen">−2 PTS · CONTACT AU DÉPART, R3</div></td><td class="num">17</td></tr>
+            <tr><td class="num">4</td><td>John Surtees <span class="sub">Honda</span></td><td class="num">14</td></tr>
+            <tr><td class="num">5</td><td>Denny Hulme <span class="sub">Brabham</span></td><td class="num">9</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="blk">
+      <div class="bt">Écuries · après 4 manches</div>
+      <div class="gridwrap">
+        <table style="min-width:0">
+          <thead><tr><th style="width:34px">P</th><th>Écurie</th><th style="text-align:right">Pts</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td><div class="team"><span class="swatch" style="background:#c62828"></span>Scuderia Ferrari</div></td><td class="num">31</td></tr>
+            <tr><td class="num">2</td><td><div class="team"><span class="swatch" style="background:#2f6f8f"></span>Brabham</div></td><td class="num">26</td></tr>
+            <tr class="me"><td class="num">3</td><td><div class="team"><span class="swatch" style="background:#1f7a3f"></span>Team Lotus</div></td><td class="num">22</td></tr>
+            <tr><td class="num">4</td><td><div class="team"><span class="swatch" style="background:#b0b0b8"></span>Honda</div></td><td class="num">14</td></tr>
+            <tr><td class="num">5</td><td><div class="team"><span class="swatch" style="background:#8a6bbf"></span>Cooper</div></td><td class="num">6</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="key">
+    <b>Ce que la maquette ne montre pas et qui est tranché ailleurs :</b>
+    <ul>
+      <li>Le découpage en plusieurs lancements est une option de la manche, pas le défaut : il fait gagner un plan météo par session, mais oblige Pit Box à reconstruire la grille et à reprendre le grip en main.</li>
+      <li>Les plans météo sont des entités de bibliothèque, référencées par leur identifiant ; le lancement n'en copie jamais les valeurs. Au lancement, les conditions résolues sont archivées avec le résultat.</li>
+      <li>Un plan qui décrit une intention plutôt que des créneaux (« il pleuvra, on ne sait ni quand ni combien ») exige une graine fixée par la manche : sans elle, deux pilotes de la même manche ne courent pas sous la même météo.</li>
+      <li>Les anomalies de bannière viennent de la fonction de validation partagée, appelée aussi par un futur serveur MCP — jamais écrites dans l'écran.</li>
+      <li>Les écuries sont des entités réutilisables d'une saison à l'autre, au même rang que les marques et les familles du Classement.</li>
+      <li>L'import est à sens unique : aucun export vers le format <span class="mono">.champ</span>. Un championnat vit en base ; il s'exporte par l'archive <span class="mono">.pitbox</span> à parties cochables, avec les plans météo qu'il référence.</li>
+      <li>Le pays vient de l'index par pays de la bibliothèque. La manche 3 montre l'état sans pays connu — il n'y a pas de place vide à combler.</li>
+    </ul>
+  </div>
+</div>

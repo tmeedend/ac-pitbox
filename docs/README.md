@@ -16,6 +16,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | *(rien)* | `SPEC.md` |
 | `SESSION§` | `SPEC-session.md` |
 | `METEO§` | `SPEC-meteo.md` |
+| `CHAMP§` | `SPEC-championnats.md` |
 | `GRILLE§` | `SPEC-grille.md` |
 | `PILOTE§` | `SPEC-ecran-pilote.md` |
 | `WIKI§` | `SPEC-wikipedia-fiche-detail.md` |
@@ -75,6 +76,18 @@ chose qui rendait jusqu'ici une renumérotation invisible au code.
   METEO§1 — et **une manche stocke une graine dont chaque lancement dérive la
   sienne**, sans quoi la météo incertaine est incompatible avec la compétition.
   Contrat commun à l'écran de session et à l'éditeur de championnat.
+
+- **`SPEC-championnats.md`** (`CHAMP§`) — **les championnats** : créer une
+  saison, la courir, en tenir le classement, et lire celles que la communauté
+  publie au format de CM. Porte la règle qui tient le reste : **une manche est
+  un événement, pas un démarrage du jeu** — elle contient un ou plusieurs
+  lancements, sinon un week-end sprint devient deux manches et le calendrier
+  ment. Ajoute au format de CM les écuries (avec la hiérarchie par ballast et
+  restrictor, convention relevée dans les championnats publiés), les formats de
+  week-end libres, les règles de grille et l'arbitrage manuel. **Import à sens
+  unique** : aucun export `.champ`. Mesures sur six championnats téléchargés,
+  qui servent de corpus de test. Maquette :
+  `maquettes/pitbox-championnats.html`. **Spécifiée, pas encore construite.**
 
 ## Import (le domaine le plus dense)
 
