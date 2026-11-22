@@ -2403,6 +2403,9 @@ pub(crate) fn make_temp_dir() -> std::io::Result<PathBuf> {
 mod duplicate_tests;
 
 #[cfg(test)]
+mod leftover_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -2529,7 +2532,7 @@ mod tests {
         );
     }
 
-    fn import_folder_for_test(
+    pub(super) fn import_folder_for_test(
         conn: &Connection,
         cfg: &AppConfig,
         rules: &Rules,
@@ -2555,7 +2558,7 @@ mod tests {
     }
 
     /// Circuit synthétique <root>/<id>/ui/ui_track.json + un .kn5.
-    fn make_fake_track(root: &Path, id: &str) {
+    pub(super) fn make_fake_track(root: &Path, id: &str) {
         let ui = root.join(id).join("ui");
         std::fs::create_dir_all(&ui).unwrap();
         std::fs::write(
@@ -2584,7 +2587,7 @@ mod tests {
     }
 
     /// Zippe <src>/* dans <zip> via 7-Zip.
-    fn zip_dir(sevenzip: &Path, src: &Path, zip: &Path) {
+    pub(super) fn zip_dir(sevenzip: &Path, src: &Path, zip: &Path) {
         let status = Command::new(sevenzip)
             .current_dir(src)
             .arg("a")
