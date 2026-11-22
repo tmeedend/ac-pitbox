@@ -252,6 +252,7 @@ pub fn run() {
             commands::session::weather_stack,
             commands::session::weather_options,
             commands::session::weather_conditions,
+            commands::session::weather_context,
             commands::session::track_sun,
             commands::session::car_factory_assists,
             commands::session::launch_session,

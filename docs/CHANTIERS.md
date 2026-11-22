@@ -30,9 +30,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       **Fait** : le cœur pur, crate `src-tauri/crates/weather/` — vocabulaire
       `ac.WeatherType`, modèle persisté, encodage du `WeatherId` du preset CM,
       choix du contrôleur, tirage déterministe des plans par intention,
-      dérivation des graines, validation. Rien n'est encore branché dans l'app.
-      **Reste** : la collecte sur disque (`WeatherContext` : contrôleurs
-      installés, `[RAIN_FX]` du circuit, version de CSP), la frise des sessions
+      dérivation des graines, validation. Puis la collecte sur disque
+      (`weather/context.rs`, commande `weather_context`), vérifiée sur
+      l'install réelle. Rien encore à l'écran ni dans le lancement.
+      **Reste** : la frise des sessions
       (`session_timeline`, durée de course tirée de l'historique), le stockage
       des plans et leur référence depuis une session, le branchement dans
       `quickdrive::preset_value`, l'archivage du `CompiledWeather` avec le

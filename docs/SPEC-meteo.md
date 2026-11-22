@@ -661,12 +661,9 @@ l'écran de session ne fait que choisir.
 Scindée en deux : **la collecte lit le disque, la validation est pure.**
 
 ```rust
-/// Reads the disk. Called once per track, cached.
-fn collect_weather_context(
-    ac_root: &Path,
-    docs_root: &Path,      // Documents\Assetto Corsa — may be redirected (OneDrive)
-    track_id: &str,
-) -> Result<WeatherContext, CollectError>;
+/// Reads the disk. Never fails: what cannot be read is reported absent.
+/// `track_id` is the track folder, without layout.
+fn collect_weather_context(ac_root: &Path, track_id: &str) -> WeatherContext;
 
 /// Pure: no disk access, no clock, deterministic.
 /// For a generated plan, validates the recipe — without having to draw.
@@ -675,15 +672,22 @@ fn validate_weather_plan(
     ctx: &WeatherContext,
     timeline: &[SessionSpan],   // empty when the calling context has none
     usage: PlanUsage,           // FreeSession | Championship
+    seed: WeatherSeed,          // the one the launch's reference carries (§12)
 ) -> Vec<WeatherPlanIssue>;
 ```
 
+La collecte ne lit que le dossier d'AC : les relevés du §11.1 ont montré que
+Pit Box n'a rien à lire ni à écrire dans `Documents\Assetto Corsa` pour la
+météo. CSP range ses configs de circuit par dossier, sans layout
+(`loaded/spa.ini`).
+
 ```rust
 struct WeatherContext {
+    /// CSP build (`SHADERS_PATCH_BUILD` of `extension/config/data_manifest.ini`),
     /// None = CSP missing.
     csp_version: Option<u32>,
-    /// Read from extension/weather-controllers/*/manifest.ini (+ settings.ini
-    /// for the controllers known from §3 only).
+    /// One per folder of extension/weather-controllers/, named by the
+    /// `[ABOUT] NAME` of its manifest.ini, or by the folder without one.
     controllers: Vec<ControllerInfo>,
     track: TrackWeatherSupport,
 }

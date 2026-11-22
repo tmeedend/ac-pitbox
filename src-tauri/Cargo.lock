@@ -3132,6 +3132,7 @@ dependencies = [
  "kn5-gltf",
  "log",
  "pitbox-catalog",
+ "pitbox-weather",
  "regex",
  "rodio",
  "rusqlite",

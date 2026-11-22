@@ -17,7 +17,7 @@ fn parse_csp_features(text: &str) -> Vec<String> {
     if upper.contains("[GRASS_FX") {
         feats.push("grassfx".to_string());
     }
-    if upper.contains("[RAIN_FX") {
+    if declares_rain_fx(&upper) {
         feats.push("rainfx".to_string());
     }
     if upper.contains("[LIGHT_SERIES_1") {
@@ -48,6 +48,12 @@ fn parse_csp_features(text: &str) -> Vec<String> {
         }
     }
     feats
+}
+
+/// A CSP track config declares RainFX: a `[RAIN_FX…]` section, whatever its case.
+/// Shared by the feature badges and the weather plans (METEO§10).
+pub(crate) fn declares_rain_fx(config_text: &str) -> bool {
+    config_text.to_uppercase().contains("[RAIN_FX")
 }
 
 /// Détecte les features CSP en lisant le `ext_config.ini` embarqué du mod.

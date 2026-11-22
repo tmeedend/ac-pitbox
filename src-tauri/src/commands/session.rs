@@ -30,6 +30,23 @@ pub fn weather_conditions(intent: String, hour: f32, season: Option<String>) -> 
     crate::weather::implicit_conditions(&intent, hour, season.as_deref())
 }
 
+/// What a weather plan is validated against on this track (METEO§10): CSP
+/// build, installed controllers, RainFX. Off the window thread: it lists a
+/// folder and reads a few files.
+#[tauri::command]
+pub async fn weather_context(
+    app: AppHandle,
+    track_id: String,
+) -> Result<pitbox_weather::validate::WeatherContext, String> {
+    off_window(app, move |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        Ok(crate::weather::context::collect_weather_context(&ac, &track_id))
+    })
+    .await
+}
+
 /// Lever/coucher de soleil du circuit, tels que CSP les calculera (SESSION§3.3) :
 /// coordonnées et fuseau de `data_track_params.ini`, date effective décidée
 /// par `[SEASONS] ALLOW_ADJUSTMENTS`. `None` quand le circuit n'a de position

@@ -2,6 +2,11 @@
 //! **intention** (Beau, Pluie…) ; l'app la traduit dans le meilleur dossier
 //! météo disponible selon la stack détectée (SOL riche → vanilla limité), avec
 //! **température implicite** (jamais saisie). Périmètre v1 : météo statique.
+//!
+//! `context`: what the weather plans of docs/SPEC-meteo.md are validated
+//! against, read from the install.
+
+pub mod context;
 
 use std::collections::BTreeSet;
 
