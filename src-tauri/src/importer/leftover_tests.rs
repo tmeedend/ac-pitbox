@@ -121,11 +121,12 @@ fn a_leftover_with_two_possible_owners_becomes_an_other_mod_and_is_logged() {
     );
 }
 
-/// Rule (§8.4): a leftover is an app layer only when **all** its files aim
-/// inside an app. A mixed `apps/` — CamTool cameras beside a file aimed at no
-/// app — is left whole to the car's extras rather than split in two.
+/// Rule (§8.4, §8.2): a mixed `apps/` — CamTool cameras beside a file aimed
+/// at no app — is split: the cameras become a layer of CamTool, the rest an
+/// extra of the car. Left whole to the car's extras, it was laid as a real
+/// `apps/python/CamTool_2/` folder, which then refused CamTool itself.
 #[test]
-fn a_leftover_mixing_app_paths_and_others_stays_whole_in_the_extras() {
+fn a_mixed_apps_folder_is_split_between_the_app_and_the_extras() {
     let l = lib("leftover-mixed-apps");
     let src = l.base.join("MixedApps");
     make_fake_car(&src.join("content").join("cars"), "some_car");
@@ -138,22 +139,21 @@ fn a_leftover_mixing_app_paths_and_others_stays_whole_in_the_extras() {
 
     let r = import_folder_for_test(&l.conn, &l.cfg, &l.rules, &src, true, &[]);
     assert!(r.error.is_none(), "unexpected error: {:?}", r.error);
-    assert!(
-        r.app_layers.is_empty(),
-        "no app layer from a mixed leftover: {:?}",
-        r.app_layers
-    );
+    assert_eq!(r.app_layers.len(), 1, "one CamTool layer: {:?}", r.app_layers);
+    assert_eq!(r.app_layers[0].app_id, "CamTool_2");
+    assert_eq!(r.app_layers[0].files, 1, "the camera file");
     assert!(r.others.is_empty(), "nothing anonymous: {:?}", r.others);
     let sat = crate::extras::dir(&l.library, OwnerKind::Car, "some_car").join("apps");
+    assert!(sat.join("readme.txt").is_file(), "the neighbour stays the car's extra");
     assert!(
-        sat.join("python")
-            .join("CamTool_2")
-            .join("data")
-            .join("cam.json")
-            .is_file(),
-        "the camera stays in the car's extras"
+        !sat.join("python").exists(),
+        "and the camera is not duplicated in the extras"
     );
-    assert!(sat.join("readme.txt").is_file(), "and so does its neighbour");
+    assert!(
+        !l.ac.join("apps").join("python").join("CamTool_2").exists(),
+        "no app folder laid in the game"
+    );
+    assert_eq!(tree(&src).len(), 4, "copy mode: the source keeps its four files");
 }
 
 /// Rule (§7.3, golden rule n°3): an import in copy mode takes from the user's

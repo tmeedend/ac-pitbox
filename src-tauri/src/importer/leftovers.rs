@@ -475,9 +475,29 @@ fn sweep_one(f: &Filer, sweep: &mut Sweep, base: &Path, p: &Path, result: &mut A
     // est écrite dans le chemin, elle ne dépend pas de qui livre le
     // fichier. Le propriétaire sert ensuite à nommer la couche, pas à la
     // router.
-    if let Some(parts) = aimed_at_apps(sweep, &rel, p) {
-        sweep.app_layer_parts.extend(parts);
-        return;
+    match aimed_at_apps(sweep, &rel, p) {
+        AppAim::All(parts) => {
+            sweep.app_layer_parts.extend(parts);
+            return;
+        }
+        // A mixed folder (`apps/` holding an app's files and something else)
+        // is gone down into, entry by entry, as the sweep goes down into a
+        // folder that holds a mod: what aims inside an app becomes its layer,
+        // the rest takes the usual way. Left whole to the owner's extras, it
+        // was laid as a REAL app folder in the game, which then refused the
+        // app itself (§8.2).
+        AppAim::Mixed => match std::fs::read_dir(p) {
+            Ok(entries) => {
+                let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+                children.sort();
+                for child in children {
+                    sweep_one(f, sweep, base, &child, result);
+                }
+                return;
+            }
+            Err(e) => log::warn!("app layer: {} unreadable, filed whole: {e}", p.display()),
+        },
+        AppAim::None => {}
     }
 
     match sweep.owner_of(&rel) {
@@ -528,29 +548,26 @@ fn park_offered(f: &Filer, sweep: &Sweep, p: &Path, rel: &Path) -> Option<String
     )
 }
 
-/// The app layer parts of this leftover when **all** its files aim inside an
-/// app (§8.4). `None` when it is not for apps, or only partly.
-fn aimed_at_apps(sweep: &Sweep, rel: &Path, p: &Path) -> Option<Vec<AppLayerPart>> {
+/// What a leftover holds for apps (§8.4).
+enum AppAim {
+    /// Nothing aims inside an app.
+    None,
+    /// All its files do: one layer part each.
+    All(Vec<AppLayerPart>),
+    /// Some of its files do, and some do not.
+    Mixed,
+}
+
+fn aimed_at_apps(sweep: &Sweep, rel: &Path, p: &Path) -> AppAim {
     let aimed = app_layer_targets_under(rel, p);
-    if !aimed.consumed_everything {
-        // Reste **mixte** (`apps/` livré en bloc avec du non-app à côté) :
-        // on ne prend rien du tout et on retombe sur le classement d'avant.
-        // Consommer la moitié dupliquerait les fichiers en import « copie »
-        // et laisserait `extras::store` ranger un dossier amputé en
-        // « déplacement » — mieux vaut le comportement connu.
-        if !aimed.parts.is_empty() {
-            log::warn!(
-                "app layer: {} mélange des chemins d'app et d'autres, laissé en ajouts au jeu",
-                rel.display()
-            );
-        }
-        return None;
-    }
     if aimed.parts.is_empty() {
-        return None;
+        return AppAim::None;
+    }
+    if !aimed.consumed_everything {
+        return AppAim::Mixed;
     }
     let provider = sweep.owner_of(rel).map(|(id, _)| id);
-    Some(
+    AppAim::All(
         aimed
             .parts
             .into_iter()
@@ -720,8 +737,8 @@ fn deploy_extras(f: &Filer, owners: &[(String, OwnerKind)]) {
 struct AimedAtApps {
     /// `(id d'app, chemin dans l'app, fichier source)`.
     parts: Vec<(String, PathBuf, PathBuf)>,
-    /// Tous les fichiers du reste visent une app. Faux dès qu'il en reste un
-    /// seul qui n'en vise pas — auquel cas on n'y touche pas du tout.
+    /// All the leftover's files aim inside an app. False as soon as one does
+    /// not — the sweep then goes down into the leftover instead.
     consumed_everything: bool,
 }
 
