@@ -694,7 +694,8 @@ l'écran de session ne fait que choisir.
 - **Simple et Plan**, en bascule en tête du bloc Conditions. Une session qui
   nomme un plan est en Plan, d'où qu'elle vienne (preset de type, session
   enregistrée) ; revenir à Simple retire la référence et rend la main aux
-  tuiles. Air, piste, vent, état de piste, heure et saison restent sous les
+  tuiles. Un aller-retour Simple → Plan redonne le plan qui était choisi, tant
+  que l'écran de session reste ouvert. Air, piste, vent, état de piste, heure et saison restent sous les
   deux, inchangés.
 - **En Plan** : la liste des plans de la bibliothèque, la bande à deux étages
   (§2.2 — créneaux en haut, sessions en bas, la course en pointillés quand elle

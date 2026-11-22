@@ -313,10 +313,11 @@ chauffe-pneus, pénalités et ligne idéale) et les conditions. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
 et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
 position de départ en Course ; faux départ en Track day. Ordre invariant :
-Options de session, puis Simulation, puis Conditions, **les trois l'un sous
-l'autre** sur toute la largeur : côte à côte, chacun n'avait que la moitié de
-la largeur, et les conditions — bandes météo, bande jour/nuit, état de piste
-sur une ligne — sont le bloc qui en a le plus besoin. Seul bandeau possible en tête :
+Options de session et Simulation **côte à côte** (la première, faite de
+champs courts, prend la part la plus étroite), puis Conditions **dessous, sur
+toute la largeur** : bandes météo, bande jour/nuit et état de piste sont ce
+qui en a le plus besoin. Quand la place manque, les deux premiers passent l'un
+sous l'autre plutôt que de se comprimer. Seul bandeau possible en tête :
 « ce circuit n'est pas catégorisé comme circuit fermé », posé au niveau de la
 page parce que c'est le couple type + circuit qui est en cause.
 
@@ -469,6 +470,11 @@ modes solo.
 
 **Les conditions forment un seul bloc, sous Simulation**, identique dans les
 quatre types. Rien n'y est centré verticalement, aucun espace réservé.
+
+**Deux colonnes dans le bloc, deux rangées** : le ciel à gauche (Simple ou
+Plan, tuiles ou plan), ce qui en découle à droite (air, piste, vent, état de
+piste) ; puis, sous un filet, l'heure à gauche et la saison à droite. Quand le
+bloc est trop étroit, chaque colonne de droite passe sous sa voisine.
 
 **Un seul bloc `CONDITIONS`**, dans cet ordre : les tuiles météo, la rangée air
 / piste / vent, l'état de piste, l'heure, la saison. État de piste et météo ne

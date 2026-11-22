@@ -168,11 +168,19 @@
   let chosenMode = $state<"simple" | "plan">("simple");
   /** Plan was chosen by a click, not brought back by a session. */
   let planClicked = $state(false);
+  /** The plan Simple set aside: a round trip Simple → Plan gives it back, for
+   * as long as this screen stays open. */
+  let setAside = $state<RaceSetup["weather_plan"]>(null);
   const mode = $derived(setup.weather_plan ? "plan" : chosenMode);
   function selectMode(value: string) {
     chosenMode = value === "plan" ? "plan" : "simple";
     planClicked = chosenMode === "plan";
-    if (chosenMode === "simple") setup.weather_plan = null;
+    if (chosenMode === "simple") {
+      if (setup.weather_plan) setAside = setup.weather_plan;
+      setup.weather_plan = null;
+    } else if (!setup.weather_plan && setAside) {
+      setup.weather_plan = setAside;
+    }
   }
 </script>
 
@@ -236,7 +244,12 @@
      implique, la piste qu'elle laisse, l'heure, puis la saison. -->
 <section class="blk">
   <header class="blk-h"><span class="blk-t">{t("launch.conditionsLabel")}</span></header>
-  <div class="blk-b">
+  <div class="blk-b cond">
+  <!-- Two columns, as long as the block is wide enough (SESSION§3.3): what
+       the sky does on the left, what follows from it on the right — air,
+       track, wind, then the track state that "Auto" ties to the weather. -->
+  <div class="split">
+  <div class="col">
   <div class="mode">
     <Seg
       items={[
@@ -267,6 +280,14 @@
     {/each}
   </div>
   {/if}
+  {#if mode === "simple" && currentWeather?.wet && !trackSupportsRain}
+    <p class="warnbox spaced">
+      ⚠ {t("launch.rainUnsupportedWarning")}
+      <Tooltip text={t("launch.cspFirstLaunchHint")}><button type="button" class="info-i">ⓘ</button></Tooltip>
+    </p>
+  {/if}
+  </div>
+  <div class="col">
   {#if currentWeather}
     <div class="implicit">
       <div class="imp temp-imp">
@@ -313,18 +334,17 @@
     </div>
     <p class="implicit-note">{t("launch.implicitNote")}</p>
   {/if}
-  {#if mode === "simple" && currentWeather?.wet && !trackSupportsRain}
-    <p class="warnbox spaced">
-      ⚠ {t("launch.rainUnsupportedWarning")}
-      <Tooltip text={t("launch.cspFirstLaunchHint")}><button type="button" class="info-i">ⓘ</button></Tooltip>
-    </p>
-  {/if}
 
   <!-- ÉTAT DE PISTE (L5§4) : une rubrique de ce bloc et non une carte à
        elle, juste sous la météo qui pilote son entrée « Auto ». -->
   <div class="lbl section">{t("launch.trackConditionLabel")}</div>
   <TrackConditionBlock {setup} {states} bare />
+  </div>
+  </div>
 
+  <!-- The day: time on the left, season on the right. -->
+  <div class="split day">
+  <div class="col">
   <!-- HEURE. Rubrique au niveau de la donnée (`.lbl-key`, porté par le
        curseur lui-même) et non au niveau du titre : c'est un champ, comme l'air
        et le vent, pas un groupe de réglages — l'état de piste et la saison, eux,
@@ -391,6 +411,8 @@
         </div>
       {/if}
   </div>
+  </div>
+  <div class="col">
 
   <!-- Saison optionnelle (SESSION§3.3) : associe une date, best-effort côté
        CSP (couleur des arbres en automne, piste blanche en hiver).
@@ -448,10 +470,41 @@
     {/if}
   </div>
   </div>
+  </div>
+  </div>
 </section>
 
 <style>
 
+  /* Two columns while the block is wide enough, one below the other when it
+     is not. A container query: the width that counts is the block's own. */
+  .cond {
+    container: conditions / inline-size;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 28px;
+    align-items: start;
+  }
+  /* The day row under the sky row, set apart by a rule: two groups of the
+     same block, not two blocks. */
+  .split.day {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  /* Each column starts flush: the spacing between groups is the grid's. */
+  .col > :first-child,
+  .split.day .time-group,
+  .split.day .season-wrap {
+    margin-top: 0;
+  }
+  @container conditions (max-width: 680px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .mode {
     margin-bottom: 10px;
   }

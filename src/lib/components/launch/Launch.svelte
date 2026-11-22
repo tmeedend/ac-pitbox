@@ -808,9 +808,12 @@
             <p class="warnbox banner-warn">⚠ {t("launch.trackNotCircuitWarning")}</p>
           {/if}
 
-          <SessionOptionsBlock {setup} />
-
-          <SimulationBlock {setup} />
+          <!-- Side by side: session options hold a handful of short fields and
+               need little width. -->
+          <div class="pair">
+            <SessionOptionsBlock {setup} />
+            <SimulationBlock {setup} />
+          </div>
         </div>
 
         <!-- CONDITIONS — en un seul bloc (L5§4), sous la session.
@@ -1013,16 +1016,28 @@
   .banner-warn {
     margin-bottom: 14px;
   }
-  /* One column, the blocks stacked: session options, simulation, then
-     conditions (SESSION§3). Side by side, each block got half the width, and
-     the conditions — weather bands, day/night band, track state on one line —
-     are the block that needs it most. The blocks' own bottom margin spaces
-     them; the cap is the opponents page's, so switching pages does not move
-     the edges of the screen. */
+  /* Session options and simulation side by side, the conditions below on the
+     whole width (SESSION§3): the conditions — weather bands, day/night band,
+     track state — are the block that needs width most. The blocks' own bottom
+     margin spaces the rows; the cap is the opponents page's, so switching
+     pages does not move the edges of the screen. */
   .cols {
     display: flex;
     flex-direction: column;
     max-width: 1720px;
     margin-inline: auto;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 0 14px;
+    align-items: start;
+  }
+  /* A container query, not a media query: the width that counts is what the
+     screen body receives, after the rail and the session column (CLAUDE.md). */
+  @container session (max-width: 860px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
