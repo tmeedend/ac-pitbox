@@ -1208,7 +1208,8 @@ fn file_tail(
     };
     sweep_leftovers(
         &filer,
-        index,
+        Some(index),
+        0,
         root,
         &consumed,
         &owners,

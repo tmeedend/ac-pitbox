@@ -111,7 +111,8 @@ pub(super) fn rescue_nested_archives(
     // dossier qui en contient une, ce qui couvre les deux formes de livraison.
     sweep_leftovers(
         &f,
-        index,
+        Some(index),
+        0,
         root,
         &nested,
         &discovered,
@@ -360,7 +361,11 @@ impl Sweep {
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sweep_leftovers(
     f: &Filer,
-    index: usize,
+    // The item whose bar the sweep moves; `None` inside a nested archive,
+    // which has no share of the bar to move (§4.2bis).
+    progress: Option<usize>,
+    // How deep in nested archives `workdir` already is (§7.3).
+    depth: u8,
     workdir: &Path,
     consumed: &[PathBuf],
     mods: &[(String, OwnerKind)],
@@ -421,15 +426,19 @@ pub(super) fn sweep_leftovers(
     // n'est encore connue, et finirait « autre mod » au lieu d'être rangé dans
     // les ressources de la voiture (§4.5.2).
     let (nested, plain): (Vec<PathBuf>, Vec<PathBuf>) = leftovers.into_iter().partition(|p| is_archive_file(p));
+    let step = |done: usize| {
+        if let Some(index) = progress {
+            f.ctx
+                .file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, done, leftover_count));
+        }
+    };
     for (i, p) in nested.iter().enumerate() {
-        f.ctx
-            .file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, i, leftover_count));
-        import_leftover(f, root_of(p), p, result, 0, &mut sweep.owners);
+        step(i);
+        import_leftover(f, root_of(p), p, result, depth, &mut sweep.owners);
     }
     for (i, p) in plain.iter().enumerate() {
-        f.ctx
-            .file_ratio(index, tail_ratio(TAIL_APPS_END, 1.0, nested.len() + i, leftover_count));
-        sweep_one(f, &mut sweep, root_of(p), p, result);
+        step(nested.len() + i);
+        sweep_one(f, &mut sweep, depth, root_of(p), p, result);
     }
 
     flush_app_layers(f, sweep.app_layer_parts, result);
@@ -445,7 +454,7 @@ pub(super) fn sweep_leftovers(
 
 /// One leftover that is not an archive: parked for the user, an app layer,
 /// attached to its owner — or, when nothing takes it, an "other mod".
-fn sweep_one(f: &Filer, sweep: &mut Sweep, base: &Path, p: &Path, result: &mut ArchiveResult) {
+fn sweep_one(f: &Filer, sweep: &mut Sweep, depth: u8, base: &Path, p: &Path, result: &mut ArchiveResult) {
     let raw = p.strip_prefix(base).unwrap_or(p).to_path_buf();
     // Dossier de jeu livré à nu (`driver/` au lieu de `content/driver/`) :
     // corrigé avant tout usage, car ce chemin est ce que l'activation
@@ -491,7 +500,7 @@ fn sweep_one(f: &Filer, sweep: &mut Sweep, base: &Path, p: &Path, result: &mut A
                 let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
                 children.sort();
                 for child in children {
-                    sweep_one(f, sweep, base, &child, result);
+                    sweep_one(f, sweep, depth, base, &child, result);
                 }
                 return;
             }
@@ -523,7 +532,7 @@ fn sweep_one(f: &Filer, sweep: &mut Sweep, base: &Path, p: &Path, result: &mut A
         }
     }
 
-    import_leftover(f, base, p, result, 0, &mut sweep.owners);
+    import_leftover(f, base, p, result, depth, &mut sweep.owners);
 }
 
 /// Parks a folder the author offers (§4.6ter) for the user to decide. `None`
@@ -1065,28 +1074,30 @@ fn file_nested(
         file_opaque(f, extracted, result);
         return;
     }
-    file_nested_mods(f, &found, &subs, &apps, result, discovered);
+    let owners = file_nested_mods(f, &found, &subs, &apps, result, discovered);
 
+    // What surrounds them inside the archive is swept like the first level —
+    // same two roots, same owners rules — with the mods that came out of it as
+    // owners: the CSP config delivered beside the car in the zip is that car's
+    // extra. It used to become an "other mod" of its own, which outlived the
+    // car. No pack: a nested archive's mods are filed without one.
     let consumed = consumed_paths(&found, &subs, &apps);
-    let mut inner = Vec::new();
-    collect_leftover(extracted, &consumed, &mut inner);
-    // Même règle des deux racines qu'au balayage de premier niveau
-    // (`sweep_leftovers`) : l'emballage de l'auteur se rencontre
-    // aussi bien dans une archive imbriquée que dehors, et les deux
-    // chemins doivent s'accorder sur ce qu'est un chemin de jeu.
-    let inner_game_root = game_root_of(extracted, &consumed, &mod_dirs_of(&found));
-    for lp in inner {
-        let root = if lp.starts_with(&inner_game_root) {
-            &inner_game_root
-        } else {
-            extracted
-        };
-        import_leftover(f, root, &lp, result, depth + 1, discovered);
-    }
+    sweep_leftovers(
+        f,
+        None,
+        depth + 1,
+        extracted,
+        &consumed,
+        &owners,
+        &mod_dirs_of(&found),
+        None,
+        result,
+    );
 }
 
 /// Files the mods, skins and apps found in a nested archive, and adds them to
-/// the owners its neighbours may belong to.
+/// the owners its neighbours may belong to. Returns those of this archive
+/// alone, for the sweep of what surrounds them inside it.
 fn file_nested_mods(
     f: &Filer,
     found: &[modscan::FoundMod],
@@ -1094,7 +1105,8 @@ fn file_nested_mods(
     apps: &[modscan::FoundApp],
     result: &mut ArchiveResult,
     discovered: &mut Vec<(String, OwnerKind)>,
-) {
+) -> Vec<(String, OwnerKind)> {
+    let mut owners = Vec::new();
     for fm in found {
         if let Ok(imported) = process_found(
             f.conn,
@@ -1112,7 +1124,7 @@ fn file_nested_mods(
             // de la barre, qui n'a pas de part réservée par mod.
             &|_| {},
         ) {
-            discovered.push((imported.id_interne.clone(), fm.kind.into()));
+            owners.push((imported.id_interne.clone(), fm.kind.into()));
             result.mods.push(imported);
         }
     }
@@ -1133,9 +1145,11 @@ fn file_nested_mods(
         auto_activate_apps(f.conn, f.cfg, &imported_apps);
         // Propriétaires possibles, comme les voitures : la notice
         // livrée à côté d'une app appartient à cette app (§4.5.2).
-        discovered.extend(imported_apps.iter().map(|a| (a.name.clone(), OwnerKind::App)));
+        owners.extend(imported_apps.iter().map(|a| (a.name.clone(), OwnerKind::App)));
         result.apps.extend(imported_apps);
     }
+    discovered.extend(owners.iter().cloned());
+    owners
 }
 
 /// A nested archive that carries no mod: one "other mod" of its own, installed

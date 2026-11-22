@@ -185,12 +185,13 @@ fn a_copy_import_leaves_every_leftover_in_the_source_folder() {
     assert_eq!(tree(&src), before, "the source folder is untouched");
 }
 
-/// Rule (§7.3): what a nested archive delivers beside its car is swept like
-/// the first level, with the same two roots — the author's `AC Files/` wrapper
-/// is not part of the game path. Unlike the first level, it is never attached
-/// to the car: it becomes an "other mod" named after the nested archive.
+/// Rule (§7.3, §4.5.3): what a nested archive delivers beside its car is swept
+/// like the first level, with the same two roots — the author's `AC Files/`
+/// wrapper is not part of the game path — and belongs to that car. It used to
+/// become an "other mod" named after the nested archive, which outlived the
+/// car.
 #[test]
-fn leftovers_inside_a_nested_archive_become_other_mods_named_after_it() {
+fn leftovers_inside_a_nested_archive_belong_to_the_mod_beside_them() {
     let l = lib("leftover-nested");
     let Some(sevenzip) = l.cfg.sevenzip_exe.clone() else {
         eprintln!("7-Zip not found — test skipped");
@@ -214,21 +215,36 @@ fn leftovers_inside_a_nested_archive_become_other_mods_named_after_it() {
     assert!(r.error.is_none(), "unexpected error: {:?}", r.error);
     assert_eq!(r.mods.len(), 1, "the car comes out of the zip");
     assert_eq!(r.mods[0].id_interne, "inner_car");
-    assert_eq!(r.extras, 0, "nothing inside the zip is attached as an extra");
-    assert_eq!(r.others.len(), 1, "the CSP config is an other mod: {:?}", r.others);
-    assert_eq!(r.others[0].id, "Release__inner_car__extension");
+    assert_eq!(r.extras, 1, "the CSP config is the car's extra");
+    assert!(r.others.is_empty(), "nothing anonymous: {:?}", r.others);
+    let stored = crate::extras::dir(&l.library, OwnerKind::Car, "inner_car")
+        .join("extension")
+        .join("config")
+        .join("cars")
+        .join("inner_car.ini");
+    assert!(stored.is_file(), "stored under the car, from the game root: {stored:?}");
     assert!(
         l.ac.join("extension")
             .join("config")
             .join("cars")
             .join("inner_car.ini")
             .is_file(),
-        "laid from the game root, the wrapper left out"
+        "laid in the game with the car, the wrapper left out"
     );
     let res = crate::resources::resources_dir(&l.library, ModKind::Car, "inner_car");
     assert!(
         res.join("readme.txt").is_file(),
         "the notice beside the zip goes to the car that came out of it"
+    );
+    crate::maintenance::delete_broken(&l.conn, &l.cfg, "inner_car").unwrap();
+    assert!(
+        !l.ac
+            .join("extension")
+            .join("config")
+            .join("cars")
+            .join("inner_car.ini")
+            .exists(),
+        "and gone with the car"
     );
 }
 
