@@ -304,8 +304,8 @@ devient un fourre-tout.
 | Zone | Objet | Contenu |
 | --- | --- | --- |
 | Panneau gauche | la voiture et la piste | livrée, pilote, lest, bride, ABS, antipatinage |
-| Colonne centrale | la session et ses règles | durées, dégâts, carburant, usure, pénalités, ligne idéale, départ |
-| Rail droit | les conditions | météo, températures, vent, état de piste, heure, saison |
+| Colonne principale, en haut | la session et ses règles | durées, dégâts, carburant, usure, pénalités, ligne idéale, départ |
+| Colonne principale, dessous | les conditions | météo, températures, vent, état de piste, heure, saison |
 | Page dédiée | les adversaires | filtres, générateur, plateau |
 
 **Communs aux quatre types** : « Simulation » (dégâts, consommation, usure, puis
@@ -313,7 +313,10 @@ chauffe-pneus, pénalités et ligne idéale) et les conditions. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
 et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
 position de départ en Course ; faux départ en Track day. Ordre invariant :
-Options de session, puis Simulation. Seul bandeau possible en tête :
+Options de session, puis Simulation, puis Conditions, **les trois l'un sous
+l'autre** sur toute la largeur : côte à côte, chacun n'avait que la moitié de
+la largeur, et les conditions — bandes météo, bande jour/nuit, état de piste
+sur une ligne — sont le bloc qui en a le plus besoin. Seul bandeau possible en tête :
 « ce circuit n'est pas catégorisé comme circuit fermé », posé au niveau de la
 page parce que c'est le couple type + circuit qui est en cause.
 
@@ -462,11 +465,10 @@ bornage vaut aussi pour ce qui part en jeu. Les réglages d'avant ce modèle
 types, au niveau de la grille pour une course, dans le `ModeData` pour les
 modes solo.
 
-### 3.3 Les conditions — un bloc unique du rail droit
+### 3.3 Les conditions — un bloc unique
 
-**Le rail droit porte les conditions, et rien d'autre**, identiques dans les
-quatre types : c'est lui qui donne à l'écran sa silhouette constante. Rien n'y
-est centré verticalement, aucun espace réservé.
+**Les conditions forment un seul bloc, sous Simulation**, identique dans les
+quatre types. Rien n'y est centré verticalement, aucun espace réservé.
 
 **Un seul bloc `CONDITIONS`**, dans cet ordre : les tuiles météo, la rangée air
 / piste / vent, l'état de piste, l'heure, la saison. État de piste et météo ne

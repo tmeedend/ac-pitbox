@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Bloc « Conditions » du rail droit (SESSION§3.3, L5§4) : tout ce
+  // Bloc « Conditions » de l'écran de session (SESSION§3.3, L5§4) : tout ce
   // qui décrit le jour et la piste sur lesquels on roule — météo, températures,
   // vent, état de piste, heure, saison.
   //

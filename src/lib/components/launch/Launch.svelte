@@ -791,11 +791,11 @@
   {:else}
     <div class="body">
       <div class="cols">
-        <!-- COLONNE CENTRALE — la session et ses règles.
+        <!-- LA SESSION ET SES RÈGLES, puis les conditions dessous.
              Un réglage se range selon sa PORTÉE, jamais selon sa fréquence
              d'usage : ce qui porte sur la voiture est dans le panneau gauche,
-             ce qui porte sur les conditions dans le rail de droite, ce qui
-             porte sur les adversaires a sa page. -->
+             ce qui porte sur les conditions dans leur bloc, ce qui porte sur
+             les adversaires a sa page. -->
         <div>
           <!-- Un hotlap et une course supposent un tracé qui boucle et qu'on
                chronomètre ; sur une montée ou un point-à-point, elles partent
@@ -813,7 +813,7 @@
           <SimulationBlock {setup} />
         </div>
 
-        <!-- RAIL DROIT — les conditions, en un seul bloc (L5§4).
+        <!-- CONDITIONS — en un seul bloc (L5§4), sous la session.
              `Track condition` et `Weather` étaient deux cartes, et la première
              entrée de l'état de piste est « Auto (posé par la météo) » : une
              entrée qui nomme sa voisine ne se lit que si cette voisine est sous
@@ -1013,21 +1013,16 @@
   .banner-warn {
     margin-bottom: 14px;
   }
+  /* One column, the blocks stacked: session options, simulation, then
+     conditions (SESSION§3). Side by side, each block got half the width, and
+     the conditions — weather bands, day/night band, track state on one line —
+     are the block that needs it most. The blocks' own bottom margin spaces
+     them; the cap is the opponents page's, so switching pages does not move
+     the edges of the screen. */
   .cols {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 26px;
+    display: flex;
+    flex-direction: column;
     max-width: 1720px;
     margin-inline: auto;
-  }
-  /* Sous ce seuil, la colonne de droite **passe dessous** plutôt que de se
-     comprimer : en dessous d'environ 380 px elle ne sait plus afficher la bande
-     jour/nuit ni les quatre valeurs de l'état de piste sur une ligne. La colonne
-     unique se plafonne à son tour et reste centrée. */
-  @container session (max-width: 980px) {
-    .cols {
-      grid-template-columns: minmax(0, 1fr);
-      max-width: 880px;
-    }
   }
 </style>
