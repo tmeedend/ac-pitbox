@@ -194,6 +194,15 @@ et pour les championnats. **Quand Pure est installé, une météo fixe doit cibl
 `pureCtrl static` plutôt que `base`** (§11). L'utilisateur ne voit rien de ce
 choix.
 
+**Mais dans CM, ce choix n'appartient pas au preset.** Une météo fixe s'y
+enregistre `WeatherId = "*<ac.WeatherType>"` (`"*7"` pour Rain), sans contrôleur :
+CM y ajoute celui que l'utilisateur a coché dans un réglage global (menu Weather ›
+Static › Controllers : Default ou Pure Static). Relevé le 2026-11-22 : le même
+preset `"*7"` a produit `__CM_WEATHER_CONTROLLER=pureCtrl static` parce que ce
+réglage était sur Pure Static. Pour imposer `pureCtrl static` depuis Pit Box, il
+faudrait l'envoyer sous la forme d'un contrôleur (§11.1) — **non essayé** ; d'ici
+là, la règle ci-dessus dépend du réglage de CM chez l'utilisateur.
+
 ### 3.2 Ce que Pit Box expose, et ce qu'il pilote seul
 
 **`base-live` — tout est exposé**, les quatre réglages ont un sens pour
@@ -331,7 +340,9 @@ celle du plan l'emporte pour son propre déroulement, mais **cela n'a pas été
 vérifié en exécution**. Conséquence : afficher le multiplicateur près du
 sélecteur ne doit pas laisser croire qu'il s'applique — un plan Pure est maître
 de son horloge. Vérifier par un test avant d'écrire la moindre règle qui en
-dépende.
+dépende. Ordre de grandeur relevé sur des plans de la communauté : les deux plans
+« 24 h du Mans » portent `timemulti: 17`, soit une journée en un peu moins d'une
+heure et demie.
 
 ### 4.1 Plans Pure — lecture seule
 
@@ -340,8 +351,23 @@ Le champ `PLAN` de `pureCtrl` vaut `<Kind>/<nom>`, sans extension — Pure ajout
 `.json` lui-même.
 
 Structure identique pour les trois types, seul `control.type` change :
-`1 = daycycle, 2 = timed, 3 = stamp, 4 = live, 5 = database`. Chaque segment
-porte **sa propre durée** en secondes et un objet météo d'environ 35 champs.
+`1 = daycycle, 2 = timed, 3 = stamp, 4 = live, 5 = database`. Les segments sont
+dans `container[].data`, avec un `timestamp` (heure de jeu, en secondes Unix), un
+`duration` et un objet `weather` d'environ 35 champs.
+
+Relevé sur trois plans `stamp` téléchargés sur Overtake (2026-11-22) :
+
+- un plan `stamp` se lit par ses **horodatages** : ils couvrent une journée
+  (23,5 h à 24 h), à intervalles irréguliers de 5 à 540 minutes ;
+- la condition d'un segment, `weather.index`, est un identifiant
+  **`ac.WeatherType`** (15 = Clear, 7 = Rain…), et non l'index 1-based du réglage
+  `CM_WEATHER` de `pureCtrl` (§7) : le fichier de plan et le réglage du
+  contrôleur n'emploient pas le même encodage ;
+- la valeur `100` y apparaît une fois, hors de la table du §7 : son sens n'est
+  pas établi.
+
+Aucun plan `daycycle` ni `timed` n'a encore été vu ; ce que vaut leur « durée
+totale » se vérifiera sur un échantillon.
 
 Pit Box en lit le nom, le nombre de segments et la durée totale, pour affichage
 et pour `resolve_controller`. **Il ne convertit pas ces segments en
@@ -781,7 +807,7 @@ Règles de résolution, dans l'ordre — la première qui s'applique gagne :
 | Plan | Cible |
 |---|---|
 | `PlanOrigin::Pure` | `pureCtrl`, `PLAN = <Kind>/<file_stem>`, `LAST_USED = 0` |
-| 1 créneau, Pure installé | `pureCtrl static` *(recommandation de l'auteur, §3.1)* |
+| 1 créneau, Pure installé | `pureCtrl static` *(recommandation de l'auteur, §3.1 — aujourd'hui décidé par le réglage global de CM)* |
 | 1 créneau, Pure absent | `base` |
 | N créneaux, durées égales, N ≤ 5, durée ∈ 1..=30 min | `base-schedule` |
 | N créneaux, sinon, `pureCtrl` installé | `pureCtrl` |
@@ -819,24 +845,36 @@ WeatherId = "*$" + <id> + "\t" + <display_name> + "\t" + <settings>
 fn encode_controller_weather_id(id: &str, display_name: &str, settings: &[(String, String)]) -> String;
 ```
 
-**Ce qui reste à vérifier sur un vrai lancement**, avant d'écrire le code qui en
-dépend — les relevés ci-dessus ne portent que sur `pureCtrl` :
+**Ce que CM en fait au lancement** — trois lancements réels depuis CM, le
+2026-11-22 (Spa, essais libres) :
 
-1. ce que CM écrit dans `race.ini` (`[LIGHTING]`, `[WEATHER] NAME`) quand
-   `WeatherId` désigne un contrôleur ;
-2. que CM écrit lui-même
-   `<docs>/cfg/extension/state/lua/wfx_controller/<id>__settings.ini` à partir du
-   fragment, **et qu'il le réécrit ou l'efface quand le fragment est vide** —
-   sans quoi les écarts d'une session précédente continuent de s'appliquer.
-   Indice favorable, pas une preuve : le fichier de `pureCtrl` présent sur la
-   machine de développement porte exactement `CM_WEATHER=5`, la valeur des
-   presets lancés à cette période ;
-3. le même encodage pour `base-schedule` (plusieurs clés) et pour un identifiant
-   qui contient une espace (`pureCtrl static`).
+| `WeatherId` du preset | `race.ini` écrit par CM | `wfx_controller/` |
+|---|---|---|
+| `*$base-schedule\tSchedule\t[SETTINGS]\nSLOT_2=7\nTIME_PER_SLOT=13` | `__CM_WEATHER_CONTROLLER=base-schedule`, `__CM_WEATHER_TYPE=15` | `base-schedule__settings.ini` = le fragment, à l'identique |
+| `*$base-schedule\tSchedule\t` (tout par défaut) | `__CM_WEATHER_CONTROLLER=base-schedule`, `__CM_WEATHER_TYPE=15` | `base-schedule__settings.ini` **réécrit vide** (0 octet) |
+| `*7` (météo fixe, Pure Static coché dans CM) | `__CM_WEATHER_CONTROLLER=pureCtrl static`, `__CM_WEATHER_TYPE=7`, `NAME=sol_35_rain` | rien |
 
-Si le point 2 se révélait faux, Pit Box ne compenserait pas en écrivant dans
-`cfg/extension/state/` sans en discuter d'abord : ce dossier appartient à CSP, et
-y écrire serait une dérogation à la règle d'or n°5. Le dossier
+Ce qui s'en déduit :
+
+- **Pit Box n'écrit rien dans `cfg/extension/state/`.** CM écrit le fichier de
+  réglages du contrôleur à partir du fragment, et le **réécrit vide** quand le
+  fragment l'est : les écarts d'un lancement précédent ne survivent pas. Le piège
+  du fichier « qui ne contient que les écarts » est donc tenu par CM, à
+  condition que Pit Box envoie toujours le contrôleur retenu, même sans réglage.
+- **Seul le fichier du contrôleur choisi est touché** : celui d'un autre
+  contrôleur garde ses valeurs, sans effet puisqu'il ne tourne pas.
+- Les numéros de créneau sont 0-based (`SLOT_2` est le troisième) et la condition
+  y est un identifiant `ac.WeatherType` (7 = Rain), conformément au §7.
+- `__CM_WEATHER_TYPE` vaut la condition du **premier** créneau ;
+  `[WEATHER] NAME` reçoit un dossier sans rapport (`sol_52_snow`,
+  `sol_54_light_sleet`) ; que le contrôleur l'ignore est probable, pas vérifié à
+  l'écran.
+- **Une météo fixe ne s'envoie pas comme un contrôleur** : `"*<ac.WeatherType>"`,
+  et c'est le réglage global de CM qui choisit entre `base` et `pureCtrl static`
+  (§3.1).
+
+**Pas encore vu** : `pureCtrl` avec un `PLAN` nommé, `base-live`, et un
+identifiant à espace passé en contrôleur (`*$pureCtrl static\t…`). Le dossier
 `PurePlanner/Plans/` reste en lecture stricte (§4.1).
 
 ---
@@ -906,5 +944,5 @@ ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
 | Interface | Trois onglets : Simple, Plan, Live (§9) |
 | Validation | Collecte impure / validation pure ; un appel par lancement (§10) |
 | Cible d'exécution | Résolue au lancement, après tirage si généré (§11) |
-| Transmission | Par le `WeatherId` du preset Quick Drive ; CM écrit `race.ini` et les réglages du contrôleur (§11.1) |
+| Transmission | Par le `WeatherId` du preset Quick Drive ; CM écrit `race.ini` et les réglages du contrôleur, et les remet à vide quand il n'y en a pas — relevé sur lancements réels (§11.1) |
 | Référence | Vivante en configuration, figée en historique (§12) |
