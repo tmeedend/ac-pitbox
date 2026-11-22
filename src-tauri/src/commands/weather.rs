@@ -35,6 +35,19 @@ pub fn list_weather_plans(app: AppHandle) -> Result<Vec<WeatherPlan>, String> {
     Ok(crate::weather::plans::list(&config_dir(&app)?))
 }
 
+/// The plans of Pure, read in place and never written (METEO§4.1). Off the
+/// window thread: it lists folders and reads every plan file.
+#[tauri::command]
+pub async fn list_pure_plans(app: AppHandle) -> Result<Vec<crate::weather::pure::PurePlanSummary>, String> {
+    off_window(app, |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        Ok(crate::weather::pure::list(&ac))
+    })
+    .await
+}
+
 /// Creates (empty id) or replaces a plan; returns it as stored, id included.
 #[tauri::command]
 pub fn save_weather_plan(app: AppHandle, plan: WeatherPlan) -> Result<WeatherPlan, String> {

@@ -398,11 +398,16 @@ Relevé sur trois plans `stamp` téléchargés sur Overtake (2026-11-22) :
 - la valeur `100` y apparaît une fois, hors de la table du §7 : son sens n'est
   pas établi.
 
-Aucun plan `daycycle` ni `timed` n'a encore été vu ; ce que vaut leur « durée
-totale » se vérifiera sur un échantillon.
+Chaque segment porte sa `duration` en secondes, égale à l'écart avec
+l'horodatage suivant ; **la durée d'un plan est la somme de ses segments**.
+Vérifié aussi sur un plan `daycycle` (le `last_used.json` de Pure, un segment de
+24 h) ; aucun plan `timed` n'a encore été vu.
 
-Pit Box en lit le nom, le nombre de segments et la durée totale, pour affichage
-et pour `resolve_controller`. **Il ne convertit pas ces segments en
+Pit Box en lit le nom, le nombre de segments, la durée totale, le rebouclage
+(`control.loop`) et l'horloge (`control.timemulti`), pour affichage et pour
+`resolve_controller`. `last_used.json`, à la racine de `Plans/`, est la copie
+de travail de Pure et n'est pas listé ; un fichier illisible non plus, avec une
+trace dans le journal. Une session désigne un plan Pure par `pure:<Kind>/<nom>`. **Il ne convertit pas ces segments en
 `WeatherSlot`** et **n'écrit jamais** dans ce dossier : trente-cinq champs qui
 sont le modèle interne de Pure, susceptible de changer à chaque version. Un plan
 `PlanOrigin::Pure` est joué par Pure, pas recompilé.
@@ -723,10 +728,13 @@ l'écran de session ne fait que choisir.
   température de piste en continu, à partir de l'air, de la météo du créneau et
   de l'heure (`weatherUtils.setRoadTemperature` de CSP). La valeur saisie serait
   écrasée ; une infobulle le dit.
-- **Pas encore construits** : l'onglet Live, le groupe « Depuis Pure » (les
-  plans Pure ne sont pas encore lus), les options de départ d'un plan Pure, et
-  l'éditeur comme entrée de la bibliothèque — il n'existe que depuis l'écran de
-  session.
+- **Le groupe « Depuis Pure »** apparaît dans la liste quand Pure a des plans
+  enregistrés. Un plan Pure se résume en une ligne (segments, durée, horloge
+  quand elle n'est pas ×1) et montre ses deux options de départ, piste mouillée
+  et flaques, `auto` par défaut. Il ne propose ni air ni vent : il porte les
+  siens. Ses options de départ font partie du preset de chaque type.
+- **Pas encore construits** : l'onglet Live, et l'éditeur comme entrée de la
+  bibliothèque — il n'existe que depuis l'écran de session.
 
 ---
 
@@ -1034,8 +1042,9 @@ sous quelle météo elle s'est courue.
 
 **Référence introuvable** : appliquer la météo simple par défaut, afficher
 `last_known_name` suivi de `(missing)`, émettre un `Warning`. Jamais de blocage
-ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
-été désinstallé, relève de `PurePlanButPureMissing`.
+ni de boîte de dialogue. Un plan Pure dont le fichier a disparu est introuvable
+comme un autre ; un plan Pure encore présent alors que `pureCtrl` est
+désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 
 ### 12.1 Stockage, lancement, session enregistrée
 

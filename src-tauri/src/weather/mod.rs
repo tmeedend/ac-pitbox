@@ -5,10 +5,11 @@
 //!
 //! `context`: what the weather plans of docs/SPEC-meteo.md are validated
 //! against, read from the install. `plans`: their storage, and their
-//! compilation into a launch.
+//! compilation into a launch. `pure`: the plans of Pure, read in place.
 
 pub mod context;
 pub mod plans;
+pub mod pure;
 
 use std::collections::BTreeSet;
 

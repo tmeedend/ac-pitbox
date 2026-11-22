@@ -257,6 +257,7 @@ pub fn run() {
             commands::weather::save_weather_plan,
             commands::weather::delete_weather_plan,
             commands::weather::weather_preview,
+            commands::weather::list_pure_plans,
             commands::session::track_sun,
             commands::session::car_factory_assists,
             commands::session::launch_session,

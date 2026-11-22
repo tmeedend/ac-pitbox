@@ -93,6 +93,24 @@ export interface PureStartOptions {
   puddles: "auto" | "none" | "some" | "more" | "full";
 }
 
+/** A plan of Pure, read in place (METEO§4.1). Its segments stay Pure's. */
+export interface PurePlanSummary {
+  /** `pure:<Kind>/<name>`: what a session refers to it by. */
+  id: string;
+  kind: "Daycycle" | "Timed" | "Stamp";
+  file_stem: string;
+  segments: number;
+  /** Game minutes. */
+  total_min: number;
+  loops: boolean;
+  /** Pure runs its own clock (METEO§4). */
+  time_multiplier: number | null;
+}
+
+export function listPurePlans(): Promise<PurePlanSummary[]> {
+  return invoke<PurePlanSummary[]>("list_pure_plans");
+}
+
 export function listWeatherPlans(): Promise<WeatherPlan[]> {
   return invoke<WeatherPlan[]>("list_weather_plans");
 }

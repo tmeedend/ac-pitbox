@@ -137,6 +137,16 @@ fn best_lap_ms(conn: &Connection, setup: &RaceSetup) -> Option<u64> {
     }
 }
 
+/// A plan by the id a session refers to it by: one of Pit Box's, or one of
+/// Pure's, read from Pure's folder (METEO§4.1). A Pure plan whose file is gone
+/// is missing like any other — the simple weather is kept (METEO§12).
+fn find_plan(config_dir: &Path, ac_root: &Path, id: &WeatherPlanId) -> Option<WeatherPlan> {
+    if id.0.starts_with(super::pure::ID_PREFIX) {
+        return super::pure::find(ac_root, &id.0).map(|summary| summary.as_plan());
+    }
+    list(config_dir).into_iter().find(|p| p.id == *id)
+}
+
 /// The sessions of this setup on the minutes axis, the race estimated from the
 /// lap history (METEO§2.2).
 fn timeline_of(conn: &Connection, setup: &RaceSetup) -> Vec<SessionSpan> {
@@ -160,7 +170,7 @@ pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &Rac
     let plan = setup
         .weather_plan
         .as_ref()
-        .and_then(|r| list(config_dir).into_iter().find(|p| p.id == r.id).map(|p| (p, r.seed)));
+        .and_then(|r| find_plan(config_dir, ac_root, &r.id).map(|p| (p, r.seed)));
     let Some((plan, seed)) = plan else {
         return WeatherPreview {
             found: false,
@@ -192,7 +202,7 @@ pub fn prepare_launch_weather(
     let Some(reference) = setup.weather_plan.clone() else {
         return Ok(());
     };
-    let Some(plan) = list(config_dir).into_iter().find(|p| p.id == reference.id) else {
+    let Some(plan) = find_plan(config_dir, ac_root, &reference.id) else {
         log::warn!(
             "weather plan {} ({}) missing — the simple weather is kept",
             reference.id.0,
@@ -374,6 +384,51 @@ mod tests {
             journal["compiled_weather"]["resolved_slots"][1]["condition"], "rain",
             "and the slots"
         );
+    }
+
+    /// METEO§4.1, §11: a Pure plan is found by its `pure:` id in Pure's folder
+    /// and sent to pureCtrl by name, with the start options of the session;
+    /// its file gone, it is missing like any other plan.
+    #[test]
+    fn a_pure_plan_is_launched_by_name() {
+        let base = crate::testutil::temp_dir("weather-plans-pure");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let pure_ctrl = ac.join("extension").join("weather-controllers").join("pureCtrl");
+        std::fs::create_dir_all(&pure_ctrl).unwrap();
+        std::fs::write(pure_ctrl.join("manifest.ini"), "[ABOUT]\nNAME = Pure\n").unwrap();
+        let stamp = ac.join("extension/config-ext/PurePlanner/Plans/Stamp");
+        std::fs::create_dir_all(&stamp).unwrap();
+        std::fs::write(
+            stamp.join("LeMans.json"),
+            r#"{"container":[{"data":{"timestamp":0,"duration":3600,"weather":{}}}],"control":{"type":3}}"#,
+        )
+        .unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let pure_ref = WeatherPlanRef {
+            id: WeatherPlanId("pure:Stamp/LeMans".into()),
+            last_known_name: "LeMans".into(),
+            seed: WeatherSeed::Fresh,
+        };
+
+        let mut s = setup(Some(pure_ref.clone()));
+        s.weather_pure_start.wetness = pitbox_weather::controller::StartWetness::Wet;
+        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        assert!(
+            s.weather
+                .starts_with("*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/LeMans\nLAST_USED=0"),
+            "sent to pureCtrl by name: {}",
+            s.weather
+        );
+        assert!(
+            s.weather.contains("START_WETNESS=4"),
+            "with the session's start wetness"
+        );
+
+        std::fs::remove_file(stamp.join("LeMans.json")).unwrap();
+        let mut gone = setup(Some(pure_ref));
+        prepare_launch_weather(&conn, &ac, &config, &mut gone).unwrap();
+        assert_eq!(gone.weather, "sol_01_clear", "its file gone, the simple weather stays");
     }
 
     /// METEO§12: a plan that has disappeared keeps the simple weather and
