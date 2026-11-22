@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Box — bloc météo</title>
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#111113; --card:#161619; --card-2:#1c1c20;
+    --border:#2a2a30; --border-soft:#202026;
+    --text:#e8e8ea; --text-2:#8c8c95; --text-3:#55555e;
+    --accent:#e0341c; --warn:#d8c15a;
+    --mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 20px 56px;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:19px;font-weight:600;margin:0 0 6px}
+  .lede{color:var(--text-2);margin:0 0 8px;max-width:76ch;line-height:1.55}
+  .step{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin:34px 0 7px}
+  .note{color:var(--text-2);font-size:12.5px;margin:0 0 12px;max-width:76ch;line-height:1.55}
+  .note b{color:var(--text)}
+
+  .blk{border:1px solid var(--border);background:var(--card);border-radius:3px;padding:13px 15px 15px}
+  .bt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+  .lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;color:var(--text-2);text-transform:uppercase;margin-bottom:5px}
+
+  /* segmented mode switch */
+  .modes{display:flex;margin-bottom:13px}
+  .modes span{font-size:11px;padding:5px 13px;border:1px solid var(--border);border-right:none;color:var(--text-2)}
+  .modes span:last-child{border-right:1px solid var(--border)}
+  .modes span.on{color:var(--accent);border-color:var(--accent)}
+
+  /* tuiles compactes */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:13px}
+  .tile{border:1px solid var(--border);border-radius:2px;padding:7px 8px;font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:7px}
+  .tile em{font-style:normal;font-size:13px;color:var(--text-3);width:15px;text-align:center}
+  .tile.on{border-color:var(--accent);color:var(--accent);background:rgba(224,52,28,.07)}
+  .tile.on em{color:var(--accent)}
+
+  .fields{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:13px}
+  .box{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:5px 9px;font-family:var(--mono);font-size:11px;min-width:54px;display:flex;justify-content:space-between;gap:8px}
+  .box .u{color:var(--text-3)}
+  .sel{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:7px 11px;font-size:12px;display:flex;justify-content:space-between;align-items:center;color:var(--text)}
+  .sel .chev{color:var(--text-3)}
+  .quad{font-family:var(--mono);font-size:8.5px;color:var(--text-2);margin-top:6px}
+  .desc{font-size:11.5px;color:var(--text-3);margin-top:3px}
+  .divider{height:1px;background:var(--border-soft);margin:13px 0}
+
+  /* ---- bande plan ---- */
+  .planbar{margin-top:4px}
+  .seg-row{display:flex;gap:2px;height:30px}
+  .seg{border-radius:2px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;color:#0a0a0c;font-weight:600;overflow:hidden;white-space:nowrap}
+  .seg.clear{background:#d9b44a}
+  .seg.over{background:#6b7280}
+  .seg.rain{background:#3f6ea8;color:#e8e8ea}
+  .seg.few{background:#c9b683}
+
+  .sess-row{display:flex;gap:2px;height:22px;margin-top:3px}
+  .sess{border:1px solid var(--border);border-top:none;border-radius:0 0 2px 2px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--text-2);text-transform:uppercase;background:var(--card-2)}
+  .sess.est{color:var(--text-3);border-style:dashed}
+
+  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--text-3);margin-top:4px}
+
+  .banner{border:1px solid rgba(216,193,90,.3);background:rgba(216,193,90,.06);color:var(--warn);font-size:11px;padding:8px 11px;border-radius:2px;margin-top:13px;line-height:1.45}
+
+  /* editeur */
+  .ed{display:flex;gap:14px}
+  .ed-list{flex:0 0 190px;border-right:1px solid var(--border-soft);padding-right:14px}
+  .ed-item{font-size:11.5px;padding:7px 9px;border-radius:2px;color:var(--text-2);border-left:2px solid transparent}
+  .ed-item.on{color:var(--accent);background:rgba(224,52,28,.08);border-left-color:var(--accent)}
+  .ed-item .m{display:block;font-family:var(--mono);font-size:8.5px;color:var(--text-3);margin-top:2px}
+  .ed-main{flex:1;min-width:0}
+  .slot-rows{margin-top:11px}
+  .slot{display:grid;grid-template-columns:22px 1fr 100px 60px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+  .slot .n{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+  .slot .cond{display:flex;align-items:center;gap:7px;color:var(--text)}
+  .slot .cond em{font-style:normal;color:var(--text-3)}
+  .slot .dur{font-family:var(--mono);font-size:10.5px;color:var(--text-2);text-align:right}
+  .slot .act{font-family:var(--mono);font-size:10px;color:var(--text-3);text-align:right}
+  .addslot{font-size:11px;color:var(--text-3);padding-top:9px}
+
+  .key{margin-top:34px;border-top:1px solid var(--border-soft);padding-top:16px;color:var(--text-2);font-size:12.5px;line-height:1.6}
+  .key b{color:var(--text)}
+  .key ul{margin:8px 0 0;padding-left:18px}
+  .key li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bloc météo — les deux niveaux, et les sessions sur la bande</h1>
+  <p class="lede">Trois vues : le bloc Conditions tel qu'il reste au quotidien, le même bloc quand un plan est choisi, et l'éditeur de plans. Seul le bloc Conditions est détaillé — le reste de l'écran ne change pas.</p>
+
+  <!-- ÉTAT 1 -->
+  <div class="step">Vue 1 · Conditions — météo simple, le défaut</div>
+  <p class="note">Les tuiles restent : un clic, visuel, c'est le cas courant. Elles sont seulement <b>compactées</b> — icône et libellé sur une ligne — ce qui rend au rail droit près de 200 px et réduit le déséquilibre avec la colonne centrale. Le reste est inchangé.</p>
+
+  <div class="blk" style="max-width:520px">
+    <div class="bt">Conditions</div>
+    <div class="modes"><span class="on">Simple</span><span>Plan</span></div>
+    <div class="tiles">
+      <div class="tile on"><em>☀</em>Clear</div><div class="tile"><em>⛅</em>Few clouds</div>
+      <div class="tile"><em>☁</em>Overcast</div><div class="tile"><em>≡</em>Fog</div>
+      <div class="tile"><em>☂</em>Light rain</div><div class="tile"><em>☔</em>Rain</div>
+      <div class="tile"><em>⚡</em>Storm</div><div class="tile"><em>❄</em>Snow</div>
+    </div>
+    <div class="fields">
+      <div><div class="lab">Air °C</div><div class="box"><span>23</span></div></div>
+      <div><div class="lab">Track °C</div><div class="box"><span>32</span></div></div>
+      <div><div class="lab">Wind</div><div class="box"><span>6</span><span class="u">W</span></div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="lab">Track condition</div>
+    <div class="sel"><span>Dusty</span><span class="chev">⌄</span></div>
+    <div class="quad">INITIAL GRIP 86% · GRIP TRANSFER 50% · RANDOMIZATION 1% · LAP GAIN 30 laps</div>
+    <div class="desc">A very slippery track, improves fast with more laps.</div>
+  </div>
+
+  <!-- ÉTAT 2 -->
+  <div class="step">Vue 2 · Conditions — un plan est choisi</div>
+  <p class="note">Les tuiles cèdent la place au plan. La nouveauté est la <b>seconde bande</b> : les sessions du week-end, dessinées sous les créneaux à la même échelle. On voit où finit la qualification et où commence la course, donc où poser la bascule de météo. C'est ce que Content Manager ne montre nulle part.</p>
+
+  <div class="blk" style="max-width:620px">
+    <div class="bt">Conditions</div>
+    <div class="modes"><span>Simple</span><span class="on">Plan</span></div>
+
+    <div class="lab">Weather plan</div>
+    <div class="sel"><span>Averse en fin de course</span><span class="chev">⌄</span></div>
+
+    <div class="planbar">
+      <div class="seg-row">
+        <div class="seg clear" style="flex:20">☀ Clear · 20 min</div>
+        <div class="seg few" style="flex:10">⛅ 10 min</div>
+        <div class="seg over" style="flex:12">☁ Overcast · 12 min</div>
+        <div class="seg rain" style="flex:18">☔ Rain · 18 min</div>
+      </div>
+      <div class="sess-row">
+        <div class="sess" style="flex:20">Free practice · 20 min</div>
+        <div class="sess" style="flex:10">Qualifying · 10 min</div>
+        <div class="sess est" style="flex:30">Race · 5 laps ≈ 30 min</div>
+      </div>
+      <div class="scale"><span>0 min</span><span>30</span><span>60 min</span></div>
+    </div>
+
+    <div class="banner">La durée de la course est estimée à partir du meilleur tour connu sur ce circuit. Un créneau qui tombe dedans peut se décaler de quelques minutes.</div>
+
+    <div class="divider"></div>
+    <div class="fields">
+      <div><div class="lab">Air °C</div><div class="box"><span>23</span></div></div>
+      <div><div class="lab">Track °C</div><div class="box"><span>32</span></div></div>
+      <div><div class="lab">Wind</div><div class="box"><span>6</span><span class="u">W</span></div></div>
+    </div>
+    <div class="lab">Track condition</div>
+    <div class="sel"><span>Dusty</span><span class="chev">⌄</span></div>
+  </div>
+
+  <!-- ÉTAT 3 -->
+  <div class="step">Vue 3 · L'éditeur de plans — écran de bibliothèque</div>
+  <p class="note">Un plan est une entité nommée, pas un groupe de champs de l'écran de session : c'est ce qui permettra à une manche de championnat d'en référencer un. L'éditeur vit donc à part, et l'écran de session ne fait que choisir dans la liste.</p>
+
+  <div class="blk">
+    <div class="bt">Weather plans</div>
+    <div class="ed">
+      <div class="ed-list">
+        <div class="ed-item">Ciel changeant<span class="m">4 créneaux · 60 min</span></div>
+        <div class="ed-item on">Averse en fin de course<span class="m">4 créneaux · 60 min</span></div>
+        <div class="ed-item">Journée sèche<span class="m">1 créneau · constant</span></div>
+        <div class="ed-item">Brume matinale<span class="m">3 créneaux · 45 min</span></div>
+        <div class="ed-item" style="color:var(--text-3)">+ Nouveau plan</div>
+      </div>
+      <div class="ed-main">
+        <div class="seg-row">
+          <div class="seg clear" style="flex:20">☀ Clear</div>
+          <div class="seg few" style="flex:10">⛅</div>
+          <div class="seg over" style="flex:12">☁ Overcast</div>
+          <div class="seg rain" style="flex:18">☔ Rain</div>
+        </div>
+        <div class="scale"><span>0 min</span><span>60 min</span></div>
+
+        <div class="slot-rows">
+          <div class="slot"><span class="n">1</span><span class="cond"><em>☀</em>Clear</span><span class="dur">20 min</span><span class="act">↕ ✕</span></div>
+          <div class="slot"><span class="n">2</span><span class="cond"><em>⛅</em>Few clouds</span><span class="dur">10 min</span><span class="act">↕ ✕</span></div>
+          <div class="slot"><span class="n">3</span><span class="cond"><em>☁</em>Overcast clouds</span><span class="dur">12 min</span><span class="act">↕ ✕</span></div>
+          <div class="slot"><span class="n">4</span><span class="cond"><em>☔</em>Rain</span><span class="dur">18 min</span><span class="act">↕ ✕</span></div>
+          <div class="addslot">+ Ajouter un créneau</div>
+        </div>
+
+        <div class="banner">Durées inégales : ce plan demande Pure. Avec le contrôleur livré avec CSP, les créneaux doivent durer autant. <span style="color:var(--text-2)">Égaliser à 15 min</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="key">
+    <b>Ce que la maquette ne montre pas et qui est tranché ailleurs :</b>
+    <ul>
+      <li>La météo simple n'entre pas dans la bibliothèque — c'est un plan anonyme à un créneau, promu seulement si on le nomme.</li>
+      <li>Les anomalies de la bannière viennent de la fonction de validation partagée, pas de l'écran.</li>
+      <li>La bascule Simple / Plan ne perd rien : la condition choisie en Simple devient le premier créneau du plan.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

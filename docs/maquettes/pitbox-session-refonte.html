@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Box — écran de session après refonte</title>
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#111113; --card:#161619; --card-2:#1c1c20;
+    --border:#2a2a30; --border-soft:#202026;
+    --text:#e8e8ea; --text-2:#8c8c95; --text-3:#55555e;
+    --accent:#e0341c; --warn:#d8c15a;
+    --mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 20px 56px;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+  .wrap{max-width:1500px;margin:0 auto}
+  h1{font-size:19px;font-weight:600;margin:0 0 6px}
+  .lede{color:var(--text-2);margin:0 0 26px;max-width:78ch;line-height:1.5}
+  .screen-label{font-family:var(--mono);font-size:10px;letter-spacing:.11em;color:var(--accent);text-transform:uppercase;margin:26px 0 8px}
+  .screen-note{color:var(--text-2);font-size:12.5px;margin:0 0 10px;max-width:78ch;line-height:1.5}
+
+  .app{display:flex;border:1px solid var(--border);background:#0c0c0e;border-radius:3px;overflow:hidden}
+  .rail{width:44px;flex:0 0 44px;border-right:1px solid var(--border-soft);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .dot{width:14px;height:14px;border:1px solid var(--text-3);border-radius:2px}
+  .side{width:232px;flex:0 0 232px;background:var(--panel);border-right:1px solid var(--border-soft);padding:12px 10px;display:flex;flex-direction:column;gap:10px}
+  .main{flex:1;padding:12px;min-width:0}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:0 12px 10px;border-bottom:1px solid var(--border-soft);margin-bottom:12px}
+  .ptitle{font-size:15px}
+  .btns{display:flex;gap:8px}
+  .btn{font-size:10.5px;border:1px solid var(--border);padding:5px 10px;border-radius:2px;color:var(--text-2)}
+
+  .sec{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--text-3);text-transform:uppercase;padding-left:2px}
+  .navlist{display:flex;flex-direction:column;gap:1px}
+  .nav{font-size:12px;padding:6px 9px;color:var(--text-2);border-left:2px solid transparent;border-radius:2px}
+  .nav.on{color:var(--accent);border-left-color:var(--accent);background:rgba(224,52,28,.09)}
+  .nav.child{margin-left:14px;font-size:11.5px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .nav.child .meta{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+  .nav.child .meta.alert{color:var(--accent)}
+
+  .ccard{border:1px solid var(--border);background:var(--card);border-radius:2px;overflow:hidden}
+  .thumb{height:66px;background:#000;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--text-3);border-bottom:1px solid var(--border-soft)}
+  .thumb.short{height:40px}
+  .chead{padding:7px 9px 6px}
+  .ctitle{font-size:12px}
+  .csub{font-family:var(--mono);font-size:9px;color:var(--text-3);margin-top:1px}
+  .crow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 9px;border-top:1px solid var(--border-soft);font-size:10.5px}
+  .crow .k{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--text-3);text-transform:uppercase}
+  .crow .v{color:var(--text-2)}
+  .crow .v.set{color:var(--accent)}
+  .crow .chev{color:var(--text-3);font-size:11px}
+
+  .start{margin-top:auto;background:var(--accent);color:#fff;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:11px;border-radius:2px}
+  .cmlink{text-align:center;font-size:10px;color:var(--text-3);padding-top:2px}
+
+  .cols{display:flex;gap:12px;min-width:0}
+  .c-main{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+  .c-side{flex:0 0 40%;min-width:0}
+  .blk{border:1px solid var(--border-soft);background:var(--card);border-radius:2px;padding:10px 12px 12px}
+  .bt{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--accent);text-transform:uppercase;margin-bottom:10px}
+  .lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;color:var(--text-2);text-transform:uppercase;margin-bottom:4px}
+  .fieldrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+  .field .box{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:5px 9px;font-family:var(--mono);font-size:11px;min-width:56px;display:flex;justify-content:space-between;gap:8px}
+  .field .box .u{color:var(--text-3)}
+  .field .box.off{color:var(--text-3)}
+  .seg{display:flex}
+  .seg span{font-size:10.5px;padding:5px 11px;border:1px solid var(--border);border-right:none;color:var(--text-2)}
+  .seg span:last-child{border-right:1px solid var(--border)}
+  .seg span.on{color:var(--accent);border-color:var(--accent)}
+  .seg.dis span{color:var(--text-3);border-color:var(--border-soft)}
+  .seg.dis span.on{color:var(--text-3);border-color:var(--border-soft)}
+  .info{color:var(--text-3);font-size:10px}
+
+  .slider{margin-bottom:9px}
+  .slider .top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--text-2);margin-bottom:4px}
+  .track{height:3px;background:var(--card-2);position:relative;border-radius:2px}
+  .track i{position:absolute;top:-3px;width:5px;height:9px;background:var(--accent);border-radius:1px}
+  .track b{position:absolute;left:0;top:0;height:3px;background:var(--accent);border-radius:2px}
+  .toggles{display:flex;gap:16px;margin-top:4px}
+  .tg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+  .tg i{width:11px;height:11px;border:1px solid var(--border);display:block;border-radius:1px}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px}
+  .tile{border:1px solid var(--border);border-radius:2px;padding:9px 4px;text-align:center;font-size:9.5px;color:var(--text-2)}
+  .tile.on{border-color:var(--accent);color:var(--accent);background:rgba(224,52,28,.07)}
+  .tile em{display:block;font-style:normal;font-size:13px;margin-bottom:3px;color:var(--text-3)}
+  .tile.on em{color:var(--accent)}
+  .sel{border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:7px 10px;font-size:11.5px;display:flex;justify-content:space-between;color:var(--text)}
+  .quad{font-family:var(--mono);font-size:8.5px;color:var(--text-2);margin-top:6px;letter-spacing:.04em}
+  .fallback{font-size:10px;color:var(--text-3);margin-top:4px}
+  .band{height:9px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,#16233a 0%,#16233a 18%,#c9762e 24%,#7fb3d5 30%,#7fb3d5 72%,#c9762e 79%,#16233a 85%,#16233a 100%);position:relative}
+  .band i{position:absolute;top:-2px;width:2px;height:13px;background:#fff;opacity:.85}
+  .bandlab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--text-3);margin-top:3px}
+  .divider{height:1px;background:var(--border-soft);margin:12px 0}
+
+  .chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .chip{border:1px solid var(--border);border-radius:2px;padding:5px 10px;font-size:10.5px;color:var(--text-2)}
+  .chip.on{border-color:var(--accent);color:var(--accent)}
+  .search{flex:1;min-width:120px;border:1px solid var(--border);background:#0d0d10;border-radius:2px;padding:6px 10px;font-size:11px;color:var(--text-2)}
+  .pool{font-family:var(--mono);font-size:9px;color:var(--text-3)}
+  .banner{border:1px solid rgba(216,193,90,.35);background:rgba(216,193,90,.07);color:var(--warn);font-size:11px;padding:8px 11px;border-radius:2px;margin:10px 0}
+
+  .gridwrap{border:1px solid var(--border-soft);border-radius:2px;overflow:hidden}
+  .gridhead{display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-bottom:1px solid var(--border-soft);background:var(--card)}
+  .gridhead .t{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--text-2);text-transform:uppercase}
+  .table{max-height:196px;overflow:hidden;position:relative}
+  .thead,.trow{display:grid;grid-template-columns:44px 1fr 120px 70px 70px;gap:10px;align-items:center;padding:7px 11px}
+  .thead{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--text-2);text-transform:uppercase;border-bottom:1px solid var(--border-soft);background:var(--card-2)}
+  .thead .ro{color:var(--text-3)}
+  .trow{border-bottom:1px solid rgba(255,255,255,.03);font-size:11px}
+  .trow .pic{height:26px;background:#000;border-radius:2px}
+  .trow .nm{color:var(--text)}
+  .trow .au{color:var(--text-3);font-family:var(--mono);font-size:10px}
+  .trow .st{font-family:var(--mono);font-size:11px}
+  .fade{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,#0c0c0e)}
+  .scrollnote{font-family:var(--mono);font-size:8.5px;color:var(--text-3);padding:6px 11px;border-top:1px solid var(--border-soft)}
+
+  .key{margin-top:30px;border-top:1px solid var(--border-soft);padding-top:16px;color:var(--text-2);font-size:12.5px;line-height:1.6}
+  .key b{color:var(--text)}
+  .key ul{margin:8px 0 0;padding-left:18px}
+  .key li{margin-bottom:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Écran de préparation de session — après refonte</h1>
+  <p class="lede">Option B retenue : le type de session est la navigation, sans repli. Deux pages, montrées ci-dessous dans l'ordre où on les traverse. Fil de fer de structure — les proportions sont indicatives, les valeurs sont des exemples.</p>
+
+  <!-- ============ ÉCRAN 1 ============ -->
+  <div class="screen-label">Écran 1 · Race — réglages de session</div>
+  <p class="screen-note">Le panneau gauche répond de haut en bas à « qu'est-ce que je m'apprête à lancer » : quel type, quelle voiture, quelle piste, partir. La colonne centrale porte les règles de la course, le rail droit les conditions, désormais en un seul bloc.</p>
+
+  <div class="app">
+    <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+    <div class="side">
+      <div class="sec">The session</div>
+      <div class="navlist">
+        <div class="nav">Practice</div>
+        <div class="nav">Hotlap</div>
+        <div class="nav on">Race</div>
+        <div class="nav child"><span>Opponents</span><span class="meta">6 AI · 87% ± 3</span></div>
+        <div class="nav">Track day</div>
+      </div>
+
+      <div class="ccard">
+        <div class="thumb">photo voiture</div>
+        <div class="chead"><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+        <div class="crow"><span class="k">Livery</span><span class="v">Choose a skin…<span class="chev"> ›</span></span></div>
+        <div class="crow"><span class="k">Driver</span><span class="v">Stock outfit<span class="chev"> ›</span></span></div>
+        <div class="crow"><span class="k">Performance</span><span class="v">Stock<span class="chev"> ›</span></span></div>
+      </div>
+
+      <div class="ccard">
+        <div class="thumb short">plan du circuit</div>
+        <div class="chead"><div class="ctitle">Laguna Seca</div><div class="csub">Kunos · single layout</div></div>
+        <div class="crow"><span class="k">Skin</span><span class="v">The original<span class="chev"> ›</span></span></div>
+      </div>
+
+      <div class="start">▶ START THE SESSION</div>
+      <div class="cmlink">↗ Open Content Manager</div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="ptitle">Race</div>
+        <div class="btns"><span class="btn">Save session…</span><span class="btn">Load session… (1)</span></div>
+      </div>
+
+      <div class="cols">
+        <div class="c-main">
+          <div class="blk">
+            <div class="bt">Session options</div>
+            <div class="fieldrow">
+              <div class="field"><div class="lab">Laps</div><div class="box"><span>5</span></div></div>
+              <div class="field"><div class="lab">Qualifying</div><div class="box"><span>10</span><span class="u">min</span></div></div>
+              <div class="field"><div class="lab">Free practice</div><div class="box"><span>20</span><span class="u">min</span></div></div>
+            </div>
+            <div class="divider"></div>
+            <div class="fieldrow">
+              <div class="field"><div class="lab">Jump start</div><div class="seg"><span class="on">None</span><span>Teleport to pits</span><span>Drive-through</span></div></div>
+              <div class="field"><div class="lab">Start ⓘ</div><div class="seg dis"><span>Random</span><span>1st</span><span>2nd</span><span class="on">Last</span></div><div class="info" style="margin-top:4px">Grid is set by qualifying results.</div></div>
+            </div>
+          </div>
+
+          <div class="blk">
+            <div class="bt">Simulation</div>
+            <div class="slider"><div class="top"><span>DAMAGE</span><span>50%</span></div><div class="track"><b style="width:50%"></b><i style="left:50%"></i></div></div>
+            <div class="slider"><div class="top"><span>FUEL CONSUMPTION</span><span>100%</span></div><div class="track"><b style="width:100%"></b><i style="left:98%"></i></div></div>
+            <div class="slider"><div class="top"><span>TYRE WEAR</span><span>100%</span></div><div class="track"><b style="width:100%"></b><i style="left:98%"></i></div></div>
+            <div class="toggles"><span class="tg"><i></i>Tyre blankets</span><span class="tg"><i></i>Penalties</span><span class="tg"><i></i>Ideal line</span></div>
+          </div>
+        </div>
+
+        <div class="c-side">
+          <div class="blk">
+            <div class="bt">Conditions</div>
+            <div class="tiles">
+              <div class="tile on"><em>☀</em>Clear</div><div class="tile"><em>⛅</em>Few clouds</div><div class="tile"><em>☁</em>Overcast</div><div class="tile"><em>≡</em>Fog</div>
+              <div class="tile"><em>☂</em>Light rain</div><div class="tile"><em>☔</em>Rain</div><div class="tile"><em>⚡</em>Storm</div><div class="tile"><em>❄</em>Snow</div>
+            </div>
+            <div class="fieldrow" style="margin-bottom:12px">
+              <div class="field"><div class="lab">Air °C</div><div class="box"><span>28</span></div></div>
+              <div class="field"><div class="lab">Track °C</div><div class="box"><span>37</span></div></div>
+              <div class="field"><div class="lab">Wind</div><div class="box"><span>6</span><span class="u">W</span></div></div>
+            </div>
+            <div class="lab">Track condition</div>
+            <div class="sel"><span>Auto (set by weather)</span><span class="chev">⌄</span></div>
+            <div class="quad">INITIAL GRIP 95% · GRIP TRANSFER 50% · RANDOMIZATION 2% · LAP GAIN 132 laps</div>
+            <div class="fallback">Falls back to Green if the weather doesn't set the track state.</div>
+            <div class="divider"></div>
+            <div class="slider" style="margin-bottom:0">
+              <div class="top"><span>TIME</span><span>06:30</span></div>
+              <div class="track"><b style="width:27%"></b><i style="left:26%"></i></div>
+              <div class="band"><i style="left:26%"></i></div>
+              <div class="bandlab"><span>↑06:01</span><span>↓20:26</span></div>
+            </div>
+            <div class="divider"></div>
+            <div class="fieldrow" style="margin-bottom:8px">
+              <div class="field"><div class="lab">Date</div><div class="box"><span>15/07/2026</span></div></div>
+            </div>
+            <div class="tiles" style="grid-template-columns:repeat(5,1fr);margin-bottom:0">
+              <div class="tile">None</div><div class="tile">Spring</div><div class="tile on">Summer</div><div class="tile">Autumn</div><div class="tile">Winter</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ÉCRAN 2 ============ -->
+  <div class="screen-label">Écran 2 · Race → Opponents</div>
+  <p class="screen-note">Filtres, générateur, alerte et grille restent un seul enchaînement, pleine largeur. Les contrôles gardent leur gabarit, seule la table s'étale. Sa hauteur est plafonnée : elle défile à l'intérieur, en-tête figée.</p>
+
+  <div class="app">
+    <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+    <div class="side">
+      <div class="sec">The session</div>
+      <div class="navlist">
+        <div class="nav">Practice</div>
+        <div class="nav">Hotlap</div>
+        <div class="nav">Race</div>
+        <div class="nav child on"><span>Opponents</span><span class="meta alert">2 cars ⚠</span></div>
+        <div class="nav">Track day</div>
+      </div>
+
+      <div class="ccard">
+        <div class="thumb">photo voiture</div>
+        <div class="chead"><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+        <div class="crow"><span class="k">Livery</span><span class="v">Choose a skin…<span class="chev"> ›</span></span></div>
+        <div class="crow"><span class="k">Driver</span><span class="v">Stock outfit<span class="chev"> ›</span></span></div>
+        <div class="crow"><span class="k">Performance</span><span class="v set">Ballast 50 kg · Restr. 10%<span class="chev"> ›</span></span></div>
+      </div>
+
+      <div class="ccard">
+        <div class="thumb short">plan du circuit</div>
+        <div class="chead"><div class="ctitle">Laguna Seca</div><div class="csub">Kunos · single layout</div></div>
+        <div class="crow"><span class="k">Skin</span><span class="v">The original<span class="chev"> ›</span></span></div>
+      </div>
+
+      <div class="start">▶ START THE SESSION</div>
+      <div class="cmlink">↗ Open Content Manager</div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="ptitle">Race · Opponents</div>
+        <div class="btns"><span class="btn">Save session…</span><span class="btn">Load session… (1)</span></div>
+      </div>
+
+      <div class="blk" style="margin-bottom:12px">
+        <div class="bt">Opponents</div>
+        <div class="chips">
+          <span class="search">VR ×</span>
+          <span class="chip">+ Filter</span>
+          <span class="chip on">Performance : ±15% ×</span>
+          <span class="chip">Clear all</span>
+          <span class="pool" style="margin-left:auto">Pool · 2 cars</span>
+        </div>
+        <div class="chips">
+          <span class="chip">Same car</span><span class="chip">Same category</span><span class="chip on">Same performance</span>
+        </div>
+        <div class="divider"></div>
+        <div class="fieldrow">
+          <div class="field"><div class="lab">Opponents</div><div class="box"><span>6</span></div></div>
+          <div class="field"><div class="lab">&nbsp;</div><span class="chip">Fill 6 at random</span></div>
+          <div class="field" style="min-width:210px">
+            <div class="lab">Difficulty ⓘ &nbsp; <span style="color:var(--text)">87% ± 3 (84–90)</span></div>
+            <div class="track" style="margin-top:8px"><i style="left:60%"></i></div>
+          </div>
+          <div class="field" style="min-width:210px">
+            <div class="lab">Aggression &nbsp; <span style="color:var(--text)">46% ± 6 (40–52)</span></div>
+            <div class="track" style="margin-top:8px"><i style="left:44%"></i></div>
+          </div>
+        </div>
+        <div class="banner">Only 2 cars in the pool — widen the filter for more variety.</div>
+
+        <div class="gridwrap">
+          <div class="gridhead">
+            <span class="t">Grid · 6 AI</span>
+            <span style="display:flex;gap:8px"><span class="chip">Columns</span><span class="chip">Regenerate</span></span>
+          </div>
+          <div class="table">
+            <div class="thead"><span></span><span>Name</span><span class="ro">Driver name</span><span>Str.</span><span class="ro">&nbsp;</span></div>
+            <div class="trow"><span class="pic"></span><span class="nm">VRC ERC — Renoir Lagoon (CSP)</span><span class="au">Auto</span><span class="st">95</span><span class="au">＋ ✕</span></div>
+            <div class="trow"><span class="pic"></span><span class="nm">VRC Prototype H — Pageau 9T8 (CSP)</span><span class="au">Auto</span><span class="st">98</span><span class="au">＋ ✕</span></div>
+            <div class="trow"><span class="pic"></span><span class="nm">VRC Prototype H — Pageau 9T8</span><span class="au">Auto</span><span class="st">93</span><span class="au">＋ ✕</span></div>
+            <div class="trow"><span class="pic"></span><span class="nm">Chevrolet Corvette C7 Stingray</span><span class="au">Auto</span><span class="st au">Auto</span><span class="au">＋ ✕</span></div>
+            <div class="trow"><span class="pic"></span><span class="nm">Chevrolet Corvette C7 Stingray</span><span class="au">Auto</span><span class="st au">Auto</span><span class="au">＋ ✕</span></div>
+            <div class="fade"></div>
+          </div>
+          <div class="scrollnote">défilement interne · en-tête figée · + Choose from the pool · 2 cars</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="key">
+    <b>Ce que la maquette ne montre pas et que la spec tranche :</b>
+    <ul>
+      <li>La réduction de hauteur des deux vignettes sous 900 px de hauteur de fenêtre, qui est la condition pour que le panneau gauche tienne en 1080p.</li>
+      <li>Le contenu du repli <em>Performance</em> : ballast, restrictor, ABS, traction control.</li>
+      <li>Les états Practice et Hotlap, où la sous-entrée <em>Opponents</em> n'existe pas.</li>
+      <li>Le comportement au changement de type depuis la page adversaires.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
