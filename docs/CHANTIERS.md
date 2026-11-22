@@ -2864,14 +2864,26 @@ de reprendre. En cas d'écart, la spec fait foi.
       1. **`importer.rs` : la suite du découpage.** Première passe faite le
          2026-10-04 : `process_found` (618 lignes) est devenue
          `importer/filing.rs`, une étape par question, sous deux tests de
-         caractérisation ajoutés d'abord. Restent les plus longues :
+         caractérisation ajoutés d'abord. Deuxième passe le 2026-11-22 :
          `sweep_leftovers` (353 lignes) et `import_leftover` (225) — **le
-         cœur de la règle d'or n°3**, ce qui est à côté du dossier du mod et
-         jamais dedans —, puis `file_extracted`, `import_one_folder` et
-         `exec_one` (140 à 160 chacune ; la dernière est passée dans
-         `importer/bulk.rs` le 2026-10-20). Même méthode : tests
-         d'abord, puis un module par étape. Une session par fonction ;
-         risque élevé pour les deux premières.
+         cœur de la règle d'or n°3** — sont sorties vers
+         `importer/leftovers.rs` et découpées en une fonction par étape du
+         tri, après cinq tests de caractérisation
+         (`importer/leftover_tests.rs`). Restent `file_extracted` (145
+         lignes), `import_one_folder` (139) et `file_tail` (100) ; `exec_one`
+         est passée dans `importer/bulk.rs` le 2026-10-20. Même méthode :
+         tests d'abord. Risque moyen.
+
+         **Repéré en écrivant ces tests, non traité** (des comportements,
+         pas des formes — chacun se décide à part) : une archive imbriquée
+         disparaît sans trace quand 7-Zip n'est pas configuré ; ce qu'un zip
+         imbriqué livre à côté de sa voiture (config CSP…) devient un « autre
+         mod » au lieu d'un ajout de cette voiture, et survit donc à sa
+         suppression ; un `apps/` mixte (fichiers d'une app et autre chose)
+         part entier en ajouts au jeu, et se pose donc en **vrai** dossier
+         d'app (§8.2) ; un zip qui ne contient qu'un autre zip n'est pas
+         ouvert plus loin quand il est lui-même imbriqué ; `file_opaque` et les échecs de `make_temp_dir`
+         jettent un reste sans `log::warn!`.
       2. **Deux longues fonctions rendues visibles par le découpage de
          `submods`** : `submods/skins.rs::import_skin_pack` (116 lignes) et
          `submods/sounds.rs::import_sound` (93). Elles étaient déjà là, noyées
