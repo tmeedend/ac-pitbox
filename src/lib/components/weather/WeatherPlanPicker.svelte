@@ -8,16 +8,16 @@
   import type { RaceSetup } from "$lib/launch/launch";
   import PlanBand from "./PlanBand.svelte";
   import WeatherPlanEditor from "./WeatherPlanEditor.svelte";
-  import { INTENT_KEYS, INTENT_PROMISE_KEYS, ISSUE_KEYS, tileOfPlan } from "$lib/weather/plans";
+  import { INTENT_KEYS, INTENT_PROMISE_KEYS, tileOfPlan } from "$lib/weather/plans";
+  import { trackPreview } from "$lib/weather/preview.svelte";
+  import IssueList from "./IssueList.svelte";
   import {
     listPurePlans,
     listWeatherPlans,
-    weatherPreview,
     type PurePlanSummary,
     type PureStartOptions,
     type WeatherCondition,
     type WeatherPlan,
-    type WeatherPreview,
   } from "$lib/weather/weather";
 
   let {
@@ -46,7 +46,6 @@
   /** Both lists have arrived: before that, a plan is not "missing", just not
    * read yet. */
   let loaded = $state(false);
-  let preview = $state<WeatherPreview | null>(null);
   let editing = $state(false);
 
   onMount(async () => {
@@ -124,41 +123,10 @@
     if (ref && still && still.name !== ref.last_known_name) use(still);
   }
 
-  // The preview follows everything the timeline and the validation read. All
-  // of it is read before the first await, or the effect would not re-run on
-  // it (CLAUDE.md, `$effect`).
-  $effect(() => {
-    void [
-      setup.weather_plan?.id,
-      setup.session_type,
-      setup.laps,
-      setup.practice_enabled,
-      setup.practice_minutes,
-      setup.qualify_enabled,
-      setup.qualify_minutes,
-      setup.car_id,
-      setup.track_id,
-      setup.track_layout,
-      plans,
-    ];
-    // Untracked: a snapshot reads every field, and would re-run the preview on
-    // each step of the time slider.
-    const snapshot = untrack(() => $state.snapshot(setup)) as RaceSetup;
-    let stale = false;
-    weatherPreview(snapshot)
-      .then((p) => {
-        if (!stale) preview = p;
-      })
-      .catch(() => {
-        if (!stale) preview = null;
-      });
-    return () => {
-      stale = true;
-    };
-  });
+  const preview = trackPreview(() => setup, () => [plans]);
 
-  const issues = $derived(preview?.issues ?? []);
-  const timeline = $derived(preview?.timeline ?? []);
+  const issues = $derived(preview.value?.issues ?? []);
+  const timeline = $derived(preview.value?.timeline ?? []);
 </script>
 
 <div class="picker">
@@ -237,11 +205,7 @@
     </div>
   {/if}
 
-  {#each issues as issue, i (i)}
-    <p class={issue.severity === "blocking" ? "errbox" : issue.severity === "warning" ? "warnbox" : "note"}>
-      {t(ISSUE_KEYS[issue.code])}
-    </p>
-  {/each}
+  <IssueList {issues} />
 </div>
 
 {#if editing}
@@ -271,7 +235,6 @@
     padding: 2px 8px;
     font-size: 11px;
   }
-  .note,
   .pure-sum {
     font-size: 10px;
     color: var(--muted);
