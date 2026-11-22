@@ -3466,6 +3466,7 @@
     "sessionQualifying": "Qualifications · {minutes} min",
     "sessionRace": "Course ≈ {minutes} min",
     "sessionRaceUnknown": "Course · durée inconnue",
+    "trackFollowsWeather": "La température de piste suit la météo du plan.",
     "estimateTitle": "Estimée sur le meilleur tour connu sur ce circuit",
     "editorTitle": "Plans météo",
     "newPlan": "Nouveau plan",

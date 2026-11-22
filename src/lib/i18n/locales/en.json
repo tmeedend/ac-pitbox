@@ -3466,6 +3466,7 @@
     "sessionQualifying": "Qualifying · {minutes} min",
     "sessionRace": "Race ≈ {minutes} min",
     "sessionRaceUnknown": "Race · length unknown",
+    "trackFollowsWeather": "The track temperature follows the plan's weather.",
     "estimateTitle": "Estimated from the best known lap on this track",
     "editorTitle": "Weather plans",
     "newPlan": "New plan",

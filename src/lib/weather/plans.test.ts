@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { conditionOfTile, conditionTone, equalisedDuration, hasUnequalDurations, totalMinutes } from "./plans";
+import {
+  conditionOfTile,
+  conditionTone,
+  equalisedDuration,
+  hasUnequalDurations,
+  newPlan,
+  tileOfCondition,
+  tileOfPlan,
+  totalMinutes,
+} from "./plans";
 import type { WeatherSlot } from "./weather";
 
 const slot = (duration_min: number): WeatherSlot => ({ condition: "clear", duration_min });
@@ -26,6 +35,17 @@ describe("weather plans", () => {
   it("a generated plan has no total, explicit slots add up", () => {
     expect(totalMinutes({ fixed: [slot(20), slot(25)] })).toBe(45);
     expect(totalMinutes({ generated: { intent: "wet", volatility: 0.5, target_duration_min: null } })).toBeNull();
+  });
+
+  it("a plan suggests air and wind from its first slot, or from its intent (METEO§9.1)", () => {
+    const fixed = newPlan("Late shower", "few_clouds");
+    if ("fixed" in fixed.content) fixed.content.fixed.push({ condition: "heavy_rain", duration_min: 20 });
+    expect(tileOfPlan(fixed)).toBe("few_clouds");
+    const generated = { ...fixed, content: { generated: { intent: "wet" as const, volatility: 1, target_duration_min: null } } };
+    expect(tileOfPlan(generated)).toBe("light_rain");
+    expect(tileOfCondition("heavy_drizzle")).toBe("light_rain");
+    expect(tileOfCondition("thunderstorm")).toBe("storm");
+    expect(tileOfCondition("light_snow")).toBe("snow");
   });
 
   it("rain, snow and drizzle are drawn wet; clouds and fog are not", () => {

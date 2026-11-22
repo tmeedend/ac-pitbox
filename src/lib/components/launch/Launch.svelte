@@ -300,9 +300,20 @@
     setup.weather = opt.weather;
     await refreshConditions(true);
   }
+  // With a weather plan, the suggested air and wind come from the tile the plan
+  // stands for — its first slot, or its intent (METEO§9.1). A new plan
+  // suggests afresh, like a new tile; a correction holds until then.
+  let planTile = $state("");
+  async function selectPlanWeather(tile: string | null) {
+    const next = tile ?? "";
+    if (next === planTile) return;
+    planTile = next;
+    await refreshConditions(true);
+  }
   async function refreshConditions(resetOverride: boolean) {
-    if (!selectedIntent) return;
-    const c = await weatherConditions(selectedIntent, setup.time_hours, setup.season);
+    const intent = setup.weather_plan && planTile ? planTile : selectedIntent;
+    if (!intent) return;
+    const c = await weatherConditions(intent, setup.time_hours, setup.season);
     if (resetOverride || !tempsOverridden) {
       setup.ambient_c = c.ambient;
       setup.road_c = c.road;
@@ -837,6 +848,7 @@
             onselectseason={selectSeason}
             onoverridetemps={overrideTemps}
             onoverridewind={overrideWind}
+            onplanweather={selectPlanWeather}
           />
         </div>
       </div>

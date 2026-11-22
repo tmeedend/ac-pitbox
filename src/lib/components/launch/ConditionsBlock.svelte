@@ -38,6 +38,7 @@
     onselectseason,
     onoverridetemps,
     onoverridewind,
+    onplanweather,
   }: {
     setup: RaceSetup;
     weathers: WeatherOption[];
@@ -57,6 +58,9 @@
     onselectseason: (id: Season) => void;
     onoverridetemps: () => void;
     onoverridewind: () => void;
+    /** The tile a chosen plan suggests air and wind from; `null` back in
+     * Simple, where the tiles decide again (METEO§9.1). */
+    onplanweather: (tile: string | null) => void;
   } = $props();
 
   const SEASONS: { id: Season; labelKey: string }[] = [
@@ -178,6 +182,7 @@
     if (chosenMode === "simple") {
       if (setup.weather_plan) setAside = setup.weather_plan;
       setup.weather_plan = null;
+      onplanweather(null);
     } else if (!setup.weather_plan && setAside) {
       setup.weather_plan = setAside;
     }
@@ -261,7 +266,9 @@
     />
   </div>
   {#if mode === "plan"}
-    <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked} />
+    <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked}
+      onbasis={onplanweather}
+    />
   {:else}
   <div class="weather">
     {#each WEATHER_IDS as id}
@@ -300,12 +307,17 @@
           onchange={(v) => { setup.ambient_c = v; onoverridetemps(); }}
         />
       </div>
-      <div class="imp temp-imp">
+      <!-- With a plan, CSP recomputes the track temperature from the air, the
+           slot's weather and the time of day (base-schedule calls
+           `weatherUtils.setRoadTemperature` every frame): the value set here
+           would be overwritten, so it is switched off (METEO§9.1). -->
+      <div class="imp temp-imp" title={mode === "plan" ? t("weatherPlan.trackFollowsWeather") : undefined}>
         <div class="ik lbl-key">{t("launch.tempRoadLabel")}</div>
         <NumberStepper
           width={68}
           min={-20}
           max={65}
+          disabled={mode === "plan"}
           value={setup.road_c ?? 0}
           onchange={(v) => { setup.road_c = v; onoverridetemps(); }}
         />

@@ -711,6 +711,18 @@ l'écran de session ne fait que choisir.
   choisit le plan.
 - **Le plan choisi fait partie du preset de chaque type de session** : il
   survit au changement de type et au redémarrage.
+- **Air et vent proposés d'après le plan**, par la même règle que les tuiles :
+  la météo de son premier créneau — le temps qu'il fait quand on prend la
+  piste —, ou pour un plan généré une condition typique de son intention
+  (beau temps → dégagé, couvert → couvert, pluie → pluie légère, imprévisible
+  → couvert). Changer de plan propose à nouveau ; une correction tient jusque-là.
+  Pas de température par créneau dans le plan : `base-schedule` garde l'air et
+  le vent de la session fixes pendant tout le lancement, il ignorerait ces
+  valeurs.
+- **« Piste °C » est éteint en Plan** : `base-schedule` recalcule la
+  température de piste en continu, à partir de l'air, de la météo du créneau et
+  de l'heure (`weatherUtils.setRoadTemperature` de CSP). La valeur saisie serait
+  écrasée ; une infobulle le dit.
 - **Pas encore construits** : l'onglet Live, le groupe « Depuis Pure » (les
   plans Pure ne sont pas encore lus), les options de départ d'un plan Pure, et
   l'éditeur comme entrée de la bibliothèque — il n'existe que depuis l'écran de

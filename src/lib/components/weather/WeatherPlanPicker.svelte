@@ -8,7 +8,7 @@
   import type { RaceSetup } from "$lib/launch/launch";
   import PlanBand from "./PlanBand.svelte";
   import WeatherPlanEditor from "./WeatherPlanEditor.svelte";
-  import { INTENT_KEYS, INTENT_PROMISE_KEYS, ISSUE_KEYS } from "$lib/weather/plans";
+  import { INTENT_KEYS, INTENT_PROMISE_KEYS, ISSUE_KEYS, tileOfPlan } from "$lib/weather/plans";
   import {
     listWeatherPlans,
     weatherPreview,
@@ -21,6 +21,7 @@
     setup,
     firstCondition,
     openIfEmpty = false,
+    onbasis,
   }: {
     /** `setup.weather_plan` is what this picker writes. */
     setup: RaceSetup;
@@ -30,6 +31,9 @@
      * on any other mount — a session loaded with a vanished plan must not
      * greet the user with a dialog. */
     openIfEmpty?: boolean;
+    /** The simple tile the chosen plan suggests air and wind from
+     * (METEO§9.1), `null` while no plan is chosen. */
+    onbasis?: (tile: string | null) => void;
   } = $props();
 
   let plans = $state<WeatherPlan[]>([]);
@@ -44,6 +48,13 @@
   });
 
   const current = $derived(plans.find((p) => p.id === setup.weather_plan?.id) ?? null);
+  const basis = $derived(current ? tileOfPlan(current) : null);
+  // Reported on every change of plan, or of its first slot — the screen
+  // recomputes air and wind only when the tile actually changes.
+  $effect(() => {
+    const tile = basis;
+    untrack(() => onbasis?.(tile));
+  });
 
   function use(plan: WeatherPlan) {
     setup.weather_plan = { id: plan.id, last_known_name: plan.name, seed: "fresh" };

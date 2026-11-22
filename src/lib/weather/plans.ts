@@ -96,6 +96,33 @@ export function conditionOfTile(tile: string): WeatherCondition {
   return byTile[tile] ?? "clear";
 }
 
+/** The simple tile closest to a condition: what the suggested air and wind of
+ * a plan are computed from, by the same backend rule as the tiles. */
+export function tileOfCondition(c: WeatherCondition): string {
+  if (c === "clear" || c === "hot") return "clear";
+  if (c === "few_clouds" || c === "scattered_clouds" || c === "windy") return "few_clouds";
+  if (c === "broken_clouds" || c === "overcast_clouds" || c === "haze" || c === "cold") return "overcast";
+  if (c === "mist" || c === "fog" || c === "smoke" || c === "dust" || c === "sand") return "fog";
+  if (c.includes("drizzle") || c === "light_rain") return "light_rain";
+  if (c === "rain" || c === "heavy_rain" || c === "squalls") return "rain";
+  if (c.includes("thunderstorm") || c === "hail" || c === "tornado" || c === "hurricane") return "storm";
+  return "snow";
+}
+
+/** What a plan's suggested air and wind come from (METEO§9.1): the weather
+ * when the cars take the track — its first slot — or, for a generated plan
+ * whose slots are drawn only at launch, a typical condition of its intent. */
+export function tileOfPlan(plan: WeatherPlan): string {
+  if ("fixed" in plan.content) return tileOfCondition(plan.content.fixed[0]?.condition ?? "clear");
+  const byIntent: Record<WeatherIntent, string> = {
+    dry: "clear",
+    overcast: "overcast",
+    wet: "light_rain",
+    unpredictable: "overcast",
+  };
+  return byIntent[plan.content.generated.intent];
+}
+
 /** Total of explicit slots, `null` for a generated plan. */
 export function totalMinutes(content: PlanContent): number | null {
   return "fixed" in content ? content.fixed.reduce((sum, s) => sum + s.duration_min, 0) : null;
