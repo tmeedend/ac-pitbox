@@ -259,8 +259,7 @@ fn an_archive_nested_three_levels_deep_is_kept_unopened() {
         return;
     };
     // c.zip holds a track; b.zip holds a car and c.zip; a.zip holds a car and
-    // b.zip. Each level needs a car of its own: a level holding nothing but
-    // an archive is not opened further at all.
+    // b.zip.
     let c_src = l.base.join("c_src");
     make_fake_track(&c_src, "deep_track");
     let b_src = l.base.join("b_src");
@@ -317,4 +316,30 @@ fn every_import_is_refused_without_7zip() {
         0,
         "nothing written to the library"
     );
+}
+
+/// Rule (§7.3): a nested archive that holds nothing but another archive is
+/// opened further, within the depth limit — what is inside is imported, not
+/// filed whole as an "other mod" that hides it.
+#[test]
+fn a_nested_archive_holding_only_an_archive_is_opened_too() {
+    let l = lib("leftover-zip-in-zip");
+    let Some(sevenzip) = l.cfg.sevenzip_exe.clone() else {
+        eprintln!("7-Zip not found — test skipped");
+        return;
+    };
+    let b_src = l.base.join("b_src");
+    make_fake_track(&b_src, "deep_track");
+    let a_src = l.base.join("a_src");
+    std::fs::create_dir_all(&a_src).unwrap();
+    zip_dir(&sevenzip, &b_src, &a_src.join("b.zip"));
+    let src = l.base.join("Release");
+    std::fs::create_dir_all(&src).unwrap();
+    zip_dir(&sevenzip, &a_src, &src.join("a.zip"));
+
+    let r = import_folder_for_test(&l.conn, &l.cfg, &l.rules, &src, true, &[]);
+    assert!(r.error.is_none(), "unexpected error: {:?}", r.error);
+    let ids: Vec<&str> = r.mods.iter().map(|m| m.id_interne.as_str()).collect();
+    assert_eq!(ids, ["deep_track"], "the track inside b.zip is imported");
+    assert!(r.others.is_empty(), "nothing filed whole: {:?}", r.others);
 }

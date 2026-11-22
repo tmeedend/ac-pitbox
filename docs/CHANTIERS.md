@@ -2874,16 +2874,11 @@ de reprendre. En cas d'écart, la spec fait foi.
          est passée dans `importer/bulk.rs` le 2026-10-20. Même méthode :
          tests d'abord. Risque moyen.
 
-         **Repéré en écrivant ces tests, non traité** (des comportements,
-         pas des formes — chacun se décide à part) : une archive imbriquée
-         disparaît sans trace quand 7-Zip n'est pas configuré ; ce qu'un zip
-         imbriqué livre à côté de sa voiture (config CSP…) devient un « autre
-         mod » au lieu d'un ajout de cette voiture, et survit donc à sa
-         suppression ; un `apps/` mixte (fichiers d'une app et autre chose)
-         part entier en ajouts au jeu, et se pose donc en **vrai** dossier
-         d'app (§8.2) ; un zip qui ne contient qu'un autre zip n'est pas
-         ouvert plus loin quand il est lui-même imbriqué ; `file_opaque` et les échecs de `make_temp_dir`
-         jettent un reste sans `log::warn!`.
+         Les cinq défauts repérés en écrivant ces tests sont corrigés le même
+         jour (SPEC §4.2, §7.3, §8.4) : 7-Zip exigé par tout import, restes
+         d'un zip imbriqué rattachés à son mod, `apps/` mixte partagé entre
+         l'app et les ajouts, zip qui ne contient qu'un zip ouvert, restes
+         jetés journalisés.
       2. **Deux longues fonctions rendues visibles par le découpage de
          `submods`** : `submods/skins.rs::import_skin_pack` (116 lignes) et
          `submods/sounds.rs::import_sound` (93). Elles étaient déjà là, noyées

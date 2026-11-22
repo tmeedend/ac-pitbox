@@ -87,10 +87,6 @@ pub(super) fn rescue_nested_archives(
     res_mode: crate::resources::ExtractionMode,
     result: &mut ArchiveResult,
 ) -> bool {
-    let nested = nested_archives(root);
-    if nested.is_empty() {
-        return false;
-    }
     let f = Filer {
         ctx,
         conn,
@@ -101,21 +97,40 @@ pub(super) fn rescue_nested_archives(
         copy,
         res_mode,
     };
-    let mut discovered: Vec<(String, OwnerKind)> = Vec::new();
+    open_archives_within(&f, Some(index), 0, root, result, &mut Vec::new())
+}
+
+/// The rescue of [`rescue_nested_archives`], at any depth: the archives under
+/// `root` are opened first, then what surrounds them is swept with what came
+/// out of them as owners. `false` when `root` holds no archive. What came out
+/// is added to `discovered`.
+fn open_archives_within(
+    f: &Filer,
+    progress: Option<usize>,
+    depth: u8,
+    root: &Path,
+    result: &mut ArchiveResult,
+    discovered: &mut Vec<(String, OwnerKind)>,
+) -> bool {
+    let nested = nested_archives(root);
+    if nested.is_empty() {
+        return false;
+    }
+    let mut opened: Vec<(String, OwnerKind)> = Vec::new();
     for p in &nested {
-        import_leftover(&f, root, p, result, 0, &mut discovered);
+        import_leftover(f, root, p, result, depth, &mut opened);
     }
     // Le reste (la notice, et tout ce qui entourait le zip) est arbitré ensuite,
     // avec ce qui vient d'en sortir comme propriétaires possibles. `consumed`
     // porte les archives déjà traitées : `collect_leftover` descend dans un
     // dossier qui en contient une, ce qui couvre les deux formes de livraison.
     sweep_leftovers(
-        &f,
-        Some(index),
-        0,
+        f,
+        progress,
+        depth,
         root,
         &nested,
-        &discovered,
+        &opened,
         // Rien de reconnu à ce niveau — c'est la définition de ce chemin de
         // sauvetage. La racine de jeu retombe donc sur l'heuristique de forme,
         // et il n'y a pas de pack.
@@ -123,6 +138,7 @@ pub(super) fn rescue_nested_archives(
         None,
         result,
     );
+    discovered.extend(opened);
     true
 }
 
@@ -975,6 +991,10 @@ fn keep_unreadable_archive(f: &Filer, root: &Path, p: &Path) -> Option<crate::ot
     out
 }
 
+/// How many levels of nested archives are opened (§7.3), against a
+/// pathological nesting; deeper, an archive is kept unopened.
+const MAX_NESTING: u8 = 2;
+
 /// Un seul reste isolé : archive imbriquée (extraite puis reclassée comme un
 /// import à part entière, profondeur limitée à 2 contre une imbrication
 /// pathologique) ou contenu déjà en clair (importé directement comme « autre
@@ -1003,7 +1023,7 @@ pub(super) fn import_leftover(
     let normalized = leftover_rel(raw, p);
     let rel: &Path = normalized.as_deref().unwrap_or(raw);
 
-    if depth < 2 && is_archive_file(p) {
+    if depth < MAX_NESTING && is_archive_file(p) {
         open_nested(f, root, p, rel, result, depth, discovered);
     } else {
         wrap_as_other(f, p, rel, result);
@@ -1071,6 +1091,13 @@ fn file_nested(
     let subs = modscan::scan_subs(extracted);
     let apps = modscan::scan_apps(extracted);
     if found.is_empty() && subs.is_empty() && apps.is_empty() {
+        // Nothing recognised, but archives inside it: opened before concluding,
+        // as at the first level — `outer.zip` holding only `car.zip` used to be
+        // filed whole, and the car never reached the library. Within the depth
+        // limit only: past it, the archive is kept whole as before.
+        if depth + 1 < MAX_NESTING && open_archives_within(f, None, depth + 1, extracted, result, discovered) {
+            return;
+        }
         file_opaque(f, extracted, result);
         return;
     }
