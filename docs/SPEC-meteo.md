@@ -433,30 +433,31 @@ Deux contrôles seulement à l'écran : l'intention et un curseur de variabilit�
 Ce sont elles qui rendent les intentions honnêtes. Elles ne sont pas négociables
 au tirage :
 
-- `Dry` ne produit **jamais** de condition pluvieuse ;
-- `Wet` produit **au moins un** créneau pluvieux ; sinon la promesse n'est pas
-  tenue ;
-- `Overcast` peut produire du crachin, jamais de pluie soutenue ni d'orage ;
-- `Unpredictable` n'a d'autre borne que `ClimateHints`.
+- `Dry` ne produit **jamais** de condition pluvieuse, crachin compris : de
+  `Clear` à `Broken clouds` ;
+- `Wet` produit **au moins un** créneau de vraie pluie (`Light rain` ou pire, le
+  crachin ne compte pas) ; sinon la promesse n'est pas tenue ;
+- `Overcast` peut produire du crachin, jamais de pluie soutenue ni d'orage : de
+  `Broken clouds` à `Drizzle` ;
+- `Unpredictable` couvre toute l'échelle du §5.4.
 
 ### 5.4 Le tirage
 
 ```rust
-/// Deterministic: same recipe + same seed + same timeline + same climate
-/// hints → exactly the same slots. Pure, testable.
+/// Deterministic: same recipe + same seed + same timeline → exactly the same
+/// slots. Pure, testable.
 fn generate_slots(
     recipe: &WeatherRecipe,
     seed: u64,
     timeline: &[SessionSpan],
-    climate: &ClimateHints,
 ) -> Vec<WeatherSlot>;
-
-struct ClimateHints {
-    season: Option<Season>,
-    /// __TRACK_GEOTAG_LAT, already available in Pit Box.
-    latitude: Option<f32>,
-}
 ```
+
+**Le tirage ne doit pas bouger d'une version à l'autre** : une graine archivée
+doit rejouer la même météo après une mise à jour. Il repose donc sur un
+générateur dont la suite est fixée par l'algorithme (SplitMix64), jamais sur
+celui d'une bibliothèque, et un test épingle un tirage précis. Changer le tirage
+change toutes les courses générées archivées : cela ne se fait que volontairement.
 
 Les conditions sont ordonnées sur une **échelle de sévérité** qui sert à la fois
 à borner les intentions et à calibrer les sauts :
@@ -467,17 +468,24 @@ Clear < Few clouds < Scattered clouds < Broken clouds < Overcast clouds
       < Light rain < Rain < Heavy rain
 ```
 
-- La **variabilité** fixe le nombre de créneaux (faible : 1 à 2 ; forte : 4 à 5,
-  plafonné par la cible de compilation) **et** l'écart maximal entre deux
-  créneaux consécutifs sur cette échelle. À variabilité faible, la météo glisse ;
-  à variabilité forte, elle peut sauter.
+- La **variabilité** fixe le nombre de créneaux (faible : 1 à 2 ; forte : 4 à 5)
+  **et** l'écart maximal entre deux créneaux consécutifs sur cette échelle
+  (faible : un cran ; forte : jusqu'à quatre). À variabilité faible, la météo
+  glisse ; à variabilité forte, elle peut sauter.
 - La durée totale suit `target_duration_min`, sinon la fin du dernier
-  `SessionSpan`, sinon 60 minutes.
+  `SessionSpan`, sinon 60 minutes. Un lancement long reçoit autant de créneaux
+  qu'il en faut pour être couvert, dans la limite de cinq.
+- Le résultat est **toujours jouable par `base-schedule`**, livré avec CSP : au
+  plus cinq créneaux de durée égale, chacun de 1 à 30 minutes. Au-delà de
+  150 minutes, le plan reboucle donc, et la validation le dit
+  (`PlanShorterThanLaunch`).
+- Si `Wet` n'a tiré aucune pluie, un créneau est relevé à la pluie et ses voisins
+  juste assez pour que l'écart maximal reste tenu.
 
-**Indices climatiques, v1 — deux règles, pas de table :**
-
-- saison `Summer` → neige et grésil exclus ;
-- saison `Winter` et `|latitude| > 45` → neige possible ; sinon exclue.
+**Pas d'indices climatiques en v1.** Les deux règles envisagées (pas de neige en
+été, neige possible en hiver au-delà de 45° de latitude) n'auraient rien à
+exclure : l'échelle ci-dessus ne contient ni neige ni grésil. Elles viendront
+avec la première condition qui en a besoin.
 
 Une météo « réaliste » fondée sur une vraie table climatique par latitude et par
 mois est une extension souhaitable mais **hors v1** : une météo qui se prétend
@@ -502,6 +510,10 @@ Une session libre utilise `Fresh`. **Un lancement de championnat doit utiliser
 `Fixed`** : c'est ce qui réconcilie l'incertitude et la compétition. La
 validation émet `UnseededGeneratedPlan` quand un contexte de championnat
 référence un plan généré sans graine fixée.
+
+**Une graine s'enregistre en texte décimal, jamais en nombre JSON** : l'interface
+lit les nombres JSON en flottants, qui arrondissent un `u64` au-delà de 2^53, et
+une graine relue arrondie ne rejoue plus la course qu'elle archive.
 
 **Une manche stocke une graine ; chaque lancement en dérive la sienne.**
 
@@ -763,6 +775,22 @@ le MCP reçoit des données plutôt que des phrases.
 `[RAIN_FX]` tombe quand même, elle ne mouille simplement pas la piste
 visuellement.
 
+Précisions sur quelques codes :
+
+- **Sans CSP, `CspMissing` est la seule anomalie rendue** : aucune autre n'a de
+  sens sans lui.
+- **« Pluie » au sens de RainFX inclut tout ce qui tombe** : crachin, neige,
+  grésil, grêle, grains. Des nuages, même couverts, ne demandent rien.
+- **`RainNotSupportedByCsp` n'est pas encore émis** : la version de CSP qui a
+  apporté la pluie n'est pas établie, et un seuil deviné avertirait les mauvaises
+  personnes.
+- **`PlanShorterThanLaunch` ne concerne pas un plan à un créneau** : une météo
+  constante ne « finit » pas. Son remède allonge le dernier créneau jusqu'à la
+  fin du lancement — ce qui rend les durées inégales, donc le plan injouable par
+  `base-schedule` : l'interface doit le montrer avant de l'appliquer.
+- **Un plan Pure n'est vérifié ni pour la pluie ni pour sa durée** : son contenu
+  n'est pas lu (§4.1). Il émet seulement `ControllerOverridesWeather`.
+
 ---
 
 ## 11. Compilation vers un contrôleur
@@ -806,16 +834,25 @@ Règles de résolution, dans l'ordre — la première qui s'applique gagne :
 
 | Plan | Cible |
 |---|---|
-| `PlanOrigin::Pure` | `pureCtrl`, `PLAN = <Kind>/<file_stem>`, `LAST_USED = 0` |
-| 1 créneau, Pure installé | `pureCtrl static` *(recommandation de l'auteur, §3.1 — aujourd'hui décidé par le réglage global de CM)* |
-| 1 créneau, Pure absent | `base` |
+| `PlanOrigin::Pure`, `pureCtrl` installé | `pureCtrl`, `PLAN = <Kind>/<file_stem>`, `LAST_USED = 0` |
+| 1 créneau | condition fixe `"*<id>"` : CM choisit `base` ou `pureCtrl static` selon son réglage global (§3.1) |
 | N créneaux, durées égales, N ≤ 5, durée ∈ 1..=30 min | `base-schedule` |
-| N créneaux, sinon, `pureCtrl` installé | `pureCtrl` |
 | sinon | `None` → `NoControllerForPlan` |
 
-Le générateur (§5.4) connaît la cible probable et **produit par défaut des
-créneaux de durée égale, au plus cinq** : un plan généré reste jouable sans Pure.
-Il ne s'en écarte que si `pureCtrl` est installé et la variabilité élevée.
+**`pureCtrl` ne joue pas les créneaux de Pit Box.** La version précédente de ce
+tableau lui confiait les plans que `base-schedule` ne sait pas jouer (durées
+inégales, plus de cinq créneaux). Mais `pureCtrl` ne joue que des fichiers de
+plan Pure, et Pit Box n'en écrit aucun (§4.1) : il n'existe aucun canal pour lui
+transmettre ces créneaux. Un tel plan n'a donc pas de contrôleur tant que cette
+question n'est pas rouverte.
+
+Le générateur (§5.4) ne produit que des créneaux de durée égale, au plus cinq :
+un plan généré reste toujours jouable.
+
+**Le fragment envoyé porte tous les réglages du contrôleur, valeurs par défaut
+comprises**, et non les seuls écarts que CM conserve quand c'est lui qui
+l'écrit. Le résultat ne dépend ainsi d'aucune connaissance des défauts de chaque
+contrôleur, et CM réécrit de toute façon le fichier à chaque lancement (§11.1).
 
 L'onglet Live cible `base-live` directement : ce n'est pas un `WeatherPlan` et il
 ne passe pas par `resolve_controller`.

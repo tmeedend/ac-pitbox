@@ -25,6 +25,36 @@ de reprendre. En cas d'écart, la spec fait foi.
 
 ---
 
+- [ ] **Plans météo (2026-11-22).** Spec : `docs/SPEC-meteo.md` (METEO§),
+      branche `feat/meteo`.
+      **Fait** : le cœur pur, crate `src-tauri/crates/weather/` — vocabulaire
+      `ac.WeatherType`, modèle persisté, encodage du `WeatherId` du preset CM,
+      choix du contrôleur, tirage déterministe des plans par intention,
+      dérivation des graines, validation. Rien n'est encore branché dans l'app.
+      **Reste** : la collecte sur disque (`WeatherContext` : contrôleurs
+      installés, `[RAIN_FX]` du circuit, version de CSP), la frise des sessions
+      (`session_timeline`, durée de course tirée de l'historique), le stockage
+      des plans et leur référence depuis une session, le branchement dans
+      `quickdrive::preset_value`, l'archivage du `CompiledWeather` avec le
+      résultat, l'écran (Simple / Plan / Live) et l'éditeur de plans.
+      **Pièges payés** — relevés sur trois lancements réels depuis CM :
+      - Pit Box n'écrit ni `race.ini` ni `cfg/extension/state/` : tout passe
+        par le `WeatherId` du preset, et CM **réécrit vide** le fichier de
+        réglages d'un contrôleur lancé sans réglage. Ne pas « réparer » ce
+        fichier à la main.
+      - Une météo fixe (`"*7"`) ne choisit pas son contrôleur : c'est le
+        réglage global de CM (Weather › Static › Controllers). Envoyer
+        `*$pureCtrl static\t…` pour l'imposer n'a pas été essayé.
+      - `pureCtrl` ne joue que des fichiers de plan Pure : la ligne de la spec
+        qui lui confiait les créneaux inégaux de Pit Box n'avait aucun canal,
+        elle est retirée (METEO§11).
+      - Un plan Pure stocke ses conditions en `ac.WeatherType` (comme
+        `base-schedule`), alors que le réglage `CM_WEATHER` de `pureCtrl`
+        emploie sa propre liste 1-based. Une valeur `100` y a été vue, de sens
+        inconnu.
+      - Le tirage est épinglé par un test : le modifier change toutes les
+        courses générées archivées.
+
 - [ ] **Mises à jour des mods Overtake (2026-11-20).** Recherche :
       `docs/overtake-updates-research.md`. Prévenir qu'un mod d'overtake.gg a
       une nouvelle version, puis ouvrir sa page : **jamais rien téléchargé

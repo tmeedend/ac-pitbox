@@ -1,0 +1,15 @@
+[package]
+name = "pitbox-weather"
+version = "0.1.0"
+edition = "2021"
+description = "Pit Box weather plans - the model, the draw of generated plans, validation and compilation to a CSP weather controller"
+license = "MIT"
+
+# Pure: no I/O, no clock, no Tauri. The application reads the disk (installed
+# controllers, the track's CSP config) and hands the result in; everything that
+# decides what weather a launch gets lives here and is tested here (METEO§10).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
