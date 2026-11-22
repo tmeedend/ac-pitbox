@@ -19,7 +19,7 @@
 
 **Nature du lot** : réorganisation structurelle. Peu de nouveaux réglages, beaucoup de déplacements. Aucun réglage existant ne disparaît, aucune valeur envoyée au jeu ne change.
 
-**Maquette de référence** (structure uniquement, proportions indicatives, valeurs d'exemple) : https://claude.ai/artifact/6zvBBsmZYDXoddQasfsHJq
+**Maquette de référence** (structure uniquement, proportions indicatives, valeurs d'exemple) : `maquettes/pitbox-session-refonte.html`
 
 **Principe directeur, à appliquer en cas de doute sur un placement** : *un réglage se range selon sa portée, jamais selon sa fréquence d'usage.* Quatre zones, quatre objets :
 

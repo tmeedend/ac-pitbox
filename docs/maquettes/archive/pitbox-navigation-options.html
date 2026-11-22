@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Box — deux structures de navigation</title>
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --panel:#111113;
+    --card:#161619;
+    --card-2:#1b1b1f;
+    --border:#2a2a30;
+    --border-soft:#202026;
+    --text:#e8e8ea;
+    --text-2:#8c8c95;
+    --text-3:#55555e;
+    --accent:#e0341c;
+    --accent-dim:#5a1a10;
+    --mono:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Segoe UI",Inter,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:32px 24px 56px;
+    background:var(--bg);color:var(--text);
+    font-family:var(--sans);font-size:14px;line-height:1.5;
+  }
+  .wrap{max-width:1400px;margin:0 auto}
+  h1{font-size:19px;font-weight:600;margin:0 0 6px}
+  .lede{color:var(--text-2);margin:0 0 28px;max-width:70ch}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  @media(max-width:1080px){.cols{grid-template-columns:1fr}}
+
+  .opt{border:1px solid var(--border);background:var(--panel);border-radius:3px;overflow:hidden}
+  .opt-head{padding:14px 16px;border-bottom:1px solid var(--border)}
+  .opt-tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+  .opt-title{font-size:15px;font-weight:600;margin-top:4px}
+  .opt-sub{color:var(--text-2);font-size:12.5px;margin-top:3px}
+
+  .state{padding:16px}
+  .state + .state{border-top:1px solid var(--border-soft)}
+  .state-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--text-3);text-transform:uppercase;margin-bottom:9px}
+
+  /* ---- mini app frame ---- */
+  .app{display:flex;border:1px solid var(--border);background:#0c0c0e;border-radius:2px;overflow:hidden;min-height:300px}
+  .rail{width:30px;flex:0 0 30px;background:#0a0a0c;border-right:1px solid var(--border-soft);padding-top:8px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .dot{width:11px;height:11px;border:1px solid var(--text-3);border-radius:2px}
+  .side{width:186px;flex:0 0 186px;background:var(--panel);border-right:1px solid var(--border-soft);padding:9px 8px;display:flex;flex-direction:column;gap:7px}
+  .main{flex:1;padding:9px;display:flex;gap:8px;min-width:0}
+
+  .sec{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--text-3);text-transform:uppercase;padding:2px 2px 0}
+
+  /* segmented control */
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .seg span{font-size:9.5px;text-align:center;padding:5px 2px;border:1px solid var(--border);color:var(--text-2);border-radius:2px}
+  .seg span.on{color:var(--accent);border-color:var(--accent)}
+
+  /* nav list */
+  .navlist{display:flex;flex-direction:column;gap:2px}
+  .nav{font-size:10.5px;padding:6px 8px;color:var(--text-2);border-left:2px solid transparent;border-radius:2px}
+  .nav.on{color:var(--accent);border-left-color:var(--accent);background:var(--accent-dim);background:rgba(224,52,28,.09)}
+  .nav.child{margin-left:12px;font-size:10px}
+  .nav.child::before{content:"";display:inline-block;width:8px;height:1px;background:var(--text-3);vertical-align:middle;margin-right:6px}
+  .nav .meta{display:block;font-family:var(--mono);font-size:8px;color:var(--text-3);margin-top:2px;margin-left:14px}
+
+  /* cards */
+  .ccard{border:1px solid var(--border);background:var(--card);border-radius:2px;padding:7px}
+  .thumb{height:34px;background:#000;border:1px solid var(--border-soft);border-radius:2px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--text-3);font-family:var(--mono)}
+  .ctitle{font-size:10.5px}
+  .csub{font-size:8.5px;color:var(--text-3);font-family:var(--mono)}
+
+  /* page rows */
+  .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10px;padding:7px 8px;border:1px solid var(--border);background:var(--card);border-radius:2px;color:var(--text-2)}
+  .row.on{border-color:var(--accent);color:var(--accent);background:rgba(224,52,28,.07)}
+  .row .chev{color:var(--text-3);font-size:11px}
+  .row .sum{display:block;font-family:var(--mono);font-size:8px;color:var(--text-3);margin-top:2px}
+  .row .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+
+  .start{margin-top:auto;background:var(--accent);color:#fff;text-align:center;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;padding:9px;border-radius:2px}
+
+  /* main blocks */
+  .colm{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .colm.grow{flex:1}
+  .colm.rail-col{flex:0 0 38%}
+  .blk{border:1px solid var(--border-soft);background:var(--card);border-radius:2px;padding:8px}
+  .blk .bt{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;color:var(--accent);text-transform:uppercase}
+  .blk .bb{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+  .bar{height:6px;background:var(--card-2);border-radius:1px}
+  .bar.w70{width:70%}.bar.w50{width:50%}.bar.w85{width:85%}.bar.w40{width:40%}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+  .tiles i{height:14px;background:var(--card-2);border-radius:1px;display:block}
+  .gridrows{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+  .gridrows i{height:11px;background:var(--card-2);border-radius:1px;display:block}
+  .wide{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(224,52,28,.12)}
+
+  .note{margin-top:14px;border-top:1px solid var(--border-soft);padding:14px 16px 16px;font-size:12.5px;color:var(--text-2)}
+  .note b{color:var(--text);font-weight:600}
+  .note ul{margin:8px 0 0;padding-left:18px}
+  .note li{margin-bottom:5px}
+  .plus{color:#6ea86e}
+  .minus{color:#c98a3c}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Panneau gauche — deux structures de navigation</h1>
+  <p class="lede">Fil de fer volontairement pauvre : seul le panneau gauche est détaillé, la zone principale n'est là que pour indiquer quelle page est affichée. Chaque option est montrée dans ses deux états, réglages de session puis adversaires — c'est le passage de l'un à l'autre qui les départage.</p>
+
+  <div class="cols">
+
+    <!-- ================= OPTION A ================= -->
+    <section class="opt">
+      <div class="opt-head">
+        <div class="opt-tag">Option A</div>
+        <div class="opt-title">Le type reste une valeur</div>
+        <div class="opt-sub">Quatre segments pour choisir le type, deux entrées de page en dessous des cartes.</div>
+      </div>
+
+      <div class="state">
+        <div class="state-label">État 1 · page réglages de session</div>
+        <div class="app">
+          <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="side">
+            <div class="sec">Session type</div>
+            <div class="seg"><span>Practice</span><span>Hotlap</span><span class="on">Race</span><span>Track day</span></div>
+            <div class="ccard"><div class="thumb">voiture</div><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+            <div class="ccard"><div class="thumb">piste</div><div class="ctitle">Laguna Seca</div><div class="csub">single layout</div></div>
+            <div class="row on"><span class="lbl">Session setup</span><span class="chev">›</span></div>
+            <div class="row"><span><span class="lbl">Opponents</span><span class="sum">6 AI · 87% ± 3</span></span><span class="chev">›</span></div>
+            <div class="start">▶ START THE SESSION</div>
+          </div>
+          <div class="main">
+            <div class="colm grow">
+              <div class="blk"><div class="bt">Session options</div><div class="bb"><span class="bar w85"></span><span class="bar w50"></span></div></div>
+              <div class="blk"><div class="bt">Simulation</div><div class="bb"><span class="bar w70"></span><span class="bar w85"></span><span class="bar w40"></span></div></div>
+            </div>
+            <div class="colm rail-col">
+              <div class="blk"><div class="bt">Conditions</div><div class="bb"><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="bar w70"></span><span class="bar w50"></span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state-label">État 2 · page adversaires</div>
+        <div class="app">
+          <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="side">
+            <div class="sec">Session type</div>
+            <div class="seg"><span>Practice</span><span>Hotlap</span><span class="on">Race</span><span>Track day</span></div>
+            <div class="ccard"><div class="thumb">voiture</div><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+            <div class="ccard"><div class="thumb">piste</div><div class="ctitle">Laguna Seca</div><div class="csub">single layout</div></div>
+            <div class="row"><span class="lbl">Session setup</span><span class="chev">›</span></div>
+            <div class="row on"><span><span class="lbl">Opponents</span><span class="sum">6 AI · 87% ± 3</span></span><span class="chev">›</span></div>
+            <div class="start">▶ START THE SESSION</div>
+          </div>
+          <div class="main">
+            <div class="colm grow">
+              <div class="blk wide"><div class="bt">Opponents · filtres + générateur</div><div class="bb"><span class="bar w85"></span><span class="bar w50"></span></div></div>
+              <div class="blk wide"><div class="bt">Grid · 6 AI</div><div class="gridrows"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>Le retour est explicite.</b> Depuis la page adversaires, « Session setup » est une cible distincte et visiblement inactive.
+        <ul>
+          <li><span class="plus">+</span> Les quatre types restent comparables d'un coup d'œil.</li>
+          <li><span class="plus">+</span> Changer de type sans quitter la page où l'on est.</li>
+          <li><span class="minus">−</span> Deux natures de clic dans le même panneau : le segment change une valeur, la ligne change de page.</li>
+          <li><span class="minus">−</span> Une entrée de navigation de plus.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= OPTION B ================= -->
+    <section class="opt">
+      <div class="opt-head">
+        <div class="opt-tag">Option B</div>
+        <div class="opt-title">Le type est la navigation</div>
+        <div class="opt-sub">Quatre pages, « Opponents » en sous-entrée de Race et Track day uniquement.</div>
+      </div>
+
+      <div class="state">
+        <div class="state-label">État 1 · page réglages de session</div>
+        <div class="app">
+          <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="side">
+            <div class="sec">The session</div>
+            <div class="navlist">
+              <div class="nav">Practice</div>
+              <div class="nav">Hotlap</div>
+              <div class="nav on">Race</div>
+              <div class="nav child">Opponents<span class="meta">6 AI · 87% ± 3</span></div>
+              <div class="nav">Track day</div>
+            </div>
+            <div class="ccard"><div class="thumb">voiture</div><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+            <div class="ccard"><div class="thumb">piste</div><div class="ctitle">Laguna Seca</div><div class="csub">single layout</div></div>
+            <div class="start">▶ START THE SESSION</div>
+          </div>
+          <div class="main">
+            <div class="colm grow">
+              <div class="blk"><div class="bt">Session options</div><div class="bb"><span class="bar w85"></span><span class="bar w50"></span></div></div>
+              <div class="blk"><div class="bt">Simulation</div><div class="bb"><span class="bar w70"></span><span class="bar w85"></span><span class="bar w40"></span></div></div>
+            </div>
+            <div class="colm rail-col">
+              <div class="blk"><div class="bt">Conditions</div><div class="bb"><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="bar w70"></span><span class="bar w50"></span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <div class="state-label">État 2 · page adversaires</div>
+        <div class="app">
+          <div class="rail"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="side">
+            <div class="sec">The session</div>
+            <div class="navlist">
+              <div class="nav">Practice</div>
+              <div class="nav">Hotlap</div>
+              <div class="nav">Race</div>
+              <div class="nav child on">Opponents<span class="meta">6 AI · 87% ± 3</span></div>
+              <div class="nav">Track day</div>
+            </div>
+            <div class="ccard"><div class="thumb">voiture</div><div class="ctitle">Audi TT Cup</div><div class="csub">Kunos · 2016</div></div>
+            <div class="ccard"><div class="thumb">piste</div><div class="ctitle">Laguna Seca</div><div class="csub">single layout</div></div>
+            <div class="start">▶ START THE SESSION</div>
+          </div>
+          <div class="main">
+            <div class="colm grow">
+              <div class="blk wide"><div class="bt">Opponents · filtres + générateur</div><div class="bb"><span class="bar w85"></span><span class="bar w50"></span></div></div>
+              <div class="blk wide"><div class="bt">Grid · 6 AI</div><div class="gridrows"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>Le retour est une remontée.</b> Depuis « Opponents », on revient en cliquant « Race » — la ligne parente, qui n'est plus surlignée. C'est le point à valider : le geste est lisible grâce à l'indentation, mais il reste un clic sur le type déjà choisi.
+        <ul>
+          <li><span class="plus">+</span> Une entrée et un concept en moins ; une seule nature de clic.</li>
+          <li><span class="plus">+</span> Supporte l'ajout de types futurs sans saturer.</li>
+          <li><span class="minus">−</span> Les quatre types ne se comparent plus d'un coup d'œil : la liste est asymétrique.</li>
+          <li><span class="minus">−</span> Changer de type quitte la page en cours — aucune valeur ne doit être perdue.</li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>
