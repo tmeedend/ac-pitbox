@@ -15,6 +15,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | --- | --- |
 | *(rien)* | `SPEC.md` |
 | `SESSION§` | `SPEC-session.md` |
+| `METEO§` | `SPEC-meteo.md` |
 | `GRILLE§` | `SPEC-grille.md` |
 | `PILOTE§` | `SPEC-ecran-pilote.md` |
 | `WIKI§` | `SPEC-wikipedia-fiche-detail.md` |
@@ -51,7 +52,7 @@ chose qui rendait jusqu'ici une renumérotation invisible au code.
   skins/sons/apps, lancement de session, maintenance, config, conventions).
   **Point d'entrée** : commencer ici. Décrit l'app telle qu'elle fonctionne.
 
-## Les deux gros domaines, sortis dans leur fichier
+## Les gros domaines, sortis dans leur fichier
 
 - **`SPEC-session.md`** — **lancement de session** : la bibliothèque comme
   sélecteur, le pilotage par preset Quick Drive, l'écran de réglages avec le
@@ -64,6 +65,16 @@ chose qui rendait jusqu'ici une renumérotation invisible au code.
   replay, screenshots), et le retrait des copies de vignettes dans CM. Un
   document à part parce qu'il traverse la session, les vignettes, les médias et
   la Maintenance.
+
+- **`SPEC-meteo.md`** (`METEO§`) — **la météo** : le `WeatherPlan` comme entité
+  nommée de la bibliothèque, les cinq contrôleurs météo de CSP et ce qu'on en
+  expose, les plans Pure lus en lecture seule, et les plans générés par
+  intention (beau temps, couvert, pluie, imprévisible) tirés par Pit Box à
+  partir d'une graine. Porte les deux règles qui tiennent le reste : **un plan
+  couvre un lancement, jamais un week-end** — contrainte du moteur, démontrée au
+  METEO§1 — et **une manche stocke une graine dont chaque lancement dérive la
+  sienne**, sans quoi la météo incertaine est incompatible avec la compétition.
+  Contrat commun à l'écran de session et à l'éditeur de championnat.
 
 ## Import (le domaine le plus dense)
 

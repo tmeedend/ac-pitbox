@@ -1,0 +1,873 @@
+# Météo
+
+Spécification de l'entité météo de Pit Box — le `WeatherPlan` — référencée par
+l'écran de préparation de session, par l'éditeur de championnat et par un futur
+serveur MCP. Le code y renvoie par `METEO§`.
+
+Ce document fixe **le modèle et les signatures**, pas l'interface. Les
+identifiants sont en anglais (l'app l'est), les commentaires en français.
+
+> **Pour le championnat** — cinq points :
+> 1. Un **lancement** porte un `WeatherPlanRef` (§1, §12), et une manche contient un ou plusieurs lancements. Un plan ne connaît ni jour ni ordre : c'est le championnat qui ordonne ses manches.
+> 2. À l'intérieur d'un lancement, les sessions AC se différencient **par le temps**, pas par des plans distincts (§2).
+> 3. **Un plan généré exige une graine fixée par la manche, dont chaque lancement dérive la sienne** (§5.5, §12) : sans graine fixée, deux pilotes de la même manche courent sous deux météos différentes ; sans dérivation, le sprint et la course du même week-end tirent exactement la même. C'est le mécanisme qui rend la météo incertaine compatible avec la compétition.
+> 4. L'auteur de Pure **recommande explicitement `pureCtrl static` pour les championnats** (§3). La règle de résolution du §11 en tient compte ; l'éditeur de championnat n'a rien de particulier à faire.
+> 5. La fonction de validation du §10 est commune aux deux écrans, et s'appelle **une fois par lancement**, jamais une fois pour la saison.
+
+---
+
+## 1. Décision de cadrage : un plan couvre un lancement
+
+**Question posée** : un plan couvre-t-il une session ou tout un week-end ?
+
+**Réponse : un lancement du jeu**, c'est-à-dire ce que l'utilisateur appelle
+« une session » — y compris quand ce lancement enchaîne essais, qualification et
+course.
+
+Ce n'est pas un arbitrage de confort, c'est une contrainte du moteur, vérifiée
+dans le code de CSP :
+
+- AC exécute `SESSION_0`, `SESSION_1` et `SESSION_2` d'un même `race.ini`
+  **dans un seul processus** ;
+- `race.ini` ne porte qu'**un seul** `__CM_WEATHER_CONTROLLER`, dans `[LIGHTING]` ;
+- le contrôleur retenu tourne **en continu** du début à la fin du lancement.
+  Aucun point de reprise entre les sessions n'existe où injecter une autre météo.
+
+Content Manager ne propose pas davantage : ce n'est pas une lacune de son
+interface, le canal n'existe pas.
+
+Deux raisons de produit s'y ajoutent :
+
+1. **La réutilisation en dépend.** « Averse en fin de course » sert à une manche
+   de championnat comme à une course libre. Un plan « samedi sec puis dimanche
+   pluie » ne sert qu'à ce week-end-là.
+2. **La composition est triviale au-dessus.** Un lancement porte une référence de
+   plan ; « samedi sec, dimanche pluie » est une manche à deux lancements,
+   chacun avec le sien. Rien à ajouter au modèle du plan.
+
+**Conséquence** : `WeatherPlan` n'a pas de notion de jour ni d'ordre.
+
+### 1.1 Côté championnat : la manche est un événement
+
+Une manche est un lieu et une date, pas un lancement. Elle contient une suite
+ordonnée de lancements — un seul dans le cas courant, où le jeu enchaîne essais,
+qualification et course sous un même plan.
+
+Un week-end sprint est donc **une manche à deux lancements**, et non deux
+manches : sinon le calendrier afficherait deux cartes pour le même Grand Prix,
+le compteur de la saison serait faux, et une règle de grille du type « inverse
+des six premiers du sprint » devrait désigner la manche précédente alors qu'elle
+parle de la même journée.
+
+Découper une manche en plusieurs lancements reste une **option**, jamais le
+défaut : on y gagne un plan météo par session et une pause entre elles, on y
+perd la construction automatique de la grille à partir des qualifications et la
+continuité du grip, qu'AC assure seul en un lancement et que Pit Box doit alors
+reprendre en main.
+
+---
+
+## 2. Différencier les sessions à l'intérieur d'un lancement
+
+Le besoin — « essais au sec, course sous la pluie » — reste légitime. Il se
+satisfait **par le temps**.
+
+### 2.1 Le constat
+
+Le cœur de `base-schedule` tient en trois lignes :
+
+```lua
+totalTimeS = totalTimeS + dt
+if totalTimeS > timePerSlotS then
+  totalTimeS = 0
+  slotIndex = slotIndex % #weatherTypes + 1
+end
+```
+
+Il compte les secondes écoulées depuis le lancement, sans connaître la session
+courante. `pureCtrl` accède à `ac.getSim()` mais ne s'en sert que pour le
+multiplicateur de temps. Aucun contrôleur installé ne réagit au changement de
+session.
+
+### 2.2 La réponse : une bande temporelle à deux étages
+
+Les durées des sessions sont connues ou estimables, et se projettent sur le même
+axe que les créneaux. L'interface superpose les deux, et l'utilisateur pose ses
+bascules en voyant où chaque session commence.
+
+```
+☀ Clear 20 min   ⛅ 10 min   ☁ Overcast 12 min   ☔ Rain 18 min
+├──────────────┤├─────────┤├────────────────┤├──────────────┤
+│ Free practice ││ Qualif. ││ Race · 5 laps ≈ 30 min (estimé) │
+```
+
+```rust
+/// Projette les sessions d'un lancement sur l'axe des minutes.
+/// Pure : l'estimation de la course vient de `lap_times`, passé en entrée.
+fn session_timeline(
+    setup: &SessionSetup,
+    lap_times: &LapTimeContext,
+) -> Vec<SessionSpan>;
+
+struct SessionSpan {
+    kind: SessionKind,        // FreePractice | Qualifying | Race
+    start_min: f32,
+    duration_min: f32,
+    /// true pour une course exprimée en tours : la valeur est une estimation.
+    estimated: bool,
+}
+```
+
+**Essais et qualification** sont exprimés en minutes dans `race.ini`
+(`DURATION_MINUTES`) : durée exacte.
+
+**La course** est exprimée en tours (`RACE_LAPS`). Son estimation vaut
+`laps × meilleur tour connu`, majorée d'une marge (le rythme de course est plus
+lent qu'un tour lancé ; 1,08 est un point de départ à ajuster). Source :
+l'historique de Pit Box pour ce couple circuit / voiture ; à défaut, celui du
+circuit toutes voitures confondues.
+
+Sans aucun historique, pas d'estimation inventée : `duration_min` vaut 0,
+`estimated` reste `true`, l'interface affiche la course comme indéterminée et la
+validation émet `RaceDurationUnknown`.
+
+**Un `SessionSpan` estimé doit être visuellement distinct** — pointillés, gris
+atténué — et accompagné d'une ligne disant que la bascule peut se décaler de
+quelques minutes. Ne jamais présenter une estimation comme une durée.
+
+**L'absence d'historique est le cas normal à l'import d'un championnat.** Un
+championnat téléchargé amène des circuits et des voitures sur lesquels on n'a
+jamais roulé : toutes ses manches s'afficheront d'abord en course indéterminée.
+Cet état n'est pas un cas dégradé, c'est le premier qu'on voit — la bande doit y
+rester lisible et soignée.
+
+### 2.3 Le piège du rebouclage
+
+`base-schedule` reboucle **toujours** : `slotIndex % #weatherTypes + 1`. Si le
+lancement dépasse la durée totale du plan, le temps repart au premier créneau —
+une course prévue sous la pluie peut finir au soleil.
+
+Un plan destiné à une course doit soit finir par un créneau généreux, soit passer
+par `pureCtrl`, seul à savoir ne pas boucler (`control.loop`). La validation
+remonte `PlanShorterThanLaunch` quand la durée totale du plan est inférieure à la
+fin du dernier `SessionSpan`.
+
+---
+
+## 3. Les contrôleurs connus
+
+**Décision : liste fermée, codée explicitement. Pas de moteur générique.**
+
+Content Manager génère ses panneaux en interprétant un mini-langage déclaratif
+placé dans les commentaires du `settings.ini` de chaque contrôleur. C'est robuste
+et universel, mais le résultat est un formulaire technique — exactement ce que
+Pit Box veut éviter.
+
+Le jeu de contrôleurs est stable depuis des années et tient en cinq entrées. Les
+coder explicitement permet une interface sur mesure ; le coût est qu'un
+contrôleur tiers inconnu n'aura pas de réglages. Compromis assumé.
+
+| Id dossier | `NAME` | Rôle | Réglages |
+|---|---|---|---|
+| `base` | Default | Météo fixe, prise des paramètres de la course | aucun |
+| `base-schedule` | Schedule | Créneaux de durée égale | 7 clés |
+| `base-live` | Live | Météo réelle via un fournisseur en ligne | 4 clés |
+| `pureCtrl` | Pure | Plans dynamiques pilotés par l'app Pure Planner | 7 clés |
+| `pureCtrl static` | Pure Static | Météo fixe, compatible Pure Planner | aucun |
+
+Les trois `base*` sont livrés avec CSP : **toujours présents**. Les deux
+`pureCtrl*` n'existent que si Pure est installé. **Sans Pure, aucune
+fonctionnalité de l'écran ne disparaît** : seules les durées inégales et le
+non-rebouclage deviennent indisponibles, et la validation le dit avec un remède.
+
+### 3.1 Pure Static — à retenir pour les championnats
+
+Son manifeste dit, mot pour mot :
+
+> *static compatible weather controller for Pure Planner app. Use for static CM
+> weather, real condition and Careers/Championships*
+
+L'auteur de Pure recommande donc explicitement ce contrôleur pour une météo fixe
+et pour les championnats. **Quand Pure est installé, une météo fixe doit cibler
+`pureCtrl static` plutôt que `base`** (§11). L'utilisateur ne voit rien de ce
+choix.
+
+### 3.2 Ce que Pit Box expose, et ce qu'il pilote seul
+
+**`base-live` — tout est exposé**, les quatre réglages ont un sens pour
+l'utilisateur :
+
+| Clé | Interface |
+|---|---|
+| `PROVIDER` | menu : OpenWeather, Weatherbit, Open-Meteo |
+| `REAL_TEMPERATURE` | case |
+| `REAL_WIND` | case |
+| `REAL_RAIN` | case |
+
+**`pureCtrl` — deux réglages exposés, cinq pilotés** :
+
+| Clé | Traitement |
+|---|---|
+| `START_WETNESS` | **exposé** — menu : auto, none, low, wet, slippery, under water |
+| `START_PUDDLES` | **exposé** — menu : auto, none, some, more, full |
+| `PLAN` | piloté — `<Kind>/<nom>` du plan Pure choisi |
+| `LAST_USED` | piloté — `0` dès qu'un plan est nommé |
+| `LIVE` | piloté — `0` |
+| `AUTOSTART` | piloté — `1` |
+| `CM_WEATHER` | **non exposé en v1** — réglage obscur. Laisser le défaut. |
+
+Les entrées `Random Dry`, `Random Rainy`, `Random Bad` et `Random` de
+`CM_WEATHER` **ne sont pas exposées** : le générateur du §5 couvre le même
+besoin, de façon reproductible et sans dépendre de Pure. Deux chemins pour la
+même chose seraient une faute.
+
+### 3.3 Réglages qui neutralisent la session
+
+Les manifestes déclarent ce que le contrôleur confisque, parfois sous condition :
+
+```ini
+# pureCtrl
+FOLLOWS_SELECTED_WEATHER     = 0
+FOLLOWS_SELECTED_TEMPERATURE = not SETTINGS/REAL_TEMPERATURE
+FOLLOWS_SELECTED_WIND        = not SETTINGS/REAL_WIND
+```
+
+Codées en dur, ces règles tiennent en trois lignes et doivent griser les champs
+correspondants, avec la cause visible à l'écran :
+
+- `pureCtrl` et `base-live` : les tuiles de condition n'ont plus d'effet ;
+- `base-live` avec `REAL_TEMPERATURE` coché : Air et Track °C grisés ;
+- `base-live` avec `REAL_WIND` coché : Wind grisé.
+
+Sans ce grisage, l'utilisateur règle une pluie qui ne tombera jamais. La
+validation émet `ControllerOverridesWeather` en `Info`.
+
+### 3.4 Contrôleur inconnu
+
+Un dossier de `extension/weather-controllers/` absent de la liste est **listé
+mais sans réglages** : nom et description lus dans son `manifest.ini`, aucun
+champ, il tourne avec ses défauts. Dix lignes de code, et personne n'est bloqué.
+Ne pas tenter d'interpréter son `settings.ini`.
+
+---
+
+## 4. L'entité
+
+```rust
+/// Entité nommée de la bibliothèque, au même rang qu'une session sauvegardée.
+/// Référencée par id, jamais copiée.
+struct WeatherPlan {
+    /// Identifiant stable, généré, jamais réutilisé après suppression.
+    id: WeatherPlanId,
+    /// Nom affiché. Unique à la création, l'unicité n'est pas garantie dans le temps.
+    name: String,
+    /// Libre, optionnel. Sert à départager deux plans proches.
+    description: Option<String>,
+    /// Provenance : bibliothèque Pit Box, ou plan Pure lu en lecture seule.
+    origin: PlanOrigin,
+    /// Créneaux explicites, ou recette tirée au lancement (§5).
+    content: PlanContent,
+    /// Reboucler sur le premier créneau une fois le dernier écoulé.
+    /// Ignoré par base-schedule, qui reboucle toujours (§2.3).
+    loop_at_end: bool,
+}
+
+enum PlanContent {
+    /// Créneaux explicites, écrits par l'utilisateur.
+    Fixed(Vec<WeatherSlot>),
+    /// Recette : les créneaux sont tirés au lancement, à partir d'une graine.
+    Generated(WeatherRecipe),
+}
+
+enum PlanOrigin {
+    /// Créé dans Pit Box, modifiable.
+    PitBox,
+    /// Lu dans extension/config-ext/PurePlanner/Plans/<kind>/<name>.json.
+    /// Lecture seule : Pit Box n'écrit jamais dans ce dossier.
+    Pure { kind: PurePlanKind, file_stem: String },
+}
+
+enum PurePlanKind { Daycycle, Timed, Stamp }
+```
+
+Un `PlanContent::Fixed` ne peut pas être vide : le cas « météo constante » est un
+plan à un créneau. Un plan `PlanOrigin::Pure` est toujours `Fixed` du point de
+vue de Pit Box — son contenu réel reste chez Pure (§4.1).
+
+**Le multiplicateur de temps ne fait pas partie du plan.** Il appartient à ce qui
+est lancé : une session libre porte le sien, un championnat le pose au niveau de
+la saison, avec surcharge par manche possible mais repliée. Trois raisons :
+
+- **le couplage serait invisible** : si « Journée sèche » tourne à ×1 et
+  « Averse en fin de course » à ×6, changer la météo d'une manche changerait
+  aussi la vitesse de l'horloge, sans que rien ne le dise ;
+- **un plan est fait pour être réutilisé** d'un contexte à l'autre, alors qu'une
+  vitesse d'horloge est un goût du joueur ;
+- **Content Manager le place déjà au niveau du championnat** : `timeMultiplier`
+  est à la racine du `.champ.json`, et les manches n'en portent aucun. L'import
+  mappe donc directement sur la valeur de saison.
+
+**À l'import, `0` se lit comme « non renseigné ».** Les championnats de la
+communauté le portent tous à `0`, comme ils portent tous `time: 46800` et
+`temperature: 18.0` : ce sont des réglages auxquels leurs auteurs n'ont jamais
+touché. Appliquer le défaut de Pit Box, et ne jamais écrire une horloge arrêtée
+dans `race.ini`.
+
+**Nuance à garder en tête** : `pureCtrl` est le seul contrôleur qui lit le
+multiplicateur, ses plans étant exprimés en temps de jeu. Un plan Pure joué à ×6
+ne se déroule pas comme à ×1. Ce n'est pas une raison de remettre la valeur dans
+le plan, mais c'en est une de l'afficher près du sélecteur de plan quand la cible
+résolue est Pure.
+
+**Et un plan Pure porte son propre multiplicateur.** Le fichier d'un plan
+contient `control.timemulti`, éditable dans Pure Planner, dont le code se sert
+pour piloter la progression du plan — direction du temps comprise
+(`v * math.abs(_l_Bay.control.timemulti)`). Deux valeurs sont donc en présence :
+celle de `race.ini`, que `pureCtrl` transmet à Pure Planner pour information
+(`CM.initDateTime.timemulti`), et celle du plan. La lecture du code suggère que
+celle du plan l'emporte pour son propre déroulement, mais **cela n'a pas été
+vérifié en exécution**. Conséquence : afficher le multiplicateur près du
+sélecteur ne doit pas laisser croire qu'il s'applique — un plan Pure est maître
+de son horloge. Vérifier par un test avant d'écrire la moindre règle qui en
+dépende.
+
+### 4.1 Plans Pure — lecture seule
+
+Chemin : `extension/config-ext/PurePlanner/Plans/<Daycycle|Timed|Stamp>/<nom>.json`.
+Le champ `PLAN` de `pureCtrl` vaut `<Kind>/<nom>`, sans extension — Pure ajoute
+`.json` lui-même.
+
+Structure identique pour les trois types, seul `control.type` change :
+`1 = daycycle, 2 = timed, 3 = stamp, 4 = live, 5 = database`. Chaque segment
+porte **sa propre durée** en secondes et un objet météo d'environ 35 champs.
+
+Pit Box en lit le nom, le nombre de segments et la durée totale, pour affichage
+et pour `resolve_controller`. **Il ne convertit pas ces segments en
+`WeatherSlot`** et **n'écrit jamais** dans ce dossier : trente-cinq champs qui
+sont le modèle interne de Pure, susceptible de changer à chaque version. Un plan
+`PlanOrigin::Pure` est joué par Pure, pas recompilé.
+
+Le groupe disparaît en silence si les dossiers sont vides ou absents — cas
+nominal.
+
+---
+
+## 5. Plans générés — les intentions
+
+Une météo dont on connaît le script n'est pas une météo. S'adapter à ce qui
+arrive fait partie de la course : un plan peut donc décrire **une intention**
+plutôt qu'une suite de créneaux.
+
+### 5.1 Le tirage appartient à Pit Box, pas au contrôleur
+
+Pure sait tirer au sort en interne (`Random Dry`, `Random Rainy`,
+`PLAN = Timed/random`). Pit Box ne s'en sert pas, pour trois raisons :
+
+1. **Un championnat deviendrait injouable** : deux pilotes de la même manche
+   n'auraient pas la même météo.
+2. **L'archive mentirait** : rien n'écrirait nulle part sous quelle pluie on a
+   roulé.
+3. **Cela exclurait ceux qui n'ont pas Pure**, c'est-à-dire le cas par défaut.
+
+Pit Box tire donc les créneaux **juste avant d'écrire `race.ini`**. Le jeu reçoit
+un plan parfaitement ordinaire, que n'importe quel contrôleur sait jouer. Du
+point de vue du pilote l'effet est identique : il ne sait ni ce qui va tomber, ni
+quand.
+
+### 5.2 La recette
+
+```rust
+struct WeatherRecipe {
+    intent: WeatherIntent,
+    /// 0.0 = la météo bouge peu ; 1.0 = elle change souvent.
+    volatility: f32,
+    /// Durée totale visée, en minutes. None = déduite de la timeline (§2).
+    target_duration_min: Option<u16>,
+}
+
+enum WeatherIntent {
+    /// Beau temps : ciel dégagé à partiellement nuageux. Jamais de pluie.
+    Dry,
+    /// Couvert : nuageux à menaçant, quelques gouttes possibles.
+    Overcast,
+    /// Pluie : il pleuvra. Intensité et moment inconnus.
+    Wet,
+    /// Imprévisible : tout le vocabulaire autorisé.
+    Unpredictable,
+}
+```
+
+Deux contrôles seulement à l'écran : l'intention et un curseur de variabilité.
+
+### 5.3 Garanties
+
+Ce sont elles qui rendent les intentions honnêtes. Elles ne sont pas négociables
+au tirage :
+
+- `Dry` ne produit **jamais** de condition pluvieuse ;
+- `Wet` produit **au moins un** créneau pluvieux ; sinon la promesse n'est pas
+  tenue ;
+- `Overcast` peut produire du crachin, jamais de pluie soutenue ni d'orage ;
+- `Unpredictable` n'a d'autre borne que `ClimateHints`.
+
+### 5.4 Le tirage
+
+```rust
+/// Déterministe : même recette + même graine + même timeline + mêmes indices
+/// climatiques → exactement les mêmes créneaux. Pure, testable.
+fn generate_slots(
+    recipe: &WeatherRecipe,
+    seed: u64,
+    timeline: &[SessionSpan],
+    climate: &ClimateHints,
+) -> Vec<WeatherSlot>;
+
+struct ClimateHints {
+    season: Option<Season>,
+    /// __TRACK_GEOTAG_LAT, déjà disponible côté Pit Box.
+    latitude: Option<f32>,
+}
+```
+
+Les conditions sont ordonnées sur une **échelle de sévérité** qui sert à la fois
+à borner les intentions et à calibrer les sauts :
+
+```
+Clear < Few clouds < Scattered clouds < Broken clouds < Overcast clouds
+      < Light drizzle < Drizzle < Heavy drizzle
+      < Light rain < Rain < Heavy rain
+```
+
+- La **variabilité** fixe le nombre de créneaux (faible : 1 à 2 ; forte : 4 à 5,
+  plafonné par la cible de compilation) **et** l'écart maximal entre deux
+  créneaux consécutifs sur cette échelle. À variabilité faible, la météo glisse ;
+  à variabilité forte, elle peut sauter.
+- La durée totale suit `target_duration_min`, sinon la fin du dernier
+  `SessionSpan`, sinon 60 minutes.
+
+**Indices climatiques, v1 — deux règles, pas de table :**
+
+- saison `Summer` → neige et grésil exclus ;
+- saison `Winter` et `|latitude| > 45` → neige possible ; sinon exclue.
+
+Une météo « réaliste » fondée sur une vraie table climatique par latitude et par
+mois est une extension souhaitable mais **hors v1** : une météo qui se prétend
+réaliste et se trompe est pire qu'un aléatoire assumé. Les quatre intentions ne
+promettent rien qu'elles ne tiennent.
+
+### 5.5 La graine
+
+La graine n'appartient pas au plan — sinon il donnerait toujours le même tirage —
+mais au contexte qui le référence (§12) :
+
+```rust
+enum WeatherSeed {
+    /// Tirée à chaque lancement : la surprise se renouvelle.
+    Fresh,
+    /// Fixée : tous les pilotes d'un même lancement obtiennent le même tirage.
+    Fixed(u64),
+}
+```
+
+Une session libre utilise `Fresh`. **Un lancement de championnat doit utiliser
+`Fixed`** : c'est ce qui réconcilie l'incertitude et la compétition. La
+validation émet `UnseededGeneratedPlan` quand un contexte de championnat
+référence un plan généré sans graine fixée.
+
+**Une manche stocke une graine ; chaque lancement en dérive la sienne.**
+
+```rust
+/// Déterministe et stable dans le temps. Ne pas employer le hacheur par défaut
+/// de la bibliothèque standard, dont rien ne garantit la stabilité entre versions :
+/// une archive doit rester rejouable après une mise à jour de Pit Box.
+fn derive_launch_seed(round_seed: u64, launch_index: u8) -> u64;
+```
+
+Sans cette dérivation, un sprint et une course du même week-end qui référencent
+le même plan généré tirent **exactement la même météo** — deux jours identiques,
+c'est-à-dire précisément ce que la descente de la référence au lancement
+cherchait à éviter. Avec elle, la manche ne stocke qu'une valeur, tous les
+pilotes voient la même chose, et les jours diffèrent.
+
+La graine effectivement utilisée — celle du lancement, après dérivation — est
+archivée avec le `CompiledWeather` (§12) : une course est rejouable à l'identique.
+
+### 5.6 Ce que l'écran montre — et ne montre pas
+
+**Les créneaux tirés ne sont jamais affichés avant le lancement.** Les montrer
+tuerait l'objet même de la fonctionnalité. L'écran affiche l'intention :
+
+```
+WEATHER PLAN   [ Pluie incertaine              ▾ ]
+               Dynamique · la pluie arrivera, intensité et moment inconnus
+```
+
+La bande des sessions (§2.2) reste, elle ne dépend pas de la météo. La bande des
+créneaux cède la place à cette ligne.
+
+Après la course, l'archive affiche ce qui est réellement tombé.
+
+---
+
+## 6. Le créneau
+
+```rust
+struct WeatherSlot {
+    /// Vocabulaire fermé, voir §7.
+    condition: WeatherCondition,
+    /// Durée en minutes. 1..=1440.
+    duration_min: u16,
+}
+```
+
+**Durées inégales autorisées dans le modèle**, même si tous les contrôleurs ne
+savent pas les jouer (code `UnequalSlotDurations`). Le modèle décrit ce que
+l'utilisateur veut ; la validation dit ce qui est jouable avec ce qui est
+installé.
+
+**Extensions prévues, hors v1** : intensité de pluie, température et vent par
+créneau, durée de transition. À ajouter en `Option<…>` pour que les plans
+existants restent valides.
+
+---
+
+## 7. Vocabulaire des conditions
+
+`WeatherCondition` est un enum fermé aligné sur `ac.WeatherType` de CSP.
+**Stocker l'enum, jamais l'entier** : les deux contrôleurs cibles n'utilisent pas
+le même encodage, et c'est un piège vérifié.
+
+| Condition | `base-schedule` | `pureCtrl` (`CM_WEATHER`) |
+|---|---|---|
+| Clear | 15 | 2 |
+| Few clouds | 16 | 3 |
+| Scattered clouds | 17 | 4 |
+| Broken clouds | 18 | 6 |
+| Overcast clouds | 19 | 7 |
+| Windy | 31 | 5 |
+| Light rain | 6 | 17 |
+| Rain | 7 | 18 |
+| Heavy rain | 8 | 19 |
+
+`base-schedule` emploie les identifiants réels de `ac.WeatherType`. `pureCtrl`
+emploie un **index 1-based dans sa propre liste**, qu'il reconvertit lui-même
+(table dans `extension/weather-controllers/pureCtrl/CM-Drive.lua`). Les deux
+tables complètes se lisent dans le `settings.ini` de chaque contrôleur et doivent
+être extraites de là, jamais recopiées à la main.
+
+**À l'import d'un `.champ`, même règle pour une autre raison.** L'entier
+`weather` d'une manche de Content Manager est un index dans la liste des météos
+installées *chez l'auteur du championnat* : il ne désigne rien chez un autre
+joueur. C'est la chaîne du fichier `.champ.json` qui fait foi
+(`sol_02_few_clouds`, `3_clear`), rapprochée du nom de dossier de météo pour
+retrouver la `WeatherCondition`. L'entier est ignoré.
+
+---
+
+## 8. Ce qui n'est pas dans le plan
+
+Volontairement absents, parce qu'ils appartiennent à la session :
+
+- **date et heure de départ** — un plan lié à 06:30 ne sert qu'à 06:30 ;
+- **températures air et piste**, **vent** — `base-schedule` les prend de la session ;
+- **état de piste** (grip) — entité distincte ;
+- **circuit** — un plan vaut pour n'importe quel circuit ; la validation dit si
+  ce circuit-là le supporte ;
+- **durées des sessions** — elles viennent du `SessionSetup` (§2.2) ;
+- **la graine** — elle appartient à la référence (§5.5, §12) ;
+- **le multiplicateur de temps** — il appartient à ce qui est lancé : la session,
+  ou la saison pour un championnat (§4).
+
+**Promotion sans perte** : la condition est la seule valeur qui migre de la météo
+simple vers le plan.
+
+**La météo simple n'est pas une entité de bibliothèque.** C'est un `WeatherPlan`
+anonyme à un créneau, stocké dans la session. La promotion consiste à lui donner
+un nom et à le publier.
+
+---
+
+## 9. Interface — trois intentions
+
+Cadrage, non normatif sur le détail visuel. Trois onglets couvrant les cinq
+contrôleurs sans jamais écrire le mot « contrôleur ».
+
+| Onglet | Question | Contenu |
+|---|---|---|
+| **Simple** (défaut) | quelle météo ? | les tuiles de condition, un clic |
+| **Plan** | comment évolue-t-elle ? | sélecteur de plan + bande (§2.2) ou ligne d'intention (§5.6) |
+| **Live** | météo réelle | fournisseur + trois cases (§3.2) |
+
+Le sélecteur de l'onglet Plan est groupé, sur le modèle retenu pour l'état de
+piste :
+
+```
+MES PLANS        les WeatherPlan de la bibliothèque, fixes et générés
+DEPUIS PURE      les plans lus dans PurePlanner (lecture seule, groupe absent si vide)
+```
+
+Quand un plan `PlanOrigin::Pure` est choisi, `START_WETNESS` et `START_PUDDLES`
+apparaissent sous le sélecteur.
+
+La bascule Simple → Plan ne perd rien : la condition choisie en Simple devient le
+premier créneau. L'**éditeur de plans** est un écran de bibliothèque séparé ;
+l'écran de session ne fait que choisir.
+
+---
+
+## 10. Validation
+
+Scindée en deux : **la collecte lit le disque, la validation est pure.**
+
+```rust
+/// Lit le disque. Appelée une fois par circuit, mise en cache.
+fn collect_weather_context(
+    ac_root: &Path,
+    docs_root: &Path,      // Documents\Assetto Corsa — peut être redirigé (OneDrive)
+    track_id: &str,
+) -> Result<WeatherContext, CollectError>;
+
+/// Pure : aucun accès disque, aucune horloge, déterministe.
+/// Pour un plan généré, valide la recette — sans avoir besoin de tirer.
+fn validate_weather_plan(
+    plan: &WeatherPlan,
+    ctx: &WeatherContext,
+    timeline: &[SessionSpan],   // vide si le contexte d'appel n'en a pas
+    usage: PlanUsage,           // FreeSession | Championship
+) -> Vec<WeatherPlanIssue>;
+```
+
+```rust
+struct WeatherContext {
+    /// None = CSP absent.
+    csp_version: Option<u32>,
+    /// Lus depuis extension/weather-controllers/*/manifest.ini (+ settings.ini
+    /// pour les contrôleurs connus du §3 uniquement).
+    controllers: Vec<ControllerInfo>,
+    track: TrackWeatherSupport,
+}
+
+struct ControllerInfo {
+    /// Nom du dossier : "base", "base-schedule", "pureCtrl", …
+    id: String,
+    /// [ABOUT] NAME du manifeste.
+    display_name: String,
+    /// Reconnu du §3, ou inconnu (listé sans réglages).
+    known: Option<KnownController>,
+}
+
+enum RainFxSupport {
+    Supported,            // section [RAIN_FX] trouvée
+    NotSupported,         // config CSP présente, pas de [RAIN_FX]
+    ConfigNotDownloaded,  // aucune config CSP : circuit jamais lancé
+}
+```
+
+Ordre de recherche de `[RAIN_FX]`, le premier trouvé gagne :
+
+1. `extension/config/tracks/loaded/<track_id>.ini`
+2. `<track>/extension/ext_config.ini`
+
+Aucun des deux → `ConfigNotDownloaded`, à distinguer de `NotSupported` : le
+premier se répare, le second non.
+
+Un plan généré dont l'intention **peut** produire de la pluie (`Wet`,
+`Overcast`, `Unpredictable`) déclenche les contrôles de pluie au même titre qu'un
+plan fixe qui en contient.
+
+**Un appel par lancement, jamais un pour la saison.** `WeatherContext` dépend du
+circuit et `timeline` du nombre de tours : un plan posé comme défaut d'un
+championnat n'est pas validé une fois pour toutes, il l'est sur chaque lancement
+de chaque manche. `PlanShorterThanLaunch` en particulier change de réponse d'une
+manche à l'autre — trois tours au Nürburgring et vingt à Roskilde ne durent pas
+la même chose. L'éditeur de championnat remonte les anomalies sur la carte de la
+manche concernée.
+
+### 10.1 Anomalies
+
+```rust
+struct WeatherPlanIssue {
+    code: IssueCode,
+    severity: Severity,
+    /// Créneau concerné, si l'anomalie est locale. None pour un plan généré.
+    slot_index: Option<usize>,
+    remedy: Option<Remedy>,
+}
+
+enum Severity {
+    Blocking,  // empêche le lancement
+    Warning,   // le lancement part, le résultat ne sera pas celui demandé
+    Info,      // information, rien de cassé
+}
+
+enum IssueCode {
+    CspMissing,                 // Blocking
+    RainNotSupportedByCsp,      // Warning — version CSP trop ancienne
+    TrackHasNoRainFx,           // Warning — pluie sans effet visuel sur ce circuit
+    TrackConfigNotDownloaded,   // Warning — réparable
+    NoControllerForPlan,        // Blocking — aucun contrôleur installé ne sait le jouer
+    PurePlanButPureMissing,     // Blocking — plan Pure référencé, Pure désinstallé
+    UnseededGeneratedPlan,      // Blocking en championnat — graine non fixée (§5.5)
+    UnequalSlotDurations,       // Warning — base-schedule impose des durées égales
+    TooManySlots,               // Warning — base-schedule plafonne à 5
+    SlotDurationOutOfRange,     // Warning — hors 1..=30 min pour base-schedule
+    PlanShorterThanLaunch,      // Warning — le plan reboucle avant la fin (§2.3)
+    RaceDurationUnknown,        // Info — pas d'historique, course non estimée
+    ControllerOverridesWeather, // Info — le contrôleur ignore la météo de la session
+}
+
+enum Remedy {
+    ForceTrackConfigDownload { track_id: String },
+    EqualiseSlotDurations,
+    ReduceSlotCount { max: u8 },
+    ExtendLastSlot { to_min: u16 },
+    FixSeed,
+    InstallController { id: String },
+}
+```
+
+**Pas de champ texte dans `WeatherPlanIssue`.** Le message est dérivé du `code`
+côté interface : les anomalies restent comparables, testables et traduisibles, et
+le MCP reçoit des données plutôt que des phrases.
+
+**La validation ne bloque pas le lancement**, sauf sur `Blocking`. Une pluie sans
+`[RAIN_FX]` tombe quand même, elle ne mouille simplement pas la piste
+visuellement.
+
+---
+
+## 11. Compilation vers un contrôleur
+
+Le plan est l'entité durable ; le contrôleur est la cible d'exécution. La
+résolution se fait **au lancement**, pas à l'enregistrement.
+
+**Pour un plan généré, `generate_slots` (§5.4) s'exécute d'abord**, avec la
+graine dérivée du lancement (§5.5) : la résolution et la compilation ne voient
+jamais qu'un plan à créneaux concrets.
+
+```rust
+fn resolve_controller(plan: &WeatherPlan, ctx: &WeatherContext) -> Option<ControllerTarget>;
+fn compile_weather_plan(plan: &WeatherPlan, target: &ControllerTarget) -> CompiledWeather;
+
+struct CompiledWeather {
+    /// race.ini → [LIGHTING] __CM_WEATHER_CONTROLLER
+    controller_id: String,
+    /// race.ini → [LIGHTING] __CM_WEATHER_TYPE
+    weather_type: i32,
+    /// race.ini → [WEATHER] NAME
+    weather_folder: String,
+    /// → <docs>/cfg/extension/state/lua/wfx_controller/<id>__settings.ini, [SETTINGS]
+    controller_settings: Vec<(String, String)>,
+    /// Créneaux réellement envoyés, et graine du lancement si le plan était généré.
+    /// Archivé avec le résultat de session (§12).
+    resolved_slots: Vec<WeatherSlot>,
+    resolved_seed: Option<u64>,
+}
+```
+
+Règles de résolution, dans l'ordre — la première qui s'applique gagne :
+
+| Plan | Cible |
+|---|---|
+| `PlanOrigin::Pure` | `pureCtrl`, `PLAN = <Kind>/<file_stem>`, `LAST_USED = 0` |
+| 1 créneau, Pure installé | `pureCtrl static` *(recommandation de l'auteur, §3.1)* |
+| 1 créneau, Pure absent | `base` |
+| N créneaux, durées égales, N ≤ 5, durée ∈ 1..=30 min | `base-schedule` |
+| N créneaux, sinon, `pureCtrl` installé | `pureCtrl` |
+| sinon | `None` → `NoControllerForPlan` |
+
+Le générateur (§5.4) connaît la cible probable et **produit par défaut des
+créneaux de durée égale, au plus cinq** : un plan généré reste jouable sans Pure.
+Il ne s'en écarte que si `pureCtrl` est installé et la variabilité élevée.
+
+L'onglet Live cible `base-live` directement : ce n'est pas un `WeatherPlan` et il
+ne passe pas par `resolve_controller`.
+
+### 11.1 Écriture — deux fichiers, et une dérogation à noter
+
+1. `race.ini` : `__CM_WEATHER_CONTROLLER` et `__CM_WEATHER_TYPE` dans
+   `[LIGHTING]`. Pit Box écrit déjà ces clés.
+2. `<docs>/cfg/extension/state/lua/wfx_controller/<controller_id>__settings.ini` :
+   section `[SETTINGS]`, **uniquement les valeurs qui diffèrent du défaut**.
+
+**Piège vérifié** : ce fichier ne contient que les écarts, donc un fichier laissé
+par une session précédente continue de s'appliquer. Pit Box doit **toujours
+réécrire, ou supprimer, le fichier du contrôleur retenu** avant chaque lancement.
+Une manche à plusieurs lancements repasse donc par cette écriture **entre chaque
+lancement**, et non une seule fois pour la manche.
+
+**Dérogation explicite à la règle de lecture seule** : `cfg/extension/state/`
+appartient à CSP. Y écrire est nécessaire et c'est ce que fait Content Manager,
+mais c'est le seul emplacement hors des fichiers propres à Pit Box où
+l'application écrit. Cela ne contredit pas la règle « pas d'export vers CM » :
+écrire dans les fichiers du jeu pour lancer n'est pas exporter. Le dossier
+`PurePlanner/Plans/` reste en lecture stricte (§4.1).
+
+---
+
+## 12. Référence depuis une session ou un lancement
+
+```rust
+struct WeatherPlanRef {
+    id: WeatherPlanId,
+    /// Dernier nom connu, pour l'affichage si le plan a disparu.
+    last_known_name: String,
+    /// Ignorée si le plan est `Fixed`. Un lancement de championnat doit la fixer.
+    seed: WeatherSeed,
+}
+```
+
+Le porteur de la référence est **le lancement** : une session libre en est un,
+une manche de championnat en contient un ou plusieurs. Une manche ne porte donc
+pas de `WeatherPlanRef` à elle. Un championnat peut proposer un plan par défaut
+au niveau de la saison, mais c'est une valeur d'initialisation des lancements,
+pas une référence supplémentaire dans le modèle.
+
+**La graine suit le chemin inverse** : la manche en stocke une, et chaque
+lancement dérive la sienne par `derive_launch_seed` (§5.5). C'est la seule valeur
+du modèle qui descend de la manche vers le lancement plutôt que de monter, et
+c'est voulu : elle doit être commune à tous les pilotes d'une manche et
+différente d'un lancement à l'autre.
+
+**Référence vivante dans la configuration, capture figée dans l'historique.**
+« Référence, jamais copie » est la bonne règle pour la configuration : corriger un
+plan doit profiter à tous les lancements qui le référencent. Mais appliquée à
+l'historique, elle fait mentir les archives. Au lancement, le `CompiledWeather`
+résolu — créneaux **et** graine dérivée — est donc archivé avec le résultat de
+session. Une course est ainsi rejouable à l'identique, et l'on sait a posteriori
+sous quelle météo elle s'est courue.
+
+**Référence introuvable** : appliquer la météo simple par défaut, afficher
+`last_known_name` suivi de `(missing)`, émettre un `Warning`. Jamais de blocage
+ni de boîte de dialogue. Un plan Pure dont le fichier a disparu, ou dont Pure a
+été désinstallé, relève de `PurePlanButPureMissing`.
+
+---
+
+## 13. Récapitulatif des décisions
+
+| Sujet | Décision |
+|---|---|
+| Portée d'un plan | Un lancement du jeu (§1) — contrainte du moteur |
+| Porteur de la référence | Le lancement ; une manche en contient un ou plusieurs (§1.1, §12) |
+| Météo par session AC | Impossible ; se simule par le temps, bande à deux étages (§2) |
+| Durée de course | Estimée depuis l'historique, jamais inventée, toujours signalée (§2.2) |
+| Contrôleurs | Liste fermée de cinq, codés explicitement (§3) |
+| Contrôleur inconnu | Listé sans réglages, jamais interprété (§3.4) |
+| Sans Pure | Rien ne disparaît ; durées égales et rebouclage imposés (§3) |
+| Météo fixe + Pure installé | `pureCtrl static`, sur recommandation de l'auteur (§3.1, §11) |
+| Plans Pure | Lus, jamais écrits, jamais recompilés (§4.1) |
+| Multiplicateur de temps | Hors du plan : sur la session, ou sur la saison en championnat (§4) |
+| Horloge d'un plan Pure | Le plan porte la sienne ; priorité non vérifiée, à tester (§4) |
+| Météo incertaine | Intention + variabilité ; tirage par Pit Box, pas par Pure (§5) |
+| Garanties d'intention | `Dry` sans pluie, `Wet` avec pluie garantie — non négociables (§5.3) |
+| Graine | Hors du plan ; `Fresh` en libre, `Fixed` en championnat ; une par manche, dérivée par lancement (§5.5) |
+| Créneaux tirés | Jamais affichés avant le lancement (§5.6) |
+| Météo « réaliste » | Hors v1 ; deux règles saisonnières seulement (§5.4) |
+| Durées de créneaux | Inégales permises dans le modèle, contraintes à la compilation (§6) |
+| Conditions | Enum fermé ; entier du `.champ` ignoré à l'import (§7) |
+| Météo simple | Plan anonyme à un créneau, hors bibliothèque (§8) |
+| Interface | Trois onglets : Simple, Plan, Live (§9) |
+| Validation | Collecte impure / validation pure ; un appel par lancement (§10) |
+| Cible d'exécution | Résolue au lancement, après tirage si généré (§11) |
+| Référence | Vivante en configuration, figée en historique (§12) |

@@ -62,6 +62,9 @@ const DOCS = {
   FICHE: "SPEC-fiche-technique.md",
   // Les sessions roulées : journal des lancements, historique, écran de retour.
   RESULTAT: "SPEC-resultats.md",
+  // La météo : WeatherPlan, contrôleurs CSP, plans Pure, plans générés
+  // par intention. Contrat commun à la session et au championnat.
+  METEO: "SPEC-meteo.md",
   // Les instructions par lot de la refonte de l'écran de session. Livrées,
   // gardées pour leurs arguments — et parce que le code y renvoie.
   L5: "LOT5-refonte-ecran-session.md",
