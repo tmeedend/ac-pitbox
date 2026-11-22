@@ -41,6 +41,25 @@ pub fn save_weather_plan(app: AppHandle, plan: WeatherPlan) -> Result<WeatherPla
     crate::weather::plans::save(&config_dir(&app)?, plan)
 }
 
+/// The sessions band and the issues of the setup's plan, for the session
+/// screen (METEO§2.2, §10). Off the window thread: it reads the install and the
+/// lap history.
+#[tauri::command]
+pub async fn weather_preview(
+    app: AppHandle,
+    setup: crate::launch::RaceSetup,
+) -> Result<crate::weather::plans::WeatherPreview, String> {
+    off_window(app, move |app| {
+        let cfg = crate::config::load(app);
+        let ac = cfg.ac_install_path.ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        let dir = config_dir(app)?;
+        let db = app.state::<Db>();
+        let conn = db.0.lock().map_err(|e| e.to_string())?;
+        Ok(crate::weather::plans::preview(&conn, &ac, &dir, &setup))
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn delete_weather_plan(app: AppHandle, id: String) -> Result<(), String> {
     crate::weather::plans::delete(&config_dir(&app)?, &id)

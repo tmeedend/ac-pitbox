@@ -446,7 +446,7 @@
       setup.time_hours, setup.penalties, setup.jump_start_penalty, setup.grip, setup.track_state,
       setup.practice_enabled, setup.practice_minutes, setup.qualify_minutes,
       setup.ghost_car, setup.practice_start, setup.damage, setup.fuel_rate, setup.tyre_wear, setup.tyre_blankets,
-      selectedIntent, season,
+      selectedIntent, season, setup.weather_plan,
       setup.abs, setup.traction_control, setup.ideal_line];
     if (ready && !applying && selectedIntent) savePreset();
   });

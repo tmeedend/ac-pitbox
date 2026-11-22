@@ -36,11 +36,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       `weather_plans.json`, frise des sessions avec la course estimée sur
       l'historique, plan compilé une fois au lancement dans `launch_session`,
       `CompiledWeather` gardé dans le réglage journalisé, référence portée par
-      les sessions enregistrées. Rien encore à l'écran : aucun écran ne pose
-      `weather_plan`, donc aucun lancement réel n'est passé par ce chemin.
-      **Reste** : l'écran (Simple / Plan / Live) et l'éditeur de plans, la
-      bande des sessions, l'affichage de ce qui est tombé dans l'historique,
-      et un premier lancement réel avec un plan.
+      les sessions enregistrées. Puis l'écran (METEO§9.1) : bascule Simple /
+      Plan, bande à deux étages, anomalies, éditeur en fenêtre, plan gardé
+      dans le preset de chaque type.
+      **Reste** : regarder l'écran (pas encore vu — accès à la fenêtre refusé
+      pendant le développement), un premier lancement réel avec un plan,
+      l'onglet Live, la lecture des plans Pure et leurs options de départ,
+      et l'affichage de ce qui est tombé dans l'historique.
       **Pièges payés** — relevés sur trois lancements réels depuis CM :
       - Pit Box n'écrit ni `race.ini` ni `cfg/extension/state/` : tout passe
         par le `WeatherId` du preset, et CM **réécrit vide** le fichier de

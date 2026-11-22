@@ -2,6 +2,8 @@
 // `pitbox-weather` crate, whose serde names they follow (snake_case).
 import { invoke } from "@tauri-apps/api/core";
 
+import type { RaceSetup } from "$lib/launch/launch";
+
 /** The seven controllers Pit Box knows (METEO§3); anything else is listed without settings. */
 export type KnownController =
   | "base"
@@ -102,4 +104,39 @@ export function saveWeatherPlan(plan: WeatherPlan): Promise<WeatherPlan> {
 
 export function deleteWeatherPlan(id: string): Promise<void> {
   return invoke<void>("delete_weather_plan", { id });
+}
+
+/** One AC session of a launch on the minutes axis (METEO§2.2). */
+export interface SessionSpan {
+  kind: "free_practice" | "qualifying" | "race";
+  start_min: number;
+  /** 0 with `estimated` when a race in laps has no lap history. */
+  duration_min: number;
+  estimated: boolean;
+}
+
+export type IssueCode =
+  | "csp_missing" | "rain_not_supported_by_csp" | "track_has_no_rain_fx" | "track_config_not_downloaded"
+  | "no_controller_for_plan" | "pure_plan_but_pure_missing" | "unseeded_generated_plan"
+  | "unequal_slot_durations" | "too_many_slots" | "slot_duration_out_of_range"
+  | "plan_shorter_than_launch" | "race_duration_unknown" | "controller_overrides_weather";
+
+/** No text: the screen derives the message from the code (METEO§10.1). */
+export interface WeatherPlanIssue {
+  code: IssueCode;
+  severity: "blocking" | "warning" | "info";
+  slot_index: number | null;
+  remedy: unknown;
+}
+
+export interface WeatherPreview {
+  /** The setup names a plan the library still has. */
+  found: boolean;
+  timeline: SessionSpan[];
+  issues: WeatherPlanIssue[];
+}
+
+/** The sessions band and the issues of the setup's plan, as the launch will see them. */
+export function weatherPreview(setup: RaceSetup): Promise<WeatherPreview> {
+  return invoke<WeatherPreview>("weather_preview", { setup });
 }

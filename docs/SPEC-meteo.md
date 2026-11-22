@@ -689,6 +689,32 @@ La bascule Simple → Plan ne perd rien : la condition choisie en Simple devient
 premier créneau. L'**éditeur de plans** est un écran de bibliothèque séparé ;
 l'écran de session ne fait que choisir.
 
+### 9.1 Ce qui est construit
+
+- **Simple et Plan**, en bascule en tête du bloc Conditions. Une session qui
+  nomme un plan est en Plan, d'où qu'elle vienne (preset de type, session
+  enregistrée) ; revenir à Simple retire la référence et rend la main aux
+  tuiles. Air, piste, vent, état de piste, heure et saison restent sous les
+  deux, inchangés.
+- **En Plan** : la liste des plans de la bibliothèque, la bande à deux étages
+  (§2.2 — créneaux en haut, sessions en bas, la course en pointillés quand elle
+  est estimée, comptée pour une heure quand elle est inconnue), et les anomalies
+  du §10.1, calculées par la même validation que le lancement : `Blocking` en
+  rouge, `Warning` en jaune, `Info` en note. Un plan généré montre son
+  intention et sa promesse à la place des créneaux (§5.6). Un plan disparu
+  reste affiché sous son dernier nom, suivi de « (introuvable) ».
+- **L'éditeur s'ouvre en fenêtre par-dessus l'écran de session** (« Plans… »),
+  et d'office quand on passe en Plan sans aucun plan : la liste à gauche, le plan
+  à droite — nom, créneaux ou intention, bande, et pour des durées inégales le
+  bandeau qui propose d'égaliser. « Utiliser pour cette session » enregistre et
+  choisit le plan.
+- **Le plan choisi fait partie du preset de chaque type de session** : il
+  survit au changement de type et au redémarrage.
+- **Pas encore construits** : l'onglet Live, le groupe « Depuis Pure » (les
+  plans Pure ne sont pas encore lus), les options de départ d'un plan Pure, et
+  l'éditeur comme entrée de la bibliothèque — il n'existe que depuis l'écran de
+  session.
+
 ---
 
 ## 10. Validation

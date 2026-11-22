@@ -12,9 +12,9 @@
 use std::path::Path;
 
 use pitbox_weather::compile::{compile_for_launch, CompiledWeather};
-use pitbox_weather::plan::{PlanContent, PlanOrigin, WeatherPlan, WeatherPlanId, WeatherSeed};
+use pitbox_weather::plan::{PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed};
 use pitbox_weather::timeline::{session_timeline, LaunchShape};
-use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity};
+use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherPlanIssue};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
@@ -137,6 +137,46 @@ fn best_lap_ms(conn: &Connection, setup: &RaceSetup) -> Option<u64> {
     }
 }
 
+/// The sessions of this setup on the minutes axis, the race estimated from the
+/// lap history (METEO§2.2).
+fn timeline_of(conn: &Connection, setup: &RaceSetup) -> Vec<SessionSpan> {
+    session_timeline(&launch_shape(setup), best_lap_ms(conn, setup))
+}
+
+/// What the session screen shows of the setup's plan before launching: the
+/// sessions band, and what will not play as asked (METEO§2.2, §10). The same
+/// timeline and validation as the launch, so the screen never promises what
+/// the launch would refuse.
+#[derive(Debug, Clone, Serialize)]
+pub struct WeatherPreview {
+    /// The setup names a plan the library still has.
+    pub found: bool,
+    pub timeline: Vec<SessionSpan>,
+    pub issues: Vec<WeatherPlanIssue>,
+}
+
+pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &RaceSetup) -> WeatherPreview {
+    let timeline = timeline_of(conn, setup);
+    let plan = setup
+        .weather_plan
+        .as_ref()
+        .and_then(|r| list(config_dir).into_iter().find(|p| p.id == r.id).map(|p| (p, r.seed)));
+    let Some((plan, seed)) = plan else {
+        return WeatherPreview {
+            found: false,
+            timeline,
+            issues: Vec::new(),
+        };
+    };
+    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
+    let issues = validate_weather_plan(&plan, &ctx, &timeline, PlanUsage::FreeSession, seed);
+    WeatherPreview {
+        found: true,
+        timeline,
+        issues,
+    }
+}
+
 /// Compiles the setup's plan, if it names one, and puts the result in the
 /// setup: `weather` becomes the plan's `WeatherId`, `compiled_weather` what
 /// was drawn. A plan that no longer exists keeps the simple weather, with a
@@ -162,7 +202,7 @@ pub fn prepare_launch_weather(
     };
 
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
-    let timeline = session_timeline(&launch_shape(setup), best_lap_ms(conn, setup));
+    let timeline = timeline_of(conn, setup);
     let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, PlanUsage::FreeSession, reference.seed)
         .into_iter()
         .filter(|i| i.severity == Severity::Blocking)
@@ -372,6 +412,35 @@ mod tests {
             Err(crate::errors::WEATHER_PLAN_BLOCKED.to_string())
         );
         assert_eq!(s.weather, "sol_01_clear", "nothing changed on refusal");
+    }
+
+    /// METEO§10: the screen sees the same issues the launch would act on — an
+    /// unplayable plan is flagged before launching, a missing one says so.
+    #[test]
+    fn the_preview_shows_what_the_launch_would_refuse() {
+        let base = crate::testutil::temp_dir("weather-plans-preview");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Uneven", vec![slot(Clear, 10), slot(Rain, 25)])).unwrap();
+
+        let shown = preview(&conn, &ac, &config, &setup(Some(reference(&stored))));
+        assert!(shown.found, "the plan is found");
+        assert!(
+            shown.issues.iter().any(|i| i.severity == Severity::Blocking),
+            "the refusal is shown before launching: {:?}",
+            shown.issues
+        );
+        let gone = WeatherPlanRef {
+            id: WeatherPlanId("wp-gone".into()),
+            last_known_name: "Gone".into(),
+            seed: WeatherSeed::Fresh,
+        };
+        let missing = preview(&conn, &ac, &config, &setup(Some(gone)));
+        assert!(
+            !missing.found && missing.issues.is_empty(),
+            "missing, and nothing to validate"
+        );
     }
 
     /// METEO§2.2: a weekend lays practice, qualifying and race end to end; a

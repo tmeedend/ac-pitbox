@@ -18,6 +18,7 @@ import type {
 import { clampAiLevel } from "$lib/launch/opponent";
 import type { SavedPool } from "$lib/launch/gridRules";
 import { START_MODES, assistLevelFrom, durationFlags, nearestGrip } from "$lib/launch/setupRules";
+import type { WeatherPlanRef } from "$lib/weather/weather";
 
 /** How many opponents a grid has before the player chose: the session
  * screen's, a preset that does not say, and a story race that does not
@@ -50,6 +51,9 @@ export interface TypePreset extends SavedPool {
   abs?: AssistLevel; traction_control?: AssistLevel;
   abs_auto?: boolean; traction_control_auto?: boolean;
   ideal_line: boolean;
+  /** The weather plan of this type (METEO§12): a reference, never a copy.
+   * Absent on a preset from before plans, which then runs the simple weather. */
+  weather_plan?: WeatherPlanRef | null;
 }
 
 /** What a preset carries of the opponents grid, as the grid serializes it. */
@@ -65,7 +69,7 @@ export type PresetSetup = Pick<
   | "ai_level" | "ai_spread" | "aggression" | "aggression_spread" | "start_mode" | "ghost_advantage"
   | "laps" | "time_hours" | "penalties" | "jump_start_penalty" | "track_state" | "grip"
   | "practice_enabled" | "practice_minutes" | "qualify_enabled" | "qualify_minutes" | "ghost_car" | "practice_start"
-  | "damage" | "fuel_rate" | "tyre_wear" | "tyre_blankets" | "ideal_line"
+  | "damage" | "fuel_rate" | "tyre_wear" | "tyre_blankets" | "ideal_line" | "weather_plan"
 >;
 
 /** A preset read back, migrations applied. The assists are apart from `setup`:
@@ -95,6 +99,7 @@ export function presetFromSetup(setup: RaceSetup, grid: PresetGrid, intent: stri
     damage: setup.damage, fuel_rate: setup.fuel_rate, tyre_wear: setup.tyre_wear, tyre_blankets: setup.tyre_blankets,
     intent, season,
     abs: setup.abs, traction_control: setup.traction_control, ideal_line: setup.ideal_line,
+    weather_plan: setup.weather_plan ? { ...setup.weather_plan } : null,
   };
 }
 
@@ -150,6 +155,7 @@ export function readPreset(p: TypePreset): PresetValues {
       tyre_wear: p.tyre_wear ?? 100,
       tyre_blankets: p.tyre_blankets ?? false,
       ideal_line: p.ideal_line ?? false,
+      weather_plan: p.weather_plan ?? null,
     },
     opponentCount: p.opponent_count ?? DEFAULT_OPPONENT_COUNT,
     abs: assistLevelFrom(p.abs, p.abs_auto),

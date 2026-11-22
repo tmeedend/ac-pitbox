@@ -18,8 +18,11 @@
   import { t } from "$lib/i18n/index.svelte";
   import { WEATHER_IDS, WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
+  import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
+  import { conditionOfTile } from "$lib/weather/plans";
 
   let {
     setup,
@@ -158,6 +161,19 @@
   // tombe rarement pile sur un multiple de 45°, on l'arrondit au plus proche
   // pour que le menu ait toujours une option correspondante sélectionnée.
   const windDirBucket = $derived(Math.round((setup.wind_direction_deg ?? 0) / 45) * 45 % 360);
+
+  // Simple or Plan (METEO§9). A session that names a plan is in Plan whatever
+  // was clicked — a saved session or a preset brings its plan back with it;
+  // going back to Simple drops the reference, the tiles then decide again.
+  let chosenMode = $state<"simple" | "plan">("simple");
+  /** Plan was chosen by a click, not brought back by a session. */
+  let planClicked = $state(false);
+  const mode = $derived(setup.weather_plan ? "plan" : chosenMode);
+  function selectMode(value: string) {
+    chosenMode = value === "plan" ? "plan" : "simple";
+    planClicked = chosenMode === "plan";
+    if (chosenMode === "simple") setup.weather_plan = null;
+  }
 </script>
 
 {#snippet weatherIcon(id: string)}
@@ -221,6 +237,19 @@
 <section class="blk">
   <header class="blk-h"><span class="blk-t">{t("launch.conditionsLabel")}</span></header>
   <div class="blk-b">
+  <div class="mode">
+    <Seg
+      items={[
+        { value: "simple", label: t("weatherPlan.modeSimple") },
+        { value: "plan", label: t("weatherPlan.modePlan") },
+      ]}
+      value={mode}
+      onselect={selectMode}
+    />
+  </div>
+  {#if mode === "plan"}
+    <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked} />
+  {:else}
   <div class="weather">
     {#each WEATHER_IDS as id}
       {@const opt = weathers.find((w) => w.id === id)}
@@ -237,6 +266,7 @@
       </button>
     {/each}
   </div>
+  {/if}
   {#if currentWeather}
     <div class="implicit">
       <div class="imp temp-imp">
@@ -283,7 +313,7 @@
     </div>
     <p class="implicit-note">{t("launch.implicitNote")}</p>
   {/if}
-  {#if currentWeather?.wet && !trackSupportsRain}
+  {#if mode === "simple" && currentWeather?.wet && !trackSupportsRain}
     <p class="warnbox spaced">
       ⚠ {t("launch.rainUnsupportedWarning")}
       <Tooltip text={t("launch.cspFirstLaunchHint")}><button type="button" class="info-i">ⓘ</button></Tooltip>
@@ -422,6 +452,9 @@
 
 <style>
 
+  .mode {
+    margin-bottom: 10px;
+  }
   .weather {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

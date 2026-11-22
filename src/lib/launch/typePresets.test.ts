@@ -44,6 +44,7 @@ const setup = (over: Partial<RaceSetup> = {}): RaceSetup => ({
   abs: "on",
   traction_control: "off",
   ideal_line: true,
+  weather_plan: null,
   ...over,
 });
 
@@ -78,9 +79,23 @@ describe("presetFromSetup / readPreset", () => {
     expect(p.track_state).toEqual(s.track_state);
     expect(p.track_state).not.toBe(s.track_state);
   });
+
+  // METEO§12: the plan travels as a reference, and comes back as one.
+  it("keeps the weather plan of the type as a reference", () => {
+    const weather_plan = { id: "wp-1", last_known_name: "Late shower", seed: "fresh" as const };
+    const s = setup({ weather_plan });
+    const p = presetFromSetup(s, { count: 0, pool: "", pinned: [] }, "", "");
+    expect(readPreset(p).setup.weather_plan).toEqual(weather_plan);
+    expect(p.weather_plan).not.toBe(s.weather_plan);
+  });
 });
 
 describe("readPreset — older presets", () => {
+  // A preset from before weather plans runs the simple weather (METEO§12).
+  it("reads no weather plan from a preset that had none", () => {
+    expect(readPreset(oldest()).setup.weather_plan).toBeNull();
+  });
+
   // Before centre ± spread, a preset carried two bounds: converting them keeps
   // a difficulty set months ago instead of resetting it.
   it("turns the old bounds into a centre and a spread", () => {
