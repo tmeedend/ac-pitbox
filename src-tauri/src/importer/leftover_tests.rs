@@ -269,3 +269,36 @@ fn an_archive_nested_three_levels_deep_is_kept_unopened() {
         "an archive is never laid into the game folder"
     );
 }
+
+/// Rule (§4.2): 7-Zip is a prerequisite of every import. Without it a folder
+/// import used to go ahead and drop the archives nested in the folder without a
+/// word — a partial import that looked complete. Each entry now refuses before
+/// writing anything.
+#[test]
+fn every_import_is_refused_without_7zip() {
+    let mut l = lib("leftover-no-7zip");
+    l.cfg.sevenzip_exe = None;
+    let src = l.base.join("parent").join("WithZip");
+    make_fake_car(&src, "some_car");
+    write(&src.join("extra.zip"), b"an archive");
+    let ctx = ImportCtx::silent();
+    let db = crate::overlay::Db(std::sync::Mutex::new(
+        crate::overlay::open(&l.base.join("other.sqlite")).unwrap(),
+    ));
+    let folder = vec![src.to_string_lossy().into_owned()];
+    let refused = Err(crate::errors::SEVENZIP_NOT_CONFIGURED.to_string());
+
+    let r = import_folders(&ctx, &db, &l.cfg, &l.rules, &folder, true, &[]).map(|_| ());
+    assert_eq!(r, refused, "a folder import is refused");
+    let r = import_archives(&ctx, &db, &l.cfg, &l.rules, &folder, &[]).map(|_| ());
+    assert_eq!(r, refused, "an archive import is refused");
+    let r = bulk::plan_bulk(&l.conn, &l.cfg, &l.base.join("parent")).map(|_| ());
+    assert_eq!(r, refused, "a bulk import is refused at the analysis");
+    let r = bulk::execute_bulk(&ctx, &db, &l.cfg, &l.rules, &[], true).map(|_| ());
+    assert_eq!(r, refused, "and at the execution");
+    assert_eq!(
+        std::fs::read_dir(&l.library).unwrap().count(),
+        0,
+        "nothing written to the library"
+    );
+}

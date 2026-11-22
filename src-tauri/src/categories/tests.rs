@@ -144,6 +144,7 @@ fn lib() -> Lib {
     let lib = dir.join("lib");
     let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         library_path: Some(lib.clone()),
         ..Default::default()
     };
@@ -467,6 +468,7 @@ fn a_decision_survives_the_real_import_of_an_update() {
         overlay::open(&dir.join("overlay.sqlite")).unwrap(),
     ));
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         library_path: Some(lib),
         ..Default::default()
     };

@@ -24,6 +24,7 @@ fn lib() -> Lib {
     std::fs::create_dir_all(&library).unwrap();
     let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         library_path: Some(library.clone()),
         ..Default::default()
     };

@@ -183,9 +183,31 @@ async function runImport(source: {
   // boutons sont déjà désactivés pendant un import, mais pas le glisser-déposer.
   if (importState.importing) return null;
   return whileImporting(source.paths.length, async () => {
-    const report = source.folder
-      ? await importFolders(source.paths, source.copy)
-      : await importArchives(source.paths);
+    let report: ArchiveResult[];
+    try {
+      report = source.folder
+        ? await importFolders(source.paths, source.copy)
+        : await importArchives(source.paths);
+    } catch (e) {
+      // The whole batch refused before its first item (7-Zip missing, not
+      // enough disk space, §4.2): one report line per source, as when an
+      // archive fails on its own. Before, the refusal reached no screen at all
+      // — a drop that seemed to do nothing. Still thrown afterwards: a caller
+      // that imports for its own purpose (an update, a story) must not take a
+      // refused batch for a finished one.
+      const error = errorText(e);
+      pushReport(
+        source.paths.map((p) => ({
+          archive: p.split(/[\\/]/).filter(Boolean).pop() ?? p,
+          mods: [],
+          error,
+          subs: [],
+          apps: [],
+          others: [],
+        })),
+      );
+      throw e;
+    }
     pushReport(report);
     importState.pendingConflicts = report.flatMap((a) =>
       a.mods

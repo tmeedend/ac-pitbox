@@ -58,6 +58,14 @@ pub fn temp_dir(tag: &str) -> TempDir {
     TempDir(path)
 }
 
+/// The 7-Zip a test configuration names. Every import refuses to start without
+/// one (§4.2), even a folder import that never calls it: the real executable
+/// when the machine has it, otherwise a path that is never run. A test that
+/// does extract looks 7-Zip up itself, and skips without it.
+pub fn sevenzip() -> PathBuf {
+    crate::detect::find_7zip().unwrap_or_else(|| PathBuf::from("7z.exe"))
+}
+
 /// Leaves an app or an "other" mod (`table` is `apps` or `other_mods`) the way
 /// an imported library export brings it in (ESPACE§5.6): its folder reduced to
 /// a manifest listing what it held, its row marked `skeleton`. Nothing in the

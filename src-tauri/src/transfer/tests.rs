@@ -65,6 +65,7 @@ impl Install {
             );
         }
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             ac_install_path: Some(ac),
             library_path: Some(root.join("lib")),
             ..Default::default()

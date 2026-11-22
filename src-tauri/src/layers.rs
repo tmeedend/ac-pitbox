@@ -697,6 +697,7 @@ mod tests {
             overlay::open(&base.join("overlay.sqlite")).unwrap(),
         ));
         let mut cfg = crate::config::AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             ac_install_path: Some(ac.clone()),
             library_path: Some(library.clone()),
             ..Default::default()

@@ -307,6 +307,17 @@ enum Staged {
     Failed { label: String, error: String },
 }
 
+/// Every import refuses to start without 7-Zip (§4.2): it is a prerequisite,
+/// not an option. A folder import only calls it for the archives nested in the
+/// folder, and used to drop those without a word when it was missing — a
+/// partial import that looked complete.
+fn require_sevenzip(cfg: &AppConfig) -> Result<(), String> {
+    match cfg.sevenzip_exe {
+        Some(_) => Ok(()),
+        None => Err(crate::errors::SEVENZIP_NOT_CONFIGURED.into()),
+    }
+}
+
 /// Importe une liste d'archives. Chaque archive est traitée indépendamment ;
 /// une erreur sur l'une n'interrompt pas les autres.
 pub fn import_archives(
@@ -317,6 +328,7 @@ pub fn import_archives(
     paths: &[String],
     decisions: &[ImportDecision],
 ) -> Result<Vec<ArchiveResult>, String> {
+    require_sevenzip(cfg)?;
     let sizes = size_batch(ctx, paths);
     check_disk_space(cfg, &sizes, DISK_HEADROOM)?;
     ctx.plan(
@@ -849,6 +861,7 @@ pub fn import_folders(
     copy: bool,
     decisions: &[ImportDecision],
 ) -> Result<Vec<ArchiveResult>, String> {
+    require_sevenzip(cfg)?;
     let sizes = size_batch(ctx, paths);
     let bucket = if copy { Bucket::FolderCopy } else { Bucket::FolderMove };
     // Un déplacement ne consomme pas d'espace supplémentaire (même volume :
@@ -2219,6 +2232,7 @@ mod tests {
         let db_path = base.join("overlay.sqlite");
         let db = crate::overlay::Db(std::sync::Mutex::new(crate::overlay::open(&db_path).unwrap()));
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };

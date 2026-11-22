@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use super::filing::{active_version, differs_from_active, process_found, ActiveVersion};
 use super::{
     auto_activate, check_disk_space, drop_unused_kept_source, failed_result, file_tail, filing_ratio, keep_source,
-    mod_progress, rescue_nested_archives, resolve_conflict, size_batch, source_label, ArchiveResult, ArchiveSource,
-    SCAN_SHARE,
+    mod_progress, require_sevenzip, rescue_nested_archives, resolve_conflict, size_batch, source_label, ArchiveResult,
+    ArchiveSource, SCAN_SHARE,
 };
 use crate::config::AppConfig;
 use crate::import_bench::{Bucket, ITEM_OVERHEAD_SECS};
@@ -205,6 +205,8 @@ impl BulkPlan {
 
 /// The base-reading half of [`analyze_bulk`].
 pub fn plan_bulk(conn: &Connection, cfg: &AppConfig, parent: &Path) -> Result<BulkPlan, String> {
+    // Refused at the analysis already: the user learns it before choosing.
+    require_sevenzip(cfg)?;
     if !parent.is_dir() {
         return Err(crate::errors::NOT_A_DIRECTORY.into());
     }
@@ -312,6 +314,7 @@ pub fn execute_bulk(
     items: &[BulkExecItem],
     copy: bool,
 ) -> Result<Vec<ArchiveResult>, String> {
+    require_sevenzip(cfg)?;
     // Même protocole de progression que les autres chemins d'import (§4.2bis) :
     // c'est celui qui traite le plus de mods d'un coup, il serait le dernier à
     // devoir se contenter d'un compteur d'entrées.
@@ -542,6 +545,7 @@ mod tests {
         std::fs::create_dir_all(&library).unwrap();
         let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };
@@ -597,6 +601,7 @@ mod tests {
         std::fs::create_dir_all(&library).unwrap();
         let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };
@@ -641,6 +646,7 @@ mod tests {
         std::fs::create_dir_all(&library).unwrap();
         let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };
@@ -683,6 +689,7 @@ mod tests {
         std::fs::create_dir_all(&library).unwrap();
         let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
         let cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };
@@ -723,6 +730,7 @@ mod tests {
         let db_path = base.join("overlay.sqlite");
         let db = crate::overlay::Db(std::sync::Mutex::new(crate::overlay::open(&db_path).unwrap()));
         let mut cfg = AppConfig {
+            sevenzip_exe: Some(crate::testutil::sevenzip()),
             library_path: Some(library.clone()),
             ..Default::default()
         };

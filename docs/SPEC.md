@@ -76,6 +76,8 @@ Deux sources, même pipeline :
 - **Les sons, packs de skins et apps** d'un sous-dossier sont rangés comme par un import isolé (§8.3, §8.4), sans question, et annoncés dès l'analyse comme « compléments » avec leur cible.
 - **Lancée, l'exécution quitte le dialogue** et se suit dans la notification de progression, avec son bouton d'arrêt (§4.2bis).
 
+**7-Zip est un prérequis de tout import** — archives, dossiers, import en masse dès son analyse. Sans lui, le lot est refusé avant d'écrire quoi que ce soit, et le rapport le dit, une ligne par source : un dossier qui contient une archive ne s'importe jamais à moitié.
+
 **Copier / déplacer** : un réglage par défaut mémorisé. Déplacement **adaptatif** : même disque → renommage instantané ; disques différents → copie, puis suppression après vérification.
 
 **Interface** : glisser-déposer partout, archives **et** dossiers (le tri est fait côté backend, `split_dropped_paths`) ; un écran d'import dédié pour les options. **Un mod importé est activé par défaut** — de même une app et un « autre mod » (§7.3). **Un seul lot tourne à la fois.**

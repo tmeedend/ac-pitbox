@@ -57,6 +57,7 @@ fn fixture(tag: &str, id: &str, kind: &str, fill: impl Fn(&Path)) -> Fixture {
     .unwrap();
     overlay::set_active_version(&conn, id, "v1").unwrap();
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         ac_install_path: Some(base.join("ac")),
         library_path: Some(base.join("lib")),
         ..Default::default()
@@ -745,6 +746,7 @@ fn round_trip_setup(tag: &str) -> (crate::testutil::TempDir, overlay::Db, AppCon
         overlay::open(&base.join("overlay.sqlite")).unwrap(),
     ));
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         ac_install_path: Some(base.join("ac")),
         library_path: Some(base.join("lib")),
         ..Default::default()
@@ -850,6 +852,7 @@ fn a_layer_onto_a_showcase_track_stays_a_layer() {
         overlay::open(&base.join("overlay.sqlite")).unwrap(),
     ));
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         ac_install_path: Some(base.join("ac")),
         library_path: Some(base.join("lib")),
         ..Default::default()
@@ -907,6 +910,7 @@ fn a_layout_brought_by_a_layer_stays_on_the_fiche_of_a_track_in_the_showcase() {
         overlay::open(&base.join("overlay.sqlite")).unwrap(),
     ));
     let cfg = AppConfig {
+        sevenzip_exe: Some(crate::testutil::sevenzip()),
         ac_install_path: Some(base.join("ac")),
         library_path: Some(base.join("lib")),
         ..Default::default()
