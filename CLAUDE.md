@@ -400,7 +400,7 @@ src-tauri/src/          Backend Rust — un module par domaine
   attach.rs inventory.rs usermeta.rs   Inventaire des compléments : sur quoi un
                         mod se greffe, ce qu'il fait, et ce que l'utilisateur a
                         saisi dessus (note, nom repris à la main)
-  launch.rs quickdrive.rs weather.rs   Lancement de session via CM
+  launch.rs quickdrive.rs weather/     Lancement de session via CM
   online/               Serveurs multijoueur : lobby Kunos, détail d'un
                         serveur, rejoindre via CM (SPEC-play-online.md)
   rules.rs harmonize.rs                Moteur de tags
