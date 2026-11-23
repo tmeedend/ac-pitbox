@@ -6,6 +6,7 @@ import {
   equalisedDuration,
   hasUnequalDurations,
   newPlan,
+  runLabel,
   tileOfCondition,
   tileOfPlan,
   totalMinutes,
@@ -46,6 +47,19 @@ describe("weather plans", () => {
     expect(tileOfCondition("heavy_drizzle")).toBe("light_rain");
     expect(tileOfCondition("thunderstorm")).toBe("storm");
     expect(tileOfCondition("light_snow")).toBe("snow");
+  });
+
+  it("a session's weather is told in words, never as the raw preset id (METEO§12)", () => {
+    expect(runLabel({ kind: "schedule", name: "Late shower", slots: [], seed: null })).toEqual({
+      key: "weatherPlan.runPlan",
+      values: { name: "Late shower" },
+    });
+    expect(runLabel({ kind: "live", provider: "open_meteo" })).toEqual({
+      key: "weatherPlan.runLive",
+      values: { provider: "Open-Meteo" },
+    });
+    expect(runLabel({ kind: "condition", condition: "rain" })).toEqual({ key: "weatherPlan.condition.rain" });
+    expect(runLabel({ kind: "folder", name: "sol_01_clear" })).toEqual({ text: "sol_01_clear" });
   });
 
   it("rain, snow and drizzle are drawn wet; clouds and fog are not", () => {

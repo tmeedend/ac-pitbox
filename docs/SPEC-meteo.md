@@ -1084,6 +1084,14 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
   simple, que CM jouera s'il lance le fichier lui-même. Compiler à
   l'enregistrement figerait le tirage d'un plan généré, qui perdrait sa
   surprise.
+- **L'historique dit la météo d'une session en mots**, jamais le `WeatherId`
+  brut du preset : « Plan « nom » » et, sous l'en-tête de l'écran de la session,
+  la bande des créneaux réellement envoyés — le tirage d'un plan généré ne se
+  montre qu'ici, après la course (§5.6) —, « Pure · nom », « Météo réelle ·
+  source », la condition, ou le nom du dossier. Une session lancée depuis CM est
+  lue pareil, depuis le `WeatherId` qu'il a gardé : les créneaux de son Schedule
+  viennent de ses réglages, complétés par les défauts de `base-schedule`. Un
+  contrôleur inconnu est nommé, pas interprété.
 - **« Relancer » depuis l'historique rejoue la même météo**, tirage compris :
   c'est la même session, recommencée (RESULTAT§2). Le plan n'est pas recompilé,
   donc une modification faite depuis n'y entre pas ; pour un nouveau tirage, on

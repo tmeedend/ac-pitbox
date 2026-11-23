@@ -15,6 +15,7 @@
 //! - `timeline`: the sessions of a launch on the minutes axis.
 //! - `live`: real weather through base-live — a setting, not a plan.
 //! - `validate`: what will not play as asked, as data rather than sentences.
+//! - `run`: what weather a session ran under, told back from what was sent.
 //!
 //! The application reads the disk and hands a `WeatherContext` in.
 
@@ -25,5 +26,6 @@ pub mod generate;
 pub mod live;
 pub mod plan;
 pub mod preset;
+pub mod run;
 pub mod timeline;
 pub mod validate;

@@ -27,6 +27,8 @@
     type SessionMedia,
   } from "$lib/results/results";
   import { fmtGap, fmtLap, returnContent, type LapLine } from "$lib/results/returnView";
+  import { runLabel } from "$lib/weather/plans";
+  import PlanBand from "$lib/components/weather/PlanBand.svelte";
 
   let view = $state<ReturnView | null>(null);
   let media = $state<SessionMedia>({ replay: null, screenshots: [] });
@@ -198,8 +200,10 @@
       c.time_hours != null
         ? `${String(Math.floor(c.time_hours)).padStart(2, "0")}:${String(Math.round((c.time_hours % 1) * 60)).padStart(2, "0")}`
         : null;
+    const run = c.weather_run;
+    const label = run ? runLabel(run) : null;
     return [
-      c.weather,
+      label ? ("text" in label ? label.text : t(label.key, label.values)) : c.weather,
       hour,
       c.ambient_c != null ? `${Math.round(c.ambient_c)} °C` : null,
       c.road_c != null ? t("results.road", { temp: Math.round(c.road_c) }) : null,
@@ -218,6 +222,12 @@
       {#if view}
         <p class="combo">{combo}</p>
         <p class="when">{[when, conditions].filter(Boolean).join(" · ")}</p>
+        <!-- What fell, slot by slot, when the session ran a schedule
+             (METEO§12): the draw of a generated plan is shown here, after the
+             race, and nowhere before it. -->
+        {#if view.conditions?.weather_run?.kind === "schedule" && view.conditions.weather_run.slots.length > 0}
+          <div class="fell"><PlanBand slots={view.conditions.weather_run.slots} timeline={[]} /></div>
+        {/if}
       {/if}
     </div>
   </header>
@@ -336,6 +346,10 @@
 <SteamPrompt {sequence} />
 
 <style>
+  .fell {
+    margin-top: 8px;
+    max-width: 640px;
+  }
   .return {
     display: flex;
     flex-direction: column;

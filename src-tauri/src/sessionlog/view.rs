@@ -22,7 +22,11 @@ pub struct Server {
 /// What a session was driven in, when it is known (RESULTAT§7.4).
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Conditions {
+    /// The preset's `WeatherId`, as sent.
     pub weather: Option<String>,
+    /// What that weather was, told back for the screen: a plan and the slots
+    /// that fell, a Pure plan, real weather, a condition, a folder (METEO§12).
+    pub weather_run: Option<pitbox_weather::run::WeatherRun>,
     pub time_hours: Option<f64>,
     pub ambient_c: Option<f64>,
     pub road_c: Option<f64>,
@@ -202,7 +206,7 @@ fn head(
     })
 }
 
-fn conditions_of(launch: Option<&Launch>, record: Option<&SessionRecord>) -> Option<Conditions> {
+pub(super) fn conditions_of(launch: Option<&Launch>, record: Option<&SessionRecord>) -> Option<Conditions> {
     let num = |v: &Value, k: &str| -> Option<f64> {
         match v.get(k)? {
             Value::Number(n) => n.as_f64(),
@@ -214,8 +218,20 @@ fn conditions_of(launch: Option<&Launch>, record: Option<&SessionRecord>) -> Opt
         .and_then(|l| l.setup.as_deref())
         .and_then(|s| serde_json::from_str::<Value>(s).ok())
     {
+        let weather = setup.get("weather").and_then(Value::as_str).map(str::to_string);
+        // Journaled with a launch that ran a plan or real weather (METEO§12.1).
+        let compiled: Option<pitbox_weather::compile::CompiledWeather> = setup
+            .get("compiled_weather")
+            .and_then(|c| serde_json::from_value(c.clone()).ok());
+        let plan_name = setup
+            .get("weather_plan")
+            .and_then(|r| r.get("last_known_name"))
+            .and_then(Value::as_str);
         return Some(Conditions {
-            weather: setup.get("weather").and_then(Value::as_str).map(str::to_string),
+            weather_run: weather
+                .as_deref()
+                .and_then(|w| pitbox_weather::run::describe_run(w, compiled.as_ref(), plan_name)),
+            weather,
             time_hours: num(&setup, "time_hours"),
             ambient_c: num(&setup, "ambient_c"),
             road_c: num(&setup, "road_c"),
@@ -227,8 +243,12 @@ fn conditions_of(launch: Option<&Launch>, record: Option<&SessionRecord>) -> Opt
         });
     }
     let qd: Value = serde_json::from_str(record?.quick_drive.as_deref()?).ok()?;
+    let weather = qd.get("WeatherId").and_then(Value::as_str).map(str::to_string);
     Some(Conditions {
-        weather: qd.get("WeatherId").and_then(Value::as_str).map(str::to_string),
+        weather_run: weather
+            .as_deref()
+            .and_then(|w| pitbox_weather::run::describe_run(w, None, None)),
+        weather,
         time_hours: num(&qd, "Time").map(|s| s / 3600.0),
         ambient_c: num(&qd, "Temperature"),
         ..Default::default()

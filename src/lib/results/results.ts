@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { SessionResult } from "$lib/launch/launch";
 import type { ReplayFile, ScreenshotFile } from "$lib/detail/media";
 import type { SavedSession } from "$lib/launch/savedSessions";
+import type { WeatherRun } from "$lib/weather/weather";
 
 /** What every screen says of a session (RESULTAT§7). */
 export interface SessionHead {
@@ -30,7 +31,10 @@ export interface SessionHead {
 
 /** What a session was driven in, when known (RESULTAT§7.4). */
 export interface Conditions {
+  /** The preset's `WeatherId`, as sent. */
   weather: string | null;
+  /** What that weather was, for the screen (METEO§12). */
+  weather_run: WeatherRun | null;
   time_hours: number | null;
   ambient_c: number | null;
   road_c: number | null;

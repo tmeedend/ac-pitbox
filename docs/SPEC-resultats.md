@@ -254,7 +254,8 @@ session ; c'est Edit qui reprend une session ancienne avec une autre voiture.
 
 Le détail d'une session montre ses conditions quand elles sont connues (le
 réglage d'une session de Pit Box : météo, état de piste, heure) ; elles
-n'entrent ni dans le record ni dans un filtre.
+n'entrent ni dans le record ni dans un filtre. La météo y est dite en mots, et
+un plan y montre les créneaux réellement tombés (METEO§12.1).
 
 ### 7.5 Masquer, filtrer
 

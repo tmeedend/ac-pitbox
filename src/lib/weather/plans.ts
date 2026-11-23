@@ -1,7 +1,16 @@
 // What the weather screens need to say about a plan, without the backend: labels,
 // totals, and the few edits the editor offers. The rules themselves (what plays,
 // what a generated plan draws) live in the `pitbox-weather` crate.
-import type { IssueCode, PlanContent, WeatherCondition, WeatherIntent, WeatherPlan, WeatherSlot } from "./weather";
+import type {
+  IssueCode,
+  LiveWeather,
+  PlanContent,
+  WeatherCondition,
+  WeatherIntent,
+  WeatherPlan,
+  WeatherRun,
+  WeatherSlot,
+} from "./weather";
 
 /** The conditions a slot can take in the editor: the severity scale of METEO§5.4,
  * plus what the simple tiles already offer (mist, fog, thunderstorm, snow). */
@@ -139,6 +148,34 @@ export function equalisedDuration(slots: WeatherSlot[]): number {
   if (slots.length === 0) return 1;
   const even = Math.round(slots.reduce((sum, s) => sum + s.duration_min, 0) / slots.length);
   return Math.max(1, Math.min(30, even));
+}
+
+/** The real-weather sources, by brand: not translated, the same in every language. */
+export const LIVE_PROVIDERS: { value: LiveWeather["provider"]; name: string }[] = [
+  { value: "open_weather", name: "OpenWeather" },
+  { value: "weatherbit", name: "Weatherbit" },
+  { value: "open_meteo", name: "Open-Meteo" },
+];
+
+/** The words of a weather a session ran under (METEO§12): an i18n key and its
+ * values, or, for a folder and an unknown controller, their own name. */
+export function runLabel(run: WeatherRun): { key: string; values?: Record<string, string> } | { text: string } {
+  switch (run.kind) {
+    case "folder":
+      return { text: run.name };
+    case "controller":
+      return { text: run.name };
+    case "condition":
+      return { key: conditionLabelKey(run.condition) };
+    case "schedule":
+      return run.name ? { key: "weatherPlan.runPlan", values: { name: run.name } } : { key: "weatherPlan.runSchedule" };
+    case "pure":
+      return run.plan ? { key: "weatherPlan.runPure", values: { name: run.plan } } : { key: "weatherPlan.runPureUnnamed" };
+    case "live": {
+      const provider = LIVE_PROVIDERS.find((p) => p.value === run.provider)?.name;
+      return provider ? { key: "weatherPlan.runLive", values: { provider } } : { key: "weatherPlan.runLiveUnnamed" };
+    }
+  }
 }
 
 /** A new plan, its first slot taken from the simple weather. */

@@ -33,6 +33,16 @@ impl LiveProvider {
             LiveProvider::OpenMeteo => "OPENMETEO",
         }
     }
+
+    pub fn from_setting_value(value: &str) -> Option<Self> {
+        [
+            LiveProvider::OpenWeather,
+            LiveProvider::Weatherbit,
+            LiveProvider::OpenMeteo,
+        ]
+        .into_iter()
+        .find(|p| p.setting_value() == value)
+    }
 }
 
 /// The four settings base-live exposes, all of them (METEO§3.2). Its defaults:

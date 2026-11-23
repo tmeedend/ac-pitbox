@@ -462,3 +462,35 @@ fn a_session_of_a_mod_gone_keeps_its_name_without_again() {
     assert!(!v.head.car_known && !v.head.can_again, "no Again on a car gone");
     assert_eq!(v.head.launch_id, Some(id));
 }
+
+/// METEO§12: after a launch with a plan, the session's conditions tell what
+/// fell — the plan by name and the slots that were sent — not the raw
+/// `WeatherId` of the preset.
+#[test]
+fn a_session_run_under_a_plan_tells_its_slots() {
+    let setup = serde_json::json!({
+        "weather": "*$base-schedule\tSchedule\t[SETTINGS]\nSLOTS=2\nSLOT_0=15\nSLOT_1=7\nRANDOM=0\nTIME_PER_SLOT=20",
+        "weather_plan": { "id": "wp-1", "last_known_name": "Late shower", "seed": "fresh" },
+        "compiled_weather": {
+            "preset": { "static": "clear" },
+            "resolved_slots": [
+                { "condition": "clear", "duration_min": 20 },
+                { "condition": "rain", "duration_min": 20 }
+            ],
+            "resolved_seed": null
+        },
+    });
+    let launch = overlay::Launch {
+        kind: LaunchKind::Session.as_str().into(),
+        setup: Some(setup.to_string()),
+        ..Default::default()
+    };
+    let conditions = view::conditions_of(Some(&launch), None).expect("known conditions");
+    match conditions.weather_run {
+        Some(pitbox_weather::run::WeatherRun::Schedule { name, slots, .. }) => {
+            assert_eq!(name.as_deref(), Some("Late shower"), "the plan by name");
+            assert_eq!(slots.len(), 2, "the two slots that were sent");
+        }
+        other => panic!("a schedule was expected, got {other:?}"),
+    }
+}

@@ -95,6 +95,15 @@ export interface LiveWeather {
   real_rain: boolean;
 }
 
+/** What weather a session ran under, told back from what was sent (METEO§12). */
+export type WeatherRun =
+  | { kind: "folder"; name: string }
+  | { kind: "condition"; condition: WeatherCondition }
+  | { kind: "schedule"; name: string | null; slots: WeatherSlot[]; seed: string | null }
+  | { kind: "pure"; plan: string | null }
+  | { kind: "live"; provider: LiveWeather["provider"] | null }
+  | { kind: "controller"; name: string };
+
 /** base-live's own defaults. */
 export const LIVE_DEFAULTS: LiveWeather = {
   provider: "open_weather",
