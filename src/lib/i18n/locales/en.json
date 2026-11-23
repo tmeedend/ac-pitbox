@@ -3483,6 +3483,12 @@
     "puddlesSome": "Some",
     "puddlesMore": "More",
     "puddlesFull": "Full",
+    "modeLive": "Live",
+    "liveProvider": "Source",
+    "realTemperature": "Real temperature",
+    "realWind": "Real wind",
+    "realRain": "Real rain",
+    "liveFollows": "Follows the real weather.",
     "estimateTitle": "Estimated from the best known lap on this track",
     "editorTitle": "Weather plans",
     "newPlan": "New plan",
@@ -3536,7 +3542,7 @@
       "slotDurationOutOfRange": "A slot lasts 1 to 30 minutes.",
       "planShorterThanLaunch": "The plan ends before the session does: it starts over from the first slot.",
       "raceDurationUnknown": "No lap time known here: the race length is unknown.",
-      "controllerOverridesWeather": "This plan's weather comes from Pure."
+      "controllerOverridesWeather": "This weather follows its own source, not the session's settings."
     }
   }
 }

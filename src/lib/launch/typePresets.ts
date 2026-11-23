@@ -18,7 +18,7 @@ import type {
 import { clampAiLevel } from "$lib/launch/opponent";
 import type { SavedPool } from "$lib/launch/gridRules";
 import { START_MODES, assistLevelFrom, durationFlags, nearestGrip } from "$lib/launch/setupRules";
-import type { PureStartOptions, WeatherPlanRef } from "$lib/weather/weather";
+import type { LiveWeather, PureStartOptions, WeatherPlanRef } from "$lib/weather/weather";
 
 /** How many opponents a grid has before the player chose: the session
  * screen's, a preset that does not say, and a story race that does not
@@ -56,6 +56,8 @@ export interface TypePreset extends SavedPool {
   weather_plan?: WeatherPlanRef | null;
   /** Start wetness and puddles of a Pure plan (METEO§3.2). */
   weather_pure_start?: PureStartOptions;
+  /** Real weather of this type (METEO§3.2), when chosen. */
+  weather_live?: LiveWeather | null;
 }
 
 /** What a preset carries of the opponents grid, as the grid serializes it. */
@@ -71,7 +73,7 @@ export type PresetSetup = Pick<
   | "ai_level" | "ai_spread" | "aggression" | "aggression_spread" | "start_mode" | "ghost_advantage"
   | "laps" | "time_hours" | "penalties" | "jump_start_penalty" | "track_state" | "grip"
   | "practice_enabled" | "practice_minutes" | "qualify_enabled" | "qualify_minutes" | "ghost_car" | "practice_start"
-  | "damage" | "fuel_rate" | "tyre_wear" | "tyre_blankets" | "ideal_line" | "weather_plan" | "weather_pure_start"
+  | "damage" | "fuel_rate" | "tyre_wear" | "tyre_blankets" | "ideal_line" | "weather_plan" | "weather_pure_start" | "weather_live"
 >;
 
 /** A preset read back, migrations applied. The assists are apart from `setup`:
@@ -103,6 +105,7 @@ export function presetFromSetup(setup: RaceSetup, grid: PresetGrid, intent: stri
     abs: setup.abs, traction_control: setup.traction_control, ideal_line: setup.ideal_line,
     weather_plan: setup.weather_plan ? { ...setup.weather_plan } : null,
     weather_pure_start: setup.weather_pure_start ? { ...setup.weather_pure_start } : undefined,
+    weather_live: setup.weather_live ? { ...setup.weather_live } : null,
   };
 }
 
@@ -160,6 +163,7 @@ export function readPreset(p: TypePreset): PresetValues {
       ideal_line: p.ideal_line ?? false,
       weather_plan: p.weather_plan ?? null,
       weather_pure_start: p.weather_pure_start,
+      weather_live: p.weather_live ?? null,
     },
     opponentCount: p.opponent_count ?? DEFAULT_OPPONENT_COUNT,
     abs: assistLevelFrom(p.abs, p.abs_auto),

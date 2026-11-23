@@ -45,6 +45,7 @@ const setup = (over: Partial<RaceSetup> = {}): RaceSetup => ({
   traction_control: "off",
   ideal_line: true,
   weather_plan: null,
+  weather_live: null,
   ...over,
 });
 

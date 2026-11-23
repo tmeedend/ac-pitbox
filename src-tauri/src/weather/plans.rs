@@ -12,6 +12,7 @@
 use std::path::Path;
 
 use pitbox_weather::compile::{compile_for_launch, CompiledWeather};
+use pitbox_weather::live::{live_preset, validate_live, LiveWeather};
 use pitbox_weather::plan::{PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed};
 use pitbox_weather::timeline::{session_timeline, LaunchShape};
 use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherPlanIssue};
@@ -167,6 +168,14 @@ pub struct WeatherPreview {
 
 pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &RaceSetup) -> WeatherPreview {
     let timeline = timeline_of(conn, setup);
+    if let Some(live) = &setup.weather_live {
+        let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
+        return WeatherPreview {
+            found: true,
+            timeline,
+            issues: validate_live(live, &ctx),
+        };
+    }
     let plan = setup
         .weather_plan
         .as_ref()
@@ -199,6 +208,11 @@ pub fn prepare_launch_weather(
     setup: &mut RaceSetup,
 ) -> Result<(), String> {
     setup.compiled_weather = None;
+    // Real weather is a setting of the launch, not a plan (METEO§9): it wins
+    // over a plan reference the setup may still carry.
+    if let Some(live) = setup.weather_live {
+        return prepare_live(ac_root, setup, &live);
+    }
     let Some(reference) = setup.weather_plan.clone() else {
         return Ok(());
     };
@@ -231,6 +245,30 @@ pub fn prepare_launch_weather(
         .ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
     setup.weather = compiled.preset.to_weather_id();
     setup.compiled_weather = Some(compiled);
+    Ok(())
+}
+
+/// Real weather through base-live (METEO§3.2): refused when CSP or base-live
+/// is missing, sent with its four settings otherwise. Kept in the journal like
+/// a plan — no slots, no seed, the preset says what ran.
+fn prepare_live(ac_root: &Path, setup: &mut RaceSetup, live: &LiveWeather) -> Result<(), String> {
+    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
+    let blocking: Vec<_> = validate_live(live, &ctx)
+        .into_iter()
+        .filter(|i| i.severity == Severity::Blocking)
+        .map(|i| i.code)
+        .collect();
+    if !blocking.is_empty() {
+        log::warn!("live weather refused: {blocking:?}");
+        return Err(crate::errors::WEATHER_PLAN_BLOCKED.into());
+    }
+    let preset = live_preset(live, &ctx.controllers).ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
+    setup.weather = preset.to_weather_id();
+    setup.compiled_weather = Some(CompiledWeather {
+        preset,
+        resolved_slots: Vec::new(),
+        resolved_seed: None,
+    });
     Ok(())
 }
 
@@ -384,6 +422,37 @@ mod tests {
             journal["compiled_weather"]["resolved_slots"][1]["condition"], "rain",
             "and the slots"
         );
+    }
+
+    /// METEO§3.2, §9: real weather goes to base-live with its four settings,
+    /// wins over a plan still in the setup, is journaled like a plan, and is
+    /// refused when base-live is not installed.
+    #[test]
+    fn real_weather_is_sent_to_base_live() {
+        let base = crate::testutil::temp_dir("weather-plans-live");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Late shower", vec![slot(Clear, 20), slot(Rain, 20)])).unwrap();
+
+        let mut s = setup(Some(reference(&stored)));
+        s.weather_live = Some(LiveWeather::default());
+        assert_eq!(
+            prepare_launch_weather(&conn, &ac, &config, &mut s),
+            Err(crate::errors::WEATHER_PLAN_BLOCKED.to_string()),
+            "no base-live in this install: refused, not silently replaced by the plan"
+        );
+
+        let live_dir = ac.join("extension").join("weather-controllers").join("base-live");
+        std::fs::create_dir_all(&live_dir).unwrap();
+        std::fs::write(live_dir.join("manifest.ini"), "[ABOUT]\nNAME = Live\n").unwrap();
+        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        assert_eq!(
+            s.weather,
+            "*$base-live\tLive\t[SETTINGS]\nPROVIDER=OPENWEATHER\nREAL_TEMPERATURE=1\nREAL_WIND=1\nREAL_RAIN=1",
+            "live wins over the plan"
+        );
+        assert!(s.compiled_weather.is_some(), "journaled like a plan");
     }
 
     /// METEO§4.1, §11: a Pure plan is found by its `pure:` id in Pure's folder

@@ -87,6 +87,22 @@ export interface WeatherPlanRef {
   seed: WeatherSeed;
 }
 
+/** Real weather through base-live (METEO§3.2): a setting of the session, not a plan. */
+export interface LiveWeather {
+  provider: "open_weather" | "weatherbit" | "open_meteo";
+  real_temperature: boolean;
+  real_wind: boolean;
+  real_rain: boolean;
+}
+
+/** base-live's own defaults. */
+export const LIVE_DEFAULTS: LiveWeather = {
+  provider: "open_weather",
+  real_temperature: true,
+  real_wind: true,
+  real_rain: true,
+};
+
 /** Start options of a Pure plan (METEO§3.2). */
 export interface PureStartOptions {
   wetness: "auto" | "none" | "low" | "wet" | "slippery" | "under_water";

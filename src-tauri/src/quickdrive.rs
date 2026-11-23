@@ -633,6 +633,7 @@ mod tests {
             laps: 5,
             weather: "sol_01_clear".into(),
             weather_plan: None,
+            weather_live: None,
             weather_pure_start: Default::default(),
             compiled_weather: None,
             time_hours: 13.0,

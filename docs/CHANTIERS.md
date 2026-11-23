@@ -41,9 +41,9 @@ de reprendre. En cas d'écart, la spec fait foi.
       dans le preset de chaque type.
       **Reste** : regarder l'écran (pas encore vu — accès à la fenêtre refusé
       pendant le développement), un premier lancement réel avec un plan,
-      l'onglet Live, un premier lancement d'un plan Pure (lus et envoyés par
-      leur nom, jamais essayés en jeu), et l'affichage de ce qui est tombé
-      dans l'historique.
+      un premier lancement d'un plan Pure (lus et envoyés par leur nom,
+      jamais essayés en jeu) et de la météo réelle (onglet Live, idem), et
+      l'affichage de ce qui est tombé dans l'historique.
       **Pièges payés** — relevés sur trois lancements réels depuis CM :
       - Pit Box n'écrit ni `race.ini` ni `cfg/extension/state/` : tout passe
         par le `WeatherId` du preset, et CM **réécrit vide** le fichier de

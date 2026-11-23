@@ -238,6 +238,10 @@ pub struct RaceSetup {
     /// it is.
     #[serde(default)]
     pub weather_plan: Option<pitbox_weather::plan::WeatherPlanRef>,
+    /// Real weather through base-live (METEO§3.2), instead of a plan or the
+    /// simple weather. Wins over `weather_plan` if both are set.
+    #[serde(default)]
+    pub weather_live: Option<pitbox_weather::live::LiveWeather>,
     /// Wetness and puddles at the start, for a Pure plan only (METEO§3.2).
     #[serde(default)]
     pub weather_pure_start: pitbox_weather::compile::PureStartOptions,

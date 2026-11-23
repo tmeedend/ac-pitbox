@@ -734,8 +734,21 @@ l'écran de session ne fait que choisir.
   quand elle n'est pas ×1) et montre ses deux options de départ, piste mouillée
   et flaques, `auto` par défaut. Il ne propose ni air ni vent : il porte les
   siens. Ses options de départ font partie du preset de chaque type.
-- **Pas encore construits** : l'onglet Live, et l'éditeur comme entrée de la
-  bibliothèque — il n'existe que depuis l'écran de session.
+- **L'onglet Live** porte les quatre réglages de `base-live` (§3.2) : la source
+  (OpenWeather par défaut, Weatherbit, Open-Meteo) et trois interrupteurs,
+  température, vent et pluie réels, tous allumés par défaut comme dans le
+  contrôleur, qui embarque ses propres clés d'API. Ce n'est pas un plan : rien
+  n'est tiré ni programmé, le lancement l'envoie tel quel, et il l'emporte sur un
+  plan si une session portait les deux. Il est validé comme un plan (CSP absent
+  ou `base-live` absent bloquent ; la pluie réelle vérifie RainFX) et gardé dans
+  le preset de chaque type.
+- **Ce que la session ne décide plus est éteint**, avec une infobulle (§3.3) :
+  la piste dès qu'un plan tourne, et en météo réelle quand la température ou la
+  pluie réelles sont demandées — `base-live` ne garde sinon que la valeur de la
+  session —, l'air quand la température réelle est demandée, le vent quand le
+  vent réel l'est.
+- **Pas encore construit** : l'éditeur comme entrée de la bibliothèque — il
+  n'existe que depuis l'écran de session.
 
 ---
 

@@ -20,6 +20,8 @@ export function trackPreview(setup: () => RaceSetup, extra: () => unknown[] = ()
     const s = setup();
     void [
       s.weather_plan?.id,
+      s.weather_live?.provider,
+      s.weather_live?.real_rain,
       s.session_type,
       s.laps,
       s.practice_enabled,

@@ -7,12 +7,13 @@
 //!
 //! - `condition`: the closed vocabulary, keyed by CSP's `ac.WeatherType`.
 //! - `plan`: the persisted entity and the reference a launch holds to it.
-//! - `controller`: the five known CSP weather controllers (METEO§3).
+//! - `controller`: the seven known CSP weather controllers (METEO§3).
 //! - `preset`: the `WeatherId` of a Content Manager Quick Drive preset, the
 //!   only channel through which a plan reaches the game (METEO§11.1).
 //! - `compile`: which controller plays a plan, and with which settings.
 //! - `generate`: the deterministic draw of a generated plan, and its seeds.
 //! - `timeline`: the sessions of a launch on the minutes axis.
+//! - `live`: real weather through base-live — a setting, not a plan.
 //! - `validate`: what will not play as asked, as data rather than sentences.
 //!
 //! The application reads the disk and hands a `WeatherContext` in.
@@ -21,6 +22,7 @@ pub mod compile;
 pub mod condition;
 pub mod controller;
 pub mod generate;
+pub mod live;
 pub mod plan;
 pub mod preset;
 pub mod timeline;

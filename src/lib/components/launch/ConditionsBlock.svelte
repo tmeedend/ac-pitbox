@@ -22,6 +22,8 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
   import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
+  import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
+  import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { conditionOfTile } from "$lib/weather/plans";
 
   let {
@@ -166,27 +168,52 @@
   // pour que le menu ait toujours une option correspondante sélectionnée.
   const windDirBucket = $derived(Math.round((setup.wind_direction_deg ?? 0) / 45) * 45 % 360);
 
-  // Simple or Plan (METEO§9). A session that names a plan is in Plan whatever
-  // was clicked — a saved session or a preset brings its plan back with it;
-  // going back to Simple drops the reference, the tiles then decide again.
-  let chosenMode = $state<"simple" | "plan">("simple");
+  // Simple, Plan or Live (METEO§9). A session that names a plan or real
+  // weather is in that mode whatever was clicked — a saved session or a preset
+  // brings it back with it; leaving a mode drops its setting from the session,
+  // and the tiles decide again in Simple.
+  type Mode = "simple" | "plan" | "live";
+  let chosenMode = $state<Mode>("simple");
   /** Plan was chosen by a click, not brought back by a session. */
   let planClicked = $state(false);
-  /** The plan Simple set aside: a round trip Simple → Plan gives it back, for
-   * as long as this screen stays open. */
-  let setAside = $state<RaceSetup["weather_plan"]>(null);
-  const mode = $derived(setup.weather_plan ? "plan" : chosenMode);
+  /** What a mode left behind: a round trip gives it back, for as long as this
+   * screen stays open. */
+  let planAside = $state<RaceSetup["weather_plan"]>(null);
+  let liveAside = $state<RaceSetup["weather_live"]>(null);
+  const mode = $derived<Mode>(setup.weather_live ? "live" : setup.weather_plan ? "plan" : chosenMode);
   function selectMode(value: string) {
-    chosenMode = value === "plan" ? "plan" : "simple";
-    planClicked = chosenMode === "plan";
-    if (chosenMode === "simple") {
-      if (setup.weather_plan) setAside = setup.weather_plan;
+    const next: Mode = value === "plan" || value === "live" ? value : "simple";
+    chosenMode = next;
+    planClicked = next === "plan";
+    if (next !== "plan" && setup.weather_plan) {
+      planAside = setup.weather_plan;
       setup.weather_plan = null;
-      onplanweather(null);
-    } else if (!setup.weather_plan && setAside) {
-      setup.weather_plan = setAside;
     }
+    if (next !== "live" && setup.weather_live) {
+      liveAside = setup.weather_live;
+      setup.weather_live = null;
+    }
+    if (next === "plan" && !setup.weather_plan && planAside) setup.weather_plan = planAside;
+    if (next === "live") setup.weather_live = liveAside ?? { ...LIVE_DEFAULTS };
+    // Only a plan suggests air and wind of its own (METEO§9.1).
+    if (next !== "plan") onplanweather(null);
   }
+
+  // What the session's own values still decide. With a plan, the track
+  // temperature set here is overwritten: base-schedule recomputes it from the
+  // air, the weather and the time of day (`weatherUtils.setRoadTemperature`),
+  // and pureCtrl resets it to the air × 1.4 then follows the Pure plan. With
+  // real weather, base-live overwrites it only when real temperature (road =
+  // the real air) or real rain (it recomputes it) is on, and replaces the air
+  // and the wind when asked to (REAL_TEMPERATURE / REAL_WIND).
+  // (METEO§3.3, METEO§9.1)
+  const roadOff = $derived(
+    mode === "plan" ||
+      (mode === "live" && (!!setup.weather_live?.real_temperature || !!setup.weather_live?.real_rain)),
+  );
+  const airOff = $derived(mode === "live" && !!setup.weather_live?.real_temperature);
+  const windOff = $derived(mode === "live" && !!setup.weather_live?.real_wind);
+  const offTitle = $derived(t(mode === "live" ? "weatherPlan.liveFollows" : "weatherPlan.trackFollowsWeather"));
 </script>
 
 {#snippet weatherIcon(id: string)}
@@ -260,6 +287,7 @@
       items={[
         { value: "simple", label: t("weatherPlan.modeSimple") },
         { value: "plan", label: t("weatherPlan.modePlan") },
+        { value: "live", label: t("weatherPlan.modeLive") },
       ]}
       value={mode}
       onselect={selectMode}
@@ -269,6 +297,8 @@
     <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked}
       onbasis={onplanweather}
     />
+  {:else if mode === "live"}
+    <LiveWeatherPanel {setup} />
   {:else}
   <div class="weather">
     {#each WEATHER_IDS as id}
@@ -297,44 +327,42 @@
   <div class="col">
   {#if currentWeather}
     <div class="implicit">
-      <div class="imp temp-imp">
+      <div class="imp temp-imp" title={airOff ? offTitle : undefined}>
         <div class="ik lbl-key">{t("launch.tempAirLabel")}</div>
         <NumberStepper
           width={68}
           min={-20}
           max={45}
+          disabled={airOff}
           value={setup.ambient_c ?? 0}
           onchange={(v) => { setup.ambient_c = v; onoverridetemps(); }}
         />
       </div>
-      <!-- With a plan, the track temperature set here is overwritten:
-           base-schedule recomputes it from the air, the slot's weather and the
-           time of day (`weatherUtils.setRoadTemperature`, every frame), and
-           pureCtrl resets it to the air × 1.4 then follows the Pure plan's own
-           values. So it is switched off (METEO§9.1). -->
-      <div class="imp temp-imp" title={mode === "plan" ? t("weatherPlan.trackFollowsWeather") : undefined}>
+      <div class="imp temp-imp" title={roadOff ? offTitle : undefined}>
         <div class="ik lbl-key">{t("launch.tempRoadLabel")}</div>
         <NumberStepper
           width={68}
           min={-20}
           max={65}
-          disabled={mode === "plan"}
+          disabled={roadOff}
           value={setup.road_c ?? 0}
           onchange={(v) => { setup.road_c = v; onoverridetemps(); }}
         />
       </div>
-      <div class="imp wind-imp">
+      <div class="imp wind-imp" title={windOff ? offTitle : undefined}>
         <div class="ik lbl-key">{t("launch.windImplicit")}</div>
         <div class="wind-fields">
           <NumberStepper
             width={58}
             min={0}
             max={120}
+            disabled={windOff}
             value={setup.wind_speed_kmh ?? 0}
             onchange={(v) => { setup.wind_speed_kmh = v; onoverridewind(); }}
           />
           <select
             class="input mono wind-dir"
+            disabled={windOff}
             value={windDirBucket}
             onchange={(e) => { setup.wind_direction_deg = Number(e.currentTarget.value); onoverridewind(); }}
           >

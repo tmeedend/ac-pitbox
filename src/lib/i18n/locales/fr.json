@@ -3483,6 +3483,12 @@
     "puddlesSome": "Quelques-unes",
     "puddlesMore": "Beaucoup",
     "puddlesFull": "Partout",
+    "modeLive": "Live",
+    "liveProvider": "Source",
+    "realTemperature": "Température réelle",
+    "realWind": "Vent réel",
+    "realRain": "Pluie réelle",
+    "liveFollows": "Suit la météo réelle.",
     "estimateTitle": "Estimée sur le meilleur tour connu sur ce circuit",
     "editorTitle": "Plans météo",
     "newPlan": "Nouveau plan",
@@ -3536,7 +3542,7 @@
       "slotDurationOutOfRange": "Un créneau dure de 1 à 30 minutes.",
       "planShorterThanLaunch": "Le plan finit avant la session : il reprend au premier créneau.",
       "raceDurationUnknown": "Aucun tour connu ici : la durée de la course est inconnue.",
-      "controllerOverridesWeather": "La météo de ce plan vient de Pure."
+      "controllerOverridesWeather": "Cette météo suit sa propre source, pas les réglages de la session."
     }
   }
 }
