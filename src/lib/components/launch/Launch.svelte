@@ -3,6 +3,7 @@
   import {
     getModCspFeatures,
     weatherOptions,
+    weatherConditionChoices,
     weatherConditions,
     trackSun,
     trackStates,
@@ -14,7 +15,11 @@
     type TrackStateOption,
     type TrackSun,
     type WeatherOption,
+    type ConditionChoice,
   } from "$lib/launch/launch";
+  import { optionOfCondition } from "$lib/launch/weatherIntents";
+  import { tileOfCondition } from "$lib/weather/plans";
+  import type { WeatherCondition } from "$lib/weather/weather";
   import { setGridCars } from "$lib/launch/gridMods.svelte";
   import { playerHandicap, setPlayerHandicap } from "$lib/launch/playerHandicap.svelte";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
@@ -56,6 +61,13 @@
   import { errorText } from "$lib/errors";
   let libCards = $state<ModCard[]>([]);
   let weathers = $state<WeatherOption[]>([]);
+  /** Every condition of CSP, behind the tiles (METEO§9.1); empty without CSP. */
+  let conditionChoices = $state<ConditionChoice[]>([]);
+  const conditionOptions = $derived(conditionChoices.map(optionOfCondition));
+  /** A weather by the id the screen keeps: a tile's, else a condition's. */
+  function weatherById(id: string): WeatherOption | undefined {
+    return weathers.find((w) => w.id === id) ?? conditionOptions.find((w) => w.id === id);
+  }
   // Lus côté Rust dans la table du jeu (SETUP§2.2) : l'écran ne connaît plus la
   // liste, il la reçoit — c'est ce qui permettra d'y ajouter des états d'une
   // autre provenance sans le toucher.
@@ -164,7 +176,7 @@
     libCards.find((c) => c.kind === "Track" && c.id_interne === setup.track_id) ?? null,
   );
   const player = $derived(carPool.find((c) => c.id_interne === setup.car_id) ?? null);
-  const currentWeather = $derived(weathers.find((w) => w.id === selectedIntent));
+  const currentWeather = $derived(weatherById(selectedIntent));
 
   // --- The opponents grid (CIBLE§3.3) -----------------------------------------
   //
@@ -311,7 +323,12 @@
     await refreshConditions(true);
   }
   async function refreshConditions(resetOverride: boolean) {
-    const intent = setup.weather_plan && planTile ? planTile : selectedIntent;
+    // The suggested air and wind are computed per tile: a condition of the full
+    // list borrows its nearest tile's (METEO§9.1).
+    const simple = weathers.some((w) => w.id === selectedIntent)
+      ? selectedIntent
+      : selectedIntent && tileOfCondition(selectedIntent as WeatherCondition);
+    const intent = setup.weather_plan && planTile ? planTile : simple;
     if (!intent) return;
     const c = await weatherConditions(intent, setup.time_hours, setup.season);
     if (resetOverride || !tempsOverridden) {
@@ -377,7 +394,7 @@
       // laisserait la carte voiture du panneau gauche afficher les anciennes.
       setCarAssists(v.abs, v.tractionControl);
       applySeason(v.season);
-      const opt = weathers.find((w) => w.id === v.intent && w.available);
+      const opt = weatherById(v.intent);
       if (opt) await selectIntent(opt);
     }
     // Ne remplit que s'il n'y a vraiment rien à préserver (première visite
@@ -464,8 +481,9 @@
 
   // --- Chargement + résolution des défauts (SESSION§3) ---
   onMount(async () => {
-    [weathers, libCards, trackStateList, nationalityList] = await Promise.all([
+    [weathers, conditionChoices, libCards, trackStateList, nationalityList] = await Promise.all([
       weatherOptions(),
+      weatherConditionChoices().catch(() => []),
       listLibrary(),
       trackStates(),
       nationalities().catch(() => []),
@@ -837,6 +855,7 @@
           <ConditionsBlock
             {setup}
             {weathers}
+            conditions={conditionChoices}
             {selectedIntent}
             {currentWeather}
             {trackSupportsSeason}

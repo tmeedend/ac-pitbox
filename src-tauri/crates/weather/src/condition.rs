@@ -88,6 +88,60 @@ pub const ALL: [WeatherCondition; 33] = [
     Hail,
 ];
 
+/// What a condition is about, to group them on screen (METEO§9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConditionFamily {
+    Sky,
+    Visibility,
+    Rain,
+    Storm,
+    Snow,
+    Temperature,
+}
+
+/// Every condition in the order the session screen lists them, family by
+/// family and mildest first within each — `ALL` is CSP's numbering, which
+/// mixes thunderstorms with drizzle.
+pub const DISPLAY_ORDER: [(WeatherCondition, ConditionFamily); 33] = {
+    use ConditionFamily as F;
+    [
+        (Clear, F::Sky),
+        (FewClouds, F::Sky),
+        (ScatteredClouds, F::Sky),
+        (BrokenClouds, F::Sky),
+        (OvercastClouds, F::Sky),
+        (Windy, F::Sky),
+        (Mist, F::Visibility),
+        (Fog, F::Visibility),
+        (Haze, F::Visibility),
+        (Smoke, F::Visibility),
+        (Dust, F::Visibility),
+        (Sand, F::Visibility),
+        (LightDrizzle, F::Rain),
+        (Drizzle, F::Rain),
+        (HeavyDrizzle, F::Rain),
+        (LightRain, F::Rain),
+        (Rain, F::Rain),
+        (HeavyRain, F::Rain),
+        (LightThunderstorm, F::Storm),
+        (Thunderstorm, F::Storm),
+        (HeavyThunderstorm, F::Storm),
+        (Squalls, F::Storm),
+        (Hail, F::Storm),
+        (Tornado, F::Storm),
+        (Hurricane, F::Storm),
+        (LightSnow, F::Snow),
+        (Snow, F::Snow),
+        (HeavySnow, F::Snow),
+        (LightSleet, F::Snow),
+        (Sleet, F::Snow),
+        (HeavySleet, F::Snow),
+        (Cold, F::Temperature),
+        (Hot, F::Temperature),
+    ]
+};
+
 /// The severity scale of METEO§5.4, mildest first. It bounds the intents of a
 /// generated plan and measures how far the weather may jump between two slots.
 pub const SEVERITY_SCALE: [WeatherCondition; 11] = [
@@ -206,6 +260,18 @@ mod tests {
         assert_eq!(serde_json::to_string(&OvercastClouds).unwrap(), "\"overcast_clouds\"");
         let back: WeatherCondition = serde_json::from_str("\"heavy_rain\"").unwrap();
         assert_eq!(back, HeavyRain, "the name reads back");
+    }
+
+    /// METEO§9: the screen's list holds every condition once — a condition
+    /// forgotten there would be one the player can never pick.
+    #[test]
+    fn the_display_order_lists_every_condition_once() {
+        let listed: std::collections::HashSet<_> = DISPLAY_ORDER.iter().map(|(c, _)| *c).collect();
+        assert_eq!(listed.len(), ALL.len(), "no condition twice, none missing");
+        assert!(
+            ALL.iter().all(|c| listed.contains(c)),
+            "every condition of CSP is listed"
+        );
     }
 
     /// METEO§5.4: the scale goes from clear to heavy rain, and rain sits at its

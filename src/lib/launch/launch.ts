@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import { PAUSE_SESSION, pauseGridThumbs } from "$lib/gridthumbs/gridThumbs.svelte";
-import type { LiveWeather, PureStartOptions, WeatherPlanRef } from "$lib/weather/weather";
+import type { LiveWeather, PureStartOptions, WeatherCondition, WeatherPlanRef } from "$lib/weather/weather";
 import type { Opponent } from "./opponent";
 
 export type SessionType = "practice" | "hotlap" | "race" | "trackday";
@@ -290,6 +290,20 @@ export interface ImplicitConditions {
   road: number;
   wind_speed_kmh: number;
   wind_direction_deg: number;
+}
+
+/** One condition of CSP for the list behind the tiles (METEO§9.1). */
+export interface ConditionChoice {
+  condition: WeatherCondition;
+  family: "sky" | "visibility" | "rain" | "storm" | "snow" | "temperature";
+  /** The preset's `WeatherId`: `*<ac.WeatherType>`. */
+  weather: string;
+  wet: boolean;
+}
+
+/** Every condition of CSP, in the screen's order; empty without CSP. */
+export function weatherConditionChoices(): Promise<ConditionChoice[]> {
+  return invoke<ConditionChoice[]>("weather_condition_choices");
 }
 
 export function weatherOptions(): Promise<WeatherOption[]> {

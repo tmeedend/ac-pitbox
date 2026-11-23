@@ -13,10 +13,16 @@
   // mémorisation de l'override) reste dans Launch.svelte, qui pilote aussi ce
   // même état depuis d'autres sources (presets, sessions sauvegardées) — ce
   // bloc ne fait qu'afficher et notifier.
-  import type { RaceSetup, Season, TrackStateOption, TrackSun, WeatherOption } from "$lib/launch/launch";
+  import type { ConditionChoice, RaceSetup, Season, TrackStateOption, TrackSun, WeatherOption } from "$lib/launch/launch";
   import TrackConditionBlock from "./TrackConditionBlock.svelte";
   import { t } from "$lib/i18n/index.svelte";
-  import { WEATHER_IDS, WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
+  import {
+    CONDITION_FAMILIES,
+    FAMILY_KEYS,
+    WEATHER_IDS,
+    WEATHER_LABEL_KEYS,
+    optionOfCondition,
+  } from "$lib/launch/weatherIntents";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
@@ -24,11 +30,12 @@
   import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
-  import { conditionOfTile } from "$lib/weather/plans";
+  import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
 
   let {
     setup,
     weathers,
+    conditions,
     selectedIntent,
     currentWeather,
     trackSupportsSeason,
@@ -44,6 +51,8 @@
   }: {
     setup: RaceSetup;
     weathers: WeatherOption[];
+    /** Every condition of CSP, behind the tiles (METEO§9.1); empty without CSP. */
+    conditions: ConditionChoice[];
     selectedIntent: string;
     currentWeather: WeatherOption | undefined;
     trackSupportsSeason: boolean;
@@ -166,6 +175,15 @@
   // Secteur affiché dans le sélecteur : la valeur recommandée par la météo
   // tombe rarement pile sur un multiple de 45°, on l'arrondit au plus proche
   // pour que le menu ait toujours une option correspondante sélectionnée.
+  // The full list behind the tiles (METEO§9.1). Folded by default; a
+  // condition picked there that no tile shows keeps it open, or the choice
+  // would be nowhere on screen.
+  let showAll = $state(false);
+  const pickedOffTiles = $derived(
+    !!selectedIntent && !(WEATHER_IDS as readonly string[]).includes(selectedIntent),
+  );
+  const expanded = $derived(showAll || pickedOffTiles);
+
   const windDirBucket = $derived(Math.round((setup.wind_direction_deg ?? 0) / 45) * 45 % 360);
 
   // Simple, Plan or Live (METEO§9). A session that names a plan or real
@@ -316,6 +334,32 @@
       </button>
     {/each}
   </div>
+  {#if conditions.length > 0}
+    {#if !pickedOffTiles}
+      <button type="button" class="more" onclick={() => (showAll = !showAll)}>
+        {t(expanded ? "launch.wxLess" : "launch.wxMore")}
+      </button>
+    {/if}
+    {#if expanded}
+      <div class="all">
+        {#each CONDITION_FAMILIES as family (family)}
+          <div class="fam">
+            <span class="lbl-key">{t(FAMILY_KEYS[family])}</span>
+            <div class="chips">
+              {#each conditions.filter((c) => c.family === family) as c (c.condition)}
+                <button
+                  type="button"
+                  class="chip"
+                  class:on={selectedIntent === c.condition}
+                  onclick={() => onselectintent(optionOfCondition(c))}
+                >{t(conditionLabelKey(c.condition))}</button>
+              {/each}
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  {/if}
   {/if}
   {#if mode === "simple" && currentWeather?.wet && !trackSupportsRain}
     <p class="warnbox spaced">
@@ -548,6 +592,50 @@
   }
   .mode {
     margin-bottom: 10px;
+  }
+  .more {
+    margin-top: 8px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .more:hover {
+    color: var(--txt2);
+  }
+  .all {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .fam {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  /* Same states as the tiles above (.wcard): a choice among others. */
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--txt2);
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  .chip:hover {
+    border-color: var(--muted2);
+  }
+  .chip.on {
+    border-color: var(--rosso);
+    background: var(--rosso-dim);
+    color: var(--rosso-bright);
   }
   .weather {
     display: grid;

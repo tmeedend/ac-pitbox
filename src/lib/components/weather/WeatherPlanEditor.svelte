@@ -10,6 +10,7 @@
   import { onMount } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
+  import { weatherConditionChoices } from "$lib/launch/launch";
   import Modal from "$lib/components/ui/Modal.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
@@ -56,6 +57,7 @@
   let confirmingDelete = $state(false);
 
   onMount(async () => {
+    allConditions = (await weatherConditionChoices().catch(() => [])).map((c) => c.condition);
     await reload();
     const start = plans.find((p) => p.id === selectedId);
     draft = start ? structuredClone($state.snapshot(start)) : newPlan(t("weatherPlan.untitled"), firstCondition);
@@ -146,7 +148,12 @@
       : t("weatherPlan.summarySlots", { count: fixed.length, minutes: totalMinutes(plan.content) ?? 0 });
   }
 
-  const conditionItems = CONDITION_CHOICES.map((c) => ({ value: c, key: conditionLabelKey(c) }));
+  // Every condition of CSP, in the order Simple lists them (METEO§9.1); the
+  // short list when CSP says nothing — a plan needs CSP to run anyway.
+  let allConditions = $state<WeatherCondition[]>([]);
+  const conditionItems = $derived(
+    (allConditions.length ? allConditions : CONDITION_CHOICES).map((c) => ({ value: c, key: conditionLabelKey(c) })),
+  );
 </script>
 
 <Modal title={t("weatherPlan.editorTitle")} {onclose} width="880px">

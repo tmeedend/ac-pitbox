@@ -251,6 +251,7 @@ pub fn run() {
             commands::media::get_thumbnail,
             commands::session::weather_stack,
             commands::session::weather_options,
+            commands::session::weather_condition_choices,
             commands::session::weather_conditions,
             commands::weather::weather_context,
             commands::weather::list_weather_plans,

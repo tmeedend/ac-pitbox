@@ -12,8 +12,9 @@ import type {
   WeatherSlot,
 } from "./weather";
 
-/** The conditions a slot can take in the editor: the severity scale of METEO§5.4,
- * plus what the simple tiles already offer (mist, fog, thunderstorm, snow). */
+/** The conditions a slot can take when CSP's full list is not at hand: the
+ * severity scale of METEO§5.4, plus what the simple tiles offer (mist, fog,
+ * thunderstorm, snow). */
 export const CONDITION_CHOICES: WeatherCondition[] = [
   "clear", "few_clouds", "scattered_clouds", "broken_clouds", "overcast_clouds",
   "mist", "fog",
@@ -40,10 +41,27 @@ const CONDITION_KEYS: Partial<Record<WeatherCondition, string>> = {
   thunderstorm: "weatherPlan.condition.thunderstorm",
   light_snow: "weatherPlan.condition.lightSnow",
   snow: "weatherPlan.condition.snow",
+  light_thunderstorm: "weatherPlan.condition.lightThunderstorm",
+  heavy_thunderstorm: "weatherPlan.condition.heavyThunderstorm",
+  heavy_snow: "weatherPlan.condition.heavySnow",
+  light_sleet: "weatherPlan.condition.lightSleet",
+  sleet: "weatherPlan.condition.sleet",
+  heavy_sleet: "weatherPlan.condition.heavySleet",
+  smoke: "weatherPlan.condition.smoke",
+  haze: "weatherPlan.condition.haze",
+  sand: "weatherPlan.condition.sand",
+  dust: "weatherPlan.condition.dust",
+  squalls: "weatherPlan.condition.squalls",
+  tornado: "weatherPlan.condition.tornado",
+  hurricane: "weatherPlan.condition.hurricane",
+  cold: "weatherPlan.condition.cold",
+  hot: "weatherPlan.condition.hot",
+  windy: "weatherPlan.condition.windy",
+  hail: "weatherPlan.condition.hail",
 };
 
-/** A condition outside the editor's list (a plan written by a later version)
- * still gets a label rather than a raw id. */
+/** A condition missing from this map (one a later CSP adds) still gets a
+ * label rather than a raw id. */
 export function conditionLabelKey(c: WeatherCondition): string {
   return CONDITION_KEYS[c] ?? "weatherPlan.condition.other";
 }

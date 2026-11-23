@@ -15,6 +15,9 @@ use std::collections::BTreeSet;
 
 use serde::Serialize;
 
+use pitbox_weather::condition::{ConditionFamily, WeatherCondition, DISPLAY_ORDER};
+use pitbox_weather::preset::PresetWeather;
+
 use crate::config::AppConfig;
 
 #[derive(Debug, Clone, Serialize)]
@@ -71,6 +74,9 @@ pub struct WeatherOption {
 struct Intent {
     id: &'static str,
     label: &'static str,
+    /// What the tile sends when CSP is there: a condition, played by the
+    /// controller CM picks for fixed weather (METEO§3.1, METEO§9.1).
+    condition: WeatherCondition,
     sol: &'static [&'static str],
     vanilla: &'static [&'static str],
     wet: bool,
@@ -80,6 +86,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "clear",
         label: "Beau",
+        condition: WeatherCondition::Clear,
         sol: &["sol_01_clear", "sol_00_no_clouds"],
         vanilla: &["3_clear", "4_mid_clear"],
         wet: false,
@@ -87,6 +94,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "few_clouds",
         label: "Quelques nuages",
+        condition: WeatherCondition::FewClouds,
         sol: &["sol_02_few_clouds", "sol_03_scattered_clouds"],
         vanilla: &["5_light_clouds", "4_mid_clear"],
         wet: false,
@@ -94,6 +102,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "overcast",
         label: "Couvert",
+        condition: WeatherCondition::OvercastClouds,
         sol: &["sol_06_overcast", "sol_05_broken_clouds"],
         vanilla: &["7_heavy_clouds", "6_mid_clouds"],
         wet: false,
@@ -101,6 +110,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "fog",
         label: "Brouillard",
+        condition: WeatherCondition::Fog,
         sol: &["sol_12_fog", "sol_11_mist"],
         vanilla: &["1_heavy_fog", "2_light_fog"],
         wet: false,
@@ -108,6 +118,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "light_rain",
         label: "Pluie légère",
+        condition: WeatherCondition::LightRain,
         sol: &["sol_34_light_rain", "sol_31_light_drizzle"],
         vanilla: &[],
         wet: true,
@@ -115,6 +126,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "rain",
         label: "Pluie",
+        condition: WeatherCondition::Rain,
         sol: &["sol_35_rain", "sol_36_heavy_rain"],
         vanilla: &[],
         wet: true,
@@ -122,6 +134,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "storm",
         label: "Orage",
+        condition: WeatherCondition::Thunderstorm,
         sol: &["sol_42_thunderstorm", "sol_43_heavy_thunderstorm"],
         vanilla: &[],
         wet: true,
@@ -129,6 +142,7 @@ const INTENTS: &[Intent] = &[
     Intent {
         id: "snow",
         label: "Neige",
+        condition: WeatherCondition::Snow,
         sol: &["sol_51_light_snow", "sol_52_snow", "sol_53_heavy_snow"],
         vanilla: &[],
         wet: true,
@@ -159,6 +173,20 @@ pub fn options(cfg: &AppConfig) -> Vec<WeatherOption> {
     INTENTS
         .iter()
         .map(|it| {
+            // With CSP, a tile is a condition (METEO§9.1): CSP plays any of
+            // them whatever weather folders are installed, and CM picks the
+            // folder it writes in race.ini itself.
+            if stack.csp {
+                return WeatherOption {
+                    id: it.id.to_string(),
+                    label: it.label.to_string(),
+                    available: true,
+                    weather: Some(PresetWeather::Static(it.condition).to_weather_id()),
+                    backend: Some("CSP".to_string()),
+                    reason: None,
+                    wet: it.condition.is_precipitation(),
+                };
+            }
             let sol_pick = pick(it.sol);
             let vanilla_pick = pick(it.vanilla);
             let (weather, backend, available, reason) = if let Some(w) = sol_pick {
@@ -191,6 +219,34 @@ pub fn options(cfg: &AppConfig) -> Vec<WeatherOption> {
                 reason,
                 wet: it.wet,
             }
+        })
+        .collect()
+}
+
+/// One condition of the full list behind the tiles (METEO§9.1).
+#[derive(Debug, Clone, Serialize)]
+pub struct ConditionChoice {
+    pub condition: WeatherCondition,
+    pub family: ConditionFamily,
+    /// The preset's `WeatherId`: `*<ac.WeatherType>`.
+    pub weather: String,
+    /// Something falls: RainFX matters.
+    pub wet: bool,
+}
+
+/// Every condition CSP knows, in the screen's order — empty without CSP,
+/// which is what plays them (METEO§9.1).
+pub fn condition_choices(cfg: &AppConfig) -> Vec<ConditionChoice> {
+    if !detect_stack(cfg).csp {
+        return Vec::new();
+    }
+    DISPLAY_ORDER
+        .iter()
+        .map(|(condition, family)| ConditionChoice {
+            condition: *condition,
+            family: *family,
+            weather: PresetWeather::Static(*condition).to_weather_id(),
+            wet: condition.is_precipitation(),
         })
         .collect()
 }
@@ -250,6 +306,47 @@ pub fn implicit_conditions(intent_id: &str, hour: f32, season: Option<&str>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn install(with_csp: bool) -> (crate::testutil::TempDir, AppConfig) {
+        let ac = crate::testutil::temp_dir("simple-weather");
+        for folder in ["3_clear", "7_heavy_clouds"] {
+            std::fs::create_dir_all(ac.join("content").join("weather").join(folder)).unwrap();
+        }
+        if with_csp {
+            std::fs::create_dir_all(ac.join("extension")).unwrap();
+        }
+        let cfg = AppConfig {
+            ac_install_path: Some(ac.to_path_buf()),
+            ..Default::default()
+        };
+        (ac, cfg)
+    }
+
+    /// METEO§9.1: with CSP, a tile sends a condition — rain included, even on
+    /// an install whose weather folders have none; without CSP, it keeps the
+    /// folder logic and rain stays out of reach.
+    #[test]
+    fn with_csp_a_tile_is_a_condition() {
+        let (_ac, csp) = install(true);
+        let tiles = options(&csp);
+        let rain = tiles.iter().find(|o| o.id == "rain").unwrap();
+        assert_eq!(rain.weather.as_deref(), Some("*7"), "Rain's ac.WeatherType id");
+        assert!(rain.available, "CSP plays rain without a rain folder");
+        assert_eq!(condition_choices(&csp).len(), 33, "every condition of CSP");
+
+        let (_ac, vanilla) = install(false);
+        let tiles = options(&vanilla);
+        assert_eq!(
+            tiles.iter().find(|o| o.id == "clear").unwrap().weather.as_deref(),
+            Some("3_clear"),
+            "without CSP, the folder"
+        );
+        assert!(
+            !tiles.iter().find(|o| o.id == "rain").unwrap().available,
+            "no rain without CSP"
+        );
+        assert!(condition_choices(&vanilla).is_empty(), "no list without CSP");
+    }
 
     #[test]
     fn season_shifts_ambient_and_road_together() {

@@ -481,9 +481,10 @@ bloc est trop étroit, chaque colonne de droite passe sous sa voisine.
 font qu'un — la première entrée de l'état de piste est « Auto (posé par la
 météo) ».
 
-- **Météo** : sept conditions en icônes (Beau, Quelques nuages, Couvert,
-  Brouillard, Pluie légère, Pluie, Orage). Température, vent et heure sont
-  proposés par condition + heure + stack météo, tous corrigeables.
+- **Météo** : huit tuiles en icônes (Beau, Quelques nuages, Couvert,
+  Brouillard, Pluie légère, Pluie, Orage, Neige), et avec CSP, sous elles, la
+  liste repliée de toutes ses conditions (METEO§9.1). Température, vent et heure
+  sont proposés par condition + heure + stack météo, tous corrigeables.
 - **L'état de piste** : un select, et **ses quatre vraies valeurs sous lui**,
   en lecture seule, avec le vocabulaire de CM (`INITIAL GRIP`, `GRIP TRANSFER`,
   `RANDOMIZATION`, `LAP GAIN`). Un état est un objet nommé porteur de quatre

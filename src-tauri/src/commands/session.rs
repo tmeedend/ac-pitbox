@@ -21,6 +21,13 @@ pub fn weather_options(app: AppHandle) -> Vec<crate::weather::WeatherOption> {
     crate::weather::options(&crate::config::load(&app))
 }
 
+/// Every condition of CSP, for the list behind the tiles (METEO§9.1); empty
+/// without CSP.
+#[tauri::command]
+pub fn weather_condition_choices(app: AppHandle) -> Vec<crate::weather::ConditionChoice> {
+    crate::weather::condition_choices(&crate::config::load(&app))
+}
+
 /// Température + vent **recommandés** (air/piste/vent) pour une intention +
 /// heure + saison optionnelle (SESSION§3.3). L'écran de session propose
 /// ces valeurs par défaut ; l'air et la piste restent ensuite modifiables à la

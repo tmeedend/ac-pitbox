@@ -45,6 +45,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       jamais essayés en jeu) et de la météo réelle (onglet Live, idem).
       L'historique dit désormais la météo en mots et montre les créneaux
       tombés (METEO§12.1).
+      Puis Simple avec CSP : les tuiles envoient une condition (`*<id>`) et
+      « Plus de météos » déplie les 33 conditions (METEO§9.1).
+      **Reste** : un lancement Simple en jeu avec le contrôleur des météos
+      fixes de CM sur Default (les essais ont tous été faits sur Pure Static) :
+      vérifier la pluie et l'état de piste « Auto ». Repérés sans les traiter :
+      un preset importé de CM revient sans météo sélectionnée (son WeatherId
+      `*<id>` pourrait désigner sa condition), et les raisons d'indisponibilité
+      des tuiles sont des phrases françaises en dur (`weather/mod.rs`), pas des
+      clés i18n.
       **Pièges payés** — relevés sur trois lancements réels depuis CM :
       - Pit Box n'écrit ni `race.ini` ni `cfg/extension/state/` : tout passe
         par le `WeatherId` du preset, et CM **réécrit vide** le fichier de
