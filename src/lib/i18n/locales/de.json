@@ -598,6 +598,8 @@
     "fuelLabel": "Kraftstoffverbrauch",
     "tyreLabel": "Reifenverschleiß",
     "laps": "Runden (oder Dauer in Minuten)",
+    "wxMore": "Mehr Wetter",
+    "wxLess": "Weniger",
     "wxClear": "Klar",
     "wxFewClouds": "Leicht bewölkt",
     "wxOvercast": "Bedeckt",
@@ -1213,6 +1215,52 @@
       "gainedOne": "1 ergänzt",
       "changedOne": "1 geändert",
       "lostOne": "1 geleert"
+    }
+  },
+  "weatherPlan": {
+    "condition": {
+      "clear": "Klar",
+      "fewClouds": "Leicht bewölkt",
+      "scatteredClouds": "Aufgelockert bewölkt",
+      "brokenClouds": "Stark bewölkt",
+      "overcastClouds": "Bedeckt",
+      "mist": "Dunst",
+      "fog": "Nebel",
+      "lightDrizzle": "Leichter Nieselregen",
+      "drizzle": "Nieselregen",
+      "heavyDrizzle": "Starker Nieselregen",
+      "lightRain": "Leichter Regen",
+      "rain": "Regen",
+      "heavyRain": "Starkregen",
+      "thunderstorm": "Gewitter",
+      "lightSnow": "Leichter Schneefall",
+      "snow": "Schnee",
+      "lightThunderstorm": "Leichtes Gewitter",
+      "heavyThunderstorm": "Schweres Gewitter",
+      "heavySnow": "Starker Schneefall",
+      "lightSleet": "Leichter Schneeregen",
+      "sleet": "Schneeregen",
+      "heavySleet": "Starker Schneeregen",
+      "smoke": "Rauch",
+      "haze": "Trockener Dunst",
+      "sand": "Sand",
+      "dust": "Staub",
+      "squalls": "Böen",
+      "tornado": "Tornado",
+      "hurricane": "Hurrikan",
+      "cold": "Kälte",
+      "hot": "Hitze",
+      "windy": "Windig",
+      "hail": "Hagel",
+      "other": "Andere"
+    },
+    "family": {
+      "sky": "Himmel",
+      "visibility": "Sicht",
+      "rain": "Regen",
+      "storm": "Gewitter",
+      "snow": "Schnee und Schneeregen",
+      "temperature": "Temperatur"
     }
   }
 }

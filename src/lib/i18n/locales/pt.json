@@ -598,6 +598,8 @@
     "fuelLabel": "Consumo de combustível",
     "tyreLabel": "Desgaste dos pneus",
     "laps": "Voltas (ou duração em minutos)",
+    "wxMore": "Mais condições",
+    "wxLess": "Menos",
     "wxClear": "Céu limpo",
     "wxFewClouds": "Poucas nuvens",
     "wxOvercast": "Encoberto",
@@ -1213,6 +1215,52 @@
       "gainedOne": "1 preenchida",
       "changedOne": "1 modificada",
       "lostOne": "1 esvaziada"
+    }
+  },
+  "weatherPlan": {
+    "condition": {
+      "clear": "Céu limpo",
+      "fewClouds": "Poucas nuvens",
+      "scatteredClouds": "Nuvens dispersas",
+      "brokenClouds": "Nublado",
+      "overcastClouds": "Encoberto",
+      "mist": "Névoa",
+      "fog": "Neblina",
+      "lightDrizzle": "Chuvisco fraco",
+      "drizzle": "Chuvisco",
+      "heavyDrizzle": "Chuvisco forte",
+      "lightRain": "Chuva fraca",
+      "rain": "Chuva",
+      "heavyRain": "Chuva forte",
+      "thunderstorm": "Tempestade",
+      "lightSnow": "Neve fraca",
+      "snow": "Neve",
+      "lightThunderstorm": "Tempestade fraca",
+      "heavyThunderstorm": "Tempestade forte",
+      "heavySnow": "Neve forte",
+      "lightSleet": "Água-neve fraca",
+      "sleet": "Água-neve",
+      "heavySleet": "Água-neve forte",
+      "smoke": "Fumo",
+      "haze": "Bruma seca",
+      "sand": "Areia",
+      "dust": "Poeira",
+      "squalls": "Rajadas",
+      "tornado": "Tornado",
+      "hurricane": "Furacão",
+      "cold": "Frio",
+      "hot": "Calor",
+      "windy": "Ventoso",
+      "hail": "Granizo",
+      "other": "Outro"
+    },
+    "family": {
+      "sky": "Céu",
+      "visibility": "Visibilidade",
+      "rain": "Chuva",
+      "storm": "Tempestades",
+      "snow": "Neve e água-neve",
+      "temperature": "Temperatura"
     }
   }
 }

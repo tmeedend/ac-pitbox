@@ -598,6 +598,8 @@
     "fuelLabel": "Consumo de combustible",
     "tyreLabel": "Desgaste de neumáticos",
     "laps": "Vueltas (o duración en minutos)",
+    "wxMore": "Más condiciones",
+    "wxLess": "Menos",
     "wxClear": "Despejado",
     "wxFewClouds": "Poco nuboso",
     "wxOvercast": "Cubierto",
@@ -1213,6 +1215,52 @@
       "gainedOne": "1 completada",
       "changedOne": "1 modificada",
       "lostOne": "1 vaciada"
+    }
+  },
+  "weatherPlan": {
+    "condition": {
+      "clear": "Despejado",
+      "fewClouds": "Poco nuboso",
+      "scatteredClouds": "Nubes dispersas",
+      "brokenClouds": "Nuboso",
+      "overcastClouds": "Cubierto",
+      "mist": "Neblina",
+      "fog": "Niebla",
+      "lightDrizzle": "Llovizna ligera",
+      "drizzle": "Llovizna",
+      "heavyDrizzle": "Llovizna intensa",
+      "lightRain": "Lluvia ligera",
+      "rain": "Lluvia",
+      "heavyRain": "Lluvia fuerte",
+      "thunderstorm": "Tormenta",
+      "lightSnow": "Nieve ligera",
+      "snow": "Nieve",
+      "lightThunderstorm": "Tormenta ligera",
+      "heavyThunderstorm": "Tormenta fuerte",
+      "heavySnow": "Nieve intensa",
+      "lightSleet": "Aguanieve ligera",
+      "sleet": "Aguanieve",
+      "heavySleet": "Aguanieve intensa",
+      "smoke": "Humo",
+      "haze": "Calima",
+      "sand": "Arena",
+      "dust": "Polvo",
+      "squalls": "Turbonadas",
+      "tornado": "Tornado",
+      "hurricane": "Huracán",
+      "cold": "Frío",
+      "hot": "Calor",
+      "windy": "Ventoso",
+      "hail": "Granizo",
+      "other": "Otro"
+    },
+    "family": {
+      "sky": "Cielo",
+      "visibility": "Visibilidad",
+      "rain": "Lluvia",
+      "storm": "Tormentas",
+      "snow": "Nieve y aguanieve",
+      "temperature": "Temperatura"
     }
   }
 }

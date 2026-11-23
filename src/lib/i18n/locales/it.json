@@ -598,6 +598,8 @@
     "fuelLabel": "Consumo di carburante",
     "tyreLabel": "Usura delle gomme",
     "laps": "Giri (o durata in minuti)",
+    "wxMore": "Altre condizioni meteo",
+    "wxLess": "Meno",
     "wxClear": "Sereno",
     "wxFewClouds": "Poco nuvoloso",
     "wxOvercast": "Coperto",
@@ -1213,6 +1215,52 @@
       "gainedOne": "1 compilata",
       "changedOne": "1 modificata",
       "lostOne": "1 svuotata"
+    }
+  },
+  "weatherPlan": {
+    "condition": {
+      "clear": "Sereno",
+      "fewClouds": "Poco nuvoloso",
+      "scatteredClouds": "Nuvole sparse",
+      "brokenClouds": "Nuvoloso",
+      "overcastClouds": "Coperto",
+      "mist": "Foschia",
+      "fog": "Nebbia",
+      "lightDrizzle": "Pioviggine leggera",
+      "drizzle": "Pioviggine",
+      "heavyDrizzle": "Pioviggine intensa",
+      "lightRain": "Pioggia leggera",
+      "rain": "Pioggia",
+      "heavyRain": "Pioggia forte",
+      "thunderstorm": "Temporale",
+      "lightSnow": "Neve leggera",
+      "snow": "Neve",
+      "lightThunderstorm": "Temporale leggero",
+      "heavyThunderstorm": "Temporale forte",
+      "heavySnow": "Neve forte",
+      "lightSleet": "Nevischio leggero",
+      "sleet": "Nevischio",
+      "heavySleet": "Nevischio forte",
+      "smoke": "Fumo",
+      "haze": "Caligine",
+      "sand": "Sabbia",
+      "dust": "Polvere",
+      "squalls": "Groppi",
+      "tornado": "Tornado",
+      "hurricane": "Uragano",
+      "cold": "Freddo",
+      "hot": "Caldo",
+      "windy": "Ventoso",
+      "hail": "Grandine",
+      "other": "Altro"
+    },
+    "family": {
+      "sky": "Cielo",
+      "visibility": "Visibilità",
+      "rain": "Pioggia",
+      "storm": "Temporali",
+      "snow": "Neve e nevischio",
+      "temperature": "Temperatura"
     }
   }
 }
