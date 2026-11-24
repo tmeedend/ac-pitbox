@@ -12,6 +12,7 @@ mod byte_range;
 mod cardata;
 mod catalog_update;
 mod categories;
+mod championship;
 mod cm_stats;
 mod cmimport;
 mod cmwatch;
@@ -253,6 +254,30 @@ pub fn run() {
             commands::session::weather_options,
             commands::session::weather_condition_choices,
             commands::session::weather_conditions,
+            commands::championship::championship_list,
+            commands::championship::championship_view,
+            commands::championship::championship_create,
+            commands::championship::championship_save,
+            commands::championship::championship_delete,
+            commands::championship::championship_set_state,
+            commands::championship::championship_image,
+            commands::championship::championship_set_image,
+            commands::championship::championship_import,
+            commands::championship::championship_rulesets,
+            commands::championship::championship_save_ruleset,
+            commands::championship::championship_delete_ruleset,
+            commands::championship::championship_teams,
+            commands::championship::championship_save_team,
+            commands::championship::championship_delete_team,
+            commands::championship::championship_team_logo,
+            commands::championship::championship_set_team_logo,
+            commands::championship::championship_add_penalty,
+            commands::championship::championship_delete_penalty,
+            commands::championship::championship_launch_setup,
+            commands::championship::championship_return,
+            commands::championship::championship_generate,
+            commands::championship::championship_spread,
+            commands::championship::championship_template,
             commands::weather::weather_context,
             commands::weather::list_weather_plans,
             commands::weather::save_weather_plan,

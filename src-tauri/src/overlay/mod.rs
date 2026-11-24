@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 // `overlay::…`, as when all of it lived in a single file.
 mod apps;
 mod categories;
+mod championships;
 mod extras;
 mod journal;
 mod layers;
@@ -37,6 +38,7 @@ mod usage;
 
 pub use apps::*;
 pub use categories::*;
+pub use championships::*;
 pub use extras::*;
 pub use journal::*;
 pub use layers::*;

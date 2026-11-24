@@ -25,6 +25,7 @@ pub(super) const LIBRARY_PREFIX: &str = "bibliotheque/fichiers/";
 pub(super) const CLASSIFICATION_PREFIX: &str = "classement/";
 pub(super) const SESSIONS_PREFIX: &str = "sessions/";
 pub(super) const PREFERENCES_PREFIX: &str = "preferences/";
+pub(super) const CHAMPIONSHIPS_PREFIX: &str = "championnats/";
 /// The classification's files in `app_config_dir` (REGLES§2, TAXO§4).
 /// `tag-rules.json` only exists until it is migrated.
 pub(super) const CLASSIFICATION_FILES: &[&str] = &[

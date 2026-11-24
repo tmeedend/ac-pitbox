@@ -1,0 +1,367 @@
+//! One launch of a round, as the session the game receives (CHAMP§2, CHAMP§8.3).
+//!
+//! A launch becomes a Quick Drive setup: a Weekend (practice, qualifying,
+//! race), a Race, or a Practice. The player's own settings — assists, damage,
+//! fuel — come from the session screen's preset, handed in as `base`; what
+//! the championship decides is laid on top of it.
+
+use pitbox_championship::conditions::{resolve, Resolved, WeatherChoice};
+use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
+use pitbox_championship::grid::{race_grid, RaceGrid};
+use pitbox_championship::model::{Championship, Entry, Launch, Penalty, ResultLine, Round};
+use pitbox_championship::ruleset::Ruleset;
+use pitbox_weather::plan::{WeatherPlanId, WeatherPlanRef, WeatherSeed};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+/// What the launch journal keeps of a championship launch (RESULTAT§2), so
+/// the session the game writes back finds its round and its drivers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LaunchDetail {
+    pub championship_id: String,
+    pub round_id: String,
+    pub launch: usize,
+    /// Entry ids in the order the cars were sent: the player first, then the
+    /// opponents.
+    pub entries: Vec<String>,
+    /// The championship session each kind of the game's sessions stands for.
+    pub sessions: Vec<(SessionKind, usize)>,
+}
+
+/// The seed of a launch, derived from its round's (CHAMP§13.1).
+pub fn launch_seed(round_seed: u64, launch: usize) -> u64 {
+    pitbox_weather::generate::derive_launch_seed(round_seed, launch.min(u8::MAX as usize) as u8)
+}
+
+/// An opponent as the session screen's grid sends it (`launch::Opponent`).
+/// The nationality goes as the game's name when it resolves, else as written.
+fn opponent(e: &Entry) -> Value {
+    let nationality = e
+        .nationality
+        .as_deref()
+        .map(|raw| super::library::resolve_country(raw).unwrap_or_else(|| raw.to_string()));
+    json!({
+        "car_id": e.car_id,
+        "car_skin": e.skin,
+        "ai_level": e.ai_level,
+        "aggression": e.aggression,
+        "driver_name": (!e.driver_name.trim().is_empty()).then(|| e.driver_name.clone()),
+        "nationality": nationality,
+        "ballast": e.ballast,
+        "restrictor": e.restrictor,
+    })
+}
+
+/// The setup of launch `launch` of round `round`, laid on `base`, and what the
+/// journal keeps of it. Fails with an error key when the launch cannot start.
+pub fn build_setup(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    round: usize,
+    launch: usize,
+    base: Value,
+) -> Result<(Value, LaunchDetail), String> {
+    let r = champ
+        .rounds
+        .get(round)
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    let l = r
+        .launches
+        .get(launch)
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    let shape = quick_drive_shape(l).ok_or(crate::errors::CHAMPIONSHIP_LAUNCH_UNSUPPORTED)?;
+    let player = champ.player().ok_or(crate::errors::CHAMPIONSHIP_NO_PLAYER)?;
+    let cond = resolve(&champ.settings.conditions, &r.overrides, &l.overrides);
+
+    let grid = shape
+        .race
+        .map(|s| race_grid(champ, results, penalties, ruleset, (round, launch, s)));
+    let (opponents, start_position) = grid_order(champ, player, grid);
+    let mut setup = match base {
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
+    };
+    let sent = Sent {
+        champ,
+        player,
+        round: r,
+        launch: l,
+        shape,
+        cond,
+        opponents,
+        start_position,
+    };
+    let fields = session_fields(&sent);
+    let Sent { cond, opponents, .. } = sent;
+    for (k, v) in fields {
+        setup.insert(k.to_string(), v);
+    }
+    if let Some(state) = &cond.track_state.value {
+        setup.insert("track_state".into(), state.clone());
+    }
+    let (weather, plan) = weather_fields(&cond.weather.value, launch_seed(r.weather_seed, launch))?;
+    if let Some(w) = weather {
+        setup.insert("weather".into(), w);
+    }
+    setup.insert("weather_plan".into(), plan);
+
+    let setup = Value::Object(setup);
+    // What the launch will read, checked now rather than in the game.
+    serde_json::from_value::<crate::launch::RaceSetup>(setup.clone()).map_err(|e| format!("setup: {e}"))?;
+    let entries = std::iter::once(player.id.clone())
+        .chain(opponents.iter().map(|e| e.id.clone()))
+        .collect();
+    let sessions = [shape.practice, shape.qualifying, shape.race]
+        .into_iter()
+        .flatten()
+        .map(|i| (l.sessions[i].kind, i))
+        .collect();
+    Ok((
+        setup,
+        LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: r.id.clone(),
+            launch,
+            entries,
+            sessions,
+        },
+    ))
+}
+
+/// The opponents in the order they are sent, and the player's rank when
+/// Pit Box built the grid (CHAMP§8.3); the game's own grid, from its
+/// qualifying, keeps the entry order and no rank.
+fn grid_order<'a>(champ: &'a Championship, player: &Entry, grid: Option<RaceGrid>) -> (Vec<&'a Entry>, Option<usize>) {
+    let (order, rank) = match grid {
+        Some(RaceGrid::Ordered { order, .. }) => {
+            let rank = order.iter().position(|id| *id == player.id).map(|i| i + 1);
+            (order, rank)
+        }
+        _ => (champ.entries.iter().map(|e| e.id.clone()).collect(), None),
+    };
+    let opponents = order
+        .iter()
+        .filter(|id| **id != player.id)
+        .filter_map(|id| champ.entry(id))
+        .collect();
+    (opponents, rank)
+}
+
+/// What the championship decides in the setup: the player's car, the
+/// track, the opponents in grid order, the sessions and the conditions.
+struct Sent<'a> {
+    champ: &'a Championship,
+    player: &'a Entry,
+    round: &'a Round,
+    launch: &'a Launch,
+    shape: QuickDriveShape,
+    cond: Resolved,
+    opponents: Vec<&'a Entry>,
+    start_position: Option<usize>,
+}
+
+fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
+    let Sent {
+        champ,
+        player,
+        round: r,
+        launch: l,
+        shape,
+        cond,
+        opponents,
+        start_position,
+    } = sent;
+    let duration = |i: Option<usize>| i.map_or(0, |i| cond.duration_of(l.sessions[i].kind, l.sessions[i].duration));
+
+    vec![
+        ("car_id", json!(player.car_id)),
+        ("car_skin", json!(player.skin)),
+        ("player_ballast", json!(player.ballast)),
+        ("player_restrictor", json!(player.restrictor)),
+        ("track_id", json!(r.track_id)),
+        ("track_layout", json!(r.track_layout)),
+        (
+            "session_type",
+            json!(if shape.race.is_some() { "race" } else { "practice" }),
+        ),
+        (
+            "opponents",
+            Value::Array(opponents.iter().map(|e| opponent(e)).collect()),
+        ),
+        ("start_position", json!(start_position)),
+        ("ai_level", json!(champ.settings.ai_level)),
+        ("ai_spread", json!(champ.settings.ai_spread)),
+        ("aggression", json!(champ.settings.aggression)),
+        ("aggression_spread", json!(champ.settings.aggression_spread)),
+        ("penalties", json!(champ.settings.penalties)),
+        ("jump_start_penalty", json!(champ.settings.jump_start)),
+        ("practice_enabled", json!(shape.practice.is_some())),
+        ("practice_minutes", json!(duration(shape.practice))),
+        ("qualify_enabled", json!(shape.qualifying.is_some())),
+        ("qualify_minutes", json!(duration(shape.qualifying))),
+        ("laps", json!(duration(shape.race).max(1))),
+        ("time_hours", json!(cond.time_hours.value)),
+        ("ambient_c", json!(cond.ambient_c.value)),
+        ("road_c", json!(cond.road_c.value)),
+        ("time_multiplier", json!(cond.time_multiplier.value)),
+        ("weather_live", Value::Null),
+        ("compiled_weather", Value::Null),
+    ]
+}
+
+/// The simple weather's folder, or the plan with the launch's seed — never a
+/// fresh draw in a season (CHAMP§13.1). A plan leaves `weather` to the base.
+fn weather_fields(choice: &WeatherChoice, seed: u64) -> Result<(Option<Value>, Value), String> {
+    match choice {
+        WeatherChoice::Simple { weather } => Ok((Some(json!(weather)), Value::Null)),
+        WeatherChoice::Plan { id, name } => {
+            let reference = WeatherPlanRef {
+                id: WeatherPlanId(id.clone()),
+                last_known_name: name.clone(),
+                seed: WeatherSeed::Fixed(seed),
+            };
+            Ok((None, serde_json::to_value(reference).map_err(|e| e.to_string())?))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pitbox_championship::format::Template;
+    use pitbox_championship::grid::GridRule;
+    use pitbox_championship::model::{ChampionshipState, Round, SeasonSettings};
+    use pitbox_championship::ruleset::builtin_by_id;
+
+    fn entry(id: &str, player: bool) -> Entry {
+        Entry {
+            id: id.into(),
+            is_player: player,
+            driver_name: if player { String::new() } else { format!("Driver {id}") },
+            nationality: Some("NZ".into()),
+            car_id: "car_a".into(),
+            skin: Some("red".into()),
+            team_id: None,
+            ballast: if player { 5 } else { 10 },
+            restrictor: 0,
+            ai_level: None,
+            aggression: None,
+            hand_edited: Vec::new(),
+        }
+    }
+
+    fn champ(template: Template) -> Championship {
+        Championship {
+            id: "c".into(),
+            name: "c".into(),
+            description: String::new(),
+            author: String::new(),
+            state: ChampionshipState::Active,
+            ruleset_id: "builtin-f1-modern".into(),
+            team_ids: Vec::new(),
+            settings: SeasonSettings {
+                format: template.launches(),
+                ..Default::default()
+            },
+            generator: None,
+            source: None,
+            rounds: vec![Round {
+                id: "r1".into(),
+                track_id: "spa".into(),
+                track_layout: Some("gp".into()),
+                date: None,
+                name: None,
+                overrides: Default::default(),
+                weather_seed: 7,
+                format_overridden: false,
+                launches: template.launches().iter().map(|l| l.to_launch()).collect(),
+            }],
+            entries: vec![entry("me", true), entry("a", false), entry("b", false)],
+        }
+    }
+
+    fn f1() -> Ruleset {
+        builtin_by_id("builtin-f1-modern").unwrap()
+    }
+
+    /// CHAMP§2, CHAMP§8.2: a Grand Prix is one Weekend, the game builds the grid
+    /// from its qualifying, and the base's own settings are kept.
+    #[test]
+    fn a_grand_prix_is_one_weekend_on_the_base_settings() {
+        let c = champ(Template::GrandPrix);
+        let (setup, detail) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({"damage": 30, "abs": "off"})).unwrap();
+        assert_eq!(setup["session_type"], "race");
+        assert_eq!(setup["practice_enabled"], true);
+        assert_eq!(setup["qualify_enabled"], true);
+        assert_eq!(setup["laps"], 10, "the season's laps");
+        assert_eq!(setup["damage"], 30, "the player's own setting kept");
+        assert_eq!(setup["start_position"], Value::Null, "the game's grid");
+        assert_eq!(setup["player_ballast"], 5);
+        assert_eq!(setup["opponents"].as_array().unwrap().len(), 2);
+        assert_eq!(setup["opponents"][0]["driver_name"], "Driver a");
+        assert_eq!(detail.entries, ["me", "a", "b"], "player first");
+        assert_eq!(detail.sessions.len(), 3);
+    }
+
+    /// CHAMP§8.3: the second launch of a sprint weekend is a Race whose grid
+    /// Pit Box built — the player placed where the rule says.
+    #[test]
+    fn a_built_grid_sends_the_order_and_the_player_rank() {
+        let mut c = champ(Template::Sprint);
+        c.rounds[0].launches[1].sessions[0].grid = Some(GridRule::ReverseStandings);
+        let results: Vec<ResultLine> = ["me", "a", "b"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| ResultLine {
+                round_id: "r1".into(),
+                launch: 0,
+                session: 2,
+                kind: SessionKind::SprintRace,
+                entry_id: (*id).into(),
+                position: i as u32 + 1,
+                laps: 3,
+                best_lap_ms: None,
+                total_ms: 1000 * i as u64,
+                dnf: false,
+            })
+            .collect();
+        let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 1, json!({})).unwrap();
+        assert_eq!(setup["qualify_enabled"], false, "a Race, not a Weekend");
+        assert_eq!(setup["start_position"], 3, "the sprint winner starts last");
+        assert_eq!(detail.entries, ["me", "b", "a"], "reversed");
+    }
+
+    /// CHAMP§13.1: a plan travels with the launch's derived seed, never fresh.
+    #[test]
+    fn a_plan_is_sent_with_the_launch_seed() {
+        let mut c = champ(Template::Sprint);
+        c.settings.conditions.weather = WeatherChoice::Plan {
+            id: "wp-1".into(),
+            name: "Shower".into(),
+        };
+        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
+        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({})).unwrap();
+        let seed = |s: &Value| s["weather_plan"]["seed"]["fixed"].as_str().unwrap().to_string();
+        assert_eq!(seed(&first), launch_seed(7, 0).to_string());
+        assert_ne!(seed(&first), seed(&second), "sprint and race draw apart");
+    }
+
+    /// A launch Quick Drive cannot start is refused before the game.
+    #[test]
+    fn an_impossible_launch_is_refused() {
+        let mut c = champ(Template::GrandPrix);
+        c.rounds[0].launches[0].sessions.reverse();
+        assert_eq!(
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            crate::errors::CHAMPIONSHIP_LAUNCH_UNSUPPORTED
+        );
+        c.entries.retain(|e| !e.is_player);
+        c.rounds[0].launches = Template::GrandPrix.launches().iter().map(|l| l.to_launch()).collect();
+        assert_eq!(
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            crate::errors::CHAMPIONSHIP_NO_PLAYER
+        );
+    }
+}

@@ -1873,7 +1873,14 @@
     "gameShotNeverStarted": "The game did not start. Content Manager may be waiting for something: look at its window.",
     "gameShotTimedOut": "The game was still running after five minutes. Close it: the thumbnail was not rendered.",
     "gameShotNoImage": "The game closed without producing the thumbnail. This version of Custom Shaders Patch may not support it.",
-    "steamRestartNeeded": "Steam is running, but the game will not find it: restart Steam, then try again."
+    "steamRestartNeeded": "Steam is running, but the game will not find it: restart Steam, then try again.",
+    "championshipNotFound": "This championship no longer exists.",
+    "championshipRoundMissing": "This round no longer exists in the championship.",
+    "championshipLaunchUnsupported": "Content Manager can't start this launch: one race per launch, after its practice and qualifying.",
+    "championshipNoPlayer": "Add yourself to the entry list before starting a round.",
+    "championshipRoundBlocked": "This round can't be run as it stands: fix what its card points out first.",
+    "championshipNotAChamp": "This file isn't a Content Manager championship.",
+    "championshipRulesetInUse": "A championship still uses this ruleset."
   },
   "pack": {
     "tabMembers": "Mods",

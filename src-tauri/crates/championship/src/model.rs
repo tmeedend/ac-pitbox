@@ -130,6 +130,9 @@ pub struct Round {
     #[serde(default)]
     pub overrides: ConditionOverrides,
     /// The round's weather seed (CHAMP§13.1): every launch derives its own.
+    /// A string in JSON: the frontend reads numbers as doubles, and a seed
+    /// rounded on its way back no longer replays the round (METEO§5.5).
+    #[serde(with = "pitbox_weather::plan::seed_string")]
     pub weather_seed: u64,
     /// The round has its own weekend; otherwise `launches` follows the
     /// season's format and is rewritten when it changes.

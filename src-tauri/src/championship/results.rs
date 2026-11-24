@@ -1,0 +1,270 @@
+//! A championship launch coming back from the game (CHAMP§9.3, CHAMP§14.4): the
+//! sessions the game wrote become result lines of the round, and the season
+//! moves on.
+
+use pitbox_championship::format::SessionKind;
+use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultLine};
+use rusqlite::Connection;
+
+use super::launch::LaunchDetail;
+use crate::overlay::{self, Launch, StoredResult};
+use crate::raceresult::{SessionKind as GameKind, SessionResult};
+
+/// Which championship entry drove car `i` of the game's file. The player is
+/// car 0; an opponent is found by its name, then its car and livery, then its
+/// car, then the order it was sent in — the game may name a driver after its
+/// livery when none was sent.
+fn match_entries(champ: &Championship, detail: &LaunchDetail, result: &SessionResult) -> Vec<Option<String>> {
+    let sent: Vec<&Entry> = detail.entries.iter().filter_map(|id| champ.entry(id)).collect();
+    let mut taken = vec![false; sent.len()];
+    let mut out = Vec::with_capacity(result.entries.len());
+    for (i, car) in result.entries.iter().enumerate() {
+        if i == 0 {
+            out.push(sent.first().filter(|e| e.is_player).map(|e| e.id.clone()));
+            if !sent.is_empty() {
+                taken[0] = true;
+            }
+            continue;
+        }
+        let same_car = |e: &Entry| e.car_id.eq_ignore_ascii_case(&car.car_id);
+        let same_skin = |e: &Entry| e.skin.as_deref().is_some_and(|s| s.eq_ignore_ascii_case(&car.skin));
+        let named = |e: &Entry| {
+            !e.driver_name.trim().is_empty() && e.driver_name.trim().eq_ignore_ascii_case(car.driver_name.trim())
+        };
+        let tests: [&dyn Fn(&Entry) -> bool; 3] =
+            [&|e| named(e) && same_car(e), &|e| same_car(e) && same_skin(e), &|e| {
+                same_car(e)
+            }];
+        let found = tests
+            .iter()
+            .find_map(|t| (1..sent.len()).find(|&j| !taken[j] && t(sent[j])))
+            .or_else(|| (i < sent.len() && !taken[i]).then_some(i));
+        match found {
+            Some(j) => {
+                taken[j] = true;
+                out.push(Some(sent[j].id.clone()));
+            }
+            None => out.push(None),
+        }
+    }
+    out
+}
+
+fn kind_matches(game: GameKind, ours: SessionKind) -> bool {
+    match game {
+        GameKind::Practice => ours == SessionKind::Practice,
+        GameKind::Qualifying => ours.is_qualifying(),
+        GameKind::Race => ours.is_race(),
+        GameKind::Hotlap | GameKind::Other => false,
+    }
+}
+
+/// The lines of one launch, from what the game wrote.
+pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionResult) -> Vec<ResultLine> {
+    let who = match_entries(champ, detail, result);
+    let mut used = vec![false; detail.sessions.len()];
+    let mut out = Vec::new();
+    for outcome in &result.sessions {
+        let Some(slot) =
+            (0..detail.sessions.len()).find(|&k| !used[k] && kind_matches(outcome.kind, detail.sessions[k].0))
+        else {
+            continue;
+        };
+        used[slot] = true;
+        let (kind, session) = detail.sessions[slot];
+        for s in &outcome.standings {
+            let Some(Some(entry_id)) = who.get(s.car) else {
+                log::warn!("championship: car {} of the game's file matches no entry", s.car);
+                continue;
+            };
+            out.push(ResultLine {
+                round_id: detail.round_id.clone(),
+                launch: detail.launch,
+                session,
+                kind,
+                entry_id: entry_id.clone(),
+                position: s.position,
+                laps: s.laps,
+                best_lap_ms: s.best_lap_ms,
+                total_ms: s.total_ms,
+                dnf: s.dnf,
+            });
+        }
+    }
+    out
+}
+
+/// Every launch of every round has a result: the season is over.
+pub fn season_complete(champ: &Championship, results: &[ResultLine]) -> bool {
+    !champ.rounds.is_empty()
+        && champ
+            .rounds
+            .iter()
+            .all(|r| (0..r.launches.len()).all(|l| results.iter().any(|x| x.round_id == r.id && x.launch == l)))
+}
+
+/// The seed the launch's weather was drawn from, as the journal kept it
+/// (CHAMP§13.1).
+fn seed_of(launch: &Launch) -> Option<String> {
+    let setup: serde_json::Value = serde_json::from_str(launch.setup.as_deref()?).ok()?;
+    let seed = setup.get("compiled_weather")?.get("resolved_seed")?;
+    seed.as_str()
+        .map(str::to_string)
+        .or_else(|| seed.as_u64().map(|n| n.to_string()))
+}
+
+/// Records a championship launch the game has closed on: its lines replace
+/// what an earlier run of the same launch left, and the state follows —
+/// active once a launch has run, finished once every one has. Best-effort
+/// for the caller: the session itself is already in the history.
+pub fn record(
+    conn: &Connection,
+    launch: &Launch,
+    session_id: Option<i64>,
+    result: &SessionResult,
+) -> Result<(), String> {
+    let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
+        .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
+    let champ = overlay::load_championship(conn, &detail.championship_id)
+        .map_err(|e| e.to_string())?
+        .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
+    let now = super::now();
+    let seed = seed_of(launch);
+    let stored: Vec<StoredResult> = lines_of(&champ, &detail, result)
+        .into_iter()
+        .map(|line| StoredResult {
+            id: super::new_id("res"),
+            line,
+            session_id,
+            launch_seed: seed.clone(),
+            recorded_at: now.clone(),
+        })
+        .collect();
+    if stored.is_empty() {
+        log::warn!("championship: launch {} brought no line back", launch.id);
+        return Ok(());
+    }
+    overlay::replace_launch_results(conn, &champ.id, &detail.round_id, detail.launch, &stored)
+        .map_err(|e| e.to_string())?;
+    let all: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.line)
+        .collect();
+    let state = if season_complete(&champ, &all) {
+        ChampionshipState::Finished
+    } else {
+        ChampionshipState::Active
+    };
+    if state != champ.state {
+        overlay::set_championship_state(conn, &champ.id, state, &now).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::raceresult::{Entry as GameEntry, SessionOutcome, Standing};
+
+    fn entry(id: &str, player: bool, name: &str, car: &str, skin: &str) -> Entry {
+        Entry {
+            id: id.into(),
+            is_player: player,
+            driver_name: name.into(),
+            nationality: None,
+            car_id: car.into(),
+            skin: Some(skin.into()),
+            team_id: None,
+            ballast: 0,
+            restrictor: 0,
+            ai_level: None,
+            aggression: None,
+            hand_edited: Vec::new(),
+        }
+    }
+
+    fn standing(position: u32, car: usize) -> Standing {
+        Standing {
+            position,
+            car,
+            driver_name: String::new(),
+            car_id: String::new(),
+            skin: String::new(),
+            laps: 10,
+            best_lap_ms: Some(90_000),
+            total_ms: 900_000 + u64::from(position),
+            dnf: false,
+        }
+    }
+
+    fn outcome(kind: GameKind, order: &[usize]) -> SessionOutcome {
+        SessionOutcome {
+            name: String::new(),
+            kind,
+            race_laps: 10,
+            duration_minutes: 0,
+            standings: order
+                .iter()
+                .enumerate()
+                .map(|(i, car)| standing(i as u32 + 1, *car))
+                .collect(),
+            player_laps: Vec::new(),
+            any_lap_begun: true,
+        }
+    }
+
+    /// CHAMP§9.3: the game's cars find their entries even when the game
+    /// lists them in another order, and each session its championship
+    /// session.
+    #[test]
+    fn the_game_file_becomes_lines_of_the_round() {
+        let mut champ: Championship = serde_json::from_value(serde_json::json!({
+            "id": "c", "name": "c", "ruleset_id": "builtin-f1-modern",
+            "rounds": [], "entries": []
+        }))
+        .unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car_a", "1"),
+            entry("x", false, "", "car_b", "blue"),
+            entry("y", false, "Ana", "car_b", "red"),
+        ];
+        let detail = LaunchDetail {
+            championship_id: "c".into(),
+            round_id: "r1".into(),
+            launch: 0,
+            entries: vec!["me".into(), "x".into(), "y".into()],
+            sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
+        };
+        // The game wrote Ana first among the AI, under her own name.
+        let game = |name: &str, car: &str, skin: &str| GameEntry {
+            driver_name: name.into(),
+            car_id: car.into(),
+            skin: skin.into(),
+        };
+        let result = SessionResult {
+            track: "spa".into(),
+            entries: vec![
+                game("Me", "car_a", "1"),
+                game("Ana", "car_b", "red"),
+                game("Livery Name", "car_b", "blue"),
+            ],
+            sessions: vec![
+                outcome(GameKind::Qualifying, &[2, 0, 1]),
+                outcome(GameKind::Race, &[1, 0, 2]),
+            ],
+        };
+        let lines = lines_of(&champ, &detail, &result);
+        assert_eq!(lines.len(), 6);
+        let race: Vec<&str> = lines
+            .iter()
+            .filter(|l| l.session == 2)
+            .map(|l| l.entry_id.as_str())
+            .collect();
+        assert_eq!(race, ["y", "me", "x"], "Ana won, matched by her name");
+        assert!(lines
+            .iter()
+            .filter(|l| l.session == 1)
+            .all(|l| l.kind == SessionKind::Qualifying));
+    }
+}

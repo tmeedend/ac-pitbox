@@ -1373,3 +1373,62 @@ fn sessions_travel_once_and_without_the_machine() {
         .unwrap();
     assert_eq!(n, 2, "car_a was here already; car_b comes");
 }
+
+/// Rule (CHAMP§12): an archive with only the Championships part checked holds
+/// no base, and brings the seasons in all the same; already there, they stay.
+#[test]
+fn championships_travel_in_a_part_of_their_own() {
+    let root = crate::testutil::temp_dir("transfer-championships");
+    let src = source(&root);
+    let season = crate::championship::create(&src.conn(), "Season").unwrap();
+    let file = root.join("seasons.pitbox");
+    let exported = export(
+        &src.db,
+        &src.cfg,
+        &src.places,
+        &[Part::Championships],
+        &Thumbs::default(),
+        &file,
+    )
+    .unwrap();
+    assert_eq!(exported.counts.championships, 1);
+    let names: Vec<String> = entries(&file).into_iter().map(|(n, _)| n).collect();
+    assert!(!names.iter().any(|n| n == DATABASE_ENTRY), "no base in this archive");
+    assert!(
+        names.iter().any(|n| n == "championnats/championships.json"),
+        "{names:?}"
+    );
+
+    let dest = Install::new(&root, "dest", &["ks_mazda_mx5_cup"]);
+    let parts = [Part::Championships];
+    let rules = crate::rules::default_rules();
+    let first = import(
+        &dest.db,
+        &dest.cfg,
+        &dest.places,
+        &rules,
+        &file,
+        &parts,
+        &Choices::default(),
+    )
+    .unwrap();
+    assert_eq!((first.championships_added, first.championships_kept), (1, 0));
+    assert!(crate::overlay::load_championship(&dest.conn(), &season.id)
+        .unwrap()
+        .is_some());
+    let again = import(
+        &dest.db,
+        &dest.cfg,
+        &dest.places,
+        &rules,
+        &file,
+        &parts,
+        &Choices::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        (again.championships_added, again.championships_kept),
+        (0, 1),
+        "never twice"
+    );
+}

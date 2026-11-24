@@ -24,6 +24,12 @@ fn every_listing_runs_on_a_fresh_database() {
     list_all_layers(&conn).expect("all layers");
     list_all_subs(&conn).expect("all sub_mods");
     list_chosen_track_categories(&conn).expect("online_track_categories");
+    list_championships(&conn).expect("championship");
+    list_championship_results(&conn, "x").expect("championship_result");
+    list_championship_penalties(&conn, "x").expect("championship_penalty");
+    list_teams(&conn).expect("team");
+    list_user_rulesets(&conn).expect("championship_ruleset");
+    load_championship(&conn, "x").expect("championship rounds and entries");
     drop(base);
 }
 

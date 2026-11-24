@@ -494,3 +494,51 @@ fn a_session_run_under_a_plan_tells_its_slots() {
         other => panic!("a schedule was expected, got {other:?}"),
     }
 }
+
+// CHAMP§9.3: a championship launch is recorded like a session, and its result
+// also goes to its round, which makes the season active.
+#[test]
+fn a_championship_launch_brings_its_result_to_the_round() {
+    use pitbox_championship::format::SessionKind;
+    let (dir, conn) = base();
+    let mut champ = crate::championship::create(&conn, "Season").unwrap();
+    let car = "ks_lamborghini_huracan_performante";
+    champ.entries = vec![serde_json::from_value(serde_json::json!({
+        "id": "me", "is_player": true, "car_id": car
+    }))
+    .unwrap()];
+    champ.rounds = vec![serde_json::from_value(serde_json::json!({
+        "id": "r1", "track_id": "monza", "weather_seed": "1",
+        "launches": [{"sessions": [{"kind": "practice"}]}]
+    }))
+    .unwrap()];
+    overlay::save_championship(&conn, &champ, "t").unwrap();
+
+    let id = launch(&conn, LaunchKind::Championship, car, "monza", now_ms() - 60_000);
+    let detail = crate::championship::launch::LaunchDetail {
+        championship_id: champ.id.clone(),
+        round_id: "r1".into(),
+        launch: 0,
+        entries: vec!["me".into()],
+        sessions: vec![(SessionKind::Practice, 0)],
+    };
+    conn.execute(
+        "UPDATE launch_log SET detail = ?2 WHERE id = ?1",
+        rusqlite::params![id, serde_json::to_string(&detail).unwrap()],
+    )
+    .unwrap();
+    let file = write_result(&dir, LAPS);
+    let closed = game_closed(&conn, Some(&file), now_ms(), None).unwrap().expect("open");
+    assert!(closed.session_id.is_some(), "in the history like any session");
+    let lines = overlay::list_championship_results(&conn, &champ.id).unwrap();
+    assert!(!lines.is_empty(), "the round has its lines");
+    assert!(lines
+        .iter()
+        .all(|l| l.line.entry_id == "me" && l.session_id == closed.session_id));
+    let state = overlay::load_championship(&conn, &champ.id).unwrap().unwrap().state;
+    assert_eq!(
+        state,
+        pitbox_championship::model::ChampionshipState::Finished,
+        "its only launch has run"
+    );
+}

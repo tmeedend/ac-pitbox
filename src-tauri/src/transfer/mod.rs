@@ -59,15 +59,19 @@ pub enum Part {
     Profiles,
     /// The application's and the screens' preferences, never a path.
     Preferences,
+    /// Championships with their results, the teams, rulesets and weather
+    /// plans they use (CHAMP§12): JSON beside the base, never in it.
+    Championships,
 }
 
 impl Part {
-    pub const ALL: [Part; 5] = [
+    pub const ALL: [Part; 6] = [
         Part::Library,
         Part::Classification,
         Part::Sessions,
         Part::Profiles,
         Part::Preferences,
+        Part::Championships,
     ];
 }
 
@@ -110,6 +114,7 @@ pub struct Counts {
     pub profiles: usize,
     pub sessions: usize,
     pub grids: usize,
+    pub championships: usize,
 }
 
 /// `pitbox-export.json`, at the root of the zip (EXPORT§6).
@@ -259,6 +264,10 @@ pub struct ImportReport {
     pub classification_kept: Vec<String>,
     pub active_at_export: usize,
     pub library_bytes_at_export: u64,
+    /// Championships brought in, and those already here by id, kept as they
+    /// are (CHAMP§12).
+    pub championships_added: usize,
+    pub championships_kept: usize,
 }
 
 // --- Export ------------------------------------------------------------------
@@ -357,6 +366,11 @@ fn build(db: &Db, cfg: &AppConfig, places: &Places, parts: &[Part], thumbs: &Thu
     counts.sessions = settings.presets;
     counts.grids = settings.grids;
     entries.extend(settings.entries);
+    if parts.contains(&Part::Championships) {
+        let (files, n) = championship_files(db, places)?;
+        counts.championships = n;
+        entries.extend(files);
+    }
 
     Ok(Built {
         _scratch: scratch,
@@ -366,6 +380,23 @@ fn build(db: &Db, cfg: &AppConfig, places: &Places, parts: &[Part], thumbs: &Thu
         active,
         library_bytes,
     })
+}
+
+/// The Championships part's files, named as the zip holds them.
+fn championship_files(db: &Db, places: &Places) -> Result<(Vec<files::Entry>, usize), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let (files, n) = crate::championship::transfer::export(&conn, &places.config_dir)?;
+    let entries = files
+        .into_iter()
+        .map(|(name, bytes)| {
+            files::Entry::bytes(
+                Part::Championships,
+                format!("{}{name}", files::CHAMPIONSHIPS_PREFIX),
+                bytes,
+            )
+        })
+        .collect();
+    Ok((entries, n))
 }
 
 /// Counts and weight of every part, nothing prepared nor written
@@ -380,9 +411,14 @@ pub fn estimate(db: &Db, cfg: &AppConfig, places: &Places) -> Result<Estimate, S
             Some(library) => weigh::folders_to_weigh(&conn, library).map_err(|e| e.to_string())?,
             None => Vec::new(),
         };
+        // Every table and index owns a root page even when empty, and an
+        // empty page zips to nearly nothing: counted as data, the schema
+        // alone outweighed a small library (nine empty championship tables
+        // pushed a test library's estimate past twice its file).
         let base_bytes: i64 = conn
             .query_row(
-                "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()",
+                "SELECT MAX(page_count - (SELECT COUNT(*) FROM sqlite_master WHERE rootpage > 0), 0) * page_size
+                 FROM pragma_page_count(), pragma_page_size()",
                 [],
                 |r| r.get(0),
             )
@@ -399,6 +435,15 @@ pub fn estimate(db: &Db, cfg: &AppConfig, places: &Places) -> Result<Estimate, S
     counts.grids = settings.grids;
     for e in &settings.entries {
         *bytes.entry(e.part).or_default() += e.zipped_size();
+    }
+    // Small: the base's rows as JSON, and a picture per season.
+    let (champ_files, n) = championship_files(db, places)?;
+    counts.championships = n;
+    if n > 0 {
+        bytes.insert(
+            Part::Championships,
+            champ_files.iter().map(files::Entry::zipped_size).sum(),
+        );
     }
     Ok(Estimate {
         counts,
@@ -491,6 +536,17 @@ type Archive = zip::ZipArchive<std::io::BufReader<std::fs::File>>;
 fn open_archive(path: &Path) -> Result<Archive, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|_| crate::errors::TRANSFER_NOT_AN_EXPORT.to_string())
+}
+
+/// An entry of the zip, whole; `None` when it is not there.
+fn read_entry(zip: &mut Archive, name: &str) -> Option<Vec<u8>> {
+    let mut entry = zip.by_name(name).ok()?;
+    let mut bytes = Vec::new();
+    entry
+        .read_to_end(&mut bytes)
+        .inspect_err(|e| log::warn!("transfer: {name} unreadable ({e})"))
+        .ok()?;
+    Some(bytes)
 }
 
 fn read_manifest(zip: &mut Archive) -> Result<Manifest, String> {
@@ -643,6 +699,13 @@ pub fn import(
             fill_report(&mut report, merged, choices);
         }
         let settings = unpack::unpack_settings(&mut zip, places, &parts, choices.prefs, &mut undo)?;
+        if parts.contains(&Part::Championships) {
+            let merged = crate::championship::transfer::import(&conn, &places.config_dir, &mut |name| {
+                read_entry(&mut zip, &format!("{}{name}", files::CHAMPIONSHIPS_PREFIX))
+            })?;
+            report.championships_added = merged.added;
+            report.championships_kept = merged.kept;
+        }
         report.presets_renamed = settings.presets_renamed;
         report.grids_renamed = settings.grids_renamed;
         report.classification_kept = settings.classification_kept;

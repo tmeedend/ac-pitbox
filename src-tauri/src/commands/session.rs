@@ -79,6 +79,9 @@ pub enum LaunchPurpose {
     #[default]
     Session,
     Story,
+    /// A launch of a championship round (CHAMP§2): recorded like a session,
+    /// its result also goes to the round.
+    Championship,
 }
 
 /// Construit le preset Quick Drive et lance la session via Content Manager (SESSION§2).
@@ -93,7 +96,14 @@ pub fn launch_session(
     setup: serde_json::Value,
     purpose: Option<LaunchPurpose>,
     snapshot: Option<serde_json::Value>,
+    championship: Option<crate::championship::launch::LaunchDetail>,
 ) -> Result<(), String> {
+    let purpose = purpose.unwrap_or_default();
+    // A season's plan is validated under a season's rules (CHAMP§13.1).
+    let usage = match purpose {
+        LaunchPurpose::Championship => pitbox_weather::validate::PlanUsage::Championship,
+        _ => pitbox_weather::validate::PlanUsage::FreeSession,
+    };
     let mut setup = setup;
     let mut parsed: crate::launch::RaceSetup = serde_json::from_value(setup.clone()).map_err(|e| e.to_string())?;
     let started_at = crate::sessionlog::now_ms();
@@ -108,21 +118,20 @@ pub fn launch_session(
             parsed.weather_plan.is_some() || parsed.weather_live.is_some(),
         ) {
             let config_dir = super::weather::config_dir(&app)?;
-            crate::weather::plans::prepare_launch_weather(
-                &conn,
-                ac,
-                &config_dir,
-                &mut parsed,
-                pitbox_weather::validate::PlanUsage::FreeSession,
-            )?;
+            crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed, usage)?;
             crate::weather::plans::record_compiled(&mut setup, &parsed);
         }
         crate::launch::launch(&conn, &cfg, &parsed)?;
-        let kind = match purpose.unwrap_or_default() {
+        let kind = match purpose {
             LaunchPurpose::Session => crate::sessionlog::LaunchKind::Session,
             LaunchPurpose::Story => crate::sessionlog::LaunchKind::Story,
+            LaunchPurpose::Championship => crate::sessionlog::LaunchKind::Championship,
         };
-        let launch = crate::sessionlog::session_launch(kind, started_at, &setup, &parsed, snapshot.as_ref());
+        let mut launch = crate::sessionlog::session_launch(kind, started_at, &setup, &parsed, snapshot.as_ref());
+        // What the result needs to find its round and its drivers.
+        if let Some(detail) = &championship {
+            launch.detail = Some(serde_json::to_string(detail).map_err(|e| e.to_string())?);
+        }
         crate::sessionlog::note_launch(&conn, launch);
     }
     Ok(())

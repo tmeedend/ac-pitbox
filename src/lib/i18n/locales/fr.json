@@ -1873,7 +1873,14 @@
     "gameShotNeverStarted": "Le jeu ne s'est pas lancé. Content Manager attend peut-être quelque chose : regarde sa fenêtre.",
     "gameShotTimedOut": "Le jeu tournait encore au bout de cinq minutes. Ferme-le : la vignette n'a pas été rendue.",
     "gameShotNoImage": "Le jeu s'est fermé sans produire la vignette. Cette version de Custom Shaders Patch ne le permet peut-être pas.",
-    "steamRestartNeeded": "Steam tourne, mais le jeu ne le trouvera pas : redémarre Steam, puis recommence."
+    "steamRestartNeeded": "Steam tourne, mais le jeu ne le trouvera pas : redémarre Steam, puis recommence.",
+    "championshipNotFound": "Ce championnat n'existe plus.",
+    "championshipRoundMissing": "Cette manche n'existe plus dans le championnat.",
+    "championshipLaunchUnsupported": "Content Manager ne sait pas démarrer ce lancement : une course par lancement, après ses essais et sa qualification.",
+    "championshipNoPlayer": "Ajoute-toi à la liste des engagés avant de courir une manche.",
+    "championshipRoundBlocked": "Cette manche ne peut pas être courue en l'état : règle d'abord ce que sa carte signale.",
+    "championshipNotAChamp": "Ce fichier n'est pas un championnat de Content Manager.",
+    "championshipRulesetInUse": "Un championnat utilise encore ce règlement."
   },
   "pack": {
     "tabMembers": "Mods",

@@ -343,6 +343,29 @@ fn overrides_of(r: &ReadRound, season: &SeasonConditions) -> ConditionOverrides 
     }
 }
 
+/// The rounds, each on the season's weekend with what it says beyond the season.
+fn rounds_of(
+    read: &[ReadRound],
+    season: &SeasonConditions,
+    format: &[LaunchSpec],
+    new_id: &mut dyn FnMut() -> String,
+    new_seed: &mut dyn FnMut() -> u64,
+) -> Vec<Round> {
+    read.iter()
+        .map(|r| Round {
+            id: new_id(),
+            track_id: r.track.0.clone(),
+            track_layout: r.track.1.clone(),
+            date: None,
+            name: r.name.clone(),
+            overrides: overrides_of(r, season),
+            weather_seed: new_seed(),
+            format_overridden: false,
+            launches: format.iter().map(|l| l.to_launch()).collect(),
+        })
+        .collect()
+}
+
 /// Entry `i`; the first is the player, as in Content Manager.
 fn entry_of(i: usize, o: &Opponent, id: String, lib: &dyn ImportLibrary, report: &mut ImportReport) -> Entry {
     if !o.car.is_empty() && !lib.has_car(&o.car) && !report.cars_missing.contains(&o.car) {
@@ -428,20 +451,7 @@ pub fn import(
         .collect();
     let conditions = season_conditions(&read, &champ.rules, &side);
     let format = format_of(&champ.rules);
-    let rounds: Vec<Round> = read
-        .iter()
-        .map(|r| Round {
-            id: new_id(),
-            track_id: r.track.0.clone(),
-            track_layout: r.track.1.clone(),
-            date: None,
-            name: r.name.clone(),
-            overrides: overrides_of(r, &conditions),
-            weather_seed: new_seed(),
-            format_overridden: false,
-            launches: format.iter().map(|l| l.to_launch()).collect(),
-        })
-        .collect();
+    let rounds = rounds_of(&read, &conditions, &format, new_id, new_seed);
     let entries: Vec<Entry> = champ
         .opponents
         .iter()

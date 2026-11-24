@@ -47,6 +47,17 @@ pub const GAME_RUNNING: &str = "errors.gameRunning";
 // (METEO§10.1, a `Blocking` issue): the launch is refused rather than run under
 // another weather than the one asked for.
 pub const WEATHER_PLAN_BLOCKED: &str = "errors.weatherPlanBlocked";
+// Championships (CHAMP§): the round or championship asked for is gone; a
+// launch Quick Drive cannot start (two races, sessions out of order); a season
+// without the player's entry; a round validation blocks; a file that is no
+// `.champ`; a ruleset still used by a championship.
+pub const CHAMPIONSHIP_NOT_FOUND: &str = "errors.championshipNotFound";
+pub const CHAMPIONSHIP_ROUND_MISSING: &str = "errors.championshipRoundMissing";
+pub const CHAMPIONSHIP_LAUNCH_UNSUPPORTED: &str = "errors.championshipLaunchUnsupported";
+pub const CHAMPIONSHIP_NO_PLAYER: &str = "errors.championshipNoPlayer";
+pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
+pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
+pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";
 // A thumbnail rendered in the game (GRILLE§7.1): `apps/lua/pitbox_shot` is a
 // real folder, not ours; the game never appeared after Content Manager was
 // asked; it was still running at the deadline; or it closed without having

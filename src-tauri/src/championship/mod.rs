@@ -1,0 +1,421 @@
+//! Championships (docs/SPEC-championnats.md, CHAMP§).
+//!
+//! The pure part — the model, standings, grids, validation, the `.champ`
+//! reader — is the `pitbox-championship` crate. This module is what touches
+//! the application: the base (`overlay::championships`), the library and the
+//! mods' folders, the launch and the result the game writes back.
+//!
+//! - `library`: the library as validation and import see it.
+//! - `launch`: one launch of a round as a Quick Drive setup.
+//! - `results`: what the game wrote, as result lines of the round.
+//! - `import`: a Content Manager `.champ` read into a draft.
+//! - `generator`: an entry list drawn from the library (CHAMP§7.1).
+//! - `transfer`: the Championships part of a `.pitbox` archive (CHAMP§12).
+
+pub mod generator;
+pub mod import;
+pub mod launch;
+pub mod library;
+pub mod results;
+pub mod transfer;
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use pitbox_championship::conditions::{resolve, WeatherChoice};
+use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Team};
+use pitbox_championship::ruleset::{self, Ruleset};
+use pitbox_championship::standings::{standings, Standings};
+use pitbox_championship::validate::{validate, ChampionshipIssue, Severity};
+use pitbox_weather::plan::SessionSpan;
+use pitbox_weather::validate::PlanUsage;
+use rusqlite::Connection;
+use serde::Serialize;
+
+use crate::config::AppConfig;
+use crate::overlay::{self, StoredResult};
+use library::{AppLibrary, CarLabel, TrackLabel};
+
+/// A fresh id: random, so an imported season never collides with one here.
+pub fn new_id(prefix: &str) -> String {
+    format!("{prefix}-{}", uuid::Uuid::new_v4().simple())
+}
+
+pub fn new_seed() -> u64 {
+    fastrand::u64(..)
+}
+
+pub fn now() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+}
+
+/// A ruleset by id: a built-in one, or one of the user's. A ruleset that has
+/// disappeared falls back on the default, with a trace — the standings still
+/// show, rather than nothing.
+pub fn ruleset_of(conn: &Connection, id: &str) -> Ruleset {
+    if let Some(r) = ruleset::builtin_by_id(id) {
+        return r;
+    }
+    match overlay::list_user_rulesets(conn) {
+        Ok(list) => {
+            if let Some(r) = list.into_iter().find(|r| r.id == id) {
+                return r;
+            }
+            log::warn!("championship: ruleset {id} missing, the default stands in");
+        }
+        Err(e) => log::warn!("championship: rulesets unreadable ({e})"),
+    }
+    ruleset::builtin_by_id(&ruleset::default_id()).expect("the default ruleset is built in")
+}
+
+/// Every ruleset, the built-in ones first.
+pub fn rulesets(conn: &Connection) -> Result<Vec<Ruleset>, String> {
+    let mut out = ruleset::builtins();
+    out.extend(overlay::list_user_rulesets(conn).map_err(|e| e.to_string())?);
+    Ok(out)
+}
+
+pub fn load(conn: &Connection, id: &str) -> Result<Championship, String> {
+    overlay::load_championship(conn, id)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| crate::errors::CHAMPIONSHIP_NOT_FOUND.to_string())
+}
+
+/// A new, empty draft under the default ruleset, on the Grand Prix weekend.
+pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
+    let c = Championship {
+        id: new_id("ch"),
+        name: name.trim().to_string(),
+        description: String::new(),
+        author: String::new(),
+        state: ChampionshipState::Draft,
+        ruleset_id: ruleset::default_id(),
+        team_ids: Vec::new(),
+        settings: Default::default(),
+        generator: None,
+        source: None,
+        rounds: Vec::new(),
+        entries: Vec::new(),
+    };
+    overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())?;
+    Ok(c)
+}
+
+/// What the season screen paints a round with (CHAMP§5.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoundState {
+    Run,
+    Next,
+    Upcoming,
+    Blocked,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LaunchView {
+    /// Practice, qualifying and race on the minutes axis (METEO§2.2).
+    pub timeline: Vec<SessionSpan>,
+    /// The plan the launch names is in the library.
+    pub weather_found: bool,
+    pub run: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RoundView {
+    pub round_id: String,
+    pub state: RoundState,
+    pub launches: Vec<LaunchView>,
+    /// The player's best finish and points in the round, once run.
+    pub player_position: Option<u32>,
+    pub player_points: u32,
+}
+
+/// Everything the championship screen shows (CHAMP§14.2).
+#[derive(Debug, Clone, Serialize)]
+pub struct ChampionshipView {
+    pub championship: Championship,
+    pub ruleset: Ruleset,
+    pub standings: Standings,
+    pub results: Vec<StoredResult>,
+    pub penalties: Vec<Penalty>,
+    pub issues: Vec<ChampionshipIssue>,
+    pub rounds: Vec<RoundView>,
+    pub tracks: BTreeMap<String, TrackLabel>,
+    pub cars: BTreeMap<String, CarLabel>,
+    pub teams: Vec<Team>,
+    pub has_image: bool,
+}
+
+/// Where the screen's reads take place: the base, and the paths that a launch
+/// would use.
+pub struct Places<'a> {
+    pub cfg: &'a AppConfig,
+    pub config_dir: &'a Path,
+}
+
+/// A launch's timeline, and whether the plan it names is in the library.
+struct LaunchWeather {
+    timeline: Vec<SessionSpan>,
+    found: bool,
+}
+
+/// The weather of every launch, validated once per launch (CHAMP§13): a plan
+/// set on the season is checked against each round's track and length.
+fn weather_issues(
+    conn: &Connection,
+    places: &Places,
+    champ: &Championship,
+    lines: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> (Vec<ChampionshipIssue>, Vec<Vec<LaunchWeather>>) {
+    let mut issues = Vec::new();
+    let mut timelines = Vec::new();
+    for (ri, round) in champ.rounds.iter().enumerate() {
+        let mut per_launch = Vec::new();
+        for (li, l) in round.launches.iter().enumerate() {
+            let setup = launch::build_setup(champ, lines, penalties, ruleset, ri, li, serde_json::json!({}))
+                .ok()
+                .and_then(|(v, _)| serde_json::from_value::<crate::launch::RaceSetup>(v).ok());
+            let (Some(setup), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
+                per_launch.push(LaunchWeather {
+                    timeline: Vec::new(),
+                    found: true,
+                });
+                continue;
+            };
+            let preview =
+                crate::weather::plans::preview_for(conn, ac, places.config_dir, &setup, PlanUsage::Championship);
+            let is_plan = matches!(
+                resolve(&champ.settings.conditions, &round.overrides, &l.overrides)
+                    .weather
+                    .value,
+                WeatherChoice::Plan { .. }
+            );
+            issues.extend(
+                preview
+                    .issues
+                    .into_iter()
+                    .map(|i| ChampionshipIssue::weather(&round.id, li, i)),
+            );
+            per_launch.push(LaunchWeather {
+                timeline: preview.timeline,
+                found: preview.found || !is_plan,
+            });
+        }
+        timelines.push(per_launch);
+    }
+    (issues, timelines)
+}
+
+fn round_views(
+    champ: &Championship,
+    lines: &[ResultLine],
+    issues: &[ChampionshipIssue],
+    standings: &Standings,
+    timelines: Vec<Vec<LaunchWeather>>,
+) -> Vec<RoundView> {
+    let player = champ.player().map(|p| p.id.clone());
+    let me = player
+        .as_ref()
+        .and_then(|p| standings.drivers.iter().find(|d| &d.entry_id == p));
+    let mut next_given = false;
+    champ
+        .rounds
+        .iter()
+        .zip(timelines)
+        .map(|(r, timelines)| {
+            let launches: Vec<LaunchView> = timelines
+                .into_iter()
+                .enumerate()
+                .map(|(li, w)| LaunchView {
+                    timeline: w.timeline,
+                    weather_found: w.found,
+                    run: lines.iter().any(|x| x.round_id == r.id && x.launch == li),
+                })
+                .collect();
+            let run = !launches.is_empty() && launches.iter().all(|l| l.run);
+            let blocked = pitbox_championship::validate::blocks_round(issues, &r.id);
+            let state = if run {
+                RoundState::Run
+            } else if blocked {
+                RoundState::Blocked
+            } else if !next_given {
+                next_given = true;
+                RoundState::Next
+            } else {
+                RoundState::Upcoming
+            };
+            let score = me.and_then(|d| d.rounds.iter().find(|s| s.round_id == r.id));
+            RoundView {
+                round_id: r.id.clone(),
+                state,
+                launches,
+                player_position: score.and_then(|s| s.best_position),
+                player_points: score.map_or(0, |s| s.points),
+            }
+        })
+        .collect()
+}
+
+/// The championship screen's view, read off the window: it reads the mods'
+/// folders and every launch's weather context.
+pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<ChampionshipView, String> {
+    let champ = load(conn, id)?;
+    let ruleset = ruleset_of(conn, &champ.ruleset_id);
+    let results = overlay::list_championship_results(conn, id).map_err(|e| e.to_string())?;
+    let penalties = overlay::list_championship_penalties(conn, id).map_err(|e| e.to_string())?;
+    let lines: Vec<ResultLine> = results.iter().map(|s| s.line.clone()).collect();
+    let lib = AppLibrary::new(conn, places.cfg);
+    let mut issues = validate(&champ, &lib, &ruleset, &lines);
+    let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
+    issues.extend(weather);
+    let table = standings(
+        &champ,
+        &lines,
+        &penalties,
+        &ruleset,
+        champ.state == ChampionshipState::Finished,
+    );
+    let rounds = round_views(&champ, &lines, &issues, &table, timelines);
+    let tracks = champ
+        .rounds
+        .iter()
+        .filter_map(|r| lib.track_label(&r.track_id).map(|l| (r.track_id.clone(), l)))
+        .collect();
+    let cars = champ
+        .entries
+        .iter()
+        .filter_map(|e| lib.car_label(&e.car_id).map(|l| (e.car_id.clone(), l)))
+        .collect();
+    let has_image = overlay::championship_image(conn, id)
+        .map_err(|e| e.to_string())?
+        .is_some();
+    Ok(ChampionshipView {
+        championship: champ,
+        ruleset,
+        standings: table,
+        results,
+        penalties,
+        issues,
+        rounds,
+        tracks,
+        cars,
+        teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
+        has_image,
+    })
+}
+
+/// A card of the championships list (CHAMP§14.1), with its progress and the
+/// mark of its first blocked round.
+#[derive(Debug, Clone, Serialize)]
+pub struct ListItem {
+    #[serde(flatten)]
+    pub summary: overlay::ChampionshipSummary,
+    pub rounds_run: usize,
+    pub player_position: Option<u32>,
+    pub player_points: i64,
+    pub blocked: bool,
+}
+
+pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String> {
+    let lib = AppLibrary::new(conn, cfg);
+    let mut out = Vec::new();
+    for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
+        let champ = load(conn, &summary.id)?;
+        let ruleset = ruleset_of(conn, &champ.ruleset_id);
+        let lines: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|s| s.line)
+            .collect();
+        let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+        let table = standings(
+            &champ,
+            &lines,
+            &penalties,
+            &ruleset,
+            champ.state == ChampionshipState::Finished,
+        );
+        let me = champ
+            .player()
+            .and_then(|p| table.drivers.iter().find(|d| d.entry_id == p.id));
+        // Without the weather: the list reads no launch context; the season
+        // screen shows those.
+        let blocked = validate(&champ, &lib, &ruleset, &lines)
+            .iter()
+            .any(|i| i.severity == Severity::Blocking);
+        out.push(ListItem {
+            rounds_run: table.rounds_run,
+            player_position: me.filter(|_| table.rounds_run > 0).map(|d| d.position),
+            player_points: me.map_or(0, |d| d.points),
+            blocked: blocked && champ.state != ChampionshipState::Finished,
+            summary,
+        });
+    }
+    Ok(out)
+}
+
+/// What the result screen adds for a championship launch (CHAMP§14.4): the
+/// points this launch gave, and the standings before and after it.
+#[derive(Debug, Clone, Serialize)]
+pub struct ReturnView {
+    pub championship_id: String,
+    pub name: String,
+    pub round_id: String,
+    pub round_index: usize,
+    pub launch: usize,
+    pub before: Standings,
+    pub after: Standings,
+    /// Entry id → driver shown, for the lines of the two standings.
+    pub drivers: BTreeMap<String, String>,
+    pub player_id: Option<String>,
+}
+
+pub fn return_view(conn: &Connection, launch_id: i64) -> Result<Option<ReturnView>, String> {
+    let Some(launch) = overlay::get_launch(conn, launch_id).map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    if launch.kind != crate::sessionlog::LaunchKind::Championship.as_str() {
+        return Ok(None);
+    }
+    let Some(detail) = launch
+        .detail
+        .as_deref()
+        .and_then(|d| serde_json::from_str::<launch::LaunchDetail>(d).ok())
+    else {
+        return Ok(None);
+    };
+    let Ok(champ) = load(conn, &detail.championship_id) else {
+        return Ok(None);
+    };
+    let ruleset = ruleset_of(conn, &champ.ruleset_id);
+    let lines: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.line)
+        .collect();
+    let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+    let earlier: Vec<ResultLine> = lines
+        .iter()
+        .filter(|l| !(l.round_id == detail.round_id && l.launch == detail.launch))
+        .cloned()
+        .collect();
+    let over = champ.state == ChampionshipState::Finished;
+    let drivers = champ
+        .entries
+        .iter()
+        .map(|e| (e.id.clone(), e.driver_name.clone()))
+        .collect();
+    Ok(Some(ReturnView {
+        championship_id: champ.id.clone(),
+        name: champ.name.clone(),
+        round_index: champ.rounds.iter().position(|r| r.id == detail.round_id).unwrap_or(0),
+        round_id: detail.round_id.clone(),
+        launch: detail.launch,
+        before: standings(&champ, &earlier, &penalties, &ruleset, false),
+        after: standings(&champ, &lines, &penalties, &ruleset, over),
+        drivers,
+        player_id: champ.player().map(|p| p.id.clone()),
+    }))
+}

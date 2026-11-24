@@ -34,7 +34,7 @@ pub struct UiInfo {
 /// Lit un fichier texte en tolérant les mods dont l'encodage n'est pas de
 /// l'UTF-8 strict (Windows-1252/Latin-1, octets invalides…) : on retente en
 /// lossy si la lecture stricte échoue, plutôt que d'abandonner silencieusement.
-fn read_text_lossy(path: &Path) -> Option<String> {
+pub(crate) fn read_text_lossy(path: &Path) -> Option<String> {
     match fs::read_to_string(path) {
         Ok(s) => Some(s),
         Err(_) => {

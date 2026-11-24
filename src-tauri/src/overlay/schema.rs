@@ -566,6 +566,121 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             outcome TEXT NOT NULL
         );
 
+        -- Championships (CHAMP§3). A championship is saved whole: its rounds,
+        -- launches, sessions and entries are rewritten together, so their
+        -- ids stay stable and the results and penalties, written apart,
+        -- keep naming them. Ids are drawn at random: an exported season
+        -- imported elsewhere collides with nothing there (CHAMP§12).
+        -- Settings and overrides are JSON whose every field has a default.
+        CREATE TABLE IF NOT EXISTS championship (
+            id          TEXT PRIMARY KEY,
+            name        TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            author      TEXT NOT NULL DEFAULT '',
+            state       TEXT NOT NULL DEFAULT 'draft',   -- draft | active | finished
+            ruleset_id  TEXT NOT NULL,
+            team_ids    TEXT NOT NULL DEFAULT '[]',      -- strongest first (CHAMP§4.2)
+            settings    TEXT NOT NULL DEFAULT '{}',      -- SeasonSettings
+            generator   TEXT,                            -- CM's raceGridData, as read
+            source      TEXT,                            -- what an import kept without effect
+            image       BLOB,
+            created_at  TEXT NOT NULL,
+            updated_at  TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS championship_round (
+            id                TEXT PRIMARY KEY,
+            championship_id   TEXT NOT NULL REFERENCES championship(id) ON DELETE CASCADE,
+            rank              INTEGER NOT NULL,
+            track_id          TEXT NOT NULL,
+            track_layout      TEXT,
+            date              TEXT,
+            name              TEXT,
+            overrides         TEXT NOT NULL DEFAULT '{}',
+            weather_seed      TEXT NOT NULL,             -- u64, as text
+            format_overridden INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_champ_round ON championship_round(championship_id);
+        CREATE TABLE IF NOT EXISTS championship_launch (
+            round_id  TEXT NOT NULL REFERENCES championship_round(id) ON DELETE CASCADE,
+            rank      INTEGER NOT NULL,
+            overrides TEXT NOT NULL DEFAULT '{}',
+            PRIMARY KEY (round_id, rank)
+        );
+        CREATE TABLE IF NOT EXISTS championship_session (
+            round_id    TEXT NOT NULL REFERENCES championship_round(id) ON DELETE CASCADE,
+            launch_rank INTEGER NOT NULL,
+            rank        INTEGER NOT NULL,
+            kind        TEXT NOT NULL,                   -- format::SessionKind
+            duration    INTEGER,                         -- NULL: inherited
+            grid        TEXT,                            -- grid::GridRule, NULL: the season's
+            PRIMARY KEY (round_id, launch_rank, rank)
+        );
+        CREATE TABLE IF NOT EXISTS championship_entry (
+            id              TEXT PRIMARY KEY,
+            championship_id TEXT NOT NULL REFERENCES championship(id) ON DELETE CASCADE,
+            rank            INTEGER NOT NULL,
+            is_player       INTEGER NOT NULL DEFAULT 0,
+            driver_name     TEXT NOT NULL DEFAULT '',
+            nationality     TEXT,                        -- as the author wrote it
+            car_id          TEXT NOT NULL,
+            skin            TEXT,
+            team_id         TEXT,
+            ballast         INTEGER NOT NULL DEFAULT 0,
+            restrictor      INTEGER NOT NULL DEFAULT 0,
+            ai_level        INTEGER,
+            aggression      INTEGER,
+            hand_edited     TEXT NOT NULL DEFAULT '[]'
+        );
+        CREATE INDEX IF NOT EXISTS idx_champ_entry ON championship_entry(championship_id);
+        -- One car's line in one session run. `session_id` ties it to the
+        -- history (RESULTAT§3) on this machine only.
+        CREATE TABLE IF NOT EXISTS championship_result (
+            id              TEXT PRIMARY KEY,
+            championship_id TEXT NOT NULL REFERENCES championship(id) ON DELETE CASCADE,
+            round_id        TEXT NOT NULL,
+            launch_rank     INTEGER NOT NULL,
+            session_rank    INTEGER NOT NULL,
+            kind            TEXT NOT NULL,
+            entry_id        TEXT NOT NULL,
+            position        INTEGER NOT NULL,
+            laps            INTEGER NOT NULL DEFAULT 0,
+            best_lap_ms     INTEGER,
+            total_ms        INTEGER NOT NULL DEFAULT 0,
+            dnf             INTEGER NOT NULL DEFAULT 0,
+            session_id      INTEGER,
+            launch_seed     TEXT,                        -- the weather draw, after derivation (CHAMP§13.1)
+            recorded_at     TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_champ_result ON championship_result(championship_id);
+        CREATE TABLE IF NOT EXISTS championship_penalty (
+            id              TEXT PRIMARY KEY,
+            championship_id TEXT NOT NULL REFERENCES championship(id) ON DELETE CASCADE,
+            entry_id        TEXT NOT NULL,
+            round_id        TEXT NOT NULL,
+            launch_rank     INTEGER NOT NULL,
+            session_rank    INTEGER NOT NULL,
+            kind            TEXT NOT NULL,               -- model::PenaltyKind
+            reason          TEXT NOT NULL DEFAULT '',
+            source          TEXT NOT NULL DEFAULT 'manual',
+            created_at      TEXT NOT NULL
+        );
+        -- A team is a library entity, reused across seasons (CHAMP§4).
+        CREATE TABLE IF NOT EXISTS team (
+            id         TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            color      TEXT NOT NULL,
+            logo       BLOB,
+            created_at TEXT NOT NULL
+        );
+        -- The user's rulesets; the built-in ones are read from the code,
+        -- never copied here (CHAMP§9.1).
+        CREATE TABLE IF NOT EXISTS championship_ruleset (
+            id         TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            body       TEXT NOT NULL,                    -- ruleset::Ruleset
+            created_at TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_versions_mod ON versions(mod_id);
         CREATE INDEX IF NOT EXISTS idx_history_mod  ON history(mod_id);
         CREATE INDEX IF NOT EXISTS idx_mods_idhash  ON mods(identity_hash);

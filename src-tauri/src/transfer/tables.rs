@@ -98,6 +98,18 @@ pub(super) const TABLES: &[(&str, Out, In)] = &[
     // The sessions driven (RESULTAT§12): history of the user's, without what
     // ties them to this machine (`finish`).
     ("session_results", Out::Keep, In::Sessions),
+    // Championships travel in a part of their own, as JSON beside the base
+    // (CHAMP§12): an archive with only that part checked has no base at all.
+    // Kept out of the base's copy so they never leave twice.
+    ("championship", Out::Exclude, In::Skip),
+    ("championship_round", Out::Exclude, In::Skip),
+    ("championship_launch", Out::Exclude, In::Skip),
+    ("championship_session", Out::Exclude, In::Skip),
+    ("championship_entry", Out::Exclude, In::Skip),
+    ("championship_result", Out::Exclude, In::Skip),
+    ("championship_penalty", Out::Exclude, In::Skip),
+    ("championship_ruleset", Out::Exclude, In::Skip),
+    ("team", Out::Exclude, In::Skip),
 ];
 
 /// The tables whose foreign key names a mod. A row about game content this
@@ -306,6 +318,7 @@ pub(super) fn counts(conn: &Connection) -> rusqlite::Result<Counts> {
         profiles: n("SELECT COUNT(*) FROM profiles")?,
         sessions: 0,
         grids: 0,
+        championships: 0,
     })
 }
 

@@ -40,6 +40,9 @@ pub enum LaunchKind {
     Story,
     Online,
     Replay,
+    /// A launch of a championship round (CHAMP§2): a session of the user's,
+    /// recorded like one, whose result also goes to its round.
+    Championship,
 }
 
 impl LaunchKind {
@@ -50,13 +53,14 @@ impl LaunchKind {
             Self::Story => "story",
             Self::Online => "online",
             Self::Replay => "replay",
+            Self::Championship => "championship",
         }
     }
 
     /// Whether a session of this kind is recorded, and shown when the game
     /// closes.
     pub fn is_recorded(kind: &str) -> bool {
-        kind == Self::Session.as_str() || kind == Self::Online.as_str()
+        kind == Self::Session.as_str() || kind == Self::Online.as_str() || kind == Self::Championship.as_str()
     }
 }
 
@@ -246,7 +250,20 @@ fn record_launch_result(
         (&track, launch.track_layout.as_deref()),
         &mode_of_launch(launch),
     );
-    overlay::insert_session(conn, &record).map(Some)
+    let id = overlay::insert_session(conn, &record)?;
+    to_championship(conn, launch, Some(id), result);
+    Ok(Some(id))
+}
+
+/// A championship launch's session goes to its round too (CHAMP§9.3).
+/// Best-effort: the session is in the history whatever happens here.
+fn to_championship(conn: &Connection, launch: &Launch, session_id: Option<i64>, result: &SessionResult) {
+    if launch.kind != LaunchKind::Championship.as_str() {
+        return;
+    }
+    if let Err(e) = crate::championship::results::record(conn, launch, session_id, result) {
+        log::warn!("results: launch {} not recorded in its championship ({e})", launch.id);
+    }
 }
 
 /// The launch of the journal a copy of CM's belongs to, if any: the copy was
@@ -322,7 +339,10 @@ pub fn take_copy(conn: &Connection, copy: &cmcopy::CmCopy) -> rusqlite::Result<&
                     &mode_of_launch(&l),
                 );
                 record.cm_file = Some(copy.file.clone());
-                overlay::insert_session(conn, &record)?;
+                let id = overlay::insert_session(conn, &record)?;
+                // The game's file was not read at the close: CM's copy is
+                // the only result this launch will have.
+                to_championship(conn, &l, Some(id), &copy.result);
                 Ok("recorded")
             }
         },
