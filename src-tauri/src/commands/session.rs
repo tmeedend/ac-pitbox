@@ -108,7 +108,13 @@ pub fn launch_session(
             parsed.weather_plan.is_some() || parsed.weather_live.is_some(),
         ) {
             let config_dir = super::weather::config_dir(&app)?;
-            crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed)?;
+            crate::weather::plans::prepare_launch_weather(
+                &conn,
+                ac,
+                &config_dir,
+                &mut parsed,
+                pitbox_weather::validate::PlanUsage::FreeSession,
+            )?;
             crate::weather::plans::record_compiled(&mut setup, &parsed);
         }
         crate::launch::launch(&conn, &cfg, &parsed)?;

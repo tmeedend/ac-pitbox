@@ -65,6 +65,9 @@ const DOCS = {
   // La météo : WeatherPlan, contrôleurs CSP, plans Pure, plans générés
   // par intention. Contrat commun à la session et au championnat.
   METEO: "SPEC-meteo.md",
+  // Les championnats : saison, manches, lancements, engagés, classement,
+  // et la lecture des `.champ` de Content Manager.
+  CHAMP: "SPEC-championnats.md",
   // Les instructions par lot de la refonte de l'écran de session. Livrées,
   // gardées pour leurs arguments — et parce que le code y renvoie.
   L5: "LOT5-refonte-ecran-session.md",

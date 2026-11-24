@@ -167,6 +167,18 @@ pub struct WeatherPreview {
 }
 
 pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &RaceSetup) -> WeatherPreview {
+    preview_for(conn, ac_root, config_dir, setup, PlanUsage::FreeSession)
+}
+
+/// [`preview`] for a given use: a championship launch validates its plan
+/// under the stricter rules of a season (METEO§10, CHAMP§13).
+pub fn preview_for(
+    conn: &Connection,
+    ac_root: &Path,
+    config_dir: &Path,
+    setup: &RaceSetup,
+    usage: PlanUsage,
+) -> WeatherPreview {
     let timeline = timeline_of(conn, setup);
     if let Some(live) = &setup.weather_live {
         let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
@@ -188,7 +200,7 @@ pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &Rac
         };
     };
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
-    let issues = validate_weather_plan(&plan, &ctx, &timeline, PlanUsage::FreeSession, seed);
+    let issues = validate_weather_plan(&plan, &ctx, &timeline, usage, seed);
     WeatherPreview {
         found: true,
         timeline,
@@ -206,6 +218,7 @@ pub fn prepare_launch_weather(
     ac_root: &Path,
     config_dir: &Path,
     setup: &mut RaceSetup,
+    usage: PlanUsage,
 ) -> Result<(), String> {
     setup.compiled_weather = None;
     // Real weather is a setting of the launch, not a plan (METEO§9): it wins
@@ -227,7 +240,7 @@ pub fn prepare_launch_weather(
 
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     let timeline = timeline_of(conn, setup);
-    let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, PlanUsage::FreeSession, reference.seed)
+    let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, usage, reference.seed)
         .into_iter()
         .filter(|i| i.severity == Severity::Blocking)
         .map(|i| i.code)
@@ -403,7 +416,7 @@ mod tests {
         let stored = save(&config, plan("Late shower", vec![slot(Clear, 20), slot(Rain, 20)])).unwrap();
 
         let mut s = setup(Some(reference(&stored)));
-        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
         assert_eq!(
             s.weather,
             "*$base-schedule\tSchedule\t[SETTINGS]\nSLOTS=2\nSLOT_0=15\nSLOT_1=7\nRANDOM=0\nTIME_PER_SLOT=20",
@@ -438,7 +451,7 @@ mod tests {
         let mut s = setup(Some(reference(&stored)));
         s.weather_live = Some(LiveWeather::default());
         assert_eq!(
-            prepare_launch_weather(&conn, &ac, &config, &mut s),
+            prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession),
             Err(crate::errors::WEATHER_PLAN_BLOCKED.to_string()),
             "no base-live in this install: refused, not silently replaced by the plan"
         );
@@ -446,7 +459,7 @@ mod tests {
         let live_dir = ac.join("extension").join("weather-controllers").join("base-live");
         std::fs::create_dir_all(&live_dir).unwrap();
         std::fs::write(live_dir.join("manifest.ini"), "[ABOUT]\nNAME = Live\n").unwrap();
-        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
         assert_eq!(
             s.weather,
             "*$base-live\tLive\t[SETTINGS]\nPROVIDER=OPENWEATHER\nREAL_TEMPERATURE=1\nREAL_WIND=1\nREAL_RAIN=1",
@@ -482,7 +495,7 @@ mod tests {
 
         let mut s = setup(Some(pure_ref.clone()));
         s.weather_pure_start.wetness = pitbox_weather::controller::StartWetness::Wet;
-        prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
         assert!(
             s.weather
                 .starts_with("*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/LeMans\nLAST_USED=0"),
@@ -496,7 +509,7 @@ mod tests {
 
         std::fs::remove_file(stamp.join("LeMans.json")).unwrap();
         let mut gone = setup(Some(pure_ref));
-        prepare_launch_weather(&conn, &ac, &config, &mut gone).unwrap();
+        prepare_launch_weather(&conn, &ac, &config, &mut gone, PlanUsage::FreeSession).unwrap();
         assert_eq!(gone.weather, "sol_01_clear", "its file gone, the simple weather stays");
     }
 
@@ -515,7 +528,7 @@ mod tests {
         };
         for reference in [Some(gone), None] {
             let mut s = setup(reference);
-            prepare_launch_weather(&conn, &ac, &config, &mut s).unwrap();
+            prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
             assert_eq!(s.weather, "sol_01_clear", "the simple weather stays");
             assert!(s.compiled_weather.is_none(), "nothing compiled");
         }
@@ -532,7 +545,7 @@ mod tests {
         let stored = save(&config, plan("Uneven", vec![slot(Clear, 10), slot(Rain, 25)])).unwrap();
         let mut s = setup(Some(reference(&stored)));
         assert_eq!(
-            prepare_launch_weather(&conn, &ac, &config, &mut s),
+            prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession),
             Err(crate::errors::WEATHER_PLAN_BLOCKED.to_string())
         );
         assert_eq!(s.weather, "sol_01_clear", "nothing changed on refusal");
