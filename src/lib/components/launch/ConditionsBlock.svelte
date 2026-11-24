@@ -13,6 +13,7 @@
   // mémorisation de l'override) reste dans Launch.svelte, qui pilote aussi ce
   // même état depuis d'autres sources (presets, sessions sauvegardées) — ce
   // bloc ne fait qu'afficher et notifier.
+  import WeatherIcon from "$lib/components/weather/WeatherIcon.svelte";
   import type { ConditionChoice, RaceSetup, Season, TrackStateOption, TrackSun, WeatherOption } from "$lib/launch/launch";
   import TrackConditionBlock from "./TrackConditionBlock.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -81,16 +82,6 @@
     { id: "autumn", labelKey: "launch.seasonAutumn" },
     { id: "winter", labelKey: "launch.seasonWinter" },
   ];
-
-  const sunRays = Array.from({ length: 8 }, (_, i) => {
-    const a = (i * Math.PI) / 4;
-    return {
-      x1: 19 + Math.cos(a) * 11,
-      y1: 19 + Math.sin(a) * 11,
-      x2: 19 + Math.cos(a) * 14,
-      y2: 19 + Math.sin(a) * 14,
-    };
-  });
 
   // Arrondi sur les minutes totales, pas sur les minutes seules : un lever à
   // 4,999 h donnait « 04:60 » (heure tronquée d'un côté, minutes arrondies de
@@ -234,36 +225,6 @@
   const offTitle = $derived(t(mode === "live" ? "weatherPlan.liveFollows" : "weatherPlan.trackFollowsWeather"));
 </script>
 
-{#snippet weatherIcon(id: string)}
-  {#if id === "clear"}
-    <circle cx="19" cy="19" r="8" fill="none" stroke="var(--yellow)" stroke-width="2" />
-    {#each sunRays as r}
-      <line x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} stroke="var(--yellow)" stroke-width="1.6" stroke-linecap="round" />
-    {/each}
-  {:else if id === "few_clouds"}
-    <circle cx="14" cy="14" r="6" fill="none" stroke="var(--yellow)" stroke-width="1.8" />
-    <path d="M12 26 a5 5 0 0 1 0-10 a6 6 0 0 1 11 2 a4 4 0 0 1 1 8 z" fill="none" stroke="var(--txt2)" stroke-width="1.8" />
-  {:else if id === "overcast"}
-    <path d="M11 27 a6 6 0 0 1 0-12 a7 7 0 0 1 13 2 a5 5 0 0 1 1 10 z" fill="none" stroke="var(--muted)" stroke-width="1.8" />
-  {:else if id === "fog"}
-    <path d="M8 15 h22 M6 20 h26 M9 25 h20 M11 30 h16" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" />
-  {:else if id === "light_rain"}
-    <path d="M11 22 a6 6 0 0 1 0-12 a7 7 0 0 1 13 2 a5 5 0 0 1 1 10 z" fill="none" stroke="var(--muted)" stroke-width="1.8" />
-    <path d="M14 27 l-1 4 M20 27 l-1 4" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" />
-  {:else if id === "rain"}
-    <path d="M11 20 a6 6 0 0 1 0-12 a7 7 0 0 1 13 2 a5 5 0 0 1 1 10 z" fill="none" stroke="var(--muted)" stroke-width="1.8" />
-    <path d="M12 25 l-1.5 6 M18 25 l-1.5 6 M24 25 l-1.5 6" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" />
-  {:else if id === "storm"}
-    <path d="M11 19 a6 6 0 0 1 0-12 a7 7 0 0 1 13 2 a5 5 0 0 1 1 10 z" fill="none" stroke="var(--muted)" stroke-width="1.8" />
-    <path d="M18 24 l-5 7 h4 l-2 6 6-8 h-4 z" fill="var(--yellow)" stroke="none" />
-  {:else if id === "snow"}
-    <path d="M11 18 a6 6 0 0 1 0-12 a7 7 0 0 1 13 2 a5 5 0 0 1 1 10 z" fill="none" stroke="var(--muted)" stroke-width="1.8" />
-    <g stroke="var(--blue)" stroke-width="1.6" stroke-linecap="round">
-      <line x1="13" y1="24" x2="13" y2="32" /><line x1="9.5" y1="26" x2="16.5" y2="30" /><line x1="16.5" y1="26" x2="9.5" y2="30" />
-      <line x1="25" y1="24" x2="25" y2="32" /><line x1="21.5" y1="26" x2="28.5" y2="30" /><line x1="28.5" y1="26" x2="21.5" y2="30" />
-    </g>
-  {/if}
-{/snippet}
 
 {#snippet seasonIcon(id: string)}
   {#if id === ""}
@@ -329,7 +290,7 @@
         title={opt?.reason ?? opt?.backend ?? ""}
         onclick={() => opt && onselectintent(opt)}
       >
-        <svg viewBox="0 0 38 38">{@render weatherIcon(id)}</svg>
+        <WeatherIcon {id} />
         <div class="wn">{t(WEATHER_LABEL_KEYS[id])}</div>
       </button>
     {/each}
