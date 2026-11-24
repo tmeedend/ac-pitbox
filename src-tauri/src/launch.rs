@@ -227,8 +227,17 @@ pub struct RaceSetup {
     /// Position de départ du joueur (SETUP§2.6), **course uniquement**.
     #[serde(default)]
     pub start_mode: StartMode,
+    /// An exact starting rank, 1-based, that wins over `start_mode`: a grid
+    /// built by Pit Box (CHAMP§8.3) places the player where its rule says.
+    /// Bounded to the grid. Absent from every setup the session screen saves.
+    #[serde(default)]
+    pub start_position: Option<u32>,
     #[serde(default)]
     pub laps: u32,
+    /// How fast the day goes by in the game, `TimeMultipler` of the preset.
+    /// `None` is 1, real time — what every session sent before it existed.
+    #[serde(default)]
+    pub time_multiplier: Option<u32>,
     /// Nom du dossier météo (ex. "3_clear").
     #[serde(default)]
     pub weather: String,

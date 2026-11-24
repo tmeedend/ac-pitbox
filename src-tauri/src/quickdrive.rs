@@ -411,6 +411,9 @@ fn band(center: u32, spread: u32, lo: f64, hi: f64) -> (f64, f64) {
 /// compte pour une voiture.
 fn starting_position(s: &RaceSetup) -> usize {
     let last = s.opponents.len() + 1;
+    if let Some(rank) = s.start_position {
+        return (rank as usize).clamp(1, last);
+    }
     match s.start_mode {
         StartMode::Random => fastrand::usize(1..=last),
         StartMode::First => 1,
@@ -575,7 +578,7 @@ pub fn preset_value(s: &RaceSetup) -> Value {
         // most values are thirds of an hour that no float holds exactly —
         // truncating turns 10:00 into 09:59:59.
         "Time": (s.time_hours * 3600.0).round() as i64,
-        "TimeMultipler": 1,
+        "TimeMultipler": s.time_multiplier.unwrap_or(1).max(1),
         "udt": s.season_date.is_some(),
         "dtv": s.season_date.as_ref().map(|d| format!("{d}T00:00:00")),
         "tpc": true,
@@ -629,8 +632,10 @@ mod tests {
             player_ballast: 0,
             player_restrictor: 0,
             start_mode: StartMode::Random,
+            start_position: None,
             ghost_advantage: 0.0,
             laps: 5,
+            time_multiplier: None,
             weather: "sol_01_clear".into(),
             weather_plan: None,
             weather_live: None,
@@ -1125,6 +1130,36 @@ mod tests {
         );
         s.opponents.clear();
         assert_eq!(grid_of(&s)["StartingPosition"], 1, "seul en piste : premier");
+    }
+
+    /// CHAMP§8.3: an exact rank wins over the four modes, bounded to the grid
+    /// like them.
+    #[test]
+    fn an_exact_starting_rank_wins_and_stays_on_the_grid() {
+        let mut s = base_setup(SessionType::Race);
+        s.opponents = (0..5)
+            .map(|i| Opponent {
+                car_id: format!("c{i}"),
+                ..Default::default()
+            })
+            .collect();
+        s.start_mode = StartMode::First;
+        s.start_position = Some(4);
+        assert_eq!(grid_of(&s)["StartingPosition"], 4, "the rank asked for");
+        s.start_position = Some(40);
+        assert_eq!(grid_of(&s)["StartingPosition"], 6, "bounded to the last rank");
+        s.start_position = Some(0);
+        assert_eq!(grid_of(&s)["StartingPosition"], 1, "ranks start at 1");
+    }
+
+    /// CHAMP§5.3: the time multiplier reaches the preset; absent, real time as
+    /// before.
+    #[test]
+    fn the_time_multiplier_reaches_the_preset() {
+        let mut s = base_setup(SessionType::Race);
+        assert_eq!(preset_value(&s)["TimeMultipler"], 1, "real time by default");
+        s.time_multiplier = Some(8);
+        assert_eq!(preset_value(&s)["TimeMultipler"], 8);
     }
 
     /// Règle protégée : le bornage s'applique à ce qui **part en jeu**, pas
