@@ -106,14 +106,3 @@ export function issueKey(i: ChampionshipIssue): string {
   if (i.code === "weather" && i.weather) return WEATHER_ISSUE_KEYS[i.weather.code];
   return ISSUE_KEYS[i.code as Exclude<IssueCode, "weather">] ?? "championship.issue.unknown";
 }
-
-/** The short word a round card shows for its first anomaly (CHAMP§5.2). */
-export const CARD_ISSUE_KEYS: Partial<Record<IssueCode, string>> = {
-  track_missing: "championship.card.trackMissing",
-  layout_missing: "championship.card.layoutMissing",
-  car_missing: "championship.card.carMissing",
-  grid_exceeds_track: "championship.card.gridExceedsTrack",
-  launch_shape_unsupported: "championship.card.launchUnsupported",
-  grid_after_qualifying: "championship.card.gridConflict",
-  weather: "championship.card.weather",
-};

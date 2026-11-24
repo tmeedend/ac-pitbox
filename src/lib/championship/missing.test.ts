@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import type { ChampionshipIssue, IssueCode } from "./championship";
+import { cardProblem, missingContent } from "./missing";
+
+function issue(code: IssueCode, subject: string | null, round_id: string | null, severity: ChampionshipIssue["severity"] = "blocking"): ChampionshipIssue {
+  return { code, severity, round_id, launch: null, entry_id: null, subject, weather: null };
+}
+
+describe("missing content, for the whole championship", () => {
+  // CHAMP§5.2: each missing car listed once, with how many entries need it.
+  it("lists each id once, with its uses", () => {
+    const m = missingContent([
+      issue("car_missing", "gpl67_lotus_49", null),
+      issue("car_missing", "gpl67_lotus_49", null),
+      issue("car_missing", "gpl67_honda", null),
+      issue("track_missing", "bugatti67", "r6"),
+      issue("skin_missing", "red", null, "warning"),
+    ]);
+    expect(m.cars).toEqual([
+      { id: "gpl67_honda", uses: 1 },
+      { id: "gpl67_lotus_49", uses: 2 },
+    ]);
+    expect(m.tracks).toEqual([{ id: "bugatti67", uses: 1 }]);
+    expect(m.skins).toHaveLength(1);
+  });
+});
+
+describe("a round card's problem", () => {
+  // A car missing blocks every round: the card says so, not "cannot run".
+  it("names the missing content first, the track and the cars together", () => {
+    const cars = [issue("car_missing", "a", null)];
+    expect(cardProblem(cars, "r1")).toBe("championship.card.carMissing");
+    expect(cardProblem([...cars, issue("track_missing", "t", "r1")], "r1")).toBe("championship.card.trackAndCarsMissing");
+    expect(cardProblem([issue("track_missing", "t", "r2")], "r1")).toBeNull();
+    expect(cardProblem([issue("layout_missing", "gp", "r1")], "r1")).toBe("championship.card.layoutMissing");
+    expect(cardProblem([issue("skin_missing", "x", null, "warning")], "r1")).toBeNull();
+    expect(cardProblem([issue("player_not_entered", null, null)], "r1")).toBe("championship.card.entries");
+  });
+});

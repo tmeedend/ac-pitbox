@@ -142,12 +142,28 @@ liste de lignes avec un panneau de réglages.
 
 Le pays absent ne laisse pas de case vide : la carte se referme dessus.
 
+La météo se dessine comme sur l'écran de session : le pictogramme d'une météo
+simple — celui de l'intention que porte le nom du dossier, pour une saison
+importée qui nomme les dossiers de son auteur —, la bande des créneaux d'un
+plan, l'intention d'un plan tiré au lancement.
+
 ### 5.2 Les anomalies remontent
 
 Une manche dont le circuit a été désinstallé, dont la voiture manque, ou dont le
 plan météo ne tient pas (§13) porte sa marque **sur sa carte**, et l'entrée du
 championnat dans le rail porte la marque de la première. On ne découvre pas au
 lancement qu'une manche est impossible.
+
+**Le contenu manquant se liste une fois, au niveau du championnat** : chaque
+circuit, layout, voiture et livrée absents de la bibliothèque, avec le nombre
+de manches ou d'engagés qui en ont besoin, et une recherche sur le web pour
+les circuits et les voitures, comme sur la page Online. Une manche n'en répète
+pas la liste : elle dit combien la concernent et y renvoie.
+
+Toute marque d'une manche impossible est en jaune, et elle nomme d'abord le
+contenu : *circuit absent*, *voitures absentes*, *circuit et voitures absents*,
+puis les autres raisons. Une voiture absente bloque toutes les manches, et
+toutes le disent.
 
 ### 5.3 Réglages de saison, surcharges de manche
 
@@ -607,6 +623,9 @@ règlement, la barre de progression. Trois onglets : **Calendrier**,
 **Engagés**, **Classement**.
 
 ### 14.3 L'écran d'une manche
+
+Les flèches de l'en-tête mènent à la manche précédente ou suivante ; l'ordre du
+calendrier se change dans le bloc de l'épreuve (*avancer*, *reculer*).
 
 La frise du §2, les surcharges du §5.3, et le bouton de lancement. La frise
 superpose les créneaux météo et les sessions à la même échelle, comme au

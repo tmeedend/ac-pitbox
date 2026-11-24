@@ -24,6 +24,7 @@
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
   import RoundScreen from "./RoundScreen.svelte";
+  import MissingContent from "./MissingContent.svelte";
 
   let { id }: { id: string } = $props();
 
@@ -175,6 +176,8 @@
           {/if}
         </div>
       </section>
+
+      <MissingContent issues={view.issues} />
 
       <Tabs
         tabs={[

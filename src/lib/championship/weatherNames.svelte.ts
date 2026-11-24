@@ -4,6 +4,7 @@
 import { t } from "$lib/i18n/index.svelte";
 import { weatherOptions, type WeatherOption } from "$lib/launch/launch";
 import { WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
+import { intentInName } from "./weatherIntent";
 import { listWeatherPlans, type WeatherPlan } from "$lib/weather/weather";
 import type { WeatherChoice } from "./championship";
 
@@ -42,5 +43,11 @@ export function optionName(o: WeatherOption): string {
 /** The intent of a simple weather, which the implied temperatures are read
  * from (SESSION§3.3). */
 export function intentOf(w: WeatherChoice): string | null {
-  return w.type === "simple" ? (weathers.options.find((o) => o.weather === w.weather)?.id ?? null) : null;
+  return w.type === "simple" ? intentOfFolder(w.weather) : null;
+}
+
+/** The intent of a weather folder: the one this installation sends for it,
+ * else the one its name carries (`intentInName`). */
+export function intentOfFolder(folder: string): string | null {
+  return weathers.options.find((o) => o.weather === folder)?.id ?? intentInName(folder);
 }

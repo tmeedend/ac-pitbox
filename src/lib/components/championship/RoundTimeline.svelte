@@ -8,6 +8,7 @@
   import type { ChampionshipView, Round, RoundView, WeatherChoice } from "$lib/championship/championship";
   import { weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
+  import WeatherBadge from "./WeatherBadge.svelte";
   import type { WeatherSlot } from "$lib/weather/weather";
 
   let {
@@ -56,7 +57,7 @@
     <div class="group" style:flex={weight(li)}>
       <div class="tag mono">
         <span>{t("championship.round.launchN", { n: li + 1 })}{#if lv?.run} · {t("championship.round.run")}{/if}</span>
-        <span>{weatherName(w)}</span>
+        <span class="wx"><WeatherBadge weather={w} size={16} band={false} /></span>
       </div>
       <PlanBand
         slots={slotsOf(w)}
@@ -101,6 +102,11 @@
     letter-spacing: 1px;
     color: var(--muted);
     text-transform: uppercase;
+  }
+  .wx {
+    display: flex;
+    min-width: 0;
+    max-width: 60%;
   }
   .cut {
     flex: none;

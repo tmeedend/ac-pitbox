@@ -4,10 +4,11 @@
   // next, upcoming, or the anomaly that keeps it from running — and the number
   // of launches when there is more than one. No country, no empty box.
   import { t } from "$lib/i18n/index.svelte";
-  import type { ChampionshipIssue, ChampionshipView, Round, RoundView } from "$lib/championship/championship";
+  import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
-  import { CARD_ISSUE_KEYS, ROUND_STATE_KEYS } from "$lib/championship/labels";
-  import { weatherName } from "$lib/championship/weatherNames.svelte";
+  import { ROUND_STATE_KEYS } from "$lib/championship/labels";
+  import { cardProblem, issuesOfRound } from "$lib/championship/missing";
+  import WeatherBadge from "./WeatherBadge.svelte";
 
   let {
     view,
@@ -23,11 +24,11 @@
   );
   const cond = $derived(view.championship.settings.conditions);
   const laps = $derived(round.overrides.race_laps ?? cond.race_laps);
-  const weather = $derived(weatherName(round.launches[0]?.overrides.weather ?? round.overrides.weather ?? cond.weather));
-  const issue = $derived<ChampionshipIssue | undefined>(
-    view.issues.find((i) => i.round_id === round.id && i.severity === "blocking"),
-  );
-  const warned = $derived(view.issues.some((i) => i.round_id === round.id && i.severity === "warning"));
+  const weather = $derived(round.launches[0]?.overrides.weather ?? round.overrides.weather ?? cond.weather);
+  /** What keeps the round from running — the season's own blockers count:
+   * a car missing blocks every round (CHAMP§5.2). */
+  const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id) : null);
+  const warned = $derived(issuesOfRound(view.issues, round.id).some((i) => i.severity === "warning"));
 </script>
 
 <button
@@ -40,15 +41,15 @@
 >
   <span class="top">
     <span class="n mono">{roundTag(index)}{#if track?.country} · {track.country}{/if}</span>
-    <span class="w mono">{weather}</span>
+    <span class="w mono"><WeatherBadge {weather} size={18} /></span>
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
   <span class="lay mono">
     {#if round.name && track}{track.name} · {/if}{#if layoutName}{layoutName} · {/if}{t("championship.card.laps", { count: laps })}
   </span>
   <span class="ft mono">
-    {#if status?.state === "blocked" && issue}
-      <span class="warn">{t(CARD_ISSUE_KEYS[issue.code] ?? "championship.round.blocked")}</span>
+    {#if status?.state === "blocked"}
+      <span class="warn">{t(problem ?? "championship.round.blocked")}</span>
     {:else if status}
       <span class:done={status.state === "run"} class:nx={status.state === "next"}>{t(ROUND_STATE_KEYS[status.state])}</span>
     {/if}
@@ -100,10 +101,10 @@
     text-transform: uppercase;
   }
   .w {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 55%;
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+    max-width: 60%;
   }
   .trk {
     font-size: 13px;

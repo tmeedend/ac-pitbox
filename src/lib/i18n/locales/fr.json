@@ -3708,11 +3708,13 @@
       "warning": "À vérifier",
       "trackMissing": "Circuit absent",
       "layoutMissing": "Layout absent",
-      "carMissing": "Voiture absente",
+      "carMissing": "Voitures absentes",
       "gridExceedsTrack": "Trop de voitures",
       "launchUnsupported": "Lancement impossible",
       "gridConflict": "Grille à régler",
-      "weather": "Météo à régler"
+      "weather": "Météo à régler",
+      "trackAndCarsMissing": "Circuit et voitures absents",
+      "entries": "Engagés à régler"
     },
     "round": {
       "run": "Couru",
@@ -3731,7 +3733,14 @@
       "conditions": "Conditions",
       "wholeRound": "Toute la manche",
       "delete": "Supprimer la manche",
-      "deleteConfirm": "Supprimer cette manche et ses résultats ?"
+      "deleteConfirm": "Supprimer cette manche et ses résultats ?",
+      "previous": "Manche précédente",
+      "nextRound": "Manche suivante",
+      "order": "Dans le calendrier",
+      "moveEarlier": "Avancer",
+      "moveLater": "Reculer",
+      "missingContent": "Contenu manquant pour cette manche : {count}",
+      "seeMissing": "Voir la liste"
     },
     "format": {
       "title": "Week-end",
@@ -3884,6 +3893,18 @@
       "gridAfterQualifying": "Une grille construite par Pit Box ne peut pas suivre une qualification du même lancement : le jeu partirait de la qualification.",
       "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
       "unknown": "Quelque chose empêche de courir cette manche."
+    },
+    "missing": {
+      "title": "Contenu manquant",
+      "count": "éléments : {count}",
+      "tracks": "Circuits",
+      "layouts": "Layouts",
+      "cars": "Voitures",
+      "skins": "Livrées",
+      "rounds": "manches : {count}",
+      "entries": "engagés : {count}",
+      "search": "Rechercher sur le web",
+      "more": "et {count} de plus"
     }
   }
 }

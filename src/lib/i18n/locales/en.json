@@ -3708,11 +3708,13 @@
       "warning": "To check",
       "trackMissing": "Track missing",
       "layoutMissing": "Layout missing",
-      "carMissing": "Car missing",
+      "carMissing": "Cars missing",
       "gridExceedsTrack": "Too many cars",
       "launchUnsupported": "Launch impossible",
       "gridConflict": "Grid to fix",
-      "weather": "Weather to fix"
+      "weather": "Weather to fix",
+      "trackAndCarsMissing": "Track and cars missing",
+      "entries": "Entries to fix"
     },
     "round": {
       "run": "Run",
@@ -3731,7 +3733,14 @@
       "conditions": "Conditions",
       "wholeRound": "Whole round",
       "delete": "Delete the round",
-      "deleteConfirm": "Delete this round and its results?"
+      "deleteConfirm": "Delete this round and its results?",
+      "previous": "Previous round",
+      "nextRound": "Next round",
+      "order": "In the calendar",
+      "moveEarlier": "Earlier",
+      "moveLater": "Later",
+      "missingContent": "Content missing for this round: {count}",
+      "seeMissing": "See the list"
     },
     "format": {
       "title": "Weekend",
@@ -3884,6 +3893,18 @@
       "gridAfterQualifying": "A grid built by Pit Box cannot follow a qualifying in the same launch: the game would start from the qualifying.",
       "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
       "unknown": "Something keeps this round from running."
+    },
+    "missing": {
+      "title": "Missing content",
+      "count": "items: {count}",
+      "tracks": "Tracks",
+      "layouts": "Layouts",
+      "cars": "Cars",
+      "skins": "Liveries",
+      "rounds": "rounds: {count}",
+      "entries": "entries: {count}",
+      "search": "Search the web",
+      "more": "and {count} more"
     }
   }
 }

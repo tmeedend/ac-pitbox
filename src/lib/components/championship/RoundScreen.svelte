@@ -11,6 +11,7 @@
   import { canStartSession } from "$lib/launch/gameSession.svelte";
   import type { Round } from "$lib/championship/championship";
   import { moveRound, roundTag, setOverride } from "$lib/championship/edit";
+  import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
   import { startLaunch } from "$lib/championship/run";
@@ -30,8 +31,13 @@
   const index = $derived(c ? c.rounds.findIndex((r) => r.id === roundId) : -1);
   const round = $derived<Round | null>(c && index >= 0 ? c.rounds[index] : null);
   const status = $derived(view?.rounds.find((r) => r.round_id === roundId));
-  const issues = $derived(view?.issues.filter((i) => i.round_id === roundId || i.round_id === null) ?? []);
+  const issues = $derived(view ? issuesOfRound(view.issues, roundId) : []);
   const blocked = $derived(issues.some((i) => i.severity === "blocking"));
+  /** Missing content is listed once, on the championship (CHAMP§5.2): the
+   * round only says how much of it concerns it. */
+  const missing = $derived(missingContent(issues));
+  const missingCount = $derived(missing.tracks.length + missing.layouts.length + missing.cars.length);
+  const shown = $derived(issues.filter((i) => !isMissingContent(i)));
   const track = $derived(round && view ? view.tracks[round.track_id] : undefined);
 
   let launchLevel = $state<number | null>(null);
@@ -87,14 +93,21 @@
         <span class="sep">·</span>{roundTag(index)} · {round.name ?? track?.name ?? round.track_id}
       </h1>
       <div class="actions">
-        <button class="btn btn-ghost" type="button" disabled={index === 0} onclick={() => void edit((x) => moveRound(x, index, index - 1))}
-          >←</button
+        <!-- To the round before or after: the screen follows, the calendar
+             does not move. Reordering is in the Event block. -->
+        <button
+          class="btn btn-ghost"
+          type="button"
+          title={t("championship.round.previous")}
+          disabled={index === 0}
+          onclick={() => (nav.openPack = c.rounds[index - 1].id)}>←</button
         >
         <button
           class="btn btn-ghost"
           type="button"
+          title={t("championship.round.nextRound")}
           disabled={index === c.rounds.length - 1}
-          onclick={() => void edit((x) => moveRound(x, index, index + 1))}>→</button
+          onclick={() => (nav.openPack = c.rounds[index + 1].id)}>→</button
         >
         <button class="btn btn-ghost" type="button" onclick={() => void remove()}>{t("championship.round.delete")}</button>
         <button class="btn" type="button" onclick={close}>{t("common.back")}</button>
@@ -110,8 +123,16 @@
       </div>
       <div class="blk-b">
         <RoundTimeline {view} {round} status={status} launching={sequence.launching} {blocked} onstart={start} />
-        {#each issues as i, k (k)}
-          <p class={i.severity === "blocking" ? "errbox" : i.severity === "warning" ? "warnbox" : "note"}>
+        {#if missingCount > 0}
+          <p class="warnbox">
+            {t("championship.round.missingContent", { count: missingCount })}
+            <button class="link" type="button" onclick={() => (nav.openPack = null)}>
+              {t("championship.round.seeMissing")}
+            </button>
+          </p>
+        {/if}
+        {#each shown as i, k (k)}
+          <p class={i.severity === "info" ? "note" : "warnbox"}>
             {#if i.launch != null && round.launches.length > 1}{t("championship.round.launchN", { n: i.launch + 1 })} · {/if}{t(
               issueKey(i),
               { subject: i.subject ?? "" },
@@ -143,6 +164,22 @@
             onchange={(e) => void change((r) => (r.date = e.currentTarget.value.trim() || null))}
           />
         </label>
+        <div class="cell">
+          <span class="lbl">{t("championship.round.order")}</span>
+          <span class="order">
+            <button class="btn" type="button" disabled={index === 0} onclick={() => void edit((x) => moveRound(x, index, index - 1))}>
+              {t("championship.round.moveEarlier")}
+            </button>
+            <button
+              class="btn"
+              type="button"
+              disabled={index === c.rounds.length - 1}
+              onclick={() => void edit((x) => moveRound(x, index, index + 1))}
+            >
+              {t("championship.round.moveLater")}
+            </button>
+          </span>
+        </div>
         <div class="cell">
           <span class="lbl">{t("championship.calendar.track")}</span>
           <span class="mono track">{round.track_id}{#if round.track_layout} / {round.track_layout}{/if}</span>
@@ -251,6 +288,19 @@
   .note {
     font-size: 10px;
     color: var(--muted);
+  }
+  .order {
+    display: flex;
+    gap: 6px;
+  }
+  .link {
+    background: none;
+    border: none;
+    padding: 0 0 0 6px;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
   .errbox,
   .warnbox {

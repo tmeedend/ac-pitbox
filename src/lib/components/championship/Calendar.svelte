@@ -10,6 +10,7 @@
   import { addRound, roundTag } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
+  import { isMissingContent } from "$lib/championship/missing";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
   import Modal from "$lib/components/ui/Modal.svelte";
   import SeasonSettings from "./SeasonSettings.svelte";
@@ -49,8 +50,9 @@
     pickLayout = "";
   }
 
-  /** The first blocking anomaly of the season, said in full (CHAMP§5.2). */
-  const first = $derived(view.issues.find((i) => i.severity === "blocking"));
+  /** The first blocking anomaly of the season, said in full (CHAMP§5.2) —
+   * missing content aside, listed once above the tabs. */
+  const first = $derived(view.issues.find((i) => i.severity === "blocking" && !isMissingContent(i)));
   const firstRound = $derived(first?.round_id ? c.rounds.findIndex((r) => r.id === first.round_id) : -1);
 </script>
 
