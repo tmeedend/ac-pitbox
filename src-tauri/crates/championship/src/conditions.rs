@@ -1,0 +1,227 @@
+//! Season settings and round overrides (CHAMP§5.3): a round inherits every
+//! condition of the season and may override it; a launch may override its
+//! round's. Every value read says where it came from — that line under each
+//! field is what makes the screen readable.
+
+use serde::{Deserialize, Serialize};
+
+use crate::format::SessionKind;
+
+/// The weather of a launch: a weather folder, or a plan of the library
+/// (METEO§4). A plan is referenced, never copied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum WeatherChoice {
+    Simple {
+        weather: String,
+    },
+    Plan {
+        id: String,
+        /// Last known name, shown if the plan has disappeared.
+        name: String,
+    },
+}
+
+impl Default for WeatherChoice {
+    fn default() -> Self {
+        // The one weather every installation has.
+        WeatherChoice::Simple {
+            weather: "3_clear".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SeasonConditions {
+    pub practice_min: u32,
+    pub qualifying_min: u32,
+    pub race_laps: u32,
+    pub weather: WeatherChoice,
+    pub time_hours: f32,
+    /// `None`: implied by the weather, as on the session screen.
+    pub ambient_c: Option<i32>,
+    pub road_c: Option<i32>,
+    /// A track state as the session screen stores it (`TrackStateRef`),
+    /// opaque here. `None`: the game's default.
+    pub track_state: Option<serde_json::Value>,
+    /// `None`: not set — never read as a stopped clock (CHAMP§11.7).
+    pub time_multiplier: Option<u32>,
+}
+
+impl Default for SeasonConditions {
+    fn default() -> Self {
+        Self {
+            practice_min: 20,
+            qualifying_min: 10,
+            race_laps: 10,
+            weather: WeatherChoice::default(),
+            time_hours: 13.0,
+            ambient_c: None,
+            road_c: None,
+            track_state: None,
+            time_multiplier: None,
+        }
+    }
+}
+
+/// What a round or a launch changes. Absent = inherited.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ConditionOverrides {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub practice_min: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qualifying_min: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub race_laps: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weather: Option<WeatherChoice>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time_hours: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambient_c: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub road_c: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub track_state: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time_multiplier: Option<u32>,
+}
+
+impl ConditionOverrides {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Where a value comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    Season,
+    Round,
+    Launch,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Sourced<T> {
+    pub value: T,
+    pub from: Origin,
+}
+
+/// Every condition of one launch, resolved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Resolved {
+    pub practice_min: Sourced<u32>,
+    pub qualifying_min: Sourced<u32>,
+    pub race_laps: Sourced<u32>,
+    pub weather: Sourced<WeatherChoice>,
+    pub time_hours: Sourced<f32>,
+    pub ambient_c: Sourced<Option<i32>>,
+    pub road_c: Sourced<Option<i32>>,
+    pub track_state: Sourced<Option<serde_json::Value>>,
+    pub time_multiplier: Sourced<Option<u32>>,
+}
+
+fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T> {
+    match (launch, round) {
+        (Some(v), _) => Sourced {
+            value: v.clone(),
+            from: Origin::Launch,
+        },
+        (None, Some(v)) => Sourced {
+            value: v.clone(),
+            from: Origin::Round,
+        },
+        (None, None) => Sourced {
+            value: season,
+            from: Origin::Season,
+        },
+    }
+}
+
+/// Season, then round, then launch: the nearest override wins.
+pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, launch: &ConditionOverrides) -> Resolved {
+    // An optional season value overridden below becomes `Some`.
+    fn opt<T: Clone>(season: &Option<T>, round: &Option<T>, launch: &Option<T>) -> Sourced<Option<T>> {
+        let r = round.as_ref().map(|v| Some(v.clone()));
+        let l = launch.as_ref().map(|v| Some(v.clone()));
+        pick(season.clone(), r.as_ref(), l.as_ref())
+    }
+    Resolved {
+        practice_min: pick(
+            season.practice_min,
+            round.practice_min.as_ref(),
+            launch.practice_min.as_ref(),
+        ),
+        qualifying_min: pick(
+            season.qualifying_min,
+            round.qualifying_min.as_ref(),
+            launch.qualifying_min.as_ref(),
+        ),
+        race_laps: pick(season.race_laps, round.race_laps.as_ref(), launch.race_laps.as_ref()),
+        weather: pick(season.weather.clone(), round.weather.as_ref(), launch.weather.as_ref()),
+        time_hours: pick(season.time_hours, round.time_hours.as_ref(), launch.time_hours.as_ref()),
+        ambient_c: opt(&season.ambient_c, &round.ambient_c, &launch.ambient_c),
+        road_c: opt(&season.road_c, &round.road_c, &launch.road_c),
+        track_state: opt(&season.track_state, &round.track_state, &launch.track_state),
+        time_multiplier: opt(&season.time_multiplier, &round.time_multiplier, &launch.time_multiplier),
+    }
+}
+
+impl Resolved {
+    /// A session's length: its own, else the condition for its kind —
+    /// minutes for practice and qualifying, laps for a race.
+    pub fn duration_of(&self, kind: SessionKind, own: Option<u32>) -> u32 {
+        own.unwrap_or(match kind {
+            SessionKind::Practice => self.practice_min.value,
+            SessionKind::Qualifying | SessionKind::QualifyingByExit => self.qualifying_min.value,
+            SessionKind::Race | SessionKind::SprintRace => self.race_laps.value,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CHAMP§5.3: the nearest override wins, and every value says where it
+    /// came from.
+    #[test]
+    fn the_nearest_override_wins_and_says_so() {
+        let season = SeasonConditions::default();
+        let round = ConditionOverrides {
+            time_hours: Some(18.0),
+            race_laps: Some(20),
+            ..Default::default()
+        };
+        let launch = ConditionOverrides {
+            time_hours: Some(9.0),
+            ..Default::default()
+        };
+        let r = resolve(&season, &round, &launch);
+        assert_eq!(r.time_hours.value, 9.0, "the launch's");
+        assert_eq!(r.time_hours.from, Origin::Launch);
+        assert_eq!(r.race_laps.value, 20, "the round's");
+        assert_eq!(r.race_laps.from, Origin::Round);
+        assert_eq!(r.qualifying_min.from, Origin::Season, "inherited");
+        assert_eq!(r.ambient_c.value, None, "implied by the weather");
+    }
+
+    /// Persisted format: an empty object reads as "nothing overridden", and an
+    /// override round-trips without the absent fields.
+    #[test]
+    fn overrides_read_from_an_empty_object() {
+        let o: ConditionOverrides = serde_json::from_str("{}").unwrap();
+        assert!(o.is_empty(), "nothing overridden");
+        let s = serde_json::to_string(&ConditionOverrides {
+            race_laps: Some(5),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(s, r#"{"race_laps":5}"#, "only what is overridden is written");
+        let c: SeasonConditions = serde_json::from_str("{}").unwrap();
+        assert_eq!(c, SeasonConditions::default(), "an older season reads with defaults");
+    }
+}

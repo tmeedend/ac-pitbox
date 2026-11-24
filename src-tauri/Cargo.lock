@@ -3132,6 +3132,7 @@ dependencies = [
  "kn5-gltf",
  "log",
  "pitbox-catalog",
+ "pitbox-championship",
  "pitbox-weather",
  "regex",
  "rodio",
@@ -3161,6 +3162,15 @@ dependencies = [
 name = "pitbox-catalog"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pitbox-championship"
+version = "0.1.0"
+dependencies = [
+ "pitbox-weather",
  "serde",
  "serde_json",
 ]

@@ -117,6 +117,7 @@ pitbox-catalog = { path = "crates/catalog" }
 # Weather plans (docs/SPEC-meteo.md): the model, the draw and the validation,
 # pure; the app only reads the disk around it (`src/weather/`).
 pitbox-weather = { path = "crates/weather" }
+pitbox-championship = { path = "crates/championship" }
 # Story Mode engine (docs/story/SPEC-story-mode.md): pure, and used by the
 # Story domain only (`src/story/`), never by the rest of the app.
 story-engine = { path = "crates/story-engine" }

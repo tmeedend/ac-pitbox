@@ -1,0 +1,289 @@
+//! The entities of a championship, as the application stores them (CHAMP§3).
+//!
+//! Ids are strings the application draws at random: a championship exported
+//! from one machine and imported on another keeps its ids, and nothing in it
+//! collides with what is already there (CHAMP§12).
+
+use serde::{Deserialize, Serialize};
+
+use crate::conditions::{ConditionOverrides, SeasonConditions};
+use crate::format::{LaunchSpec, SessionKind};
+use crate::grid::GridRule;
+
+/// CHAMP§3: a draft is prepared (or proposed by an importer) and not run yet;
+/// an active season is being run; a finished one is kept for its standings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChampionshipState {
+    #[default]
+    Draft,
+    Active,
+    Finished,
+}
+
+impl ChampionshipState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Active => "active",
+            Self::Finished => "finished",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "active" => Self::Active,
+            "finished" => Self::Finished,
+            _ => Self::Draft,
+        }
+    }
+}
+
+/// What the season sets for every round (CHAMP§5.3). Stored as one JSON
+/// object: every field has a default, so a setting added later reads from an
+/// older row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SeasonSettings {
+    /// The weekend applied to every round that does not have its own (CHAMP§6.1).
+    pub format: Vec<LaunchSpec>,
+    pub conditions: SeasonConditions,
+    /// The grid rule of a race that does not name its own (CHAMP§8.2).
+    pub grid: GridRule,
+    /// Reverse only for the second race of a weekend (CHAMP§8.1): the first
+    /// race of a round then starts from its qualifying, or the standings.
+    pub reverse_second_race_only: bool,
+    /// Grid penalties carried to the next session whose grid Pit Box builds
+    /// (CHAMP§8.1, CHAMP§10.2).
+    pub carry_grid_penalties: bool,
+    /// AI strength: a centre and a spread, as on the session screen.
+    pub ai_level: u32,
+    pub ai_spread: u32,
+    pub aggression: u32,
+    pub aggression_spread: u32,
+    /// The game's penalties, and the jump start (0 none, 1 teleport, 2 drive-through).
+    pub penalties: bool,
+    pub jump_start: u32,
+}
+
+impl Default for SeasonSettings {
+    fn default() -> Self {
+        Self {
+            format: crate::format::Template::GrandPrix.launches(),
+            conditions: SeasonConditions::default(),
+            grid: GridRule::Qualifying,
+            reverse_second_race_only: false,
+            carry_grid_penalties: false,
+            ai_level: 95,
+            ai_spread: 0,
+            aggression: 0,
+            aggression_spread: 0,
+            penalties: true,
+            jump_start: 1,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Championship {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub state: ChampionshipState,
+    /// A built-in ruleset (`builtin-…`) or one of the user's.
+    pub ruleset_id: String,
+    /// The teams entered, strongest first: the order the hierarchy editor
+    /// spreads ballast along (CHAMP§4.2).
+    #[serde(default)]
+    pub team_ids: Vec<String>,
+    #[serde(default)]
+    pub settings: SeasonSettings,
+    /// Content Manager's grid generator, kept as read (CHAMP§7.1, CHAMP§11.6).
+    #[serde(default)]
+    pub generator: Option<serde_json::Value>,
+    /// What an import read and keeps without effect on the model (CHAMP§11.7):
+    /// `maxCars`, `difficulty`, `championshipRankingGoal`, the source file.
+    #[serde(default)]
+    pub source: Option<serde_json::Value>,
+    #[serde(default)]
+    pub rounds: Vec<Round>,
+    #[serde(default)]
+    pub entries: Vec<Entry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Round {
+    pub id: String,
+    pub track_id: String,
+    #[serde(default)]
+    pub track_layout: Option<String>,
+    /// Free text, ISO date or not: a calendar written by hand.
+    #[serde(default)]
+    pub date: Option<String>,
+    /// The round's own name (« Australian GP »), when its author gave one.
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub overrides: ConditionOverrides,
+    /// The round's weather seed (CHAMP§13.1): every launch derives its own.
+    pub weather_seed: u64,
+    /// The round has its own weekend; otherwise `launches` follows the
+    /// season's format and is rewritten when it changes.
+    #[serde(default)]
+    pub format_overridden: bool,
+    pub launches: Vec<Launch>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Launch {
+    #[serde(default)]
+    pub overrides: ConditionOverrides,
+    pub sessions: Vec<Session>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Session {
+    pub kind: SessionKind,
+    /// Minutes for practice and qualifying, laps for a race. `None` takes the
+    /// season's (or, for a race, the round's laps).
+    #[serde(default)]
+    pub duration: Option<u32>,
+    /// The race's own grid rule; `None` takes the season's.
+    #[serde(default)]
+    pub grid: Option<GridRule>,
+}
+
+/// A field of an entry the user typed by hand, which a new spread or a new
+/// generation asks before overwriting (CHAMP§4.2, CHAMP§7.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HandField {
+    Ballast,
+    Restrictor,
+    Car,
+    Skin,
+    Name,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Entry {
+    pub id: String,
+    #[serde(default)]
+    pub is_player: bool,
+    /// Empty for the player and for an `Auto` name: the livery's driver then.
+    #[serde(default)]
+    pub driver_name: String,
+    /// As written by the author (CHAMP§11.5); resolved to a country for the
+    /// flag on display only.
+    #[serde(default)]
+    pub nationality: Option<String>,
+    pub car_id: String,
+    #[serde(default)]
+    pub skin: Option<String>,
+    #[serde(default)]
+    pub team_id: Option<String>,
+    #[serde(default)]
+    pub ballast: u32,
+    #[serde(default)]
+    pub restrictor: u32,
+    /// `None` is `Auto`: the season's band.
+    #[serde(default)]
+    pub ai_level: Option<u32>,
+    #[serde(default)]
+    pub aggression: Option<u32>,
+    #[serde(default)]
+    pub hand_edited: Vec<HandField>,
+}
+
+/// One car's line in one session run (CHAMP§3, `championship_result`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ResultLine {
+    pub round_id: String,
+    pub launch: usize,
+    pub session: usize,
+    pub kind: SessionKind,
+    pub entry_id: String,
+    /// 1-based, as the game classified.
+    pub position: u32,
+    pub laps: u32,
+    #[serde(default)]
+    pub best_lap_ms: Option<u32>,
+    pub total_ms: u64,
+    #[serde(default)]
+    pub dnf: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum PenaltyKind {
+    /// Seconds added to the race time.
+    TimeAdded {
+        seconds: u32,
+    },
+    /// Places lost at the finish.
+    PlacesAtFinish {
+        places: u32,
+    },
+    /// Championship points taken away.
+    PointsDeducted {
+        points: u32,
+    },
+    /// Places lost on the grid of the next session whose grid Pit Box builds.
+    GridPlaces {
+        places: u32,
+    },
+    Disqualified,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PenaltySource {
+    #[default]
+    Manual,
+    Auto,
+}
+
+/// CHAMP§10.2: driver · session · type · value · reason · source.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Penalty {
+    pub id: String,
+    pub entry_id: String,
+    pub round_id: String,
+    pub launch: usize,
+    pub session: usize,
+    pub kind: PenaltyKind,
+    #[serde(default)]
+    pub reason: String,
+    #[serde(default)]
+    pub source: PenaltySource,
+}
+
+/// A team, a library entity on a par with brands (CHAMP§4): reused from one
+/// season to the next, never owned by a championship.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Team {
+    pub id: String,
+    pub name: String,
+    /// `#rrggbb`.
+    pub color: String,
+    #[serde(default)]
+    pub has_logo: bool,
+}
+
+impl Championship {
+    pub fn round(&self, id: &str) -> Option<&Round> {
+        self.rounds.iter().find(|r| r.id == id)
+    }
+
+    pub fn entry(&self, id: &str) -> Option<&Entry> {
+        self.entries.iter().find(|e| e.id == id)
+    }
+
+    pub fn player(&self) -> Option<&Entry> {
+        self.entries.iter().find(|e| e.is_player)
+    }
+}

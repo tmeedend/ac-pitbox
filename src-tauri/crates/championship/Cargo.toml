@@ -1,0 +1,15 @@
+[package]
+name = "pitbox-championship"
+version = "0.1.0"
+edition = "2021"
+description = "Pit Box championships - the model, standings, starting grids, team hierarchy, validation and the reading of Content Manager's .champ files"
+license = "MIT"
+
+# Pure: no I/O, no clock, no Tauri. The application reads the base and the
+# library and hands them in; everything that decides a standing, a grid or an
+# anomaly lives here and is tested here (CHAMP§13). A future external
+# generator (CHAMP§15) calls the same validation without the application.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+pitbox-weather = { path = "../weather" }

@@ -1,0 +1,26 @@
+//! Championships of Pit Box (docs/SPEC-championnats.md, CHAMP§).
+//!
+//! A season is run round by round; a round is an event (a place and a date),
+//! made of one or more launches of the game, each made of ordered sessions
+//! (CHAMP§2). This crate holds everything that can be decided without the
+//! disk or the base:
+//!
+//! - `model`: the entities, as the application stores them.
+//! - `format`: the weekend templates and what a launch can be in Quick Drive.
+//! - `conditions`: season settings, round overrides, and where a value comes from.
+//! - `ruleset`: the points scales, the built-in rulesets.
+//! - `standings`: drivers' and teams' standings, computed, never stored.
+//! - `grid`: the starting grid of a race whose grid Pit Box builds.
+//! - `hierarchy`: ballast and restrictor spread over the teams.
+//! - `validate`: what keeps a round from running, as data rather than sentences.
+//! - `champ`: reading a Content Manager `.champ` and its sidecar.
+
+pub mod champ;
+pub mod conditions;
+pub mod format;
+pub mod grid;
+pub mod hierarchy;
+pub mod model;
+pub mod ruleset;
+pub mod standings;
+pub mod validate;
