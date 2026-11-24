@@ -1,0 +1,403 @@
+// The championships' bridge to the backend (CHAMP§): the types as Rust sends
+// them (`pitbox-championship`), and one typed call per command.
+import { invoke } from "@tauri-apps/api/core";
+import type { RaceSetup } from "$lib/launch/launch";
+import type { SessionSpan, WeatherPlanIssue } from "$lib/weather/weather";
+
+export type ChampionshipState = "draft" | "active" | "finished";
+export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";
+export type Template = "grand_prix" | "sprint" | "race_only" | "endurance" | "oval";
+
+export type GridRule =
+  | { type: "qualifying" }
+  | { type: "standings" }
+  | { type: "reverse_standings" }
+  | { type: "reverse_top_of_previous_race"; n: number }
+  | { type: "previous_race_order" }
+  | { type: "random" }
+  | { type: "fixed"; entry_ids: string[] };
+
+export type WeatherChoice = { type: "simple"; weather: string } | { type: "plan"; id: string; name: string };
+
+export interface SeasonConditions {
+  practice_min: number;
+  qualifying_min: number;
+  race_laps: number;
+  weather: WeatherChoice;
+  time_hours: number;
+  ambient_c: number | null;
+  road_c: number | null;
+  track_state: unknown | null;
+  time_multiplier: number | null;
+}
+
+/** What a round or a launch overrides; an absent field is inherited. */
+export type ConditionOverrides = Partial<{
+  practice_min: number;
+  qualifying_min: number;
+  race_laps: number;
+  weather: WeatherChoice;
+  time_hours: number;
+  ambient_c: number;
+  road_c: number;
+  track_state: unknown;
+  time_multiplier: number;
+}>;
+
+export interface Session {
+  kind: SessionKind;
+  /** Minutes, or laps for a race; `null` inherits. */
+  duration: number | null;
+  grid: GridRule | null;
+}
+
+export interface LaunchSpec {
+  sessions: Session[];
+}
+
+export interface Launch {
+  overrides: ConditionOverrides;
+  sessions: Session[];
+}
+
+export interface SeasonSettings {
+  format: LaunchSpec[];
+  conditions: SeasonConditions;
+  grid: GridRule;
+  reverse_second_race_only: boolean;
+  carry_grid_penalties: boolean;
+  ai_level: number;
+  ai_spread: number;
+  aggression: number;
+  aggression_spread: number;
+  penalties: boolean;
+  jump_start: number;
+}
+
+export interface Round {
+  id: string;
+  track_id: string;
+  track_layout: string | null;
+  date: string | null;
+  name: string | null;
+  overrides: ConditionOverrides;
+  /** Decimal: a u64 does not survive a JS number (METEO§5.5). */
+  weather_seed: string;
+  format_overridden: boolean;
+  launches: Launch[];
+}
+
+export type HandField = "ballast" | "restrictor" | "car" | "skin" | "name";
+
+export interface Entry {
+  id: string;
+  is_player: boolean;
+  driver_name: string;
+  nationality: string | null;
+  car_id: string;
+  skin: string | null;
+  team_id: string | null;
+  ballast: number;
+  restrictor: number;
+  ai_level: number | null;
+  aggression: number | null;
+  hand_edited: HandField[];
+}
+
+export interface Championship {
+  id: string;
+  name: string;
+  description: string;
+  author: string;
+  state: ChampionshipState;
+  ruleset_id: string;
+  team_ids: string[];
+  settings: SeasonSettings;
+  generator: unknown | null;
+  source: Record<string, unknown> | null;
+  rounds: Round[];
+  entries: Entry[];
+}
+
+export interface Ruleset {
+  id: string;
+  /** An i18n key for a built-in ruleset, the user's own name otherwise. */
+  name: string;
+  points: number[];
+  sprint_points: number[];
+  participation_points: number;
+  pole_points: number;
+  fastest_lap_points: number;
+  dropped_results: number;
+  team: { best_per_session: number | null };
+  builtin: boolean;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  color: string;
+  has_logo: boolean;
+}
+
+export interface ResultLine {
+  round_id: string;
+  launch: number;
+  session: number;
+  kind: SessionKind;
+  entry_id: string;
+  position: number;
+  laps: number;
+  best_lap_ms: number | null;
+  total_ms: number;
+  dnf: boolean;
+}
+
+export interface StoredResult {
+  id: string;
+  line: ResultLine;
+  session_id: number | null;
+  launch_seed: string | null;
+  recorded_at: string;
+}
+
+export type PenaltyKind =
+  | { type: "time_added"; seconds: number }
+  | { type: "places_at_finish"; places: number }
+  | { type: "points_deducted"; points: number }
+  | { type: "grid_places"; places: number }
+  | { type: "disqualified" };
+
+export interface Penalty {
+  id: string;
+  entry_id: string;
+  round_id: string;
+  launch: number;
+  session: number;
+  kind: PenaltyKind;
+  reason: string;
+  source: "manual" | "auto";
+}
+
+export interface Classified {
+  entry_id: string;
+  position: number;
+  game_position: number;
+  laps: number;
+  best_lap_ms: number | null;
+  total_ms: number;
+  dnf: boolean;
+  disqualified: boolean;
+  points: number;
+}
+
+export interface ScoredSession {
+  round_id: string;
+  launch: number;
+  session: number;
+  kind: SessionKind;
+  cars: Classified[];
+}
+
+export interface RoundScore {
+  round_id: string;
+  points: number;
+  best_position: number | null;
+  dropped: boolean;
+}
+
+export interface DriverStanding {
+  entry_id: string;
+  position: number;
+  points: number;
+  wins: number;
+  rounds: RoundScore[];
+  penalties: Penalty[];
+}
+
+export interface TeamStanding {
+  team_id: string;
+  position: number;
+  points: number;
+  wins: number;
+}
+
+export interface Standings {
+  drivers: DriverStanding[];
+  teams: TeamStanding[];
+  sessions: ScoredSession[];
+  rounds_run: number;
+}
+
+export type IssueCode =
+  | "track_missing"
+  | "layout_missing"
+  | "car_missing"
+  | "skin_missing"
+  | "no_entries"
+  | "no_rounds"
+  | "player_not_entered"
+  | "grid_exceeds_track"
+  | "points_shorter_than_grid"
+  | "team_without_entries"
+  | "round_order_undetermined"
+  | "launch_shape_unsupported"
+  | "grid_after_qualifying"
+  | "qualifying_by_exit_as_qualifying"
+  | "weather";
+
+export interface ChampionshipIssue {
+  code: IssueCode;
+  severity: "blocking" | "warning" | "info";
+  round_id: string | null;
+  launch: number | null;
+  entry_id: string | null;
+  subject: string | null;
+  weather: WeatherPlanIssue | null;
+}
+
+export type RoundState = "run" | "next" | "upcoming" | "blocked";
+
+export interface LaunchView {
+  timeline: SessionSpan[];
+  weather_found: boolean;
+  run: boolean;
+}
+
+export interface RoundView {
+  round_id: string;
+  state: RoundState;
+  launches: LaunchView[];
+  player_position: number | null;
+  player_points: number;
+}
+
+export interface TrackLabel {
+  name: string;
+  country: string | null;
+  layouts: { id: string; name: string }[];
+}
+
+export interface CarLabel {
+  name: string;
+  brand: string | null;
+  car_class: string | null;
+  category: string | null;
+  skins: string[];
+}
+
+export interface ChampionshipView {
+  championship: Championship;
+  ruleset: Ruleset;
+  standings: Standings;
+  results: StoredResult[];
+  penalties: Penalty[];
+  issues: ChampionshipIssue[];
+  rounds: RoundView[];
+  tracks: Record<string, TrackLabel>;
+  cars: Record<string, CarLabel>;
+  teams: Team[];
+  has_image: boolean;
+}
+
+export interface ListItem {
+  id: string;
+  name: string;
+  author: string;
+  state: ChampionshipState;
+  rounds: number;
+  entries: number;
+  has_image: boolean;
+  updated_at: string;
+  rounds_run: number;
+  player_position: number | null;
+  player_points: number;
+  blocked: boolean;
+}
+
+export interface ImportReport {
+  tracks_missing: { round: number; value: string }[];
+  cars_missing: string[];
+  discrepancies: { round: number; champ: string; sidecar: string }[];
+  nationalities_unresolved: string[];
+  weather_unknown: { round: number; value: string }[];
+  round_counts: [number, number] | null;
+  no_sidecar: boolean;
+}
+
+export interface Imported {
+  championship_id: string;
+  name: string;
+  report: ImportReport;
+}
+
+export interface LaunchDetail {
+  championship_id: string;
+  round_id: string;
+  launch: number;
+  entries: string[];
+  sessions: [SessionKind, number][];
+}
+
+export interface ReturnView {
+  championship_id: string;
+  name: string;
+  round_id: string;
+  round_index: number;
+  launch: number;
+  before: Standings;
+  after: Standings;
+  drivers: Record<string, string>;
+  player_id: string | null;
+}
+
+export type PoolMode =
+  | { type: "same_car" }
+  | { type: "same_brand_class" }
+  | { type: "same_category" }
+  | { type: "manual"; car_ids: string[] };
+
+export interface Generator {
+  mode: PoolMode;
+  opponents: number;
+  player_car: string;
+  player_skin: string | null;
+}
+
+export const listChampionships = () => invoke<ListItem[]>("championship_list");
+export const championshipView = (id: string) => invoke<ChampionshipView>("championship_view", { id });
+export const createChampionship = (name: string) => invoke<Championship>("championship_create", { name });
+export const saveChampionship = (championship: Championship) =>
+  invoke<void>("championship_save", { championship });
+export const deleteChampionship = (id: string) => invoke<void>("championship_delete", { id });
+export const setChampionshipState = (id: string, state: ChampionshipState) =>
+  invoke<void>("championship_set_state", { id, state });
+export const championshipImage = (id: string) => invoke<string | null>("championship_image", { id });
+export const setChampionshipImage = (id: string, path: string | null) =>
+  invoke<void>("championship_set_image", { id, path });
+export const importChampionship = (path: string) => invoke<Imported>("championship_import", { path });
+export const listRulesets = () => invoke<Ruleset[]>("championship_rulesets");
+export const saveRuleset = (ruleset: Ruleset) => invoke<Ruleset>("championship_save_ruleset", { ruleset });
+export const deleteRuleset = (id: string) => invoke<void>("championship_delete_ruleset", { id });
+export const listTeams = () => invoke<Team[]>("championship_teams");
+export const saveTeam = (team: Team) => invoke<Team>("championship_save_team", { team });
+export const deleteTeam = (id: string) => invoke<void>("championship_delete_team", { id });
+export const teamLogo = (id: string) => invoke<string | null>("championship_team_logo", { id });
+export const setTeamLogo = (id: string, path: string | null) =>
+  invoke<void>("championship_set_team_logo", { id, path });
+export const addPenalty = (championshipId: string, penalty: Penalty) =>
+  invoke<void>("championship_add_penalty", { championshipId, penalty });
+export const deletePenalty = (id: string) => invoke<void>("championship_delete_penalty", { id });
+export const launchSetup = (championshipId: string, roundId: string, launch: number, base: unknown) =>
+  invoke<{ setup: RaceSetup; detail: LaunchDetail }>("championship_launch_setup", {
+    championshipId,
+    roundId,
+    launch,
+    base,
+  });
+export const championshipReturn = (launchId: number) =>
+  invoke<ReturnView | null>("championship_return", { launchId });
+export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });
+export const spreadHierarchy = (championship: Championship, gap: { ballast: number; restrictor: number }) =>
+  invoke<{ entries: Entry[]; overwritten: string[] }>("championship_spread", { championship, gap });
+export const templateLaunches = (template: Template) => invoke<LaunchSpec[]>("championship_template", { template });

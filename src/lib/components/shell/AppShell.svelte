@@ -31,6 +31,8 @@
   import { listOtherMods } from "$lib/inventory/others";
   import { getConfig, validateConfig } from "$lib/config";
   import { storyUnlocked } from "$lib/story/access";
+  import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
+  import { championshipAlert, refreshChampionships } from "$lib/championship/state.svelte";
 
   // Three watertight territories (SPEC §7.2): the RAIL carries what does not
   // belong to the session (`NavRail.svelte`), the TITLE BAR the shape of the
@@ -92,11 +94,21 @@
     libraryVersion();
     void loadBrandLogos();
   });
+  let othersAlert = $state(false);
   $effect(() => {
     libraryVersion();
     listOtherMods()
-      .then((rows) => (alerts = { others: rows.some((o) => o.conflicts.length > 0) }))
-      .catch(() => (alerts = {}));
+      .then((rows) => (othersAlert = rows.some((o) => o.conflicts.length > 0)))
+      .catch(() => (othersAlert = false));
+  });
+  // A season under way with a round that cannot run (CHAMP§5.2): a track
+  // removed from the library, a car gone. Read again when the library changes.
+  $effect(() => {
+    libraryVersion();
+    untrack(() => void refreshChampionships());
+  });
+  $effect(() => {
+    alerts = { others: othersAlert, championships: FEATURE_CHAMPIONSHIPS && championshipAlert() };
   });
 
   // Historique de navigation (§7.2bis) : l'écran affiché est noté à chaque
@@ -192,6 +204,12 @@
           <History />
         {:else if nav.section === "online"}
           <Online />
+        {:else if nav.section === "championships" && FEATURE_CHAMPIONSHIPS}
+          <!-- Loaded on demand, like Story: a screen held back from the
+               shipped build costs nothing to whoever never opens it. -->
+          {#await import("$lib/components/championship/Championships.svelte") then screen}
+            <screen.default />
+          {/await}
         {:else if nav.section === "apps"}
           <!-- Les apps ont leur écran (REFONTE§3.2) : une app a un nom, une
                identité, on l'installe volontairement — elle n'est la dépendance

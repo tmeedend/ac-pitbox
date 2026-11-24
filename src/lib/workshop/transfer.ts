@@ -2,10 +2,21 @@
 // dialogs share. Pure but for `invoke`, for Vitest.
 import { invoke } from "@tauri-apps/api/core";
 import type { LivePreset } from "$lib/gridthumbs/gridThumbs";
+import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
 
 /** Must stay aligned with `transfer::Part`. */
-export type Part = "library" | "classification" | "sessions" | "profiles" | "preferences";
-export const PARTS: Part[] = ["library", "classification", "sessions", "profiles", "preferences"];
+export type Part = "library" | "classification" | "sessions" | "profiles" | "preferences" | "championships";
+/** Championships only where the feature is on (`features.ts`): a part the
+ * screen does not show is never sent, so a shipped build's archives stay
+ * readable by the version before it. */
+export const PARTS: Part[] = [
+  "library",
+  "classification",
+  "sessions",
+  "profiles",
+  "preferences",
+  ...(FEATURE_CHAMPIONSHIPS ? (["championships"] as const) : []),
+];
 
 export interface Counts {
   cars: number;
@@ -20,6 +31,7 @@ export interface Counts {
   profiles: number;
   sessions: number;
   grids: number;
+  championships: number;
 }
 
 export interface Manifest {
@@ -130,6 +142,8 @@ export interface ImportReport {
   classification_kept: string[];
   active_at_export: number;
   library_bytes_at_export: number;
+  championships_added: number;
+  championships_kept: number;
 }
 
 export function estimateTransfer(): Promise<Estimate> {

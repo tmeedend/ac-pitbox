@@ -1,0 +1,46 @@
+// The weathers a season can pick, and their names (CHAMP§5.1): the simple
+// weathers of this installation, and the plans of the library. Read once per
+// visit of the screen.
+import { t } from "$lib/i18n/index.svelte";
+import { weatherOptions, type WeatherOption } from "$lib/launch/launch";
+import { WEATHER_LABEL_KEYS } from "$lib/launch/weatherIntents";
+import { listWeatherPlans, type WeatherPlan } from "$lib/weather/weather";
+import type { WeatherChoice } from "./championship";
+
+export const weathers = $state<{ options: WeatherOption[]; plans: WeatherPlan[]; loaded: boolean }>({
+  options: [],
+  plans: [],
+  loaded: false,
+});
+
+export async function loadWeathers(): Promise<void> {
+  try {
+    const [options, plans] = await Promise.all([weatherOptions(), listWeatherPlans()]);
+    weathers.options = options.filter((o) => o.available && o.weather);
+    weathers.plans = plans;
+    weathers.loaded = true;
+  } catch (e) {
+    console.warn("weathers not read", e);
+  }
+}
+
+/** What a card or a field shows of a weather: the option's label, the plan's
+ * name, else the folder as written — an imported season may name a weather
+ * this installation does not have. */
+export function weatherName(w: WeatherChoice): string {
+  if (w.type === "plan") return weathers.plans.find((p) => p.id === w.id)?.name ?? w.name;
+  const option = weathers.options.find((o) => o.weather === w.weather);
+  return option ? optionName(option) : w.weather;
+}
+
+/** A simple weather's name, by its intent (`weatherIntents.ts`). */
+export function optionName(o: WeatherOption): string {
+  const key = WEATHER_LABEL_KEYS[o.id];
+  return key ? t(key) : (o.weather ?? o.id);
+}
+
+/** The intent of a simple weather, which the implied temperatures are read
+ * from (SESSION§3.3). */
+export function intentOf(w: WeatherChoice): string | null {
+  return w.type === "simple" ? (weathers.options.find((o) => o.weather === w.weather)?.id ?? null) : null;
+}

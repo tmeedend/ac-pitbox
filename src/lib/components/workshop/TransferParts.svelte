@@ -25,6 +25,7 @@
     sessions: "transfer.partSessions",
     profiles: "transfer.partProfiles",
     preferences: "transfer.partPreferences",
+    championships: "transfer.partChampionships",
   };
 
   function what(part: Part): string {
@@ -46,6 +47,8 @@
         return t("transfer.whatProfiles", { count: c.profiles });
       case "preferences":
         return t("transfer.whatPreferences");
+      case "championships":
+        return t("transfer.whatChampionships", { count: c.championships });
     }
   }
 

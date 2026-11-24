@@ -366,11 +366,12 @@ export function trackSun(
  */
 export function launchSession(
   setup: RaceSetup,
-  purpose: "session" | "story",
+  purpose: "session" | "story" | "championship",
   snapshot: unknown = null,
+  championship: unknown = null,
 ): Promise<void> {
   pauseGridThumbs(PAUSE_SESSION);
-  return invoke<void>("launch_session", { setup, purpose, snapshot });
+  return invoke<void>("launch_session", { setup, purpose, snapshot, championship });
 }
 
 /**

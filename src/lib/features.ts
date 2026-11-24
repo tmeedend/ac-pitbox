@@ -93,3 +93,23 @@ export const FEATURE_LIBRARY_TRANSFER: boolean = true;
  *    build. They stay in the file, untouched, for the day this turns on.
  */
 export const FEATURE_MUSIC_ASSIGNMENTS: boolean = import.meta.env.DEV;
+
+/**
+ * **Championships** (CHAMP§): a season of rounds, its entries, teams and
+ * standings, and the `.champ` files of Content Manager read into it.
+ *
+ * On in development, off in a built installer: finished, held back for a
+ * later release. **What `false` turns off**, the only places that expose it:
+ *
+ *  - the `Championships` entry of the rail and its screen (`NavRail.svelte`,
+ *    `AppShell.svelte`), and the start screen that would reopen on it
+ *    (`nav.svelte.ts`);
+ *  - the Championships part of the library transfer (`PARTS` of
+ *    `workshop/transfer.ts`): never offered, so never sent;
+ *  - the championship block of the result screen (`SessionReturn.svelte`),
+ *    which no session reaches anyway without the screen.
+ *
+ * The tables exist in every base all the same — empty, created at opening
+ * like any other: a build that turns this on later finds them there.
+ */
+export const FEATURE_CHAMPIONSHIPS: boolean = import.meta.env.DEV;

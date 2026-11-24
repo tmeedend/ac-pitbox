@@ -20,7 +20,8 @@
     "brands": "Brands",
     "gamefolder": "Game folder",
     "online": "Online",
-    "story": "Story"
+    "story": "Story",
+    "championships": "Championships"
   },
   "titlebar": {
     "bigPicture": "Big Picture mode (fullscreen)",
@@ -438,7 +439,8 @@
     "pendingState": "Pending",
     "brokenState": "Broken",
     "overwriteConfirm": "“{name}” already exists. Overwrite?",
-    "overwriteConfirmBtn": "Overwrite"
+    "overwriteConfirmBtn": "Overwrite",
+    "back": "Back"
   },
   "gridThumbs": {
     "taskTitle": "Generating thumbnails",
@@ -2742,7 +2744,10 @@
     "classTaxonomy": "families, countries and brands",
     "classRules": "rules",
     "classRulesLegacy": "rules (old format)",
-    "classLogos": "logo choices"
+    "classLogos": "logo choices",
+    "partChampionships": "Championships",
+    "whatChampionships": "seasons: {count}, with their results, teams, rulesets and weather plans",
+    "championshipsImported": "Championships brought in: {added} · already here, kept: {kept}"
   },
   "results": {
     "mode": {
@@ -3583,6 +3588,302 @@
       "planShorterThanLaunch": "The plan ends before the session does: it starts over from the first slot.",
       "raceDurationUnknown": "No lap time known here: the race length is unknown.",
       "controllerOverridesWeather": "This weather follows its own source, not the session's settings."
+    }
+  },
+  "championship": {
+    "list": {
+      "title": "Championships",
+      "new": "New championship",
+      "create": "Create",
+      "import": "Import a .champ",
+      "importing": "Reading…",
+      "importTitle": "A Content Manager championship",
+      "empty": "No championship yet. Create one, or import a Content Manager .champ.",
+      "seasons": "Seasons",
+      "drafts": "Drafts",
+      "rounds": "rounds: {count}",
+      "progress": "{run} / {count} rounds",
+      "position": "P{n} · {points} pts",
+      "blocked": "Round to fix"
+    },
+    "state": {
+      "draft": "Draft",
+      "active": "Under way",
+      "finished": "Finished"
+    },
+    "tab": {
+      "calendar": "Calendar",
+      "entries": "Entries",
+      "standings": "Standings"
+    },
+    "season": {
+      "settings": "Season settings",
+      "name": "Name",
+      "author": "Author",
+      "description": "Description",
+      "ruleset": "Ruleset",
+      "weekend": "Weekend",
+      "applyTemplate": "Apply a format…",
+      "grid": "Starting grid",
+      "reverseSecondOnly": "Reverse only for the second race",
+      "carryGridPenalties": "Carry grid penalties",
+      "gamePenalties": "Game penalties",
+      "conditions": "Conditions",
+      "ai": "Opponents",
+      "aiLevel": "AI level",
+      "aiSpread": "Spread",
+      "aggression": "Aggression",
+      "aggressionSpread": "Spread",
+      "figures": "rounds: {rounds} · entries: {entries} · teams: {teams}",
+      "fromCm": "imported from Content Manager",
+      "progress": "Season",
+      "activate": "Start the season",
+      "reopen": "Reopen",
+      "image": "Picture…",
+      "pickImage": "The championship's picture",
+      "delete": "Delete",
+      "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library."
+    },
+    "chip": {
+      "pole": "Pole +{n}",
+      "fastestLap": "Fastest lap +{n}",
+      "dropped": "Results dropped: {n}"
+    },
+    "template": {
+      "grandPrix": "Grand Prix",
+      "sprint": "Sprint",
+      "raceOnly": "Race only",
+      "endurance": "Endurance",
+      "oval": "Oval"
+    },
+    "session": {
+      "practice": "Practice",
+      "qualifying": "Qualifying",
+      "qualifyingByExit": "Single-car qualifying",
+      "race": "Race",
+      "sprintRace": "Sprint race"
+    },
+    "grid": {
+      "qualifying": "Qualifying result",
+      "standings": "Championship standings",
+      "reverseStandings": "Reversed standings",
+      "reverseTop": "First N of the previous race, reversed",
+      "previousRace": "Previous race's finish",
+      "random": "Random",
+      "fixed": "Fixed grid"
+    },
+    "origin": {
+      "season": "inherited from the season",
+      "round": "inherited from the round",
+      "override": "override",
+      "reset": "reset"
+    },
+    "cond": {
+      "practice": "Practice (min)",
+      "qualifying": "Qualifying (min)",
+      "laps": "Race laps",
+      "hour": "Hour",
+      "air": "Air °C",
+      "road": "Track °C",
+      "implied": "from the weather",
+      "timeMultiplier": "Time multiplier",
+      "weather": "Weather",
+      "simpleWeathers": "Weathers",
+      "plans": "Weather plans",
+      "trackState": "Track state",
+      "trackStateDefault": "Game default"
+    },
+    "calendar": {
+      "addRound": "Add a round",
+      "track": "Track",
+      "layout": "Layout",
+      "mainLayout": "Main layout",
+      "pickTrack": "Pick a track",
+      "add": "Add"
+    },
+    "card": {
+      "laps": "laps: {count}",
+      "launches": "launches: {count}",
+      "result": "P{n} · {points} pts",
+      "warning": "To check",
+      "trackMissing": "Track missing",
+      "layoutMissing": "Layout missing",
+      "carMissing": "Car missing",
+      "gridExceedsTrack": "Too many cars",
+      "launchUnsupported": "Launch impossible",
+      "gridConflict": "Grid to fix",
+      "weather": "Weather to fix"
+    },
+    "round": {
+      "run": "Run",
+      "next": "Next",
+      "upcoming": "Upcoming",
+      "blocked": "Cannot run",
+      "timeline": "Launches",
+      "launchN": "Launch {n}",
+      "restart": "The game starts again here",
+      "start": "Start",
+      "runAgain": "Run again",
+      "planMissing": "This weather plan is no longer in the library: the simple weather of the session screen will be used.",
+      "event": "Event",
+      "name": "Name",
+      "date": "Date",
+      "conditions": "Conditions",
+      "wholeRound": "Whole round",
+      "delete": "Delete the round",
+      "deleteConfirm": "Delete this round and its results?"
+    },
+    "format": {
+      "title": "Weekend",
+      "backToSeason": "Back to the season's weekend",
+      "addRace": "Add a race",
+      "splitTitle": "A second launch",
+      "splitBody": "Assetto Corsa runs one race per start: a second race is a second launch, with its own loading screen and its own weather. Pit Box then builds that race's grid itself, and the track's rubber starts again from its initial state.",
+      "removeLaunch": "Remove this launch",
+      "removeSession": "Remove",
+      "addSession": "Add a session",
+      "laps": "laps",
+      "minutes": "min",
+      "gridInherited": "Season's grid ({rule})"
+    },
+    "results": {
+      "cars": "cars: {count}",
+      "pos": "P",
+      "driver": "Driver",
+      "laps": "Laps",
+      "best": "Best",
+      "points": "Pts",
+      "dnf": "DNF",
+      "dsq": "DSQ"
+    },
+    "penalty": {
+      "title": "Penalty: {driver}",
+      "type": "Penalty",
+      "timeAdded": "Time added",
+      "placesAtFinish": "Places at the finish",
+      "pointsDeducted": "Points deducted",
+      "gridPlaces": "Grid places",
+      "disqualified": "Disqualification",
+      "seconds": "Seconds",
+      "points": "Points",
+      "places": "Places",
+      "reason": "Reason",
+      "add": "Penalty",
+      "remove": "Remove this penalty"
+    },
+    "entries": {
+      "you": "You",
+      "player": "Player",
+      "auto": "Livery's driver",
+      "nationality": "Nationality",
+      "driver": "Driver",
+      "team": "Team",
+      "car": "Car · livery",
+      "ballast": "Ballast",
+      "restrictor": "Restrict.",
+      "ai": "AI",
+      "anySkin": "Default livery",
+      "byHand": "Typed by hand",
+      "makePlayer": "Drive this one",
+      "remove": "Remove",
+      "add": "Entry",
+      "hierarchy": "Team hierarchy…",
+      "generate": "Fill from the library…",
+      "teams": "Teams…"
+    },
+    "teams": {
+      "title": "Teams",
+      "entered": "Entered in this championship",
+      "color": "Colour",
+      "pickLogo": "Logo",
+      "drivers": "drivers: {count}",
+      "delete": "Delete the team",
+      "newName": "New team",
+      "add": "Add"
+    },
+    "hierarchy": {
+      "title": "Team hierarchy",
+      "order": "Strongest first",
+      "ballast": "Ballast on the last (kg)",
+      "restrictor": "Restrictor on the last (%)",
+      "apply": "Spread",
+      "needTeams": "Enter at least two teams in this championship first.",
+      "overwrite": "Values typed by hand will be replaced (entries: {count}). Go on?"
+    },
+    "generator": {
+      "title": "Fill from the library",
+      "playerCar": "Your car",
+      "pool": "Opponents",
+      "sameCar": "Same car",
+      "sameBrandClass": "Same brand and class",
+      "sameCategory": "Same category",
+      "manual": "Cars chosen by hand",
+      "cars": "Cars",
+      "opponents": "Number of opponents",
+      "draw": "Draw",
+      "overwrite": "Lines typed by hand will be replaced (entries: {count}). Go on?"
+    },
+    "ruleset": {
+      "title": "Rulesets",
+      "f1Modern": "Modern F1",
+      "historic": "Historic",
+      "participation": "Participation",
+      "none": "No points",
+      "copy": "Copy",
+      "copyOf": "{name} (copy)",
+      "delete": "Delete",
+      "builtinNote": "A built-in ruleset is not edited: copy it, then change the copy.",
+      "name": "Name",
+      "points": "Points by position",
+      "sprintPoints": "Sprint points",
+      "sprintSame": "Same as the race",
+      "pole": "Pole",
+      "fastestLap": "Fastest lap",
+      "dropped": "Results dropped",
+      "teamBest": "Team: best per session",
+      "use": "Use"
+    },
+    "standings": {
+      "drivers": "Drivers",
+      "teams": "Teams",
+      "after": "rounds run: {count}",
+      "wins": "Wins",
+      "none": "No round run yet."
+    },
+    "return": {
+      "you": "you: P{n} · {points} pts (+{gained})",
+      "openRound": "Open the round"
+    },
+    "import": {
+      "title": "Imported: {name}",
+      "draft": "The championship is a draft: settle what is listed here, then start the season.",
+      "clean": "Everything was found in the library.",
+      "noSidecar": "No .champ.json beside the file: tracks were matched against the library, without hour, temperature or weather.",
+      "roundCounts": "The two files disagree on the rounds: {champ} in the .champ, {sidecar} in the .champ.json.",
+      "tracksMissing": "Tracks missing: {count}",
+      "carsMissing": "Cars missing: {count}",
+      "discrepancies": "Differences between the two files: {count}",
+      "discrepancy": ".champ: {champ} · .champ.json: {sidecar}",
+      "weatherUnknown": "Weathers not portable, the season's taken instead: {count}",
+      "nationalities": "Nationalities without a flag: {count}",
+      "open": "Open"
+    },
+    "issue": {
+      "trackMissing": "The track {subject} is not in the library.",
+      "layoutMissing": "The track is there, not its layout {subject}.",
+      "carMissing": "The car {subject} of an entry is not in the library.",
+      "skinMissing": "The livery {subject} is missing: the car will run another one.",
+      "noEntries": "No entry yet.",
+      "noRounds": "No round yet.",
+      "playerNotEntered": "You are not in the entry list.",
+      "gridExceedsTrack": "More cars than pit boxes on this track.",
+      "pointsShorterThanGrid": "The points scale does not cover the whole grid.",
+      "teamWithoutEntries": "An entered team has no driver.",
+      "roundOrderUndetermined": "The grid rule reads a result that does not exist yet: the standings will set the grid.",
+      "launchShapeUnsupported": "Content Manager cannot start this launch: one race, after its practice and qualifying.",
+      "gridAfterQualifying": "A grid built by Pit Box cannot follow a qualifying in the same launch: the game would start from the qualifying.",
+      "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
+      "unknown": "Something keeps this round from running."
     }
   }
 }

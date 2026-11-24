@@ -68,6 +68,14 @@ leur création (§12).
 | `championship_result` | une session courue : position, tours, meilleur tour, abandon |
 | `championship_penalty` | pilote, session, type, valeur, motif, source |
 | `team` | entité de bibliothèque, pas de championnat (§4) |
+| `championship_ruleset` | les règlements de l'utilisateur ; les règlements livrés sont relus du code, jamais recopiés (§9.1) |
+
+Les tables existent dans toute base, vides, créées à l'ouverture comme les
+autres : un build qui allume la fonctionnalité plus tard les y trouve.
+
+**Passage d'état.** Un brouillon devient actif par son bouton ou à son premier
+lancement ; un championnat est terminé dès que chaque lancement de chaque manche
+a un résultat, et se rouvre à la main.
 
 **État d'un championnat** : `brouillon`, `actif`, `terminé`. Le brouillon n'est
 pas un détail d'affichage : c'est ce qui permettra à un générateur externe de
@@ -91,6 +99,11 @@ Somme des points de ses pilotes. Un barème propre est possible : certaines
 séries ne comptent que les deux meilleurs résultats de l'écurie par manche. Par
 défaut, tous comptent.
 
+Les écuries engagées sont une liste ordonnée du championnat, la plus forte
+d'abord : c'est l'ordre que suit la hiérarchie (§4.2). Une pénalité de points
+d'un pilote est aussi retirée à son écurie. Égalité : victoires, puis l'ordre
+de la liste.
+
 ### 4.2 La hiérarchie de performance
 
 C'est le vrai apport, et il vient d'une observation : **la communauté modélise
@@ -108,6 +121,10 @@ L'éditeur **Hiérarchie des écuries** reprend cette convention :
 Les valeurs restent modifiables cellule par cellule : le bouton remplit, il ne
 verrouille pas. Un pilote dont la valeur a été modifiée à la main est marqué, et
 une nouvelle répartition demande confirmation avant de l'écraser.
+
+La répartition est linéaire : la première écurie ne reçoit rien, la dernière
+tout l'écart, les autres en proportion de leur rang. Un engagé sans écurie, ou
+d'une écurie non engagée, garde ses valeurs.
 
 ## 5. Le calendrier
 
@@ -166,6 +183,16 @@ ordonnées. Chaque session porte :
 | durée | minutes, ou tours pour une course |
 | détermine | la grille de la session suivante, des points, rien |
 
+Ce que détermine une session découle de son type : une qualification fait la
+grille, une course marque des points, des essais rien.
+
+**Ce qu'un lancement peut contenir** : des essais, une qualification, une course,
+chacun au plus une fois et dans cet ordre, la course fermant le lancement ; ou
+des essais seuls. C'est ce que le Quick Drive de CM sait démarrer ; un autre
+lancement est refusé (`LaunchShapeUnsupported`). La **qualification par
+sortie** n'existe pas dans le Quick Drive : elle se court comme une
+qualification normale, et la validation le dit (`QualifyingByExitAsQualifying`).
+
 ### 6.1 Les modèles livrés
 
 | Modèle | Lancements | Sessions |
@@ -177,6 +204,10 @@ ordonnées. Chaque session porte :
 | Oval | 1 | essais, qualification par sortie, course |
 
 On applique un modèle à toute la saison, puis on surcharge la manche qui diffère.
+Endurance diffère du Grand Prix par ses durées d'essais (60 min) et de
+qualification (20 min) ; la course prend les tours de la manche, comme partout.
+Une manche suit le week-end de la saison tant qu'on ne lui en a pas donné un à
+elle ; un changement du week-end de saison atteint toutes les autres.
 
 ### 6.2 Deux courses dans un week-end
 
@@ -205,10 +236,20 @@ central et son écart.
 
 Régénérer prévient avant d'écraser des lignes modifiées à la main.
 
-### 7.2 Le vivier de noms
+Les modes de Pit Box : même voiture, même marque et même classe, même
+catégorie, voitures choisies à la main. Les adversaires sont pris tour à tour
+dans le vivier, et chaque voiture donne ses livrées tour à tour, la livrée du
+joueur n'étant jamais donnée à un adversaire. Un vivier vide ne donne que le
+joueur, jamais une grille tirée de toute la bibliothèque. Le joueur garde sa
+ligne (écurie, ballast) ; le générateur est conservé avec le championnat pour
+retirer plus tard. Celui d'un `.champ` est relu dans la mesure où ses modes
+correspondent.
 
-Les noms des adversaires viennent du vivier de Pit Box, avec les nationalités.
-Un championnat importé garde les siens tels quels (§11.5).
+### 7.2 Les noms
+
+Pit Box n'a pas de vivier de noms : un adversaire généré est `Auto`, et le jeu
+lui donne le pilote de sa livrée (`ui_skin.json`). Un championnat importé
+garde ses noms tels quels (§11.5).
 
 ## 8. La grille de départ
 
@@ -226,6 +267,28 @@ Par session de course, une règle au choix :
 
 Plus deux options transverses : n'inverser que pour la seconde course du
 week-end, et reporter les pénalités de grille (§10.2).
+
+Ce que Pit Box fait quand il construit une grille :
+
+- **Une grille construite ne peut pas suivre une qualification du même
+  lancement** : le jeu partirait de la qualification. C'est une anomalie
+  bloquante (`GridAfterQualifying`).
+- « Résultat de la qualification » sans qualification dans le lancement prend la
+  dernière qualification de la manche (le sprint, puis la course du dimanche).
+- Une règle qui lit un résultat qui n'existe pas encore retombe sur le
+  classement du championnat, et la validation le dit à l'avance
+  (`RoundOrderUndetermined`).
+- L'aléatoire est tiré de la graine de la manche : la manche se rejoue à
+  l'identique.
+- Un engagé absent du résultat lu (ajouté depuis) part derrière, dans l'ordre
+  des engagés.
+- Les pénalités de grille reportées sont celles de la dernière session courue
+  avant la course.
+- « N'inverser que pour la seconde course » fait partir la première course de la
+  manche de sa qualification.
+
+La grille construite part au jeu dans son ordre, le joueur au rang que la règle
+lui donne.
 
 ### 8.2 Le défaut
 
@@ -259,6 +322,24 @@ plus tard les règles d'arbitrage (§10.3).
 Règlements livrés : *F1 moderne* (25-18-15-12-10-8-6-4-2-1), *Historique*
 (9-6-4-3-2-1), *Points de participation*, *Sans points*.
 
+Le règlement porte aussi un barème de **sprint** (vide : celui de la course ;
+*F1 moderne* : 8-7-6-5-4-3-2-1) et des **points de participation**, donnés à
+toute voiture qui a couru une course sans être disqualifiée (*Points de
+participation* : 1). Un règlement livré ne se modifie pas : il se copie.
+
+Ce qui marque, session par session :
+
+- une voiture classée, les points de sa position plus la participation ;
+- une voiture qui n'a pas fini, la participation seule ; une voiture
+  disqualifiée, rien ;
+- la **pole** va au premier de la dernière qualification de la manche, comptée
+  avec la première course qui marque de la manche ;
+- le **meilleur tour** va à la voiture la plus rapide d'une course principale,
+  jamais d'un sprint ;
+- les **résultats écartés** ne s'appliquent qu'une fois le championnat
+  terminé, aux plus faibles scores de manche ; les points retirés par pénalité
+  se décomptent après.
+
 ### 9.2 Le barème n'est pas normalisé
 
 Mesure sur les six championnats de référence : *Cam-Am 60s Special* a 22 entrées
@@ -280,6 +361,7 @@ ait à rejouer quoi que ce soit.
 
 Départage, dans l'ordre : nombre de victoires, puis de deuxièmes places, et
 ainsi de suite ; puis meilleur résultat le plus récent.
+Une victoire est une course principale gagnée ; un sprint n'en est pas une.
 
 ## 10. L'arbitrage
 
@@ -303,6 +385,12 @@ pilote · session · type · valeur · motif · source
 Types : temps ajouté, places reculées à l'arrivée, points retirés au
 championnat, places de grille à la session suivante, disqualification.
 Source : `manuel` ou `auto`.
+
+Comment une pénalité change l'arrivée : le temps ajouté ne reclasse qu'entre
+voitures arrivées dans le même tour ; les places perdues font descendre la
+voiture, jamais au-delà de la dernière ; une disqualification la met en fin
+de classement, sans points. Sans pénalité de temps, l'ordre du jeu est gardé tel
+quel.
 
 Le modèle est posé dès maintenant, avec le seul étage manuel branché dessus,
 pour que les deux autres s'y raccordent sans rien casser. Le motif est conservé
@@ -378,6 +466,11 @@ Règle : résoudre vers le pays de la bibliothèque pour afficher le drapeau,
 **conserver la chaîne d'origine** dans l'entrée. Une résolution ratée laisse la
 chaîne et pas de drapeau ; elle ne bloque rien.
 
+Les codes du sport passent avant ceux de l'ISO : `GER` est l'Allemagne, `SA` et
+`RSA` l'Afrique du Sud — `SA` est l'ISO de l'Arabie saoudite, qui poserait le
+mauvais drapeau —, `GB`, `UK` et *Great Britain* le Royaume-Uni. Au jeu part le
+nom de la table d'AC quand il est résolu, la chaîne d'origine sinon.
+
 ### 11.6 `raceGridData` est du JSON dans une chaîne
 
 Le champ est une chaîne qui contient elle-même un objet JSON, et il peut valoir
@@ -395,8 +488,23 @@ décrit au §7.1.
   arrêtée (`METEO§4`). Les six le portent, comme ils portent tous 13 h et 18 °C.
 - `difficulty` (`"Average"` partout) et `championshipRankingGoal` (5 pour
   GPLmania, 1 pour VRC) sont lus et conservés, sans effet sur le modèle.
+- Le premier engagé du `.champ` est le joueur, comme dans CM.
+- `surface` (l'état de piste de chaque manche) est un index dans une liste de CM
+  dont l'ordre n'est pas établi : conservé, non appliqué.
+- `pointsForPolePosition` et `pointsForBestLap` du sidecar, présents dans un
+  championnat du corpus, vont au règlement.
 
 ### 11.8 Ce que l'import produit
+
+Ce que la saison retient des manches : la valeur la plus fréquente de chaque
+condition (heure, température, météo, tours) devient celle de la saison, et
+seules les manches qui en diffèrent la surchargent — le corpus est uniforme
+(§5.4), l'inverse donnerait 55 surcharges identiques. Des essais ou une
+qualification à 0 minute dans les règles du `.champ` ne font pas de session.
+Le barème devient le règlement livré qui a exactement ce barème, sinon un
+règlement de l'utilisateur au nom du championnat. L'image est recadrée par
+`previewCrop` à l'import et gardée en base.
+
 
 Un championnat en **brouillon**, avec son rapport : les manches dont le circuit
 manque, les voitures absentes, les écarts entre les deux fichiers, les
@@ -422,6 +530,13 @@ d'origine.
 
 **Les plans météo référencés partent avec le championnat.** Sans eux, l'import
 retombe partout sur la météo simple avec un `(missing)` (`METEO§12`).
+
+**La partie voyage à côté de la base, pas dedans** : un fichier JSON et une
+image par saison et par logo d'écurie. Une archive où seule cette case est
+cochée ne contient donc aucune bibliothèque. Les plans qui partent sont ceux de
+Pit Box ; un plan Pure reste un fichier du dossier de Pure. À l'arrivée, ce qui
+est déjà là (même identifiant) garde la version de la machine, et le rapport le
+compte ; les résultats perdent leur lien avec l'historique de l'autre machine.
 
 **À faire en même temps que les tables, pas au moment de l'export** : la règle
 de l'`EXPORT§` veut qu'un test échoue si une table est ajoutée sans être classée
@@ -450,6 +565,10 @@ Anomalies, par niveau :
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
 | `RoundOrderUndetermined` | avertissement | une règle de grille référence un résultat qui n'existe pas |
+| `NoRounds` | bloquant | aucune manche |
+| `LaunchShapeUnsupported` | bloquant | un lancement que le Quick Drive ne sait pas démarrer (§6) |
+| `GridAfterQualifying` | bloquant | une grille construite après une qualification du même lancement (§8.1) |
+| `QualifyingByExitAsQualifying` | information | la qualification par sortie se court en qualification normale (§6) |
 
 Les anomalies météo viennent de `validate_weather_plan` (`METEO§10`), appelée
 **une fois par lancement** et jamais une fois pour la saison : `WeatherContext`
@@ -473,6 +592,9 @@ manche est rejouable à l'identique.
 ## 14. Les écrans
 
 ### 14.1 L'entrée
+
+La marque de l'entrée dans le rail se calcule sans la météo : elle ne lit aucun
+contexte de lancement. Un championnat terminé ne la porte pas.
 
 `Championnats` dans le rail, sous `Session`. La liste montre une carte par
 championnat : image, nom, auteur, nombre de manches, progression, position
@@ -499,6 +621,20 @@ pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 
 Celui du `RESULTAT§`, augmenté de ce que le championnat ajoute : les points
 marqués, le classement avant et après, et le bouton d'ajout de pénalité (§10.2).
+
+Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat
+y mène. **Recourir** un lancement remplace son résultat ; « Encore » de l'écran de
+résultat n'est pas proposé pour un championnat, qui se relance depuis la manche.
+
+### 14.4bis Le lancement
+
+Une manche se lance par l'écran de session : les réglages du joueur pour la
+course (aides, dégâts, carburant, pilote) en sont la base, et le championnat y
+pose ce qu'il décide — voitures, grille, sessions, conditions, ballast,
+restrictor. La session est enregistrée dans l'historique comme toute session,
+et son résultat va aussi à la manche, y compris quand il n'arrive que par la
+copie de CM. Une manche dont la validation bloque ne se lance pas. Une
+température non fixée suit la météo, comme sur l'écran de session.
 
 ### 14.5 Maquette
 

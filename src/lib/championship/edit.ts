@@ -1,0 +1,168 @@
+// Editing a season (CHAMP§5, CHAMP§6): pure changes on a `Championship`, saved
+// whole by the screen. Kept here, out of the components, because their edge
+// cases — a round that keeps its own weekend, an override set back to the
+// season's value — only show by running them.
+import type {
+  Championship,
+  ConditionOverrides,
+  Entry,
+  GridRule,
+  Launch,
+  LaunchSpec,
+  Round,
+  Ruleset,
+  SeasonConditions,
+  SessionKind,
+} from "./championship";
+
+/** A fresh id: random, never reused, never colliding with an imported season. */
+export function newId(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID().replaceAll("-", "")}`;
+}
+
+/** A round's weather seed, as the decimal the backend reads (METEO§5.5). */
+export function newSeed(): string {
+  const [n] = crypto.getRandomValues(new BigUint64Array(1));
+  return n.toString();
+}
+
+export function launchesOf(specs: LaunchSpec[]): Launch[] {
+  return specs.map((s) => ({ overrides: {}, sessions: s.sessions.map((x) => ({ ...x })) }));
+}
+
+/** A new round at the end of the calendar, on the season's weekend. */
+export function addRound(c: Championship, trackId: string, layout: string | null): Round {
+  const round: Round = {
+    id: newId("rd"),
+    track_id: trackId,
+    track_layout: layout,
+    date: null,
+    name: null,
+    overrides: {},
+    weather_seed: newSeed(),
+    format_overridden: false,
+    launches: launchesOf(c.settings.format),
+  };
+  c.rounds.push(round);
+  return round;
+}
+
+/** The season's weekend changes: every round that does not have its own
+ * follows (CHAMP§6.1 — applied to the season, then the round that differs). */
+export function applySeasonFormat(c: Championship, specs: LaunchSpec[]): void {
+  c.settings.format = specs.map((s) => ({ sessions: s.sessions.map((x) => ({ ...x })) }));
+  for (const r of c.rounds) {
+    if (!r.format_overridden) r.launches = launchesOf(specs);
+  }
+}
+
+/** A round takes a weekend of its own. */
+export function setRoundFormat(r: Round, specs: LaunchSpec[]): void {
+  r.launches = launchesOf(specs);
+  r.format_overridden = true;
+}
+
+/** A round goes back to the season's weekend. */
+export function resetRoundFormat(c: Championship, r: Round): void {
+  r.launches = launchesOf(c.settings.format);
+  r.format_overridden = false;
+}
+
+/** A round moved in the calendar: its id stays, so its results follow it. */
+export function moveRound(c: Championship, from: number, to: number): void {
+  if (from === to || from < 0 || to < 0 || from >= c.rounds.length || to >= c.rounds.length) return;
+  const [r] = c.rounds.splice(from, 1);
+  c.rounds.splice(to, 0, r);
+}
+
+/** A condition both the season and an override carry — the same names. */
+export type ConditionKey = keyof ConditionOverrides & keyof SeasonConditions;
+
+/** Sets a season condition; `undefined` clears an optional one. */
+export function setSeasonCondition(c: SeasonConditions, key: ConditionKey, value: unknown): void {
+  Object.assign(c, { [key]: value ?? null });
+}
+
+/** Where a launch's condition comes from (CHAMP§5.3): the line under every
+ * field says it. */
+export function originOf(r: Round, l: Launch | null, key: ConditionKey): "season" | "round" | "launch" {
+  if (l && l.overrides[key] !== undefined) return "launch";
+  if (r.overrides[key] !== undefined) return "round";
+  return "season";
+}
+
+/** Sets or clears an override. `undefined` goes back to what is inherited. */
+export function setOverride<K extends ConditionKey>(
+  o: ConditionOverrides,
+  key: K,
+  value: ConditionOverrides[K] | undefined,
+): void {
+  if (value === undefined) delete o[key];
+  else o[key] = value;
+}
+
+/** A second race in a weekend is a second launch (CHAMP§6.2): the game
+ * cannot chain two races in one start. */
+export function addRaceLaunch(r: Round): void {
+  r.launches.push({ overrides: {}, sessions: [{ kind: "race", duration: null, grid: null }] });
+  r.format_overridden = true;
+}
+
+/** The session kinds a launch can take next, in Quick Drive's order
+ * (CHAMP§6.2): practice, then qualifying, then one race, which ends it. */
+export function nextKinds(l: Launch): SessionKind[] {
+  const has = (k: (s: SessionKind) => boolean) => l.sessions.some((s) => k(s.kind));
+  if (has((k) => k === "race" || k === "sprint_race")) return [];
+  const out: SessionKind[] = [];
+  if (!l.sessions.length) out.push("practice");
+  if (!has((k) => k === "qualifying" || k === "qualifying_by_exit")) out.push("qualifying", "qualifying_by_exit");
+  out.push("race", "sprint_race");
+  return out;
+}
+
+export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
+
+/** The grid rule a race of the round reads: its own, else the season's. */
+export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule; inherited: boolean } {
+  return own ? { rule: own, inherited: false } : { rule: c.settings.grid, inherited: true };
+}
+
+/** The scale as the season header shows it: the positions that score, no
+ * trailing zeros (CHAMP§9.2 — the scale itself is kept as it is). */
+export function scaleLabel(r: Ruleset): string {
+  const last = r.points.findLastIndex((p) => p > 0);
+  return r.points.slice(0, last + 1).join("·");
+}
+
+/** Marks a field of an entry as typed by hand (CHAMP§4.2, CHAMP§7.1). */
+export function markHand(e: Entry, field: Entry["hand_edited"][number]): void {
+  if (!e.hand_edited.includes(field)) e.hand_edited.push(field);
+}
+
+/** A blank opponent at the end of the list, in the player's car. */
+export function addEntry(c: Championship, carId: string): Entry {
+  const e: Entry = {
+    id: newId("e"),
+    is_player: c.entries.length === 0,
+    driver_name: "",
+    nationality: null,
+    car_id: carId,
+    skin: null,
+    team_id: null,
+    ballast: 0,
+    restrictor: 0,
+    ai_level: null,
+    aggression: null,
+    hand_edited: [],
+  };
+  c.entries.push(e);
+  return e;
+}
+
+/** The player's line: only one. */
+export function setPlayer(c: Championship, id: string): void {
+  for (const e of c.entries) e.is_player = e.id === id;
+}
+
+/** Round `i`'s label: `R5`. */
+export const roundTag = (i: number) => `R${i + 1}`;

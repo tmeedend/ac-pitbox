@@ -80,6 +80,11 @@
       <span class="mono ids">{report.stock_missing.join(", ")}</span>
     </p>
   {/if}
+  {#if report.championships_added || report.championships_kept}
+    <p class="line">
+      {t("transfer.championshipsImported", { added: report.championships_added, kept: report.championships_kept })}
+    </p>
+  {/if}
   {#if report.presets_renamed}
     <p class="line">{t("transfer.presetsRenamed", { count: report.presets_renamed })}</p>
   {/if}

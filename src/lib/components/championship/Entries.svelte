@@ -1,0 +1,320 @@
+<script lang="ts">
+  // The entries (CHAMP§7): a line per driver — name, team, car and livery,
+  // ballast, restrictor, AI level, nationality — the player a line like the
+  // others, marked. The generator fills the list from the library, the
+  // hierarchy spreads ballast and restrictor over the teams; every cell stays
+  // editable, and a value typed by hand is remembered as such.
+  import { onMount } from "svelte";
+  import { t } from "$lib/i18n/index.svelte";
+  import { flagFor, loadFlags } from "$lib/flags.svelte";
+  import { listLibrary, type ModCard } from "$lib/library/library";
+  import type { ChampionshipView, Entry } from "$lib/championship/championship";
+  import { addEntry, markHand, setPlayer } from "$lib/championship/edit";
+  import { edit } from "$lib/championship/open.svelte";
+  import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import TeamsDialog from "./TeamsDialog.svelte";
+  import HierarchyDialog from "./HierarchyDialog.svelte";
+  import GeneratorDialog from "./GeneratorDialog.svelte";
+
+  let { view }: { view: ChampionshipView } = $props();
+  const c = $derived(view.championship);
+
+  let cars = $state<ModCard[]>([]);
+  let dialog = $state<"teams" | "hierarchy" | "generator" | null>(null);
+
+  /** `Auto` in the AI cells: the season's band decides (SETUP§2.9). */
+  const AUTO = -1;
+
+  onMount(async () => {
+    void loadFlags();
+    try {
+      cars = (await listLibrary())
+        .filter((m) => m.kind === "Car")
+        .sort((a, b) => (a.display_name ?? a.id_interne).localeCompare(b.display_name ?? b.id_interne));
+    } catch (e) {
+      console.warn("cars not listed", e);
+    }
+  });
+
+  function change(id: string, f: (e: Entry) => void) {
+    return edit((x) => {
+      const e = x.entries.find((y) => y.id === id);
+      if (e) f(e);
+    });
+  }
+
+  const teamOf = (id: string | null) => view.teams.find((tm) => tm.id === id);
+  const carName = (id: string) => view.cars[id]?.name ?? cars.find((m) => m.id_interne === id)?.display_name ?? id;
+</script>
+
+<div class="tools">
+  <button class="btn" type="button" onclick={() => (dialog = "hierarchy")}>{t("championship.entries.hierarchy")}</button>
+  <button class="btn" type="button" onclick={() => (dialog = "generator")}>{t("championship.entries.generate")}</button>
+  <button class="btn" type="button" onclick={() => (dialog = "teams")}>{t("championship.entries.teams")}</button>
+  <button
+    class="btn"
+    type="button"
+    onclick={() => void edit((x) => void addEntry(x, x.entries.find((e) => e.is_player)?.car_id ?? cars[0]?.id_interne ?? ""))}
+  >
+    + {t("championship.entries.add")}
+  </button>
+</div>
+
+<div class="wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">#</th>
+        <th>{t("championship.entries.driver")}</th>
+        <th>{t("championship.entries.team")}</th>
+        <th>{t("championship.entries.car")}</th>
+        <th class="num">{t("championship.entries.ballast")}</th>
+        <th class="num">{t("championship.entries.restrictor")}</th>
+        <th class="num">{t("championship.entries.ai")}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each c.entries as e, i (e.id)}
+        {@const team = teamOf(e.team_id)}
+        {@const flag = flagFor(e.nationality)}
+        <tr class:me={e.is_player}>
+          <td class="num mono">{i + 1}</td>
+          <td>
+            {#if e.is_player}
+              <span class="you">{t("championship.entries.you")}</span>
+              <span class="sub mono">{t("championship.entries.player")}</span>
+            {:else}
+              <input
+                class="input cell-input"
+                value={e.driver_name}
+                placeholder={t("championship.entries.auto")}
+                onchange={(ev) => void change(e.id, (x) => {
+                  x.driver_name = ev.currentTarget.value;
+                  markHand(x, "name");
+                })}
+              />
+              <span class="nat">
+                {#if flag}<img src={flag} alt="" />{/if}
+                <input
+                  class="input nat-input mono"
+                  value={e.nationality ?? ""}
+                  placeholder={t("championship.entries.nationality")}
+                  onchange={(ev) => void change(e.id, (x) => (x.nationality = ev.currentTarget.value.trim() || null))}
+                />
+              </span>
+            {/if}
+          </td>
+          <td>
+            <span class="team">
+              {#if team}<span class="swatch" style:background={team.color}></span>{/if}
+              <select
+                class="input cell-input"
+                value={e.team_id ?? ""}
+                onchange={(ev) => void change(e.id, (x) => (x.team_id = ev.currentTarget.value || null))}
+              >
+                <option value="">—</option>
+                {#each view.teams as tm (tm.id)}<option value={tm.id}>{tm.name}</option>{/each}
+              </select>
+            </span>
+          </td>
+          <td>
+            <select
+              class="input cell-input"
+              value={e.car_id}
+              onchange={(ev) => void change(e.id, (x) => {
+                x.car_id = ev.currentTarget.value;
+                x.skin = null;
+                markHand(x, "car");
+              })}
+            >
+              {#if !cars.some((m) => m.id_interne === e.car_id)}<option value={e.car_id}>{carName(e.car_id)}</option>{/if}
+              {#each cars as m (m.id_interne)}<option value={m.id_interne}>{m.display_name ?? m.id_interne}</option>{/each}
+            </select>
+            <select
+              class="input cell-input sub-select mono"
+              value={e.skin ?? ""}
+              onchange={(ev) => void change(e.id, (x) => {
+                x.skin = ev.currentTarget.value || null;
+                markHand(x, "skin");
+              })}
+            >
+              <option value="">{t("championship.entries.anySkin")}</option>
+              {#if e.skin && !(view.cars[e.car_id]?.skins ?? []).includes(e.skin)}<option value={e.skin}>{e.skin}</option>{/if}
+              {#each view.cars[e.car_id]?.skins ?? [] as s (s)}<option value={s}>{s}</option>{/each}
+            </select>
+          </td>
+          <td class="num">
+            <NumberStepper
+              value={e.ballast}
+              min={0}
+              max={200}
+              variant="compact"
+              width={64}
+              zeroDim
+              onchange={(n: number) => void change(e.id, (x) => {
+                x.ballast = n;
+                markHand(x, "ballast");
+              })}
+            />
+            {#if e.hand_edited.includes("ballast")}<span class="hand" title={t("championship.entries.byHand")}>•</span>{/if}
+          </td>
+          <td class="num">
+            <NumberStepper
+              value={e.restrictor}
+              min={0}
+              max={100}
+              variant="compact"
+              width={64}
+              zeroDim
+              onchange={(n: number) => void change(e.id, (x) => {
+                x.restrictor = n;
+                markHand(x, "restrictor");
+              })}
+            />
+            {#if e.hand_edited.includes("restrictor")}<span class="hand" title={t("championship.entries.byHand")}>•</span>{/if}
+          </td>
+          <td class="num">
+            {#if !e.is_player}
+              <NumberStepper
+                value={e.ai_level ?? AUTO}
+                min={40}
+                max={100}
+                variant="compact"
+                width={64}
+                emptyValue={AUTO}
+                emptyStart={c.settings.ai_level}
+                onchange={(n: number) => void change(e.id, (x) => (x.ai_level = n === AUTO ? null : n))}
+              />
+            {/if}
+          </td>
+          <td class="act">
+            {#if !e.is_player}
+              <button class="link" type="button" onclick={() => void edit((x) => setPlayer(x, e.id))}>
+                {t("championship.entries.makePlayer")}
+              </button>
+            {/if}
+            <button
+              class="link"
+              type="button"
+              title={t("championship.entries.remove")}
+              onclick={() => void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)))}>✕</button
+            >
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+
+{#if dialog === "teams"}
+  <TeamsDialog {view} onclose={() => (dialog = null)} />
+{:else if dialog === "hierarchy"}
+  <HierarchyDialog {view} onclose={() => (dialog = null)} />
+{:else if dialog === "generator"}
+  <GeneratorDialog {view} {cars} onclose={() => (dialog = null)} />
+{/if}
+
+<style>
+  .tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .wrap {
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--txt2);
+    vertical-align: top;
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
+    width: 1%;
+  }
+  tr.me td {
+    background: var(--rosso-dim);
+  }
+  .you {
+    color: var(--txt);
+  }
+  .sub {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .cell-input {
+    width: 100%;
+    min-width: 120px;
+  }
+  .sub-select {
+    margin-top: 4px;
+    font-size: 10px;
+  }
+  .nat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .nat img {
+    width: 18px;
+    height: 12px;
+    object-fit: cover;
+  }
+  .nat-input {
+    width: 140px;
+    font-size: 10px;
+  }
+  .team {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    flex: none;
+    width: 10px;
+    height: 10px;
+  }
+  .hand {
+    color: var(--yellow);
+    margin-left: 3px;
+  }
+  .act {
+    white-space: nowrap;
+    text-align: right;
+    width: 1%;
+  }
+  .link {
+    background: none;
+    border: none;
+    padding: 0 0 0 8px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>

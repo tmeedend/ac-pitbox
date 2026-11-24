@@ -29,6 +29,8 @@
   import { fmtGap, fmtLap, returnContent, type LapLine } from "$lib/results/returnView";
   import { runLabel } from "$lib/weather/plans";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
+  import ChampionshipReturn from "$lib/components/championship/ChampionshipReturn.svelte";
+  import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
 
   let view = $state<ReturnView | null>(null);
   let media = $state<SessionMedia>({ replay: null, screenshots: [] });
@@ -234,6 +236,11 @@
 
   {#if error}
     <p class="errbox">{error}</p>
+  {/if}
+
+  {#if FEATURE_CHAMPIONSHIPS && nav.resultLaunch != null}
+    <!-- Says nothing unless the session was a championship's (CHAMP§14.4). -->
+    <ChampionshipReturn launchId={nav.resultLaunch} />
   {/if}
 
   {#if view}

@@ -20,7 +20,8 @@
     "brands": "Marques",
     "gamefolder": "Dossier du jeu",
     "online": "Online",
-    "story": "Histoire"
+    "story": "Histoire",
+    "championships": "Championnats"
   },
   "titlebar": {
     "bigPicture": "Mode Big Picture (plein écran)",
@@ -438,7 +439,8 @@
     "pendingState": "En attente",
     "brokenState": "Cassé",
     "overwriteConfirm": "« {name} » existe déjà. Écraser ?",
-    "overwriteConfirmBtn": "Écraser"
+    "overwriteConfirmBtn": "Écraser",
+    "back": "Retour"
   },
   "gridThumbs": {
     "taskTitle": "Génération des vignettes",
@@ -2742,7 +2744,10 @@
     "classTaxonomy": "familles, pays et marques",
     "classRules": "règles",
     "classRulesLegacy": "règles (ancien format)",
-    "classLogos": "choix de logos"
+    "classLogos": "choix de logos",
+    "partChampionships": "Championnats",
+    "whatChampionships": "saisons : {count}, avec leurs résultats, écuries, règlements et plans météo",
+    "championshipsImported": "Championnats arrivés : {added} · déjà là, gardés : {kept}"
   },
   "results": {
     "mode": {
@@ -3583,6 +3588,302 @@
       "planShorterThanLaunch": "Le plan finit avant la session : il reprend au premier créneau.",
       "raceDurationUnknown": "Aucun tour connu ici : la durée de la course est inconnue.",
       "controllerOverridesWeather": "Cette météo suit sa propre source, pas les réglages de la session."
+    }
+  },
+  "championship": {
+    "list": {
+      "title": "Championnats",
+      "new": "Nouveau championnat",
+      "create": "Créer",
+      "import": "Importer un .champ",
+      "importing": "Lecture…",
+      "importTitle": "Un championnat de Content Manager",
+      "empty": "Aucun championnat pour l'instant. Crée-en un, ou importe un .champ de Content Manager.",
+      "seasons": "Saisons",
+      "drafts": "Brouillons",
+      "rounds": "manches : {count}",
+      "progress": "{run} / {count} manches",
+      "position": "P{n} · {points} pts",
+      "blocked": "Manche à régler"
+    },
+    "state": {
+      "draft": "Brouillon",
+      "active": "En cours",
+      "finished": "Terminé"
+    },
+    "tab": {
+      "calendar": "Calendrier",
+      "entries": "Engagés",
+      "standings": "Classement"
+    },
+    "season": {
+      "settings": "Réglages de la saison",
+      "name": "Nom",
+      "author": "Auteur",
+      "description": "Description",
+      "ruleset": "Règlement",
+      "weekend": "Week-end",
+      "applyTemplate": "Appliquer un format…",
+      "grid": "Grille de départ",
+      "reverseSecondOnly": "N'inverser que pour la seconde course",
+      "carryGridPenalties": "Reporter les pénalités de grille",
+      "gamePenalties": "Pénalités du jeu",
+      "conditions": "Conditions",
+      "ai": "Adversaires",
+      "aiLevel": "Niveau d'IA",
+      "aiSpread": "Écart",
+      "aggression": "Agressivité",
+      "aggressionSpread": "Écart",
+      "figures": "manches : {rounds} · engagés : {entries} · écuries : {teams}",
+      "fromCm": "importé de Content Manager",
+      "progress": "Saison",
+      "activate": "Lancer la saison",
+      "reopen": "Rouvrir",
+      "image": "Image…",
+      "pickImage": "L'image du championnat",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque."
+    },
+    "chip": {
+      "pole": "Pole +{n}",
+      "fastestLap": "Meilleur tour +{n}",
+      "dropped": "Résultats écartés : {n}"
+    },
+    "template": {
+      "grandPrix": "Grand Prix",
+      "sprint": "Sprint",
+      "raceOnly": "Course seule",
+      "endurance": "Endurance",
+      "oval": "Oval"
+    },
+    "session": {
+      "practice": "Essais",
+      "qualifying": "Qualification",
+      "qualifyingByExit": "Qualification par sortie",
+      "race": "Course",
+      "sprintRace": "Course sprint"
+    },
+    "grid": {
+      "qualifying": "Résultat de la qualification",
+      "standings": "Classement du championnat",
+      "reverseStandings": "Inverse du classement",
+      "reverseTop": "N premiers de la course précédente, inversés",
+      "previousRace": "Arrivée de la course précédente",
+      "random": "Aléatoire",
+      "fixed": "Grille fixe"
+    },
+    "origin": {
+      "season": "hérité de la saison",
+      "round": "hérité de la manche",
+      "override": "surcharge",
+      "reset": "rétablir"
+    },
+    "cond": {
+      "practice": "Essais (min)",
+      "qualifying": "Qualification (min)",
+      "laps": "Tours de course",
+      "hour": "Heure",
+      "air": "Air °C",
+      "road": "Piste °C",
+      "implied": "selon la météo",
+      "timeMultiplier": "Multiplicateur de temps",
+      "weather": "Météo",
+      "simpleWeathers": "Météos",
+      "plans": "Plans météo",
+      "trackState": "État de piste",
+      "trackStateDefault": "Défaut du jeu"
+    },
+    "calendar": {
+      "addRound": "Ajouter une manche",
+      "track": "Circuit",
+      "layout": "Layout",
+      "mainLayout": "Layout principal",
+      "pickTrack": "Choisir un circuit",
+      "add": "Ajouter"
+    },
+    "card": {
+      "laps": "tours : {count}",
+      "launches": "lancements : {count}",
+      "result": "P{n} · {points} pts",
+      "warning": "À vérifier",
+      "trackMissing": "Circuit absent",
+      "layoutMissing": "Layout absent",
+      "carMissing": "Voiture absente",
+      "gridExceedsTrack": "Trop de voitures",
+      "launchUnsupported": "Lancement impossible",
+      "gridConflict": "Grille à régler",
+      "weather": "Météo à régler"
+    },
+    "round": {
+      "run": "Couru",
+      "next": "Prochaine",
+      "upcoming": "À venir",
+      "blocked": "Impossible",
+      "timeline": "Lancements",
+      "launchN": "Lancement {n}",
+      "restart": "Le jeu redémarre ici",
+      "start": "Lancer",
+      "runAgain": "Recourir",
+      "planMissing": "Ce plan météo n'est plus dans la bibliothèque : la météo simple de l'écran de session sera utilisée.",
+      "event": "Épreuve",
+      "name": "Nom",
+      "date": "Date",
+      "conditions": "Conditions",
+      "wholeRound": "Toute la manche",
+      "delete": "Supprimer la manche",
+      "deleteConfirm": "Supprimer cette manche et ses résultats ?"
+    },
+    "format": {
+      "title": "Week-end",
+      "backToSeason": "Revenir au week-end de la saison",
+      "addRace": "Ajouter une course",
+      "splitTitle": "Un second lancement",
+      "splitBody": "Assetto Corsa ne court qu'une course par démarrage : une seconde course est un second lancement, avec son écran de chargement et sa propre météo. Pit Box construit alors lui-même la grille de cette course, et la gomme de la piste repart de son état initial.",
+      "removeLaunch": "Retirer ce lancement",
+      "removeSession": "Retirer",
+      "addSession": "Ajouter une session",
+      "laps": "tours",
+      "minutes": "min",
+      "gridInherited": "Grille de la saison ({rule})"
+    },
+    "results": {
+      "cars": "voitures : {count}",
+      "pos": "P",
+      "driver": "Pilote",
+      "laps": "Tours",
+      "best": "Meilleur",
+      "points": "Pts",
+      "dnf": "Abandon",
+      "dsq": "Disq."
+    },
+    "penalty": {
+      "title": "Pénalité : {driver}",
+      "type": "Pénalité",
+      "timeAdded": "Temps ajouté",
+      "placesAtFinish": "Places à l'arrivée",
+      "pointsDeducted": "Points retirés",
+      "gridPlaces": "Places de grille",
+      "disqualified": "Disqualification",
+      "seconds": "Secondes",
+      "points": "Points",
+      "places": "Places",
+      "reason": "Motif",
+      "add": "Pénalité",
+      "remove": "Retirer cette pénalité"
+    },
+    "entries": {
+      "you": "Vous",
+      "player": "Joueur",
+      "auto": "Pilote de la livrée",
+      "nationality": "Nationalité",
+      "driver": "Pilote",
+      "team": "Écurie",
+      "car": "Voiture · livrée",
+      "ballast": "Ballast",
+      "restrictor": "Restrict.",
+      "ai": "IA",
+      "anySkin": "Livrée par défaut",
+      "byHand": "Saisi à la main",
+      "makePlayer": "Piloter celle-ci",
+      "remove": "Retirer",
+      "add": "Engagé",
+      "hierarchy": "Hiérarchie des écuries…",
+      "generate": "Remplir depuis la bibliothèque…",
+      "teams": "Écuries…"
+    },
+    "teams": {
+      "title": "Écuries",
+      "entered": "Engagée dans ce championnat",
+      "color": "Couleur",
+      "pickLogo": "Logo",
+      "drivers": "pilotes : {count}",
+      "delete": "Supprimer l'écurie",
+      "newName": "Nouvelle écurie",
+      "add": "Ajouter"
+    },
+    "hierarchy": {
+      "title": "Hiérarchie des écuries",
+      "order": "La plus forte d'abord",
+      "ballast": "Ballast de la dernière (kg)",
+      "restrictor": "Restrictor de la dernière (%)",
+      "apply": "Répartir",
+      "needTeams": "Engage d'abord au moins deux écuries dans ce championnat.",
+      "overwrite": "Des valeurs saisies à la main vont être remplacées (engagés : {count}). Continuer ?"
+    },
+    "generator": {
+      "title": "Remplir depuis la bibliothèque",
+      "playerCar": "Ta voiture",
+      "pool": "Adversaires",
+      "sameCar": "Même voiture",
+      "sameBrandClass": "Même marque et même classe",
+      "sameCategory": "Même catégorie",
+      "manual": "Voitures choisies à la main",
+      "cars": "Voitures",
+      "opponents": "Nombre d'adversaires",
+      "draw": "Tirer",
+      "overwrite": "Des lignes saisies à la main vont être remplacées (engagés : {count}). Continuer ?"
+    },
+    "ruleset": {
+      "title": "Règlements",
+      "f1Modern": "F1 moderne",
+      "historic": "Historique",
+      "participation": "Participation",
+      "none": "Sans points",
+      "copy": "Copier",
+      "copyOf": "{name} (copie)",
+      "delete": "Supprimer",
+      "builtinNote": "Un règlement livré ne se modifie pas : copie-le, puis change la copie.",
+      "name": "Nom",
+      "points": "Points par position",
+      "sprintPoints": "Points du sprint",
+      "sprintSame": "Ceux de la course",
+      "pole": "Pole",
+      "fastestLap": "Meilleur tour",
+      "dropped": "Résultats écartés",
+      "teamBest": "Écurie : meilleurs par session",
+      "use": "Utiliser"
+    },
+    "standings": {
+      "drivers": "Pilotes",
+      "teams": "Écuries",
+      "after": "manches courues : {count}",
+      "wins": "Victoires",
+      "none": "Aucune manche courue pour l'instant."
+    },
+    "return": {
+      "you": "vous : P{n} · {points} pts (+{gained})",
+      "openRound": "Ouvrir la manche"
+    },
+    "import": {
+      "title": "Importé : {name}",
+      "draft": "Le championnat est un brouillon : règle ce qui est listé ici, puis lance la saison.",
+      "clean": "Tout a été trouvé dans la bibliothèque.",
+      "noSidecar": "Pas de .champ.json à côté du fichier : les circuits ont été retrouvés dans la bibliothèque, sans heure, température ni météo.",
+      "roundCounts": "Les deux fichiers ne s'accordent pas sur les manches : {champ} dans le .champ, {sidecar} dans le .champ.json.",
+      "tracksMissing": "Circuits absents : {count}",
+      "carsMissing": "Voitures absentes : {count}",
+      "discrepancies": "Écarts entre les deux fichiers : {count}",
+      "discrepancy": ".champ : {champ} · .champ.json : {sidecar}",
+      "weatherUnknown": "Météos non portables, celle de la saison à la place : {count}",
+      "nationalities": "Nationalités sans drapeau : {count}",
+      "open": "Ouvrir"
+    },
+    "issue": {
+      "trackMissing": "Le circuit {subject} n'est pas dans la bibliothèque.",
+      "layoutMissing": "Le circuit est là, pas son layout {subject}.",
+      "carMissing": "La voiture {subject} d'un engagé n'est pas dans la bibliothèque.",
+      "skinMissing": "La livrée {subject} manque : la voiture partira avec une autre.",
+      "noEntries": "Aucun engagé pour l'instant.",
+      "noRounds": "Aucune manche pour l'instant.",
+      "playerNotEntered": "Tu n'es pas dans la liste des engagés.",
+      "gridExceedsTrack": "Plus de voitures que de places au stand sur ce circuit.",
+      "pointsShorterThanGrid": "Le barème ne couvre pas toute la grille.",
+      "teamWithoutEntries": "Une écurie engagée n'a aucun pilote.",
+      "roundOrderUndetermined": "La règle de grille lit un résultat qui n'existe pas encore : le classement fera la grille.",
+      "launchShapeUnsupported": "Content Manager ne sait pas démarrer ce lancement : une course, après ses essais et sa qualification.",
+      "gridAfterQualifying": "Une grille construite par Pit Box ne peut pas suivre une qualification du même lancement : le jeu partirait de la qualification.",
+      "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
+      "unknown": "Quelque chose empêche de courir cette manche."
     }
   }
 }

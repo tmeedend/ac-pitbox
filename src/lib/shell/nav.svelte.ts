@@ -7,6 +7,7 @@ import { StorageKey } from "$lib/storage";
 import { durableWriter, type WriteFailure } from "$lib/durableWrite.svelte";
 import { getUiPrefs, setUiPrefs } from "$lib/uiPrefs.svelte";
 import type { SavedSession } from "$lib/launch/savedSessions";
+import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
 
 export interface LaunchPrefill {
   kind: "Car" | "Track";
@@ -105,7 +106,11 @@ export const nav = $state<{
   /** Id du mod affiché en fiche pleine page (Library), ou null si aucune n'est
    * ouverte — centralisé ici (plutôt que local à Library) pour que la
    * navigation manette globale (`gamepadNav.ts`) sache si elle doit céder la main
-   * gauche/droite au visualiseur (mod précédent/suivant) et gérer B = fermer. */
+   * gauche/droite au visualiseur (mod précédent/suivant) et gérer B = fermer.
+   *
+   * On the `championships` screen, the championship open on top of the list
+   * (CHAMP§14.2), and `openPack` its round (CHAMP§14.3): the same stack of
+   * sheets, so the history, the "←" and the B button serve them unchanged. */
   openFull: string | null;
   /** Nom du pack affiché en fiche pleine page (§4.4), ou `null`. Posé par
    * dessus `openFull` plutôt qu'à sa place : fermer la fiche du pack ramène
@@ -318,6 +323,7 @@ const KNOWN_SECTIONS: readonly string[] = [
   "apps",
   "others",
   "online",
+  ...(FEATURE_CHAMPIONSHIPS ? ["championships"] : []),
   ...SORTING_TABS,
   ...FILES_TABS,
   "settings",
@@ -364,13 +370,13 @@ export function rememberScreen(section: string): void {
  * Les deux écritures d'affilée, sans `await` entre elles, n'en font qu'un seul
  * état observable.
  */
-export async function openInSection(section: string, openFull: string): Promise<boolean> {
+export async function openInSection(section: string, openFull: string, openPack: string | null = null): Promise<boolean> {
   if (sectionGuard) {
     const ok = await sectionGuard();
     if (!ok) return false;
   }
   nav.section = section;
   nav.openFull = openFull;
-  nav.openPack = null;
+  nav.openPack = openPack;
   return true;
 }

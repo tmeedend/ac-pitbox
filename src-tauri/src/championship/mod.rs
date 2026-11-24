@@ -402,10 +402,21 @@ pub fn return_view(conn: &Connection, launch_id: i64) -> Result<Option<ReturnVie
         .cloned()
         .collect();
     let over = champ.state == ChampionshipState::Finished;
+    // An `Auto` name is the livery's driver, which only the game knows: the
+    // car's name stands in.
     let drivers = champ
         .entries
         .iter()
-        .map(|e| (e.id.clone(), e.driver_name.clone()))
+        .map(|e| {
+            let name = match e.driver_name.trim() {
+                "" => overlay::mod_name(conn, &e.car_id)
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| e.car_id.clone()),
+                n => n.to_string(),
+            };
+            (e.id.clone(), name)
+        })
         .collect();
     Ok(Some(ReturnView {
         championship_id: champ.id.clone(),

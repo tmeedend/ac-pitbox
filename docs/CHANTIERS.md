@@ -25,6 +25,44 @@ de reprendre. En cas d'écart, la spec fait foi.
 
 ---
 
+- [ ] **Championnats (2026-11-24).** Spec : `docs/SPEC-championnats.md`
+      (CHAMP§), branche `championnats`, caché dans les builds livrés
+      (`FEATURE_CHAMPIONSHIPS` de `features.ts`).
+      **Fait** : la crate pure `src-tauri/crates/championship/` (modèle,
+      formats de week-end, conditions héritées, règlements, classements,
+      grilles, hiérarchie, validation, lecture des `.champ`), les neuf tables
+      d'`overlay.sqlite`, le module `src-tauri/src/championship/` (bibliothèque
+      vue par la validation, lancement d'une manche, retour du résultat par le
+      journal des lancements, import d'un `.champ`, générateur, partie
+      Championnats de l'archive `.pitbox`), et les écrans (liste, calendrier,
+      manche, engagés, classement, bloc de l'écran de résultat). Les vingt
+      `.champ` téléchargés se lisent tous (test `the_downloaded_corpus_reads`,
+      `PITBOX_CHAMP_CORPUS` pointé sur le dossier ; hors du dépôt, ce sont les
+      fichiers d'autres auteurs).
+      **Reste** :
+      - courir une vraie manche : rien n'a été lancé en jeu. À vérifier en
+        particulier que CM garde l'ordre des adversaires d'une grille
+        construite en mode Race (`start_position` + adversaires ordonnés) — c'est
+        ce dont dépendent toutes les règles de grille autres que la qualification ;
+      - regarder les écrans dans l'app (vérifiés à la compilation seulement) ;
+      - les traductions it/de/es/pt des clés `championship.*` ;
+      - l'index `surface` d'un `.champ` vers un état de piste : l'ordre de la
+        liste de CM n'est pas établi, la valeur est gardée sans effet ;
+      - le multiplicateur de temps d'un plan Pure (CHAMP§16), non testé ;
+      - une grille fixe saisie à la main : la règle existe dans le modèle, pas
+        encore son éditeur (on ne la choisit pas à l'écran).
+      **Pièges payés** :
+      - la graine d'une manche est un `u64` : sérialisée en nombre, le frontend
+        la relisait en double et la renvoyait arrondie à la première
+        sauvegarde. Elle voyage en chaîne, comme celles des plans (METEO§5.5) ;
+      - `SA` dans le corpus est l'Afrique du Sud, et l'ISO de l'Arabie saoudite :
+        la résolution des pays du TAXO§ aurait posé le mauvais drapeau. Les
+        codes du sport passent d'abord (`championship/library.rs`) ;
+      - neuf tables vides ont suffi à faire dépasser à l'estimation d'export le
+        double du fichier sur la petite bibliothèque de test : une page racine
+        vide comptait comme des données. L'estimation ne compte plus les
+        racines.
+
 - [ ] **Plans météo (2026-11-22).** Spec : `docs/SPEC-meteo.md` (METEO§),
       branche `feat/meteo`.
       **Fait** : le cœur pur, crate `src-tauri/crates/weather/` — vocabulaire

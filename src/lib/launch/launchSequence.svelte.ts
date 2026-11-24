@@ -9,6 +9,7 @@ import { getModDetail } from "$lib/library/library";
 import { canStartSession } from "./gameSession.svelte";
 import { isSteamRunning, launchSession, type RaceSetup } from "./launch";
 import type { SavedSession } from "./savedSessions";
+import type { LaunchDetail } from "$lib/championship/championship";
 
 // A failure of the check itself must not keep anyone from playing: in doubt
 // it lets through, a failure on CM's side remaining the worst case.
@@ -87,11 +88,13 @@ export class LaunchSequence {
  *
  * `purpose` goes to the launch journal (RESULTAT§2): Story Mode's sessions
  * are never recorded. `snapshot` is the session as the screen would save it,
- * kept with the launch so it can be loaded again. */
+ * kept with the launch so it can be loaded again. `championship` is what a
+ * championship launch's result needs to find its round (CHAMP§9.3). */
 export async function startSession(
   setup: RaceSetup,
-  purpose: "session" | "story",
+  purpose: "session" | "story" | "championship",
   snapshot: SavedSession | null = null,
+  championship: LaunchDetail | null = null,
 ): Promise<void> {
   const carDetail = setup.car_id ? await getModDetail(setup.car_id).catch(() => null) : null;
   const outfit = driverFor(setup.car_id || null, carClassOf(carDetail?.car_class));
@@ -102,5 +105,6 @@ export async function startSession(
     },
     purpose,
     snapshot,
+    championship,
   );
 }

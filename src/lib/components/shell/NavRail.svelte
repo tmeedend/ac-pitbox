@@ -17,6 +17,7 @@
   import { bigPictureState, exitBigPicture } from "$lib/shell/bigpicture.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { storyUnlocked } from "$lib/story/access";
+  import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
 
   type Entry = {
     /** Section ouverte par un clic. */
@@ -58,6 +59,10 @@
     // above the first rule, it needs no group title: the rule carries the
     // split between the session zone and the installation screens.
     { target: "session", labelKey: "nav.session", sections: SESSION_ZONE },
+    // Championships, under Session (CHAMP§14.1): a season is run one round at
+    // a time, each one a session. Hidden in a built installer while it waits
+    // for its release (`features.ts`).
+    { target: "championships", labelKey: "nav.championships", when: () => FEATURE_CHAMPIONSHIPS },
     // Online sits with the session, above the rule: it is the other way to
     // drive, not an installation screen (SPEC-play-online.md). It keeps the
     // session column hidden — its own panel picks the car and joins.
@@ -163,6 +168,11 @@
             <path d="M4.5 17.5V2.8" />
             <path d="M4.5 3.3h11.5v8.4H4.5" />
             <path d="M8.3 3.3v8.4M12.2 3.3v8.4M4.5 7.5h11.5" />
+          {:else if e.target === "championships"}
+            <!-- A cup: a season is run for its standings. -->
+            <path d="M6 3.2h8v4.2a4 4 0 0 1-8 0z" />
+            <path d="M6 4.6H3.6v1.2A2.6 2.6 0 0 0 6.2 8.4M14 4.6h2.4v1.2a2.6 2.6 0 0 1-2.6 2.6" />
+            <path d="M10 11.4v3.2M6.8 16.8h6.4M7.8 14.6h4.4v2.2H7.8z" />
           {:else if e.target === "online"}
             <!-- A globe: the servers of everyone else. -->
             <circle cx="10" cy="10" r="7.4" />

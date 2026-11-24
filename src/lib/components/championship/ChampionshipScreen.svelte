@@ -1,0 +1,289 @@
+<script lang="ts">
+  // A championship (CHAMP§14.2): its header — name, the season's figures, the
+  // ruleset's chips, the progress — and three tabs: Calendar, Entries,
+  // Standings. A round opens on top (`nav.openPack`, CHAMP§14.3).
+  import { untrack } from "svelte";
+  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import { t } from "$lib/i18n/index.svelte";
+  import { errorText } from "$lib/errors";
+  import { nav } from "$lib/shell/nav.svelte";
+  import { goBackOr } from "$lib/shell/navHistory";
+  import { opened, openChampionship, reload } from "$lib/championship/open.svelte";
+  import { refreshChampionships } from "$lib/championship/state.svelte";
+  import {
+    championshipImage,
+    deleteChampionship,
+    setChampionshipImage,
+    setChampionshipState,
+  } from "$lib/championship/championship";
+  import { GRID_KEYS, STATE_KEYS } from "$lib/championship/labels";
+  import { scaleLabel } from "$lib/championship/edit";
+  import Tabs from "$lib/components/ui/Tabs.svelte";
+  import LoadingState from "$lib/components/ui/LoadingState.svelte";
+  import Calendar from "./Calendar.svelte";
+  import Entries from "./Entries.svelte";
+  import StandingsTab from "./StandingsTab.svelte";
+  import RoundScreen from "./RoundScreen.svelte";
+
+  let { id }: { id: string } = $props();
+
+  let tab = $state<"calendar" | "entries" | "standings">("calendar");
+  let picture = $state<string | null>(null);
+  let error = $state<string | null>(null);
+
+  $effect(() => {
+    const wanted = id;
+    untrack(() => void openChampionship(wanted));
+  });
+
+  const view = $derived(opened.id === id ? opened.view : null);
+  const c = $derived(view?.championship ?? null);
+
+  $effect(() => {
+    const has = view?.has_image;
+    if (!has) {
+      picture = null;
+      return;
+    }
+    championshipImage(id)
+      .then((src) => (picture = src))
+      .catch((e) => console.warn("championship picture not read", e));
+  });
+
+  const rulesetName = $derived(view ? (view.ruleset.builtin ? t(view.ruleset.name) : view.ruleset.name) : "");
+  const player = $derived(
+    view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
+  );
+  const runCount = $derived(view?.standings.rounds_run ?? 0);
+
+  function close() {
+    void goBackOr(() => (nav.openFull = null));
+  }
+
+  async function setState(state: "draft" | "active" | "finished") {
+    try {
+      await setChampionshipState(id, state);
+      await reload();
+      void refreshChampionships();
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  async function pickImage() {
+    const picked = await open({
+      multiple: false,
+      title: t("championship.season.pickImage"),
+      filters: [{ name: "Image", extensions: ["jpg", "jpeg", "png", "webp"] }],
+    });
+    if (!picked || typeof picked !== "string") return;
+    try {
+      await setChampionshipImage(id, picked);
+      await reload();
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  async function remove() {
+    if (!c) return;
+    const ok = await confirm(t("championship.season.deleteConfirm", { name: c.name }), {
+      title: t("championship.season.delete"),
+      kind: "warning",
+    });
+    if (!ok) return;
+    try {
+      await deleteChampionship(id);
+      await refreshChampionships();
+      nav.openPack = null;
+      nav.openFull = null;
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+</script>
+
+{#if nav.openPack && view}
+  <RoundScreen roundId={nav.openPack} />
+{:else}
+  <div class="screen">
+    <header class="head">
+      <h1 class="lbl-screen">
+        <button class="crumb" type="button" onclick={close}>{t("championship.list.title")}</button>
+        <span class="sep">·</span>{c?.name ?? ""}
+      </h1>
+      {#if c}
+        <div class="actions">
+          {#if c.state === "draft"}
+            <button class="btn btn-primary" type="button" onclick={() => void setState("active")}>
+              {t("championship.season.activate")}
+            </button>
+          {:else if c.state === "finished"}
+            <button class="btn" type="button" onclick={() => void setState("active")}>
+              {t("championship.season.reopen")}
+            </button>
+          {/if}
+          <button class="btn" type="button" onclick={() => void pickImage()}>{t("championship.season.image")}</button>
+          <button class="btn btn-ghost" type="button" onclick={() => void remove()}>
+            {t("championship.season.delete")}
+          </button>
+        </div>
+      {/if}
+    </header>
+
+    {#if error || opened.error}<p class="errbox">{error ?? opened.error}</p>{/if}
+
+    {#if !view || !c}
+      <LoadingState />
+    {:else}
+      <section class="season">
+        {#if picture}<span class="pic" style:background-image="url('{picture}')"></span>{/if}
+        <div class="info">
+          <div class="meta mono">
+            {t("championship.season.figures", {
+              rounds: c.rounds.length,
+              entries: c.entries.length,
+              teams: c.team_ids.length,
+            })}
+            · {t(STATE_KEYS[c.state])}{#if c.source}
+              · {t("championship.season.fromCm")}{/if}{#if c.author}
+              · {c.author}{/if}
+          </div>
+          {#if c.description}<p class="desc">{c.description}</p>{/if}
+          <div class="chips">
+            <span class="pill">{rulesetName}</span>
+            {#if scaleLabel(view.ruleset)}<span class="pill mono">{scaleLabel(view.ruleset)}</span>{/if}
+            {#if view.ruleset.pole_points}<span class="pill">{t("championship.chip.pole", { n: view.ruleset.pole_points })}</span
+              >{/if}
+            {#if view.ruleset.fastest_lap_points}<span class="pill"
+                >{t("championship.chip.fastestLap", { n: view.ruleset.fastest_lap_points })}</span
+              >{/if}
+            {#if view.ruleset.dropped_results}<span class="pill"
+                >{t("championship.chip.dropped", { n: view.ruleset.dropped_results })}</span
+              >{/if}
+            <span class="pill">{t(GRID_KEYS[c.settings.grid.type])}</span>
+          </div>
+        </div>
+        <div class="progress">
+          <span class="lbl">{t("championship.season.progress")}</span>
+          <span class="mono">
+            {t("championship.list.progress", { run: runCount, count: c.rounds.length })}{#if player && runCount > 0}
+              · {t("championship.list.position", { n: player.position, points: player.points })}{/if}
+          </span>
+          {#if c.rounds.length > 0}
+            <span class="bar"><i style:width="{(runCount / c.rounds.length) * 100}%"></i></span>
+          {/if}
+        </div>
+      </section>
+
+      <Tabs
+        tabs={[
+          { id: "calendar", label: t("championship.tab.calendar"), count: c.rounds.length },
+          { id: "entries", label: t("championship.tab.entries"), count: c.entries.length },
+          { id: "standings", label: t("championship.tab.standings") },
+        ]}
+        active={tab}
+        onselect={(v) => (tab = v as typeof tab)}
+      />
+
+      {#if tab === "calendar"}
+        <Calendar {view} />
+      {:else if tab === "entries"}
+        <Entries {view} />
+      {:else}
+        <StandingsTab {view} />
+      {/if}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .screen {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 1180px;
+    /* The tabs lay their columns out on the room really there (CLAUDE.md:
+       a layout threshold is a container query, never a media query). */
+    container-type: inline-size;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .crumb {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .crumb:hover {
+    color: var(--txt);
+  }
+  .sep {
+    color: var(--faint);
+    margin: 0 8px;
+  }
+  .season {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .pic {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    background: var(--card) center / cover no-repeat;
+  }
+  .info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .meta {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--txt2);
+    line-height: 1.5;
+    max-width: 640px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .progress {
+    flex: none;
+    width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .bar {
+    display: block;
+    height: 3px;
+    background: var(--line);
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--rosso);
+  }
+</style>
