@@ -976,6 +976,7 @@ Une source peut être attachée à :
 
 - une **marque**, une **famille** de voitures, une **catégorie de circuit** (son tag, `#drift`) ou un **pays**, toujours par **id canonique** (TAXO§2) ;
 - une **rubrique**, c'est-à-dire une entrée du rail : Cars, Tracks, Driver, Online, Apps, Add-ons, Classement, Fichiers, Settings, About. Classement et Fichiers en ont une chacun, partagée par leurs onglets ; Story n'en a pas.
+- les **moments d'un championnat** — saison, jour de course, résultat, titre — et l'écran Championnats, comme défauts de tous les championnats (CHAMP§14.6), là où les championnats existent.
 
 **MENU** est le défaut global, **GRID** celui des réglages de session, qui n'ont pas de rubrique.
 
@@ -1031,8 +1032,23 @@ Les dossiers de `<bibliothèque>/steamapps/music/` sont proposés comme **raccou
 
 **Classement**, sur la ligne dépliée d'une marque, d'une famille, d'une catégorie de circuit et d'un pays (TAXO§6.2, TAXO§6.4) : une ligne **MUSIC** et son sélecteur, écrite aussitôt choisie comme le reste de ces onglets.
 
+Le menu **Browse…** d'un sélecteur porte aussi **« Lien pour la retrouver… »** quand une source est choisie : une page en `https` que son propriétaire donne pour la retrouver (§16.10). Ailleurs que dans Réglages › Musique, elle s'écrit aussitôt.
+
 **Ce qui se règle depuis le mode s'applique dans le mode** : changer Play music depuis Big Picture arrête ou relance la musique sur place, et régler un zoom applique **celui des deux qui est à l'écran** (`applyZoomFor`).
 
 ### 16.9 Plein écran — filet de sécurité Windows
 
 Sur une fenêtre sans décorations, `setFullscreen(true)` peut ne couvrir que la zone de travail : `bigpicture.svelte.ts` force les **bornes du moniteur** après l'appel, et restaure à la sortie la taille et la position d'avant. **Une fenêtre maximisée ne se restaure pas en lui rendant sa taille** : l'état maximisé est mémorisé à l'entrée et rétabli par `maximize()`, sans `setSize` ni `setPosition`.
+
+### 16.10 Partager une humeur : les suggestions
+
+Un chemin de musique ne quitte jamais la machine (EXPORT R2), mais l'humeur qu'il pose se partage. Dans une archive `.pitbox` — partie Préférences pour `music.json`, partie Championnats pour la musique d'une saison —, **chaque source devient un indice** : fichier ou dossier, son nom, le titre et l'artiste de ses tags (ceux de sa première piste pour un dossier, avec son album), son nombre de pistes, la bande-son Steam qu'elle est ou dont elle fait partie (par son nom dans la boutique), et le lien que son propriétaire a donné, `https` seulement.
+
+À l'arrivée :
+
+- **la musique de cette machine reste la sienne** : ses sources, attributions, sources récentes et liens ne bougent pas, et les réglages de l'archive (mode de lecture, volume, fondus…) arrivent comme le reste de la partie Préférences ;
+- un indice devient une **suggestion** là seulement où cette machine n'a pas de musique ;
+- une suggestion **ne joue jamais** : elle s'affiche sous le sélecteur de sa ligne (le Classement, Réglages › Musique, le bloc Musique d'un championnat), avec ce qu'elle était et les moyens de la retrouver — la même bande-son Steam de cette machine en un clic, le lien de son propriétaire (le bouton dit le site), des recherches sur YouTube, YouTube Music, Spotify et le web, des pages ouvertes dans le navigateur sans rien lire ni jouer —, et un bouton pour l'écarter ;
+- choisir une source pour la ligne répond à la suggestion, qui disparaît.
+
+Une archive écrite avant les suggestions portait ses chemins à `null` : le fichier ne se relisait plus et la musique de la machine repartait à zéro. Il se relit désormais sans erreur.

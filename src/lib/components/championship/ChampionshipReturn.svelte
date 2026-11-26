@@ -7,6 +7,8 @@
   import { championshipReturn, type ReturnView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
   import { moves } from "$lib/championship/standingsView";
+  import { afterShell, sourcesOf } from "$lib/championship/music";
+  import { reachView } from "$lib/music/context.svelte";
 
   let { launchId }: { launchId: number } = $props();
 
@@ -29,6 +31,13 @@
     };
     read();
     return () => clearTimeout(timer);
+  });
+
+  // The result's music, or the title's once the season is over (CHAMP§14.6).
+  $effect(() => {
+    const v = view;
+    if (!v) return;
+    return afterShell(() => reachView({ kind: "championship_result", music: sourcesOf(v.music), final: v.finished }));
   });
 
   const lines = $derived(view ? moves(view.before, view.after).slice(0, 10) : []);

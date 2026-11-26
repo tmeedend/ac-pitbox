@@ -52,6 +52,53 @@ struct Bundle {
     weather_plans: Vec<WeatherPlan>,
 }
 
+/// What a season's music becomes on its way out (CHAMP§14.6, §16.10): its
+/// sources, paths of this machine, are replaced by their hints.
+struct MusicSides {
+    links: std::collections::BTreeMap<std::path::PathBuf, String>,
+    /// Read at the first source met: most seasons have none, and listing the
+    /// Steam libraries reads the disk.
+    steam: std::cell::OnceCell<Vec<crate::music::steam::Soundtrack>>,
+}
+
+/// The slots of a season's music (`ChampionshipMusic` of the frontend).
+const MUSIC_SLOTS: [&str; 4] = ["season", "race_day", "result", "title"];
+
+impl MusicSides {
+    fn read(config_dir: &Path) -> Self {
+        let links = std::fs::read_to_string(config_dir.join("music.json"))
+            .map(|raw| crate::music::config::parse_with_migration(&raw).links)
+            .unwrap_or_default();
+        Self {
+            links,
+            steam: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn to_hints(&self, c: &mut Championship) {
+        let Some(serde_json::Value::Object(music)) = c.settings.music.as_mut() else {
+            return;
+        };
+        for slot in MUSIC_SLOTS {
+            let Some(serde_json::Value::Object(s)) = music.get_mut(slot) else {
+                continue;
+            };
+            let Some(source) = s.get("source").and_then(|v| v.as_str()).map(std::path::PathBuf::from) else {
+                continue;
+            };
+            let steam = self.steam.get_or_init(crate::music::steam::list);
+            let hint = crate::music::hint::of_source(&source, &self.links, steam);
+            match serde_json::to_value(hint) {
+                Ok(h) => {
+                    s.insert("hint".into(), h);
+                }
+                Err(err) => log::warn!("championship: music hint not written ({err})"),
+            }
+            s.insert("source".into(), serde_json::Value::Null);
+        }
+    }
+}
+
 /// The plans a season names, at any level.
 fn plan_ids(c: &Championship) -> BTreeSet<String> {
     let mut ids = BTreeSet::new();
@@ -80,8 +127,10 @@ pub fn export(conn: &Connection, config_dir: &Path) -> Result<(PartFiles, usize)
     };
     let mut plans = BTreeSet::new();
     let mut rulesets = BTreeSet::new();
+    let music = MusicSides::read(config_dir);
     for s in overlay::list_championships(conn).map_err(e)? {
-        let c = super::load(conn, &s.id)?;
+        let mut c = super::load(conn, &s.id)?;
+        music.to_hints(&mut c);
         plans.extend(plan_ids(&c));
         rulesets.insert(c.ruleset_id.clone());
         if let Some(img) = overlay::championship_image(conn, &c.id).map_err(e)? {
@@ -227,6 +276,10 @@ mod tests {
             name: "Shower".into(),
         };
         c.state = ChampionshipState::Active;
+        let mood = a.join("Mood");
+        std::fs::create_dir_all(&mood).unwrap();
+        std::fs::write(mood.join("t.mp3"), b"x").unwrap();
+        c.settings.music = Some(serde_json::json!({ "season": { "source": mood, "hint": null } }));
         overlay::save_championship(&here, &c, "t").unwrap();
         overlay::set_championship_image(&here, &c.id, Some(b"jpeg")).unwrap();
         overlay::save_team(
@@ -255,7 +308,12 @@ mod tests {
             }
         );
         let back = overlay::load_championship(&there, &c.id).unwrap().expect("arrived");
-        assert_eq!(back, c, "the season comes back whole");
+        let season = &back.settings.music.as_ref().unwrap()["season"];
+        assert!(season["source"].is_null(), "no path of the other machine (§16.10)");
+        assert_eq!(season["hint"]["name"], "Mood", "its mood, to find again");
+        let mut expected = c.clone();
+        expected.settings.music = back.settings.music.clone();
+        assert_eq!(back, expected, "the season comes back whole");
         assert_eq!(
             overlay::championship_image(&there, &c.id).unwrap().as_deref(),
             Some(&b"jpeg"[..])

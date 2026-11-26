@@ -417,7 +417,42 @@
     "remove": "Remove",
     "openInSorting": "Open in Sorting",
     "trackCategory": "Track category",
-    "pickTrack": "Pick one track"
+    "pickTrack": "Pick one track",
+    "hint": {
+      "suggested": "Suggested",
+      "track": "a track",
+      "folder": "a playlist, tracks: {count}",
+      "useSteam": "Use {name} (Steam)",
+      "openLink": "Open on {host}",
+      "youtube": "YouTube",
+      "youtubeMusic": "YouTube Music",
+      "spotify": "Spotify",
+      "web": "Web",
+      "dismiss": "Dismiss"
+    },
+    "link": {
+      "edit": "Link to find it…",
+      "title": "Link to find this music",
+      "label": "Page (https)",
+      "httpsOnly": "Only an https address is kept."
+    },
+    "championship": {
+      "group": "Championships",
+      "season": "Season",
+      "raceDay": "Race day",
+      "result": "Result",
+      "title": "Title",
+      "seasonDefault": "Championships screen",
+      "raceDayDefault": "Season, then track",
+      "resultDefault": "Season",
+      "titleDefault": "Result",
+      "followsSettings": "Settings",
+      "trackMusic": "Track music during rounds",
+      "trackMusicShort": "Track music",
+      "asSettings": "As in settings ({value})",
+      "yes": "yes",
+      "no": "no"
+    }
   },
   "common": {
     "noResults": "No result for this search.",

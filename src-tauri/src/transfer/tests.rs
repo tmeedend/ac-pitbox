@@ -529,6 +529,10 @@ fn the_settings_come_back_and_this_machines_paths_stay() {
         music["menu_folder"].is_null(),
         "the music folder of the other machine stays there"
     );
+    assert_eq!(
+        music["suggestions"]["menu"]["name"], "music",
+        "its mood comes as a hint, to find again (§16.10)"
+    );
     let presets = t.dest.places.presets_dir.as_ref().unwrap();
     assert_eq!(
         std::fs::read(presets.join("Spa dusk.cmpreset")).unwrap(),

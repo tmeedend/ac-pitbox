@@ -29,8 +29,18 @@ export const SCREEN_KEYS = [
   "files",
   "settings",
   "about",
+  "championships",
 ] as const;
 export type ScreenKey = (typeof SCREEN_KEYS)[number];
+
+/** The four moments of a championship (CHAMP§14.6), keyed in the `screen`
+ * assignments of `music.json` as the defaults of every championship. */
+export const CHAMPIONSHIP_MOMENTS = ["season", "race_day", "result", "title"] as const;
+export type ChampionshipMoment = (typeof CHAMPIONSHIP_MOMENTS)[number];
+export const momentKey = (m: ChampionshipMoment) => `championship_${m}`;
+
+/** A championship's own sources, by moment; `null` follows the settings. */
+export type ChampionshipSources = Record<ChampionshipMoment, string | null>;
 
 export type Library = "cars" | "tracks";
 
@@ -78,7 +88,14 @@ export type View =
   /** The session settings: the pair about to be launched. */
   | { kind: "session"; car: CarFacts | null; track: TrackFacts | null }
   /** Any other screen; `null` for one with no music of its own (Story). */
-  | { kind: "screen"; key: ScreenKey | null };
+  | { kind: "screen"; key: ScreenKey | null }
+  /** A championship's screen (CHAMP§14.6). */
+  | { kind: "championship"; music: ChampionshipSources | null }
+  /** A round's screen, before its start. `trackMusic`: the track's music
+   * comes before the season's. */
+  | { kind: "round"; music: ChampionshipSources | null; track: TrackFacts | null; trackMusic: boolean }
+  /** The result screen after a championship launch; `final`: the season is over. */
+  | { kind: "championship_result"; music: ChampionshipSources | null; final: boolean };
 
 /** What the engine plays: the assigned source, or the base ambience. */
 export interface Resolved {
@@ -217,7 +234,47 @@ export function resolve(view: View, anchor: Anchor | null, a: Assignments): Reso
     }
     case "screen":
       return menu(view.key ? lookup(a.screen, view.key) : null);
+    case "championship": {
+      const m = view.music;
+      return menu(first(m?.season ?? null, lookup(a.screen, momentKey("season")), lookup(a.screen, "championships")));
+    }
+    case "round": {
+      const m = view.music;
+      const track = view.track ? trackCascade(view.track, a) : null;
+      const assigned = first(
+        m?.race_day ?? null,
+        view.trackMusic ? track : null,
+        m?.season ?? null,
+        lookup(a.screen, momentKey("race_day")),
+        lookup(a.screen, momentKey("season")),
+        track,
+      );
+      return { assigned, base: "grid" };
+    }
+    case "championship_result": {
+      const m = view.music;
+      return menu(
+        first(
+          view.final ? (m?.title ?? null) : null,
+          view.final ? lookup(a.screen, momentKey("title")) : null,
+          m?.result ?? null,
+          lookup(a.screen, momentKey("result")),
+          m?.season ?? null,
+          lookup(a.screen, momentKey("season")),
+        ),
+      );
+    }
   }
+}
+
+/** A view without the championship's own sources: what plays while the
+ * music assignments are off (`features.ts`) — nothing is attached to
+ * anything, a championship's music no more than a brand's. */
+export function withoutChampionshipMusic(view: View): View {
+  if (view.kind === "championship" || view.kind === "round" || view.kind === "championship_result") {
+    return view.kind === "round" ? { ...view, music: null, trackMusic: false } : { ...view, music: null };
+  }
+  return view;
 }
 
 /** Whether the engine waits before playing what a view resolved (§16.6):

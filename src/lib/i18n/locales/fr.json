@@ -417,7 +417,42 @@
     "remove": "Retirer",
     "openInSorting": "Ouvrir dans le Classement",
     "trackCategory": "Catégorie de circuit",
-    "pickTrack": "Choisir un seul morceau"
+    "pickTrack": "Choisir un seul morceau",
+    "hint": {
+      "suggested": "Suggérée",
+      "track": "un morceau",
+      "folder": "une playlist, morceaux : {count}",
+      "useSteam": "Utiliser {name} (Steam)",
+      "openLink": "Ouvrir sur {host}",
+      "youtube": "YouTube",
+      "youtubeMusic": "YouTube Music",
+      "spotify": "Spotify",
+      "web": "Web",
+      "dismiss": "Écarter"
+    },
+    "link": {
+      "edit": "Lien pour la retrouver…",
+      "title": "Lien pour retrouver cette musique",
+      "label": "Page (https)",
+      "httpsOnly": "Seule une adresse en https est gardée."
+    },
+    "championship": {
+      "group": "Championnats",
+      "season": "Saison",
+      "raceDay": "Jour de course",
+      "result": "Résultat",
+      "title": "Titre",
+      "seasonDefault": "Écran Championnats",
+      "raceDayDefault": "Saison, puis circuit",
+      "resultDefault": "Saison",
+      "titleDefault": "Résultat",
+      "followsSettings": "Réglages",
+      "trackMusic": "Musique du circuit pendant les manches",
+      "trackMusicShort": "Musique du circuit",
+      "asSettings": "Comme les réglages ({value})",
+      "yes": "oui",
+      "no": "non"
+    }
   },
   "common": {
     "noResults": "Aucun résultat pour cette recherche.",

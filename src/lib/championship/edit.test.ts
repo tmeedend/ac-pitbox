@@ -56,6 +56,7 @@ function season(): Championship {
       aggression_spread: 0,
       penalties: true,
       jump_start: 1,
+      music: null,
     },
     generator: null,
     source: null,

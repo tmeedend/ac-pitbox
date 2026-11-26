@@ -661,6 +661,25 @@ température non fixée suit la météo, comme sur l'écran de session.
 lancements, grille des engagés avec ballast et restrictor, les deux classements
 avec une pénalité.
 
+### 14.6 La musique
+
+Visible seulement là où les championnats et les attributions de musique existent (§16.4 du SPEC), et avec la musique de l'utilisateur.
+
+Un championnat a **quatre moments** : la **saison** (son écran, calendrier, engagés, classement), le **jour de course** (l'écran d'une manche, avant le départ), le **résultat** (l'écran de résultat après un de ses lancements) et le **titre** (le même écran quand ce lancement termine la saison, quel que soit le classement du joueur). Chacun a un défaut dans Réglages › Musique, que chaque championnat peut surcharger dans ses réglages ; l'écran Championnats (la liste) a sa musique comme les autres rubriques.
+
+Ce qui joue, le premier niveau qui a une musique gagnant :
+
+| Écran | Cascade |
+|---|---|
+| Liste | rubrique Championnats → MENU |
+| Championnat | saison du championnat → saison par défaut → rubrique Championnats → MENU |
+| Manche | jour de course du championnat → **musique du circuit** si l'option est cochée → saison du championnat → jour de course par défaut → saison par défaut → musique du circuit → GRID |
+| Résultat | (titre du championnat → titre par défaut, si la saison est finie) → résultat du championnat → résultat par défaut → saison du championnat → saison par défaut → MENU |
+
+La **musique du circuit** est celle de l'écran de session : sa catégorie principale, puis son pays. L'option **« Musique du circuit pendant les manches »** est décochée par défaut dans Réglages › Musique ; chaque championnat la reprend, ou la force cochée ou décochée. Décochée, une saison qui a sa musique la garde à chaque manche — une humeur choisie n'est pas remplacée sans qu'on le demande ; sans rien de réglé nulle part, le circuit joue.
+
+Une musique de saison part dans l'archive comme indice, jamais comme chemin, et arrive en suggestion sur sa ligne (§16.10 du SPEC).
+
 ## 15. Ce qui n'est pas là
 
 **La génération par un modèle de langage.** Elle vient après, par un serveur MCP

@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use super::hint::{self, MusicHint};
+use super::steam::Soundtrack;
+
 /// Version of the `music.json` format.
 ///
 /// - v1: `enabled` (bool) and `volume`.
@@ -85,6 +88,29 @@ pub struct MusicConfig {
     /// Sources picked last, most recent first, for the "Recent" group of the
     /// pickers (§16.8). Capped at `RECENT_MAX`.
     pub recent_sources: Vec<PathBuf>,
+    /// A page to find a source again, by source, typed by its owner (§16.10):
+    /// it leaves with the source's hint when shared.
+    pub links: BTreeMap<PathBuf, String>,
+    /// What an imported file suggested where this machine had no music yet
+    /// (§16.10): never played, offered beside the picker until one is chosen.
+    pub suggestions: Suggestions,
+    /// On a round's screen, the track's own music before the season's
+    /// (CHAMP§14.6) — the default of every championship, off.
+    pub championship_track_music: bool,
+}
+
+/// The hints an imported `music.json` brought, by the same keys as the
+/// assignments, and for the two base ambiences.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Suggestions {
+    pub menu: Option<MusicHint>,
+    pub grid: Option<MusicHint>,
+    pub brand: BTreeMap<String, MusicHint>,
+    pub family: BTreeMap<String, MusicHint>,
+    pub track_category: BTreeMap<String, MusicHint>,
+    pub country: BTreeMap<String, MusicHint>,
+    pub screen: BTreeMap<String, MusicHint>,
 }
 
 impl Default for MusicConfig {
@@ -103,6 +129,9 @@ impl Default for MusicConfig {
             show_now_playing: false,
             assignments: Assignments::default(),
             recent_sources: Vec::new(),
+            links: BTreeMap::new(),
+            suggestions: Suggestions::default(),
+            championship_track_music: false,
         }
     }
 }
@@ -244,7 +273,7 @@ pub fn load(app: &AppHandle) -> MusicConfig {
 ///    meant: Big Picture was the only place music played), `false` becomes
 ///    `"off"`; `volume` becomes `music_volume`. The old keys are left out of
 ///    the rewritten file — the struct no longer has them.
-fn parse_with_migration(raw: &str) -> MusicConfig {
+pub fn parse_with_migration(raw: &str) -> MusicConfig {
     let Ok(mut value) = serde_json::from_str::<serde_json::Value>(raw) else {
         return MusicConfig::default();
     };
@@ -261,12 +290,112 @@ fn parse_with_migration(raw: &str) -> MusicConfig {
             }
         }
     }
+    drop_null_paths(&mut value);
     let mut cfg: MusicConfig = serde_json::from_value(value).unwrap_or_default();
     if !had_use_custom_folders_field && (cfg.menu_folder.is_some() || cfg.grid_folder.is_some()) {
         cfg.use_custom_folders = true;
     }
     cfg.version = CURRENT_VERSION;
     cfg
+}
+
+/// The hints of a map of assignments, laid over the suggestions kept for
+/// terms the map has no music for.
+fn hints_of(
+    map: &BTreeMap<String, PathBuf>,
+    kept: &BTreeMap<String, MusicHint>,
+    of: &dyn Fn(&Path) -> MusicHint,
+) -> BTreeMap<String, MusicHint> {
+    let mut out: BTreeMap<String, MusicHint> = kept
+        .iter()
+        .filter(|(k, _)| !map.contains_key(*k))
+        .map(|(k, h)| (k.clone(), h.clone()))
+        .collect();
+    out.extend(map.iter().map(|(k, p)| (k.clone(), of(p))));
+    out
+}
+
+/// `music.json` as it leaves in an export (§16.10, EXPORT R2): every path
+/// gone, each replaced by its hint — a music the other machine can look for,
+/// never one it would play. The suggestions this file already held, for terms
+/// it still has no music for, travel on.
+pub fn exported(cfg: &MusicConfig, steam: &[Soundtrack]) -> MusicConfig {
+    let of = |p: &Path| hint::of_source(p, &cfg.links, steam);
+    let a = &cfg.assignments;
+    let s = &cfg.suggestions;
+    let base = |folder: &Option<PathBuf>, kept: &Option<MusicHint>| match folder {
+        Some(p) if cfg.use_custom_folders => Some(of(p)),
+        _ => kept.clone(),
+    };
+    MusicConfig {
+        menu_folder: None,
+        grid_folder: None,
+        assignments: Assignments::default(),
+        recent_sources: Vec::new(),
+        links: BTreeMap::new(),
+        suggestions: Suggestions {
+            menu: base(&cfg.menu_folder, &s.menu),
+            grid: base(&cfg.grid_folder, &s.grid),
+            brand: hints_of(&a.brand, &s.brand, &of),
+            family: hints_of(&a.family, &s.family, &of),
+            track_category: hints_of(&a.track_category, &s.track_category, &of),
+            country: hints_of(&a.country, &s.country, &of),
+            screen: hints_of(&a.screen, &s.screen, &of),
+        },
+        ..cfg.clone()
+    }
+}
+
+/// The hints of `theirs` for the terms `ours` has no music for.
+fn free(theirs: &BTreeMap<String, MusicHint>, ours: &BTreeMap<String, PathBuf>) -> BTreeMap<String, MusicHint> {
+    let taken = |k: &str| ours.keys().any(|o| o.eq_ignore_ascii_case(k));
+    theirs
+        .iter()
+        .filter(|(k, _)| !taken(k))
+        .map(|(k, h)| (k.clone(), h.clone()))
+        .collect()
+}
+
+/// An imported `music.json` laid on this machine's (§16.10): its settings
+/// come — the Preferences part replaces this machine's —, but this machine
+/// keeps its own sources, assignments and links, and the export's hints
+/// become suggestions only where it has no music of its own.
+pub fn merge_imported(ours: &MusicConfig, theirs: &MusicConfig) -> MusicConfig {
+    let a = &ours.assignments;
+    let t = &theirs.suggestions;
+    MusicConfig {
+        use_custom_folders: ours.use_custom_folders,
+        menu_folder: ours.menu_folder.clone(),
+        grid_folder: ours.grid_folder.clone(),
+        assignments: ours.assignments.clone(),
+        recent_sources: ours.recent_sources.clone(),
+        links: ours.links.clone(),
+        suggestions: Suggestions {
+            menu: t.menu.clone().filter(|_| ours.menu_folder.is_none()),
+            grid: t.grid.clone().filter(|_| ours.grid_folder.is_none()),
+            brand: free(&t.brand, &a.brand),
+            family: free(&t.family, &a.family),
+            track_category: free(&t.track_category, &a.track_category),
+            country: free(&t.country, &a.country),
+            screen: free(&t.screen, &a.screen),
+        },
+        ..theirs.clone()
+    }
+}
+
+/// An export written before the hints (§16.10) carried its paths as `null`,
+/// inside the assignment maps and the recent list: a map of paths cannot hold
+/// one, and the whole file failed to read — every setting reset to its
+/// default on import. Those entries say nothing any more, and go.
+fn drop_null_paths(value: &mut serde_json::Value) {
+    if let Some(maps) = value.get_mut("assignments").and_then(|a| a.as_object_mut()) {
+        for map in maps.values_mut().filter_map(|m| m.as_object_mut()) {
+            map.retain(|_, v| !v.is_null());
+        }
+    }
+    if let Some(list) = value.get_mut("recent_sources").and_then(|r| r.as_array_mut()) {
+        list.retain(|v| !v.is_null());
+    }
 }
 
 pub fn save(app: &AppHandle, cfg: &MusicConfig) -> Result<(), String> {
@@ -427,6 +556,87 @@ mod tests {
         assert_eq!(partial.play_mode, PlayMode::Off);
         assert!(partial.shuffle, "champ absent -> valeur par défaut");
         assert_eq!(partial.crossfade_ms, 2500);
+    }
+
+    /// §16.10, EXPORT R2: no path leaves; each becomes a hint, the owner's
+    /// link with it, and the settings travel as they are.
+    #[test]
+    fn an_exported_file_holds_hints_never_paths() {
+        let base = crate::testutil::temp_dir("music-export");
+        let mood = base.join("Mood");
+        std::fs::create_dir_all(&mood).unwrap();
+        std::fs::write(mood.join("a.mp3"), b"x").unwrap();
+        let mut cfg = MusicConfig {
+            use_custom_folders: true,
+            menu_folder: Some(mood.clone()),
+            music_volume: 0.8,
+            recent_sources: vec![mood.clone()],
+            ..MusicConfig::default()
+        };
+        cfg.assignments.brand.insert("Porsche".into(), mood.clone());
+        cfg.links.insert(mood.clone(), "https://youtu.be/abc".into());
+        let out = exported(&cfg, &[]);
+        let json = serde_json::to_string(&out).unwrap();
+        let folder = serde_json::to_string(&base.to_string_lossy()).unwrap();
+        assert!(!json.contains(folder.trim_matches('"')), "no path leaves: {json}");
+        assert!(out.assignments.brand.is_empty() && out.recent_sources.is_empty() && out.links.is_empty());
+        let h = &out.suggestions.brand["Porsche"];
+        assert_eq!(
+            (h.name.as_str(), h.tracks, h.link.as_deref()),
+            ("Mood", Some(1), Some("https://youtu.be/abc"))
+        );
+        assert_eq!(out.suggestions.menu.as_ref().map(|h| h.name.as_str()), Some("Mood"));
+        assert!((out.music_volume - 0.8).abs() < 1e-6, "settings travel");
+    }
+
+    /// §16.10: importing keeps this machine's music; the hints become
+    /// suggestions only where it has none. What it replaces reset every music
+    /// setting of the machine: the paths came as nulls, and the file no
+    /// longer read.
+    #[test]
+    fn an_import_keeps_this_machines_music_and_suggests_the_rest() {
+        let mut ours = MusicConfig {
+            use_custom_folders: true,
+            menu_folder: Some(PathBuf::from(r"D:\Music\menu")),
+            ..MusicConfig::default()
+        };
+        ours.assignments
+            .brand
+            .insert("Porsche".into(), PathBuf::from(r"D:\Music\flat6"));
+        let mut theirs = MusicConfig {
+            shuffle: false,
+            ..MusicConfig::default()
+        };
+        let hint = MusicHint {
+            name: "Theirs".into(),
+            ..MusicHint::default()
+        };
+        theirs.suggestions.brand.insert("porsche".into(), hint.clone());
+        theirs.suggestions.brand.insert("Ferrari".into(), hint.clone());
+        theirs.suggestions.menu = Some(hint.clone());
+        let merged = merge_imported(&ours, &theirs);
+        assert_eq!(merged.assignments, ours.assignments, "this machine's music stays");
+        assert_eq!(merged.menu_folder, ours.menu_folder);
+        assert!(!merged.shuffle, "the settings come");
+        assert!(merged.suggestions.brand.contains_key("Ferrari"));
+        assert!(
+            !merged.suggestions.brand.contains_key("porsche"),
+            "Porsche has its music here"
+        );
+        assert_eq!(merged.suggestions.menu, None, "MENU is set here");
+    }
+
+    /// §16.10: an export written before the hints, paths as nulls, reads with
+    /// its settings — it used to fall back on the defaults whole.
+    #[test]
+    fn an_older_export_with_null_paths_keeps_its_settings() {
+        let old = parse_with_migration(
+            r#"{"version": 2, "play_mode": "always", "music_volume": 0.9, "menu_folder": null,
+                "assignments": {"brand": {"Porsche": null}}, "recent_sources": [null]}"#,
+        );
+        assert_eq!(old.play_mode, PlayMode::Always, "the settings read");
+        assert!((old.music_volume - 0.9).abs() < 1e-6);
+        assert!(old.assignments.brand.is_empty() && old.recent_sources.is_empty());
     }
 
     // Rule (§16.4): with "Use my own music folders" unchecked, assignments are

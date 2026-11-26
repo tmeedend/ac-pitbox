@@ -9,15 +9,25 @@
     type DefaultMusicFolders,
     type PlayMode,
   } from "$lib/music/music";
-  import { musicConfigSaved } from "$lib/music/context.svelte";
+  import { musicConfigSaved, withoutSuggestion } from "$lib/music/context.svelte";
   import { stopPreview } from "$lib/music/preview.svelte";
-  import { SCREEN_KEYS, withAssignment, withRecent, type ScreenKey, type Taxonomy } from "$lib/music/resolve";
+  import {
+    CHAMPIONSHIP_MOMENTS,
+    momentKey,
+    SCREEN_KEYS,
+    withAssignment,
+    withRecent,
+    type ChampionshipMoment,
+    type ScreenKey,
+    type Taxonomy,
+  } from "$lib/music/resolve";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import Slider from "$lib/components/ui/Slider.svelte";
   import MusicSourcePicker from "$lib/components/music/MusicSourcePicker.svelte";
   import MusicAssignments from "$lib/components/music/MusicAssignments.svelte";
-  import { FEATURE_MUSIC_ASSIGNMENTS } from "$lib/features";
+  import MusicSuggestion from "$lib/components/music/MusicSuggestion.svelte";
+  import { FEATURE_CHAMPIONSHIPS, FEATURE_MUSIC_ASSIGNMENTS } from "$lib/features";
 
   // Fichier séparé de AppConfig (music.json, §16.1) : état et sauvegarde
   // propres à cet onglet, indépendants de la garde de navigation de
@@ -60,16 +70,42 @@
     files: "nav.files",
     settings: "nav.settings",
     about: "nav.about",
+    championships: "nav.championships",
   };
+
+  /** The championships' screen only where championships exist (`features.ts`). */
+  const screens = $derived(SCREEN_KEYS.filter((k) => k !== "championships" || FEATURE_CHAMPIONSHIPS));
+
+  /** The default of every championship, by moment (CHAMP§14.6), and what it
+   * falls back on when left empty. */
+  const MOMENT_LABEL: Record<ChampionshipMoment, { label: string; fallback: string }> = {
+    season: { label: "music.championship.season", fallback: "music.championship.seasonDefault" },
+    race_day: { label: "music.championship.raceDay", fallback: "music.championship.raceDayDefault" },
+    result: { label: "music.championship.result", fallback: "music.championship.resultDefault" },
+    title: { label: "music.championship.title", fallback: "music.championship.titleDefault" },
+  };
+
+  function setLink(source: string, url: string | null) {
+    const links = { ...config.links };
+    if (url) links[source] = url;
+    else delete links[source];
+    config.links = links;
+  }
 
   function pickBase(which: "menu_folder" | "grid_folder", source: string | null) {
     config[which] = source;
-    if (source) config.recent_sources = withRecent(config.recent_sources, source);
+    if (source) {
+      config.recent_sources = withRecent(config.recent_sources, source);
+      config.suggestions = { ...config.suggestions, [which === "menu_folder" ? "menu" : "grid"]: null };
+    }
   }
 
-  function pickScreen(key: ScreenKey, source: string | null) {
+  function pickScreen(key: string, source: string | null) {
     config.assignments = withAssignment(config.assignments, "screen", key, source);
-    if (source) config.recent_sources = withRecent(config.recent_sources, source);
+    if (source) {
+      config.recent_sources = withRecent(config.recent_sources, source);
+      config.suggestions = withoutSuggestion(config.suggestions, "screen", key);
+    }
   }
 
   function removeAssignment(taxonomy: Taxonomy, id: string) {
@@ -124,8 +160,17 @@
       defaultSource={defaults.menu}
       volume={config.music_volume}
       label={t("music.menuAmbience")}
+      links={config.links}
+      onlink={setLink}
       onchange={(s) => pickBase("menu_folder", s)}
     />
+    {#if !config.menu_folder && config.suggestions?.menu}
+      <MusicSuggestion
+        hint={config.suggestions.menu}
+        onpick={(s) => pickBase("menu_folder", s)}
+        ondismiss={() => (config.suggestions = { ...config.suggestions, menu: null })}
+      />
+    {/if}
   </section>
 
   <section class="folder-block">
@@ -136,8 +181,17 @@
       defaultSource={defaults.grid}
       volume={config.music_volume}
       label={t("music.gridAmbience")}
+      links={config.links}
+      onlink={setLink}
       onchange={(s) => pickBase("grid_folder", s)}
     />
+    {#if !config.grid_folder && config.suggestions?.grid}
+      <MusicSuggestion
+        hint={config.suggestions.grid}
+        onpick={(s) => pickBase("grid_folder", s)}
+        ondismiss={() => (config.suggestions = { ...config.suggestions, grid: null })}
+      />
+    {/if}
   </section>
 {/if}
 
@@ -182,18 +236,52 @@
   <section class="blk">
     <div class="blk-h"><span class="blk-t">{t("music.byScreen")}</span></div>
     <div class="blk-b screens">
-      {#each SCREEN_KEYS as key (key)}
+      {#each screens as key (key)}
         <span class="screen">{t(SCREEN_LABEL[key])}</span>
-        <MusicSourcePicker
-          value={config.assignments.screen[key] ?? null}
-          defaultLabel={t("music.menuAmbience")}
-          volume={config.music_volume}
-          label={t(SCREEN_LABEL[key])}
-          onchange={(s) => pickScreen(key, s)}
-        />
+        <div>
+          <MusicSourcePicker
+            value={config.assignments.screen[key] ?? null}
+            defaultLabel={t("music.menuAmbience")}
+            volume={config.music_volume}
+            label={t(SCREEN_LABEL[key])}
+            links={config.links}
+            onlink={setLink}
+            onchange={(s) => pickScreen(key, s)}
+          />
+          {@render suggestion(key)}
+        </div>
       {/each}
     </div>
   </section>
+  {#if FEATURE_CHAMPIONSHIPS}
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">{t("music.championship.group")}</span></div>
+      <div class="blk-b screens">
+        {#each CHAMPIONSHIP_MOMENTS as m (m)}
+          {@const key = momentKey(m)}
+          <span class="screen">{t(MOMENT_LABEL[m].label)}</span>
+          <div>
+            <MusicSourcePicker
+              value={config.assignments.screen[key] ?? null}
+              defaultLabel={t(MOMENT_LABEL[m].fallback)}
+              volume={config.music_volume}
+              label={t(MOMENT_LABEL[m].label)}
+              links={config.links}
+              onlink={setLink}
+              onchange={(s) => pickScreen(key, s)}
+            />
+            {@render suggestion(key)}
+          </div>
+        {/each}
+      </div>
+      <div class="blk-b">
+        <label class="check">
+          <input type="checkbox" bind:checked={config.championship_track_music} />
+          <span>{t("music.championship.trackMusic")}</span>
+        </label>
+      </div>
+    </section>
+  {/if}
 
   <section class="blk">
     <div class="blk-h"><span class="blk-t">{t("music.assignments")}</span></div>
@@ -202,6 +290,17 @@
     </div>
   </section>
 {/if}
+
+{#snippet suggestion(key: string)}
+  {@const hint = config.assignments.screen[key] ? null : config.suggestions?.screen?.[key]}
+  {#if hint}
+    <MusicSuggestion
+      {hint}
+      onpick={(s) => pickScreen(key, s)}
+      ondismiss={() => (config.suggestions = withoutSuggestion(config.suggestions, "screen", key))}
+    />
+  {/if}
+{/snippet}
 
 {#if error}<div class="errbox">{error}</div>{/if}
 

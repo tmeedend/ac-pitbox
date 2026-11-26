@@ -86,7 +86,9 @@ enum State {
 }
 
 pub enum EngineCommand {
-    UpdateConfig(MusicConfig),
+    /// Boxed: `music.json` grew links and suggestions (§16.10), and every
+    /// command of the queue would otherwise be as large as it.
+    UpdateConfig(Box<MusicConfig>),
     EnterBigPicture,
     ExitBigPicture,
     /// The window was minimised (`true`) or restored: music fades out, then
@@ -486,7 +488,7 @@ struct Engine {
 impl Engine {
     fn handle_command(&mut self, cmd: EngineCommand) {
         match cmd {
-            EngineCommand::UpdateConfig(cfg) => self.update_config(cfg),
+            EngineCommand::UpdateConfig(cfg) => self.update_config(*cfg),
             EngineCommand::EnterBigPicture => self.set_flags(|f| f.big_picture = true),
             EngineCommand::ExitBigPicture => self.set_flags(|f| f.big_picture = false),
             EngineCommand::SetMinimized(on) => self.set_flags(|f| f.minimized = on),

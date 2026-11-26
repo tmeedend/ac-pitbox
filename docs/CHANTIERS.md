@@ -39,6 +39,12 @@ de reprendre. En cas d'écart, la spec fait foi.
       `.champ` téléchargés se lisent tous (test `the_downloaded_corpus_reads`,
       `PITBOX_CHAMP_CORPUS` pointé sur le dossier ; hors du dépôt, ce sont les
       fichiers d'autres auteurs).
+      Puis la musique (CHAMP§14.6) : quatre moments par championnat (saison,
+      jour de course, résultat, titre), leurs défauts dans Réglages ›
+      Musique, l'option « musique du circuit pendant les manches », et les
+      suggestions de musique d'une archive (§16.10) — un indice (nom, tags,
+      pistes, bande-son Steam, lien `https` du propriétaire) au lieu du chemin,
+      pour la partie Préférences comme pour les championnats.
       **Reste** :
       - courir une vraie manche : rien n'a été lancé en jeu. À vérifier en
         particulier que CM garde l'ordre des adversaires d'une grille
@@ -51,6 +57,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       - le multiplicateur de temps d'un plan Pure (CHAMP§16), non testé ;
       - une grille fixe saisie à la main : la règle existe dans le modèle, pas
         encore son éditeur (on ne la choisit pas à l'écran).
+      - la musique des championnats et les suggestions, vues à l'écran : rien
+        n'a été regardé (accès à l'écran refusé) ;
+      - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son
+        nom dans la boutique est identique des deux côtés.
       **Pièges payés** :
       - la graine d'une manche est un `u64` : sérialisée en nombre, le frontend
         la relisait en double et la renvoyait arrondie à la première
@@ -58,6 +68,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       - `SA` dans le corpus est l'Afrique du Sud, et l'ISO de l'Arabie saoudite :
         la résolution des pays du TAXO§ aurait posé le mauvais drapeau. Les
         codes du sport passent d'abord (`championship/library.rs`) ;
+      - la partie Préférences exportait `music.json` avec ses chemins à `null` :
+        l'autre machine ne relisait plus le fichier et repartait des défauts,
+        sa musique perdue. Remplacé par les indices et une fusion qui garde la
+        musique de la machine (`music::config::merge_imported`) ;
       - neuf tables vides ont suffi à faire dépasser à l'estimation d'export le
         double du fichier sur la petite bibliothèque de test : une page racine
         vide comptait comme des données. L'estimation ne compte plus les

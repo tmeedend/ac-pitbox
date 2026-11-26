@@ -14,6 +14,7 @@
   import ConditionsEditor from "./ConditionsEditor.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
   import RulesetDialog from "./RulesetDialog.svelte";
+  import ChampionshipMusic from "./ChampionshipMusic.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
@@ -133,6 +134,7 @@
           </div>
         {/each}
       </div>
+      <ChampionshipMusic championship={c} />
     </div>
   {/if}
 </section>

@@ -18,6 +18,8 @@
   } from "$lib/championship/championship";
   import { STATE_KEYS } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
+  import { reachView } from "$lib/music/context.svelte";
+  import { afterShell } from "$lib/championship/music";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import ImportReport from "./ImportReport.svelte";
 
@@ -29,7 +31,12 @@
   /** Pictures by championship id, read once each. */
   let pictures = $state<Record<string, string | null>>({});
 
-  onMount(() => void refreshChampionships());
+  onMount(() => {
+    void refreshChampionships();
+    // Back from a championship, the section did not change: the list says
+    // its own arrival (CHAMP§14.6).
+    return afterShell(() => reachView({ kind: "screen", key: "championships" }));
+  });
 
   $effect(() => {
     for (const c of championships.list) {

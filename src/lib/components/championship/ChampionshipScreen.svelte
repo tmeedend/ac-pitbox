@@ -18,6 +18,8 @@
   } from "$lib/championship/championship";
   import { GRID_KEYS, STATE_KEYS } from "$lib/championship/labels";
   import { scaleLabel } from "$lib/championship/edit";
+  import { afterShell, sourcesOf } from "$lib/championship/music";
+  import { reachView } from "$lib/music/context.svelte";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Calendar from "./Calendar.svelte";
@@ -39,6 +41,14 @@
 
   const view = $derived(opened.id === id ? opened.view : null);
   const c = $derived(view?.championship ?? null);
+
+  // The season's music, on arrival and when its own changes (CHAMP§14.6); the
+  // round's screen says its own.
+  $effect(() => {
+    const music = c ? sourcesOf(c.settings.music) : null;
+    if (!c || nav.openPack) return;
+    return afterShell(() => reachView({ kind: "championship", music }));
+  });
 
   $effect(() => {
     const has = view?.has_image;

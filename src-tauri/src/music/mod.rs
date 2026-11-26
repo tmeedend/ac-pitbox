@@ -27,6 +27,7 @@ pub mod ac_status {
 }
 pub mod config;
 pub mod engine;
+pub mod hint;
 pub mod index;
 pub mod scan;
 pub mod steam;

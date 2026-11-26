@@ -72,6 +72,8 @@ export interface SeasonSettings {
   aggression_spread: number;
   penalties: boolean;
   jump_start: number;
+  /** The season's music (`championship/music.ts`), opaque to the backend. */
+  music: unknown | null;
 }
 
 export interface Round {
@@ -349,6 +351,9 @@ export interface ReturnView {
   after: Standings;
   drivers: Record<string, string>;
   player_id: string | null;
+  /** This launch ends the season: the Title music plays (CHAMP§14.6). */
+  finished: boolean;
+  music: unknown | null;
 }
 
 export type PoolMode =

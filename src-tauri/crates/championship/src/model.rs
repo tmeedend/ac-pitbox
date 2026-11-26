@@ -64,6 +64,9 @@ pub struct SeasonSettings {
     /// The game's penalties, and the jump start (0 none, 1 teleport, 2 drive-through).
     pub penalties: bool,
     pub jump_start: u32,
+    /// The season's music (CHAMP§14.6): owned by the application's music,
+    /// opaque here — sources by screen, and the hints an import brought.
+    pub music: Option<serde_json::Value>,
 }
 
 impl Default for SeasonSettings {
@@ -80,6 +83,7 @@ impl Default for SeasonSettings {
             aggression_spread: 0,
             penalties: true,
             jump_start: 1,
+            music: None,
         }
     }
 }

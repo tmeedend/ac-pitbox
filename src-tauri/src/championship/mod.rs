@@ -370,6 +370,10 @@ pub struct ReturnView {
     /// Entry id → driver shown, for the lines of the two standings.
     pub drivers: BTreeMap<String, String>,
     pub player_id: Option<String>,
+    /// The season is over with this launch: the Title music plays (CHAMP§14.6).
+    pub finished: bool,
+    /// The season's music, for the result screen to play (CHAMP§14.6).
+    pub music: Option<serde_json::Value>,
 }
 
 pub fn return_view(conn: &Connection, launch_id: i64) -> Result<Option<ReturnView>, String> {
@@ -428,5 +432,7 @@ pub fn return_view(conn: &Connection, launch_id: i64) -> Result<Option<ReturnVie
         after: standings(&champ, &lines, &penalties, &ruleset, over),
         drivers,
         player_id: champ.player().map(|p| p.id.clone()),
+        finished: over,
+        music: champ.settings.music.clone(),
     }))
 }

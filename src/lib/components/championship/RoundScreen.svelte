@@ -15,6 +15,9 @@
   import { edit, opened } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
   import { startLaunch } from "$lib/championship/run";
+  import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
+  import { reachRound } from "$lib/music/context.svelte";
+  import { libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
@@ -39,6 +42,17 @@
   const missingCount = $derived(missing.tracks.length + missing.layouts.length + missing.cars.length);
   const shown = $derived(issues.filter((i) => !isMissingContent(i)));
   const track = $derived(round && view ? view.tracks[round.track_id] : undefined);
+
+  // Race day's music (CHAMP§14.6), read again when the round or its
+  // championship's music changes.
+  $effect(() => {
+    const music = c ? sourcesOf(c.settings.music) : null;
+    const trackMusic = c ? (musicOf(c.settings.music).track_music ?? null) : null;
+    const trackId = round?.track_id ?? null;
+    const version = libraryVersion();
+    if (!trackId) return;
+    return afterShell(() => void reachRound(music, trackMusic, trackId, version));
+  });
 
   let launchLevel = $state<number | null>(null);
   let error = $state<string | null>(null);

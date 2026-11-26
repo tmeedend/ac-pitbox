@@ -24,7 +24,7 @@ pub fn save_music_config(app: AppHandle, config: MusicConfig, engine: State<Musi
     // première navigation vers une source qui vient de changer subit le scan
     // complet en pleine transition.
     music::index::warm(&app, config.clone());
-    engine.send(EngineCommand::UpdateConfig(config));
+    engine.send(EngineCommand::UpdateConfig(Box::new(config)));
     Ok(())
 }
 

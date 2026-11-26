@@ -10,7 +10,9 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
-  import { musicConfig } from "$lib/music/context.svelte";
+  import Modal from "$lib/components/ui/Modal.svelte";
+  import { musicConfig, setMusicLink } from "$lib/music/context.svelte";
+  import { safeLink } from "$lib/music/hint";
   import {
     listMusicTracks,
     listSteamSoundtracks,
@@ -34,8 +36,25 @@
     /** Volume of the preview, 0–1: the one being set, on the settings. */
     volume?: number;
     label?: string;
+    /** The links being edited, where they are saved with a button (the Music
+     * settings); absent, the shared `music.json` is written at once. */
+    links?: Record<string, string>;
+    onlink?: (source: string, url: string | null) => void;
   }
-  let { value, defaultLabel, defaultSource = null, onchange, volume, label }: Props = $props();
+  let { value, defaultLabel, defaultSource = null, onchange, volume, label, links, onlink }: Props = $props();
+
+  // The page to find the chosen source again (§16.10): it leaves with the
+  // source's hint when the music is shared.
+  let linking = $state<string | null>(null);
+  const currentLink = $derived(value ? ((links ?? musicConfig()?.links ?? {})[value] ?? "") : "");
+  const linkValid = $derived(linking === "" || safeLink(linking) !== null);
+  function saveLink() {
+    if (!value || linking === null || !linkValid) return;
+    const url = linking.trim() || null;
+    if (onlink) onlink(value, url);
+    else setMusicLink(value, url).catch((e) => (error = errorText(e)));
+    linking = null;
+  }
 
   // The Steam soundtracks are read at the first opening of a list, once per
   // run (§16.7) — never at mount: a screen of twenty pickers would scan every
@@ -199,8 +218,23 @@
     items={[
       { label: t("music.browseFolder"), onclick: () => void browse(true) },
       { label: t("music.browseFile"), onclick: () => void browse(false) },
+      ...(value ? [{ label: t("music.link.edit"), onclick: () => (linking = currentLink) }] : []),
     ]}
   />
+{/if}
+
+{#if linking !== null}
+  <Modal title={t("music.link.title")} onclose={() => (linking = null)} width="480px">
+    <label class="link">
+      <span class="lbl">{t("music.link.label")}</span>
+      <input class="input mono" bind:value={linking} placeholder="https://" />
+    </label>
+    {#if !linkValid}<p class="warnbox">{t("music.link.httpsOnly")}</p>{/if}
+    {#snippet footer()}
+      <button class="btn" type="button" onclick={() => (linking = null)}>{t("common.cancel")}</button>
+      <button class="btn btn-primary" type="button" disabled={!linkValid} onclick={saveLink}>{t("settings.save")}</button>
+    {/snippet}
+  </Modal>
 {/if}
 
 <style>
@@ -253,5 +287,12 @@
   }
   .errbox {
     margin-top: 6px;
+  }
+  .link {
+    display: flex;
+    flex-direction: column;
+  }
+  .warnbox {
+    margin: 8px 0 0;
   }
 </style>

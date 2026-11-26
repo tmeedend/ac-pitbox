@@ -3,7 +3,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { t } from "$lib/i18n/index.svelte";
-import { emptyAssignments, type Assignments, type Resolved } from "./resolve";
+import { emptyAssignments, type Assignments, type Resolved, type Taxonomy } from "./resolve";
+import type { MusicHint } from "./hint";
 
 /** Where music plays (§16.1). */
 export type PlayMode = "off" | "big_picture" | "always";
@@ -27,6 +28,23 @@ export interface MusicConfig {
   assignments: Assignments;
   /** Sources picked last, most recent first (§16.8, "Recent"). */
   recent_sources: string[];
+  /** A page to find a source again, by source path (§16.10). */
+  links: Record<string, string>;
+  /** What an imported file suggested where this machine has no music (§16.10). */
+  suggestions: Suggestions;
+  /** On a round's screen, the track's music before the season's — the
+   * default of every championship (CHAMP§14.6). */
+  championship_track_music: boolean;
+}
+
+/** Hints by the keys of the assignments, and for MENU and GRID. */
+export type Suggestions = Record<Taxonomy | "screen", Record<string, MusicHint>> & {
+  menu: MusicHint | null;
+  grid: MusicHint | null;
+};
+
+export function emptySuggestions(): Suggestions {
+  return { menu: null, grid: null, brand: {}, family: {}, track_category: {}, country: {}, screen: {} };
 }
 
 export function emptyMusicConfig(): MusicConfig {
@@ -44,6 +62,9 @@ export function emptyMusicConfig(): MusicConfig {
     show_now_playing: false,
     assignments: emptyAssignments(),
     recent_sources: [],
+    links: {},
+    suggestions: emptySuggestions(),
+    championship_track_music: false,
   };
 }
 
@@ -89,6 +110,19 @@ export function listMusicTracks(path: string): Promise<string[]> {
 
 export function listSteamSoundtracks(): Promise<Soundtrack[]> {
   return invoke<Soundtrack[]>("list_steam_soundtracks");
+}
+
+let steamOnce: Promise<Soundtrack[]> | null = null;
+
+/** The Steam soundtracks, read once per run (§16.7) for every suggestion that
+ * looks for one: listing them reads every Steam library. A failed read is
+ * asked again next time. */
+export function steamSoundtracksOnce(): Promise<Soundtrack[]> {
+  steamOnce ??= listSteamSoundtracks().catch((e) => {
+    steamOnce = null;
+    throw e;
+  });
+  return steamOnce;
 }
 
 export function musicEnterBigPicture(): Promise<void> {

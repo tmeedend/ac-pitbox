@@ -14,7 +14,14 @@ import { familiesOfTags, familyLookup, familyTagsOf, type CategoryFamily } from 
 import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
 import { listLibrary, type ModCard } from "$lib/library/library";
 import { FEATURE_MUSIC_ASSIGNMENTS } from "$lib/features";
-import { getMusicConfig, musicSetContext, musicSetMinimized, saveMusicConfig, type MusicConfig } from "./music";
+import {
+  getMusicConfig,
+  musicSetContext,
+  musicSetMinimized,
+  saveMusicConfig,
+  type MusicConfig,
+  type Suggestions,
+} from "./music";
 import {
   anchorAfter,
   anchorOnTile,
@@ -23,8 +30,10 @@ import {
   sameResolution,
   waitsBeforePlaying,
   withAssignment,
+  withoutChampionshipMusic,
   withRecent,
   type Anchor,
+  type ChampionshipSources,
   type CarFacts,
   type Library,
   type Resolved,
@@ -71,7 +80,9 @@ function send(): void {
   if (!cfg) return;
   // Feature off (`features.ts`): nothing is attached to anything, so every
   // screen falls back on MENU and the session settings on GRID.
-  const next = resolve(lastView, anchor, FEATURE_MUSIC_ASSIGNMENTS ? cfg.assignments : emptyAssignments());
+  const next = FEATURE_MUSIC_ASSIGNMENTS
+    ? resolve(lastView, anchor, cfg.assignments)
+    : resolve(withoutChampionshipMusic(lastView), anchor, emptyAssignments());
   if (sameResolution(lastSent, next)) return;
   lastSent = next;
   musicSetContext({ ...next, delayed: waitsBeforePlaying(lastView) }).catch((e) => {
@@ -128,13 +139,38 @@ function write(edit: (cfg: MusicConfig) => MusicConfig): Promise<void> {
   return run;
 }
 
-/** Assigns a source to a term or a screen, or removes it (`null`). */
+/** Assigns a source to a term or a screen, or removes it (`null`). A
+ * source chosen answers the term's suggestion, which goes (§16.10). */
 export function assignMusic(taxonomy: Taxonomy | "screen", id: string, source: string | null): Promise<void> {
   return write((cfg) => ({
     ...cfg,
     assignments: withAssignment(cfg.assignments, taxonomy, id, source),
     recent_sources: source ? withRecent(cfg.recent_sources, source) : cfg.recent_sources,
+    suggestions: source ? withoutSuggestion(cfg.suggestions, taxonomy, id) : cfg.suggestions,
   }));
+}
+
+/** A suggestion answered or dismissed: gone from the copy. */
+export function withoutSuggestion(s: Suggestions, taxonomy: Taxonomy | "screen", id: string): Suggestions {
+  const map = { ...s[taxonomy] };
+  for (const k of Object.keys(map)) if (k.toLowerCase() === id.toLowerCase()) delete map[k];
+  return { ...s, [taxonomy]: map };
+}
+
+/** A suggestion the user does not want: dismissed for good. */
+export function dismissSuggestion(taxonomy: Taxonomy | "screen", id: string): Promise<void> {
+  return write((cfg) => ({ ...cfg, suggestions: withoutSuggestion(cfg.suggestions, taxonomy, id) }));
+}
+
+/** The page to find a source again, or none (`null`): it leaves with the
+ * source's hint when shared (§16.10). */
+export function setMusicLink(source: string, url: string | null): Promise<void> {
+  return write((cfg) => {
+    const links = { ...cfg.links };
+    if (url) links[source] = url;
+    else delete links[source];
+    return { ...cfg, links };
+  });
 }
 
 /** A term merged into another (a brand or a country, TAXO§7): its music
@@ -210,6 +246,29 @@ export async function reachSession(carId: string | null, trackId: string | null,
   // Another screen reached while the library was read: it has the say.
   if (mine !== arrival) return;
   reachView({ kind: "session", car, track });
+}
+
+/** A round's screen was reached (CHAMP§14.6): its track's facts are read
+ * from the library, as for the session settings. `trackMusic` is the
+ * championship's own choice, else the settings'. */
+export async function reachRound(
+  music: ChampionshipSources | null,
+  trackMusic: boolean | null,
+  trackId: string,
+  version: number,
+): Promise<void> {
+  const mine = ++arrival;
+  let track: TrackFacts | null = null;
+  try {
+    const card = (await cardsAt(version)).find((x) => x.id_interne === trackId);
+    track = card ? trackFacts(card) : null;
+  } catch (e) {
+    console.warn("music: library not read for the round", e);
+  }
+  if (mine !== arrival) return;
+  await loadMusicConfig();
+  if (mine !== arrival) return;
+  reachView({ kind: "round", music, track, trackMusic: trackMusic ?? shared.config?.championship_track_music ?? false });
 }
 
 // --- The window ---------------------------------------------------------

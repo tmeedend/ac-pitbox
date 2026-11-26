@@ -287,7 +287,17 @@ fn preferences(
     let bytes = read_entry(zip, name)?;
     if rest == PREFS_ENTRY {
         merge_prefs(dir, &bytes, undo)?;
-    } else if PREFERENCE_FILES.contains(&rest) || rest == MUSIC_FILE {
+    } else if rest == MUSIC_FILE {
+        // This machine's music stays; the export's settings and hints come
+        // (§16.10).
+        let theirs = crate::music::config::parse_with_migration(&String::from_utf8_lossy(&bytes));
+        let ours = std::fs::read_to_string(dir.join(MUSIC_FILE))
+            .map(|raw| crate::music::config::parse_with_migration(&raw))
+            .unwrap_or_default();
+        let merged = crate::music::config::merge_imported(&ours, &theirs);
+        let json = serde_json::to_vec_pretty(&merged).map_err(|e| e.to_string())?;
+        undo.write(&dir.join(rest), |f| f.write_all(&json))?;
+    } else if PREFERENCE_FILES.contains(&rest) {
         undo.write(&dir.join(rest), |f| f.write_all(&bytes))?;
     }
     Ok(())

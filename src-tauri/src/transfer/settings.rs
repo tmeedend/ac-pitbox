@@ -160,7 +160,7 @@ fn preferences(dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
             json,
         ));
     }
-    for name in PREFERENCE_FILES.iter().chain([&MUSIC_FILE]) {
+    for name in PREFERENCE_FILES {
         let path = dir.join(name);
         if path.is_file() {
             out.extend(json_entry(
@@ -170,7 +170,28 @@ fn preferences(dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
             ));
         }
     }
+    if let Some(music) = music_entry(dir)? {
+        out.push(music);
+    }
     Ok(())
+}
+
+/// `music.json` with its paths replaced by hints (§16.10): the mood leaves,
+/// never a file of this machine. Its paths used to leave as nulls, and the
+/// other machine could not read the file back at all.
+fn music_entry(dir: &Path) -> Result<Option<Entry>, String> {
+    let path = dir.join(MUSIC_FILE);
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return Ok(None);
+    };
+    let cfg = crate::music::config::parse_with_migration(&raw);
+    let out = crate::music::config::exported(&cfg, &crate::music::steam::list());
+    let json = serde_json::to_vec_pretty(&out).map_err(|e| e.to_string())?;
+    Ok(Some(Entry::bytes(
+        Part::Preferences,
+        format!("{PREFERENCES_PREFIX}{MUSIC_FILE}"),
+        json,
+    )))
 }
 
 /// The image each car's and track's card shows, as the screens chose it: the

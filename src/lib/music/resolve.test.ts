@@ -14,6 +14,7 @@ import {
   withRecent,
   type Assignments,
   type CarFacts,
+  type ChampionshipSources,
   type TrackFacts,
 } from "./resolve";
 import type { FilterMap } from "$lib/library/filters";
@@ -209,5 +210,48 @@ describe("editing", () => {
     expect(withRecent(["a", "b", "c"], "b")).toEqual(["b", "a", "c"]);
     expect(withRecent(["a"], "A")).toEqual(["A"]);
     expect(withRecent(["1", "2", "3"], "4", 3)).toEqual(["4", "1", "2"]);
+  });
+});
+
+describe("championships (CHAMP§14.6)", () => {
+  const none: ChampionshipSources = { season: null, race_day: null, result: null, title: null };
+  const season = { ...none, season: "D:/music/season" };
+  const withDefaults: Assignments = {
+    ...A,
+    screen: { ...A.screen, championships: "D:/music/list", championship_race_day: "D:/music/raceday" },
+  };
+
+  it("a championship plays its season, then the default season, then the list's", () => {
+    expect(resolve({ kind: "championship", music: season }, null, A).assigned).toBe("D:/music/season");
+    expect(resolve({ kind: "championship", music: none }, null, withDefaults).assigned).toBe("D:/music/list");
+  });
+
+  // The user's choice stays: the season's mood is not replaced by the
+  // track's unless asked; with nothing set anywhere, the track plays.
+  it("a round keeps the season's music unless the track's is asked for", () => {
+    const round = (music: ChampionshipSources, trackMusic: boolean) =>
+      resolve({ kind: "round", music, track: ebisu, trackMusic }, null, A);
+    expect(round(season, false)).toEqual({ assigned: "D:/music/season", base: "grid" });
+    expect(round(season, true).assigned).toBe("D:/music/drift");
+    // Nothing set anywhere: the track's.
+    expect(round(none, false).assigned).toBe("D:/music/drift");
+    expect(round({ ...season, race_day: "D:/music/rd" }, true).assigned).toBe("D:/music/rd");
+    expect(resolve({ kind: "round", music: none, track: null, trackMusic: false }, null, emptyAssignments())).toEqual({
+      assigned: null,
+      base: "grid",
+    });
+  });
+
+  it("the result plays the title once the season is over, else the result, else the season", () => {
+    const m = { ...season, result: "D:/music/result", title: "D:/music/title" };
+    expect(resolve({ kind: "championship_result", music: m, final: false }, null, A).assigned).toBe("D:/music/result");
+    expect(resolve({ kind: "championship_result", music: m, final: true }, null, A).assigned).toBe("D:/music/title");
+    expect(resolve({ kind: "championship_result", music: season, final: true }, null, A).assigned).toBe(
+      "D:/music/season",
+    );
+  });
+
+  it("the championships screen has its key", () => {
+    expect(screenKeyOf("championships", [], [])).toBe("championships");
   });
 });
