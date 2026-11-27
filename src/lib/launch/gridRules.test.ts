@@ -124,6 +124,7 @@ describe("restoreOpponent", () => {
     expect(restoreOpponent(old)).toEqual({
       car_id: "x",
       ai_level: 90,
+      aggression: null,
       car_skin: "s",
       driver_name: null,
       nationality: null,
@@ -135,6 +136,14 @@ describe("restoreOpponent", () => {
   it("clamps a strength saved when the floor was lower, and keeps Auto", () => {
     expect(restoreOpponent({ ...newOpponent("x", null), ai_level: 10 }).ai_level).toBeGreaterThan(10);
     expect(restoreOpponent(newOpponent("x", null)).ai_level).toBeNull();
+  });
+
+  // A row's aggression survives a saved grid or session (SESSION§3.2). It was
+  // once dropped here, unseen while no column of the screen set it.
+  it("keeps a row's aggression, clamped, and Auto as Auto", () => {
+    expect(restoreOpponent({ ...newOpponent("x", null), aggression: 67 }).aggression).toBe(67);
+    expect(restoreOpponent({ ...newOpponent("x", null), aggression: 140 }).aggression).toBe(100);
+    expect(restoreOpponent(newOpponent("x", null)).aggression).toBeNull();
   });
 });
 

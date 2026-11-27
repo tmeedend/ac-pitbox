@@ -1,4 +1,5 @@
-// An opponent of the grid, and the strength bounds it is clamped to.
+// An opponent of the grid, and the strength and aggression bounds it is
+// clamped to.
 //
 // Its own module for the same mechanical reason as `aiBand.ts`: `launch.ts`
 // imports `gridThumbs.svelte.ts`, hence runes, hence cannot be loaded by
@@ -28,6 +29,17 @@ export function clampAiLevel(level: number): number {
   return Math.max(AI_LEVEL_MIN, Math.min(AI_LEVEL_MAX, Math.round(level)));
 }
 
+/** Bounds of an AI's aggression (§4.4): the whole 0-100 of Content Manager's
+ * slider — no floor, unlike the strength. */
+export const AGGRESSION_MIN = 0;
+export const AGGRESSION_MAX = 100;
+
+/** Clamps a row's aggression into CM's range. */
+export function clampAggression(value: number): number {
+  if (!Number.isFinite(value)) return AGGRESSION_MIN;
+  return Math.max(AGGRESSION_MIN, Math.min(AGGRESSION_MAX, Math.round(value)));
+}
+
 /** Ce que Content Manager écrit dans un tableau numérique par ligne pour dire
  * « laissé au jeu » (§4.1). Relevé sur un preset de grille réel, où il voisine
  * un `"0"` explicite : les deux ne veulent pas dire la même chose. */
@@ -39,10 +51,9 @@ export interface Opponent {
    * et le jeu tire dans la fourchette globale. Ce n'est donc pas une valeur
    * qu'on tire nous-mêmes — c'est son absence, et le format la connaît déjà. */
   ai_level: number | null;
-  /** Aggression of this driver, 0 to 100, or `null`/absent for `Auto` (the
-   * global band decides). No column of the screen sets it: it is for a grid
-   * built by code, where each named driver has a character (SESSION§3.2). */
-  aggression?: number | null;
+  /** Aggression of this driver, 0 to 100, or `null` for `Auto`: like the
+   * strength, no override, and the global band decides (SESSION§3.2). */
+  aggression: number | null;
   /** Skin de l'adversaire, choisi (auto ou via la popup de sélection). */
   car_skin: string | null;
   /** Nom de pilote et nationalité repris à la main, ou `null` pour `Auto` — le
@@ -62,6 +73,7 @@ export function newOpponent(carId: string, skinId: string | null): Opponent {
   return {
     car_id: carId,
     ai_level: AUTO_CELL,
+    aggression: AUTO_CELL,
     car_skin: skinId,
     driver_name: AUTO_CELL,
     nationality: AUTO_CELL,

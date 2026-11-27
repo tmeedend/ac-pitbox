@@ -810,6 +810,7 @@
           onremove={(i) => grid.remove(i)}
           onduplicate={(i) => grid.duplicate(i)}
           onsetlevel={(i, raw) => grid.setLevel(i, raw)}
+          onsetaggression={(i, raw) => grid.setAggression(i, raw)}
           onsetcell={(i, patch) => grid.setCell(i, patch)}
           onsavegrid={() => void openGridDialog("save")}
           onloadgrid={() => void openGridDialog("load")}

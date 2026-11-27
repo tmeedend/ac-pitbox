@@ -22,7 +22,17 @@ export type AssistLevel = "off" | "factory" | "on";
 // The opponent and its strength bounds live in `opponent.ts`, the recalibration
 // rules of a saved setting in `setupRules.ts` — both loadable by Vitest, and
 // re-exported here so that the screens keep one import.
-export { AI_LEVEL_MIN, AI_LEVEL_MAX, clampAiLevel, AUTO_CELL, newOpponent, type Opponent } from "./opponent";
+export {
+  AI_LEVEL_MIN,
+  AI_LEVEL_MAX,
+  AGGRESSION_MIN,
+  AGGRESSION_MAX,
+  clampAiLevel,
+  clampAggression,
+  AUTO_CELL,
+  newOpponent,
+  type Opponent,
+} from "./opponent";
 export { TRACK_GRIPS, GRIP_WEATHER, nearestGrip, START_MODES, assistLevelFrom } from "./setupRules";
 
 /** Un état de piste tel que l'écran le lit (SETUP§2.2) : **un objet nommé porteur
@@ -136,9 +146,8 @@ export type StartMode = "random" | "first" | "second" | "last";
 
 /** Agressivité de l'IA (§4.4). Défaut **0**, celui de CM — à ne pas
  * « améliorer » : c'est la valeur avec laquelle des milliers d'heures de course
- * ont été réglées. Pas de 5, comme la tolérance de performance. */
-export const AGGRESSION_MIN = 0;
-export const AGGRESSION_MAX = 100;
+ * ont été réglées. Pas de 5, comme la tolérance de performance. Ses bornes
+ * vivent dans `opponent.ts`, avec celles de la force. */
 export const AGGRESSION_STEP = 5;
 
 /** Les quatre pièces telles que le backend les nomme — `model` est le corps,

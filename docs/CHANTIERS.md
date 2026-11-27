@@ -198,7 +198,7 @@ de reprendre. En cas d'écart, la spec fait foi.
           sert encore.
         - *Grille par pilote* : force, nom et nationalité par ligne existaient
           déjà ; l'agressivité par ligne est ajoutée (`Opponent.aggression`,
-          `Auto` par défaut, sans colonne à l'écran).
+          `Auto` par défaut ; sa colonne à l'écran est venue le 2026-11-27).
         - **Reste** : prouver en jeu que la force **par pilote** est
           respectée sur la version de CSP visée (installée : 0.3.0-preview622,
           build 4157 ; la spec ne nomme pas de version). L'historique de CM
@@ -208,10 +208,10 @@ de reprendre. En cas d'écart, la spec fait foi.
           tours, dont un track day de deux tours dans le trafic. Protocole : six voitures identiques à
           70, 76, 82, 88, 94 et 100, cinq tours, le joueur garé sur la
           grille, puis comparer les temps au tour dans le résultat.
-        - **Repéré, non traité** : `cmimport.rs` et `sessionpreset.rs` ne
-          relisent pas `AiAggressions` par ligne. Sans effet aujourd'hui
-          (aucun écran ne pose cette valeur) ; à reprendre si une grille
-          enregistrée doit un jour la porter.
+        - *Repris le 2026-11-27*, avec la colonne Agressivité :
+          `cmimport.rs` et `sessionpreset.rs` relisent `AiAggressions` par
+          ligne, et `restoreOpponent` ne jette plus la valeur à la relecture
+          d'une grille ou d'une session enregistrée.
       - **L1 — fait (2026-10-18).** `crates/story-engine/` (pur, sans
         Tauri, que rien dans l'app n'importe encore) et `crates/story-tool/`
         (`check`, `play`, résultats tapés « P3 1:18.2 », « dnf »,

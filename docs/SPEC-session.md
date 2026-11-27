@@ -424,10 +424,14 @@ un tirage, et **vider le champ la rend à `Auto`**.
   un plateau réglé 84-90 est légitime et n'est pas signalée.
 - **La fourchette part dans le preset** : `AiLevel` est le haut, `AiLevelMin` le
   bas.
-- **Une agressivité par pilote existe, sans colonne à l'écran** (0-100, `Auto`
-  par défaut), envoyée dans `AiAggressions` comme la force dans `AiLevels` ;
-  elle sert aux grilles construites par le code (Story Mode). Une grille
-  enregistrée avant elle se relit en `Auto` partout.
+- **L'agressivité a sa colonne, juste après la force, et se comporte comme
+  elle** : 0 à 100 ou `Auto` (par défaut), un champ vidé la rend à `Auto`, et
+  une valeur explicite remplace la fourchette d'agressivité pour cette ligne.
+  Elle part dans `AiAggressions` comme la force dans `AiLevels`, et se relit
+  d'une grille enregistrée, d'une session enregistrée et d'un preset de CM. Une
+  grille ou un preset d'avant elle se relit en `Auto` partout. La grille d'un
+  événement de Story Mode n'a pas cette colonne : l'agressivité y est celle du
+  pilote du roster.
 - **La vignette ouvre le choix de livrée** (par leur `livery.png`, la photo en
   repli) ; le reste de la ligne ouvre le choix de voiture.
 - **Le survol d'une ligne montre ce qui est tronqué** — nom complet de la

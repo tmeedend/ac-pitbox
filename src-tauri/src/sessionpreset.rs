@@ -468,6 +468,7 @@ pub(crate) fn from_cm(preset: &Value, name: &str, saved_at: &str) -> Result<(Val
                 json!({
                     "car_id": o.car_id,
                     "ai_level": o.ai_level,
+                    "aggression": o.aggression,
                     "car_skin": o.car_skin,
                     "driver_name": o.driver_name,
                     "nationality": o.nationality,
@@ -636,6 +637,30 @@ mod tests {
 
     fn cm_race() -> Value {
         serde_json::from_str(CM_RACE).expect("the reference preset parses")
+    }
+
+    /// Protected rule (SESSION§3.2): a row's aggression comes back from
+    /// `AiAggressions`, `-1` as `Auto`; a preset written before the column
+    /// existed has no such array, and every row reads as `Auto`.
+    #[test]
+    fn a_rows_aggression_reads_back_and_its_absence_is_auto() {
+        let (old, _) = from_cm(&cm_race(), "old", "2026-01-01T00:00:00.000Z").unwrap();
+        assert_eq!(
+            old["setup"]["opponents"][0]["aggression"],
+            Value::Null,
+            "no AiAggressions: Auto, not 0"
+        );
+
+        let with = CM_RACE.replace(
+            r#"\\\"Ballasts\\\""#,
+            r#"\\\"AiAggressions\\\":[\\\"67\\\",\\\"-1\\\"],\\\"Ballasts\\\""#,
+        );
+        assert_ne!(with, CM_RACE, "the fixture gained its array");
+        let preset: Value = serde_json::from_str(&with).unwrap();
+        let (session, _) = from_cm(&preset, "new", "2026-01-01T00:00:00.000Z").unwrap();
+        let rows = &session["setup"]["opponents"];
+        assert_eq!(rows[0]["aggression"], 67);
+        assert_eq!(rows[1]["aggression"], Value::Null, "-1 is Auto");
     }
 
     /// Protected rule: a Content Manager race preset comes back as a session —

@@ -15,6 +15,8 @@ export interface CmOpponent {
   car_skin: string | null;
   /** `null` = `Auto`, le `-1` de CM. */
   ai_level: number | null;
+  /** `null` = `Auto`, the `-1` of CM's `AiAggressions`. */
+  aggression: number | null;
   driver_name: string | null;
   nationality: string | null;
   ballast: number;
@@ -89,6 +91,7 @@ export function convertCmGrids(grids: CmGrid[], cars: ModCard[]): { grids: Saved
         car_id: o.car_id,
         car_skin: o.car_skin,
         ai_level: o.ai_level,
+        aggression: o.aggression,
         driver_name: o.driver_name,
         nationality: o.nationality,
         ballast: o.ballast,

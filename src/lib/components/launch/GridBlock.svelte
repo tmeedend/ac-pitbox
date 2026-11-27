@@ -37,6 +37,7 @@
     onremove,
     onduplicate,
     onsetlevel,
+    onsetaggression,
     onsetcell,
     onsavegrid,
     onloadgrid,
@@ -59,6 +60,7 @@
     onremove: (index: number) => void;
     onduplicate: (index: number) => void;
     onsetlevel: (index: number, level: number | null) => void;
+    onsetaggression: (index: number, aggression: number | null) => void;
     onsetcell: (index: number, patch: Partial<Opponent>) => void;
     onsavegrid: () => void;
     onloadgrid: () => void;
@@ -90,6 +92,7 @@
       {onremove}
       {onduplicate}
       {onsetlevel}
+      {onsetaggression}
       {onsetcell}
       {onopenpicker}
     />

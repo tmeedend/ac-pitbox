@@ -5,7 +5,7 @@
 // Kept apart from `opponentGrid.svelte.ts`, which holds the grid's state, so
 // that the rules can be tested on their own — they are where the grid's real
 // bugs were (two identical drivers on one grid, a pool silently reset).
-import { clampAiLevel, type Opponent } from "$lib/launch/opponent";
+import { clampAggression, clampAiLevel, type Opponent } from "$lib/launch/opponent";
 import type { SkinItem } from "$lib/launch/launch";
 import { defaultGridFilters } from "$lib/launch/opponentPool";
 import type { FilterMap } from "$lib/library/filters";
@@ -139,6 +139,7 @@ export function restoreOpponent(o: Opponent): Opponent {
   return {
     car_id: o.car_id,
     ai_level: o.ai_level == null ? null : clampAiLevel(o.ai_level),
+    aggression: o.aggression == null ? null : clampAggression(o.aggression),
     car_skin: o.car_skin ?? null,
     driver_name: o.driver_name ?? null,
     nationality: o.nationality ?? null,

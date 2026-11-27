@@ -27,6 +27,7 @@ export function gridRows(session: Session, drivers: Driver[]): Opponent[] {
       car_id: o.car ?? session.car ?? "",
       car_skin: o.skin ?? null,
       ai_level: o.ai_level ?? d?.ai_level ?? null,
+      aggression: d?.aggression ?? null,
       driver_name: null,
       nationality: d?.nationality ?? null,
       ballast: o.ballast ?? 0,
