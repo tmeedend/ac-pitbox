@@ -33,6 +33,7 @@ pub mod scan;
 pub mod steam;
 pub mod tags;
 pub mod watch;
+pub mod youtube;
 
 pub use config::MusicConfig;
-pub use engine::{EngineCommand, MusicEngineHandle, PreviewHandle};
+pub use engine::{EngineCommand, External, MusicEngineHandle, PreviewHandle};

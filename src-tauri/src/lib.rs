@@ -520,6 +520,9 @@ pub fn run() {
             commands::music::list_steam_soundtracks,
             commands::music::music_preview_start,
             commands::music::music_preview_stop,
+            commands::music::music_stop_by_user,
+            commands::music::music_youtube_account,
+            commands::music::music_youtube_signed_in,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

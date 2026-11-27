@@ -1000,6 +1000,7 @@ où aller lire. Une entrée se retire **des deux endroits** dès qu'elle est fai
 | **Catalogue de règles** | livré, et enrichi par deux relevés réels promus (2026-09-25) ; restent les relevés de contributeurs, quand il y en aura | `docs/SPEC-regles.md`, `docs/CHANTIERS.md` |
 | **Corrections par mod** | reste la classe d'un mod précis (marque et année : livrées avec le crayon de l'en-tête ; catégorie : avec la puce de catégorie ; pays et fiche technique : avec la fiche) | `docs/CHANTIERS.md` |
 | **Règles de tags divergentes** | deux fichiers décrivent la même ontologie, un seul est chargé | `docs/CHANTIERS.md` |
+| **YouTube comme source de musique** | lot 1 fait sur la branche `musique-youtube` (source, mini-lecteur, fondus, compte) ; restent le partage comme source jouable et le regard à l'écran | `docs/SPEC.md` §16.11, `docs/youtube-music-research.md`, `docs/CHANTIERS.md` |
 | **Musique par terme et par écran** | finie, cachée dans les builds livrés (`FEATURE_MUSIC_ASSIGNMENTS`) pour sortir après la 0.11.0 | `docs/SPEC.md` §16.4, `docs/CHANTIERS.md` |
 | **Export / import de la bibliothèque** | allumé en 0.11.0 ; l'import fusionne dans une bibliothèque existante ; restent la fusion entrée par entrée du classement et l'essai sur de vraies bibliothèques | `docs/SPEC-export-bibliotheque.md`, `docs/CHANTIERS.md` |
 | **Dossier du jeu** | lot 1 livré (lecture seule) ; reste le lot 2, les tailles | `docs/SPEC-etat-dossier.md`, `docs/CHANTIERS.md` |

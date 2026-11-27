@@ -454,6 +454,27 @@
       "asSettings": "As in settings ({value})",
       "yes": "yes",
       "no": "no"
+    },
+    "youtube": {
+      "player": "YouTube",
+      "stop": "Stop the music",
+      "unavailable": "This video cannot play here: its owner forbids it, or it no longer exists.",
+      "video": "YouTube · video {id}",
+      "playlist": "YouTube · playlist {id}",
+      "part": "{what} · {from}–{to}",
+      "meta": "YouTube",
+      "pick": "YouTube address…",
+      "title": "YouTube music",
+      "address": "Address of a video or a playlist",
+      "invalid": "This is not the address of a YouTube video or playlist.",
+      "start": "Start",
+      "end": "End",
+      "badTime": "Times are written 12:34, and the end comes after the start.",
+      "account": "YouTube account",
+      "signedIn": "Signed in",
+      "signedOut": "Not signed in",
+      "signIn": "Sign in",
+      "signOut": "Sign out"
     }
   },
   "common": {

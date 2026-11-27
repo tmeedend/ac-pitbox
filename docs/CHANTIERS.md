@@ -1612,6 +1612,31 @@ de reprendre. En cas d'écart, la spec fait foi.
       du même cas (une communauté et son propre lanceur) : à vérifier, le
       journal du jeu (`Documents/Assetto Corsa/logs/log.txt`) donne la raison.
 
+- [ ] **YouTube comme source de musique (§16.11) — lot 1 fait le 2026-11-27,
+      sur la branche `musique-youtube`.** L'essai (branche `youtube-poc`,
+      `docs/youtube-music-research.md`) a établi que le lecteur intégré joue
+      dans l'app construite (`tauri.localhost`). Fait : l'adresse rangée à la
+      place d'un chemin, début et fin d'une partie, le mini-lecteur dans la
+      pile des notifications, le moteur qui décide quand il joue
+      (`engine::External`) et le passage de main en fondu, la croix qui coupe
+      la musique, le compte YouTube dans Réglages › Musique.
+      **Choix d'implémentation** : le moteur garde la décision (un seul
+      endroit pour le mode, Big Picture, la fenêtre, l'écoute, la session) et
+      l'interface ne fait qu'obéir à `music:external` ; le lecteur est détruit
+      à l'arrêt et reprend sa place au retour (`resume`), plutôt que de rester
+      caché en pause, ce que les conditions de YouTube interdisent.
+      **Reste :**
+      - **Le partage comme source jouable** : une archive emporte l'adresse
+        comme indice (lien), pas encore comme source que l'autre machine
+        joue d'un clic.
+      - **Pas vu à l'écran** : Big Picture et la manette avec le mini-lecteur,
+        le démarrage automatique sans geste de l'utilisateur (la règle
+        d'autoplay de WebView2 peut le bloquer : le lecteur montre alors son
+        bouton), une playlist « Mix » démarrée sur la vidéo de l'adresse,
+        une vidéo bloquée au milieu d'une playlist, la déconnexion.
+      - Le comportement **sans compte Premium** : fréquence des publicités,
+        et si elles coupent un fondu.
+
 - [ ] **Musique par terme et par écran (§16.4) — finie, cachée dans les builds
       livrés (`FEATURE_MUSIC_ASSIGNMENTS`, 2026-11-20).** Retenue de la 0.11.0
       pour sortir dans une version suivante ; le mode de lecture, les sources et

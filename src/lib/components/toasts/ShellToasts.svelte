@@ -15,6 +15,7 @@
   import TechSheetToast from "./TechSheetToast.svelte";
   import ImportToasts from "./ImportToasts.svelte";
   import MusicToast from "./MusicToast.svelte";
+  import YoutubeToast from "./YoutubeToast.svelte";
   import OnlineLayersToast from "./OnlineLayersToast.svelte";
   import OnlineWatchToast from "./OnlineWatchToast.svelte";
   import PrepareToast from "./PrepareToast.svelte";
@@ -41,6 +42,8 @@
   <TechSheetToast />
   <ImportToasts />
   <MusicToast />
+  <!-- The YouTube mini-player (§16.11): shown for as long as it plays. -->
+  <YoutubeToast />
   <OnlineLayersToast />
   <OnlineWatchToast />
   <PrepareToast />

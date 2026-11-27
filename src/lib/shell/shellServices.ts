@@ -26,6 +26,7 @@ import { loadTechSheetReport } from "$lib/detail/techSheetReport.svelte";
 import { startOnlineWatch } from "$lib/online/watch.svelte";
 import { applyStudioSwitch } from "$lib/story/access";
 import { loadMusicConfig, watchMinimized } from "$lib/music/context.svelte";
+import { startYoutubePlayer } from "$lib/music/youtubePlayer.svelte";
 
 /** Starts every shell-wide service; the returned function stops them all. */
 export function startShellServices(): () => void {
@@ -70,6 +71,8 @@ export function startShellServices(): () => void {
   // minimised, whatever screen is open.
   void loadMusicConfig();
   stops.push(watchMinimized());
+  // A YouTube source plays in the interface, when the engine says so (§16.11).
+  stops.push(startYoutubePlayer());
   // `--enable-story-studio` / `--disable-story-studio`, read once: the rail
   // follows `ui_prefs.json` from then on, on this launch and the next ones.
   void applyStudioSwitch();

@@ -454,6 +454,27 @@
       "asSettings": "Como en los ajustes ({value})",
       "yes": "sí",
       "no": "no"
+    },
+    "youtube": {
+      "player": "YouTube",
+      "stop": "Detener la música",
+      "unavailable": "Este vídeo no se puede reproducir aquí: su autor lo prohíbe, o ya no existe.",
+      "video": "YouTube · vídeo {id}",
+      "playlist": "YouTube · lista {id}",
+      "part": "{what} · {from}–{to}",
+      "meta": "YouTube",
+      "pick": "Dirección de YouTube…",
+      "title": "Música de YouTube",
+      "address": "Dirección de un vídeo o de una lista",
+      "invalid": "No es la dirección de un vídeo o de una lista de YouTube.",
+      "start": "Inicio",
+      "end": "Fin",
+      "badTime": "Los tiempos se escriben 12:34, y el fin va después del inicio.",
+      "account": "Cuenta de YouTube",
+      "signedIn": "Conectado",
+      "signedOut": "No conectado",
+      "signIn": "Iniciar sesión",
+      "signOut": "Cerrar sesión"
     }
   },
   "common": {

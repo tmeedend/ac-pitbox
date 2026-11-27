@@ -27,6 +27,7 @@
   import MusicSourcePicker from "$lib/components/music/MusicSourcePicker.svelte";
   import MusicAssignments from "$lib/components/music/MusicAssignments.svelte";
   import MusicSuggestion from "$lib/components/music/MusicSuggestion.svelte";
+  import YoutubeAccount from "$lib/components/music/YoutubeAccount.svelte";
   import { FEATURE_CHAMPIONSHIPS, FEATURE_MUSIC_ASSIGNMENTS } from "$lib/features";
 
   // Fichier séparé de AppConfig (music.json, §16.1) : état et sauvegarde
@@ -193,6 +194,9 @@
       />
     {/if}
   </section>
+
+  <!-- Who YouTube sources play as (§16.11). -->
+  <YoutubeAccount />
 {/if}
 
 <section class="lang-section">

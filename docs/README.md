@@ -277,6 +277,9 @@ dans un commentaire de code.
   source primaire AcTools. Dit pourquoi `race/config`/`PreparedConfig` a été
   abandonné : il ne déclenche pas le téléchargement CSP automatique, bug
   confirmé empiriquement et cause trouvée dans `GameWrapper.StartAsync`.
+- **`youtube-music-research.md`** — jouer de la musique depuis YouTube : le
+  lecteur intégré officiel comme seule voie, ce que l'essai a établi (lecture
+  en dev et dans l'app construite, volume, connexion), les pièges payés.
 - **`online-join-research.md`** — rejoindre un serveur online via CM avec la
   voiture choisie : `race/online` plutôt que `race/online/join`, la
   réinjection de `__FEATURES` indispensable sur AssettoServer, le skin imposé

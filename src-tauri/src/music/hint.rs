@@ -72,6 +72,21 @@ pub fn link_of(path: &Path, links: &BTreeMap<PathBuf, String>) -> Option<String>
 /// The hint of a source. Reads its tags and counts its tracks: off the
 /// window thread, like the export that calls it.
 pub fn of_source(path: &Path, links: &BTreeMap<PathBuf, String>, steam: &[Soundtrack]) -> MusicHint {
+    // A YouTube address (§16.11) is no path of this machine: it leaves as the
+    // link that finds it again, its own address.
+    if super::youtube::is_youtube(path) {
+        let address = path.to_string_lossy().into_owned();
+        return MusicHint {
+            kind: HintKind::File,
+            name: "YouTube".to_string(),
+            title: None,
+            artist: None,
+            album: None,
+            tracks: None,
+            steam: None,
+            link: safe_link(&address),
+        };
+    }
     // A source gone (a drive unplugged) is told by its name: an audio
     // extension is a track, not an empty playlist.
     let is_file = path.is_file() || (!path.exists() && super::scan::has_audio_extension(path));
@@ -178,5 +193,16 @@ mod tests {
         assert!(safe_link("file:///C:/x.exe").is_none());
         assert!(safe_link("javascript:alert(1)").is_none());
         assert!(safe_link("https://").is_none());
+    }
+
+    /// §16.11: a YouTube source leaves as its own address, never as a path
+    /// read for tags.
+    #[test]
+    fn a_youtube_source_leaves_as_its_address() {
+        let address = "https://www.youtube.com/watch?v=RFi98VZETm0&t=600&end=900";
+        let hint = of_source(Path::new(address), &BTreeMap::new(), &[]);
+        assert_eq!(hint.link.as_deref(), Some(address), "the address finds it again");
+        assert_eq!(hint.name, "YouTube");
+        assert_eq!(hint.tracks, None, "no folder counted");
     }
 }

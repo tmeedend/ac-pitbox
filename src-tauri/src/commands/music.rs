@@ -122,6 +122,85 @@ pub async fn list_steam_soundtracks(app: AppHandle) -> Result<Vec<Soundtrack>, S
     .await
 }
 
+/// What the YouTube player must do (§16.11), as `music:external`. Called on
+/// the engine's thread: an emit, nothing slower.
+pub fn announce_external(app: &AppHandle, external: music::External) {
+    use tauri::Emitter;
+    if let Err(e) = app.emit("music:external", external) {
+        log::warn!("music: YouTube player event not emitted: {e}");
+    }
+}
+
+/// The ✕ of the YouTube player (§16.11): music stops until the next change of
+/// the music settings, or the next start.
+#[tauri::command]
+pub fn music_stop_by_user(engine: State<MusicEngineHandle>) {
+    engine.send(EngineCommand::StopByUser);
+}
+
+/// Label of the window where the user signs in to YouTube, or out.
+const YOUTUBE_ACCOUNT_WINDOW: &str = "youtube-account";
+
+/// Opens Google's sign-in (`sign_in`) or sign-out in a window of the app
+/// (§16.11). It shares the main window's WebView2 profile, hence its cookies:
+/// signed in there, the embedded player plays as that account — Premium, no
+/// ads. The user types their credentials in Google's own page; Pit Box never
+/// sees them.
+///
+/// Both end on YouTube (`continue=`): the first YouTube page that finishes
+/// loading closes the window and emits `music:youtube-account`. Already signed
+/// in, the sign-in goes straight there.
+///
+/// `async` on purpose: a window built from a synchronous command deadlocks
+/// with the main thread on Windows and stays white (measured,
+/// `docs/youtube-music-research.md`). `title` comes translated from the front.
+#[tauri::command]
+pub async fn music_youtube_account(app: AppHandle, sign_in: bool, title: String) -> Result<(), String> {
+    use tauri::{Emitter, Manager};
+    if let Some(open) = app.get_webview_window(YOUTUBE_ACCOUNT_WINDOW) {
+        return open.set_focus().map_err(|e| e.to_string());
+    }
+    let url = if sign_in {
+        "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F"
+    } else {
+        "https://accounts.google.com/Logout?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F"
+    };
+    let url = url.parse().map_err(|e| format!("{e}"))?;
+    tauri::WebviewWindowBuilder::new(&app, YOUTUBE_ACCOUNT_WINDOW, tauri::WebviewUrl::External(url))
+        .title(title)
+        .inner_size(520.0, 720.0)
+        .on_page_load(|window, payload| {
+            let url = payload.url();
+            let on_youtube = url.host_str().is_some_and(|h| h.ends_with("youtube.com")) && url.path() != "/logout";
+            if !on_youtube || !matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                return;
+            }
+            if let Err(e) = window.app_handle().emit("music:youtube-account", ()) {
+                log::warn!("music: YouTube account event not emitted: {e}");
+            }
+            if let Err(e) = window.close() {
+                log::warn!("music: YouTube account window not closed: {e}");
+            }
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Whether the app's WebView2 profile holds a YouTube session (§16.11):
+/// Google's session cookies on youtube.com. Only their names are read.
+/// `async` for the same reason as the sign-in.
+#[tauri::command]
+pub async fn music_youtube_signed_in(app: AppHandle) -> Result<bool, String> {
+    use tauri::Manager;
+    let main = app.get_webview_window("main").ok_or("no main window")?;
+    let url = "https://www.youtube.com/".parse().map_err(|e| format!("{e}"))?;
+    let cookies = main.cookies_for_url(url).map_err(|e| e.to_string())?;
+    Ok(cookies
+        .iter()
+        .any(|c| matches!(c.name(), "SID" | "__Secure-3PSID" | "LOGIN_INFO")))
+}
+
 /// Now-playing notification (MUSIQUE§5.5): reads the tags of the track that
 /// just started and emits `music:track` to the front.
 ///

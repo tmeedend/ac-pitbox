@@ -454,6 +454,27 @@
       "asSettings": "Comme les réglages ({value})",
       "yes": "oui",
       "no": "non"
+    },
+    "youtube": {
+      "player": "YouTube",
+      "stop": "Couper la musique",
+      "unavailable": "Cette vidéo ne peut pas être lue ici : son auteur l'interdit, ou elle n'existe plus.",
+      "video": "YouTube · vidéo {id}",
+      "playlist": "YouTube · playlist {id}",
+      "part": "{what} · {from}–{to}",
+      "meta": "YouTube",
+      "pick": "Adresse YouTube…",
+      "title": "Musique YouTube",
+      "address": "Adresse d'une vidéo ou d'une playlist",
+      "invalid": "Ce n'est pas l'adresse d'une vidéo ou d'une playlist YouTube.",
+      "start": "Début",
+      "end": "Fin",
+      "badTime": "Les temps s'écrivent 12:34, et la fin vient après le début.",
+      "account": "Compte YouTube",
+      "signedIn": "Connecté",
+      "signedOut": "Non connecté",
+      "signIn": "Se connecter",
+      "signOut": "Se déconnecter"
     }
   },
   "common": {

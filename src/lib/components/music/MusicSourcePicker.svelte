@@ -1,6 +1,7 @@
 <script lang="ts">
   // A music source picker (§16.8): one list — the default, the recent sources,
-  // the Steam soundtracks —, Browse… for a folder or a file, and ▶ to listen.
+  // the Steam soundtracks —, Browse… for a folder, a file or a YouTube address
+  // (§16.11), and ▶ to listen.
   // The same control on every line that takes a music: MENU and GRID, each
   // screen, each term of Classement.
   //
@@ -23,6 +24,7 @@
     type Soundtrack,
   } from "$lib/music/music";
   import { previewing, togglePreview } from "$lib/music/preview.svelte";
+  import { formatTime, isYoutube, parseTime, parseYoutube, youtubeAddress } from "$lib/music/youtube";
 
   interface Props {
     /** The source chosen, `null` for the default. */
@@ -72,18 +74,33 @@
       });
   }
 
+  /** What a list shows of a source: its file or folder name, or for a
+   * YouTube address, what it plays and from when to when. */
+  function nameOf(source: string): string {
+    const yt = isYoutube(source) ? parseYoutube(source) : null;
+    if (!yt) return sourceName(source);
+    const what = yt.video ? t("music.youtube.video", { id: yt.video }) : t("music.youtube.playlist", { id: yt.list ?? "" });
+    if (!yt.start && !yt.end) return what;
+    return t("music.youtube.part", {
+      what,
+      from: formatTime(yt.start ?? 0),
+      to: yt.end ? formatTime(yt.end) : "…",
+    });
+  }
+
   const recent = $derived((musicConfig()?.recent_sources ?? []).filter((r) => r !== value));
   const inSteam = $derived(steam?.some((s) => s.path === value) ?? false);
   /** The whole name of the choice: a long file name is cut in the list. */
   const chosenName = $derived(
-    value ? (steam?.find((s) => s.path === value)?.name ?? sourceName(value)) : defaultLabel,
+    value ? (steam?.find((s) => s.path === value)?.name ?? nameOf(value)) : defaultLabel,
   );
 
   let info = $state<SourceInfo | null>(null);
   $effect(() => {
     const source = value ?? defaultSource;
     info = null;
-    if (!source) return;
+    // A YouTube address holds no file to count (§16.11).
+    if (!source || isYoutube(source)) return;
     scanMusicSource(source)
       .then((i) => {
         if ((value ?? defaultSource) === source) info = i;
@@ -110,11 +127,47 @@
   }
   let error = $state("");
 
+  // A YouTube address being typed (§16.11), and the part of the video to
+  // play: one chapter of a long video, in a loop. The times live in their
+  // fields only — the address field holds the video or playlist alone, so a
+  // time cleared is really gone.
+  let ytEdit = $state<{ address: string; start: string; end: string } | null>(null);
+  function openYoutube() {
+    const yt = value && isYoutube(value) ? parseYoutube(value) : null;
+    ytEdit = {
+      address: yt ? youtubeAddress({ ...yt, start: null, end: null }) : "",
+      start: yt?.start ? formatTime(yt.start) : "",
+      end: yt?.end ? formatTime(yt.end) : "",
+    };
+  }
+  const ytParsed = $derived(ytEdit ? parseYoutube(ytEdit.address) : null);
+  const ytStart = $derived(ytEdit?.start.trim() ? parseTime(ytEdit.start) : null);
+  const ytEnd = $derived(ytEdit?.end.trim() ? parseTime(ytEdit.end) : null);
+  const ytTimesValid = $derived(
+    !!ytEdit &&
+      (!ytEdit.start.trim() || ytStart != null) &&
+      (!ytEdit.end.trim() || ytEnd != null) &&
+      (ytEnd == null || ytEnd > (ytStart ?? 0)),
+  );
+  /** A pasted address that carries a start (`t=`) fills the start field. */
+  function pastedAddress(text: string) {
+    if (!ytEdit) return;
+    ytEdit.address = text;
+    const start = parseYoutube(text)?.start;
+    if (start && !ytEdit.start.trim()) ytEdit.start = formatTime(start);
+  }
+  function saveYoutube() {
+    if (!ytEdit || !ytParsed || !ytTimesValid) return;
+    const video = ytParsed.video != null;
+    onchange(youtubeAddress({ ...ytParsed, start: video ? ytStart : null, end: video ? ytEnd : null }));
+    ytEdit = null;
+  }
+
   async function browse(directory: boolean) {
     const picked = await open({
       directory,
       multiple: false,
-      defaultPath: value ?? undefined,
+      defaultPath: value && !isYoutube(value) ? value : undefined,
       filters: directory ? undefined : [{ name: t("music.audioFiles"), extensions: ["mp3", "flac", "ogg", "wav"] }],
     });
     if (typeof picked === "string") onchange(picked);
@@ -149,11 +202,11 @@
     {#if value && !inSteam}
       <!-- The source chosen, shown by its name whether or not it is still in
            the recent list. -->
-      <option {value} title={sourceName(value)}>{sourceName(value)}</option>
+      <option {value} title={nameOf(value)}>{nameOf(value)}</option>
     {/if}
     {#if recent.length}
       <optgroup label={t("music.recent")}>
-        {#each recent as r (r)}<option value={r} title={sourceName(r)}>{sourceName(r)}</option>{/each}
+        {#each recent as r (r)}<option value={r} title={nameOf(r)}>{nameOf(r)}</option>{/each}
       </optgroup>
     {/if}
     {#if steam?.length}
@@ -192,6 +245,8 @@
       onclick={(e) => void openTracks(e.currentTarget)}
       >{t("music.trackCount", { count: info.track_count })} ▾</button
     >
+  {:else if isYoutube(playable)}
+    <span class="meta mono">{t("music.youtube.meta")}</span>
   {:else}
     <span class="meta mono" class:missing={info?.missing}>
       {#if info?.missing}{t("music.missing")}{:else if info}{t("music.trackCount", { count: info.track_count })}{/if}
@@ -218,9 +273,45 @@
     items={[
       { label: t("music.browseFolder"), onclick: () => void browse(true) },
       { label: t("music.browseFile"), onclick: () => void browse(false) },
-      ...(value ? [{ label: t("music.link.edit"), onclick: () => (linking = currentLink) }] : []),
+      { label: t("music.youtube.pick"), onclick: openYoutube },
+      // A YouTube address is its own link: nothing more to find it again by.
+      ...(value && !isYoutube(value) ? [{ label: t("music.link.edit"), onclick: () => (linking = currentLink) }] : []),
     ]}
   />
+{/if}
+
+{#if ytEdit}
+  <Modal title={t("music.youtube.title")} onclose={() => (ytEdit = null)} width="480px">
+    <label class="link">
+      <span class="lbl">{t("music.youtube.address")}</span>
+      <input
+        class="input mono"
+        value={ytEdit.address}
+        oninput={(e) => pastedAddress(e.currentTarget.value)}
+        placeholder="https://www.youtube.com/watch?v=…"
+      />
+    </label>
+    {#if ytEdit.address.trim() && !ytParsed}<p class="warnbox">{t("music.youtube.invalid")}</p>{/if}
+    {#if ytParsed?.video}
+      <div class="times">
+        <label class="link">
+          <span class="lbl">{t("music.youtube.start")}</span>
+          <input class="input mono" bind:value={ytEdit.start} placeholder="0:00" />
+        </label>
+        <label class="link">
+          <span class="lbl">{t("music.youtube.end")}</span>
+          <input class="input mono" bind:value={ytEdit.end} placeholder="—" />
+        </label>
+      </div>
+      {#if !ytTimesValid}<p class="warnbox">{t("music.youtube.badTime")}</p>{/if}
+    {/if}
+    {#snippet footer()}
+      <button class="btn" type="button" onclick={() => (ytEdit = null)}>{t("common.cancel")}</button>
+      <button class="btn btn-primary" type="button" disabled={!ytParsed || !ytTimesValid} onclick={saveYoutube}
+        >{t("settings.save")}</button
+      >
+    {/snippet}
+  </Modal>
 {/if}
 
 {#if linking !== null}
@@ -294,5 +385,13 @@
   }
   .warnbox {
     margin: 8px 0 0;
+  }
+  .times {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .times .link {
+    flex: 1;
   }
 </style>

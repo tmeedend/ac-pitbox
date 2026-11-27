@@ -1075,3 +1075,21 @@ Un chemin de musique ne quitte jamais la machine (EXPORT R2), mais l'humeur qu'i
 - choisir une source pour la ligne répond à la suggestion, qui disparaît.
 
 Une archive écrite avant les suggestions portait ses chemins à `null` : le fichier ne se relisait plus et la musique de la machine repartait à zéro. Il se relit désormais sans erreur.
+
+### 16.11 YouTube comme source
+
+**Une source peut être l'adresse d'une vidéo ou d'une playlist YouTube**, partout où l'on choisit un dossier ou un fichier (ambiances, écrans, termes du Classement, championnats) : « Adresse YouTube… » dans Parcourir. L'adresse est rangée **à la place d'un chemin**, comme un texte, dans `music.json` ; un fichier écrit avant se relit tel quel, et une version plus ancienne de Pit Box la prend pour un fichier introuvable. Seules les adresses `https` de YouTube sont des sources (`youtube.com`, `youtu.be`, `music.youtube.com`).
+
+**Une partie d'une vidéo** se choisit par son début et sa fin (`12:34`), rangés dans l'adresse (`t=`, le paramètre de YouTube, et `end=`, celui de Pit Box, qu'un navigateur ignore) : c'est ainsi qu'un chapitre d'une longue vidéo se joue seul. Le lecteur ne donne pas accès aux chapitres eux-mêmes. **Tout boucle**, comme un fichier seul : une vidéo, ou sa partie, recommence ; une playlist reprend à son premier titre. Une adresse qui porte une vidéo et une playlist joue la vidéo, puis la playlist.
+
+**Elle est jouée par le lecteur officiel de YouTube, jamais extraite** — les conditions de YouTube interdisent de séparer le son de la vidéo. D'où :
+
+- **un mini-lecteur dans la pile des notifications**, avec la vidéo, son titre et une croix ; il s'affiche exactement pendant que YouTube joue et ne se replie pas : YouTube n'autorise son lecteur que visible ;
+- **la croix coupe la musique**, fichiers compris, jusqu'au prochain démarrage ou au prochain changement des réglages de musique ;
+- **quand elle joue, c'est le moteur qui le décide**, par les règles de toute source : mode de lecture, Big Picture, fenêtre réduite, écoute, session, délai d'une fiche (§16.6). Le passage entre une source de fichiers et une source YouTube est un fondu enchaîné de la même durée, et une source YouTube interrompue reprend où elle en était ;
+- **une vidéo que son auteur refuse d'intégrer est sautée** dans une playlist ; seule, le mini-lecteur le dit ;
+- **pas d'écoute** (▶) d'une source YouTube : le mini-lecteur est l'écoute.
+
+**Le compte YouTube** (Réglages › Musique) : se connecter ouvre la page de Google dans une fenêtre de l'app, qui se ferme d'elle-même une fois sur YouTube ; Pit Box ne voit jamais les identifiants. Le lecteur joue alors avec ce compte — un compte Premium, sans publicité. Se déconnecter suit le même chemin.
+
+**Partagée** (§16.10), une source YouTube part comme un indice dont le lien est sa propre adresse.

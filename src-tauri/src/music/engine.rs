@@ -34,7 +34,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use super::config::{Base, MusicConfig, PlayMode};
@@ -75,6 +75,22 @@ impl Default for Context {
     }
 }
 
+/// What the interface's YouTube player must do (§16.11). A YouTube source is
+/// played there, never here — the embedded player is the only way the YouTube
+/// terms allow — but *when* it plays is decided here, by the very rules of a
+/// folder: mode, Big Picture, window, preview, session, the delay of a sheet.
+/// The player only obeys, and the two hand over with the same fades.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum External {
+    /// Play this address, fading in over `fade_ms` up to `volume` (0–1).
+    Play { url: String, fade_ms: u32, volume: f32 },
+    /// Fade out over `fade_ms`, then stop — keeping the place, to resume it.
+    Stop { fade_ms: u32 },
+    /// The volume changed in the settings while it plays.
+    Volume { volume: f32 },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum State {
     /// Nothing plays: music off, Big Picture closed in that mode, window
@@ -113,6 +129,9 @@ pub enum EngineCommand {
     /// Le process s'est fermé — filet de sécurité qui force la sortie de
     /// session même si la mémoire partagée n'a pas signalé la transition.
     AcProcessStopped,
+    /// The ✕ of the YouTube player (§16.11): music stops, all of it, until
+    /// the next start of the app or the next change of the music settings.
+    StopByUser,
 }
 
 /// Poignée exposée comme état Tauri managé. Le `Mutex` garantit `Sync` sans
@@ -149,14 +168,26 @@ pub fn spawn(
     app: AppHandle,
     initial_config: MusicConfig,
     on_track: impl Fn(PathBuf) + Send + 'static,
+    on_external: impl Fn(External) + Send + 'static,
 ) -> MusicEngineHandle {
     let (tx, rx) = mpsc::channel();
     let paths = Paths {
         root: super::config::music_root(&app),
         cache: super::config::index_dir(&app),
     };
-    std::thread::spawn(move || run(paths, initial_config, Box::new(on_track), rx));
+    let notify = Notify {
+        on_track: Box::new(on_track),
+        on_external: Box::new(on_external),
+    };
+    std::thread::spawn(move || run(paths, initial_config, notify, rx));
     MusicEngineHandle(Mutex::new(tx))
+}
+
+/// What the engine tells the interface, through the facade (see `spawn`):
+/// the track that starts, and what the YouTube player must do.
+struct Notify {
+    on_track: Box<dyn Fn(PathBuf) + Send>,
+    on_external: Box<dyn Fn(External) + Send>,
 }
 
 /// The app folders the engine reads: the music root (embedded pack, default
@@ -166,7 +197,7 @@ struct Paths {
     cache: PathBuf,
 }
 
-fn run(paths: Paths, initial_config: MusicConfig, on_track: Box<dyn Fn(PathBuf) + Send>, rx: Receiver<EngineCommand>) {
+fn run(paths: Paths, initial_config: MusicConfig, notify: Notify, rx: Receiver<EngineCommand>) {
     let (_stream, handle) = match OutputStream::try_default() {
         Ok(v) => v,
         Err(e) => {
@@ -176,7 +207,7 @@ fn run(paths: Paths, initial_config: MusicConfig, on_track: Box<dyn Fn(PathBuf) 
     };
     let mut engine = Engine {
         paths,
-        on_track,
+        notify,
         handle,
         config: initial_config,
         slots: [Slot::empty(), Slot::empty()],
@@ -213,6 +244,9 @@ struct Flags {
     /// continue ; mais rien ne *démarre* tant que le jeu tourne (MUSIQUE§4,
     /// "reprise d'état") : une ambiance vouée à être coupée n'a pas à partir.
     ac_running: bool,
+    /// The ✕ of the YouTube player (§16.11). For the run only: cleared by the
+    /// next change of the music settings.
+    stopped_by_user: bool,
 }
 
 /// Whether music should be heard at all (§16.1), the session aside.
@@ -222,7 +256,12 @@ fn music_wanted(mode: PlayMode, flags: Flags) -> bool {
         PlayMode::BigPicture => flags.big_picture,
         PlayMode::Always => true,
     };
-    mode_on && !flags.minimized && flags.preview.is_none()
+    mode_on && !flags.minimized && flags.preview.is_none() && !flags.stopped_by_user
+}
+
+/// Whether a source is played by the interface's YouTube player (§16.11).
+fn is_external(source: &Path) -> bool {
+    super::youtube::is_youtube(source)
 }
 
 /// Whether music may start now. Nothing starts while the game runs (an
@@ -470,7 +509,7 @@ fn open_track(path: &Path) -> Option<Decoder<BufReader<File>>> {
 struct Engine {
     paths: Paths,
     /// See `spawn`.
-    on_track: Box<dyn Fn(PathBuf) + Send>,
+    notify: Notify,
     handle: OutputStreamHandle,
     config: MusicConfig,
     slots: [Slot; 2],
@@ -503,6 +542,7 @@ impl Engine {
             EngineCommand::SetContext(ctx) => self.set_context(ctx),
             EngineCommand::EnterSession => self.enter_session(),
             EngineCommand::ExitSession => self.exit_session(),
+            EngineCommand::StopByUser => self.set_flags(|f| f.stopped_by_user = true),
             EngineCommand::AcProcessStarted => self.flags.ac_running = true,
             EngineCommand::AcProcessStopped => {
                 self.flags.ac_running = false;
@@ -522,10 +562,18 @@ impl Engine {
 
     fn update_config(&mut self, cfg: MusicConfig) {
         self.config = cfg;
+        // Touching the music settings is turning the music back on after the
+        // ✕ of the YouTube player (§16.11).
+        self.flags.stopped_by_user = false;
         // Un changement de volume dans les réglages doit s'entendre tout de
         // suite, pas seulement à la prochaine transition.
         if self.fade.is_none() {
             self.set_slot_volume(self.active_slot, self.effective_volume());
+        }
+        if self.playing_external() {
+            (self.notify.on_external)(External::Volume {
+                volume: self.effective_volume(),
+            });
         }
         // A change of mode starts or stops the music on the spot — set from
         // inside Big Picture, "off" used to change nothing to the ear until
@@ -605,6 +653,11 @@ impl Engine {
         let source = self
             .config
             .source_for(&self.paths.root, self.context.assigned.as_deref(), self.context.base);
+        // A YouTube address holds no file to count: whether it plays is the
+        // player's to find out (§16.11).
+        if is_external(&source) {
+            return source;
+        }
         if source != base && super::scan::list_tracks(&source).is_empty() {
             log::warn!(
                 "music: source attribuée vide ou introuvable, repli sur l'ambiance de base : {}",
@@ -724,7 +777,7 @@ impl Engine {
         // ambience, the first track, a resume after a session — and each one
         // is "the music changed" to whoever is listening.
         if self.config.show_now_playing {
-            (self.on_track)(track.path.clone());
+            (self.notify.on_track)(track.path.clone());
         }
         true
     }
@@ -744,6 +797,16 @@ impl Engine {
     }
 
     fn begin_crossfade(&mut self, target: PathBuf, advance: bool) {
+        let crossfade = Duration::from_millis(self.config.crossfade_ms as u64);
+        // To YouTube (§16.11): the files fade out here while the player fades
+        // in there, over the same time — the two halves of one crossfade.
+        if is_external(&target) {
+            self.fade_slot_out(crossfade);
+            self.notify_play(&target, self.config.crossfade_ms);
+            self.state = State::Playing(target);
+            return;
+        }
+        let from_external = self.playing_external();
         self.save_position();
         // Avant de choisir `next_slot` : un fondu interrompu doit être résolu
         // avant qu'on décide où charger la piste suivante.
@@ -755,6 +818,27 @@ impl Engine {
             );
             return;
         };
+        if from_external {
+            // From YouTube: nothing plays here to cross with. The track fades
+            // in here while the player fades out there.
+            let slot = self.active_slot;
+            if !self.start_track_in_slot(slot, &target, &track, resume_at) {
+                return;
+            }
+            (self.notify.on_external)(External::Stop {
+                fade_ms: self.config.crossfade_ms,
+            });
+            self.fade = Some(ActiveFade::SingleFade {
+                slot,
+                start: Instant::now(),
+                duration: crossfade,
+                from: 0.0,
+                to: self.effective_volume(),
+                stop_at_end: false,
+            });
+            self.state = State::Playing(target);
+            return;
+        }
         let next_slot = 1 - self.active_slot;
         if !self.start_track_in_slot(next_slot, &target, &track, resume_at) {
             return;
@@ -774,6 +858,10 @@ impl Engine {
             return;
         }
         let State::Playing(source) = &self.state else { return };
+        // The player follows its own video or playlist to the end.
+        if is_external(source) {
+            return;
+        }
         let slot = &self.slots[self.active_slot];
         let Some(sink) = &slot.sink else { return };
         let should_advance = match (slot.position(), slot.total_duration) {
@@ -838,6 +926,11 @@ impl Engine {
         }
         let source = self.current_source();
         self.cancel_fade();
+        if is_external(&source) {
+            self.notify_play(&source, self.config.fade_in_ms);
+            self.state = State::Playing(source);
+            return;
+        }
         let Some((track, resume_at)) = self.next_track(&source, false) else {
             log::warn!("music: source vide ou introuvable, rien ne joue : {}", source.display());
             return;
@@ -860,6 +953,16 @@ impl Engine {
     /// from the volume actually reached, not the full one: leaving during a
     /// fade-in must not jump up before going down (real bug).
     fn fade_out(&mut self) {
+        if self.playing_external() {
+            (self.notify.on_external)(External::Stop {
+                fade_ms: self.config.fade_out_ms,
+            });
+        }
+        self.fade_slot_out(Duration::from_millis(self.config.fade_out_ms as u64));
+    }
+
+    /// The files' half of `fade_out`, over `duration`.
+    fn fade_slot_out(&mut self, duration: Duration) {
         self.save_position();
         let slot = self.active_slot;
         let from = self.current_ambient_volume(slot);
@@ -868,12 +971,25 @@ impl Engine {
             self.fade = Some(ActiveFade::SingleFade {
                 slot,
                 start: Instant::now(),
-                duration: Duration::from_millis(self.config.fade_out_ms as u64),
+                duration,
                 from,
                 to: 0.0,
                 stop_at_end: true,
             });
         }
+    }
+
+    /// Whether the YouTube player is the one heard (§16.11).
+    fn playing_external(&self) -> bool {
+        matches!(&self.state, State::Playing(source) if is_external(source))
+    }
+
+    fn notify_play(&self, source: &Path, fade_ms: u32) {
+        (self.notify.on_external)(External::Play {
+            url: source.to_string_lossy().into_owned(),
+            fade_ms,
+            volume: self.effective_volume(),
+        });
     }
 
     fn fade_to_idle(&mut self) {
@@ -1210,6 +1326,12 @@ mod tests {
             ..big_picture
         };
         assert!(!music_wanted(PlayMode::BigPicture, previewing), "a preview plays alone");
+        // §16.11: the ✕ of the YouTube player stops all the music, files too.
+        let stopped = Flags {
+            stopped_by_user: true,
+            ..big_picture
+        };
+        assert!(!music_wanted(PlayMode::Always, stopped), "closed by the user: silence");
     }
 
     // Rule (§16.1): the music comes back when the car returns to the pits,
