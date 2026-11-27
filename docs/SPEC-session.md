@@ -524,7 +524,11 @@ météo) ».
   régler. Le ciel suit l'heure (même lever et coucher que la bande jour/nuit),
   la couverture et la saison ; le soleil suit sa course du lever au coucher
   dans le haut du bloc, sans en toucher le bord, tant que les nuages le
-  laissent voir ; les nuages se multiplient avec la couverture ; pluie, neige,
+  laissent voir ; la nuit, la lune suit la même course du coucher au lever,
+  à sa **phase réelle** à la date que CSP utilisera (la date du jour à défaut),
+  et les étoiles s'allument au crépuscule, d'autant moins que le ciel est
+  couvert ; une nuit claire reste immobile, lune comprise ; les nuages se
+  multiplient avec la couverture ; pluie, neige,
   brouillard et éclairs s'animent. Tout ce qui bouge suit la composante
   est–ouest du vent (un vent d'ouest pousse vers la droite), et les nuages
   dérivent lentement même sans vent. Une pluie d'hiver tombe en neige à 2 °C
@@ -534,7 +538,7 @@ météo) ».
   à créneaux fixes est **découpé en colonnes**, une par créneau, chacune aussi large
   que son créneau dure et vue à l'heure où il commence ; un plan généré (tiré au
   lancement) ou un plan Pure (non lu) montre sa météo d'ouverture. Un seul
-  soleil, placé à l'heure de départ.
+  soleil et une seule lune, placés à l'heure de départ.
 - **La bannière ne gêne rien** : décorative, sous des contrôles
   **translucides**, sur un fond assez sombre pour que leur texte reste lisible
   en plein soleil comme la nuit ; les gris du bloc sont éclaircis et le texte

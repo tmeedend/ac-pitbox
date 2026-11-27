@@ -1,7 +1,7 @@
 // What the canvas of the ambience banner draws (SESSION§3.3), apart from the
 // component that runs it: `WeatherAmbience.svelte` owns the loop, the size and
 // the visibility; this module owns the scene — the clouds, what falls, the
-// lightning, the stars and the sun.
+// lightning, the stars, the sun and the moon.
 //
 // A scene is drawn into a *region* of the canvas, so that several can stand
 // side by side; each keeps its own particles. Nothing here reads the session:
@@ -23,15 +23,19 @@ function seeded(i: number, n: number): number {
 }
 
 // Fixed stars: the same sky each time, not a new one per frame or per visit.
-const STARS = Array.from({ length: 46 }, (_, i) => ({
+// Bright enough to survive the banner's opacity: at under a pixel and
+// half-transparent, the first ones were drawn and never seen.
+const STARS = Array.from({ length: 80 }, (_, i) => ({
   x: seeded(i, 1),
-  y: seeded(i, 2) * 0.55,
-  a: 0.25 + seeded(i, 3) * 0.55,
-  s: seeded(i, 4) < 0.15 ? 1.4 : 0.9,
+  y: seeded(i, 2) * 0.62,
+  a: 0.45 + seeded(i, 3) * 0.55,
+  r: seeded(i, 4) < 0.12 ? 1.5 : seeded(i, 5) < 0.4 ? 1 : 0.7,
 }));
 
 const CLOUD_W = 260;
-const CLOUD_H = 120;
+// Tall enough for every puff: the lowest ones used to run past the sprite's
+// bottom edge, and the cut showed as a straight line under each cloud.
+const CLOUD_H = 170;
 const SHAPES = 3;
 
 // A cloud is a sprite drawn once per tone into an offscreen canvas, then only
@@ -39,7 +43,7 @@ const SHAPES = 3;
 // than all the rain together. Shared by every scene.
 const sprites = new Map<string, HTMLCanvasElement[]>();
 
-/** One soft cloud: overlapping round puffs, flat at the base. */
+/** One soft cloud: overlapping round puffs, rounder on top than below. */
 function makeSprite(tone: string, shape: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = CLOUD_W;
@@ -53,7 +57,7 @@ function makeSprite(tone: string, shape: number): HTMLCanvasElement {
     const x = 40 + t * (CLOUD_W - 80) + (seeded(shape, i) - 0.5) * 20;
     // Taller in the middle, like a cumulus.
     const r = 24 + Math.sin(t * Math.PI) * 26 + seeded(shape, i + 9) * 10;
-    const y = CLOUD_H - 28 - Math.sin(t * Math.PI) * 18;
+    const y = 100 - Math.sin(t * Math.PI) * 22;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgb(${color} / 0.55)`);
     g.addColorStop(0.6, `rgb(${color} / 0.3)`);
@@ -179,10 +183,12 @@ export class SceneLayer {
 
   /** What lies behind the sun: the stars. */
   drawBack(ctx: CanvasRenderingContext2D, a: Ambience, r: Region): void {
-    if (!a.stars) return;
+    if (a.stars <= 0) return;
     for (const s of STARS) {
-      ctx.fillStyle = `rgba(230, 236, 255, ${s.a})`;
-      ctx.fillRect(r.x + s.x * r.w, s.y * r.h, s.s, s.s);
+      ctx.fillStyle = `rgb(232 238 255 / ${s.a * a.stars})`;
+      ctx.beginPath();
+      ctx.arc(r.x + s.x * r.w, s.y * r.h, s.r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -290,4 +296,56 @@ export function drawSun(ctx: CanvasRenderingContext2D, a: Ambience, w: number, h
   disc.addColorStop(1, `rgb(${hot} / 0)`);
   ctx.fillStyle = disc;
   ctx.fillRect(cx - 14, cy - 14, 28, 28);
+}
+
+/** The moon at its phase, over the whole canvas: the lit part bounded by the
+ * terminator (an ellipse whose width follows the phase), a faint earthshine
+ * on the rest, a few grey seas, and a cool halo. Waxing lit on the right, as
+ * seen from the northern hemisphere. */
+export function drawMoon(ctx: CanvasRenderingContext2D, a: Ambience, w: number, h: number): void {
+  if (!a.moon) return;
+  const { x, y, strength, phase } = a.moon;
+  const cx = x * w;
+  const cy = y * h;
+  const R = 12;
+  const lit = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+
+  const halo = ctx.createRadialGradient(cx, cy, R, cx, cy, R * 6);
+  halo.addColorStop(0, `rgb(200 214 240 / ${0.22 * strength * lit})`);
+  halo.addColorStop(1, "rgb(200 214 240 / 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(cx - R * 6, cy - R * 6, R * 12, R * 12);
+
+  // Earthshine: the dark side faintly there, so a crescent is a moon and not
+  // a fingernail.
+  ctx.fillStyle = `rgb(170 182 204 / ${0.1 * strength})`;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  const waxing = phase < 0.5;
+  const k = Math.cos(2 * Math.PI * phase); // 1 new, 0 quarter, -1 full
+  ctx.save();
+  ctx.beginPath();
+  // The lit limb: the right half when waxing, the left one when waning…
+  ctx.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, !waxing);
+  // …closed by the terminator, bulging towards the light for a crescent and
+  // away from it past the quarter.
+  ctx.ellipse(cx, cy, R * Math.abs(k), R, 0, Math.PI / 2, -Math.PI / 2, waxing ? k > 0 : k <= 0);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(238 238 226 / ${0.95 * strength})`;
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = `rgb(150 152 150 / ${0.22 * strength})`;
+  for (const [dx, dy, r] of [
+    [-3, -4, 3.5],
+    [3, -1, 2.5],
+    [-1, 4, 3],
+    [5, 5, 1.8],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }

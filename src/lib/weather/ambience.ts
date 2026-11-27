@@ -32,6 +32,9 @@ export interface AmbienceInput {
   windDeg: number | null;
   season: Season | null;
   airC: number | null;
+  /** The session's date (`YYYY-MM-DD`), which the moon's phase follows;
+   * `null` for today, as the game does without one (SESSION§3.3). */
+  date?: string | null;
 }
 
 export interface Ambience extends Sky {
@@ -41,7 +44,12 @@ export interface Ambience extends Sky {
   glow: number;
   /** Horizontal drift of what falls, -1 (to the left) .. 1 (to the right). */
   drift: number;
-  stars: boolean;
+  /** 0..1, how bright the stars are: full on a clear night, fading in at
+   * dusk, none under cloud. */
+  stars: number;
+  /** The moon, placed like the sun but along the night; `phase` 0 = new,
+   * 0.5 = full, waxing below. `null` by day, at new moon, or hidden. */
+  moon: { x: number; y: number; strength: number; phase: number } | null;
   /** The sun on the banner, in fractions of its width and height (0,0 = top
    * left), and how much of it the clouds let through; `null` while it is
    * below the horizon or hidden. */
@@ -193,6 +201,31 @@ export function planSpans(slots: { condition: string; duration_min: number }[], 
   });
 }
 
+/** Where the night stands, 0 at sunset to 1 at sunrise; `null` by day. In
+ * polar night, midnight-centred on a 24 h course. */
+export function nightProgress(hour: number, sun: AmbienceInput["sun"]): number | null {
+  if (sun && (sun.sunrise === null || sun.sunset === null)) return sun.polarNight ? ahead(12, hour) / 24 : null;
+  const rise = sun?.sunrise ?? 6.5;
+  const set = sun?.sunset ?? 19.5;
+  const since = ahead(set, hour);
+  const len = ahead(set, rise);
+  return since <= len && len > 0 ? since / len : null;
+}
+
+const SYNODIC_DAYS = 29.530588853;
+/** A new moon of reference: 6 January 2000, 18:14 UTC. */
+const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
+
+/** The moon's phase on a date, 0 = new, 0.5 = full, rising in between —
+ * the mean synodic month, within a day of the real one, which is all a
+ * picture needs. Today without a date, or with one that does not parse. */
+export function moonPhase(date: string | null | undefined, now: number = Date.now()): number {
+  const parsed = date ? Date.parse(`${date}T12:00:00Z`) : NaN;
+  const at = Number.isNaN(parsed) ? now : parsed;
+  const days = (at - NEW_MOON_MS) / 86_400_000;
+  return (((days / SYNODIC_DAYS) % 1) + 1) % 1;
+}
+
 /** Wind as a sideways push: a wind *from* the west pushes to the right. Full
  * at 60 km/h; the screen has no north, so only the east–west part counts. */
 export function driftOf(kmh: number | null, deg: number | null): number {
@@ -262,6 +295,17 @@ export function ambienceOf(input: AmbienceInput): Ambience {
       ? { x: 0.08 + progress * 0.84, y: 0.4 - Math.sin(progress * Math.PI) * 0.28, strength }
       : null;
 
+  // The moon rides the night as the sun rides the day. Too thin a crescent
+  // is not drawn (an unlit disc reads as a hole in the sky).
+  const night = nightProgress(input.hour, input.sun);
+  const phase = moonPhase(input.date);
+  const lit = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  const moonStrength = (1 - s.cover) * (1 - s.fog * 0.8) * clamp01((0.45 - daylight) / 0.25);
+  const moon =
+    night !== null && lit > 0.04 && moonStrength > 0.2
+      ? { x: 0.08 + night * 0.84, y: 0.4 - Math.sin(night * Math.PI) * 0.28, strength: moonStrength, phase }
+      : null;
+
   // A few scattered clouds at a quarter cover, a sky full of them overcast.
   const clouds = s.cover < 0.15 ? 0 : Math.round(2 + s.cover * 10);
   let tone = mix(CLOUD_NIGHT, CLOUD_DAY, daylight);
@@ -274,7 +318,8 @@ export function ambienceOf(input: AmbienceInput): Ambience {
     daylight,
     glow,
     drift,
-    stars: daylight < 0.2 && s.cover < 0.5 && s.fog < 0.4,
+    stars: s.cover < 0.6 && s.fog < 0.4 ? clamp01(1 - daylight / 0.3) * (1 - s.cover) : 0,
+    moon,
     sunDisc,
     clouds,
     cloudTone: css(tone),

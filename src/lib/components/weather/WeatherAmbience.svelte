@@ -18,7 +18,7 @@
   import { onMount, untrack } from "svelte";
 
   import type { Ambience, AmbienceScene as Scene } from "$lib/weather/ambience";
-  import { SceneLayer, drawSun, type Region } from "$lib/weather/ambienceCanvas";
+  import { SceneLayer, drawMoon, drawSun, type Region } from "$lib/weather/ambienceCanvas";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { peekUiPref } from "$lib/uiPrefs.svelte";
   import { StorageKey } from "$lib/storage";
@@ -53,16 +53,20 @@
     if (layers.length > list.length) layers.length = list.length;
   }
 
-  /** One sun for the whole banner, where the first scene — the start of the
-   * session — puts it, shining as much as the sky of the slot it stands in
-   * lets it. */
-  function sunOf(list: Scene[]): Ambience | null {
+  /** One sun and one moon for the whole banner, where the first scene — the
+   * start of the session — puts them, each shining as much as the sky of the
+   * slot it stands in lets it. */
+  function skyOf(list: Scene[]): Ambience | null {
     const first = list[0]?.ambience;
-    if (!first?.sunDisc) return null;
-    const x = first.sunDisc.x;
-    const under = list.find((s) => x >= s.from && x < s.to)?.ambience ?? first;
-    if (!under.sunDisc) return null;
-    return { ...first, sunDisc: { ...first.sunDisc, strength: under.sunDisc.strength } };
+    if (!first) return null;
+    const under = (x: number) => list.find((s) => x >= s.from && x < s.to)?.ambience ?? first;
+    const sunUnder = first.sunDisc ? under(first.sunDisc.x).sunDisc : null;
+    const moonUnder = first.moon ? under(first.moon.x).moon : null;
+    return {
+      ...first,
+      sunDisc: first.sunDisc && sunUnder ? { ...first.sunDisc, strength: sunUnder.strength } : null,
+      moon: first.moon && moonUnder ? { ...first.moon, strength: moonUnder.strength } : null,
+    };
   }
 
   function clipped(ctx: CanvasRenderingContext2D, r: Region, paint: () => void) {
@@ -79,8 +83,11 @@
     if (!ctx || !width || !height) return;
     ctx.clearRect(0, 0, width, height);
     list.forEach((s, i) => clipped(ctx, regionOf(s), () => layers[i].drawBack(ctx, s.ambience, regionOf(s))));
-    const sun = sunOf(list);
-    if (sun) drawSun(ctx, sun, width, height, clock);
+    const sky = skyOf(list);
+    if (sky) {
+      drawMoon(ctx, sky, width, height);
+      drawSun(ctx, sky, width, height, clock);
+    }
     list.forEach((s, i) => clipped(ctx, regionOf(s), () => layers[i].drawFront(ctx, s.ambience, regionOf(s))));
     // Where one slot gives way to the next: a hairline, so the cut between
     // two skies reads as a boundary and not as a glitch.

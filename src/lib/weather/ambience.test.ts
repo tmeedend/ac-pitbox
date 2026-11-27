@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEATHER_IDS } from "$lib/launch/weatherIntents";
 import { CONDITION_CHOICES } from "./plans";
-import { ambienceOf, daylightAt, driftOf, glowAt, planSpans, skyOf } from "./ambience";
+import { ambienceOf, daylightAt, driftOf, glowAt, moonPhase, nightProgress, planSpans, skyOf } from "./ambience";
 
 const SUN = { sunrise: 7, sunset: 19, dawn: 6.5, dusk: 19.5, polarNight: false };
 const base = { condition: "clear", hour: 13, sun: SUN, windKmh: 0, windDeg: 0, season: "" as const, airC: 20 };
@@ -46,6 +46,24 @@ describe("glowAt", () => {
   it("peaks at sunset and is gone at noon", () => {
     expect(glowAt(19, SUN)).toBe(1);
     expect(glowAt(13, SUN)).toBe(0);
+  });
+});
+
+describe("moonPhase", () => {
+  it("follows the calendar, and today without a date", () => {
+    const p = moonPhase("2024-01-11");
+    expect(Math.min(p, 1 - p), "new moon").toBeLessThan(0.04);
+    expect(moonPhase("2024-01-18"), "first quarter").toBeCloseTo(0.25, 1);
+    expect(moonPhase(null, Date.UTC(2024, 0, 25))).toBeCloseTo(0.5, 1);
+    expect(moonPhase("not a date", Date.UTC(2024, 0, 25)), "unreadable falls back to now").toBeCloseTo(0.5, 1);
+  });
+});
+
+describe("nightProgress", () => {
+  it("runs from sunset to sunrise across midnight, and is null by day", () => {
+    expect(nightProgress(19, SUN)).toBe(0);
+    expect(nightProgress(1, SUN)).toBeCloseTo(0.5);
+    expect(nightProgress(13, SUN)).toBeNull();
   });
 });
 
@@ -109,10 +127,19 @@ describe("ambienceOf", () => {
     expect(ambienceOf({ ...base, condition: "fog" }).animated).toBe(true);
   });
 
-  it("shows stars only on a clear night", () => {
-    expect(ambienceOf({ ...base, hour: 1 }).stars).toBe(true);
-    expect(ambienceOf({ ...base, hour: 1, condition: "overcast" }).stars).toBe(false);
-    expect(ambienceOf({ ...base, hour: 13 }).stars).toBe(false);
+  it("shows stars on a clear night, fewer through clouds, none by day", () => {
+    expect(ambienceOf({ ...base, hour: 1 }).stars, "clear night").toBe(1);
+    expect(ambienceOf({ ...base, hour: 1, condition: "few_clouds" }).stars, "dimmed").toBeLessThan(1);
+    expect(ambienceOf({ ...base, hour: 1, condition: "overcast" }).stars, "overcast").toBe(0);
+    expect(ambienceOf({ ...base, hour: 13 }).stars, "noon").toBe(0);
+  });
+
+  it("puts the moon in the night sky at its phase, never by day or overcast", () => {
+    const fullMoon = { ...base, hour: 1, date: "2024-01-25" };
+    expect(ambienceOf(fullMoon).moon?.phase, "25 January 2024 was a full moon").toBeCloseTo(0.5, 1);
+    expect(ambienceOf({ ...fullMoon, hour: 13 }).moon, "noon").toBeNull();
+    expect(ambienceOf({ ...fullMoon, condition: "overcast" }).moon, "overcast").toBeNull();
+    expect(ambienceOf({ ...fullMoon, date: "2024-01-11" }).moon, "new moon, 11 January 2024").toBeNull();
   });
 
   it("lets clouds swallow the sunset", () => {

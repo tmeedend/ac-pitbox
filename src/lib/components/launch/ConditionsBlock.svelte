@@ -254,6 +254,8 @@
         windDeg: setup.wind_direction_deg,
         season,
         airC: setup.ambient_c,
+        // The date CSP will use (the day band shows it), for the moon.
+        date: sun?.date ?? setup.season_date,
       });
     const content = planOfLibrary?.content;
     if (mode === "plan" && content && "fixed" in content && content.fixed.length > 1) {
