@@ -668,10 +668,11 @@
     font-size: 10.5px;
   }
   /* Note d'information — ce qui explique, sans rien signaler. Passée de 8 à
-     10px : à 8 elle n'était pas discrète, elle était illisible. */
+     10px puis 11px : à 8 elle n'était pas discrète, elle était illisible, et
+     à 10 encore fine sur un grand écran. */
   .implicit-note {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 6px;
   }
   /* L'encadré vient de `.warnbox` (global.css) ; seule la marge est locale. */

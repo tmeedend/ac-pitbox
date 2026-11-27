@@ -249,7 +249,10 @@ body {
      (désactivé, ignoré). `--muted` est le gris le plus sombre qui reste
      confortable à lire. */
   color: var(--muted);
-  font-size: 9px;
+  /* 10px and 9.5px for `.lbl-key` below (from 9 and 8): at 8px a field's key
+     read as a smudge on a large screen. The two move together — a rubric is
+     never smaller than the keys it heads. */
+  font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -262,7 +265,7 @@ body {
 
 .lbl-key {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 1px;
 }
 
