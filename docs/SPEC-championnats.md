@@ -145,7 +145,9 @@ Le pays absent ne laisse pas de case vide : la carte se referme dessus.
 La météo se dessine comme sur l'écran de session : le pictogramme d'une météo
 simple — celui de l'intention que porte le nom du dossier, pour une saison
 importée qui nomme les dossiers de son auteur —, la bande des créneaux d'un
-plan, l'intention d'un plan tiré au lancement.
+plan, l'intention d'un plan tiré au lancement. Un tel dossier se **nomme**
+aussi par cette intention (« Quelques nuages », jamais `sol_02_few_clouds`) ;
+seul un dossier dont le nom n'en porte aucune s'affiche tel qu'il est écrit.
 
 ### 5.2 Les anomalies remontent
 

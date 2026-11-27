@@ -26,12 +26,16 @@ export async function loadWeathers(): Promise<void> {
 }
 
 /** What a card or a field shows of a weather: the option's label, the plan's
- * name, else the folder as written — an imported season may name a weather
- * this installation does not have. */
+ * name. An imported season may name a folder this installation does not have
+ * (`sol_02_few_clouds`): it is named by the intent its name carries — the
+ * same one that gives it its picture —, and only a folder that carries none
+ * shows as written. */
 export function weatherName(w: WeatherChoice): string {
   if (w.type === "plan") return weathers.plans.find((p) => p.id === w.id)?.name ?? w.name;
   const option = weathers.options.find((o) => o.weather === w.weather);
-  return option ? optionName(option) : w.weather;
+  if (option) return optionName(option);
+  const intent = intentInName(w.weather);
+  return intent ? t(WEATHER_LABEL_KEYS[intent]) : w.weather;
 }
 
 /** A simple weather's name, by its intent (`weatherIntents.ts`). */
