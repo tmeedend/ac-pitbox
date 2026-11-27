@@ -34,6 +34,11 @@
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
   import { ambienceOf } from "$lib/weather/ambience";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
+  import CircleDashed from "@lucide/svelte/icons/circle-dashed";
+  import Flower2 from "@lucide/svelte/icons/flower-2";
+  import Sun from "@lucide/svelte/icons/sun";
+  import Leaf from "@lucide/svelte/icons/leaf";
+  import Snowflake from "@lucide/svelte/icons/snowflake";
 
   let {
     setup,
@@ -77,12 +82,12 @@
     onplanweather: (tile: string | null) => void;
   } = $props();
 
-  const SEASONS: { id: Season; labelKey: string }[] = [
-    { id: "", labelKey: "launch.seasonNone" },
-    { id: "spring", labelKey: "launch.seasonSpring" },
-    { id: "summer", labelKey: "launch.seasonSummer" },
-    { id: "autumn", labelKey: "launch.seasonAutumn" },
-    { id: "winter", labelKey: "launch.seasonWinter" },
+  const SEASONS: { id: Season; labelKey: string; icon: typeof Sun; color: string }[] = [
+    { id: "", labelKey: "launch.seasonNone", icon: CircleDashed, color: "var(--muted2)" },
+    { id: "spring", labelKey: "launch.seasonSpring", icon: Flower2, color: "var(--green)" },
+    { id: "summer", labelKey: "launch.seasonSummer", icon: Sun, color: "var(--yellow)" },
+    { id: "autumn", labelKey: "launch.seasonAutumn", icon: Leaf, color: "var(--yellow)" },
+    { id: "winter", labelKey: "launch.seasonWinter", icon: Snowflake, color: "var(--blue)" },
   ];
 
   // Arrondi sur les minutes totales, pas sur les minutes seules : un lever à
@@ -165,18 +170,17 @@
     ];
     return keys[Math.round(deg / 45) % 8];
   }
+  // With CSP, its whole list is on screen, by family (METEO§9.1): the eight
+  // tiles are a subset of it, so they are not shown twice. A tile picked
+  // before (a saved session, a preset) lights the condition it stands for —
+  // `storm` is CSP's `thunderstorm`. Without CSP, the eight tiles alone.
+  const selectedCondition = $derived(
+    (WEATHER_IDS as readonly string[]).includes(selectedIntent) ? conditionOfTile(selectedIntent) : selectedIntent,
+  );
+
   // Secteur affiché dans le sélecteur : la valeur recommandée par la météo
   // tombe rarement pile sur un multiple de 45°, on l'arrondit au plus proche
   // pour que le menu ait toujours une option correspondante sélectionnée.
-  // The full list behind the tiles (METEO§9.1). Folded by default; a
-  // condition picked there that no tile shows keeps it open, or the choice
-  // would be nowhere on screen.
-  let showAll = $state(false);
-  const pickedOffTiles = $derived(
-    !!selectedIntent && !(WEATHER_IDS as readonly string[]).includes(selectedIntent),
-  );
-  const expanded = $derived(showAll || pickedOffTiles);
-
   const windDirBucket = $derived(Math.round((setup.wind_direction_deg ?? 0) / 45) * 45 % 360);
 
   // Simple, Plan or Live (METEO§9). A session that names a plan or real
@@ -249,31 +253,6 @@
 </script>
 
 
-{#snippet seasonIcon(id: string)}
-  {#if id === ""}
-    <circle cx="19" cy="19" r="9" fill="none" stroke="var(--muted2)" stroke-width="1.8" stroke-dasharray="3 3" />
-    <line x1="14" y1="19" x2="24" y2="19" stroke="var(--muted2)" stroke-width="1.8" stroke-linecap="round" />
-  {:else if id === "spring"}
-    <circle cx="19" cy="11" r="4" fill="none" stroke="var(--green)" stroke-width="1.6" />
-    <circle cx="27" cy="19" r="4" fill="none" stroke="var(--green)" stroke-width="1.6" />
-    <circle cx="19" cy="27" r="4" fill="none" stroke="var(--green)" stroke-width="1.6" />
-    <circle cx="11" cy="19" r="4" fill="none" stroke="var(--green)" stroke-width="1.6" />
-    <circle cx="19" cy="19" r="3" fill="var(--yellow)" stroke="none" />
-  {:else if id === "summer"}
-    <circle cx="19" cy="19" r="10" fill="none" stroke="var(--yellow)" stroke-width="2.6" />
-  {:else if id === "autumn"}
-    <path d="M19 8 C 26 12, 28 20, 19 30 C 10 20, 12 12, 19 8 Z" fill="none" stroke="var(--yellow)" stroke-width="1.8" />
-    <line x1="19" y1="11" x2="19" y2="27" stroke="var(--yellow)" stroke-width="1.2" />
-  {:else if id === "winter"}
-    <g stroke="var(--blue)" stroke-width="1.6" stroke-linecap="round">
-      <line x1="19" y1="7" x2="19" y2="31" />
-      <line x1="7" y1="19" x2="31" y2="19" />
-      <line x1="10" y1="10" x2="28" y2="28" />
-      <line x1="28" y1="10" x2="10" y2="28" />
-    </g>
-  {/if}
-{/snippet}
-
 <!-- Les conditions, dans l'ordre où on les règle : la météo, ce qu'elle
      implique, la piste qu'elle laisse, l'heure, puis la saison. -->
 <section class="blk ambient">
@@ -302,49 +281,44 @@
     />
   {:else if mode === "live"}
     <LiveWeatherPanel {setup} />
-  {:else}
-  <div class="weather">
-    {#each WEATHER_IDS as id}
-      {@const opt = weathers.find((w) => w.id === id)}
-      <button
-        class="wcard"
-        class:on={selectedIntent === id}
-        type="button"
-        disabled={!opt?.available}
-        title={opt?.reason ?? opt?.backend ?? ""}
-        onclick={() => opt && onselectintent(opt)}
-      >
-        <WeatherIcon {id} />
-        <div class="wn">{t(WEATHER_LABEL_KEYS[id])}</div>
-      </button>
-    {/each}
-  </div>
-  {#if conditions.length > 0}
-    {#if !pickedOffTiles}
-      <button type="button" class="more" onclick={() => (showAll = !showAll)}>
-        {t(expanded ? "launch.wxLess" : "launch.wxMore")}
-      </button>
-    {/if}
-    {#if expanded}
-      <div class="all">
-        {#each CONDITION_FAMILIES as family (family)}
-          <div class="fam">
-            <span class="lbl-key">{t(FAMILY_KEYS[family])}</span>
-            <div class="chips">
-              {#each conditions.filter((c) => c.family === family) as c (c.condition)}
-                <button
-                  type="button"
-                  class="chip"
-                  class:on={selectedIntent === c.condition}
-                  onclick={() => onselectintent(optionOfCondition(c))}
-                >{t(conditionLabelKey(c.condition))}</button>
-              {/each}
-            </div>
+  {:else if conditions.length > 0}
+    <div class="all">
+      {#each CONDITION_FAMILIES as family (family)}
+        <div class="fam">
+          <span class="lbl-key">{t(FAMILY_KEYS[family])}</span>
+          <div class="chips">
+            {#each conditions.filter((c) => c.family === family) as c (c.condition)}
+              <button
+                type="button"
+                class="chip"
+                class:on={selectedCondition === c.condition}
+                onclick={() => onselectintent(optionOfCondition(c))}
+              >
+                <WeatherIcon id={c.condition} size={16} />
+                <span>{t(conditionLabelKey(c.condition))}</span>
+              </button>
+            {/each}
           </div>
-        {/each}
-      </div>
-    {/if}
-  {/if}
+        </div>
+      {/each}
+    </div>
+  {:else}
+    <div class="chips">
+      {#each WEATHER_IDS as id}
+        {@const opt = weathers.find((w) => w.id === id)}
+        <button
+          class="chip"
+          class:on={selectedIntent === id}
+          type="button"
+          disabled={!opt?.available}
+          title={opt?.reason ?? opt?.backend ?? ""}
+          onclick={() => opt && onselectintent(opt)}
+        >
+          <WeatherIcon {id} size={16} />
+          <span>{t(WEATHER_LABEL_KEYS[id])}</span>
+        </button>
+      {/each}
+    </div>
   {/if}
   {#if mode === "simple" && currentWeather?.wet && !trackSupportsRain}
     <p class="warnbox spaced">
@@ -513,7 +487,7 @@
         onchange={(e) => (setup.season_date = e.currentTarget.value || null)}
       />
     </label>
-    <div class="weather season-grid">
+    <div class="season-grid">
       {#each SEASONS as s}
         {@const unsupported = s.id !== "" && !trackSupportsSeason}
         <button
@@ -523,7 +497,7 @@
           type="button"
           onclick={() => onselectseason(s.id)}
         >
-          <svg viewBox="0 0 38 38">{@render seasonIcon(s.id)}</svg>
+          <s.icon size={26} color={s.color} strokeWidth={1.6} aria-hidden="true" />
           <div class="wn">{t(s.labelKey)}</div>
         </button>
       {/each}
@@ -592,23 +566,10 @@
   .mode {
     margin-bottom: 10px;
   }
-  .more {
-    margin-top: 8px;
-    background: transparent;
-    border: none;
-    padding: 0;
-    color: var(--muted);
-    font-size: 11px;
-    cursor: pointer;
-  }
-  .more:hover {
-    color: var(--txt2);
-  }
   .all {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 8px;
   }
   .fam {
     display: flex;
@@ -620,13 +581,19 @@
     flex-wrap: wrap;
     gap: 4px;
   }
-  /* Same states as the tiles above (.wcard): a choice among others. */
+  /* A weather: its icon, then its name — the same states as the season cards
+     (.wcard): a choice among others. An opaque ground, so the ambience
+     behind never runs through the label. */
   .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     border: 1px solid var(--line);
     background: var(--panel2);
     color: var(--txt2);
     font-size: 11px;
-    padding: 3px 8px;
+    padding: 4px 9px 4px 6px;
+    text-shadow: none;
   }
   .chip:hover {
     border-color: var(--muted2);
@@ -636,12 +603,15 @@
     background: var(--rosso-dim);
     color: var(--rosso-bright);
   }
-  .weather {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+  .chip:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
   }
+  /* The season cards: icon above, name below. */
   .wcard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     border: 1px solid var(--line);
     background: var(--panel2);
     padding: 10px 4px;
@@ -654,18 +624,10 @@
     border-color: var(--rosso);
     background: var(--rosso-dim);
   }
-  .wcard:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
-  .wcard svg {
-    width: 34px;
-    height: 34px;
-  }
   /* Même rôle que .mt/.seg button/.seg-v button dans Launch.svelte : le
      libellé d'une option cliquable, même taille partout. Un libellé long
-     (« Quelques nuages ») peut passer sur deux lignes dans une carte
-     étroite — la grille l'absorbe (pas de hauteur fixe). */
+     peut passer sur deux lignes dans une carte étroite — la grille
+     l'absorbe (pas de hauteur fixe). */
   .wn {
     font-size: 11px;
     margin-top: 5px;
@@ -810,12 +772,11 @@
   .season-wrap {
     margin-top: 16px;
   }
-  /* Mêmes cartes que la météo (.wcard/.wn ci-dessus). Cinq colonnes depuis que
-     la date a quitté la rangée : il n'y reste que Aucune + les quatre saisons.
-     Sélecteur composé pour primer sur .weather { grid-template-columns } quel
-     que soit l'ordre des règles dans la feuille de style. */
-  .weather.season-grid {
+  /* Five columns: None and the four seasons (the date has its own line). */
+  .season-grid {
+    display: grid;
     grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
   }
   /* Date manuelle (SESSION§3.3), sur sa propre ligne : libellé à gauche, champ à
      droite. Le picker natif est blanc par défaut, hors charte sombre —

@@ -706,12 +706,13 @@ l'écran de session ne fait que choisir.
   en `"*<id>"`, et CM y associe le contrôleur choisi dans son réglage global
   pour les météos fixes (Default ou Pure Static, §3.1) : Pit Box ne l'impose
   pas. La pluie, l'orage et la neige ne dépendent donc plus des dossiers
-  installés. **« Plus de météos »** déplie, sous les tuiles, les 33 conditions
-  de CSP rangées par familles (ciel, visibilité, pluie, orages, neige et
-  grésil, température) ; une condition choisie là et absente des tuiles garde
-  la liste ouverte. Air et vent y sont proposés d'après la tuile la plus
-  proche. **Sans CSP**, rien ne change : les tuiles choisissent un dossier
-  installé, et la liste n'existe pas.
+  installés. **Les 33 conditions de CSP sont toutes à l'écran**, rangées par
+  familles (ciel, visibilité, pluie, orages, neige et grésil, température),
+  chacune un bouton compact, icône à gauche du nom ; elles remplacent les huit
+  tuiles, qui en sont un sous-ensemble. Une tuile retenue par une session ou un
+  preset allume la condition qu'elle désigne (`storm` → `thunderstorm`). Air et
+  vent y sont proposés d'après la tuile la plus proche. **Sans CSP**, les huit
+  tuiles seules, sous la même forme, choisissent un dossier installé.
 - **En Plan** : la liste des plans de la bibliothèque, la bande à deux étages
   (§2.2 — créneaux en haut, sessions en bas, la course en pointillés quand elle
   est estimée, comptée pour une heure quand elle est inconnue), et les anomalies

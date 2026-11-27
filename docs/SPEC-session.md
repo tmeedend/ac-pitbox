@@ -481,9 +481,10 @@ bloc est trop étroit, chaque colonne de droite passe sous sa voisine.
 font qu'un — la première entrée de l'état de piste est « Auto (posé par la
 météo) ».
 
-- **Météo** : huit tuiles en icônes (Beau, Quelques nuages, Couvert,
-  Brouillard, Pluie légère, Pluie, Orage, Neige), et avec CSP, sous elles, la
-  liste repliée de toutes ses conditions (METEO§9.1). Température, vent et heure
+- **Météo** : avec CSP, toutes ses conditions par familles ; sans CSP, huit
+  tuiles (Beau, Quelques nuages, Couvert, Brouillard, Pluie légère, Pluie,
+  Orage, Neige). Dans les deux cas des boutons compacts, icône à gauche du nom
+  (METEO§9.1). Température, vent et heure
   sont proposés par condition + heure + stack météo, tous corrigeables.
 - **L'état de piste** : un select, et **ses quatre vraies valeurs sous lui**,
   en lecture seule, avec le vocabulaire de CM (`INITIAL GRIP`, `GRIP TRANSFER`,
@@ -519,7 +520,7 @@ météo) ».
 - **Saison** optionnelle : un champ date (en premier) puis quatre cartes ;
   choisir une saison reporte la date du milieu de saison, corriger la date ne
   désélectionne pas la saison.
-- **Une bannière d'ambiance** derrière le haut du bloc montre ce qu'on vient de
+- **Une bannière d'ambiance** derrière tout le bloc montre ce qu'on vient de
   régler : le ciel suit l'heure (même lever et coucher que la bande jour/nuit),
   la couverture du ciel et la saison ; le soleil suit sa course du lever au
   coucher tant que les nuages le laissent voir, les nuages se multiplient avec
