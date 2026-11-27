@@ -3553,6 +3553,7 @@
     "kindFixed": "Slots",
     "kindGenerated": "Intent",
     "addSlot": "Add a slot",
+    "slotLength": "Length of each slot",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "remove": "Remove",

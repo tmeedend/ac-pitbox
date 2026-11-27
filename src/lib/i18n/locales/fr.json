@@ -3553,6 +3553,7 @@
     "kindFixed": "Créneaux",
     "kindGenerated": "Intention",
     "addSlot": "Ajouter un créneau",
+    "slotLength": "Durée de chaque créneau",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "remove": "Retirer",

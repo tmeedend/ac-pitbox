@@ -722,7 +722,10 @@ l'écran de session ne fait que choisir.
   reste affiché sous son dernier nom, suivi de « (introuvable) ».
 - **L'éditeur s'ouvre en fenêtre par-dessus l'écran de session** (« Plans… »),
   et d'office quand on passe en Plan sans aucun plan : la liste à gauche, le plan
-  à droite — nom, créneaux ou intention, bande, et pour des durées inégales le
+  à droite — nom, créneaux ou intention, bande. **Une seule durée pour tous les
+  créneaux** : `base-schedule` ne joue que des créneaux égaux (§11), donc
+  l'éditeur ne les laisse pas diverger, même si le modèle garde une durée par
+  créneau (§6). Un plan enregistré avant, aux durées inégales, garde le
   bandeau qui propose d'égaliser. « Utiliser pour cette session » enregistre et
   choisit le plan.
 - **Le plan choisi fait partie du preset de chaque type de session** : il
