@@ -707,6 +707,12 @@
     width: 52px;
     flex: none;
   }
+  /* The strength and aggression headers share their column's class, and with
+     it the 24 px height of its input: the word sat at the top of that box while
+     every other header was centred in the row. A header has no input to match. */
+  .oppo-th .oppo-force {
+    height: auto;
+  }
   /* Blanche, et sans cadre au repos : le vert était la seule occurrence de
      cette couleur dans un contrôle, et un cadre permanent faisait de chaque
      ligne un formulaire. Le cadre apparaît au survol de la ligne — c'est là
@@ -722,7 +728,7 @@
     flex: none;
     appearance: textfield;
   }
-  /* The strength's cell, wider: its header is the longest word of the row,
+  /* The aggression's cell, wider: its header is the longest word of the row,
      and the restrictor's 92 px is what holds it at 10 px. */
   .oppo-agg {
     width: 92px;
