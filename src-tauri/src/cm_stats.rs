@@ -46,14 +46,16 @@ fn sessions_path() -> Option<std::path::PathBuf> {
     )
 }
 
-/// Lit et agrège le kilométrage CM. Renvoie une structure vide si le fichier est
-/// absent/illisible (CM jamais utilisé, chemins non standard…).
+/// Reads and sums Content Manager's distances. Empty when the journal is
+/// missing or unreadable (CM never used, a data folder not where it usually is).
 pub fn read() -> CmUsage {
+    sessions_path().map(|p| read_from(&p)).unwrap_or_default()
+}
+
+/// [`read`], from a journal at a given place.
+pub fn read_from(path: &std::path::Path) -> CmUsage {
     let mut usage = CmUsage::default();
-    let Some(path) = sessions_path() else {
-        return usage;
-    };
-    let Ok(bytes) = std::fs::read(&path) else {
+    let Ok(bytes) = std::fs::read(path) else {
         return usage;
     };
     let text = String::from_utf8_lossy(&bytes);
@@ -119,23 +121,22 @@ fn json_objects(text: &str) -> Vec<&str> {
 mod tests {
     use super::*;
 
+    /// Rule (§6): distances add up by car and by track, a track's layouts
+    /// summed on its base id, across the non-JSON bytes between records.
     #[test]
     fn aggregates_sessions() {
+        let base = crate::testutil::temp_dir("cm-stats");
+        let path = base.join("Profile (Sessions).data");
         let raw = "\u{1}{\"CarId\":\"ks_porsche\",\"TrackId\":\"spa/2022\",\"Distance\":11943.3}\n\u{2}{\"CarId\":\"ks_porsche\",\"TrackId\":\"spa\",\"Distance\":2000.0}\n";
-        let objs = json_objects(raw);
-        assert_eq!(objs.len(), 2);
-        let mut u = CmUsage::default();
-        for o in objs {
-            let s: Session = serde_json::from_str(o).unwrap();
-            let d = s.distance.unwrap();
-            *u.distance_m.entry(s.car_id.unwrap()).or_insert(0.0) += d;
-            let base = s.track_id.unwrap().split('/').next().unwrap().to_string();
-            *u.distance_m.entry(base).or_insert(0.0) += d;
-        }
-        // Voiture : 11943.3 + 2000 = 13943.3 m ≈ 13.94 km.
-        assert!((u.km("ks_porsche").unwrap() - 13.9433).abs() < 1e-3);
-        // Circuit spa (les deux sessions, layout agrégé).
-        assert!((u.km("spa").unwrap() - 13.9433).abs() < 1e-3);
-        assert!(u.km("inconnu").is_none());
+        std::fs::write(&path, raw).unwrap();
+        let u = read_from(&path);
+        // 11943.3 + 2000 = 13943.3 m ≈ 13.94 km.
+        assert!((u.km("ks_porsche").unwrap() - 13.9433).abs() < 1e-3, "car: both sessions");
+        assert!((u.km("spa").unwrap() - 13.9433).abs() < 1e-3, "track: both layouts");
+        assert!(u.km("inconnu").is_none(), "never driven: unknown, not zero");
+        assert!(
+            read_from(&base.join("missing.data")).distance_m.is_empty(),
+            "no journal: nothing"
+        );
     }
 }
