@@ -782,6 +782,19 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 **La fiche pleine page se navigue comme un écran** : la croix déplace le curseur **dans** la fiche, et le changement de mod a ses boutons dédiés. À l'ouverture, le curseur est posé sur la **vignette de skin sélectionnée**, une fois par fiche, et seulement si une manette pilote vraiment. **Au clavier** : Page préc./suiv. = mod précédent/suivant, flèches = déplacement du curseur (la même fonction que la croix) ; un champ et un curseur gardent leurs flèches.
 
+### 7.5 Masqués par défaut
+
+Ce qu'une bibliothèque écarte d'office, réglé une fois dans **Réglages › Bibliothèques**, un bloc pour les voitures et un pour les circuits (`hiddenByDefault.ts`). Cas type : les voitures de traffic, qui ne servent qu'aux IA du freeroam et qu'on ne choisit jamais pour piloter.
+
+- **Des exclusions seulement, jamais une inclusion.** Une inclusion posée ailleurs viderait l'écran sans rien à l'écran pour l'expliquer. Une valeur positive trouvée dans le réglage est ignorée à la lecture.
+- **Critères** : voitures — famille, catégorie, marque, classe, tag, auteur, état ; circuits — catégorie, tag, auteur, pays, état. Les valeurs proposées sont celles de la bibliothèque, dans l'éditeur des filtres de l'écran, réduit au seul `−`.
+- **Rien n'est masqué d'office**, y compris à la première installation. Le bloc Voitures propose « Masquer la famille Traffic » en un clic tant que cette famille existe et n'est pas déjà masquée.
+- **Le réglage ne porte que sur les écrans Voitures et Circuits** (liste, décompte, tuiles de l'index). Le choix des adversaires et la grille ne le lisent pas.
+- **Retiré du vivier avant les filtres de l'écran.** L'index s'affiche toujours quand l'écran n'a aucun filtre : un masquage n'est pas une puce. Les valeurs proposées par la barre de filtres restent, elles, celles de toute la bibliothèque.
+- **Le filtre de l'écran prime** : une valeur masquée que l'utilisateur **inclut** lui-même (puce « Famille = Traffic », tuile de l'index) cesse d'être masquée, et elle seule.
+- **Une pastille en bout de barre de filtres** le signale dès qu'au moins une exclusion est réglée : « Masqués par défaut : {n} », la liste en infobulle. Son libellé mène à Réglages › Bibliothèques ; son œil **lève le masquage pour l'instant**, sur cet écran, jusqu'à un nouveau clic ou au redémarrage — un geste du moment, pas un réglage, donc jamais enregistré.
+- Persisté dans `ui_prefs.json` (`pitbox.hidden.cars`, `pitbox.hidden.tracks`), appliqué tout de suite, hors du bouton Enregistrer.
+
 ---
 
 ## 7bis. Écran Compléments — l'inventaire (REFONTE§4)

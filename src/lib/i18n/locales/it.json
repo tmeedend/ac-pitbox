@@ -386,7 +386,15 @@
     "weatherAnimations": "Anima il meteo nella schermata della sessione",
     "weatherAnimationsHint": "Sole, nuvole, pioggia e neve si muovono dietro le Condizioni. Se non selezionato, la scena resta ferma.",
     "tabWiki": "Wikipedia",
-    "tabWikiHint": "L'articolo mostrato sulla scheda di un'auto o di un circuito."
+    "tabWikiHint": "L'articolo mostrato sulla scheda di un'auto o di un circuito.",
+    "tabLibraries": "Librerie",
+    "tabLibrariesHint": "Ciò che le librerie Auto e Circuiti escludono, a meno che tu non lo chieda. La scelta degli avversari non è interessata.",
+    "hiddenCars": "Auto nascoste",
+    "hiddenTracks": "Circuiti nascosti",
+    "hiddenNone": "Nulla è nascosto.",
+    "hiddenRemove": "Mostra di nuovo",
+    "hiddenAdd": "Nascondi…",
+    "hiddenSuggestTraffic": "Nascondi la famiglia {name}"
   },
   "music": {
     "useCustomFolders": "Usa le mie cartelle musicali",
@@ -571,7 +579,12 @@
     "sortBy": "Ordina per",
     "sortAsc": "Crescente",
     "sortDesc": "Decrescente",
-    "hideBrand": "Nascondi la marca nel nome"
+    "hideBrand": "Nascondi la marca nel nome",
+    "hiddenCount": "Nascosti per impostazione: {count}",
+    "hiddenLifted": "Nascosti per impostazione: mostrati",
+    "hiddenDetail": "Nascosti per impostazione: {list}. Clic per modificare.",
+    "hiddenShow": "Mostrali per ora",
+    "hiddenRestore": "Nascondili di nuovo"
   },
   "bulk": {
     "runningActivate": "Attivazione di {count} mod",
