@@ -1968,7 +1968,7 @@
     "previewLabel": "Aperçu",
     "noFiles": "Ce dossier est vide.",
     "openFolder": "Ouvrir le dossier",
-    "notProjected": "Cette livrée est en bibliothèque mais n'est pas posée dans le dossier de son hôte : le jeu ne la charge pas. La réparation générale de l'Atelier la rebranche."
+    "notProjected": "Cette livrée est en bibliothèque mais n'est pas posée dans le dossier de son hôte : le jeu ne la charge pas. La réparation générale, dans Fichiers › Maintenance, la rebranche."
   },
   "sounds": {
     "back": "Retour aux sons",

@@ -1968,7 +1968,7 @@
     "previewLabel": "Preview",
     "noFiles": "This folder is empty.",
     "openFolder": "Open folder",
-    "notProjected": "This skin is in the library but is not placed in its host's folder, so the game does not load it. The Workshop's general repair reconnects it."
+    "notProjected": "This skin is in the library but is not placed in its host's folder, so the game does not load it. General repair, under Files › Maintenance, reconnects it."
   },
   "sounds": {
     "back": "Back to sounds",

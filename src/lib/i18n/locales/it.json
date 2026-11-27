@@ -1968,7 +1968,7 @@
     "previewLabel": "Anteprima",
     "noFiles": "Questa cartella è vuota.",
     "openFolder": "Apri la cartella",
-    "notProjected": "Questo skin è nella libreria ma non è posato nella cartella della sua base, quindi il gioco non lo carica. La riparazione generale (Manutenzione) lo ricollega."
+    "notProjected": "Questo skin è nella libreria ma non è posato nella cartella della sua base, quindi il gioco non lo carica. La riparazione generale, in File › Manutenzione, lo ricollega."
   },
   "sounds": {
     "back": "Torna ai suoni",

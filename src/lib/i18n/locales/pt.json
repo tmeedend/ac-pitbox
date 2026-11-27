@@ -1968,7 +1968,7 @@
     "previewLabel": "Pré-visualização",
     "noFiles": "Esta pasta está vazia.",
     "openFolder": "Abrir a pasta",
-    "notProjected": "Este skin está na biblioteca, mas não está colocado na pasta do seu hospedeiro, então o jogo não o carrega. O reparo geral da Oficina o reconecta."
+    "notProjected": "Este skin está na biblioteca, mas não está colocado na pasta do seu hospedeiro, então o jogo não o carrega. O reparo geral, em Arquivos › Manutenção, o reconecta."
   },
   "sounds": {
     "back": "Voltar aos sons",

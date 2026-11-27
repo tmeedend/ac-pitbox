@@ -1968,7 +1968,7 @@
     "previewLabel": "Vorschau",
     "noFiles": "Dieser Ordner ist leer.",
     "openFolder": "Ordner öffnen",
-    "notProjected": "Dieser Skin ist in der Bibliothek, liegt aber nicht im Ordner seiner Basis, daher lädt ihn das Spiel nicht. Die allgemeine Reparatur der Wartung verbindet ihn neu."
+    "notProjected": "Dieser Skin ist in der Bibliothek, liegt aber nicht im Ordner seiner Basis, daher lädt ihn das Spiel nicht. Die allgemeine Reparatur unter Dateien › Wartung verbindet ihn neu."
   },
   "sounds": {
     "back": "Zurück zu den Sounds",

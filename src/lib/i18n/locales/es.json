@@ -1968,7 +1968,7 @@
     "previewLabel": "Vista previa",
     "noFiles": "Esta carpeta está vacía.",
     "openFolder": "Abrir la carpeta",
-    "notProjected": "Este skin está en la biblioteca pero no está colocado en la carpeta de su anfitrión, así que el juego no lo carga. La reparación general del Taller lo reconecta."
+    "notProjected": "Este skin está en la biblioteca pero no está colocado en la carpeta de su anfitrión, así que el juego no lo carga. La reparación general, en Archivos › Mantenimiento, lo reconecta."
   },
   "sounds": {
     "back": "Volver a los sonidos",
