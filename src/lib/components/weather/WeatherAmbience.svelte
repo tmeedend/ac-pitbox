@@ -386,25 +386,23 @@
      banner over the top of the block, never a backdrop the eye must read
      through. The opacity keeps the brightest noon sky darker than any text. */
   .amb {
+    /* The whole block, time and season included: the sky is the scene the
+       settings describe, not a strip above them. It fades a little towards
+       the bottom, never out — the horizon colour carries down. */
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    /* The banner's height, not the block's: no drop is computed, let alone
-       drawn, where the fade has already hidden it. */
-    height: min(100%, 360px);
+    inset: 0;
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
     /* Raised from 0.42, where a clear noon read as a dull dusk: the tiles and
        fields have opaque grounds, and the loose text its shadow. */
     opacity: 0.62;
-    background: linear-gradient(to bottom, var(--amb-top), var(--amb-horizon) 50%, var(--panel2));
+    background: linear-gradient(to bottom, var(--amb-top), var(--amb-horizon) 60%, var(--panel2) 130%);
     transition:
       --amb-top 0.6s ease,
       --amb-horizon 0.6s ease;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 55%, transparent);
-    mask-image: linear-gradient(to bottom, #000 0, #000 55%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 45%, rgb(0 0 0 / 0.55));
+    mask-image: linear-gradient(to bottom, #000 0, #000 45%, rgb(0 0 0 / 0.55));
   }
   canvas {
     position: absolute;
