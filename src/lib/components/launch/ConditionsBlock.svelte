@@ -32,7 +32,7 @@
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
-  import { ambienceOf, planSpans, type AmbienceScene } from "$lib/weather/ambience";
+  import { scenesFor, type AmbienceScene } from "$lib/weather/ambience";
   import type { WeatherPlan } from "$lib/weather/weather";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
   import CircleDashed from "@lucide/svelte/icons/circle-dashed";
@@ -245,28 +245,19 @@
   // (not read) has no slots to show: its opening weather, as above.
   let planOfLibrary = $state<WeatherPlan | null>(null);
   const scenes = $derived.by((): AmbienceScene[] => {
-    const at = (condition: string, hour: number) =>
-      ambienceOf({
-        condition,
-        hour,
-        sun,
-        windKmh: setup.wind_speed_kmh,
-        windDeg: setup.wind_direction_deg,
-        season,
-        airC: setup.ambient_c,
-        // The date CSP will use (the day band shows it), for the moon.
-        date: sun?.date ?? setup.season_date,
-      });
     const content = planOfLibrary?.content;
-    if (mode === "plan" && content && "fixed" in content && content.fixed.length > 1) {
-      return planSpans(content.fixed, setup.time_hours).map((s) => ({
-        ambience: at(s.condition, s.hour),
-        from: s.from,
-        to: s.to,
-      }));
-    }
     const condition = mode === "live" ? "few_clouds" : mode === "plan" ? (planBasis ?? selectedIntent) : selectedIntent;
-    return [{ ambience: at(condition, setup.time_hours), from: 0, to: 1 }];
+    const weather =
+      mode === "plan" && content && "fixed" in content ? { slots: content.fixed } : { condition };
+    return scenesFor(weather, setup.time_hours, {
+      sun,
+      windKmh: setup.wind_speed_kmh,
+      windDeg: setup.wind_direction_deg,
+      season,
+      airC: setup.ambient_c,
+      // The date CSP will use (the day band shows it), for the moon.
+      date: sun?.date ?? setup.season_date,
+    });
   });
 </script>
 

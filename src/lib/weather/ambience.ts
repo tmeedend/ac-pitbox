@@ -201,6 +201,26 @@ export function planSpans(slots: { condition: string; duration_min: number }[], 
   });
 }
 
+/** What a weather gives the banner: one condition, or the fixed slots of a
+ * plan. */
+export type AmbienceWeather = { condition: string } | { slots: { condition: string; duration_min: number }[] };
+
+/** The scenes of a weather at an hour, around the conditions they share: one
+ * scene for a condition or a single slot, one column per slot otherwise, each
+ * seen at the hour it starts (SESSION§3.3). */
+export function scenesFor(
+  weather: AmbienceWeather,
+  hour: number,
+  around: Omit<AmbienceInput, "condition" | "hour">,
+): AmbienceScene[] {
+  const at = (condition: string, h: number) => ambienceOf({ ...around, condition, hour: h });
+  if ("slots" in weather && weather.slots.length > 1) {
+    return planSpans(weather.slots, hour).map((s) => ({ ambience: at(s.condition, s.hour), from: s.from, to: s.to }));
+  }
+  const condition = "slots" in weather ? (weather.slots[0]?.condition ?? null) : weather.condition;
+  return [{ ambience: at(condition ?? "few_clouds", hour), from: 0, to: 1 }];
+}
+
 /** Where the night stands, 0 at sunset to 1 at sunrise; `null` by day. In
  * polar night, midnight-centred on a 24 h course. */
 export function nightProgress(hour: number, sun: AmbienceInput["sun"]): number | null {

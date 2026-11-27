@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEATHER_IDS } from "$lib/launch/weatherIntents";
 import { CONDITION_CHOICES } from "./plans";
-import { ambienceOf, daylightAt, driftOf, glowAt, moonPhase, nightProgress, planSpans, skyOf } from "./ambience";
+import { ambienceOf, daylightAt, driftOf, glowAt, moonPhase, nightProgress, planSpans, scenesFor, skyOf } from "./ambience";
 
 const SUN = { sunrise: 7, sunset: 19, dawn: 6.5, dusk: 19.5, polarNight: false };
 const base = { condition: "clear", hour: 13, sun: SUN, windKmh: 0, windDeg: 0, season: "" as const, airC: 20 };
@@ -64,6 +64,25 @@ describe("nightProgress", () => {
     expect(nightProgress(19, SUN)).toBe(0);
     expect(nightProgress(1, SUN)).toBeCloseTo(0.5);
     expect(nightProgress(13, SUN)).toBeNull();
+  });
+});
+
+describe("scenesFor", () => {
+  const around = { sun: SUN, windKmh: 0, windDeg: 0, season: "" as const, airC: 20 };
+
+  it("draws one scene for a condition or a single slot, a column per slot otherwise", () => {
+    expect(scenesFor({ condition: "rain" }, 13, around)).toHaveLength(1);
+    expect(scenesFor({ slots: [{ condition: "rain", duration_min: 10 }] }, 13, around)[0].ambience.precip).toBe("rain");
+    const two = scenesFor(
+      { slots: [{ condition: "clear", duration_min: 10 }, { condition: "rain", duration_min: 10 }] },
+      13,
+      around,
+    );
+    expect(two.map((s) => s.ambience.precip)).toEqual(["none", "rain"]);
+  });
+
+  it("falls back to a lightly clouded sky for a plan without slots", () => {
+    expect(scenesFor({ slots: [] }, 13, around)[0].ambience.clouds).toBe(scenesFor({ condition: "few_clouds" }, 13, around)[0].ambience.clouds);
   });
 });
 
