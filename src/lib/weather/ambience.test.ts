@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEATHER_IDS } from "$lib/launch/weatherIntents";
 import { CONDITION_CHOICES } from "./plans";
-import { ambienceOf, daylightAt, driftOf, glowAt, skyOf } from "./ambience";
+import { ambienceOf, daylightAt, driftOf, glowAt, planSpans, skyOf } from "./ambience";
 
 const SUN = { sunrise: 7, sunset: 19, dawn: 6.5, dusk: 19.5, polarNight: false };
 const base = { condition: "clear", hour: 13, sun: SUN, windKmh: 0, windDeg: 0, season: "" as const, airC: 20 };
@@ -46,6 +46,27 @@ describe("glowAt", () => {
   it("peaks at sunset and is gone at noon", () => {
     expect(glowAt(19, SUN)).toBe(1);
     expect(glowAt(13, SUN)).toBe(0);
+  });
+});
+
+describe("planSpans", () => {
+  it("gives each slot a width in proportion to its length and the hour it starts at", () => {
+    const spans = planSpans(
+      [
+        { condition: "clear", duration_min: 30 },
+        { condition: "rain", duration_min: 90 },
+      ],
+      23.5,
+    );
+    expect(spans.map((s) => [s.from, s.to])).toEqual([
+      [0, 0.25],
+      [0.25, 1],
+    ]);
+    expect(spans[1].hour, "wraps past midnight").toBeCloseTo(0);
+  });
+
+  it("is empty for a plan without slots", () => {
+    expect(planSpans([], 12)).toEqual([]);
   });
 });
 

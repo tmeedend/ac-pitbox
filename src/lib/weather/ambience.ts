@@ -161,6 +161,38 @@ export function dayProgress(hour: number, sun: AmbienceInput["sun"]): number | n
   return since <= len && len > 0 ? since / len : null;
 }
 
+/** What the banner draws: a weather, and the slice of the width it takes
+ * (0..1). One scene for a single weather, one per slot for a plan. */
+export interface AmbienceScene {
+  ambience: Ambience;
+  from: number;
+  to: number;
+}
+
+/** One slot of a plan on the banner: its weather, the hour it starts at, and
+ * the slice of the width it takes (0..1). */
+export interface SceneSpan {
+  condition: string;
+  hour: number;
+  from: number;
+  to: number;
+}
+
+/** A plan's slots side by side, each as wide as it lasts and seen at the hour
+ * it starts — a morning plan brightens from left to right. Empty for a plan
+ * without slots. */
+export function planSpans(slots: { condition: string; duration_min: number }[], startHour: number): SceneSpan[] {
+  const total = slots.reduce((sum, s) => sum + Math.max(0, s.duration_min), 0);
+  if (total <= 0) return [];
+  let elapsed = 0;
+  return slots.map((s) => {
+    const from = elapsed / total;
+    const hour = (startHour + elapsed / 60) % 24;
+    elapsed += Math.max(0, s.duration_min);
+    return { condition: s.condition, hour, from, to: elapsed / total };
+  });
+}
+
 /** Wind as a sideways push: a wind *from* the west pushes to the right. Full
  * at 60 km/h; the screen has no north, so only the east–west part counts. */
 export function driftOf(kmh: number | null, deg: number | null): number {

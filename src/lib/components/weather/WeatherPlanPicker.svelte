@@ -25,6 +25,7 @@
     firstCondition,
     openIfEmpty = false,
     onbasis,
+    onplan,
   }: {
     /** `setup.weather_plan` is what this picker writes. */
     setup: RaceSetup;
@@ -37,6 +38,10 @@
     /** The simple tile the chosen plan suggests air and wind from
      * (METEO§9.1), `null` while no plan is chosen. */
     onbasis?: (tile: string | null) => void;
+    /** The chosen plan of the library, `null` for none or a plan of Pure
+     * (whose slots are not read, METEO§4.1): the ambience banner draws one
+     * column per slot (SESSION§3.3). */
+    onplan?: (plan: WeatherPlan | null) => void;
   } = $props();
 
   let plans = $state<WeatherPlan[]>([]);
@@ -68,7 +73,11 @@
   // recomputes air and wind only when the tile actually changes.
   $effect(() => {
     const tile = basis;
-    untrack(() => onbasis?.(tile));
+    const plan = current;
+    untrack(() => {
+      onbasis?.(tile);
+      onplan?.(plan);
+    });
   });
 
   function use(plan: WeatherPlan) {

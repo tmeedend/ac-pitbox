@@ -32,7 +32,8 @@
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
-  import { ambienceOf } from "$lib/weather/ambience";
+  import { ambienceOf, planSpans, type AmbienceScene } from "$lib/weather/ambience";
+  import type { WeatherPlan } from "$lib/weather/weather";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
   import CircleDashed from "@lucide/svelte/icons/circle-dashed";
   import Flower2 from "@lucide/svelte/icons/flower-2";
@@ -239,24 +240,39 @@
     planBasis = tile;
     onplanweather(tile);
   }
-  const ambience = $derived(
-    ambienceOf({
-      condition: mode === "live" ? "few_clouds" : mode === "plan" ? (planBasis ?? selectedIntent) : selectedIntent,
-      hour: setup.time_hours,
-      sun,
-      windKmh: setup.wind_speed_kmh,
-      windDeg: setup.wind_direction_deg,
-      season,
-      airC: setup.ambient_c,
-    }),
-  );
+  // A plan of the library with fixed slots is drawn slot by slot, each column
+  // at the hour it starts. A generated plan (drawn at launch) or one of Pure
+  // (not read) has no slots to show: its opening weather, as above.
+  let planOfLibrary = $state<WeatherPlan | null>(null);
+  const scenes = $derived.by((): AmbienceScene[] => {
+    const at = (condition: string, hour: number) =>
+      ambienceOf({
+        condition,
+        hour,
+        sun,
+        windKmh: setup.wind_speed_kmh,
+        windDeg: setup.wind_direction_deg,
+        season,
+        airC: setup.ambient_c,
+      });
+    const content = planOfLibrary?.content;
+    if (mode === "plan" && content && "fixed" in content && content.fixed.length > 1) {
+      return planSpans(content.fixed, setup.time_hours).map((s) => ({
+        ambience: at(s.condition, s.hour),
+        from: s.from,
+        to: s.to,
+      }));
+    }
+    const condition = mode === "live" ? "few_clouds" : mode === "plan" ? (planBasis ?? selectedIntent) : selectedIntent;
+    return [{ ambience: at(condition, setup.time_hours), from: 0, to: 1 }];
+  });
 </script>
 
 
 <!-- Les conditions, dans l'ordre où on les règle : la météo, ce qu'elle
      implique, la piste qu'elle laisse, l'heure, puis la saison. -->
 <section class="blk ambient">
-  <WeatherAmbience {ambience} />
+  <WeatherAmbience {scenes} />
   <header class="blk-h"><span class="blk-t">{t("launch.conditionsLabel")}</span></header>
   <div class="blk-b cond">
   <!-- Two columns, as long as the block is wide enough (SESSION§3.3): what
@@ -278,6 +294,7 @@
   {#if mode === "plan"}
     <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked}
       onbasis={onPlanBasis}
+      onplan={(p) => (planOfLibrary = p)}
     />
   {:else if mode === "live"}
     <div class="glass"><LiveWeatherPanel {setup} /></div>

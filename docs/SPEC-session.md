@@ -521,22 +521,27 @@ météo) ».
   choisir une saison reporte la date du milieu de saison, corriger la date ne
   désélectionne pas la saison.
 - **Une bannière d'ambiance** derrière tout le bloc montre ce qu'on vient de
-  régler : le ciel suit l'heure (même lever et coucher que la bande jour/nuit),
-  la couverture du ciel et la saison ; le soleil suit sa course du lever au
-  coucher tant que les nuages le laissent voir, les nuages se multiplient avec
-  la couverture et dérivent ; pluie, neige, brouillard et éclairs s'animent.
-  Tout ce qui bouge suit la composante est–ouest du vent (un vent d'ouest
-  pousse vers la droite), et les nuages dérivent lentement même sans vent. Le ciel est la tuile en Simple, la météo d'ouverture
-  du plan en Plan, et un ciel neutre peu nuageux en Live, où le vrai ciel n'est
-  connu qu'en jeu. Une pluie d'hiver tombe en neige à 2 °C d'air ou moins,
-  jamais par la seule saison. **Elle ne gêne rien** : décorative, sous les
-  contrôles. Ceux-ci sont **translucides** et laissent voir la scène, sur un
-  fond assez sombre pour que leur texte reste lisible en plein soleil comme
-  la nuit ; les gris du bloc sont éclaircis et le texte libre ombré pour la
-  même raison. Seul le choix d'un plan reste opaque. Le soleil passe dans le
-  haut du bloc sans toucher son bord, sans rayons : un disque aux bords fondus dans deux halos. Seule une nuit claire ne s'anime
-  pas, l'animation s'arrête hors écran ou fenêtre cachée, et se fige sous
-  « réduire les animations ».
+  régler. Le ciel suit l'heure (même lever et coucher que la bande jour/nuit),
+  la couverture et la saison ; le soleil suit sa course du lever au coucher
+  dans le haut du bloc, sans en toucher le bord, tant que les nuages le
+  laissent voir ; les nuages se multiplient avec la couverture ; pluie, neige,
+  brouillard et éclairs s'animent. Tout ce qui bouge suit la composante
+  est–ouest du vent (un vent d'ouest pousse vers la droite), et les nuages
+  dérivent lentement même sans vent. Une pluie d'hiver tombe en neige à 2 °C
+  d'air ou moins, jamais par la seule saison.
+- **Le ciel de la bannière** est la météo choisie en Simple, et un ciel neutre
+  peu nuageux en Live, où le vrai ciel n'est connu qu'en jeu. En Plan, un plan
+  à créneaux fixes est **découpé en colonnes**, une par créneau, chacune aussi large
+  que son créneau dure et vue à l'heure où il commence ; un plan généré (tiré au
+  lancement) ou un plan Pure (non lu) montre sa météo d'ouverture. Un seul
+  soleil, placé à l'heure de départ.
+- **La bannière ne gêne rien** : décorative, sous des contrôles
+  **translucides**, sur un fond assez sombre pour que leur texte reste lisible
+  en plein soleil comme la nuit ; les gris du bloc sont éclaircis et le texte
+  libre ombré pour la même raison. Seul le choix d'un plan reste opaque. Seule
+  une nuit claire ne s'anime pas ; l'animation s'arrête hors écran ou fenêtre
+  cachée, et se fige sous « réduire les animations » ou si les réglages
+  (Général) la coupent.
 
 ### 3.4 Ce qu'une session retient d'un état de piste
 
