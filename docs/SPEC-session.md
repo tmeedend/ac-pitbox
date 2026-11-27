@@ -534,7 +534,7 @@ météo) ».
   fond assez sombre pour que leur texte reste lisible en plein soleil comme
   la nuit ; les gris du bloc sont éclaircis et le texte libre ombré pour la
   même raison. Seul le choix d'un plan reste opaque. Le soleil passe dans le
-  haut du bloc, où rien ne le couvre à midi. Seule une nuit claire ne s'anime
+  haut du bloc sans toucher son bord, sans rayons : un disque aux bords fondus dans deux halos. Seule une nuit claire ne s'anime
   pas, l'animation s'arrête hors écran ou fenêtre cachée, et se fige sous
   « réduire les animations ».
 

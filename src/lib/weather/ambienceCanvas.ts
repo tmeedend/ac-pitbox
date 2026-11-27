@@ -248,42 +248,46 @@ export class SceneLayer {
   }
 }
 
+/** A radial glow whose alpha falls off smoothly (ease-out), so no ring marks
+ * where it ends: a linear falloff reads as a disc with a visible rim. */
+function glowAt(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, rgb: string, alpha: number): void {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  for (const t of [0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1]) {
+    g.addColorStop(t, `rgb(${rgb} / ${alpha * (1 - t) ** 2.4})`);
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+}
+
 /** The sun of a scene, over the whole canvas. `clock` drives its slow
- * movement, in seconds. */
+ * shimmer, in seconds.
+ *
+ * Three layers of light, as a lens sees it, and no rays: drawn rays had hard
+ * edges that showed as straight lines on the sky. A wide, faint scatter in
+ * the air; a tighter corona; a bright disc whose rim is blurred, white at the
+ * centre and warmer outwards — and redder near the horizon. */
 export function drawSun(ctx: CanvasRenderingContext2D, a: Ambience, w: number, h: number, clock: number): void {
   if (!a.sunDisc) return;
   const { x, y, strength } = a.sunDisc;
   const cx = x * w;
   const cy = y * h;
-  // Warmer as it nears the horizon (the same glow that warms the sky).
-  const core = `255 ${Math.round(240 - 70 * a.glow)} ${Math.round(200 - 110 * a.glow)}`;
-  // A slow breath of the halo and a slow turn of the rays: enough to feel
-  // alive, never enough to pull the eye from the controls.
-  const halo = 120 * (1 + 0.06 * Math.sin(clock * 0.7));
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, halo);
-  g.addColorStop(0, `rgb(${core} / ${0.7 * strength})`);
-  g.addColorStop(0.25, `rgb(${core} / ${0.25 * strength})`);
-  g.addColorStop(1, `rgb(${core} / 0)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(cx - halo, cy - halo, halo * 2, halo * 2);
+  const warm = `255 ${Math.round(226 - 80 * a.glow)} ${Math.round(170 - 110 * a.glow)}`;
+  const hot = `255 ${Math.round(250 - 40 * a.glow)} ${Math.round(235 - 90 * a.glow)}`;
+  // A shimmer of a few percent, as through warm air.
+  const breath = 1 + 0.035 * Math.sin(clock * 0.9) + 0.015 * Math.sin(clock * 2.3);
 
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(clock * 0.04);
-  ctx.fillStyle = `rgb(${core} / ${0.07 * strength})`;
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate((Math.PI * 2) / 12);
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.lineTo(190, -13);
-    ctx.lineTo(190, 13);
-    ctx.lineTo(0, 4);
-    ctx.fill();
-  }
+  ctx.globalCompositeOperation = "lighter";
+  glowAt(ctx, cx, cy, 200, warm, 0.22 * strength);
+  glowAt(ctx, cx, cy, 90 * breath, warm, 0.45 * strength);
+  glowAt(ctx, cx, cy, 34, hot, 0.85 * strength);
   ctx.restore();
 
-  ctx.fillStyle = `rgb(${core} / ${0.95 * strength})`;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-  ctx.fill();
+  // The disc: opaque in its middle, its rim blurred over a few pixels.
+  const disc = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
+  disc.addColorStop(0, `rgb(255 255 250 / ${strength})`);
+  disc.addColorStop(0.6, `rgb(${hot} / ${strength})`);
+  disc.addColorStop(1, `rgb(${hot} / 0)`);
+  ctx.fillStyle = disc;
+  ctx.fillRect(cx - 14, cy - 14, 28, 28);
 }
