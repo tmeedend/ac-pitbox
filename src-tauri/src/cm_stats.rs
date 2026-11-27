@@ -37,8 +37,8 @@ struct Session {
     distance: Option<f64>,
 }
 
-/// Chemin du journal de sessions CM, dans son dossier de données.
-fn sessions_path() -> Option<std::path::PathBuf> {
+/// Where Content Manager keeps its journal of sessions, in its data folder.
+pub fn sessions_path() -> Option<std::path::PathBuf> {
     Some(
         crate::detect::cm_data_dir()?
             .join("Progress")
@@ -131,7 +131,10 @@ mod tests {
         std::fs::write(&path, raw).unwrap();
         let u = read_from(&path);
         // 11943.3 + 2000 = 13943.3 m ≈ 13.94 km.
-        assert!((u.km("ks_porsche").unwrap() - 13.9433).abs() < 1e-3, "car: both sessions");
+        assert!(
+            (u.km("ks_porsche").unwrap() - 13.9433).abs() < 1e-3,
+            "car: both sessions"
+        );
         assert!((u.km("spa").unwrap() - 13.9433).abs() < 1e-3, "track: both layouts");
         assert!(u.km("inconnu").is_none(), "never driven: unknown, not zero");
         assert!(

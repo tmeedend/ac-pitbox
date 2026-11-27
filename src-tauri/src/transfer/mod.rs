@@ -92,6 +92,9 @@ pub struct Places {
     pub config_dir: PathBuf,
     /// Pit Box's own folder among Content Manager's presets (SESSION§3.6).
     pub presets_dir: Option<PathBuf>,
+    /// Content Manager's journal of sessions, whose distances leave with the
+    /// library (EXPORT§4.1). Read only.
+    pub cm_sessions: Option<PathBuf>,
     /// This build's version, for the manifest and for R4.
     pub app_version: String,
 }
@@ -348,6 +351,9 @@ fn build(db: &Db, cfg: &AppConfig, places: &Places, parts: &[Part], thumbs: &Thu
         tables::drop_stock_versions(&copy).map_err(|e| e.to_string())?;
         tables::relativize(&copy, library).map_err(|e| e.to_string())?;
         tables::finish(&copy, parts, &stamp).map_err(|e| e.to_string())?;
+        if let Some(journal) = &places.cm_sessions {
+            tables::carry_distances(&copy, &crate::cm_stats::read_from(journal)).map_err(|e| e.to_string())?;
+        }
         counts = tables::counts(&copy).map_err(|e| e.to_string())?;
         counts.unmanaged = converted;
         library_bytes = tables::library_bytes(&copy).map_err(|e| e.to_string())?;

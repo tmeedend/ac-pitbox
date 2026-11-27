@@ -30,7 +30,26 @@ fn every_listing_runs_on_a_fresh_database() {
     list_teams(&conn).expect("team");
     list_user_rulesets(&conn).expect("championship_ruleset");
     load_championship(&conn, "x").expect("championship rounds and entries");
+    usage_marks(&conn).expect("usage");
     drop(base);
+}
+
+/// Rule (EXPORT§4.1): a base written before the distance driven elsewhere
+/// existed keeps its launches, and reads as never driven elsewhere.
+#[test]
+fn a_usage_written_before_the_distance_elsewhere_keeps_its_launches() {
+    let base = crate::testutil::temp_dir("db-old-usage");
+    let path = base.join("overlay.sqlite");
+    {
+        let conn = open(&path).unwrap();
+        mark_launched(&conn, "lanzo", "2026-01-01").unwrap();
+        conn.execute("ALTER TABLE usage DROP COLUMN elsewhere_km", []).unwrap();
+        assert!(usage_marks(&conn).is_err(), "the guard: the column is really gone");
+    }
+    let conn = open(&path).expect("opening an older database");
+    let marks = usage_marks(&conn).expect("the migration put the column back");
+    assert!(marks.launched.contains("lanzo"), "the launch is still there");
+    assert!(marks.elsewhere_km.is_empty(), "driven nowhere else");
 }
 
 /// Rule: what a `ui_*.json` stored before its reading dropped the invisible

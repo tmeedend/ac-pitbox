@@ -138,6 +138,10 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // NULL on a row recorded before — its id stands in.
     let _ = conn.execute("ALTER TABLE session_results ADD COLUMN car_name TEXT", []);
     let _ = conn.execute("ALTER TABLE session_results ADD COLUMN track_name TEXT", []);
+    // Kilometres driven on other machines, brought by a library export
+    // (EXPORT§4.1): Content Manager's own journal only knows this one. Added to
+    // what CM says wherever a distance is shown.
+    let _ = conn.execute("ALTER TABLE usage ADD COLUMN elsewhere_km REAL NOT NULL DEFAULT 0", []);
     Ok(())
 }
 

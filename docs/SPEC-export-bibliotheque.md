@@ -89,7 +89,7 @@ L'export produit une copie de `overlay.sqlite` (`VACUUM INTO`, lecture seule, co
 | `versions` | oui | `content_state` forcé à `skeleton`, `freed_at` à la date d'export ; `library_path` relatif gardé ; signature, archive et origine gardées |
 | `layers`, `sub_mods` | oui | `content_state` forcé à `skeleton`. **Une couche garde son interrupteur** (`is_active` dit si elle entre dans la composition, un choix de l'utilisateur) ; un son ou un habillage de circuit passe à 0 (son `is_active` dit qu'il est posé). Une couche de voiture ou de circuit part avec le squelette de son hôte (ESPACE§5.4). Les livrées fournies avec un mod restent `full` : elles reviennent avec lui |
 | `apps`, `other_mods` | oui | `content_state` forcé à `skeleton` (ESPACE§5.6), `is_active` à 0 et `junctions` vidé pour un autre mod ; leur dossier ne part qu'avec son manifeste, écrit par l'export. Nom repris, note, priorité et rattachement corrigé suivent |
-| `usage` | oui | « déjà essayé », nombre de lancements |
+| `usage` | oui | « déjà essayé », nombre de lancements, et **les kilomètres parcourus** : ceux que Content Manager a comptés sur cette machine (son journal de sessions, lu sans être emporté), ajoutés à ceux qu'un import précédent avait apportés. Tout id que CM connaît part, mod supprimé depuis compris. À l'arrivée, ils s'ajoutent à ce que compte le CM de l'autre machine, partout où une distance s'affiche |
 | `tech_facts`, `tech_user` | oui | la fiche technique (`FICHE§`) : c'est elle qui garde, sans aucun fichier, les chiffres, la mécanique lue dans la physique et l'électronique ; et les corrections de l'utilisateur |
 | `history` | oui | plus une ligne « Transfert — exporté depuis une autre installation » à l'import |
 | `wiki_link`, `wiki_no_match` | oui | décisions et résultats de rapprochement |
@@ -255,7 +255,7 @@ Ce qui ne demande pas de choix, parce qu'aucun côté ne perd rien :
 
 - **Les notes** : deux notes différentes sont **gardées toutes les deux**, celle de ce PC d'abord, celle de l'export dessous, séparées par une ligne `---`. Une note de l'export déjà contenue dans celle d'ici n'est pas recopiée : réimporter le même fichier ne la double pas.
 - **Les tags posés à la main** se réunissent ; **un favori** d'un côté l'est à l'arrivée.
-- **L'usage** : « déjà essayé » d'un côté l'est à l'arrivée, les lancements s'additionnent, la date la plus récente reste.
+- **L'usage** : « déjà essayé » d'un côté l'est à l'arrivée, les lancements s'additionnent, la date la plus récente reste. Les kilomètres venus d'ailleurs gardent **le plus grand des deux côtés**, sans s'additionner : un export compte déjà ce que les imports précédents avaient apporté, si bien que réimporter le même fichier, ou un export plus récent de la même machine, ne compte jamais deux fois un kilomètre. Copier en plus à la main le dossier `Progress` de Content Manager les compterait, lui, deux fois.
 - **L'historique et le journal des décisions d'import** d'un mod ne sont repris que s'il n'en a pas ici : sinon chaque événement d'import serait en double.
 
 **Au-delà des mods :**

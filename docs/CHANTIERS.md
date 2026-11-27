@@ -1651,6 +1651,14 @@ de reprendre. En cas d'écart, la spec fait foi.
         après — un contenu ajouté au jeu entre deux démarrages peut donc
         donner un désaccord non annoncé ; et l'essai réel, sur deux vraies
         bibliothèques.
+      - **Les kilomètres voyagent** (2026-11-27, EXPORT§4.1, §7.4) : lus dans
+        le journal de sessions de CM au moment de l'export, rangés dans
+        `usage.elsewhere_km` et ajoutés à l'affichage à ce que compte le CM
+        d'ici. À la fusion, le plus grand des deux côtés, pas la somme (le
+        contraire des lancements, qui se doublent encore au réimport).
+        Angle mort assumé : un aller-retour (A exporté vers B, puis B exporté
+        vers A) recompte en A ses propres kilomètres. **Reste** : l'essai sur
+        un vrai journal CM de l'ancien PC.
       - **Les vignettes de grille voyagent, figées** (2026-11-10, EXPORT§4.3,
         ESPACE§3.3) : celles des presets liés aux deux densités, dans le
         squelette de chaque voiture, derrière une case de l'écran d'export.

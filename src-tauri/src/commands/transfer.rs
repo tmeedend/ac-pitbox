@@ -14,6 +14,7 @@ fn places(app: &AppHandle) -> Result<Places, String> {
     Ok(Places {
         config_dir: app.path().app_config_dir().map_err(|e| e.to_string())?,
         presets_dir: crate::sessionpreset::own_dir(app),
+        cm_sessions: crate::cm_stats::sessions_path(),
         app_version: app.package_info().version.to_string(),
     })
 }

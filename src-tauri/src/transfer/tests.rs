@@ -75,6 +75,7 @@ impl Install {
         let places = Places {
             config_dir: root.join("config"),
             presets_dir: Some(root.join("presets")),
+            cm_sessions: None,
             app_version: "0.8.0".into(),
         };
         Self {
@@ -958,6 +959,7 @@ fn an_import_is_refused_where_it_could_misread_and_merges_elsewhere() {
         ..Places {
             config_dir: older.places.config_dir.clone(),
             presets_dir: None,
+            cm_sessions: None,
             app_version: String::new(),
         }
     };
@@ -1376,6 +1378,42 @@ fn sessions_travel_once_and_without_the_machine() {
         .query_row("SELECT COUNT(*) FROM main.session_results", [], |r| r.get(0))
         .unwrap();
     assert_eq!(n, 2, "car_a was here already; car_b comes");
+}
+
+/// Rule (EXPORT§4.1, §7.4): the kilometres Content Manager counted on the old
+/// machine leave with the library — a mod installed by hand and a mod since
+/// deleted included — and land beside this machine's own; importing the same
+/// file again does not count them twice. CM's journal is only read.
+#[test]
+fn the_distance_driven_travels_and_is_never_counted_twice() {
+    let root = crate::testutil::temp_dir("transfer-distance");
+    let mut src = source(&root);
+    let journal = root.join("Profile (Sessions).data");
+    let cm = "\u{1}{\"CarId\":\"lanzo\",\"TrackId\":\"spa/gp\",\"Distance\":12500}\n\
+              \u{1}{\"CarId\":\"rss_hybrid\",\"TrackId\":\"spa\",\"Distance\":3000}\n\
+              \u{1}{\"CarId\":\"long_gone\",\"TrackId\":\"spa\",\"Distance\":1000}\n";
+    write(&root, "Profile (Sessions).data", cm.as_bytes());
+    src.places.cm_sessions = Some(journal.clone());
+    let file = root.join("library.pitbox");
+    export(&src.db, &src.cfg, &src.places, &Part::ALL, &Thumbs::default(), &file).unwrap();
+    assert_eq!(std::fs::read_to_string(&journal).unwrap(), cm, "CM's journal untouched");
+
+    let dest = Install::new(&root, "dest", &["ks_mazda_mx5_cup"]);
+    import_all(&dest, &file, &Choices::default());
+    let km = |id: &str| {
+        overlay::usage_marks(&dest.conn())
+            .unwrap()
+            .elsewhere_km
+            .get(id)
+            .copied()
+    };
+    assert_eq!(km("lanzo"), Some(12.5), "a managed car");
+    assert_eq!(km("rss_hybrid"), Some(3.0), "a car installed by hand");
+    assert_eq!(km("long_gone"), Some(1.0), "a car since deleted");
+    assert_eq!(km("spa"), Some(16.5), "a track, its layouts summed");
+
+    import_all(&dest, &file, &Choices::default());
+    assert_eq!(km("lanzo"), Some(12.5), "the same file again: not twice");
 }
 
 /// Rule (CHAMP§12): an archive with only the Championships part checked holds

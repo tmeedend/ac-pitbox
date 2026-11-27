@@ -160,6 +160,24 @@ pub(super) fn active_ids(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result
     Ok(out)
 }
 
+/// The kilometres Content Manager counted on this machine leave with the
+/// usage, on top of what earlier imports had brought (EXPORT§4.1): CM's
+/// journal stays here, and it is the only place they are written. Every id
+/// CM knows leaves, a mod since deleted included: reinstalled on the other
+/// machine, it finds its distance again.
+pub(super) fn carry_distances(conn: &Connection, cm: &crate::cm_stats::CmUsage) -> rusqlite::Result<()> {
+    let mut stmt = conn.prepare(
+        "INSERT INTO usage (mod_id, elsewhere_km) VALUES (?1, ?2)
+         ON CONFLICT(mod_id) DO UPDATE SET elsewhere_km = elsewhere_km + excluded.elsewhere_km",
+    )?;
+    for id in cm.distance_m.keys() {
+        if let Some(km) = cm.km(id).filter(|k| *k > 0.0) {
+            stmt.execute(params![id, km])?;
+        }
+    }
+    Ok(())
+}
+
 /// The game's content leaves without its versions: they point into the
 /// `content/` of this machine, and the other one indexes its own (EXPORT§4.2).
 /// Called once the mods installed outside Pit Box have become managed.

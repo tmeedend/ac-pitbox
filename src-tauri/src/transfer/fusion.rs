@@ -607,15 +607,19 @@ fn mod_named(conn: &Connection, id: &str) -> Named {
 }
 
 /// What was played (EXPORT§7.4): tried on one side is tried, the launches
-/// add up, the most recent date stays.
+/// add up, the most recent date stays. The distance driven elsewhere keeps
+/// the larger side rather than adding up: an export already counts what
+/// earlier imports brought, so importing the same file again, or a later
+/// export of the same machine, must not count a kilometre twice.
 pub(super) fn usage(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO main.usage (mod_id, launched, launch_count, last_launched)
-         SELECT mod_id, launched, launch_count, last_launched FROM src.usage WHERE true
+        "INSERT INTO main.usage (mod_id, launched, launch_count, last_launched, elsewhere_km)
+         SELECT mod_id, launched, launch_count, last_launched, elsewhere_km FROM src.usage WHERE true
          ON CONFLICT(mod_id) DO UPDATE SET
            launched = max(launched, excluded.launched),
            launch_count = launch_count + excluded.launch_count,
-           last_launched = NULLIF(max(COALESCE(last_launched, ''), COALESCE(excluded.last_launched, '')), '')",
+           last_launched = NULLIF(max(COALESCE(last_launched, ''), COALESCE(excluded.last_launched, '')), ''),
+           elsewhere_km = max(elsewhere_km, excluded.elsewhere_km)",
         [],
     )?;
     Ok(())

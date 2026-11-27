@@ -1,7 +1,7 @@
 //! Vue bibliothèque (§6) : assemble les lignes overlay avec la vignette de
 //! preview et l'état actif/inactif pour la galerie et le tableau.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
@@ -276,16 +276,26 @@ fn to_card(conn: &Connection, cfg: &AppConfig, m: ModRow) -> ModCard {
     card_from_disk(cfg, card_base(conn, cfg, m))
 }
 
-/// Renseigne la distance CM et le marqueur « essayé » (§6) sur une carte.
-fn fill_usage(card: &mut ModCard, cm: &CmUsage, launched: &HashSet<String>) {
+/// Sets a card's distance and its "tried" mark (§6).
+fn fill_usage(card: &mut ModCard, cm: &CmUsage, usage: &overlay::UsageMarks) {
     let id = &card.base.id_interne;
-    card.distance_km = cm.km(id);
-    card.tried = launched.contains(id) || card.distance_km.is_some_and(|k| k > 0.0);
+    card.distance_km = distance_km(cm.km(id), usage.elsewhere_km.get(id).copied());
+    card.tried = usage.launched.contains(id) || card.distance_km.is_some_and(|k| k > 0.0);
+}
+
+/// What Content Manager counted here, plus what other machines counted
+/// (EXPORT§4.1). Unknown on both sides stays unknown: "never driven" reads
+/// better than "0 km".
+fn distance_km(here: Option<f64>, elsewhere: Option<f64>) -> Option<f64> {
+    match (here, elsewhere) {
+        (None, None) => None,
+        (a, b) => Some(a.unwrap_or(0.0) + b.unwrap_or(0.0)),
+    }
 }
 
 pub fn list_cards(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<Vec<ModCard>> {
-    let (bases, launched) = card_bases(conn, cfg)?;
-    Ok(cards_from_disk(cfg, bases, &launched))
+    let (bases, usage) = card_bases(conn, cfg)?;
+    Ok(cards_from_disk(cfg, bases, &usage))
 }
 
 /// The same list as `list_cards`, the base lock held **only while the base is
@@ -298,30 +308,30 @@ pub fn list_cards(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<Vec<Mo
 /// waited all that time, on the thread that drives the window. The base part
 /// is a few tens of milliseconds, read in one go, so the list is one snapshot.
 pub fn list_cards_shared(db: &overlay::Db, cfg: &AppConfig) -> Result<Vec<ModCard>, String> {
-    let (bases, launched) = {
+    let (bases, usage) = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
         card_bases(&conn, cfg).map_err(|e| e.to_string())?
     };
-    Ok(cards_from_disk(cfg, bases, &launched))
+    Ok(cards_from_disk(cfg, bases, &usage))
 }
 
-/// Every mod's `CardBase`, and the ids launched from Pit Box (§6).
-fn card_bases(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<(Vec<CardBase>, HashSet<String>)> {
-    let launched = overlay::launched_ids(conn)?;
+/// Every mod's `CardBase`, and what the base knows of their use (§6).
+fn card_bases(conn: &Connection, cfg: &AppConfig) -> rusqlite::Result<(Vec<CardBase>, overlay::UsageMarks)> {
+    let usage = overlay::usage_marks(conn)?;
     let bases = overlay::list_mods(conn)?
         .into_iter()
         .map(|m| card_base(conn, cfg, m))
         .collect();
-    Ok((bases, launched))
+    Ok((bases, usage))
 }
 
-fn cards_from_disk(cfg: &AppConfig, bases: Vec<CardBase>, launched: &HashSet<String>) -> Vec<ModCard> {
+fn cards_from_disk(cfg: &AppConfig, bases: Vec<CardBase>, usage: &overlay::UsageMarks) -> Vec<ModCard> {
     let cm = cm_stats::read();
     bases
         .into_iter()
         .map(|b| {
             let mut card = card_from_disk(cfg, b);
-            fill_usage(&mut card, &cm, launched);
+            fill_usage(&mut card, &cm, usage);
             card
         })
         .collect()
@@ -661,7 +671,7 @@ pub fn detail(conn: &Connection, cfg: &AppConfig, id: &str) -> rusqlite::Result<
         None
     };
     let mut card = to_card(conn, cfg, m);
-    fill_usage(&mut card, &cm_stats::read(), &overlay::launched_ids(conn)?);
+    fill_usage(&mut card, &cm_stats::read(), &overlay::usage_marks(conn)?);
     let stock_pack = card
         .base
         .is_stock
@@ -681,6 +691,17 @@ pub fn detail(conn: &Connection, cfg: &AppConfig, id: &str) -> rusqlite::Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Rule (EXPORT§4.1): the distance shown adds what other machines drove
+    /// to what Content Manager counts here; unknown on both sides stays
+    /// unknown, never "0 km".
+    #[test]
+    fn the_distance_adds_other_machines_to_this_one() {
+        assert_eq!(distance_km(None, None), None, "never driven anywhere");
+        assert_eq!(distance_km(Some(12.0), None), Some(12.0), "here only");
+        assert_eq!(distance_km(None, Some(30.0)), Some(30.0), "elsewhere only");
+        assert_eq!(distance_km(Some(12.0), Some(30.0)), Some(42.0), "both, added");
+    }
 
     /// Règle : le nom et la description saisis par l'utilisateur (§5bis.3)
     /// survivent à une mise à jour du mod. C'est TOUTE la raison d'être de ces
