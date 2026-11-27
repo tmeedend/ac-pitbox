@@ -131,4 +131,7 @@ export const StorageKey = {
   /** Whether the Online watch runs in the background — friends, a slot
    * awaited ("0" = off). Settings › General. Born in `ui_prefs.json`. */
   onlineWatch: `${PREFIX}.online.watch`,
+  /** Whether the ambience behind the session's Conditions moves ("0" = a still
+   * scene). Settings › General. Born in `ui_prefs.json`. */
+  weatherAnimations: `${PREFIX}.weather.animations`,
 } as const;

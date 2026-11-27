@@ -383,6 +383,8 @@
       "keep": "Keep the current view"
     },
     "bigpictureViewHint": "What the library shows in Big Picture. Your usual setting comes back on the way out.",
+    "weatherAnimations": "Animate the weather on the session screen",
+    "weatherAnimationsHint": "Sun, clouds, rain and snow move behind the Conditions. Unticked, the scene stays still.",
     "tabWiki": "Wikipedia",
     "tabWikiHint": "The article shown on a car's or a circuit's fiche."
   },

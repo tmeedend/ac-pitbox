@@ -10,13 +10,16 @@
   //   `requestAnimationFrame` runs at all;
   // - the loop stops as soon as the block leaves the screen (another screen,
   //   scrolled away) or the window is hidden, and resumes on return;
-  // - "reduce motion" gets the same picture, frozen.
+  // - "reduce motion", or animations turned off in Settings, get the same
+  //   picture, frozen.
   // Purely decorative: `aria-hidden`, no pointer events, behind the content.
   import { onMount, untrack } from "svelte";
 
   import type { Ambience } from "$lib/weather/ambience";
   import { SceneLayer, drawSun, type Region } from "$lib/weather/ambienceCanvas";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
+  import { peekUiPref } from "$lib/uiPrefs.svelte";
+  import { StorageKey } from "$lib/storage";
 
   let { ambience }: { ambience: Ambience } = $props();
 
@@ -26,7 +29,12 @@
   let height = $state(0);
   /** On screen and in a visible window. */
   let shown = $state(false);
-  let reducedMotion = $state(false);
+  let systemReducedMotion = $state(false);
+  // Settings › General can stop the animation too (SESSION§3.3). A derived,
+  // not a read inside the effect: `peekUiPref` reads a cache every pref write
+  // replaces, and only a change of *this* value should re-run the effect.
+  const animationsOff = $derived(peekUiPref(StorageKey.weatherAnimations) === "0");
+  const reducedMotion = $derived(systemReducedMotion || animationsOff);
 
   const layer = new SceneLayer();
   let clock = 0;
@@ -84,8 +92,8 @@
 
   onMount(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    reducedMotion = motion.matches;
-    const onMotion = () => (reducedMotion = motion.matches);
+    systemReducedMotion = motion.matches;
+    const onMotion = () => (systemReducedMotion = motion.matches);
     motion.addEventListener("change", onMotion);
 
     let inView = false;
