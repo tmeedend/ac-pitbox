@@ -1629,11 +1629,11 @@ de reprendre. En cas d'écart, la spec fait foi.
       - **Le partage comme source jouable** : une archive emporte l'adresse
         comme indice (lien), pas encore comme source que l'autre machine
         joue d'un clic.
+      - **Vu à l'écran** (2026-11-27, par l'utilisateur) : la lecture démarre
+        seule, sans geste — la règle d'autoplay de WebView2 ne la bloque pas.
       - **Pas vu à l'écran** : Big Picture et la manette avec le mini-lecteur,
-        le démarrage automatique sans geste de l'utilisateur (la règle
-        d'autoplay de WebView2 peut le bloquer : le lecteur montre alors son
-        bouton), une playlist « Mix » démarrée sur la vidéo de l'adresse,
-        une vidéo bloquée au milieu d'une playlist, la déconnexion.
+        une playlist « Mix » démarrée sur la vidéo de l'adresse, une vidéo
+        bloquée au milieu d'une playlist, la déconnexion.
       - Le comportement **sans compte Premium** : fréquence des publicités,
         et si elles coupent un fondu.
 
