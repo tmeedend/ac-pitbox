@@ -59,8 +59,27 @@ describe("driftOf", () => {
 });
 
 describe("ambienceOf", () => {
-  it("does not animate a calm sunny sky", () => {
-    expect(ambienceOf(base).animated).toBe(false);
+  it("keeps only a clear night still", () => {
+    expect(ambienceOf({ ...base, hour: 1 }).animated, "clear night").toBe(false);
+    expect(ambienceOf(base).animated, "the sun breathes").toBe(true);
+    expect(ambienceOf({ ...base, hour: 1, condition: "few_clouds" }).animated, "clouds drift at night").toBe(true);
+  });
+
+  it("puts the sun high at noon, low at its ends, and nowhere at night", () => {
+    const noon = ambienceOf(base).sunDisc;
+    const evening = ambienceOf({ ...base, hour: 18.5 }).sunDisc;
+    expect(noon?.x).toBeCloseTo(0.5, 1);
+    expect(evening!.y, "lower in the evening").toBeGreaterThan(noon!.y);
+    expect(evening!.x, "further right in the evening").toBeGreaterThan(noon!.x);
+    expect(ambienceOf({ ...base, hour: 23 }).sunDisc).toBeNull();
+  });
+
+  it("hides the sun behind an overcast sky and adds clouds with the cover", () => {
+    expect(ambienceOf({ ...base, condition: "overcast" }).sunDisc).toBeNull();
+    expect(ambienceOf(base).clouds, "clear").toBe(0);
+    const few = ambienceOf({ ...base, condition: "few_clouds" }).clouds;
+    expect(few).toBeGreaterThan(0);
+    expect(ambienceOf({ ...base, condition: "overcast" }).clouds).toBeGreaterThan(few);
   });
 
   it("animates rain, a storm and fog", () => {

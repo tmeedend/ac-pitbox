@@ -1,11 +1,15 @@
 <script lang="ts">
   // The ambience behind the Conditions block (SESSION§3.3): a sky gradient in
-  // CSS, and a small canvas for what moves — rain, snow, fog, lightning. It
-  // only paints what `ambienceOf` decided; it reads nothing of the session.
+  // CSS, and a small canvas for what moves — sun, clouds, rain, snow, fog,
+  // lightning. It only paints what `ambienceOf` decided; it reads nothing of
+  // the session.
   //
   // Sober by construction:
-  // - a calm scene (sun, clouds, a clear night) draws one frame and stops —
-  //   no `requestAnimationFrame` runs at all;
+  // - a still scene (a clear night) draws one frame and stops — no
+  //   `requestAnimationFrame` runs at all;
+  // - a cloud is a sprite drawn once per tone into an offscreen canvas, then
+  //   only copied each frame: a dozen blurred blobs per cloud per frame would
+  //   cost more than all the rain together;
   // - the loop stops as soon as the block leaves the screen (another screen,
   //   scrolled away) or the window is hidden, and resumes on return;
   // - "reduce motion" gets the same picture, frozen.
@@ -40,14 +44,74 @@
   let frame = 0;
   let last = 0;
 
+  /** A deterministic pseudo-random in 0..1: the same stars on each visit, and
+   * the same cloud shape each time its sprite is redrawn in another tone. */
+  function seeded(i: number, n: number): number {
+    const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
   // Fixed stars: the same sky each time, not a new one per frame or per visit.
-  const STARS = Array.from({ length: 46 }, (_, i) => {
-    const r = (n: number) => {
-      const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
-      return x - Math.floor(x);
+  const STARS = Array.from({ length: 46 }, (_, i) => ({
+    x: seeded(i, 1),
+    y: seeded(i, 2) * 0.55,
+    a: 0.25 + seeded(i, 3) * 0.55,
+    s: seeded(i, 4) < 0.15 ? 1.4 : 0.9,
+  }));
+
+  interface Cloud {
+    x: number;
+    /** Fraction of the banner's height. */
+    y: number;
+    scale: number;
+    /** 0.5..1: the far ones smaller, fainter and slower. */
+    depth: number;
+    shape: number;
+  }
+  let clouds: Cloud[] = [];
+  const CLOUD_W = 260;
+  const CLOUD_H = 120;
+  const SHAPES = 3;
+  let sprites: HTMLCanvasElement[] = [];
+  let spritesTone = "";
+
+  /** One soft cloud: overlapping round puffs, flat at the base. */
+  function makeSprite(tone: string, shape: number): HTMLCanvasElement {
+    const c = document.createElement("canvas");
+    c.width = CLOUD_W;
+    c.height = CLOUD_H;
+    const ctx = c.getContext("2d");
+    if (!ctx) return c;
+    const color = tone.replace("rgb(", "").replace(")", "");
+    const puffs = 6 + shape;
+    for (let i = 0; i < puffs; i++) {
+      const t = (i + 0.5) / puffs;
+      const x = 40 + t * (CLOUD_W - 80) + (seeded(shape, i) - 0.5) * 20;
+      // Taller in the middle, like a cumulus.
+      const r = 24 + Math.sin(t * Math.PI) * 26 + seeded(shape, i + 9) * 10;
+      const y = CLOUD_H - 28 - Math.sin(t * Math.PI) * 18;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgb(${color} / 0.55)`);
+      g.addColorStop(0.6, `rgb(${color} / 0.3)`);
+      g.addColorStop(1, `rgb(${color} / 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    return c;
+  }
+
+  function spawnCloud(i: number, anywhere: boolean, dir: number): Cloud {
+    const depth = 0.5 + Math.random() * 0.5;
+    const scale = 0.6 + depth * 0.7;
+    const w = CLOUD_W * scale;
+    return {
+      x: anywhere ? Math.random() * (width + w) - w : dir >= 0 ? -w : width,
+      y: 0.02 + Math.random() * 0.42,
+      scale,
+      depth,
+      shape: i % SHAPES,
     };
-    return { x: r(1), y: r(2) * 0.55, a: 0.25 + r(3) * 0.55, s: r(4) < 0.15 ? 1.4 : 0.9 };
-  });
+  }
 
   function targetCount(a: Ambience): number {
     if (a.precip === "none") return 0;
@@ -74,6 +138,18 @@
     const want = targetCount(a);
     while (drops.length < want) drops.push(spawn(drops.length > 0));
     if (drops.length > want) drops.length = want;
+
+    // Clouds go with the wind, and drift slowly to the right without any —
+    // a sky that never moves reads as a picture, not as weather.
+    const dir = a.drift < 0 ? -1 : 1;
+    const breeze = (7 + Math.abs(a.drift) * 45) * dir;
+    while (clouds.length < a.clouds) clouds.push(spawnCloud(clouds.length, true, dir));
+    if (clouds.length > a.clouds) clouds.length = a.clouds;
+    for (const [i, c] of clouds.entries()) {
+      c.x += breeze * c.depth * dt;
+      const w = CLOUD_W * c.scale;
+      if (c.x > width + 10 || c.x < -w - 10) clouds[i] = spawnCloud(i, false, dir);
+    }
 
     const rain = a.precip === "rain";
     const fall = rain ? 720 : 42;
@@ -106,6 +182,57 @@
         ctx.fillStyle = `rgba(230, 236, 255, ${s.a})`;
         ctx.fillRect(s.x * width, s.y * height, s.s, s.s);
       }
+    }
+
+    if (a.sunDisc) {
+      const { x, y, strength } = a.sunDisc;
+      const cx = x * width;
+      const cy = y * height;
+      // Warmer as it nears the horizon (the same glow that warms the sky).
+      const core = `255 ${Math.round(240 - 70 * a.glow)} ${Math.round(200 - 110 * a.glow)}`;
+      // A slow breath of the halo and a slow turn of the rays: enough to feel
+      // alive, never enough to pull the eye from the controls.
+      const halo = 120 * (1 + 0.06 * Math.sin(clock * 0.7));
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, halo);
+      g.addColorStop(0, `rgb(${core} / ${0.7 * strength})`);
+      g.addColorStop(0.25, `rgb(${core} / ${0.25 * strength})`);
+      g.addColorStop(1, `rgb(${core} / 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - halo, cy - halo, halo * 2, halo * 2);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(clock * 0.04);
+      ctx.fillStyle = `rgb(${core} / ${0.07 * strength})`;
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate((Math.PI * 2) / 12);
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(190, -13);
+        ctx.lineTo(190, 13);
+        ctx.lineTo(0, 4);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = `rgb(${core} / ${0.95 * strength})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (clouds.length > 0) {
+      if (spritesTone !== a.cloudTone) {
+        sprites = Array.from({ length: SHAPES }, (_, i) => makeSprite(a.cloudTone, i));
+        spritesTone = a.cloudTone;
+      }
+      // Far clouds first, so the near ones pass in front.
+      const ordered = [...clouds].sort((p, q) => p.depth - q.depth);
+      for (const c of ordered) {
+        ctx.globalAlpha = (0.45 + a.cover * 0.4) * (0.55 + c.depth * 0.45);
+        ctx.drawImage(sprites[c.shape], c.x, c.y * height, CLOUD_W * c.scale, CLOUD_H * c.scale);
+      }
+      ctx.globalAlpha = 1;
     }
 
     if (a.fog > 0) {
@@ -269,7 +396,9 @@
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    opacity: 0.42;
+    /* Raised from 0.42, where a clear noon read as a dull dusk: the tiles and
+       fields have opaque grounds, and the loose text its shadow. */
+    opacity: 0.62;
     background: linear-gradient(to bottom, var(--amb-top), var(--amb-horizon) 50%, var(--panel2));
     transition:
       --amb-top 0.6s ease,

@@ -42,6 +42,14 @@ export interface Ambience extends Sky {
   /** Horizontal drift of what falls, -1 (to the left) .. 1 (to the right). */
   drift: number;
   stars: boolean;
+  /** The sun on the banner, in fractions of its width and height (0,0 = top
+   * left), and how much of it the clouds let through; `null` while it is
+   * below the horizon or hidden. */
+  sunDisc: { x: number; y: number; strength: number } | null;
+  /** How many clouds drift across: none in a clear sky, a dozen overcast. */
+  clouds: number;
+  /** The colour of those clouds: white by day, warm at sunset, dark in rain. */
+  cloudTone: string;
   /** Whether anything moves: a calm scene draws one frame and stops. */
   animated: boolean;
   /** Top and horizon of the sky gradient, as CSS colours. */
@@ -142,6 +150,17 @@ export function glowAt(hour: number, sun: AmbienceInput["sun"]): number {
   return clamp01(1 - Math.min(near(rise), near(set)) / 1.25);
 }
 
+/** Where the sun is along its course, 0 at sunrise to 1 at sunset; `null` at
+ * night. Under the midnight sun, noon-centred on a 24 h course. */
+export function dayProgress(hour: number, sun: AmbienceInput["sun"]): number | null {
+  if (sun && (sun.sunrise === null || sun.sunset === null)) return sun.polarNight ? null : ahead(0, hour) / 24;
+  const rise = sun?.sunrise ?? 6.5;
+  const set = sun?.sunset ?? 19.5;
+  const since = ahead(rise, hour);
+  const len = ahead(rise, set);
+  return since <= len && len > 0 ? since / len : null;
+}
+
 /** Wind as a sideways push: a wind *from* the west pushes to the right. Full
  * at 60 km/h; the screen has no north, so only the east–west part counts. */
 export function driftOf(kmh: number | null, deg: number | null): number {
@@ -153,12 +172,14 @@ type Rgb = [number, number, number];
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp01(t)) as Rgb;
 const css = (c: Rgb) => `rgb(${c.map((v) => Math.round(v)).join(" ")})`;
 
-// The day and twilight colours are those of the day band under the slider
-// (`--sky-day`, `--sky-twilight`), so the banner and the band speak one sky.
+// The twilight is that of the day band under the slider (`--sky-twilight`).
+// The day is brighter than the band's `--sky-day`: the banner is shown at a
+// fraction of its opacity, and at the band's own blue a clear noon read as a
+// dull dusk.
 const NIGHT_TOP: Rgb = [7, 10, 22];
 const NIGHT_HORIZON: Rgb = [14, 20, 38];
-const DAY_TOP: Rgb = [35, 70, 107];
-const DAY_HORIZON: Rgb = [95, 143, 184];
+const DAY_TOP: Rgb = [46, 104, 168];
+const DAY_HORIZON: Rgb = [128, 178, 222];
 const GLOW_TOP: Rgb = [42, 33, 64];
 const GLOW_HORIZON: Rgb = [181, 98, 44];
 const GREY_DAY: Rgb = [92, 100, 112];
@@ -166,6 +187,10 @@ const GREY_NIGHT: Rgb = [16, 18, 24];
 const FOG_DAY: Rgb = [140, 146, 154];
 const WINTER: Rgb = [150, 172, 196];
 const AUTUMN: Rgb = [138, 90, 43];
+const CLOUD_DAY: Rgb = [236, 240, 246];
+const CLOUD_NIGHT: Rgb = [40, 44, 56];
+const CLOUD_GLOW: Rgb = [236, 156, 112];
+const CLOUD_RAIN: Rgb = [70, 76, 88];
 
 export function ambienceOf(input: AmbienceInput): Ambience {
   const s = skyOf(input.condition, input.season, input.airC);
@@ -194,13 +219,33 @@ export function ambienceOf(input: AmbienceInput): Ambience {
     horizon = mix(horizon, AUTUMN, 0.12 * daylight);
   }
 
+  // The sun rides an arc across the banner, low at its ends; thick cloud or
+  // fog hides it altogether rather than leaving a grey smudge.
+  const progress = dayProgress(input.hour, input.sun);
+  const strength = (1 - s.cover) * (1 - s.fog * 0.8);
+  const sunDisc =
+    progress !== null && strength > 0.2
+      ? { x: 0.08 + progress * 0.84, y: 0.78 - Math.sin(progress * Math.PI) * 0.62, strength }
+      : null;
+
+  // A few scattered clouds at a quarter cover, a sky full of them overcast.
+  const clouds = s.cover < 0.15 ? 0 : Math.round(2 + s.cover * 10);
+  let tone = mix(CLOUD_NIGHT, CLOUD_DAY, daylight);
+  tone = mix(tone, CLOUD_GLOW, glow * 0.6);
+  tone = mix(tone, CLOUD_RAIN, s.intensity * 0.8);
+
+  const drift = driftOf(input.windKmh, input.windDeg);
   return {
     ...s,
     daylight,
     glow,
-    drift: driftOf(input.windKmh, input.windDeg),
+    drift,
     stars: daylight < 0.2 && s.cover < 0.5 && s.fog < 0.4,
-    animated: s.precip !== "none" || s.lightning || s.fog >= 0.4,
+    sunDisc,
+    clouds,
+    cloudTone: css(tone),
+    // Only a still, clear night stays still: the sun breathes, clouds drift.
+    animated: s.precip !== "none" || s.lightning || s.fog >= 0.4 || clouds > 0 || sunDisc !== null,
     top: css(top),
     horizon: css(horizon),
   };

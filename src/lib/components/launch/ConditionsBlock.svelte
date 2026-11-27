@@ -555,7 +555,9 @@
   .blk.ambient {
     position: relative;
     isolation: isolate;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.65);
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.85),
+      0 0 6px rgb(0 0 0 / 0.5);
   }
 
   /* Two columns while the block is wide enough, one below the other when it
