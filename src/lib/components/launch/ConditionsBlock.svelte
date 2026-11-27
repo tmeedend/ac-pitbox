@@ -264,7 +264,7 @@
        track, wind, then the track state that "Auto" ties to the weather. -->
   <div class="split">
   <div class="col">
-  <div class="mode">
+  <div class="mode glass">
     <Seg
       items={[
         { value: "simple", label: t("weatherPlan.modeSimple") },
@@ -280,9 +280,9 @@
       onbasis={onPlanBasis}
     />
   {:else if mode === "live"}
-    <LiveWeatherPanel {setup} />
+    <div class="glass"><LiveWeatherPanel {setup} /></div>
   {:else if conditions.length > 0}
-    <div class="all">
+    <div class="all glass">
       {#each CONDITION_FAMILIES as family (family)}
         <div class="fam">
           <span class="lbl-key">{t(FAMILY_KEYS[family])}</span>
@@ -303,7 +303,7 @@
       {/each}
     </div>
   {:else}
-    <div class="chips">
+    <div class="chips glass">
       {#each WEATHER_IDS as id}
         {@const opt = weathers.find((w) => w.id === id)}
         <button
@@ -329,7 +329,7 @@
   </div>
   <div class="col">
   {#if currentWeather}
-    <div class="implicit">
+    <div class="implicit glass">
       <div class="imp temp-imp" title={airOff ? offTitle : undefined}>
         <div class="ik lbl-key">{t("launch.tempAirLabel")}</div>
         <NumberStepper
@@ -382,7 +382,7 @@
   <!-- ÉTAT DE PISTE (L5§4) : une rubrique de ce bloc et non une carte à
        elle, juste sous la météo qui pilote son entrée « Auto ». -->
   <div class="lbl section">{t("launch.trackConditionLabel")}</div>
-  <TrackConditionBlock {setup} {states} bare />
+  <div class="glass"><TrackConditionBlock {setup} {states} bare /></div>
   </div>
   </div>
 
@@ -394,7 +394,7 @@
        et le vent, pas un groupe de réglages — l'état de piste et la saison, eux,
        en sont. La bande jour/nuit lui est directement accolée : les deux ne font
        qu'un contrôle, la bande est la légende du curseur. -->
-  <div class="time-group">
+  <div class="time-group glass">
       <Slider
         label={t("launch.timeLabelShort")}
         value={setup.time_hours}
@@ -466,7 +466,7 @@
        ne veut pas dire absente pour de bon, seulement pas encore
        téléchargée par Content Manager (mod tout juste importé,
        premier lancement…). -->
-  <div class="season-wrap">
+  <div class="season-wrap glass">
     <div class="lbl section">{t("launch.seasonLabel")}</div>
     <!-- Date manuelle (SESSION§3.3) : sélectionner une saison ci-contre pose déjà
          cette date (SEASON_MID, calculée côté Launch.svelte) — ce champ permet
@@ -536,8 +536,34 @@
 
   /* Two columns while the block is wide enough, one below the other when it
      is not. A container query: the width that counts is the block's own. */
+  /* Over the ambience, the greys of loose text are lifted: `--muted` on the
+     app's black reads fine, on a noon sky it nearly vanished. Redefined here,
+     the token reaches every label of the block, child components included. */
   .cond {
     container: conditions / inline-size;
+    --muted: #b3b7c2;
+    --muted2: #8a909c;
+  }
+  /* Glass: the controls let the scene through (SESSION§3.3). Their grounds
+     are the app's tokens, so redefining the tokens on the groups that hold
+     them turns every field, segment and card translucent — the shared bricks
+     (NumberStepper, Seg, `.input`) stay untouched. Dark enough that light text
+     stays legible over a noon sky, light enough to see the sun and the rain.
+     Borders turn to a faint white line, which a bright sky does not swallow.
+     Not on the plan picker: its editor opens in a modal, which would inherit
+     a ground made to be seen through. */
+  .glass {
+    --panel2: rgb(10 10 15 / 0.5);
+    --bg: rgb(8 8 12 / 0.55);
+    --raised: rgb(30 30 38 / 0.55);
+    --line: rgb(255 255 255 / 0.12);
+    --rosso-dim: rgb(60 8 8 / 0.6);
+  }
+  /* A native list opens with its select's ground: translucent, it would show
+     the page behind the options. */
+  .glass :global(option) {
+    background: var(--panel);
+    color: var(--txt);
   }
   .split {
     display: grid;
@@ -582,8 +608,7 @@
     gap: 4px;
   }
   /* A weather: its icon, then its name — the same states as the season cards
-     (.wcard): a choice among others. An opaque ground, so the ambience
-     behind never runs through the label. */
+     (.wcard): a choice among others, on a glass ground (`.glass`). */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -593,7 +618,6 @@
     color: var(--txt2);
     font-size: 11px;
     padding: 4px 9px 4px 6px;
-    text-shadow: none;
   }
   .chip:hover {
     border-color: var(--muted2);
@@ -644,6 +668,10 @@
     padding: 9px 12px;
     border: 1px solid var(--line);
     background: var(--panel2);
+    /* The one glass panel large enough to frame text over the moving scene:
+       a light blur keeps rain from running through its labels. A single
+       element, so the cost of the filter stays small. */
+    backdrop-filter: blur(3px);
   }
   /* Rôle différent de .mt/.wn (clé de champ, pas une option cliquable) : couleur
      et interlettrage viennent de `.lbl-key` (global, harmonisation §chantier

@@ -220,12 +220,14 @@ export function ambienceOf(input: AmbienceInput): Ambience {
   }
 
   // The sun rides an arc across the banner, low at its ends; thick cloud or
-  // fog hides it altogether rather than leaving a grey smudge.
+  // fog hides it altogether rather than leaving a grey smudge. The arc stays
+  // in the upper third of the block: at noon the disc sits in the clear band
+  // of the block's title, where no control covers it.
   const progress = dayProgress(input.hour, input.sun);
   const strength = (1 - s.cover) * (1 - s.fog * 0.8);
   const sunDisc =
     progress !== null && strength > 0.2
-      ? { x: 0.08 + progress * 0.84, y: 0.78 - Math.sin(progress * Math.PI) * 0.62, strength }
+      ? { x: 0.08 + progress * 0.84, y: 0.34 - Math.sin(progress * Math.PI) * 0.3, strength }
       : null;
 
   // A few scattered clouds at a quarter cover, a sky full of them overcast.

@@ -530,8 +530,13 @@ météo) ».
   du plan en Plan, et un ciel neutre peu nuageux en Live, où le vrai ciel n'est
   connu qu'en jeu. Une pluie d'hiver tombe en neige à 2 °C d'air ou moins,
   jamais par la seule saison. **Elle ne gêne rien** : décorative, sous les
-  contrôles, fondue dans le fond du bloc ; seule une nuit claire ne s'anime pas, l'animation s'arrête hors écran ou fenêtre cachée, et
-  se fige sous « réduire les animations ».
+  contrôles. Ceux-ci sont **translucides** et laissent voir la scène, sur un
+  fond assez sombre pour que leur texte reste lisible en plein soleil comme
+  la nuit ; les gris du bloc sont éclaircis et le texte libre ombré pour la
+  même raison. Seul le choix d'un plan reste opaque. Le soleil passe dans le
+  haut du bloc, où rien ne le couvre à midi. Seule une nuit claire ne s'anime
+  pas, l'animation s'arrête hors écran ou fenêtre cachée, et se fige sous
+  « réduire les animations ».
 
 ### 3.4 Ce qu'une session retient d'un état de piste
 
