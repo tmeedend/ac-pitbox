@@ -10,6 +10,7 @@
   // one's report behind it). Positioning belongs to the stack, the frame
   // belongs here; nothing lays itself out on its own any more.
   import type { Snippet } from "svelte";
+  import type { HTMLAttributes } from "svelte/elements";
   import { t } from "$lib/i18n/index.svelte";
 
   interface Props {
@@ -33,6 +34,9 @@
     closeLabel?: string;
     /** Buttons of the header, left of the ✕. */
     actions?: Snippet;
+    /** Attributes and handlers of the header, for a card that is moved by it
+     * (the YouTube mini-player, §16.11). */
+    head?: HTMLAttributes<HTMLDivElement>;
     children?: Snippet;
   }
   const {
@@ -45,6 +49,7 @@
     onclose,
     closeLabel,
     actions,
+    head,
     children,
   }: Props = $props();
 
@@ -70,7 +75,8 @@
 </script>
 
 <div class="toast" class:info={tone === "info"} class:warn={tone === "warn"}>
-  <div class="t-head">
+  <!-- The class last: a `class` in `head` adds to the header's, never replaces it. -->
+  <div {...head} class="t-head {head?.class ?? ''}">
     {#if icon}<span class="t-ic">{icon}</span>{/if}
     <!-- The whole title is the toggle, not just a chevron: a collapsed toast is
          a one-line bar, and aiming at a 12px arrow to get the report back is a

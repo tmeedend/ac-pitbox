@@ -482,7 +482,8 @@
       "signedIn": "Conectado",
       "signedOut": "Não conectado",
       "signIn": "Entrar",
-      "signOut": "Sair"
+      "signOut": "Sair",
+      "moveHint": "Arraste para mover · clique duplo para devolvê-lo ao lugar"
     }
   },
   "common": {

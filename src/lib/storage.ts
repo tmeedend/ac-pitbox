@@ -119,6 +119,9 @@ export const StorageKey = {
   /** Whether a list of links may watch the Downloads folder (§4.8): "0" when
    * switched off. Born in `ui_prefs.json`. */
   linkListWatchDownloads: `${PREFIX}.linkList.watchDownloads`,
+  /** Where the YouTube mini-player was dropped (§16.11), JSON; absent: its
+   * place in the corner. Born in `ui_prefs.json`. */
+  youtubePlayerPlace: `${PREFIX}.music.youtubePlayerPlace`,
   /** The delete confirmation's "How it works" panel (ESPACE§4.4), hidden by
    * "Do not show again". Born in `ui_prefs.json`. */
   showcaseHowItWorksHidden: `${PREFIX}.showcase.howItWorksHidden`,

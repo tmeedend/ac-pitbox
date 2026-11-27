@@ -25,11 +25,12 @@
   import StaleThumbsToast from "./StaleThumbsToast.svelte";
   import ThumbsOfferToast from "./ThumbsOfferToast.svelte";
   import { FEATURE_GRID_THUMBS } from "$lib/features";
+  import { stackLift } from "$lib/music/miniPlayer.svelte";
 </script>
 
 <!-- Tout ce que l'app a à dire sans interrompre, dans une seule colonne en bas
      à droite : progression et rapports d'import, nouveau périphérique. -->
-<ToastStack>
+<ToastStack lift={stackLift()}>
   <PrefsToast />
   <ControllerToast />
   <UpdateToast />
@@ -42,8 +43,6 @@
   <TechSheetToast />
   <ImportToasts />
   <MusicToast />
-  <!-- The YouTube mini-player (§16.11): shown for as long as it plays. -->
-  <YoutubeToast />
   <OnlineLayersToast />
   <OnlineWatchToast />
   <PrepareToast />
@@ -53,3 +52,7 @@
        consulter. -->
   {#if FEATURE_GRID_THUMBS}<ThumbsOfferToast /><StaleThumbsToast /><GridThumbToast /><InGameShotToast />{/if}
 </ToastStack>
+
+<!-- The YouTube mini-player (§16.11): a card of its own, which the user can
+     move; in its corner, the stack above rises over it. -->
+<YoutubeToast />

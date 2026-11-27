@@ -482,7 +482,8 @@
       "signedIn": "Signed in",
       "signedOut": "Not signed in",
       "signIn": "Sign in",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "moveHint": "Drag to move · double-click to put it back in its place"
     }
   },
   "common": {

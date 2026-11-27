@@ -482,7 +482,8 @@
       "signedIn": "Connecté",
       "signedOut": "Non connecté",
       "signIn": "Se connecter",
-      "signOut": "Se déconnecter"
+      "signOut": "Se déconnecter",
+      "moveHint": "Glisser pour déplacer · double-clic pour le remettre à sa place"
     }
   },
   "common": {

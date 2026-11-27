@@ -7,16 +7,18 @@
   // report completely, with no way of getting it back. Position lives here and
   // nowhere else, so a new kind of notification can never re-create that.
   import type { Snippet } from "svelte";
-  const { children }: { children: Snippet } = $props();
+  /** `lift`: CSS px the column rises by, above the YouTube mini-player in
+   * its corner (§16.11) — a card of its own, which cannot join the column. */
+  const { children, lift = 0 }: { children: Snippet; lift?: number } = $props();
 </script>
 
-<div class="stack">{@render children()}</div>
+<div class="stack" style:bottom="{22 + lift}px">{@render children()}</div>
 
 <style>
   .stack {
     position: fixed;
     right: 22px;
-    bottom: 22px;
+    /* `bottom`: inline, 22px plus the lift. */
     z-index: 80;
     display: flex;
     flex-direction: column;

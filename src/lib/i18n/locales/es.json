@@ -482,7 +482,8 @@
       "signedIn": "Conectado",
       "signedOut": "No conectado",
       "signIn": "Iniciar sesión",
-      "signOut": "Cerrar sesión"
+      "signOut": "Cerrar sesión",
+      "moveHint": "Arrastra para mover · doble clic para devolverlo a su sitio"
     }
   },
   "common": {

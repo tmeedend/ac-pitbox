@@ -1097,7 +1097,7 @@ Une archive écrite avant les suggestions portait ses chemins à `null` : le fic
 
 **Elle est jouée par le lecteur officiel de YouTube, jamais extraite** — les conditions de YouTube interdisent de séparer le son de la vidéo. D'où :
 
-- **un mini-lecteur dans la pile des notifications**, avec la vidéo, son titre et une croix ; il s'affiche exactement pendant que YouTube joue et ne se replie pas : YouTube n'autorise son lecteur que visible ;
+- **un mini-lecteur**, avec la vidéo, son titre et une croix ; il s'affiche exactement pendant que YouTube joue et ne se replie pas : YouTube n'autorise son lecteur que visible. **Sa place est le coin bas-droit, la pile des notifications au-dessus de lui** ; il se déplace par son en-tête quand il cache ce qu'on veut atteindre. Relâché près d'un bord, il s'y colle ; ramené dans son coin, ou double-cliqué, il reprend sa place. Il ne sort jamais de l'écran, et sa position se retrouve au démarrage suivant ;
 - **la croix coupe la musique**, fichiers compris, jusqu'au prochain démarrage ou au prochain changement des réglages de musique ;
 - **quand elle joue, c'est le moteur qui le décide**, par les règles de toute source : mode de lecture, Big Picture, fenêtre réduite, écoute, session, délai d'une fiche (§16.6). Le passage entre une source de fichiers et une source YouTube est un fondu enchaîné de la même durée, et une source YouTube interrompue reprend où elle en était ;
 - **une vidéo que son auteur refuse d'intégrer est sautée** dans une playlist ; seule, le mini-lecteur le dit ;

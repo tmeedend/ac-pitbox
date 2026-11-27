@@ -482,7 +482,8 @@
       "signedIn": "Angemeldet",
       "signedOut": "Nicht angemeldet",
       "signIn": "Anmelden",
-      "signOut": "Abmelden"
+      "signOut": "Abmelden",
+      "moveHint": "Ziehen zum Verschieben · Doppelklick, um ihn zurückzusetzen"
     }
   },
   "common": {
