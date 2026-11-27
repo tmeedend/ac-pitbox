@@ -283,7 +283,7 @@ fn parse_zone_identifier(text: &str) -> Option<Origin> {
 }
 
 /// `https://www.overtake.gg/threads/x?y` → `https://www.overtake.gg/`.
-fn web_origin(url: &str) -> Option<String> {
+pub(crate) fn web_origin(url: &str) -> Option<String> {
     let (scheme, rest) = url.split_once("://")?;
     if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
         return None;
@@ -323,7 +323,7 @@ fn disposition_file_name(disposition: &str) -> Option<String> {
 }
 
 /// The last segment of a URL's path, when it looks like a file.
-fn last_segment(url: &str) -> Option<String> {
+pub(crate) fn last_segment(url: &str) -> Option<String> {
     let path = url.split(['?', '#']).next()?;
     let segment = percent_decode(path.rsplit('/').next()?);
     segment.contains('.').then_some(segment)

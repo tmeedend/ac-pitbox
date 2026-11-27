@@ -1433,7 +1433,7 @@
     "chooseParentFolder": "Choisir un dossier parent…",
     "lastReportTitle": "Dernier import",
     "dndTitle": "Glisser-déposer",
-    "dndHint": "Le geste rapide : dépose une archive n'importe où dans la fenêtre, sur n'importe quel écran — l'import démarre immédiatement, avec le mode copier/déplacer choisi ci-dessus pour un éventuel dossier.",
+    "dndHint": "Le geste rapide : dépose une archive n'importe où dans la fenêtre, sur n'importe quel écran — l'import démarre immédiatement, avec le mode copier/déplacer choisi ci-dessus pour un éventuel dossier. Un .txt d’adresses s’ouvre dans la liste de liens ci-dessus.",
     "prefsTitle": "Préférences d'import"
   },
   "importOverlay": {
@@ -1917,7 +1917,12 @@
     "championshipNoPlayer": "Ajoute-toi à la liste des engagés avant de courir une manche.",
     "championshipRoundBlocked": "Cette manche ne peut pas être courue en l'état : règle d'abord ce que sa carte signale.",
     "championshipNotAChamp": "Ce fichier n'est pas un championnat de Content Manager.",
-    "championshipRulesetInUse": "Un championnat utilise encore ce règlement."
+    "championshipRulesetInUse": "Un championnat utilise encore ce règlement.",
+    "linkListTooLarge": "Ce fichier est trop gros pour être une liste de liens (plus de 1 Mo).",
+    "linkListEmpty": "Aucune adresse dans ce fichier.",
+    "linkRefused": "Pit Box ne télécharge pas cette adresse.",
+    "linkTooLarge": "Téléchargement arrêté : plus de 16 Go.",
+    "downloadsFolderNotFound": "Dossier Téléchargements introuvable."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -3941,5 +3946,32 @@
       "search": "Rechercher sur le web",
       "more": "et {count} de plus"
     }
+  },
+  "linkList": {
+    "title": "Liste de liens",
+    "hint": "Le .txt d'adresses qui accompagne un championnat ou un pack de mods.",
+    "choose": "Choisir un .txt",
+    "another": "Autre liste",
+    "close": "Fermer",
+    "count": "{count} adresse(s)",
+    "download": "Télécharger",
+    "open": "Ouvrir",
+    "downloadSelection": "Télécharger la sélection ({count})",
+    "stop": "Arrêter",
+    "refusedLocal": "Adresse de ton réseau local : ignorée",
+    "refusedCredentials": "Adresse avec identifiants : ignorée",
+    "page": "Page web",
+    "known": "Déjà importée : {name}",
+    "imported": "Importée",
+    "wasPage": "C'est une page : ouvre-la dans le navigateur",
+    "opened": "Ouverte dans le navigateur",
+    "watchToggle": "Surveiller Téléchargements après « Ouvrir »",
+    "watching": "Pit Box regarde Téléchargements",
+    "arrived": "{name} est arrivé",
+    "arrivedFor": "pour {name}",
+    "import": "Importer",
+    "dismiss": "Ignorer",
+    "busy": "Une liste est en cours de téléchargement : attends la fin pour en ouvrir une autre.",
+    "fileFilter": "Fichier texte"
   }
 }

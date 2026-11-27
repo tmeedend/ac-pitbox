@@ -1433,7 +1433,7 @@
     "chooseParentFolder": "Choose a parent folder…",
     "lastReportTitle": "Last import",
     "dndTitle": "Drag & drop",
-    "dndHint": "The quick gesture: drop an archive anywhere in the window, on any screen — the import starts immediately, using the copy/move mode chosen above for a folder.",
+    "dndHint": "The quick gesture: drop an archive anywhere in the window, on any screen — the import starts immediately, using the copy/move mode chosen above for a folder. A .txt of addresses opens in the list of links above.",
     "prefsTitle": "Import preferences"
   },
   "importOverlay": {
@@ -1917,7 +1917,12 @@
     "championshipNoPlayer": "Add yourself to the entry list before starting a round.",
     "championshipRoundBlocked": "This round can't be run as it stands: fix what its card points out first.",
     "championshipNotAChamp": "This file isn't a Content Manager championship.",
-    "championshipRulesetInUse": "A championship still uses this ruleset."
+    "championshipRulesetInUse": "A championship still uses this ruleset.",
+    "linkListTooLarge": "This file is too large to be a list of links (over 1 MB).",
+    "linkListEmpty": "No address in this file.",
+    "linkRefused": "Pit Box does not download this address.",
+    "linkTooLarge": "Download stopped: over 16 GB.",
+    "downloadsFolderNotFound": "Downloads folder not found."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -3941,5 +3946,32 @@
       "search": "Search the web",
       "more": "and {count} more"
     }
+  },
+  "linkList": {
+    "title": "List of links",
+    "hint": "The .txt of addresses that comes with a championship or a mod pack.",
+    "choose": "Choose a .txt",
+    "another": "Another list",
+    "close": "Close",
+    "count": "{count} address(es)",
+    "download": "Download",
+    "open": "Open",
+    "downloadSelection": "Download selection ({count})",
+    "stop": "Stop",
+    "refusedLocal": "Address on your local network: ignored",
+    "refusedCredentials": "Address with credentials: ignored",
+    "page": "Web page",
+    "known": "Already imported: {name}",
+    "imported": "Imported",
+    "wasPage": "It is a page: open it in the browser",
+    "opened": "Opened in the browser",
+    "watchToggle": "Watch Downloads after “Open”",
+    "watching": "Pit Box is watching Downloads",
+    "arrived": "{name} has arrived",
+    "arrivedFor": "for {name}",
+    "import": "Import",
+    "dismiss": "Dismiss",
+    "busy": "A list is downloading: wait for it to finish before opening another.",
+    "fileFilter": "Text file"
   }
 }

@@ -189,6 +189,12 @@ pub const PREVIEW_SUPERSEDED: &str = "errors.previewSuperseded";
 // breaks off means "try that one again".
 pub const UPDATE_REGISTRY_UNAVAILABLE: &str = "errors.updateRegistryUnavailable";
 pub const UPDATE_DOWNLOAD_FAILED: &str = "errors.updateDownloadFailed";
+// Lists of links (§4.8).
+pub const LINK_LIST_TOO_LARGE: &str = "errors.linkListTooLarge";
+pub const LINK_LIST_EMPTY: &str = "errors.linkListEmpty";
+pub const LINK_REFUSED: &str = "errors.linkRefused";
+pub const LINK_TOO_LARGE: &str = "errors.linkTooLarge";
+pub const DOWNLOADS_FOLDER_NOT_FOUND: &str = "errors.downloadsFolderNotFound";
 // Library transfer (EXPORT§7.3). The inspection says the same refusals with
 // their count and version (`transfer::Refusal`); these are what the import
 // itself returns when one is met anyway.

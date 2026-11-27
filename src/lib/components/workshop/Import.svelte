@@ -6,6 +6,7 @@
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import BulkImport from "./BulkImport.svelte";
+  import LinkList from "./LinkList.svelte";
   import ImportReport from "./ImportReport.svelte";
   import Field from "$lib/components/ui/Field.svelte";
   import { convertCmGrids, scanCmPresets, type CmImportReport, type CmScan } from "$lib/launch/cmImport";
@@ -152,6 +153,8 @@
       {t("import.chooseParentFolder")}
     </button>
   </section>
+
+  <LinkList />
 
   <!-- Grilles Content Manager (§6). La carte est la proposition, la section en
        dessous le point d'entrée permanent. -->

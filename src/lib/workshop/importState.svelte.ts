@@ -10,6 +10,7 @@ import { getUiPref, setUiPref } from "$lib/uiPrefs.svelte";
 import { bumpLibraryVersion } from "$lib/library/libraryVersion.svelte";
 import { listPendingFolders } from "./pending";
 import { errorText } from "$lib/errors";
+import { requestSection } from "$lib/shell/nav.svelte";
 import {
   cancelImport,
   executeBulkImport,
@@ -565,6 +566,13 @@ function natureBreakdown(report: ArchiveResult[]): string | null {
   return t("importOverlay.summaryNatures", { list: parts.join(", ") });
 }
 
+async function openDroppedList(path: string): Promise<void> {
+  const { loadLinkList } = await import("./linkList.svelte");
+  await loadLinkList(path);
+  // Shown even when the file was refused: the import screen says why.
+  await requestSection("import");
+}
+
 /** À appeler une seule fois, depuis la racine de l'app (§4.2 : glisser-déposer partout). */
 export function initGlobalDragDrop(): () => void {
   const unlistenDrop = getCurrentWebview().onDragDropEvent((event) => {
@@ -575,7 +583,10 @@ export function initGlobalDragDrop(): () => void {
     // strictement rien — pas d'import, et aucun retour non plus.
     const dropped = event.payload.paths;
     splitDroppedPaths(dropped)
-      .then(({ archives, folders }) => {
+      .then(({ archives, folders, lists }) => {
+        // A list of links (§4.8) opens the import screen with it, whatever
+        // else came with it. Imported lazily: the list module imports this one.
+        if (lists.length) void openDroppedList(lists[0]);
         if (archives.length) return runImport({ paths: archives, folder: false, copy: false });
         // Un lot mêlant archives et dossiers est rare ; les archives passent
         // d'abord, les dossiers restent à redéposer plutôt que de lancer deux

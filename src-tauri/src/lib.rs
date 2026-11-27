@@ -22,6 +22,7 @@ mod config;
 mod cup;
 mod deploy;
 mod detect;
+mod downloads_watch;
 mod driver;
 mod driverapply;
 mod electronics;
@@ -51,6 +52,7 @@ mod layers;
 mod libpath;
 mod library;
 mod library_columns;
+mod linklist;
 mod lods;
 mod logo_search;
 mod logos;
@@ -443,6 +445,11 @@ pub fn run() {
             commands::online::online_track_activity,
             commands::online::online_ping,
             commands::online::download_online_content,
+            commands::linklist::read_link_list,
+            commands::linklist::download_link,
+            commands::linklist::watch_downloads_start,
+            commands::linklist::watch_downloads_poll,
+            commands::linklist::watch_downloads_stop,
             commands::online::get_online_store,
             commands::online::save_online_store,
             commands::others::list_other_mods,

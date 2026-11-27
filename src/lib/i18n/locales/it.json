@@ -1027,7 +1027,12 @@
     "versionIsActive": "È la versione installata. Attivane un'altra prima di eliminarla.",
     "packNotFound": "Questo pack non esiste più: nessuna delle sue mod è nella libreria.",
     "updateRegistryUnavailable": "Il registro degli aggiornamenti non risponde al momento. Riprova più tardi.",
-    "updateDownloadFailed": "Il download dell'aggiornamento si è interrotto. Riprova."
+    "updateDownloadFailed": "Il download dell'aggiornamento si è interrotto. Riprova.",
+    "linkListTooLarge": "Questo file è troppo grande per essere un elenco di link (oltre 1 MB).",
+    "linkListEmpty": "Nessun indirizzo in questo file.",
+    "linkRefused": "Pit Box non scarica questo indirizzo.",
+    "linkTooLarge": "Download interrotto: oltre 16 GB.",
+    "downloadsFolderNotFound": "Cartella Download non trovata."
   },
   "pack": {
     "tabMembers": "Mod",
@@ -1262,5 +1267,32 @@
       "snow": "Neve e nevischio",
       "temperature": "Temperatura"
     }
+  },
+  "linkList": {
+    "title": "Elenco di link",
+    "hint": "Il .txt di indirizzi che accompagna un campionato o un pack di mod.",
+    "choose": "Scegli un .txt",
+    "another": "Altro elenco",
+    "close": "Chiudi",
+    "count": "{count} indirizzo/i",
+    "download": "Scarica",
+    "open": "Apri",
+    "downloadSelection": "Scarica la selezione ({count})",
+    "stop": "Ferma",
+    "refusedLocal": "Indirizzo della tua rete locale: ignorato",
+    "refusedCredentials": "Indirizzo con credenziali: ignorato",
+    "page": "Pagina web",
+    "known": "Già importato: {name}",
+    "imported": "Importato",
+    "wasPage": "È una pagina: aprila nel browser",
+    "opened": "Aperto nel browser",
+    "watchToggle": "Controlla Download dopo « Apri »",
+    "watching": "Pit Box controlla Download",
+    "arrived": "{name} è arrivato",
+    "arrivedFor": "per {name}",
+    "import": "Importa",
+    "dismiss": "Ignora",
+    "busy": "Un elenco è in download: attendi la fine prima di aprirne un altro.",
+    "fileFilter": "File di testo"
   }
 }

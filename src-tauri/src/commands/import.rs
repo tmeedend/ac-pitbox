@@ -140,12 +140,15 @@ pub async fn execute_bulk_import(
 pub struct DroppedPaths {
     pub archives: Vec<String>,
     pub folders: Vec<String>,
+    /// `.txt` files: lists of links (§4.8), read by the import screen.
+    pub lists: Vec<String>,
 }
 
 #[tauri::command]
 pub fn split_dropped_paths(paths: Vec<String>) -> DroppedPaths {
     let mut archives = Vec::new();
     let mut folders = Vec::new();
+    let mut lists = Vec::new();
     for p in paths {
         let path = std::path::Path::new(&p);
         if path.is_dir() {
@@ -162,11 +165,17 @@ pub fn split_dropped_paths(paths: Vec<String>) -> DroppedPaths {
             // qui peut dire si c'en est un — la question coûte un parsing, pas
             // une extension, donc elle ne se tranche pas ici.
             folders.push(p);
+        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("txt")) {
+            lists.push(p);
         }
-        // Tout le reste (un .txt lâché par mégarde) est ignoré : c'est le seul
-        // cas où ne rien faire est la bonne réponse.
+        // Everything else is ignored: the one case where doing nothing is the
+        // right answer.
     }
-    DroppedPaths { archives, folders }
+    DroppedPaths {
+        archives,
+        folders,
+        lists,
+    }
 }
 
 /// Résout un conflit flou (§4.2) : action = "keep_both" | "replace" | "layer".

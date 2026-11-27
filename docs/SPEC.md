@@ -80,7 +80,7 @@ Deux sources, même pipeline :
 
 **Copier / déplacer** : un réglage par défaut mémorisé. Déplacement **adaptatif** : même disque → renommage instantané ; disques différents → copie, puis suppression après vérification.
 
-**Interface** : glisser-déposer partout, archives **et** dossiers (le tri est fait côté backend, `split_dropped_paths`) ; un écran d'import dédié pour les options. **Un mod importé est activé par défaut** — de même une app et un « autre mod » (§7.3). **Un seul lot tourne à la fois.**
+**Interface** : glisser-déposer partout, archives **et** dossiers, et listes de liens en `.txt` (§4.8) (le tri est fait côté backend, `split_dropped_paths`) ; un écran d'import dédié pour les options. **Un mod importé est activé par défaut** — de même une app et un « autre mod » (§7.3). **Un seul lot tourne à la fois.**
 
 ### 4.2bis Progression, estimation et annulation d'un lot
 
@@ -350,6 +350,29 @@ Pit Box annonce qu'un mod a une nouvelle version et l'installe en un clic, **par
 **Une archive ou le navigateur** : la réponse de `/get` n'est téléchargée que si elle est **une archive reconnue à ses premiers octets** (zip, 7z, rar) ; une page web, un mur de connexion ou un refus s'ouvrent dans le **navigateur**, et l'utilisateur glisse ensuite l'archive. Aucune liste d'hébergeurs. Les entrées `limited` du registre tombent dans ce cas.
 
 **Le client HTTP** est celui de l'enrichissement Wikipédia (`http.rs`, WinHTTP) : pas de dépendance nouvelle.
+
+### 4.8 Listes de liens
+
+Un championnat ou un pack s'accompagne souvent d'un `.txt` plein d'adresses des mods nécessaires. Pit Box le lit et propose de récupérer ce qu'il désigne, par les règles des mises à jour (§4.7) : **rien ne part sans un clic, rien ne s'exécute, et tout ce qui arrive passe par l'import ordinaire**.
+
+**Où** : une carte « Liste de liens » dans Fichiers › Import, et le glisser-déposer partout (§4.2) — un `.txt` déposé sur n'importe quel écran ouvre Fichiers › Import avec sa liste. Une liste à la fois : une nouvelle remplace la précédente, sauf pendant un téléchargement, où elle est refusée. La liste n'est pas gardée d'un démarrage à l'autre.
+
+**La lecture** : toute adresse `http://` ou `https://` du texte, quelle que soit sa mise en forme (une par ligne, au milieu d'une phrase, en Markdown ou en BBCode), sans la ponctuation qui la suit ; une adresse en double n'apparaît qu'une fois. Le texte de sa ligne, l'adresse retirée, lui sert de nom. Un fichier de plus de 1 Mo ou sans aucune adresse est refusé, avec la raison. **Aucune requête n'est faite à la lecture** : tout ce que la liste montre se déduit de l'adresse et de la base.
+
+**Chaque adresse reçoit un état, avant tout téléchargement :**
+
+- **Refusée** — une adresse qui vise cette machine ou son réseau : `localhost`, une adresse IP privée, de bouclage ou locale au lien, toute adresse IP écrite sous une forme numérique ancienne (`0x7f.0.0.1`) ou en IPv6, un nom sans point ou en `.local`, `.lan`, `.home`, `.internal`, une adresse qui porte un identifiant (`user@`). Elle est montrée grisée avec sa raison, sans aucun geste possible : un `.txt` ne doit pas pouvoir faire appeler par Pit Box, ni par le navigateur, une box ou un NAS.
+- **Page** — une adresse en `http://` (non chiffrée) ou qui porte un fragment `#` (jamais envoyé au serveur : c'est la page qui le lit, comme la clé d'un lien Mega). Pit Box ne la télécharge pas : « Ouvrir » la passe au navigateur.
+- **À télécharger** — toutes les autres. « Télécharger » applique la règle de §4.7 : une archive reconnue à ses premiers octets va à l'import, tout le reste (page d'hébergeur, mur de connexion, refus) devient **Page**.
+- **Déjà importée** — une adresse dont le dernier segment est un nom d'archive (`.zip`, `.7z`, `.rar`) que la bibliothèque connaît déjà comme archive d'origine d'un mod, d'une app, d'une couche ou d'un complément. Le mod est nommé ; l'adresse reste téléchargeable, mais décochée.
+
+**Télécharger** : par ligne, ou « Télécharger la sélection » pour les adresses cochées (toutes les **À télécharger** sauf les déjà importées, au départ), l'une après l'autre. Mêmes garanties qu'une mise à jour : un seul téléchargement à la fois et jamais pendant un import, la progression et l'arrêt dans le même toast, l'archive dans le dossier temporaire puis supprimée après l'import. Une adresse qui se révèle être une page **ne s'ouvre pas d'elle-même** — la sélection continue, et la ligne passe à « Ouvrir » : dix onglets ne s'ouvrent pas sans qu'on l'ait demandé. Un téléchargement s'arrête au-delà de **16 Go**. WinHTTP suit les redirections, mais jamais d'`https` vers `http`.
+
+**Après un « Ouvrir », Pit Box regarde le dossier Téléchargements** de Windows, pour proposer l'archive que le navigateur y dépose :
+
+- **Seulement à ce moment-là** : la surveillance démarre au premier « Ouvrir », se voit sur la carte (« Pit Box regarde Téléchargements », avec « Arrêter »), et s'arrête avec la liste, sur « Arrêter », après 30 minutes sans archive nouvelle, ou à la fermeture de l'app. Une case de la carte la désactive pour de bon (`ui_prefs.json`).
+- **Ce qu'elle lit** : toutes les 2 secondes, les noms et tailles du seul dossier Téléchargements, sans descendre dans ses sous-dossiers — une lecture de dossier, rien d'autre. Ce qui y était au démarrage de la surveillance est ignoré. Une archive nouvelle compte comme arrivée quand sa taille n'a pas bougé entre deux regards (un fichier en cours d'écriture n'est jamais proposé).
+- **Ce qu'elle fait** : rien sans un clic. L'archive arrivée s'affiche sur la carte avec « Importer » ; quand le site d'où le navigateur l'a reçue (`Zone.Identifier`, ESPACE§8.1) est celui d'une adresse ouverte, la ligne de cette adresse la porte. L'import est l'import ordinaire, et le fichier reste dans Téléchargements.
 
 ---
 

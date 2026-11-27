@@ -113,6 +113,9 @@ export const StorageKey = {
   gameFolderSelected: `${PREFIX}.gamefolder.selected`,
   modUpdatesIgnored: `${PREFIX}.modUpdates.ignored`,
   modUpdatesAnnounced: `${PREFIX}.modUpdates.announced`,
+  /** Whether a list of links may watch the Downloads folder (§4.8): "0" when
+   * switched off. Born in `ui_prefs.json`. */
+  linkListWatchDownloads: `${PREFIX}.linkList.watchDownloads`,
   /** The delete confirmation's "How it works" panel (ESPACE§4.4), hidden by
    * "Do not show again". Born in `ui_prefs.json`. */
   showcaseHowItWorksHidden: `${PREFIX}.showcase.howItWorksHidden`,

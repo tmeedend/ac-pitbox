@@ -268,6 +268,7 @@ pub(crate) fn start_services(app: &App, conn: Connection) {
     // cours, et ménage des téléchargements qu'un arrêt brutal a laissés
     // dans le dossier temporaire — au démarrage, aucun n'est en cours.
     app.manage(commands::updates::UpdateDownloadControl::default());
+    app.manage(commands::linklist::DownloadsWatch::default());
     // The game folder index of the session (DOSSIER§5.3): empty until
     // the screen asks for a first scan.
     app.manage(gamestate::Store::default());

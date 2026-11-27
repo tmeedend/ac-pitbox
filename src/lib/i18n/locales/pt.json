@@ -1027,7 +1027,12 @@
     "versionIsActive": "Esta é a versão instalada. Ative outra antes de excluí-la.",
     "packNotFound": "Este pack não existe mais: nenhum dos seus mods está na biblioteca.",
     "updateRegistryUnavailable": "O registro de atualizações não está respondendo agora. Tente novamente mais tarde.",
-    "updateDownloadFailed": "O download da atualização foi interrompido. Tente novamente."
+    "updateDownloadFailed": "O download da atualização foi interrompido. Tente novamente.",
+    "linkListTooLarge": "Este arquivo é grande demais para ser uma lista de links (mais de 1 MB).",
+    "linkListEmpty": "Nenhum endereço neste arquivo.",
+    "linkRefused": "O Pit Box não baixa este endereço.",
+    "linkTooLarge": "Download interrompido: mais de 16 GB.",
+    "downloadsFolderNotFound": "Pasta Downloads não encontrada."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -1262,5 +1267,32 @@
       "snow": "Neve e água-neve",
       "temperature": "Temperatura"
     }
+  },
+  "linkList": {
+    "title": "Lista de links",
+    "hint": "O .txt de endereços que acompanha um campeonato ou um pack de mods.",
+    "choose": "Escolher um .txt",
+    "another": "Outra lista",
+    "close": "Fechar",
+    "count": "{count} endereço(s)",
+    "download": "Baixar",
+    "open": "Abrir",
+    "downloadSelection": "Baixar a seleção ({count})",
+    "stop": "Parar",
+    "refusedLocal": "Endereço da sua rede local: ignorado",
+    "refusedCredentials": "Endereço com credenciais: ignorado",
+    "page": "Página web",
+    "known": "Já importado: {name}",
+    "imported": "Importado",
+    "wasPage": "É uma página: abra no navegador",
+    "opened": "Aberto no navegador",
+    "watchToggle": "Vigiar Downloads após « Abrir »",
+    "watching": "O Pit Box está vigiando Downloads",
+    "arrived": "{name} chegou",
+    "arrivedFor": "para {name}",
+    "import": "Importar",
+    "dismiss": "Ignorar",
+    "busy": "Uma lista está sendo baixada: espere terminar antes de abrir outra.",
+    "fileFilter": "Arquivo de texto"
   }
 }

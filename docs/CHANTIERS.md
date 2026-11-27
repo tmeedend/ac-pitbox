@@ -1709,6 +1709,32 @@ de reprendre. En cas d'écart, la spec fait foi.
         réimporter l'archive d'un autre mod sans fichiers n'aurait rien
         ramené, en silence.
 
+- [ ] **Listes de liens (§4.8) — livré le 2026-11-27, pas encore essayé sur
+      une vraie liste.** Un `.txt` d'adresses lu dans Fichiers › Import (ou
+      déposé n'importe où), chaque adresse avec son état (refusée, page, à
+      télécharger, déjà importée), le téléchargement par la règle des mises à
+      jour, et la surveillance du dossier Téléchargements après un « Ouvrir ».
+      Code : `linklist.rs`, `downloads_watch.rs`, `commands/linklist.rs`,
+      `workshop/linkList.svelte.ts`, `LinkList.svelte`.
+      **Choix d'implémentation** : la surveillance est un sondage toutes les
+      2 s piloté par l'écran, pas `ReadDirectoryChangesW` ni une crate — une
+      lecture de dossier, quelques minutes par mois, rien à arrêter à la
+      fermeture. La reconnaissance « déjà importée » ne compare que le nom
+      d'archive de l'adresse : une page (Overtake, Mega) ne dit pas ce
+      qu'elle contient, et aucune requête ne part avant un clic.
+      **Reste :**
+      - **L'essai réel** : la liste d'un vrai championnat, un lien direct, un
+        lien Mega ouvert puis l'archive proposée depuis Téléchargements.
+      - **Limite connue** : WinHTTP suit les redirections sans que l'hôte
+        d'arrivée soit revérifié. Il refuse `https` → `http`, et une adresse
+        privée en `https` échoue presque toujours sur son certificat, mais ce
+        n'est pas une garantie. Même limite pour un nom public qui se résout
+        en adresse privée (`127.0.0.1.nip.io`) : le refus se fait sur
+        l'adresse écrite, pas sur ce que le DNS en dit.
+      - **Rattacher une archive à sa ligne** ne marche que si le navigateur
+        a écrit le site dans `Zone.Identifier` ; sinon l'archive est
+        proposée sans ligne, ce qui suffit pour l'importer.
+
 - [ ] **Dossier du jeu — lot 1 livré, le lot 2 (les tailles) reste.**
       Livré (`SPEC-etat-dossier.md`) : l'onglet Fichiers › Dossier du jeu,
       son scan (`src-tauri/src/gamestate/`), le partage de l'Atelier en

@@ -1027,7 +1027,12 @@
     "versionIsActive": "Das ist die installierte Version. Aktiviere eine andere, bevor du sie löschst.",
     "packNotFound": "Dieses Pack existiert nicht mehr: keine seiner Mods ist in der Bibliothek.",
     "updateRegistryUnavailable": "Das Update-Verzeichnis ist gerade nicht erreichbar. Später erneut versuchen.",
-    "updateDownloadFailed": "Der Download des Updates wurde unterbrochen. Erneut versuchen."
+    "updateDownloadFailed": "Der Download des Updates wurde unterbrochen. Erneut versuchen.",
+    "linkListTooLarge": "Diese Datei ist zu groß für eine Linkliste (über 1 MB).",
+    "linkListEmpty": "Keine Adresse in dieser Datei.",
+    "linkRefused": "Pit Box lädt diese Adresse nicht herunter.",
+    "linkTooLarge": "Download abgebrochen: über 16 GB.",
+    "downloadsFolderNotFound": "Downloads-Ordner nicht gefunden."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -1262,5 +1267,32 @@
       "snow": "Schnee und Schneeregen",
       "temperature": "Temperatur"
     }
+  },
+  "linkList": {
+    "title": "Linkliste",
+    "hint": "Die .txt mit Adressen, die einer Meisterschaft oder einem Mod-Pack beiliegt.",
+    "choose": ".txt auswählen",
+    "another": "Andere Liste",
+    "close": "Schließen",
+    "count": "{count} Adresse(n)",
+    "download": "Herunterladen",
+    "open": "Öffnen",
+    "downloadSelection": "Auswahl herunterladen ({count})",
+    "stop": "Stoppen",
+    "refusedLocal": "Adresse im lokalen Netzwerk: ignoriert",
+    "refusedCredentials": "Adresse mit Zugangsdaten: ignoriert",
+    "page": "Webseite",
+    "known": "Bereits importiert: {name}",
+    "imported": "Importiert",
+    "wasPage": "Das ist eine Seite: im Browser öffnen",
+    "opened": "Im Browser geöffnet",
+    "watchToggle": "Downloads nach „Öffnen“ beobachten",
+    "watching": "Pit Box beobachtet Downloads",
+    "arrived": "{name} ist angekommen",
+    "arrivedFor": "für {name}",
+    "import": "Importieren",
+    "dismiss": "Ignorieren",
+    "busy": "Eine Liste wird heruntergeladen: warte, bis sie fertig ist, bevor du eine andere öffnest.",
+    "fileFilter": "Textdatei"
   }
 }

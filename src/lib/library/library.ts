@@ -406,8 +406,8 @@ export function cancelImport(): Promise<void> {
  * dossier de mod comme un fichier quelconque. */
 export function splitDroppedPaths(
   paths: string[],
-): Promise<{ archives: string[]; folders: string[] }> {
-  return invoke<{ archives: string[]; folders: string[] }>("split_dropped_paths", { paths });
+): Promise<{ archives: string[]; folders: string[]; lists: string[] }> {
+  return invoke<{ archives: string[]; folders: string[]; lists: string[] }>("split_dropped_paths", { paths });
 }
 
 export function importArchives(
