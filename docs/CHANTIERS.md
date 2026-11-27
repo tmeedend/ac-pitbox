@@ -1947,7 +1947,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       sur 5 avaient déjà convergé là spontanément, sans classe partagée ;
       Réglages à 15px était l'écart, pas la référence) ; quelques `.lbl`/
       `.lbl-key` ponctuels (`BulkEditPanel`, `OpponentsBlock`, `WeatherBlock`,
-      `Transversal`). **Explicitement laissé de côté** (décidé avec
+      `Transversal`). Tailles relevées sur retour UX (2026-11-27) : `.lbl`
+      9 → 10 px, `.lbl-key` 8 → 9,5 px, toujours dans cet ordre — les
+      tailles citées par `CIBLE-reglages-session.md` et `LOT2` sont donc
+      antérieures. **Explicitement laissé de côté** (décidé avec
       l'utilisateur, à traiter séparément si besoin) : les libellés de champ
       de formulaire (Réglages, Chemins, filtres bibliothèque — rôle différent
       d'une clé de fiche technique en lecture seule, même si visuellement

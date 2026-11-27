@@ -145,7 +145,9 @@ Le pays absent ne laisse pas de case vide : la carte se referme dessus.
 La météo se dessine comme sur l'écran de session : le pictogramme d'une météo
 simple — celui de l'intention que porte le nom du dossier, pour une saison
 importée qui nomme les dossiers de son auteur —, la bande des créneaux d'un
-plan, l'intention d'un plan tiré au lancement.
+plan, l'intention d'un plan tiré au lancement. Un tel dossier se **nomme**
+aussi par cette intention (« Quelques nuages », jamais `sol_02_few_clouds`) ;
+seul un dossier dont le nom n'en porte aucune s'affiche tel qu'il est écrit.
 
 ### 5.2 Les anomalies remontent
 
@@ -630,6 +632,13 @@ calendrier se change dans le bloc de l'épreuve (*avancer*, *reculer*).
 La frise du §2, les surcharges du §5.3, et le bouton de lancement. La frise
 superpose les créneaux météo et les sessions à la même échelle, comme au
 `METEO§2` ; les ruptures de lancement y sont marquées.
+
+**Chaque lancement a son ciel**, la bannière d'ambiance de l'écran de session
+(`SESSION§3.3`), mêmes règles : sa météo (un plan à créneaux fixes en
+colonnes), à son heure, sur la course du soleil du circuit à la date de la
+manche — une journée générique quand elle est inconnue. Ni vent ni saison :
+une manche n'en porte pas. Les contrôles du lancement y sont translucides,
+comme dans le bloc Conditions.
 
 **Une course sans historique n'a pas de durée estimée.** C'est le cas normal à
 l'import : on n'a jamais roulé sur ces circuits avec ces voitures, donc la

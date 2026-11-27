@@ -6,8 +6,12 @@
   // import, drawn as such, not as a fault.
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Round, RoundView, WeatherChoice } from "$lib/championship/championship";
-  import { weatherName, weathers } from "$lib/championship/weatherNames.svelte";
+  import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
+  import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
+  import { trackSun, type TrackSun } from "$lib/launch/launch";
+  import { scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
+  import { tileOfPlan } from "$lib/weather/plans";
   import WeatherBadge from "./WeatherBadge.svelte";
   import type { WeatherSlot } from "$lib/weather/weather";
 
@@ -41,6 +45,52 @@
     return plan && "fixed" in plan.content ? plan.content.fixed : null;
   }
 
+  // Each launch over its own sky, as on the session screen (CHAMP§14.3,
+  // SESSION§3.3): its weather, at its hour, on this track's day. The sun's
+  // course comes from the track and the round's date; without it, a generic
+  // day.
+  let sun = $state<TrackSun | null>(null);
+  $effect(() => {
+    const id = round.track_id;
+    const layout = round.track_layout;
+    const date = round.date;
+    let stale = false;
+    trackSun(id, layout, date)
+      .then((s) => {
+        if (!stale) sun = s;
+      })
+      .catch((e) => {
+        console.warn("track sun not read", e);
+        if (!stale) sun = null;
+      });
+    return () => {
+      stale = true;
+    };
+  });
+
+  /** What a launch's weather gives the banner: a simple weather by its intent,
+   * a fixed plan by its slots, a generated one by its typical condition. */
+  function ambienceWeather(w: WeatherChoice): AmbienceWeather {
+    if (w.type === "simple") return { condition: intentOf(w) ?? "few_clouds" };
+    const plan = weathers.plans.find((p) => p.id === w.id);
+    if (!plan) return { condition: "few_clouds" };
+    return "fixed" in plan.content ? { slots: plan.content.fixed } : { condition: tileOfPlan(plan) };
+  }
+
+  function scenesOf(li: number): AmbienceScene[] {
+    const o = round.launches[li].overrides;
+    const hour = o.time_hours ?? round.overrides.time_hours ?? season.time_hours;
+    const airC = o.ambient_c ?? round.overrides.ambient_c ?? season.ambient_c;
+    return scenesFor(ambienceWeather(weatherOf(li)), hour, {
+      sun,
+      windKmh: null,
+      windDeg: null,
+      season: null,
+      airC,
+      date: sun?.date ?? round.date,
+    });
+  }
+
   /** Each launch takes room after its length, an unknown race an hour. */
   function weight(li: number): number {
     const tl = status?.launches[li]?.timeline ?? [];
@@ -55,6 +105,7 @@
     {@const w = weatherOf(li)}
     {@const lv = status?.launches[li]}
     <div class="group" style:flex={weight(li)}>
+      <WeatherAmbience scenes={scenesOf(li)} />
       <div class="tag mono">
         <span>{t("championship.round.launchN", { n: li + 1 })}{#if lv?.run} · {t("championship.round.run")}{/if}</span>
         <span class="wx"><WeatherBadge weather={w} size={16} band={false} /></span>
@@ -84,11 +135,28 @@
     gap: 0;
     align-items: stretch;
   }
+  /* A launch over its own sky. Its own stacking context, so the ambience's
+     `z-index: -1` stays above the block and below the band and the button.
+     Over the sky, the same glass as the session's Conditions block
+     (ConditionsBlock.svelte, `.glass`): the app's ground and line tokens
+     made translucent, the greys lifted, the loose text shadowed. */
   .group {
     min-width: 160px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    position: relative;
+    isolation: isolate;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    --muted: #b3b7c2;
+    --panel2: rgb(10 10 15 / 0.5);
+    --bg: rgb(8 8 12 / 0.55);
+    --raised: rgb(30 30 38 / 0.55);
+    --line: rgb(255 255 255 / 0.12);
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.85),
+      0 0 6px rgb(0 0 0 / 0.5);
   }
   .group .btn {
     align-self: flex-start;

@@ -103,6 +103,15 @@
     if (!slots || slots.length <= 1) return;
     slots.splice(i, 1);
   }
+  /** The one length the field shows: an old plan of unequal slots shows the
+   * length equalising would give it. */
+  const slotLength = $derived(
+    slots && slots.length > 0 ? (hasUnequalDurations(slots) ? equalisedDuration(slots) : slots[0].duration_min) : 20,
+  );
+  function setSlotLength(minutes: number) {
+    if (!slots) return;
+    for (const s of slots) s.duration_min = minutes;
+  }
   function equalise() {
     if (!slots) return;
     const minutes = equalisedDuration(slots);
@@ -191,6 +200,15 @@
 
         {#if slots}
           <PlanBand {slots} timeline={[]} />
+          <!-- One length for every slot: base-schedule, the only controller
+               that plays a plan of Pit Box, plays equal slots only (METEO§6).
+               The model keeps a length per slot for a controller to come; the
+               editor no longer lets them part. -->
+          <label class="row">
+            <span class="lbl-key">{t("weatherPlan.slotLength")}</span>
+            <NumberStepper width={70} min={1} max={1440} value={slotLength} onchange={setSlotLength} />
+            <span class="unit">{t("weatherPlan.minutes")}</span>
+          </label>
           <div class="slots">
             {#each slots as slot, i (i)}
               <div class="slot">
@@ -200,14 +218,6 @@
                     <option value={c.value}>{t(c.key)}</option>
                   {/each}
                 </select>
-                <NumberStepper
-                  width={70}
-                  min={1}
-                  max={1440}
-                  value={slot.duration_min}
-                  onchange={(v) => (slot.duration_min = v)}
-                />
-                <span class="unit">{t("weatherPlan.minutes")}</span>
                 <button type="button" class="icon" title={t("weatherPlan.moveUp")} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
                 <button type="button" class="icon" title={t("weatherPlan.moveDown")} disabled={i === slots.length - 1} onclick={() => move(i, 1)}>↓</button>
                 <button type="button" class="icon" title={t("weatherPlan.remove")} disabled={slots.length <= 1} onclick={() => remove(i)}>✕</button>

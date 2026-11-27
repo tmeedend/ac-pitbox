@@ -177,8 +177,15 @@
   .nstep-input.zero {
     color: var(--faint);
   }
+  /* The arrows of a form field are 22px wide (16 before: a hard target for a
+     mouse). The field grows by the 6px they gained, so the number keeps the
+     room its caller's `width` was chosen for. */
   .nstep.field {
     height: 32px;
+    width: calc(var(--nstep-w, 70px) + 6px);
+  }
+  .nstep.field .nstep-arrows {
+    width: 22px;
   }
   .nstep.field .nstep-input {
     font-size: 13px;
@@ -209,7 +216,7 @@
     padding: 0;
   }
   .nstep.field .nstep-btn {
-    font-size: 7px;
+    font-size: 9px;
   }
   .nstep.compact .nstep-btn {
     font-size: 5.5px;

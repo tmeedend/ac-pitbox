@@ -383,6 +383,8 @@
       "keep": "Garder la vue en cours"
     },
     "bigpictureViewHint": "Ce que la bibliothèque affiche en Big Picture. Le réglage habituel est retrouvé en sortant.",
+    "weatherAnimations": "Animer la météo de l'écran de session",
+    "weatherAnimationsHint": "Soleil, nuages, pluie et neige bougent derrière les Conditions. Décoché, la scène reste fixe.",
     "tabWiki": "Wikipédia",
     "tabWikiHint": "L'extrait d'article affiché sur la fiche d'une voiture ou d'un circuit."
   },
@@ -1080,8 +1082,6 @@
     "fuelLabel": "Conso carburant",
     "tyreLabel": "Usure pneus",
     "laps": "Tours",
-    "wxMore": "Plus de météos",
-    "wxLess": "Moins",
     "wxClear": "Beau",
     "wxFewClouds": "Quelques nuages",
     "wxOvercast": "Couvert",
@@ -3558,6 +3558,7 @@
     "kindFixed": "Créneaux",
     "kindGenerated": "Intention",
     "addSlot": "Ajouter un créneau",
+    "slotLength": "Durée de chaque créneau",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "remove": "Retirer",

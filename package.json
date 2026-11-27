@@ -34,6 +34,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@lucide/svelte": "1.70.0",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-notification": "^2",

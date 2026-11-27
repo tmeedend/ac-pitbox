@@ -35,7 +35,7 @@
   } from "$lib/shell/gamepadDevices.svelte";
   import { checkModUpdates, modUpdates } from "$lib/library/modUpdates.svelte";
   import { onlineWatchOn } from "$lib/online/watch.svelte";
-  import { setUiPref } from "$lib/uiPrefs.svelte";
+  import { peekUiPref, setUiPref } from "$lib/uiPrefs.svelte";
   import { StorageKey } from "$lib/storage";
 
   import { errorText } from "$lib/errors";
@@ -402,6 +402,19 @@
           <span>{t("online.settingWatch")}</span>
         </label>
         <p class="hint">{t("online.settingWatchHint")}</p>
+      </section>
+
+      <!-- Applied at once: the banner reads it as it draws (SESSION§3.3). -->
+      <section class="lang-section">
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={peekUiPref(StorageKey.weatherAnimations) !== "0"}
+            onchange={(e) => setUiPref(StorageKey.weatherAnimations, e.currentTarget.checked ? "1" : "0")}
+          />
+          <span>{t("settings.weatherAnimations")}</span>
+        </label>
+        <p class="hint">{t("settings.weatherAnimationsHint")}</p>
       </section>
 
       <section class="lang-section">

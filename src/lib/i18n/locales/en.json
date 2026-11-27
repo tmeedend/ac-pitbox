@@ -383,6 +383,8 @@
       "keep": "Keep the current view"
     },
     "bigpictureViewHint": "What the library shows in Big Picture. Your usual setting comes back on the way out.",
+    "weatherAnimations": "Animate the weather on the session screen",
+    "weatherAnimationsHint": "Sun, clouds, rain and snow move behind the Conditions. Unticked, the scene stays still.",
     "tabWiki": "Wikipedia",
     "tabWikiHint": "The article shown on a car's or a circuit's fiche."
   },
@@ -1080,8 +1082,6 @@
     "fuelLabel": "Fuel consumption",
     "tyreLabel": "Tyre wear",
     "laps": "Laps",
-    "wxMore": "More weather",
-    "wxLess": "Fewer",
     "wxClear": "Clear",
     "wxFewClouds": "Few clouds",
     "wxOvercast": "Overcast",
@@ -3558,6 +3558,7 @@
     "kindFixed": "Slots",
     "kindGenerated": "Intent",
     "addSlot": "Add a slot",
+    "slotLength": "Length of each slot",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "remove": "Remove",

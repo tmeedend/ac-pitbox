@@ -23,7 +23,7 @@
     WeatherChoice,
   } from "$lib/championship/championship";
   import type { ConditionKey } from "$lib/championship/edit";
-  import { optionName, weathers } from "$lib/championship/weatherNames.svelte";
+  import { optionName, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
   let {
@@ -162,7 +162,7 @@
     <span class="lbl">{t("championship.cond.weather")}</span>
     <select class="input" value={weatherValue(w.value as WeatherChoice)} onchange={(e) => pickWeather(e.currentTarget.value)}>
       {#if (w.value as WeatherChoice).type === "simple" && !weathers.options.some((o) => o.weather === (w.value as { weather: string }).weather)}
-        <option value={weatherValue(w.value as WeatherChoice)}>{(w.value as { weather: string }).weather}</option>
+        <option value={weatherValue(w.value as WeatherChoice)}>{weatherName(w.value as WeatherChoice)}</option>
       {/if}
       <optgroup label={t("championship.cond.simpleWeathers")}>
         {#each weathers.options as o (o.id)}

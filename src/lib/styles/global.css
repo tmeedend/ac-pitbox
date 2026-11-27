@@ -249,7 +249,10 @@ body {
      (désactivé, ignoré). `--muted` est le gris le plus sombre qui reste
      confortable à lire. */
   color: var(--muted);
-  font-size: 9px;
+  /* 10px and 9.5px for `.lbl-key` below (from 9 and 8): at 8px a field's key
+     read as a smudge on a large screen. The two move together — a rubric is
+     never smaller than the keys it heads. */
+  font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -262,7 +265,7 @@ body {
 
 .lbl-key {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 1px;
 }
 
@@ -476,6 +479,27 @@ a {
 }
 .input.mono {
   font-size: 12px;
+}
+/* The arrow of a list, drawn by the app. The native one is painted flush
+   against the right border and ignores padding, so it looked glued to the
+   edge. Two half-squares make the chevron, in the label grey; the padding
+   on the right reserves its place so a long option never runs under it.
+   `:not([multiple])` is not only meaningful (a list box has no arrow): it
+   raises the selector above a component's own `.x { padding: … }` or
+   `background: …` (one class + Svelte's hash), which would otherwise take
+   the room back or wipe the chevron. */
+select.input:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 50%,
+    calc(100% - 10px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 /* --- Pastilles d'état --- */
