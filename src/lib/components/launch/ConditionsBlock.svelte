@@ -32,6 +32,8 @@
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
+  import { ambienceOf } from "$lib/weather/ambience";
+  import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
 
   let {
     setup,
@@ -205,7 +207,7 @@
     if (next === "plan" && !setup.weather_plan && planAside) setup.weather_plan = planAside;
     if (next === "live") setup.weather_live = liveAside ?? { ...LIVE_DEFAULTS };
     // Only a plan suggests air and wind of its own (METEO§9.1).
-    if (next !== "plan") onplanweather(null);
+    if (next !== "plan") onPlanBasis(null);
   }
 
   // What the session's own values still decide. With a plan, the track
@@ -223,6 +225,27 @@
   const airOff = $derived(mode === "live" && !!setup.weather_live?.real_temperature);
   const windOff = $derived(mode === "live" && !!setup.weather_live?.real_wind);
   const offTitle = $derived(t(mode === "live" ? "weatherPlan.liveFollows" : "weatherPlan.trackFollowsWeather"));
+
+  // The banner's sky (SESSION§3.3). Simple: the tile or condition picked. Plan:
+  // the tile the plan suggests air and wind from — its opening weather —, the
+  // tile still picked until the plan says. Live: the real sky is unknown until
+  // the game asks for it, so a neutral, lightly clouded one.
+  let planBasis = $state<string | null>(null);
+  function onPlanBasis(tile: string | null) {
+    planBasis = tile;
+    onplanweather(tile);
+  }
+  const ambience = $derived(
+    ambienceOf({
+      condition: mode === "live" ? "few_clouds" : mode === "plan" ? (planBasis ?? selectedIntent) : selectedIntent,
+      hour: setup.time_hours,
+      sun,
+      windKmh: setup.wind_speed_kmh,
+      windDeg: setup.wind_direction_deg,
+      season,
+      airC: setup.ambient_c,
+    }),
+  );
 </script>
 
 
@@ -253,7 +276,8 @@
 
 <!-- Les conditions, dans l'ordre où on les règle : la météo, ce qu'elle
      implique, la piste qu'elle laisse, l'heure, puis la saison. -->
-<section class="blk">
+<section class="blk ambient">
+  <WeatherAmbience {ambience} />
   <header class="blk-h"><span class="blk-t">{t("launch.conditionsLabel")}</span></header>
   <div class="blk-b cond">
   <!-- Two columns, as long as the block is wide enough (SESSION§3.3): what
@@ -274,7 +298,7 @@
   </div>
   {#if mode === "plan"}
     <WeatherPlanPicker {setup} firstCondition={conditionOfTile(selectedIntent)} openIfEmpty={planClicked}
-      onbasis={onplanweather}
+      onbasis={onPlanBasis}
     />
   {:else if mode === "live"}
     <LiveWeatherPanel {setup} />
@@ -521,6 +545,18 @@
 </section>
 
 <style>
+  /* The ambience banner sits behind the content (SESSION§3.3): its own
+     stacking context, so its `z-index: -1` stays above the block's background
+     and below every control. No `overflow: hidden` here — the banner clips
+     itself, and a tooltip of the block must still be free to overflow. */
+  /* The text shadow under the loose text (labels, notes, sunrise times) keeps
+     it legible over the brightest sky. Inherited, so it reaches the labels of
+     the child components too; the controls have their own opaque grounds. */
+  .blk.ambient {
+    position: relative;
+    isolation: isolate;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.65);
+  }
 
   /* Two columns while the block is wide enough, one below the other when it
      is not. A container query: the width that counts is the block's own. */

@@ -519,6 +519,17 @@ météo) ».
 - **Saison** optionnelle : un champ date (en premier) puis quatre cartes ;
   choisir une saison reporte la date du milieu de saison, corriger la date ne
   désélectionne pas la saison.
+- **Une bannière d'ambiance** derrière le haut du bloc montre ce qu'on vient de
+  régler : le ciel suit l'heure (même lever et coucher que la bande jour/nuit),
+  la couverture du ciel et la saison ; pluie, neige, brouillard et éclairs
+  s'animent, inclinés par la composante est–ouest du vent (un vent d'ouest
+  pousse vers la droite). Le ciel est la tuile en Simple, la météo d'ouverture
+  du plan en Plan, et un ciel neutre peu nuageux en Live, où le vrai ciel n'est
+  connu qu'en jeu. Une pluie d'hiver tombe en neige à 2 °C d'air ou moins,
+  jamais par la seule saison. **Elle ne gêne rien** : décorative, sous les
+  contrôles, fondue dans le fond du bloc ; une scène calme (soleil, nuages, nuit
+  claire) ne s'anime pas, l'animation s'arrête hors écran ou fenêtre cachée, et
+  se fige sous « réduire les animations ».
 
 ### 3.4 Ce qu'une session retient d'un état de piste
 

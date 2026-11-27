@@ -1,0 +1,207 @@
+// The ambience behind the Conditions block (SESSION§3.3): what the chosen
+// weather, hour, wind and season look like, reduced to a handful of numbers a
+// CSS gradient and a small canvas can draw. Pure — the component only paints
+// what this returns, so every rule here is testable without a screen.
+//
+// It is a mood, not a forecast: nothing here is read back by the launch, and a
+// value only has to be *plausible* for the weather the player picked.
+import type { Season, TrackSun } from "$lib/launch/launch";
+
+export type Precipitation = "none" | "rain" | "snow";
+
+/** What a weather does to the sky, before the hour is applied. */
+export interface Sky {
+  /** 0 = clear, 1 = fully overcast. */
+  cover: number;
+  /** 0 = sharp, 1 = thick fog. */
+  fog: number;
+  precip: Precipitation;
+  /** 0..1, how much falls. */
+  intensity: number;
+  lightning: boolean;
+}
+
+export interface AmbienceInput {
+  /** A tile id (`WEATHER_IDS`) or a CSP condition name; `null` when unknown. */
+  condition: string | null;
+  hour: number;
+  /** The track's sun, or `null`: a generic day then (06:30–19:30). */
+  sun: Pick<TrackSun, "sunrise" | "sunset" | "dawn" | "dusk" | "polarNight"> | null;
+  windKmh: number | null;
+  /** Meteorological: where the wind blows *from*. */
+  windDeg: number | null;
+  season: Season | null;
+  airC: number | null;
+}
+
+export interface Ambience extends Sky {
+  /** 0 = night, 1 = full day. */
+  daylight: number;
+  /** 0..1, the warm horizon of sunrise and sunset. */
+  glow: number;
+  /** Horizontal drift of what falls, -1 (to the left) .. 1 (to the right). */
+  drift: number;
+  stars: boolean;
+  /** Whether anything moves: a calm scene draws one frame and stops. */
+  animated: boolean;
+  /** Top and horizon of the sky gradient, as CSS colours. */
+  top: string;
+  horizon: string;
+}
+
+const CALM: Sky = { cover: 0.3, fog: 0, precip: "none", intensity: 0, lightning: false };
+
+function sky(cover: number, fog = 0, precip: Precipitation = "none", intensity = 0, lightning = false): Sky {
+  return { cover, fog, precip, intensity, lightning };
+}
+
+// Tile ids and CSP conditions side by side: the Simple tiles, the full list
+// behind them and a plan's first slot all land here (METEO§9.1).
+const SKIES: Record<string, Sky> = {
+  clear: sky(0),
+  hot: sky(0, 0.15),
+  few_clouds: sky(0.25),
+  scattered_clouds: sky(0.4),
+  broken_clouds: sky(0.6),
+  overcast: sky(0.85),
+  overcast_clouds: sky(0.85),
+  windy: sky(0.35),
+  cold: sky(0.45),
+  mist: sky(0.5, 0.45),
+  haze: sky(0.3, 0.4),
+  fog: sky(0.7, 0.85),
+  smoke: sky(0.55, 0.6),
+  sand: sky(0.5, 0.6),
+  dust: sky(0.5, 0.6),
+  light_drizzle: sky(0.75, 0.15, "rain", 0.18),
+  drizzle: sky(0.8, 0.2, "rain", 0.28),
+  heavy_drizzle: sky(0.85, 0.25, "rain", 0.4),
+  light_rain: sky(0.8, 0.15, "rain", 0.35),
+  rain: sky(0.9, 0.2, "rain", 0.6),
+  heavy_rain: sky(0.95, 0.3, "rain", 0.85),
+  squalls: sky(0.85, 0.2, "rain", 0.6),
+  hail: sky(0.9, 0.2, "rain", 0.7),
+  light_thunderstorm: sky(0.9, 0.2, "rain", 0.5, true),
+  storm: sky(0.95, 0.25, "rain", 0.75, true),
+  thunderstorm: sky(0.95, 0.25, "rain", 0.75, true),
+  heavy_thunderstorm: sky(1, 0.3, "rain", 0.95, true),
+  tornado: sky(1, 0.35, "rain", 0.9, true),
+  hurricane: sky(1, 0.35, "rain", 1, true),
+  light_snow: sky(0.75, 0.2, "snow", 0.35),
+  snow: sky(0.85, 0.3, "snow", 0.6),
+  heavy_snow: sky(0.95, 0.4, "snow", 0.9),
+  light_sleet: sky(0.8, 0.2, "snow", 0.3),
+  sleet: sky(0.85, 0.25, "snow", 0.5),
+  heavy_sleet: sky(0.9, 0.3, "snow", 0.75),
+};
+
+/** The sky of a weather; an unknown one (a condition a later CSP adds) is a
+ * calm, partly cloudy sky rather than nothing. */
+export function skyOf(condition: string | null, season: Season | null = null, airC: number | null = null): Sky {
+  const base = (condition && SKIES[condition]) || CALM;
+  // Rain in a winter at freezing point falls as snow on the banner: the
+  // season alone does not make it snow (a mild winter rain stays rain).
+  if (base.precip === "rain" && season === "winter" && airC !== null && airC <= 2) {
+    return { ...base, precip: "snow" };
+  }
+  return base;
+}
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** Hours from `a` forward to `b`, on a 24 h clock. */
+const ahead = (a: number, b: number) => (((b - a) % 24) + 24) % 24;
+
+/** Brightness of the hour: 0 deep night, about 0.35 at sunrise and sunset,
+ * 1 from 40 minutes after sunrise to 40 minutes before sunset. Follows the
+ * same entries as the day band under the slider, so the two never disagree. */
+export function daylightAt(hour: number, sun: AmbienceInput["sun"]): number {
+  if (sun && (sun.sunrise === null || sun.sunset === null)) return sun.polarNight ? 0 : 1;
+  const rise = sun?.sunrise ?? 6.5;
+  const set = sun?.sunset ?? 19.5;
+  const dawnLen = Math.max(0.1, ahead(sun?.dawn ?? rise - 0.5, rise));
+  const duskLen = Math.max(0.1, ahead(set, sun?.dusk ?? set + 0.5));
+  const RAMP = 0.7;
+  const TWILIGHT = 0.35;
+  const sinceRise = ahead(rise, hour);
+  const dayLen = ahead(rise, set);
+  if (sinceRise <= dayLen) {
+    const edge = Math.min(sinceRise, dayLen - sinceRise);
+    return TWILIGHT + (1 - TWILIGHT) * clamp01(edge / RAMP);
+  }
+  const sinceSet = sinceRise - dayLen;
+  const toRise = 24 - sinceRise;
+  return TWILIGHT * Math.max(clamp01(1 - sinceSet / duskLen), clamp01(1 - toRise / dawnLen));
+}
+
+/** Warmth of the horizon: full at sunrise and sunset, gone 75 minutes away. */
+export function glowAt(hour: number, sun: AmbienceInput["sun"]): number {
+  if (sun && (sun.sunrise === null || sun.sunset === null)) return 0;
+  const rise = sun?.sunrise ?? 6.5;
+  const set = sun?.sunset ?? 19.5;
+  const near = (h: number) => Math.min(ahead(h, hour), ahead(hour, h));
+  return clamp01(1 - Math.min(near(rise), near(set)) / 1.25);
+}
+
+/** Wind as a sideways push: a wind *from* the west pushes to the right. Full
+ * at 60 km/h; the screen has no north, so only the east–west part counts. */
+export function driftOf(kmh: number | null, deg: number | null): number {
+  if (!kmh || deg === null) return 0;
+  return Math.max(-1, Math.min(1, (-Math.sin((deg * Math.PI) / 180) * kmh) / 60));
+}
+
+type Rgb = [number, number, number];
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp01(t)) as Rgb;
+const css = (c: Rgb) => `rgb(${c.map((v) => Math.round(v)).join(" ")})`;
+
+// The day and twilight colours are those of the day band under the slider
+// (`--sky-day`, `--sky-twilight`), so the banner and the band speak one sky.
+const NIGHT_TOP: Rgb = [7, 10, 22];
+const NIGHT_HORIZON: Rgb = [14, 20, 38];
+const DAY_TOP: Rgb = [35, 70, 107];
+const DAY_HORIZON: Rgb = [95, 143, 184];
+const GLOW_TOP: Rgb = [42, 33, 64];
+const GLOW_HORIZON: Rgb = [181, 98, 44];
+const GREY_DAY: Rgb = [92, 100, 112];
+const GREY_NIGHT: Rgb = [16, 18, 24];
+const FOG_DAY: Rgb = [140, 146, 154];
+const WINTER: Rgb = [150, 172, 196];
+const AUTUMN: Rgb = [138, 90, 43];
+
+export function ambienceOf(input: AmbienceInput): Ambience {
+  const s = skyOf(input.condition, input.season, input.airC);
+  const daylight = daylightAt(input.hour, input.sun);
+  // Clouds swallow the sunset: an overcast dusk is grey, not orange.
+  const glow = glowAt(input.hour, input.sun) * (1 - s.cover * 0.8);
+
+  let top = mix(NIGHT_TOP, DAY_TOP, daylight);
+  let horizon = mix(NIGHT_HORIZON, DAY_HORIZON, daylight);
+  top = mix(top, GLOW_TOP, glow * 0.7);
+  horizon = mix(horizon, GLOW_HORIZON, glow);
+
+  const grey = mix(GREY_NIGHT, GREY_DAY, daylight);
+  top = mix(top, grey, s.cover * 0.85);
+  horizon = mix(horizon, grey, s.cover * 0.8);
+  horizon = mix(horizon, mix(GREY_NIGHT, FOG_DAY, daylight), s.fog * 0.7);
+  // What falls darkens the sky, and a storm most of all.
+  const gloom = s.intensity * (s.lightning ? 0.45 : 0.25);
+  top = mix(top, [0, 0, 0], gloom);
+  horizon = mix(horizon, [0, 0, 0], gloom * 0.8);
+
+  if (input.season === "winter") {
+    top = mix(top, WINTER, 0.1 * daylight);
+    horizon = mix(horizon, WINTER, 0.15 * daylight);
+  } else if (input.season === "autumn") {
+    horizon = mix(horizon, AUTUMN, 0.12 * daylight);
+  }
+
+  return {
+    ...s,
+    daylight,
+    glow,
+    drift: driftOf(input.windKmh, input.windDeg),
+    stars: daylight < 0.2 && s.cover < 0.5 && s.fog < 0.4,
+    animated: s.precip !== "none" || s.lightning || s.fog >= 0.4,
+    top: css(top),
+    horizon: css(horizon),
+  };
+}
