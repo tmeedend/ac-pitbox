@@ -110,14 +110,7 @@ async function recoverOne(m: Named): Promise<RecoveryResult> {
     // Not in the registry is the common case, not an error.
     const registry = await modUpdateDetails(m).catch(() => null);
     if (!registry) return { ...m, status: "manual" };
-    const done = await downloadAndImport({
-      kind: m.kind,
-      id: m.id,
-      name: m.name,
-      installed: null,
-      available: registry.version ?? "",
-      limited: false,
-    });
+    const done = await downloadAndImport({ kind: m.kind, id: m.id, name: m.name });
     if (done.status === "browser") return { ...m, status: "page", url: done.url };
     if (done.status === "cancelled") {
       recovery.cancelling = true;

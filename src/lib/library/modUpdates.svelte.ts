@@ -82,7 +82,9 @@ export const modUpdates = $state<{
   /** Last check: when, and the error when it failed — shown in Settings. */
   lastCheck: { at: number; error: string | null } | null;
   /** The update in progress — one at a time, like the import it feeds. */
-  busy: { kind: ModKind; id: string; name: string; phase: "download" | "import"; received: number; total: number | null } | null;
+  /** `kind` is `null` for a download that is not a mod of the library yet
+   * (an address of a list of links, §4.8). */
+  busy: { kind: ModKind | null; id: string; name: string; phase: "download" | "import"; received: number; total: number | null } | null;
   cancelling: boolean;
   /** Per key: the download failed (message) or went to the browser. Cleared
    * at the next attempt. */
@@ -260,7 +262,7 @@ export async function installUpdate(u: ModUpdate): Promise<void> {
  * source goes through the same progress, cancel and import.
  */
 export async function downloadAndImport(
-  u: ModUpdate,
+  u: Pick<ModUpdate, "id" | "name"> & { kind: ModKind | null },
   download: () => Promise<DownloadOutcome> = () =>
     invoke<DownloadOutcome>("download_mod_update", { kind: u.kind, id: u.id }),
 ): Promise<{ status: "imported" } | { status: "browser"; url: string } | { status: "cancelled" }> {
