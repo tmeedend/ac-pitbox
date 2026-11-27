@@ -589,6 +589,7 @@
     "aiCount": "Gegner",
     "opponentEditTooltip": "Klicken, um Fahrzeug oder Skin zu ändern",
     "opponentLevelTooltip": "Schwierigkeitsgrad — zum Ändern klicken",
+    "opponentAggressionTooltip": "KI-Aggressivität, 0 bis 100 — leer für Auto",
     "opponentDuplicateTooltip": "Dasselbe Fahrzeug mit einem anderen Skin hinzufügen",
     "opponentPickTitle": "Gegner auswählen",
     "opponentPickEmpty": "Kein Fahrzeug passt.",

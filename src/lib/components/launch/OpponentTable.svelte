@@ -9,10 +9,16 @@
   // `identity` replaces the driver and nationality cells, for a grid whose
   // drivers come from elsewhere than a typed name — a story's roster. It
   // renders the two cells, in that order, at the widths of their headers.
+  //
+  // The aggression column shows only when `onsetaggression` is given: a
+  // story's opponents take theirs from the roster's driver, and a cell there
+  // would accept a value the event has nowhere to keep.
   import type { Snippet } from "svelte";
   import { formatRatio } from "$lib/detail/carSpecs";
   import type { CardIndex } from "$lib/library/filters";
   import {
+    AGGRESSION_MAX,
+    AGGRESSION_MIN,
     AI_LEVEL_MAX,
     AI_LEVEL_MIN,
     type Nationality,
@@ -36,6 +42,8 @@
     onremove: (index: number) => void;
     onduplicate: (index: number) => void;
     onsetlevel: (index: number, level: number | null) => void;
+    /** A row's aggression, `null` for `Auto`; without it, no column. */
+    onsetaggression?: (index: number, aggression: number | null) => void;
     onsetcell: (index: number, patch: Partial<Opponent>) => void;
     onopenpicker: (index: number) => void;
   }
@@ -49,9 +57,13 @@
     onremove,
     onduplicate,
     onsetlevel,
+    onsetaggression,
     onsetcell,
     onopenpicker,
   }: Props = $props();
+
+  /** An emptied number cell is `Auto`, the gesture for « I don't decide ». */
+  const orAutoNumber = (v: string): number | null => (v.trim() === "" ? null : Number(v));
 
   // Bornes de la force d'une ligne : celles du curseur de Content Manager.
   const RANGE_MIN = AI_LEVEL_MIN;
@@ -212,6 +224,9 @@
     <span class="oppo-nat lbl-key">{t("launch.colNationality")}</span>
     <span class="oppo-ratio lbl-key ro">{t("launch.colRatio")}</span>
     <span class="oppo-force lbl-key">{t("launch.colStrength")}</span>
+    {#if onsetaggression}
+      <span class="oppo-force oppo-agg lbl-key">{t("launch.colAggression")}</span>
+    {/if}
     <span class="oppo-bal lbl-key">{t("launch.colBallast")}</span>
     <span class="oppo-res lbl-key">{t("launch.colRestrictor")}</span>
     <span class="th-act"></span>
@@ -303,8 +318,23 @@
         value={opp.ai_level ?? ""}
         title={t("launch.opponentLevelTooltip")}
         onclick={(e) => e.stopPropagation()}
-        onchange={(e) => onsetlevel(i, e.currentTarget.value.trim() === "" ? null : Number(e.currentTarget.value))}
+        onchange={(e) => onsetlevel(i, orAutoNumber(e.currentTarget.value))}
       />
+      {#if onsetaggression}
+        <!-- Same cell as the strength: empty is `Auto`, the global band. -->
+        <input
+          class="oppo-force oppo-agg mono"
+          class:is-auto={opp.aggression == null}
+          type="number"
+          min={AGGRESSION_MIN}
+          max={AGGRESSION_MAX}
+          placeholder={t("launch.autoCell")}
+          value={opp.aggression ?? ""}
+          title={t("launch.opponentAggressionTooltip")}
+          onclick={(e) => e.stopPropagation()}
+          onchange={(e) => onsetaggression(i, orAutoNumber(e.currentTarget.value))}
+        />
+      {/if}
       <input
         class="oppo-bal cell mono"
         class:is-zero={!opp.ballast}
@@ -691,6 +721,11 @@
     text-align: center;
     flex: none;
     appearance: textfield;
+  }
+  /* The strength's cell, wider: its header is the longest word of the row,
+     and the restrictor's 92 px is what holds it at 10 px. */
+  .oppo-agg {
+    width: 92px;
   }
   /* Dimmed like any `Auto` cell — the placeholder is what shows, and it must
      read as "not decided", not as a value. */

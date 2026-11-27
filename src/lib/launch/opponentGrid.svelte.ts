@@ -22,7 +22,14 @@ import { getPreferredSkin } from "$lib/preferred";
 import type { OpponentsAction } from "$lib/shell/nav.svelte";
 import { centerSpreadOf } from "$lib/launch/aiBand";
 import { listModSkins, type RaceSetup, type SkinItem } from "$lib/launch/launch";
-import { AI_LEVEL_MAX, AI_LEVEL_MIN, clampAiLevel, newOpponent, type Opponent } from "$lib/launch/opponent";
+import {
+  AI_LEVEL_MAX,
+  AI_LEVEL_MIN,
+  clampAggression,
+  clampAiLevel,
+  newOpponent,
+  type Opponent,
+} from "$lib/launch/opponent";
 import { defaultGridFilters } from "$lib/launch/opponentPool";
 import { DEFAULT_OPPONENT_COUNT } from "$lib/launch/typePresets";
 import type { SavedGrid } from "$lib/launch/savedGrids";
@@ -202,6 +209,12 @@ export class OpponentGrid {
     const opponents = [...this.#opponents];
     opponents[index] = { ...opponents[index], ai_level: raw == null ? null : clampAiLevel(raw) };
     this.#opponents = opponents;
+  }
+
+  /** Aggression of a row, the same way: `null` gives it back to the global
+   * band, a value is clamped into CM's 0-100. */
+  setAggression(index: number, raw: number | null) {
+    this.setCell(index, { aggression: raw == null ? null : clampAggression(raw) });
   }
 
   /** Ajoute la même voiture qu'un adversaire existant, avec un skin différent

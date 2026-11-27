@@ -48,6 +48,7 @@ describe("gridRows", () => {
       car_id: "event_car",
       car_skin: null,
       ai_level: null,
+      aggression: null,
       driver_name: null,
       nationality: null,
       ballast: 0,

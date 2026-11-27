@@ -589,6 +589,7 @@
     "aiCount": "Adversários",
     "opponentEditTooltip": "Clique para trocar o carro ou o skin",
     "opponentLevelTooltip": "Nível de dificuldade — clique para editar",
+    "opponentAggressionTooltip": "Agressividade da IA, de 0 a 100 — vazio para Auto",
     "opponentDuplicateTooltip": "Adicionar o mesmo carro com outro skin",
     "opponentPickTitle": "Escolher um adversário",
     "opponentPickEmpty": "Nenhum carro corresponde.",

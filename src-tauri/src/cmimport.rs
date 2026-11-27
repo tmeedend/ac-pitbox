@@ -58,6 +58,8 @@ pub struct CmOpponent {
     pub car_skin: Option<String>,
     /// `None` = `Auto` — le `-1` de CM.
     pub ai_level: Option<u32>,
+    /// Same: `None` = `Auto`, and absent in a preset without `AiAggressions`.
+    pub aggression: Option<u32>,
     pub driver_name: Option<String>,
     pub nationality: Option<String>,
     pub ballast: u32,
@@ -157,6 +159,7 @@ pub(crate) fn convert(grid: &Value, name: &str, source: &str) -> Option<CmGrid> 
                 car_id: id.as_str()?.to_string(),
                 car_skin: cell_text(at(grid, "SkinIds", i)),
                 ai_level: optional_level(at(grid, "AiLevels", i)),
+                aggression: optional_level(at(grid, "AiAggressions", i)),
                 driver_name: cell_text(at(grid, "Names", i)),
                 nationality: cell_text(at(grid, "Nationalities", i)),
                 ballast: cell_number(at(grid, "Ballasts", i)).unwrap_or(0).clamp(0, 100) as u32,
@@ -267,6 +270,9 @@ mod tests {
         assert_eq!(g.opponents.len(), 5, "une ligne par CarId");
         assert_eq!(g.opponents[0].ai_level, Some(74));
         assert_eq!(g.opponents[3].ai_level, None, "-1 vaut Auto");
+        assert_eq!(g.opponents[0].aggression, Some(67));
+        assert_eq!(g.opponents[2].aggression, Some(0), "0 is a value, not Auto");
+        assert_eq!(g.opponents[3].aggression, None, "-1 is Auto");
         assert_eq!(g.opponents[0].driver_name.as_deref(), Some("Bob"));
         assert_eq!(g.opponents[4].driver_name, None, "null vaut Auto");
         assert_eq!(g.opponents[1].nationality.as_deref(), Some("Brunei Darussalam"));

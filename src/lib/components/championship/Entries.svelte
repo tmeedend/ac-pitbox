@@ -1,7 +1,7 @@
 <script lang="ts">
   // The entries (CHAMP§7): a line per driver — name, team, car and livery,
-  // ballast, restrictor, AI level, nationality — the player a line like the
-  // others, marked. The generator fills the list from the library, the
+  // ballast, restrictor, AI level and aggression, nationality — the player a
+  // line like the others, marked. The generator fills the list from the library, the
   // hierarchy spreads ballast and restrictor over the teams; every cell stays
   // editable, and a value typed by hand is remembered as such.
   import { onMount } from "svelte";
@@ -11,6 +11,7 @@
   import type { ChampionshipView, Entry } from "$lib/championship/championship";
   import { addEntry, markHand, setPlayer } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
+  import { AGGRESSION_MAX, AGGRESSION_MIN } from "$lib/launch/opponent";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import TeamsDialog from "./TeamsDialog.svelte";
   import HierarchyDialog from "./HierarchyDialog.svelte";
@@ -71,6 +72,7 @@
         <th class="num">{t("championship.entries.ballast")}</th>
         <th class="num">{t("championship.entries.restrictor")}</th>
         <th class="num">{t("championship.entries.ai")}</th>
+        <th class="num">{t("championship.entries.aggression")}</th>
         <th></th>
       </tr>
     </thead>
@@ -185,6 +187,20 @@
                 emptyValue={AUTO}
                 emptyStart={c.settings.ai_level}
                 onchange={(n: number) => void change(e.id, (x) => (x.ai_level = n === AUTO ? null : n))}
+              />
+            {/if}
+          </td>
+          <td class="num">
+            {#if !e.is_player}
+              <NumberStepper
+                value={e.aggression ?? AUTO}
+                min={AGGRESSION_MIN}
+                max={AGGRESSION_MAX}
+                variant="compact"
+                width={64}
+                emptyValue={AUTO}
+                emptyStart={c.settings.aggression}
+                onchange={(n: number) => void change(e.id, (x) => (x.aggression = n === AUTO ? null : n))}
               />
             {/if}
           </td>
