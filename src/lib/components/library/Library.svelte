@@ -64,12 +64,17 @@
     buildPredicate,
     filterDefs,
     hasActiveFilter,
+    optionsOf,
     parseFilters,
     parsePinned,
     poseValue,
     serializeFilters,
+    valueLabel,
     type FilterMap,
   } from "$lib/library/filters";
+  import { applyHidden, hiddenValues } from "$lib/library/hiddenByDefault";
+  import { hiddenByDefault, hiddenLifted, loadHiddenByDefault } from "$lib/library/hiddenByDefault.svelte";
+  import HiddenByDefaultPill from "./HiddenByDefaultPill.svelte";
 
   import { StorageKey } from "$lib/storage";
   import { mark } from "$lib/timing";
@@ -367,6 +372,7 @@
       loadColumnsPrefs(kind),
       getUiPrefs([FKEY, KEYS.pinned, KEYS.view, KEYS.sortKey, KEYS.sortDir, KEYS.hideBrand, StorageKey.tableHideBrand]),
       isCar ? loadFamilies() : Promise.resolve(),
+      loadHiddenByDefault(),
     ]);
     columnsPrefs = colPrefs;
 
@@ -717,7 +723,29 @@
 
   const matchesFilters = $derived(buildPredicate(defs, filters, index.ctx));
 
-  const filtered = $derived(typed.filter((c) => matchesFilters(c) && matchesQuery(c, query)));
+  // --- Hidden by default (§7.5) -----------------------------------------
+  //
+  // Taken out of the pool BEFORE the screen's filters, so that the count, the
+  // list and the tiles of the index all speak of the same library. The
+  // options of the filter bar stay those of the whole library (`index`): a
+  // value hidden by default must remain one the user can ask for, which is
+  // what lifts it.
+  const hiddenSet = $derived(hiddenByDefault(kind));
+  const mask = $derived(applyHidden(typed, defs, hiddenSet, filters, index.ctx));
+  const pool = $derived(hiddenLifted(kind) ? typed : mask.kept);
+  const hiddenLabels = $derived(
+    defs.flatMap((d) => hiddenValues(hiddenSet, d.key).map((v) => valueLabel(d, v))),
+  );
+  /** The index's counts over the pool, computed only while the index is on
+   * screen and something is actually hidden: the bar's `index` is reused
+   * otherwise. */
+  const browseOptions = $derived.by(() => {
+    if (pool === typed || !indexShown) return index.optionsFor;
+    const byKey = new Map(defs.filter((d) => d.type === "val").map((d) => [d.key, optionsOf(d, pool, index.ctx)]));
+    return (key: string) => byKey.get(key) ?? [];
+  });
+
+  const filtered = $derived(pool.filter((c) => matchesFilters(c) && matchesQuery(c, query)));
 
   // --- The index (INDEX§3) ---------------------------------------------
   //
@@ -926,6 +954,9 @@
       perfUnreadable={index.perfUnreadable}
     >
       {#snippet end()}
+        {#if hiddenLabels.length}
+          <HiddenByDefaultPill {kind} masked={mask.masked} labels={hiddenLabels} />
+        {/if}
         <!-- The columns of the table, not of the index: shown over the tiles,
              the button changed nothing one could see. -->
         {#if shown === "table" && !indexShown}
@@ -1027,8 +1058,8 @@
     {:else if indexShown}
       <BrowseIndex
         {kind}
-        optionsFor={index.optionsFor}
-        total={typed.length}
+        optionsFor={browseOptions}
+        total={pool.length}
         families={isCar ? categoryFamilies() : []}
         badgeOf={brandLogo}
         onpose={poseFromIndex}

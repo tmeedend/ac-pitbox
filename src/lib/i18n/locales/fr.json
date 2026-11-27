@@ -386,7 +386,15 @@
     "weatherAnimations": "Animer la météo de l'écran de session",
     "weatherAnimationsHint": "Soleil, nuages, pluie et neige bougent derrière les Conditions. Décoché, la scène reste fixe.",
     "tabWiki": "Wikipédia",
-    "tabWikiHint": "L'extrait d'article affiché sur la fiche d'une voiture ou d'un circuit."
+    "tabWikiHint": "L'extrait d'article affiché sur la fiche d'une voiture ou d'un circuit.",
+    "tabLibraries": "Bibliothèques",
+    "tabLibrariesHint": "Ce que les bibliothèques Voitures et Circuits écartent, sauf si tu le demandes. Le choix des adversaires n'est pas concerné.",
+    "hiddenCars": "Voitures masquées",
+    "hiddenTracks": "Circuits masqués",
+    "hiddenNone": "Rien n'est masqué.",
+    "hiddenRemove": "Afficher de nouveau",
+    "hiddenAdd": "Masquer…",
+    "hiddenSuggestTraffic": "Masquer la famille {name}"
   },
   "music": {
     "useCustomFolders": "Utiliser mes propres dossiers de musique",
@@ -592,7 +600,12 @@
     "sortBy": "Trier par",
     "sortAsc": "Croissant",
     "sortDesc": "Décroissant",
-    "hideBrand": "Masquer la marque dans le nom"
+    "hideBrand": "Masquer la marque dans le nom",
+    "hiddenCount": "Masqués par défaut : {count}",
+    "hiddenLifted": "Masqués par défaut : affichés",
+    "hiddenDetail": "Masqués par défaut : {list}. Clic pour modifier.",
+    "hiddenShow": "Les afficher pour l'instant",
+    "hiddenRestore": "Les masquer de nouveau"
   },
   "bulk": {
     "runningActivate": "Activation de {count} mods",

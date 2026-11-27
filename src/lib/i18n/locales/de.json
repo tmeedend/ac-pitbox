@@ -386,7 +386,15 @@
     "weatherAnimations": "Wetter auf dem Session-Bildschirm animieren",
     "weatherAnimationsHint": "Sonne, Wolken, Regen und Schnee bewegen sich hinter den Bedingungen. Nicht angehakt bleibt die Szene still.",
     "tabWiki": "Wikipedia",
-    "tabWikiHint": "Der Artikel auf der Seite eines Fahrzeugs oder einer Strecke."
+    "tabWikiHint": "Der Artikel auf der Seite eines Fahrzeugs oder einer Strecke.",
+    "tabLibraries": "Bibliotheken",
+    "tabLibrariesHint": "Was die Bibliotheken Autos und Strecken ausblenden, solange du nicht danach fragst. Die Gegnerauswahl ist nicht betroffen.",
+    "hiddenCars": "Ausgeblendete Autos",
+    "hiddenTracks": "Ausgeblendete Strecken",
+    "hiddenNone": "Nichts ist ausgeblendet.",
+    "hiddenRemove": "Wieder anzeigen",
+    "hiddenAdd": "Ausblenden…",
+    "hiddenSuggestTraffic": "Familie {name} ausblenden"
   },
   "music": {
     "useCustomFolders": "Eigene Musikordner verwenden",
@@ -592,7 +600,12 @@
     "sortBy": "Sortieren nach",
     "sortAsc": "Aufsteigend",
     "sortDesc": "Absteigend",
-    "hideBrand": "Marke im Namen ausblenden"
+    "hideBrand": "Marke im Namen ausblenden",
+    "hiddenCount": "Standardmäßig ausgeblendet: {count}",
+    "hiddenLifted": "Standardmäßig ausgeblendet: angezeigt",
+    "hiddenDetail": "Standardmäßig ausgeblendet: {list}. Klicken zum Ändern.",
+    "hiddenShow": "Vorerst anzeigen",
+    "hiddenRestore": "Wieder ausblenden"
   },
   "bulk": {
     "runningActivate": "{count} Mods werden aktiviert",

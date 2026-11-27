@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import ConfigFields from "./ConfigFields.svelte";
   import Tabs from "$lib/components/ui/Tabs.svelte";
+  import LibrariesTab from "./LibrariesTab.svelte";
   import MusicTab from "./MusicTab.svelte";
   import PreviewTab from "./PreviewTab.svelte";
   import ThumbsTab from "./ThumbsTab.svelte";
@@ -55,7 +56,11 @@
   // l'autre régénère 312 images. C'est cette asymétrie qui rend acceptable
   // qu'un écran affiche une facture — et qui interdit de la faire apparaître
   // dans celui qui n'en a pas besoin.
-  const ALL_TAB_IDS = ["general", "paths", "preview", "thumbs", "music", "wiki"] as const;
+  // « Bibliothèques » (§7.5) : ce que les écrans Voitures et Circuits masquent
+  // par défaut. Un onglet à lui plutôt qu'une ligne de Général : il est la
+  // cible du lien posé sur l'écran de la bibliothèque, et l'éditeur de valeurs
+  // a besoin de place.
+  const ALL_TAB_IDS = ["general", "paths", "libraries", "preview", "thumbs", "music", "wiki"] as const;
   // L'onglet « Vignettes » disparaît avec son interrupteur de fonctionnalité :
   // un onglet qui existe mais ne mène à rien d'utilisable n'est pas une
   // fonctionnalité éteinte, c'en est une cassée (`features.ts`).
@@ -255,6 +260,10 @@
   {#if activeTab === "wiki"}
     <p class="lbl-sub">{t("settings.tabWikiHint")}</p>
     <WikiTab bind:config />
+  {:else if activeTab === "libraries"}
+    <!-- Appliqué tout de suite (`ui_prefs.json`), hors du flux Enregistrer. -->
+    <p class="lbl-sub">{t("settings.tabLibrariesHint")}</p>
+    <LibrariesTab />
   {:else if activeTab === "music"}
     <MusicTab />
   {:else if activeTab === "thumbs"}

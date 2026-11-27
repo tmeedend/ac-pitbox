@@ -386,7 +386,15 @@
     "weatherAnimations": "Animate the weather on the session screen",
     "weatherAnimationsHint": "Sun, clouds, rain and snow move behind the Conditions. Unticked, the scene stays still.",
     "tabWiki": "Wikipedia",
-    "tabWikiHint": "The article shown on a car's or a circuit's fiche."
+    "tabWikiHint": "The article shown on a car's or a circuit's fiche.",
+    "tabLibraries": "Libraries",
+    "tabLibrariesHint": "What the Cars and Tracks libraries leave out unless you ask for it. The opponents picker is not affected.",
+    "hiddenCars": "Hidden cars",
+    "hiddenTracks": "Hidden tracks",
+    "hiddenNone": "Nothing is hidden.",
+    "hiddenRemove": "Show again",
+    "hiddenAdd": "Hide…",
+    "hiddenSuggestTraffic": "Hide the {name} family"
   },
   "music": {
     "useCustomFolders": "Use my own music folders",
@@ -592,7 +600,12 @@
     "sortBy": "Sort by",
     "sortAsc": "Ascending",
     "sortDesc": "Descending",
-    "hideBrand": "Hide the brand in the name"
+    "hideBrand": "Hide the brand in the name",
+    "hiddenCount": "Hidden by default: {count}",
+    "hiddenLifted": "Hidden by default: shown",
+    "hiddenDetail": "Hidden by default: {list}. Click to change.",
+    "hiddenShow": "Show them for now",
+    "hiddenRestore": "Hide them again"
   },
   "bulk": {
     "runningActivate": "Activating {count} mods",

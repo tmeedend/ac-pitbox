@@ -33,9 +33,14 @@
      * nombre de voitures que leurs specs illisibles écartent d'office. */
     perfRef?: PerfRef | null;
     perfUnreadable?: number;
+    /** Only exclusions can be posed (`val` only): the "hidden by default" of
+     * the settings (§7.5), where an inclusion would empty a library with
+     * nothing on screen to say why. No `+`, no flip, no operator. */
+    excludeOnly?: boolean;
     onupdate: (next: FilterState) => void;
   }
-  let { def, st, options, presets, perfRef = null, perfUnreadable = 0, onupdate }: Props = $props();
+  let { def, st, options, presets, perfRef = null, perfUnreadable = 0, excludeOnly = false, onupdate }: Props =
+    $props();
 
   // Bande de performance (CIBLE§3.4) : les bornes réelles en kg/bhp, pas seulement
   // le pourcentage. Un « ±15 % » ne dit pas ce qu'il laisse passer ; « 3,0 à
@@ -82,11 +87,11 @@
       .sort((a, b) => b.sign - a.sign),
   );
 
-  const defaultSign: Sign = $derived(def.defaultSign ?? 1);
+  const defaultSign: Sign = $derived(excludeOnly ? -1 : (def.defaultSign ?? 1));
   /** Ordre des deux boutons d'une suggestion : le geste le plus probable en
    * premier sous le curseur. « Contenu de base » se cherche presque toujours
    * en négatif, d'où `[−] [+]` quand la polarité par défaut est l'exclusion. */
-  const signOrder: Sign[] = $derived(defaultSign < 0 ? [-1, 1] : [1, -1]);
+  const signOrder: Sign[] = $derived(excludeOnly ? [-1] : defaultSign < 0 ? [-1, 1] : [1, -1]);
 
   function setValues(values: { value: string; sign: Sign }[]) {
     if (st.type !== "val") return;
@@ -112,7 +117,7 @@
   }
 
   function flipAt(i: number) {
-    if (st.type !== "val") return;
+    if (st.type !== "val" || excludeOnly) return;
     setValues(st.values.map((v, idx) => (idx === i ? { ...v, sign: (v.sign * -1) as Sign } : v)));
   }
 
@@ -127,7 +132,7 @@
       const pick = shown[cursor];
       if (!pick) return;
       e.preventDefault();
-      setSign(pick.value, e.altKey || excMode ? -1 : defaultSign);
+      setSign(pick.value, excludeOnly || e.altKey || excMode ? -1 : defaultSign);
       // Cleared HERE only: typing was the way this value was named, and the
       // next one gets typed too. A click is the opposite - the search text is
       // what the list is being read through, so nothing may touch it.
@@ -234,7 +239,13 @@
       <div class="toks">
         {#each ordered as tk (tk.value)}
           <span class="tok" class:neg={tk.sign < 0}>
-            <button type="button" class="body" title={t("filters.tokenToggle")} onclick={() => flipAt(tk.i)}>
+            <button
+              type="button"
+              class="body"
+              title={excludeOnly ? undefined : t("filters.tokenToggle")}
+              disabled={excludeOnly}
+              onclick={() => flipAt(tk.i)}
+            >
               <span class="sign" aria-hidden="true">{tk.sign < 0 ? "−" : "+"}</span>
               {#if def.flags}
                 {@const flag = flagFor(tk.value)}
@@ -254,7 +265,7 @@
       </div>
     {/if}
 
-    {#if def.operator}
+    {#if def.operator && !excludeOnly}
       <!-- Le libellé n'est pas décoratif : sans lui, on croit que l'opérateur
            gouverne aussi les exclusions. -->
       <div class="grouplbl">{t("filters.opBetweenIncluded")}</div>
@@ -267,10 +278,12 @@
         </button>
       </div>
     {/if}
-    <div class="hint">
-      {#if def.operator}{t("filters.hintExclusionsAlways")}<br />{/if}
-      {t("filters.hintFlipToken")}
-    </div>
+    {#if !excludeOnly}
+      <div class="hint">
+        {#if def.operator}{t("filters.hintExclusionsAlways")}<br />{/if}
+        {t("filters.hintFlipToken")}
+      </div>
+    {/if}
   {:else if st.type === "range"}
     <!-- Bornes indépendamment vides : une borne vide ne borne rien. Sans ce
          repli, vider « année min » ramenait le plafond de « année max » à
@@ -413,6 +426,10 @@
     padding: 0 4px 0 8px;
     cursor: pointer;
     max-width: 190px;
+  }
+  /* Exclude-only: a token cannot be flipped, so it does not look clickable. */
+  .tok .body:disabled {
+    cursor: default;
   }
   .tok .label {
     overflow: hidden;

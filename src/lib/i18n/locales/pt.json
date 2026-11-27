@@ -386,7 +386,15 @@
     "weatherAnimations": "Animar o clima na tela da sessão",
     "weatherAnimationsHint": "Sol, nuvens, chuva e neve se movem por trás das Condições. Desmarcado, a cena fica parada.",
     "tabWiki": "Wikipédia",
-    "tabWikiHint": "O artigo exibido na página de um carro ou de um circuito."
+    "tabWikiHint": "O artigo exibido na página de um carro ou de um circuito.",
+    "tabLibraries": "Bibliotecas",
+    "tabLibrariesHint": "O que as bibliotecas Carros e Circuitos deixam de fora, a menos que você peça. A escolha dos adversários não é afetada.",
+    "hiddenCars": "Carros ocultos",
+    "hiddenTracks": "Circuitos ocultos",
+    "hiddenNone": "Nada está oculto.",
+    "hiddenRemove": "Mostrar de novo",
+    "hiddenAdd": "Ocultar…",
+    "hiddenSuggestTraffic": "Ocultar a família {name}"
   },
   "music": {
     "useCustomFolders": "Usar minhas próprias pastas de música",
@@ -592,7 +600,12 @@
     "sortBy": "Ordenar por",
     "sortAsc": "Crescente",
     "sortDesc": "Decrescente",
-    "hideBrand": "Ocultar a marca no nome"
+    "hideBrand": "Ocultar a marca no nome",
+    "hiddenCount": "Ocultos por padrão: {count}",
+    "hiddenLifted": "Ocultos por padrão: visíveis",
+    "hiddenDetail": "Ocultos por padrão: {list}. Clique para alterar.",
+    "hiddenShow": "Mostrá-los por enquanto",
+    "hiddenRestore": "Ocultá-los de novo"
   },
   "bulk": {
     "runningActivate": "Ativando {count} mods",

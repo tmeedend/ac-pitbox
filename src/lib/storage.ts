@@ -64,6 +64,9 @@ export const StorageKey = {
    * des fantômes sans objet sur l'écran des circuits. Cette clé-ci n'a jamais
    * connu `localStorage` : elle naît dans `ui_prefs.json`. */
   libraryPinned: (kind: ModKind) => `${PREFIX}.pinned.${kindKey(kind)}`,
+  /** Exclusions applied by default to one library (§7.5), set in Settings ›
+   * Libraries. Born in `ui_prefs.json`. */
+  libraryHidden: (kind: ModKind) => `${PREFIX}.hidden.${kindKey(kind)}`,
   /** Contexte de recherche de l'inventaire (REFONTE§4.2) : champ libre,
    * facettes, regroupement, tri. Quatre clés qui n'ont jamais connu
    * `localStorage` — elles naissent dans `ui_prefs.json`.
