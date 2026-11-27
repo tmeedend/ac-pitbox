@@ -945,6 +945,9 @@
      bibliothèque) : .flow gère lui-même son défilement — plus de hack de
      marge négative pour compenser le padding du parent. */
   .flow {
+    /* The width of the screen's content, shared by both pages and by the
+       title bar that must line up with them (see `.cols`). */
+    --session-max: 1400px;
     height: 100%;
     overflow-y: auto;
     /* Contient le flou du fond (voir .flow.has-bg::before) : `filter` déborde
@@ -982,7 +985,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 14px 32px;
+    /* The bar runs the full width, its title and buttons over the content's
+       edges: once the content is capped and centred, a title left at 32px
+       would hang far off to its left. Same arithmetic as `.body` (32px of
+       padding around a centred `--session-max`). */
+    padding: 14px max(32px, calc((100% - var(--session-max)) / 2));
     border-bottom: 1px solid var(--line);
     background: var(--panel2);
     position: sticky;
@@ -1026,9 +1033,10 @@
   }
 
   /* Centré et plafonné, jamais collé à un bord.
-     Le plafond est là pour qu'un très grand écran ne délaye pas l'écran sur
-     deux mètres, pas pour le rétrécir : il est assez haut pour que la fenêtre
-     habituelle le remplisse et n'en voie jamais la marge. Ce qui protège les
+     Le plafond (`--session-max`, 1400 px) a été abaissé de 1720 px sur retour
+     UX : en plein écran sur un grand moniteur, les blocs étirés laissaient de
+     grands vides à droite de leurs champs. Il se voit donc désormais sur une
+     grande fenêtre — c'est voulu. Ce qui protège les
      curseurs d'une course souris absurde n'est pas lui mais la mise en colonnes
      des blocs eux-mêmes — trois curseurs côte à côte dans Simulation, une
      largeur fixe pour les deux fourchettes. */
@@ -1040,7 +1048,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1720px;
+    max-width: var(--session-max);
     margin-inline: auto;
   }
   /* Le bandeau de type + circuit, au-dessus du premier bloc de la colonne. */
@@ -1055,7 +1063,7 @@
   .cols {
     display: flex;
     flex-direction: column;
-    max-width: 1720px;
+    max-width: var(--session-max);
     margin-inline: auto;
   }
   .pair {
