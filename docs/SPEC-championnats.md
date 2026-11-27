@@ -633,6 +633,13 @@ La frise du §2, les surcharges du §5.3, et le bouton de lancement. La frise
 superpose les créneaux météo et les sessions à la même échelle, comme au
 `METEO§2` ; les ruptures de lancement y sont marquées.
 
+**Chaque lancement a son ciel**, la bannière d'ambiance de l'écran de session
+(`SESSION§3.3`), mêmes règles : sa météo (un plan à créneaux fixes en
+colonnes), à son heure, sur la course du soleil du circuit à la date de la
+manche — une journée générique quand elle est inconnue. Ni vent ni saison :
+une manche n'en porte pas. Les contrôles du lancement y sont translucides,
+comme dans le bloc Conditions.
+
 **Une course sans historique n'a pas de durée estimée.** C'est le cas normal à
 l'import : on n'a jamais roulé sur ces circuits avec ces voitures, donc la
 frise affiche une course indéterminée (`RaceDurationUnknown`). Cet état n'est
