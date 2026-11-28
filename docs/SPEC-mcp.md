@@ -14,10 +14,12 @@ au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
 
 ## 1. Le principe
 
-- **L'IA propose, l'utilisateur décide.** Tout ce que l'IA écrit est un
-  **brouillon** de championnat (`CHAMP§3`), visible dans Pit Box dès qu'il
-  arrive, marqué comme venant d'elle. L'activer, le lancer, le modifier ou le
-  supprimer restent des gestes de l'utilisateur, dans Pit Box.
+- **L'IA propose, l'utilisateur décide.** Tout ce que l'IA écrit est
+  **nouveau** et marqué comme venant d'elle : un **brouillon** de championnat
+  (`CHAMP§3`) au lot 1, une session, une grille ou un plan météo enregistrés
+  aux lots suivants (§9). Elle ne remplace jamais ce qui existe. L'activer, le
+  lancer, le modifier ou le supprimer restent des gestes de l'utilisateur,
+  dans Pit Box.
 - **La bibliothèque est la vérité.** L'IA ne connaît pas l'installation de
   l'utilisateur : Pit Box la lui décrit, et la validation du `CHAMP§13` juge
   chaque proposition contre elle. Un championnat qui réclame une voiture
@@ -206,7 +208,24 @@ sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
 | --- | --- |
 | **1** | le pont local, Réglages › Connecteur IA, le `.mcpb` de Claude Desktop, la configuration affichée pour ChatGPT de bureau et les clients locaux, la lecture (§4), la validation et les brouillons (§5) |
 | **2** | les sources proposées et leur passage par la liste de liens (§8) |
-| **3** | conditionnel, le distant (§10) |
+| **3** | les sessions et les grilles enregistrées |
+| **4** | les plans météo, une fois que Pit Box sait écrire des plans au format Pure |
+
+**Lot 3 : sessions et grilles.** L'IA crée une session enregistrée ou une
+grille enregistrée (`SESSION§`) avec les mêmes règles que le brouillon :
+validée contre la bibliothèque, refusée sur une anomalie bloquante, créée
+**à côté** de ce qui existe, jamais par-dessus, marquée « proposée par », et
+modifiable par l'IA seulement tant que l'utilisateur n'y a pas touché. **Une
+grille sert aussi aux championnats** : un brouillon peut prendre ses engagés
+dans une grille enregistrée, existante ou créée dans la même conversation,
+pour qu'une grille construite une fois serve à la saison comme à une session
+seule.
+
+**Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà une intention de plan
+généré ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
+de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30
+(`CHAMP§5.5`), et c'est justement pour les courses longues qu'une IA
+servirait.
 
 ## 10. Questions ouvertes
 
@@ -216,13 +235,15 @@ décidé une autre.
 - **Le distant (ChatGPT web, appli Gemini).** Il faudrait une adresse publique
   (un tunnel, celui de l'utilisateur), Pit Box en serveur d'autorisation OAuth,
   et accepter qu'une requête venue d'Internet atteigne le PC. *Par défaut :
-  pas fait.* Gemini reste atteignable par Gemini CLI.
+  pas fait.* ChatGPT est couvert par son appli de bureau, et l'appli Gemini
+  resterait fermée hors des États-Unis même avec tout ça : Gemini passe par
+  Gemini CLI. À reprendre si Gemini ouvre ses connecteurs ailleurs, ou si un
+  tunnel de l'éditeur devient accessible aux particuliers.
 - **La source des téléchargements du lot 2.** Les adresses de l'IA par la liste
   de liens, et le registre CUP quand il connaît l'identifiant. Overtake attend
   son accord (`overtake-updates-research.md`). *Par défaut : CUP et adresses de
-  l'IA, aucun catalogue de site interrogé.*
-- **Pit Box fermé.** *Par défaut : le pont l'ouvre* (§3) ; l'autre réponse
-  serait de refuser et de demander à l'utilisateur de l'ouvrir.
-- **Au-delà des championnats.** Les sessions enregistrées et les plans météo
-  sont des brouillons possibles du même genre. *Par défaut : championnats
-  seulement, les autres entités en lecture.*
+  l'IA, aucun catalogue de site interrogé* ; une adresse écrite par l'IA est
+  montrée comme telle, pour qu'on sache d'où elle vient.
+- **Pit Box fermé.** *Par défaut : le pont l'ouvre* (§3). Refuser obligerait à
+  quitter la conversation pour ouvrir l'app, et la notification d'un
+  brouillon n'a de sens que fenêtre ouverte.
