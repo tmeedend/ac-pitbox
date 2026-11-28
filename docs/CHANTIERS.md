@@ -170,11 +170,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       HTTPS, Gemini avec OAuth et aux États-Unis seulement. D'où un pont stdio
       local au lot 1, et pas de distant (décidé, MCP§10).
       **Reste** :
-      - refaire le relevé juste avant d'implémenter : les offres des trois
-        éditeurs changent d'un mois à l'autre ;
-      - à l'implémentation, vérifier le manifeste `.mcpb` d'un exécutable
-        natif, et choisir la bibliothèque MCP côté Rust (le SDK officiel
-        `rmcp` est la piste évidente, pas encore évaluée) ;
+      - second relevé fait le 2026-11-28 (`mcp-research.md` §4) : le
+        protocole est devenu sans état (révision 2026-07-28), d'où `rmcp`
+        plutôt qu'un JSON-RPC écrit à la main ; le tube nommé donne la
+        lecture à Everyone sans DACL explicite ; le pont doit répondre en
+        moins de 10 s à ChatGPT de bureau. Restent à vérifier en vrai : la
+        version du protocole que chaque client envoie, le `manifest_version`
+        du `.mcpb`, les chemins Windows des configurations ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
         proposés, sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).

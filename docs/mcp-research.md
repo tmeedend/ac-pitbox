@@ -81,19 +81,84 @@ dehors des États-Unis, Gemini resterait fermé malgré tout ça.
 - **Distribuer le `.mcpb` par l'annuaire d'Anthropic.** L'annuaire n'accepte
   plus de paquets `.mcpb`. Pit Box pose le fichier lui-même (MCP§3).
 
-## 4. À vérifier à l'implémentation
+## 4. Pour implémenter (relevé du 2026-11-28, second passage)
 
-- La forme exacte du `manifest.json` d'un `.mcpb` pour un **exécutable natif**
-  (le type de serveur `binary` de la spec MCPB) : la page lue ne le détaille
-  pas, la spec du manifeste sur GitHub n'a pas été relue.
-- La disponibilité du MCP local dans l'appli de bureau ChatGPT selon le plan :
-  la page qui décrit l'ajout en stdio ne parle pas de plan, l'aide générale
-  réserve le MCP complet aux offres Business et au-delà. Les deux ne disent pas
-  la même chose.
-- Ce que chaque client fait d'un outil qui écrit (confirmation demandée à
-  l'utilisateur ou non). Claude et ChatGPT distinguent les outils de lecture
-  et d'écriture par leurs annotations MCP (`readOnlyHint`, `destructiveHint`) :
-  à poser correctement, sans s'y fier pour la sécurité (MCP§7).
+Fait après la spec, sur les sources primaires (dépôts, docs.rs, sources du
+bundler de Tauri). Rien n'a encore été exécuté : ce sont des lectures.
+
+**Le protocole vient de changer.** La révision MCP **2026-07-28** est finale et
+rend le protocole sans état : plus de poignée de main `initialize` /
+`notifications/initialized`, la version voyage dans le `_meta` de chaque
+requête, une méthode `server/discover` devient obligatoire, `ping`
+disparaît, et `tools/list` porte des champs de cache. Un serveur qui veut
+parler aux clients d'avant comme à ceux d'après répond aux deux. **C'est ce
+qui écarte un JSON-RPC écrit à la main** : il faudrait suivre deux
+générations du protocole, alors que le SDK officiel le fait déjà.
+
+**Le SDK Rust `rmcp`** (3.12.0, publié le 2026-11-26, une version par semaine
+environ : épingler la version exacte) implémente la 2026-07-28 et reste
+compatible avec la 2025-11-25 et avant. Fonctions `server` et `macros` par
+défaut, **`transport-io` à ajouter** pour le stdio. Dépendances : tokio
+(déjà là par Tauri), schemars 1, jiff, indexmap, sha2 ; rien d'HTTP ni d'OAuth
+sans les fonctions correspondantes. Les outils se déclarent par macros
+(`#[tool_router]`, `#[tool(...)]`), annotations comprises. **Piège** : une
+annotation non posée vaut `destructive_hint = true` et
+`open_world_hint = true` ; les poser toutes, explicitement. `rmcp` sert
+n'importe quel flux asynchrone, pas seulement le stdio : le protocole peut
+donc tourner **dans Pit Box, sur le tube**, et le pont rester un relais
+d'octets qui ne connaît aucune version du protocole.
+
+**Le paquet `.mcpb` d'un exécutable natif** : `server.type: "binary"`,
+`entry_point` et `mcp_config.command` vers
+`${__dirname}/server/pitbox-mcp.exe`, `compatibility.platforms: ["win32"]`.
+Seul le manifeste est obligatoire à côté de l'exe. **`manifest_version`** :
+la spec dit « 0.3 » et donne un exemple en « 0.4 », elle se contredit ;
+trancher avec `mcpb validate`. Une signature existe (`mcpb sign`), mais
+rien ne dit que Claude Desktop la vérifie. Mettre à jour = installer un
+`.mcpb` de version plus haute, même `name`.
+
+**L'appli de bureau ChatGPT** accepte bien un serveur stdio (Réglages › MCP
+servers › Add server › STDIO, puis redémarrage). Configuration partagée avec
+Codex dans `~/.codex/config.toml`, table `[mcp_servers.<nom>]` (`command`,
+`args`, `env`, `startup_timeout_sec` à 10 s par défaut, `tool_timeout_sec`
+à 60 s). Le chemin Windows (`%USERPROFILE%.codex`) est déduit, pas écrit.
+Aucune restriction de plan trouvée dans la doc officielle ; les
+administrateurs d'une offre Business peuvent fermer les serveurs locaux.
+**Le délai de démarrage de 10 s compte** : le pont qui doit ouvrir Pit Box
+fermé (MCP§3) doit répondre avant, ou le client abandonne.
+
+**Gemini CLI** : `~/.gemini/settings.json` (chemin Windows déduit), clé
+`mcpServers`, `command`, `args`, `timeout`. Pas de souligné dans le nom du
+serveur (`pitbox`, pas `pit_box`) ; un serveur stdio ne se connecte que dans
+un dossier de confiance.
+
+**Le tube nommé n'est pas privé par défaut.** Créé sans descripteur de
+sécurité (ce que fait `ServerOptions::create` de tokio), un tube donne la
+**lecture à Everyone et au compte anonyme**. Il faut donc un DACL explicite,
+réservé au SID de l'utilisateur (SDDL `D:P(A;;GA;;;<SID>)`), passé par
+`create_with_security_attributes_raw` à chaque instance ; garder
+`reject_remote_clients` (actif par défaut) et `first_pipe_instance(true)`.
+**Contre l'usurpation** (un autre programme qui crée le tube le premier) : le
+SID dans le nom du tube, et côté pont `GetNamedPipeServerProcessId` puis le
+chemin de l'image du processus, qui doit être le `pitbox.exe` voisin du pont ;
+ouvrir le tube en `SECURITY_IDENTIFICATION`, pour qu'un faux serveur ne
+puisse pas emprunter l'identité du pont. La doc de
+`GetNamedPipeServerProcessId` est ambiguë sur le côté qui l'appelle : à
+essayer.
+
+**L'empaquetage** : un second binaire du paquet principal (`src/bin/`) est
+copié par l'installateur NSIS à côté de `pitbox.exe` (lu dans les sources du
+bundler, pas documenté) ; `bundle.externalBin` fait de même pour un binaire
+d'une autre crate, nommé avec le triplet de la cible. **Piège ouvert**
+(tauri#15134) : une réinstallation peut échouer à remplacer un exécutable en
+cours d'exécution — et Claude Desktop garde le pont lancé. Un pont minuscule
+et stable, sans protocole dedans, limite les dégâts : une ancienne version
+continue de marcher avec un Pit Box plus récent.
+
+**Restent à vérifier en vrai** : la version du protocole qu'envoie chaque
+client aujourd'hui (journaliser la première requête), le `manifest_version`,
+les chemins Windows de ChatGPT et Gemini CLI, et l'emplacement réel du pont
+après une installation NSIS.
 
 ## Sources
 
@@ -105,3 +170,11 @@ dehors des États-Unis, Gemini resterait fermé malgré tout ça.
 - Google — [Gemini CLI : serveurs MCP](https://github.com/google-gemini/gemini-cli/blob/HEAD/docs/tools/mcp-server.md)
 - Anthropic — [Build a desktop extension with MCPB](https://claude.com/docs/connectors/building/mcpb)
 - Anthropic — [Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted)
+- MCP — [Spécification 2026-07-28, changements](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md) ; [SEP-2575, MCP sans état](https://modelcontextprotocol.io/seps/2575-stateless-mcp.md)
+- MCPB — [MANIFEST.md](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md), [CLI.md](https://github.com/modelcontextprotocol/mcpb/blob/main/CLI.md)
+- rmcp — [dépôt](https://github.com/modelcontextprotocol/rust-sdk), [crates.io](https://crates.io/crates/rmcp), [annotations](https://docs.rs/rmcp/latest/rmcp/model/struct.ToolAnnotations.html)
+- OpenAI — [référence du fichier de configuration](https://learn.chatgpt.com/docs/config-file/config-reference), [configuration gérée](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
+- Google — [configuration de Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md)
+- Microsoft — [sécurité des tubes nommés](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights), [GetNamedPipeServerProcessId](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid)
+- tokio — [ServerOptions des tubes nommés](https://docs.rs/tokio/latest/tokio/net/windows/named_pipe/struct.ServerOptions.html)
+- Tauri — [sidecar](https://v2.tauri.app/develop/sidecar/), [tauri#15134](https://github.com/tauri-apps/tauri/issues/15134)
