@@ -42,7 +42,7 @@ un serveur MCP local, les versions web n'atteignent qu'une adresse publique.**
 | **Claude Desktop** | oui | paquet `.mcpb` posé par Pit Box, installé d'un double-clic |
 | **ChatGPT, appli de bureau** | oui | serveur local ajouté dans ses réglages MCP (Pit Box affiche quoi saisir) |
 | **Gemini CLI**, Claude Code, autres clients locaux | oui | même serveur local, configuration affichée par Pit Box |
-| **ChatGPT web, appli Gemini** | non | exigent une adresse publique en HTTPS et OAuth : question ouverte (§10) |
+| **ChatGPT web, appli Gemini** | non | exigent une adresse publique en HTTPS et OAuth : écarté (§10) |
 
 L'appli Gemini grand public n'accepte de connecteurs personnalisés qu'aux
 États-Unis : hors de ce pays, Gemini n'est atteignable que par Gemini CLI,
@@ -227,23 +227,23 @@ de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30
 (`CHAMP§5.5`), et c'est justement pour les courses longues qu'une IA
 servirait.
 
-## 10. Questions ouvertes
+## 10. Décisions arrêtées
 
-Chacune a une réponse par défaut, appliquée tant que l'utilisateur n'en a pas
-décidé une autre.
+Trois choix tranchés avec l'utilisateur le 2026-11-28, avant toute ligne de
+code.
 
-- **Le distant (ChatGPT web, appli Gemini).** Il faudrait une adresse publique
-  (un tunnel, celui de l'utilisateur), Pit Box en serveur d'autorisation OAuth,
-  et accepter qu'une requête venue d'Internet atteigne le PC. *Par défaut :
-  pas fait.* ChatGPT est couvert par son appli de bureau, et l'appli Gemini
-  resterait fermée hors des États-Unis même avec tout ça : Gemini passe par
-  Gemini CLI. À reprendre si Gemini ouvre ses connecteurs ailleurs, ou si un
-  tunnel de l'éditeur devient accessible aux particuliers.
-- **La source des téléchargements du lot 2.** Les adresses de l'IA par la liste
-  de liens, et le registre CUP quand il connaît l'identifiant. Overtake attend
-  son accord (`overtake-updates-research.md`). *Par défaut : CUP et adresses de
-  l'IA, aucun catalogue de site interrogé* ; une adresse écrite par l'IA est
-  montrée comme telle, pour qu'on sache d'où elle vient.
-- **Pit Box fermé.** *Par défaut : le pont l'ouvre* (§3). Refuser obligerait à
-  quitter la conversation pour ouvrir l'app, et la notification d'un
-  brouillon n'a de sens que fenêtre ouverte.
+- **Pas de distant** (ChatGPT web, appli Gemini). L'atteindre demanderait une
+  adresse publique (un tunnel), Pit Box en serveur d'autorisation OAuth, et
+  qu'une requête venue d'Internet atteigne le PC. ChatGPT est couvert par son
+  appli de bureau ; l'appli Gemini resterait fermée hors des États-Unis même
+  avec tout ça, et Gemini passe donc par Gemini CLI. À rouvrir si Gemini ouvre
+  ses connecteurs ailleurs, ou si un tunnel d'éditeur devient accessible aux
+  particuliers.
+- **Les téléchargements du lot 2 viennent du registre CUP et des adresses de
+  l'IA**, par la liste de liens (§8) ; aucun catalogue de site n'est
+  interrogé. Une adresse écrite par l'IA est montrée comme telle, pour qu'on
+  sache d'où elle vient. Overtake attend son accord
+  (`overtake-updates-research.md`).
+- **Pit Box fermé, le pont l'ouvre** (§3). Refuser obligerait à quitter la
+  conversation pour ouvrir l'app, et la notification d'un brouillon n'a de
+  sens que fenêtre ouverte.

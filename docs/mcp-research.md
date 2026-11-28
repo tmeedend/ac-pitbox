@@ -46,7 +46,7 @@ vers Pit Box ouvert, par un canal local réservé à l'utilisateur Windows coura
 (tube nommé). La base reste à un seul écrivain, l'écran voit le brouillon
 arriver tout de suite, et l'interrupteur de Pit Box suffit à tout couper.
 
-**Le distant reste une question ouverte** (`MCP§10`). L'atteindre demande trois
+**Le distant est écarté** (`MCP§10`). L'atteindre demande trois
 choses que Pit Box n'a pas : une adresse publique (tunnel), un serveur
 d'autorisation OAuth (Gemini l'exige, ChatGPT le recommande), et l'acceptation
 qu'une requête venue d'Internet arrive sur le PC. Pour un utilisateur en

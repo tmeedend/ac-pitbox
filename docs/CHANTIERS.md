@@ -168,11 +168,8 @@ de reprendre. En cas d'écart, la spec fait foi.
       l'appli de bureau ChatGPT savent lancer un serveur local en stdio ;
       ChatGPT web et l'appli Gemini n'atteignent qu'une adresse publique en
       HTTPS, Gemini avec OAuth et aux États-Unis seulement. D'où un pont stdio
-      local au lot 1, et le distant en question ouverte (MCP§10).
+      local au lot 1, et pas de distant (décidé, MCP§10).
       **Reste** :
-      - la réponse de l'utilisateur aux trois questions du MCP§10 (le distant,
-        la source des téléchargements, Pit Box fermé) ; les recommandations
-        y sont écrites ;
       - refaire le relevé juste avant d'implémenter : les offres des trois
         éditeurs changent d'un mois à l'autre ;
       - à l'implémentation, vérifier le manifeste `.mcpb` d'un exécutable
