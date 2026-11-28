@@ -1656,13 +1656,6 @@ de reprendre. En cas d'écart, la spec fait foi.
       - Le comportement **sans compte Premium** : fréquence des publicités,
         et si elles coupent un fondu.
 
-- [ ] **Musique par terme et par écran (§16.4) — finie, cachée dans les builds
-      livrés (`FEATURE_MUSIC_ASSIGNMENTS`, 2026-11-20).** Retenue de la 0.11.0
-      pour sortir dans une version suivante ; le mode de lecture, les sources et
-      les bandes-son Steam, livrés avec elle, sortent en 0.11.0.
-      **Reste :** passer `FEATURE_MUSIC_ASSIGNMENTS` à `true` le jour de la
-      sortie, et retirer cette entrée.
-
 - [ ] **Export / import de la bibliothèque (`EXPORT§`) — allumé en 0.11.0
       (2026-11-21), avant l'essai sur de vraies bibliothèques, par choix de
       l'utilisateur.**
