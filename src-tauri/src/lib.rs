@@ -250,7 +250,6 @@ pub fn run() {
             commands::media::link_media_manually,
             commands::media::open_media_folder,
             commands::media::trash_media_file,
-            commands::media::get_session_background,
             commands::media::get_thumbnail,
             commands::session::weather_stack,
             commands::session::weather_options,

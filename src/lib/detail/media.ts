@@ -1,6 +1,5 @@
 // Pont typé vers les commandes de l'onglet Médias (§6.1) : screenshots/
-// replays personnels rattachés par nom de fichier, backgrounds officiels CSP,
-// et fond photo de l'écran de réglages (§6.2/SESSION§3).
+// replays personnels rattachés par nom de fichier, backgrounds officiels CSP.
 import { invoke } from "@tauri-apps/api/core";
 import { onAcRunning } from "$lib/launch/launch";
 
@@ -89,16 +88,6 @@ export function keepReplay(path: string): Promise<string> {
 /** Lance un replay dans Content Manager (§6.1). */
 export function launchReplay(replayPath: string): Promise<void> {
   return invoke<void>("launch_replay", { replayPath });
-}
-
-/** Fond photo de l'écran de réglages (§6.2/SESSION§3) : combo exact → même
- * circuit → background officiel → `null` (fond neutre côté appelant). */
-export function getSessionBackground(
-  carId: string,
-  trackId: string,
-  layoutId: string | null,
-): Promise<string | null> {
-  return invoke<string | null>("get_session_background", { carId, trackId, layoutId });
 }
 
 /** Content Manager écrit sa copie du replay une poignée de secondes après la

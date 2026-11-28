@@ -292,8 +292,8 @@ alors toute nouvelle demande** : la session suivante ne démarre pas.
 ## 3. Écran de réglages
 
 Pas de rappel du duo en haut. Le titre **suit la navigation** (`Course`, puis
-`Course · Adversaires`) ; `Enregistrer` et `Charger` sont à sa droite. **Fond
-photo** derrière l'interface, dans l'ordre de repli du §6.2. Tant que le
+`Course · Adversaires`) ; `Enregistrer` et `Charger` sont à sa droite. Pas de
+fond photo derrière l'interface (§6.2). Tant que le
 chargement initial n'est pas fini, le corps de l'écran reste derrière un
 indicateur de chargement : les champs ne se réajustent pas sous les yeux.
 

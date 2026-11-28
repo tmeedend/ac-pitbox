@@ -24,7 +24,6 @@
   import { playerHandicap, setPlayerHandicap } from "$lib/launch/playerHandicap.svelte";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import { isPlayable } from "$lib/library/showcase.svelte";
-  import { getSessionBackground } from "$lib/detail/media";
   import { nav, pickSession, type OpponentsAction } from "$lib/shell/nav.svelte";
   import {
     hasOpponents,
@@ -553,30 +552,6 @@
     syncFromSession();
   });
 
-  // Fond photo derrière l'interface (§6.2/SESSION§3) : combo exact → même circuit →
-  // background officiel CSP → null (fond neutre actuel, aucun changement visuel).
-  // Non bloquant pour l'écran : une erreur reste silencieuse, ce fond est un
-  // agrément, jamais une donnée dont dépend le lancement de la session.
-  let backgroundSrc = $state<string | null>(null);
-  $effect(() => {
-    const carId = setup.car_id;
-    const trackId = setup.track_id;
-    const layoutId = setup.track_layout;
-    if (!carId || !trackId) {
-      backgroundSrc = null;
-      return;
-    }
-    getSessionBackground(carId, trackId, layoutId)
-      .then((path) => {
-        if (setup.car_id === carId && setup.track_id === trackId && setup.track_layout === layoutId) {
-          backgroundSrc = previewSrc(path);
-        }
-      })
-      .catch(() => {
-        backgroundSrc = null;
-      });
-  });
-
   // --- Launch (SESSION§2.3): the Steam gate and the sending live in
   // `launchSequence`; what stays is what the screen owns — the preset saved
   // first, and the banner that reports the outcome.
@@ -738,7 +713,7 @@
   }
 </script>
 
-<div class="flow" class:has-bg={!!backgroundSrc} style:--session-bg={backgroundSrc ? `url('${backgroundSrc}')` : undefined}>
+<div class="flow">
   <!-- Le titre suit la navigation (L5§1.6) : le type, puis le type et sa
        sous-entrée. « Paramétrage de la session » ne disait plus rien depuis que
        la liste des types est dans la colonne — c'est elle qui nomme l'écran.
@@ -951,30 +926,7 @@
     --session-max: 1400px;
     height: 100%;
     overflow-y: auto;
-    /* Contient le flou du fond (voir .flow.has-bg::before) : `filter` déborde
-       naturellement de la boîte source, sans ça il déborderait aussi sur la
-       colonne de gauche du shell (AppShell n'a pas de scroll horizontal). */
-    overflow-x: hidden;
     position: relative;
-  }
-  /* Fond photo assombri et flouté (§6.2/SESSION§3) : appliqué seulement si un
-     média a été résolu, sinon le fond neutre existant reste inchangé. Flou
-     posé sur un calque séparé (::before, derrière tout le contenu) plutôt
-     que sur .flow directement — un `filter` sur .flow flouterait aussi les
-     champs/texte qu'il contient. Le calque est statique (pas d'anim, pas de
-     scroll dépendant de la position) : le navigateur le peint une fois et le
-     recompose tel quel, un flou marqué ne coûte donc rien en continu malgré
-     le rayon élevé — c'est un flou léger, recalculé sans arrêt (ou un flou
-     posé sur un élément qui bouge), qui serait cher, pas celui-ci. */
-  .flow.has-bg::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image: linear-gradient(rgba(5, 5, 7, 0.86), rgba(5, 5, 7, 0.86)), var(--session-bg);
-    background-size: cover;
-    background-position: center;
-    filter: blur(32px);
   }
   /* Les deux boutons de sauvegarde, à droite du titre d'écran. */
   .hbtns {

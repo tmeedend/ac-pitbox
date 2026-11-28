@@ -1,6 +1,5 @@
 //! Commandes de l'onglet Médias (§6.1) : screenshots/replays personnels
-//! rattachés par nom de fichier, backgrounds officiels CSP, et fond photo de
-//! l'écran de réglages (§6.2/SESSION§3).
+//! rattachés par nom de fichier et backgrounds officiels CSP.
 
 use std::path::{Path, PathBuf};
 
@@ -114,30 +113,6 @@ pub async fn get_thumbnail(app: AppHandle, path: PathBuf, max_dim: Option<u32>) 
     tauri::async_runtime::spawn_blocking(move || crate::thumbnails::get_or_create(&app, &path, max_dim.unwrap_or(320)))
         .await
         .map_err(|e| e.to_string())?
-}
-
-/// Fond photo de l'écran de réglages (§6.2/SESSION§3) : combo exact → même circuit
-/// → background officiel → `None` (fond neutre côté front).
-#[tauri::command]
-pub fn get_session_background(
-    app: AppHandle,
-    car_id: String,
-    track_id: String,
-    layout_id: Option<String>,
-) -> Result<Option<String>, String> {
-    let cfg = crate::config::load(&app);
-    // Chemin par défaut (vide) si l'install AC n'est pas configurée :
-    // `list_backgrounds` ne trouve alors aucun dossier (`is_dir()` faux),
-    // l'étape « background officiel » de la chaîne de repli est simplement
-    // sautée — jamais bloquant pour cet écran, cohérent avec le reste de
-    // l'onglet Médias (§6.1, agrément non critique).
-    let ac_install = cfg.ac_install_path.unwrap_or_default();
-    Ok(crate::media::resolve_session_background(
-        &ac_install,
-        &car_id,
-        &track_id,
-        layout_id.as_deref(),
-    ))
 }
 
 /// Takes an autosave out of the game's rotation, under the name CM gives a

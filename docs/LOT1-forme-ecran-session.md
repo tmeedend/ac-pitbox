@@ -27,7 +27,7 @@ de l'écran de réglages de session.
 - la colonne météo (icônes, température/vent/heure, bande jour/nuit, saisons) ;
 - la carte `Saved sessions` ;
 - la colonne de session de la barre latérale (SESSION§1), y compris `ImageSelectDropdown.svelte` ;
-- le fond photo de l'écran (§6.2) ;
+- le fond photo de l'écran (§6.2 ; retiré depuis) ;
 - la modale de sélection d'adversaire — elle est refaite en L2, elle reste telle quelle ici ;
 - toute la couche backend Rust, sauf le point 4.1 ci-dessous.
 

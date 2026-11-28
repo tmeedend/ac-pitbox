@@ -3,8 +3,7 @@
   // d'ambiance officielles téléchargées par CSP, filtrées sur le layout
   // actuellement sélectionné sur la fiche (repli automatique côté backend sur
   // les backgrounds génériques du circuit si ce layout n'en a pas — voir
-  // media::list_backgrounds). Servent aussi de repli pour le fond photo de
-  // l'écran de réglages (§6.2/SESSION§3).
+  // media::list_backgrounds).
   import { listMediaBackgrounds, type BackgroundFile } from "$lib/detail/media";
   import { previewSrc } from "$lib/library/library";
   import { loadThumbnails } from "$lib/detail/thumbnails";

@@ -480,13 +480,9 @@ Quatre blocs, en deux groupes : ce que **l'utilisateur a produit** — **Screens
 
 **« Lire dans CM »** (`launch.rs::launch_replay`) passe le chemin du `.acreplay` en argument à Content Manager, comme le double-clic de Windows. Pas pendant qu'un jeu tourne (SESSION§2.4).
 
-### 6.2 Fond photo sur l'écran de réglages de session
+### 6.2 Pas de fond photo sur l'écran de réglages de session
 
-Sur l'écran de réglages (SESSION§3), une image assombrie et floutée derrière l'interface, dans cet ordre de repli :
-1. un screenshot du **combo exact** (même voiture et même circuit) ;
-2. un screenshot du **même circuit**, autre voiture ;
-3. le **background officiel** du circuit (§6.1) ;
-4. le fond neutre.
+L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et backgrounds officiels du circuit ne s'y affichent pas : ils restent dans l'onglet Médias de la fiche (§6.1). Une image derrière l'interface brouillait un écran déjà chargé (météo, grille, réglages), et c'est pour ça qu'elle a été retirée.
 
 ### 6.3 Coquille de fiche unique (REFONTE§6.1, §12)
 

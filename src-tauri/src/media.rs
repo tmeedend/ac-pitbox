@@ -494,7 +494,7 @@ fn list_backgrounds_in(dir: &Path, track_id: &str, layout_id: Option<&str>) -> V
             return specific;
         }
         // Aucun background pour ce layout précis : repli sur les backgrounds
-        // génériques du circuit (§6.2, étape 3 avant le fond neutre).
+        // génériques du circuit (§6.1).
         all.retain(|b| b.layout_id.is_none());
         return all;
     }
@@ -505,34 +505,9 @@ fn list_backgrounds_in(dir: &Path, track_id: &str, layout_id: Option<&str>) -> V
 /// Backgrounds officiels CSP pour `track_id` (§6.1, onglet Backgrounds — dispo
 /// seulement pour un circuit). `layout_id: None` renvoie tout (usage onglet) ;
 /// `Some(layout)` filtre sur ce layout avec repli sur les backgrounds
-/// génériques (usage `resolve_session_background`).
+/// génériques (onglet d'un circuit dont un layout est sélectionné).
 pub fn list_backgrounds(ac_install: &Path, track_id: &str, layout_id: Option<&str>) -> Vec<BackgroundFile> {
     list_backgrounds_in(&ac_install.join("extension").join("backgrounds"), track_id, layout_id)
-}
-
-/// Chaîne de repli du fond photo de l'écran de réglages (§6.2/SESSION§3) :
-/// 1. Screenshot perso du combo exact (même voiture + même circuit).
-/// 2. Screenshot perso du même circuit, autre voiture.
-/// 3. Background officiel du circuit.
-/// 4. `None` — fond neutre côté appelant.
-pub fn resolve_session_background(
-    ac_install: &Path,
-    car_id: &str,
-    track_id: &str,
-    layout_id: Option<&str>,
-) -> Option<String> {
-    let counterpart = HashSet::from([car_id.to_string()]);
-    let shots = list_screenshots(track_id, &counterpart);
-    if let Some(combo) = shots.iter().find(|s| s.matched_counterpart.as_deref() == Some(car_id)) {
-        return Some(combo.path.clone());
-    }
-    if let Some(any) = shots.first() {
-        return Some(any.path.clone());
-    }
-    list_backgrounds(ac_install, track_id, layout_id)
-        .into_iter()
-        .next()
-        .map(|b| b.path)
 }
 
 // --- The media of one session (RESULTAT§6) ---------------------------------
@@ -972,39 +947,6 @@ mod tests {
             "repli sur le background générique du circuit si le layout n'a pas le sien"
         );
         assert_eq!(unknown_layout[0].layout_id, None);
-    }
-
-    #[test]
-    fn resolve_session_background_follows_fallback_chain() {
-        let base = crate::testutil::temp_dir("media-fallback");
-        let screens = base.join("screens");
-        let ac_install = base.join("ac");
-        let bg_dir = ac_install.join("extension").join("backgrounds");
-
-        // Étape 3 seule dispo : aucun screenshot, le background officiel doit
-        // être choisi.
-        write(&bg_dir.join("ks_imola_901.jpg"));
-        // documents_ac_dir n'est pas mockable simplement (dossier de Windows) —
-        // on teste donc les fonctions `_in` séparément, déjà couvertes
-        // ci-dessus, plus l'ordre de préférence ici via `list_backgrounds`
-        // directement (le chaînon déjà vérifié dans les autres tests).
-        let bg_only = list_backgrounds(&ac_install, "ks_imola", None);
-        assert_eq!(bg_only.len(), 1);
-
-        // Combo exact vs même circuit seul : la fonction `_in` sous-jacente
-        // (list_screenshots_in) est déjà testée plus haut ; ici on vérifie que
-        // le combo exact est préféré à un simple match circuit lorsque les
-        // deux sont présents dans le même dossier.
-        write(&screens.join("Screenshot_other_car_ks_imola_1-1-2026-10-0-0.jpg"));
-        write(&screens.join("Screenshot_target_car_ks_imola_1-1-2026-11-0-0.jpg"));
-        let shots = list_screenshots_in(&screens, "ks_imola", &ids(&["target_car"]));
-        let combo = shots
-            .iter()
-            .find(|s| s.matched_counterpart.as_deref() == Some("target_car"));
-        assert!(
-            combo.is_some(),
-            "le combo exact doit être identifiable parmi les captures du circuit"
-        );
     }
 
     fn local_ms(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> i64 {
