@@ -703,6 +703,22 @@ rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
+**La météo réelle d'une manche**, décidée mais pas construite. Une manche
+qui porte un circuit, une date et une heure pourra courir sous la météo qu'il
+a réellement fait ce jour-là à cet endroit, au lieu d'un plan choisi :
+
+- la source est Open-Meteo, comme le mode Live de l'écran de session
+  (`METEO§9.1`) : sans clé, et ses archives remontent à 1940 ;
+- la météo heure par heure de la course devient un plan `base-schedule` de
+  cinq créneaux, avec la température et le vent qui vont avec. Pour une course
+  plus longue que cinq créneaux (24 h du Mans), les créneaux grossissent : la
+  fidélité heure par heure attend l'écriture de plans au format Pure ;
+- le plan est lu **une fois** et gardé avec la manche, jamais relu au
+  lancement : une manche se rejoue à l'identique (§13.1), et une archive ne
+  change pas après coup ;
+- une date sans archive (dans le futur, ou trop récente) n'a pas de météo
+  réelle, et la manche le dit au lieu d'en inventer une.
+
 **L'arbitrage automatique** (§10.3), tant que le contenu du fichier de résultat
 n'est pas mesuré.
 

@@ -60,7 +60,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son
-        nom dans la boutique est identique des deux côtés.
+        nom dans la boutique est identique des deux côtés ;
+      - **la météo réelle d'une manche** (CHAMP§15, décidée le 2026-11-28,
+        rien de construit) : les archives d'Open-Meteo au circuit, à la date
+        et à l'heure de la manche, en un plan `base-schedule` de cinq créneaux
+        gardé avec la manche. À vérifier d'abord : avec quel retard ses
+        archives arrivent (une manche datée d'hier en a-t-elle ?). Les 24 h fidèles dépendent de l'écriture
+        de plans au format Pure (entrée Plans météo).
       **Pièges payés** :
       - la graine d'une manche est un `u64` : sérialisée en nombre, le frontend
         la relisait en double et la renvoyait arrondie à la première
