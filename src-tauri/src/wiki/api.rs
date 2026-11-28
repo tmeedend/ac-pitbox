@@ -241,10 +241,7 @@ impl WikiClient {
     /// which is the form their policy asks for.
     pub fn new() -> Self {
         Self {
-            user_agent: format!(
-                "PitBox/{} (+https://github.com/tmeedend/ac-pitbox)",
-                env!("CARGO_PKG_VERSION")
-            ),
+            user_agent: crate::http::app_user_agent(),
         }
     }
 

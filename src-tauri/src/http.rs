@@ -28,6 +28,16 @@
 
 use std::path::Path;
 
+/// How Pit Box names itself to every web service it calls: name, version, and
+/// where to reach the project — the form Wikimedia's policy asks for (WIKI§6.2),
+/// and what any public API is entitled to know of who is asking.
+pub fn app_user_agent() -> String {
+    format!(
+        "PitBox/{} (+https://github.com/tmeedend/ac-pitbox)",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
 /// What came back. A body the caller is free to fail to parse: this layer knows
 /// nothing about Wikipedia, only about bytes and a status code.
 pub struct Response {
