@@ -6,8 +6,10 @@
 //! `context`: what the weather plans of docs/SPEC-meteo.md are validated
 //! against, read from the install. `plans`: their storage, and their
 //! compilation into a launch. `pure`: the plans of Pure, read in place.
+//! `now`: the real weather at a track right now, for the Live mode.
 
 pub mod context;
+pub mod now;
 pub mod plans;
 pub mod pure;
 

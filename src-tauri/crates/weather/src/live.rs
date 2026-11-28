@@ -10,6 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::condition::WeatherCondition;
 use crate::controller::{ControllerInfo, KnownController};
 use crate::preset::PresetWeather;
 use crate::validate::{IssueCode, RainFxSupport, Remedy, Severity, WeatherContext, WeatherPlanIssue};
@@ -72,6 +73,39 @@ impl Default for LiveWeather {
             real_rain: true,
         }
     }
+}
+
+/// The condition of a WMO weather code, as Open-Meteo reports them (METEO§9.1):
+/// what the session screen shows of the real weather at the track. The table
+/// is Open-Meteo's "WMO Weather interpretation codes (WW)"; freezing drizzle
+/// and freezing rain become sleet, the nearest CSP has. None for a code
+/// outside it.
+pub fn condition_of_wmo(code: u16) -> Option<WeatherCondition> {
+    use WeatherCondition::*;
+    Some(match code {
+        0 => Clear,
+        1 => FewClouds,
+        2 => ScatteredClouds,
+        3 => OvercastClouds,
+        45 | 48 => Fog,
+        51 => LightDrizzle,
+        53 => Drizzle,
+        55 => HeavyDrizzle,
+        56 => LightSleet,
+        57 => Sleet,
+        61 | 80 => LightRain,
+        63 | 81 => Rain,
+        65 | 82 => HeavyRain,
+        66 => Sleet,
+        67 => HeavySleet,
+        71 | 77 | 85 => LightSnow,
+        73 => Snow,
+        75 | 86 => HeavySnow,
+        95 => Thunderstorm,
+        96 | 99 => Hail,
+        97 => HeavyThunderstorm,
+        _ => return None,
+    })
 }
 
 fn flag(on: bool) -> String {
@@ -173,6 +207,20 @@ mod tests {
             "*$base-live\tLive\t[SETTINGS]\nPROVIDER=OPENMETEO\nREAL_TEMPERATURE=1\nREAL_WIND=0\nREAL_RAIN=1"
         );
         assert_eq!(live_preset(&live, &[]), None, "not installed");
+    }
+
+    /// Open-Meteo's WMO codes land on CSP's conditions: the fog seen at the
+    /// Red Bull Ring on 2026-11-28 (code 45), showers like rain, freezing rain
+    /// as sleet, hail as hail; an unknown code is no condition.
+    #[test]
+    fn wmo_codes_become_conditions() {
+        use WeatherCondition::*;
+        assert_eq!(condition_of_wmo(45), Some(Fog));
+        assert_eq!(condition_of_wmo(0), Some(Clear));
+        assert_eq!(condition_of_wmo(81), Some(Rain), "moderate showers");
+        assert_eq!(condition_of_wmo(66), Some(Sleet), "light freezing rain");
+        assert_eq!(condition_of_wmo(99), Some(Hail));
+        assert_eq!(condition_of_wmo(4), None, "not a code of the table");
     }
 
     /// base-live's defaults, also what an older session without the

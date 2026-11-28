@@ -225,12 +225,11 @@ Sol n'étant pas installé sur la machine de relevé.
 
 ### 3.2 Ce que Pit Box expose, et ce qu'il pilote seul
 
-**`base-live` — tout est exposé**, les quatre réglages ont un sens pour
-l'utilisateur :
+**`base-live` — trois réglages exposés, un piloté** :
 
 | Clé | Interface |
 |---|---|
-| `PROVIDER` | menu : OpenWeather, Weatherbit, Open-Meteo |
+| `PROVIDER` | **piloté** — `OPENWEATHER`, le défaut du contrôleur |
 | `REAL_TEMPERATURE` | case |
 | `REAL_WIND` | case |
 | `REAL_RAIN` | case |
@@ -748,10 +747,30 @@ l'écran de session ne fait que choisir.
   quand elle n'est pas ×1) et montre ses deux options de départ, piste mouillée
   et flaques, `auto` par défaut. Il ne propose ni air ni vent : il porte les
   siens. Ses options de départ font partie du preset de chaque type.
-- **L'onglet Live** porte les quatre réglages de `base-live` (§3.2) : la source
-  (OpenWeather par défaut, Weatherbit, Open-Meteo) et trois interrupteurs,
-  température, vent et pluie réels, tous allumés par défaut comme dans le
-  contrôleur, qui embarque ses propres clés d'API. Ce n'est pas un plan : rien
+- **L'onglet Live, c'est « maintenant, sur ce circuit »** : la météo réelle par
+  `base-live` et **l'heure et la date réelles du circuit**, prises à son fuseau
+  horaire, heure d'été comprise (à défaut, celui de sa longitude). `base-live`
+  ne nourrit que le ciel : avec l'heure de la session, la météo d'aujourd'hui
+  tomberait sous le soleil d'un autre jour. L'heure est reprise au lancement ;
+  l'écran la montre. Un circuit sans position connue garde l'heure de la
+  session. Trois interrupteurs restent — température, vent et pluie réels, tous
+  allumés par défaut comme dans le contrôleur, qui embarque ses propres clés
+  d'API. **La source n'est pas proposée** : dans le code de `base-live`, le
+  réglage « Open-Meteo » appelle Weatherbit, si bien que le seul vrai choix était
+  OpenWeather ou Weatherbit, rien qui serve un pilote.
+- **L'écran montre la météo réelle du moment au circuit**, lue chez Open-Meteo
+  (gratuit, sans clé) : condition, température et vent, précédés de « ≈ », et
+  la source nommée (licence CC BY). Lue à l'ouverture de l'onglet et au
+  changement de circuit, puis toutes les 15 minutes — le rythme auquel
+  Open-Meteo renouvelle ses valeurs. Ce que les interrupteurs confient à la
+  météo réelle s'écrit dans la session : l'air et la piste (que `base-live` met
+  à la température de l'air) si la température réelle est demandée, le vent si
+  le vent réel l'est ; les champs, éteints, montrent donc ces valeurs, qui
+  servent aussi de repli si le jeu ne joint pas son service. **C'est une
+  indication, pas une promesse** : en course, `base-live` interroge OpenWeather
+  avec sa propre clé, que Pit Box ne peut pas utiliser, et deux services ne
+  donnent jamais exactement les mêmes valeurs. L'heure du circuit, elle, suit à
+  la minute. Sans réponse, une ligne le dit, et rien n'est inventé. Ce n'est pas un plan : rien
   n'est tiré ni programmé, le lancement l'envoie tel quel, et il l'emporte sur un
   plan si une session portait les deux. Il est validé comme un plan (CSP absent
   ou `base-live` absent bloquent ; la pluie réelle vérifie RainFX) et gardé dans
@@ -760,7 +779,9 @@ l'écran de session ne fait que choisir.
   la piste dès qu'un plan tourne, et en météo réelle quand la température ou la
   pluie réelles sont demandées — `base-live` ne garde sinon que la valeur de la
   session —, l'air quand la température réelle est demandée, le vent quand le
-  vent réel l'est.
+  vent réel l'est. En Live, l'heure, la date et la saison aussi ; la saison
+  allumée est celle de la date réelle, par son mois (hémisphère nord, comme les
+  dates des tuiles de saison).
 - **Pas encore construit** : l'éditeur comme entrée de la bibliothèque — il
   n'existe que depuis l'écran de session.
 

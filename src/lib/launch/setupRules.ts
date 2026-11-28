@@ -6,7 +6,7 @@
 // imports runes and cannot be loaded by Vitest, and `typePresets.ts`, which is
 // tested, needs these. `launch.ts` re-exports them, so its callers do not
 // change.
-import type { AssistLevel, RaceSetup, StartMode } from "$lib/launch/launch";
+import type { AssistLevel, RaceSetup, Season, StartMode } from "$lib/launch/launch";
 
 /**
  * Which phases of a Race weekend run, **read from the minutes on screen**
@@ -131,4 +131,17 @@ export function assistLevelFrom(level: AssistLevel | undefined, legacy: boolean 
   if (level) return level;
   if (legacy === undefined) return "factory";
   return legacy ? "factory" : "off";
+}
+
+/** The season of a `YYYY-MM-DD` date, by its month — northern hemisphere, the
+ * same assumption as the season tiles' own dates (Launch.svelte, SEASON_MID).
+ * What the Live mode shows of the track's real date (METEO§9.1); "" for a date
+ * that does not read. */
+export function seasonOfDate(date: string | null | undefined): Season {
+  const month = Number(date?.slice(5, 7));
+  if (!month || month < 1 || month > 12) return "";
+  if (month <= 2 || month === 12) return "winter";
+  if (month <= 5) return "spring";
+  if (month <= 8) return "summer";
+  return "autumn";
 }

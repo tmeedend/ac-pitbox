@@ -104,6 +104,20 @@ export type WeatherRun =
   | { kind: "live"; provider: LiveWeather["provider"] | null }
   | { kind: "controller"; name: string };
 
+/** The real weather at the track now, from Open-Meteo (METEO§9.1). */
+export interface WeatherNow {
+  condition: WeatherCondition | null;
+  temperature_c: number;
+  wind_kmh: number;
+  /** Where the wind comes from, degrees. */
+  wind_direction_deg: number;
+}
+
+/** `null` without a known position or an answer. */
+export function weatherNow(trackId: string, layout: string | null): Promise<WeatherNow | null> {
+  return invoke<WeatherNow | null>("weather_now", { trackId, layout });
+}
+
 /** base-live's own defaults. */
 export const LIVE_DEFAULTS: LiveWeather = {
   provider: "open_weather",

@@ -315,6 +315,15 @@
   // stands for — its first slot, or its intent (METEO§9.1). A new plan
   // suggests afresh, like a new tile; a correction holds until then.
   let planTile = $state("");
+  // Leaving Live gives the air and wind back to the chosen weather's
+  // suggestion: what the real weather wrote (LiveWeatherPanel) would otherwise
+  // stay under a tile it has nothing to do with (METEO§9.1).
+  let wasLive = false;
+  $effect(() => {
+    const live = !!setup.weather_live;
+    if (wasLive && !live) untrack(() => void refreshConditions(true));
+    wasLive = live;
+  });
   async function selectPlanWeather(tile: string | null) {
     const next = tile ?? "";
     if (next === planTile) return;
@@ -330,11 +339,14 @@
     const intent = setup.weather_plan && planTile ? planTile : simple;
     if (!intent) return;
     const c = await weatherConditions(intent, setup.time_hours, setup.season);
-    if (resetOverride || !tempsOverridden) {
+    // In Live, what the real weather decides comes from the track itself
+    // (LiveWeatherPanel, METEO§9.1): a suggestion here would overwrite it.
+    const live = setup.weather_live;
+    if ((resetOverride || !tempsOverridden) && !live?.real_temperature) {
       setup.ambient_c = c.ambient;
       setup.road_c = c.road;
     }
-    if (resetOverride || !windOverridden) {
+    if ((resetOverride || !windOverridden) && !live?.real_wind) {
       setup.wind_speed_kmh = c.wind_speed_kmh;
       setup.wind_direction_deg = c.wind_direction_deg;
     }

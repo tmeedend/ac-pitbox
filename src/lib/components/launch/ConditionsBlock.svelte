@@ -14,7 +14,15 @@
   // même état depuis d'autres sources (presets, sessions sauvegardées) — ce
   // bloc ne fait qu'afficher et notifier.
   import WeatherIcon from "$lib/components/weather/WeatherIcon.svelte";
-  import type { ConditionChoice, RaceSetup, Season, TrackStateOption, TrackSun, WeatherOption } from "$lib/launch/launch";
+  import {
+    trackNow,
+    type ConditionChoice,
+    type RaceSetup,
+    type Season,
+    type TrackStateOption,
+    type TrackSun,
+    type WeatherOption,
+  } from "$lib/launch/launch";
   import TrackConditionBlock from "./TrackConditionBlock.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import {
@@ -31,6 +39,7 @@
   import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
+  import { seasonOfDate } from "$lib/launch/setupRules";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
   import { scenesFor, type AmbienceScene } from "$lib/weather/ambience";
   import type { WeatherPlan } from "$lib/weather/weather";
@@ -231,6 +240,34 @@
   const windOff = $derived(mode === "live" && !!setup.weather_live?.real_wind);
   const offTitle = $derived(t(mode === "live" ? "weatherPlan.liveFollows" : "weatherPlan.trackFollowsWeather"));
 
+  // Live runs on the track's real clock (METEO§9.1): time, date and season are
+  // set from it, every minute, and switched off. The launch takes the clock
+  // again at its own moment; this only shows it.
+  const clockOff = $derived(mode === "live");
+  // The season lit in Live is the one of the track's real date, shown and not
+  // chosen; the session's own choice comes back when Live is left.
+  const shownSeason = $derived(clockOff ? seasonOfDate(setup.season_date) : season);
+  $effect(() => {
+    const live = mode === "live";
+    const track = setup.track_id;
+    const layout = setup.track_layout;
+    if (!live || !track) return;
+    let stale = false;
+    const tick = () =>
+      void trackNow(track, layout ?? null).then((now) => {
+        if (stale || !now) return;
+        setup.time_hours = now.time_hours;
+        setup.season_date = now.date;
+      });
+    tick();
+    // Every minute, so the clock shown follows the real one.
+    const timer = setInterval(tick, 60_000);
+    return () => {
+      stale = true;
+      clearInterval(timer);
+    };
+  });
+
   // The banner's sky (SESSION§3.3). Simple: the tile or condition picked. Plan:
   // the tile the plan suggests air and wind from — its opening weather —, the
   // tile still picked until the plan says. Live: the real sky is unknown until
@@ -404,7 +441,7 @@
        et le vent, pas un groupe de réglages — l'état de piste et la saison, eux,
        en sont. La bande jour/nuit lui est directement accolée : les deux ne font
        qu'un contrôle, la bande est la légende du curseur. -->
-  <div class="time-group glass">
+  <div class="time-group glass" title={clockOff ? offTitle : undefined}>
       <Slider
         label={t("launch.timeLabelShort")}
         value={setup.time_hours}
@@ -412,6 +449,7 @@
         max={TIME_MAX}
         step={TIME_STEP}
         display={fmtTime(setup.time_hours)}
+        disabled={clockOff}
         oninput={(v) => (setup.time_hours = v)}
       />
       {#if sun}
@@ -445,6 +483,7 @@
                 type="button"
                 style:left="{bandPct(rise)}%"
                 title={t("launch.sunrise")}
+                disabled={clockOff}
                 onclick={() => (setup.time_hours = rise)}
               >
                 <span class="sun-tick"></span>
@@ -455,6 +494,7 @@
                 type="button"
                 style:left="{bandPct(fall)}%"
                 title={t("launch.sunset")}
+                disabled={clockOff}
                 onclick={() => (setup.time_hours = fall)}
               >
                 <span class="sun-tick"></span>
@@ -476,7 +516,7 @@
        ne veut pas dire absente pour de bon, seulement pas encore
        téléchargée par Content Manager (mod tout juste importé,
        premier lancement…). -->
-  <div class="season-wrap glass">
+  <div class="season-wrap glass" title={clockOff ? offTitle : undefined}>
     <div class="lbl section">{t("launch.seasonLabel")}</div>
     <!-- Date manuelle (SESSION§3.3) : sélectionner une saison ci-contre pose déjà
          cette date (SEASON_MID, calculée côté Launch.svelte) — ce champ permet
@@ -494,6 +534,7 @@
         type="date"
         class="date-input mono"
         value={setup.season_date ?? ""}
+        disabled={clockOff}
         onchange={(e) => (setup.season_date = e.currentTarget.value || null)}
       />
     </label>
@@ -502,9 +543,10 @@
         {@const unsupported = s.id !== "" && !trackSupportsSeason}
         <button
           class="wcard"
-          class:on={season === s.id}
+          class:on={shownSeason === s.id}
           class:unsupported
           type="button"
+          disabled={clockOff}
           onclick={() => onselectseason(s.id)}
         >
           <s.icon size={26} color={s.color} strokeWidth={1.6} aria-hidden="true" />
@@ -651,8 +693,14 @@
     padding: 10px 4px;
     text-align: center;
   }
-  .wcard:hover {
+  .wcard:hover:not(:disabled) {
     border-color: var(--muted2);
+  }
+  /* Switched off (Live's season, an unavailable weather): no hover, dimmed;
+     a lit one stays lit, so what is in force still reads. */
+  .wcard:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
   .wcard.on {
     border-color: var(--rosso);

@@ -315,6 +315,16 @@ export function weatherConditionChoices(): Promise<ConditionChoice[]> {
   return invoke<ConditionChoice[]>("weather_condition_choices");
 }
 
+/** What time and date it is now at the track (METEO§9.1); `null` without a known position. */
+export interface TrackNow {
+  time_hours: number;
+  date: string;
+}
+
+export function trackNow(trackId: string, layout: string | null): Promise<TrackNow | null> {
+  return invoke<TrackNow | null>("track_now", { trackId, layout });
+}
+
 export function weatherOptions(): Promise<WeatherOption[]> {
   return invoke<WeatherOption[]>("weather_options");
 }
