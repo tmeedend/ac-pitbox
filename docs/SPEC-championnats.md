@@ -733,7 +733,8 @@ Une musique de saison part dans l'archive comme indice, jamais comme chemin, et 
 ## 15. Ce qui n'est pas là
 
 **La génération par un modèle de langage.** Elle vient après, par un serveur MCP
-qui expose la bibliothèque en requêtes à facettes et la validation du §13. Deux
+qui expose la bibliothèque en requêtes à facettes et la validation du §13 ; il
+est spécifié au `MCP§`. Deux
 choses seulement sont faites maintenant parce qu'elles sont pénibles à
 rétro-ajouter : l'état `brouillon` (§3) et la validation comme fonction hors
 écran (§13). Rien d'autre.

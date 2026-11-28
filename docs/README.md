@@ -17,6 +17,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | `SESSION§` | `SPEC-session.md` |
 | `METEO§` | `SPEC-meteo.md` |
 | `CHAMP§` | `SPEC-championnats.md` |
+| `MCP§` | `SPEC-mcp.md` |
 | `GRILLE§` | `SPEC-grille.md` |
 | `PILOTE§` | `SPEC-ecran-pilote.md` |
 | `WIKI§` | `SPEC-wikipedia-fiche-detail.md` |
@@ -88,6 +89,14 @@ chose qui rendait jusqu'ici une renumérotation invisible au code.
   unique** : aucun export `.champ`. Mesures sur six championnats téléchargés,
   qui servent de corpus de test. Maquette :
   `maquettes/pitbox-championnats.html`. **Spécifiée, pas encore construite.**
+
+- **`SPEC-mcp.md`** (`MCP§`) — **le connecteur IA** : un serveur MCP par lequel
+  Claude, ChatGPT ou Gemini lisent la bibliothèque en requêtes à facettes et
+  proposent des championnats, toujours en **brouillon** validé par le
+  `CHAMP§13`, jamais activés ni lancés. Lot 1 local (un pont stdio, aucun port
+  ouvert, aucun secret), lot 2 les téléchargements proposés par la liste de
+  liens. Le relevé qui a décidé de l'architecture est dans `mcp-research.md`.
+  **Spécifié, pas construit.**
 
 ## Import (le domaine le plus dense)
 
@@ -288,6 +297,10 @@ dans un commentaire de code.
   mise à jour sans rien télécharger : pages et flux RSS derrière un défi
   anti-robot, le sitemap seul ouvert et porteur de la date de dernière
   version, et les deux questions à poser à Overtake avant de coder.
+- **`mcp-research.md`** — comment ChatGPT, Gemini et Claude atteignent un
+  serveur MCP sur un PC Windows : le stdio des applis de bureau, l'adresse
+  publique en HTTPS et OAuth des versions web, l'appli Gemini réservée aux
+  États-Unis ; et pourquoi ni serveur HTTP local ni tunnel fourni par Pit Box.
 - **`controller-onboarding-design.md`** — choix du périphérique de contrôle.
   Part d'un bug réel (des éléments d'interface se déplaçaient seuls, volant
   branché) : `mapping === "standard"` est *déclaré* par le périphérique, pas

@@ -68,6 +68,9 @@ const DOCS = {
   // Les championnats : saison, manches, lancements, engagés, classement,
   // et la lecture des `.champ` de Content Manager.
   CHAMP: "SPEC-championnats.md",
+  // Le connecteur IA : ce qu'un serveur MCP expose de la bibliothèque, et les
+  // brouillons de championnat qu'il accepte.
+  MCP: "SPEC-mcp.md",
   // Les instructions par lot de la refonte de l'écran de session. Livrées,
   // gardées pour leurs arguments — et parce que le code y renvoie.
   L5: "LOT5-refonte-ecran-session.md",

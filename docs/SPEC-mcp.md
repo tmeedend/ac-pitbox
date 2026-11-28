@@ -1,0 +1,228 @@
+# Connecteur IA (MCP)
+
+L'utilisateur demande un championnat à son assistant d'IA — « une saison GT3
+de huit manches sur des circuits européens, avec les écuries de 2024 » — et
+l'assistant le construit dans Pit Box, avec ce qui y est installé. Étiquette
+des renvois : `MCP§`.
+
+Ce document décrit ce que Pit Box expose à une IA et ce qu'il en accepte. Le
+modèle d'un championnat est au `CHAMP§`, dont ce document est le premier
+consommateur extérieur ; la météo au `METEO§` ; les téléchargements au §4.7 et
+au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
+
+**Spécifié, pas construit.** Rien n'est implémenté.
+
+## 1. Le principe
+
+- **L'IA propose, l'utilisateur décide.** Tout ce que l'IA écrit est un
+  **brouillon** de championnat (`CHAMP§3`), visible dans Pit Box dès qu'il
+  arrive, marqué comme venant d'elle. L'activer, le lancer, le modifier ou le
+  supprimer restent des gestes de l'utilisateur, dans Pit Box.
+- **La bibliothèque est la vérité.** L'IA ne connaît pas l'installation de
+  l'utilisateur : Pit Box la lui décrit, et la validation du `CHAMP§13` juge
+  chaque proposition contre elle. Un championnat qui réclame une voiture
+  absente est refusé au lot 1 ; il devient une proposition de téléchargement
+  au lot 2 (§8).
+- **Données en entrée, données en sortie.** L'IA reçoit des listes et des
+  anomalies structurées, jamais des phrases à interpréter ; elle rend un
+  brouillon au format du modèle, jamais un fichier du jeu. C'est la raison
+  pour laquelle les anomalies n'ont pas de texte (`METEO§10`, `CHAMP§13`).
+- **Rien ne sort sans que l'utilisateur l'ait allumé.** Le connecteur est
+  éteint par défaut ; tant qu'il l'est, aucune IA ne peut rien lire.
+
+## 2. Qui peut se connecter
+
+Le relevé (`mcp-research.md`) a tranché : **les applis de bureau savent lancer
+un serveur MCP local, les versions web n'atteignent qu'une adresse publique.**
+
+| Client | Lot 1 | Comment |
+| --- | --- | --- |
+| **Claude Desktop** | oui | paquet `.mcpb` posé par Pit Box, installé d'un double-clic |
+| **ChatGPT, appli de bureau** | oui | serveur local ajouté dans ses réglages MCP (Pit Box affiche quoi saisir) |
+| **Gemini CLI**, Claude Code, autres clients locaux | oui | même serveur local, configuration affichée par Pit Box |
+| **ChatGPT web, appli Gemini** | non | exigent une adresse publique en HTTPS et OAuth : question ouverte (§10) |
+
+L'appli Gemini grand public n'accepte de connecteurs personnalisés qu'aux
+États-Unis : hors de ce pays, Gemini n'est atteignable que par Gemini CLI,
+quelle que soit l'architecture de Pit Box.
+
+## 3. L'architecture, telle que l'utilisateur la voit
+
+- **Un pont local.** L'appli d'IA lance un petit exécutable livré avec Pit Box
+  (`pitbox-mcp.exe`), qui dialogue avec elle en stdio et relaie vers Pit Box
+  par un canal réservé à l'utilisateur Windows courant. **Aucun port réseau
+  n'est ouvert**, aucun compte n'est créé, aucun secret n'existe.
+- **Pit Box répond, le pont ne sait rien.** Les outils, la bibliothèque, la
+  validation et l'écriture des brouillons sont dans Pit Box ; une seule base,
+  un seul écrivain, et l'écran voit le brouillon arriver.
+- **Pit Box fermé** : le pont l'ouvre, comme un lien `acmanager://` ouvre CM.
+  Connecteur éteint : le pont répond que le connecteur est désactivé, et
+  l'IA le dit à l'utilisateur.
+- **Réglages › Connecteur IA** : l'interrupteur (éteint par défaut), ce qui
+  part chez l'éditeur de l'IA (§6), un bouton par client pour l'installer ou
+  afficher sa configuration, et l'état de la connexion (le nom du client
+  connecté, tel qu'il se présente).
+- **Le connecteur suit les championnats** : tant que `FEATURE_CHAMPIONSHIPS`
+  les cache dans les builds livrés, le connecteur l'est aussi.
+
+## 4. Ce que l'IA peut lire
+
+Des **requêtes à facettes**, paginées et compactes, plutôt qu'un inventaire
+d'un bloc : une bibliothèque de mille voitures ne tient pas dans le contexte
+d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
+
+| Outil | Rend |
+| --- | --- |
+| `library_overview` | le nombre de voitures et de circuits, et les valeurs de chaque facette : marques, familles, pays, décennies, tags |
+| `search_cars` | les voitures d'après marque, famille, catégorie, pays, années, tags, puissance, masse, texte libre |
+| `get_car` | une voiture : fiche technique (`FICHE§`), classe, et ses livrées (nom, numéro, pilote, pays) |
+| `search_tracks` | les circuits d'après pays, longueur, places au départ, tags, texte libre |
+| `get_track` | un circuit : ses layouts, avec longueur, places au départ et position connue ou non (météo réelle, `CHAMP§5.5`) |
+| `list_teams` | les écuries de la bibliothèque (`CHAMP§4`) |
+| `list_rulesets` | les règlements livrés et ceux de l'utilisateur (`CHAMP§9.1`) |
+| `list_weekend_formats` | les modèles de week-end (`CHAMP§6.1`) |
+| `list_weather` | les plans météo nommés, les intentions de plan généré, la météo réelle (`METEO§`) |
+| `list_saved_grids` | les grilles enregistrées, avec leurs voitures (`SESSION§`) |
+| `list_saved_sessions` | les sessions enregistrées, avec leur circuit et leur format |
+| `list_championships` | les championnats existants : nom, état, nombre de manches |
+| `get_championship` | un championnat, au format du brouillon (pour « le même que X, mais… ») |
+
+Les identifiants rendus sont ceux de la bibliothèque (`ks_nordschleife`,
+`rss_gtm_lanzo_v8`) : ce sont eux que le brouillon référence.
+
+**Ce qui est lu est ce que l'utilisateur verrait.** Une voiture désactivée,
+en vitrine (`ESPACE§`) ou masquée par un filtre de l'utilisateur figure avec
+son état ; une voiture en vitrine fait échouer la validation comme une
+voiture absente, puisqu'elle ne peut pas rouler.
+
+## 5. Ce que l'IA peut écrire
+
+Trois outils, et seulement trois :
+
+| Outil | Effet |
+| --- | --- |
+| `validate_championship` | juge un brouillon sans rien écrire ; rend les anomalies du `CHAMP§13`, météo comprise (une validation par lancement) |
+| `create_championship_draft` | valide, puis enregistre un **brouillon** ; rend son identifiant et les anomalies restantes |
+| `update_championship_draft` | remplace un brouillon que le connecteur a créé et que l'utilisateur n'a pas touché depuis |
+
+**Le format du brouillon est celui du modèle** (`CHAMP§3`) : saison, manches,
+lancements, sessions, engagés, écuries, règlement, plans météo. Son schéma est
+servi par le connecteur, et un exemple vivant et testé le montre : pas de
+second format à maintenir.
+
+**Règles d'écriture :**
+
+- **Une anomalie bloquante refuse la création.** L'IA reçoit la liste et
+  corrige ; rien n'est enregistré. Avertissements et informations passent,
+  rendus avec l'identifiant pour que l'IA les mentionne.
+- **Toujours un brouillon.** L'état est forcé à `brouillon`, quel que soit ce
+  que dit la proposition ; aucun outil n'active, ne lance ni ne supprime.
+- **Le brouillon porte son origine** : « proposé par » et le nom du client.
+  Il apparaît dans la liste des championnats, groupé avec les brouillons,
+  avec cette marque, et une notification dans la pile (`§4.2bis`) annonce son
+  arrivée avec « Ouvrir ».
+- **Un brouillon touché par l'utilisateur n'appartient plus à l'IA.** Dès que
+  l'utilisateur le modifie dans Pit Box, `update_championship_draft` est
+  refusé : l'IA en crée un autre. Un championnat qui ne vient pas du
+  connecteur ne se modifie jamais par lui.
+- **Le joueur est une ligne marquée, sans nom.** Pit Box y met le pilote de
+  l'utilisateur ; l'IA ne le connaît pas et n'a pas à le connaître.
+- **Les écuries et le règlement peuvent être neufs.** Une écurie proposée qui
+  n'existe pas encore est créée avec le brouillon, un règlement neuf devient
+  un règlement de l'utilisateur au nom du championnat. Le rapport de création
+  les compte. Un règlement livré ne se modifie pas (`CHAMP§9.1`).
+- **La météo générée** : l'IA choisit une intention, Pit Box tire la graine
+  (`CHAMP§13.1`). La météo réelle demande une date au format `AAAA-MM-JJ` ;
+  sa lecture se fait comme pour une manche saisie à la main (`CHAMP§5.5`),
+  jamais pendant l'appel.
+- **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
+  quelques brouillons par minute. Une IA qui boucle ne remplit pas la base.
+
+## 6. Ce qui part chez l'éditeur de l'IA
+
+Tout ce que l'IA lit part chez son éditeur (OpenAI, Google, Anthropic) : c'est
+le prix du service, et l'écran Connecteur IA le dit avant l'allumage.
+
+**Part** : le catalogue de ce qui est installé (identifiants, noms, marques,
+années, tags, fiche technique, noms et pilotes des livrées), les écuries, les
+règlements, les plans météo, les grilles et sessions enregistrées, les
+championnats.
+
+**Ne part jamais** : un chemin de la machine, le nom du joueur, son
+identifiant Steam, les notes de l'utilisateur sur un mod, l'historique des
+sessions et les résultats, les réglages. Les descriptions longues des mods
+(`ui_*.json`) non plus : elles sont écrites par des tiers (§7).
+
+## 7. Sécurité
+
+- **Le dépôt est public, et le connecteur n'a aucun secret** : pas de jeton,
+  pas de clé, pas de compte. Le seul contrôle d'accès est celui de Windows sur
+  le canal local, ouvert à l'utilisateur courant et à personne d'autre.
+- **Ce que l'IA ne peut pas faire, par construction** : écrire hors des
+  brouillons du §5, lancer le jeu ou CM, activer, importer ou supprimer un
+  mod, toucher un fichier du jeu ou de la bibliothèque, modifier un réglage,
+  lire hors du catalogue du §6, faire faire une requête réseau à Pit Box au
+  lot 1. Il n'y a pas d'outil pour ça, et la limite tient au serveur, pas à
+  la bonne volonté du modèle ni aux confirmations du client.
+- **Les données de la bibliothèque sont écrites par des inconnus.** Un nom de
+  mod ou une livrée peut contenir une instruction déguisée, que le modèle
+  lirait. D'où trois règles : les champs envoyés sont courts et tronqués, les
+  textes libres des auteurs ne partent pas, et surtout aucun outil n'a d'effet
+  qu'on ne puisse pas défaire d'un clic — le pire qu'une injection obtienne
+  est un brouillon de trop.
+- **Les annotations MCP sont posées** (lecture seule pour le §4, écriture non
+  destructive pour le §5), pour que le client demande confirmation où il le
+  fait. Elles ne servent pas de sécurité : c'est le serveur qui refuse.
+- **Le connecteur éteint, le canal n'existe pas.**
+
+## 8. Lot 2 : proposer des téléchargements
+
+Quand la demande réclame un contenu absent — « la saison 1967 de Formule 1 »
+sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
+
+- **Un brouillon peut référencer du contenu absent**, à condition que chaque
+  absence soit accompagnée d'une **source proposée** : nom du mod, type, et
+  une adresse. Les anomalies `CarMissing`, `TrackMissing` et `LayoutMissing`
+  couvertes par une source ne bloquent plus la création ; les autres, si.
+- **Les adresses passent par la liste de liens** (§4.8), sans aucune règle
+  nouvelle : mêmes états (refusée, page, à télécharger, déjà importée), même
+  refus de tout ce qui vise la machine ou son réseau, **rien ne part sans un
+  clic**, et tout ce qui arrive passe par l'import ordinaire. La fiche du
+  brouillon montre la liste ; la validation se refait à chaque import, et
+  l'anomalie disparaît quand le contenu arrive.
+- **Le registre CUP d'abord.** Quand un identifiant demandé est connu du
+  registre des mises à jour (§4.7), Pit Box propose sa source à lui, déjà en
+  cache, sans requête nouvelle — plus sûre qu'une adresse écrite par un
+  modèle.
+- **L'IA ne télécharge rien et ne fait rien télécharger.** Elle propose ; le
+  téléchargement est un geste de l'utilisateur dans Pit Box, comme pour une
+  liste de liens reçue d'un ami.
+- **Une adresse inventée** finit en page ou en erreur, jamais en import : la
+  règle des premiers octets du §4.7 s'applique.
+
+## 9. Les lots
+
+| Lot | Contenu |
+| --- | --- |
+| **1** | le pont local, Réglages › Connecteur IA, le `.mcpb` de Claude Desktop, la configuration affichée pour ChatGPT de bureau et les clients locaux, la lecture (§4), la validation et les brouillons (§5) |
+| **2** | les sources proposées et leur passage par la liste de liens (§8) |
+| **3** | conditionnel, le distant (§10) |
+
+## 10. Questions ouvertes
+
+Chacune a une réponse par défaut, appliquée tant que l'utilisateur n'en a pas
+décidé une autre.
+
+- **Le distant (ChatGPT web, appli Gemini).** Il faudrait une adresse publique
+  (un tunnel, celui de l'utilisateur), Pit Box en serveur d'autorisation OAuth,
+  et accepter qu'une requête venue d'Internet atteigne le PC. *Par défaut :
+  pas fait.* Gemini reste atteignable par Gemini CLI.
+- **La source des téléchargements du lot 2.** Les adresses de l'IA par la liste
+  de liens, et le registre CUP quand il connaît l'identifiant. Overtake attend
+  son accord (`overtake-updates-research.md`). *Par défaut : CUP et adresses de
+  l'IA, aucun catalogue de site interrogé.*
+- **Pit Box fermé.** *Par défaut : le pont l'ouvre* (§3) ; l'autre réponse
+  serait de refuser et de demander à l'utilisateur de l'ouvrir.
+- **Au-delà des championnats.** Les sessions enregistrées et les plans météo
+  sont des brouillons possibles du même genre. *Par défaut : championnats
+  seulement, les autres entités en lecture.*

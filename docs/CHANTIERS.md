@@ -161,6 +161,23 @@ de reprendre. En cas d'écart, la spec fait foi.
       - Le tirage est épinglé par un test : le modifier change toutes les
         courses générées archivées.
 
+- [ ] **Connecteur IA (MCP) (2026-11-28).** Spec : `docs/SPEC-mcp.md`
+      (MCP§), relevé : `docs/mcp-research.md`. **Spécifié, rien
+      d'implémenté.** Dépend des championnats et reste caché avec eux.
+      **Ce que le relevé a établi** : Claude Desktop (paquet `.mcpb`) et
+      l'appli de bureau ChatGPT savent lancer un serveur local en stdio ;
+      ChatGPT web et l'appli Gemini n'atteignent qu'une adresse publique en
+      HTTPS, Gemini avec OAuth et aux États-Unis seulement. D'où un pont stdio
+      local au lot 1, et le distant en question ouverte (MCP§10).
+      **Reste** :
+      - la réponse de l'utilisateur aux questions du MCP§10 ;
+      - refaire le relevé juste avant d'implémenter : les offres des trois
+        éditeurs changent d'un mois à l'autre ;
+      - à l'implémentation, vérifier le manifeste `.mcpb` d'un exécutable
+        natif, et choisir la bibliothèque MCP côté Rust (le SDK officiel
+        `rmcp` est la piste évidente, pas encore évaluée) ;
+      - lot 1, puis lot 2.
+
 - [ ] **Mises à jour des mods Overtake (2026-11-20).** Recherche :
       `docs/overtake-updates-research.md`. Prévenir qu'un mod d'overtake.gg a
       une nouvelle version, puis ouvrir sa page : **jamais rien téléchargé
