@@ -71,6 +71,7 @@ export function cardProblem(issues: ChampionshipIssue[], roundId: string): strin
     case "grid_after_qualifying":
       return "championship.card.gridConflict";
     case "weather":
+    case "real_weather_missing":
       return "championship.card.weather";
     case "player_not_entered":
     case "no_entries":

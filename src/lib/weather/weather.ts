@@ -190,7 +190,26 @@ export interface WeatherPreview {
   /** The setup names a plan the library still has. */
   found: boolean;
   timeline: SessionSpan[];
+  /** The slots of a plan made for this launch (a round's real weather). */
+  slots: WeatherSlot[] | null;
   issues: WeatherPlanIssue[];
+}
+
+/** One hour of a past day at a track (CHAMP§5.5), local time. */
+export interface ArchiveHour {
+  /** WMO weather code. */
+  code: number | null;
+  temperature_c: number;
+  wind_kmh: number;
+  wind_direction_deg: number;
+}
+
+/** A past day's real weather at a track: `hours[0]` is midnight of `date`. */
+export interface WeatherArchive {
+  track_id: string;
+  track_layout: string | null;
+  date: string;
+  hours: ArchiveHour[];
 }
 
 /** The sessions band and the issues of the setup's plan, as the launch will see them. */

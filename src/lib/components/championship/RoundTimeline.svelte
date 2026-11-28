@@ -37,9 +37,11 @@
     return round.launches[li].overrides.weather ?? round.overrides.weather ?? season.weather;
   }
 
-  /** A fixed plan's slots; a generated plan or a simple weather has none to
-   * draw before the launch (METEO§5.6). */
-  function slotsOf(w: WeatherChoice): WeatherSlot[] | null {
+  /** A fixed plan's slots, or those the round's real weather makes for this
+   * launch (CHAMP§5.5); a generated plan or a simple weather has none to draw
+   * before the launch (METEO§5.6). */
+  function slotsOf(w: WeatherChoice, li: number): WeatherSlot[] | null {
+    if (w.type === "real") return status?.launches[li]?.weather_slots ?? null;
     if (w.type !== "plan") return null;
     const plan = weathers.plans.find((p) => p.id === w.id);
     return plan && "fixed" in plan.content ? plan.content.fixed : null;
@@ -70,8 +72,12 @@
 
   /** What a launch's weather gives the banner: a simple weather by its intent,
    * a fixed plan by its slots, a generated one by its typical condition. */
-  function ambienceWeather(w: WeatherChoice): AmbienceWeather {
+  function ambienceWeather(w: WeatherChoice, li: number): AmbienceWeather {
     if (w.type === "simple") return { condition: intentOf(w) ?? "few_clouds" };
+    if (w.type === "real") {
+      const slots = slotsOf(w, li);
+      return slots ? { slots } : { condition: "few_clouds" };
+    }
     const plan = weathers.plans.find((p) => p.id === w.id);
     if (!plan) return { condition: "few_clouds" };
     return "fixed" in plan.content ? { slots: plan.content.fixed } : { condition: tileOfPlan(plan) };
@@ -81,7 +87,7 @@
     const o = round.launches[li].overrides;
     const hour = o.time_hours ?? round.overrides.time_hours ?? season.time_hours;
     const airC = o.ambient_c ?? round.overrides.ambient_c ?? season.ambient_c;
-    return scenesFor(ambienceWeather(weatherOf(li)), hour, {
+    return scenesFor(ambienceWeather(weatherOf(li), li), hour, {
       sun,
       windKmh: null,
       windDeg: null,
@@ -111,8 +117,8 @@
         <span class="wx"><WeatherBadge weather={w} size={16} band={false} /></span>
       </div>
       <PlanBand
-        slots={slotsOf(w)}
-        intentLabel={slotsOf(w) ? null : weatherName(w)}
+        slots={slotsOf(w, li)}
+        intentLabel={slotsOf(w, li) ? null : weatherName(w)}
         timeline={lv?.timeline ?? []}
       />
       {#if lv && !lv.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}

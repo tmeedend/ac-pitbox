@@ -11,9 +11,12 @@
 
 use std::path::Path;
 
+use pitbox_weather::archive::archive_plan;
 use pitbox_weather::compile::{compile_for_launch, CompiledWeather};
 use pitbox_weather::live::{live_preset, validate_live, LiveWeather};
-use pitbox_weather::plan::{PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed};
+use pitbox_weather::plan::{
+    PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed, WeatherSlot,
+};
 use pitbox_weather::timeline::{session_timeline, LaunchShape};
 use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherPlanIssue};
 use rusqlite::Connection;
@@ -148,6 +151,24 @@ fn find_plan(config_dir: &Path, ac_root: &Path, id: &WeatherPlanId) -> Option<We
     list(config_dir).into_iter().find(|p| p.id == *id)
 }
 
+/// The plan the setup runs, with its seed: the real weather it carries, made
+/// into slots for its start and its sessions (CHAMP§5.5), else the plan it
+/// names. `None` when it runs neither, or names a plan that is gone.
+fn planned(
+    config_dir: &Path,
+    ac_root: &Path,
+    setup: &RaceSetup,
+    timeline: &[SessionSpan],
+) -> Option<(WeatherPlan, WeatherSeed)> {
+    if let Some(archive) = &setup.weather_archive {
+        let multiplier = setup.time_multiplier.unwrap_or(1);
+        // A fixed plan: the seed is never read.
+        return archive_plan(archive, setup.time_hours, multiplier, timeline).map(|p| (p, WeatherSeed::Fixed(0)));
+    }
+    let reference = setup.weather_plan.as_ref()?;
+    find_plan(config_dir, ac_root, &reference.id).map(|p| (p, reference.seed))
+}
+
 /// The sessions of this setup on the minutes axis, the race estimated from the
 /// lap history (METEO§2.2).
 fn timeline_of(conn: &Connection, setup: &RaceSetup) -> Vec<SessionSpan> {
@@ -163,6 +184,9 @@ pub struct WeatherPreview {
     /// The setup names a plan the library still has.
     pub found: bool,
     pub timeline: Vec<SessionSpan>,
+    /// The slots of a plan made for this launch — real weather (CHAMP§5.5) —,
+    /// which no plan of the library holds for the band to draw.
+    pub slots: Option<Vec<WeatherSlot>>,
     pub issues: Vec<WeatherPlanIssue>,
 }
 
@@ -185,32 +209,35 @@ pub fn preview_for(
         return WeatherPreview {
             found: true,
             timeline,
+            slots: None,
             issues: validate_live(live, &ctx),
         };
     }
-    let plan = setup
-        .weather_plan
-        .as_ref()
-        .and_then(|r| find_plan(config_dir, ac_root, &r.id).map(|p| (p, r.seed)));
-    let Some((plan, seed)) = plan else {
+    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline) else {
         return WeatherPreview {
             found: false,
             timeline,
+            slots: None,
             issues: Vec::new(),
         };
     };
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     let issues = validate_weather_plan(&plan, &ctx, &timeline, usage, seed);
+    let slots = match (&setup.weather_archive, &plan.content) {
+        (Some(_), PlanContent::Fixed(slots)) => Some(slots.clone()),
+        _ => None,
+    };
     WeatherPreview {
         found: true,
         timeline,
+        slots,
         issues,
     }
 }
 
-/// Compiles the setup's plan, if it names one, and puts the result in the
-/// setup: `weather` becomes the plan's `WeatherId`, `compiled_weather` what
-/// was drawn. A plan that no longer exists keeps the simple weather, with a
+/// Compiles the setup's plan, if it names one or carries a round's real
+/// weather (CHAMP§5.5), and puts the result in the setup: `weather` becomes
+/// the plan's `WeatherId`, `compiled_weather` what was drawn. A plan that no longer exists keeps the simple weather, with a
 /// trace in the log (METEO§12). A plan that cannot be played as asked refuses
 /// the launch (METEO§10.1, `Blocking`).
 pub fn prepare_launch_weather(
@@ -226,21 +253,25 @@ pub fn prepare_launch_weather(
     if let Some(live) = setup.weather_live {
         return prepare_live(ac_root, setup, &live);
     }
-    let Some(reference) = setup.weather_plan.clone() else {
-        return Ok(());
-    };
-    let Some(plan) = find_plan(config_dir, ac_root, &reference.id) else {
-        log::warn!(
-            "weather plan {} ({}) missing — the simple weather is kept",
-            reference.id.0,
-            reference.last_known_name
-        );
+    let timeline = timeline_of(conn, setup);
+    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline) else {
+        if setup.weather_archive.is_some() {
+            // Real weather is never replaced by an invented one (CHAMP§5.5).
+            log::warn!("real weather of {} has no condition — launch refused", setup.track_id);
+            return Err(crate::errors::REAL_WEATHER_MISSING.into());
+        }
+        if let Some(reference) = &setup.weather_plan {
+            log::warn!(
+                "weather plan {} ({}) missing — the simple weather is kept",
+                reference.id.0,
+                reference.last_known_name
+            );
+        }
         return Ok(());
     };
 
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
-    let timeline = timeline_of(conn, setup);
-    let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, usage, reference.seed)
+    let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, usage, seed)
         .into_iter()
         .filter(|i| i.severity == Severity::Blocking)
         .map(|i| i.code)
@@ -250,7 +281,7 @@ pub fn prepare_launch_weather(
         return Err(crate::errors::WEATHER_PLAN_BLOCKED.into());
     }
 
-    let seed = match reference.seed {
+    let seed = match seed {
         WeatherSeed::Fixed(seed) => seed,
         WeatherSeed::Fresh => fastrand::u64(..),
     };
@@ -450,6 +481,63 @@ mod tests {
         assert_eq!(
             journal["compiled_weather"]["resolved_slots"][1]["condition"], "rain",
             "and the slots"
+        );
+    }
+
+    /// CHAMP§5.5: a round's real weather becomes, at launch, the schedule of
+    /// its start and its sessions — wins over a plan still in the setup, shown
+    /// as slots before the launch — and an archive without any condition
+    /// refuses the launch rather than run another weather.
+    #[test]
+    fn a_past_day_s_weather_is_sent_as_a_schedule() {
+        use pitbox_weather::archive::{ArchiveHour, WeatherArchive};
+        let base = crate::testutil::temp_dir("weather-plans-archive");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Dry", vec![slot(Clear, 30)])).unwrap();
+        let hour = |code| ArchiveHour {
+            code: Some(code),
+            temperature_c: 15.0,
+            wind_kmh: 10.0,
+            wind_direction_deg: 90.0,
+        };
+        // Clear until 14:00, then rain.
+        let archive = WeatherArchive {
+            track_id: "spa".into(),
+            track_layout: None,
+            date: "1998-08-30".into(),
+            hours: (0..24).map(|h| hour(if h < 14 { 0 } else { 63 })).collect(),
+        };
+
+        let mut s = setup(Some(reference(&stored)));
+        s.session_type = SessionType::Race;
+        s.laps = 10;
+        s.qualify_enabled = false;
+        s.time_hours = 13.5;
+        s.weather_archive = Some(archive.clone());
+        let preview = preview_for(&conn, &ac, &config, &s, PlanUsage::Championship);
+        assert_eq!(
+            preview.slots,
+            Some(vec![slot(Clear, 30), slot(Rain, 30)]),
+            "an unknown race counts for an hour: 13:45 clear, 14:15 rain"
+        );
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::Championship).unwrap();
+        assert_eq!(
+            s.weather,
+            "*$base-schedule\tSchedule\t[SETTINGS]\nSLOTS=2\nSLOT_0=15\nSLOT_1=7\nRANDOM=0\nTIME_PER_SLOT=30",
+            "the archive's schedule, not the plan's single slot"
+        );
+
+        let mut empty = archive;
+        for h in &mut empty.hours {
+            h.code = None;
+        }
+        s.weather_archive = Some(empty);
+        assert_eq!(
+            prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::Championship),
+            Err(crate::errors::REAL_WEATHER_MISSING.to_string()),
+            "no condition, no launch"
         );
     }
 

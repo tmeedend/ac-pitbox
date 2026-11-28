@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::format::SessionKind;
 
-/// The weather of a launch: a weather folder, or a plan of the library
-/// (METEO§4). A plan is referenced, never copied.
+/// The weather of a launch: a weather folder, a plan of the library
+/// (METEO§4) — referenced, never copied —, or the weather the round's track
+/// really had on the round's date (CHAMP§5.5).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WeatherChoice {
@@ -20,6 +21,9 @@ pub enum WeatherChoice {
         /// Last known name, shown if the plan has disappeared.
         name: String,
     },
+    /// The hours read from the archive are kept with the round
+    /// (`Round::real_weather`): this only says to run them.
+    Real,
 }
 
 impl Default for WeatherChoice {

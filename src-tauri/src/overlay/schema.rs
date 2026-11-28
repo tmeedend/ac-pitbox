@@ -142,6 +142,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // (EXPORT§4.1): Content Manager's own journal only knows this one. Added to
     // what CM says wherever a distance is shown.
     let _ = conn.execute("ALTER TABLE usage ADD COLUMN elsewhere_km REAL NOT NULL DEFAULT 0", []);
+    // The real weather of a championship round (CHAMP§5.5), read once from the
+    // archive and kept: JSON, NULL for a round that never read one.
+    let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN real_weather TEXT", []);
     Ok(())
 }
 

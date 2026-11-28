@@ -111,7 +111,8 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
 
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
-        "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden
+        "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
+                real_weather
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -124,6 +125,9 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             overrides: parse(&r.get::<_, String>(5)?, "round overrides"),
             weather_seed: r.get::<_, String>(6)?.parse().unwrap_or(0),
             format_overridden: r.get(7)?,
+            real_weather: r
+                .get::<_, Option<String>>(8)?
+                .and_then(|raw| parse::<Option<_>>(&raw, "round real weather")),
             launches: Vec::new(),
         })
     })?;
@@ -267,8 +271,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
 fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
-             overrides, weather_seed, format_overridden)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+             overrides, weather_seed, format_overridden, real_weather)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             r.id,
             championship,
@@ -280,6 +284,7 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             json(&r.overrides),
             r.weather_seed.to_string(),
             r.format_overridden,
+            r.real_weather.as_ref().map(json),
         ],
     )?;
     for (li, l) in r.launches.iter().enumerate() {
@@ -626,6 +631,7 @@ mod tests {
                     ..Default::default()
                 },
                 weather_seed: u64::MAX - 3,
+                real_weather: None,
                 format_overridden: true,
                 launches,
             }],
@@ -671,6 +677,34 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM championship_session", [], |r| r.get(0))
             .unwrap();
         assert_eq!(rounds, 0, "the children go with it");
+    }
+
+    /// CHAMP§5.5: the real weather read for a round is kept with it, and a
+    /// round saved before the column existed (NULL) reads without one.
+    #[test]
+    fn a_round_keeps_its_real_weather_and_an_older_one_has_none() {
+        use pitbox_weather::archive::{ArchiveHour, WeatherArchive};
+        let base = crate::testutil::temp_dir("champ-real-weather");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        let mut c = season();
+        c.rounds[0].real_weather = Some(WeatherArchive {
+            track_id: "spa".into(),
+            track_layout: Some("gp".into()),
+            date: "2026-05-01".into(),
+            hours: vec![ArchiveHour {
+                code: Some(61),
+                temperature_c: 14.5,
+                wind_kmh: 18.0,
+                wind_direction_deg: 230.0,
+            }],
+        });
+        save_championship(&conn, &c, "t").unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(back.rounds[0].real_weather, c.rounds[0].real_weather, "kept as read");
+        conn.execute("UPDATE championship_round SET real_weather = NULL", [])
+            .unwrap();
+        let older = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(older.rounds[0].real_weather, None, "an older row reads without one");
     }
 
     /// A launch run again replaces its lines; penalties keep their kind.

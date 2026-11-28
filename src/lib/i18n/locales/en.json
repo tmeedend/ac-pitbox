@@ -1954,6 +1954,11 @@
     "championshipRoundBlocked": "This round can't be run as it stands: fix what its card points out first.",
     "championshipNotAChamp": "This file isn't a Content Manager championship.",
     "championshipRulesetInUse": "A championship still uses this ruleset.",
+    "realWeatherMissing": "This round has no real weather read for its date.",
+    "realWeatherNoDate": "For real weather, the round's date must read YYYY-MM-DD.",
+    "realWeatherOutOfRange": "No weather archive for this date: only past days since 1940 have one.",
+    "realWeatherNoPosition": "This track's position is unknown: its real weather can't be read.",
+    "realWeatherUnreachable": "The weather archive (Open-Meteo) didn't answer.",
     "linkListTooLarge": "This file is too large to be a list of links (over 1 MB).",
     "linkListEmpty": "No address in this file.",
     "linkRefused": "Pit Box does not download this address.",
@@ -3769,6 +3774,7 @@
       "weather": "Weather",
       "simpleWeathers": "Weathers",
       "plans": "Weather plans",
+      "realWeather": "Real weather of the date",
       "trackState": "Track state",
       "trackStateDefault": "Game default"
     },
@@ -3806,6 +3812,9 @@
       "start": "Start",
       "runAgain": "Run again",
       "planMissing": "This weather plan is no longer in the library: the simple weather of the session screen will be used.",
+      "realWeatherRead": "Weather of {date}, from Open-Meteo.com",
+      "realWeatherReading": "Reading the weather of {date}…",
+      "realWeatherRetry": "Try again",
       "event": "Event",
       "name": "Name",
       "date": "Date",
@@ -3972,6 +3981,7 @@
       "launchShapeUnsupported": "Content Manager cannot start this launch: one race, after its practice and qualifying.",
       "gridAfterQualifying": "A grid built by Pit Box cannot follow a qualifying in the same launch: the game would start from the qualifying.",
       "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
+      "realWeatherMissing": "The real weather of this round's date has not been read.",
       "unknown": "Something keeps this round from running."
     },
     "missing": {

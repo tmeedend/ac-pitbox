@@ -69,11 +69,14 @@
   }
 
   function weatherValue(w: WeatherChoice): string {
+    if (w.type === "real") return "real";
     return w.type === "plan" ? `plan:${w.id}` : `simple:${w.weather}`;
   }
 
   function pickWeather(raw: string) {
-    if (raw.startsWith("plan:")) {
+    if (raw === "real") {
+      onchange("weather", { type: "real" });
+    } else if (raw.startsWith("plan:")) {
       const id = raw.slice(5);
       const plan = weathers.plans.find((p) => p.id === id);
       onchange("weather", { type: "plan", id, name: plan?.name ?? id });
@@ -176,6 +179,7 @@
           {/each}
         </optgroup>
       {/if}
+      <option value="real">{t("championship.cond.realWeather")}</option>
     </select>
     {#if level !== "season"}
       <span class="origin mono">

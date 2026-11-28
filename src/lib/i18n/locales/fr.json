@@ -1954,6 +1954,11 @@
     "championshipRoundBlocked": "Cette manche ne peut pas être courue en l'état : règle d'abord ce que sa carte signale.",
     "championshipNotAChamp": "Ce fichier n'est pas un championnat de Content Manager.",
     "championshipRulesetInUse": "Un championnat utilise encore ce règlement.",
+    "realWeatherMissing": "Cette manche n'a pas de météo réelle lue pour sa date.",
+    "realWeatherNoDate": "Pour la météo réelle, la date de la manche doit s'écrire AAAA-MM-JJ.",
+    "realWeatherOutOfRange": "Pas d'archive météo pour cette date : seuls les jours passés depuis 1940 en ont.",
+    "realWeatherNoPosition": "La position de ce circuit est inconnue : sa météo réelle ne peut pas être lue.",
+    "realWeatherUnreachable": "Le service d'archives météo (Open-Meteo) n'a pas répondu.",
     "linkListTooLarge": "Ce fichier est trop gros pour être une liste de liens (plus de 1 Mo).",
     "linkListEmpty": "Aucune adresse dans ce fichier.",
     "linkRefused": "Pit Box ne télécharge pas cette adresse.",
@@ -3769,6 +3774,7 @@
       "weather": "Météo",
       "simpleWeathers": "Météos",
       "plans": "Plans météo",
+      "realWeather": "Météo réelle de la date",
       "trackState": "État de piste",
       "trackStateDefault": "Défaut du jeu"
     },
@@ -3806,6 +3812,9 @@
       "start": "Lancer",
       "runAgain": "Recourir",
       "planMissing": "Ce plan météo n'est plus dans la bibliothèque : la météo simple de l'écran de session sera utilisée.",
+      "realWeatherRead": "Météo du {date}, d'après Open-Meteo.com",
+      "realWeatherReading": "Lecture de la météo du {date}…",
+      "realWeatherRetry": "Réessayer",
       "event": "Épreuve",
       "name": "Nom",
       "date": "Date",
@@ -3972,6 +3981,7 @@
       "launchShapeUnsupported": "Content Manager ne sait pas démarrer ce lancement : une course, après ses essais et sa qualification.",
       "gridAfterQualifying": "Une grille construite par Pit Box ne peut pas suivre une qualification du même lancement : le jeu partirait de la qualification.",
       "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
+      "realWeatherMissing": "La météo réelle de la date de cette manche n'a pas été lue.",
       "unknown": "Quelque chose empêche de courir cette manche."
     },
     "missing": {

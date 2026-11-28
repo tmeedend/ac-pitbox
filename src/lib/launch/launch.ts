@@ -3,7 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 import { PAUSE_SESSION, pauseGridThumbs } from "$lib/gridthumbs/gridThumbs.svelte";
-import type { LiveWeather, PureStartOptions, WeatherCondition, WeatherPlanRef } from "$lib/weather/weather";
+import type {
+  LiveWeather,
+  PureStartOptions,
+  WeatherArchive,
+  WeatherCondition,
+  WeatherPlanRef,
+} from "$lib/weather/weather";
 import type { Opponent } from "./opponent";
 
 export type SessionType = "practice" | "hotlap" | "race" | "trackday";
@@ -194,6 +200,9 @@ export interface RaceSetup {
   weather_plan?: WeatherPlanRef | null;
   /** Real weather (METEO§3.2), instead of a plan or `weather`; wins if both are set. */
   weather_live?: LiveWeather | null;
+  /** A past day's real weather at the track, sent by a championship round
+   * (CHAMP§5.5) and made into a plan at launch. */
+  weather_archive?: WeatherArchive | null;
   /** Start wetness and puddles of a Pure plan (METEO§3.2). */
   weather_pure_start?: PureStartOptions;
   time_hours: number;

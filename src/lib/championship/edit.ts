@@ -40,6 +40,7 @@ export function addRound(c: Championship, trackId: string, layout: string | null
     name: null,
     overrides: {},
     weather_seed: newSeed(),
+    real_weather: null,
     format_overridden: false,
     launches: launchesOf(c.settings.format),
   };

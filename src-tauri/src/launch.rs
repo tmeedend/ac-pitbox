@@ -251,6 +251,12 @@ pub struct RaceSetup {
     /// simple weather. Wins over `weather_plan` if both are set.
     #[serde(default)]
     pub weather_live: Option<pitbox_weather::live::LiveWeather>,
+    /// A past day's real weather at the track (CHAMP§5.5), sent by a
+    /// championship round: the launch makes it into a plan for its start
+    /// hour and its sessions. Wins over `weather_plan`; `weather_live` wins
+    /// over it.
+    #[serde(default)]
+    pub weather_archive: Option<pitbox_weather::archive::WeatherArchive>,
     /// Wetness and puddles at the start, for a Pure plan only (METEO§3.2).
     #[serde(default)]
     pub weather_pure_start: pitbox_weather::compile::PureStartOptions,

@@ -27,7 +27,7 @@ use pitbox_championship::model::{Championship, ChampionshipState, Penalty, Resul
 use pitbox_championship::ruleset::{self, Ruleset};
 use pitbox_championship::standings::{standings, Standings};
 use pitbox_championship::validate::{validate, ChampionshipIssue, Severity};
-use pitbox_weather::plan::SessionSpan;
+use pitbox_weather::plan::{SessionSpan, WeatherSlot};
 use pitbox_weather::validate::PlanUsage;
 use rusqlite::Connection;
 use serde::Serialize;
@@ -117,6 +117,9 @@ pub struct LaunchView {
     pub timeline: Vec<SessionSpan>,
     /// The plan the launch names is in the library.
     pub weather_found: bool,
+    /// The slots made from the round's real weather (CHAMP§5.5), which no plan
+    /// of the library holds for the band to draw.
+    pub weather_slots: Option<Vec<WeatherSlot>>,
     pub run: bool,
 }
 
@@ -157,6 +160,7 @@ pub struct Places<'a> {
 struct LaunchWeather {
     timeline: Vec<SessionSpan>,
     found: bool,
+    slots: Option<Vec<WeatherSlot>>,
 }
 
 /// The weather of every launch, validated once per launch (CHAMP§13): a plan
@@ -181,6 +185,7 @@ fn weather_issues(
                 per_launch.push(LaunchWeather {
                     timeline: Vec::new(),
                     found: true,
+                    slots: None,
                 });
                 continue;
             };
@@ -201,6 +206,7 @@ fn weather_issues(
             per_launch.push(LaunchWeather {
                 timeline: preview.timeline,
                 found: preview.found || !is_plan,
+                slots: preview.slots,
             });
         }
         timelines.push(per_launch);
@@ -231,6 +237,7 @@ fn round_views(
                 .map(|(li, w)| LaunchView {
                     timeline: w.timeline,
                     weather_found: w.found,
+                    weather_slots: w.slots,
                     run: lines.iter().any(|x| x.round_id == r.id && x.launch == li),
                 })
                 .collect();

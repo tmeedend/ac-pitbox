@@ -190,6 +190,47 @@ dans CM demande d'ouvrir un formulaire identique vingt-quatre fois. D'où le
 modèle « saison + surcharge », et des motifs prêts à poser (`soirée`,
 `matin`, `varier la météo sur la saison`) plutôt que vingt-quatre formulaires.
 
+### 5.5 La météo réelle d'une manche
+
+Une manche peut courir sous la météo qu'il a réellement fait à son circuit, à
+sa date et à son heure, au lieu d'une météo choisie : « Météo réelle de la
+date », dans la liste des météos, à n'importe quel niveau (saison, manche,
+lancement).
+
+- **La source est l'archive d'Open-Meteo**, comme le mode Live de l'écran de
+  session (`METEO§9.1`) : sans clé, et ses archives remontent à 1940. L'écran
+  la nomme.
+- **La date s'écrit `AAAA-MM-JJ`** ; un calendrier en texte libre n'a pas de
+  météo réelle. **Seul un jour fini se lit** : la date doit être antérieure à
+  aujourd'hui (UTC). L'archive répond pourtant jusqu'au jour même, mais les
+  heures à venir y sont une prévision.
+- **La lecture se fait une fois et se garde avec la manche** : les heures du
+  jour, de minuit, à l'heure locale du circuit, et celles du lendemain quand
+  il est fini aussi. Elle a lieu d'elle-même dès qu'un lancement de la manche
+  court sous météo réelle et que la manche n'en a pas pour son circuit et sa
+  date ; jamais au lancement. Une manche se rejoue donc à l'identique (§13.1).
+  Changer de circuit, de layout ou de date relit.
+- **Le plan est fait au lancement**, à partir des heures gardées : c'est là
+  que sont connues l'heure de départ, la vitesse de l'horloge et la durée des
+  sessions, qu'on peut changer sans relire. Le lancement est découpé en
+  créneaux égaux d'au plus 30 minutes, cinq au plus — ce que joue
+  `base-schedule` (`METEO§11`) — et chaque créneau prend la météo de l'heure
+  où tombe son milieu, au rythme de l'horloge du lancement. Un ciel qui ne
+  change pas est une météo fixe. Une course d'une durée inconnue compte pour
+  une heure, comme sur la bande.
+- **Au-delà de 2 h 30 de temps réel, le plan ne couvre pas tout** :
+  `base-schedule` ne sait pas faire plus long et reboucle (`METEO§2.3`), ce
+  que la manche signale (`PlanShorterThanLaunch`). Une course plus longue
+  attend l'écriture de plans au format Pure.
+- **Avec la météo vont l'air et le vent de l'heure du départ**, l'air
+  seulement si le championnat ne le fixe pas, et **la date du jour**, pour que
+  le soleil soit celui de ce jour-là.
+- **Rien n'est inventé.** Une manche sans lecture de sa date ne se lance pas,
+  et l'écran dit pourquoi : date absente ou mal écrite, jour pas encore fini
+  ou d'avant 1940, circuit sans position connue, archive injoignable (avec un
+  bouton pour réessayer). Une heure sans code météo prend celle de l'heure
+  voisine ; une heure sans température arrête la lecture là.
+
 ## 6. Les formats de week-end
 
 Une manche contient des lancements ; un lancement contient des sessions
@@ -702,22 +743,6 @@ définition, aucune progression. Reprendre une saison en cours demanderait de
 rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
-
-**La météo réelle d'une manche**, décidée mais pas construite. Une manche
-qui porte un circuit, une date et une heure pourra courir sous la météo qu'il
-a réellement fait ce jour-là à cet endroit, au lieu d'un plan choisi :
-
-- la source est Open-Meteo, comme le mode Live de l'écran de session
-  (`METEO§9.1`) : sans clé, et ses archives remontent à 1940 ;
-- la météo heure par heure de la course devient un plan `base-schedule` de
-  cinq créneaux, avec la température et le vent qui vont avec. Pour une course
-  plus longue que cinq créneaux (24 h du Mans), les créneaux grossissent : la
-  fidélité heure par heure attend l'écriture de plans au format Pure ;
-- le plan est lu **une fois** et gardé avec la manche, jamais relu au
-  lancement : une manche se rejoue à l'identique (§13.1), et une archive ne
-  change pas après coup ;
-- une date sans archive (dans le futur, ou trop récente) n'a pas de météo
-  réelle, et la manche le dit au lieu d'en inventer une.
 
 **L'arbitrage automatique** (§10.3), tant que le contenu du fichier de résultat
 n'est pas mesuré.

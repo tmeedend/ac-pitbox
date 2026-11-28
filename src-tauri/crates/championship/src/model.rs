@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::conditions::{ConditionOverrides, SeasonConditions};
 use crate::format::{LaunchSpec, SessionKind};
 use crate::grid::GridRule;
+use pitbox_weather::archive::WeatherArchive;
 
 /// CHAMP§3: a draft is prepared (or proposed by an importer) and not run yet;
 /// an active season is being run; a finished one is kept for its standings.
@@ -138,6 +139,11 @@ pub struct Round {
     /// rounded on its way back no longer replays the round (METEO§5.5).
     #[serde(with = "pitbox_weather::plan::seed_string")]
     pub weather_seed: u64,
+    /// The real weather of the round's track and date, read once from the
+    /// archive and kept, never read again at launch (CHAMP§5.5): an archive
+    /// does not change after the fact, and a round replays as it ran.
+    #[serde(default)]
+    pub real_weather: Option<WeatherArchive>,
     /// The round has its own weekend; otherwise `launches` follows the
     /// season's format and is rewritten when it changes.
     #[serde(default)]
@@ -279,6 +285,16 @@ pub struct Team {
     pub color: String,
     #[serde(default)]
     pub has_logo: bool,
+}
+
+impl Round {
+    /// The real-weather reading, if it is still the one of this round's
+    /// track and date: a round moved elsewhere or to another day has none.
+    pub fn current_real_weather(&self) -> Option<&WeatherArchive> {
+        self.real_weather
+            .as_ref()
+            .filter(|a| a.is_for(&self.track_id, self.track_layout.as_deref(), self.date.as_deref()))
+    }
 }
 
 impl Championship {

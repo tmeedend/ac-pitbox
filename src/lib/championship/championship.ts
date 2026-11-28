@@ -2,7 +2,7 @@
 // them (`pitbox-championship`), and one typed call per command.
 import { invoke } from "@tauri-apps/api/core";
 import type { RaceSetup } from "$lib/launch/launch";
-import type { SessionSpan, WeatherPlanIssue } from "$lib/weather/weather";
+import type { SessionSpan, WeatherArchive, WeatherPlanIssue, WeatherSlot } from "$lib/weather/weather";
 
 export type ChampionshipState = "draft" | "active" | "finished";
 export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";
@@ -17,7 +17,11 @@ export type GridRule =
   | { type: "random" }
   | { type: "fixed"; entry_ids: string[] };
 
-export type WeatherChoice = { type: "simple"; weather: string } | { type: "plan"; id: string; name: string };
+export type WeatherChoice =
+  | { type: "simple"; weather: string }
+  | { type: "plan"; id: string; name: string }
+  /** The real weather of the round's track and date (CHAMP§5.5). */
+  | { type: "real" };
 
 export interface SeasonConditions {
   practice_min: number;
@@ -85,6 +89,8 @@ export interface Round {
   overrides: ConditionOverrides;
   /** Decimal: a u64 does not survive a JS number (METEO§5.5). */
   weather_seed: string;
+  /** The real weather read for the round's track and date, kept (CHAMP§5.5). */
+  real_weather: WeatherArchive | null;
   format_overridden: boolean;
   launches: Launch[];
 }
@@ -246,6 +252,7 @@ export type IssueCode =
   | "launch_shape_unsupported"
   | "grid_after_qualifying"
   | "qualifying_by_exit_as_qualifying"
+  | "real_weather_missing"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -263,6 +270,8 @@ export type RoundState = "run" | "next" | "upcoming" | "blocked";
 export interface LaunchView {
   timeline: SessionSpan[];
   weather_found: boolean;
+  /** The slots made from the round's real weather. */
+  weather_slots: WeatherSlot[] | null;
   run: boolean;
 }
 
@@ -400,6 +409,8 @@ export const launchSetup = (championshipId: string, roundId: string, launch: num
     launch,
     base,
   });
+export const readRealWeather = (trackId: string, layout: string | null, date: string) =>
+  invoke<WeatherArchive>("championship_real_weather", { trackId, layout, date });
 export const championshipReturn = (launchId: number) =>
   invoke<ReturnView | null>("championship_return", { launchId });
 export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });

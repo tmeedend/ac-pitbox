@@ -8,6 +8,7 @@
 //! compilation into a launch. `pure`: the plans of Pure, read in place.
 //! `now`: the real weather at a track right now, for the Live mode.
 
+pub mod archive;
 pub mod context;
 pub mod now;
 pub mod plans;

@@ -31,6 +31,7 @@ export async function loadWeathers(): Promise<void> {
  * same one that gives it its picture —, and only a folder that carries none
  * shows as written. */
 export function weatherName(w: WeatherChoice): string {
+  if (w.type === "real") return t("championship.cond.realWeather");
   if (w.type === "plan") return weathers.plans.find((p) => p.id === w.id)?.name ?? w.name;
   const option = weathers.options.find((o) => o.weather === w.weather);
   if (option) return optionName(option);

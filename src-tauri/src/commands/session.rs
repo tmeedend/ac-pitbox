@@ -119,11 +119,12 @@ pub fn launch_session(
         let _game_write = crate::gamestate::GameWrite::begin();
         let cfg = crate::config::load(&app);
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        // A weather plan is compiled once, here: the preset sent and the one
-        // journaled below carry the same draw (METEO§11).
+        // A weather plan — or a round's real weather (CHAMP§5.5) — is compiled
+        // once, here: the preset sent and the one journaled below carry the
+        // same draw (METEO§11).
         if let (Some(ac), true) = (
             cfg.ac_install_path.as_deref(),
-            parsed.weather_plan.is_some() || parsed.weather_live.is_some(),
+            parsed.weather_plan.is_some() || parsed.weather_live.is_some() || parsed.weather_archive.is_some(),
         ) {
             let config_dir = super::weather::config_dir(&app)?;
             crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed, usage)?;

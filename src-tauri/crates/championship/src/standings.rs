@@ -501,6 +501,7 @@ pub(crate) mod tests {
             name: None,
             overrides: Default::default(),
             weather_seed: 1,
+            real_weather: None,
             format_overridden: false,
             launches: crate::format::Template::GrandPrix
                 .launches()

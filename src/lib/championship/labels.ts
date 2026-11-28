@@ -99,6 +99,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   launch_shape_unsupported: "championship.issue.launchShapeUnsupported",
   grid_after_qualifying: "championship.issue.gridAfterQualifying",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
+  real_weather_missing: "championship.issue.realWeatherMissing",
 };
 
 /** The key of an issue, the weather's own when it comes from the plan. */

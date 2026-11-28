@@ -58,6 +58,15 @@ pub const CHAMPIONSHIP_NO_PLAYER: &str = "errors.championshipNoPlayer";
 pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
 pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
 pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";
+// The real weather of a past day (CHAMP§5.5): the round has no reading of it
+// (or one with no condition at all); its date is not a date (`YYYY-MM-DD`);
+// the day is not over yet, or before the archive begins (1940); the track has
+// no known position; the archive could not be reached.
+pub const REAL_WEATHER_MISSING: &str = "errors.realWeatherMissing";
+pub const REAL_WEATHER_NO_DATE: &str = "errors.realWeatherNoDate";
+pub const REAL_WEATHER_OUT_OF_RANGE: &str = "errors.realWeatherOutOfRange";
+pub const REAL_WEATHER_NO_POSITION: &str = "errors.realWeatherNoPosition";
+pub const REAL_WEATHER_UNREACHABLE: &str = "errors.realWeatherUnreachable";
 // A thumbnail rendered in the game (GRILLE§7.1): `apps/lua/pitbox_shot` is a
 // real folder, not ours; the game never appeared after Content Manager was
 // asked; it was still running at the deadline; or it closed without having

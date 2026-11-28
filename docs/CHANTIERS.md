@@ -61,12 +61,17 @@ de reprendre. En cas d'écart, la spec fait foi.
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son
         nom dans la boutique est identique des deux côtés ;
-      - **la météo réelle d'une manche** (CHAMP§15, décidée le 2026-11-28,
-        rien de construit) : les archives d'Open-Meteo au circuit, à la date
-        et à l'heure de la manche, en un plan `base-schedule` de cinq créneaux
-        gardé avec la manche. À vérifier d'abord : avec quel retard ses
-        archives arrivent (une manche datée d'hier en a-t-elle ?). Les 24 h fidèles dépendent de l'écriture
-        de plans au format Pure (entrée Plans météo).
+      - **la météo réelle d'une manche** (CHAMP§5.5) : construite le
+        2026-11-28 sur la branche `meteo-championnats` — lecture de l'archive
+        d'Open-Meteo gardée avec la manche, plan fait au lancement, anomalie
+        quand elle manque. Mesuré : l'archive répond jusqu'au jour même (heures
+        à venir prévues), refuse le lendemain ; une manche datée d'hier a donc
+        sa météo. **Écart avec la décision** : les créneaux ne peuvent pas
+        « grossir » au-delà de 30 minutes (limite de `base-schedule`), le plan
+        couvre donc au plus 2 h 30 de temps réel. **Reste** : un lancement réel
+        (rendu de `base-schedule` sur une journée lue), le regard sur l'écran
+        d'une manche, et les courses longues, qui attendent l'écriture de plans
+        au format Pure (entrée Plans météo) ;
       **Pièges payés** :
       - la graine d'une manche est un `u64` : sérialisée en nombre, le frontend
         la relisait en double et la renvoyait arrondie à la première

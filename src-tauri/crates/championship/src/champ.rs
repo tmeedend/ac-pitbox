@@ -360,6 +360,7 @@ fn rounds_of(
             name: r.name.clone(),
             overrides: overrides_of(r, season),
             weather_seed: new_seed(),
+            real_weather: None,
             format_overridden: false,
             launches: format.iter().map(|l| l.to_launch()).collect(),
         })

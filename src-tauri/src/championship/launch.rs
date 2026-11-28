@@ -101,11 +101,9 @@ pub fn build_setup(
     if let Some(state) = &cond.track_state.value {
         setup.insert("track_state".into(), state.clone());
     }
-    let (weather, plan) = weather_fields(&cond.weather.value, launch_seed(r.weather_seed, launch))?;
-    if let Some(w) = weather {
-        setup.insert("weather".into(), w);
+    for (k, v) in weather_fields(r, &cond, launch_seed(r.weather_seed, launch))? {
+        setup.insert(k.to_string(), v);
     }
-    setup.insert("weather_plan".into(), plan);
 
     let setup = Value::Object(setup);
     // What the launch will read, checked now rather than in the game.
@@ -211,20 +209,64 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
     ]
 }
 
-/// The simple weather's folder, or the plan with the launch's seed — never a
-/// fresh draw in a season (CHAMP§13.1). A plan leaves `weather` to the base.
-fn weather_fields(choice: &WeatherChoice, seed: u64) -> Result<(Option<Value>, Value), String> {
-    match choice {
-        WeatherChoice::Simple { weather } => Ok((Some(json!(weather)), Value::Null)),
+/// The simple weather's folder, the plan with the launch's seed — never a
+/// fresh draw in a season (CHAMP§13.1) —, or the round's real weather. A plan
+/// and real weather leave `weather` to the base: the launch replaces it with
+/// what it compiles.
+fn weather_fields(round: &Round, cond: &Resolved, seed: u64) -> Result<Vec<(&'static str, Value)>, String> {
+    Ok(match &cond.weather.value {
+        WeatherChoice::Simple { weather } => vec![
+            ("weather", json!(weather)),
+            ("weather_plan", Value::Null),
+            ("weather_archive", Value::Null),
+        ],
         WeatherChoice::Plan { id, name } => {
             let reference = WeatherPlanRef {
                 id: WeatherPlanId(id.clone()),
                 last_known_name: name.clone(),
                 seed: WeatherSeed::Fixed(seed),
             };
-            Ok((None, serde_json::to_value(reference).map_err(|e| e.to_string())?))
+            vec![
+                (
+                    "weather_plan",
+                    serde_json::to_value(reference).map_err(|e| e.to_string())?,
+                ),
+                ("weather_archive", Value::Null),
+            ]
         }
+        WeatherChoice::Real => real_weather_fields(round, cond)?,
+    })
+}
+
+/// The round's real weather (CHAMP§5.5): the hours it read, which the launch
+/// makes into slots, and what goes with them at the start hour — the air
+/// unless the championship fixes it, the wind — on the day it was, so the
+/// sun stands where it stood. Refused without a reading of this track and
+/// date: nothing is invented.
+fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static str, Value)>, String> {
+    let archive = round
+        .current_real_weather()
+        .ok_or(crate::errors::REAL_WEATHER_MISSING)?;
+    let start = archive
+        .hour_at(cond.time_hours.value)
+        .ok_or(crate::errors::REAL_WEATHER_MISSING)?;
+    let mut fields = vec![
+        ("weather_plan", Value::Null),
+        (
+            "weather_archive",
+            serde_json::to_value(archive).map_err(|e| e.to_string())?,
+        ),
+        ("wind_speed_kmh", json!(start.wind_kmh.round().max(0.0) as u32)),
+        (
+            "wind_direction_deg",
+            json!(start.wind_direction_deg.round().rem_euclid(360.0) as u32),
+        ),
+        ("season_date", json!(archive.date)),
+    ];
+    if cond.ambient_c.value.is_none() {
+        fields.push(("ambient_c", json!(start.temperature_c.round() as i32)));
     }
+    Ok(fields)
 }
 
 #[cfg(test)]
@@ -275,6 +317,7 @@ mod tests {
                 name: None,
                 overrides: Default::default(),
                 weather_seed: 7,
+                real_weather: None,
                 format_overridden: false,
                 launches: template.launches().iter().map(|l| l.to_launch()).collect(),
             }],
@@ -346,6 +389,44 @@ mod tests {
         let seed = |s: &Value| s["weather_plan"]["seed"]["fixed"].as_str().unwrap().to_string();
         assert_eq!(seed(&first), launch_seed(7, 0).to_string());
         assert_ne!(seed(&first), seed(&second), "sprint and race draw apart");
+    }
+
+    /// CHAMP§5.5: real weather sends the round's hours, with the air and the
+    /// wind of the start hour and the day it was; the air the championship
+    /// fixes stays. Without a reading of this date, the launch is refused.
+    #[test]
+    fn real_weather_sends_the_hours_and_their_start() {
+        use pitbox_weather::archive::{ArchiveHour, WeatherArchive};
+        let mut c = champ(Template::Sprint);
+        c.settings.conditions.weather = WeatherChoice::Real;
+        c.rounds[0].date = Some("1998-08-30".into());
+        assert_eq!(
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            crate::errors::REAL_WEATHER_MISSING,
+            "never read"
+        );
+        let hour = |t: f32| ArchiveHour {
+            code: Some(61),
+            temperature_c: t,
+            wind_kmh: 17.6,
+            wind_direction_deg: 365.0,
+        };
+        c.rounds[0].real_weather = Some(WeatherArchive {
+            track_id: "spa".into(),
+            track_layout: Some("gp".into()),
+            date: "1998-08-30".into(),
+            hours: (0..24).map(|h| hour(h as f32)).collect(),
+        });
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({"weather_plan": {"id": "x"}})).unwrap();
+        assert_eq!(setup["weather_archive"]["date"], "1998-08-30");
+        assert_eq!(setup["weather_plan"], Value::Null, "no plan of the base kept");
+        assert_eq!(setup["ambient_c"], 13, "the air at the 13:00 start");
+        assert_eq!(setup["wind_speed_kmh"], 18);
+        assert_eq!(setup["wind_direction_deg"], 5, "degrees on the compass");
+        assert_eq!(setup["season_date"], "1998-08-30", "the sun of that day");
+        c.settings.conditions.ambient_c = Some(25);
+        let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
+        assert_eq!(fixed["ambient_c"], 25, "the championship's air stays");
     }
 
     /// A launch Quick Drive cannot start is refused before the game.

@@ -639,6 +639,7 @@ mod tests {
             weather: "sol_01_clear".into(),
             weather_plan: None,
             weather_live: None,
+            weather_archive: None,
             weather_pure_start: Default::default(),
             compiled_weather: None,
             time_hours: 13.0,

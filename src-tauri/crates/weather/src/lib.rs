@@ -14,11 +14,13 @@
 //! - `generate`: the deterministic draw of a generated plan, and its seeds.
 //! - `timeline`: the sessions of a launch on the minutes axis.
 //! - `live`: real weather through base-live — a setting, not a plan.
+//! - `archive`: a past day's real weather at a track, made into a plan (CHAMP§5.5).
 //! - `validate`: what will not play as asked, as data rather than sentences.
 //! - `run`: what weather a session ran under, told back from what was sent.
 //!
 //! The application reads the disk and hands a `WeatherContext` in.
 
+pub mod archive;
 pub mod compile;
 pub mod condition;
 pub mod controller;

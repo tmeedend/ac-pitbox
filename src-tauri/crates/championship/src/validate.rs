@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub use pitbox_weather::validate::Severity;
 use pitbox_weather::validate::WeatherPlanIssue;
 
+use crate::conditions::{resolve, WeatherChoice};
 use crate::format::{quick_drive_shape, SessionKind};
 use crate::grid::{effective_rule, qualifies_in_launch, GridRule};
 use crate::model::{Championship, ResultLine, Round};
@@ -38,6 +39,9 @@ pub enum IssueCode {
     GridAfterQualifying,
     /// Quick Drive has no one-car-at-a-time qualifying: a normal one runs.
     QualifyingByExitAsQualifying,
+    /// The launch runs the real weather of its round (CHAMP§5.5), and the round
+    /// has no reading of it for its track and date: nothing is invented.
+    RealWeatherMissing,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -225,6 +229,10 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
             out.push(at(LaunchShapeUnsupported, Blocking));
             continue;
         }
+        let weather = resolve(&champ.settings.conditions, &round.overrides, &launch.overrides).weather;
+        if weather.value == WeatherChoice::Real && round.current_real_weather().is_none() {
+            out.push(at(RealWeatherMissing, Blocking));
+        }
         if launch.sessions.iter().any(|s| s.kind == SessionKind::QualifyingByExit) {
             out.push(at(QualifyingByExitAsQualifying, Info));
         }
@@ -406,5 +414,26 @@ mod tests {
             grid: Some(GridRule::PreviousRaceOrder),
         }];
         assert!(codes(&validate(&c, &Lib, &f1(), &[])).contains(&IssueCode::RoundOrderUndetermined));
+    }
+
+    /// CHAMP§5.5: a round under real weather needs the reading of its own
+    /// track and date — none, or one left from another date, blocks it.
+    #[test]
+    fn real_weather_needs_its_reading() {
+        use pitbox_weather::archive::WeatherArchive;
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        c.settings.conditions.weather = WeatherChoice::Real;
+        c.rounds[0].date = Some("1998-08-30".into());
+        let missing = |c: &Championship| codes(&validate(c, &Lib, &f1(), &[])).contains(&IssueCode::RealWeatherMissing);
+        assert!(missing(&c), "never read");
+        c.rounds[0].real_weather = Some(WeatherArchive {
+            track_id: "spa".into(),
+            track_layout: None,
+            date: "1998-08-29".into(),
+            hours: Vec::new(),
+        });
+        assert!(missing(&c), "read for another day");
+        c.rounds[0].date = Some("1998-08-29".into());
+        assert!(!missing(&c), "the round's own reading");
     }
 }

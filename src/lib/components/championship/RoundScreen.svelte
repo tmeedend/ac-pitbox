@@ -9,7 +9,9 @@
   import { goBackOr } from "$lib/shell/navHistory";
   import { LaunchSequence } from "$lib/launch/launchSequence.svelte";
   import { canStartSession } from "$lib/launch/gameSession.svelte";
-  import type { Round } from "$lib/championship/championship";
+  import { untrack } from "svelte";
+  import { readRealWeather, type Round } from "$lib/championship/championship";
+  import { currentReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
   import { moveRound, roundTag, setOverride } from "$lib/championship/edit";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
@@ -40,7 +42,8 @@
    * round only says how much of it concerns it. */
   const missing = $derived(missingContent(issues));
   const missingCount = $derived(missing.tracks.length + missing.layouts.length + missing.cars.length);
-  const shown = $derived(issues.filter((i) => !isMissingContent(i)));
+  // The missing real weather says why on its own line, below.
+  const shown = $derived(issues.filter((i) => !isMissingContent(i) && i.code !== "real_weather_missing"));
   const track = $derived(round && view ? view.tracks[round.track_id] : undefined);
 
   // Race day's music (CHAMP§14.6), read again when the round or its
@@ -53,6 +56,34 @@
     if (!trackId) return;
     return afterShell(() => void reachRound(music, trackMusic, trackId, version));
   });
+
+  // The round's real weather (CHAMP§5.5), read as soon as a launch runs it
+  // and the round has no reading of its track and date — then kept with the
+  // round, never read again. `reading` is the attempt for one track and date.
+  const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round) : null);
+  const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round) : false);
+  const realKept = $derived(round ? currentReading(round) : null);
+  let reading = $state<{ key: string; error: string | null } | null>(null);
+  $effect(() => {
+    const key = realNeeded;
+    if (!key) return;
+    untrack(() => {
+      if (reading?.key !== key) void readReal(key);
+    });
+  });
+
+  async function readReal(key: string) {
+    if (!round) return;
+    const { track_id, track_layout, date } = round;
+    reading = { key, error: null };
+    try {
+      const archive = await readRealWeather(track_id, track_layout, date ?? "");
+      if (reading?.key !== key) return;
+      await change((r) => (r.real_weather = archive));
+    } catch (e) {
+      if (reading?.key === key) reading = { key, error: errorText(e) };
+    }
+  }
 
   let launchLevel = $state<number | null>(null);
   let error = $state<string | null>(null);
@@ -137,6 +168,20 @@
       </div>
       <div class="blk-b">
         <RoundTimeline {view} {round} status={status} launching={sequence.launching} {blocked} onstart={start} />
+        {#if realRuns}
+          {#if realKept}
+            <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
+          {:else if reading?.error}
+            <p class="warnbox">
+              {reading.error}
+              <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
+                {t("championship.round.realWeatherRetry")}
+              </button>
+            </p>
+          {:else}
+            <p class="note">{t("championship.round.realWeatherReading", { date: round.date ?? "" })}</p>
+          {/if}
+        {/if}
         {#if missingCount > 0}
           <p class="warnbox">
             {t("championship.round.missingContent", { count: missingCount })}
