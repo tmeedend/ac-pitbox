@@ -52,7 +52,7 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     ) {
         log::warn!("category backfill failed: {e}");
     }
-    // Date de publication estimée depuis les dates de fichiers (§6.2).
+    // Date de publication estimée depuis les dates de fichiers (§7.1).
     let _ = conn.execute("ALTER TABLE versions ADD COLUMN published_at TEXT", []);
     // Taille sur disque de la version, octets (§10).
     let _ = conn.execute("ALTER TABLE versions ADD COLUMN size_bytes INTEGER", []);
@@ -230,7 +230,7 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             skins             TEXT NOT NULL DEFAULT '[]',
             layouts           TEXT NOT NULL DEFAULT '[]',
             tags_from_mod     TEXT NOT NULL DEFAULT '[]',
-            published_at      TEXT,                   -- date de publication estimée (§6.2)
+            published_at      TEXT,                   -- date de publication estimée (§7.1)
             size_bytes        INTEGER                 -- taille sur disque, octets (§10)
         );
 

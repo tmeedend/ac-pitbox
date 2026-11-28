@@ -1,5 +1,5 @@
 // Définitions de colonnes de tableau, propres à chaque type.
-// Visibilité et ordre sont mémorisés indépendamment par type (§6.2).
+// Visibilité et ordre sont mémorisés indépendamment par type (§7.4).
 import { defaultPrefs, reconcilePrefs, type ColumnsPrefs, type TableColumn } from "$lib/tableColumns";
 import { loadSavedPrefs, saveTablePrefs } from "$lib/tablePrefs.svelte";
 import type { ModCard, ModKind } from "./library";

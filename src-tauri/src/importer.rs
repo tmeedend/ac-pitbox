@@ -3683,7 +3683,7 @@ mod tests {
         let r = import_folder_for_test(&conn, &cfg, &rules, &src, true, &[]);
         assert_eq!(r.mods.len(), 1);
 
-        // Date de publication estimée (§6.2) depuis la date de modification des
+        // Date de publication estimée (§7.1) depuis la date de modification des
         // fichiers, remontée à la fois sur la version et sur le mod (version active).
         let versions = crate::overlay::get_versions(&conn, "pub_car").unwrap();
         assert!(

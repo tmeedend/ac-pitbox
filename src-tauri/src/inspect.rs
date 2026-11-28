@@ -139,7 +139,7 @@ pub fn track_layouts(track_dir: &Path) -> Vec<String> {
     layouts
 }
 
-/// Date de publication estimée (§6.2) : date de modification la plus récente
+/// Date de publication estimée (§7.1) : date de modification la plus récente
 /// parmi les fichiers du mod, lue **avant** rangement en bibliothèque. Pour une
 /// archive, `dir` est le dossier d'extraction temporaire — 7-Zip restitue sur
 /// les fichiers extraits les dates internes de l'archive, donc la valeur

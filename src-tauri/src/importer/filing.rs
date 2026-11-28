@@ -273,7 +273,7 @@ impl Filing<'_> {
             ModKind::Track => inspect::track_layouts(&fm.dir),
             ModKind::Car => Vec::new(),
         };
-        // Date de publication estimée (§6.2), lue sur les fichiers avant rangement.
+        // Date de publication estimée (§7.1), lue sur les fichiers avant rangement.
         let published_at = inspect::estimate_published_at(&fm.dir);
 
         Ok(Incoming {

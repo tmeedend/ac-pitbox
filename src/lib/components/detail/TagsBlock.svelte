@@ -100,7 +100,7 @@
     }
   }
 
-  // Défaut synchrone, le temps que la préférence sauvegardée réponde (§6.2).
+  // Défaut synchrone, le temps que la préférence sauvegardée réponde (§7.4).
   // Même clé que le panneau latéral : c'est un seul réglage, pas deux.
   let showRawTags = $state(true);
 

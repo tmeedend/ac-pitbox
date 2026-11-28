@@ -4,7 +4,7 @@
 //
 // Lu de façon *synchrone* depuis des expressions de template (`{@const}` par
 // carte, potentiellement des centaines dans la bibliothèque) : `peekUiPref`
-// (§6.2, `uiPrefs.svelte.ts`) plutôt que l'API asynchrone `getUiPref` —
+// (§7.4, `uiPrefs.svelte.ts`) plutôt que l'API asynchrone `getUiPref` —
 // `null` le temps très bref du premier chargement, comme
 // `nav.sessionCar`/`sessionTrack`.
 import type { SkinItem } from "$lib/launch/launch";

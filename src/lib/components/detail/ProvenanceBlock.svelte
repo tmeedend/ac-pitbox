@@ -62,7 +62,7 @@
   const shown = $derived(siblings.slice(0, SIBLINGS_SHOWN));
   const hidden = $derived(siblings.length - shown.length);
 
-  /** Date seule : l'heure d'une date estimée n'a aucun sens (§6.2). */
+  /** Date seule : l'heure d'une date estimée n'a aucun sens (§7.1). */
   function fmtDay(iso: string): string {
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toLocaleDateString();

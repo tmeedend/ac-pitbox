@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Bloc « Historique » de la fiche détail (WIKI§3.2 / §6.2).
+  // Bloc « Historique » de la fiche détail (WIKI§3.2 / §3).
   //
   // Versions et historique ne font plus deux rubriques : une version EST un
   // événement du mod, la séparer obligeait à faire l'aller-retour entre deux

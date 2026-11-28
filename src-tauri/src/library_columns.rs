@@ -1,4 +1,4 @@
-//! Persistance des colonnes de la bibliothèque (visibilité + ordre, §6.2) —
+//! Persistance des colonnes de la bibliothèque (visibilité + ordre, §7.4) —
 //! fichier dédié (`library_columns.json`), écriture synchrone. Même raison
 //! que `session_state.rs`/`saved_sessions.rs` : `localStorage` n'est pas
 //! garanti synchrone sur disque côté WebView2. Structure opaque côté Rust :

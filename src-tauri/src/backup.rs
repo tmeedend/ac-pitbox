@@ -374,7 +374,7 @@ mod tests {
         );
     }
 
-    /// Protected rule (§6.2): the saved grids are the user's own work, like the
+    /// Protected rule (§10): the saved grids are the user's own work, like the
     /// saved sessions, and are in the backup with them.
     #[test]
     fn saved_grids_are_backed_up() {
@@ -391,7 +391,7 @@ mod tests {
         );
     }
 
-    /// Protected rule (§6.2): the snapshot holds what the WAL holds. The app
+    /// Protected rule (§10): the snapshot holds what the WAL holds. The app
     /// keeps its connection open and never checkpoints on exit, so a plain
     /// copy of `overlay.sqlite` silently dropped every commit since the last
     /// checkpoint — days of work in the 2026-09 incident.
@@ -426,7 +426,7 @@ mod tests {
         drop(live);
     }
 
-    /// Protected rule (§6.2): a damaged database is still saved, raw, but it
+    /// Protected rule (§10): a damaged database is still saved, raw, but it
     /// never rotates the healthy snapshots out — otherwise a handful of
     /// restarts on a broken base erase the only copies worth restoring.
     #[test]

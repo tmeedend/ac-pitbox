@@ -30,7 +30,7 @@ pub struct ModCard {
     pub distance_km: Option<f64>,
     /// « Déjà essayé » : lancé par l'app OU km CM > 0 (§6).
     pub tried: bool,
-    /// Poids natif (voitures), lu à la volée dans ui_car.json — colonne §6.2.
+    /// Poids natif (voitures), lu à la volée dans ui_car.json — colonne §7.4.
     pub weight: Option<String>,
     /// Puissance native (voitures), lue dans le **même** `NativeSpecs` que le
     /// poids — la fiche est déjà ouverte et analysée une fois par carte, donc
@@ -125,7 +125,7 @@ fn outline_in(m: &ModRow, stack: &[PathBuf]) -> Option<String> {
     layered(stack, inspect::track_outline)
 }
 
-/// Native spec sheet of a car (weight §6.2, description §6.1), read on the fly
+/// Native spec sheet of a car (weight §6, description §6.1), read on the fly
 /// from ui_car.json - "native" data, never harmonized by the rule engine
 /// (§6). One read for both fields: two separate helpers would reopen and
 /// reparse the very same file for every card of the list.

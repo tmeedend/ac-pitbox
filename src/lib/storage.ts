@@ -1,4 +1,4 @@
-// Clés `localStorage` historiques — TOUTES LEGACY (§6.2).
+// Clés `localStorage` historiques — TOUTES LEGACY (§7.4).
 //
 // Aucune n'est plus réécrite : chaque réglage listé ici vit désormais soit
 // dans un fichier JSON dédié écrit côté Rust (duo de session, presets de

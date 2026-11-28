@@ -23,7 +23,7 @@
     align?: "center" | "left" | "right";
     /** `"top"` (défaut) affiche la bulle au-dessus du déclencheur. `"bottom"` —
      * en-tête de tableau `position: sticky` collé en haut d'un conteneur
-     * `overflow-y: auto` (§6.2) : une bulle au-dessus déborderait hors de la
+     * `overflow-y: auto` (§7.4) : une bulle au-dessus déborderait hors de la
      * zone visible du scroll et serait purement et simplement rognée, jamais
      * affichée malgré `opacity`/`visibility` (bug réel constaté — ⓘ des
      * en-têtes de colonnes dates). */

@@ -76,15 +76,15 @@ export interface ModCard {
   source_pack: string | null;
   /** URL d'origine (rempli plus tard par l'extension, §4.4). */
   source_url: string | null;
-  /** Auteur de la version active (colonne §6.2). */
+  /** Auteur de la version active (colonne §7.4). */
   author: string | null;
-  /** Label de version de la version active (colonne §6.2). */
+  /** Label de version de la version active (colonne §7.4). */
   active_version_label: string | null;
-  /** Date de dernière mise à jour (import de la version la plus récente, §6.2). */
+  /** Date de dernière mise à jour (import de la version la plus récente, §7.1). */
   updated_at: string | null;
-  /** Layouts de la version active (colonne circuits §6.2). */
+  /** Layouts de la version active (colonne circuits §7.4). */
   layouts: string[];
-  /** Extensions CSP de la version active (colonne circuits §6.2). */
+  /** Extensions CSP de la version active (colonne circuits §7.4). */
   csp_features: string[];
   /** Indexé depuis `content/` : contenu de base Kunos **ou** mod installé hors
    * Pit Box — lecture seule, non désactivable (§8.1). `is_unmanaged`
@@ -95,7 +95,7 @@ export interface ModCard {
    * (§8.2) : l'app n'y touche pas — pour le gérer, l'utilisateur retire
    * lui-même le dossier du jeu et importe le mod. */
   is_unmanaged: boolean;
-  /** Date de publication estimée (dates de fichiers à l'import), remplaçable par L7 (§6.2). */
+  /** Date de publication estimée (dates de fichiers à l'import), remplaçable par L7 (§7.1). */
   published_at: string | null;
   /** Taille sur disque cumulée de toutes les versions, octets (§10). `null`
    * tant qu'aucune n'a été calculée (mod importé avant cette fonctionnalité). */
@@ -108,7 +108,7 @@ export interface ModCard {
   distance_km: number | null;
   /** « Déjà essayé » : lancé par l'app OU km CM > 0 (§6). */
   tried: boolean;
-  /** Poids natif (voitures), lu à la volée dans ui_car.json (§6.2). */
+  /** Poids natif (voitures), lu à la volée dans ui_car.json (§6). */
   weight: string | null;
   /** Puissance native (voitures), lue dans la même fiche que le poids. Les
    * deux ensemble donnent le rapport kg/bhp du filtre `Performance` (CIBLE§3.4) —
@@ -152,7 +152,7 @@ export interface VersionRow {
   skins: string[];
   layouts: string[];
   tags_from_mod: string[];
-  /** Date de publication estimée depuis les dates de fichiers (§6.2). */
+  /** Date de publication estimée depuis les dates de fichiers (§7.1). */
   published_at: string | null;
   /** Taille sur disque de cette version, octets (§10). */
   size_bytes: number | null;

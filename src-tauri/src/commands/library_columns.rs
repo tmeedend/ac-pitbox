@@ -1,4 +1,4 @@
-//! Commandes des colonnes de la bibliothèque (§6.2) — voir `library_columns.rs`.
+//! Commandes des colonnes de la bibliothèque (§7.4) — voir `library_columns.rs`.
 
 use super::prelude::*;
 

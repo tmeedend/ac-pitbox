@@ -134,7 +134,7 @@
 
   // Filtres persistés par type (rechargés au retour sur la page). Défauts
   // synchrones à l'affichage initial, remplacés par les valeurs sauvegardées
-  // dès que l'onMount plus bas répond (même schéma que les colonnes, §6.2).
+  // dès que l'onMount plus bas répond (même schéma que les colonnes, §7.4).
   const FKEY = KEYS.filters;
   /** Recherche libre : le seul filtre qui n'a pas de puce. Il traverse
    * plusieurs champs à la fois (nom, marque, id, catégorie, pack, tags), ce
@@ -201,7 +201,7 @@
     if (prefsReady) setUiPref(KEYS.pinned, list);
   });
 
-  // Colonnes (§6.2) : définitions propres au type + visibilité/ordre/largeurs
+  // Colonnes (§7.4) : définitions propres au type + visibilité/ordre/largeurs
   // persistés par type. Défauts synchrones à l'affichage initial (évite un
   // vide le temps du chargement Rust), remplacés par les valeurs sauvegardées
   // dès que `loadColumnsPrefs` répond (onMount plus bas). Les gestes du
@@ -1290,7 +1290,7 @@
   }
   /* La seule chose qui défile, sur les deux axes : la grille ou le tableau.
      `overflow-x` explicite plutôt que de compter sur la règle CSS qui promeut
-     `visible` en `auto` quand l'autre axe ne l'est pas (§6.2, tableau large) —
+     `visible` en `auto` quand l'autre axe ne l'est pas (§7.4, tableau large) —
      pas de doute possible sous WebView2.
      `position` + `z-index` en font un contexte d'empilement à lui : sans ça,
      les en-têtes de tableau collants (`thead th`, z-index 5) se comparaient

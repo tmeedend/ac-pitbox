@@ -41,15 +41,15 @@ pub struct ModRow {
     pub source_pack: Option<String>,
     /// URL d'origine (rempli plus tard par l'extension, §4.4).
     pub source_url: Option<String>,
-    /// Auteur de la version active (colonne §6.2).
+    /// Auteur de la version active (colonne §7.4).
     pub author: Option<String>,
-    /// Label de version de la version active (colonne §6.2).
+    /// Label de version de la version active (colonne §7.4).
     pub active_version_label: Option<String>,
-    /// Date de dernière mise à jour = import de la version la plus récente (§6.2).
+    /// Date de dernière mise à jour = import de la version la plus récente (§7.1).
     pub updated_at: Option<String>,
-    /// Layouts de la version active (colonne circuits §6.2).
+    /// Layouts de la version active (colonne circuits §7.4).
     pub layouts: Vec<String>,
-    /// Extensions CSP de la version active (colonne circuits §6.2).
+    /// Extensions CSP de la version active (colonne circuits §7.4).
     pub csp_features: Vec<String>,
     /// Nom saisi par l'utilisateur (§5bis.3), `None` si aucun. `display_name`
     /// ci-dessus vaut déjà celui-ci quand il existe : ce champ ne sert qu'à
@@ -86,7 +86,7 @@ pub struct ModRow {
     /// « reviens au fichier » ; une note n'a pas de valeur d'origine, donc
     /// vide veut dire vide.
     pub notes_user: Option<String>,
-    /// Date de publication estimée de la version active (§6.2).
+    /// Date de publication estimée de la version active (§7.1).
     pub published_at: Option<String>,
     /// Taille sur disque cumulée de toutes les versions, octets (§10).
     /// `None` tant qu'aucune n'a été calculée (mod importé avant cette
@@ -143,7 +143,7 @@ pub struct VersionRow {
     pub skins: Vec<String>,
     pub layouts: Vec<String>,
     pub tags_from_mod: Vec<String>,
-    /// Date de publication estimée depuis les dates de fichiers (§6.2).
+    /// Date de publication estimée depuis les dates de fichiers (§7.1).
     pub published_at: Option<String>,
     /// Taille sur disque de cette version, octets (§10). For a version in the
     /// showcase, its size before its files went (ESPACE§4.1).
@@ -539,7 +539,7 @@ pub(super) const MOD_SELECT: &str = r#"
            COALESCE((SELECT v.tags_from_mod FROM versions v
                      WHERE v.id = m.active_version_id), '[]') AS tags_from_mod,
            m.source_pack, m.source_url,
-           -- Données de la version active (colonnes §6.2) + date de MAJ agrégée.
+           -- Données de la version active (colonnes §7.4) + date de MAJ agrégée.
            (SELECT v.author FROM versions v WHERE v.id = m.active_version_id) AS author,
            (SELECT v.version_label FROM versions v WHERE v.id = m.active_version_id) AS version_label,
            COALESCE((SELECT v.layouts FROM versions v WHERE v.id = m.active_version_id), '[]') AS layouts,

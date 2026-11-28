@@ -1,4 +1,4 @@
-// Filet de sécurité générique autour d'`invoke` (§6.2) : une commande Rust
+// Filet de sécurité générique autour d'`invoke` (§7.4) : une commande Rust
 // qui ne répond jamais (bug encore non identifié, verrou, etc.) ne doit plus
 // jamais bloquer l'app indéfiniment — bug réel constaté sur `get_ui_prefs`/
 // `save_ui_prefs` (écran bibliothèque restant bloqué sur le chargement à

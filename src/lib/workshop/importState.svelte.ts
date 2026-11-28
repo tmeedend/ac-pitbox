@@ -116,7 +116,7 @@ export const importState = $state<{
   pendingFragments: [],
   // Défaut synchrone (état module-level, pas de composant/onMount ici),
   // corrigé de façon asynchrone juste en dessous dès que la valeur
-  // sauvegardée répond (§6.2, même schéma que `nav.svelte.ts`).
+  // sauvegardée répond (§7.4, même schéma que `nav.svelte.ts`).
   copyMode: true,
   cancelling: false,
   pendingOpen: false,

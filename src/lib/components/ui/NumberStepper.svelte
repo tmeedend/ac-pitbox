@@ -20,7 +20,7 @@
     title?: string;
     class?: string;
     /** Valeur qui signifie « rien » : le champ s'affiche **vide** quand il la
-     * porte, et vider le champ la rétablit (§6.2, fourchette d'année de la
+     * porte, et vider le champ la rétablit (§7.4, fourchette d'année de la
      * bibliothèque — « pas de borne de ce côté »).
      *
      * Une sentinelle plutôt qu'un `null` : `value` reste un `number` pour tous

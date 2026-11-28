@@ -642,7 +642,7 @@ export function decadePresets(years: number[]): { label: string; min: number; ma
   return out;
 }
 
-// --- Persistence (§6.2) --------------------------------------------------
+// --- Persistence (§7.4) --------------------------------------------------
 //
 // Values live in `ui_prefs.json` alongside the view mode and the sort, keyed
 // per kind. They survive a restart, deliberately: coming back to a library one
