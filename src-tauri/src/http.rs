@@ -28,6 +28,16 @@
 
 use std::path::Path;
 
+/// How Pit Box names itself to every web service it calls: name, version, and
+/// where to reach the project — the form Wikimedia's policy asks for (WIKI§6.2),
+/// and what any public API is entitled to know of who is asking.
+pub fn app_user_agent() -> String {
+    format!(
+        "PitBox/{} (+https://github.com/tmeedend/ac-pitbox)",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
 /// What came back. A body the caller is free to fail to parse: this layer knows
 /// nothing about Wikipedia, only about bytes and a status code.
 pub struct Response {
@@ -220,9 +230,12 @@ mod imp {
 
     use super::{DownloadError, Response, UrlParts};
 
-    /// gzip + deflate. The `windows` crate exposes the option but not this
-    /// flag combination (`WINHTTP_DECOMPRESSION_FLAG_ALL` in `winhttp.h`).
-    const DECOMPRESSION_ALL: u32 = 0x0000_0003;
+    /// gzip only (`WINHTTP_DECOMPRESSION_FLAG_GZIP` in `winhttp.h`; the
+    /// `windows` crate exposes the option but not the flags). Not deflate:
+    /// Open-Meteo prefers it when offered, and WinHTTP then aborts the read
+    /// (`WinHttpQueryDataAvailable`, 0x80004004) — measured 2026-11-28. A server
+    /// that does not speak gzip answers plain, which always reads.
+    const DECOMPRESSION_GZIP: u32 = 0x0000_0001;
 
     /// Closes a WinHTTP handle on the way out — including the early returns
     /// below, which is the whole reason it exists.
@@ -344,7 +357,7 @@ mod imp {
             // swallowed — a packaged build has no console, so an untraced
             // failure leaves nothing to diagnose afterwards.
             if decompress {
-                let flags = DECOMPRESSION_ALL;
+                let flags = DECOMPRESSION_GZIP;
                 if let Err(e) = WinHttpSetOption(
                     Some(request.0 as *const c_void),
                     WINHTTP_OPTION_DECOMPRESSION,

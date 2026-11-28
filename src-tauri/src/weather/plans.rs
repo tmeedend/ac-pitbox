@@ -262,7 +262,8 @@ pub fn prepare_launch_weather(
 }
 
 /// Real weather through base-live (METEO§3.2): refused when CSP or base-live
-/// is missing, sent with its four settings otherwise. Kept in the journal like
+/// is missing, sent with its settings and the track's real time and date
+/// otherwise. Kept in the journal like
 /// a plan — no slots, no seed, the preset says what ran.
 fn prepare_live(ac_root: &Path, setup: &mut RaceSetup, live: &LiveWeather) -> Result<(), String> {
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
@@ -277,6 +278,21 @@ fn prepare_live(ac_root: &Path, setup: &mut RaceSetup, live: &LiveWeather) -> Re
     }
     let preset = live_preset(live, &ctx.controllers).ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
     setup.weather = preset.to_weather_id();
+    // Real weather runs on the real clock of the place (METEO§9.1): base-live
+    // only feeds the sky, so the session's own time and date would put today's
+    // weather under another day's sun. Taken at launch, not when the screen
+    // showed it. A track with no known position keeps the session's.
+    let layout = setup.track_layout.clone().filter(|l| !l.is_empty());
+    match crate::sun::track_now(ac_root, &setup.track_id, layout.as_deref(), chrono::Utc::now()) {
+        Some(now) => {
+            setup.time_hours = now.time_hours as f32;
+            setup.season_date = Some(now.date);
+        }
+        None => log::warn!(
+            "live weather: no position for {}, the session's time is kept",
+            setup.track_id
+        ),
+    }
     setup.compiled_weather = Some(CompiledWeather {
         preset,
         resolved_slots: Vec::new(),
@@ -466,6 +482,25 @@ mod tests {
             "live wins over the plan"
         );
         assert!(s.compiled_weather.is_some(), "journaled like a plan");
+        // With the track's position known, the session takes its real clock.
+        // (Without one is not tested: `sun` also reads Content Manager's own
+        // table of tracks, which depends on the machine.)
+        std::fs::write(
+            ac.join("extension/config/data_track_params.ini"),
+            "[spa]
+LATITUDE=50.4552
+LONGITUDE=5.95238
+TIMEZONE=Europe/Brussels
+",
+        )
+        .unwrap();
+        s.weather_plan = None;
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
+        let date = s.season_date.as_deref().expect("today's date at the track");
+        assert!(
+            chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok(),
+            "a real date: {date}"
+        );
     }
 
     /// METEO§4.1, §11: a Pure plan is found by its `pure:` id in Pure's folder

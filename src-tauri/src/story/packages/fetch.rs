@@ -108,9 +108,13 @@ impl<'a> Fetcher<'a> {
         let url = item_url(base, &item.file);
         let (done, total) = (self.done, self.total);
         let progress = &mut self.progress;
-        let got = crate::http::download(&url, to, &crate::cup::user_agent(), TIMEOUT_MS, &mut |received, _| {
-            progress(done + received, total) && !CANCEL.load(Ordering::Relaxed)
-        });
+        let got = crate::http::download(
+            &url,
+            to,
+            &crate::http::app_user_agent(),
+            TIMEOUT_MS,
+            &mut |received, _| progress(done + received, total) && !CANCEL.load(Ordering::Relaxed),
+        );
         match got {
             Ok(_) => {
                 self.done += item.size;
@@ -127,7 +131,7 @@ impl<'a> Fetcher<'a> {
 
 /// The manifest at `url`.
 pub(super) fn manifest_at(url: &str) -> Result<Manifest, String> {
-    let response = crate::http::get_url(url, &crate::cup::user_agent(), TIMEOUT_MS, MANIFEST_LIMIT);
+    let response = crate::http::get_url(url, &crate::http::app_user_agent(), TIMEOUT_MS, MANIFEST_LIMIT);
     match response {
         Some(r) if r.status == 200 => {
             let text = String::from_utf8_lossy(&r.body);

@@ -82,15 +82,6 @@ fn cup_type(kind: &str) -> Option<&'static str> {
     }
 }
 
-/// Identifies the app to the registry and to file hosts, like the Wikipedia
-/// client does (WIKI§6.2): name, version, where to reach the project.
-pub(crate) fn user_agent() -> String {
-    format!(
-        "PitBox/{} (+https://github.com/tmeedend/ac-pitbox)",
-        env!("CARGO_PKG_VERSION")
-    )
-}
-
 /// Latest version the registry knows for one id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Latest {
@@ -343,8 +334,13 @@ pub fn download_url(kind: &str, id: &str) -> Option<String> {
 /// The whole registry. `Err` carries an error key (`errors.rs`): the user
 /// asked, or the toast will say nothing, and either way the log says why.
 pub fn fetch_registry() -> Result<Registry, &'static str> {
-    let response = http::get(REGISTRY_HOST, &format!("{REGISTRY_ROOT}/"), &user_agent(), TIMEOUT_MS)
-        .ok_or(crate::errors::UPDATE_REGISTRY_UNAVAILABLE)?;
+    let response = http::get(
+        REGISTRY_HOST,
+        &format!("{REGISTRY_ROOT}/"),
+        &http::app_user_agent(),
+        TIMEOUT_MS,
+    )
+    .ok_or(crate::errors::UPDATE_REGISTRY_UNAVAILABLE)?;
     if response.status != 200 {
         log::warn!("cup: registry answered {}", response.status);
         return Err(crate::errors::UPDATE_REGISTRY_UNAVAILABLE);
@@ -357,7 +353,7 @@ pub fn fetch_registry() -> Result<Registry, &'static str> {
 
 pub fn fetch_details(kind: &str, id: &str) -> Result<UpdateDetails, &'static str> {
     let cup = cup_type(kind).ok_or(crate::errors::UPDATE_REGISTRY_UNAVAILABLE)?;
-    let response = http::get(REGISTRY_HOST, &entry_path(cup, id), &user_agent(), TIMEOUT_MS)
+    let response = http::get(REGISTRY_HOST, &entry_path(cup, id), &http::app_user_agent(), TIMEOUT_MS)
         .ok_or(crate::errors::UPDATE_REGISTRY_UNAVAILABLE)?;
     if response.status != 200 {
         log::warn!("cup: details of {cup}/{id} answered {}", response.status);
@@ -435,7 +431,7 @@ pub fn download_archive(
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let part = dir.join(format!("{id}.part"));
 
-    let outcome = match http::download(&url, &part, &user_agent(), DOWNLOAD_TIMEOUT_MS, on_progress) {
+    let outcome = match http::download(&url, &part, &http::app_user_agent(), DOWNLOAD_TIMEOUT_MS, on_progress) {
         Ok(bytes) => match sniff_archive(&part) {
             Some(ext) => {
                 let archive = dir.join(format!("{id}.{ext}"));

@@ -76,8 +76,9 @@ export const FEATURE_LIBRARY_TRANSFER: boolean = true;
  * **Music by term and by screen** (§16.4, §16.5): a music attached to a brand,
  * a car family, a track category, a country or a rail entry.
  *
- * On in development, off in a built installer, like the library transfer:
- * finished, held back to come out in a later release. What `false` leaves is
+ * On everywhere since 0.12.0 (2026-11-28), after being held back from 0.11.0.
+ * The switch stays, as the way to take it back out of a build without
+ * touching its code. What `false` leaves is
  * the music as it was before it — MENU everywhere, GRID on the session
  * settings — with what came alongside it and stays (play mode, sources,
  * Steam soundtracks, volume).
@@ -92,7 +93,7 @@ export const FEATURE_LIBRARY_TRANSFER: boolean = true;
  *    those written under `tauri dev` — the same `music.json` — never play in a
  *    build. They stay in the file, untouched, for the day this turns on.
  */
-export const FEATURE_MUSIC_ASSIGNMENTS: boolean = import.meta.env.DEV;
+export const FEATURE_MUSIC_ASSIGNMENTS: boolean = true;
 
 /**
  * **Championships** (CHAMP§): a season of rounds, its entries, teams and

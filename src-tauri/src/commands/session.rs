@@ -37,6 +37,14 @@ pub fn weather_conditions(intent: String, hour: f32, season: Option<String>) -> 
     crate::weather::implicit_conditions(&intent, hour, season.as_deref())
 }
 
+/// What time and date it is now at the track (METEO§9.1), for the Live mode;
+/// `None` when the track has no known position.
+#[tauri::command]
+pub fn track_now(app: AppHandle, track_id: String, layout: Option<String>) -> Option<crate::sun::TrackNow> {
+    let ac = crate::config::load(&app).ac_install_path?;
+    crate::sun::track_now(&ac, &track_id, layout.as_deref(), chrono::Utc::now())
+}
+
 /// Lever/coucher de soleil du circuit, tels que CSP les calculera (SESSION§3.3) :
 /// coordonnées et fuseau de `data_track_params.ini`, date effective décidée
 /// par `[SEASONS] ALLOW_ADJUSTMENTS`. `None` quand le circuit n'a de position

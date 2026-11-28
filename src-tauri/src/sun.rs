@@ -36,7 +36,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{Datelike, NaiveDate, Offset, TimeZone};
+use chrono::{DateTime, Datelike, NaiveDate, Offset, TimeZone, Timelike, Utc};
 use serde::Serialize;
 
 /// Sun altitude, in degrees, that defines sunrise/sunset: the upper limb of
@@ -474,6 +474,35 @@ fn utc_offset_hours(timezone: Option<&str>, longitude: f64, date: NaiveDate) -> 
     from_name.unwrap_or_else(|| (longitude / 15.0).round())
 }
 
+/// What time and date it is now at a track (METEO§9.1): real weather runs on
+/// the real clock of the place, not on the session's.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TrackNow {
+    /// Local time, decimal hours.
+    pub time_hours: f64,
+    /// Local date, `YYYY-MM-DD` — what `season_date` takes.
+    pub date: String,
+}
+
+/// `now` is passed in, so the rule is testable; callers give `Utc::now()`.
+pub fn track_now(ac_install_path: &Path, track_id: &str, layout: Option<&str>, now: DateTime<Utc>) -> Option<TrackNow> {
+    let location = track_location(ac_install_path, track_id, layout)?;
+    Some(local_now(location.timezone.as_deref(), location.longitude, now))
+}
+
+/// The track's local clock: its named zone, summer time included, else the
+/// longitude's nominal zone — the same fallback as `utc_offset_hours`.
+fn local_now(timezone: Option<&str>, longitude: f64, now: DateTime<Utc>) -> TrackNow {
+    let local = match timezone.and_then(|name| name.parse::<chrono_tz::Tz>().ok()) {
+        Some(tz) => now.with_timezone(&tz).naive_local(),
+        None => (now + chrono::Duration::hours((longitude / 15.0).round() as i64)).naive_utc(),
+    };
+    TrackNow {
+        time_hours: f64::from(local.hour()) + f64::from(local.minute()) / 60.0,
+        date: local.date().format("%Y-%m-%d").to_string(),
+    }
+}
+
 /// Sun schedule for a track on the date the game will actually use.
 /// `session_date` is the session's `season_date` (`YYYY-MM-DD`), if any.
 pub fn track_sun(
@@ -578,6 +607,29 @@ mod tests {
         .unwrap();
         let loc = locate(&tables, &dir, "spa", None).expect("found");
         assert_eq!(loc.source, CoordSource::Csp, "what the game reads comes first");
+    }
+
+    /// METEO§9.1: real weather takes the track's own clock — its named zone
+    /// with summer time, else its longitude — and the local date can differ
+    /// from the UTC one.
+    #[test]
+    fn the_track_clock_follows_its_time_zone() {
+        let now = Utc.with_ymd_and_hms(2026, 7, 15, 22, 30, 0).unwrap();
+        let paris = local_now(Some("Europe/Paris"), 5.95, now);
+        assert_eq!(paris.date, "2026-07-16", "past midnight in summer time");
+        assert!(
+            (paris.time_hours - 0.5).abs() < 1e-9,
+            "00:30 local, got {}",
+            paris.time_hours
+        );
+
+        let nominal = local_now(None, -118.0, now);
+        assert_eq!(nominal.date, "2026-07-15", "eight hours behind, same day");
+        assert!(
+            (nominal.time_hours - 14.5).abs() < 1e-9,
+            "14:30 by the longitude, got {}",
+            nominal.time_hours
+        );
     }
 
     /// Minutes between an hour value and an expected `HH:MM`.

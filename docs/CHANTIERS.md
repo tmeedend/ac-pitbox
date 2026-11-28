@@ -60,7 +60,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son
-        nom dans la boutique est identique des deux côtés.
+        nom dans la boutique est identique des deux côtés ;
+      - **la météo réelle d'une manche** (CHAMP§15, décidée le 2026-11-28,
+        rien de construit) : les archives d'Open-Meteo au circuit, à la date
+        et à l'heure de la manche, en un plan `base-schedule` de cinq créneaux
+        gardé avec la manche. À vérifier d'abord : avec quel retard ses
+        archives arrivent (une manche datée d'hier en a-t-elle ?). Les 24 h fidèles dépendent de l'écriture
+        de plans au format Pure (entrée Plans météo).
       **Pièges payés** :
       - la graine d'une manche est un `u64` : sérialisée en nombre, le frontend
         la relisait en double et la renvoyait arrondie à la première
@@ -102,6 +108,25 @@ de reprendre. En cas d'écart, la spec fait foi.
       **Reste** : un lancement Simple en jeu avec le contrôleur des météos
       fixes de CM sur Default (les essais ont tous été faits sur Pure Static) :
       vérifier la pluie et l'état de piste « Auto ». Repérés sans les traiter :
+      Live refait (2026-11-28) : heure et date réelles du circuit, source
+      cachée (le réglage « Open-Meteo » de `base-live` appelle Weatherbit), et
+      la météo du moment lue chez Open-Meteo pour l'écran — indicative, le jeu
+      interroge OpenWeather avec une clé que Pit Box ne peut pas utiliser.
+      **Pit Box écrit des plans au format Pure** (2026-11-28, à faire) : un plan
+      Pit Box n'est joué que par `base-schedule`, cinq créneaux égaux en temps
+      réel, sans lien avec l'horloge accélérée du jeu ; Pure, lui, joue des
+      plans à segments de durées libres sur sa propre horloge (`timemulti`).
+      Écrire nos plans dans son format ouvrirait les durées inégales et les
+      24 h du Mans fidèles. Contrepartie : écrire dans
+      `extension/config-ext/PurePlanner/Plans/`, ce que METEO§4.1 exclut
+      aujourd'hui, et suivre un format interne à Pure qui peut changer.
+      **La limite de 30 min par créneau est celle de l'interface de CM**, pas
+      du contrôleur : `base-schedule` accepte jusqu'à 600 min par créneau (et
+      ne lit que 5 conditions, au-delà de 5 créneaux il tombe sur Dégagé).
+      Pit Box applique encore 30 min (`SCHEDULE_SLOT_MINUTES`) ; l'élargir
+      demande un lancement qui vérifie que CM transmet bien
+      `TIME_PER_SLOT=60` sans le ramener à 30. Les championnats partiront
+      sur 5 créneaux grossiers pour les 24 h.
       un preset importé de CM revient sans météo sélectionnée (son WeatherId
       `*<id>` pourrait désigner sa condition), et les raisons d'indisponibilité
       des tuiles sont des phrases françaises en dur (`weather/mod.rs`), pas des
@@ -1636,13 +1661,6 @@ de reprendre. En cas d'écart, la spec fait foi.
         bloquée au milieu d'une playlist, la déconnexion.
       - Le comportement **sans compte Premium** : fréquence des publicités,
         et si elles coupent un fondu.
-
-- [ ] **Musique par terme et par écran (§16.4) — finie, cachée dans les builds
-      livrés (`FEATURE_MUSIC_ASSIGNMENTS`, 2026-11-20).** Retenue de la 0.11.0
-      pour sortir dans une version suivante ; le mode de lecture, les sources et
-      les bandes-son Steam, livrés avec elle, sortent en 0.11.0.
-      **Reste :** passer `FEATURE_MUSIC_ASSIGNMENTS` à `true` le jour de la
-      sortie, et retirer cette entrée.
 
 - [ ] **Export / import de la bibliothèque (`EXPORT§`) — allumé en 0.11.0
       (2026-11-21), avant l'essai sur de vraies bibliothèques, par choix de
