@@ -235,6 +235,14 @@ pub fn preview_for(
     }
 }
 
+/// Whether the setup carries a weather the launch compiles — a plan, real
+/// weather, a past day's weather — rather than a simple one sent as is. The
+/// one gate before [`prepare_launch_weather`]: a weather left out of it
+/// would launch silently under the simple weather.
+pub fn compiles_weather(setup: &RaceSetup) -> bool {
+    setup.weather_plan.is_some() || setup.weather_live.is_some() || setup.weather_archive.is_some()
+}
+
 /// Compiles the setup's plan, if it names one or carries a round's real
 /// weather (CHAMP§5.5), and puts the result in the setup: `weather` becomes
 /// the plan's `WeatherId`, `compiled_weather` what was drawn. A plan that no longer exists keeps the simple weather, with a
@@ -482,6 +490,28 @@ mod tests {
             journal["compiled_weather"]["resolved_slots"][1]["condition"], "rain",
             "and the slots"
         );
+    }
+
+    /// Every weather the launch compiles passes the gate, the simple weather
+    /// alone does not: a past day's weather once launched under the simple
+    /// one, because the gate only knew plans and real weather.
+    #[test]
+    fn every_compiled_weather_passes_the_gate() {
+        let simple = setup(None);
+        assert!(!compiles_weather(&simple), "the simple weather is sent as is");
+        let stored = plan("Dry", vec![slot(Clear, 30)]);
+        assert!(compiles_weather(&setup(Some(reference(&stored)))), "a plan");
+        let mut live = setup(None);
+        live.weather_live = Some(LiveWeather::default());
+        assert!(compiles_weather(&live), "real weather now");
+        let mut past = setup(None);
+        past.weather_archive = Some(pitbox_weather::archive::WeatherArchive {
+            track_id: "spa".into(),
+            track_layout: None,
+            date: "1998-08-30".into(),
+            hours: Vec::new(),
+        });
+        assert!(compiles_weather(&past), "a past day's weather");
     }
 
     /// CHAMP§5.5: a round's real weather becomes, at launch, the schedule of

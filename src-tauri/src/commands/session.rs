@@ -124,7 +124,7 @@ pub fn launch_session(
         // same draw (METEO§11).
         if let (Some(ac), true) = (
             cfg.ac_install_path.as_deref(),
-            parsed.weather_plan.is_some() || parsed.weather_live.is_some() || parsed.weather_archive.is_some(),
+            crate::weather::plans::compiles_weather(&parsed),
         ) {
             let config_dir = super::weather::config_dir(&app)?;
             crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed, usage)?;
