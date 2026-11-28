@@ -930,7 +930,6 @@
     "noReplays": "No replay found for this entry.",
     "mediaBackgroundsTitle": "Backgrounds",
     "noBackgrounds": "No official background for this track.",
-    "mediaBackgroundsNote": "Used as a fallback on the session settings screen when no personal screenshot matches the combo.",
     "openMediaFolder": "Open folder",
     "mediaLinkManually": "Link a file…",
     "mediaLinkPickTitle": "Pick the file to link",

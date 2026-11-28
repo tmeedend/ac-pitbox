@@ -71,7 +71,6 @@
           </button>
         {/each}
       </div>
-      <p class="note">{t("detail.mediaBackgroundsNote")}</p>
     {:else}
       <p class="empty">{t("detail.noBackgrounds")}</p>
     {/if}
@@ -104,13 +103,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-  .note {
-    color: var(--blue);
-    font-family: var(--mono);
-    font-size: 10.5px;
-    line-height: 1.5;
-    margin-top: 12px;
   }
   .empty {
     color: var(--muted);
