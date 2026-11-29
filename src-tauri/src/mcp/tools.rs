@@ -12,7 +12,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, drafts, grids, Context, ToolError};
+use super::{catalog, drafts, grids, sessions, Context, ToolError};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -70,6 +70,38 @@ fn grid_schema(update: bool) -> Value {
     let mut required = vec!["name", "opponents"];
     if update {
         properties["current_name"] = json!({ "type": "string", "description": "The name the grid is saved under." });
+        required.insert(0, "current_name");
+    }
+    object(properties, &required)
+}
+
+/// A saved session (MCP§9): what `create_saved_session` and
+/// `update_saved_session` take.
+fn session_schema(update: bool) -> Value {
+    let pct = json!({ "type": "integer", "minimum": 0, "maximum": 100 });
+    let grid = grid_schema(false);
+    let mut properties = json!({
+        "name": { "type": "string" },
+        "car_id": { "type": "string", "description": "The player's car, from search_cars." },
+        "car_skin": { "type": "string", "description": "A livery id from get_car." },
+        "track_id": { "type": "string", "description": "From search_tracks." },
+        "track_layout": { "type": "string", "description": "A layout id from get_track." },
+        "session_type": { "enum": ["practice", "hotlap", "race", "trackday"] },
+        "opponents": grid["properties"]["opponents"].clone(),
+        "grid": { "type": "string", "description": "A saved grid whose opponents join the field (race or track day)." },
+        "ai_level": pct, "ai_spread": pct, "aggression": pct,
+        "laps": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "time_hours": { "type": "number", "minimum": 0, "maximum": 24, "description": "Start time, decimal hours." },
+        "weather": { "type": "string", "description": "A simple weather from list_weather." },
+        "ambient_c": { "type": "integer" },
+        "practice_minutes": { "type": "integer", "description": "Practice before the race; none when absent." },
+        "qualify_minutes": { "type": "integer", "description": "Qualifying before the race; none when absent." },
+        "start_mode": { "enum": ["random", "first", "second", "last"] }
+    });
+    properties["opponents"]["minItems"] = json!(0);
+    let mut required = vec!["name", "car_id", "track_id", "session_type"];
+    if update {
+        properties["current_name"] = json!({ "type": "string", "description": "The name the session is saved under." });
         required.insert(0, "current_name");
     }
     object(properties, &required)
@@ -291,6 +323,20 @@ pub fn tools() -> Vec<ToolSpec> {
             read_only: false,
         },
         ToolSpec {
+            name: "create_saved_session",
+            title: "Create a saved session",
+            description: "Saves a single session (practice, hotlap, race or track day) beside the user's own, under the name given (a number is added when it is taken). The user starts it from the session screen.",
+            schema: session_schema(false),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "update_saved_session",
+            title: "Rewrite a saved session",
+            description: "Replaces a session this connector created, as long as the user has not saved it again since.",
+            schema: session_schema(true),
+            read_only: false,
+        },
+        ToolSpec {
             name: "get_championship",
             title: "Championship",
             description: "One championship in the draft format, and whether this connector may still rewrite it.",
@@ -353,6 +399,20 @@ fn out<T: serde::Serialize>(v: T) -> Result<Value, ToolError> {
     serde_json::to_value(v).map_err(ToolError::internal)
 }
 
+/// The name a grid or a session is saved under, and the arguments without it.
+fn current_name(raw: &Value) -> Result<(String, Value), ToolError> {
+    let name = raw
+        .get("current_name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| ToolError::about("InvalidArguments", "current_name"))?
+        .to_string();
+    let mut rest = raw.clone();
+    if let Some(m) = rest.as_object_mut() {
+        m.remove("current_name");
+    }
+    Ok((name, rest))
+}
+
 /// The arguments of an update without its `id`, as a proposal.
 fn without_id(raw: &Value) -> Value {
     let mut m: Map<String, Value> = raw.as_object().cloned().unwrap_or_default();
@@ -377,16 +437,13 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
         "list_saved_sessions" => out(catalog::list_saved_sessions(ctx)),
         "list_championships" => out(catalog::list_championships(ctx)?),
         "create_saved_grid" => out(grids::create_saved_grid(ctx, client, &args(raw)?)?),
+        "create_saved_session" => out(sessions::create_saved_session(ctx, client, &args(raw)?)?),
+        "update_saved_session" => {
+            let (name, rest) = current_name(raw)?;
+            out(sessions::update_saved_session(ctx, client, &name, &args(&rest)?)?)
+        }
         "update_saved_grid" => {
-            let name = raw
-                .get("current_name")
-                .and_then(Value::as_str)
-                .ok_or_else(|| ToolError::about("InvalidArguments", "current_name"))?
-                .to_string();
-            let mut rest = raw.clone();
-            if let Some(m) = rest.as_object_mut() {
-                m.remove("current_name");
-            }
+            let (name, rest) = current_name(raw)?;
             out(grids::update_saved_grid(ctx, client, &name, &args(&rest)?)?)
         }
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
@@ -405,7 +462,12 @@ pub fn writes(name: &str) -> bool {
     // Kept equal to the tools not marked read-only by `only_the_writes_write`.
     matches!(
         name,
-        "create_championship_draft" | "update_championship_draft" | "create_saved_grid" | "update_saved_grid"
+        "create_championship_draft"
+            | "update_championship_draft"
+            | "create_saved_grid"
+            | "update_saved_grid"
+            | "create_saved_session"
+            | "update_saved_session"
     )
 }
 
@@ -429,6 +491,7 @@ mod tests {
             config_dir: &base,
             saved_grids: &grids,
             saved_sessions: &[],
+            sessions_dir: std::path::Path::new("."),
         };
         f(&ctx)
     }
@@ -496,6 +559,8 @@ mod tests {
             vec![
                 "create_saved_grid",
                 "update_saved_grid",
+                "create_saved_session",
+                "update_saved_session",
                 "create_championship_draft",
                 "update_championship_draft"
             ],

@@ -292,6 +292,26 @@ Les grilles, telles que construites :
 - La grille porte « Proposée par » dans la liste des grilles de l'écran de
   session, et son arrivée se signale dans la pile de notifications.
 
+Les sessions, telles que construites :
+
+- **Créer une session** (`create_saved_session`) : un nom, la voiture du
+  joueur (et sa livrée), le circuit et son layout, le type (essais, hotlap,
+  course, journée piste), et ce que l'écran de session règle d'habitude :
+  plateau (adversaires, ou une grille enregistrée par son nom), force et
+  agressivité, tours, heure de départ, météo simple, température, essais et
+  qualification avant la course, position de départ. Ce qui n'est pas donné
+  prend les défauts de l'écran. Elle est enregistrée comme les autres, en
+  preset de Content Manager dans le dossier de Pit Box (`SESSION§3.6`) ;
+  un nom pris reçoit un numéro.
+- **Refusée** quand elle ne peut pas rouler : voiture, circuit ou layout
+  absents ou en vitrine, météo inconnue, adversaires dans des essais ou un
+  hotlap (seules la course et la journée piste ont un plateau).
+- **Réécrire une session** (`update_saved_session`) : seulement une session
+  du connecteur que l'utilisateur n'a pas enregistrée à nouveau depuis
+  l'écran, qui la réécrit sans la marque.
+- La session porte « Proposée par » dans la liste des sessions enregistrées,
+  et son arrivée se signale dans la pile de notifications.
+
 **Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà un plan de la
 bibliothèque, généré compris, ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
 de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30

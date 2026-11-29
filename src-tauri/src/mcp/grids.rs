@@ -76,14 +76,18 @@ fn percent(v: Option<u32>, what: &str) -> Result<Option<u32>, ToolError> {
 /// The opponents as `opponent.ts` writes them, checked against the library:
 /// a car missing or in showcase refuses the grid, a missing livery is
 /// dropped with a warning.
-fn opponents(ctx: &Context, input: &GridInput, warnings: &mut Vec<GridWarning>) -> Result<Vec<Value>, ToolError> {
-    if input.opponents.is_empty() || input.opponents.len() > MAX_OPPONENTS {
+///
+/// Shared with the saved sessions (`sessions.rs`), whose field is the same.
+pub(super) fn opponents(
+    ctx: &Context,
+    list: &[OpponentInput],
+    warnings: &mut Vec<GridWarning>,
+) -> Result<Vec<Value>, ToolError> {
+    if list.len() > MAX_OPPONENTS {
         return Err(ToolError::about("OpponentCount", MAX_OPPONENTS.to_string()));
     }
     let lib = AppLibrary::new(ctx.conn, ctx.cfg);
-    input
-        .opponents
-        .iter()
+    list.iter()
         .map(|o| {
             let car = pitbox_championship::validate::Library::car(&lib, &o.car_id)
                 .ok_or_else(|| ToolError::about("CarMissing", o.car_id.as_str()))?;
@@ -138,7 +142,10 @@ pub fn connector_may_edit(entry: &Value) -> bool {
 
 fn entry(ctx: &Context, client: &str, name: &str, input: &GridInput) -> Result<(Value, Vec<GridWarning>), ToolError> {
     let mut warnings = Vec::new();
-    let opponents = opponents(ctx, input, &mut warnings)?;
+    if input.opponents.is_empty() {
+        return Err(ToolError::about("OpponentCount", MAX_OPPONENTS.to_string()));
+    }
+    let opponents = opponents(ctx, &input.opponents, &mut warnings)?;
     let min = percent(input.ai_level_min, "ai_level_min")?.unwrap_or(90);
     let max = percent(input.ai_level_max, "ai_level_max")?.unwrap_or(100).max(min);
     let mut e = json!({

@@ -219,14 +219,17 @@ de reprendre. En cas d'écart, la spec fait foi.
         absent d'un circuit installé n'affiche pas la source de son circuit
         (le circuit n'est pas « manquant »). **Pas essayé** avec un vrai
         assistant ni regardé à l'écran ;
-      - **lot 3, moitié grilles faite** (2026-11-29) : créer et réécrire une
-        grille enregistrée, un brouillon qui prend ses engagés dans une grille,
-        la marque dans la liste des grilles et la notification. **Reste la
-        moitié sessions** : une session enregistrée est un preset `.cmpreset`
-        de Content Manager (`sessionpreset.rs`) qui porte tout un `RaceSetup`
-        et un instantané au format du front — plus lourd, d'où le découpage ;
+      - **lot 3 fait** (2026-11-29) : grilles enregistrées (créer, réécrire,
+        engagés d'un brouillon pris dans une grille) puis sessions enregistrées
+        (créer, réécrire, plateau pris dans une grille), marques dans les
+        listes de l'écran de session, notifications. L'instantané d'une session
+        suit la forme qu'écrit `sessionpreset::from_cm`, la seule que l'écran
+        lit déjà de l'extérieur. **Piège payé** : sans dossier passé par le
+        contexte (`sessions_dir`), les tests auraient écrit dans le vrai
+        dossier de Content Manager de la machine. **Pas essayé** avec un vrai
+        assistant ni regardé à l'écran ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
-        proposés (fait), sessions et grilles (grilles faites), puis plans météo — ce dernier attend
+        proposés (fait), sessions et grilles (fait), puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas

@@ -24,6 +24,7 @@ fn run<T>(base: &TempDir, conn: &Connection, f: impl FnOnce(&Context) -> T) -> T
         config_dir: base,
         saved_grids: &grids,
         saved_sessions: &[],
+        sessions_dir: std::path::Path::new("."),
     };
     f(&ctx)
 }

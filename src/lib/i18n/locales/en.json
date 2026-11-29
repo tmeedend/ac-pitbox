@@ -2216,7 +2216,8 @@
     "draftArrived": "{client} proposed a championship",
     "draftsArrived": "{count} drafts proposed",
     "open": "Open",
-    "gridArrived": "{client} proposed a grid"
+    "gridArrived": "{client} proposed a grid",
+    "sessionArrived": "{client} proposed a session"
   },
   "prefs": {
     "writeFailedTitle": "Your settings are not being saved",
