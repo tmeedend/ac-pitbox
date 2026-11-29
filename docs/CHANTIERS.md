@@ -201,6 +201,9 @@ de reprendre. En cas d'écart, la spec fait foi.
       - les lots dans l'ordre : brouillons de championnat, téléchargements
         proposés, sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).
+      - **piste, rien de décidé** : l'IA pourrait aider aux setups des
+        voitures, le jour où Pit Box gérera les setups (il ne le fait pas
+        aujourd'hui).
 
 - [ ] **Mises à jour des mods Overtake (2026-11-20).** Recherche :
       `docs/overtake-updates-research.md`. Prévenir qu'un mod d'overtake.gg a

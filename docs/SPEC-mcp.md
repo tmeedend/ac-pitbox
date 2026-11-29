@@ -254,9 +254,10 @@ servirait.
 Trois choix tranchés avec l'utilisateur le 2026-11-28, avant toute ligne de
 code.
 
-- **Pas de distant** (ChatGPT web, appli Gemini). L'atteindre demanderait une
-  adresse publique (un tunnel), Pit Box en serveur d'autorisation OAuth, et
-  qu'une requête venue d'Internet atteigne le PC. ChatGPT est couvert par son
+- **Pas de distant** (ChatGPT web, appli Gemini) : **la mise en place doit
+  rester simple**, donc seulement les clients locaux. L'atteindre demanderait
+  une adresse publique (un tunnel), Pit Box en serveur d'autorisation OAuth,
+  et qu'une requête venue d'Internet atteigne le PC. ChatGPT est couvert par son
   appli de bureau ; l'appli Gemini resterait fermée hors des États-Unis même
   avec tout ça, et Gemini passe donc par Gemini CLI. À rouvrir si Gemini ouvre
   ses connecteurs ailleurs, ou si un tunnel d'éditeur devient accessible aux
