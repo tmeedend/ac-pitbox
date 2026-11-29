@@ -202,6 +202,16 @@ mod tests {
     use crate::story::library::Recorded;
     use crate::testutil::temp_dir;
 
+    /// `GENERATION` is global and tests run in parallel: every test that
+    /// launches takes its turn, or another's `begin` between two launches
+    /// here makes the later one's guard stand down ("another launch since")
+    /// - the online session's trap too (`online::session_layers`).
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    fn serial() -> std::sync::MutexGuard<'static, ()> {
+        SERIAL.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn layers(ids: &[&str]) -> Plan {
         Plan {
             layers: ids.iter().map(|s| s.to_string()).collect(),
@@ -214,6 +224,7 @@ mod tests {
     // never ran - each ends with them off (module doc).
     #[test]
     fn a_story_layer_is_on_for_its_session_only() {
+        let _serial = serial();
         let config = temp_dir("story-session");
         let library = Recorded::with(&["l1", "l2"]);
         let generation = begin(&config, &layers(&["l1", "l2"]), &library).unwrap();
@@ -242,6 +253,7 @@ mod tests {
 
     #[test]
     fn a_layer_that_does_not_come_on_stops_the_launch() {
+        let _serial = serial();
         let config = temp_dir("story-session-fail");
         let library = Recorded::failing_on("l2");
         assert!(begin(&config, &layers(&["l1", "l2"]), &library).is_err());
@@ -252,6 +264,7 @@ mod tests {
     // when it ends, written down before the player's leaves the game.
     #[test]
     fn a_storys_version_stands_in_for_its_session_only() {
+        let _serial = serial();
         let config = temp_dir("story-session-version");
         let library = Recorded::default();
         let folder = config.join("version/mod_car");
