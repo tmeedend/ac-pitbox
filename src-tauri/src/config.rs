@@ -100,6 +100,9 @@ pub struct Prefs {
     /// start, a morning of development restarts left them half an hour deep
     /// (measured 2026-10-10, seven copies between 14:12 and 14:40).
     pub backup_frequency: BackupFrequency,
+    /// The AI connector (MCP§3): off by default — while it is, no assistant
+    /// reads anything, and the pipe does not exist.
+    pub mcp_connector: bool,
 }
 
 /// How often the startup backup is taken (§10). A new build's first start on
@@ -156,6 +159,7 @@ impl Default for Prefs {
             wiki_track_tie_margin_m: 150.0,
             mod_updates_online: true,
             backup_frequency: BackupFrequency::Weekly,
+            mcp_connector: false,
         }
     }
 }
@@ -512,6 +516,14 @@ mod tests {
         assert_eq!(cfg.prefs.language.as_deref(), Some("fr"), "the rest is read");
         let daily: super::Prefs = serde_json::from_str(r#"{"backup_frequency": "daily"}"#).unwrap();
         assert_eq!(daily.backup_frequency, super::BackupFrequency::Daily);
+    }
+
+    /// MCP§1: a `config.json` written before the AI connector existed reads it
+    /// off — nothing is shared with an assistant without the user's word.
+    #[test]
+    fn an_older_config_reads_the_connector_off() {
+        let cfg: super::AppConfig = serde_json::from_str(r#"{"prefs": {"language": "fr"}}"#).unwrap();
+        assert!(!cfg.prefs.mcp_connector, "off until switched on");
     }
 
     use super::*;

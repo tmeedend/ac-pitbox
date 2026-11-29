@@ -25,6 +25,7 @@ pub mod library_columns;
 pub mod linklist;
 pub mod logos;
 pub mod maintenance;
+pub mod mcp;
 pub mod media;
 pub mod music;
 pub mod nationalities;

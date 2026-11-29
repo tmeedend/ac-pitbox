@@ -57,9 +57,15 @@ quelle que soit l'architecture de Pit Box.
 - **Pit Box répond, le pont ne sait rien.** Les outils, la bibliothèque, la
   validation et l'écriture des brouillons sont dans Pit Box ; une seule base,
   un seul écrivain, et l'écran voit le brouillon arriver.
-- **Pit Box fermé** : le pont l'ouvre, comme un lien `acmanager://` ouvre CM.
-  Connecteur éteint : le pont répond que le connecteur est désactivé, et
-  l'IA le dit à l'utilisateur.
+- **Le pont est installé à côté de `pitbox.exe`, et ne parle qu'à lui.** Avant
+  de relayer quoi que ce soit, il vérifie que le tube est servi par ce
+  `pitbox.exe`-là ; sinon il refuse, sans rien envoyer.
+- **Pit Box fermé** : le pont l'ouvre, comme un lien `acmanager://` ouvre CM,
+  et l'attend moins de dix secondes (le délai que ChatGPT de bureau laisse à
+  un serveur pour démarrer). Pit Box ouvert sans tube, c'est le connecteur
+  éteint : le pont n'en ouvre pas un second. Dans les deux cas où il ne peut
+  pas relayer, le pont répond à chaque requête que le connecteur est éteint,
+  et l'IA le dit à l'utilisateur.
 - **Réglages › Connecteur IA** : l'interrupteur (éteint par défaut), ce qui
   part chez l'éditeur de l'IA (§6), un bouton par client pour l'installer ou
   afficher sa configuration, et l'état de la connexion (le nom du client
@@ -151,7 +157,9 @@ second format à maintenir.
   météo réelle. Pit Box les tire ou les lit ; une proposition qui les
   inventerait n'a pas où les mettre.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
-  quelques brouillons par minute. Une IA qui boucle ne remplit pas la base.
+  dix écritures par minute, tous clients confondus. Une IA qui boucle ne
+  remplit pas la base ; une personne qui demande des brouillons ne le voit
+  jamais.
 
 ## 6. Ce qui part chez l'éditeur de l'IA
 
@@ -185,9 +193,10 @@ sessions et les résultats, les réglages. Les descriptions longues des mods
   textes libres des auteurs ne partent pas, et surtout aucun outil n'a d'effet
   qu'on ne puisse pas défaire d'un clic — le pire qu'une injection obtienne
   est un brouillon de trop.
-- **Les annotations MCP sont posées** (lecture seule pour le §4, écriture non
-  destructive pour le §5), pour que le client demande confirmation où il le
-  fait. Elles ne servent pas de sécurité : c'est le serveur qui refuse.
+- **Les annotations MCP sont posées** : lecture seule pour le §4 et pour
+  `validate_championship`, écriture non destructive pour la création et la
+  réécriture, monde fermé partout (aucune requête ne sort), pour que le client
+  demande confirmation où il le fait. Elles ne servent pas de sécurité : c'est le serveur qui refuse.
 - **Le connecteur éteint, le canal n'existe pas.**
 
 ## 8. Lot 2 : proposer des téléchargements

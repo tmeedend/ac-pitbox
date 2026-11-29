@@ -272,6 +272,11 @@ pub(crate) fn start_services(app: &App, conn: Connection) {
     // The game folder index of the session (DOSSIER§5.3): empty until
     // the screen asks for a first scan.
     app.manage(gamestate::Store::default());
+    // The AI connector (MCP§3): its pipe exists only while it is switched on.
+    app.manage(commands::mcp::Connector::default());
+    if crate::config::load(app.handle()).prefs.mcp_connector {
+        commands::mcp::start(app.handle());
+    }
     timing::step("setup.cup_sweep", || cup::sweep_leftovers(&std::env::temp_dir()));
 
     // Module musique du mode Big Picture (docs/spec-module-musique_2.md) :

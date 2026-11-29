@@ -57,9 +57,6 @@ mod lods;
 mod logo_search;
 mod logos;
 mod maintenance;
-// The AI connector (MCP§). Sub-lot 1.1 builds its tools; the pipe that calls
-// them comes with 1.2, which removes this allowance.
-#[allow(dead_code)]
 mod mcp;
 mod media;
 mod modscan;

@@ -1,0 +1,433 @@
+//! The connector's tools as an assistant sees them (MCP§4, MCP§5): name,
+//! description, input schema, annotations — and the one dispatch from a name
+//! and its JSON arguments to the functions of `catalog` and `drafts`.
+//!
+//! Descriptions and schemas are written for a model, in English: they are
+//! how the assistant learns what Pit Box can do, so they say what each tool is
+//! for and which other tool gives the ids it takes. The schemas are written by
+//! hand rather than derived: the draft format reuses the championship model,
+//! whose crates do not depend on a schema library, and a hand-written schema
+//! can leave out what the assistant must not send (ids, seeds, state).
+
+use serde::de::DeserializeOwned;
+use serde_json::{json, Map, Value};
+
+use super::{catalog, drafts, Context, ToolError};
+
+/// One tool: what `tools/list` shows of it.
+pub struct ToolSpec {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    pub schema: Value,
+    /// Reads only. The writes are never destructive: they add a draft, or
+    /// rewrite one the connector made and the user has not touched (MCP§7).
+    pub read_only: bool,
+}
+
+fn object(properties: Value, required: &[&str]) -> Value {
+    json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
+}
+
+fn page() -> Value {
+    json!({
+        "offset": { "type": "integer", "minimum": 0, "description": "Items to skip." },
+        "limit": { "type": "integer", "minimum": 1, "maximum": super::MAX_PAGE, "description": "Page size, 50 by default." }
+    })
+}
+
+fn with_page(mut properties: Value) -> Value {
+    if let (Some(p), Value::Object(extra)) = (properties.as_object_mut(), page()) {
+        p.extend(extra);
+    }
+    properties
+}
+
+fn id_arg(what: &str) -> Value {
+    object(json!({ "id": { "type": "string", "description": what } }), &["id"])
+}
+
+/// The draft format (MCP§5): what `create_championship_draft`,
+/// `update_championship_draft` and `validate_championship` take.
+fn draft_schema() -> Value {
+    let weather = json!({
+        "description": "A simple weather, a plan of the library (list_weather), or the real weather of the round's date.",
+        "oneOf": [
+            { "type": "object", "properties": { "type": { "const": "simple" }, "weather": { "type": "string" } }, "required": ["type", "weather"] },
+            { "type": "object", "properties": { "type": { "const": "plan" }, "id": { "type": "string" }, "name": { "type": "string" } }, "required": ["type", "id", "name"] },
+            { "type": "object", "properties": { "type": { "const": "real" } }, "required": ["type"] }
+        ]
+    });
+    let conditions = json!({
+        "type": "object",
+        "description": "Absent fields are inherited (season, then round, then launch).",
+        "properties": {
+            "practice_min": { "type": "integer" }, "qualifying_min": { "type": "integer" },
+            "race_laps": { "type": "integer" }, "weather": weather,
+            "time_hours": { "type": "number", "description": "Start time, decimal hours." },
+            "ambient_c": { "type": "integer" }, "road_c": { "type": "integer" },
+            "time_multiplier": { "type": "integer" }
+        }
+    });
+    let grid = json!({
+        "type": "object",
+        "description": "How a race's grid is built.",
+        "properties": {
+            "type": { "enum": ["qualifying", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
+            "n": { "type": "integer", "description": "For reverse_top_of_previous_race." }
+        },
+        "required": ["type"]
+    });
+    let launch = json!({
+        "type": "object",
+        "description": "One start of the game. Sessions: practice, qualifying, race, at most once each and in this order, the race last; or practice alone.",
+        "properties": {
+            "overrides": conditions,
+            "sessions": { "type": "array", "items": {
+                "type": "object",
+                "properties": {
+                    "kind": { "enum": ["practice", "qualifying", "qualifying_by_exit", "race", "sprint_race"] },
+                    "duration": { "type": "integer", "description": "Minutes, or laps for a race." },
+                    "grid": grid
+                },
+                "required": ["kind"]
+            }}
+        },
+        "required": ["sessions"]
+    });
+    let mut schema = object(
+        json!({
+            "name": { "type": "string" },
+            "description": { "type": "string" },
+            "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent." },
+            "ruleset": { "type": "object", "description": "A new ruleset, created with the draft.", "properties": {
+                "name": { "type": "string" },
+                "points": { "type": "array", "items": { "type": "integer" } },
+                "sprint_points": { "type": "array", "items": { "type": "integer" } },
+                "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
+                "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" }
+            }, "required": ["name"] },
+            "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
+                "type": "object",
+                "properties": { "id": { "type": "string" }, "key": { "type": "string" }, "name": { "type": "string" }, "color": { "type": "string" } }
+            }},
+            "settings": { "type": "object", "description": "Season defaults.", "properties": {
+                "format": { "type": "array", "items": launch, "description": "The weekend of every round without its own (list_weekend_formats)." },
+                "conditions": conditions,
+                "grid": grid,
+                "ai_level": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "ai_spread": { "type": "integer" },
+                "aggression": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }},
+            "rounds": { "type": "array", "maxItems": drafts::MAX_ROUNDS, "items": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Only when rewriting a draft: keeps that round and its weather seed." },
+                    "track_id": { "type": "string", "description": "From search_tracks." },
+                    "track_layout": { "type": "string", "description": "A layout id from get_track." },
+                    "date": { "type": "string", "description": "YYYY-MM-DD; a past day for the real weather." },
+                    "name": { "type": "string" },
+                    "overrides": conditions,
+                    "launches": { "type": "array", "items": launch, "description": "The round's own weekend; the season's when absent." }
+                },
+                "required": ["track_id"]
+            }},
+            "entries": { "type": "array", "maxItems": drafts::MAX_ENTRIES, "items": {
+                "type": "object",
+                "properties": {
+                    "is_player": { "type": "boolean", "description": "Exactly one entry is the player; Pit Box fills its name." },
+                    "driver_name": { "type": "string", "description": "Empty: the livery's driver." },
+                    "nationality": { "type": "string" },
+                    "car_id": { "type": "string", "description": "From search_cars." },
+                    "skin": { "type": "string", "description": "A livery id from get_car." },
+                    "team": { "type": "string", "description": "A team's id or key from `teams`." },
+                    "ballast": { "type": "integer", "description": "kg" },
+                    "restrictor": { "type": "integer", "description": "%" },
+                    "ai_level": { "type": "integer" }, "aggression": { "type": "integer" }
+                },
+                "required": ["car_id"]
+            }}
+        }),
+        &["name", "rounds", "entries"],
+    );
+    schema["examples"] = json!([serde_json::from_str::<Value>(EXAMPLE_DRAFT).expect("the example is JSON")]);
+    schema
+}
+
+/// The living example of the draft format (MCP§5), tested below against a
+/// library that holds its car and track.
+pub const EXAMPLE_DRAFT: &str = r##"{
+  "name": "GT3 Sprint Cup",
+  "ruleset_id": "builtin-f1-modern",
+  "teams": [{ "key": "red", "name": "Scuderia Rossa", "color": "#c00000" }],
+  "settings": {
+    "conditions": { "race_laps": 12, "weather": { "type": "simple", "weather": "3_clear" } },
+    "ai_level": 92
+  },
+  "rounds": [
+    { "track_id": "ks_monza", "name": "Monza" },
+    { "track_id": "ks_monza", "date": "1998-09-13", "overrides": { "weather": { "type": "real" } } }
+  ],
+  "entries": [
+    { "is_player": true, "car_id": "ks_ferrari_488_gt3", "team": "red" },
+    { "car_id": "ks_ferrari_488_gt3", "team": "red" }
+  ]
+}"##;
+
+pub fn tools() -> Vec<ToolSpec> {
+    let text = json!({ "type": "string", "description": "Matched in the id, the name and the brand, case and accents ignored." });
+    let tags = json!({ "type": "array", "items": { "type": "string" }, "description": "All must match." });
+    let draft = draft_schema();
+    vec![
+        ToolSpec {
+            name: "library_overview",
+            title: "Library overview",
+            description: "Counts of installed cars and tracks, and the values each facet takes (brands, categories, countries, decades, tags). Start here to know what the library can offer.",
+            schema: object(json!({}), &[]),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "search_cars",
+            title: "Search cars",
+            description: "Installed cars matching every filter given, with the ids a draft references. Power in hp, weight in kg; a car of unknown power or weight never matches a bound on it.",
+            schema: object(
+                with_page(json!({
+                    "text": text, "brand": { "type": "string" }, "category": { "type": "string" },
+                    "country": { "type": "string" }, "year_min": { "type": "integer" }, "year_max": { "type": "integer" },
+                    "tags": tags, "power_min": { "type": "number" }, "power_max": { "type": "number" },
+                    "weight_min": { "type": "number" }, "weight_max": { "type": "number" }
+                })),
+                &[],
+            ),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "get_car",
+            title: "Car details",
+            description: "One car: its tech sheet and its liveries (id, name, driver, number, country).",
+            schema: id_arg("A car id from search_cars."),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "search_tracks",
+            title: "Search tracks",
+            description: "Installed tracks matching every filter given, with their layout ids.",
+            schema: object(
+                with_page(json!({
+                    "text": text, "country": { "type": "string" }, "category": { "type": "string" }, "tags": tags,
+                    "min_pit_boxes": { "type": "integer", "description": "Room for at least this many cars on one layout." }
+                })),
+                &[],
+            ),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "get_track",
+            title: "Track details",
+            description: "One track: its layouts with grid size, length, and whether its position is known (needed for the real weather).",
+            schema: id_arg("A track id from search_tracks."),
+            read_only: true,
+        },
+        simple_read("list_teams", "Teams", "The teams of the library, reusable from one season to the next."),
+        simple_read("list_rulesets", "Rulesets", "Built-in rulesets and the user's: points scales, pole and fastest-lap points."),
+        simple_read("list_weekend_formats", "Weekend formats", "The shipped weekend models (Grand Prix, Sprint, Race only, Endurance, Oval) as launches and sessions."),
+        simple_read("list_weather", "Weather", "The simple weathers available and the weather plans of the library. The real weather of a past date needs no plan."),
+        simple_read("list_saved_grids", "Saved grids", "The opponent grids the user saved, with their cars and liveries."),
+        simple_read("list_saved_sessions", "Saved sessions", "The sessions the user saved: track, car, session type."),
+        simple_read("list_championships", "Championships", "Existing championships, and which ones this connector proposed."),
+        ToolSpec {
+            name: "get_championship",
+            title: "Championship",
+            description: "One championship in the draft format, and whether this connector may still rewrite it.",
+            schema: id_arg("A championship id from list_championships."),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "validate_championship",
+            title: "Validate a championship",
+            description: "Checks a proposal against the library without saving anything, and returns its issues. A blocking issue would refuse the creation.",
+            schema: draft.clone(),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "create_championship_draft",
+            title: "Create a championship draft",
+            description: "Saves a proposal as a DRAFT in Pit Box, for the user to review and start there. Refused, with its issues, if any is blocking. Ids and weather seeds are drawn by Pit Box.",
+            schema: draft.clone(),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "update_championship_draft",
+            title: "Rewrite a championship draft",
+            description: "Replaces a draft this connector created, as long as the user has not edited it since. Same format as create_championship_draft, plus the draft's id.",
+            schema: {
+                let mut s = draft;
+                s["properties"]["id"] = json!({ "type": "string", "description": "The draft's id." });
+                s["required"] = json!(["id", "name", "rounds", "entries"]);
+                s
+            },
+            read_only: false,
+        },
+    ]
+}
+
+fn simple_read(name: &'static str, title: &'static str, description: &'static str) -> ToolSpec {
+    ToolSpec {
+        name,
+        title,
+        description,
+        schema: object(json!({}), &[]),
+        read_only: true,
+    }
+}
+
+// --- Dispatch -------------------------------------------------------------------------
+
+fn args<T: DeserializeOwned>(raw: &Value) -> Result<T, ToolError> {
+    serde_json::from_value(raw.clone()).map_err(|e| ToolError::about("InvalidArguments", e.to_string()))
+}
+
+fn id(raw: &Value) -> Result<String, ToolError> {
+    raw.get("id")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| ToolError::about("InvalidArguments", "id"))
+}
+
+fn out<T: serde::Serialize>(v: T) -> Result<Value, ToolError> {
+    serde_json::to_value(v).map_err(ToolError::internal)
+}
+
+/// The arguments of an update without its `id`, as a proposal.
+fn without_id(raw: &Value) -> Value {
+    let mut m: Map<String, Value> = raw.as_object().cloned().unwrap_or_default();
+    m.remove("id");
+    Value::Object(m)
+}
+
+/// Runs the tool `name` for `client` (the name the assistant's application
+/// gave), with its JSON arguments.
+pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<Value, ToolError> {
+    match name {
+        "library_overview" => out(catalog::library_overview(ctx)?),
+        "search_cars" => out(catalog::search_cars(ctx, &args(raw)?)?),
+        "get_car" => out(catalog::get_car(ctx, &id(raw)?)?),
+        "search_tracks" => out(catalog::search_tracks(ctx, &args(raw)?)?),
+        "get_track" => out(catalog::get_track(ctx, &id(raw)?)?),
+        "list_teams" => out(catalog::list_teams(ctx)?),
+        "list_rulesets" => out(catalog::list_rulesets(ctx)?),
+        "list_weekend_formats" => out(catalog::list_weekend_formats()),
+        "list_weather" => out(catalog::list_weather(ctx)),
+        "list_saved_grids" => out(catalog::list_saved_grids(ctx)),
+        "list_saved_sessions" => out(catalog::list_saved_sessions(ctx)),
+        "list_championships" => out(catalog::list_championships(ctx)?),
+        "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
+        "validate_championship" => out(drafts::validate_championship(ctx, &args(raw)?)?),
+        "create_championship_draft" => out(drafts::create_championship_draft(ctx, client, &args(raw)?)?),
+        "update_championship_draft" => {
+            let draft = args(&without_id(raw))?;
+            out(drafts::update_championship_draft(ctx, client, &id(raw)?, &draft)?)
+        }
+        _ => Err(ToolError::about("UnknownTool", name)),
+    }
+}
+
+/// Whether a tool writes: those go through the rate limit (MCP§5).
+pub fn writes(name: &str) -> bool {
+    // Kept equal to the tools not marked read-only by `only_the_writes_write`.
+    matches!(name, "create_championship_draft" | "update_championship_draft")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+    use crate::overlay;
+
+    fn run<T>(f: impl FnOnce(&Context) -> T) -> T {
+        let base = crate::testutil::temp_dir("mcp-tools");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        for (id, kind) in [("ks_ferrari_488_gt3", "Car"), ("ks_monza", "Track")] {
+            overlay::upsert_mod(&conn, id, kind, None, Some(id), "h", None, "2026-01-01").unwrap();
+        }
+        let cfg = AppConfig::default();
+        let grids = json!({});
+        let ctx = Context {
+            conn: &conn,
+            cfg: &cfg,
+            config_dir: &base,
+            saved_grids: &grids,
+            saved_sessions: &[],
+        };
+        f(&ctx)
+    }
+
+    /// MCP§4: every tool listed is one the dispatch knows — a listed tool that
+    /// answers "unknown" would be a promise the server breaks.
+    #[test]
+    fn every_listed_tool_is_dispatched() {
+        run(|ctx| {
+            for t in tools() {
+                let r = dispatch(ctx, "test", t.name, &json!({}));
+                assert_ne!(
+                    r.err().map(|e| e.code),
+                    Some("UnknownTool"),
+                    "{} is listed but not dispatched",
+                    t.name
+                );
+            }
+        });
+    }
+
+    /// MCP§1: a call the assistant got wrong answers with a code it can act
+    /// on, never a panic.
+    #[test]
+    fn wrong_calls_answer_with_codes() {
+        run(|ctx| {
+            assert_eq!(
+                dispatch(ctx, "t", "rm_rf", &json!({})).unwrap_err().code,
+                "UnknownTool",
+                "unknown tool"
+            );
+            assert_eq!(
+                dispatch(ctx, "t", "get_car", &json!({})).unwrap_err().code,
+                "InvalidArguments",
+                "missing id"
+            );
+            assert_eq!(
+                dispatch(ctx, "t", "search_cars", &json!({ "year_min": "old" }))
+                    .unwrap_err()
+                    .code,
+                "InvalidArguments",
+                "a string for a number"
+            );
+        });
+    }
+
+    /// MCP§5: the example the schema shows is a draft that validates and is
+    /// created — the format's living documentation cannot drift from the code.
+    #[test]
+    fn the_example_draft_is_created() {
+        run(|ctx| {
+            let example: Value = serde_json::from_str(EXAMPLE_DRAFT).unwrap();
+            let written = dispatch(ctx, "test", "create_championship_draft", &example).unwrap();
+            assert!(written["id"].is_string(), "created: {written}");
+        });
+    }
+
+    /// MCP§7: only the three writes are marked as writing; the reads say they
+    /// only read, and nothing is destructive.
+    #[test]
+    fn only_the_writes_write() {
+        let writing: Vec<&str> = tools().into_iter().filter(|t| !t.read_only).map(|t| t.name).collect();
+        assert_eq!(
+            writing,
+            vec!["create_championship_draft", "update_championship_draft"],
+            "validation reads"
+        );
+        assert!(
+            writes("create_championship_draft") && !writes("search_cars"),
+            "the rate limit's list"
+        );
+    }
+}

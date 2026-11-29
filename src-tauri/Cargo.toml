@@ -36,6 +36,10 @@ version = "0.12.0"
 description = "Pit Box — gestionnaire de mods Assetto Corsa"
 authors = ["Theo"]
 edition = "2021"
+# Two binaries since the AI connector (MCP§3): the app, and the bridge
+# `pitbox-mcp` that an AI client launches. `cargo run` and `tauri dev` mean
+# the app.
+default-run = "pitbox"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -126,6 +130,15 @@ story-engine = { path = "crates/story-engine" }
 # app's own notification stack only shows while one looks at it.
 tauri-plugin-notification = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# The AI connector (docs/SPEC-mcp.md, MCP§3). The official MCP SDK, pinned to
+# the exact version: it follows the protocol's revisions weekly, and the
+# 2026-07-28 revision (stateless, no handshake) next to the earlier ones is
+# precisely what a hand-written JSON-RPC would get wrong (mcp-research.md §4).
+# `server` only: no HTTP, no OAuth, the connector is local.
+rmcp = { version = "=3.12.0", default-features = false, features = ["server"] }
+# Already in the tree through Tauri; named here for the connector's named pipe
+# (app side) and the bridge's relay, which needs no Tauri at all.
+tokio = { version = "1", features = ["net", "io-util", "io-std", "rt-multi-thread", "macros", "time", "sync"] }
 
 # Lecture registre Windows uniquement (détection du Mode développeur, §12) —
 # déjà présent transitivement via tauri, pas une dépendance de plus en pratique.
@@ -160,4 +173,10 @@ windows = { version = "0.61", features = [
     # a native box before the window exists, in the user's language.
     "Win32_UI_WindowsAndMessaging",
     "Win32_Globalization",
+    # The AI connector's named pipe (MCP§7): a DACL for the current user only,
+    # and the bridge checking it talks to the Pit Box beside it.
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Threading",
+    "Win32_System_Pipes",
 ] }

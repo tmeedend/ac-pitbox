@@ -9,6 +9,9 @@
 //!
 //! - `catalog`: the faceted reads (MCP§4).
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
+//! - `tools`: the tools as an assistant sees them, and the dispatch.
+//! - `server`: the MCP server on the named pipe (MCP§3).
+//! - `winsec`: the pipe's name and access list, shared with the bridge.
 //!
 //! What leaves the machine is decided here too (MCP§6): no path, no player
 //! name, no user note, no author's free text. Every output type is built field
@@ -16,6 +19,9 @@
 
 pub mod catalog;
 pub mod drafts;
+pub mod server;
+pub mod tools;
+pub mod winsec;
 
 use std::path::Path;
 

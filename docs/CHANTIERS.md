@@ -179,9 +179,21 @@ de reprendre. En cas d'écart, la spec fait foi.
         du `.mcpb`, les chemins Windows des configurations ;
       - **sous-lot 1.1 fait** (2026-11-28) : le module `src-tauri/src/mcp/`,
         les treize lectures et les trois écritures en fonctions testées, et
-        les colonnes `proposed_by`/`proposed_digest` de `championship`. Pas
-        encore appelé : `mod mcp` porte un `#[allow(dead_code)]` que le
-        sous-lot 1.2 retire en branchant le tube ;
+        les colonnes `proposed_by`/`proposed_digest` de `championship` ;
+      - **sous-lot 1.2 fait** (2026-11-29) : le serveur MCP (`rmcp`) dans Pit
+        Box sur le tube nommé, le pont `src-tauri/src/bin/pitbox-mcp.rs`
+        (1,2 Mo), le réglage `prefs.mcp_connector` (éteint par défaut, lu au
+        démarrage). **Essayé en vrai** sur la bibliothèque de dev, par un
+        client écrit à la main : Pit Box fermé, le pont l'ouvre et la session
+        répond en 3,2 s ; ouvert, 0,1 s ; connecteur éteint, refus en 8 s
+        (Pit Box fermé) ou tout de suite (ouvert), sans second Pit Box ;
+      - **reste du lot 1** : l'interrupteur et l'écran (1.3, qui ajoute aussi
+        l'arrêt du serveur — couper la tâche d'écoute ne coupe pas les
+        sessions déjà ouvertes, à traiter là), puis les vrais clients (1.4) ;
+        **à vérifier** : que l'installateur NSIS pose bien `pitbox-mcp.exe` à
+        côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
+      - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
+        lancer sans le `default-run = "pitbox"` de `Cargo.toml` ;
       - **vu en passant** : la validation des écrans (`AppLibrary`) traite
         une voiture en vitrine comme installée ; le connecteur la refuse de
         son côté (`CarUnavailable`), l'écran d'un championnat ne la signale
