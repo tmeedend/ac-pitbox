@@ -577,6 +577,9 @@ pub struct SessionOut {
     pub car_id: Option<String>,
     pub session_type: Option<String>,
     pub opponents: usize,
+    /// The assistant that proposed it, while it is still the connector's
+    /// to rewrite (MCP§9).
+    pub proposed_by: Option<String>,
 }
 
 pub fn list_saved_sessions(ctx: &Context) -> Vec<SessionOut> {
@@ -596,6 +599,11 @@ pub fn list_saved_sessions(ctx: &Context) -> Vec<SessionOut> {
                     .and_then(|s| s.get("opponents"))
                     .and_then(Value::as_array)
                     .map_or(0, Vec::len),
+                proposed_by: e
+                    .session
+                    .as_ref()
+                    .filter(|s| super::sessions::connector_may_edit(s))
+                    .and_then(|s| text(s, "proposedBy")),
             }
         })
         .collect()
@@ -695,6 +703,7 @@ mod tests {
             config_dir: std::path::Path::new("."),
             saved_grids: &grids,
             saved_sessions: &[],
+            sessions_dir: std::path::Path::new("."),
         };
         f(&ctx)
     }
@@ -790,6 +799,7 @@ mod tests {
             config_dir: std::path::Path::new("."),
             saved_grids: &grids,
             saved_sessions: &[],
+            sessions_dir: std::path::Path::new("."),
         };
         let list = list_saved_grids(&ctx);
         assert_eq!(list[0].name, "GT3", "newest first");

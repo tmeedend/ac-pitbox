@@ -2,8 +2,8 @@
   // A championship proposed by an AI assistant (MCP§5), in the notification
   // stack: the draft is written, the user decides what becomes of it. Sent by
   // the connector's façade whenever a draft is created or rewritten, whatever
-  // screen is open. A saved grid proposed (MCP§9) is said the same way; it is
-  // found in the session screen's list of grids.
+  // screen is open. A saved grid or session proposed (MCP§9) is said the same
+  // way; it is found in the session screen's lists.
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import Toast from "./Toast.svelte";
@@ -14,20 +14,21 @@
 
   let arrivals = $state<DraftArrived[]>([]);
   const last = $derived(arrivals.at(-1) ?? null);
-  /** Grids proposed (MCP§9): said, found on the session screen's grid list. */
-  let grids = $state<{ name: string; client: string }[]>([]);
+  /** Grids and sessions proposed (MCP§9): said, found in the session
+   * screen's lists. */
+  let saved = $state<{ what: "grid" | "session"; name: string; client: string }[]>([]);
 
   onMount(() => {
     const stop = listen<DraftArrived>("mcp://draft", (e) => {
       arrivals = [...arrivals.filter((a) => a.id !== e.payload.id), e.payload];
       void refreshChampionships();
     });
-    const stopGrids = listen<{ name: string; client: string }>("mcp://grid", (e) => {
-      grids = [...grids.filter((g) => g.name !== e.payload.name), e.payload];
+    const stopSaved = listen<{ what: "grid" | "session"; name: string; client: string }>("mcp://saved", (e) => {
+      saved = [...saved.filter((s) => s.what !== e.payload.what || s.name !== e.payload.name), e.payload];
     });
     return () => {
       void stop.then((unlisten) => unlisten());
-      void stopGrids.then((unlisten) => unlisten());
+      void stopSaved.then((unlisten) => unlisten());
     };
   });
 
@@ -50,9 +51,13 @@
   </Toast>
 {/if}
 
-{#if grids.length}
-  <Toast title={t("mcp.gridArrived", { client: grids.at(-1)!.client })} onclose={() => (grids = [])}>
-    <p class="more">{grids.map((g) => g.name).join(", ")}</p>
+{#if saved.length}
+  {@const latest = saved.at(-1)!}
+  <Toast
+    title={t(latest.what === "grid" ? "mcp.gridArrived" : "mcp.sessionArrived", { client: latest.client })}
+    onclose={() => (saved = [])}
+  >
+    <p class="more">{saved.map((s) => s.name).join(", ")}</p>
   </Toast>
 {/if}
 

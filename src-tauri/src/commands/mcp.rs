@@ -45,6 +45,8 @@ impl Provider for AppProvider {
         // lock released. Accepted here: calls are rare, run off the window
         // (`spawn_blocking`), and splitting every tool in two passes would
         // weigh more than the wait. To revisit if a call is ever felt.
+        let sessions_dir =
+            crate::sessionpreset::own_dir(app).ok_or_else(|| ToolError::about("Internal", "no preset folder"))?;
         let db = app.state::<Db>();
         let conn = db.0.lock().map_err(ToolError::internal)?;
         let ctx = Context {
@@ -53,18 +55,20 @@ impl Provider for AppProvider {
             config_dir: &config_dir,
             saved_grids: &grids,
             saved_sessions: &sessions,
+            sessions_dir: &sessions_dir,
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
-        // A grid written: the notification stack says so too (MCP§9).
-        if let Some(name) = out
-            .as_ref()
-            .ok()
-            .filter(|_| matches!(tool, "create_saved_grid" | "update_saved_grid"))
-            .and_then(|v| v.get("name")?.as_str())
-        {
-            if let Err(e) = app.emit("mcp://grid", json!({ "name": name, "client": client })) {
-                log::warn!("mcp: the interface was not told of grid {name} ({e})");
+        // A grid or a session written: the notification stack says so too
+        // (MCP§9).
+        let what = match tool {
+            "create_saved_grid" | "update_saved_grid" => Some("grid"),
+            "create_saved_session" | "update_saved_session" => Some("session"),
+            _ => None,
+        };
+        if let (Some(what), Some(name)) = (what, out.as_ref().ok().and_then(|v| v.get("name")?.as_str())) {
+            if let Err(e) = app.emit("mcp://saved", json!({ "what": what, "name": name, "client": client })) {
+                log::warn!("mcp: the interface was not told of {what} {name} ({e})");
             }
         }
         // A draft written: the notification stack says so (MCP§5).

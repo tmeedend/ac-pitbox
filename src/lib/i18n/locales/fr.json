@@ -2229,7 +2229,8 @@
     "draftArrived": "{client} a proposé un championnat",
     "draftsArrived": "{count} brouillons proposés",
     "open": "Ouvrir",
-    "gridArrived": "{client} a proposé une grille"
+    "gridArrived": "{client} a proposé une grille",
+    "sessionArrived": "{client} a proposé une session"
   },
   "prefs": {
     "writeFailedTitle": "Vos réglages ne sont pas enregistrés",

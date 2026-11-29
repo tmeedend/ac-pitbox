@@ -10,6 +10,7 @@
 //! - `catalog`: the faceted reads (MCP§4).
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
 //! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
+//! - `sessions`: create and rewrite a saved session (MCP§9, lot 3).
 //! - `tools`: the tools as an assistant sees them, and the dispatch.
 //! - `server`: the MCP server on the named pipe (MCP§3).
 //! - `setup`: how each AI client is plugged in (MCP§2).
@@ -23,6 +24,7 @@ pub mod catalog;
 pub mod drafts;
 pub mod grids;
 pub mod server;
+pub mod sessions;
 pub mod setup;
 pub mod tools;
 pub mod winsec;
@@ -47,6 +49,10 @@ pub struct Context<'a> {
     /// (`savedGrids.ts`), read here field by field.
     pub saved_grids: &'a serde_json::Value,
     pub saved_sessions: &'a [SessionPresetEntry],
+    /// Pit Box's own folder of saved sessions (`sessionpreset::own_dir`):
+    /// where the connector writes one (MCP§9). Passed in, so that a test
+    /// never writes into the user's Content Manager folder.
+    pub sessions_dir: &'a Path,
 }
 
 /// A refusal the assistant can act on: a code and what it is about, never a

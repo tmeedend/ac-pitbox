@@ -874,7 +874,12 @@
       id: e.path,
       name: e.name,
       meta: savedSessionMeta(e, libCards),
-      badge: e.origin === "cm" ? t("launch.fromCm") : undefined,
+      badge:
+        e.origin === "cm"
+          ? t("launch.fromCm")
+          : e.session?.proposedBy
+            ? t("launch.proposedBy", { client: e.session.proposedBy })
+            : undefined,
       deletable: e.origin === "pitbox",
       disabled: !e.session,
     }))}

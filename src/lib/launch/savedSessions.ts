@@ -39,6 +39,10 @@ export interface SavedSession {
    * rather than taking an empty list for "no skin active" and undoing what the
    * user had set up. */
   trackSkins?: string[];
+  /** Proposed by an AI assistant through the connector (MCP§9). Saving the
+   * session again from the screen writes it without: it is then the user's. */
+  proposedBy?: string;
+  proposedDigest?: string;
 }
 
 /** Where an entry comes from. `cm` is read-only: Pit Box lists a preset
