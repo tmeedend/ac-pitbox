@@ -122,29 +122,40 @@ export function saveConfig(cfg: AppConfig): Promise<void> {
 }
 
 /**
- * Writes the config from the Settings screen, where every General switch is
- * written the moment it changes (§11).
+ * Changes part of the config and writes it — the way every screen that edits
+ * `config.json` after the first setup goes (Settings, Fichiers › Importer).
  *
- * **Queued**: each write sends the whole file, so two switches flipped in a
- * row must reach the disk in that order, or the older copy would overwrite the
- * newer. **Retried once** (a file locked for a second by an antivirus is the
- * usual failure), then rejected: the caller shows it — a setting that silently
- * fails to save is the bug of CLAUDE.md rule 6. A failed write does not freeze
- * the ones queued after it.
+ * **Read just before written.** The file is written whole, and a screen that
+ * wrote back the copy it had read on arrival undid whatever another screen had
+ * written since. So `edit` receives the file as it is on disk now, and
+ * changes only what it means to change.
+ * **Queued**, so two changes made in a row are read-modify-written one after
+ * the other and the second sees the first. **Retried once** (a file locked for
+ * a second by an antivirus is the usual failure), then rejected: the caller
+ * shows it — a setting that silently fails to save is the bug of CLAUDE.md
+ * rule 6. A failed write does not freeze the ones queued after it.
+ * Resolves to the config as written.
  */
-let configWrites: Promise<void> = Promise.resolve();
+let configWrites: Promise<unknown> = Promise.resolve();
 
-export function writeConfig(cfg: AppConfig): Promise<void> {
+export function updateConfig(edit: (current: AppConfig) => AppConfig): Promise<AppConfig> {
   const run = configWrites.then(async () => {
+    const next = edit(await getConfig());
     try {
-      await saveConfig(cfg);
+      await saveConfig(next);
     } catch (first) {
       console.warn("save_config: first attempt failed, retrying", first);
-      await saveConfig(cfg);
+      await saveConfig(next);
     }
+    return next;
   });
   configWrites = run.catch((e) => console.error("save_config: settings not written to disk", e));
   return run;
+}
+
+/** `updateConfig` for preferences only. */
+export function updatePrefs(patch: Partial<Prefs>): Promise<AppConfig> {
+  return updateConfig((cfg) => ({ ...cfg, prefs: { ...cfg.prefs, ...patch } }));
 }
 
 export function validateConfig(cfg: AppConfig): Promise<ConfigValidation> {

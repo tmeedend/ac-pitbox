@@ -12,8 +12,9 @@
   import {
     emptyConfig,
     getConfig,
+    updateConfig,
+    updatePrefs,
     validateConfig,
-    writeConfig,
     type AppConfig,
     type ConfigValidation,
     type Prefs,
@@ -102,9 +103,6 @@
   let pathsSaving = $state(false);
   let pathsSaved = $state(false);
   let error = $state("");
-  /** `config` holds what is on disk only once read: a switch flipped before
-   * that would write the empty defaults, paths included, over the file. */
-  let loaded = $state(false);
 
   const PATH_FIELDS = [
     "ac_install_path",
@@ -136,7 +134,6 @@
     const read = await getConfig();
     config = read;
     draft = structuredClone(read);
-    loaded = true;
     installedShowrooms = await listShowrooms().catch(() => []);
   });
 
@@ -246,17 +243,18 @@
     return () => clearTimeout(t);
   });
 
-  /** Writes the paths of the draft into `config.json`, the rest of the file
-   * as General left it. */
+  /** Writes the paths of the draft into `config.json`, and nothing else. */
   async function savePaths(): Promise<boolean> {
     if (!validation?.is_valid) return false;
     pathsSaving = true;
     error = "";
-    const base = $state.snapshot(config);
-    const next: AppConfig = { ...base, prefs: { ...base.prefs, deploy_mode: draft.prefs.deploy_mode } };
-    for (const k of PATH_FIELDS) next[k] = draft[k];
+    const paths = $state.snapshot(draft);
     try {
-      await writeConfig(next);
+      const next = await updateConfig((current) => {
+        const edited: AppConfig = { ...current, prefs: { ...current.prefs, deploy_mode: paths.prefs.deploy_mode } };
+        for (const k of PATH_FIELDS) edited[k] = paths[k];
+        return edited;
+      });
       // Only what this write changed: a General switch flipped meanwhile is
       // queued behind it and must not be undone on screen.
       for (const k of PATH_FIELDS) config[k] = next[k];
@@ -280,11 +278,10 @@
   /** Changes General settings and writes them. Rejected when the write failed
    * twice; the error is shown either way. */
   async function setPrefs(patch: Partial<Prefs>): Promise<void> {
-    if (!loaded) return;
     config.prefs = { ...config.prefs, ...patch };
     writing += 1;
     try {
-      await writeConfig($state.snapshot(config));
+      await updatePrefs(patch);
       error = "";
     } catch (e) {
       error = errorText(e);

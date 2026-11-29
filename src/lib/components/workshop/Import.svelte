@@ -10,7 +10,7 @@
   import ImportReport from "./ImportReport.svelte";
   import Field from "$lib/components/ui/Field.svelte";
   import { convertCmGrids, scanCmPresets, type CmImportReport, type CmScan } from "$lib/launch/cmImport";
-  import { getConfig, saveConfig, type AppConfig } from "$lib/config";
+  import { getConfig, updatePrefs, type AppConfig, type Prefs } from "$lib/config";
   import { listLibrary } from "$lib/library/library";
   import { addGrids } from "$lib/launch/savedGrids";
   import { errorText } from "$lib/errors";
@@ -77,7 +77,7 @@
   async function declineCmOffer() {
     if (!config) return;
     config.prefs.cm_import_declined = true;
-    await persistPrefs();
+    await persistPrefs({ cm_import_declined: true });
   }
 
   onMount(async () => {
@@ -90,10 +90,11 @@
     // non-résultat, pas une panne.
     cmScan = await scanCmPresets().catch(() => null);
   });
-  async function persistPrefs() {
-    if (!config) return;
+  /** Writes what changed and only that: the copy read on arrival may be
+   * stale, and writing it back whole undid what Settings had written since. */
+  async function persistPrefs(patch: Partial<Prefs>) {
     try {
-      await saveConfig($state.snapshot(config));
+      await updatePrefs(patch);
       prefsError = "";
     } catch (e) {
       prefsError = errorText(e);
@@ -228,7 +229,12 @@
       {#if prefsOpen}
         <div class="prefs-b">
           <Field label={t("settings.resourceExtraction")} hint={t("settings.resourceExtractionHint")}>
-            <select class="input" bind:value={config.prefs.resource_extraction_mode} onchange={persistPrefs}>
+            <select
+              class="input"
+              bind:value={config.prefs.resource_extraction_mode}
+              onchange={(e) =>
+                persistPrefs({ resource_extraction_mode: e.currentTarget.value as Prefs["resource_extraction_mode"] })}
+            >
               <option value="none">{t("settings.resourceExtractionNone")}</option>
               <option value="info_only">{t("settings.resourceExtractionInfo")}</option>
               <option value="all">{t("settings.resourceExtractionAll")}</option>
@@ -236,7 +242,11 @@
           </Field>
           <Field hint={t("settings.keepSourceArchiveHint")}>
             <label class="check">
-              <input type="checkbox" bind:checked={config.prefs.keep_source_archive} onchange={persistPrefs} />
+              <input
+                type="checkbox"
+                bind:checked={config.prefs.keep_source_archive}
+                onchange={(e) => persistPrefs({ keep_source_archive: e.currentTarget.checked })}
+              />
               <span>{t("settings.keepSourceArchive")}</span>
             </label>
           </Field>
