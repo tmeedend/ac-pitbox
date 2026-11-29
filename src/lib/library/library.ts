@@ -259,6 +259,15 @@ export interface ImportedMod {
   /** REHYDRATED: files the showcase manifest expected and the archive did
    * not bring back (ESPACE§7.4). Absent when none. */
   missing_files?: number;
+  /** UPDATE_REPLACE of a car whose sound mod was on (§8.3): the mod came off
+   * the version left, the update plays its own sound. Absent otherwise. */
+  sound_off?: SoundOff;
+}
+
+/** A sound mod taken off its car because the car changed version (§8.3). */
+export interface SoundOff {
+  sub_id: string;
+  name: string;
 }
 
 /** Décision de reprise pour un import ambigu (§4.4) ou un fragment (§4.3bis). */

@@ -13,6 +13,9 @@ export interface ApplyReport {
   errors: string[];
   /** Mods of the profile in the showcase (ESPACE§6), left out without error. */
   skipped: string[];
+  /** Cars put on another version while a sound mod was on (§8.3): the mod
+   * came off, and the report names it. */
+  sounds_off: { car: string; sound: string }[];
 }
 
 export function listProfiles(): Promise<ProfileRow[]> {

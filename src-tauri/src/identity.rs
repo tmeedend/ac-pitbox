@@ -164,11 +164,22 @@ pub fn content_differs_with_original_sfx(
     maps_differ(&a, &b)
 }
 
-fn maps_differ(a: &FilesByRel, b: &FilesByRel) -> std::io::Result<bool> {
-    if a.len() != b.len()
+/// The first stage of [`content_differs`] alone: a file more, a file less or
+/// one of another size, without reading a byte. For a check repeated at every
+/// start (SPEC §8.3), where reading every bank twice would cost the start
+/// what the check is worth; a same-sized other file passes for the same.
+pub fn listing_differs(a: &Path, b: &Path) -> std::io::Result<bool> {
+    Ok(listings_differ(&files_by_rel(a)?, &files_by_rel(b)?))
+}
+
+fn listings_differ(a: &FilesByRel, b: &FilesByRel) -> bool {
+    a.len() != b.len()
         || a.iter()
             .any(|(rel, (_, size))| b.get(rel).map(|(_, s)| s) != Some(size))
-    {
+}
+
+fn maps_differ(a: &FilesByRel, b: &FilesByRel) -> std::io::Result<bool> {
+    if listings_differ(a, b) {
         return Ok(true);
     }
     let mut alike: Vec<(&String, &(PathBuf, u64))> = a.iter().collect();

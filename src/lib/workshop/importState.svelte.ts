@@ -23,8 +23,11 @@ import {
   type ConflictAction,
   type ImportProgress,
   type ImportDecision,
+  type ImportedMod,
   type ModKind,
+  type SoundOff,
 } from "$lib/library/library";
+import { activateSound } from "$lib/inventory/submods";
 
 export interface PendingConflict {
   newId: string;
@@ -61,6 +64,29 @@ export interface PendingFragment {
   source: { paths: string[]; folder: boolean; copy: boolean };
 }
 
+/** A sound mod an update took off its car (§8.3), to put back or not. The
+ * import is already done: nothing waits on the answer, and no answer leaves
+ * the update's own sound. */
+export interface PendingSound {
+  carId: string;
+  carName: string;
+  version: string | null;
+  sound: SoundOff;
+}
+
+/** The key of a sound taken off a car, in `importState.soundsPutBack`. */
+export function soundKey(carId: string, sound: SoundOff): string {
+  return `${carId}/${sound.sub_id}`;
+}
+
+function soundsTakenOff(mods: ImportedMod[]): PendingSound[] {
+  return mods.flatMap((m) =>
+    m.sound_off
+      ? [{ carId: m.id_interne, carName: m.display_name ?? m.id_interne, version: m.version_label, sound: m.sound_off }]
+      : [],
+  );
+}
+
 /** One import report in the notification stack (§4.2bis).
  *
  * A stack, not a single slot: a second import used to overwrite the first
@@ -92,6 +118,13 @@ export const importState = $state<{
   pendingConflicts: PendingConflict[];
   pendingAmbiguous: PendingAmbiguous[];
   pendingFragments: PendingFragment[];
+  /** Sound mods an update took off their car (§8.3), asked after an import of
+   * one source — never during a bulk import, whose report says it instead. */
+  pendingSounds: PendingSound[];
+  /** What became of a "put the sound back" asked from the question or from a
+   * report line: `"ok"`, or why not. Shared, the report being rendered both
+   * in the toast and on the Import screen. Keyed by `soundKey`. */
+  soundsPutBack: Record<string, string>;
   copyMode: boolean;
   /** Arrêt demandé (§4.2bis) : le lot s'interrompt entre deux items, donc il
    * reste du travail en cours après le clic — le bouton doit le dire. */
@@ -114,6 +147,8 @@ export const importState = $state<{
   pendingConflicts: [],
   pendingAmbiguous: [],
   pendingFragments: [],
+  pendingSounds: [],
+  soundsPutBack: {},
   // Défaut synchrone (état module-level, pas de composant/onMount ici),
   // corrigé de façon asynchrone juste en dessous dès que la valeur
   // sauvegardée répond (§7.4, même schéma que `nav.svelte.ts`).
@@ -267,9 +302,37 @@ async function runImport(source: {
         }));
       return [...mods, ...subs];
     });
+    // Added to the questions still open, never in their place: a second drop
+    // must not drop the first one's question.
+    const asked = new Set(importState.pendingSounds.map((p) => soundKey(p.carId, p.sound)));
+    importState.pendingSounds = [
+      ...importState.pendingSounds,
+      ...soundsTakenOff(report.flatMap((a) => a.mods)).filter((p) => !asked.has(soundKey(p.carId, p.sound))),
+    ];
     bumpLibraryVersion();
     return report;
   });
+}
+
+/** Lays again a sound mod an update took off its car (§8.3), from the
+ * question or from the report's line. */
+export async function putSoundBack(carId: string, sound: SoundOff): Promise<void> {
+  const key = soundKey(carId, sound);
+  importState.pendingSounds = importState.pendingSounds.filter((p) => soundKey(p.carId, p.sound) !== key);
+  try {
+    await activateSound(sound.sub_id);
+    importState.soundsPutBack = { ...importState.soundsPutBack, [key]: "ok" };
+    bumpLibraryVersion();
+  } catch (e) {
+    importState.soundsPutBack = { ...importState.soundsPutBack, [key]: errorText(e) };
+  }
+}
+
+/** Keeps the update's own sound: nothing to do, the question just goes. */
+export function keepUpdateSound(p: PendingSound): void {
+  // By key, not by identity: `p` comes out of a `$state` array, a proxy.
+  const key = soundKey(p.carId, p.sound);
+  importState.pendingSounds = importState.pendingSounds.filter((x) => soundKey(x.carId, x.sound) !== key);
 }
 
 /** Imports an archive the app downloaded itself (a mod update, §4.7) through
@@ -362,6 +425,8 @@ async function resumeWithDecision(
           if (i >= 0) a.mods[i] = resolved;
         }
       }
+      // An ambiguity settled as an update may have taken a sound off (§8.3).
+      importState.pendingSounds = [...importState.pendingSounds, ...soundsTakenOff([resolved])];
     }
     // Même remplacement pour un sous-élément tranché, repéré par sa clé
     // `<parent>/<nom>` : sans ça la ligne du rapport continuerait d'annoncer

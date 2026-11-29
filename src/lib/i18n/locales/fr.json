@@ -738,6 +738,10 @@
   },
   "detail": {
     "backTooltip": "Retour à la liste",
+    "switchSoundTitle": "Changer de version",
+    "switchSoundBody": "Le son « {sound} » est actif. Sur la version {version}, il peut ne plus être en phase avec la voiture.",
+    "switchSoundKeep": "Garder « {sound} »",
+    "switchSoundStock": "Son de la version {version}",
     "preview3dLoading": "Préparation",
     "preview3dStage": {
       "geometry": "Géométrie",
@@ -1382,6 +1386,7 @@
     "capture": "Capturer l'état actif",
     "captureHint": "Le profil mémorise tout ce qui est actuellement actif : mods (avec leur version), Autres mods et Apps.",
     "appliedReport": "{name} appliqué — {activated} activé(s), {deactivated} désactivé(s)",
+    "soundOff": "{car} : son « {sound} » coupé, la voiture a changé de version",
     "empty": "Aucun profil. Active des mods puis capture l'état ci-dessus.",
     "modCount": "{count} mod(s)",
     "apply": "Appliquer"
@@ -1508,6 +1513,14 @@
     "chooseExtension": "Extension (ne remplace rien)",
     "chooseUpdate": "Mise à jour (remplace)",
     "ambiguousRest": "{count} autre(s) à trancher",
+    "soundOffTitle": "Son moteur",
+    "soundOffBody": "Le son « {sound} » était actif sur {car}. La version {version} joue maintenant son propre son ; remis, « {sound} » peut ne plus être en phase avec elle.",
+    "soundOffBodyNoVersion": "Le son « {sound} » était actif sur {car}. La nouvelle version joue maintenant son propre son ; remis, « {sound} » peut ne plus être en phase avec elle.",
+    "soundPutBack": "Remettre « {sound} »",
+    "soundKeepUpdate": "Garder le son de la mise à jour",
+    "soundRest": "{count} autre(s) à trancher",
+    "soundOffLine": "Son « {sound} » coupé : la mise à jour joue le sien",
+    "soundPutBackDone": "Son « {sound} » remis",
     "skinCount": "{count} skin(s)",
     "soundCount": "{count} son(s)",
     "subsAttached": "+ {parts} rattaché(s)",

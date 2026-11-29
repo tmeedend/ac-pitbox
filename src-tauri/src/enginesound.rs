@@ -283,9 +283,11 @@ pub(crate) fn find_bank(dir: &Path) -> Option<PathBuf> {
 /// Where a given entry of the "Engine sound" list lives on disk.
 ///
 /// `None` means the original, and the original is **not** always the car's
-/// current `sfx/`: once a mod has been activated, that folder holds the mod and
-/// the true original sits in the backup `activate_sound` made. Reading the live
-/// folder would silently audition the active mod under the name "Origine".
+/// current `sfx/`: while a mod is on, that folder holds the mod and the true
+/// original sits aside, where `activate_sound` put it. Reading the live folder
+/// would silently audition the active mod under the name "Origine". With no
+/// mod on, the live folder IS the original: a copy left aside by an earlier
+/// version of the car would audition that version's sound instead (§8.3).
 fn sound_dir(conn: &Connection, cfg: &AppConfig, parent_id: &str, sub_id: Option<&str>) -> Result<PathBuf, String> {
     match sub_id {
         Some(id) => {
@@ -299,9 +301,10 @@ fn sound_dir(conn: &Connection, cfg: &AppConfig, parent_id: &str, sub_id: Option
                 .ok_or_else(|| crate::errors::LIBRARY_NOT_CONFIGURED.into())
         }
         None => {
-            let backup = crate::submods::sound_backup_dir(cfg, parent_id)?;
-            if backup.is_dir() {
-                return Ok(backup);
+            if let Some(original) =
+                crate::submods::original_sfx_while_a_sound_is_on(conn, cfg, parent_id).filter(|b| b.is_dir())
+            {
+                return Ok(original);
             }
             crate::submods::parent_subdir(conn, cfg, parent_id, "sfx")
                 .ok_or_else(|| crate::errors::TARGET_CAR_UNKNOWN.into())

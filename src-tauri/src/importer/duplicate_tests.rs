@@ -8,95 +8,15 @@
 //! every one of them was red on the code that trusted the signature alone.
 
 use super::bulk::analyze_bulk;
+use super::test_library::{lib, switch_a_sound_on, write, Lib};
 use super::*;
 
-struct Lib {
-    base: crate::testutil::TempDir,
-    library: PathBuf,
-    conn: Connection,
-    cfg: AppConfig,
-    rules: Rules,
-}
-
-fn lib() -> Lib {
-    let base = crate::testutil::temp_dir("duplicates");
-    let library = base.join("library");
-    std::fs::create_dir_all(&library).unwrap();
-    let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
-    let cfg = AppConfig {
-        sevenzip_exe: Some(crate::testutil::sevenzip()),
-        library_path: Some(library.clone()),
-        ..Default::default()
-    };
-    Lib {
-        base,
-        library,
-        conn,
-        cfg,
-        rules: crate::rules::default_rules(),
-    }
-}
-
-/// The car as a modder ships it: model, unpacked physics, skins, a few more.
-/// Each file's content is its own name, so a change is a deliberate edit.
-const FILES: &[(&str, &str)] = &[
-    (
-        "ui/ui_car.json",
-        r#"{"name":"Dup Car","brand":"B","tags":[],"version":"1.0"}"#,
-    ),
-    ("model.kn5", "KN5-MODEL-v1"),
-    ("data/engine.ini", "[ENGINE_DATA]\nLIMITER=8300\n"),
-    ("data/drivetrain.ini", "[TRACTION]\nTYPE=RWD\n"),
-    ("skins/red/preview.jpg", "RED"),
-    ("sfx/car.bank", "BANK"),
-];
-
 impl Lib {
-    /// Writes (or rewrites) the source folder `src/dup_car` from `FILES`, then
-    /// lets `edit` change it.
-    fn source(&self, edit: impl FnOnce(&Path)) -> PathBuf {
-        let root = self.base.join("src");
-        let dir = root.join("dup_car");
-        let _ = std::fs::remove_dir_all(&dir);
-        for (rel, content) in FILES {
-            let p = dir.join(rel);
-            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, content).unwrap();
-        }
-        edit(&dir);
-        root
-    }
-
-    fn import(&self, root: &Path) -> String {
-        let dir = root.join("dup_car");
-        let ctx = ImportCtx::silent();
-        let r = import_one_folder(&ctx, &self.conn, &self.cfg, &self.rules, 0, &dir, true, &[], None);
-        assert!(r.error.is_none(), "{:?}", r.error);
-        r.mods[0].outcome.clone()
-    }
-
-    fn versions(&self) -> usize {
-        crate::overlay::get_versions(&self.conn, "dup_car").unwrap().len()
-    }
-
     /// What the bulk analysis says of the folder `root` (one sub-folder, one mod).
     fn analysed(&self, root: &Path) -> String {
         let entries = analyze_bulk(&self.conn, &self.cfg, root).unwrap();
         entries[0].mods[0].status.clone()
     }
-
-    /// The first import of the car as it ships.
-    fn first(&self) -> PathBuf {
-        let root = self.source(|_| {});
-        assert_eq!(self.import(&root), "IMPORT");
-        root
-    }
-}
-
-fn write(dir: &Path, rel: &str, content: &str) {
-    let p = dir.join(rel);
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(p, content).unwrap();
 }
 
 /// What must stay true: the very same folder, imported again, is a duplicate -
@@ -180,46 +100,11 @@ fn a_removed_file_is_an_update() {
 fn a_missing_library_folder_keeps_the_signatures_answer() {
     let l = lib();
     let root = l.first();
-    let active = crate::overlay::active_library_path(&l.conn, "dup_car")
-        .unwrap()
-        .unwrap();
-    let folder = crate::libpath::resolve(l.cfg.library_path.as_deref(), &active).unwrap();
-    std::fs::remove_dir_all(&folder).unwrap();
+    std::fs::remove_dir_all(l.active_folder()).unwrap();
     assert_eq!(l.analysed(&root), "duplicate");
     assert_eq!(l.import(&root), "DUPLICATE");
     assert_eq!(l.versions(), 1);
     assert!(l.library.is_dir());
-}
-
-/// Switches a sound mod on for the car, as the user does: the car's `sfx/` in
-/// the library then holds the mod's files and the original is kept apart.
-fn switch_a_sound_on(l: &mut Lib) {
-    l.cfg.ac_install_path = Some(l.base.join("ac"));
-    let sound = l.library.join("sounds").join("dup_car").join("v8");
-    write(&sound, "car.bank", "MODBANK, NOT THE SAME LENGTH");
-    write(&sound, "GUIDs.txt", "MOD");
-    let now = chrono::Local::now().to_rfc3339();
-    crate::overlay::insert_sub_mod(
-        &l.conn,
-        "s1",
-        "SOUND",
-        "dup_car",
-        "v8",
-        &sound.to_string_lossy(),
-        None,
-        &now,
-    )
-    .unwrap();
-    crate::submods::activate_sound(&l.conn, &l.cfg, "s1").unwrap();
-    let active = crate::overlay::active_library_path(&l.conn, "dup_car")
-        .unwrap()
-        .unwrap();
-    let folder = crate::libpath::resolve(l.cfg.library_path.as_deref(), &active).unwrap();
-    assert_eq!(
-        std::fs::read_to_string(folder.join("sfx/car.bank")).unwrap(),
-        "MODBANK, NOT THE SAME LENGTH",
-        "the sound really is switched"
-    );
 }
 
 /// Real regression of the byte-by-byte rule: the switch rewrites the car's

@@ -2980,8 +2980,9 @@ de reprendre. En cas d'écart, la spec fait foi.
       (2026-10-14).** Pour une voiture Kunos, activer un son écrit dans le
       `sfx/` **du jeu**, hors de `gamebackup.rs`, que la règle d'or n°5 dit
       pourtant de toujours emprunter. L'original est à l'abri dans
-      `<lib>/sounds/<voiture>/__original__` (copie unique, avant la première
-      bascule) ; le seul défaut concret était la fenêtre où une app tuée entre
+      `<lib>/sounds/<voiture>/__original__` (mis de côté tant qu'un mod est
+      actif — depuis le 2026-11-29 l'original de la version active, plus une
+      copie unique par voiture, §8.3) ; le seul défaut concret était la fenêtre où une app tuée entre
       l'effacement du `sfx/` et la copie du mod laissait la voiture sans son,
       rien ne la réparant hors « son d'origine » à la main.
       - **Fait (B)** : bascule d'un seul geste (préparé dans

@@ -22,7 +22,8 @@ mod track_skins;
 
 pub(crate) use skins::project_attached;
 pub use skins::{repair_projections, skin_detail, skin_folder, RepairReport, SkinDetail};
-pub use sounds::{activate_sound, recover_interrupted_swaps, restore_sound};
+pub use sounds::{activate_sound, recover_interrupted_swaps, restore_sound, settle_sound_versions, SoundOff};
+pub(crate) use sounds::{leave_version, sound_on};
 pub(crate) use sounds::{original_sfx_while_a_sound_is_on, sound_backup_dir};
 pub use track_skins::{
     list_active_track_skins, list_track_skin_options, set_track_skin_active, sync_bundled_track_skins, TrackSkinOption,
