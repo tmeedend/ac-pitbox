@@ -20,31 +20,43 @@
 //! session, contrairement aux sessions enregistrées : une grille ne dépend pas
 //! du type de course qu'on va faire avec, c'est tout son intérêt.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
-fn file(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("saved_grids.json"))
+/// The file, in `app_config_dir`.
+pub fn file_in(config_dir: &Path) -> PathBuf {
+    config_dir.join("saved_grids.json")
 }
 
-/// Objet vide si le fichier n'existe pas encore ou est illisible — premier
-/// démarrage, ou fichier corrompu : jamais bloquant.
-pub fn load(app: &AppHandle) -> serde_json::Value {
-    let Some(path) = file(app) else {
-        return serde_json::json!({});
-    };
-    match std::fs::read_to_string(&path) {
+fn file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|d| file_in(&d))
+}
+
+/// An empty object when the file does not exist yet or cannot be read — a
+/// first start, or a corrupt file: never blocking.
+pub fn load_from(path: &Path) -> serde_json::Value {
+    match std::fs::read_to_string(path) {
         Ok(s) => serde_json::from_str(&s).unwrap_or_else(|_| serde_json::json!({})),
         Err(_) => serde_json::json!({}),
     }
 }
 
-pub fn save(app: &AppHandle, all: &serde_json::Value) -> Result<(), String> {
-    let path = file(app).ok_or("dossier de config indisponible")?;
+/// Writes the whole object, synchronously: the call returns once it is on
+/// disk (golden rule 6).
+pub fn save_to(path: &Path, all: &serde_json::Value) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(all).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("écriture saved_grids.json échouée : {e}"))
+    std::fs::write(path, json).map_err(|e| format!("writing saved_grids.json failed: {e}"))
+}
+
+pub fn load(app: &AppHandle) -> serde_json::Value {
+    file(app).map_or_else(|| serde_json::json!({}), |path| load_from(&path))
+}
+
+pub fn save(app: &AppHandle, all: &serde_json::Value) -> Result<(), String> {
+    let path = file(app).ok_or("config folder unavailable")?;
+    save_to(&path, all)
 }
