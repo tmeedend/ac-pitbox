@@ -4025,7 +4025,11 @@
       "rounds": "manches : {count}",
       "entries": "engagés : {count}",
       "search": "Rechercher sur le web",
-      "more": "et {count} de plus"
+      "more": "et {count} de plus",
+      "fetch": "Récupérer avec la liste de liens",
+      "fromCup": "registre de Content Manager",
+      "fromAssistant": "proposé par {client}",
+      "listTitle": "Sources de {name}"
     }
   },
   "linkList": {

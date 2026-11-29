@@ -4025,7 +4025,11 @@
       "rounds": "rounds: {count}",
       "entries": "entries: {count}",
       "search": "Search the web",
-      "more": "and {count} more"
+      "more": "and {count} more",
+      "fetch": "Fetch with the list of links",
+      "fromCup": "Content Manager registry",
+      "fromAssistant": "proposed by {client}",
+      "listTitle": "Sources of {name}"
     }
   },
   "linkList": {

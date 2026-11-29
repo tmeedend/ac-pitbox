@@ -210,8 +210,17 @@ de reprendre. En cas d'écart, la spec fait foi.
         machine de développement, il existait par hasard (construit par les
         tests). Que `tauri build` le construise et le pose dans
         l'installateur reste à voir sur un vrai paquet ;
+      - **lot 2 fait** (2026-11-29) : les sources dans la proposition (une
+        absence couverte ne refuse plus le brouillon), gardées dans
+        `championship.proposed_sources`, montrées sous le contenu manquant
+        et chargées dans la liste de liens. **Écart avec la spec d'origine** :
+        le registre CUP n'avait pas de copie en cache, il est interrogé (une
+        requête, si les mises à jour sont autorisées). **Limite** : un layout
+        absent d'un circuit installé n'affiche pas la source de son circuit
+        (le circuit n'est pas « manquant »). **Pas essayé** avec un vrai
+        assistant ni regardé à l'écran ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
-        proposés, sessions et grilles, puis plans météo — ce dernier attend
+        proposés (fait), sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas

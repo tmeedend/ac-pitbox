@@ -151,6 +151,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // rewrite. Both NULL for a championship the user made.
     let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_by TEXT", []);
     let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_digest TEXT", []);
+    // Where the AI said the content a draft lacks can be found (MCP§8): JSON,
+    // NULL for a championship that has none.
+    let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_sources TEXT", []);
     Ok(())
 }
 

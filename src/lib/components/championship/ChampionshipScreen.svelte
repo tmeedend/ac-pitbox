@@ -187,7 +187,7 @@
         </div>
       </section>
 
-      <MissingContent issues={view.issues} />
+      <MissingContent issues={view.issues} id={view.championship.id} name={view.championship.name} />
 
       <Tabs
         tabs={[

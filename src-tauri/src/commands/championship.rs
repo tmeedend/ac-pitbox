@@ -45,6 +45,59 @@ pub async fn championship_view(app: AppHandle, id: String) -> Result<Championshi
     .await
 }
 
+/// Where to find what a season lacks (MCP§8), as lines of the list of links.
+/// The base first, lock released, then the registry — one request, the one
+/// the mod updates make, and only when they are allowed (§4.7).
+#[tauri::command]
+pub async fn championship_sources(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<championship::sources::SourceLink>, String> {
+    off_window(app, move |app| {
+        let cfg = crate::config::load(app);
+        let (sources, missing, known) = {
+            let db = tauri::Manager::state::<Db>(app);
+            let conn = db.0.lock().map_err(|e| e.to_string())?;
+            let sources = crate::overlay::championship_sources(&conn, &id).map_err(db_err)?;
+            let lib = AppLibrary::new(&conn, &cfg);
+            let missing: Vec<bool> = sources
+                .iter()
+                .map(|s| match s.kind.as_str() {
+                    "car" => lib.car_label(&s.id).is_none(),
+                    _ => lib.track_label(&s.id).is_none(),
+                })
+                .collect();
+            let known = crate::linklist::known_archives(&conn).map_err(db_err)?;
+            (sources, missing, known)
+        };
+        if !missing.contains(&true) {
+            return Ok(Vec::new());
+        }
+        let registry = cfg
+            .prefs
+            .mod_updates_online
+            .then(|| {
+                crate::cup::fetch_registry()
+                    .inspect_err(|e| log::warn!("championship sources: registry unreachable ({e})"))
+                    .ok()
+            })
+            .flatten();
+        let installed = |kind: &str, id: &str| {
+            sources
+                .iter()
+                .zip(&missing)
+                .any(|(s, m)| !m && s.kind == kind && s.id == id)
+        };
+        Ok(championship::sources::links(
+            &sources,
+            installed,
+            registry.as_ref(),
+            &known,
+        ))
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn championship_create(db: State<Db>, name: String) -> Result<Championship, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

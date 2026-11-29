@@ -225,19 +225,32 @@ Quand la demande réclame un contenu absent — « la saison 1967 de Formule 1 �
 sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
 
 - **Un brouillon peut référencer du contenu absent**, à condition que chaque
-  absence soit accompagnée d'une **source proposée** : nom du mod, type, et
-  une adresse. Les anomalies `CarMissing`, `TrackMissing` et `LayoutMissing`
-  couvertes par une source ne bloquent plus la création ; les autres, si.
+  absence soit accompagnée d'une **source proposée** : type (voiture ou
+  circuit), identifiant une fois installé, nom, et une adresse. Les anomalies
+  `CarMissing`, `TrackMissing` et `LayoutMissing` couvertes par une source
+  ne bloquent plus la création ; les autres, si. Elles restent dans la liste
+  des anomalies : le brouillon ne se lance pas tant que le contenu manque.
+  Une source pour un circuit couvre aussi un layout absent de ce circuit.
+- **Une source inutilisable refuse la proposition** : une adresse qui n'est
+  pas `http(s)`, ou que la liste de liens refuserait (machine, réseau local,
+  identifiant dans l'adresse). Au plus cent sources par brouillon.
+- **Les sources sont gardées avec le brouillon**, avec le nom de l'assistant
+  qui les a écrites, et remplacées quand il le réécrit.
 - **Les adresses passent par la liste de liens** (§4.8), sans aucune règle
   nouvelle : mêmes états (refusée, page, à télécharger, déjà importée), même
   refus de tout ce qui vise la machine ou son réseau, **rien ne part sans un
-  clic**, et tout ce qui arrive passe par l'import ordinaire. La fiche du
-  brouillon montre la liste ; la validation se refait à chaque import, et
-  l'anomalie disparaît quand le contenu arrive.
-- **Le registre CUP d'abord.** Quand un identifiant demandé est connu du
-  registre des mises à jour (§4.7), Pit Box propose sa source à lui, déjà en
-  cache, sans requête nouvelle — plus sûre qu'une adresse écrite par un
-  modèle.
+  clic**, et tout ce qui arrive passe par l'import ordinaire. Sur l'écran
+  du championnat, chaque source s'affiche sous le contenu manquant qu'elle
+  couvre, avec d'où elle vient (« proposé par Claude », « registre de Content
+  Manager ») ; « Récupérer avec la liste de liens » les y charge toutes et
+  ouvre Fichiers › Import. Une source dont le contenu est arrivé disparaît.
+- **Le registre CUP d'abord.** Quand un identifiant proposé est connu du
+  registre des mises à jour (§4.7), sa ligne passe avant celle de
+  l'assistant — plus sûre qu'une adresse écrite par un modèle — sauf quand
+  l'auteur l'a réservée (`limited`). Le registre n'a pas de copie gardée :
+  c'est une requête, la même que la vérification des mises à jour (une liste
+  pour tout le monde, rien de la bibliothèque n'est envoyé), et seulement
+  quand cette vérification est autorisée dans les réglages.
 - **L'IA ne télécharge rien et ne fait rien télécharger.** Elle propose ; le
   téléchargement est un geste de l'utilisateur dans Pit Box, comme pour une
   liste de liens reçue d'un ami.

@@ -146,7 +146,20 @@ fn draft_schema() -> Value {
                     "ai_level": { "type": "integer" }, "aggression": { "type": "integer" }
                 },
                 "required": ["car_id"]
-            }}
+            }},
+            "sources": { "type": "array", "maxItems": drafts::MAX_SOURCES,
+                "description": "Where a car or track the library lacks can be downloaded. A missing car or track with a source here does not refuse the draft; the user downloads it from Pit Box, never automatically. Only give addresses you are confident of.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "enum": ["car", "track"] },
+                        "id": { "type": "string", "description": "The folder id the content has once installed, as the draft references it." },
+                        "name": { "type": "string" },
+                        "url": { "type": "string", "description": "An http(s) address: the mod's page or its archive." }
+                    },
+                    "required": ["kind", "id", "url"]
+                }
+            }
         }),
         &["name", "rounds", "entries"],
     );

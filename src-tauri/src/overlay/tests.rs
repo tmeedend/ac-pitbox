@@ -31,6 +31,7 @@ fn every_listing_runs_on_a_fresh_database() {
     list_user_rulesets(&conn).expect("championship_ruleset");
     load_championship(&conn, "x").expect("championship rounds and entries");
     championship_proposal(&conn, "x").expect("championship proposal");
+    championship_sources(&conn, "x").expect("championship sources");
     usage_marks(&conn).expect("usage");
     drop(base);
 }
@@ -71,6 +72,8 @@ fn a_championship_written_before_the_connector_reads_as_the_users() {
             .unwrap();
         conn.execute("ALTER TABLE championship DROP COLUMN proposed_digest", [])
             .unwrap();
+        conn.execute("ALTER TABLE championship DROP COLUMN proposed_sources", [])
+            .unwrap();
         assert!(
             championship_proposal(&conn, "ch-old").is_err(),
             "the guard: the columns are really gone"
@@ -96,6 +99,25 @@ fn a_championship_written_before_the_connector_reads_as_the_users() {
         Some(proposal),
         "the mark is kept"
     );
+    assert!(
+        championship_sources(&conn, "ch-old").unwrap().is_empty(),
+        "no sources (MCP§8)"
+    );
+    let source = ProposedSource {
+        kind: "car".into(),
+        id: "rss_formula_1991".into(),
+        name: "Formula 1991".into(),
+        url: "https://example.com/f1991.zip".into(),
+        client: "Claude".into(),
+    };
+    set_championship_sources(&conn, "ch-old", std::slice::from_ref(&source)).unwrap();
+    assert_eq!(
+        championship_sources(&conn, "ch-old").unwrap(),
+        vec![source],
+        "read back"
+    );
+    set_championship_sources(&conn, "ch-old", &[]).unwrap();
+    assert!(championship_sources(&conn, "ch-old").unwrap().is_empty(), "cleared");
 }
 
 /// Rule: what a `ui_*.json` stored before its reading dropped the invisible

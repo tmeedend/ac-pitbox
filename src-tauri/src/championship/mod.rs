@@ -11,12 +11,14 @@
 //! - `import`: a Content Manager `.champ` read into a draft.
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
 //! - `transfer`: the Championships part of a `.pitbox` archive (CHAMP§12).
+//! - `sources`: where to find what a season lacks, as proposed (MCP§8).
 
 pub mod generator;
 pub mod import;
 pub mod launch;
 pub mod library;
 pub mod results;
+pub mod sources;
 pub mod transfer;
 
 use std::collections::BTreeMap;

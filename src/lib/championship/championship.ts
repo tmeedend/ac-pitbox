@@ -382,6 +382,19 @@ export interface Generator {
   player_skin: string | null;
 }
 
+/** Where to find what a season lacks (MCP§8): the sources an AI assistant
+ * proposed, and the registry's line when it lists the id. Mirrors
+ * `championship::sources::SourceLink`. */
+export interface SourceLink {
+  kind: "car" | "track";
+  id: string;
+  name: string;
+  origin: "cup" | "assistant";
+  client: string | null;
+  link: import("$lib/workshop/linkList.svelte").Link;
+}
+
+export const championshipSources = (id: string) => invoke<SourceLink[]>("championship_sources", { id });
 export const listChampionships = () => invoke<ListItem[]>("championship_list");
 export const championshipView = (id: string) => invoke<ChampionshipView>("championship_view", { id });
 export const createChampionship = (name: string) => invoke<Championship>("championship_create", { name });

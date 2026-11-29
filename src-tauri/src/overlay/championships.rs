@@ -105,6 +105,42 @@ pub fn set_championship_proposal(conn: &Connection, id: &str, proposal: &Proposa
     Ok(())
 }
 
+/// Where an AI assistant said a piece of content a draft lacks can be found
+/// (MCP§8). Never downloaded by itself: it goes to the list of links, where
+/// the user decides (§4.8).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProposedSource {
+    /// `car` or `track`.
+    pub kind: String,
+    pub id: String,
+    /// What the assistant called it.
+    pub name: String,
+    pub url: String,
+    /// The assistant that proposed it.
+    pub client: String,
+}
+
+/// Empty for a championship without sources, or one that does not exist.
+pub fn championship_sources(conn: &Connection, id: &str) -> rusqlite::Result<Vec<ProposedSource>> {
+    let raw: Option<String> = conn
+        .query_row("SELECT proposed_sources FROM championship WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .flatten();
+    Ok(raw.map(|r| parse(&r, "proposed sources")).unwrap_or_default())
+}
+
+/// Replaces the sources of a championship; none clears them.
+pub fn set_championship_sources(conn: &Connection, id: &str, sources: &[ProposedSource]) -> rusqlite::Result<()> {
+    let value = (!sources.is_empty()).then(|| json(&sources));
+    conn.execute(
+        "UPDATE championship SET proposed_sources = ?2 WHERE id = ?1",
+        params![id, value],
+    )?;
+    Ok(())
+}
+
 pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option<Championship>> {
     let head = conn
         .query_row(

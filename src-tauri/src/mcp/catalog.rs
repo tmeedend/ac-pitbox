@@ -629,6 +629,8 @@ pub struct ChampionshipDetail {
     pub proposed_by: Option<String>,
     /// `update_championship_draft` would accept it (MCP§5).
     pub connector_may_edit: bool,
+    /// The sources proposed with it (MCP§8).
+    pub sources: Vec<overlay::ProposedSource>,
 }
 
 /// A season as the draft format writes it, minus what is not the
@@ -650,6 +652,7 @@ pub fn get_championship(ctx: &Context, id: &str) -> Result<ChampionshipDetail, T
         e.driver_name.clear();
     }
     Ok(ChampionshipDetail {
+        sources: overlay::championship_sources(ctx.conn, id).map_err(ToolError::internal)?,
         championship: c,
         proposed_by: proposal.map(|p| p.client),
         connector_may_edit: may_edit,

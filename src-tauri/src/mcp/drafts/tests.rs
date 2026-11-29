@@ -288,3 +288,58 @@ fn the_real_weather_read_after_the_save_is_not_an_edit() {
     assert!(stored.rounds[0].real_weather.is_some(), "the reading is stored");
     assert!(connector_may_edit(&conn, &stored).unwrap(), "still the connector's");
 }
+
+/// MCP§8: a missing car the proposal says where to find does not refuse the
+/// draft — the issue stays, for the screen to show, and the source is kept.
+#[test]
+fn missing_content_with_a_source_is_drafted() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.entries[1].car_id = "f1_1991_mclaren".into();
+    p.rounds
+        .push(serde_json::from_value(serde_json::json!({"track_id": "suzuka_1991"})).unwrap());
+    p.sources = serde_json::from_value(serde_json::json!([
+        {"kind": "car", "id": "F1_1991_McLaren", "name": "McLaren MP4/6", "url": "https://example.com/mp4-6"},
+        {"kind": "track", "id": "suzuka_1991", "url": "https://example.com/suzuka.zip"}
+    ]))
+    .unwrap();
+    let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
+    let id = written.id.expect("covered: written");
+    assert!(
+        written.issues.iter().any(|i| i.code == IssueCode::CarMissing),
+        "the issue stays for the screen"
+    );
+    let kept = overlay::championship_sources(&conn, &id).unwrap();
+    assert_eq!(kept.len(), 2, "both sources kept");
+    assert_eq!(
+        (kept[0].name.as_str(), kept[0].client.as_str()),
+        ("McLaren MP4/6", "Claude"),
+        "named, by whom"
+    );
+    assert_eq!(kept[1].name, "suzuka_1991", "the id when no name is given");
+
+    let mut uncovered = proposal();
+    uncovered.entries[1].car_id = "f1_1991_ferrari".into();
+    uncovered.sources = p.sources.clone();
+    let refused = run(&conn, |ctx| {
+        create_championship_draft(ctx, "Claude", &uncovered).unwrap()
+    });
+    assert_eq!(refused.id, None, "a source for another car covers nothing");
+}
+
+/// MCP§8, §4.8: a source that could be used for nothing is refused with the
+/// proposal — an address of this machine's network, or no web address.
+#[test]
+fn unusable_sources_are_refused() {
+    let (_base, conn) = library();
+    for (url, code) in [
+        ("http://192.168.1.20/mod.zip", "SourceRefused"),
+        ("https://user:pw@example.com/mod.zip", "SourceRefused"),
+        ("file:///C:/mods/mod.zip", "InvalidSource"),
+    ] {
+        let mut p = proposal();
+        p.sources = serde_json::from_value(serde_json::json!([{"kind": "car", "id": "x", "url": url}])).unwrap();
+        let err = run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err());
+        assert_eq!(err.code, code, "{url}");
+    }
+}

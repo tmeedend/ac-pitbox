@@ -49,7 +49,32 @@ pub struct DraftInput {
     pub settings: SeasonSettings,
     pub rounds: Vec<RoundInput>,
     pub entries: Vec<EntryInput>,
+    /// Where the content the library lacks can be found (MCP§8): a missing
+    /// car or track named here does not refuse the draft.
+    #[serde(default)]
+    pub sources: Vec<SourceInput>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceKind {
+    Car,
+    Track,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SourceInput {
+    pub kind: SourceKind,
+    /// The folder id the content will have once installed.
+    pub id: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    pub url: String,
+}
+
+/// MCP§8: a proposal does not carry a whole download catalogue.
+pub const MAX_SOURCES: usize = 100;
+const MAX_URL: usize = 2048;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RulesetInput {
@@ -137,6 +162,26 @@ struct Built {
     ruleset: Ruleset,
     new_ruleset: bool,
     new_teams: Vec<Team>,
+    sources: Vec<SourceInput>,
+}
+
+/// The sources of a proposal, checked as the list of links will treat them
+/// (§4.8): an address aimed at this machine or its network, or carrying
+/// credentials, can be used for nothing — refused rather than kept.
+fn check_sources(sources: &[SourceInput]) -> Result<(), ToolError> {
+    if sources.len() > MAX_SOURCES {
+        return Err(ToolError::about("TooManySources", MAX_SOURCES.to_string()));
+    }
+    for s in sources {
+        let web = s.url.starts_with("https://") || s.url.starts_with("http://");
+        if !web || s.url.len() > MAX_URL || s.id.trim().is_empty() {
+            return Err(ToolError::about("InvalidSource", short(&s.url)));
+        }
+        if crate::linklist::state_of(&s.url).0 == crate::linklist::LinkState::Refused {
+            return Err(ToolError::about("SourceRefused", short(&s.url)));
+        }
+    }
+    Ok(())
 }
 
 fn is_color(s: &str) -> bool {
@@ -339,11 +384,13 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
         generator: None,
         source: None,
     };
+    check_sources(&input.sources)?;
     Ok(Built {
         champ,
         ruleset,
         new_ruleset,
         new_teams: teams.created,
+        sources: input.sources.clone(),
     })
 }
 
@@ -407,15 +454,33 @@ fn places<'a>(ctx: &'a Context) -> Places<'a> {
 /// Pit Box reads it once the draft is saved, as for a round typed by hand
 /// (CHAMP§5.5) — never during the call, and the past date it needs was
 /// checked before (MCP§5).
-fn refuses(i: &ChampionshipIssue) -> bool {
-    i.severity == Severity::Blocking && i.code != IssueCode::RealWeatherMissing
+///
+/// Nor does missing content the proposal says where to find (MCP§8): a car
+/// with a car source of its id, a track — or a layout of it — with a track
+/// source of the track's id.
+fn refuses(i: &ChampionshipIssue, c: &Championship, sources: &[SourceInput]) -> bool {
+    let has = |kind: SourceKind, id: &str| sources.iter().any(|s| s.kind == kind && s.id.eq_ignore_ascii_case(id));
+    let round_track = || {
+        c.rounds
+            .iter()
+            .find(|r| Some(&r.id) == i.round_id.as_ref())
+            .map(|r| r.track_id.as_str())
+    };
+    let covered = match i.code {
+        IssueCode::CarMissing => i.subject.as_deref().is_some_and(|id| has(SourceKind::Car, id)),
+        IssueCode::TrackMissing | IssueCode::LayoutMissing => {
+            round_track().is_some_and(|id| has(SourceKind::Track, id))
+        }
+        _ => false,
+    };
+    i.severity == Severity::Blocking && i.code != IssueCode::RealWeatherMissing && !covered
 }
 
 fn check(ctx: &Context, built: &Built) -> Result<Validation, ToolError> {
     pre_checks(ctx, &built.champ)?;
     let issues = champ::draft_issues(ctx.conn, &places(ctx), &built.champ, &built.ruleset);
     Ok(Validation {
-        blocking: issues.iter().any(refuses),
+        blocking: issues.iter().any(|i| refuses(i, &built.champ, &built.sources)),
         issues,
     })
 }
@@ -475,7 +540,22 @@ fn write(ctx: &Context, client: &str, built: Built, validation: Validation) -> R
             client: short(client),
             digest: digest(&stored),
         };
-        overlay::set_championship_proposal(ctx.conn, &id, &proposal)
+        overlay::set_championship_proposal(ctx.conn, &id, &proposal)?;
+        let sources: Vec<overlay::ProposedSource> = built
+            .sources
+            .iter()
+            .map(|s| overlay::ProposedSource {
+                kind: match s.kind {
+                    SourceKind::Car => "car".into(),
+                    SourceKind::Track => "track".into(),
+                },
+                id: s.id.trim().to_string(),
+                name: s.name.as_deref().map(short).unwrap_or_else(|| short(&s.id)),
+                url: s.url.clone(),
+                client: short(client),
+            })
+            .collect();
+        overlay::set_championship_sources(ctx.conn, &id, &sources)
     })
     .map_err(ToolError::internal)?;
     Ok(Written {

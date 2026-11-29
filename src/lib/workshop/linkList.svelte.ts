@@ -122,6 +122,18 @@ async function showLinks(title: string, links: Link[]): Promise<void> {
   linkList.error = null;
 }
 
+/** Puts a list that comes from elsewhere than a file — the sources of a
+ * championship (MCP§8) — replacing the one open, refused while a selection
+ * downloads. Returns whether it was shown. */
+export async function loadLinks(title: string, links: Link[]): Promise<boolean> {
+  if (linkList.running) {
+    linkList.error = t("linkList.busy");
+    return false;
+  }
+  await showLinks(title, links);
+  return true;
+}
+
 /** Reads a list, replacing the one open — refused while a selection
  * downloads. Returns whether it was read. */
 export async function loadLinkList(path: string): Promise<boolean> {
