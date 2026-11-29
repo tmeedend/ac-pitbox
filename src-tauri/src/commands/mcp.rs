@@ -189,8 +189,11 @@ pub fn mcp_status(app: AppHandle) -> Result<McpStatus, String> {
     })
 }
 
-/// Writes the `.mcpb` package and opens it: Claude Desktop installs it on
-/// the user's confirmation, in its own window (MCP§2).
+/// Writes the `.mcpb` package and shows it in the Explorer, for the user to
+/// drag into Claude Desktop (MCP§3). Not opened: the Microsoft Store version
+/// of Claude Desktop registers no `.mcpb` association, and Windows then asks
+/// which program to use — with Claude's executable out of reach in a
+/// protected folder (seen on the user's machine, 2026-11-29).
 #[tauri::command]
 pub fn mcp_install_claude(app: AppHandle) -> Result<(), String> {
     let (bridge, pitbox) = exes()?;
@@ -201,7 +204,5 @@ pub fn mcp_install_claude(app: AppHandle) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let dest = dir.join("pitbox.mcpb");
     setup::write_mcpb(&dest, &bridge, &pitbox, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
-    app.opener()
-        .open_path(dest.display().to_string(), None::<&str>)
-        .map_err(|e| e.to_string())
+    app.opener().reveal_item_in_dir(&dest).map_err(|e| e.to_string())
 }

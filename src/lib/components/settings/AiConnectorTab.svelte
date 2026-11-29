@@ -40,7 +40,7 @@
     message = null;
     try {
       await installInClaude();
-      message = t("mcp.claudeOpened");
+      message = t("mcp.claudeReady");
     } catch (e) {
       message = errorText(e);
     }

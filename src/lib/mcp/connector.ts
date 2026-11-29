@@ -28,7 +28,8 @@ export function mcpStatus(): Promise<McpStatus> {
   return invoke<McpStatus>("mcp_status");
 }
 
-/** Writes the `.mcpb` package and opens it: Claude Desktop asks to install. */
+/** Writes the `.mcpb` package and shows it in the Explorer, to be dragged
+ * into Claude Desktop. */
 export function installInClaude(): Promise<void> {
   return invoke<void>("mcp_install_claude");
 }

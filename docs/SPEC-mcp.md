@@ -74,8 +74,12 @@ quelle que soit l'architecture de Pit Box.
     réglages de l'écran. **L'éteindre coupe aussi les sessions en cours** :
     un assistant connecté perd l'accès tout de suite, pas à sa prochaine
     connexion.
-  - **Claude Desktop** : un bouton écrit un paquet `.mcpb` et l'ouvre ; Claude
-    Desktop demande à l'utilisateur de confirmer l'installation.
+  - **Claude Desktop** : un bouton écrit un paquet `.mcpb` et le montre dans
+    l'Explorateur ; on le glisse dans la fenêtre de Claude Desktop (ou on
+    l'installe depuis ses réglages d'extensions), qui demande confirmation.
+    Le paquet n'est pas ouvert directement : la version de Claude Desktop du
+    Microsoft Store n'associe pas l'extension `.mcpb`, et Windows demande
+    alors avec quel programme l'ouvrir.
   - **ChatGPT de bureau, Gemini CLI** : les lignes à coller dans leur
     configuration, avec un bouton pour les copier.
   - **Chaque client lance le pont avec le chemin de ce Pit Box** : c'est le
