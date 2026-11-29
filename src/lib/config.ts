@@ -121,6 +121,32 @@ export function saveConfig(cfg: AppConfig): Promise<void> {
   return invoke<void>("save_config", { config: clean(cfg) });
 }
 
+/**
+ * Writes the config from the Settings screen, where every General switch is
+ * written the moment it changes (§11).
+ *
+ * **Queued**: each write sends the whole file, so two switches flipped in a
+ * row must reach the disk in that order, or the older copy would overwrite the
+ * newer. **Retried once** (a file locked for a second by an antivirus is the
+ * usual failure), then rejected: the caller shows it — a setting that silently
+ * fails to save is the bug of CLAUDE.md rule 6. A failed write does not freeze
+ * the ones queued after it.
+ */
+let configWrites: Promise<void> = Promise.resolve();
+
+export function writeConfig(cfg: AppConfig): Promise<void> {
+  const run = configWrites.then(async () => {
+    try {
+      await saveConfig(cfg);
+    } catch (first) {
+      console.warn("save_config: first attempt failed, retrying", first);
+      await saveConfig(cfg);
+    }
+  });
+  configWrites = run.catch((e) => console.error("save_config: settings not written to disk", e));
+  return run;
+}
+
 export function validateConfig(cfg: AppConfig): Promise<ConfigValidation> {
   return invoke<ConfigValidation>("validate_config", { config: clean(cfg) });
 }

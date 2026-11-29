@@ -621,7 +621,7 @@ sauf le pilote (§4.6). Les numéros sont ceux du journal du lot 6
    brisée est écartée, et un alpha constant est une opacité, pas une découpe.
 4. **Réglages exposés, et rien ne s'enregistre tout seul.** Les réglages
    s'appliquent à l'aperçu à l'instant, mais n'atteignent le disque qu'au clic
-   sur Enregistrer ; Annuler revient sur l'enregistré, et quitter l'écran avec
+   sur Enregistrer ; Annuler revient sur l'enregistré, et quitter l'onglet avec
    des changements en attente demande quoi en faire. **Seule exception : la
    bascule photo/3D de la fiche**, un interrupteur d'un clic, enregistré
    sur-le-champ.

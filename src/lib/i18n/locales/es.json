@@ -178,7 +178,7 @@
     "tabMusic": "Música",
     "tabGeneralHint": "Idioma, escala de la interfaz, showroom predeterminado de la vista previa 3D.",
     "tabPathsHint": "Configuración del entorno. La biblioteca, la superposición y las reglas son almacenes distintos.",
-    "tabPreviewHint": "Vista previa 3D mostrada en la ficha de un coche. Los cambios se aplican al instante.",
+    "tabPreviewHint": "Vista previa 3D mostrada en la ficha de un coche.",
     "preview3dEnabled": "Mostrar la vista previa 3D en las fichas de coche",
     "preview3dEnabledHint": "Sin marcar, las fichas muestran la foto del skin. El interruptor de la ficha hace lo mismo.",
     "preview3dDriver": "Mostrar al piloto al volante",
@@ -374,7 +374,7 @@
     "saving": "Guardando…",
     "discard": "Descartar los cambios",
     "unsavedTitle": "Cambios sin guardar",
-    "unsavedPrompt": "Se han cambiado algunos ajustes (y ya se han aplicado como vista previa en vivo, p. ej. zoom/idioma) pero no se han guardado. ¿Guardar, o descartar y revertir?",
+    "unsavedPrompt": "Los cambios de esta pestaña no se han confirmado. ¿Conservarlos, o volver atrás?",
     "bigpictureView": "Vista de la biblioteca en modo Big Picture",
     "bigpictureViewOption": {
       "comfortable": "Miniaturas amplias",
@@ -2434,7 +2434,6 @@
     "settingHint": "Una vez al día, Pit Box lee la lista de las últimas versiones publicadas por los autores de mods — la misma que Content Manager. La lista es igual para todos: no se envía nada de tu biblioteca.",
     "checkNow": "Comprobar ahora",
     "checking": "Comprobando…",
-    "saveFirst": "Guarda primero",
     "upToDate": "Todos los mods están al día.",
     "foundCount": "{n} actualización(es) disponible(s).",
     "downloadPhase": "descarga"

@@ -789,7 +789,7 @@ Ce qu'une bibliothèque écarte d'office, réglé une fois dans **Réglages › 
 - **Retiré du vivier avant les filtres de l'écran.** L'index s'affiche toujours quand l'écran n'a aucun filtre : un masquage n'est pas une puce. Les valeurs proposées par la barre de filtres restent, elles, celles de toute la bibliothèque.
 - **Le filtre de l'écran prime** : une valeur masquée que l'utilisateur **inclut** lui-même (puce « Famille = Traffic », tuile de l'index) cesse d'être masquée, et elle seule.
 - **Une pastille en bout de barre de filtres** le signale dès qu'au moins une exclusion est réglée : « Masqués par défaut : {n} », la liste en infobulle. Son libellé mène à Réglages › Bibliothèques ; son œil **lève le masquage pour l'instant**, sur cet écran, jusqu'à un nouveau clic ou au redémarrage — un geste du moment, pas un réglage, donc jamais enregistré.
-- Persisté dans `ui_prefs.json` (`pitbox.hidden.cars`, `pitbox.hidden.tracks`), appliqué tout de suite, hors du bouton Enregistrer.
+- Persisté dans `ui_prefs.json` (`pitbox.hidden.cars`, `pitbox.hidden.tracks`), appliqué tout de suite comme tout réglage sans confirmation (§11).
 
 ---
 
@@ -916,7 +916,12 @@ Skins, sons et couches sont trois valeurs de facette de l'inventaire (§7bis), r
 
 **Préférences persistantes**, dont : tags bruts affichés, vue et colonnes (par type), presets de session (par type), décor de l'aperçu natif (SESSION§4), aperçu 3D affiché sur la fiche (défaut affiché), regroupement des skins, extraction des annexes (§4.5.2), conservation de l'archive source (défaut désactivé, §10), mode de déploiement (défaut hardlink, §2), zoom du mode Big Picture (§16 — vide, il reprend le zoom normal), enrichissement Wikipédia (`wiki_online`, défaut activé) et sa langue (automatique : celle de l'app, puis la chaîne de repli), vérification des mises à jour de mods (`mod_updates_online`, défaut activé, §4.7), surveillance Online en fond (défaut activée, `SPEC-play-online.md`).
 
-**L'écran Réglages est à onglets** — Général / Chemins / Aperçu 3D / Vignettes (éteint, §7.4) / Musique / Wikipédia. Général et Chemins partagent la config et sa **garde de navigation** : quitter avec des changements non enregistrés demande quoi en faire. **Rien ne s'enregistre tout seul** dans Général, Chemins, Aperçu et Musique : chaque onglet a son bouton Enregistrer (Musique écrit son propre fichier). Seule exception, la bascule photo/3D de la fiche voiture, un interrupteur d'un clic. Les préférences d'import vivent au pied de `Fichiers › Importer` (§7.2quater).
+**L'écran Réglages est à onglets** — Général / Chemins / Bibliothèques / Aperçu 3D / Vignettes (éteint, §7.4) / Musique / Wikipédia. Les préférences d'import vivent au pied de `Fichiers › Importer` (§7.2quater).
+
+**Un réglage s'applique et s'enregistre dès qu'on le change**, sans bouton : Général (langue et zoom compris), Bibliothèques, Musique, Wikipédia. Une écriture qui échoue est réessayée une fois, puis dite à l'écran et journalisée. **Trois onglets demandent une confirmation**, tous de la même façon — en pied d'onglet, Annuler et le bouton qui confirme, et en quittant l'onglet (ou les Réglages) sans avoir confirmé, la question de garder ou de revenir en arrière :
+- **Chemins** : un chemin à moitié tapé est invalide, et changer de dossier de jeu relance l'indexation. On ne confirme qu'une configuration valide, et on ne quitte pas l'onglet sur une confirmation qui a échoué ;
+- **Vignettes** : confirmer (« Appliquer ») régénère les images de toute la grille (GRILLE§6.1) ;
+- **Aperçu 3D** : l'aperçu suit les réglages en direct, mais ils ne deviennent définitifs qu'une fois enregistrés ; annuler les ramène à l'écran.
 
 **Onglet Wikipédia** : l'interrupteur et son motif, la langue de lecture, la purge du cache d'articles, et l'**export des corrections manuelles** — les seuls liens `manual`, jamais les `auto`, qu'un fichier livré figerait par-dessus tout moteur meilleur. Les seuils d'appariement ne sont pas à l'écran : ce sont des paramètres de `Prefs` qu'on règle par la mesure.
 

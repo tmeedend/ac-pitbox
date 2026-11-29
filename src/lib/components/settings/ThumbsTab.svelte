@@ -19,6 +19,7 @@
   import Field from "$lib/components/ui/Field.svelte";
   import GridTemplateStudio from "./GridTemplateStudio.svelte";
   import TuningFrame from "./TuningFrame.svelte";
+  import ConfirmBar from "./ConfirmBar.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import { errorText } from "$lib/errors";
   import { i18n, t } from "$lib/i18n/index.svelte";
@@ -550,15 +551,15 @@
   {/if}
 </TuningFrame>
 
-<footer>
-  {#if bill}<span class="bill">{bill}</span>{/if}
-  <button class="btn" type="button" onclick={revertGridThumbPrefs} disabled={applying || !dirty}>
-    {t("settings.discard")}
-  </button>
-  <button class="btn btn-primary" type="button" onclick={apply} disabled={applying || !dirty}>
-    {applying ? t("settings.saving") : t("settings.gridThumbsApply")}
-  </button>
-</footer>
+<ConfirmBar
+  {dirty}
+  busy={applying}
+  confirmLabel={t("settings.gridThumbsApply")}
+  onconfirm={apply}
+  ondiscard={revertGridThumbPrefs}
+>
+  {#if bill}{bill}{/if}
+</ConfirmBar>
 
 <style>
   .row {
@@ -644,27 +645,5 @@
   }
   .errbox {
     margin-top: 10px;
-  }
-  /* Même barre que les autres onglets de Réglages. La facture est à gauche,
-     les boutons à droite : on lit ce que ça coûte avant d'atteindre le bouton
-     qui le déclenche. */
-  footer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 16px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
-    /* In sight too: what Apply will cost, and the button, whatever the
-       settings' scroll. */
-    position: sticky;
-    bottom: 0;
-    z-index: 4;
-    background: var(--bg);
-  }
-  .bill {
-    margin-right: auto;
-    font-size: 11.5px;
-    color: var(--muted);
   }
 </style>

@@ -20,7 +20,9 @@ pub fn get_config(app: AppHandle) -> AppConfig {
 #[tauri::command]
 pub fn save_config(app: AppHandle, db: State<Db>, config: AppConfig) -> Result<(), String> {
     let previous = crate::config::load(&app).ac_install_path;
-    crate::config::save(&app, &config)?;
+    // Logged here and not only returned: the Settings screen writes on every
+    // change, and a packaged build has no console to read the front's error.
+    crate::config::save(&app, &config).inspect_err(|e| log::warn!("save_config: {e}"))?;
 
     let Some(ac) = config.ac_install_path.as_ref() else {
         return Ok(());
