@@ -184,20 +184,6 @@ fn a_proposal_beyond_the_bounds_is_refused() {
     );
 }
 
-/// MCP§4: a car or a track in showcase cannot run, and is refused by name.
-#[test]
-fn showcase_content_is_refused() {
-    let (_base, conn) = library();
-    let built = build(&conn, &proposal(), None).unwrap();
-    let showcase = [("Car".to_string(), "ks_ferrari_488_gt3".to_string())];
-    assert_eq!(
-        unavailable(&built.champ, &showcase).unwrap_err(),
-        ToolError::about("CarUnavailable", "ks_ferrari_488_gt3"),
-        "refused by name"
-    );
-    assert!(unavailable(&built.champ, &[]).is_ok(), "nothing in showcase");
-}
-
 /// MCP§5, CHAMP§5.5: a plan that is not in the library and a real weather
 /// without a finished day are refused before anything is written; a real
 /// weather of a past day is not, though it is not read yet.

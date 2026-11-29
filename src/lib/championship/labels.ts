@@ -88,6 +88,8 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   track_missing: "championship.issue.trackMissing",
   layout_missing: "championship.issue.layoutMissing",
   car_missing: "championship.issue.carMissing",
+  car_in_showcase: "championship.issue.carInShowcase",
+  track_in_showcase: "championship.issue.trackInShowcase",
   skin_missing: "championship.issue.skinMissing",
   no_entries: "championship.issue.noEntries",
   no_rounds: "championship.issue.noRounds",

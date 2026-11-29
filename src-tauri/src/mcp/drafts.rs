@@ -349,35 +349,16 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
 
 // --- What the validation of CHAMP§13 does not see ------------------------------------
 
-/// A car or track in showcase cannot run (ESPACE§, MCP§4), and a weather the
-/// launch would silently drop is refused before it is written: a plan that
-/// is not in the library, a real weather without a finished day to read.
+/// A weather the launch would silently drop is refused before it is written:
+/// a plan that is not in the library, a real weather without a finished day
+/// to read. (Content in showcase is the validation's: `car_in_showcase`.)
 fn pre_checks(ctx: &Context, c: &Championship) -> Result<(), ToolError> {
-    let showcase: Vec<(String, String)> = overlay::list_mods(ctx.conn)
-        .map_err(ToolError::internal)?
-        .into_iter()
-        .filter(|m| m.showcase)
-        .map(|m| (m.kind, m.id_interne.to_lowercase()))
-        .collect();
-    unavailable(c, &showcase)?;
     let plans: Vec<String> = super::catalog::list_weather(ctx)
         .plans
         .into_iter()
         .map(|p| p.id)
         .collect();
     weather_checks(c, &plans, chrono::Utc::now().date_naive())
-}
-
-/// The first car or track of the season that is in showcase, as (kind, id).
-fn unavailable(c: &Championship, showcase: &[(String, String)]) -> Result<(), ToolError> {
-    let held = |kind: &str, id: &str| showcase.iter().any(|(k, i)| k == kind && *i == id.to_lowercase());
-    if let Some(e) = c.entries.iter().find(|e| held("Car", &e.car_id)) {
-        return Err(ToolError::about("CarUnavailable", e.car_id.as_str()));
-    }
-    if let Some(r) = c.rounds.iter().find(|r| held("Track", &r.track_id)) {
-        return Err(ToolError::about("TrackUnavailable", r.track_id.as_str()));
-    }
-    Ok(())
 }
 
 fn weather_checks(c: &Championship, plans: &[String], today: chrono::NaiveDate) -> Result<(), ToolError> {

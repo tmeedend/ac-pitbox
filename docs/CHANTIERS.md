@@ -200,10 +200,6 @@ de reprendre. En cas d'écart, la spec fait foi.
         côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
         lancer sans le `default-run = "pitbox"` de `Cargo.toml` ;
-      - **vu en passant** : la validation des écrans (`AppLibrary`) traite
-        une voiture en vitrine comme installée ; le connecteur la refuse de
-        son côté (`CarUnavailable`), l'écran d'un championnat ne la signale
-        pas ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
         proposés, sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).

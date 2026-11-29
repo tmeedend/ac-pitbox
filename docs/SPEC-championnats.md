@@ -617,6 +617,8 @@ Anomalies, par niveau :
 | `TrackMissing` | bloquant | le circuit d'une manche n'est pas dans la bibliothèque |
 | `LayoutMissing` | bloquant | le circuit est là, pas ce layout |
 | `CarMissing` | bloquant | la voiture d'un engagé manque |
+| `CarInShowcase` | bloquant | la voiture d'un engagé est en vitrine (`ESPACE§`) : elle ne peut pas rouler, et ne compte pas comme contenu à télécharger |
+| `TrackInShowcase` | bloquant | le circuit d'une manche est en vitrine |
 | `SkinMissing` | avertissement | la livrée manque ; la voiture part avec une autre |
 | `NoEntries` | bloquant | aucun engagé |
 | `PlayerNotEntered` | bloquant | le joueur n'est pas dans la liste |

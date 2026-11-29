@@ -3826,7 +3826,8 @@
       "gridConflict": "Grid to fix",
       "weather": "Weather to fix",
       "trackAndCarsMissing": "Track and cars missing",
-      "entries": "Entries to fix"
+      "entries": "Entries to fix",
+      "inShowcase": "In showcase"
     },
     "round": {
       "run": "Run",
@@ -3997,6 +3998,8 @@
       "trackMissing": "The track {subject} is not in the library.",
       "layoutMissing": "The track is there, not its layout {subject}.",
       "carMissing": "The car {subject} of an entry is not in the library.",
+      "carInShowcase": "The car {subject} of an entry is kept in showcase: reimport its archive to run it.",
+      "trackInShowcase": "The track {subject} is kept in showcase: reimport its archive to run it.",
       "skinMissing": "The livery {subject} is missing: the car will run another one.",
       "noEntries": "No entry yet.",
       "noRounds": "No round yet.",

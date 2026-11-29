@@ -24,6 +24,10 @@ pub enum IssueCode {
     TrackMissing,
     LayoutMissing,
     CarMissing,
+    /// The car is in the library, in showcase (ESPACE§): it cannot run.
+    CarInShowcase,
+    /// The track is in the library, in showcase: it cannot run.
+    TrackInShowcase,
     SkinMissing,
     NoEntries,
     NoRounds,
@@ -115,12 +119,16 @@ pub struct TrackInfo {
     /// Pit boxes by layout (`None` key: the track without layout); absent
     /// when the track does not say.
     pub pit_boxes: Vec<(Option<String>, u32)>,
+    /// Kept as a skeleton (ESPACE§): listed, but not playable.
+    pub showcase: bool,
 }
 
 /// What the library holds of a car.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CarInfo {
     pub skins: Vec<String>,
+    /// Kept as a skeleton (ESPACE§): listed, but not playable.
+    pub showcase: bool,
 }
 
 /// The library as validation sees it. The application implements it over its
@@ -167,6 +175,13 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
             );
             continue;
         };
+        if car.showcase {
+            out.push(
+                ChampionshipIssue::new(CarInShowcase, Blocking)
+                    .entry(&e.id)
+                    .subject(&e.car_id),
+            );
+        }
         if let Some(skin) = e.skin.as_deref().filter(|s| !s.is_empty()) {
             if !car.skins.iter().any(|k| k.eq_ignore_ascii_case(skin)) {
                 out.push(ChampionshipIssue::new(SkinMissing, Warning).entry(&e.id).subject(skin));
@@ -196,6 +211,13 @@ fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out:
         );
         return;
     };
+    if track.showcase {
+        out.push(
+            ChampionshipIssue::new(TrackInShowcase, Blocking)
+                .round(&round.id)
+                .subject(&round.track_id),
+        );
+    }
     let layout = round.track_layout.as_deref().filter(|l| !l.is_empty());
     // A track with layouts and none chosen runs its first.
     let layout_ok = layout.is_none_or(|l| track.layouts.iter().any(|x| x.eq_ignore_ascii_case(l)));
@@ -305,14 +327,16 @@ mod tests {
     struct Lib;
     impl Library for Lib {
         fn track(&self, id: &str) -> Option<TrackInfo> {
-            (id == "spa").then(|| TrackInfo {
+            (id == "spa" || id == "kept").then(|| TrackInfo {
                 layouts: vec![],
                 pit_boxes: vec![(None, 3)],
+                showcase: id == "kept",
             })
         }
         fn car(&self, id: &str) -> Option<CarInfo> {
-            (id == "car").then(|| CarInfo {
+            (id == "car" || id == "kept_car").then(|| CarInfo {
                 skins: vec!["red".into()],
+                showcase: id == "kept_car",
             })
         }
     }
@@ -330,6 +354,37 @@ mod tests {
     fn a_runnable_season_is_clean() {
         let c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
         assert_eq!(codes(&validate(&c, &Lib, &f1(), &[])), Vec::<IssueCode>::new());
+    }
+
+    /// CHAMP§13: a car or a track kept in showcase (ESPACE§) is in the library
+    /// but cannot run — blocking, on its entry or its round, like a missing one.
+    #[test]
+    fn content_in_showcase_blocks() {
+        let mut c = champ(
+            vec![entry("me", None), entry("b", None)],
+            vec![round("r1"), round("r2")],
+        );
+        c.rounds[1].track_id = "kept".into();
+        c.entries[1].car_id = "kept_car".into();
+        let issues = validate(&c, &Lib, &f1(), &[]);
+        let car = issues
+            .iter()
+            .find(|i| i.code == IssueCode::CarInShowcase)
+            .expect("the car");
+        assert_eq!(
+            (car.entry_id.as_deref(), car.severity),
+            (Some("b"), Severity::Blocking),
+            "on its entry, blocking"
+        );
+        let track = issues
+            .iter()
+            .find(|i| i.code == IssueCode::TrackInShowcase)
+            .expect("the track");
+        assert_eq!(track.round_id.as_deref(), Some("r2"), "on its round");
+        assert!(
+            !codes(&issues).contains(&IssueCode::CarMissing),
+            "not reported as missing"
+        );
     }
 
     /// CHAMP§13: the missing content is found before the launch, on its round

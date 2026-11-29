@@ -3826,7 +3826,8 @@
       "gridConflict": "Grille à régler",
       "weather": "Météo à régler",
       "trackAndCarsMissing": "Circuit et voitures absents",
-      "entries": "Engagés à régler"
+      "entries": "Engagés à régler",
+      "inShowcase": "En vitrine"
     },
     "round": {
       "run": "Couru",
@@ -3997,6 +3998,8 @@
       "trackMissing": "Le circuit {subject} n'est pas dans la bibliothèque.",
       "layoutMissing": "Le circuit est là, pas son layout {subject}.",
       "carMissing": "La voiture {subject} d'un engagé n'est pas dans la bibliothèque.",
+      "carInShowcase": "La voiture {subject} d'un engagé est en vitrine : réimportez son archive pour la faire rouler.",
+      "trackInShowcase": "Le circuit {subject} est en vitrine : réimportez son archive pour le faire rouler.",
       "skinMissing": "La livrée {subject} manque : la voiture partira avec une autre.",
       "noEntries": "Aucun engagé pour l'instant.",
       "noRounds": "Aucune manche pour l'instant.",

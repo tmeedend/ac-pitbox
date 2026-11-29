@@ -36,4 +36,13 @@ describe("a round card's problem", () => {
     expect(cardProblem([issue("skin_missing", "x", null, "warning")], "r1")).toBeNull();
     expect(cardProblem([issue("player_not_entered", null, null)], "r1")).toBe("championship.card.entries");
   });
+
+  // CHAMP§13: content kept in showcase is not missing — the card says where
+  // it is, and the missing-content list (what to download) leaves it out.
+  it("says content in showcase is in showcase, not missing", () => {
+    const kept = [issue("car_in_showcase", "a", null)];
+    expect(cardProblem(kept, "r1")).toBe("championship.card.inShowcase");
+    expect(cardProblem([issue("track_in_showcase", "t", "r1")], "r1")).toBe("championship.card.inShowcase");
+    expect(missingContent(kept).cars).toEqual([]);
+  });
 });

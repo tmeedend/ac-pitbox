@@ -241,6 +241,8 @@ export type IssueCode =
   | "track_missing"
   | "layout_missing"
   | "car_missing"
+  | "car_in_showcase"
+  | "track_in_showcase"
   | "skin_missing"
   | "no_entries"
   | "no_rounds"

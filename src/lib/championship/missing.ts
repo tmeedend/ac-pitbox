@@ -64,6 +64,9 @@ export function cardProblem(issues: ChampionshipIssue[], roundId: string): strin
   if (cars) return "championship.card.carMissing";
   const first = mine[0].code;
   switch (first) {
+    case "car_in_showcase":
+    case "track_in_showcase":
+      return "championship.card.inShowcase";
     case "grid_exceeds_track":
       return "championship.card.gridExceedsTrack";
     case "launch_shape_unsupported":

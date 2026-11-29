@@ -185,6 +185,7 @@ impl<'a> AppLibrary<'a> {
 
 impl Library for AppLibrary<'_> {
     fn track(&self, id: &str) -> Option<TrackInfo> {
+        let showcase = self.row(id, "Track").is_some_and(|m| m.showcase);
         self.track_label(id).map(|t| TrackInfo {
             layouts: t
                 .layouts
@@ -193,11 +194,16 @@ impl Library for AppLibrary<'_> {
                 .map(|l| l.id.clone())
                 .collect(),
             pit_boxes: t.pit_boxes,
+            showcase,
         })
     }
 
     fn car(&self, id: &str) -> Option<CarInfo> {
-        self.car_label(id).map(|c| CarInfo { skins: c.skins })
+        let showcase = self.row(id, "Car").is_some_and(|m| m.showcase);
+        self.car_label(id).map(|c| CarInfo {
+            skins: c.skins,
+            showcase,
+        })
     }
 }
 
