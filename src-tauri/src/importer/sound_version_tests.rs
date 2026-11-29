@@ -9,23 +9,13 @@
 //! way it went wrong, all of them red on the code before the fix.
 
 use super::bulk::{execute_bulk, BulkExecItem};
-use super::test_library::{lib, switch_a_sound_on, write, Lib, MOD_BANK};
+use super::test_library::{lib, switch_a_sound_on, Lib, BANK_V2, MOD_BANK};
 use super::*;
 
 /// What the first version ships in its `sfx/` (`test_library::FILES`).
 const BANK_V1: &str = "BANK";
-/// What the update ships instead.
-const BANK_V2: &str = "BANK OF THE SECOND VERSION";
 
 impl Lib {
-    fn version(&self, label: &str) -> crate::overlay::VersionRow {
-        crate::overlay::get_versions(&self.conn, "dup_car")
-            .unwrap()
-            .into_iter()
-            .find(|v| v.version_label.as_deref() == Some(label))
-            .unwrap_or_else(|| panic!("no version {label}"))
-    }
-
     /// The bank in the `sfx/` of version `label`, in the library.
     fn bank_of(&self, label: &str) -> String {
         let v = self.version(label);
@@ -45,30 +35,6 @@ impl Lib {
             .into_iter()
             .find(|s| s.sub_type == "SOUND" && s.is_active)
             .map(|s| s.id)
-    }
-
-    /// The source of the update: version 1.1, with a sound of its own.
-    fn update_source(&self) -> PathBuf {
-        self.source(|d| {
-            write(
-                d,
-                "ui/ui_car.json",
-                r#"{"name":"Dup Car","brand":"B","tags":[],"version":"1.1"}"#,
-            );
-            write(d, "sfx/car.bank", BANK_V2);
-        })
-    }
-
-    /// Imports the update, which becomes the active version.
-    fn update(&self) -> ImportedMod {
-        let m = self.import_mod(&self.update_source());
-        assert_eq!(m.outcome, "UPDATE_REPLACE", "the update is filed as a new version");
-        m
-    }
-
-    fn switch_to(&self, label: &str) {
-        let v = self.version(label);
-        crate::activation::activate(&self.conn, &self.cfg, "dup_car", Some(&v.id)).unwrap();
     }
 
     fn stock_sound(&self) {

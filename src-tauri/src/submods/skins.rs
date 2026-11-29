@@ -10,7 +10,8 @@ use serde::Serialize;
 
 use super::track_skins::import_track_pack_extras;
 use super::{
-    destination, gated, host_exists, parent_skins_dir, record_sub, redeploy_host, SubGate, SubImported, SubProgress,
+    destination, gated, host_exists, parent_content_dir, parent_skins_dir, record_sub, redeploy_host, SubGate,
+    SubImported, SubProgress,
 };
 use crate::config::AppConfig;
 use crate::modscan::FoundSub;
@@ -147,31 +148,46 @@ fn project_skin(
     store: &Path,
     track: bool,
 ) -> (bool, Option<String>) {
+    if let Some(refused) = projection_refused(conn, parent_id) {
+        return (false, Some(refused));
+    }
+    let Some(skins_dir) = parent_skins_dir(conn, cfg, parent_id) else {
+        return (false, Some("cible inconnue : skin non projeté".into()));
+    };
+    link_skin(&skins_dir, skin_name, store, track)
+}
+
+/// Why nothing may be projected for `parent_id`, if anything forbids it.
+fn projection_refused(conn: &Connection, parent_id: &str) -> Option<String> {
     // Garde-fou (§4.3bis) : rien n'est posé dans le jeu pour un hôte qui n'y
     // est pas. `parent_content_dir` retombe sur `content/<type>s/<id>` quand
     // l'overlay ne connaît pas l'id — c'est voulu pour le contenu Kunos, qui
     // vit là — mais pour un id **inconnu** ce chemin ne désigne rien, et le
-    // `create_dir_all` juste en dessous le **créait** : un vrai dossier
+    // `create_dir_all` de `link_skin` le **créait** : un vrai dossier
     // `content/cars/<absent>/skins/` dans l'install, exactement le dossier
     // fantôme qu'on vient de supprimer côté apps (§8.4). Pire, ce dossier
     // ferait ensuite échouer l'import de la vraie voiture, que le garde-fou
     // `REAL_FOLDER_IN_CONTENT` refuse de recouvrir.
     if !host_exists(conn, parent_id) {
-        return (
-            false,
-            Some("cible absente de la bibliothèque : skin non projeté".into()),
-        );
+        return Some("cible absente de la bibliothèque : skin non projeté".into());
     }
     // A host in the showcase kept only its `ui/` (ESPACE§3.1): a projection
     // would put a skin folder back into its skeleton, and nothing would ever
     // see it — the host cannot go into the game.
     if crate::skeleton::is_showcase(conn, parent_id).unwrap_or(false) {
-        return (false, Some("host in the showcase: skin not projected".into()));
+        return Some("host in the showcase: skin not projected".into());
     }
-    let Some(skins_dir) = parent_skins_dir(conn, cfg, parent_id) else {
-        return (false, Some("cible inconnue : skin non projeté".into()));
+    None
+}
+
+/// Lays the junction `skins_dir/<skin_name>` → `store` (under `cm_skins/` for
+/// a track), unless something already holds that name.
+fn link_skin(skins_dir: &Path, skin_name: &str, store: &Path, track: bool) -> (bool, Option<String>) {
+    let skins_dir = if track {
+        skins_dir.join("cm_skins")
+    } else {
+        skins_dir.to_path_buf()
     };
-    let skins_dir = if track { skins_dir.join("cm_skins") } else { skins_dir };
     if let Err(e) = std::fs::create_dir_all(&skins_dir) {
         return (false, Some(format!("création skins/ : {e}")));
     }
@@ -194,6 +210,22 @@ fn project_skin(
 /// before it, while there was no `skins/` to project them into; the ones
 /// already in place are left as they are.
 pub(crate) fn project_attached(conn: &Connection, cfg: &AppConfig, parent_id: &str) {
+    let Some(host_dir) = parent_content_dir(conn, cfg, parent_id) else {
+        return;
+    };
+    if project_attached_into(conn, cfg, parent_id, &host_dir) {
+        redeploy_host(conn, cfg, parent_id);
+    }
+}
+
+/// Projects the complete skins attached to `parent_id` into `host_dir`, a
+/// version folder of that host, and says whether one was laid. Nothing is
+/// redeployed: the caller decides when the game is told.
+pub(crate) fn project_attached_into(conn: &Connection, cfg: &AppConfig, parent_id: &str, host_dir: &Path) -> bool {
+    if projection_refused(conn, parent_id).is_some() {
+        return false;
+    }
+    let skins_dir = host_dir.join("skins");
     let mut projected_any = false;
     for s in overlay::list_subs_for_parent(conn, parent_id).unwrap_or_default() {
         let track = s.sub_type == "TRACK_SKIN";
@@ -203,11 +235,9 @@ pub(crate) fn project_attached(conn: &Connection, cfg: &AppConfig, parent_id: &s
         let Some(store) = crate::libpath::resolve(cfg.library_path.as_deref(), &s.library_path) else {
             continue;
         };
-        projected_any |= project_skin(conn, cfg, parent_id, &s.name, &store, track).0;
+        projected_any |= link_skin(&skins_dir, &s.name, &store, track).0;
     }
-    if projected_any {
-        redeploy_host(conn, cfg, parent_id);
-    }
+    projected_any
 }
 
 /// One file of a livery, relative to its stored folder.

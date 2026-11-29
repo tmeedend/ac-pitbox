@@ -85,6 +85,38 @@ impl Lib {
         root
     }
 
+    pub(super) fn version(&self, label: &str) -> crate::overlay::VersionRow {
+        crate::overlay::get_versions(&self.conn, "dup_car")
+            .unwrap()
+            .into_iter()
+            .find(|v| v.version_label.as_deref() == Some(label))
+            .unwrap_or_else(|| panic!("no version {label}"))
+    }
+
+    /// The source of the update: version 1.1, with a sound of its own.
+    pub(super) fn update_source(&self) -> PathBuf {
+        self.source(|d| {
+            write(
+                d,
+                "ui/ui_car.json",
+                r#"{"name":"Dup Car","brand":"B","tags":[],"version":"1.1"}"#,
+            );
+            write(d, "sfx/car.bank", BANK_V2);
+        })
+    }
+
+    /// Imports the update, which becomes the active version.
+    pub(super) fn update(&self) -> ImportedMod {
+        let m = self.import_mod(&self.update_source());
+        assert_eq!(m.outcome, "UPDATE_REPLACE", "the update is filed as a new version");
+        m
+    }
+
+    pub(super) fn switch_to(&self, label: &str) {
+        let v = self.version(label);
+        crate::activation::activate(&self.conn, &self.cfg, "dup_car", Some(&v.id)).unwrap();
+    }
+
     /// The library folder of the active version.
     pub(super) fn active_folder(&self) -> PathBuf {
         let active = crate::overlay::active_library_path(&self.conn, "dup_car")
@@ -99,6 +131,9 @@ pub(super) fn write(dir: &Path, rel: &str, content: &str) {
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
     std::fs::write(p, content).unwrap();
 }
+
+/// What the update [`Lib::update_source`] ships in its `sfx/`.
+pub(super) const BANK_V2: &str = "BANK OF THE SECOND VERSION";
 
 /// The bank of the sound mod [`switch_a_sound_on`] stores.
 pub(super) const MOD_BANK: &str = "MODBANK, NOT THE SAME LENGTH";
