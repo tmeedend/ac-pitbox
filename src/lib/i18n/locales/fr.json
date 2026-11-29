@@ -1188,7 +1188,8 @@
     "trackNotCircuitWarning": "Ce circuit n'est pas catégorisé comme un circuit fermé : un hotlap ou une course y partiront, mais sans tour à boucler il n'y aura ni temps au tour ni classement utilisables.",
     "conditionsLabel": "Conditions",
     "tcShort": "Antipat.",
-    "practiceNeedsQualifying": "Les essais libres n'existent qu'à côté de la qualification — sans elle, Content Manager n'a pas de phase préparatoire. Posez d'abord une durée de qualification."
+    "practiceNeedsQualifying": "Les essais libres n'existent qu'à côté de la qualification — sans elle, Content Manager n'a pas de phase préparatoire. Posez d'abord une durée de qualification.",
+    "proposedBy": "Proposée par {client}"
   },
   "config": {
     "acInstallOk": "Dossier Assetto Corsa trouvé.",
@@ -2214,7 +2215,8 @@
     "copied": "Copié",
     "draftArrived": "{client} a proposé un championnat",
     "draftsArrived": "{count} brouillons proposés",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "gridArrived": "{client} a proposé une grille"
   },
   "prefs": {
     "writeFailedTitle": "Vos réglages ne sont pas enregistrés",

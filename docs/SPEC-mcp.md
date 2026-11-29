@@ -276,6 +276,22 @@ dans une grille enregistrée, existante ou créée dans la même conversation,
 pour qu'une grille construite une fois serve à la saison comme à une session
 seule.
 
+Les grilles, telles que construites :
+
+- **Créer une grille** (`create_saved_grid`) : un nom, des adversaires (voiture,
+  livrée, pilote, nationalité, force, agressivité, lest, bride) et la
+  fourchette de force du plateau. Un nom déjà pris reçoit un numéro, comme à
+  l'import des grilles de Content Manager. Une voiture absente ou en vitrine
+  refuse la grille ; une livrée absente est retirée avec un avertissement, et
+  le jeu en choisit une. Au plus cent adversaires.
+- **Réécrire une grille** (`update_saved_grid`) : seulement une grille du
+  connecteur que l'utilisateur n'a pas enregistrée à nouveau. L'enregistrer
+  depuis l'écran de session la refait sans la marque : elle est à lui.
+- **Un brouillon de championnat** prend les adversaires d'une grille par son
+  nom (`grid`), en plus des engagés qu'il nomme lui-même.
+- La grille porte « Proposée par » dans la liste des grilles de l'écran de
+  session, et son arrivée se signale dans la pile de notifications.
+
 **Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà un plan de la
 bibliothèque, généré compris, ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
 de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30

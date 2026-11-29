@@ -12,7 +12,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, drafts, Context, ToolError};
+use super::{catalog, drafts, grids, Context, ToolError};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -45,6 +45,34 @@ fn with_page(mut properties: Value) -> Value {
 
 fn id_arg(what: &str) -> Value {
     object(json!({ "id": { "type": "string", "description": what } }), &["id"])
+}
+
+/// A saved grid (MCP§9): what `create_saved_grid` and `update_saved_grid` take.
+fn grid_schema(update: bool) -> Value {
+    let pct = json!({ "type": "integer", "minimum": 0, "maximum": 100 });
+    let mut properties = json!({
+        "name": { "type": "string" },
+        "ai_level_min": pct, "ai_level_max": pct, "aggression": pct,
+        "opponents": { "type": "array", "minItems": 1, "maxItems": grids::MAX_OPPONENTS, "items": {
+            "type": "object",
+            "properties": {
+                "car_id": { "type": "string", "description": "From search_cars." },
+                "skin": { "type": "string", "description": "A livery id from get_car." },
+                "driver_name": { "type": "string", "description": "Empty: the livery's driver." },
+                "nationality": { "type": "string", "description": "A full English country name." },
+                "ai_level": pct, "aggression": pct,
+                "ballast": { "type": "integer", "minimum": 0, "maximum": 100, "description": "kg" },
+                "restrictor": { "type": "integer", "minimum": 0, "maximum": 100, "description": "%" }
+            },
+            "required": ["car_id"]
+        }}
+    });
+    let mut required = vec!["name", "opponents"];
+    if update {
+        properties["current_name"] = json!({ "type": "string", "description": "The name the grid is saved under." });
+        required.insert(0, "current_name");
+    }
+    object(properties, &required)
 }
 
 /// The draft format (MCP§5): what `create_championship_draft`,
@@ -249,6 +277,20 @@ pub fn tools() -> Vec<ToolSpec> {
         simple_read("list_saved_sessions", "Saved sessions", "The sessions the user saved: track, car, session type."),
         simple_read("list_championships", "Championships", "Existing championships, and which ones this connector proposed."),
         ToolSpec {
+            name: "create_saved_grid",
+            title: "Create a saved grid",
+            description: "Saves a grid of opponents beside the user's own, under the name given (a number is added when it is taken). The user loads it on the session screen; a championship draft can take its opponents with `grid`.",
+            schema: grid_schema(false),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "update_saved_grid",
+            title: "Rewrite a saved grid",
+            description: "Replaces a grid this connector created, as long as the user has not saved it again since.",
+            schema: grid_schema(true),
+            read_only: false,
+        },
+        ToolSpec {
             name: "get_championship",
             title: "Championship",
             description: "One championship in the draft format, and whether this connector may still rewrite it.",
@@ -334,6 +376,19 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
         "list_saved_grids" => out(catalog::list_saved_grids(ctx)),
         "list_saved_sessions" => out(catalog::list_saved_sessions(ctx)),
         "list_championships" => out(catalog::list_championships(ctx)?),
+        "create_saved_grid" => out(grids::create_saved_grid(ctx, client, &args(raw)?)?),
+        "update_saved_grid" => {
+            let name = raw
+                .get("current_name")
+                .and_then(Value::as_str)
+                .ok_or_else(|| ToolError::about("InvalidArguments", "current_name"))?
+                .to_string();
+            let mut rest = raw.clone();
+            if let Some(m) = rest.as_object_mut() {
+                m.remove("current_name");
+            }
+            out(grids::update_saved_grid(ctx, client, &name, &args(&rest)?)?)
+        }
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
         "validate_championship" => out(drafts::validate_championship(ctx, &args(raw)?)?),
         "create_championship_draft" => out(drafts::create_championship_draft(ctx, client, &args(raw)?)?),
@@ -348,7 +403,10 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
 /// Whether a tool writes: those go through the rate limit (MCP§5).
 pub fn writes(name: &str) -> bool {
     // Kept equal to the tools not marked read-only by `only_the_writes_write`.
-    matches!(name, "create_championship_draft" | "update_championship_draft")
+    matches!(
+        name,
+        "create_championship_draft" | "update_championship_draft" | "create_saved_grid" | "update_saved_grid"
+    )
 }
 
 #[cfg(test)]
@@ -435,12 +493,21 @@ mod tests {
         let writing: Vec<&str> = tools().into_iter().filter(|t| !t.read_only).map(|t| t.name).collect();
         assert_eq!(
             writing,
-            vec!["create_championship_draft", "update_championship_draft"],
+            vec![
+                "create_saved_grid",
+                "update_saved_grid",
+                "create_championship_draft",
+                "update_championship_draft"
+            ],
             "validation reads"
         );
-        assert!(
-            writes("create_championship_draft") && !writes("search_cars"),
-            "the rate limit's list"
-        );
+        for t in tools() {
+            assert_eq!(
+                writes(t.name),
+                !t.read_only,
+                "{}: the rate limit's list follows the annotations",
+                t.name
+            );
+        }
     }
 }

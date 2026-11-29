@@ -9,6 +9,7 @@
 //!
 //! - `catalog`: the faceted reads (MCP§4).
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
+//! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
 //! - `tools`: the tools as an assistant sees them, and the dispatch.
 //! - `server`: the MCP server on the named pipe (MCP§3).
 //! - `setup`: how each AI client is plugged in (MCP§2).
@@ -20,6 +21,7 @@
 
 pub mod catalog;
 pub mod drafts;
+pub mod grids;
 pub mod server;
 pub mod setup;
 pub mod tools;

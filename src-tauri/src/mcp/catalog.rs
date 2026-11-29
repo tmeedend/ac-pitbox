@@ -519,6 +519,9 @@ pub struct GridOut {
     pub ai_level_min: Option<u64>,
     pub ai_level_max: Option<u64>,
     pub opponents: Vec<GridOpponent>,
+    /// The assistant that proposed it, while it is still the connector's
+    /// to rewrite (MCP§9).
+    pub proposed_by: Option<String>,
 }
 
 fn text(v: &Value, key: &str) -> Option<String> {
@@ -552,6 +555,9 @@ pub fn list_saved_grids(ctx: &Context) -> Vec<GridOut> {
                 ai_level_min: g.get("aiLevelMin").and_then(Value::as_u64),
                 ai_level_max: g.get("aiLevelMax").and_then(Value::as_u64),
                 opponents,
+                proposed_by: super::grids::connector_may_edit(g)
+                    .then(|| text(g, "proposedBy"))
+                    .flatten(),
             };
             (text(g, "savedAt").unwrap_or_default(), grid)
         })

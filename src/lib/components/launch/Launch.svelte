@@ -899,7 +899,11 @@
     entries={savedGrids.map((g) => ({
       name: g.name,
       meta: t("launch.gridAiCount", { count: g.opponents.length }),
-      badge: g.fromCm ? t("launch.fromCm") : undefined,
+      badge: g.fromCm
+        ? t("launch.fromCm")
+        : g.proposedBy
+          ? t("launch.proposedBy", { client: g.proposedBy })
+          : undefined,
     }))}
     onsave={(name) => void doSaveGrid(name)}
     onpick={(name) => void doLoadGrid(name)}

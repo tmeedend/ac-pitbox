@@ -56,6 +56,17 @@ impl Provider for AppProvider {
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
+        // A grid written: the notification stack says so too (MCP§9).
+        if let Some(name) = out
+            .as_ref()
+            .ok()
+            .filter(|_| matches!(tool, "create_saved_grid" | "update_saved_grid"))
+            .and_then(|v| v.get("name")?.as_str())
+        {
+            if let Err(e) = app.emit("mcp://grid", json!({ "name": name, "client": client })) {
+                log::warn!("mcp: the interface was not told of grid {name} ({e})");
+            }
+        }
         // A draft written: the notification stack says so (MCP§5).
         if let Some(id) = out
             .as_ref()

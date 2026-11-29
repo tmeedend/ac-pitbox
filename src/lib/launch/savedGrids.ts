@@ -31,6 +31,10 @@ export interface SavedGrid {
    * rien d'autre ne l'en distingue : une fois convertie, c'est une grille
    * Pit Box comme les autres. */
   fromCm?: boolean;
+  /** Proposed by an AI assistant through the connector (MCP§9). Dropped when
+   * the user saves the grid again: it is then his. */
+  proposedBy?: string;
+  proposedDigest?: string;
 }
 
 /** Persistance durable (§5) : fichier écrit côté Rust (`saved_grids.json`,

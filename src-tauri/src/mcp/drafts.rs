@@ -53,6 +53,34 @@ pub struct DraftInput {
     /// car or track named here does not refuse the draft.
     #[serde(default)]
     pub sources: Vec<SourceInput>,
+    /// A saved grid whose opponents join the entries (MCP§9): a grid built
+    /// once serves a session and a season alike.
+    #[serde(default)]
+    pub grid: Option<String>,
+}
+
+/// The proposal with the opponents of its saved grid added to its entries.
+fn with_grid(ctx: &Context, input: &DraftInput) -> Result<DraftInput, ToolError> {
+    let mut out = input.clone();
+    if let Some(name) = &input.grid {
+        out.entries.extend(
+            super::grids::grid_opponents(ctx, name)?
+                .into_iter()
+                .map(|o| EntryInput {
+                    is_player: false,
+                    driver_name: o.driver_name.unwrap_or_default(),
+                    nationality: o.nationality,
+                    car_id: o.car_id,
+                    skin: o.skin,
+                    team: None,
+                    ballast: o.ballast,
+                    restrictor: o.restrictor,
+                    ai_level: o.ai_level,
+                    aggression: o.aggression,
+                }),
+        );
+    }
+    Ok(out)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -486,7 +514,7 @@ fn check(ctx: &Context, built: &Built) -> Result<Validation, ToolError> {
 }
 
 pub fn validate_championship(ctx: &Context, input: &DraftInput) -> Result<Validation, ToolError> {
-    check(ctx, &build(ctx.conn, input, None)?)
+    check(ctx, &build(ctx.conn, &with_grid(ctx, input)?, None)?)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -569,7 +597,7 @@ fn write(ctx: &Context, client: &str, built: Built, validation: Validation) -> R
 /// MCP§5: validates, then saves a **draft** marked as proposed by `client` —
 /// or saves nothing and returns the blocking issues.
 pub fn create_championship_draft(ctx: &Context, client: &str, input: &DraftInput) -> Result<Written, ToolError> {
-    let built = build(ctx.conn, input, None)?;
+    let built = build(ctx.conn, &with_grid(ctx, input)?, None)?;
     let validation = check(ctx, &built)?;
     write(ctx, client, built, validation)
 }
@@ -588,7 +616,7 @@ pub fn update_championship_draft(
     if !connector_may_edit(ctx.conn, &previous).map_err(ToolError::internal)? {
         return Err(ToolError::about("NotEditableByConnector", id));
     }
-    let built = build(ctx.conn, input, Some(&previous))?;
+    let built = build(ctx.conn, &with_grid(ctx, input)?, Some(&previous))?;
     let validation = check(ctx, &built)?;
     write(ctx, client, built, validation)
 }
