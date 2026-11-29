@@ -109,6 +109,19 @@ export function linkName(l: Link): string {
   return l.label ?? l.knownAs ?? decoded;
 }
 
+/** Puts `links` on the screen under `title`, replacing the list open: every
+ * address to download checked, except those already imported. */
+async function showLinks(title: string, links: Link[]): Promise<void> {
+  await stopWatch();
+  opened = [];
+  linkList.file = title;
+  linkList.links = links;
+  linkList.checked = Object.fromEntries(links.map((l) => [l.url, l.state === "download" && !l.knownAs]));
+  linkList.status = {};
+  linkList.arrived = [];
+  linkList.error = null;
+}
+
 /** Reads a list, replacing the one open — refused while a selection
  * downloads. Returns whether it was read. */
 export async function loadLinkList(path: string): Promise<boolean> {
@@ -118,14 +131,7 @@ export async function loadLinkList(path: string): Promise<boolean> {
   }
   try {
     const links = await invoke<Link[]>("read_link_list", { path });
-    await stopWatch();
-    opened = [];
-    linkList.file = path.split(/[\\/]/).pop() ?? path;
-    linkList.links = links;
-    linkList.checked = Object.fromEntries(links.map((l) => [l.url, l.state === "download" && !l.knownAs]));
-    linkList.status = {};
-    linkList.arrived = [];
-    linkList.error = null;
+    await showLinks(path.split(/[\\/]/).pop() ?? path, links);
     return true;
   } catch (e) {
     linkList.error = errorText(e);
