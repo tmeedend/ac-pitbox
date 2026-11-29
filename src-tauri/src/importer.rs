@@ -1345,6 +1345,9 @@ pub(crate) fn make_temp_dir() -> std::io::Result<PathBuf> {
 }
 
 #[cfg(test)]
+mod test_library;
+
+#[cfg(test)]
 mod duplicate_tests;
 
 #[cfg(test)]
