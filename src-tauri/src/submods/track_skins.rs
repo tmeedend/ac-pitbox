@@ -202,6 +202,18 @@ fn recompose_track_skins(conn: &Connection, cfg: &AppConfig, track_id: &str) -> 
     let Some(skins_dir) = parent_skins_dir(conn, cfg, track_id) else {
         return Ok(());
     };
+    compose_default(conn, cfg, track_id, &skins_dir)?;
+
+    // `skins/default/` vient d'être reconstruit dans la bibliothèque pour un
+    // circuit géré : sans redéploiement, le jeu garde la sélection précédente.
+    redeploy_host(conn, cfg, track_id);
+
+    Ok(())
+}
+
+/// Rebuilds `skins_dir/default/` from the active track skins, and CM's
+/// marker beside them. Nothing is redeployed.
+fn compose_default(conn: &Connection, cfg: &AppConfig, track_id: &str, skins_dir: &Path) -> Result<(), String> {
     let default_dir = skins_dir.join("default");
 
     // Never a skin in the showcase (ESPACE§5.4): its folder holds only its
@@ -231,11 +243,6 @@ fn recompose_track_skins(conn: &Connection, cfg: &AppConfig, track_id: &str) -> 
     } else if let Ok(json) = serde_json::to_string_pretty(&names) {
         let _ = std::fs::write(&marker, json);
     }
-
-    // `skins/default/` vient d'être reconstruit dans la bibliothèque pour un
-    // circuit géré : sans redéploiement, le jeu garde la sélection précédente.
-    redeploy_host(conn, cfg, track_id);
-
     Ok(())
 }
 
