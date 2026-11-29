@@ -193,9 +193,12 @@ de reprendre. En cas d'écart, la spec fait foi.
         CLI), l'arrêt qui coupe aussi les sessions en cours, l'option
         `--pitbox` du pont, la notification d'un brouillon arrivé et
         « Proposé par » sur la carte. **L'écran n'a pas été regardé** ;
-      - **reste du lot 1** : les vrais clients (1.4), où se vérifient aussi le
-        `manifest_version` du paquet (« 0.3 » choisi, la spec MCPB se
-        contredit) et que Claude Desktop accepte un exécutable natif ;
+      - **sous-lot 1.4 : Claude Desktop validé** (2026-11-29, sur l'autre PC de
+        l'utilisateur, Claude Desktop du Microsoft Store) : le paquet `.mcpb`
+        (`manifest_version` « 0.3 », serveur `binary`) s'installe en le
+        glissant dans Claude ; un championnat de Formule 1 1991 demandé en
+        langage courant est arrivé en brouillon avec sa météo, ses pilotes et
+        ses écuries. **Restent** ChatGPT de bureau et Gemini CLI ;
         **à vérifier** : que l'installateur NSIS pose bien `pitbox-mcp.exe` à
         côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
