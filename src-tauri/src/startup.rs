@@ -93,6 +93,12 @@ pub(crate) fn safety_nets(app: &App, conn: &Connection) {
     timing::step("setup.sound_swaps", || {
         submods::recover_interrupted_swaps(conn, &config::load(app.handle()))
     });
+    // Safety net (§8.3): cars an earlier version of the app left with a
+    // sound mod on another version than the active one, or announced on
+    // while their files hold their own sound.
+    timing::step("setup.sound_versions", || {
+        submods::settle_sound_versions(conn, &config::load(app.handle()))
+    });
 
     // Filet de sécurité : le brouillon de conversion des vignettes de
     // grille (GRILLE§5.3) est effacé dès l'image rendue,

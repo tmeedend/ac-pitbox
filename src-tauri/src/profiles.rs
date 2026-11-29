@@ -31,6 +31,17 @@ pub struct ApplyReport {
     /// (ESPACE§6, ESPACE§5.6): left out and named apart, never an error — the
     /// profile keeps them for when their files come back.
     pub skipped: Vec<String>,
+    /// Cars the profile put on another version while a sound mod was on
+    /// (§8.3): the mod came off the version left, and is named here - a
+    /// profile is applied in one go, there is no one to ask per car.
+    pub sounds_off: Vec<ProfileSoundOff>,
+}
+
+/// One entry of [`ApplyReport::sounds_off`].
+#[derive(Debug, Clone, Serialize)]
+pub struct ProfileSoundOff {
+    pub car: String,
+    pub sound: String,
 }
 
 /// Crée un profil à partir de l'état actif courant : mods (voiture/circuit),
@@ -87,6 +98,7 @@ pub fn apply(conn: &Connection, cfg: &AppConfig, profile_id: &str) -> Result<App
         deactivated: 0,
         errors: Vec::new(),
         skipped: Vec::new(),
+        sounds_off: Vec::new(),
     };
 
     // --- Mods (voiture/circuit) ---
@@ -100,8 +112,20 @@ pub fn apply(conn: &Connection, cfg: &AppConfig, profile_id: &str) -> Result<App
         }
     }
     for (mod_id, version_id) in &target {
+        let sound_before = crate::submods::sound_on(conn, mod_id);
         match activation::activate(conn, cfg, mod_id, Some(version_id)) {
-            Ok(()) => report.activated += 1,
+            Ok(()) => {
+                report.activated += 1;
+                if let Some(sound) = sound_before.filter(|_| crate::submods::sound_on(conn, mod_id).is_none()) {
+                    let m = overlay::get_mod(conn, mod_id).ok().flatten();
+                    report.sounds_off.push(ProfileSoundOff {
+                        car: m
+                            .and_then(|m| m.display_name_user.or(m.display_name))
+                            .unwrap_or_else(|| mod_id.clone()),
+                        sound: sound.name,
+                    });
+                }
+            }
             Err(e) if e == crate::errors::CONTENT_FREED => report.skipped.push(mod_id.clone()),
             Err(e) => report.errors.push(format!("{mod_id} : {e}")),
         }

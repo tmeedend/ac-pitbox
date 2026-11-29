@@ -80,6 +80,11 @@ pub struct ImportedMod {
     /// Hôte visé par un fragment, quand il a pu être nommé (§4.3bis).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub host_id: Option<String>,
+    /// UPDATE_REPLACE of a car whose sound mod was on (§8.3): the mod came off
+    /// the version left, and the new one plays its own sound. The report says
+    /// so and offers to lay it again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sound_off: Option<crate::submods::SoundOff>,
 }
 
 /// Décision explicite de l'utilisateur pour un mod resté ambigu (§4.4),
@@ -1349,6 +1354,9 @@ mod test_library;
 
 #[cfg(test)]
 mod duplicate_tests;
+
+#[cfg(test)]
+mod sound_version_tests;
 
 #[cfg(test)]
 mod leftover_tests;

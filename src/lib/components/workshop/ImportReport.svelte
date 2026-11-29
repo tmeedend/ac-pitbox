@@ -5,7 +5,13 @@
   // même balisage auraient divergé dès la première retouche.
   import { nav, requestSection } from "$lib/shell/nav.svelte";
   import { t } from "$lib/i18n/index.svelte";
-  import { importState, openPendingDialog, refreshPendingCount } from "$lib/workshop/importState.svelte";
+  import {
+    importState,
+    openPendingDialog,
+    putSoundBack,
+    refreshPendingCount,
+    soundKey,
+  } from "$lib/workshop/importState.svelte";
   import { activateOther } from "$lib/inventory/others";
   import { activateMod } from "$lib/library/library";
   import { errorText } from "$lib/errors";
@@ -255,6 +261,23 @@
         <span class="r-conflict">{t("importOverlay.fragmentImportedNote")}</span>
       {/if}
     </div>
+    {#if m.sound_off}
+      <!-- The update took the car's sound mod off (§8.3): said here for every
+           import, bulk included, where no question was asked. -->
+      {@const off = m.sound_off}
+      {@const done = importState.soundsPutBack[soundKey(m.id_interne, off)]}
+      <div class="r-line shared">
+        {#if done === "ok"}
+          {t("importOverlay.soundPutBackDone", { sound: off.name })}
+        {:else}
+          {t("importOverlay.soundOffLine", { sound: off.name })}
+          <button class="r-open" type="button" onclick={() => putSoundBack(m.id_interne, off)}>
+            {t("importOverlay.soundPutBack", { sound: off.name })}
+          </button>
+          {#if done}<span class="r-conflict">{done}</span>{/if}
+        {/if}
+      </div>
+    {/if}
   {/each}
   {#each subsByParent(a.subs ?? []) as g}
     <div class="r-line shared">

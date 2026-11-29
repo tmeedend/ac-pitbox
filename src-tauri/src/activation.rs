@@ -208,6 +208,7 @@ pub fn activate(conn: &Connection, cfg: &AppConfig, mod_id: &str, version_id: Op
         });
     }
     let kind = ModKind::from_column(&m.kind);
+    let switching = version_id.is_some_and(|v| m.active_version_id.as_deref() != Some(v));
 
     let vid = version_id
         .map(str::to_string)
@@ -236,6 +237,15 @@ pub fn activate(conn: &Connection, cfg: &AppConfig, mod_id: &str, version_id: Op
         } else {
             return Err(GUARD_MSG.into());
         }
+    }
+
+    // Another version made active (§8.3): a sound mod lives in the `sfx/` of
+    // the version it was laid on, so it comes off that version first - the
+    // version left keeps its own sound, the one coming in plays its own. The
+    // sheet lays it again if the user asks (`submods::leave_version`). After
+    // the guard: a switch it refuses leaves the sound as it was.
+    if switching && kind == ModKind::Car {
+        crate::submods::leave_version(conn, cfg, mod_id);
     }
 
     deploy_base(cfg, &target, &link, mod_id, kind)?;

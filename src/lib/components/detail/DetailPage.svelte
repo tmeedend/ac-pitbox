@@ -357,6 +357,10 @@
     get packSiblings() {
       return siblings.length;
     },
+    activeSound() {
+      const on = isCar ? sounds.list.find((s) => s.is_active) : undefined;
+      return on ? { id: on.id, name: on.display_name_user ?? on.name } : null;
+    },
     async showroomSkin() {
       // Attend que le skin sélectionné soit connu (sinon course possible avec
       // le chargement de la fiche → showroom ouvert sans skin, voiture blanche).

@@ -90,6 +90,9 @@
   {#if report}
     <div class="report">
       {t("profiles.appliedReport", { name: report.name, activated: report.r.activated, deactivated: report.r.deactivated })}
+      {#each report.r.sounds_off as s}
+        <div class="r-sound">{t("profiles.soundOff", { car: s.car, sound: s.sound })}</div>
+      {/each}
       {#if report.r.errors.length}
         <ul class="r-errs">
           {#each report.r.errors as e}<li>{e}</li>{/each}
@@ -152,6 +155,10 @@
     border: 1px solid var(--green-border);
     color: var(--txt2);
     font-size: 12.5px;
+  }
+  .r-sound {
+    margin-top: 4px;
+    font-size: 11.5px;
   }
   .r-errs {
     margin: 6px 0 0 16px;

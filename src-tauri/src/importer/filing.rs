@@ -633,7 +633,7 @@ impl Filing<'_> {
                 })
         };
         let (dest, resources_extracted) = self.file_into_library(&incoming)?;
-        self.record_version(&incoming, &dest)?;
+        let sound_off = self.record_version(&incoming, &dest)?;
 
         let outcome = if is_update { "UPDATE_REPLACE" } else { "IMPORT" };
         // Détails structurés (§ i18n) : rendus localisés côté front via `history.<key>`.
@@ -652,6 +652,7 @@ impl Filing<'_> {
             // préfère un mod de trop à un contenu perdu). Le rapport doit le dire —
             // c'est la seule issue où l'entrée créée risque d'être injouable.
             fragment: incoming.is_fragment,
+            sound_off,
             ..incoming.report(outcome)
         })
     }
@@ -698,8 +699,9 @@ impl Filing<'_> {
     /// --- Écriture overlay ---
     ///
     /// The mod, its new version made active, and what the files of that
-    /// version say: tech sheet, tags, country.
-    fn record_version(&self, incoming: &Incoming, dest: &Path) -> Result<(), String> {
+    /// version say: tech sheet, tags, country. Returns the sound mod taken off
+    /// the version left, if one was on (§8.3).
+    fn record_version(&self, incoming: &Incoming, dest: &Path) -> Result<Option<crate::submods::SoundOff>, String> {
         let (conn, fm) = (self.conn, self.fm);
         let Incoming {
             id_interne,
@@ -764,12 +766,31 @@ impl Filing<'_> {
         let size_bytes = inspect::dir_size_bytes(dest) as i64;
         crate::overlay::update_version_size(conn, &version_id, size_bytes).map_err(|e| e.to_string())?;
 
-        crate::overlay::set_active_version(conn, id_interne, &version_id).map_err(|e| e.to_string())?;
+        // The sound mod lives in the `sfx/` of the version it was laid on:
+        // it comes off that version while it is still the active one, and
+        // the update plays its own sound (§8.3). Never asked here - in a bulk
+        // import there is no one to ask - the report offers to lay it again.
+        let sound_off = match fm.kind {
+            ModKind::Car => crate::submods::leave_version(conn, self.cfg, id_interne),
+            ModKind::Track => None,
+        };
+        // A step failing from here on fails the import, and the report that
+        // would have named the sound taken off is never shown: the log does.
+        let said = |e: String| {
+            if let Some(off) = &sound_off {
+                log::warn!(
+                    "update of {id_interne} failed with the sound {} already off: {e}",
+                    off.sub_id
+                );
+            }
+            e
+        };
+        crate::overlay::set_active_version(conn, id_interne, &version_id).map_err(|e| said(e.to_string()))?;
 
         // What the files of this version say, for the tech sheet (FICHE§6.2) —
         // before the harmonisation, which refreshes the sheet's cache.
         if fm.kind == ModKind::Car {
-            crate::techsheet::record(conn, id_interne, &version_id, dest, false).map_err(|e| e.to_string())?;
+            crate::techsheet::record(conn, id_interne, &version_id, dest, false).map_err(|e| said(e.to_string()))?;
         }
 
         // Harmonisation des tags + extraction specs/pays (§5), stockée en overlay.
@@ -783,7 +804,7 @@ impl Filing<'_> {
             ui.country.as_deref(),
             ui.brand.as_deref(),
         );
-        harmonize::store(conn, id_interne, &h, ui.country.as_deref(), self.rules).map_err(|e| e.to_string())?;
-        Ok(())
+        harmonize::store(conn, id_interne, &h, ui.country.as_deref(), self.rules).map_err(|e| said(e.to_string()))?;
+        Ok(sound_off)
     }
 }

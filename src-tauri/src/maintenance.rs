@@ -452,6 +452,14 @@ pub fn reinstall_from_archive(conn: &Connection, cfg: &AppConfig, id: &str) -> R
 
     let dest = crate::libpath::resolve(cfg.library_path.as_deref(), &version.library_path)
         .ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
+    // A sound mod on rewrote this version's `sfx/` (§8.3), which the archive
+    // is about to rewrite again: taken off first, so that what is kept aside
+    // stays this version's original, and laid again below - the version does
+    // not change, the mod was made for it.
+    let sound = match kind {
+        ModKind::Car => crate::submods::leave_version(conn, cfg, id),
+        ModKind::Track => None,
+    };
     let _ = std::fs::remove_dir_all(&dest);
     archive::copy_dir(&fm.dir, &dest).map_err(|e| e.to_string())?;
 
@@ -468,6 +476,11 @@ pub fn reinstall_from_archive(conn: &Connection, cfg: &AppConfig, id: &str) -> R
     }
 
     reindex_mod(conn, cfg, id, true)?;
+    if let Some(sound) = sound {
+        if let Err(e) = crate::submods::activate_sound(conn, cfg, &sound.sub_id) {
+            log::warn!("reinstall {id}: sound {} not laid again - {e}", sound.sub_id);
+        }
+    }
     overlay::add_history(conn, id, &chrono::Local::now().to_rfc3339(), "REINSTALL", "").map_err(|e| e.to_string())?;
     Ok(())
 }

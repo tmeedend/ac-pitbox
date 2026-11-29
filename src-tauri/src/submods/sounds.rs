@@ -260,10 +260,108 @@ pub(super) fn import_sound(
 }
 
 // --- Bascule exclusive du son (§8.3) ------------------------------------
+//
+// The swap rewrites the `sfx/` of ONE folder - the active version's, for a
+// managed car - while the active sound is recorded per car. Hence the rule
+// that keeps the two in step: only the active version carries a sound mod,
+// and the original kept aside is that version's own, taken when it leaves
+// its stock sound. A car that changes version takes the mod off the version
+// it leaves first (`leave_version`). Before that rule, an update laid its own
+// sound under a screen still saying "mod on", and "stock sound" then wrote
+// the previous version's original into it, destroying the one it shipped
+// with (real bug, 2026-11-29).
 
-/// Active un mod de son : remplace réellement le `sfx/` de la voiture par les
-/// fichiers du mod (bascule exclusive). Le son d'origine est **sauvegardé une
-/// fois** pour pouvoir y revenir — jamais détruit irréversiblement (§8.3).
+/// A sound mod taken off its car because the car changed version (§8.3):
+/// what a report says, and what "lay it again" needs.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct SoundOff {
+    pub sub_id: String,
+    pub name: String,
+}
+
+impl From<overlay::SubModRow> for SoundOff {
+    fn from(sub: overlay::SubModRow) -> Self {
+        SoundOff {
+            name: sub.display_name_user.unwrap_or(sub.name),
+            sub_id: sub.id,
+        }
+    }
+}
+
+/// The sound mod on for `parent_id`, named as a report names it.
+pub(crate) fn sound_on(conn: &Connection, parent_id: &str) -> Option<SoundOff> {
+    active_sound(conn, parent_id).map(SoundOff::from)
+}
+
+/// The sound mod the base says is on for `parent_id`. A base that cannot be
+/// read answers "none", logged: every caller then leaves the files as they are.
+fn active_sound(conn: &Connection, parent_id: &str) -> Option<overlay::SubModRow> {
+    overlay::list_subs_for_parent(conn, parent_id)
+        .map_err(|e| log::warn!("sounds of {parent_id} not listed: {e}"))
+        .ok()?
+        .into_iter()
+        .find(|s| s.sub_type == "SOUND" && s.is_active)
+}
+
+/// The sound mod of `parent_id` whose files `dir` holds, byte for byte. Sizes
+/// are compared first (`identity::content_differs`): an original sound costs a
+/// walk of the folders, only a folder that really holds a mod is read.
+fn sound_mod_held_by(conn: &Connection, cfg: &AppConfig, parent_id: &str, dir: &Path) -> Option<String> {
+    if !dir.is_dir() {
+        return None;
+    }
+    overlay::list_subs_for_parent(conn, parent_id)
+        .ok()?
+        .into_iter()
+        .filter(|s| s.sub_type == "SOUND" && !s.is_skeleton())
+        .find(|s| {
+            crate::libpath::resolve(cfg.library_path.as_deref(), &s.library_path)
+                .is_some_and(|stored| crate::identity::content_differs(dir, &stored).is_ok_and(|differs| !differs))
+        })
+        .map(|s| s.id)
+}
+
+/// The `sfx/` folders of the complete versions of a managed car, active one
+/// included.
+fn version_sfx_dirs(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> Vec<(String, PathBuf)> {
+    overlay::get_versions(conn, parent_id)
+        .map_err(|e| log::warn!("versions of {parent_id} not listed: {e}"))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|v| !v.is_skeleton())
+        .filter_map(|v| {
+            crate::libpath::resolve(cfg.library_path.as_deref(), &v.library_path).map(|dir| (v.id, dir.join("sfx")))
+        })
+        .collect()
+}
+
+/// Takes the sound mod off the active version before the car leaves it -
+/// another version made active, or this one's files laid again (§8.3). The
+/// version gets its own sound back, and the mod is off: what the caller
+/// reports, and lays again if the user asks. `None` when no sound was on.
+///
+/// Never fails: the car changes version either way. If the original cannot be
+/// put back, the base still says the mod is off - the version coming in
+/// plays its own sound - and the version left, still holding the mod's
+/// files, is what the startup net puts right (`settle_sound_versions`).
+pub(crate) fn leave_version(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> Option<SoundOff> {
+    let off = sound_on(conn, parent_id)?;
+    if let Err(e) = put_original_back(conn, cfg, parent_id) {
+        log::warn!(
+            "sound {} taken off {parent_id}: original not put back - {e}",
+            off.sub_id
+        );
+        if let Err(e) = overlay::set_active_sound(conn, parent_id, None) {
+            log::warn!("sound {} of {parent_id} still recorded as on: {e}", off.sub_id);
+        }
+    }
+    Some(off)
+}
+
+/// Switches a sound mod on: the car's `sfx/` really is replaced by the mod's
+/// files (exclusive swap). The active version's own sound is **put aside**
+/// when the car leaves its stock sound, to come back to - never destroyed
+/// for good (§8.3).
 pub fn activate_sound(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<(), String> {
     let sub = overlay::get_sub_mod(conn, sub_id)
         .map_err(|e| e.to_string())?
@@ -283,14 +381,7 @@ pub fn activate_sound(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Resul
     // An interrupted swap may have set the car's `sfx/` aside: put it back
     // before the first backup reads it, or the backup would be of nothing.
     settle_leftovers(&sfx)?;
-
-    // Sauvegarde du son d'origine, une seule fois (préserve le vrai original).
-    if !backup.exists() {
-        std::fs::create_dir_all(&backup).map_err(|e| e.to_string())?;
-        if sfx.is_dir() {
-            archive::copy_dir(&sfx, &backup).map_err(|e| format!("sauvegarde du son d'origine : {e}"))?;
-        }
-    }
+    keep_original_aside(conn, cfg, &sub.parent_id, &sfx, &backup)?;
 
     let sound_dir = crate::libpath::resolve(cfg.library_path.as_deref(), &sub.library_path)
         .ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
@@ -303,24 +394,86 @@ pub fn activate_sound(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Resul
     try_redeploy_host(conn, cfg, &sub.parent_id)
 }
 
+/// Puts the active version's own `sfx/` aside, before a mod replaces it.
+///
+/// Taken afresh each time the car leaves its stock sound: a copy kept from an
+/// earlier version would come back into this one on "stock sound" (§8.3).
+/// Three cases leave whatever is already aside untouched, copying nothing:
+/// - a sound mod is already on: `sfx/` holds that mod, not the original;
+/// - `sfx/` holds a sound mod while the base says none (left so by a version
+///   of the app before the rule): taken as the original, it would replace
+///   the real one for good;
+/// - another version of the car still holds a mod's files: what is aside may
+///   be the only copy of ITS original, which the startup net could not place
+///   (`settle_sound_versions`).
+fn keep_original_aside(
+    conn: &Connection,
+    cfg: &AppConfig,
+    parent_id: &str,
+    sfx: &Path,
+    backup: &Path,
+) -> Result<(), String> {
+    if active_sound(conn, parent_id).is_some() {
+        return Ok(());
+    }
+    if let Some(held) = sound_mod_held_by(conn, cfg, parent_id, sfx) {
+        log::warn!("sound of {parent_id}: sfx/ holds the mod {held} while none is on, not kept as the original");
+        return Ok(());
+    }
+    if backup.exists() {
+        let elsewhere = version_sfx_dirs(conn, cfg, parent_id)
+            .into_iter()
+            .filter(|(_, dir)| dir != sfx)
+            .any(|(_, dir)| sound_mod_held_by(conn, cfg, parent_id, &dir).is_some());
+        if elsewhere {
+            log::warn!("sound of {parent_id}: another version holds a sound mod, the original aside is left as it is");
+            return Ok(());
+        }
+        std::fs::remove_dir_all(backup).map_err(|e| format!("original sound kept aside: {e}"))?;
+    }
+    std::fs::create_dir_all(backup).map_err(|e| e.to_string())?;
+    if sfx.is_dir() {
+        archive::copy_dir(sfx, backup).map_err(|e| format!("original sound put aside: {e}"))?;
+    }
+    Ok(())
+}
+
 /// Restaure le son d'origine d'une voiture (désactive le mod de son actif).
 pub fn restore_sound(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> Result<(), String> {
-    let backup = sound_backup_dir(cfg, parent_id)?;
-    let record = || overlay::set_active_sound(conn, parent_id, None).map_err(|e| e.to_string());
-    if backup.is_dir() {
-        let sfx = parent_subdir(conn, cfg, parent_id, "sfx").ok_or(crate::errors::TARGET_CAR_UNKNOWN)?;
-        swap_sfx(&sfx, &backup, record)?;
-    } else {
-        record()?;
-    }
+    put_original_back(conn, cfg, parent_id)?;
     // Same gap as on activation, the other way round.
     try_redeploy_host(conn, cfg, parent_id)
 }
 
-/// `<lib>/sounds/<parent>/__original__` : sauvegarde du son d'origine.
-/// `pub(crate)` pour `enginesound` : écouter « Origine » doit lire le vrai
-/// original, qui est ici dès qu'un mod a été activé une fois — et non le `sfx/`
-/// du jeu, qui contient alors le mod.
+/// Puts the active version's own sound back into its `sfx/`, the mod off.
+///
+/// Files move only while a mod is on: with none, `sfx/` already is the
+/// original, and a copy an earlier version left aside would overwrite it
+/// (§8.3). Once back, the copy aside goes - it is in `sfx/` again, and left
+/// there it would pass for the next version's.
+fn put_original_back(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> Result<(), String> {
+    let record = || overlay::set_active_sound(conn, parent_id, None).map_err(|e| e.to_string());
+    if active_sound(conn, parent_id).is_none() {
+        return record();
+    }
+    let backup = sound_backup_dir(cfg, parent_id)?;
+    if !backup.is_dir() {
+        log::warn!("sound of {parent_id} switched off with no original aside: sfx/ keeps the mod's files");
+        return record();
+    }
+    let sfx = parent_subdir(conn, cfg, parent_id, "sfx").ok_or(crate::errors::TARGET_CAR_UNKNOWN)?;
+    swap_sfx(&sfx, &backup, record)?;
+    if let Err(e) = std::fs::remove_dir_all(&backup) {
+        log::warn!("original sound of {parent_id} back in place, its copy aside left: {e}");
+    }
+    Ok(())
+}
+
+/// `<lib>/sounds/<parent>/__original__`: the active version's own sound, put
+/// aside **while a sound mod is on** (§8.3). Outside that time, what lies
+/// there (left by a version of the app before the rule) is not the original
+/// and is not read - the `sfx/` is. `pub(crate)` for the game folder screen,
+/// which names it for a sound on.
 pub(crate) fn sound_backup_dir(cfg: &AppConfig, parent_id: &str) -> Result<PathBuf, String> {
     let lib = cfg.library_path.as_ref().ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
     Ok(lib.join("sounds").join(parent_id).join("__original__"))
@@ -461,6 +614,133 @@ pub fn recover_interrupted_swaps(conn: &Connection, cfg: &AppConfig) -> usize {
         }
     }
     recovered
+}
+
+/// Startup net for the cars a version of the app before the per-version rule
+/// left out of step (§8.3). Returns how many cars it changed.
+///
+/// Only what can be put right without a doubt is: the rest is logged and
+/// left as it is - a wrong original laid with confidence would be worse than
+/// the state found, and "Reinstall from the archive" exists for it.
+pub fn settle_sound_versions(conn: &Connection, cfg: &AppConfig) -> usize {
+    let subs = match overlay::list_subs_by_type(conn, "SOUND") {
+        Ok(subs) => subs,
+        Err(e) => {
+            log::warn!("sound versions: cannot list the sounds - {e}");
+            return 0;
+        }
+    };
+    let parents: std::collections::BTreeSet<&str> = subs.iter().map(|s| s.parent_id.as_str()).collect();
+    parents
+        .into_iter()
+        .filter(|parent| settle_car_sound(conn, cfg, parent))
+        .count()
+}
+
+/// [`settle_sound_versions`] for one managed car: whether it changed anything.
+fn settle_car_sound(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> bool {
+    let managed = overlay::get_mod(conn, parent_id)
+        .ok()
+        .flatten()
+        .is_some_and(|m| !m.is_stock && !m.showcase);
+    if !managed {
+        return false;
+    }
+    match turn_off_a_sound_not_in_place(conn, cfg, parent_id) {
+        // In step, or unreadable: nothing more to look at.
+        None => false,
+        Some(turned_off) => give_a_left_version_its_sound_back(conn, cfg, parent_id) || turned_off,
+    }
+}
+
+/// Step 1 of [`settle_car_sound`]: a sound announced on that the active
+/// version does not hold - an update laid its own sound over it. The base
+/// follows the disk, which is what the game plays. Paths and sizes only,
+/// cheap at every start; a same-sized other sound passes for the mod, and
+/// nothing changes.
+///
+/// `Some(true)`: turned off; `Some(false)`: no sound was on; `None`: the
+/// sound on is in place, or could not be checked - the car is left as it is.
+fn turn_off_a_sound_not_in_place(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> Option<bool> {
+    let Some(on) = active_sound(conn, parent_id) else {
+        return Some(false);
+    };
+    let sfx = parent_subdir(conn, cfg, parent_id, "sfx")?;
+    let stored = crate::libpath::resolve(cfg.library_path.as_deref(), &on.library_path)?;
+    if on.is_skeleton() {
+        return None;
+    }
+    match crate::identity::listing_differs(&sfx, &stored) {
+        Ok(false) => None,
+        Ok(true) => {
+            if let Err(e) = overlay::set_active_sound(conn, parent_id, None) {
+                log::warn!("sound versions {parent_id}: {e}");
+                return None;
+            }
+            log::warn!(
+                "sound versions: {} was not in {parent_id}'s active version, now off",
+                on.id
+            );
+            Some(true)
+        }
+        Err(e) => {
+            log::warn!("sound versions {parent_id}: {e}");
+            None
+        }
+    }
+}
+
+/// Step 2 of [`settle_car_sound`], with no sound on: a version that still
+/// holds a mod's files was left so by a version change, and gets back the
+/// original kept aside - but only if that copy can be nobody else's. One
+/// version holding a mod (two: which one was it taken from?), the copy not
+/// itself a mod, and not the sound of another version (then it may be that
+/// version's). Whether it put one right.
+fn give_a_left_version_its_sound_back(conn: &Connection, cfg: &AppConfig, parent_id: &str) -> bool {
+    let versions = version_sfx_dirs(conn, cfg, parent_id);
+    let holders: Vec<&(String, PathBuf)> = versions
+        .iter()
+        .filter(|(_, dir)| sound_mod_held_by(conn, cfg, parent_id, dir).is_some())
+        .collect();
+    let [(holder_id, holder_sfx)] = holders.as_slice() else {
+        if !holders.is_empty() {
+            log::warn!("sound versions {parent_id}: several versions hold a sound mod, left as they are");
+        }
+        return false;
+    };
+    let active = overlay::get_mod(conn, parent_id)
+        .ok()
+        .flatten()
+        .and_then(|m| m.active_version_id);
+    let Some(backup) = sound_backup_dir(cfg, parent_id).ok().filter(|b| b.is_dir()) else {
+        // Not worth a line at every start for the active version: its own
+        // sound may simply be stored as a mod too (an archive shipping the
+        // stock sound) - nothing to put right then.
+        if active.as_deref() != Some(holder_id.as_str()) {
+            log::warn!("sound versions {parent_id}: a version holds a sound mod, no original aside to put back");
+        }
+        return false;
+    };
+    let claimed = sound_mod_held_by(conn, cfg, parent_id, &backup).is_some()
+        || versions.iter().any(|(_, dir)| {
+            dir != holder_sfx && dir.is_dir() && crate::identity::content_differs(&backup, dir).is_ok_and(|d| !d)
+        });
+    if claimed {
+        log::warn!("sound versions {parent_id}: the original aside may be another version's, left as it is");
+        return false;
+    }
+    if let Err(e) = swap_sfx(holder_sfx, &backup, || Ok(())) {
+        log::warn!("sound versions {parent_id}: {e}");
+        return false;
+    }
+    if let Err(e) = std::fs::remove_dir_all(&backup) {
+        log::warn!("sound versions {parent_id}: original back in place, its copy aside left - {e}");
+    }
+    log::warn!("sound versions: version {holder_id} of {parent_id} got its own sound back");
+    if active.as_deref() == Some(holder_id.as_str()) {
+        super::redeploy_host(conn, cfg, parent_id);
+    }
+    true
 }
 
 #[cfg(test)]
@@ -669,7 +949,7 @@ mod tests {
     fn a_swap_killed_halfway_gives_the_car_back_the_sound_of_the_base() {
         let (_base, sfx, conn, cfg) = stock_car_with_sound("sndkill");
         activate_sound(&conn, &cfg, "s1").unwrap();
-        restore_sound(&conn, &cfg, "ks_snd").unwrap(); // the original is now kept aside
+        restore_sound(&conn, &cfg, "ks_snd").unwrap(); // the original is back, nothing aside
 
         // The state a kill leaves between the two renames.
         std::fs::rename(&sfx, transient(&sfx, SFX_OUTGOING)).unwrap();
@@ -720,6 +1000,122 @@ mod tests {
         std::fs::create_dir_all(transient(&sfx, SFX_INCOMING)).unwrap();
         assert_eq!(recover_interrupted_swaps(&conn, &cfg), 1, "one car put right");
         assert_sound(&sfx, "ORIGBANK", "the outgoing sound is the car's");
+    }
+
+    /// Adds version `v2` of `snd_car`, its own sound in its `sfx/`, made
+    /// active. Returns its `sfx/`.
+    fn second_version(conn: &Connection, library: &Path) -> PathBuf {
+        let carv = library.join("cars").join("snd_car").join("v2");
+        let sfx = carv.join("sfx");
+        std::fs::create_dir_all(&sfx).unwrap();
+        std::fs::write(sfx.join("GUIDs.txt"), b"V2").unwrap();
+        std::fs::write(sfx.join("car.bank"), b"V2BANK, ANOTHER LENGTH").unwrap();
+        let now = Local::now().to_rfc3339();
+        overlay::insert_version(
+            conn,
+            "v2",
+            "snd_car",
+            Some("2.0"),
+            None,
+            &now,
+            &carv.to_string_lossy(),
+            None,
+            "sig2",
+            &[],
+            &[],
+            &[],
+            &[],
+            None,
+        )
+        .unwrap();
+        overlay::set_active_version(conn, "snd_car", "v2").unwrap();
+        sfx
+    }
+
+    fn bank(sfx: &Path) -> String {
+        std::fs::read_to_string(sfx.join("car.bank")).unwrap()
+    }
+
+    fn is_on(conn: &Connection) -> bool {
+        overlay::get_sub_mod(conn, "s1").unwrap().unwrap().is_active
+    }
+
+    // §8.3, the state an update left with the app before the per-version
+    // rule: the mod on 1.0, then 2.0 laid with its own sound while the base
+    // still said the mod was on. At the next start, the base follows the disk
+    // and 1.0 gets back the original kept aside - which was 1.0's.
+    #[test]
+    fn the_startup_net_puts_right_a_sound_left_on_the_version_before() {
+        let (_base, library, conn, cfg) = car_with_sound("sndsettle");
+        let v1 = library.join("cars").join("snd_car").join("v1").join("sfx");
+        activate_sound(&conn, &cfg, "s1").unwrap();
+        let v2 = second_version(&conn, &library);
+        assert_eq!(bank(&v1), "MODBANK", "precondition: 1.0 holds the mod");
+
+        assert_eq!(settle_sound_versions(&conn, &cfg), 1, "one car put right");
+        assert!(!is_on(&conn), "the base says what plays: 2.0's own sound");
+        assert_eq!(bank(&v2), "V2BANK, ANOTHER LENGTH", "2.0 untouched");
+        assert_eq!(bank(&v1), "ORIGBANK", "1.0 got its own sound back");
+        assert!(
+            !sound_backup_dir(&cfg, "snd_car").unwrap().exists(),
+            "nothing left aside"
+        );
+        assert_eq!(
+            settle_sound_versions(&conn, &cfg),
+            0,
+            "and the next start finds nothing"
+        );
+    }
+
+    // The copy aside equals the sound of another version: it may be that
+    // version's, not the one holding the mod. Nothing is laid on a guess.
+    #[test]
+    fn the_startup_net_lays_no_original_it_cannot_be_sure_of() {
+        let (_base, library, conn, cfg) = car_with_sound("sndsettle2");
+        let v1 = library.join("cars").join("snd_car").join("v1").join("sfx");
+        activate_sound(&conn, &cfg, "s1").unwrap();
+        let v2 = second_version(&conn, &library);
+        overlay::set_active_sound(&conn, "snd_car", None).unwrap();
+        let backup = sound_backup_dir(&cfg, "snd_car").unwrap();
+        archive::copy_dir(&v2, &backup.with_file_name("copy")).unwrap();
+        std::fs::remove_dir_all(&backup).unwrap();
+        std::fs::rename(backup.with_file_name("copy"), &backup).unwrap();
+
+        assert_eq!(settle_sound_versions(&conn, &cfg), 0, "nothing changed");
+        assert_eq!(bank(&v1), "MODBANK", "1.0 left as it is");
+        assert!(backup.is_dir(), "the copy aside kept");
+    }
+
+    // A car whose sound is on where it should be is left alone at every start.
+    #[test]
+    fn the_startup_net_leaves_a_car_in_step_alone() {
+        let (_base, library, conn, cfg) = car_with_sound("sndsettle3");
+        activate_sound(&conn, &cfg, "s1").unwrap();
+        assert_eq!(settle_sound_versions(&conn, &cfg), 0, "nothing to put right");
+        assert!(is_on(&conn), "the sound stays on");
+        let v1 = library.join("cars").join("snd_car").join("v1").join("sfx");
+        assert_eq!(bank(&v1), "MODBANK", "and in place");
+    }
+
+    // A copy left aside by an earlier version, with no mod on, is not the
+    // original: switching a mod on takes the active version's own sound
+    // instead, and "stock sound" gives that one back.
+    #[test]
+    fn a_copy_left_aside_by_an_earlier_version_is_not_taken_for_the_original() {
+        let (_base, library, conn, cfg) = car_with_sound("sndstale");
+        activate_sound(&conn, &cfg, "s1").unwrap();
+        restore_sound(&conn, &cfg, "snd_car").unwrap();
+        // What the app before the rule left: the copy aside, kept forever.
+        let backup = sound_backup_dir(&cfg, "snd_car").unwrap();
+        let v1 = library.join("cars").join("snd_car").join("v1").join("sfx");
+        archive::copy_dir(&v1, &backup).unwrap();
+        let v2 = second_version(&conn, &library);
+
+        activate_sound(&conn, &cfg, "s1").unwrap();
+        assert_eq!(bank(&v2), "MODBANK", "the mod is laid on 2.0");
+        restore_sound(&conn, &cfg, "snd_car").unwrap();
+        assert_eq!(bank(&v2), "V2BANK, ANOTHER LENGTH", "2.0's own sound, not 1.0's");
+        assert_eq!(bank(&v1), "ORIGBANK", "1.0 untouched");
     }
 
     /// Fabrique un décor : bibliothèque, base, et les voitures données.

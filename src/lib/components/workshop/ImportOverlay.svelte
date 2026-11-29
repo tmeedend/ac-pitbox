@@ -3,11 +3,15 @@
   // déjà connu, import ambigu (mise à jour ou extension ?). Modales, parce
   // qu'elles attendent une réponse — le reste du retour d'import (progression,
   // rapport) vit dans la pile de notifications, `ImportToasts.svelte`.
+  // The last one, the sound an update took off (§8.3), blocks nothing: it is
+  // asked after the import, and closing it is an answer.
   import {
     importState,
     resolvePendingConflict,
     resolveAmbiguous,
     resolveFragment,
+    putSoundBack,
+    keepUpdateSound,
     type PendingConflict,
   } from "$lib/workshop/importState.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -118,6 +122,34 @@
       </div>
       {#if importState.pendingFragments.length > 1}
         <div class="modal-rest">{t("importOverlay.fragmentRest", { count: importState.pendingFragments.length - 1 })}</div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<!-- A sound mod an update took off its car (§8.3). Asked last and after the
+     import: nothing waits on it, and closing it is an answer - the update's
+     own sound, already playing. -->
+{#if importState.pendingSounds.length && !importState.pendingConflicts.length && !importState.pendingAmbiguous.length && !importState.pendingFragments.length}
+  {@const s = importState.pendingSounds[0]}
+  <div class="modal-backdrop">
+    <div class="modal">
+      <h3>{t("importOverlay.soundOffTitle")}</h3>
+      <p>
+        {s.version
+          ? t("importOverlay.soundOffBody", { sound: s.sound.name, car: s.carName, version: s.version })
+          : t("importOverlay.soundOffBodyNoVersion", { sound: s.sound.name, car: s.carName })}
+      </p>
+      <div class="modal-actions">
+        <button class="btn" type="button" onclick={() => putSoundBack(s.carId, s.sound)}>
+          {t("importOverlay.soundPutBack", { sound: s.sound.name })}
+        </button>
+        <button class="btn btn-primary" type="button" onclick={() => keepUpdateSound(s)}>
+          {t("importOverlay.soundKeepUpdate")}
+        </button>
+      </div>
+      {#if importState.pendingSounds.length > 1}
+        <div class="modal-rest">{t("importOverlay.soundRest", { count: importState.pendingSounds.length - 1 })}</div>
       {/if}
     </div>
   </div>

@@ -738,6 +738,10 @@
   },
   "detail": {
     "backTooltip": "Back to the list",
+    "switchSoundTitle": "Switch version",
+    "switchSoundBody": "The sound \"{sound}\" is on. On version {version}, it may no longer match the car.",
+    "switchSoundKeep": "Keep \"{sound}\"",
+    "switchSoundStock": "Sound of version {version}",
     "preview3dLoading": "Preparing",
     "preview3dStage": {
       "geometry": "Geometry",
@@ -1382,6 +1386,7 @@
     "capture": "Capture active state",
     "captureHint": "The profile remembers everything currently active: mods (with their version), Other mods and Apps.",
     "appliedReport": "{name} applied — {activated} activated, {deactivated} deactivated",
+    "soundOff": "{car}: sound \"{sound}\" switched off, the car changed version",
     "empty": "No profile. Activate mods, then capture the state above.",
     "modCount": "{count} mod(s)",
     "apply": "Apply"
@@ -1508,6 +1513,14 @@
     "chooseExtension": "Extension (replaces nothing)",
     "chooseUpdate": "Update (replaces)",
     "ambiguousRest": "{count} more to decide",
+    "soundOffTitle": "Engine sound",
+    "soundOffBody": "The sound \"{sound}\" was on for {car}. Version {version} now plays its own sound; put back, \"{sound}\" may no longer match it.",
+    "soundOffBodyNoVersion": "The sound \"{sound}\" was on for {car}. The new version now plays its own sound; put back, \"{sound}\" may no longer match it.",
+    "soundPutBack": "Put \"{sound}\" back",
+    "soundKeepUpdate": "Keep the update's sound",
+    "soundRest": "{count} more to decide",
+    "soundOffLine": "Sound \"{sound}\" switched off: the update plays its own",
+    "soundPutBackDone": "Sound \"{sound}\" back on",
     "skinCount": "{count} skin(s)",
     "soundCount": "{count} sound(s)",
     "subsAttached": "+ {parts} attached",
