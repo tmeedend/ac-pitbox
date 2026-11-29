@@ -260,8 +260,8 @@
   <Tabs tabs={tabItems} active={activeTab} onselect={(v) => (activeTab = v as SettingsTab)} />
 
   {#if activeTab === "ai"}
-    <!-- Lié au même `config` : l'interrupteur prend effet à l'enregistrement. -->
-    <AiConnectorTab bind:config />
+    <!-- Hors du flux Enregistrer : l'interrupteur s'applique tout de suite. -->
+    <AiConnectorTab />
   {:else if activeTab === "wiki"}
     <p class="lbl-sub">{t("settings.tabWikiHint")}</p>
     <WikiTab bind:config />

@@ -1965,7 +1965,8 @@
     "linkRefused": "Pit Box does not download this address.",
     "linkTooLarge": "Download stopped: over 16 GB.",
     "downloadsFolderNotFound": "Downloads folder not found.",
-    "mcpBridgeMissing": "The AI connector's bridge (pitbox-mcp.exe) is missing beside Pit Box: reinstall Pit Box to connect an assistant."
+    "mcpBridgeMissing": "The AI connector's bridge (pitbox-mcp.exe) is missing beside Pit Box: reinstall Pit Box to connect an assistant.",
+    "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log."
   },
   "pack": {
     "tabMembers": "Mods",

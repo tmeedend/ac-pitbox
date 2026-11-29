@@ -9,6 +9,9 @@ export interface ClientSeen {
 }
 
 export interface McpStatus {
+  /** The switch, as `config.json` holds it. */
+  enabled: boolean;
+  /** Serving the pipe; switched on but not running: it could not start. */
   running: boolean;
   /** Since Pit Box started, the most recent first. */
   clients: ClientSeen[];
@@ -22,6 +25,12 @@ export interface McpStatus {
 export interface DraftArrived {
   id: string;
   client: string;
+}
+
+/** Writes the switch and applies it at once (MCP§3). A write: no silent
+ * fallback, the caller shows the error. */
+export function setMcpEnabled(enabled: boolean): Promise<void> {
+  return invoke<void>("mcp_set_enabled", { enabled });
 }
 
 export function mcpStatus(): Promise<McpStatus> {

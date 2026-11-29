@@ -70,8 +70,10 @@ quelle que soit l'architecture de Pit Box.
   part chez l'éditeur de l'IA (§6), de quoi brancher chaque client, et l'état
   (allumé ou éteint, et les clients qui ont appelé depuis le démarrage, sous
   le nom qu'ils se donnent, avec l'heure de leur dernier appel).
-  - **L'interrupteur prend effet à l'enregistrement**, comme les autres
-    réglages de l'écran. **L'éteindre coupe aussi les sessions en cours** :
+  - **L'interrupteur s'applique tout de suite**, sans attendre le bouton
+    Enregistrer de l'écran : une case cochée qui attendait se lisait comme un
+    connecteur en panne. Allumé sans tourner, le connecteur le dit (il n'a
+    pas pu démarrer). **L'éteindre coupe aussi les sessions en cours** :
     un assistant connecté perd l'accès tout de suite, pas à sa prochaine
     connexion.
   - **Claude Desktop** : un bouton écrit un paquet `.mcpb` et le montre dans

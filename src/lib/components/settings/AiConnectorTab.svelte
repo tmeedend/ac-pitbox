@@ -2,20 +2,14 @@
   // Réglages › Connecteur IA (MCP§3) : l'interrupteur, ce qui part chez
   // l'éditeur de l'IA (MCP§6), et de quoi brancher chaque client (MCP§2).
   //
-  // L'interrupteur suit le flux des autres réglages de `config.json` : il
-  // prend effet à l'enregistrement, et c'est `save_config` qui allume ou
-  // éteint le serveur. Le dire avant l'allumage, ce qui part : c'est le prix
+  // L'interrupteur s'applique tout de suite, hors du bouton Enregistrer de
+  // l'écran : une case cochée qui attendait l'enregistrement se lisait comme
+  // un connecteur en panne. Dire avant l'allumage ce qui part : c'est le prix
   // du service, et la seule chose que l'utilisateur ne peut pas deviner.
   import Field from "$lib/components/ui/Field.svelte";
   import { t } from "$lib/i18n/index.svelte";
-  import type { AppConfig } from "$lib/config";
   import { errorText } from "$lib/errors";
-  import { installInClaude, mcpStatus, type McpStatus } from "$lib/mcp/connector";
-
-  interface Props {
-    config: AppConfig;
-  }
-  const { config = $bindable() }: Props = $props();
+  import { installInClaude, mcpStatus, setMcpEnabled, type McpStatus } from "$lib/mcp/connector";
 
   let status = $state<McpStatus | null>(null);
   let message = $state<string | null>(null);
@@ -35,6 +29,16 @@
     const timer = setInterval(() => void refresh(), 5000);
     return () => clearInterval(timer);
   });
+
+  async function onSwitch(enabled: boolean) {
+    message = null;
+    try {
+      await setMcpEnabled(enabled);
+    } catch (e) {
+      message = errorText(e);
+    }
+    await refresh();
+  }
 
   async function onInstall() {
     message = null;
@@ -64,7 +68,12 @@
 <div class="tab">
   <Field hint={t("mcp.enabledHint")}>
     <label class="check">
-      <input type="checkbox" bind:checked={config.prefs.mcp_connector} />
+      <input
+        type="checkbox"
+        checked={status?.enabled ?? false}
+        disabled={!status}
+        onchange={(e) => onSwitch((e.currentTarget as HTMLInputElement).checked)}
+      />
       <span>{t("mcp.enabled")}</span>
     </label>
   </Field>
@@ -78,6 +87,9 @@
         {/each}
       </p>
     </Field>
+    {#if status.enabled && !status.running}
+      <p class="warnbox">{t("errors.mcpNotStarted")}</p>
+    {/if}
     {#if !status.bridge_found}
       <p class="warnbox">{t("errors.mcpBridgeMissing")}</p>
     {/if}

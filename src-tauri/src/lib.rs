@@ -258,6 +258,7 @@ pub fn run() {
             commands::session::weather_conditions,
             commands::championship::championship_list,
             commands::mcp::mcp_status,
+            commands::mcp::mcp_set_enabled,
             commands::mcp::mcp_install_claude,
             commands::championship::championship_view,
             commands::championship::championship_create,

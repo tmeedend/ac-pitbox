@@ -1965,7 +1965,8 @@
     "linkRefused": "Pit Box ne télécharge pas cette adresse.",
     "linkTooLarge": "Téléchargement arrêté : plus de 16 Go.",
     "downloadsFolderNotFound": "Dossier Téléchargements introuvable.",
-    "mcpBridgeMissing": "Le pont du connecteur IA (pitbox-mcp.exe) manque à côté de Pit Box : réinstallez Pit Box pour connecter un assistant."
+    "mcpBridgeMissing": "Le pont du connecteur IA (pitbox-mcp.exe) manque à côté de Pit Box : réinstallez Pit Box pour connecter un assistant.",
+    "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box."
   },
   "pack": {
     "tabMembers": "Mods",

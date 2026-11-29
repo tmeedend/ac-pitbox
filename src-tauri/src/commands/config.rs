@@ -18,14 +18,14 @@ pub fn get_config(app: AppHandle) -> AppConfig {
 /// jusqu'au lancement suivant. Même angle mort en changeant de dossier de jeu
 /// depuis les Réglages, où l'index restait celui de l'ancienne install.
 #[tauri::command]
-pub fn save_config(app: AppHandle, db: State<Db>, config: AppConfig) -> Result<(), String> {
+pub fn save_config(app: AppHandle, db: State<Db>, mut config: AppConfig) -> Result<(), String> {
     let before = crate::config::load(&app);
+    // The AI connector's switch has its own command, applied at once
+    // (`mcp_set_enabled`, MCP§3): the Settings screen holds a copy of the
+    // config read when it opened, which must not switch it back.
+    config.prefs.mcp_connector = before.prefs.mcp_connector;
     let previous = before.ac_install_path;
     crate::config::save(&app, &config)?;
-    // The AI connector follows its switch at once (MCP§3).
-    if before.prefs.mcp_connector != config.prefs.mcp_connector {
-        super::mcp::apply(&app, config.prefs.mcp_connector);
-    }
 
     let Some(ac) = config.ac_install_path.as_ref() else {
         return Ok(());

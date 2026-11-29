@@ -130,13 +130,20 @@ pub fn stop(app: &AppHandle) {
     }
 }
 
-/// Follows the switch of `config.json`, saved from the Settings.
-pub fn apply(app: &AppHandle, enabled: bool) {
+/// The switch (MCP§3): written to `config.json` and applied at once — a
+/// box ticked in Settings that waited for "Save" read as a connector that
+/// does not work (reported on first use, 2026-11-29).
+#[tauri::command]
+pub fn mcp_set_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut cfg = crate::config::load(&app);
+    cfg.prefs.mcp_connector = enabled;
+    crate::config::save(&app, &cfg)?;
     if enabled {
-        start(app);
+        start(&app);
     } else {
-        stop(app);
+        stop(&app);
     }
+    Ok(())
 }
 
 /// The bridge and the Pit Box it is to trust: both beside the running app.
@@ -153,6 +160,9 @@ pub struct ClientSeen {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct McpStatus {
+    /// The switch, as `config.json` holds it.
+    pub enabled: bool,
+    /// Serving the pipe. Switched on but not running: it could not start.
     pub running: bool,
     /// Since Pit Box started, the most recent first.
     pub clients: Vec<ClientSeen>,
@@ -181,6 +191,7 @@ pub fn mcp_status(app: AppHandle) -> Result<McpStatus, String> {
     clients.sort_by(|a, b| b.last_call.cmp(&a.last_call));
     let (bridge, pitbox) = exes()?;
     Ok(McpStatus {
+        enabled: crate::config::load(&app).prefs.mcp_connector,
         running,
         clients,
         bridge_found: bridge.is_file(),
