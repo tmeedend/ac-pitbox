@@ -117,7 +117,8 @@ de reprendre. En cas d'écart, la spec fait foi.
       cachée (le réglage « Open-Meteo » de `base-live` appelle Weatherbit), et
       la météo du moment lue chez Open-Meteo pour l'écran — indicative, le jeu
       interroge OpenWeather avec une clé que Pit Box ne peut pas utiliser.
-      **Pit Box écrit des plans au format Pure** (2026-11-28, à faire) : un plan
+      **Pit Box écrit des plans au format Pure** (2026-11-28, à faire ; le
+      lot 4 du connecteur IA en dépend, MCP§9) : un plan
       Pit Box n'est joué que par `base-schedule`, cinq créneaux égaux en temps
       réel, sans lien avec l'horloge accélérée du jeu ; Pure, lui, joue des
       plans à segments de durées libres sur sa propre horloge (`timemulti`).
@@ -228,9 +229,11 @@ de reprendre. En cas d'écart, la spec fait foi.
         contexte (`sessions_dir`), les tests auraient écrit dans le vrai
         dossier de Content Manager de la machine. **Pas essayé** avec un vrai
         assistant ni regardé à l'écran ;
-      - les lots dans l'ordre : brouillons de championnat, téléchargements
-        proposés (fait), sessions et grilles (fait), puis plans météo — ce dernier attend
-        l'écriture de plans au format Pure (entrée Plans météo).
+      - **reste le lot 4, les plans météo** (MCP§9) : l'IA crée un plan météo
+        nommé de la bibliothèque. **Bloqué** par « Pit Box écrit des plans au
+        format Pure » (entrée Plans météo) : sans lui, un plan s'arrête à
+        2 h 30, et c'est pour les courses longues qu'une IA servirait. Au lot 1,
+        l'IA choisit déjà un plan existant ou la météo réelle d'une date ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).
