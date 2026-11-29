@@ -96,7 +96,15 @@ fn cm_quick_drive() -> Option<PathBuf> {
 /// format. Without CM, a folder of ours, so that saving a session keeps
 /// working on a machine that only has the game.
 pub fn root(app: &AppHandle) -> Option<PathBuf> {
-    cm_quick_drive().or_else(|| app.path().app_config_dir().ok().map(|d| d.join("Quick Drive")))
+    match app.path().app_config_dir() {
+        Ok(dir) => Some(root_in(&dir)),
+        Err(_) => cm_quick_drive(),
+    }
+}
+
+/// [`root`], from `app_config_dir` rather than the application handle.
+pub fn root_in(config_dir: &Path) -> PathBuf {
+    cm_quick_drive().unwrap_or_else(|| config_dir.join("Quick Drive"))
 }
 
 /// Our own subfolder. `pub` because the startup backup copies it: saved
@@ -142,13 +150,23 @@ fn sanitize(name: &str) -> String {
 /// Synchronous write (`std::fs::write`): the command returns once the bytes
 /// are on disk, which is the whole reason saved sessions left `localStorage`.
 pub fn save(app: &AppHandle, name: &str, setup: &RaceSetup, snapshot: &Value) -> Result<String, String> {
-    let dir = own_dir(app).ok_or("dossier de presets indisponible")?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = own_dir(app).ok_or("preset folder unavailable")?;
+    save_in(&dir, name, setup, snapshot)
+}
+
+/// [`save`], into a given folder of ours.
+pub fn save_in(dir: &Path, name: &str, setup: &RaceSetup, snapshot: &Value) -> Result<String, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let preset = preset_with_block(setup, snapshot)?;
-    let path = dir.join(format!("{}.cmpreset", sanitize(name)));
+    let path = preset_path(dir, name);
     let text = serde_json::to_string(&preset).map_err(|e| e.to_string())?;
-    std::fs::write(&path, text).map_err(|e| format!("écriture du preset {} échouée : {e}", path.display()))?;
+    std::fs::write(&path, text).map_err(|e| format!("writing preset {} failed: {e}", path.display()))?;
     Ok(path.display().to_string())
+}
+
+/// Where a session of this name is saved in a folder of ours.
+pub fn preset_path(dir: &Path, name: &str) -> PathBuf {
+    dir.join(format!("{}.cmpreset", sanitize(name)))
 }
 
 /// The file we write: an ordinary Quick Drive preset, plus our block.
@@ -199,7 +217,7 @@ fn is_inside(root: &Path, target: &Path) -> bool {
     target.starts_with(&root)
 }
 
-fn read_preset(path: &Path) -> Option<Value> {
+pub(crate) fn read_preset(path: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
 }
