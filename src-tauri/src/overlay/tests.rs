@@ -30,6 +30,7 @@ fn every_listing_runs_on_a_fresh_database() {
     list_teams(&conn).expect("team");
     list_user_rulesets(&conn).expect("championship_ruleset");
     load_championship(&conn, "x").expect("championship rounds and entries");
+    championship_proposal(&conn, "x").expect("championship proposal");
     usage_marks(&conn).expect("usage");
     drop(base);
 }
@@ -50,6 +51,51 @@ fn a_usage_written_before_the_distance_elsewhere_keeps_its_launches() {
     let marks = usage_marks(&conn).expect("the migration put the column back");
     assert!(marks.launched.contains("lanzo"), "the launch is still there");
     assert!(marks.elsewhere_km.is_empty(), "driven nowhere else");
+}
+
+/// Rule (MCP§5): a championship written before the AI connector existed
+/// reads as made by the user — no proposal, so the connector never rewrites it.
+#[test]
+fn a_championship_written_before_the_connector_reads_as_the_users() {
+    let base = crate::testutil::temp_dir("db-old-championship");
+    let path = base.join("overlay.sqlite");
+    {
+        let conn = open(&path).unwrap();
+        conn.execute(
+            "INSERT INTO championship (id, name, ruleset_id, created_at, updated_at)
+             VALUES ('ch-old', 'Old season', 'builtin-f1', '2026-01-01', '2026-01-01')",
+            [],
+        )
+        .unwrap();
+        conn.execute("ALTER TABLE championship DROP COLUMN proposed_by", [])
+            .unwrap();
+        conn.execute("ALTER TABLE championship DROP COLUMN proposed_digest", [])
+            .unwrap();
+        assert!(
+            championship_proposal(&conn, "ch-old").is_err(),
+            "the guard: the columns are really gone"
+        );
+    }
+    let conn = open(&path).expect("opening an older database");
+    assert_eq!(
+        championship_proposal(&conn, "ch-old").expect("the migration put the columns back"),
+        None,
+        "made by the user"
+    );
+    assert!(
+        load_championship(&conn, "ch-old").unwrap().is_some(),
+        "the season itself still reads"
+    );
+    let proposal = Proposal {
+        client: "Claude".into(),
+        digest: "abc".into(),
+    };
+    set_championship_proposal(&conn, "ch-old", &proposal).unwrap();
+    assert_eq!(
+        championship_proposal(&conn, "ch-old").unwrap(),
+        Some(proposal),
+        "the mark is kept"
+    );
 }
 
 /// Rule: what a `ui_*.json` stored before its reading dropped the invisible

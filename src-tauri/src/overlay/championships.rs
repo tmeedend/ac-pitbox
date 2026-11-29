@@ -69,6 +69,39 @@ pub fn list_championships(conn: &Connection) -> rusqlite::Result<Vec<Championshi
     rows.collect()
 }
 
+/// A draft the AI connector wrote (MCP§5): who proposed it, and the digest of
+/// the season as written then.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Proposal {
+    pub client: String,
+    pub digest: String,
+}
+
+/// `None` for a championship the user made, or one that does not exist.
+pub fn championship_proposal(conn: &Connection, id: &str) -> rusqlite::Result<Option<Proposal>> {
+    conn.query_row(
+        "SELECT proposed_by, proposed_digest FROM championship WHERE id = ?1",
+        [id],
+        |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?)),
+    )
+    .optional()
+    .map(|row| match row {
+        Some((Some(client), Some(digest))) => Some(Proposal { client, digest }),
+        _ => None,
+    })
+}
+
+/// Marks a saved championship as proposed by `client`, as it stands now.
+/// `save_championship` never touches these columns: the mark survives the
+/// user's edits, and only the digest tells they happened.
+pub fn set_championship_proposal(conn: &Connection, id: &str, proposal: &Proposal) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE championship SET proposed_by = ?2, proposed_digest = ?3 WHERE id = ?1",
+        params![id, proposal.client, proposal.digest],
+    )?;
+    Ok(())
+}
+
 pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option<Championship>> {
     let head = conn
         .query_row(

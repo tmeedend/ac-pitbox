@@ -1,0 +1,304 @@
+use super::*;
+use crate::config::AppConfig;
+use crate::testutil::TempDir;
+
+fn library() -> (TempDir, Connection) {
+    let base = crate::testutil::temp_dir("mcp-drafts");
+    let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+    for (id, kind) in [("ks_ferrari_488_gt3", "Car"), ("ks_monza", "Track")] {
+        overlay::upsert_mod(&conn, id, kind, None, Some(id), "h", None, "2026-01-01").unwrap();
+    }
+    (base, conn)
+}
+
+fn run<T>(conn: &Connection, f: impl FnOnce(&Context) -> T) -> T {
+    let cfg = AppConfig::default();
+    let grids = serde_json::json!({});
+    let dir = crate::testutil::temp_dir("mcp-drafts-config");
+    let ctx = Context {
+        conn,
+        cfg: &cfg,
+        config_dir: &dir,
+        saved_grids: &grids,
+        saved_sessions: &[],
+    };
+    f(&ctx)
+}
+
+/// A proposal that fits the library above: one round at Monza, the player
+/// and one opponent in a new team.
+fn proposal() -> DraftInput {
+    serde_json::from_value(serde_json::json!({
+        "name": "GT3 Sprint Cup",
+        "teams": [{"key": "scuderia", "name": "Scuderia Test", "color": "#ff0000"}],
+        "rounds": [{"track_id": "ks_monza"}],
+        "entries": [
+            {"is_player": true, "driver_name": "Someone", "car_id": "ks_ferrari_488_gt3", "team": "scuderia"},
+            {"car_id": "ks_ferrari_488_gt3", "driver_name": "Rival", "team": "scuderia"}
+        ]
+    }))
+    .unwrap()
+}
+
+/// MCP§5: a proposal is saved as a draft, whatever it says, with ids and
+/// seeds drawn by Pit Box, the player's name left to Pit Box, the new team
+/// created and referenced, and the draft marked as proposed.
+#[test]
+fn a_proposal_becomes_a_marked_draft() {
+    let (_base, conn) = library();
+    let written = run(&conn, |ctx| {
+        create_championship_draft(ctx, "Claude", &proposal()).unwrap()
+    });
+    let id = written.id.expect("no blocking issue: written");
+    let c = overlay::load_championship(&conn, &id).unwrap().unwrap();
+    assert_eq!(c.state, ChampionshipState::Draft, "always a draft");
+    assert_eq!(c.player().unwrap().driver_name, "", "the player's name is Pit Box's");
+    assert_eq!(c.entries[1].driver_name, "Rival", "an opponent keeps its name");
+    let team = c.team_ids[0].clone();
+    assert!(
+        c.entries.iter().all(|e| e.team_id.as_deref() == Some(team.as_str())),
+        "key resolved"
+    );
+    assert_eq!(
+        written.created_teams,
+        vec!["Scuderia Test".to_string()],
+        "the new team is reported"
+    );
+    assert!(
+        overlay::list_teams(&conn).unwrap().iter().any(|t| t.id == team),
+        "team created"
+    );
+    assert_eq!(c.rounds[0].launches.len(), 1, "the season's Grand Prix weekend");
+    let proposal = overlay::championship_proposal(&conn, &id).unwrap().unwrap();
+    assert_eq!(proposal.client, "Claude", "the client is recorded");
+    assert!(
+        connector_may_edit(&conn, &c).unwrap(),
+        "untouched: still the connector's"
+    );
+}
+
+/// MCP§5: a blocking issue refuses the write — nothing saved, the issues
+/// returned for the assistant to correct.
+#[test]
+fn a_blocking_issue_saves_nothing() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.entries[1].car_id = "not_installed".into();
+    let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
+    assert_eq!(written.id, None, "refused");
+    assert!(
+        written.issues.iter().any(|i| i.code == IssueCode::CarMissing),
+        "{:?}",
+        written.issues
+    );
+    assert!(overlay::list_championships(&conn).unwrap().is_empty(), "nothing saved");
+    assert!(overlay::list_teams(&conn).unwrap().is_empty(), "not even the new team");
+}
+
+/// MCP§5: a draft the user touched is no longer the connector's — the
+/// rewrite is refused; untouched, it is accepted and a named round keeps its
+/// seed.
+#[test]
+fn a_draft_touched_by_the_user_is_no_longer_the_connectors() {
+    let (_base, conn) = library();
+    let id = run(&conn, |ctx| {
+        create_championship_draft(ctx, "Claude", &proposal()).unwrap()
+    })
+    .id
+    .unwrap();
+    let before = overlay::load_championship(&conn, &id).unwrap().unwrap();
+    let mut again = proposal();
+    again.name = "GT3 Sprint Cup, longer".into();
+    again.rounds[0].id = Some(before.rounds[0].id.clone());
+    again
+        .rounds
+        .push(serde_json::from_value(serde_json::json!({"track_id": "ks_monza"})).unwrap());
+    run(&conn, |ctx| {
+        update_championship_draft(ctx, "Claude", &id, &again).unwrap()
+    });
+    let after = overlay::load_championship(&conn, &id).unwrap().unwrap();
+    assert_eq!(after.rounds.len(), 2, "rewritten");
+    assert_eq!(
+        after.rounds[0].weather_seed, before.rounds[0].weather_seed,
+        "a named round keeps its seed"
+    );
+
+    let mut edited = after.clone();
+    edited.name = "Mine now".into();
+    overlay::save_championship(&conn, &edited, "2026-02-01").unwrap();
+    let err = run(&conn, |ctx| {
+        update_championship_draft(ctx, "Claude", &id, &again).unwrap_err()
+    });
+    assert_eq!(err.code, "NotEditableByConnector", "the user's edit hands it over");
+}
+
+/// MCP§5: a season made by the user is never rewritten by the connector.
+#[test]
+fn a_season_of_the_user_is_never_rewritten() {
+    let (_base, conn) = library();
+    let mine = champ::create(&conn, "Mine").unwrap();
+    let err = run(&conn, |ctx| {
+        update_championship_draft(ctx, "Claude", &mine.id, &proposal()).unwrap_err()
+    });
+    assert_eq!(err.code, "NotEditableByConnector", "made by the user");
+}
+
+/// MCP§5: a reference the proposal cannot resolve is refused with its code,
+/// as is a second player.
+#[test]
+fn unresolved_references_are_refused() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.entries[1].team = Some("nobody".into());
+    let err = run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err());
+    assert_eq!(err, ToolError::about("UnknownTeam", "nobody"), "an unknown team ref");
+
+    let mut p = proposal();
+    p.entries[1].is_player = true;
+    assert_eq!(
+        run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err()).code,
+        "TooManyPlayers",
+        "one player at most"
+    );
+
+    let mut p = proposal();
+    p.ruleset_id = Some("builtin-nope".into());
+    assert_eq!(
+        run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err()).code,
+        "UnknownRuleset",
+        "an unknown ruleset"
+    );
+}
+
+/// MCP§5: an assistant that loops does not fill the base.
+#[test]
+fn a_proposal_beyond_the_bounds_is_refused() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    let round = p.rounds[0].clone();
+    p.rounds = vec![round; MAX_ROUNDS + 1];
+    assert_eq!(
+        run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err()).code,
+        "TooManyRounds",
+        "over the bound"
+    );
+}
+
+/// MCP§4: a car or a track in showcase cannot run, and is refused by name.
+#[test]
+fn showcase_content_is_refused() {
+    let (_base, conn) = library();
+    let built = build(&conn, &proposal(), None).unwrap();
+    let showcase = [("Car".to_string(), "ks_ferrari_488_gt3".to_string())];
+    assert_eq!(
+        unavailable(&built.champ, &showcase).unwrap_err(),
+        ToolError::about("CarUnavailable", "ks_ferrari_488_gt3"),
+        "refused by name"
+    );
+    assert!(unavailable(&built.champ, &[]).is_ok(), "nothing in showcase");
+}
+
+/// MCP§5, CHAMP§5.5: a plan that is not in the library and a real weather
+/// without a finished day are refused before anything is written; a real
+/// weather of a past day is not, though it is not read yet.
+#[test]
+fn weather_the_launch_would_drop_is_refused() {
+    let (_base, conn) = library();
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 11, 28).unwrap();
+    let mut p = proposal();
+    p.settings.conditions.weather = WeatherChoice::Plan {
+        id: "wp-gone".into(),
+        name: "Gone".into(),
+    };
+    let built = build(&conn, &p, None).unwrap();
+    assert_eq!(
+        weather_checks(&built.champ, &[], today).unwrap_err(),
+        ToolError::about("WeatherPlanMissing", "wp-gone"),
+        "refused by id"
+    );
+    assert!(
+        weather_checks(&built.champ, &["wp-gone".into()], today).is_ok(),
+        "the plan is in the library"
+    );
+
+    p.settings.conditions.weather = WeatherChoice::Real;
+    p.rounds[0].date = Some("2026-11-28".into());
+    let built = build(&conn, &p, None).unwrap();
+    assert_eq!(
+        weather_checks(&built.champ, &[], today).unwrap_err().code,
+        "RealWeatherNeedsPastDate",
+        "today is not over"
+    );
+    p.rounds[0].date = Some("1998-09-13".into());
+    let built = build(&conn, &p, None).unwrap();
+    assert!(weather_checks(&built.champ, &[], today).is_ok(), "a finished day");
+    let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
+    assert!(
+        written.id.is_some(),
+        "an unread real weather does not refuse: {:?}",
+        written.issues
+    );
+}
+
+/// MCP§5: a rewrite that names again the team and the ruleset its first
+/// version created reuses them — the library does not fill with copies.
+#[test]
+fn a_rewrite_reuses_what_the_first_version_created() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.ruleset =
+        Some(serde_json::from_value(serde_json::json!({"name": "Sprint scale", "points": [10, 6, 3]})).unwrap());
+    let first = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
+    let id = first.id.expect("written");
+    assert_eq!(
+        first.created_ruleset.as_deref(),
+        Some("Sprint scale"),
+        "created the first time"
+    );
+    let again = run(&conn, |ctx| update_championship_draft(ctx, "Claude", &id, &p).unwrap());
+    assert!(again.created_teams.is_empty(), "the team is the library's now");
+    assert_eq!(again.created_ruleset, None, "the ruleset too");
+    assert_eq!(overlay::list_teams(&conn).unwrap().len(), 1, "one team in the library");
+    assert_eq!(
+        overlay::list_user_rulesets(&conn).unwrap().len(),
+        1,
+        "one ruleset in the library"
+    );
+}
+
+/// MCP§5: the same team twice in a proposal is refused rather than resolved
+/// silently onto one of them.
+#[test]
+fn a_team_named_twice_is_refused() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.teams.push(p.teams[0].clone());
+    assert_eq!(
+        run(&conn, |ctx| validate_championship(ctx, &p).unwrap_err()).code,
+        "DuplicateTeam",
+        "two teams under one key"
+    );
+}
+
+/// MCP§5, CHAMP§5.5: the real weather Pit Box reads after the save is not
+/// an edit of the user — the draft stays the connector's.
+#[test]
+fn the_real_weather_read_after_the_save_is_not_an_edit() {
+    let (_base, conn) = library();
+    let id = run(&conn, |ctx| {
+        create_championship_draft(ctx, "Claude", &proposal()).unwrap()
+    })
+    .id
+    .unwrap();
+    let mut c = overlay::load_championship(&conn, &id).unwrap().unwrap();
+    c.rounds[0].real_weather = Some(pitbox_weather::archive::WeatherArchive {
+        track_id: "ks_monza".into(),
+        track_layout: None,
+        date: "1998-09-13".into(),
+        hours: Vec::new(),
+    });
+    overlay::save_championship(&conn, &c, "2026-02-01").unwrap();
+    let stored = overlay::load_championship(&conn, &id).unwrap().unwrap();
+    assert!(stored.rounds[0].real_weather.is_some(), "the reading is stored");
+    assert!(connector_may_edit(&conn, &stored).unwrap(), "still the connector's");
+}

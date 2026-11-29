@@ -177,6 +177,15 @@ de reprendre. En cas d'écart, la spec fait foi.
         moins de 10 s à ChatGPT de bureau. Restent à vérifier en vrai : la
         version du protocole que chaque client envoie, le `manifest_version`
         du `.mcpb`, les chemins Windows des configurations ;
+      - **sous-lot 1.1 fait** (2026-11-28) : le module `src-tauri/src/mcp/`,
+        les treize lectures et les trois écritures en fonctions testées, et
+        les colonnes `proposed_by`/`proposed_digest` de `championship`. Pas
+        encore appelé : `mod mcp` porte un `#[allow(dead_code)]` que le
+        sous-lot 1.2 retire en branchant le tube ;
+      - **vu en passant** : la validation des écrans (`AppLibrary`) traite
+        une voiture en vitrine comme installée ; le connecteur la refuse de
+        son côté (`CarUnavailable`), l'écran d'un championnat ne la signale
+        pas ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
         proposés, sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).

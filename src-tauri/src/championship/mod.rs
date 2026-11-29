@@ -265,6 +265,21 @@ fn round_views(
         .collect()
 }
 
+/// Every issue of a season not run yet, the weather's included (CHAMP§13):
+/// what the AI connector checks a proposal against before writing it (MCP§5).
+/// The ruleset is passed in, since a proposal may bring one not saved yet.
+pub fn draft_issues(
+    conn: &Connection,
+    places: &Places,
+    champ: &Championship,
+    ruleset: &Ruleset,
+) -> Vec<ChampionshipIssue> {
+    let lib = AppLibrary::new(conn, places.cfg);
+    let mut issues = validate(champ, &lib, ruleset, &[]);
+    issues.extend(weather_issues(conn, places, champ, &[], &[], ruleset).0);
+    issues
+}
+
 /// The championship screen's view, read off the window: it reads the mods'
 /// folders and every launch's weather context.
 pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<ChampionshipView, String> {

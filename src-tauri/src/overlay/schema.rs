@@ -145,6 +145,12 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // The real weather of a championship round (CHAMP§5.5), read once from the
     // archive and kept: JSON, NULL for a round that never read one.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN real_weather TEXT", []);
+    // A draft proposed through the AI connector (MCP§5): the client's name, and
+    // the digest of the season as it wrote it — a season whose digest has
+    // changed since was touched by the user, and is no longer the AI's to
+    // rewrite. Both NULL for a championship the user made.
+    let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_by TEXT", []);
+    let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_digest TEXT", []);
     Ok(())
 }
 

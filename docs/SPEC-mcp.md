@@ -94,8 +94,8 @@ Les identifiants rendus sont ceux de la bibliothèque (`ks_nordschleife`,
 
 **Ce qui est lu est ce que l'utilisateur verrait.** Une voiture désactivée,
 en vitrine (`ESPACE§`) ou masquée par un filtre de l'utilisateur figure avec
-son état ; une voiture en vitrine fait échouer la validation comme une
-voiture absente, puisqu'elle ne peut pas rouler.
+son état ; une proposition qui engage une voiture ou un circuit en vitrine est
+refusée, puisqu'ils ne peuvent pas rouler.
 
 ## 5. Ce que l'IA peut écrire
 
@@ -125,18 +125,31 @@ second format à maintenir.
   arrivée avec « Ouvrir ».
 - **Un brouillon touché par l'utilisateur n'appartient plus à l'IA.** Dès que
   l'utilisateur le modifie dans Pit Box, `update_championship_draft` est
-  refusé : l'IA en crée un autre. Un championnat qui ne vient pas du
+  refusé : l'IA en crée un autre. Ce que Pit Box écrit de lui-même dans la
+  saison, la météo réelle lue après l'enregistrement, ne compte pas comme
+  une modification. Un championnat qui ne vient pas du
   connecteur ne se modifie jamais par lui.
 - **Le joueur est une ligne marquée, sans nom.** Pit Box y met le pilote de
   l'utilisateur ; l'IA ne le connaît pas et n'a pas à le connaître.
 - **Les écuries et le règlement peuvent être neufs.** Une écurie proposée qui
   n'existe pas encore est créée avec le brouillon, un règlement neuf devient
-  un règlement de l'utilisateur au nom du championnat. Le rapport de création
-  les compte. Un règlement livré ne se modifie pas (`CHAMP§9.1`).
-- **La météo générée** : l'IA choisit une intention, Pit Box tire la graine
-  (`CHAMP§13.1`). La météo réelle demande une date au format `AAAA-MM-JJ` ;
-  sa lecture se fait comme pour une manche saisie à la main (`CHAMP§5.5`),
-  jamais pendant l'appel.
+  un règlement de l'utilisateur. Le rapport de création les compte. **Rien ne
+  se crée en double** : une écurie qui porte le nom d'une écurie de la
+  bibliothèque est celle-là, un règlement identique à un règlement de
+  l'utilisateur est celui-là — une réécriture qui les nomme à nouveau ne
+  remplit pas la bibliothèque. La même écurie deux fois dans une proposition
+  est refusée. Un règlement livré ne se modifie pas (`CHAMP§9.1`).
+- **La météo** : une météo simple, un plan de la bibliothèque (Pure compris)
+  ou la météo réelle d'une date. Pit Box tire la graine de chaque manche
+  (`CHAMP§13.1`) ; une manche que la proposition reprend d'un brouillon garde
+  la sienne. Un plan absent de la bibliothèque est refusé, comme une météo
+  réelle sans jour fini à lire (`AAAA-MM-JJ`, avant aujourd'hui) : le
+  lancement les perdrait en silence. La météo réelle elle-même se lit après
+  l'enregistrement, comme pour une manche saisie à la main (`CHAMP§5.5`),
+  jamais pendant l'appel ; son absence ne refuse donc pas la création.
+- **Ce que l'IA n'envoie pas** : identifiants, graines, état, lecture de la
+  météo réelle. Pit Box les tire ou les lit ; une proposition qui les
+  inventerait n'a pas où les mettre.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
   quelques brouillons par minute. Une IA qui boucle ne remplit pas la base.
 
@@ -221,8 +234,8 @@ dans une grille enregistrée, existante ou créée dans la même conversation,
 pour qu'une grille construite une fois serve à la saison comme à une session
 seule.
 
-**Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà une intention de plan
-généré ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
+**Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà un plan de la
+bibliothèque, généré compris, ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
 de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30
 (`CHAMP§5.5`), et c'est justement pour les courses longues qu'une IA
 servirait.
