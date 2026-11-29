@@ -2,14 +2,13 @@
   import { onMount, onDestroy } from "svelte";
   import {
     getMusicConfig,
-    saveMusicConfig,
     getDefaultMusicFolders,
     emptyMusicConfig,
     type MusicConfig,
     type DefaultMusicFolders,
     type PlayMode,
   } from "$lib/music/music";
-  import { musicConfigSaved, withoutSuggestion } from "$lib/music/context.svelte";
+  import { saveMusicSettings, withoutSuggestion } from "$lib/music/context.svelte";
   import { stopPreview } from "$lib/music/preview.svelte";
   import {
     CHAMPIONSHIP_MOMENTS,
@@ -30,28 +29,55 @@
   import YoutubeAccount from "$lib/components/music/YoutubeAccount.svelte";
   import { FEATURE_CHAMPIONSHIPS, FEATURE_MUSIC_ASSIGNMENTS } from "$lib/features";
 
-  // Fichier séparé de AppConfig (music.json, §16.1) : état et sauvegarde
-  // propres à cet onglet, indépendants de la garde de navigation de
-  // Settings.svelte (qui ne porte que sur AppConfig). Tout ce qui se règle ici
-  // part au bouton Enregistrer, musiques par écran et suppression d'une
-  // orpheline comprises ; les lignes du Classement, elles, écrivent aussitôt.
+  // Fichier séparé de AppConfig (music.json, §16.1). Like every setting but
+  // three (§11), what changes here is written at once — music per screen and
+  // removing an orphan included — through the chain the lines of Classement
+  // use too (`saveMusicSettings`).
   let config = $state<MusicConfig>(emptyMusicConfig());
   let defaults = $state<DefaultMusicFolders>({ menu: "", grid: "" });
-  let saving = $state(false);
-  let saved = $state(false);
   let error = $state("");
+  /** The file as last sent, serialised: `null` until it is read, so the
+   * defaults shown meanwhile are never written over the user's file. */
+  let written: string | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
   onMount(async () => {
     try {
       const [cfg, def] = await Promise.all([getMusicConfig(), getDefaultMusicFolders()]);
       config = cfg;
+      written = JSON.stringify(cfg);
       defaults = def;
     } catch (e) {
       error = errorText(e);
     }
   });
 
-  onDestroy(() => void stopPreview());
+  function flush() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    const now = JSON.stringify(config);
+    if (written === null || now === written) return;
+    written = now;
+    saveMusicSettings(config).then(
+      () => (error = ""),
+      (e) => (error = errorText(e)),
+    );
+  }
+
+  // Debounced: a slider sends a value per pixel, and each write rewrites the
+  // whole file and restarts the engine's config. Every field is read before
+  // any early exit, so the effect follows all of them (CLAUDE.md, `$effect`).
+  $effect(() => {
+    JSON.stringify(config);
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(flush, 400);
+  });
+
+  onDestroy(() => {
+    // Leaving the tab mid-debounce must not lose the last move.
+    flush();
+    void stopPreview();
+  });
 
   const MODES: { value: PlayMode; key: string }[] = [
     { value: "off", key: "music.modeOff" },
@@ -111,20 +137,6 @@
 
   function removeAssignment(taxonomy: Taxonomy, id: string) {
     config.assignments = withAssignment(config.assignments, taxonomy, id, null);
-  }
-
-  async function save() {
-    saving = true;
-    error = "";
-    try {
-      await saveMusicConfig(config);
-      musicConfigSaved(config);
-      saved = true;
-    } catch (e) {
-      error = errorText(e);
-    } finally {
-      saving = false;
-    }
   }
 
   function fmtSeconds(ms: number): string {
@@ -308,13 +320,6 @@
 
 {#if error}<div class="errbox">{error}</div>{/if}
 
-<footer>
-  {#if saved}<span class="pill pill-ok">{t("settings.saved")}</span>{/if}
-  <button class="btn btn-primary" type="button" onclick={save} disabled={saving}>
-    {saving ? t("settings.saving") : t("settings.save")}
-  </button>
-</footer>
-
 <style>
   /* Repris de Settings.svelte : le CSS Svelte est scopé par composant, ces
      classes ne traversent pas depuis l'écran parent (§ conventions projet). */
@@ -369,14 +374,5 @@
 
   .errbox {
     margin: 12px 0;
-  }
-  footer {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
   }
 </style>

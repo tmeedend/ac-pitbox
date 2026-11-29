@@ -178,7 +178,7 @@
     "tabMusic": "Musique",
     "tabGeneralHint": "Langue, mise à l'échelle de l'interface, décor par défaut de l'aperçu 3D.",
     "tabPathsHint": "Configuration de l'environnement. Bibliothèque, overlay et règles sont des bases distinctes.",
-    "tabPreviewHint": "Aperçu 3D affiché dans la fiche d'une voiture. Les changements s'appliquent tout de suite.",
+    "tabPreviewHint": "Aperçu 3D affiché dans la fiche d'une voiture.",
     "preview3dEnabled": "Afficher l'aperçu 3D dans les fiches",
     "preview3dEnabledHint": "Décoché, les fiches voiture montrent la photo du skin. La bascule de la fiche revient au même.",
     "preview3dDriver": "Afficher le pilote au volant",
@@ -374,7 +374,7 @@
     "saving": "Enregistrement…",
     "discard": "Annuler les modifications",
     "unsavedTitle": "Modifications non enregistrées",
-    "unsavedPrompt": "Des réglages ont été modifiés (et déjà appliqués en aperçu, ex. zoom/langue) mais pas enregistrés. Enregistrer, ou annuler et revenir en arrière ?",
+    "unsavedPrompt": "Les changements de cet onglet n'ont pas été confirmés. Les garder, ou revenir en arrière ?",
     "bigpictureView": "Vue de bibliothèque en mode Big Picture",
     "bigpictureViewOption": {
       "comfortable": "Vignettes espacées",
@@ -2466,7 +2466,6 @@
     "settingHint": "Une fois par jour, Pit Box lit la liste des dernières versions publiées par les auteurs de mods — la même que Content Manager. La liste est la même pour tout le monde : rien de ta bibliothèque n'est envoyé.",
     "checkNow": "Vérifier maintenant",
     "checking": "Vérification…",
-    "saveFirst": "Enregistre d'abord",
     "upToDate": "Tous les mods sont à jour.",
     "foundCount": "{n} mise(s) à jour disponible(s).",
     "downloadPhase": "téléchargement"

@@ -178,7 +178,7 @@
     "tabMusic": "Musica",
     "tabGeneralHint": "Lingua, scala dell'interfaccia, showroom predefinito dell'anteprima 3D.",
     "tabPathsHint": "Configurazione dell'ambiente. Libreria, overlay e regole sono archivi distinti.",
-    "tabPreviewHint": "Anteprima 3D mostrata sulla scheda di un'auto. Le modifiche si applicano subito.",
+    "tabPreviewHint": "Anteprima 3D mostrata sulla scheda di un'auto.",
     "preview3dEnabled": "Mostra l'anteprima 3D sulle schede delle auto",
     "preview3dEnabledHint": "Se non selezionato, le schede mostrano la foto dello skin. L'interruttore sulla scheda fa la stessa cosa.",
     "preview3dDriver": "Mostra il pilota al volante",
@@ -374,7 +374,7 @@
     "saving": "Salvataggio…",
     "discard": "Annulla le modifiche",
     "unsavedTitle": "Modifiche non salvate",
-    "unsavedPrompt": "Alcune impostazioni sono state cambiate (e già applicate come anteprima dal vivo, es. zoom/lingua) ma non salvate. Salvare, oppure annullare e tornare indietro?",
+    "unsavedPrompt": "Le modifiche di questa scheda non sono state confermate. Tenerle, oppure tornare indietro?",
     "bigpictureView": "Vista della libreria in modalità Big Picture",
     "bigpictureViewOption": {
       "comfortable": "Miniature spaziose",
@@ -2434,7 +2434,6 @@
     "settingHint": "Una volta al giorno, Pit Box legge l'elenco delle ultime versioni pubblicate dagli autori di mod — lo stesso di Content Manager. L'elenco è uguale per tutti: nulla della tua libreria viene inviato.",
     "checkNow": "Controlla ora",
     "checking": "Controllo…",
-    "saveFirst": "Salva prima",
     "upToDate": "Tutte le mod sono aggiornate.",
     "foundCount": "{n} aggiornamento/i disponibile/i.",
     "downloadPhase": "download"

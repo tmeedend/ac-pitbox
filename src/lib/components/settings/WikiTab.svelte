@@ -14,14 +14,17 @@
   import { confirm, save } from "@tauri-apps/plugin-dialog";
   import Field from "$lib/components/ui/Field.svelte";
   import { t, availableLocales, localeNames } from "$lib/i18n/index.svelte";
-  import type { AppConfig } from "$lib/config";
-  import { countWikiManualLinks, exportWikiLinks, purgeWikiCache, setWikiLang, wikiLang } from "$lib/wiki/wiki";
+  import { countWikiManualLinks, exportWikiLinks, purgeWikiCache, setWikiLang } from "$lib/wiki/wiki";
   import { getUiPref } from "$lib/uiPrefs.svelte";
 
   interface Props {
-    config: AppConfig;
+    /** The `wiki_online` switch of `config.json`, written by the parent the
+     * moment it changes (§11): the tab used to bind it with no Save button of
+     * its own, so the switch only reached the disk through the leave prompt. */
+    online: boolean;
+    ononlinechange: (online: boolean) => void;
   }
-  const { config = $bindable() }: Props = $props();
+  const { online, ononlinechange }: Props = $props();
 
   /** Langue de lecture : vide = suivre celle de l'application (WIKI§5.1). */
   let lang = $state("");
@@ -72,7 +75,7 @@
 <div class="tab">
   <Field hint={t("wiki.onlineHint")}>
     <label class="check">
-      <input type="checkbox" bind:checked={config.prefs.wiki_online} />
+      <input type="checkbox" checked={online} onchange={(e) => ononlinechange(e.currentTarget.checked)} />
       <span>{t("wiki.online")}</span>
     </label>
   </Field>

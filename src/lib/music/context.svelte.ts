@@ -117,8 +117,8 @@ export function currentAnchor(): Anchor | null {
 
 // --- Writes ---------------------------------------------------------------
 //
-// One chain for every write of `music.json` outside the Music settings (the
-// lines of Classement): two quick picks are written in the order they were
+// One chain for every write of `music.json`, the Music settings' and the
+// lines of Classement's alike: two quick picks are written in the order they were
 // made, and a failed write does not freeze the ones after it (CLAUDE.md, rule
 // 6). A failure is returned to the caller, which shows it.
 
@@ -131,7 +131,14 @@ function write(edit: (cfg: MusicConfig) => MusicConfig): Promise<void> {
     // A key, shown translated by `errorText` under the line that failed.
     if (!current) throw new Error("errors.musicConfigUnreadable");
     const next = edit(current);
-    await saveMusicConfig(next);
+    try {
+      await saveMusicConfig(next);
+    } catch (first) {
+      // Once more before giving up: a file locked for a second by an
+      // antivirus is the usual failure.
+      console.warn("music: write failed, retrying", first);
+      await saveMusicConfig(next);
+    }
     shared.config = next;
     send();
   });
@@ -188,10 +195,12 @@ export async function moveMusicTerm(taxonomy: Taxonomy, from: string, to: string
   }));
 }
 
-/** The Music settings saved the whole file: take it as the shared copy. */
-export function musicConfigSaved(cfg: MusicConfig): void {
-  shared.config = $state.snapshot(cfg) as MusicConfig;
-  send();
+/** The Music settings write the whole file, each change as it is made
+ * (§16.1): through the same chain, so it cannot overtake a line of Classement
+ * written just before, and it becomes the shared copy. */
+export function saveMusicSettings(cfg: MusicConfig): Promise<void> {
+  const next = $state.snapshot(cfg) as MusicConfig;
+  return write(() => next);
 }
 
 // --- Facts --------------------------------------------------------------

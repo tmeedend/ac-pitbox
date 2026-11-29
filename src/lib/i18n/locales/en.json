@@ -178,7 +178,7 @@
     "tabMusic": "Music",
     "tabGeneralHint": "Language, interface scaling, default 3D preview showroom.",
     "tabPathsHint": "Environment configuration. Library, overlay, and rules are separate stores.",
-    "tabPreviewHint": "3D preview shown on a car sheet. Changes apply right away.",
+    "tabPreviewHint": "3D preview shown on a car sheet.",
     "preview3dEnabled": "Show the 3D preview on car sheets",
     "preview3dEnabledHint": "Unchecked, car sheets show the skin photo instead. The toggle on the sheet does the same thing.",
     "preview3dDriver": "Show the driver at the wheel",
@@ -374,7 +374,7 @@
     "saving": "Saving…",
     "discard": "Discard changes",
     "unsavedTitle": "Unsaved changes",
-    "unsavedPrompt": "Some settings were changed (and already applied as a live preview, e.g. zoom/language) but not saved. Save, or discard and revert?",
+    "unsavedPrompt": "The changes on this tab have not been confirmed. Keep them, or go back?",
     "bigpictureView": "Big Picture mode library view",
     "bigpictureViewOption": {
       "comfortable": "Spacious thumbnails",
@@ -2466,7 +2466,6 @@
     "settingHint": "Once a day, Pit Box reads the list of latest versions published by mod authors — the same list Content Manager uses. The list is the same for everyone: nothing about your library is sent.",
     "checkNow": "Check now",
     "checking": "Checking…",
-    "saveFirst": "Save first",
     "upToDate": "All mods are up to date.",
     "foundCount": "{n} update(s) available.",
     "downloadPhase": "download"

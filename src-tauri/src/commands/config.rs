@@ -21,11 +21,13 @@ pub fn get_config(app: AppHandle) -> AppConfig {
 pub fn save_config(app: AppHandle, db: State<Db>, mut config: AppConfig) -> Result<(), String> {
     let before = crate::config::load(&app);
     // The AI connector's switch has its own command, applied at once
-    // (`mcp_set_enabled`, MCP§3): the Settings screen holds a copy of the
-    // config read when it opened, which must not switch it back.
+    // (`mcp_set_enabled`, MCP§3): a screen's copy of the config must not
+    // switch it back.
     config.prefs.mcp_connector = before.prefs.mcp_connector;
     let previous = before.ac_install_path;
-    crate::config::save(&app, &config)?;
+    // Logged here and not only returned: the Settings screen writes on every
+    // change, and a packaged build has no console to read the front's error.
+    crate::config::save(&app, &config).inspect_err(|e| log::warn!("save_config: {e}"))?;
 
     let Some(ac) = config.ac_install_path.as_ref() else {
         return Ok(());

@@ -28,6 +28,7 @@
   import Field from "$lib/components/ui/Field.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import TuningFrame from "./TuningFrame.svelte";
+  import ConfirmBar from "./ConfirmBar.svelte";
   import { allPresets, presetName, renderTemplate } from "$lib/gridthumbs/gridThumbPrefs.svelte";
   import { preview3dFromPreset } from "$lib/gridthumbs/toPreview3d";
   import { i18n, t } from "$lib/i18n/index.svelte";
@@ -354,32 +355,17 @@
     <div class="blk-b"><Preview3dControls group="floor" /></div>
   </section>
 </TuningFrame>
-<footer>
-  {#if dirty}
-    <span class="pill pill-warn">{t("settings.unsavedTitle")}</span>
-  {:else if saved}
-    <span class="pill pill-ok">{t("settings.saved")}</span>
-  {/if}
-  <!-- Annuler revient sur les valeurs enregistrées, **y compris à l'écran** :
-       sans lui, essayer un réglage était sans retour possible dès qu'on avait
-       oublié sa valeur d'avant (retour utilisateur). -->
-  <button
-    class="btn"
-    type="button"
-    onclick={discard}
-    disabled={saving || !dirty}
-  >
-    {t("settings.discard")}
-  </button>
-  <button
-    class="btn btn-primary"
-    type="button"
-    onclick={save}
-    disabled={saving || !dirty}
-  >
-    {saving ? t("settings.saving") : t("settings.save")}
-  </button>
-</footer>
+<!-- Annuler revient sur les valeurs enregistrées, **y compris à l'écran** :
+     sans lui, essayer un réglage était sans retour possible dès qu'on avait
+     oublié sa valeur d'avant (retour utilisateur). -->
+<ConfirmBar
+  {dirty}
+  busy={saving}
+  {saved}
+  confirmLabel={t("settings.save")}
+  onconfirm={save}
+  ondiscard={discard}
+/>
 
 <style>
   /* L'aperçu occupe **une colonne**, pas toute la largeur : en pleine largeur
@@ -486,21 +472,5 @@
   }
   .errbox {
     margin-top: 10px;
-  }
-  /* Même barre que les autres onglets de Réglages (Musique, Général…) :
-     pastille d'état puis bouton, alignés à droite. */
-  footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
-    /* In sight whatever the settings' scroll, as on the thumbnails screen. */
-    position: sticky;
-    bottom: 0;
-    z-index: 4;
-    background: var(--bg);
   }
 </style>

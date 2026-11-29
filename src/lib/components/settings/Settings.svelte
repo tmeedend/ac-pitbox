@@ -9,13 +9,16 @@
   import WikiTab from "./WikiTab.svelte";
   import AiConnectorTab from "./AiConnectorTab.svelte";
   import { FEATURE_CHAMPIONSHIPS, FEATURE_GRID_THUMBS } from "$lib/features";
+  import ConfirmBar from "./ConfirmBar.svelte";
   import {
     emptyConfig,
     getConfig,
-    saveConfig,
+    updateConfig,
+    updatePrefs,
     validateConfig,
     type AppConfig,
     type ConfigValidation,
+    type Prefs,
   } from "$lib/config";
   import { t, setLocale, availableLocales, localeNames } from "$lib/i18n/index.svelte";
   import { ZOOM_LEVELS } from "$lib/shell/zoom.svelte";
@@ -44,9 +47,16 @@
 
   // Découpage en onglets (§ chantier "harmonisation" — Réglages était un seul
   // écran de 250+ lignes empilant chemins, préférences et, désormais,
-  // musique). Général/Chemins/Import partagent le même AppConfig + garde de
-  // navigation ci-dessous ; Musique gère son propre fichier séparé
-  // (`music.json`, voir MusicTab.svelte) donc son propre état.
+  // musique).
+  //
+  // **One rule for saving, §11**: a setting is written the moment it changes,
+  // except on three tabs — Paths, Thumbnails, 3D preview — which ask for a
+  // confirmation through the same bar (`ConfirmBar`) and the same question on
+  // leaving the tab. The tabs used to do it each their own way, and one of
+  // them (Wikipedia) bound `config` with no Save button at all: its switch
+  // only reached the disk through the leave prompt.
+  // General and Paths still share `config.json`: General writes `config` as
+  // it goes, Paths edits a draft (`draft`) merged in on confirmation.
   // « Import » n'est plus ici : les préférences d'une opération se consultent
   // à côté de l'opération (SPEC §7.2quater) — deux noms quasi identiques dans
   // deux endroits différents, l'un l'action et l'autre ses préférences,
@@ -82,23 +92,33 @@
     TAB_IDS.map((id) => ({ id, label: t(`settings.tab${id[0].toUpperCase()}${id.slice(1)}`) })),
   );
 
+  /** `config.json` as written: General changes it and writes it at once. */
   let config = $state<AppConfig>(emptyConfig());
-  // Instantané du dernier config enregistré (ou chargé) : sert à détecter les
-  // modifications non sauvegardées et à revenir en arrière (zoom/langue,
-  // appliqués en aperçu live avant même de cliquer Enregistrer) si l'utilisateur
-  // choisit d'annuler en quittant l'écran.
-  // A `$state`, not a plain `let`: `dirty` below compares against it, and a
-  // derived only re-runs on what it can observe. As a plain variable, saving
-  // never cleared `dirty`, so leaving the screen right after "Saved" still
-  // asked whether to save (reported with the zoom, true of every field).
-  // `raw` because it is only ever replaced whole, never mutated in place.
-  let savedConfig = $state.raw(emptyConfig());
+  /** What the Paths tab edits, written only on confirmation. A full copy so
+   * `ConfigFields` and `validate_config` keep working on an `AppConfig`; only
+   * the fields of `PATH_FIELDS` and the deploy mode are taken from it. */
+  let draft = $state<AppConfig>(emptyConfig());
   let validation = $state<ConfigValidation | null>(null);
-  let saving = $state(false);
-  let saved = $state(false);
+  /** General writes in flight: the update check reads the SAVED switch, so it
+   * waits for them. */
+  let writing = $state(0);
+  let pathsSaving = $state(false);
+  let pathsSaved = $state(false);
   let error = $state("");
 
-  const dirty = $derived(JSON.stringify(config) !== JSON.stringify(savedConfig));
+  const PATH_FIELDS = [
+    "ac_install_path",
+    "library_path",
+    "content_manager_exe",
+    "sevenzip_exe",
+    "quickbms_exe",
+    "acd_bms_script",
+  ] as const;
+
+  const pathsDirty = $derived(
+    PATH_FIELDS.some((k) => (draft[k] ?? "") !== (config[k] ?? "")) ||
+      draft.prefs.deploy_mode !== config.prefs.deploy_mode,
+  );
 
   // Scènes de showroom installées dans AC (aperçu 3D). Lues une fois au montage,
   // depuis le dossier AC **enregistré** — changer le chemin ici ne rafraîchit la
@@ -113,17 +133,15 @@
   });
 
   onMount(async () => {
-    config = await getConfig();
-    // `config` est un objet $state (proxy) : structuredClone() dessus lève
-    // DataCloneError. $state.snapshot() en tire d'abord une copie brute.
-    savedConfig = structuredClone($state.snapshot(config));
+    const read = await getConfig();
+    config = read;
+    draft = structuredClone(read);
     installedShowrooms = await listShowrooms().catch(() => []);
   });
 
   // Périphérique de contrôle (§7.4) : réglages indépendants de `config`
-  // (persistés via ui_prefs.json, pas config.json) donc hors du flux
-  // dirty/Enregistrer ci-dessus — ils s'appliquent tout de suite, comme les
-  // autres réglages de `uiPrefs.svelte.ts`.
+  // (persistés via ui_prefs.json, pas config.json) ; written at once like
+  // the rest of General, by their own module.
   //
   // Réglages ne garde que ce qui est rattrapable : le coupe-circuit global, la
   // liste des périphériques connus (débranchés compris — le label est
@@ -152,103 +170,174 @@
     });
   });
 
-  // Garde de navigation (§11) : quitter Réglages avec des changements non
-  // enregistrés propose d'enregistrer ou d'annuler (et dans ce cas, revient
-  // sur l'aperçu live déjà appliqué — zoom, langue).
-  setSectionGuard(async () => {
-    // **Deux jeux de réglages, une seule garde.** L'onglet Aperçu ne passe pas
-    // par `config` (il vit dans `ui_prefs.json`) mais il a exactement le même
-    // besoin : ses curseurs s'appliquent à l'écran sans être enregistrés, donc
-    // quitter sans demander perdrait — ou pire, validerait en silence — ce que
-    // l'utilisateur était en train d'essayer. Une seconde garde n'est pas
-    // possible, `setSectionGuard` n'a qu'un emplacement : c'est donc celle-ci
-    // qui interroge les deux.
-    // Les vignettes de la grille sont un troisième jeu, avec le même besoin :
-    // elles partagent l'onglet Aperçu, donc son bouton Enregistrer, donc sa
-    // garde.
-    const previewDirty = preview3dDirty();
-    const gridDirty = gridThumbsDirty();
-    if (!dirty && !previewDirty && !gridDirty) return true;
-    const wantsSave = await confirm(t("settings.unsavedPrompt"), {
+  // --- The three tabs that ask (§11) -----------------------------------------
+
+  type Pending = { label: string; save: () => Promise<boolean>; discard: () => void };
+
+  /** What `tab` holds unconfirmed, and how to keep or drop it; `null` when
+   * nothing is waiting (every other tab has written its changes already). */
+  function pendingOn(tab: SettingsTab): Pending | null {
+    if (tab === "paths" && pathsDirty) {
+      return { label: t("settings.save"), save: savePaths, discard: discardPaths };
+    }
+    if (tab === "preview" && preview3dDirty()) {
+      return { label: t("settings.save"), save: () => written(savePreview3dPrefs), discard: revertPreview3dPrefs };
+    }
+    if (tab === "thumbs" && gridThumbsDirty()) {
+      return { label: t("settings.gridThumbsApply"), save: () => written(saveGridThumbPrefs), discard: revertGridThumbPrefs };
+    }
+    return null;
+  }
+
+  /** Runs a confirmation; a failure is shown and keeps the user on the tab. */
+  async function written(save: () => Promise<void>): Promise<boolean> {
+    try {
+      await save();
+      return true;
+    } catch (e) {
+      error = errorText(e);
+      return false;
+    }
+  }
+
+  /** Asks what to do with `tab`'s unconfirmed changes before leaving it.
+   * `false` keeps the user on the tab: a confirmation that could not be
+   * written (paths that do not validate) must not be walked away from. */
+  async function settleTab(tab: SettingsTab): Promise<boolean> {
+    const pending = pendingOn(tab);
+    if (!pending) return true;
+    const keep = await confirm(t("settings.unsavedPrompt"), {
       title: t("settings.unsavedTitle"),
-      okLabel: t("settings.save"),
+      okLabel: pending.label,
       cancelLabel: t("settings.discard"),
     });
-    if (wantsSave) {
-      if (previewDirty) await savePreview3dPrefs();
-      if (gridDirty) await saveGridThumbPrefs();
-      if (!dirty) return true;
-      await save();
-      return validation?.is_valid ?? false;
+    if (keep) return pending.save();
+    pending.discard();
+    return true;
+  }
+
+  async function selectTab(next: SettingsTab) {
+    if (next === activeTab) return;
+    if (await settleTab(activeTab)) activeTab = next;
+  }
+
+  // Leaving Réglages asks the same question. Every tab is checked, the active
+  // one first, though leaving a tab already settled it: `setSectionGuard` has
+  // a single slot, so this guard is the only one.
+  setSectionGuard(async () => {
+    const order = [activeTab, ...TAB_IDS.filter((id) => id !== activeTab)];
+    for (const tab of order) {
+      if (!(await settleTab(tab))) {
+        activeTab = tab;
+        return false;
+      }
     }
-    // Annulé : revient sur tout ce qui a été appliqué en aperçu live.
-    if (previewDirty) revertPreview3dPrefs();
-    if (gridDirty) revertGridThumbPrefs();
-    applyZoomFor(savedConfig.prefs);
-    setLocale(savedConfig.prefs.language);
-    config = structuredClone(savedConfig);
     return true;
   });
   onDestroy(() => setSectionGuard(null));
 
   $effect(() => {
-    JSON.stringify(config);
-    saved = false;
+    JSON.stringify(draft);
+    pathsSaved = false;
     const t = setTimeout(async () => {
-      validation = await validateConfig(config);
+      validation = await validateConfig(draft);
     }, 250);
     return () => clearTimeout(t);
   });
 
-  async function save() {
-    if (!validation?.is_valid) return;
-    saving = true;
+  /** Writes the paths of the draft into `config.json`, and nothing else. */
+  async function savePaths(): Promise<boolean> {
+    if (!validation?.is_valid) return false;
+    pathsSaving = true;
     error = "";
+    const paths = $state.snapshot(draft);
     try {
-      await saveConfig(config);
-      saved = true;
-      const updatesWereOn = savedConfig.prefs.mod_updates_online;
-      savedConfig = structuredClone($state.snapshot(config));
-      // The update check follows the switch at once (§4.7): off, what was
-      // announced disappears; on, the registry is asked without waiting a day.
-      if (updatesWereOn !== config.prefs.mod_updates_online) {
-        if (config.prefs.mod_updates_online) void checkModUpdates();
-        else modUpdates.list = [];
-      }
+      const next = await updateConfig((current) => {
+        const edited: AppConfig = { ...current, prefs: { ...current.prefs, deploy_mode: paths.prefs.deploy_mode } };
+        for (const k of PATH_FIELDS) edited[k] = paths[k];
+        return edited;
+      });
+      // Only what this write changed: a General switch flipped meanwhile is
+      // queued behind it and must not be undone on screen.
+      for (const k of PATH_FIELDS) config[k] = next[k];
+      config.prefs = { ...config.prefs, deploy_mode: next.prefs.deploy_mode };
+      pathsSaved = true;
+      return true;
     } catch (e) {
       error = errorText(e);
+      return false;
     } finally {
-      saving = false;
+      pathsSaving = false;
     }
   }
 
+  function discardPaths() {
+    draft = structuredClone($state.snapshot(config));
+  }
+
+  // --- General: written at once --------------------------------------------
+
+  /** Changes General settings and writes them. Rejected when the write failed
+   * twice; the error is shown either way. */
+  async function setPrefs(patch: Partial<Prefs>): Promise<void> {
+    config.prefs = { ...config.prefs, ...patch };
+    writing += 1;
+    try {
+      await updatePrefs(patch);
+      error = "";
+    } catch (e) {
+      error = errorText(e);
+      throw e;
+    } finally {
+      writing -= 1;
+    }
+  }
+
+  /** Fire and forget: the failure is already on screen through `error`. */
+  function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
+    setPrefs({ [key]: value } as Partial<Prefs>).catch(() => {});
+  }
+
   function onLanguageChange(value: string) {
-    config.prefs.language = value || null;
+    setPref("language", value || null);
     setLocale(config.prefs.language);
   }
 
+  // Applied and written at once, like everything on General. An extreme zoom
+  // stays within reach: this field is the second of the tab, and 200 % is the
+  // highest level offered.
   function onZoomChange(value: string) {
-    config.prefs.ui_zoom = value ? Number(value) : null;
+    setPref("ui_zoom", value ? Number(value) : null);
     applyZoomFor(config.prefs);
   }
 
-  /** Live preview too, and that is the whole point: this zoom is only ever
-   * judged from inside Big Picture, and until now it applied on the NEXT entry
-   * - so, for anyone setting it from the mode itself, on nothing at all. */
+  /** At once too, and that is the whole point: this zoom is only ever judged
+   * from inside Big Picture. */
   function onBigPictureZoomChange(value: string) {
-    config.prefs.bigpicture_zoom = value ? Number(value) : null;
+    setPref("bigpicture_zoom", value ? Number(value) : null);
     applyZoomFor(config.prefs);
   }
 
   /** Les vues proposées, plus « garder la vue en cours ». */
   const BIGPICTURE_VIEWS = ["comfortable", "dense", "table", "keep"] as const;
 
-  /** Aperçu immédiat, comme pour le zoom voisin et pour la même raison : ce
-   * réglage ne se juge que depuis le Big Picture, et n'agir qu'à la prochaine
-   * entrée revient à n'agir sur rien pour qui le règle depuis le mode. */
+  /** Same reason as the zoom next to it: judged from Big Picture only. */
   function onBigPictureViewChange(value: string) {
-    config.prefs.bigpicture_view = value || null;
+    setPref("bigpicture_view", value || null);
     if (bigPictureState.active) bigPictureView.forced = forcedViewFor(config.prefs.bigpicture_view);
+  }
+
+  /** The update check follows the switch at once (§4.7): off, what was
+   * announced disappears; on, the registry is asked without waiting a day —
+   * once the switch is on disk, since that is what the backend reads. */
+  async function onModUpdatesChange(on: boolean) {
+    try {
+      await setPrefs({ mod_updates_online: on });
+    } catch {
+      return;
+    }
+    if (on) void checkModUpdates();
+    else modUpdates.list = [];
   }
 </script>
 
@@ -257,16 +346,19 @@
     <h2 class="lbl-screen">{t("settings.title")}</h2>
   </header>
 
-  <Tabs tabs={tabItems} active={activeTab} onselect={(v) => (activeTab = v as SettingsTab)} />
+  <Tabs tabs={tabItems} active={activeTab} onselect={(v) => void selectTab(v as SettingsTab)} />
+
+  <!-- Above the tab and not in it: a General write can fail from Wikipedia's
+       switch too, and Paths reports its own confirmation here. -->
+  {#if error}<div class="errbox">{error}</div>{/if}
 
   {#if activeTab === "ai"}
-    <!-- Hors du flux Enregistrer : l'interrupteur s'applique tout de suite. -->
+    <!-- L'interrupteur a sa propre commande (`mcp_set_enabled`), hors de `config`. -->
     <AiConnectorTab />
   {:else if activeTab === "wiki"}
     <p class="lbl-sub">{t("settings.tabWikiHint")}</p>
-    <WikiTab bind:config />
+    <WikiTab online={config.prefs.wiki_online} ononlinechange={(on) => setPref("wiki_online", on)} />
   {:else if activeTab === "libraries"}
-    <!-- Appliqué tout de suite (`ui_prefs.json`), hors du flux Enregistrer. -->
     <p class="lbl-sub">{t("settings.tabLibrariesHint")}</p>
     <LibrariesTab />
   {:else if activeTab === "music"}
@@ -275,9 +367,6 @@
     <p class="lbl-sub">{t("settings.tabThumbsHint")}</p>
     <ThumbsTab />
   {:else if activeTab === "preview"}
-    <!-- Réglages appliqués tout de suite, donc pas de garde de navigation :
-         celle-ci ne porte que sur AppConfig. L'onglet a son propre bouton
-         Enregistrer (écriture disque différée, voir PreviewTab). -->
     <p class="lbl-sub">{t("settings.tabPreviewHint")}</p>
     <PreviewTab />
   {:else}
@@ -349,7 +438,7 @@
           <select
             class="input"
             value={config.prefs.showroom_scene ?? ""}
-            onchange={(e) => (config.prefs.showroom_scene = e.currentTarget.value || null)}
+            onchange={(e) => setPref("showroom_scene", e.currentTarget.value || null)}
           >
             <option value="">{t("settings.showroomSceneDefault")}</option>
             {#each showrooms as s (s.id)}
@@ -363,7 +452,11 @@
       <section class="lang-section">
         <label>
           <span>{t("settings.backupFrequency")}</span>
-          <select class="input" bind:value={config.prefs.backup_frequency}>
+          <select
+            class="input"
+            value={config.prefs.backup_frequency}
+            onchange={(e) => setPref("backup_frequency", e.currentTarget.value as Prefs["backup_frequency"])}
+          >
             <option value="startup">{t("settings.backupStartup")}</option>
             <option value="daily">{t("settings.backupDaily")}</option>
             <option value="weekly">{t("settings.backupWeekly")}</option>
@@ -374,19 +467,22 @@
 
       <section class="lang-section">
         <label class="check">
-          <input type="checkbox" bind:checked={config.prefs.mod_updates_online} />
+          <input
+            type="checkbox"
+            checked={config.prefs.mod_updates_online}
+            onchange={(e) => void onModUpdatesChange(e.currentTarget.checked)}
+          />
           <span>{t("modUpdates.settingOnline")}</span>
         </label>
         <p class="hint">{t("modUpdates.settingHint")}</p>
         {#if config.prefs.mod_updates_online}
           <div class="upd-check">
-            <!-- The backend reads the SAVED switch: checking before saving a
-                 fresh "on" would ask nothing and report nothing. -->
+            <!-- The backend reads the SAVED switch: checking while a fresh
+                 "on" is still being written would ask nothing. -->
             <button
               class="btn"
               type="button"
-              disabled={modUpdates.checking || dirty}
-              title={dirty ? t("modUpdates.saveFirst") : undefined}
+              disabled={modUpdates.checking || writing > 0}
               onclick={() => void checkModUpdates()}
             >
               {modUpdates.checking ? t("modUpdates.checking") : t("modUpdates.checkNow")}
@@ -474,22 +570,17 @@
       </section>
     {:else if activeTab === "paths"}
       <p class="lbl-sub">{t("settings.tabPathsHint")}</p>
-      <ConfigFields bind:config {validation} />
+      <ConfigFields bind:config={draft} {validation} />
+      <ConfirmBar
+        dirty={pathsDirty}
+        busy={pathsSaving}
+        saved={pathsSaved}
+        blocked={!validation?.is_valid}
+        confirmLabel={t("settings.save")}
+        onconfirm={() => void savePaths()}
+        ondiscard={discardPaths}
+      />
     {/if}
-
-    {#if error}<div class="errbox">{error}</div>{/if}
-
-    <footer>
-      {#if saved}<span class="pill pill-ok">{t("settings.saved")}</span>{/if}
-      <button
-        class="btn btn-primary"
-        type="button"
-        onclick={save}
-        disabled={!validation?.is_valid || saving}
-      >
-        {saving ? t("settings.saving") : t("settings.save")}
-      </button>
-    </footer>
   {/if}
 </div>
 
@@ -594,14 +685,5 @@
   }
   .errbox {
     margin: 12px 0;
-  }
-  footer {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
   }
 </style>

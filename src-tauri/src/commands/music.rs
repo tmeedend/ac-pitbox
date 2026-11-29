@@ -19,7 +19,9 @@ pub fn get_music_config(app: AppHandle) -> MusicConfig {
 
 #[tauri::command]
 pub fn save_music_config(app: AppHandle, config: MusicConfig, engine: State<MusicEngineHandle>) -> Result<(), String> {
-    music::config::save(&app, &config)?;
+    // Logged here and not only returned: the Music settings write on every
+    // change, and a packaged build has no console to read the front's error.
+    music::config::save(&app, &config).inspect_err(|e| log::warn!("save_music_config: {e}"))?;
     // Préchauffe les sources avant que le moteur en ait besoin : sans ça, la
     // première navigation vers une source qui vient de changer subit le scan
     // complet en pleine transition.
