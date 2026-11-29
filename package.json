@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "npm run gen:licenses",
     "dev": "vite dev",
+    "dev:tauri": "cargo build -q --manifest-path src-tauri/Cargo.toml --bin pitbox-mcp && npm run dev",
     "prebuild": "npm run gen:licenses",
     "build": "vite build",
     "preview": "vite preview",

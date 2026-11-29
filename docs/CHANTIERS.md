@@ -200,6 +200,13 @@ de reprendre. En cas d'écart, la spec fait foi.
         côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire
         lancer sans le `default-run = "pitbox"` de `Cargo.toml` ;
+      - **piège payé** (2026-11-29) : `tauri dev` ne construit que ce binaire
+        par défaut, jamais le pont — sur une machine neuve, l'onglet disait
+        le pont manquant. `beforeDevCommand` passe donc par `npm run
+        dev:tauri`, qui construit `pitbox-mcp` avant de lancer Vite. Sur la
+        machine de développement, il existait par hasard (construit par les
+        tests). Que `tauri build` le construise et le pose dans
+        l'installateur reste à voir sur un vrai paquet ;
       - les lots dans l'ordre : brouillons de championnat, téléchargements
         proposés, sessions et grilles, puis plans météo — ce dernier attend
         l'écriture de plans au format Pure (entrée Plans météo).
