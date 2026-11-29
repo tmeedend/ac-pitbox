@@ -20,7 +20,7 @@ mod skins;
 mod sounds;
 mod track_skins;
 
-pub(crate) use skins::project_attached;
+pub(crate) use skins::{project_attached, project_attached_into};
 pub use skins::{repair_projections, skin_detail, skin_folder, RepairReport, SkinDetail};
 pub use sounds::{activate_sound, recover_interrupted_swaps, restore_sound, settle_sound_versions, SoundOff};
 pub(crate) use sounds::{leave_version, sound_on};
@@ -419,13 +419,7 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
     }
     match sub.sub_type.as_str() {
         "SKIN" => {
-            // Retire la junction de projection dans le skins/ de l'entité cible.
-            if let Some(skins_dir) = parent_subdir(conn, cfg, &sub.parent_id, "skins") {
-                let link = skins_dir.join(&sub.name);
-                if activation::is_junction(&link) {
-                    let _ = activation::remove_junction(&link);
-                }
-            }
+            unproject(conn, cfg, &sub.parent_id, &Path::new("skins").join(&sub.name));
             // Retirée de la bibliothèque, la livrée est encore déployée dans le
             // jeu : même écart qu'à l'import, dans l'autre sens.
             redeploy_host(conn, cfg, &sub.parent_id);
@@ -433,13 +427,10 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
         "TRACK_SKIN" => {
             // Même chose, sous skins/cm_skins/ (convention CM, §8) — et
             // retiré du marqueur d'activation s'il y était.
-            if let Some(skins_dir) = parent_subdir(conn, cfg, &sub.parent_id, "skins") {
-                let link = skins_dir.join("cm_skins").join(&sub.name);
-                if activation::is_junction(&link) {
-                    let _ = activation::remove_junction(&link);
-                }
+            unproject(conn, cfg, &sub.parent_id, &Path::new("skins").join("cm_skins").join(&sub.name));
+            if let Err(e) = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false) {
+                log::warn!("remove_sub {sub_id}: track skin not deactivated - {e}");
             }
-            let _ = set_track_skin_active(conn, cfg, &sub.parent_id, &sub.name, false);
         }
         "SOUND"
             // Si actif, on rétablit d'abord le son d'origine.
@@ -453,6 +444,33 @@ pub fn remove_sub(conn: &Connection, cfg: &AppConfig, sub_id: &str) -> Result<()
         let _ = std::fs::remove_dir_all(dir);
     }
     overlay::delete_sub_mod(conn, sub_id).map_err(|e| e.to_string())
+}
+
+/// Takes the projection `rel` (`skins/<name>`, or `skins/cm_skins/<name>`
+/// for a track) out of every folder of `parent_id` that may hold it: each
+/// version a managed host made active since the skin came carries one
+/// (§8.3), and a projection left in a version would point at nothing once the
+/// store is gone. The game's own folder for a stock host. Only a junction is
+/// removed, never a folder the version shipped.
+fn unproject(conn: &Connection, cfg: &AppConfig, parent_id: &str, rel: &Path) {
+    let mut hosts: Vec<PathBuf> = overlay::get_versions(conn, parent_id)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| crate::libpath::resolve(cfg.library_path.as_deref(), &v.library_path))
+        .collect();
+    if let Some(dir) = parent_content_dir(conn, cfg, parent_id) {
+        if !hosts.contains(&dir) {
+            hosts.push(dir);
+        }
+    }
+    for host in hosts {
+        let link = host.join(rel);
+        if activation::is_junction(&link) {
+            if let Err(e) = activation::remove_junction(&link) {
+                log::warn!("unproject {}: {e}", link.display());
+            }
+        }
+    }
 }
 
 #[cfg(test)]

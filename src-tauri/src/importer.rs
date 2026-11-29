@@ -1359,6 +1359,9 @@ mod duplicate_tests;
 mod sound_version_tests;
 
 #[cfg(test)]
+mod skin_version_tests;
+
+#[cfg(test)]
 mod leftover_tests;
 
 #[cfg(test)]

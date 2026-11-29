@@ -786,6 +786,11 @@ impl Filing<'_> {
             e
         };
         crate::overlay::set_active_version(conn, id_interne, &version_id).map_err(|e| said(e.to_string()))?;
+        // The skins stored apart for this mod (§8.3) - attached to an earlier
+        // version, or waiting for a host that was not there yet (§4.3bis) -
+        // are projected into the version coming in, before `auto_activate`
+        // deploys it: the game would lose them otherwise.
+        crate::submods::project_attached_into(conn, self.cfg, id_interne, dest);
 
         // What the files of this version say, for the tech sheet (FICHE§6.2) —
         // before the harmonisation, which refreshes the sheet's cache.

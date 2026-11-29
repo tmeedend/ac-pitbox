@@ -1,6 +1,6 @@
 //! A library of one car, `dup_car`, imported through the real pipeline: the
-//! fixture of the tests that re-import that car (duplicates, updates, a sound
-//! switched on in between).
+//! fixture of the tests that re-import that car (duplicates, updates, a sound or
+//! a skin pack in between).
 
 use super::*;
 

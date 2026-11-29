@@ -247,6 +247,14 @@ pub fn activate(conn: &Connection, cfg: &AppConfig, mod_id: &str, version_id: Op
     if switching && kind == ModKind::Car {
         crate::submods::leave_version(conn, cfg, mod_id);
     }
+    // A skin stored apart is projected into the `skins/` of a version folder
+    // (§8.3), and the version coming in may never have been active since the
+    // skin came: projected into it before it is deployed, or the skin leaves
+    // the game. Only into the library folder - `content/` is written by
+    // `deploy_base` alone.
+    if switching {
+        crate::submods::project_attached_into(conn, cfg, mod_id, &target);
+    }
 
     deploy_base(cfg, &target, &link, mod_id, kind)?;
     overlay::set_active_version(conn, mod_id, &vid).map_err(|e| e.to_string())?;
@@ -626,5 +634,73 @@ mod tests {
             activate(&conn, &cfg, "monza", None).unwrap_err(),
             crate::errors::STOCK_NOT_ACTIVATABLE,
         );
+    }
+
+    /// §8.3: a track skin stored apart is projected into the `skins/cm_skins/`
+    /// of the active version only. Another version made active must carry it
+    /// too, or the skin leaves the game until the general repair.
+    #[test]
+    fn another_track_version_made_active_keeps_its_skin_pack() {
+        let base = crate::testutil::temp_dir("trk-switch-skin");
+        let ac = base.join("ac");
+        let library = base.join("library");
+        std::fs::create_dir_all(ac.join("content").join("tracks")).unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::upsert_mod(&conn, "spa", "Track", Some("B"), Some("Spa"), "h", None, &now).unwrap();
+        for v in ["v1", "v2"] {
+            let dir = library.join("tracks").join("spa").join(v);
+            std::fs::create_dir_all(dir.join("ui")).unwrap();
+            std::fs::write(dir.join("ui").join("ui_track.json"), br#"{"name":"Spa"}"#).unwrap();
+            overlay::insert_version(
+                &conn,
+                v,
+                "spa",
+                Some(v),
+                None,
+                &now,
+                &dir.to_string_lossy(),
+                None,
+                v,
+                &[],
+                &[],
+                &[],
+                &[],
+                None,
+            )
+            .unwrap();
+        }
+        overlay::set_active_version(&conn, "spa", "v1").unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac.clone()),
+            library_path: Some(library.clone()),
+            ..Default::default()
+        };
+        activate(&conn, &cfg, "spa", None).unwrap();
+
+        let pack = base.join("src").join("content").join("tracks").join("spa");
+        let skin = pack.join("skins").join("cm_skins").join("Night");
+        std::fs::create_dir_all(&skin).unwrap();
+        std::fs::write(skin.join("preview.png"), b"NIGHT").unwrap();
+        let subs = crate::modscan::scan_subs(&base.join("src"));
+        let out = crate::submods::import_subs(
+            &conn,
+            &cfg,
+            &library,
+            "night.zip",
+            &subs,
+            true,
+            crate::resources::ExtractionMode::InfoOnly,
+        );
+        assert!(out.len() == 1 && out[0].projected, "precondition: projected: {out:?}");
+        let in_game = ac.join("content/tracks/spa/skins/cm_skins/Night/preview.png");
+        assert!(in_game.is_file(), "precondition: the game has the skin");
+
+        activate(&conn, &cfg, "spa", Some("v2")).unwrap();
+        assert!(
+            is_junction(&library.join("tracks/spa/v2/skins/cm_skins/Night")),
+            "v2 carries the projection, under cm_skins/"
+        );
+        assert!(in_game.is_file(), "and the game still has the skin");
     }
 }
