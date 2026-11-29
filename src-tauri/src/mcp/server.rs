@@ -23,6 +23,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData as McpError, ServerHandler};
 use serde_json::{json, Value};
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
+pub use tokio_util::sync::CancellationToken;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{LocalFree, HLOCAL};
@@ -231,12 +232,14 @@ impl Drop for OwnerOnly {
     }
 }
 
-/// Serves the connector on `name` until the task is aborted: one MCP session
+/// Serves the connector on `name` until `stop` is cancelled: one MCP session
 /// per connection, every instance of the pipe for the current user only.
+/// Cancelling ends the sessions in progress too — switching the connector
+/// off cuts an assistant off at once, not at its next connection.
 ///
 /// The first instance is created as such: if another program already holds
 /// the name, this fails rather than share it (MCP§7).
-pub async fn listen(name: String, provider: Arc<dyn Provider>) -> std::io::Result<()> {
+pub async fn listen(name: String, provider: Arc<dyn Provider>, stop: CancellationToken) -> std::io::Result<()> {
     let security = OwnerOnly::new()?;
     let create = |first: bool| -> std::io::Result<NamedPipeServer> {
         let mut options = ServerOptions::new();
@@ -248,7 +251,11 @@ pub async fn listen(name: String, provider: Arc<dyn Provider>) -> std::io::Resul
     let mut pipe = create(true)?;
     let server = PitBoxServer::new(provider);
     loop {
-        if let Err(e) = pipe.connect().await {
+        let connected = tokio::select! {
+            r = pipe.connect() => r,
+            _ = stop.cancelled() => return Ok(()),
+        };
+        if let Err(e) = connected {
             // A client gone before the connection completed: that instance
             // is spent, the connector is not — it serves the next one.
             log::warn!("mcp: a connection failed ({e})");
@@ -259,8 +266,9 @@ pub async fn listen(name: String, provider: Arc<dyn Provider>) -> std::io::Resul
         // the name gone.
         let connected = std::mem::replace(&mut pipe, create(false)?);
         let server = server.clone();
+        let session_stop = stop.child_token();
         tokio::spawn(async move {
-            match rmcp::serve_server(server, connected).await {
+            match rmcp::service::serve_server_with_ct(server, connected, session_stop).await {
                 Ok(running) => {
                     if let Err(e) = running.waiting().await {
                         log::warn!("mcp: a session ended on an error ({e})");

@@ -139,6 +139,9 @@ rmcp = { version = "=3.12.0", default-features = false, features = ["server"] }
 # Already in the tree through Tauri; named here for the connector's named pipe
 # (app side) and the bridge's relay, which needs no Tauri at all.
 tokio = { version = "1", features = ["net", "io-util", "io-std", "rt-multi-thread", "macros", "time", "sync"] }
+# Already in the tree through rmcp: the token that ends the connector's
+# sessions when it is switched off (`rmcp::serve_server_with_ct` takes one).
+tokio-util = "0.7"
 
 # Lecture registre Windows uniquement (détection du Mode développeur, §12) —
 # déjà présent transitivement via tauri, pas une dépendance de plus en pratique.

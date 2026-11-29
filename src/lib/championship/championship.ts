@@ -320,6 +320,8 @@ export interface ListItem {
   entries: number;
   has_image: boolean;
   updated_at: string;
+  /** The AI client that proposed it, when the connector did (MCP§5). */
+  proposed_by: string | null;
   rounds_run: number;
   player_position: number | null;
   player_points: number;

@@ -24,7 +24,8 @@
   import InGameShotToast from "./InGameShotToast.svelte";
   import StaleThumbsToast from "./StaleThumbsToast.svelte";
   import ThumbsOfferToast from "./ThumbsOfferToast.svelte";
-  import { FEATURE_GRID_THUMBS } from "$lib/features";
+  import McpDraftToast from "./McpDraftToast.svelte";
+  import { FEATURE_CHAMPIONSHIPS, FEATURE_GRID_THUMBS } from "$lib/features";
   import { stackLift } from "$lib/music/miniPlayer.svelte";
 </script>
 
@@ -47,6 +48,7 @@
   <OnlineWatchToast />
   <PrepareToast />
   <SessionTypeToast />
+  {#if FEATURE_CHAMPIONSHIPS}<McpDraftToast />{/if}
   <!-- La génération des vignettes en dernier, donc au plus près du coin : elle
        dure des minutes là où les autres passent, et c'est celle qu'on revient
        consulter. -->

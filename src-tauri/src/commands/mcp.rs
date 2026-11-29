@@ -1,17 +1,26 @@
 //! Façade of the AI connector (MCP§3): the application's state handed to the
-//! server of `mcp::server`, and its start (the stop comes with the switch).
-//!
-//! No `#[tauri::command]` yet: the switch in Settings comes with sub-lot 1.3.
-//! Until then the connector starts at launch when `config.json` says so.
+//! server of `mcp::server`, its switch, and what the Settings tab shows —
+//! the state, the clients seen, how to plug each client in.
 
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{Emitter, Manager};
 
 use super::prelude::*;
-use crate::mcp::server::{self, Provider};
-use crate::mcp::{tools, winsec, Context, ToolError};
+use crate::mcp::server::{self, CancellationToken, Provider};
+use crate::mcp::{setup, tools, winsec, Context, ToolError};
+
+/// The running server and the clients seen since Pit Box started.
+#[derive(Default)]
+pub struct Connector {
+    stop: Mutex<Option<Arc<CancellationToken>>>,
+    /// Client name → time of its last call (RFC 3339).
+    clients: Mutex<BTreeMap<String, String>>,
+}
 
 /// The application, as the connector's tools reach it.
 struct AppProvider(AppHandle);
@@ -19,6 +28,9 @@ struct AppProvider(AppHandle);
 impl Provider for AppProvider {
     fn call(&self, client: &str, tool: &str, args: &Value) -> Result<Value, ToolError> {
         let app = &self.0;
+        if let Ok(mut seen) = app.state::<Connector>().clients.lock() {
+            seen.insert(client.to_string(), crate::championship::now());
+        }
         let cfg = crate::config::load(app);
         let config_dir = super::weather::config_dir(app).map_err(ToolError::internal)?;
         let grids = crate::saved_grids::load(app);
@@ -44,8 +56,7 @@ impl Provider for AppProvider {
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
-        // A draft written: the interface says so (MCP§5) — the listening side
-        // comes with sub-lot 1.3.
+        // A draft written: the notification stack says so (MCP§5).
         if let Some(id) = out
             .as_ref()
             .ok()
@@ -60,14 +71,10 @@ impl Provider for AppProvider {
     }
 }
 
-/// The running server, while the connector is on.
-#[derive(Default)]
-pub struct Connector(Mutex<Option<tauri::async_runtime::JoinHandle<()>>>);
-
 /// Starts serving the pipe, if it is not already served.
 pub fn start(app: &AppHandle) {
     let state = app.state::<Connector>();
-    let Ok(mut running) = state.0.lock() else {
+    let Ok(mut running) = state.stop.lock() else {
         log::warn!("mcp: connector state poisoned, not started");
         return;
     };
@@ -82,9 +89,119 @@ pub fn start(app: &AppHandle) {
         }
     };
     let provider: Arc<dyn Provider> = Arc::new(AppProvider(app.clone()));
-    *running = Some(tauri::async_runtime::spawn(async move {
-        if let Err(e) = server::listen(name, provider).await {
+    let stop = Arc::new(CancellationToken::new());
+    *running = Some(stop.clone());
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut tries = 0;
+        let ended = loop {
+            match server::listen(name.clone(), provider.clone(), (*stop).clone()).await {
+                // Switched off and on again quickly: the pipe of the previous
+                // run may not be gone yet, and the first instance is refused
+                // while it lives. A few short retries cover it.
+                Err(e) if tries < RETRIES && !stop.is_cancelled() => {
+                    tries += 1;
+                    log::warn!("mcp: the pipe could not be created, retrying ({e})");
+                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                }
+                other => break other,
+            }
+        };
+        if let Err(e) = ended {
             log::warn!("mcp: the connector stopped ({e})");
+            // Not serving any more: the state must not say it is on.
+            if let Ok(mut running) = app.state::<Connector>().stop.lock() {
+                if running.as_ref().is_some_and(|r| Arc::ptr_eq(r, &stop)) {
+                    *running = None;
+                }
+            }
         }
-    }));
+    });
+}
+
+/// How many times a pipe refused at start is created again (200 ms apart).
+const RETRIES: u32 = 5;
+
+/// Stops serving: the pipe disappears, and the sessions in progress end with
+/// it (MCP§3).
+pub fn stop(app: &AppHandle) {
+    if let Some(stop) = app.state::<Connector>().stop.lock().ok().and_then(|mut r| r.take()) {
+        stop.cancel();
+    }
+}
+
+/// Follows the switch of `config.json`, saved from the Settings.
+pub fn apply(app: &AppHandle, enabled: bool) {
+    if enabled {
+        start(app);
+    } else {
+        stop(app);
+    }
+}
+
+/// The bridge and the Pit Box it is to trust: both beside the running app.
+fn exes() -> Result<(PathBuf, PathBuf), String> {
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    Ok((me.with_file_name(setup::BRIDGE_EXE), me))
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ClientSeen {
+    pub name: String,
+    pub last_call: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct McpStatus {
+    pub running: bool,
+    /// Since Pit Box started, the most recent first.
+    pub clients: Vec<ClientSeen>,
+    /// `false` when the bridge is not beside Pit Box: no client can connect.
+    pub bridge_found: bool,
+    pub chatgpt_toml: String,
+    pub gemini_json: String,
+}
+
+#[tauri::command]
+pub fn mcp_status(app: AppHandle) -> Result<McpStatus, String> {
+    let state = app.state::<Connector>();
+    let running = state.stop.lock().map(|s| s.is_some()).unwrap_or(false);
+    let mut clients: Vec<ClientSeen> = state
+        .clients
+        .lock()
+        .map(|c| {
+            c.iter()
+                .map(|(name, last)| ClientSeen {
+                    name: name.clone(),
+                    last_call: last.clone(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    clients.sort_by(|a, b| b.last_call.cmp(&a.last_call));
+    let (bridge, pitbox) = exes()?;
+    Ok(McpStatus {
+        running,
+        clients,
+        bridge_found: bridge.is_file(),
+        chatgpt_toml: setup::chatgpt_toml(&bridge, &pitbox),
+        gemini_json: setup::gemini_json(&bridge, &pitbox),
+    })
+}
+
+/// Writes the `.mcpb` package and opens it: Claude Desktop installs it on
+/// the user's confirmation, in its own window (MCP§2).
+#[tauri::command]
+pub fn mcp_install_claude(app: AppHandle) -> Result<(), String> {
+    let (bridge, pitbox) = exes()?;
+    if !bridge.is_file() {
+        return Err(crate::errors::MCP_BRIDGE_MISSING.into());
+    }
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?.join("mcp");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dest = dir.join("pitbox.mcpb");
+    setup::write_mcpb(&dest, &bridge, &pitbox, env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(dest.display().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())
 }

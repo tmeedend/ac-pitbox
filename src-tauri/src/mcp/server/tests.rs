@@ -60,7 +60,8 @@ fn a_session_runs_over_the_pipe() {
     rt.block_on(async {
         let name = test_pipe();
         let echo = Arc::new(Echo::default());
-        let server = tokio::spawn(listen(name.clone(), echo.clone()));
+        let stop = CancellationToken::new();
+        let server = tokio::spawn(listen(name.clone(), echo.clone(), stop.clone()));
         let client = open(&name).await;
         let (read, mut write) = tokio::io::split(client);
         let mut lines = BufReader::new(read).lines();
@@ -109,7 +110,14 @@ fn a_session_runs_over_the_pipe() {
             calls.contains(&("test-client".to_string(), "search_cars".to_string())),
             "named by its client: {calls:?}"
         );
-        server.abort();
+        stop.cancel();
+        let ended = tokio::time::timeout(Duration::from_secs(5), server).await;
+        assert!(ended.is_ok(), "switching off ends the listening");
+        let next = tokio::time::timeout(Duration::from_secs(5), lines.next_line()).await;
+        assert!(
+            matches!(next, Ok(Ok(None)) | Ok(Err(_))),
+            "and the session in progress: {next:?}"
+        );
     });
 }
 
@@ -121,7 +129,7 @@ fn a_squatted_name_is_refused() {
     rt.block_on(async {
         let name = test_pipe();
         let _squatter = ServerOptions::new().first_pipe_instance(true).create(&name).unwrap();
-        let r = listen(name, Arc::new(Echo::default())).await;
+        let r = listen(name, Arc::new(Echo::default()), CancellationToken::new()).await;
         assert!(r.is_err(), "the name is not shared");
     });
 }

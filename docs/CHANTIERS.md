@@ -187,9 +187,15 @@ de reprendre. En cas d'écart, la spec fait foi.
         client écrit à la main : Pit Box fermé, le pont l'ouvre et la session
         répond en 3,2 s ; ouvert, 0,1 s ; connecteur éteint, refus en 8 s
         (Pit Box fermé) ou tout de suite (ouvert), sans second Pit Box ;
-      - **reste du lot 1** : l'interrupteur et l'écran (1.3, qui ajoute aussi
-        l'arrêt du serveur — couper la tâche d'écoute ne coupe pas les
-        sessions déjà ouvertes, à traiter là), puis les vrais clients (1.4) ;
+      - **sous-lot 1.3 fait** (2026-11-29) : l'onglet Réglages › Connecteur IA
+        (interrupteur appliqué par `save_config`, état et clients vus, paquet
+        `.mcpb` ouvert pour Claude, lignes à copier pour ChatGPT et Gemini
+        CLI), l'arrêt qui coupe aussi les sessions en cours, l'option
+        `--pitbox` du pont, la notification d'un brouillon arrivé et
+        « Proposé par » sur la carte. **L'écran n'a pas été regardé** ;
+      - **reste du lot 1** : les vrais clients (1.4), où se vérifient aussi le
+        `manifest_version` du paquet (« 0.3 » choisi, la spec MCPB se
+        contredit) et que Claude Desktop accepte un exécutable natif ;
         **à vérifier** : que l'installateur NSIS pose bien `pitbox-mcp.exe` à
         côté de `pitbox.exe` (lu dans les sources du bundler, jamais vu) ;
       - **piège** : `cargo run` et `tauri dev` ne savent plus quel binaire

@@ -254,3 +254,6 @@ pub const STORY_VERSION_UNMANAGED: &str = "errors.storyVersionUnmanaged";
 /// An install or an uninstall while a story's session has changed mods the
 /// running game reads.
 pub const STORY_SESSION_UNDER_WAY: &str = "errors.storySessionUnderWay";
+/// The AI connector's bridge is not beside Pit Box (MCP§2): no client can
+/// connect, and there is nothing to put in a package.
+pub const MCP_BRIDGE_MISSING: &str = "errors.mcpBridgeMissing";

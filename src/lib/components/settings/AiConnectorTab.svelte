@@ -1,0 +1,182 @@
+<script lang="ts">
+  // Réglages › Connecteur IA (MCP§3) : l'interrupteur, ce qui part chez
+  // l'éditeur de l'IA (MCP§6), et de quoi brancher chaque client (MCP§2).
+  //
+  // L'interrupteur suit le flux des autres réglages de `config.json` : il
+  // prend effet à l'enregistrement, et c'est `save_config` qui allume ou
+  // éteint le serveur. Le dire avant l'allumage, ce qui part : c'est le prix
+  // du service, et la seule chose que l'utilisateur ne peut pas deviner.
+  import Field from "$lib/components/ui/Field.svelte";
+  import { t } from "$lib/i18n/index.svelte";
+  import type { AppConfig } from "$lib/config";
+  import { errorText } from "$lib/errors";
+  import { installInClaude, mcpStatus, type McpStatus } from "$lib/mcp/connector";
+
+  interface Props {
+    config: AppConfig;
+  }
+  const { config = $bindable() }: Props = $props();
+
+  let status = $state<McpStatus | null>(null);
+  let message = $state<string | null>(null);
+  let copied = $state<string | null>(null);
+
+  async function refresh() {
+    try {
+      status = await mcpStatus();
+    } catch (e) {
+      message = errorText(e);
+    }
+  }
+
+  $effect(() => {
+    void refresh();
+    // The state follows a save made on this screen, and the clients' calls.
+    const timer = setInterval(() => void refresh(), 5000);
+    return () => clearInterval(timer);
+  });
+
+  async function onInstall() {
+    message = null;
+    try {
+      await installInClaude();
+      message = t("mcp.claudeOpened");
+    } catch (e) {
+      message = errorText(e);
+    }
+  }
+
+  async function copy(what: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = what;
+      setTimeout(() => (copied = copied === what ? null : copied), 2000);
+    } catch (e) {
+      console.error("copy the client configuration", e);
+    }
+  }
+
+  function time(iso: string): string {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+</script>
+
+<div class="tab">
+  <Field hint={t("mcp.enabledHint")}>
+    <label class="check">
+      <input type="checkbox" bind:checked={config.prefs.mcp_connector} />
+      <span>{t("mcp.enabled")}</span>
+    </label>
+  </Field>
+
+  {#if status}
+    <Field label={t("mcp.state")}>
+      <p class="state mono">
+        <span class:on={status.running}>{status.running ? t("mcp.on") : t("mcp.off")}</span>
+        {#each status.clients as c (c.name)}
+          <span class="seen">· {c.name} {time(c.last_call)}</span>
+        {/each}
+      </p>
+    </Field>
+    {#if !status.bridge_found}
+      <p class="warnbox">{t("errors.mcpBridgeMissing")}</p>
+    {/if}
+  {/if}
+
+  <div class="lbl-sub section">{t("mcp.sentTitle")}</div>
+  <p class="text">{t("mcp.sent")}</p>
+  <p class="text">{t("mcp.neverSent")}</p>
+
+  <div class="lbl-sub section">{t("mcp.clientsTitle")}</div>
+
+  <Field label={t("mcp.claude")} hint={t("mcp.claudeHint")}>
+    <div class="row">
+      <button class="btn" type="button" onclick={onInstall} disabled={!status?.bridge_found}>
+        {t("mcp.claudeInstall")}
+      </button>
+    </div>
+  </Field>
+
+  {#if status}
+    <Field label={t("mcp.chatgpt")} hint={t("mcp.chatgptHint")}>
+      <div class="snippet">
+        <pre class="mono">{status.chatgpt_toml}</pre>
+        <button class="btn" type="button" onclick={() => copy("chatgpt", status!.chatgpt_toml)}>
+          {copied === "chatgpt" ? t("mcp.copied") : t("mcp.copy")}
+        </button>
+      </div>
+    </Field>
+
+    <Field label={t("mcp.gemini")} hint={t("mcp.geminiHint")}>
+      <div class="snippet">
+        <pre class="mono">{status.gemini_json}</pre>
+        <button class="btn" type="button" onclick={() => copy("gemini", status!.gemini_json)}>
+          {copied === "gemini" ? t("mcp.copied") : t("mcp.copy")}
+        </button>
+      </div>
+    </Field>
+  {/if}
+
+  {#if message}
+    <p class="done">{message}</p>
+  {/if}
+</div>
+
+<style>
+  .tab {
+    display: flex;
+    flex-direction: column;
+    max-width: 620px;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .state {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .on {
+    color: var(--txt);
+  }
+  .seen {
+    margin-left: 6px;
+  }
+  .section {
+    margin: 18px 0 6px;
+  }
+  .text {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+  }
+  .snippet {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .snippet pre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 11px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .done {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>

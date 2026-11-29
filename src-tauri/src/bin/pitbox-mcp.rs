@@ -190,12 +190,27 @@ async fn refuse_all(why: &'static str) {
     }
 }
 
+/// The Pit Box to talk to: `--pitbox <path>`, or the `pitbox.exe` beside the
+/// bridge. Claude Desktop runs a copy of the bridge from its own folder, with
+/// nothing beside it: the package passes the path (MCP§2).
+fn pitbox_path(mut args: impl Iterator<Item = String>) -> io::Result<PathBuf> {
+    while let Some(a) = args.next() {
+        if a == "--pitbox" {
+            return args
+                .next()
+                .map(PathBuf::from)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "--pitbox needs a path"));
+        }
+    }
+    Ok(std::env::current_exe()?.with_file_name("pitbox.exe"))
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    let pitbox = match std::env::current_exe() {
-        Ok(me) => me.with_file_name("pitbox.exe"),
+    let pitbox = match pitbox_path(std::env::args().skip(1)) {
+        Ok(p) => p,
         Err(e) => {
-            eprintln!("pitbox-mcp: cannot locate itself ({e})");
+            eprintln!("pitbox-mcp: cannot locate Pit Box ({e})");
             return ExitCode::FAILURE;
         }
     };
@@ -231,6 +246,28 @@ mod tests {
             "no answer to a notification"
         );
         assert_eq!(refusal("not json", OFF), None, "nor to noise");
+    }
+
+    /// MCP§2: the Pit Box named by the package wins over the one beside the
+    /// bridge, which is the default.
+    #[test]
+    fn the_pitbox_path_comes_from_the_package_first() {
+        let args = ["--pitbox", r"C:Pit Boxpitbox.exe"].map(String::from);
+        assert_eq!(
+            pitbox_path(args.into_iter()).unwrap(),
+            PathBuf::from(r"C:Pit Boxpitbox.exe"),
+            "named"
+        );
+        let beside = pitbox_path(std::iter::empty()).unwrap();
+        assert_eq!(
+            beside.file_name().unwrap(),
+            "pitbox.exe",
+            "beside the bridge by default"
+        );
+        assert!(
+            pitbox_path(["--pitbox".to_string()].into_iter()).is_err(),
+            "a flag without its path"
+        );
     }
 
     /// MCP§7: the bridge's own executable is the same file whatever the case

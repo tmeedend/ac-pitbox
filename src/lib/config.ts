@@ -41,6 +41,8 @@ export interface Prefs {
   /** How often the startup backup is taken (§10); a new version's first
    * start takes one whatever this says. */
   backup_frequency: "startup" | "daily" | "weekly";
+  /** The AI connector (MCP§3): off by default. */
+  mcp_connector: boolean;
 }
 
 export interface AppConfig {
@@ -95,6 +97,7 @@ export function emptyConfig(): AppConfig {
       mod_updates_online: true,
       deploy_mode: "hardlink",
       backup_frequency: "weekly",
+      mcp_connector: false,
     },
   };
 }

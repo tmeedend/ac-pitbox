@@ -45,11 +45,13 @@ pub struct ChampionshipSummary {
     pub entries: usize,
     pub has_image: bool,
     pub updated_at: String,
+    /// The AI client that proposed it, when the connector did (MCP§5).
+    pub proposed_by: Option<String>,
 }
 
 pub fn list_championships(conn: &Connection) -> rusqlite::Result<Vec<ChampionshipSummary>> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.name, c.author, c.state, c.image IS NOT NULL, c.updated_at,
+        "SELECT c.id, c.name, c.author, c.state, c.image IS NOT NULL, c.updated_at, c.proposed_by,
                 (SELECT COUNT(*) FROM championship_round r WHERE r.championship_id = c.id),
                 (SELECT COUNT(*) FROM championship_entry e WHERE e.championship_id = c.id)
          FROM championship c ORDER BY c.updated_at DESC",
@@ -62,8 +64,9 @@ pub fn list_championships(conn: &Connection) -> rusqlite::Result<Vec<Championshi
             state: ChampionshipState::parse(&r.get::<_, String>(3)?),
             has_image: r.get(4)?,
             updated_at: r.get(5)?,
-            rounds: r.get::<_, i64>(6)? as usize,
-            entries: r.get::<_, i64>(7)? as usize,
+            proposed_by: r.get(6)?,
+            rounds: r.get::<_, i64>(7)? as usize,
+            entries: r.get::<_, i64>(8)? as usize,
         })
     })?;
     rows.collect()

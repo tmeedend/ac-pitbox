@@ -386,6 +386,7 @@
     "weatherAnimations": "Animer la météo de l'écran de session",
     "weatherAnimationsHint": "Soleil, nuages, pluie et neige bougent derrière les Conditions. Décoché, la scène reste fixe.",
     "tabWiki": "Wikipédia",
+    "tabAi": "Connecteur IA",
     "tabWikiHint": "L'extrait d'article affiché sur la fiche d'une voiture ou d'un circuit.",
     "tabLibraries": "Bibliothèques",
     "tabLibrariesHint": "Ce que les bibliothèques Voitures et Circuits écartent, sauf si tu le demandes. Le choix des adversaires n'est pas concerné.",
@@ -1963,7 +1964,8 @@
     "linkListEmpty": "Aucune adresse dans ce fichier.",
     "linkRefused": "Pit Box ne télécharge pas cette adresse.",
     "linkTooLarge": "Téléchargement arrêté : plus de 16 Go.",
-    "downloadsFolderNotFound": "Dossier Téléchargements introuvable."
+    "downloadsFolderNotFound": "Dossier Téléchargements introuvable.",
+    "mcpBridgeMissing": "Le pont du connecteur IA (pitbox-mcp.exe) manque à côté de Pit Box : réinstallez Pit Box pour connecter un assistant."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -2188,6 +2190,30 @@
     "purgeAction": "Vider le cache",
     "purgeConfirm": "Vider le cache des articles Wikipédia ? Ils seront retéléchargés à la prochaine consultation.",
     "purgeDone": "Cache vidé."
+  },
+  "mcp": {
+    "enabled": "Permettre à un assistant d'IA d'utiliser Pit Box",
+    "enabledHint": "Claude, ChatGPT ou Gemini lisent ce qui est installé et proposent des championnats. Ils arrivent en brouillon : rien ne démarre sans vous.",
+    "state": "État",
+    "on": "Allumé",
+    "off": "Éteint",
+    "sentTitle": "Ce que reçoit l'éditeur de l'assistant",
+    "sent": "La liste de ce qui est installé (noms, marques, années, tags, fiches techniques, skins), vos écuries, règlements, plans météo, grilles et sessions enregistrées, et vos championnats.",
+    "neverSent": "Jamais : un chemin de fichier, votre nom de pilote, votre compte Steam, vos notes sur les mods, vos résultats ni vos réglages.",
+    "clientsTitle": "Connecter un assistant",
+    "claude": "Claude Desktop",
+    "claudeInstall": "Installer dans Claude Desktop",
+    "claudeHint": "Claude Desktop s'ouvre et vous demande de confirmer.",
+    "claudeOpened": "Paquet ouvert : confirmez l'installation dans Claude Desktop.",
+    "chatgpt": "ChatGPT (application de bureau)",
+    "chatgptHint": "Dans ChatGPT : Réglages › MCP servers › Add server › STDIO, ou collez dans config.toml.",
+    "gemini": "Gemini CLI",
+    "geminiHint": "Collez dans le settings.json de Gemini CLI.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "draftArrived": "{client} a proposé un championnat",
+    "draftsArrived": "{count} brouillons proposés",
+    "open": "Ouvrir"
   },
   "prefs": {
     "writeFailedTitle": "Vos réglages ne sont pas enregistrés",
@@ -3688,7 +3714,8 @@
       "rounds": "manches : {count}",
       "progress": "{run} / {count} manches",
       "position": "P{n} · {points} pts",
-      "blocked": "Manche à régler"
+      "blocked": "Manche à régler",
+      "proposedBy": "Proposé par {client}"
     },
     "state": {
       "draft": "Brouillon",

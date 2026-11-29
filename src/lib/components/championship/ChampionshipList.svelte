@@ -131,7 +131,8 @@
                 <span class="body">
                   <span class="name">{c.name}</span>
                   <span class="meta mono">
-                    {#if c.author}{c.author} · {/if}{t("championship.list.rounds", { count: c.rounds })}
+                    {#if c.proposed_by}{t("championship.list.proposedBy", { client: c.proposed_by })} ·
+                    {:else if c.author}{c.author} · {/if}{t("championship.list.rounds", { count: c.rounds })}
                   </span>
                   <span class="foot mono">
                     <span class:warn={c.blocked}>{c.blocked ? t("championship.list.blocked") : t(STATE_KEYS[c.state])}</span>

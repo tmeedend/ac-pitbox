@@ -7,7 +7,8 @@
   import PreviewTab from "./PreviewTab.svelte";
   import ThumbsTab from "./ThumbsTab.svelte";
   import WikiTab from "./WikiTab.svelte";
-  import { FEATURE_GRID_THUMBS } from "$lib/features";
+  import AiConnectorTab from "./AiConnectorTab.svelte";
+  import { FEATURE_CHAMPIONSHIPS, FEATURE_GRID_THUMBS } from "$lib/features";
   import {
     emptyConfig,
     getConfig,
@@ -60,13 +61,14 @@
   // par défaut. Un onglet à lui plutôt qu'une ligne de Général : il est la
   // cible du lien posé sur l'écran de la bibliothèque, et l'éditeur de valeurs
   // a besoin de place.
-  const ALL_TAB_IDS = ["general", "paths", "libraries", "preview", "thumbs", "music", "wiki"] as const;
+  // « Connecteur IA » (MCP§3) suit les championnats : il ne propose rien d'autre.
+  const ALL_TAB_IDS = ["general", "paths", "libraries", "preview", "thumbs", "music", "wiki", "ai"] as const;
   // L'onglet « Vignettes » disparaît avec son interrupteur de fonctionnalité :
   // un onglet qui existe mais ne mène à rien d'utilisable n'est pas une
   // fonctionnalité éteinte, c'en est une cassée (`features.ts`).
-  const TAB_IDS: readonly SettingsTab[] = FEATURE_GRID_THUMBS
-    ? ALL_TAB_IDS
-    : ALL_TAB_IDS.filter((id) => id !== "thumbs");
+  const TAB_IDS: readonly SettingsTab[] = ALL_TAB_IDS.filter(
+    (id) => (id !== "thumbs" || FEATURE_GRID_THUMBS) && (id !== "ai" || FEATURE_CHAMPIONSHIPS),
+  );
   type SettingsTab = (typeof ALL_TAB_IDS)[number];
   // Onglet demandé depuis ailleurs (raccourci « régler l'aperçu » de la fiche
   // voiture), consommé une fois : sans la remise à `null`, revenir plus tard
@@ -257,7 +259,10 @@
 
   <Tabs tabs={tabItems} active={activeTab} onselect={(v) => (activeTab = v as SettingsTab)} />
 
-  {#if activeTab === "wiki"}
+  {#if activeTab === "ai"}
+    <!-- Lié au même `config` : l'interrupteur prend effet à l'enregistrement. -->
+    <AiConnectorTab bind:config />
+  {:else if activeTab === "wiki"}
     <p class="lbl-sub">{t("settings.tabWikiHint")}</p>
     <WikiTab bind:config />
   {:else if activeTab === "libraries"}

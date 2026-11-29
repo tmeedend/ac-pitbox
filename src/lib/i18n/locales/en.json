@@ -386,6 +386,7 @@
     "weatherAnimations": "Animate the weather on the session screen",
     "weatherAnimationsHint": "Sun, clouds, rain and snow move behind the Conditions. Unticked, the scene stays still.",
     "tabWiki": "Wikipedia",
+    "tabAi": "AI connector",
     "tabWikiHint": "The article shown on a car's or a circuit's fiche.",
     "tabLibraries": "Libraries",
     "tabLibrariesHint": "What the Cars and Tracks libraries leave out unless you ask for it. The opponents picker is not affected.",
@@ -1963,7 +1964,8 @@
     "linkListEmpty": "No address in this file.",
     "linkRefused": "Pit Box does not download this address.",
     "linkTooLarge": "Download stopped: over 16 GB.",
-    "downloadsFolderNotFound": "Downloads folder not found."
+    "downloadsFolderNotFound": "Downloads folder not found.",
+    "mcpBridgeMissing": "The AI connector's bridge (pitbox-mcp.exe) is missing beside Pit Box: reinstall Pit Box to connect an assistant."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -2188,6 +2190,30 @@
     "purgeAction": "Clear the cache",
     "purgeConfirm": "Clear the cached Wikipedia articles? They will be downloaded again next time you read one.",
     "purgeDone": "Cache cleared."
+  },
+  "mcp": {
+    "enabled": "Let an AI assistant use Pit Box",
+    "enabledHint": "Claude, ChatGPT or Gemini read what is installed and propose championships. They arrive as drafts: nothing starts without you.",
+    "state": "Status",
+    "on": "On",
+    "off": "Off",
+    "sentTitle": "What the assistant's provider receives",
+    "sent": "The list of what is installed (names, brands, years, tags, tech sheets, liveries), your teams, rulesets, weather plans, saved grids and sessions, and your championships.",
+    "neverSent": "Never: a file path, your driver name, your Steam account, your notes on mods, your results or your settings.",
+    "clientsTitle": "Connect an assistant",
+    "claude": "Claude Desktop",
+    "claudeInstall": "Install in Claude Desktop",
+    "claudeHint": "Claude Desktop opens and asks you to confirm.",
+    "claudeOpened": "Package opened: confirm the installation in Claude Desktop.",
+    "chatgpt": "ChatGPT (desktop app)",
+    "chatgptHint": "In ChatGPT: Settings › MCP servers › Add server › STDIO, or paste into config.toml.",
+    "gemini": "Gemini CLI",
+    "geminiHint": "Paste into Gemini CLI's settings.json.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "draftArrived": "{client} proposed a championship",
+    "draftsArrived": "{count} drafts proposed",
+    "open": "Open"
   },
   "prefs": {
     "writeFailedTitle": "Your settings are not being saved",
@@ -3688,7 +3714,8 @@
       "rounds": "rounds: {count}",
       "progress": "{run} / {count} rounds",
       "position": "P{n} · {points} pts",
-      "blocked": "Round to fix"
+      "blocked": "Round to fix",
+      "proposedBy": "Proposed by {client}"
     },
     "state": {
       "draft": "Draft",

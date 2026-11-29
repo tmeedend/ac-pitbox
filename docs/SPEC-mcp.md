@@ -67,9 +67,23 @@ quelle que soit l'architecture de Pit Box.
   pas relayer, le pont répond à chaque requête que le connecteur est éteint,
   et l'IA le dit à l'utilisateur.
 - **Réglages › Connecteur IA** : l'interrupteur (éteint par défaut), ce qui
-  part chez l'éditeur de l'IA (§6), un bouton par client pour l'installer ou
-  afficher sa configuration, et l'état de la connexion (le nom du client
-  connecté, tel qu'il se présente).
+  part chez l'éditeur de l'IA (§6), de quoi brancher chaque client, et l'état
+  (allumé ou éteint, et les clients qui ont appelé depuis le démarrage, sous
+  le nom qu'ils se donnent, avec l'heure de leur dernier appel).
+  - **L'interrupteur prend effet à l'enregistrement**, comme les autres
+    réglages de l'écran. **L'éteindre coupe aussi les sessions en cours** :
+    un assistant connecté perd l'accès tout de suite, pas à sa prochaine
+    connexion.
+  - **Claude Desktop** : un bouton écrit un paquet `.mcpb` et l'ouvre ; Claude
+    Desktop demande à l'utilisateur de confirmer l'installation.
+  - **ChatGPT de bureau, Gemini CLI** : les lignes à coller dans leur
+    configuration, avec un bouton pour les copier.
+  - **Chaque client lance le pont avec le chemin de ce Pit Box** : c'est le
+    seul qu'il ouvre et le seul auquel il se fie au bout du tube. Claude
+    Desktop range la copie du pont dans son propre dossier, sans `pitbox.exe`
+    à côté : le chemin passe par le paquet.
+  - Le pont introuvable à côté de Pit Box est signalé, et l'installation dans
+    Claude est alors impossible.
 - **Le connecteur suit les championnats** : tant que `FEATURE_CHAMPIONSHIPS`
   les cache dans les builds livrés, le connecteur l'est aussi.
 

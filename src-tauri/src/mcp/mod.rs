@@ -11,6 +11,7 @@
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
 //! - `tools`: the tools as an assistant sees them, and the dispatch.
 //! - `server`: the MCP server on the named pipe (MCP§3).
+//! - `setup`: how each AI client is plugged in (MCP§2).
 //! - `winsec`: the pipe's name and access list, shared with the bridge.
 //!
 //! What leaves the machine is decided here too (MCP§6): no path, no player
@@ -20,6 +21,7 @@
 pub mod catalog;
 pub mod drafts;
 pub mod server;
+pub mod setup;
 pub mod tools;
 pub mod winsec;
 

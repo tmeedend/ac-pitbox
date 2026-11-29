@@ -609,21 +609,18 @@ pub struct ChampionshipOut {
 }
 
 pub fn list_championships(ctx: &Context) -> Result<Vec<ChampionshipOut>, ToolError> {
-    overlay::list_championships(ctx.conn)
-        .map_err(ToolError::internal)?
+    let all = overlay::list_championships(ctx.conn).map_err(ToolError::internal)?;
+    Ok(all
         .into_iter()
-        .map(|c| {
-            let proposal = overlay::championship_proposal(ctx.conn, &c.id).map_err(ToolError::internal)?;
-            Ok(ChampionshipOut {
-                name: short(&c.name),
-                id: c.id,
-                state: c.state,
-                rounds: c.rounds,
-                entries: c.entries,
-                proposed_by: proposal.map(|p| p.client),
-            })
+        .map(|c| ChampionshipOut {
+            name: short(&c.name),
+            id: c.id,
+            state: c.state,
+            rounds: c.rounds,
+            entries: c.entries,
+            proposed_by: c.proposed_by,
         })
-        .collect()
+        .collect())
 }
 
 #[derive(Debug, Clone, Serialize)]

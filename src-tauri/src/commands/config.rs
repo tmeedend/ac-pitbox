@@ -19,8 +19,13 @@ pub fn get_config(app: AppHandle) -> AppConfig {
 /// depuis les Réglages, où l'index restait celui de l'ancienne install.
 #[tauri::command]
 pub fn save_config(app: AppHandle, db: State<Db>, config: AppConfig) -> Result<(), String> {
-    let previous = crate::config::load(&app).ac_install_path;
+    let before = crate::config::load(&app);
+    let previous = before.ac_install_path;
     crate::config::save(&app, &config)?;
+    // The AI connector follows its switch at once (MCP§3).
+    if before.prefs.mcp_connector != config.prefs.mcp_connector {
+        super::mcp::apply(&app, config.prefs.mcp_connector);
+    }
 
     let Some(ac) = config.ac_install_path.as_ref() else {
         return Ok(());
