@@ -477,7 +477,7 @@ pub fn reinstall_from_archive(conn: &Connection, cfg: &AppConfig, id: &str) -> R
     // The archive knows nothing of the skins stored apart (§8.3): their
     // projections went with `dest`, laid again here. After the showcase
     // check above, which a projection refuses.
-    crate::submods::project_attached_into(conn, cfg, id, &dest);
+    crate::submods::enter_version(conn, cfg, id, &dest);
 
     reindex_mod(conn, cfg, id, true)?;
     if let Some(sound) = sound {

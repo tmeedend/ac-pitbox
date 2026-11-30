@@ -201,3 +201,30 @@ fn a_removed_pack_skin_leaves_every_version() {
     l.switch_to("1.0");
     assert!(!l.skin_in_game().exists(), "and the game no longer has it");
 }
+
+// A junction of that name which is not the skin's projection is not the
+// skin's to take: removing the livery leaves it where it is.
+#[test]
+fn removing_the_pack_skin_leaves_a_junction_it_did_not_lay() {
+    let l = car_with_a_pack_skin();
+    l.update();
+    let foreign = l.base.join("elsewhere");
+    write(&foreign, "preview.jpg", "OTHER");
+    let in_v1 = l.projection_in("1.0");
+    crate::activation::remove_junction(&in_v1).unwrap();
+    crate::activation::create_junction(&in_v1, &foreign).unwrap();
+    let sub = crate::overlay::list_subs_for_parent(&l.conn, "dup_car")
+        .unwrap()
+        .into_iter()
+        .find(|s| s.name == PACK_SKIN)
+        .unwrap();
+    crate::submods::remove_sub(&l.conn, &l.cfg, &sub.id).unwrap();
+    assert!(
+        crate::activation::is_junction(&in_v1),
+        "the junction to another folder stays in 1.0"
+    );
+    assert!(
+        std::fs::symlink_metadata(l.projection_in("1.1")).is_err(),
+        "the skin's own projection left 1.1"
+    );
+}

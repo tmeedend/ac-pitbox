@@ -221,7 +221,7 @@ pub(crate) fn project_attached(conn: &Connection, cfg: &AppConfig, parent_id: &s
 /// Projects the complete skins attached to `parent_id` into `host_dir`, a
 /// version folder of that host, and says whether one was laid. Nothing is
 /// redeployed: the caller decides when the game is told.
-pub(crate) fn project_attached_into(conn: &Connection, cfg: &AppConfig, parent_id: &str, host_dir: &Path) -> bool {
+pub(super) fn project_attached_into(conn: &Connection, cfg: &AppConfig, parent_id: &str, host_dir: &Path) -> bool {
     if projection_refused(conn, parent_id).is_some() {
         return false;
     }

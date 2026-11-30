@@ -211,6 +211,19 @@ fn recompose_track_skins(conn: &Connection, cfg: &AppConfig, track_id: &str) -> 
     Ok(())
 }
 
+/// Carries the track skins selection into `host_dir`, a version folder of
+/// `track_id` coming in (§8.3): its `skins/default/` is composed from the
+/// active skins. With none active, the version's own `skins/default/` is left
+/// as it ships. Nothing is redeployed.
+pub(super) fn carry_active_into(conn: &Connection, cfg: &AppConfig, track_id: &str, host_dir: &Path) {
+    if list_active_track_skins(conn, track_id).is_empty() {
+        return;
+    }
+    if let Err(e) = compose_default(conn, cfg, track_id, &host_dir.join("skins")) {
+        log::warn!("carry_active_into {track_id}: {e}");
+    }
+}
+
 /// Rebuilds `skins_dir/default/` from the active track skins, and CM's
 /// marker beside them. Nothing is redeployed.
 fn compose_default(conn: &Connection, cfg: &AppConfig, track_id: &str, skins_dir: &Path) -> Result<(), String> {

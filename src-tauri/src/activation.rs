@@ -253,7 +253,7 @@ pub fn activate(conn: &Connection, cfg: &AppConfig, mod_id: &str, version_id: Op
     // the game. Only into the library folder - `content/` is written by
     // `deploy_base` alone.
     if switching {
-        crate::submods::project_attached_into(conn, cfg, mod_id, &target);
+        crate::submods::enter_version(conn, cfg, mod_id, &target);
     }
 
     deploy_base(cfg, &target, &link, mod_id, kind)?;
@@ -636,11 +636,9 @@ mod tests {
         );
     }
 
-    /// §8.3: a track skin stored apart is projected into the `skins/cm_skins/`
-    /// of the active version only. Another version made active must carry it
-    /// too, or the skin leaves the game until the general repair.
-    #[test]
-    fn another_track_version_made_active_keeps_its_skin_pack() {
+    /// A managed track `spa` with two versions, v1 active and in the game,
+    /// and a pack of one track skin, `Night`, stored apart and projected.
+    fn spa_with_a_night_pack() -> (crate::testutil::TempDir, Connection, AppConfig) {
         let base = crate::testutil::temp_dir("trk-switch-skin");
         let ac = base.join("ac");
         let library = base.join("library");
@@ -695,12 +693,58 @@ mod tests {
         assert!(out.len() == 1 && out[0].projected, "precondition: projected: {out:?}");
         let in_game = ac.join("content/tracks/spa/skins/cm_skins/Night/preview.png");
         assert!(in_game.is_file(), "precondition: the game has the skin");
+        (base, conn, cfg)
+    }
 
+    /// §8.3: a track skin stored apart is projected into the `skins/cm_skins/`
+    /// of the active version only. Another version made active must carry it
+    /// too, or the skin leaves the game until the general repair.
+    #[test]
+    fn another_track_version_made_active_keeps_its_skin_pack() {
+        let (base, conn, cfg) = spa_with_a_night_pack();
         activate(&conn, &cfg, "spa", Some("v2")).unwrap();
         assert!(
-            is_junction(&library.join("tracks/spa/v2/skins/cm_skins/Night")),
+            is_junction(&base.join("library/tracks/spa/v2/skins/cm_skins/Night")),
             "v2 carries the projection, under cm_skins/"
         );
-        assert!(in_game.is_file(), "and the game still has the skin");
+        assert!(
+            base.join("ac/content/tracks/spa/skins/cm_skins/Night/preview.png")
+                .is_file(),
+            "and the game still has the skin"
+        );
+    }
+
+    /// §8.3: the active track skins are composed into the `skins/default/` of
+    /// a version folder. The version coming in gets the same selection, or
+    /// the screen says a skin is on while the game no longer shows it.
+    #[test]
+    fn another_track_version_made_active_keeps_the_active_track_skins() {
+        let (base, conn, cfg) = spa_with_a_night_pack();
+        crate::submods::set_track_skin_active(&conn, &cfg, "spa", "Night", true).unwrap();
+        activate(&conn, &cfg, "spa", Some("v2")).unwrap();
+        let default = base.join("ac/content/tracks/spa/skins/default");
+        assert!(default.join("preview.png").is_file(), "the game shows Night on v2");
+        assert!(
+            default.join("cm_skins_active.json").is_file(),
+            "CM's marker came with it"
+        );
+        crate::submods::sync_bundled_track_skins(&conn, &cfg, "spa");
+        assert_eq!(
+            crate::submods::list_active_track_skins(&conn, "spa"),
+            vec!["Night".to_string()],
+            "and the selection is still on once read back from v2"
+        );
+    }
+
+    /// With no track skin active, the `skins/default/` a version ships is its
+    /// own: a switch does not empty it.
+    #[test]
+    fn a_track_version_with_no_active_skin_keeps_its_own_default() {
+        let (base, conn, cfg) = spa_with_a_night_pack();
+        let shipped = base.join("library/tracks/spa/v2/skins/default");
+        std::fs::create_dir_all(&shipped).unwrap();
+        std::fs::write(shipped.join("ground.dds"), b"V2").unwrap();
+        activate(&conn, &cfg, "spa", Some("v2")).unwrap();
+        assert!(shipped.join("ground.dds").is_file(), "v2's own default/ is untouched");
     }
 }
