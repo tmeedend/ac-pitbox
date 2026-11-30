@@ -578,11 +578,20 @@ Clear < Few clouds < Scattered clouds < Broken clouds < Overcast clouds
   historique) compte pour une heure après les sessions qui la précèdent : viser
   la fin de la qualification laisserait toute la course au rebouclage. Un
   lancement long reçoit autant de créneaux qu'il en faut pour être couvert, dans
-  la limite de cinq.
-- Le résultat est **toujours jouable par `base-schedule`**, livré avec CSP : au
-  plus cinq créneaux de durée égale, chacun de 1 à 30 minutes. Au-delà de
-  150 minutes, le plan reboucle donc, et la validation le dit
+  la limite de cinq sans Pure.
+- **Sans Pure, le résultat est toujours jouable par `base-schedule`**, livré
+  avec CSP : au plus cinq créneaux de durée égale, chacun de 1 à 30 minutes.
+  Au-delà de 150 minutes, le plan reboucle donc, et la validation le dit
   (`PlanShorterThanLaunch`).
+- **Avec Pure, le tirage est libre** (`pureCtrl` installé et le plan de session
+  capable de porter toutes les conditions de l'intention, §4.2) : des créneaux
+  de durées différentes, au moins un par heure de lancement et jusqu'à 48, qui
+  couvrent tout le lancement — rien ne reboucle. Les conditions suivent la même
+  marche que sans Pure ; seuls le nombre et les durées changent, la variabilité
+  rapprochant (faible) ou écartant (forte) les durées entre elles. Ce tirage
+  est épinglé à part. **La même graine tire donc autre chose selon que Pure est
+  installé ou non** : une manche rejoue telle qu'elle a couru sur la même
+  installation.
 - Si `Wet` n'a tiré aucune pluie, un créneau est relevé à la pluie et ses voisins
   juste assez pour que l'écart maximal reste tenu.
 
@@ -1065,8 +1074,9 @@ il est livré avec CSP et ne demande aucun fichier écrit dans le dossier du jeu
 que le nom réservé est libre ou déjà celui de Pit Box. Sans Pure, un plan
 qu'aucun découpage ne fait tenir dans `base-schedule` n'a pas de contrôleur.
 
-Le générateur (§5.4) ne produit que des créneaux de durée égale, au plus cinq :
-un plan généré reste toujours jouable.
+Le générateur (§5.4) ne produit des créneaux libres que lorsque `pureCtrl` les
+jouera ; sinon des créneaux de durée égale, au plus cinq. Un plan généré reste
+toujours jouable.
 
 **Le fragment envoyé porte tous les réglages du contrôleur, valeurs par défaut
 comprises**, et non les seuls écarts que CM conserve quand c'est lui qui

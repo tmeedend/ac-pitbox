@@ -1,8 +1,9 @@
 //! The draw of a generated plan (METEO§5).
 //!
-//! Pit Box draws, not the controller: the game receives an ordinary schedule
-//! any controller can play, every driver of a seeded launch gets the same one,
-//! and the archive can say what really fell (METEO§5.1).
+//! Pit Box draws, not the controller: the game receives ordinary slots —
+//! a base-schedule schedule, or Pure's session plan when Pure plays them
+//! (`generate_free_slots`) — every driver of a seeded launch gets the same
+//! ones, and the archive can say what really fell (METEO§5.1).
 //!
 //! Everything here must stay **stable across Pit Box versions**: an archived
 //! seed has to replay the same weather after an update. Hence a hand-written
@@ -91,6 +92,56 @@ pub fn generate_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan
             duration_min: per_slot,
         })
         .collect()
+}
+
+/// A free draw changes the weather at least about once in this many minutes:
+/// a long launch is not left under one sky because the volatility is low.
+const FREE_SLOT_TYPICAL_MIN: u32 = 60;
+/// More slots than this would be noise, even over 24 hours.
+const FREE_MAX_SLOTS: usize = 48;
+
+/// The draw of a plan pureCtrl will play, through the session plan Pit Box
+/// writes (METEO§5.4, METEO§4.2): neither base-schedule's five slots nor its
+/// equal durations — slots of unequal lengths, as many as the launch needs,
+/// and no loop since the plan covers the whole launch.
+///
+/// Deterministic like `generate_slots`, and pinned on its own: same recipe,
+/// seed and timeline, same slots. The conditions follow the same walk; only
+/// the count and the lengths differ.
+pub fn generate_free_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan]) -> Vec<WeatherSlot> {
+    let mut rng = SplitMix64(seed);
+    let lean = lean_of(recipe);
+    let total = target_total_min(recipe, timeline).min(u32::from(u16::MAX));
+    let needed = total.div_ceil(FREE_SLOT_TYPICAL_MIN) as usize;
+    let drawn = rng.range(1 + lean, 2 + lean);
+    let count = drawn.max(needed).min(FREE_MAX_SLOTS).min(total as usize).max(1);
+    let ranks = draw_ranks(&mut rng, recipe.intent, count, lean);
+    let lengths = split_unequally(&mut rng, total, count, lean);
+    ranks
+        .into_iter()
+        .zip(lengths)
+        .map(|(rank, duration_min)| WeatherSlot {
+            condition: SEVERITY_SCALE[rank],
+            duration_min,
+        })
+        .collect()
+}
+
+/// `total` minutes in `count` lengths that add up to it exactly, each of at
+/// least a minute. The rest is shared by weights drawn close together at low
+/// volatility (2 to 4: the lengths stay near each other) and far apart at high
+/// volatility (1 to 5).
+fn split_unequally(rng: &mut SplitMix64, total: u32, count: usize, lean: usize) -> Vec<u16> {
+    let lo = if lean == 0 { 2 } else { 1 };
+    let weights: Vec<u32> = (0..count).map(|_| rng.range(lo, 6 - lo) as u32).collect();
+    let sum: u32 = weights.iter().sum();
+    let rest = total - count as u32;
+    let mut lengths: Vec<u16> = weights.iter().map(|w| (1 + rest * w / sum) as u16).collect();
+    let given: u32 = lengths.iter().map(|l| u32::from(*l)).sum();
+    if let Some(last) = lengths.last_mut() {
+        *last += (total - given) as u16;
+    }
+    lengths
 }
 
 /// How far the volatility leans: 0 → 1 to 2 slots, one step apart; 3 → 4 to 5
@@ -311,6 +362,67 @@ mod tests {
         let slots = generate_slots(&recipe(WeatherIntent::Dry, 0.0), 7, &weekend);
         let total: u32 = slots.iter().map(|s| u32::from(s.duration_min)).sum();
         assert!(total >= 90, "30 min of qualifying + an hour of race, got {total}");
+    }
+
+    /// METEO§5.4: the free draw is pinned on its own, like the schedule draw —
+    /// an archived seed played by Pure replays the same weather.
+    #[test]
+    fn the_free_draw_is_pinned_across_versions() {
+        let slots = generate_free_slots(&recipe(WeatherIntent::Wet, 0.5), 2026, &race_of(40.0));
+        let pinned: Vec<(WeatherCondition, u16)> = slots.iter().map(|s| (s.condition, s.duration_min)).collect();
+        assert_eq!(pinned, PINNED_FREE_WET_2026, "the free draw of seed 2026 must not move");
+    }
+
+    /// The same conditions as `PINNED_WET_2026` — the same walk — in lengths
+    /// that differ and add up to the 40 minutes of the launch.
+    const PINNED_FREE_WET_2026: &[(WeatherCondition, u16)] = &[
+        (WeatherCondition::Drizzle, 9),
+        (WeatherCondition::HeavyDrizzle, 3),
+        (WeatherCondition::HeavyDrizzle, 14),
+        (WeatherCondition::LightRain, 14),
+    ];
+
+    /// METEO§5.3, METEO§5.4: the free draw keeps the intents' promises and the
+    /// volatility's bounds on every seed, covers the launch exactly, and is
+    /// no longer held to five slots.
+    #[test]
+    fn the_free_draw_keeps_its_promises_and_covers_the_launch() {
+        for seed in 0..2000u64 {
+            for (volatility, max_step) in [(0.0, 1), (0.5, 3), (1.0, 4)] {
+                let dry = generate_free_slots(&recipe(WeatherIntent::Dry, volatility), seed, &[]);
+                assert!(
+                    dry.iter().all(|s| !s.condition.is_precipitation()),
+                    "Dry never drizzles"
+                );
+                let overcast = generate_free_slots(&recipe(WeatherIntent::Overcast, volatility), seed, &[]);
+                assert!(overcast.iter().all(|s| !s.condition.is_rain()), "Overcast never rains");
+                let wet = generate_free_slots(&recipe(WeatherIntent::Wet, volatility), seed, &race_of(500.0));
+                assert!(
+                    wet.iter().any(|s| s.condition.is_rain()),
+                    "Wet always rains (seed {seed})"
+                );
+                let total: u32 = wet.iter().map(|s| u32::from(s.duration_min)).sum();
+                assert_eq!(total, 500, "the whole launch, nothing to loop (seed {seed})");
+                assert!(wet.len() > 5, "more than base-schedule's five slots over 500 minutes");
+                assert!(wet.iter().all(|s| s.duration_min >= 1), "no empty slot");
+                for pair in wet.windows(2) {
+                    assert!(
+                        rank(&pair[0]).abs_diff(rank(&pair[1])) <= max_step,
+                        "volatility {volatility} jumps at most {max_step} (seed {seed})"
+                    );
+                }
+            }
+        }
+    }
+
+    /// METEO§5.4: the free draw does give unequal lengths — the reason for it.
+    #[test]
+    fn the_free_draw_gives_unequal_lengths() {
+        let unequal = (0..200u64)
+            .map(|seed| generate_free_slots(&recipe(WeatherIntent::Unpredictable, 1.0), seed, &race_of(90.0)))
+            .filter(|slots| slots.iter().any(|s| s.duration_min != slots[0].duration_min))
+            .count();
+        assert!(unequal > 150, "most draws have unequal lengths, got {unequal} of 200");
     }
 
     /// METEO§5.5: two launches of the same round draw from different seeds.

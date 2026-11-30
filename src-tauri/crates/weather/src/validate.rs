@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::compile::{resolve_controller, schedule_slots, ControllerTarget};
+use crate::compile::{draws_for_pure, resolve_controller, schedule_slots, ControllerTarget};
 use crate::condition::{WeatherCondition, SEVERITY_SCALE};
 use crate::controller::{ControllerInfo, KnownController, SCHEDULE_MAX_SLOTS, SCHEDULE_SLOT_MINUTES};
 use crate::generate::{intent_bounds, GENERATED_MAX_COVERAGE_MIN};
@@ -181,8 +181,9 @@ pub fn validate_weather_plan(
             if SEVERITY_SCALE[hi].is_precipitation() {
                 check_rain(ctx, &mut issues);
             }
+            // A free draw covers the whole launch (METEO§5.4): nothing loops.
             let end = timeline_end_min(timeline).unwrap_or(0.0);
-            if end > GENERATED_MAX_COVERAGE_MIN as f32 {
+            if !draws_for_pure(recipe.intent, ctx) && end > GENERATED_MAX_COVERAGE_MIN as f32 {
                 issues.push(issue(IssueCode::PlanShorterThanLaunch, Severity::Warning));
             }
         }

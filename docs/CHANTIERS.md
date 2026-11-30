@@ -142,9 +142,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       **Reste à voir en jeu** : un lancement réel d'un plan Pit Box sur Pure,
       et si les températures de la session sont bien celles du jeu — les
       `*_dyn` de Pure restent à leur défaut (vrai), ce qui pourrait le laisser
-      calculer les siennes. **Reste** : le générateur ouvert (lot 4), la date
-      passée en session libre (lot 5), l'estimation de durée sans historique
-      (lot 6).
+      calculer les siennes. **Lot 4 fait** : tirage libre quand Pure le joue
+      (`generate_free_slots`, METEO§5.4), épinglé à part ; une même graine
+      tire autre chose avec ou sans Pure. **Reste** : la date passée en
+      session libre (lot 5), l'estimation de durée sans historique (lot 6).
       **L'éditeur ne pose qu'une durée pour tous les créneaux**
       (`WeatherPlanEditor.svelte`) : sans durée par créneau, l'utilisateur
       ne peut créer ni découpage ni plan inégal. Son avertissement

@@ -6,11 +6,12 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::condition::SEVERITY_SCALE;
 use crate::controller::{
     ControllerInfo, KnownController, StartPuddles, StartWetness, SCHEDULE_MAX_SLOTS, SCHEDULE_SLOT_MINUTES,
 };
-use crate::generate::generate_slots;
-use crate::plan::{PlanContent, PlanOrigin, PurePlanKind, SessionSpan, WeatherPlan, WeatherSlot};
+use crate::generate::{generate_free_slots, generate_slots, intent_bounds};
+use crate::plan::{PlanContent, PlanOrigin, PurePlanKind, SessionSpan, WeatherIntent, WeatherPlan, WeatherSlot};
 use crate::preset::PresetWeather;
 use crate::validate::WeatherContext;
 
@@ -100,6 +101,21 @@ pub fn resolve_controller(
             })
         }
     }
+}
+
+/// Whether a generated plan is drawn for pureCtrl (METEO§5.4): pureCtrl is
+/// installed and the session plan can carry every condition the intent may
+/// draw. Then the draw is free — unequal lengths, more than five slots, the
+/// whole launch covered; otherwise it stays within what base-schedule plays.
+///
+/// The same seed therefore draws other lengths on an install with Pure than
+/// on one without: a round replays as it ran on the same install.
+pub fn draws_for_pure(intent: WeatherIntent, ctx: &WeatherContext) -> bool {
+    let (lo, hi) = intent_bounds(intent);
+    installed(&ctx.controllers, KnownController::PureCtrl).is_some()
+        && SEVERITY_SCALE[lo..=hi]
+            .iter()
+            .all(|c| ctx.pure_plan_conditions.contains(c))
 }
 
 /// The slots base-schedule plays for these, or None when it cannot: at most
@@ -227,6 +243,9 @@ pub fn compile_for_launch(
     let (slots, resolved_seed) = match (&plan.origin, &plan.content) {
         (PlanOrigin::Pure { .. }, _) => (Vec::new(), None),
         (_, PlanContent::Fixed(slots)) => (slots.clone(), None),
+        (_, PlanContent::Generated(recipe)) if draws_for_pure(recipe.intent, ctx) => {
+            (generate_free_slots(recipe, seed, timeline), Some(seed))
+        }
         (_, PlanContent::Generated(recipe)) => (generate_slots(recipe, seed, timeline), Some(seed)),
     };
     let target = resolve_controller(&plan.origin, &slots, ctx)?;
@@ -551,5 +570,47 @@ pub(crate) mod tests {
         assert!(!compiled.resolved_slots.is_empty(), "the drawn slots are archived");
         let json = serde_json::to_string(&compiled).unwrap();
         assert!(json.contains(r#""resolved_seed":"99""#), "the seed is a string: {json}");
+    }
+
+    /// METEO§5.4: with Pure able to carry every condition of the intent, a
+    /// generated plan is drawn free — the whole of a long launch, more than
+    /// five slots — and played by pureCtrl. Without, it stays a schedule.
+    #[test]
+    fn a_generated_plan_is_drawn_free_when_pure_plays_it() {
+        let recipe = WeatherRecipe {
+            intent: WeatherIntent::Wet,
+            volatility: 0.5,
+            target_duration_min: Some(360),
+        };
+        let pure = WeatherContext {
+            pure_plan_conditions: SEVERITY_SCALE.to_vec(),
+            ..ctx(with_pure(), RainFxSupport::Supported)
+        };
+        let free = compile_for_launch(
+            &plan(PlanContent::Generated(recipe)),
+            7,
+            &[],
+            &pure,
+            PureStartOptions::default(),
+        )
+        .expect("pureCtrl plays it");
+        let total: u32 = free.resolved_slots.iter().map(|s| u32::from(s.duration_min)).sum();
+        assert_eq!(total, 360, "the six hours, nothing left to a loop");
+        assert!(free.resolved_slots.len() > 5, "more than five slots");
+        assert!(free.plays_session_plan(), "on pureCtrl");
+
+        let schedule = compile_for_launch(
+            &plan(PlanContent::Generated(recipe)),
+            7,
+            &[],
+            &pure_writable(),
+            PureStartOptions::default(),
+        )
+        .expect("base-schedule plays it");
+        assert!(
+            schedule.resolved_slots.len() <= 5,
+            "Pure cannot carry every condition of Wet here: a schedule"
+        );
+        assert!(!schedule.plays_session_plan(), "on base-schedule");
     }
 }
