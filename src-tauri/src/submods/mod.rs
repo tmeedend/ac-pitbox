@@ -487,7 +487,7 @@ fn unproject(conn: &Connection, cfg: &AppConfig, sub: &overlay::SubModRow, rel: 
 }
 
 /// Whether the junction `link` targets `store`. `read_link` may hand back the
-/// verbatim form (`\?\D:\…`), hence the comparison of canonical paths
+/// verbatim form (`\\?\D:\…`), hence the comparison of canonical paths
 /// when the raw one differs.
 fn points_at(link: &Path, store: &Path) -> bool {
     let Ok(target) = std::fs::read_link(link) else {
