@@ -73,13 +73,7 @@ pub fn intent_bounds(intent: WeatherIntent) -> (usize, usize) {
 /// exclude. They come with the first condition that needs them.
 pub fn generate_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan]) -> Vec<WeatherSlot> {
     let mut rng = SplitMix64(seed);
-    let volatility = if recipe.volatility.is_nan() {
-        0.0
-    } else {
-        recipe.volatility.clamp(0.0, 1.0)
-    };
-    // 0 → 1 to 2 slots, one step apart; 1 → 4 to 5 slots, up to four steps.
-    let lean = (volatility * 3.0).round() as usize;
+    let lean = lean_of(recipe);
 
     let total = target_total_min(recipe, timeline);
     let max_per_slot = u32::from(*SCHEDULE_SLOT_MINUTES.end());
@@ -90,8 +84,32 @@ pub fn generate_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan
         .div_ceil(count as u32)
         .clamp(u32::from(*SCHEDULE_SLOT_MINUTES.start()), max_per_slot) as u16;
 
+    draw_ranks(&mut rng, recipe.intent, count, lean)
+        .into_iter()
+        .map(|rank| WeatherSlot {
+            condition: SEVERITY_SCALE[rank],
+            duration_min: per_slot,
+        })
+        .collect()
+}
+
+/// How far the volatility leans: 0 → 1 to 2 slots, one step apart; 3 → 4 to 5
+/// slots, up to four steps.
+fn lean_of(recipe: &WeatherRecipe) -> usize {
+    let volatility = if recipe.volatility.is_nan() {
+        0.0
+    } else {
+        recipe.volatility.clamp(0.0, 1.0)
+    };
+    (volatility * 3.0).round() as usize
+}
+
+/// The conditions of `count` slots, as ranks on `SEVERITY_SCALE`: a walk within
+/// the intent's bounds, at most `1 + lean` steps at a time, raised to rain
+/// when `Wet` drew none (METEO§5.3).
+fn draw_ranks(rng: &mut SplitMix64, intent: WeatherIntent, count: usize, lean: usize) -> Vec<usize> {
     let max_step = 1 + lean;
-    let (lo, hi) = intent_bounds(recipe.intent);
+    let (lo, hi) = intent_bounds(intent);
     let mut ranks = Vec::with_capacity(count);
     let mut current = rng.range(lo, hi);
     ranks.push(current);
@@ -101,17 +119,10 @@ pub fn generate_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan
         current = rng.range(down, up);
         ranks.push(current);
     }
-    if recipe.intent == WeatherIntent::Wet && ranks.iter().all(|r| *r < FIRST_RAIN_RANK) {
-        force_rain(&mut ranks, &mut rng, max_step, hi);
+    if intent == WeatherIntent::Wet && ranks.iter().all(|r| *r < FIRST_RAIN_RANK) {
+        force_rain(&mut ranks, rng, max_step, hi);
     }
-
     ranks
-        .into_iter()
-        .map(|rank| WeatherSlot {
-            condition: SEVERITY_SCALE[rank],
-            duration_min: per_slot,
-        })
-        .collect()
 }
 
 /// `Wet` promises rain (METEO§5.3): raise one slot to rain, then raise its
