@@ -283,8 +283,8 @@ dans son manifeste, là où `pureCtrl` porte une condition) : seules ses tuiles 
 grisent. Les deux contrôleurs statiques, `pureCtrl static` et `sol2static`,
 suivent la météo choisie (`FOLLOWS_SELECTED_WEATHER = 1`) : rien ne se grise.
 
-Sans ce grisage, l'utilisateur règle une pluie qui ne tombera jamais. La
-validation émet `ControllerOverridesWeather` en `Info`.
+Sans ce grisage, l'utilisateur règle une pluie qui ne tombera jamais. Le
+grisage suffit à le dire : aucune anomalie n'est émise en plus.
 
 ### 3.4 Contrôleur inconnu
 
@@ -800,12 +800,11 @@ l'écran de session ne fait que choisir.
   reste affiché sous son dernier nom, suivi de « (introuvable) ».
 - **L'éditeur s'ouvre en fenêtre par-dessus l'écran de session** (« Plans… »),
   et d'office quand on passe en Plan sans aucun plan : la liste à gauche, le plan
-  à droite — nom, créneaux ou intention, bande. **Une seule durée pour tous les
-  créneaux** : `base-schedule` ne joue que des créneaux égaux (§11), donc
-  l'éditeur ne les laisse pas diverger, même si le modèle garde une durée par
-  créneau (§6). Un plan enregistré avant, aux durées inégales, garde le
-  bandeau qui propose d'égaliser. « Utiliser pour cette session » enregistre et
-  choisit le plan.
+  à droite — nom, créneaux ou intention, bande. **Une durée par créneau** (§6) :
+  `base-schedule` joue des durées inégales découpées par leur PGCD, Pure les
+  autres (§11). L'éditeur ne juge pas si l'installation les joue : le
+  sélecteur du plan le dit, par la même validation que le lancement.
+  « Utiliser pour cette session » enregistre et choisit le plan.
 - **Le plan choisi fait partie du preset de chaque type de session** : il
   survit au changement de type et au redémarrage.
 - **Air et vent proposés d'après le plan**, par la même règle que les tuiles :
@@ -849,7 +848,11 @@ l'écran de session ne fait que choisir.
   indication, pas une promesse** : en course, `base-live` interroge OpenWeather
   avec sa propre clé, que Pit Box ne peut pas utiliser, et deux services ne
   donnent jamais exactement les mêmes valeurs. L'heure du circuit, elle, suit à
-  la minute. Sans réponse, une ligne le dit, et rien n'est inventé. Ce n'est pas un plan : rien
+  la minute. Sous la lecture, **le lieu** : la ville et le pays que nomme le
+  `ui_track.json` du circuit, à défaut ses coordonnées. Un circuit sans
+  position connue le dit en ces termes ; sans réponse d'Open-Meteo, une ligne
+  le dit et rappelle que le jeu demande la météo de lui-même au lancement. Rien
+  n'est inventé. Ce n'est pas un plan : rien
   n'est tiré ni programmé, le lancement l'envoie tel quel, et il l'emporte sur un
   plan si une session portait les deux. Il est validé comme un plan (CSP absent
   ou `base-live` absent bloquent ; la pluie réelle vérifie RainFX) et gardé dans
@@ -968,7 +971,6 @@ enum IssueCode {
     SlotDurationOutOfRange,     // Blocking — outside 1..=30 min, and no controller takes it
     PlanShorterThanLaunch,      // Warning — the plan loops before the end (§2.3)
     RaceDurationUnknown,        // Info — no history, race not estimated
-    ControllerOverridesWeather, // Info — the controller ignores the session weather
 }
 
 enum Remedy {
@@ -1014,7 +1016,7 @@ Précisions sur quelques codes :
   inégales, que ni le découpage (§11) ni Pure ne jouent peut-être :
   l'interface doit le montrer avant de l'appliquer.
 - **Un plan Pure n'est vérifié ni pour la pluie ni pour sa durée** : son contenu
-  n'est pas lu (§4.1). Il émet seulement `ControllerOverridesWeather`.
+  n'est pas lu (§4.1). Il n'émet rien quand Pure est installé.
 
 ---
 
@@ -1279,10 +1281,14 @@ d'inventé : la raison s'affiche, et la session part sur la météo simple.
 lancement à partir des heures lues, jamais nommé ni publié. La lecture est
 gardée dans la session (`weather_archive`), relue quand le circuit change.
 
-**La session est la date** (§8) : sa date devient celle du jour lu ; l'air et
-le vent sont ceux de l'heure de départ, et suivent quand on change l'heure.
-L'heure de départ reste au choix de l'utilisateur ; la date, la saison, l'air,
-la piste et le vent ne se règlent plus à la main.
+**La session est la date** (§8) : le jour se choisit dans le champ Date de la
+session, de 1940 à la veille — passer en « Date passée » le vide, la date du
+jour laissée par « Maintenant » n'étant pas un jour passé. Une fois le jour lu,
+l'air et le vent sont ceux de l'heure de départ, et suivent quand on change
+l'heure. L'heure et la date restent au choix — une tuile de saison choisit le
+milieu de cette saison, dans l'année déjà choisie, ou l'année d'avant si ce
+jour n'est pas encore passé ; l'air, la piste et le vent ne se règlent plus à
+la main.
 
 **Des heures aux créneaux.** Chaque heure prend la condition de son code
 météo (le même tableau que Live), une heure sans code celle de sa voisine.

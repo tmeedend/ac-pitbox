@@ -1126,7 +1126,7 @@
     "wxRain": "Pioggia",
     "wxStorm": "Temporale",
     "wxSnow": "Neve",
-    "seasonLabel": "Stagione (facoltativa)",
+    "seasonLabel": "Stagione",
     "seasonNone": "Nessuna",
     "seasonSpring": "Primavera",
     "seasonSummer": "Estate",
@@ -3592,14 +3592,11 @@
     "kindFixed": "Fasce",
     "kindGenerated": "Intenzione",
     "addSlot": "Aggiungi una fascia",
-    "slotLength": "Durata di ogni fascia",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
     "remove": "Rimuovi",
     "minutes": "min",
     "volatility": "Variabilità",
-    "unequal": "Fasce di durata diversa non possono essere usate.",
-    "equalise": "Uniforma a {minutes} min",
     "save": "Salva",
     "delete": "Elimina",
     "confirmDelete": "Eliminare « {name} »?",
@@ -3661,8 +3658,7 @@
       "tooManySlots": "Un piano ha al massimo 5 fasce.",
       "slotDurationOutOfRange": "Una fascia dura da 1 a 30 minuti.",
       "planShorterThanLaunch": "Il piano finisce prima della sessione: riparte dalla prima fascia.",
-      "raceDurationUnknown": "Nessun tempo sul giro conosciuto qui: la durata della gara è sconosciuta.",
-      "controllerOverridesWeather": "Questo meteo segue la propria fonte, non le impostazioni della sessione."
+      "raceDurationUnknown": "Nessun tempo sul giro conosciuto qui: la durata della gara è sconosciuta."
     }
   },
   "championship": {

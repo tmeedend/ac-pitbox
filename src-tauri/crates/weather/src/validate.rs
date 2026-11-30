@@ -91,7 +91,6 @@ pub enum IssueCode {
     SlotDurationOutOfRange,
     PlanShorterThanLaunch,
     RaceDurationUnknown,
-    ControllerOverridesWeather,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -154,8 +153,6 @@ pub fn validate_weather_plan(
                         id: KnownController::PureCtrl.id().into(),
                     },
                 ));
-            } else {
-                issues.push(issue(IssueCode::ControllerOverridesWeather, Severity::Info));
             }
             // The content of a Pure plan is not read (METEO§4.1): no rain nor
             // duration check can be made on it.
@@ -574,10 +571,9 @@ mod tests {
             PlanUsage::FreeSession,
             WeatherSeed::Fresh,
         );
-        assert_eq!(
-            codes(&present),
-            vec![IssueCode::ControllerOverridesWeather],
-            "Pure ignores the session's weather tiles"
+        assert!(
+            present.is_empty(),
+            "Pure installed: nothing to say — the screen already greys what Pure ignores"
         );
     }
 }

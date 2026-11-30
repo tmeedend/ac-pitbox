@@ -111,9 +111,14 @@ export interface WeatherNow {
   wind_kmh: number;
   /** Where the wind comes from, degrees. */
   wind_direction_deg: number;
+  /** Where it was read: the track's position, and the town it names. */
+  latitude: number;
+  longitude: number;
+  place?: string;
 }
 
-/** `null` without a known position or an answer. */
+/** `null` without an answer; fails with an error key when the track has no
+ * known position. */
 /** The weather a track really had on a past day (METEO§14), hour by hour.
  * Fails with an error key when the date is out of the archive or the track
  * has no known position. */
@@ -183,7 +188,7 @@ export type IssueCode =
   | "csp_missing" | "rain_not_supported_by_csp" | "track_has_no_rain_fx" | "track_config_not_downloaded"
   | "no_controller_for_plan" | "pure_plan_but_pure_missing" | "unseeded_generated_plan"
   | "unequal_slot_durations" | "too_many_slots" | "slot_duration_out_of_range"
-  | "plan_shorter_than_launch" | "race_duration_unknown" | "controller_overrides_weather";
+  | "plan_shorter_than_launch" | "race_duration_unknown";
 
 /** No text: the screen derives the message from the code (METEO§10.1). */
 export interface WeatherPlanIssue {

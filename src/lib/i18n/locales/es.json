@@ -1126,7 +1126,7 @@
     "wxRain": "Lluvia",
     "wxStorm": "Tormenta",
     "wxSnow": "Nieve",
-    "seasonLabel": "Estación (opcional)",
+    "seasonLabel": "Estación",
     "seasonNone": "Ninguna",
     "seasonSpring": "Primavera",
     "seasonSummer": "Verano",
@@ -3592,14 +3592,11 @@
     "kindFixed": "Tramos",
     "kindGenerated": "Intención",
     "addSlot": "Añadir un tramo",
-    "slotLength": "Duración de cada tramo",
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "remove": "Quitar",
     "minutes": "min",
     "volatility": "Variabilidad",
-    "unequal": "No se pueden usar tramos de duraciones distintas.",
-    "equalise": "Igualar a {minutes} min",
     "save": "Guardar",
     "delete": "Eliminar",
     "confirmDelete": "¿Eliminar « {name} »?",
@@ -3661,8 +3658,7 @@
       "tooManySlots": "Un plan tiene como máximo 5 tramos.",
       "slotDurationOutOfRange": "Un tramo dura de 1 a 30 minutos.",
       "planShorterThanLaunch": "El plan termina antes que la sesión: vuelve a empezar desde el primer tramo.",
-      "raceDurationUnknown": "No se conoce ningún tiempo por vuelta aquí: la duración de la carrera es desconocida.",
-      "controllerOverridesWeather": "Esta meteorología sigue su propia fuente, no los ajustes de la sesión."
+      "raceDurationUnknown": "No se conoce ningún tiempo por vuelta aquí: la duración de la carrera es desconocida."
     }
   },
   "championship": {

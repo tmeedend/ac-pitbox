@@ -28,9 +28,17 @@ pub struct WeatherNow {
     pub wind_kmh: f64,
     /// Where the wind comes from, degrees.
     pub wind_direction_deg: f64,
+    /// Where the weather was read: the track's position, and the town its
+    /// `ui_track.json` names, when it names one — what tells the user which
+    /// place the reading belongs to.
+    pub latitude: f64,
+    pub longitude: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
 }
 
 /// Reads Open-Meteo's answer. None when a value the screen needs is missing.
+/// The place is filled in by the caller.
 fn parse(body: &[u8]) -> Option<WeatherNow> {
     let json: Value = serde_json::from_slice(body).ok()?;
     let current = json.get("current")?;
@@ -44,14 +52,44 @@ fn parse(body: &[u8]) -> Option<WeatherNow> {
         temperature_c: num("temperature_2m")?,
         wind_kmh: num("wind_speed_10m")?,
         wind_direction_deg: num("wind_direction_10m")?,
+        latitude: 0.0,
+        longitude: 0.0,
+        place: None,
     })
 }
 
-/// The weather now at the track's position. None when the track has no known
-/// position or Open-Meteo could not be asked — the screen then shows nothing
-/// rather than a guess. Blocking: call it off the window thread.
-pub fn weather_now(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<WeatherNow> {
-    let location = crate::sun::track_location(ac_root, track_id, layout)?;
+/// The town and country a track's `ui_track.json` names — the layout's first,
+/// then the track's. Read only (golden rule 1); `None` when neither names one.
+fn track_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
+    let ui = ac_root.join("content").join("tracks").join(track_id).join("ui");
+    let mut files = Vec::new();
+    if let Some(l) = layout.filter(|l| !l.is_empty()) {
+        files.push(ui.join(l).join("ui_track.json"));
+    }
+    files.push(ui.join("ui_track.json"));
+    files.into_iter().find_map(|path| {
+        let json = crate::uijson::read_ui_json(&path)?;
+        let field = |key: &str| {
+            json.get(key)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        };
+        match (field("city"), field("country")) {
+            (Some(city), Some(country)) => Some(format!("{city}, {country}")),
+            (city, country) => city.or(country),
+        }
+    })
+}
+
+/// The weather now at the track's position. Fails with an error key when the
+/// track has no known position — the screen says why; `None` when Open-Meteo
+/// could not be asked — the screen then shows nothing rather than a guess.
+/// Blocking: call it off the window thread.
+pub fn weather_now(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Result<Option<WeatherNow>, &'static str> {
+    let location =
+        crate::sun::track_location(ac_root, track_id, layout).ok_or(crate::errors::REAL_WEATHER_NO_POSITION)?;
     let path = format!(
         "/v1/forecast?latitude={:.4}&longitude={:.4}\
          &current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh",
@@ -59,17 +97,22 @@ pub fn weather_now(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Opti
     );
     let Some(response) = crate::http::get(HOST, &path, &crate::http::app_user_agent(), TIMEOUT_MS) else {
         log::warn!("weather now: Open-Meteo could not be reached for {track_id}");
-        return None;
+        return Ok(None);
     };
     if response.status != 200 {
         log::warn!("weather now: Open-Meteo answered {} for {track_id}", response.status);
-        return None;
+        return Ok(None);
     }
-    let now = parse(&response.body);
-    if now.is_none() {
+    let Some(now) = parse(&response.body) else {
         log::warn!("weather now: Open-Meteo's answer for {track_id} did not read");
-    }
-    now
+        return Ok(None);
+    };
+    Ok(Some(WeatherNow {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        place: track_place(ac_root, track_id, layout),
+        ..now
+    }))
 }
 
 #[cfg(test)]
@@ -90,7 +133,42 @@ mod tests {
                 temperature_c: -1.9,
                 wind_kmh: 3.0,
                 wind_direction_deg: 194.0,
+                latitude: 0.0,
+                longitude: 0.0,
+                place: None,
             })
+        );
+    }
+
+    /// The place shown under the reading is the town the track's own
+    /// `ui_track.json` names, the layout's before the track's.
+    #[test]
+    fn the_place_is_the_town_the_track_names() {
+        let ac = crate::testutil::temp_dir("weather-now-place");
+        let ui = ac.join("content").join("tracks").join("lancone").join("ui");
+        std::fs::create_dir_all(ui.join("gp")).unwrap();
+        std::fs::write(ui.join("ui_track.json"), r#"{"city": "Lancone", "country": "France"}"#).unwrap();
+        std::fs::write(
+            ui.join("gp").join("ui_track.json"),
+            r#"{"city": " ", "country": "Corse"}"#,
+        )
+        .unwrap();
+        assert_eq!(track_place(&ac, "lancone", None).as_deref(), Some("Lancone, France"));
+        assert_eq!(
+            track_place(&ac, "lancone", Some("gp")).as_deref(),
+            Some("Corse"),
+            "the layout first"
+        );
+        assert_eq!(track_place(&ac, "nowhere", None), None, "no file, no place");
+    }
+
+    /// A track without a position says so, rather than showing nothing.
+    #[test]
+    fn a_track_without_a_position_says_so() {
+        let ac = crate::testutil::temp_dir("weather-now-nowhere");
+        assert_eq!(
+            weather_now(&ac, "lancone", None),
+            Err(crate::errors::REAL_WEATHER_NO_POSITION)
         );
     }
 

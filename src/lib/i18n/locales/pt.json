@@ -1126,7 +1126,7 @@
     "wxRain": "Chuva",
     "wxStorm": "Tempestade",
     "wxSnow": "Neve",
-    "seasonLabel": "Estação (opcional)",
+    "seasonLabel": "Estação",
     "seasonNone": "Nenhuma",
     "seasonSpring": "Primavera",
     "seasonSummer": "Verão",
@@ -3592,14 +3592,11 @@
     "kindFixed": "Faixas",
     "kindGenerated": "Intenção",
     "addSlot": "Adicionar uma faixa",
-    "slotLength": "Duração de cada faixa",
     "moveUp": "Subir",
     "moveDown": "Descer",
     "remove": "Remover",
     "minutes": "min",
     "volatility": "Variabilidade",
-    "unequal": "Faixas de durações diferentes não podem ser usadas.",
-    "equalise": "Igualar a {minutes} min",
     "save": "Salvar",
     "delete": "Excluir",
     "confirmDelete": "Excluir « {name} »?",
@@ -3661,8 +3658,7 @@
       "tooManySlots": "Um plano tem no máximo 5 faixas.",
       "slotDurationOutOfRange": "Uma faixa dura de 1 a 30 minutos.",
       "planShorterThanLaunch": "O plano termina antes da sessão: ele recomeça a partir da primeira faixa.",
-      "raceDurationUnknown": "Nenhum tempo de volta conhecido aqui: a duração da corrida é desconhecida.",
-      "controllerOverridesWeather": "Este clima segue a sua própria fonte, não as configurações da sessão."
+      "raceDurationUnknown": "Nenhum tempo de volta conhecido aqui: a duração da corrida é desconhecida."
     }
   },
   "championship": {

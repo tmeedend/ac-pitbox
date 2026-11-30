@@ -38,6 +38,7 @@
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
   import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
   import LiveWeatherPanel from "$lib/components/weather/LiveWeatherPanel.svelte";
+  import { lastPastDay, pastSeasonDay } from "$lib/weather/pastDay";
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { seasonOfDate } from "$lib/launch/setupRules";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
@@ -257,13 +258,25 @@
 
   // Live runs on the track's real clock (METEO§9.1): time, date and season are
   // set from it, every minute, and switched off. The launch takes the clock
-  // again at its own moment; this only shows it. A past day fixes the date and
-  // the season, and leaves the hour to choose (METEO§14).
+  // again at its own moment; this only shows it. On a past day the date field
+  // picks the day to replay, up to yesterday, and the hour stays free
+  // (METEO§14).
   const clockOff = $derived(mode === "live" && !pastDay);
-  const dateOff = $derived(mode === "live");
-  // The season lit in Live is the one of the track's real date, shown and not
-  // chosen; the session's own choice comes back when Live is left.
-  const shownSeason = $derived(dateOff ? seasonOfDate(setup.season_date) : season);
+  const dateOff = $derived(mode === "live" && !pastDay);
+  const latestPast = lastPastDay(new Date());
+  // The season lit in Live is the one of the date; the session's own choice
+  // comes back when Live is left. On a past day a season tile picks a day —
+  // the middle of that season, never one to come — and "no season" has no
+  // meaning there.
+  const seasonOff = $derived(mode === "live" && !pastDay);
+  function pickSeason(id: Season) {
+    if (!pastDay) {
+      onselectseason(id);
+    } else if (id) {
+      setup.season_date = pastSeasonDay(id, setup.season_date, latestPast);
+    }
+  }
+  const shownSeason = $derived(mode === "live" ? seasonOfDate(setup.season_date) : season);
   $effect(() => {
     const live = mode === "live" && !pastDay;
     const track = setup.track_id;
@@ -551,6 +564,8 @@
         type="date"
         class="date-input mono"
         value={setup.season_date ?? ""}
+        min={pastDay ? "1940-01-01" : undefined}
+        max={pastDay ? latestPast : undefined}
         disabled={dateOff}
         onchange={(e) => (setup.season_date = e.currentTarget.value || null)}
       />
@@ -563,8 +578,8 @@
           class:on={shownSeason === s.id}
           class:unsupported
           type="button"
-          disabled={dateOff}
-          onclick={() => onselectseason(s.id)}
+          disabled={seasonOff || (pastDay && !s.id)}
+          onclick={() => pickSeason(s.id)}
         >
           <s.icon size={26} color={s.color} strokeWidth={1.6} aria-hidden="true" />
           <div class="wn">{t(s.labelKey)}</div>

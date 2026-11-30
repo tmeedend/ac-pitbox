@@ -42,6 +42,9 @@
       nowAside = setup.weather_live ?? null;
       setup.weather_live = null;
       setup.weather_archive = pastAside;
+      // The session's date field picks the day: today's, left by Now, is not
+      // a past one.
+      setup.season_date = pastAside?.date ?? null;
     } else if (value === "now" && past) {
       pastAside = setup.weather_archive ?? null;
       setup.weather_archive = null;
@@ -59,6 +62,8 @@
   const REFRESH_MS = 15 * 60 * 1000;
   let now = $state<WeatherNow | null>(null);
   let asked = $state(false);
+  /** Why the reading failed, when the reason is known (no track position). */
+  let nowError = $state("");
   $effect(() => {
     const track = setup.track_id;
     const layout = setup.track_layout ?? null;
@@ -66,10 +71,14 @@
     let stale = false;
     const ask = () =>
       void weatherNow(track, layout)
-        .catch(() => null)
-        .then((n) => {
+        .then(
+          (n) => ({ n, error: "" }),
+          (e: unknown) => ({ n: null, error: errorText(e) }),
+        )
+        .then(({ n, error }) => {
           if (stale) return;
           now = n;
+          nowError = error;
           asked = true;
         });
     ask();
@@ -97,16 +106,15 @@
     });
   });
 
-  // A past day (METEO§14): read once per track and date, kept in the session.
-  // A reading that fails launches the simple weather, and says why.
-  let pastDate = $state(untrack(() => setup.weather_archive?.date ?? ""));
+  // A past day (METEO§14): the day is the session's date, picked in its date
+  // field; read once per track and date, kept in the session. A reading that
+  // fails launches the simple weather, and says why.
   let pastError = $state("");
   /** The track, layout and date last asked for: asked once, even when it fails
    * — a failure is shown, never retried in a loop. */
   let asking = $state<string | null>(null);
   let pending = $state(0);
   const reading = $derived(pending > 0);
-  const latest = lastPastDay(new Date());
   async function readDay(date: string, track: string, layout: string | null) {
     pastError = "";
     asking = `${track}|${layout ?? ""}|${date}`;
@@ -129,20 +137,28 @@
       pending -= 1;
     }
   }
-  function pickDate(date: string) {
-    pastDate = date;
-    void readDay(date, setup.track_id, setup.track_layout ?? null);
-  }
-  // A reading belongs to its track: another track reads the day again.
+  // Another day or another track reads again; a day past the archive's last
+  // is not asked for.
   $effect(() => {
     const track = setup.track_id;
     const layout = setup.track_layout ?? null;
     const archive = setup.weather_archive;
-    const date = pastDate;
+    const date = setup.season_date?.slice(0, 10) ?? "";
     const asked = asking;
-    if (!past || !date || !track) return;
-    const same = archive && archive.track_id === track && (archive.track_layout || null) === layout;
-    if (!same && asked !== `${track}|${layout ?? ""}|${date}`) untrack(() => void readDay(date, track, layout));
+    if (!past || !track) return;
+    const same =
+      archive && archive.date === date && archive.track_id === track && (archive.track_layout || null) === layout;
+    const key = `${track}|${layout ?? ""}|${date}`;
+    if (same || asked === key) return;
+    untrack(() => {
+      if (!date || date > lastPastDay(new Date())) {
+        asking = key;
+        setup.weather_archive = null;
+        pastError = "";
+        return;
+      }
+      void readDay(date, track, layout);
+    });
   });
   // The session is the day (METEO§14): its date, and the air and wind of the
   // hour it starts in, follow the reading.
@@ -178,17 +194,6 @@
     onselect={selectWhen}
   />
   {#if past}
-    <label class="row">
-      <span class="txt">{t("weatherPlan.pastDate")}</span>
-      <input
-        type="date"
-        class="input mono"
-        min="1940-01-01"
-        max={latest}
-        value={pastDate}
-        onchange={(e) => pickDate(e.currentTarget.value)}
-      />
-    </label>
     {#if reading}
       <p class="source">{t("weatherPlan.pastReading")}</p>
     {:else if pastError}
@@ -221,7 +226,14 @@
           speed: Math.round(now.wind_kmh),
         })}
       </p>
+      <p class="source">
+        {t("weatherPlan.liveWhere", {
+          place: now.place ?? `${now.latitude.toFixed(3)}, ${now.longitude.toFixed(3)}`,
+        })}
+      </p>
       <p class="source">{t("weatherPlan.liveSource")}</p>
+    {:else if nowError}
+      <p class="source">{nowError}</p>
     {:else if asked}
       <p class="source">{t("weatherPlan.liveUnavailable")}</p>
     {/if}

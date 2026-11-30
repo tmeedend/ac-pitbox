@@ -1126,7 +1126,7 @@
     "wxRain": "Regen",
     "wxStorm": "Gewitter",
     "wxSnow": "Schnee",
-    "seasonLabel": "Jahreszeit (optional)",
+    "seasonLabel": "Jahreszeit",
     "seasonNone": "Keine",
     "seasonSpring": "Frühling",
     "seasonSummer": "Sommer",
@@ -3592,14 +3592,11 @@
     "kindFixed": "Slots",
     "kindGenerated": "Absicht",
     "addSlot": "Slot hinzufügen",
-    "slotLength": "Länge jedes Slots",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "remove": "Entfernen",
     "minutes": "Min.",
     "volatility": "Veränderlichkeit",
-    "unequal": "Slots unterschiedlicher Länge lassen sich nicht abspielen.",
-    "equalise": "Auf {minutes} Min. angleichen",
     "save": "Speichern",
     "delete": "Löschen",
     "confirmDelete": "„{name}“ löschen?",
@@ -3661,8 +3658,7 @@
       "tooManySlots": "Ein Plan hat höchstens 5 Slots.",
       "slotDurationOutOfRange": "Ein Slot dauert 1 bis 30 Minuten.",
       "planShorterThanLaunch": "Der Plan endet vor der Session: er beginnt wieder beim ersten Slot.",
-      "raceDurationUnknown": "Hier ist keine Rundenzeit bekannt: die Renndauer ist unbekannt.",
-      "controllerOverridesWeather": "Dieses Wetter folgt seiner eigenen Quelle, nicht den Einstellungen der Session."
+      "raceDurationUnknown": "Hier ist keine Rundenzeit bekannt: die Renndauer ist unbekannt."
     }
   },
   "championship": {

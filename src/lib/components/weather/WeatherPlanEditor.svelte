@@ -22,8 +22,6 @@
     INTENT_KEYS,
     INTENT_PROMISE_KEYS,
     conditionLabelKey,
-    equalisedDuration,
-    hasUnequalDurations,
     newPlan,
     totalMinutes,
   } from "$lib/weather/plans";
@@ -102,20 +100,6 @@
   function remove(i: number) {
     if (!slots || slots.length <= 1) return;
     slots.splice(i, 1);
-  }
-  /** The one length the field shows: an old plan of unequal slots shows the
-   * length equalising would give it. */
-  const slotLength = $derived(
-    slots && slots.length > 0 ? (hasUnequalDurations(slots) ? equalisedDuration(slots) : slots[0].duration_min) : 20,
-  );
-  function setSlotLength(minutes: number) {
-    if (!slots) return;
-    for (const s of slots) s.duration_min = minutes;
-  }
-  function equalise() {
-    if (!slots) return;
-    const minutes = equalisedDuration(slots);
-    for (const s of slots) s.duration_min = minutes;
   }
 
   async function save(): Promise<WeatherPlan | null> {
@@ -200,15 +184,10 @@
 
         {#if slots}
           <PlanBand {slots} timeline={[]} />
-          <!-- One length for every slot: base-schedule, the only controller
-               that plays a plan of Pit Box, plays equal slots only (METEO§6).
-               The model keeps a length per slot for a controller to come; the
-               editor no longer lets them part. -->
-          <label class="row">
-            <span class="lbl-key">{t("weatherPlan.slotLength")}</span>
-            <NumberStepper width={70} min={1} max={1440} value={slotLength} onchange={setSlotLength} />
-            <span class="unit">{t("weatherPlan.minutes")}</span>
-          </label>
+          <!-- A length per slot (METEO§6): base-schedule plays unequal ones
+               cut by their common divisor, Pure the others (METEO§11). Whether
+               this install plays them is said where the plan is picked, by the
+               same validation as the launch — not guessed here. -->
           <div class="slots">
             {#each slots as slot, i (i)}
               <div class="slot">
@@ -218,6 +197,14 @@
                     <option value={c.value}>{t(c.key)}</option>
                   {/each}
                 </select>
+                <NumberStepper
+                  width={70}
+                  min={1}
+                  max={1440}
+                  value={slot.duration_min}
+                  onchange={(v) => (slot.duration_min = v)}
+                />
+                <span class="unit">{t("weatherPlan.minutes")}</span>
                 <button type="button" class="icon" title={t("weatherPlan.moveUp")} disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
                 <button type="button" class="icon" title={t("weatherPlan.moveDown")} disabled={i === slots.length - 1} onclick={() => move(i, 1)}>↓</button>
                 <button type="button" class="icon" title={t("weatherPlan.remove")} disabled={slots.length <= 1} onclick={() => remove(i)}>✕</button>
@@ -225,14 +212,6 @@
             {/each}
           </div>
           <button type="button" class="btn btn-ghost add" onclick={addSlot}>+ {t("weatherPlan.addSlot")}</button>
-          {#if hasUnequalDurations(slots)}
-            <p class="warnbox">
-              {t("weatherPlan.unequal")}
-              <button type="button" class="btn btn-ghost fix" onclick={equalise}>
-                {t("weatherPlan.equalise", { minutes: equalisedDuration(slots) })}
-              </button>
-            </p>
-          {/if}
         {:else if "generated" in draft.content}
           {@const recipe = draft.content.generated}
           <Seg
@@ -365,9 +344,6 @@
   }
   .add {
     align-self: flex-start;
-  }
-  .fix {
-    margin-left: 8px;
   }
   .promise {
     font-size: 11px;

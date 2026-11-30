@@ -172,7 +172,6 @@ pub fn validate_live(live: &LiveWeather, ctx: &WeatherContext) -> Vec<WeatherPla
             }
         }
     }
-    issues.push(issue(IssueCode::ControllerOverridesWeather, Severity::Info));
     issues
 }
 
@@ -239,7 +238,7 @@ mod tests {
                     RainFxSupport::NotSupported
                 )
             )),
-            vec![IssueCode::TrackHasNoRainFx, IssueCode::ControllerOverridesWeather]
+            vec![IssueCode::TrackHasNoRainFx]
         );
         let no_rain = LiveWeather {
             real_rain: false,
@@ -247,7 +246,7 @@ mod tests {
         };
         assert_eq!(
             codes(validate_live(&no_rain, &ctx(vec![], RainFxSupport::NotSupported))),
-            vec![IssueCode::NoControllerForPlan, IssueCode::ControllerOverridesWeather],
+            vec![IssueCode::NoControllerForPlan],
             "no rain asked, no RainFX check; no base-live, refused"
         );
     }

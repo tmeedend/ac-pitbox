@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archiveHourAt, lastPastDay } from "./pastDay";
+import { archiveHourAt, lastPastDay, pastSeasonDay } from "./pastDay";
 import type { WeatherArchive } from "./weather";
 
 const hour = (temperature_c: number) => ({ code: 0, temperature_c, wind_kmh: 10, wind_direction_deg: 200 });
@@ -17,6 +17,12 @@ describe("a past day (METEO§14)", () => {
     expect(archiveHourAt(day, 0)?.temperature_c).toBe(10);
     expect(archiveHourAt(day, 30)?.temperature_c).toBe(12);
     expect(archiveHourAt({ ...day, hours: [] }, 1)).toBeNull();
+  });
+
+  it("a season tile picks the middle of that season, never a day to come", () => {
+    expect(pastSeasonDay("summer", "1991-08-25", "2026-11-29")).toBe("1991-07-15");
+    expect(pastSeasonDay("winter", null, "2026-11-29")).toBe("2026-01-15");
+    expect(pastSeasonDay("winter", "2026-03-01", "2026-01-10")).toBe("2025-01-15");
   });
 
   it("ends the day before today, in UTC", () => {

@@ -104,7 +104,6 @@ export const ISSUE_KEYS: Record<IssueCode, string> = {
   slot_duration_out_of_range: "weatherPlan.issue.slotDurationOutOfRange",
   plan_shorter_than_launch: "weatherPlan.issue.planShorterThanLaunch",
   race_duration_unknown: "weatherPlan.issue.raceDurationUnknown",
-  controller_overrides_weather: "weatherPlan.issue.controllerOverridesWeather",
 };
 
 /** The simple tile's intent as a slot condition: switching from Simple to Plan
@@ -153,19 +152,6 @@ export function tileOfPlan(plan: WeatherPlan): string {
 /** Total of explicit slots, `null` for a generated plan. */
 export function totalMinutes(content: PlanContent): number | null {
   return "fixed" in content ? content.fixed.reduce((sum, s) => sum + s.duration_min, 0) : null;
-}
-
-/** The only shape base-schedule plays (METEO§10.1): every slot as long as the first. */
-export function hasUnequalDurations(slots: WeatherSlot[]): boolean {
-  return slots.some((s) => s.duration_min !== slots[0].duration_min);
-}
-
-/** The duration "Equalise" proposes: the same total spread evenly, within the
- * 1–30 minutes base-schedule accepts. */
-export function equalisedDuration(slots: WeatherSlot[]): number {
-  if (slots.length === 0) return 1;
-  const even = Math.round(slots.reduce((sum, s) => sum + s.duration_min, 0) / slots.length);
-  return Math.max(1, Math.min(30, even));
 }
 
 /** The real-weather sources, by brand: not translated, the same in every language. */

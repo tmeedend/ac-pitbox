@@ -149,11 +149,9 @@ de reprendre. En cas d'écart, la spec fait foi.
       heures fusionnées en créneaux inégaux quand Pure joue la journée ; une
       manche de championnat en profite aussi. Pas regardé à l'écran.
       **Reste** : l'estimation de durée sans historique (lot 6).
-      **L'éditeur ne pose qu'une durée pour tous les créneaux**
-      (`WeatherPlanEditor.svelte`) : sans durée par créneau, l'utilisateur
-      ne peut créer ni découpage ni plan inégal. Son avertissement
-      « durées différentes » s'affiche encore sur un plan que le découpage
-      rend jouable. À reprendre avant de livrer les durées inégales.
+      L'éditeur pose désormais une durée par créneau (METEO§9.1), et en
+      Live « Date passée » c'est le champ Date de la session qui choisit le
+      jour (METEO§14).
       **La limite de 30 min par créneau est celle de l'interface de CM**, pas
       du contrôleur : `base-schedule` accepte jusqu'à 600 min par créneau (et
       ne lit que 5 conditions, au-delà de 5 créneaux il tombe sur Dégagé).

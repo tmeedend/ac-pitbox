@@ -30,8 +30,8 @@ pub async fn weather_context(app: AppHandle, track_id: String) -> Result<Weather
 }
 
 /// The real weather at the track right now, from Open-Meteo (METEO§9.1), for
-/// the Live mode; `None` without a known position or an answer. Off the
-/// window thread: it asks a web service.
+/// the Live mode: an error key without a known position, `None` without an
+/// answer. Off the window thread: it asks a web service.
 #[tauri::command]
 pub async fn weather_now(
     app: AppHandle,
@@ -42,7 +42,7 @@ pub async fn weather_now(
         let ac = crate::config::load(app)
             .ac_install_path
             .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
-        Ok(crate::weather::now::weather_now(&ac, &track_id, layout.as_deref()))
+        crate::weather::now::weather_now(&ac, &track_id, layout.as_deref()).map_err(String::from)
     })
     .await
 }
