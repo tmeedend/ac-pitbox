@@ -1857,6 +1857,7 @@
     "trackNotInstalled": "The chosen track is not installed in Assetto Corsa.",
     "gameRunning": "Assetto Corsa is already running. Close the game to start another session.",
     "weatherPlanBlocked": "This weather plan can't be played on this install. Change the plan or go back to a single weather.",
+    "pureSessionPlanUnwritable": "The weather plan couldn't be prepared for Pure. Try again, or go back to a single weather.",
     "carModelsMissing": "This car uses the 3D models of “{name}”, which is neither in the game nor in the library. Import its original archive again to get it back.",
     "steamNotRunning": "Steam isn't running. Start Steam and sign in, then try again.",
     "steamNotSignedIn": "No Steam account is signed in. Start Steam and sign in, then try again.",

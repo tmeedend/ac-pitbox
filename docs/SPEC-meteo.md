@@ -185,12 +185,12 @@ l'est. Pure et Sol sont du même auteur et se répondent exactement : `pureCtrl`
 `sol2`, `pureCtrl static` ↔ `sol2static`. `sol`, le contrôleur 2.0 que Sol livre
 encore à côté de `sol2`, relève du contrôleur inconnu (§3.4).
 
-**`base-schedule` est le seul contrôleur qui joue aujourd'hui un plan Pit Box**
-(§11). Tous les autres jouent une météo fixe, ou les plans de leur propre app ;
-`pureCtrl` jouerait ceux de Pit Box par un plan écrit pour eux (§4.2), que Pit
-Box n'écrit pas encore. Sans Pure ni Sol, aucune fonctionnalité de l'écran ne
-disparaît ; avec eux, Pit Box gagne la lecture des plans Pure (§4.1), rien de
-plus.
+**`base-schedule` et `pureCtrl` sont les seuls contrôleurs qui jouent un plan
+Pit Box** (§11) : `base-schedule` directement, `pureCtrl` par un plan écrit pour
+la session (§4.2). Tous les autres jouent une météo fixe, ou les plans de leur
+propre app. Sans Pure ni Sol, aucune fonctionnalité de l'écran ne disparaît ;
+avec Pure, Pit Box gagne la lecture de ses plans (§4.1) et les créneaux que
+`base-schedule` ne sait pas jouer.
 
 **Les plans de Sol Planner ne sont pas lus** : `.ini` indexés dans
 `apps/python/sol_planner/plans/`, avec une durée par segment. Ce serait le
@@ -327,7 +327,7 @@ enum PlanOrigin {
     /// Created in Pit Box, editable.
     PitBox,
     /// Read from extension/config-ext/PurePlanner/Plans/<kind>/<name>.json.
-    /// Read-only: Pit Box never writes into that folder.
+    /// Read-only: Pit Box never writes a plan of the user (METEO§4.1).
     Pure { kind: PurePlanKind, file_stem: String },
 }
 
@@ -377,7 +377,7 @@ grandeur relevé sur des plans de la communauté : les deux plans « 24 h du
 Mans » portent `timemulti: 17`, soit une journée en un peu moins d'une
 heure et demie.
 
-### 4.1 Plans Pure — lecture seule
+### 4.1 Plans Pure — les plans de l'utilisateur en lecture seule
 
 Chemin : `extension/config-ext/PurePlanner/Plans/<Daycycle|Timed|Stamp>/<nom>.json`.
 Le champ `PLAN` de `pureCtrl` vaut `<Kind>/<nom>`, sans extension — Pure ajoute
@@ -408,19 +408,39 @@ Pit Box en lit le nom, le nombre de segments, la durée totale, le rebouclage
 (`control.loop`) et l'horloge (`control.timemulti`), pour affichage et pour
 `resolve_controller`. `last_used.json`, à la racine de `Plans/`, est la copie
 de travail de Pure et n'est pas listé ; un fichier illisible non plus, avec une
-trace dans le journal. Une session désigne un plan Pure par `pure:<Kind>/<nom>`. **Il ne convertit pas ces segments en
-`WeatherSlot`** et **n'écrit jamais** dans ce dossier : trente-cinq champs qui
-sont le modèle interne de Pure, susceptible de changer à chaque version. Un plan
-`PlanOrigin::Pure` est joué par Pure, pas recompilé.
+trace dans le journal ; le plan de session que Pit Box écrit (§4.2) non plus.
+Une session désigne un plan Pure par `pure:<Kind>/<nom>`. **Il ne convertit pas
+ces segments en `WeatherSlot`**, et **ne modifie, ne renomme ni ne supprime
+jamais un plan de l'utilisateur**. Un plan `PlanOrigin::Pure` est joué par
+Pure, pas recompilé.
+
+**Revirement (2026-11-30) : Pit Box écrit désormais un fichier dans ce
+dossier**, un seul, le sien (§4.2). L'interdiction précédente reposait sur
+l'argument « trente-cinq champs qui sont le modèle interne de Pure, susceptible
+de changer à chaque version ». Le code de Pure le dément : son chargeur part de
+ses propres défauts et ne recopie que les clés qu'il connaît, si bien qu'un plan
+partiel survit à l'ajout comme au retrait d'un champ. Ce qui reste interdit, et
+pourquoi : toucher aux plans de l'utilisateur, qui sont son travail.
 
 Le groupe disparaît en silence si les dossiers sont vides ou absents — cas
 nominal.
 
 ### 4.2 Un plan Pit Box au format Pure
 
-Ce que Pit Box sait construire pour faire jouer à `pureCtrl` des créneaux de
-durées inégales. **Il ne l'écrit pas encore** : le §4.1 tient toujours, et la
-question de l'écriture est ouverte (`docs/CHANTIERS.md`, Plans météo).
+Ce que Pit Box écrit pour faire jouer à `pureCtrl` les créneaux que
+`base-schedule` ne sait pas jouer (§11).
+
+**Un seul fichier, à nom réservé** : `Plans/Stamp/pitbox-session.json`. C'est un
+produit de compilation, pas une entité : réécrit en entier avant chaque
+lancement qui en a besoin, jamais listé parmi les plans Pure, jamais relu. Il
+reste en place entre deux lancements (Pure Planner le montre dans sa liste).
+Pit Box le marque d'une clé `pitbox`, que Pure ignore, et **n'écrit jamais par
+dessus un fichier de ce nom qui ne porte pas la marque** : un plan que
+l'utilisateur aurait enregistré sous ce nom reste le sien, et les créneaux
+retombent alors sur ce que `base-schedule` sait jouer. Un échec d'écriture
+refuse le lancement plutôt que de laisser Pure jouer le plan d'un autre.
+Pas de sauvegarde ni de restauration (règle d'or n°5) : aucun fichier du jeu
+n'est remplacé.
 
 **Le chargeur de Pure tolère un fichier partiel.** Il construit d'abord tous les
 champs d'un segment avec ses défauts, puis ne recopie que les clés qu'il
@@ -454,7 +474,8 @@ D'où les règles du plan construit :
   dans `WeatherPresets/Default_WeatherPresets.json` à chaque lancement, jamais
   recopiées. Sans elles, un segment `Rain` serait sec : les défauts du
   chargeur sont ceux d'un ciel clair. Températures et direction du vent sont
-  celles de la session ; rien d'autre n'est écrit ;
+  celles de la session (sans température de piste, celle de l'air ; sans date,
+  celle du jour) ; rien d'autre n'est écrit ;
 - une condition sans preset chez Pure (`Cold`, `Hot`), ou une table illisible,
   ne donne pas de plan : rien n'est inventé.
 
@@ -973,9 +994,11 @@ Précisions sur quelques codes :
   apporté la pluie n'est pas établie, et un seuil deviné avertirait les mauvaises
   personnes.
 - **`PlanShorterThanLaunch` ne concerne pas un plan à un créneau** : une météo
-  constante ne « finit » pas. Son remède allonge le dernier créneau jusqu'à la
-  fin du lancement — ce qui rend les durées inégales, donc le plan injouable par
-  `base-schedule` : l'interface doit le montrer avant de l'appliquer.
+  constante ne « finit » pas. Ni un plan joué par `pureCtrl` : il ne reboucle
+  pas, la météo reste sur son dernier créneau (§4.2). Son remède allonge le
+  dernier créneau jusqu'à la fin du lancement — ce qui rend les durées
+  inégales, que ni le découpage (§11) ni Pure ne jouent peut-être :
+  l'interface doit le montrer avant de l'appliquer.
 - **Un plan Pure n'est vérifié ni pour la pluie ni pour sa durée** : son contenu
   n'est pas lu (§4.1). Il émet seulement `ControllerOverridesWeather`.
 
@@ -1037,10 +1060,10 @@ Des durées égales sont le cas où le PGCD vaut la durée.
 **`base-schedule` passe avant `pureCtrl`** dès qu'il sait jouer les créneaux :
 il est livré avec CSP et ne demande aucun fichier écrit dans le dossier du jeu.
 
-**`pureCtrl` ne joue les créneaux de Pit Box que par un plan écrit pour eux**
-(§4.2). Pit Box n'écrit pas encore ce plan (§4.1) : la ligne `pureCtrl` du
-tableau ne s'applique donc jamais aujourd'hui, et un plan qu'aucun découpage ne
-fait tenir dans `base-schedule` n'a pas de contrôleur.
+**`pureCtrl` ne joue les créneaux de Pit Box que par le plan écrit pour eux**
+(§4.2) : « inscriptible » veut dire que la table des presets de Pure se lit et
+que le nom réservé est libre ou déjà celui de Pit Box. Sans Pure, un plan
+qu'aucun découpage ne fait tenir dans `base-schedule` n'a pas de contrôleur.
 
 Le générateur (§5.4) ne produit que des créneaux de durée égale, au plus cinq :
 un plan généré reste toujours jouable.
@@ -1111,8 +1134,7 @@ Ce qui s'en déduit :
 encodage, les seuls écarts au défaut.
 
 **Pas encore vu** : `base-live`, et un identifiant à espace passé en
-contrôleur (`*$pureCtrl static\t…`). Le dossier
-`PurePlanner/Plans/` reste en lecture stricte (§4.1).
+contrôleur (`*$pureCtrl static\t…`).
 
 ---
 
@@ -1205,7 +1227,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Contrôleur inconnu | Listé sans réglages, jamais interprété (§3.4) |
 | Sans Pure ni Sol | Rien ne disparaît ; créneaux égaux (au besoin par découpage, §11) et rebouclage imposés dans tous les cas (§3) |
 | Météo fixe | `"*<id>"` ; le contrôleur (`base`, `pureCtrl static`, `sol2static`) reste le choix de l'utilisateur dans CM (§3.1, §11) |
-| Plans Pure | Lus, jamais écrits, jamais recompilés (§4.1) |
+| Plans Pure | Ceux de l'utilisateur lus, jamais écrits ni recompilés ; un seul fichier écrit, `pitbox-session.json`, pour jouer les créneaux de Pit Box (§4.1, §4.2) |
 | Multiplicateur de temps | Hors du plan : sur la session, ou sur la saison en championnat (§4) |
 | Horloge d'un plan Pure | Le plan porte la sienne, et elle l'emporte sur celle de la session — vérifié en jeu (§4, §4.2) |
 | Météo incertaine | Intention + variabilité ; tirage par Pit Box, pas par Pure (§5) |

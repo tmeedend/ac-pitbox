@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::condition::WeatherCondition;
 use crate::plan::WeatherSlot;
 
 /// Pure's plan type for "stamp". Type 1 (daycycle) would have every duration
@@ -60,6 +61,14 @@ impl PurePresetTable {
     pub fn get(&self, ac_type_id: u8) -> Option<&PresetValues> {
         self.by_index.get(&ac_type_id)
     }
+
+    /// The conditions a stamp plan can carry: those with a preset.
+    pub fn conditions(&self) -> Vec<WeatherCondition> {
+        crate::condition::ALL
+            .into_iter()
+            .filter(|c| self.by_index.contains_key(&c.ac_type_id()))
+            .collect()
+    }
 }
 
 fn preset_row(row: &Value) -> Option<(u8, PresetValues)> {
@@ -94,10 +103,27 @@ pub struct StampSession {
     pub wind_direction_deg: f32,
 }
 
+/// The key that marks a plan file as Pit Box's: Pure ignores it, and Pit Box
+/// never writes over a file of its reserved name that does not carry it — a
+/// plan the user saved under that name in Pure Planner stays theirs.
+const MARK_KEY: &str = "pitbox";
+
 #[derive(Serialize)]
 struct StampPlan {
     container: Vec<Segment>,
     control: Control,
+    #[serde(rename = "pitbox")]
+    mark: Mark,
+}
+
+#[derive(Serialize)]
+struct Mark {
+    written_by: &'static str,
+}
+
+/// Whether this plan file was written by Pit Box (`stamp_plan_json`).
+pub fn is_pit_box_plan(json: &str) -> bool {
+    serde_json::from_str::<Value>(json).is_ok_and(|v| v.get(MARK_KEY).is_some_and(Value::is_object))
 }
 
 #[derive(Serialize)]
@@ -172,6 +198,7 @@ pub fn stamp_plan_json(slots: &[WeatherSlot], session: &StampSession, presets: &
             looping: false,
             timemulti: multiplier,
         },
+        mark: Mark { written_by: "Pit Box" },
     };
     serde_json::to_string_pretty(&plan).ok()
 }
@@ -328,5 +355,17 @@ mod tests {
             PurePresetTable::parse(r#"[["rain", 7, 0.1], ["clear", 15, 0, 0, 0, 0, 0, 5, 0.5, 0]]"#).expect("an array");
         assert!(table.get(7).is_none(), "a short row is left out");
         assert!(table.get(15).is_some(), "a complete row is kept");
+        assert_eq!(table.conditions(), vec![Clear], "only the complete row's condition");
+    }
+
+    /// METEO§4.2: the plan Pit Box writes carries its mark; a plan of the
+    /// community (no mark) or an unreadable file is not Pit Box's.
+    #[test]
+    fn a_written_plan_is_recognised_as_pit_box_s() {
+        let json = stamp_plan_json(&[slot(Clear, 10)], &session(1), &presets()).expect("a plan");
+        assert!(is_pit_box_plan(&json), "Pit Box's own plan");
+        let community = r#"{"container":[],"control":{"type":3,"loop":false,"timemulti":17}}"#;
+        assert!(!is_pit_box_plan(community), "a plan without the mark");
+        assert!(!is_pit_box_plan("not json"), "an unreadable file");
     }
 }

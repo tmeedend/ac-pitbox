@@ -321,6 +321,11 @@ Jamais d'élévation admin — l'app doit fonctionner en utilisateur standard.
    plus ancien ne déloge pas ce qui tourne déjà (même arbitrage par date que
    les fichiers partagés, §4.5.4). Ne pas confondre avec la règle n°2, qui
    porte sur les **dossiers** de `content/`.
+   Seule exception, parce qu'elle ne remplace rien : un fichier propre à Pit
+   Box, à nom réservé et marqué comme sien, que Pit Box crée et réécrit sans
+   jamais toucher à un fichier qui n'a pas sa marque — aujourd'hui le seul
+   plan de session de Pure (`weather/pure_session.rs`, METEO§4.2). Il n'a
+   rien à sauvegarder, donc il ne passe pas par `gamebackup.rs`.
 6. **Jamais `localStorage` pour un réglage qui doit survivre à un
    redémarrage.** `localStorage` n'est pas garanti synchrone sur disque côté
    WebView2 — l'écriture part dans le buffer du navigateur, pas sur disque, et

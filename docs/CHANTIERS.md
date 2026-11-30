@@ -132,11 +132,19 @@ de reprendre. En cas d'écart, la spec fait foi.
       fait** : `pure_plan.rs` (crate `weather/`) lit la table des presets de
       Pure et construit le plan, sans rien écrire. **Lot 2 fait** : découpage
       par PGCD vers `base-schedule` (METEO§11), cible `pureCtrl` pour un plan
-      Pit Box, éteinte tant que le plan n'est pas écrit
-      (`pit_box_plans_on_pure` du contexte, toujours faux). **Reste** :
-      l'écriture du fichier, à trancher (lot 3 : par `gamebackup.rs`, ou pas
-      d'écriture), le générateur ouvert (lot 4), la date passée en session
-      libre (lot 5), l'estimation de durée sans historique (lot 6).
+      Pit Box. **Lot 3 fait** : `weather/pure_session.rs` écrit
+      `Plans/Stamp/pitbox-session.json` avant le lancement, marqué d'une clé
+      `pitbox`, jamais par-dessus un fichier sans la marque ; pas par
+      `gamebackup.rs`, rien du jeu n'étant remplacé (METEO§4.1, revirement).
+      Le fichier reste en place après le lancement, et
+      `scripts/clean-ac-footprint.ps1` ne le connaît pas encore : à ajouter
+      (seulement s'il porte la marque `pitbox`).
+      **Reste à voir en jeu** : un lancement réel d'un plan Pit Box sur Pure,
+      et si les températures de la session sont bien celles du jeu — les
+      `*_dyn` de Pure restent à leur défaut (vrai), ce qui pourrait le laisser
+      calculer les siennes. **Reste** : le générateur ouvert (lot 4), la date
+      passée en session libre (lot 5), l'estimation de durée sans historique
+      (lot 6).
       **L'éditeur ne pose qu'une durée pour tous les créneaux**
       (`WeatherPlanEditor.svelte`) : sans durée par créneau, l'utilisateur
       ne peut créer ni découpage ni plan inégal. Son avertissement

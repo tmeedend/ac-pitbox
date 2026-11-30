@@ -295,6 +295,14 @@ pub fn prepare_launch_weather(
     };
     let compiled = compile_for_launch(&plan, seed, &timeline, &ctx, setup.weather_pure_start)
         .ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
+    // Written before CM starts, and only now: the slots are those of this
+    // launch, the draw of a generated plan included (METEO§4.2).
+    if compiled.plays_session_plan() {
+        super::pure_session::write(ac_root, &compiled.resolved_slots, setup).map_err(|e| {
+            log::warn!("Pure session plan not written — {e}");
+            crate::errors::PURE_SESSION_PLAN_UNWRITABLE
+        })?;
+    }
     setup.weather = compiled.preset.to_weather_id();
     setup.compiled_weather = Some(compiled);
     Ok(())
@@ -457,6 +465,43 @@ mod tests {
             std::fs::read_to_string(dir.join(FILE)).unwrap(),
             "{ not json",
             "the file is left as it was"
+        );
+    }
+
+    /// METEO§4.2, METEO§11: slots base-schedule cannot play, even cut, go to
+    /// pureCtrl when Pure is installed — the launch writes the session plan
+    /// and names it in the preset.
+    #[test]
+    fn a_launch_beyond_base_schedule_writes_the_session_plan_for_pure() {
+        let base = crate::testutil::temp_dir("weather-plans-pure-session");
+        let (ac, config) = (base.join("ac"), base.join("config"));
+        csp_install(&ac);
+        let pure_ctrl = ac.join("extension").join("weather-controllers").join("pureCtrl");
+        std::fs::create_dir_all(&pure_ctrl).unwrap();
+        std::fs::write(pure_ctrl.join("manifest.ini"), "[ABOUT]\nNAME = Pure\n").unwrap();
+        let presets = ac.join("extension/config-ext/PurePlanner/WeatherPresets");
+        std::fs::create_dir_all(&presets).unwrap();
+        std::fs::write(
+            presets.join("Default_WeatherPresets.json"),
+            r#"[["rain", 7, 0.125, 0.8, 0.6, 0.125, 0.6, 20, 0.7, 0], ["clear", 15, 0, 0, 0, 0, 0, 5, 0.5, 0]]"#,
+        )
+        .unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let stored = save(&config, plan("Long shower", vec![slot(Clear, 7), slot(Rain, 45)])).unwrap();
+
+        let mut s = setup(Some(reference(&stored)));
+        prepare_launch_weather(&conn, &ac, &config, &mut s, PlanUsage::FreeSession).unwrap();
+        assert!(
+            s.weather
+                .starts_with("*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/pitbox-session\n"),
+            "the preset names the session plan: {}",
+            s.weather
+        );
+        let written = super::super::pure_session::session_plan_path(&ac);
+        let plan: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(written).unwrap()).unwrap();
+        assert_eq!(
+            plan["container"][1]["data"]["weather"]["index"], 7,
+            "the rain slot is in the plan"
         );
     }
 

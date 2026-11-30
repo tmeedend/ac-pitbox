@@ -13,6 +13,7 @@ pub mod context;
 pub mod now;
 pub mod plans;
 pub mod pure;
+pub mod pure_session;
 
 use std::collections::BTreeSet;
 

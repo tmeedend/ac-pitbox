@@ -36,7 +36,7 @@ pub enum PlanOrigin {
     /// Created in Pit Box, editable.
     PitBox,
     /// Read from `extension/config-ext/PurePlanner/Plans/<kind>/<file_stem>.json`.
-    /// Read-only: Pit Box never writes into that folder (METEO§4.1).
+    /// Read-only: Pit Box never writes a plan of the user (METEO§4.1).
     Pure { kind: PurePlanKind, file_stem: String },
 }
 

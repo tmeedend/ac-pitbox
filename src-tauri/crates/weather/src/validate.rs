@@ -9,8 +9,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::compile::{resolve_controller, schedule_slots};
-use crate::condition::SEVERITY_SCALE;
+use crate::compile::{resolve_controller, schedule_slots, ControllerTarget};
+use crate::condition::{WeatherCondition, SEVERITY_SCALE};
 use crate::controller::{ControllerInfo, KnownController, SCHEDULE_MAX_SLOTS, SCHEDULE_SLOT_MINUTES};
 use crate::generate::{intent_bounds, GENERATED_MAX_COVERAGE_MIN};
 use crate::plan::{timeline_end_min, PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherSeed, WeatherSlot};
@@ -22,11 +22,12 @@ pub struct WeatherContext {
     /// One per folder of `extension/weather-controllers/`.
     pub controllers: Vec<ControllerInfo>,
     pub track: TrackWeatherSupport,
-    /// Whether Pit Box can hand its own slots to pureCtrl, by writing the
-    /// stamp plan of the launch (METEO§4.2): Pure's preset table readable and
-    /// the file writable. pureCtrl itself is checked in `controllers`.
+    /// The conditions Pit Box can hand to pureCtrl in the stamp plan of the
+    /// launch (METEO§4.2): those Pure has a preset for. Empty when the plan
+    /// cannot be written — no readable preset table, or the reserved name
+    /// taken. pureCtrl itself is checked in `controllers`.
     #[serde(default)]
-    pub pit_box_plans_on_pure: bool,
+    pub pure_plan_conditions: Vec<WeatherCondition>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -164,8 +165,13 @@ pub fn validate_weather_plan(
             if slots.iter().any(|s| s.condition.is_precipitation()) {
                 check_rain(ctx, &mut issues);
             }
-            let total = plan.content.fixed_total_min().unwrap_or(0);
-            check_coverage(total, timeline, slots, &mut issues);
+            // Played by pureCtrl, the plan does not loop: past its end the
+            // weather stays on its last slot (METEO§4.2), nothing to warn of.
+            let loops = resolve_controller(&plan.origin, slots, ctx) != Some(ControllerTarget::PitBoxPlanOnPure);
+            if loops {
+                let total = plan.content.fixed_total_min().unwrap_or(0);
+                check_coverage(total, timeline, slots, &mut issues);
+            }
         }
         (PlanOrigin::PitBox, PlanContent::Generated(recipe)) => {
             if usage == PlanUsage::Championship && seed == WeatherSeed::Fresh {
@@ -372,11 +378,22 @@ mod tests {
         );
         assert!(cut.is_empty(), "cut by ten for base-schedule: {cut:?}");
         let on_pure = WeatherContext {
-            pit_box_plans_on_pure: true,
+            pure_plan_conditions: vec![Clear],
             ..ctx(with_pure(), RainFxSupport::Supported)
         };
         let written = validate(vec![slot(Clear, 7), slot(Clear, 45)], &on_pure);
         assert!(written.is_empty(), "played by pureCtrl: {written:?}");
+        let short = validate_weather_plan(
+            &plan(PlanContent::Fixed(vec![slot(Clear, 7), slot(Clear, 45)])),
+            &on_pure,
+            &race(120.0, false),
+            PlanUsage::FreeSession,
+            WeatherSeed::Fresh,
+        );
+        assert!(
+            short.is_empty(),
+            "a plan pureCtrl plays does not loop, so no PlanShorterThanLaunch: {short:?}"
+        );
     }
 
     /// METEO§10.1: durations base-schedule would play once cut, with

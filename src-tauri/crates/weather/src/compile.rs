@@ -14,7 +14,7 @@ use crate::plan::{PlanContent, PlanOrigin, PurePlanKind, SessionSpan, WeatherPla
 use crate::preset::PresetWeather;
 use crate::validate::WeatherContext;
 
-/// The one plan file Pit Box would write for pureCtrl, in `Plans/Stamp/`:
+/// The one plan file Pit Box writes for pureCtrl, in `Plans/Stamp/`:
 /// rewritten before each launch, like a build output (METEO§4.2).
 pub const PITBOX_SESSION_PLAN: &str = "pitbox-session";
 
@@ -51,6 +51,18 @@ pub struct CompiledWeather {
     pub resolved_seed: Option<u64>,
 }
 
+impl CompiledWeather {
+    /// Whether this launch plays Pit Box's slots on pureCtrl, through the
+    /// session plan the launch writes before CM starts (METEO§4.2). Read from
+    /// the preset itself: what the game will be told is what decides.
+    pub fn plays_session_plan(&self) -> bool {
+        let plan = format!("{}/{PITBOX_SESSION_PLAN}", PurePlanKind::Stamp.folder());
+        matches!(&self.preset, PresetWeather::Controller { id, settings, .. }
+            if id == KnownController::PureCtrl.id()
+                && settings.iter().any(|(key, value)| key == "PLAN" && *value == plan))
+    }
+}
+
 fn installed(controllers: &[ControllerInfo], known: KnownController) -> Option<&ControllerInfo> {
     controllers.iter().find(|c| c.known == Some(known))
 }
@@ -82,7 +94,8 @@ pub fn resolve_controller(
                 .and_then(|_| schedule_slots(slots))
                 .map(|slots| ControllerTarget::Schedule { slots });
             schedule.or_else(|| {
-                (ctx.pit_box_plans_on_pure && installed(controllers, KnownController::PureCtrl).is_some())
+                let carried = slots.iter().all(|s| ctx.pure_plan_conditions.contains(&s.condition));
+                (carried && installed(controllers, KnownController::PureCtrl).is_some())
                     .then_some(ControllerTarget::PitBoxPlanOnPure)
             })
         }
@@ -259,14 +272,14 @@ pub(crate) mod tests {
                 track_id: "spa".into(),
                 rain_fx,
             },
-            pit_box_plans_on_pure: false,
+            pure_plan_conditions: Vec::new(),
         }
     }
 
     /// Pure installed, and Pit Box able to write the stamp plan of the launch.
     fn pure_writable() -> WeatherContext {
         WeatherContext {
-            pit_box_plans_on_pure: true,
+            pure_plan_conditions: vec![Clear, Rain],
             ..ctx(with_pure(), RainFxSupport::Supported)
         }
     }
@@ -428,6 +441,19 @@ pub(crate) mod tests {
         }
     }
 
+    /// METEO§4.2, METEO§11: a condition Pure has no preset for cannot go in the
+    /// session plan, so those slots have no controller — refused by
+    /// validation, rather than failing when the launch writes the plan.
+    #[test]
+    fn a_condition_without_a_pure_preset_does_not_go_to_pure() {
+        let slots = [slot(Hot, 7), slot(Rain, 30)];
+        assert_eq!(
+            resolve_controller(&PlanOrigin::PitBox, &slots, &pure_writable()),
+            None,
+            "Hot has no Pure preset"
+        );
+    }
+
     /// METEO§11: base-schedule keeps what it can play, cut or not, even when
     /// pureCtrl could take it — it needs no file written in the game.
     #[test]
@@ -459,6 +485,22 @@ pub(crate) mod tests {
             "*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/pitbox-session\nLAST_USED=0\nLIVE=0\nAUTOSTART=1\nSTART_WETNESS=1\nSTART_PUDDLES=1"
         );
         assert_eq!(compiled.resolved_slots.len(), 2, "the slots are archived");
+        assert!(compiled.plays_session_plan(), "the launch must write the session plan");
+        let cut = compile_for_launch(
+            &plan(PlanContent::Fixed(vec![slot(Clear, 20), slot(Rain, 10)])),
+            0,
+            &[],
+            &pure_writable(),
+            PureStartOptions::default(),
+        )
+        .expect("base-schedule plays it");
+        assert!(!cut.plays_session_plan(), "base-schedule needs no file");
+        let community = compile_for_launch(&pure_plan(), 0, &[], &pure_writable(), PureStartOptions::default())
+            .expect("a Pure plan");
+        assert!(
+            !community.plays_session_plan(),
+            "a Pure plan of the user is never written"
+        );
     }
 
     /// METEO§3.2, METEO§11: a Pure plan names its file, turns LAST_USED off and

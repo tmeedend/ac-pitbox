@@ -3,8 +3,8 @@
 //!
 //! **Read only.** Pit Box lists them, sums them up for the screen and names
 //! one in the launch preset (`PLAN = <Kind>/<name>`); it never converts their
-//! segments into slots and never writes into that folder — their ~35 fields
-//! per segment are Pure's internal model, free to change with every version.
+//! segments into slots and never writes a plan of the user. The one file Pit
+//! Box writes in that folder is its own session plan (`pure_session.rs`).
 //!
 //! What is read was measured on four real files (three Stamp plans shared on
 //! Overtake, one Daycycle `last_used.json`): segments in `container[].data`,
@@ -14,6 +14,7 @@
 
 use std::path::Path;
 
+use pitbox_weather::compile::PITBOX_SESSION_PLAN;
 use pitbox_weather::plan::{PlanContent, PlanOrigin, PurePlanKind, WeatherPlan, WeatherPlanId};
 use serde::Serialize;
 use serde_json::Value;
@@ -55,7 +56,7 @@ impl PurePlanSummary {
     }
 }
 
-fn plans_dir(ac_root: &Path) -> std::path::PathBuf {
+pub(crate) fn plans_dir(ac_root: &Path) -> std::path::PathBuf {
     ac_root
         .join("extension")
         .join("config-ext")
@@ -65,7 +66,8 @@ fn plans_dir(ac_root: &Path) -> std::path::PathBuf {
 
 /// Every plan of the three kinds, sorted by kind then name. Absent folders
 /// are the normal case (no Pure, or no plan saved): an empty list.
-/// `last_used.json`, at the root, is Pure's own scratch copy, not a plan.
+/// `last_used.json`, at the root, is Pure's own scratch copy, not a plan; the
+/// session plan Pit Box writes (METEO§4.2) is a build output, not one either.
 pub fn list(ac_root: &Path) -> Vec<PurePlanSummary> {
     let root = plans_dir(ac_root);
     let mut plans = Vec::new();
@@ -81,6 +83,9 @@ pub fn list(ac_root: &Path) -> Vec<PurePlanSummary> {
             let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
                 continue;
             };
+            if kind == PurePlanKind::Stamp && stem == PITBOX_SESSION_PLAN {
+                continue;
+            }
             match read_summary(&path, kind, stem) {
                 Some(summary) => plans.push(summary),
                 None => log::warn!("Pure plan {} unreadable — not listed", path.display()),

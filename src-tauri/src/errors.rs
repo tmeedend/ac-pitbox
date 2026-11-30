@@ -47,6 +47,10 @@ pub const GAME_RUNNING: &str = "errors.gameRunning";
 // (METEO§10.1, a `Blocking` issue): the launch is refused rather than run under
 // another weather than the one asked for.
 pub const WEATHER_PLAN_BLOCKED: &str = "errors.weatherPlanBlocked";
+// The stamp plan that has Pure play Pit Box's slots could not be written
+// (METEO§4.2): the launch is refused rather than run under a plan of another
+// launch.
+pub const PURE_SESSION_PLAN_UNWRITABLE: &str = "errors.pureSessionPlanUnwritable";
 // Championships (CHAMP§): the round or championship asked for is gone; a
 // launch Quick Drive cannot start (two races, sessions out of order); a season
 // without the player's entry; a round validation blocks; a file that is no
