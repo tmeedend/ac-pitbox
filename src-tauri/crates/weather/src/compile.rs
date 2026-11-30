@@ -94,13 +94,16 @@ pub fn resolve_controller(
             let schedule = installed(controllers, KnownController::BaseSchedule)
                 .and_then(|_| schedule_slots(slots))
                 .map(|slots| ControllerTarget::Schedule { slots });
-            schedule.or_else(|| {
-                let carried = slots.iter().all(|s| ctx.pure_plan_conditions.contains(&s.condition));
-                (carried && installed(controllers, KnownController::PureCtrl).is_some())
-                    .then_some(ControllerTarget::PitBoxPlanOnPure)
-            })
+            schedule.or_else(|| pure_plays(slots, ctx).then_some(ControllerTarget::PitBoxPlanOnPure))
         }
     }
+}
+
+/// Whether pureCtrl can play these slots through the session plan
+/// (METEO§4.2): installed, and every condition carried by the plan.
+pub fn pure_plays(slots: &[WeatherSlot], ctx: &WeatherContext) -> bool {
+    installed(&ctx.controllers, KnownController::PureCtrl).is_some()
+        && slots.iter().all(|s| ctx.pure_plan_conditions.contains(&s.condition))
 }
 
 /// Whether a generated plan is drawn for pureCtrl (METEO§5.4): pureCtrl is
