@@ -3708,7 +3708,7 @@
       "noControllerForPlan": "Aucun contrôleur météo installé ne sait jouer ce plan.",
       "purePlanButPureMissing": "Ce plan demande Pure, qui n'est pas installé.",
       "unseededGeneratedPlan": "En championnat, un plan généré demande une graine fixée.",
-      "unequalSlotDurations": "Des créneaux de durées différentes ne peuvent pas être joués.",
+      "unequalSlotDurations": "Ces durées de créneaux ne peuvent pas être jouées ensemble.",
       "tooManySlots": "Un plan a 5 créneaux au plus.",
       "slotDurationOutOfRange": "Un créneau dure de 1 à 30 minutes.",
       "planShorterThanLaunch": "Le plan finit avant la session : il reprend au premier créneau.",

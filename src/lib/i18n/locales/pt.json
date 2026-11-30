@@ -3657,7 +3657,7 @@
       "noControllerForPlan": "Nenhum controlador de clima instalado consegue rodar este plano.",
       "purePlanButPureMissing": "Este plano precisa do Pure, que não está instalado.",
       "unseededGeneratedPlan": "Num campeonato, um plano gerado precisa de uma semente fixa.",
-      "unequalSlotDurations": "Faixas de durações diferentes não podem ser usadas.",
+      "unequalSlotDurations": "Estas durações de faixas não podem ser usadas juntas.",
       "tooManySlots": "Um plano tem no máximo 5 faixas.",
       "slotDurationOutOfRange": "Uma faixa dura de 1 a 30 minutos.",
       "planShorterThanLaunch": "O plano termina antes da sessão: ele recomeça a partir da primeira faixa.",

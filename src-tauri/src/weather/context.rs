@@ -22,6 +22,9 @@ pub fn collect_weather_context(ac_root: &Path, track_id: &str) -> WeatherContext
             track_id: track_id.to_string(),
             rain_fx: rain_fx_support(ac_root, track_id),
         },
+        // Pit Box does not write Pure's stamp plan yet (METEO§4.1, METEO§4.2):
+        // its own slots never go to pureCtrl.
+        pit_box_plans_on_pure: false,
     }
 }
 

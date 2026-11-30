@@ -3657,7 +3657,7 @@
       "noControllerForPlan": "Ningún controlador meteorológico instalado puede ejecutar este plan.",
       "purePlanButPureMissing": "Este plan necesita Pure, que no está instalado.",
       "unseededGeneratedPlan": "En un campeonato, un plan generado necesita una semilla fija.",
-      "unequalSlotDurations": "No se pueden usar tramos de duraciones distintas.",
+      "unequalSlotDurations": "Estas duraciones de tramos no se pueden usar juntas.",
       "tooManySlots": "Un plan tiene como máximo 5 tramos.",
       "slotDurationOutOfRange": "Un tramo dura de 1 a 30 minutos.",
       "planShorterThanLaunch": "El plan termina antes que la sesión: vuelve a empezar desde el primer tramo.",

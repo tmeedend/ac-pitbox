@@ -179,18 +179,7 @@ pub fn validate_live(live: &LiveWeather, ctx: &WeatherContext) -> Vec<WeatherPla
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::validate::TrackWeatherSupport;
-
-    fn ctx(controllers: Vec<ControllerInfo>, rain_fx: RainFxSupport) -> WeatherContext {
-        WeatherContext {
-            csp_version: Some(4305),
-            controllers,
-            track: TrackWeatherSupport {
-                track_id: "spa".into(),
-                rain_fx,
-            },
-        }
-    }
+    use crate::compile::tests::ctx;
 
     /// METEO§3.2: the four settings, by base-live's own names and values.
     #[test]

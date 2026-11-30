@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::compile::resolve_controller;
+use crate::compile::{resolve_controller, schedule_slots};
 use crate::condition::SEVERITY_SCALE;
 use crate::controller::{ControllerInfo, KnownController, SCHEDULE_MAX_SLOTS, SCHEDULE_SLOT_MINUTES};
 use crate::generate::{intent_bounds, GENERATED_MAX_COVERAGE_MIN};
@@ -22,6 +22,11 @@ pub struct WeatherContext {
     /// One per folder of `extension/weather-controllers/`.
     pub controllers: Vec<ControllerInfo>,
     pub track: TrackWeatherSupport,
+    /// Whether Pit Box can hand its own slots to pureCtrl, by writing the
+    /// stamp plan of the launch (METEO§4.2): Pure's preset table readable and
+    /// the file writable. pureCtrl itself is checked in `controllers`.
+    #[serde(default)]
+    pub pit_box_plans_on_pure: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -183,21 +188,25 @@ pub fn validate_weather_plan(
     issues
 }
 
-/// What base-schedule can play, slot by slot, then whether anything can.
+/// Whether any installed controller plays these slots, and if none does, why.
 ///
-/// base-schedule is the only controller that plays Pit Box's slots (METEO§11),
-/// so each limit it sets blocks the launch: there is no degraded way to run
-/// unequal durations. The model keeps allowing them (METEO§6) — compilation
-/// refuses, the model does not shrink. `NoControllerForPlan` is added only
-/// when none of these causes explains the refusal.
+/// Slots that base-schedule cannot play, even cut by their common divisor, and
+/// that pureCtrl cannot take either, have no degraded way to run: each limit
+/// of base-schedule then blocks the launch, slot by slot. The model keeps
+/// allowing them (METEO§6) — compilation refuses, the model does not shrink.
+/// `NoControllerForPlan` is added only when none of these causes explains the
+/// refusal: the slots have a playable shape, the controller is missing.
 fn check_fixed_slots(
     slots: &[WeatherSlot],
     ctx: &WeatherContext,
     origin: &PlanOrigin,
     issues: &mut Vec<WeatherPlanIssue>,
 ) {
+    if resolve_controller(origin, slots, ctx).is_some() {
+        return;
+    }
     let before = issues.len();
-    if slots.len() > 1 {
+    if slots.len() > 1 && schedule_slots(slots).is_none() {
         if slots.iter().any(|s| s.duration_min != slots[0].duration_min) {
             issues
                 .push(issue(IssueCode::UnequalSlotDurations, Severity::Blocking).remedy(Remedy::EqualiseSlotDurations));
@@ -215,8 +224,7 @@ fn check_fixed_slots(
             }
         }
     }
-    let explained = issues.len() > before;
-    if !explained && resolve_controller(origin, slots, &ctx.controllers).is_none() {
+    if issues.len() == before {
         let mut blocking = issue(IssueCode::NoControllerForPlan, Severity::Blocking);
         if slots.len() > 1 && !has(ctx, KnownController::BaseSchedule) {
             blocking = blocking.remedy(Remedy::InstallController {
@@ -260,20 +268,9 @@ fn check_coverage(total: u32, timeline: &[SessionSpan], slots: &[WeatherSlot], i
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compile::tests::{csp_controllers, plan, slot, with_pure};
+    use crate::compile::tests::{csp_controllers, ctx, plan, slot, with_pure};
     use crate::condition::WeatherCondition::*;
     use crate::plan::{PurePlanKind, SessionKind, WeatherIntent, WeatherRecipe};
-
-    fn ctx(controllers: Vec<ControllerInfo>, rain_fx: RainFxSupport) -> WeatherContext {
-        WeatherContext {
-            csp_version: Some(3000),
-            controllers,
-            track: TrackWeatherSupport {
-                track_id: "spa".into(),
-                rain_fx,
-            },
-        }
-    }
 
     fn race(minutes: f32, estimated: bool) -> Vec<SessionSpan> {
         vec![SessionSpan {
@@ -321,9 +318,9 @@ mod tests {
         assert_eq!(issues[0].severity, Severity::Blocking, "blocks the launch");
     }
 
-    /// METEO§10.1: what base-schedule cannot play is said, slot by slot, and
-    /// each cause blocks by itself — Pure installed or not, since no other
-    /// controller plays Pit Box slots. No vaguer `NoControllerForPlan` on top.
+    /// METEO§10.1: what base-schedule cannot play, even cut, is said slot by
+    /// slot when pureCtrl cannot take it either (no stamp plan written), and
+    /// each cause blocks by itself. No vaguer `NoControllerForPlan` on top.
     #[test]
     fn unplayable_slots_say_why_and_block() {
         let p = plan(PlanContent::Fixed(vec![
@@ -354,6 +351,49 @@ mod tests {
             issues.iter().all(|i| i.severity == Severity::Blocking),
             "no degraded way to play them: each cause blocks"
         );
+    }
+
+    /// METEO§10.1: unequal durations that some controller plays raise nothing —
+    /// cut for base-schedule, or written for pureCtrl.
+    #[test]
+    fn unequal_durations_a_controller_plays_raise_nothing() {
+        let validate = |slots: Vec<WeatherSlot>, c: &WeatherContext| {
+            validate_weather_plan(
+                &plan(PlanContent::Fixed(slots)),
+                c,
+                &[],
+                PlanUsage::FreeSession,
+                WeatherSeed::Fresh,
+            )
+        };
+        let cut = validate(
+            vec![slot(Clear, 20), slot(Clear, 10)],
+            &ctx(csp_controllers(), RainFxSupport::Supported),
+        );
+        assert!(cut.is_empty(), "cut by ten for base-schedule: {cut:?}");
+        let on_pure = WeatherContext {
+            pit_box_plans_on_pure: true,
+            ..ctx(with_pure(), RainFxSupport::Supported)
+        };
+        let written = validate(vec![slot(Clear, 7), slot(Clear, 45)], &on_pure);
+        assert!(written.is_empty(), "played by pureCtrl: {written:?}");
+    }
+
+    /// METEO§10.1: durations base-schedule would play once cut, with
+    /// base-schedule missing, say the controller is missing — not that the
+    /// durations are wrong.
+    #[test]
+    fn a_cuttable_plan_without_base_schedule_names_the_missing_controller() {
+        let p = plan(PlanContent::Fixed(vec![slot(Clear, 20), slot(Rain, 10)]));
+        let only_base = vec![ControllerInfo::new("base", "Default")];
+        let issues = validate_weather_plan(
+            &p,
+            &ctx(only_base, RainFxSupport::Supported),
+            &[],
+            PlanUsage::FreeSession,
+            WeatherSeed::Fresh,
+        );
+        assert_eq!(codes(&issues), vec![IssueCode::NoControllerForPlan]);
     }
 
     /// METEO§10.1: a playable schedule without base-schedule installed has no

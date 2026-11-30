@@ -185,10 +185,12 @@ l'est. Pure et Sol sont du même auteur et se répondent exactement : `pureCtrl`
 `sol2`, `pureCtrl static` ↔ `sol2static`. `sol`, le contrôleur 2.0 que Sol livre
 encore à côté de `sol2`, relève du contrôleur inconnu (§3.4).
 
-**`base-schedule` est le seul contrôleur qui joue un plan Pit Box.** Tous les
-autres jouent une météo fixe, ou les plans de leur propre app. Sans Pure ni Sol,
-aucune fonctionnalité de l'écran ne disparaît ; avec eux, Pit Box gagne la
-lecture des plans Pure (§4.1), rien de plus.
+**`base-schedule` est le seul contrôleur qui joue aujourd'hui un plan Pit Box**
+(§11). Tous les autres jouent une météo fixe, ou les plans de leur propre app ;
+`pureCtrl` jouerait ceux de Pit Box par un plan écrit pour eux (§4.2), que Pit
+Box n'écrit pas encore. Sans Pure ni Sol, aucune fonctionnalité de l'écran ne
+disparaît ; avec eux, Pit Box gagne la lecture des plans Pure (§4.1), rien de
+plus.
 
 **Les plans de Sol Planner ne sont pas lus** : `.ini` indexés dans
 `apps/python/sol_planner/plans/`, avec une durée par segment. Ce serait le
@@ -926,9 +928,9 @@ enum IssueCode {
     NoControllerForPlan,        // Blocking — no installed controller can play it
     PurePlanButPureMissing,     // Blocking — Pure plan referenced, Pure uninstalled
     UnseededGeneratedPlan,      // Blocking in a championship — seed not fixed (§5.5)
-    UnequalSlotDurations,       // Blocking — no controller plays unequal durations
-    TooManySlots,               // Blocking — base-schedule caps at 5
-    SlotDurationOutOfRange,     // Blocking — outside 1..=30 min for base-schedule
+    UnequalSlotDurations,       // Blocking — no controller plays these durations, even cut (§11)
+    TooManySlots,               // Blocking — base-schedule caps at 5, and no controller takes more
+    SlotDurationOutOfRange,     // Blocking — outside 1..=30 min, and no controller takes it
     PlanShorterThanLaunch,      // Warning — the plan loops before the end (§2.3)
     RaceDurationUnknown,        // Info — no history, race not estimated
     ControllerOverridesWeather, // Info — the controller ignores the session weather
@@ -955,11 +957,14 @@ visuellement.
 Précisions sur quelques codes :
 
 - **Durées inégales, plus de cinq créneaux, créneau hors de 1 à 30 minutes :
-  chacun bloque.** `base-schedule` est le seul contrôleur qui joue un plan Pit Box
-  (§3), donc rien ne peut partir « en dégradé ». Le modèle garde des durées par
-  créneau (§6) : c'est la compilation qui refuse, pas le modèle qui se bride.
-  `NoControllerForPlan` ne s'ajoute que lorsqu'aucune de ces causes n'explique le
-  refus — `base-schedule` absent, par exemple.
+  chacun bloque, quand aucun contrôleur ne joue le plan** — ni `base-schedule`,
+  même après découpage par PGCD (§11), ni `pureCtrl` par un plan écrit (§4.2).
+  Rien ne peut alors partir « en dégradé ». Un plan qu'un contrôleur joue ne
+  lève aucune de ces anomalies, durées inégales comprises. Le modèle garde des
+  durées par créneau (§6) : c'est la compilation qui refuse, pas le modèle qui
+  se bride. `NoControllerForPlan` ne s'ajoute que lorsqu'aucune de ces causes
+  n'explique le refus — `base-schedule` absent pour un plan qu'il jouerait,
+  par exemple.
 - **Sans CSP, `CspMissing` est la seule anomalie rendue** : aucune autre n'a de
   sens sans lui.
 - **« Pluie » au sens de RainFX inclut tout ce qui tombe** : crachin, neige,
@@ -1019,15 +1024,23 @@ Règles de résolution, dans l'ordre — la première qui s'applique gagne :
 |---|---|
 | `PlanOrigin::Pure`, `pureCtrl` installé | `pureCtrl`, `PLAN = <Kind>/<file_stem>`, `LAST_USED = 0` |
 | 1 créneau | condition fixe `"*<id>"` : CM choisit `base` ou `pureCtrl static` selon son réglage global (§3.1) |
-| N créneaux, durées égales, N ≤ 5, durée ∈ 1..=30 min | `base-schedule` |
+| N créneaux, découpés par le PGCD de leurs durées en au plus 5 créneaux de 1 à 30 min | `base-schedule` |
+| sinon, `pureCtrl` installé et le plan de la session inscriptible | `pureCtrl`, `PLAN = Stamp/pitbox-session` (§4.2) |
 | sinon | `None` → `NoControllerForPlan` |
 
-**`pureCtrl` ne joue pas les créneaux de Pit Box.** La version précédente de ce
-tableau lui confiait les plans que `base-schedule` ne sait pas jouer (durées
-inégales, plus de cinq créneaux). Mais `pureCtrl` ne joue que des fichiers de
-plan Pure, et Pit Box n'en écrit aucun (§4.1) : il n'existe aucun canal pour lui
-transmettre ces créneaux. Un tel plan n'a donc pas de contrôleur tant que cette
-question n'est pas rouverte.
+**Le découpage par PGCD** : des durées inégales se découpent par leur plus grand
+commun diviseur, la condition répétée — 20 min de Clear puis 10 de Rain se
+jouent en Clear, Clear, Rain de 10 min chacun. La météo est la même ; seul son
+encodage change, et l'historique garde les créneaux du plan, pas le découpage.
+Des durées égales sont le cas où le PGCD vaut la durée.
+
+**`base-schedule` passe avant `pureCtrl`** dès qu'il sait jouer les créneaux :
+il est livré avec CSP et ne demande aucun fichier écrit dans le dossier du jeu.
+
+**`pureCtrl` ne joue les créneaux de Pit Box que par un plan écrit pour eux**
+(§4.2). Pit Box n'écrit pas encore ce plan (§4.1) : la ligne `pureCtrl` du
+tableau ne s'applique donc jamais aujourd'hui, et un plan qu'aucun découpage ne
+fait tenir dans `base-schedule` n'a pas de contrôleur.
 
 Le générateur (§5.4) ne produit que des créneaux de durée égale, au plus cinq :
 un plan généré reste toujours jouable.
@@ -1190,7 +1203,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Durée de course | Estimée depuis l'historique, jamais inventée, toujours signalée (§2.2) |
 | Contrôleurs | Liste fermée de sept, codés explicitement ; `base-schedule` seul joue un plan Pit Box (§3) |
 | Contrôleur inconnu | Listé sans réglages, jamais interprété (§3.4) |
-| Sans Pure ni Sol | Rien ne disparaît ; durées égales et rebouclage imposés dans tous les cas (§3) |
+| Sans Pure ni Sol | Rien ne disparaît ; créneaux égaux (au besoin par découpage, §11) et rebouclage imposés dans tous les cas (§3) |
 | Météo fixe | `"*<id>"` ; le contrôleur (`base`, `pureCtrl static`, `sol2static`) reste le choix de l'utilisateur dans CM (§3.1, §11) |
 | Plans Pure | Lus, jamais écrits, jamais recompilés (§4.1) |
 | Multiplicateur de temps | Hors du plan : sur la session, ou sur la saison en championnat (§4) |
@@ -1200,7 +1213,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Graine | Hors du plan ; `Fresh` en libre, `Fixed` en championnat ; une par manche, dérivée par lancement (§5.5) |
 | Créneaux tirés | Jamais affichés avant le lancement (§5.6) |
 | Météo « réaliste » | Hors v1 ; deux règles saisonnières seulement (§5.4) |
-| Durées de créneaux | Inégales permises dans le modèle, contraintes à la compilation (§6) |
+| Durées de créneaux | Inégales permises dans le modèle ; découpées par leur PGCD pour `base-schedule`, contraintes à la compilation (§6, §11) |
 | Conditions | Enum fermé ; entier du `.champ` ignoré à l'import (§7) |
 | Météo simple | Plan anonyme à un créneau, hors bibliothèque (§8) |
 | Interface | Trois onglets : Simple, Plan, Live (§9) |

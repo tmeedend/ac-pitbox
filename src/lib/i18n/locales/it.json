@@ -3657,7 +3657,7 @@
       "noControllerForPlan": "Nessun controller meteo installato può eseguire questo piano.",
       "purePlanButPureMissing": "Questo piano richiede Pure, che non è installato.",
       "unseededGeneratedPlan": "In un campionato, un piano generato richiede un seed fisso.",
-      "unequalSlotDurations": "Fasce di durata diversa non possono essere usate.",
+      "unequalSlotDurations": "Queste durate delle fasce non possono essere usate insieme.",
       "tooManySlots": "Un piano ha al massimo 5 fasce.",
       "slotDurationOutOfRange": "Una fascia dura da 1 a 30 minuti.",
       "planShorterThanLaunch": "Il piano finisce prima della sessione: riparte dalla prima fascia.",

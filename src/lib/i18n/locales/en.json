@@ -3708,7 +3708,7 @@
       "noControllerForPlan": "No installed weather controller can play this plan.",
       "purePlanButPureMissing": "This plan needs Pure, which isn't installed.",
       "unseededGeneratedPlan": "In a championship, a generated plan needs a fixed seed.",
-      "unequalSlotDurations": "Slots of different lengths can't be played.",
+      "unequalSlotDurations": "These slot lengths can't be played together.",
       "tooManySlots": "A plan has at most 5 slots.",
       "slotDurationOutOfRange": "A slot lasts 1 to 30 minutes.",
       "planShorterThanLaunch": "The plan ends before the session does: it starts over from the first slot.",

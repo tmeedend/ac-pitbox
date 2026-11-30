@@ -293,7 +293,7 @@ pub fn prepare_launch_weather(
         WeatherSeed::Fixed(seed) => seed,
         WeatherSeed::Fresh => fastrand::u64(..),
     };
-    let compiled = compile_for_launch(&plan, seed, &timeline, &ctx.controllers, setup.weather_pure_start)
+    let compiled = compile_for_launch(&plan, seed, &timeline, &ctx, setup.weather_pure_start)
         .ok_or(crate::errors::WEATHER_PLAN_BLOCKED)?;
     setup.weather = compiled.preset.to_weather_id();
     setup.compiled_weather = Some(compiled);

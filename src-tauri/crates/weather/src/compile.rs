@@ -12,14 +12,23 @@ use crate::controller::{
 use crate::generate::generate_slots;
 use crate::plan::{PlanContent, PlanOrigin, PurePlanKind, SessionSpan, WeatherPlan, WeatherSlot};
 use crate::preset::PresetWeather;
+use crate::validate::WeatherContext;
+
+/// The one plan file Pit Box would write for pureCtrl, in `Plans/Stamp/`:
+/// rewritten before each launch, like a build output (METEO§4.2).
+pub const PITBOX_SESSION_PLAN: &str = "pitbox-session";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ControllerTarget {
     /// One condition. CM picks base or pureCtrl static from its own global
     /// setting: a preset cannot choose (METEO§3.1).
     Static,
-    /// base-schedule: up to five slots of equal duration.
-    Schedule,
+    /// base-schedule: up to five slots of equal duration — the plan's own,
+    /// or the plan's cut by the greatest common divisor of its durations.
+    Schedule { slots: Vec<WeatherSlot> },
+    /// pureCtrl playing Pit Box's own slots, through the stamp plan Pit Box
+    /// writes for the launch (METEO§4.2).
+    PitBoxPlanOnPure,
     /// pureCtrl playing one of Pure's own plans.
     PurePlan { kind: PurePlanKind, file_stem: String },
 }
@@ -49,14 +58,15 @@ fn installed(controllers: &[ControllerInfo], known: KnownController) -> Option<&
 /// METEO§11, first matching rule wins. None means no installed controller can
 /// play these slots (`NoControllerForPlan`).
 ///
-/// The spec's row "N slots otherwise → pureCtrl" is not here: pureCtrl only
-/// plays Pure plan files, and Pit Box writes none (METEO§4.1), so there is no
-/// channel to hand it Pit Box's own slots.
+/// base-schedule comes before pureCtrl whenever it can play the slots, cut by
+/// their common divisor if need be: it ships with CSP and needs no file
+/// written in the game's folder.
 pub fn resolve_controller(
     origin: &PlanOrigin,
     slots: &[WeatherSlot],
-    controllers: &[ControllerInfo],
+    ctx: &WeatherContext,
 ) -> Option<ControllerTarget> {
+    let controllers = &ctx.controllers;
     if let PlanOrigin::Pure { kind, file_stem } = origin {
         installed(controllers, KnownController::PureCtrl)?;
         return Some(ControllerTarget::PurePlan {
@@ -67,13 +77,52 @@ pub fn resolve_controller(
     match slots {
         [] => None,
         [_] => Some(ControllerTarget::Static),
-        [first, ..] => {
-            let playable = slots.len() <= SCHEDULE_MAX_SLOTS
-                && slots.iter().all(|s| s.duration_min == first.duration_min)
-                && SCHEDULE_SLOT_MINUTES.contains(&first.duration_min);
-            (playable && installed(controllers, KnownController::BaseSchedule).is_some())
-                .then_some(ControllerTarget::Schedule)
+        _ => {
+            let schedule = installed(controllers, KnownController::BaseSchedule)
+                .and_then(|_| schedule_slots(slots))
+                .map(|slots| ControllerTarget::Schedule { slots });
+            schedule.or_else(|| {
+                (ctx.pit_box_plans_on_pure && installed(controllers, KnownController::PureCtrl).is_some())
+                    .then_some(ControllerTarget::PitBoxPlanOnPure)
+            })
         }
+    }
+}
+
+/// The slots base-schedule plays for these, or None when it cannot: at most
+/// five slots of one duration, 1 to 30 minutes (METEO§11).
+///
+/// Unequal durations are cut by their greatest common divisor, the condition
+/// repeated: 20 minutes of Clear then 10 of Rain play as Clear, Clear, Rain of
+/// 10 minutes each. The weather is the same; only its encoding changes.
+pub fn schedule_slots(slots: &[WeatherSlot]) -> Option<Vec<WeatherSlot>> {
+    // A slot of no length would be cut into no piece and vanish unsaid.
+    if slots.iter().any(|s| s.duration_min == 0) {
+        return None;
+    }
+    let step = slots.iter().map(|s| s.duration_min).reduce(gcd)?;
+    if !SCHEDULE_SLOT_MINUTES.contains(&step) {
+        return None;
+    }
+    let count: usize = slots.iter().map(|s| usize::from(s.duration_min / step)).sum();
+    if count > SCHEDULE_MAX_SLOTS {
+        return None;
+    }
+    let cut = slots.iter().flat_map(|s| {
+        let piece = WeatherSlot {
+            condition: s.condition,
+            duration_min: step,
+        };
+        std::iter::repeat_n(piece, usize::from(s.duration_min / step))
+    });
+    Some(cut.collect())
+}
+
+fn gcd(a: u16, b: u16) -> u16 {
+    if b == 0 {
+        a
+    } else {
+        gcd(b, a % b)
     }
 }
 
@@ -102,7 +151,7 @@ pub fn compile_target(
 ) -> PresetWeather {
     match target {
         ControllerTarget::Static => PresetWeather::Static(slots[0].condition),
-        ControllerTarget::Schedule => {
+        ControllerTarget::Schedule { slots } => {
             let mut settings = vec![kv("SLOTS", slots.len())];
             settings.extend(
                 slots
@@ -118,20 +167,33 @@ pub fn compile_target(
                 settings,
             }
         }
-        ControllerTarget::PurePlan { kind, file_stem } => PresetWeather::Controller {
-            id: KnownController::PureCtrl.id().to_string(),
-            display_name: display_name(controllers, KnownController::PureCtrl),
-            settings: vec![
-                // METEO§3.2: Pure appends ".json" itself; LAST_USED must be off
-                // for PLAN to be read at all.
-                kv("PLAN", format!("{}/{file_stem}", kind.folder())),
-                kv("LAST_USED", 0),
-                kv("LIVE", 0),
-                kv("AUTOSTART", 1),
-                kv("START_WETNESS", pure.wetness.setting_value()),
-                kv("START_PUDDLES", pure.puddles.setting_value()),
-            ],
-        },
+        ControllerTarget::PurePlan { kind, file_stem } => pure_ctrl_plan(controllers, *kind, file_stem, pure),
+        ControllerTarget::PitBoxPlanOnPure => {
+            pure_ctrl_plan(controllers, PurePlanKind::Stamp, PITBOX_SESSION_PLAN, pure)
+        }
+    }
+}
+
+/// pureCtrl playing the plan file `Plans/<kind>/<file_stem>.json`.
+fn pure_ctrl_plan(
+    controllers: &[ControllerInfo],
+    kind: PurePlanKind,
+    file_stem: &str,
+    pure: PureStartOptions,
+) -> PresetWeather {
+    PresetWeather::Controller {
+        id: KnownController::PureCtrl.id().to_string(),
+        display_name: display_name(controllers, KnownController::PureCtrl),
+        settings: vec![
+            // METEO§3.2: Pure appends ".json" itself; LAST_USED must be off
+            // for PLAN to be read at all.
+            kv("PLAN", format!("{}/{file_stem}", kind.folder())),
+            kv("LAST_USED", 0),
+            kv("LIVE", 0),
+            kv("AUTOSTART", 1),
+            kv("START_WETNESS", pure.wetness.setting_value()),
+            kv("START_PUDDLES", pure.puddles.setting_value()),
+        ],
     }
 }
 
@@ -139,11 +201,14 @@ pub fn compile_target(
 /// `seed` is the launch's seed — already derived for a championship round,
 /// freshly drawn by the caller otherwise; ignored for explicit slots.
 /// None when no installed controller can play the plan.
+///
+/// The slots archived are the plan's, not the cut base-schedule receives:
+/// they say the same weather, in the plan's own words.
 pub fn compile_for_launch(
     plan: &WeatherPlan,
     seed: u64,
     timeline: &[SessionSpan],
-    controllers: &[ControllerInfo],
+    ctx: &WeatherContext,
     pure: PureStartOptions,
 ) -> Option<CompiledWeather> {
     let (slots, resolved_seed) = match (&plan.origin, &plan.content) {
@@ -151,9 +216,9 @@ pub fn compile_for_launch(
         (_, PlanContent::Fixed(slots)) => (slots.clone(), None),
         (_, PlanContent::Generated(recipe)) => (generate_slots(recipe, seed, timeline), Some(seed)),
     };
-    let target = resolve_controller(&plan.origin, &slots, controllers)?;
+    let target = resolve_controller(&plan.origin, &slots, ctx)?;
     Some(CompiledWeather {
-        preset: compile_target(&target, &slots, controllers, pure),
+        preset: compile_target(&target, &slots, &ctx.controllers, pure),
         resolved_slots: slots,
         resolved_seed,
     })
@@ -182,6 +247,29 @@ pub(crate) mod tests {
     use super::*;
     use crate::condition::WeatherCondition::{self, *};
     use crate::plan::{WeatherIntent, WeatherPlanId, WeatherRecipe};
+    use crate::validate::{RainFxSupport, TrackWeatherSupport};
+
+    /// The context of an install with CSP: these controllers, this RainFX
+    /// support, and no stamp plan written for pureCtrl.
+    pub fn ctx(controllers: Vec<ControllerInfo>, rain_fx: RainFxSupport) -> WeatherContext {
+        WeatherContext {
+            csp_version: Some(3000),
+            controllers,
+            track: TrackWeatherSupport {
+                track_id: "spa".into(),
+                rain_fx,
+            },
+            pit_box_plans_on_pure: false,
+        }
+    }
+
+    /// Pure installed, and Pit Box able to write the stamp plan of the launch.
+    fn pure_writable() -> WeatherContext {
+        WeatherContext {
+            pit_box_plans_on_pure: true,
+            ..ctx(with_pure(), RainFxSupport::Supported)
+        }
+    }
 
     pub fn csp_controllers() -> Vec<ControllerInfo> {
         vec![
@@ -235,7 +323,7 @@ pub(crate) mod tests {
                 &plan(PlanContent::Fixed(vec![slot(Rain, 40)])),
                 0,
                 &[],
-                &controllers,
+                &ctx(controllers, RainFxSupport::Supported),
                 PureStartOptions::default(),
             )
             .expect("one slot always plays");
@@ -251,7 +339,7 @@ pub(crate) mod tests {
             &plan(PlanContent::Fixed(slots.clone())),
             0,
             &[],
-            &csp_controllers(),
+            &ctx(csp_controllers(), RainFxSupport::Supported),
             PureStartOptions::default(),
         )
         .expect("playable by base-schedule");
@@ -263,22 +351,114 @@ pub(crate) mod tests {
         assert_eq!(compiled.resolved_seed, None, "no seed for explicit slots");
     }
 
-    /// METEO§11: what base-schedule cannot play has no controller — six slots,
-    /// unequal durations, or a slot past thirty minutes.
+    /// METEO§11: unequal durations are cut by their common divisor for
+    /// base-schedule, the condition repeated; the plan's own slots are archived.
     #[test]
-    fn slots_base_schedule_cannot_play_have_no_controller() {
+    fn unequal_durations_are_cut_by_their_common_divisor() {
+        let slots = vec![slot(Clear, 20), slot(Rain, 10)];
+        let compiled = compile_for_launch(
+            &plan(PlanContent::Fixed(slots.clone())),
+            0,
+            &[],
+            &ctx(csp_controllers(), RainFxSupport::Supported),
+            PureStartOptions::default(),
+        )
+        .expect("three slots of ten minutes");
+        assert_eq!(
+            compiled.preset.to_weather_id(),
+            "*$base-schedule\tSchedule\t[SETTINGS]\nSLOTS=3\nSLOT_0=15\nSLOT_1=15\nSLOT_2=7\nRANDOM=0\nTIME_PER_SLOT=10"
+        );
+        assert_eq!(
+            compiled.resolved_slots, slots,
+            "the plan's slots are archived, not the cut"
+        );
+    }
+
+    /// METEO§11: the cut is base-schedule's only when it stays within its
+    /// limits — five slots, a step of 1 to 30 minutes.
+    #[test]
+    fn a_cut_past_base_schedule_s_limits_is_not_made() {
+        assert_eq!(
+            schedule_slots(&[slot(Clear, 30), slot(Rain, 15)]),
+            Some(vec![slot(Clear, 15), slot(Clear, 15), slot(Rain, 15)]),
+            "45 minutes in three slots of 15"
+        );
+        assert_eq!(
+            schedule_slots(&[slot(Clear, 50), slot(Rain, 10)]),
+            None,
+            "six slots of ten"
+        );
+        assert_eq!(
+            schedule_slots(&[slot(Clear, 7), slot(Rain, 30)]),
+            None,
+            "a step of one minute, 37 slots"
+        );
+        assert_eq!(
+            schedule_slots(&[slot(Clear, 40), slot(Rain, 80)]),
+            None,
+            "a step of 40 minutes"
+        );
+        assert_eq!(
+            schedule_slots(&[slot(Clear, 0), slot(Rain, 10)]),
+            None,
+            "a slot of no length is not dropped"
+        );
+    }
+
+    /// METEO§11: what base-schedule cannot play, even cut, has no controller
+    /// unless Pit Box can write the stamp plan pureCtrl would play.
+    #[test]
+    fn slots_base_schedule_cannot_play_have_no_controller_without_a_written_plan() {
         let cases = [
             vec![slot(Clear, 10); 6],
-            vec![slot(Clear, 10), slot(Rain, 20)],
+            vec![slot(Clear, 7), slot(Rain, 30)],
             vec![slot(Clear, 31), slot(Rain, 31)],
         ];
         for slots in cases {
             assert_eq!(
-                resolve_controller(&PlanOrigin::PitBox, &slots, &with_pure()),
+                resolve_controller(&PlanOrigin::PitBox, &slots, &ctx(with_pure(), RainFxSupport::Supported)),
                 None,
-                "{slots:?} has no controller, Pure installed or not"
+                "{slots:?} has no controller while no plan can be written for Pure"
+            );
+            assert_eq!(
+                resolve_controller(&PlanOrigin::PitBox, &slots, &pure_writable()),
+                Some(ControllerTarget::PitBoxPlanOnPure),
+                "{slots:?} goes to pureCtrl once its plan can be written"
             );
         }
+    }
+
+    /// METEO§11: base-schedule keeps what it can play, cut or not, even when
+    /// pureCtrl could take it — it needs no file written in the game.
+    #[test]
+    fn base_schedule_is_preferred_to_a_written_plan() {
+        let slots = [slot(Clear, 20), slot(Rain, 10)];
+        assert!(
+            matches!(
+                resolve_controller(&PlanOrigin::PitBox, &slots, &pure_writable()),
+                Some(ControllerTarget::Schedule { .. })
+            ),
+            "the cut plays on base-schedule"
+        );
+    }
+
+    /// METEO§4.2, METEO§11: Pit Box's slots on pureCtrl name the one stamp
+    /// plan Pit Box writes, with the same settings as any Pure plan.
+    #[test]
+    fn pit_box_slots_on_pure_name_the_session_plan() {
+        let compiled = compile_for_launch(
+            &plan(PlanContent::Fixed(vec![slot(Clear, 7), slot(Rain, 30)])),
+            0,
+            &[],
+            &pure_writable(),
+            PureStartOptions::default(),
+        )
+        .expect("pureCtrl plays it");
+        assert_eq!(
+            compiled.preset.to_weather_id(),
+            "*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/pitbox-session\nLAST_USED=0\nLIVE=0\nAUTOSTART=1\nSTART_WETNESS=1\nSTART_PUDDLES=1"
+        );
+        assert_eq!(compiled.resolved_slots.len(), 2, "the slots are archived");
     }
 
     /// METEO§3.2, METEO§11: a Pure plan names its file, turns LAST_USED off and
@@ -289,14 +469,22 @@ pub(crate) mod tests {
             wetness: StartWetness::Wet,
             puddles: StartPuddles::Some,
         };
-        let compiled = compile_for_launch(&pure_plan(), 0, &[], &with_pure(), pure).expect("Pure is installed");
+        let compiled = compile_for_launch(&pure_plan(), 0, &[], &ctx(with_pure(), RainFxSupport::Supported), pure)
+            .expect("Pure is installed");
         assert_eq!(
             compiled.preset.to_weather_id(),
             "*$pureCtrl\tPure\t[SETTINGS]\nPLAN=Stamp/LeMans24h2019v2\nLAST_USED=0\nLIVE=0\nAUTOSTART=1\nSTART_WETNESS=4\nSTART_PUDDLES=3"
         );
         assert!(compiled.resolved_slots.is_empty(), "the content stays in Pure");
         assert!(
-            compile_for_launch(&pure_plan(), 0, &[], &csp_controllers(), pure).is_none(),
+            compile_for_launch(
+                &pure_plan(),
+                0,
+                &[],
+                &ctx(csp_controllers(), RainFxSupport::Supported),
+                pure
+            )
+            .is_none(),
             "no Pure, no Pure plan"
         );
     }
@@ -313,7 +501,7 @@ pub(crate) mod tests {
             &plan(PlanContent::Generated(recipe)),
             99,
             &[],
-            &csp_controllers(),
+            &ctx(csp_controllers(), RainFxSupport::Supported),
             PureStartOptions::default(),
         )
         .expect("a draw always plays on base-schedule");
