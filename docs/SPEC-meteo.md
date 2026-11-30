@@ -366,13 +366,13 @@ contient `control.timemulti`, éditable dans Pure Planner, dont le code se sert
 pour piloter la progression du plan — direction du temps comprise
 (`v * math.abs(_l_Bay.control.timemulti)`). Deux valeurs sont donc en présence :
 celle de `race.ini`, que `pureCtrl` transmet à Pure Planner pour information
-(`CM.initDateTime.timemulti`), et celle du plan. La lecture du code suggère que
-celle du plan l'emporte pour son propre déroulement, mais **cela n'a pas été
-vérifié en exécution**. Conséquence : afficher le multiplicateur près du
-sélecteur ne doit pas laisser croire qu'il s'applique — un plan Pure est maître
-de son horloge. Vérifier par un test avant d'écrire la moindre règle qui en
-dépende. Ordre de grandeur relevé sur des plans de la communauté : les deux plans
-« 24 h du Mans » portent `timemulti: 17`, soit une journée en un peu moins d'une
+(`CM.initDateTime.timemulti`), et celle du plan. **Celle du plan l'emporte**,
+vérifié en jeu (2026-11-30, §4.2) : avec ×10 dans CM et `timemulti: 1` dans le
+plan, l'heure du jeu avance à ×1 et les bascules tombent à l'heure du plan.
+Conséquence : afficher le multiplicateur près du sélecteur ne doit pas laisser
+croire qu'il s'applique — un plan Pure est maître de son horloge. Ordre de
+grandeur relevé sur des plans de la communauté : les deux plans « 24 h du
+Mans » portent `timemulti: 17`, soit une journée en un peu moins d'une
 heure et demie.
 
 ### 4.1 Plans Pure — lecture seule
@@ -413,6 +413,48 @@ sont le modèle interne de Pure, susceptible de changer à chaque version. Un pl
 
 Le groupe disparaît en silence si les dossiers sont vides ou absents — cas
 nominal.
+
+### 4.2 Un plan Pit Box au format Pure
+
+Ce que Pit Box sait construire pour faire jouer à `pureCtrl` des créneaux de
+durées inégales. **Il ne l'écrit pas encore** : le §4.1 tient toujours, et la
+question de l'écriture est ouverte (`docs/CHANTIERS.md`, Plans météo).
+
+**Le chargeur de Pure tolère un fichier partiel.** Il construit d'abord tous les
+champs d'un segment avec ses défauts, puis ne recopie que les clés qu'il
+connaît : un champ absent prend le défaut de Pure, un champ en trop est ignoré.
+L'argument du §4.1 (« un modèle interne susceptible de changer ») ne vaut donc
+pas pour un plan qui n'écrit que des champs stables.
+
+Vérifié en jeu (2026-11-30, un plan `stamp` de trois segments de 3, 2 et
+5 minutes, désigné par `PLAN = Stamp/<nom>` et `LAST_USED = 0`) :
+
+- **Pure joue un plan nommé à durées inégales**, chaque bascule à son heure ;
+- **le plan impose l'heure de la session** : la session réglée à 10:00 dans CM
+  a démarré à 14:00, l'heure du premier segment ;
+- **le plan impose son multiplicateur** (§4) ;
+- **`control.loop: false` est respecté** : à la fin du plan, la météo reste
+  sur le dernier segment.
+
+D'où les règles du plan construit :
+
+- `control.type = 3` (`stamp`) : Pure étire un plan `daycycle` (type 1) pour
+  qu'il dure 24 h ;
+- le premier horodatage est **l'heure de départ de la session**, en heure locale
+  du circuit écrite comme de l'UTC (le plan « Le Mans 2020 », parti à 14:30
+  locales, porte 14:30 UTC) ; chaque suivant vaut le précédent plus sa durée ;
+- `control.timemulti` est **le multiplicateur de la session**, sinon celui que
+  l'utilisateur a choisi serait ignoré ;
+- les durées d'un plan `stamp` sont **en secondes de jeu** : un créneau de
+  N minutes réelles dure N × 60 × multiplicateur ;
+- chaque segment porte l'`index` (`ac.WeatherType`) et les huit valeurs du
+  preset de Pure pour cette condition (pluie, vent, humidité, brume), lues
+  dans `WeatherPresets/Default_WeatherPresets.json` à chaque lancement, jamais
+  recopiées. Sans elles, un segment `Rain` serait sec : les défauts du
+  chargeur sont ceux d'un ciel clair. Températures et direction du vent sont
+  celles de la session ; rien d'autre n'est écrit ;
+- une condition sans preset chez Pure (`Cold`, `Hot`), ou une table illisible,
+  ne donne pas de plan : rien n'est inventé.
 
 ---
 
@@ -1051,8 +1093,12 @@ Ce qui s'en déduit :
   et c'est le réglage global de CM qui choisit entre `base` et `pureCtrl static`
   (§3.1).
 
-**Pas encore vu** : `pureCtrl` avec un `PLAN` nommé, `base-live`, et un
-identifiant à espace passé en contrôleur (`*$pureCtrl static\t…`). Le dossier
+**`pureCtrl` avec un `PLAN` nommé**, preset enregistré par CM (2026-11-30) :
+`*$pureCtrl\tPure\t[SETTINGS]\nLAST_USED=0\nPLAN=Stamp/pitbox-essai` — le même
+encodage, les seuls écarts au défaut.
+
+**Pas encore vu** : `base-live`, et un identifiant à espace passé en
+contrôleur (`*$pureCtrl static\t…`). Le dossier
 `PurePlanner/Plans/` reste en lecture stricte (§4.1).
 
 ---
@@ -1148,7 +1194,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Météo fixe | `"*<id>"` ; le contrôleur (`base`, `pureCtrl static`, `sol2static`) reste le choix de l'utilisateur dans CM (§3.1, §11) |
 | Plans Pure | Lus, jamais écrits, jamais recompilés (§4.1) |
 | Multiplicateur de temps | Hors du plan : sur la session, ou sur la saison en championnat (§4) |
-| Horloge d'un plan Pure | Le plan porte la sienne ; priorité non vérifiée, à tester (§4) |
+| Horloge d'un plan Pure | Le plan porte la sienne, et elle l'emporte sur celle de la session — vérifié en jeu (§4, §4.2) |
 | Météo incertaine | Intention + variabilité ; tirage par Pit Box, pas par Pure (§5) |
 | Garanties d'intention | `Dry` sans pluie, `Wet` avec pluie garantie — non négociables (§5.3) |
 | Graine | Hors du plan ; `Fresh` en libre, `Fixed` en championnat ; une par manche, dérivée par lancement (§5.5) |

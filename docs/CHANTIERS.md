@@ -126,6 +126,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       24 h du Mans fidèles. Contrepartie : écrire dans
       `extension/config-ext/PurePlanner/Plans/`, ce que METEO§4.1 exclut
       aujourd'hui, et suivre un format interne à Pure qui peut changer.
+      Branche `meteo-plans-pure` (2026-11-30). **Lot 0 fait** : essai en jeu
+      d'un plan `stamp` nommé (METEO§4.2) — joué, sans reboucler, et le plan
+      impose son heure et son multiplicateur à ceux de la session. **Lot 1
+      fait** : `pure_plan.rs` (crate `weather/`) lit la table des presets de
+      Pure et construit le plan, sans rien écrire. **Reste** : la résolution
+      vers `pureCtrl` et le découpage par PGCD sans Pure (lot 2), l'écriture
+      du fichier, à trancher (lot 3 : par `gamebackup.rs`, ou pas
+      d'écriture), le générateur ouvert (lot 4), la date passée en session
+      libre (lot 5), l'estimation de durée sans historique (lot 6).
       **La limite de 30 min par créneau est celle de l'interface de CM**, pas
       du contrôleur : `base-schedule` accepte jusqu'à 600 min par créneau (et
       ne lit que 5 conditions, au-delà de 5 créneaux il tombe sur Dégagé).

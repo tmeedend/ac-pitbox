@@ -13,6 +13,7 @@
 //! - `compile`: which controller plays a plan, and with which settings.
 //! - `generate`: the deterministic draw of a generated plan, and its seeds.
 //! - `timeline`: the sessions of a launch on the minutes axis.
+//! - `pure_plan`: Pit Box's slots as a Pure Planner stamp plan, for pureCtrl.
 //! - `live`: real weather through base-live — a setting, not a plan.
 //! - `archive`: a past day's real weather at a track, made into a plan (CHAMP§5.5).
 //! - `validate`: what will not play as asked, as data rather than sentences.
@@ -28,6 +29,7 @@ pub mod generate;
 pub mod live;
 pub mod plan;
 pub mod preset;
+pub mod pure_plan;
 pub mod run;
 pub mod timeline;
 pub mod validate;

@@ -10,6 +10,5 @@ license = "MIT"
 # decides what weather a launch gets lives here and is tested here (METEO§10).
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-
-[dev-dependencies]
+# Pure Planner's preset table and plan files are JSON (`pure_plan`).
 serde_json = "1"
