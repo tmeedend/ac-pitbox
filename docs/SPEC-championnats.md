@@ -217,11 +217,12 @@ lancement).
   `base-schedule` (`METEO§11`) — et chaque créneau prend la météo de l'heure
   où tombe son milieu, au rythme de l'horloge du lancement. Un ciel qui ne
   change pas est une météo fixe. Une course d'une durée inconnue compte pour
-  une heure, comme sur la bande.
-- **Au-delà de 2 h 30 de temps réel, le plan ne couvre pas tout** :
+  une heure, comme sur la bande. **Avec Pure**, les heures de même condition
+  fusionnent en créneaux inégaux qui couvrent tout le lancement (`METEO§14`).
+- **Sans Pure, au-delà de 2 h 30 de temps réel, le plan ne couvre pas tout** :
   `base-schedule` ne sait pas faire plus long et reboucle (`METEO§2.3`), ce
-  que la manche signale (`PlanShorterThanLaunch`). Une course plus longue
-  attend l'écriture de plans au format Pure.
+  que la manche signale (`PlanShorterThanLaunch`). Avec Pure, une course plus
+  longue est couverte entière.
 - **Avec la météo vont l'air et le vent de l'heure du départ**, l'air
   seulement si le championnat ne le fixe pas, et **la date du jour**, pour que
   le soleil soit celui de ce jour-là.

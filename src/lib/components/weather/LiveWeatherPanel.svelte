@@ -1,21 +1,52 @@
 <script lang="ts">
-  // The Live side of the Conditions block (METEO§3.2, METEO§9.1): the real weather
-  // at the track, fetched by CSP's base-live, on the track's real clock. Its
-  // three "real" switches, and the issues the launch would act on.
+  // The Live side of the Conditions block (METEO§3.2, METEO§9.1): the real
+  // weather at the track — now, fetched by CSP's base-live on the track's real
+  // clock, with its three "real" switches; or on a past day, read from
+  // Open-Meteo's archive and replayed as a plan (METEO§14). One intention, two
+  // moments.
   import { t } from "$lib/i18n/index.svelte";
   import type { RaceSetup } from "$lib/launch/launch";
   import Switch from "$lib/components/ui/Switch.svelte";
+  import Seg from "$lib/components/ui/Seg.svelte";
   import IssueList from "./IssueList.svelte";
   import { trackPreview } from "$lib/weather/preview.svelte";
   import { untrack } from "svelte";
+  import { errorText } from "$lib/errors";
   import { conditionLabelKey } from "$lib/weather/plans";
-  import { LIVE_DEFAULTS, weatherNow, type LiveWeather, type WeatherNow } from "$lib/weather/weather";
+  import { archiveHourAt, lastPastDay } from "$lib/weather/pastDay";
+  import {
+    LIVE_DEFAULTS,
+    weatherNow,
+    weatherPastDay,
+    type LiveWeather,
+    type WeatherArchive,
+    type WeatherNow,
+  } from "$lib/weather/weather";
 
   let { setup }: { setup: RaceSetup } = $props();
 
+  // Now is base-live's setting; a past day is the archive the session carries.
+  // In Live without base-live's setting, the session is on a past day — read
+  // or not yet.
+  const past = $derived(!setup.weather_live);
   const live = $derived<LiveWeather>(setup.weather_live ?? LIVE_DEFAULTS);
   function set(patch: Partial<LiveWeather>) {
     setup.weather_live = { ...live, ...patch };
+  }
+
+  /** What the other moment left behind: a round trip gives it back. */
+  let nowAside = $state<LiveWeather | null>(null);
+  let pastAside = $state<WeatherArchive | null>(null);
+  function selectWhen(value: string) {
+    if (value === "past" && !past) {
+      nowAside = setup.weather_live ?? null;
+      setup.weather_live = null;
+      setup.weather_archive = pastAside;
+    } else if (value === "now" && past) {
+      pastAside = setup.weather_archive ?? null;
+      setup.weather_archive = null;
+      setup.weather_live = nowAside ?? { ...LIVE_DEFAULTS };
+    }
   }
 
   const preview = trackPreview(() => setup);
@@ -31,7 +62,7 @@
   $effect(() => {
     const track = setup.track_id;
     const layout = setup.track_layout ?? null;
-    if (!track) return;
+    if (past || !track) return;
     let stale = false;
     const ask = () =>
       void weatherNow(track, layout)
@@ -52,7 +83,7 @@
     const n = now;
     const temperature = live.real_temperature;
     const wind = live.real_wind;
-    if (!n) return;
+    if (past || !n) return;
     untrack(() => {
       if (temperature) {
         // base-live sets the track to the air's temperature when it takes the real one.
@@ -65,6 +96,69 @@
       }
     });
   });
+
+  // A past day (METEO§14): read once per track and date, kept in the session.
+  // A reading that fails launches the simple weather, and says why.
+  let pastDate = $state(untrack(() => setup.weather_archive?.date ?? ""));
+  let pastError = $state("");
+  /** The track, layout and date last asked for: asked once, even when it fails
+   * — a failure is shown, never retried in a loop. */
+  let asking = $state<string | null>(null);
+  let pending = $state(0);
+  const reading = $derived(pending > 0);
+  const latest = lastPastDay(new Date());
+  async function readDay(date: string, track: string, layout: string | null) {
+    pastError = "";
+    asking = `${track}|${layout ?? ""}|${date}`;
+    if (!date || !track) {
+      setup.weather_archive = null;
+      return;
+    }
+    const key = asking;
+    pending += 1;
+    try {
+      const archive = await weatherPastDay(track, layout, date);
+      // A later choice won the race: its answer is the one that counts.
+      if (key === asking) setup.weather_archive = archive;
+    } catch (e) {
+      if (key === asking) {
+        setup.weather_archive = null;
+        pastError = errorText(e);
+      }
+    } finally {
+      pending -= 1;
+    }
+  }
+  function pickDate(date: string) {
+    pastDate = date;
+    void readDay(date, setup.track_id, setup.track_layout ?? null);
+  }
+  // A reading belongs to its track: another track reads the day again.
+  $effect(() => {
+    const track = setup.track_id;
+    const layout = setup.track_layout ?? null;
+    const archive = setup.weather_archive;
+    const date = pastDate;
+    const asked = asking;
+    if (!past || !date || !track) return;
+    const same = archive && archive.track_id === track && (archive.track_layout || null) === layout;
+    if (!same && asked !== `${track}|${layout ?? ""}|${date}`) untrack(() => void readDay(date, track, layout));
+  });
+  // The session is the day (METEO§14): its date, and the air and wind of the
+  // hour it starts in, follow the reading.
+  const startHour = $derived(setup.weather_archive ? archiveHourAt(setup.weather_archive, setup.time_hours) : null);
+  $effect(() => {
+    const archive = setup.weather_archive;
+    const hour = startHour;
+    if (!past || !archive || !hour) return;
+    untrack(() => {
+      setup.season_date = archive.date;
+      setup.ambient_c = Math.round(hour.temperature_c);
+      setup.wind_speed_kmh = Math.max(0, Math.round(hour.wind_kmh));
+      setup.wind_direction_deg = ((Math.round(hour.wind_direction_deg) % 360) + 360) % 360;
+    });
+  });
+
   const issues = $derived(preview.value?.issues ?? []);
 
   const SWITCHES: { key: "real_temperature" | "real_wind" | "real_rain"; label: string }[] = [
@@ -75,27 +169,62 @@
 </script>
 
 <div class="live">
-  <!-- No source to choose: in base-live's code the "Open-Meteo" setting calls
-       Weatherbit, so the only real choice was OpenWeather or Weatherbit,
-       nothing a driver needs. OpenWeather, base-live's default, is kept. -->
-  {#each SWITCHES as s (s.key)}
-    <div class="row">
-      <Switch on={live[s.key]} label={t(s.label)} onclick={() => set({ [s.key]: !live[s.key] })} />
-      <span class="txt">{t(s.label)}</span>
-    </div>
-  {/each}
-  {#if now}
-    <p class="now">
-      {t("weatherPlan.liveNow", {
-        condition: now.condition ? t(conditionLabelKey(now.condition)) : "—",
-        temp: Math.round(now.temperature_c),
-        speed: Math.round(now.wind_kmh),
-      })}
-    </p>
-    <!-- Open-Meteo's data is CC BY 4.0: the source is named. -->
-    <p class="source">{t("weatherPlan.liveSource")}</p>
-  {:else if asked}
-    <p class="source">{t("weatherPlan.liveUnavailable")}</p>
+  <Seg
+    items={[
+      { value: "now", label: t("weatherPlan.liveWhenNow") },
+      { value: "past", label: t("weatherPlan.liveWhenPast") },
+    ]}
+    value={past ? "past" : "now"}
+    onselect={selectWhen}
+  />
+  {#if past}
+    <label class="row">
+      <span class="txt">{t("weatherPlan.pastDate")}</span>
+      <input
+        type="date"
+        class="input mono"
+        min="1940-01-01"
+        max={latest}
+        value={pastDate}
+        onchange={(e) => pickDate(e.currentTarget.value)}
+      />
+    </label>
+    {#if reading}
+      <p class="source">{t("weatherPlan.pastReading")}</p>
+    {:else if pastError}
+      <p class="source">{pastError}</p>
+    {:else if setup.weather_archive && startHour}
+      <p class="now">
+        {t("weatherPlan.pastAtStart", {
+          temp: Math.round(startHour.temperature_c),
+          speed: Math.round(startHour.wind_kmh),
+        })}
+      </p>
+      <!-- Open-Meteo's data is CC BY 4.0: the source is named. -->
+      <p class="source">{t("weatherPlan.liveSource")}</p>
+    {/if}
+  {:else}
+    <!-- No source to choose: in base-live's code the "Open-Meteo" setting calls
+         Weatherbit, so the only real choice was OpenWeather or Weatherbit,
+         nothing a driver needs. OpenWeather, base-live's default, is kept. -->
+    {#each SWITCHES as s (s.key)}
+      <div class="row">
+        <Switch on={live[s.key]} label={t(s.label)} onclick={() => set({ [s.key]: !live[s.key] })} />
+        <span class="txt">{t(s.label)}</span>
+      </div>
+    {/each}
+    {#if now}
+      <p class="now">
+        {t("weatherPlan.liveNow", {
+          condition: now.condition ? t(conditionLabelKey(now.condition)) : "—",
+          temp: Math.round(now.temperature_c),
+          speed: Math.round(now.wind_kmh),
+        })}
+      </p>
+      <p class="source">{t("weatherPlan.liveSource")}</p>
+    {:else if asked}
+      <p class="source">{t("weatherPlan.liveUnavailable")}</p>
+    {/if}
   {/if}
   <IssueList {issues} />
 </div>

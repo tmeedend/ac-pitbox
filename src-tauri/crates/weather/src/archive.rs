@@ -9,10 +9,12 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::compile::pure_plays;
 use crate::condition::WeatherCondition;
 use crate::controller::{SCHEDULE_MAX_SLOTS, SCHEDULE_SLOT_MINUTES};
 use crate::live::condition_of_wmo;
 use crate::plan::{PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSlot};
+use crate::validate::WeatherContext;
 
 /// A race of unknown length counts for an hour, as on the band (METEO§9.1):
 /// without lap history, the plan still covers a plausible race.
@@ -136,15 +138,78 @@ pub fn archive_slots(
     )
 }
 
+/// The slots of a launch pureCtrl plays (METEO§14): the hours as they were,
+/// consecutive hours under the same condition merged into one slot — slots of
+/// unequal lengths, covering the whole launch.
+///
+/// Each hour of the day lasts `60 / time_multiplier` real minutes. Slot ends
+/// are rounded to the minute; a run shorter than half a minute disappears into
+/// its neighbours rather than becoming a slot of no length.
+pub fn archive_free_slots(
+    archive: &WeatherArchive,
+    start_hours: f32,
+    time_multiplier: u32,
+    timeline: &[SessionSpan],
+) -> Option<Vec<WeatherSlot>> {
+    let end = launch_end_min(timeline).max(1.0);
+    let speed = time_multiplier.max(1) as f32;
+    // Runs of one condition, as (condition, end in real minutes). Walked by
+    // hour index, never by recomputing the clock from the minutes: a rounding
+    // error just under an hour's boundary would otherwise never move on.
+    let mut runs: Vec<(WeatherCondition, f32)> = Vec::new();
+    let first_hour = start_hours.floor();
+    let mut at = 0.0_f32;
+    let mut hour = 0.0_f32;
+    while at < end {
+        let condition = archive.condition_at(first_hour + hour)?;
+        hour += 1.0;
+        let next = ((first_hour + hour - start_hours) * 60.0 / speed).min(end);
+        match runs.last_mut() {
+            Some((last, until)) if *last == condition => *until = next,
+            _ => runs.push((condition, next)),
+        }
+        at = next;
+    }
+    let mut slots: Vec<WeatherSlot> = Vec::with_capacity(runs.len());
+    let mut given = 0_u32;
+    let count = runs.len();
+    for (i, (condition, until)) in runs.into_iter().enumerate() {
+        let until = if i + 1 == count { until.ceil() } else { until.round() } as u32;
+        let Some(length) = until.checked_sub(given).filter(|l| *l > 0) else {
+            continue;
+        };
+        given = until;
+        let length = u16::try_from(length).unwrap_or(u16::MAX);
+        match slots.last_mut() {
+            Some(last) if last.condition == condition => last.duration_min = last.duration_min.saturating_add(length),
+            _ => slots.push(WeatherSlot {
+                condition,
+                duration_min: length,
+            }),
+        }
+    }
+    Some(slots).filter(|s| !s.is_empty())
+}
+
 /// The plan of a launch under the archive's weather: Pit Box's own, fixed,
 /// never stored in the library. `None` when the archive has no condition.
+///
+/// When pureCtrl can play the day as it was (`pure_plays`), the hours are
+/// merged into slots of unequal lengths; otherwise the launch is cut into what
+/// base-schedule plays, as before Pure could be used.
 pub fn archive_plan(
     archive: &WeatherArchive,
     start_hours: f32,
     time_multiplier: u32,
     timeline: &[SessionSpan],
+    ctx: &WeatherContext,
 ) -> Option<WeatherPlan> {
-    let slots = archive_slots(archive, start_hours, time_multiplier, timeline)?;
+    let free = archive_free_slots(archive, start_hours, time_multiplier, timeline)?;
+    let slots = if pure_plays(&free, ctx) {
+        free
+    } else {
+        archive_slots(archive, start_hours, time_multiplier, timeline)?
+    };
     Some(WeatherPlan {
         id: WeatherPlanId(format!("real-{}", archive.date)),
         name: archive.date.clone(),
@@ -274,7 +339,90 @@ mod tests {
         for h in &mut a.hours {
             h.code = None;
         }
-        assert_eq!(archive_plan(&a, 13.0, 1, &race(60.0)), None, "no condition, no plan");
+        let csp = crate::compile::tests::ctx(
+            crate::compile::tests::csp_controllers(),
+            crate::validate::RainFxSupport::Supported,
+        );
+        assert_eq!(
+            archive_plan(&a, 13.0, 1, &race(60.0), &csp),
+            None,
+            "no condition, no plan"
+        );
+    }
+
+    /// METEO§14: played by Pure, the day keeps its hours — consecutive hours
+    /// of one condition merged, slots of unequal lengths covering the launch.
+    #[test]
+    fn pure_plays_the_hours_as_they_were() {
+        // 13:00 to 17:00: clear, then rain from 14:00, overcast from 16:00.
+        let slots = archive_free_slots(&day(), 13.0, 1, &race(240.0)).unwrap();
+        let shape: Vec<_> = slots.iter().map(|s| (s.condition, s.duration_min)).collect();
+        assert_eq!(
+            shape,
+            [(Clear, 60), (Rain, 120), (OvercastClouds, 60)],
+            "an hour of sun, two of rain, then cloud"
+        );
+        let halfway = archive_free_slots(&day(), 13.5, 1, &race(60.0)).unwrap();
+        let shape: Vec<_> = halfway.iter().map(|s| (s.condition, s.duration_min)).collect();
+        assert_eq!(
+            shape,
+            [(Clear, 30), (Rain, 30)],
+            "starting at 13:30, half an hour of sun"
+        );
+    }
+
+    /// METEO§14: a faster clock shortens each hour in real minutes — at ×4, an
+    /// hour of the day lasts a quarter of an hour.
+    #[test]
+    fn a_faster_clock_shortens_the_hours_pure_plays() {
+        let slots = archive_free_slots(&day(), 13.0, 4, &race(60.0)).unwrap();
+        let shape: Vec<_> = slots.iter().map(|s| (s.condition, s.duration_min)).collect();
+        assert_eq!(
+            shape,
+            [(Clear, 15), (Rain, 30), (OvercastClouds, 15)],
+            "13:00 to 17:00 in one real hour"
+        );
+    }
+
+    /// METEO§14: an awkward start and a fast clock still end, and the slots
+    /// add up to the launch — the walk goes hour by hour, whatever the
+    /// rounding of the minutes.
+    #[test]
+    fn an_awkward_start_and_a_fast_clock_still_cover_the_launch() {
+        for start in [13.333_333, 0.1, 9.95, 23.7] {
+            for multiplier in [1, 7, 17, 60] {
+                let slots = archive_free_slots(&day(), start, multiplier, &race(1440.0)).unwrap();
+                let total: u32 = slots.iter().map(|s| u32::from(s.duration_min)).sum();
+                assert_eq!(total, 1440, "start {start}, ×{multiplier}: the whole launch");
+                assert!(slots.iter().all(|s| s.duration_min > 0), "no empty slot");
+            }
+        }
+    }
+
+    /// METEO§14: the plan takes the day's own slots when Pure plays them, and
+    /// base-schedule's cut otherwise.
+    #[test]
+    fn the_plan_follows_the_hours_only_when_pure_plays_them() {
+        use crate::compile::tests::{csp_controllers, ctx, with_pure};
+        use crate::validate::RainFxSupport;
+        let pure = WeatherContext {
+            pure_plan_conditions: vec![Clear, Rain, OvercastClouds],
+            ..ctx(with_pure(), RainFxSupport::Supported)
+        };
+        let csp = ctx(csp_controllers(), RainFxSupport::Supported);
+        let content = |c: &WeatherContext| archive_plan(&day(), 13.0, 1, &race(240.0), c).unwrap().content;
+        assert_eq!(
+            content(&pure).fixed_total_min(),
+            Some(240),
+            "the whole launch, in the day's slots"
+        );
+        let PlanContent::Fixed(cut) = content(&csp) else {
+            panic!("a fixed plan")
+        };
+        assert!(
+            cut.iter().all(|s| s.duration_min == cut[0].duration_min),
+            "without Pure, equal slots for base-schedule"
+        );
     }
 
     /// A reading belongs to its track and its date: moved, the round needs

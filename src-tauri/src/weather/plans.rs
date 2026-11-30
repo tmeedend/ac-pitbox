@@ -18,7 +18,7 @@ use pitbox_weather::plan::{
     PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed, WeatherSlot,
 };
 use pitbox_weather::timeline::{session_timeline, LaunchShape};
-use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherPlanIssue};
+use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherContext, WeatherPlanIssue};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
@@ -159,11 +159,12 @@ fn planned(
     ac_root: &Path,
     setup: &RaceSetup,
     timeline: &[SessionSpan],
+    ctx: &WeatherContext,
 ) -> Option<(WeatherPlan, WeatherSeed)> {
     if let Some(archive) = &setup.weather_archive {
         let multiplier = setup.time_multiplier.unwrap_or(1);
         // A fixed plan: the seed is never read.
-        return archive_plan(archive, setup.time_hours, multiplier, timeline).map(|p| (p, WeatherSeed::Fixed(0)));
+        return archive_plan(archive, setup.time_hours, multiplier, timeline, ctx).map(|p| (p, WeatherSeed::Fixed(0)));
     }
     let reference = setup.weather_plan.as_ref()?;
     find_plan(config_dir, ac_root, &reference.id).map(|p| (p, reference.seed))
@@ -204,8 +205,8 @@ pub fn preview_for(
     usage: PlanUsage,
 ) -> WeatherPreview {
     let timeline = timeline_of(conn, setup);
+    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     if let Some(live) = &setup.weather_live {
-        let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
         return WeatherPreview {
             found: true,
             timeline,
@@ -213,7 +214,7 @@ pub fn preview_for(
             issues: validate_live(live, &ctx),
         };
     }
-    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline) else {
+    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline, &ctx) else {
         return WeatherPreview {
             found: false,
             timeline,
@@ -221,7 +222,6 @@ pub fn preview_for(
             issues: Vec::new(),
         };
     };
-    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     let issues = validate_weather_plan(&plan, &ctx, &timeline, usage, seed);
     let slots = match (&setup.weather_archive, &plan.content) {
         (Some(_), PlanContent::Fixed(slots)) => Some(slots.clone()),
@@ -262,7 +262,8 @@ pub fn prepare_launch_weather(
         return prepare_live(ac_root, setup, &live);
     }
     let timeline = timeline_of(conn, setup);
-    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline) else {
+    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
+    let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline, &ctx) else {
         if setup.weather_archive.is_some() {
             // Real weather is never replaced by an invented one (CHAMP§5.5).
             log::warn!("real weather of {} has no condition — launch refused", setup.track_id);
@@ -278,7 +279,6 @@ pub fn prepare_launch_weather(
         return Ok(());
     };
 
-    let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     let blocking: Vec<_> = validate_weather_plan(&plan, &ctx, &timeline, usage, seed)
         .into_iter()
         .filter(|i| i.severity == Severity::Blocking)

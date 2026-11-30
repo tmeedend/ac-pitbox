@@ -205,7 +205,12 @@
    * screen stays open. */
   let planAside = $state<RaceSetup["weather_plan"]>(null);
   let liveAside = $state<RaceSetup["weather_live"]>(null);
-  const mode = $derived<Mode>(setup.weather_live ? "live" : setup.weather_plan ? "plan" : chosenMode);
+  let archiveAside = $state<RaceSetup["weather_archive"]>(null);
+  const mode = $derived<Mode>(
+    setup.weather_live || setup.weather_archive ? "live" : setup.weather_plan ? "plan" : chosenMode,
+  );
+  /** Live on a past day (METEO§14): the session carries no base-live setting. */
+  const pastDay = $derived(mode === "live" && !setup.weather_live);
   function selectMode(value: string) {
     const next: Mode = value === "plan" || value === "live" ? value : "simple";
     chosenMode = next;
@@ -214,12 +219,17 @@
       planAside = setup.weather_plan;
       setup.weather_plan = null;
     }
-    if (next !== "live" && setup.weather_live) {
-      liveAside = setup.weather_live;
+    if (next !== "live" && (setup.weather_live || setup.weather_archive)) {
+      liveAside = setup.weather_live ?? null;
+      archiveAside = setup.weather_archive ?? null;
       setup.weather_live = null;
+      setup.weather_archive = null;
     }
     if (next === "plan" && !setup.weather_plan && planAside) setup.weather_plan = planAside;
-    if (next === "live") setup.weather_live = liveAside ?? { ...LIVE_DEFAULTS };
+    if (next === "live" && !setup.weather_live && !setup.weather_archive) {
+      if (archiveAside) setup.weather_archive = archiveAside;
+      else setup.weather_live = liveAside ?? { ...LIVE_DEFAULTS };
+    }
     // Only a plan suggests air and wind of its own (METEO§9.1).
     if (next !== "plan") onPlanBasis(null);
   }
@@ -232,23 +242,30 @@
   // the real air) or real rain (it recomputes it) is on, and replaces the air
   // and the wind when asked to (REAL_TEMPERATURE / REAL_WIND).
   // (METEO§3.3, METEO§9.1)
+  // A past day read is a plan as well, and its day sets the air and the wind
+  // (METEO§14); without a reading the session runs its simple weather, under
+  // its own values.
+  const pastRead = $derived(pastDay && !!setup.weather_archive);
   const roadOff = $derived(
     mode === "plan" ||
+      pastRead ||
       (mode === "live" && (!!setup.weather_live?.real_temperature || !!setup.weather_live?.real_rain)),
   );
-  const airOff = $derived(mode === "live" && !!setup.weather_live?.real_temperature);
-  const windOff = $derived(mode === "live" && !!setup.weather_live?.real_wind);
+  const airOff = $derived(pastRead || (mode === "live" && !!setup.weather_live?.real_temperature));
+  const windOff = $derived(pastRead || (mode === "live" && !!setup.weather_live?.real_wind));
   const offTitle = $derived(t(mode === "live" ? "weatherPlan.liveFollows" : "weatherPlan.trackFollowsWeather"));
 
   // Live runs on the track's real clock (METEO§9.1): time, date and season are
   // set from it, every minute, and switched off. The launch takes the clock
-  // again at its own moment; this only shows it.
-  const clockOff = $derived(mode === "live");
+  // again at its own moment; this only shows it. A past day fixes the date and
+  // the season, and leaves the hour to choose (METEO§14).
+  const clockOff = $derived(mode === "live" && !pastDay);
+  const dateOff = $derived(mode === "live");
   // The season lit in Live is the one of the track's real date, shown and not
   // chosen; the session's own choice comes back when Live is left.
-  const shownSeason = $derived(clockOff ? seasonOfDate(setup.season_date) : season);
+  const shownSeason = $derived(dateOff ? seasonOfDate(setup.season_date) : season);
   $effect(() => {
-    const live = mode === "live";
+    const live = mode === "live" && !pastDay;
     const track = setup.track_id;
     const layout = setup.track_layout;
     if (!live || !track) return;
@@ -534,7 +551,7 @@
         type="date"
         class="date-input mono"
         value={setup.season_date ?? ""}
-        disabled={clockOff}
+        disabled={dateOff}
         onchange={(e) => (setup.season_date = e.currentTarget.value || null)}
       />
     </label>
@@ -546,7 +563,7 @@
           class:on={shownSeason === s.id}
           class:unsupported
           type="button"
-          disabled={clockOff}
+          disabled={dateOff}
           onclick={() => onselectseason(s.id)}
         >
           <s.icon size={26} color={s.color} strokeWidth={1.6} aria-hidden="true" />

@@ -47,6 +47,27 @@ pub async fn weather_now(
     .await
 }
 
+/// The weather a track really had on a past day (METEO§14), for a free
+/// session's Live mode — the same reading as a championship round's
+/// (`championship_real_weather`). Off the window thread: it asks a web
+/// service.
+#[tauri::command]
+pub async fn weather_past_day(
+    app: AppHandle,
+    track_id: String,
+    layout: Option<String>,
+    date: String,
+) -> Result<pitbox_weather::archive::WeatherArchive, String> {
+    off_window(app, move |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        let today = chrono::Utc::now().date_naive();
+        crate::weather::archive::read(&ac, &track_id, layout.as_deref(), &date, today)
+    })
+    .await
+}
+
 /// The plans of the library (METEO§4).
 #[tauri::command]
 pub fn list_weather_plans(app: AppHandle) -> Result<Vec<WeatherPlan>, String> {

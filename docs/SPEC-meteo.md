@@ -739,6 +739,11 @@ simple vers le plan.
 anonyme à un créneau, stocké dans la session. La promotion consiste à lui donner
 un nom et à le publier.
 
+**Seule exception : la météo d'une date passée** (§14). Elle fixe aussi la date,
+la température de l'air et le vent de la session, ceux de l'heure du départ ce
+jour-là : rejouer la météo d'un 25 août 1991 avec la température d'aujourd'hui
+n'aurait pas de sens. Ici, la session *est* la date.
+
 ---
 
 ## 9. Interface — trois intentions
@@ -750,7 +755,7 @@ contrôleurs sans jamais écrire le mot « contrôleur ».
 |---|---|---|
 | **Simple** (défaut) | quelle météo ? | les tuiles de condition, un clic |
 | **Plan** | comment évolue-t-elle ? | sélecteur de plan + bande (§2.2) ou ligne d'intention (§5.6) |
-| **Live** | météo réelle | fournisseur + trois cases (§3.2) |
+| **Live** | météo réelle | **Maintenant** : fournisseur + trois cases (§3.2) ; **Date passée** : une date, puis l'archive (§14) |
 
 Le sélecteur de l'onglet Plan est groupé, sur le modèle retenu pour l'état de
 piste :
@@ -1248,8 +1253,46 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Durées de créneaux | Inégales permises dans le modèle ; découpées par leur PGCD pour `base-schedule`, contraintes à la compilation (§6, §11) |
 | Conditions | Enum fermé ; entier du `.champ` ignoré à l'import (§7) |
 | Météo simple | Plan anonyme à un créneau, hors bibliothèque (§8) |
-| Interface | Trois onglets : Simple, Plan, Live (§9) |
+| Interface | Trois onglets : Simple, Plan, Live ; Live maintenant ou à une date passée (§9, §14) |
 | Validation | Collecte impure / validation pure ; un appel par lancement (§10) |
 | Cible d'exécution | Résolue au lancement, après tirage si généré (§11) |
 | Transmission | Par le `WeatherId` du preset Quick Drive ; CM écrit `race.ini` et les réglages du contrôleur, et les remet à vide quand il n'y en a pas — relevé sur lancements réels (§11.1) |
 | Référence | Vivante en configuration, figée en historique (§12) |
+
+---
+
+## 14. Météo d'une date passée
+
+Donner une date passée et rejouer la météo qu'il a vraiment fait ce jour-là sur
+ce circuit. C'est la même intention que l'onglet Live, à un autre moment : Live
+propose **Maintenant** (`base-live`, §3.2) ou **Date passée**. Un championnat s'en
+sert pour ses manches historiques (CHAMP§5.5) ; une session libre la choisit
+dans Live.
+
+**La source** est l'archive d'Open-Meteo : sans clé, heure par heure, depuis
+1940. La position vient du géotag du circuit. Le dernier jour lisible est la
+veille, en UTC : l'archive refuse un jour qui n'est pas fini. Une date hors de
+l'archive, un circuit sans position ou un échec réseau ne produisent rien
+d'inventé : la raison s'affiche, et la session part sur la météo simple.
+
+**Ce n'est pas une entité de bibliothèque** : un plan anonyme, fait au
+lancement à partir des heures lues, jamais nommé ni publié. La lecture est
+gardée dans la session (`weather_archive`), relue quand le circuit change.
+
+**La session est la date** (§8) : sa date devient celle du jour lu ; l'air et
+le vent sont ceux de l'heure de départ, et suivent quand on change l'heure.
+L'heure de départ reste au choix de l'utilisateur ; la date, la saison, l'air,
+la piste et le vent ne se règlent plus à la main.
+
+**Des heures aux créneaux.** Chaque heure prend la condition de son code
+météo (le même tableau que Live), une heure sans code celle de sa voisine.
+Le plan dépend de qui le joue (§11) :
+
+- **avec Pure** (`pureCtrl` installé et toutes les conditions portées par le
+  plan de session, §4.2) : les heures consécutives de même condition fusionnent
+  en un créneau — une journée réelle donne quelques créneaux de durées
+  inégales, qui couvrent tout le lancement. Une heure dure `60 / multiplicateur`
+  minutes réelles ; les bornes s'arrondissent à la minute ;
+- **sans Pure** : le lancement est découpé en au plus cinq créneaux égaux de 30
+  minutes au plus, chacun sous la météo de l'heure où tombe son milieu — ce que
+  `base-schedule` joue. Une météo qui ne change pas tient en un créneau.

@@ -144,8 +144,11 @@ de reprendre. En cas d'écart, la spec fait foi.
       `*_dyn` de Pure restent à leur défaut (vrai), ce qui pourrait le laisser
       calculer les siennes. **Lot 4 fait** : tirage libre quand Pure le joue
       (`generate_free_slots`, METEO§5.4), épinglé à part ; une même graine
-      tire autre chose avec ou sans Pure. **Reste** : la date passée en
-      session libre (lot 5), l'estimation de durée sans historique (lot 6).
+      tire autre chose avec ou sans Pure. **Lot 5 fait** : Live « Maintenant /
+      Date passée » en session libre (METEO§14), commande `weather_past_day`,
+      heures fusionnées en créneaux inégaux quand Pure joue la journée ; une
+      manche de championnat en profite aussi. Pas regardé à l'écran.
+      **Reste** : l'estimation de durée sans historique (lot 6).
       **L'éditeur ne pose qu'une durée pour tous les créneaux**
       (`WeatherPlanEditor.svelte`) : sans durée par créneau, l'utilisateur
       ne peut créer ni découpage ni plan inégal. Son avertissement
