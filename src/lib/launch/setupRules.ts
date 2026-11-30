@@ -133,8 +133,17 @@ export function assistLevelFrom(level: AssistLevel | undefined, legacy: boolean 
   return legacy ? "factory" : "off";
 }
 
+/** The day a season tile stands for, as [month, day]: the middle of the
+ * season, northern hemisphere. */
+export const SEASON_MID: Record<Exclude<Season, "">, [number, number]> = {
+  spring: [4, 15],
+  summer: [7, 15],
+  autumn: [10, 15],
+  winter: [1, 15],
+};
+
 /** The season of a `YYYY-MM-DD` date, by its month — northern hemisphere, the
- * same assumption as the season tiles' own dates (Launch.svelte, SEASON_MID).
+ * same assumption as the season tiles' own dates (`SEASON_MID`).
  * What the Live mode shows of the track's real date (METEO§9.1); "" for a date
  * that does not read. */
 export function seasonOfDate(date: string | null | undefined): Season {

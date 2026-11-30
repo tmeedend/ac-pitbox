@@ -53,7 +53,7 @@
   import { OpponentGrid } from "$lib/launch/opponentGrid.svelte";
   import { restoreOpponent } from "$lib/launch/gridRules";
   import { presetFromSetup, readPreset } from "$lib/launch/typePresets";
-  import { defaultSetup } from "$lib/launch/setupRules";
+  import { SEASON_MID, defaultSetup } from "$lib/launch/setupRules";
   import { loadLaunchState, saveLaunchState, selectionOf, type TypePresets } from "$lib/launch/launchState.svelte";
   import { restoreCar, restoreTrack } from "$lib/launch/sessionRestore";
 
@@ -91,12 +91,6 @@
   // --- Saison optionnelle (SESSION§3.3) : associe une date au preset Quick
   // Drive (udt/dtv), best-effort côté CSP (voir RaceSetup.season_date côté back). ---
   // Mois/jour représentatifs (milieu de saison, hémisphère nord).
-  const SEASON_MID: Record<Exclude<Season, "">, [number, number]> = {
-    spring: [4, 15],
-    summer: [7, 15],
-    autumn: [10, 15],
-    winter: [1, 15],
-  };
   let season = $state<Season>("");
   /** Pose la saison sans effet de bord (utilisé aussi en interne : chargement
    * de preset, correction auto si le circuit ne gère pas la saison). Le reset
