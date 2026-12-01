@@ -3636,6 +3636,7 @@
     "liveSource": "Données météo : Open-Meteo.com",
     "liveUnavailable": "Open-Meteo n'a pas répondu : la météo réelle ne peut pas être affichée ici. Le jeu la demande quand même de lui-même au lancement.",
     "liveWhere": "Relevée pour {place}",
+    "withoutPure": "Le contrôleur météo livré avec CSP ne joue que 5 créneaux de même durée, 30 minutes au plus chacun. Avec le mod Pure installé, ce plan se jouerait tel quel.",
     "liveWhenNow": "Maintenant",
     "liveWhenPast": "Date passée",
     "pastReading": "Lecture de l'archive…",

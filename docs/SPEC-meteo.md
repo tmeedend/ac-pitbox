@@ -1018,6 +1018,9 @@ Précisions sur quelques codes :
   se bride. `NoControllerForPlan` ne s'ajoute que lorsqu'aucune de ces causes
   n'explique le refus — `base-schedule` absent pour un plan qu'il jouerait,
   par exemple.
+  **Sans Pure installé**, une ligne sous ces anomalies dit la limite du
+  contrôleur livré avec CSP (5 créneaux de même durée, 30 minutes au plus) et
+  qu'avec Pure le plan se jouerait tel quel.
 - **Sans CSP, `CspMissing` est la seule anomalie rendue** : aucune autre n'a de
   sens sans lui.
 - **« Pluie » au sens de RainFX inclut tout ce qui tombe** : crachin, neige,

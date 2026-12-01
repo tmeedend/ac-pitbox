@@ -3636,6 +3636,7 @@
     "liveSource": "Weather data: Open-Meteo.com",
     "liveUnavailable": "Open-Meteo didn't answer, so the real weather can't be shown here. The game still asks for it on its own when the session starts.",
     "liveWhere": "Read for {place}",
+    "withoutPure": "The weather controller CSP ships plays at most 5 slots of the same length, 30 minutes each at most. With the Pure mod installed, this plan would play as it is.",
     "liveWhenNow": "Now",
     "liveWhenPast": "Past date",
     "pastReading": "Reading the archive…",

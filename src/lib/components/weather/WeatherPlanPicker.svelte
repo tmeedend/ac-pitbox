@@ -14,6 +14,7 @@
   import {
     listPurePlans,
     listWeatherPlans,
+    weatherContext,
     type PurePlanSummary,
     type PureStartOptions,
     type WeatherCondition,
@@ -136,6 +137,26 @@
 
   const issues = $derived(preview.value?.issues ?? []);
   const timeline = $derived(preview.value?.timeline ?? []);
+
+  // Why slots do not play, when it is the controller CSP ships that limits
+  // them and Pure is not there to take them (METEO§11): the issues say what
+  // is wrong, this says what would lift it.
+  const SHAPE_ISSUES = new Set(["unequal_slot_durations", "too_many_slots", "slot_duration_out_of_range"]);
+  let pureInstalled = $state(true);
+  $effect(() => {
+    const track = setup.track_id;
+    if (!track) return;
+    let stale = false;
+    void weatherContext(track)
+      .then((ctx) => {
+        if (!stale) pureInstalled = ctx.controllers.some((c) => c.known === "pure_ctrl");
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  });
+  const pureWouldPlay = $derived(!pureInstalled && issues.some((i) => SHAPE_ISSUES.has(i.code)));
 </script>
 
 <div class="picker">
@@ -215,6 +236,9 @@
   {/if}
 
   <IssueList {issues} />
+  {#if pureWouldPlay}
+    <p class="note">{t("weatherPlan.withoutPure")}</p>
+  {/if}
 </div>
 
 {#if editing}
@@ -230,6 +254,10 @@
 {/if}
 
 <style>
+  .note {
+    font-size: 10px;
+    color: var(--muted);
+  }
   .picker {
     display: flex;
     flex-direction: column;
