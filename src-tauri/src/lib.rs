@@ -65,6 +65,7 @@ mod nationalities;
 mod online;
 mod others;
 mod overlay;
+mod override_watch;
 mod packs;
 mod pending;
 mod preview;
@@ -489,6 +490,8 @@ pub fn run() {
             commands::wiki::count_wiki_manual_links,
             commands::usermeta::set_entity_note,
             commands::usermeta::set_entity_display_name,
+            commands::usermeta::corrections_to_review,
+            commands::usermeta::settle_correction,
             commands::rules::get_rules,
             commands::rules::get_rules_view,
             commands::rules::save_rules_overlay,

@@ -91,6 +91,7 @@ describe("effectiveHidden", () => {
       hasDriver: () => false,
       ratioOf: () => null,
       perfRef: null,
+      toReview: () => false,
     };
     const keep = buildPredicate(defs, effectiveHidden(addHidden({}, "brand", "Fiat"), {}), ctx);
     expect(keep(card("a", "Fiat")), "a hidden brand is out").toBe(false);
@@ -109,6 +110,7 @@ describe("applyHidden", () => {
     hasDriver: () => false,
     ratioOf: () => null,
     perfRef: null,
+    toReview: () => false,
   };
   const cards = [
     { id_interne: "a", brand: "Fiat" },

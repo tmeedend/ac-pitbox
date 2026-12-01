@@ -544,6 +544,18 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             edited_at TEXT NOT NULL
         );
 
+        -- What the mod said of a field when the user corrected it (§6.6):
+        -- `user` the correction it was taken for, `seen` the mod's value, both
+        -- JSON in their compared form. When the mod says something else, the
+        -- correction is to review. No foreign key, like the corrections.
+        CREATE TABLE IF NOT EXISTS override_seen (
+            mod_id TEXT NOT NULL,
+            field  TEXT NOT NULL,
+            user   TEXT NOT NULL,
+            seen   TEXT NOT NULL,
+            PRIMARY KEY (mod_id, field)
+        );
+
         CREATE TABLE IF NOT EXISTS wiki_no_match (
             mod_key      TEXT PRIMARY KEY,
             attempted_at TEXT NOT NULL

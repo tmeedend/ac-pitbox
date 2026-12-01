@@ -151,6 +151,16 @@ fn description_in(m: &ModRow, stack: &[PathBuf], native: Option<&NativeSpecs>) -
     }
 }
 
+/// The description the mod's own files give, whatever the user wrote: what
+/// a correction is compared with after an update (§6.6).
+pub fn native_description(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Option<String> {
+    let dirs = entity_dirs(conn, cfg, m);
+    match ModKind::from_column(&m.kind) {
+        ModKind::Car => layered(&dirs, uijson::read_car_specs).and_then(|s| s.description),
+        ModKind::Track => layered(&dirs, uijson::read_track_description),
+    }
+}
+
 /// Badge/logo de la marque (voitures uniquement), lu à la volée dans `ui/badge.png`.
 fn badge_in(m: &ModRow, stack: &[PathBuf]) -> Option<String> {
     if m.kind != "Car" {

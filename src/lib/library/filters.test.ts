@@ -140,6 +140,7 @@ describe("buildPredicate", () => {
     hasDriver: () => false,
     ratioOf: () => null,
     perfRef: null,
+    toReview: () => false,
   } as unknown as import("./filters").FilterContext;
 
   const car = (tags: string[]) => ({ id_interne: tags.join("_"), tags }) as unknown as import("./library").ModCard;
@@ -173,7 +174,7 @@ describe("the State filter and the showcase", () => {
   // contrary (excluding it). A mod in the showcase is not "inactive": it
   // cannot be activated at all, and filtering on "inactive" to find what to
   // switch on must not list it.
-  const ctx = { isCar: true, tagsOf: () => [] } as unknown as import("./filters").FilterContext;
+  const ctx = { isCar: true, tagsOf: () => [], toReview: (id: string) => id === "corrected" } as unknown as import("./filters").FilterContext;
   const card = (over: Record<string, unknown>) =>
     ({ id_interne: "x", active: false, is_stock: false, is_unmanaged: false, broken: false, showcase: false, ...over }) as unknown as import("./library").ModCard;
   const state = (value: string, sign: 1 | -1): FilterMap => ({
@@ -193,5 +194,11 @@ describe("the State filter and the showcase", () => {
   it("leaves them out when excluded", () => {
     expect(keep(state("showcase", -1), card({ showcase: true }))).toBe(false);
     expect(keep(state("showcase", -1), card({ active: true }))).toBe(true);
+  });
+  // §6.6: "Corrections to review" cuts across the states, like "broken".
+  it("finds the mods with a correction to review, whatever their state", () => {
+    expect(keep(state("review", 1), card({ id_interne: "corrected", active: true }))).toBe(true);
+    expect(keep(state("review", 1), card({ active: true }))).toBe(false);
+    expect(keep(state("active", 1), card({ id_interne: "corrected", active: true }))).toBe(true);
   });
 });

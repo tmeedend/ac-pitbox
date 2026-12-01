@@ -70,7 +70,7 @@ Les colonnes de la bibliothèque qui affichent ces mêmes champs portent le mêm
 
 ## R6 — Une saisie survit à tout
 
-Une valeur modifiée par l'utilisateur vit dans une table à elle (§6), que rien ne recalcule : ni une mise à jour du mod, ni une réimportation, ni une réharmonisation, ni une mise en vitrine. Seul « revenir à la valeur du mod » l'efface.
+Une valeur modifiée par l'utilisateur vit dans une table à elle (§6), que rien ne recalcule : ni une mise à jour du mod, ni une réimportation, ni une réharmonisation, ni une mise en vitrine. Seul « revenir à la valeur du mod » l'efface. Quand la valeur du mod change sous elle, la correction est à revoir (§6.6 de `SPEC.md`).
 
 ---
 

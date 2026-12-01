@@ -97,6 +97,7 @@ L'export produit une copie de `overlay.sqlite` (`VACUUM INTO`, lecture seule, co
 | `import_decisions` | oui | le journal des décisions d'import (ce que l'app a décidé seule, et pourquoi) : de l'histoire, comme `history` |
 | `forced_extras` | oui | autorisations de remplacer un fichier du jeu : une décision, qui doit survivre comme elle survit à une désactivation |
 | `online_track_categories` | oui | catégories de circuit choisies sur la page Online, par id de circuit : une décision, que l'export emporte et qui l'emporte à l'import |
+| `override_seen` | non | ce que disait le mod quand une correction a été faite (§6.6 de `SPEC.md`) : lu sur les fichiers de cette machine, retenu de nouveau à l'arrivée |
 | `track_position_user` | oui | position d'un circuit donnée à la main (§6.5 de `SPEC.md`), par id de circuit : une décision, arbitrée avec le classement |
 | `profiles`, `profile_entries`, `profile_extra_entries` | partie Profils | vidées sinon |
 | `media_links` | **non** | rattachements de captures et replays à des fichiers de la machine d'origine, par chemin ; ces fichiers ne voyagent pas |

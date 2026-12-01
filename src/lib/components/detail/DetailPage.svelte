@@ -69,6 +69,7 @@
   import ExtrasBlock from "./ExtrasBlock.svelte";
   import HistoryBlock from "./HistoryBlock.svelte";
   import UpdateBanner from "./UpdateBanner.svelte";
+  import CorrectionsBlock from "./CorrectionsBlock.svelte";
   import ShowcaseBanner from "./ShowcaseBanner.svelte";
   import ProvenanceBlock from "./ProvenanceBlock.svelte";
   import TagsBlock from "./TagsBlock.svelte";
@@ -887,6 +888,7 @@
     <Tabs flush tabs={tabItems} active={activeTab} onselect={(v) => (activeTab = v as DetailTab)} />
 
     <UpdateBanner kind={isCar ? "Car" : "Track"} id={d.id_interne} />
+    <CorrectionsBlock id={d.id_interne} />
     {#if d.showcase}
       <ShowcaseBanner
         kind={isCar ? "Car" : "Track"}

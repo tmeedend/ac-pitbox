@@ -2752,6 +2752,26 @@
       "lostOne": "1 emptied"
     }
   },
+  "corrections": {
+    "title": "The mod changed under your corrections",
+    "state": "Corrections to review",
+    "yours": "Yours: {value}",
+    "modNow": "The mod now says: {value}",
+    "modWas": "(it said: {value})",
+    "keep": "Keep mine",
+    "take": "Take the mod's",
+    "nothing": "nothing",
+    "yes": "yes",
+    "no": "no",
+    "toastTitle": "Corrections to review: {count}",
+    "more": "and {count} more",
+    "field": {
+      "name": "Name",
+      "description": "Description",
+      "brand": "Brand",
+      "position": "Position"
+    }
+  },
   "showcase": {
     "state": "In the showcase",
     "explain": "In the showcase: this mod stays in your library with its image, its tech sheet and your notes, but its files are no longer on disk. Recover them to use it in a session.",

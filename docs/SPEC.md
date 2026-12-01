@@ -582,6 +582,41 @@ classement (EXPORT§7.4).
 propose « Placer le circuit », qui ouvre la fiche du circuit sur l'éditeur ; le
 retour ramène à l'écran d'où l'on venait, qui lit de nouveau.
 
+### 6.6 Quand le mod change sous une correction
+
+**Une correction reste toujours par-dessus**, et l'app dit quand le mod a changé
+sous elle. Sont surveillés, sur les voitures et les circuits : le nom, la
+description et la marque repris à la main, chaque valeur corrigée de la fiche
+technique (année et pays compris), la position d'un circuit (§6.5). Les notes
+n'ont pas de valeur d'origine ; la catégorie a son propre retour au calcul.
+
+**Ce que disait le mod est retenu à chaque correction** : ce que l'app
+montrerait sans elle — le fichier du mod, sa physique, la marque harmonisée, la
+table de CSP. Quand le mod dit autre chose (une mise à jour, une réimportation,
+un changement de règles, un `ui_track.json` qui donne enfin ses coordonnées),
+la correction est **à revoir** ; elle s'applique toujours tant qu'on n'a pas
+tranché — sauf si le mod dit désormais exactement la correction : il n'y a
+rien à trancher, sa nouvelle valeur est retenue. Deux valeurs se comparent normalisées — texte sans espaces en trop,
+nombres arrondis à quatre décimales — : un changement d'écriture seul ne dit
+rien. Une correction modifiée par l'utilisateur repart de ce que dit le mod à
+ce moment ; une correction faite avant que la surveillance existe est retenue
+au premier démarrage, et surveillée à partir de là.
+
+**Deux réponses** : **Garder la mienne** retient la nouvelle valeur du mod et ne
+redemande qu'à son prochain changement ; **Prendre celle du mod** retire la
+correction.
+
+**Où c'est dit** : sur la fiche, un bandeau avec les autres avis (mise à jour,
+vitrine), sur tous les onglets — le champ, sa correction, ce que dit le mod et
+ce qu'il disait, et les deux réponses ; dans la pile de notifications,
+« Corrections à revoir : N » avec les mods nommés, chacun ouvrant sa fiche, relu
+à chaque changement de la bibliothèque — la fermer la masque jusqu'à ce que la
+liste change ; et dans le filtre État de la bibliothèque, « Corrections à
+revoir », qui traverse les états comme « Cassé ».
+
+**Ce qui a été retenu n'est pas exporté** (`override_seen`) : il dépend des
+fichiers de la machine, et se retient de nouveau à l'arrivée.
+
 ## 7. Bibliothèque et navigation
 
 ### 7.1 Deux bibliothèques distinctes

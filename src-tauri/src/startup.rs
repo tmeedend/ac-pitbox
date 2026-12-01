@@ -135,6 +135,11 @@ pub(crate) fn safety_nets(app: &App, conn: &Connection) {
 /// Brings a base written by a previous version up to date: shipped data that
 /// may have grown, then the index, then the classification.
 pub(crate) fn catch_up(app: &App, conn: &Connection, cfg: &AppConfig) {
+    // First, before anything rereads or reharmonises: a correction made
+    // before it was watched is stamped with what the mod says now (§6.6).
+    if let Err(e) = timing::step("setup.override_watch", || crate::override_watch::review(conn, cfg)) {
+        log::warn!("corrections not stamped at startup: {e}");
+    }
     refresh_wiki(conn);
     catch_up_index(app, conn, cfg);
     catch_up_classification(app, conn, cfg);

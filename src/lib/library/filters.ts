@@ -135,6 +135,9 @@ const STATE_CHOICES: FilterChoice[] = [
   // activated at all (ESPACE§4.3). Excluding it is the filter's contrary.
   { value: "showcase", labelKey: "showcase.state" },
   { value: "broken", labelKey: "common.brokenState" },
+  // Cuts across the states, like "broken": a correction the mod caught up
+  // with since it was made (§6.6).
+  { value: "review", labelKey: "corrections.state" },
 ];
 
 /** The catalogue for one library. It is NOT the same on both screens: brand,
@@ -253,6 +256,8 @@ export interface FilterContext {
   /** The car the band is measured against - the session car. `null` when there
    * is none, or when its own specs are unreadable. */
   perfRef: PerfRef | null;
+  /** Whether a correction of this mod is to review (§6.6). */
+  toReview: (id: string) => boolean;
 }
 
 /** The reference of a performance band, kept whole so the editor can say what
@@ -268,11 +273,12 @@ export interface PerfRef {
 
 const one = (v: string | null): string[] => (v ? [v] : []);
 
-function stateValues(c: ModCard): string[] {
+function stateValues(c: ModCard, ctx: FilterContext): string[] {
   const out = [
     c.is_unmanaged ? "unmanaged" : c.is_stock ? "stock" : c.showcase ? "showcase" : c.active ? "active" : "inactive",
   ];
   if (c.broken) out.push("broken");
+  if (ctx.toReview(c.id_interne)) out.push("review");
   return out;
 }
 
@@ -311,7 +317,7 @@ function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] 
     case "tag":
       return ctx.tagsOf;
     case "state":
-      return stateValues;
+      return (c) => stateValues(c, ctx);
     default:
       return () => [];
   }
@@ -859,6 +865,9 @@ export function buildCardIndex(
   perfRefId: string | null = null,
   /** Category families (`families.ts`); empty where the screen offers none. */
   families: CategoryFamily[] = [],
+  /** Whether a correction of a mod is to review (§6.6); only the libraries
+   * offer it. */
+  toReview: (id: string) => boolean = () => false,
 ): CardIndex {
   const descIndex = new Map<string, string>();
   const noteIndex = new Map<string, string>();
@@ -893,6 +902,7 @@ export function buildCardIndex(
     hasDriver,
     ratioOf: (c) => ratioIndex.get(c.id_interne) ?? null,
     perfRef,
+    toReview,
   };
   const options = new Map<string, FilterOption[]>();
   for (const def of defs) {

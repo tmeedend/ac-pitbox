@@ -13,6 +13,7 @@
   import TransferToast from "./TransferToast.svelte";
   import CatalogToast from "./CatalogToast.svelte";
   import TechSheetToast from "./TechSheetToast.svelte";
+  import CorrectionsToast from "./CorrectionsToast.svelte";
   import ImportToasts from "./ImportToasts.svelte";
   import MusicToast from "./MusicToast.svelte";
   import YoutubeToast from "./YoutubeToast.svelte";
@@ -42,6 +43,7 @@
   <TransferToast />
   <CatalogToast />
   <TechSheetToast />
+  <CorrectionsToast />
   <ImportToasts />
   <MusicToast />
   <OnlineLayersToast />

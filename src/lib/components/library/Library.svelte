@@ -43,6 +43,7 @@
   import { registerModNav } from "$lib/shell/screenActions";
   import { libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { cardImage, getPreferredSkin, getPreferredLayout, thumbnailSkinId } from "$lib/preferred";
+  import { hasCorrectionsToReview } from "$lib/detail/correctionsState.svelte";
   import { isPlayable } from "$lib/library/showcase.svelte";
   import { sessionFallback } from "$lib/library/sessionFallback";
   import {
@@ -719,7 +720,15 @@
   // au niveau de ma 488 » se pose aussi hors session, et la 488 en question
   // est toujours celle que la colonne de droite affiche (CIBLE§3.4).
   const index = $derived(
-    buildCardIndex(typed, defs, isCar, hasOwnDriver, isCar ? nav.sessionCar?.id ?? null : null, isCar ? categoryFamilies() : []),
+    buildCardIndex(
+      typed,
+      defs,
+      isCar,
+      hasOwnDriver,
+      isCar ? nav.sessionCar?.id ?? null : null,
+      isCar ? categoryFamilies() : [],
+      hasCorrectionsToReview,
+    ),
   );
 
   const matchesFilters = $derived(buildPredicate(defs, filters, index.ctx));

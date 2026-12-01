@@ -2752,6 +2752,26 @@
       "lostOne": "1 vidée"
     }
   },
+  "corrections": {
+    "title": "Le mod a changé sous vos corrections",
+    "state": "Corrections à revoir",
+    "yours": "La vôtre : {value}",
+    "modNow": "Le mod dit maintenant : {value}",
+    "modWas": "(il disait : {value})",
+    "keep": "Garder la mienne",
+    "take": "Prendre celle du mod",
+    "nothing": "rien",
+    "yes": "oui",
+    "no": "non",
+    "toastTitle": "Corrections à revoir : {count}",
+    "more": "et {count} autres",
+    "field": {
+      "name": "Nom",
+      "description": "Description",
+      "brand": "Marque",
+      "position": "Position"
+    }
+  },
   "showcase": {
     "state": "En vitrine",
     "explain": "En vitrine : ce mod reste dans votre bibliothèque avec son image, sa fiche technique et vos notes, mais ses fichiers ne sont plus sur le disque. Récupérez-les pour pouvoir l'utiliser en session.",
