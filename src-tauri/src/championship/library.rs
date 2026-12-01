@@ -53,13 +53,9 @@ pub struct AppLibrary<'a> {
     cars: RefCell<HashMap<String, Option<CarLabel>>>,
 }
 
-/// `pitboxes` of a `ui_track.json`: a number, or a string holding one.
+/// `pitboxes` of a `ui_track.json` file.
 fn pit_boxes(ui_json: &Path) -> Option<u32> {
-    let v = crate::uijson::read_ui_json(ui_json)?;
-    let raw = v.get("pitboxes")?;
-    raw.as_u64()
-        .map(|n| n as u32)
-        .or_else(|| raw.as_str().and_then(|s| s.trim().parse().ok()))
+    crate::uijson::pit_boxes(&crate::uijson::read_ui_json(ui_json)?)
 }
 
 impl<'a> AppLibrary<'a> {

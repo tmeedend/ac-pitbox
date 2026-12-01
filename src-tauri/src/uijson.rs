@@ -112,6 +112,15 @@ fn strip_invisible_in(v: &mut Value) {
     }
 }
 
+/// `pitboxes` of a `ui_track.json`: how many cars the layout can start — a
+/// number, or a string holding one, both seen in mods.
+pub fn pit_boxes(ui_track: &Value) -> Option<u32> {
+    let raw = ui_track.get("pitboxes")?;
+    raw.as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .or_else(|| raw.as_str().and_then(|s| s.trim().parse().ok()))
+}
+
 /// Convertit une valeur JSON en chaîne (gère nombre ou chaîne).
 fn as_string(v: &Value) -> Option<String> {
     match v {
@@ -681,5 +690,15 @@ mod tests {
             read_track(&dir).and_then(|u| u.name).as_deref(),
             Some("Highlands Drift")
         );
+    }
+
+    /// A layout's pit boxes read as a number or as a string holding one;
+    /// anything else is unknown, never zero.
+    #[test]
+    fn pit_boxes_read_as_number_or_string() {
+        assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": 25})), Some(25));
+        assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": " 25 "})), Some(25), "a string");
+        assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": "many"})), None, "not a number");
+        assert_eq!(pit_boxes(&serde_json::json!({})), None, "absent");
     }
 }
