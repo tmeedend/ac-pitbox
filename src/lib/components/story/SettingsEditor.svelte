@@ -13,6 +13,7 @@
   import Field from "$lib/components/ui/Field.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
+  import DateInput from "$lib/components/ui/DateInput.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import AddName from "./AddName.svelte";
   import FileStatus from "./FileStatus.svelte";
@@ -162,12 +163,9 @@
           </Field>
           <div class="pair">
             <Field label={t("story.settings.startDate")}>
-              <input
-                class="input"
-                type="date"
+              <DateInput
                 value={manifest.start.date}
-                onchange={(e) => {
-                  const date = value(e);
+                onchange={(date) => {
                   if (!date) return;
                   manifest.start.date = date;
                   save();

@@ -34,6 +34,7 @@
   } from "$lib/launch/weatherIntents";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
+  import DateInput from "$lib/components/ui/DateInput.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import Tooltip from "$lib/components/ui/Tooltip.svelte";
   import WeatherPlanPicker from "$lib/components/weather/WeatherPlanPicker.svelte";
@@ -560,14 +561,13 @@
          une sixième saison. -->
     <label class="date-row">
       <span class="fk lbl-key">{t("launch.seasonDateLabel")}</span>
-      <input
-        type="date"
-        class="date-input mono"
-        value={setup.season_date ?? ""}
+      <DateInput
+        size="compact"
+        value={setup.season_date}
         min={pastDay ? "1940-01-01" : undefined}
         max={pastDay ? latestPast : undefined}
         disabled={dateOff}
-        onchange={(e) => (setup.season_date = e.currentTarget.value || null)}
+        onchange={(d) => (setup.season_date = d)}
       />
     </label>
     <div class="season-grid">
@@ -898,23 +898,11 @@
     gap: 8px;
   }
   /* Date manuelle (SESSION§3.3), sur sa propre ligne : libellé à gauche, champ à
-     droite. Le picker natif est blanc par défaut, hors charte sombre —
-     `color-scheme: dark` sur .date-input bascule son rendu (icône + popup) en
-     sombre, seule prise possible dessus (pas de pseudo-élément stylable
-     autrement). */
+     droite (DateInput, qui le passe en sombre). */
   .date-row {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-bottom: 8px;
-  }
-  .date-input {
-    width: 132px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    color: var(--txt2);
-    padding: 4px 3px;
-    font-size: 9px;
-    color-scheme: dark;
   }
 </style>

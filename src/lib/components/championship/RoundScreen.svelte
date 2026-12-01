@@ -20,6 +20,7 @@
   import { archiveHourAt } from "$lib/weather/pastDay";
   import { weatherTrackPlace } from "$lib/weather/weather";
   import Seg from "$lib/components/ui/Seg.svelte";
+  import DateInput from "$lib/components/ui/DateInput.svelte";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
   import PlanReveal from "$lib/components/weather/PlanReveal.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
@@ -345,17 +346,14 @@
         </label>
         <label class="cell">
           <span class="lbl">{t("championship.round.date")}</span>
-          <input
-            class="input mono"
-            type="date"
+          <DateInput
             value={isoDate}
             min={realRuns ? "1940-01-01" : undefined}
             max={realRuns ? yesterday : undefined}
-            onchange={(e) => {
-              const v = e.currentTarget.value;
+            onchange={(d) => {
               // An emptied calendar clears a date it showed; an imported text
               // it never showed stays until a date is picked.
-              if (v || isoDate) void change((r) => (r.date = v || null));
+              if (d || isoDate) void change((r) => (r.date = d));
             }}
           />
           {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
