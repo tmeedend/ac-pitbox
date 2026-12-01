@@ -4,6 +4,9 @@
   // where the game starts again marked between them. A race with no lap
   // history has no estimated length — the first state one sees after an
   // import, drawn as such, not as a fault.
+  //
+  // The banners also pick what the blocks below edit (CHAMP§14.3): one launch,
+  // the others dimmed, or the whole round, all of them marked.
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Round, RoundView, WeatherChoice } from "$lib/championship/championship";
   import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
@@ -22,6 +25,9 @@
     launching,
     blocked,
     onstart,
+    selected,
+    onselect,
+    planShown,
   }: {
     view: ChampionshipView;
     round: Round;
@@ -29,6 +35,12 @@
     launching: boolean;
     blocked: boolean;
     onstart: (launch: number) => void;
+    /** The launch the blocks below edit; `null` for the whole round. */
+    selected: number | null;
+    onselect: (launch: number) => void;
+    /** Whether the plan made from the round's real weather is drawn: folded
+     * by default, the round keeps its surprise (CHAMP§5.5). */
+    planShown: boolean;
   } = $props();
 
   const season = $derived(view.championship.settings.conditions);
@@ -41,10 +53,19 @@
    * launch (CHAMP§5.5); a generated plan or a simple weather has none to draw
    * before the launch (METEO§5.6). */
   function slotsOf(w: WeatherChoice, li: number): WeatherSlot[] | null {
-    if (w.type === "real") return status?.launches[li]?.weather_slots ?? null;
+    if (w.type === "real") return realSlots(li);
     if (w.type !== "plan") return null;
     const plan = weathers.plans.find((p) => p.id === w.id);
     return plan && "fixed" in plan.content ? plan.content.fixed : null;
+  }
+
+  function realSlots(li: number): WeatherSlot[] | null {
+    return status?.launches[li]?.weather_slots ?? null;
+  }
+
+  /** What the band draws: a real weather's slots only once asked for. */
+  function shownSlots(w: WeatherChoice, li: number): WeatherSlot[] | null {
+    return w.type === "real" && !planShown ? null : slotsOf(w, li);
   }
 
   // Each launch over its own sky, as on the session screen (CHAMP§14.3,
@@ -110,15 +131,22 @@
     {#if li > 0}<div class="cut" title={t("championship.round.restart")}><span>↯</span></div>{/if}
     {@const w = weatherOf(li)}
     {@const lv = status?.launches[li]}
-    <div class="group" style:flex={weight(li)}>
+    <div
+      class="group"
+      class:sel={round.launches.length > 1 && (selected === null || selected === li)}
+      class:dim={selected !== null && selected !== li}
+      style:flex={weight(li)}
+    >
       <WeatherAmbience scenes={scenesOf(li)} />
       <div class="tag mono">
-        <span>{t("championship.round.launchN", { n: li + 1 })}{#if lv?.run} · {t("championship.round.run")}{/if}</span>
+        <button class="pick" type="button" aria-pressed={selected === li} onclick={() => onselect(li)}
+          >{t("championship.round.launchN", { n: li + 1 })}{#if lv?.run} · {t("championship.round.run")}{/if}</button
+        >
         <span class="wx"><WeatherBadge weather={w} size={16} band={false} /></span>
       </div>
       <PlanBand
-        slots={slotsOf(w, li)}
-        intentLabel={slotsOf(w, li) ? null : weatherName(w)}
+        slots={shownSlots(w, li)}
+        intentLabel={shownSlots(w, li) ? null : weatherName(w)}
         timeline={lv?.timeline ?? []}
       />
       {#if lv && !lv.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
@@ -163,6 +191,29 @@
     text-shadow:
       0 1px 2px rgb(0 0 0 / 0.85),
       0 0 6px rgb(0 0 0 / 0.5);
+  }
+  /* The launch the blocks below edit: the rosso line of a selection (§7.2ter),
+     the others dimmed. With several launches and none picked, all are marked:
+     the whole round is edited. A lone launch is the round: nothing to mark. */
+  .group.sel {
+    outline: 2px solid var(--rosso);
+    outline-offset: -2px;
+  }
+  .group.dim {
+    opacity: 0.55;
+  }
+  .pick {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .pick:hover {
+    color: var(--txt);
   }
   .group .btn {
     align-self: flex-start;

@@ -171,7 +171,18 @@ toutes le disent.
 
 Les réglages communs — durées de session, règle de grille, plan météo, heure,
 températures, état de piste, multiplicateur de temps — vivent au niveau de la
-saison. Une manche les hérite et peut les surcharger.
+saison. Une manche les hérite et peut les surcharger, et un lancement de même.
+
+**Les durées de session se surchargent dans le week-end** (§6), session par
+session, pas dans les conditions de la manche : elles y figuraient deux fois.
+Une surcharge de durée posée par une version antérieure sur une manche ou un
+lancement reste affichée dans ses conditions, avec son retour à la saison,
+tant qu'elle existe.
+
+**La météo a son bloc**, avec les trois modes de l'écran de session
+(`SESSION§3.3`, `METEO§9`) : Simple, Plan, Réelle. Réelle, c'est la date de la
+manche (§5.5) ; pas de « Maintenant » : une manche se rejoue à l'identique
+(§13.1).
 
 **Un champ surchargé le dit.** Sous chaque valeur, une ligne en mono indique
 `hérité de la saison` ou `surcharge`. Sans cela, personne ne sait d'où vient la
@@ -210,6 +221,13 @@ lancement).
   court sous météo réelle et que la manche n'en a pas pour son circuit et sa
   date ; jamais au lancement. Une manche se rejoue donc à l'identique (§13.1).
   Changer de circuit, de layout ou de date relit.
+- **La date se choisit au calendrier.** Une date importée en texte libre
+  (« Mai 1966 ») reste affichée à côté tant qu'aucune date n'est choisie :
+  rien ne l'efface sans un geste.
+- **L'écran montre ce qui a été lu** dans le bloc Météo : le jour, l'air et le
+  vent à l'heure du départ, la ville et le pays que nomme le circuit. Le plan
+  qui en sort est **replié par défaut** — les bannières portent « Météo réelle
+  de la date » — et « Voir le plan » le dessine dans les bannières.
 - **Le plan est fait au lancement**, à partir des heures gardées : c'est là
   que sont connues l'heure de départ, la vitesse de l'horloge et la durée des
   sessions, qu'on peut changer sans relire. Le lancement est découpé en
@@ -673,9 +691,15 @@ règlement, la barre de progression. Trois onglets : **Calendrier**,
 Les flèches de l'en-tête mènent à la manche précédente ou suivante ; l'ordre du
 calendrier se change dans le bloc de l'épreuve (*avancer*, *reculer*).
 
-La frise du §2, les surcharges du §5.3, et le bouton de lancement. La frise
-superpose les créneaux météo et les sessions à la même échelle, comme au
-`METEO§2` ; les ruptures de lancement y sont marquées.
+La frise du §2, la météo et les surcharges du §5.3, et le bouton de
+lancement. La frise superpose les créneaux météo et les sessions à la même
+échelle, comme au `METEO§2` ; les ruptures de lancement y sont marquées.
+
+**Les bannières choisissent ce qu'on règle.** Avec plusieurs lancements, une
+rangée « Toute la manche / Lancement 1 / … » au-dessus d'eux, et le nom de
+chaque lancement dans sa bannière, disent ce que règlent les blocs Météo et
+Conditions : la manche entière, toutes les bannières marquées, ou un seul
+lancement, les autres estompés. Un lancement seul est la manche.
 
 **Chaque lancement a son ciel**, la bannière d'ambiance de l'écran de session
 (`SESSION§3.3`), mêmes règles : sa météo (un plan à créneaux fixes en
@@ -684,9 +708,10 @@ manche — une journée générique quand elle est inconnue. Ni vent ni saison :
 une manche n'en porte pas. Les contrôles du lancement y sont translucides,
 comme dans le bloc Conditions.
 
-**Une course sans historique n'a pas de durée estimée.** C'est le cas normal à
-l'import : on n'a jamais roulé sur ces circuits avec ces voitures, donc la
-frise affiche une course indéterminée (`RaceDurationUnknown`). Cet état n'est
+**Une course sans historique ni simulation n'a pas de durée estimée.** Le
+tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
+poids/puissance, ce qui arrive à l'import, la frise affiche une course
+indéterminée (`RaceDurationUnknown`). Cet état n'est
 pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 
 ### 14.4 L'écran de résultat

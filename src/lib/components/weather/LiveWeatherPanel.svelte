@@ -9,6 +9,8 @@
   import Switch from "$lib/components/ui/Switch.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import IssueList from "./IssueList.svelte";
+  import PlanBand from "./PlanBand.svelte";
+  import PlanReveal from "./PlanReveal.svelte";
   import { trackPreview } from "$lib/weather/preview.svelte";
   import { untrack } from "svelte";
   import { errorText } from "$lib/errors";
@@ -18,6 +20,7 @@
     LIVE_DEFAULTS,
     weatherNow,
     weatherPastDay,
+    weatherTrackPlace,
     type LiveWeather,
     type WeatherArchive,
     type WeatherNow,
@@ -177,6 +180,31 @@
 
   const issues = $derived(preview.value?.issues ?? []);
 
+  // Where a past day was read (METEO§14): the town the track names, as under
+  // a reading now. Read per track, nothing shown when it names none.
+  let place = $state<string | null>(null);
+  $effect(() => {
+    const track = setup.track_id;
+    const layout = setup.track_layout ?? null;
+    if (!past || !track) return;
+    let stale = false;
+    weatherTrackPlace(track, layout)
+      .then((p) => {
+        if (!stale) place = p;
+      })
+      .catch((e) => {
+        console.warn("track place not read", e);
+        if (!stale) place = null;
+      });
+    return () => {
+      stale = true;
+    };
+  });
+
+  /** The plan made from the day stays folded by default: the session keeps
+   * its surprise, and the driver can still look (METEO§14). */
+  let planShown = $state(false);
+
   const SWITCHES: { key: "real_temperature" | "real_wind" | "real_rain"; label: string }[] = [
     { key: "real_temperature", label: "weatherPlan.realTemperature" },
     { key: "real_wind", label: "weatherPlan.realWind" },
@@ -205,8 +233,13 @@
           speed: Math.round(startHour.wind_kmh),
         })}
       </p>
+      {#if place}<p class="source">{t("weatherPlan.liveWhere", { place })}</p>{/if}
       <!-- Open-Meteo's data is CC BY 4.0: the source is named. -->
       <p class="source">{t("weatherPlan.liveSource")}</p>
+      {#if preview.value?.slots}
+        <PlanReveal bind:shown={planShown} />
+        {#if planShown}<PlanBand slots={preview.value.slots} timeline={preview.value.timeline} />{/if}
+      {/if}
     {/if}
   {:else}
     <!-- No source to choose: in base-live's code the "Open-Meteo" setting calls

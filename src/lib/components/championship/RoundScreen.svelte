@@ -1,7 +1,9 @@
 <script lang="ts">
   // A round (CHAMP§14.3): its timeline and the launch button of each launch,
-  // what keeps it from running, its weekend, its overrides of the season —
-  // each one saying so — and what its sessions gave.
+  // what keeps it from running, its weather, its weekend, its overrides of the
+  // season — each one saying so — and what its sessions gave. The banners of
+  // the timeline pick what the weather and conditions edit: one launch, or the
+  // whole round.
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -12,7 +14,14 @@
   import { untrack } from "svelte";
   import { readRealWeather, type Round } from "$lib/championship/championship";
   import { currentReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
-  import { moveRound, roundTag, setOverride } from "$lib/championship/edit";
+  import { moveRound, originLabelKey, readCondition, roundTag, setOverride } from "$lib/championship/edit";
+  import type { ConditionKey } from "$lib/championship/edit";
+  import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
+  import { archiveHourAt } from "$lib/weather/pastDay";
+  import { weatherTrackPlace } from "$lib/weather/weather";
+  import Seg from "$lib/components/ui/Seg.svelte";
+  import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
+  import PlanReveal from "$lib/components/weather/PlanReveal.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
@@ -85,7 +94,71 @@
     }
   }
 
-  let launchLevel = $state<number | null>(null);
+  /** The launch the weather and conditions blocks edit; `null` for the whole
+   * round. Forgotten on another round, or when the launch is removed. */
+  let picked = $state<{ round: string; launch: number } | null>(null);
+  const launchLevel = $derived(
+    picked && round && picked.round === roundId && picked.launch < round.launches.length ? picked.launch : null,
+  );
+  function pick(launch: number | null) {
+    picked = launch === null ? null : { round: roundId, launch };
+  }
+  const launchEdited = $derived(round && launchLevel !== null ? (round.launches[launchLevel] ?? null) : null);
+  const level = $derived(launchLevel === null ? "round" : "launch");
+  const scopeLabel = $derived(
+    launchLevel === null ? t("championship.round.wholeRound") : t("championship.round.launchN", { n: launchLevel + 1 }),
+  );
+
+  function setCondition<K extends ConditionKey>(key: K, value: ConditionOverrides[K] | undefined) {
+    void change((r) => {
+      const target = launchLevel === null ? r.overrides : r.launches[launchLevel].overrides;
+      setOverride(target, key, value);
+    });
+  }
+
+  const weather = $derived(c && round ? readCondition(c.settings.conditions, round, launchEdited, "weather") : null);
+  const startHours = $derived(
+    c && round ? ((readCondition(c.settings.conditions, round, launchEdited, "time_hours").value as number | null) ?? 12) : 12,
+  );
+  /** The hour the edited launch starts in, from the kept reading. */
+  const startHour = $derived(realKept ? archiveHourAt(realKept, startHours) : null);
+
+  // The town the track names, under the real weather's reading (CHAMP§5.5).
+  let place = $state<string | null>(null);
+  $effect(() => {
+    const id = round?.track_id;
+    const layout = round?.track_layout ?? null;
+    const runs = realRuns;
+    if (!id || !runs) return;
+    let stale = false;
+    weatherTrackPlace(id, layout)
+      .then((p) => {
+        if (!stale) place = p;
+      })
+      .catch((e) => {
+        console.warn("track place not read", e);
+        if (!stale) place = null;
+      });
+    return () => {
+      stale = true;
+    };
+  });
+
+  /** The plans the real weather makes stay folded: the round keeps its
+   * surprise, and the driver can still look (CHAMP§5.5). */
+  let planShown = $state(false);
+  const realSlots = $derived(
+    (status?.launches ?? []).some(
+      (l, li) => (launchLevel === null || launchLevel === li) && (l.weather_slots?.length ?? 0) > 0,
+    ),
+  );
+
+  /** A date the calendar can show; an imported one in free text is kept and
+   * shown beside it, never cleared behind the driver's back. */
+  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const isoDate = $derived(round?.date && ISO_DATE.test(round.date.trim()) ? round.date.trim() : "");
+  const rawDate = $derived(round?.date && !isoDate ? round.date : null);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   let error = $state<string | null>(null);
   let pending = $state<number | null>(null);
 
@@ -167,21 +240,32 @@
         <span class="blk-n">{t("championship.card.launches", { count: round.launches.length })}</span>
       </div>
       <div class="blk-b">
-        <RoundTimeline {view} {round} status={status} launching={sequence.launching} {blocked} onstart={start} />
-        {#if realRuns}
-          {#if realKept}
-            <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
-          {:else if reading?.error}
-            <p class="warnbox">
-              {reading.error}
-              <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
-                {t("championship.round.realWeatherRetry")}
-              </button>
-            </p>
-          {:else}
-            <p class="note">{t("championship.round.realWeatherReading", { date: round.date ?? "" })}</p>
-          {/if}
+        {#if round.launches.length > 1}
+          <div class="scope">
+            <Seg
+              items={[
+                { value: "", label: t("championship.round.wholeRound") },
+                ...round.launches.map((_, li) => ({
+                  value: String(li),
+                  label: t("championship.round.launchN", { n: li + 1 }),
+                })),
+              ]}
+              value={launchLevel === null ? "" : String(launchLevel)}
+              onselect={(v) => pick(v === "" ? null : Number(v))}
+            />
+          </div>
         {/if}
+        <RoundTimeline
+          {view}
+          {round}
+          status={status}
+          launching={sequence.launching}
+          {blocked}
+          onstart={start}
+          selected={round.launches.length > 1 ? launchLevel : null}
+          onselect={(li) => pick(launchLevel === li ? null : li)}
+          {planShown}
+        />
         {#if missingCount > 0}
           <p class="warnbox">
             {t("championship.round.missingContent", { count: missingCount })}
@@ -201,6 +285,50 @@
       </div>
     </section>
 
+    {#if weather}
+      <section class="blk">
+        <div class="blk-h">
+          <span class="blk-t">{t("championship.cond.weather")}</span>
+          {#if round.launches.length > 1}<span class="blk-n">{scopeLabel}</span>{/if}
+        </div>
+        <div class="blk-b">
+          <WeatherChoiceEditor
+            value={weather.value as WeatherChoice}
+            origin={t(originLabelKey(weather.from, level))}
+            onreset={weather.from === level ? () => setCondition("weather", undefined) : undefined}
+            onchange={(w) => setCondition("weather", w)}
+          >
+            {#snippet real()}
+              {#if realKept}
+                <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
+                {#if startHour}
+                  <p class="now">
+                    {t("weatherPlan.pastAtStart", {
+                      temp: Math.round(startHour.temperature_c),
+                      speed: Math.round(startHour.wind_kmh),
+                    })}
+                  </p>
+                {/if}
+                {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
+                {#if realSlots}
+                  <PlanReveal bind:shown={planShown} />
+                {/if}
+              {:else if reading?.error}
+                <p class="warnbox">
+                  {reading.error}
+                  <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
+                    {t("championship.round.realWeatherRetry")}
+                  </button>
+                </p>
+              {:else}
+                <p class="note">{t("championship.round.realWeatherReading", { date: round.date ?? "" })}</p>
+              {/if}
+            {/snippet}
+          </WeatherChoiceEditor>
+        </div>
+      </section>
+    {/if}
+
     <section class="blk">
       <div class="blk-h">
         <span class="blk-t">{t("championship.round.event")}</span>
@@ -218,10 +346,19 @@
         <label class="cell">
           <span class="lbl">{t("championship.round.date")}</span>
           <input
-            class="input"
-            value={round.date ?? ""}
-            onchange={(e) => void change((r) => (r.date = e.currentTarget.value.trim() || null))}
+            class="input mono"
+            type="date"
+            value={isoDate}
+            min={realRuns ? "1940-01-01" : undefined}
+            max={realRuns ? yesterday : undefined}
+            onchange={(e) => {
+              const v = e.currentTarget.value;
+              // An emptied calendar clears a date it showed; an imported text
+              // it never showed stays until a date is picked.
+              if (v || isoDate) void change((r) => (r.date = v || null));
+            }}
           />
+          {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
         </label>
         <div class="cell">
           <span class="lbl">{t("championship.round.order")}</span>
@@ -261,30 +398,10 @@
     <section class="blk">
       <div class="blk-h">
         <span class="blk-t">{t("championship.round.conditions")}</span>
-        {#if round.launches.length > 1}
-          <select
-            class="input level"
-            value={launchLevel === null ? "" : String(launchLevel)}
-            onchange={(e) => (launchLevel = e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
-          >
-            <option value="">{t("championship.round.wholeRound")}</option>
-            {#each round.launches as _, li (li)}
-              <option value={String(li)}>{t("championship.round.launchN", { n: li + 1 })}</option>
-            {/each}
-          </select>
-        {/if}
+        {#if round.launches.length > 1}<span class="blk-n">{scopeLabel}</span>{/if}
       </div>
       <div class="blk-b">
-        <ConditionsEditor
-          season={c.settings.conditions}
-          {round}
-          launch={launchLevel === null ? null : (round.launches[launchLevel] ?? null)}
-          onchange={(key, value) =>
-            void change((r) => {
-              const target = launchLevel === null ? r.overrides : r.launches[launchLevel].overrides;
-              setOverride(target, key, value);
-            })}
-        />
+        <ConditionsEditor season={c.settings.conditions} {round} launch={launchEdited} onchange={setCondition} />
       </div>
     </section>
 
@@ -341,8 +458,18 @@
     color: var(--txt2);
     padding-top: 6px;
   }
-  .level {
-    width: auto;
+  .scope {
+    margin-bottom: 10px;
+  }
+  .now {
+    margin: 0;
+    font-size: 12px;
+    color: var(--txt2);
+  }
+  .raw {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--muted);
   }
   .note {
     font-size: 10px;

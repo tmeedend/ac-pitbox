@@ -12,6 +12,7 @@
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
+  import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
   import RulesetDialog from "./RulesetDialog.svelte";
   import ChampionshipMusic from "./ChampionshipMusic.svelte";
@@ -113,6 +114,14 @@
         </div>
       </div>
 
+      <div class="lbl section">{t("championship.cond.weather")}</div>
+      <WeatherChoiceEditor
+        value={c.settings.conditions.weather}
+        onchange={(w) => void edit((x) => setSeasonCondition(x.settings.conditions, "weather", w))}
+      >
+        {#snippet real()}<p class="note">{t("championship.cond.realEachRound")}</p>{/snippet}
+      </WeatherChoiceEditor>
+
       <div class="lbl section">{t("championship.season.conditions")}</div>
       <ConditionsEditor
         season={c.settings.conditions}
@@ -151,6 +160,11 @@
 {/if}
 
 <style>
+  .note {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
   .toggle {
     width: 100%;
     background: none;

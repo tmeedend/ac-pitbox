@@ -31,6 +31,11 @@ export function trackPreview(setup: () => RaceSetup, extra: () => unknown[] = ()
       s.car_id,
       s.track_id,
       s.track_layout,
+      // A past day's plan is cut from the hour the session starts at
+      // (METEO§14): only then does the hour move the preview.
+      s.weather_archive?.date,
+      s.weather_archive?.track_id,
+      s.weather_archive ? s.time_hours : null,
       ...extra(),
     ];
     // Untracked: a snapshot reads every field, and would re-run the preview on

@@ -60,7 +60,8 @@ fn parse(body: &[u8]) -> Option<WeatherNow> {
 
 /// The town and country a track's `ui_track.json` names — the layout's first,
 /// then the track's. Read only (golden rule 1); `None` when neither names one.
-fn track_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
+/// Shown under a reading, now or of a past day (METEO§9.1, METEO§14).
+pub fn track_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
     let ui = ac_root.join("content").join("tracks").join(track_id).join("ui");
     let mut files = Vec::new();
     if let Some(l) = layout.filter(|l| !l.is_empty()) {

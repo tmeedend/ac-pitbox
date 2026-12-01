@@ -345,7 +345,7 @@
       items={[
         { value: "simple", label: t("weatherPlan.modeSimple") },
         { value: "plan", label: t("weatherPlan.modePlan") },
-        { value: "live", label: t("weatherPlan.modeLive") },
+        { value: "live", label: t("weatherPlan.modeReal") },
       ]}
       value={mode}
       onselect={selectMode}

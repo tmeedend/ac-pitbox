@@ -771,7 +771,7 @@ contrôleurs sans jamais écrire le mot « contrôleur ».
 |---|---|---|
 | **Simple** (défaut) | quelle météo ? | les tuiles de condition, un clic |
 | **Plan** | comment évolue-t-elle ? | sélecteur de plan + bande (§2.2) ou ligne d'intention (§5.6) |
-| **Live** | météo réelle | **Maintenant** : fournisseur + trois cases (§3.2) ; **Date passée** : une date, puis l'archive (§14) |
+| **Réelle** | météo réelle | **Maintenant** : fournisseur + trois cases (§3.2) ; **À une date** : une date, puis l'archive (§14) |
 
 Le sélecteur de l'onglet Plan est groupé, sur le modèle retenu pour l'état de
 piste :
@@ -841,7 +841,7 @@ l'écran de session ne fait que choisir.
   quand elle n'est pas ×1) et montre ses deux options de départ, piste mouillée
   et flaques, `auto` par défaut. Il ne propose ni air ni vent : il porte les
   siens. Ses options de départ font partie du preset de chaque type.
-- **L'onglet Live, c'est « maintenant, sur ce circuit »** : la météo réelle par
+- **L'onglet Réelle, à « Maintenant », c'est « maintenant, sur ce circuit »** : la météo réelle par
   `base-live` et **l'heure et la date réelles du circuit**, prises à son fuseau
   horaire, heure d'été comprise (à défaut, celui de sa longitude). `base-live`
   ne nourrit que le ciel : avec l'heure de la session, la météo d'aujourd'hui
@@ -1274,7 +1274,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Durées de créneaux | Inégales permises dans le modèle ; découpées par leur PGCD pour `base-schedule`, contraintes à la compilation (§6, §11) |
 | Conditions | Enum fermé ; entier du `.champ` ignoré à l'import (§7) |
 | Météo simple | Plan anonyme à un créneau, hors bibliothèque (§8) |
-| Interface | Trois onglets : Simple, Plan, Live ; Live maintenant ou à une date passée (§9, §14) |
+| Interface | Trois onglets : Simple, Plan, Réelle ; Réelle maintenant ou à une date passée (§9, §14) |
 | Validation | Collecte impure / validation pure ; un appel par lancement (§10) |
 | Cible d'exécution | Résolue au lancement, après tirage si généré (§11) |
 | Transmission | Par le `WeatherId` du preset Quick Drive ; CM écrit `race.ini` et les réglages du contrôleur, et les remet à vide quand il n'y en a pas — relevé sur lancements réels (§11.1) |
@@ -1285,10 +1285,12 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 ## 14. Météo d'une date passée
 
 Donner une date passée et rejouer la météo qu'il a vraiment fait ce jour-là sur
-ce circuit. C'est la même intention que l'onglet Live, à un autre moment : Live
-propose **Maintenant** (`base-live`, §3.2) ou **Date passée**. Un championnat s'en
-sert pour ses manches historiques (CHAMP§5.5) ; une session libre la choisit
-dans Live.
+ce circuit. C'est la même intention que l'onglet Réelle, à un autre moment :
+Réelle propose **Maintenant** (`base-live`, §3.2) ou **À une date**. L'onglet
+s'appelait « Live » : le mot promettait du direct, faux pour une date passée ;
+ce qui réunit les deux, c'est une météo qui a vraiment eu lieu. Un championnat
+s'en sert pour ses manches historiques (CHAMP§5.5) ; une session libre la
+choisit dans Réelle.
 
 **La source** est l'archive d'Open-Meteo : sans clé, heure par heure, depuis
 1940. La position vient du géotag du circuit. Le dernier jour lisible est la
@@ -1301,7 +1303,7 @@ lancement à partir des heures lues, jamais nommé ni publié. La lecture est
 gardée dans la session (`weather_archive`), relue quand le circuit change.
 
 **La session est la date** (§8) : le jour se choisit dans le champ Date de la
-session, de 1940 à la veille — passer en « Date passée » le vide, la date du
+session, de 1940 à la veille — passer en « À une date » le vide, la date du
 jour laissée par « Maintenant » n'étant pas un jour passé. Une fois le jour lu,
 l'air et le vent sont ceux de l'heure de départ, et suivent quand on change
 l'heure. L'heure et la date restent au choix — une tuile de saison choisit le
@@ -1309,8 +1311,14 @@ milieu de cette saison, dans l'année déjà choisie, ou l'année d'avant si ce
 jour n'est pas encore passé ; l'air, la piste et le vent ne se règlent plus à
 la main.
 
+**L'écran dit d'où vient la lecture et garde la surprise.** Sous la lecture
+de l'heure de départ, la ville et le pays que nomme le circuit, comme pour
+Maintenant. Le plan qui en sort se montre dans la même bande que l'onglet
+Plan (§2.2), mais **replié par défaut** derrière « Voir le plan » : le pilote
+découvre le ciel en roulant, sauf s'il veut savoir.
+
 **Des heures aux créneaux.** Chaque heure prend la condition de son code
-météo (le même tableau que Live), une heure sans code celle de sa voisine.
+météo (le même tableau que Maintenant), une heure sans code celle de sa voisine.
 Le plan dépend de qui le joue (§11) :
 
 - **avec Pure** (`pureCtrl` installé et toutes les conditions portées par le

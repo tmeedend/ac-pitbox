@@ -1,6 +1,11 @@
 <script lang="ts">
   // The conditions of a season, a round or a launch (CHAMP§5.3): session
-  // lengths, weather, hour, temperatures, track state, time multiplier.
+  // lengths, hour, temperatures, track state, time multiplier. The weather has
+  // its own block (`WeatherChoiceEditor`).
+  //
+  // Session lengths are the season's to set: a round sets its own in its
+  // weekend, session by session (CHAMP§6), so they show here below the season
+  // only to undo an override an older version let a round or a launch set.
   //
   // On a round or a launch, every value says where it comes from — a mono
   // line under it, "inherited from the season" or "override", with the way
@@ -15,15 +20,8 @@
     type TrackStateOption,
     type TrackStateRef,
   } from "$lib/launch/launch";
-  import type {
-    ConditionOverrides,
-    Launch,
-    Round,
-    SeasonConditions,
-    WeatherChoice,
-  } from "$lib/championship/championship";
+  import type { ConditionOverrides, Launch, Round, SeasonConditions } from "$lib/championship/championship";
   import { originLabelKey, readCondition, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
-  import { optionName, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
   let {
@@ -63,35 +61,21 @@
     return originLabelKey(from, level);
   }
 
-  function weatherValue(w: WeatherChoice): string {
-    if (w.type === "real") return "real";
-    return w.type === "plan" ? `plan:${w.id}` : `simple:${w.weather}`;
-  }
-
-  function pickWeather(raw: string) {
-    if (raw === "real") {
-      onchange("weather", { type: "real" });
-    } else if (raw.startsWith("plan:")) {
-      const id = raw.slice(5);
-      const plan = weathers.plans.find((p) => p.id === id);
-      onchange("weather", { type: "plan", id, name: plan?.name ?? id });
-    } else {
-      onchange("weather", { type: "simple", weather: raw.slice(7) });
-    }
-  }
-
   const mult = $derived(read("time_multiplier"));
-  const w = $derived(read("weather"));
   const ts = $derived(read("track_state"));
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 
+  const LENGTHS: ConditionKey[] = ["practice_min", "qualifying_min", "race_laps"];
+
   const numbers: { key: ConditionKey; label: string; min: number; max: number; step?: number; decimals?: number }[] =
-    $derived([
-      { key: "practice_min", label: t("championship.cond.practice"), min: 1, max: 600 },
-      { key: "qualifying_min", label: t("championship.cond.qualifying"), min: 1, max: 600 },
-      { key: "race_laps", label: t("championship.cond.laps"), min: 1, max: 999 },
-      { key: "time_hours", label: t("championship.cond.hour"), min: 0, max: 24, step: 0.5, decimals: 1 },
-    ]);
+    $derived(
+      [
+        { key: "practice_min" as const, label: t("championship.cond.practice"), min: 1, max: 600 },
+        { key: "qualifying_min" as const, label: t("championship.cond.qualifying"), min: 1, max: 600 },
+        { key: "race_laps" as const, label: t("championship.cond.laps"), min: 1, max: 999 },
+        { key: "time_hours" as const, label: t("championship.cond.hour"), min: 0, max: 24, step: 0.5, decimals: 1 },
+      ].filter((n) => level === "season" || !LENGTHS.includes(n.key) || read(n.key).from === level),
+    );
 </script>
 
 <div class="grid">
@@ -151,35 +135,6 @@
         {t(originKey(mult.from))}{#if mult.from === level}
           <button class="reset" type="button" onclick={() => onchange("time_multiplier", undefined)}
             >{t("championship.origin.reset")}</button
-          >{/if}
-      </span>
-    {/if}
-  </div>
-
-  <div class="cell wide">
-    <span class="lbl">{t("championship.cond.weather")}</span>
-    <select class="input" value={weatherValue(w.value as WeatherChoice)} onchange={(e) => pickWeather(e.currentTarget.value)}>
-      {#if (w.value as WeatherChoice).type === "simple" && !weathers.options.some((o) => o.weather === (w.value as { weather: string }).weather)}
-        <option value={weatherValue(w.value as WeatherChoice)}>{weatherName(w.value as WeatherChoice)}</option>
-      {/if}
-      <optgroup label={t("championship.cond.simpleWeathers")}>
-        {#each weathers.options as o (o.id)}
-          <option value="simple:{o.weather}">{optionName(o)}</option>
-        {/each}
-      </optgroup>
-      {#if weathers.plans.length}
-        <optgroup label={t("championship.cond.plans")}>
-          {#each weathers.plans as p (p.id)}
-            <option value="plan:{p.id}">{p.name}</option>
-          {/each}
-        </optgroup>
-      {/if}
-      <option value="real">{t("championship.cond.realWeather")}</option>
-    </select>
-    {#if level !== "season"}
-      <span class="origin mono">
-        {t(originKey(w.from))}{#if w.from === level}
-          <button class="reset" type="button" onclick={() => onchange("weather", undefined)}>{t("championship.origin.reset")}</button
           >{/if}
       </span>
     {/if}

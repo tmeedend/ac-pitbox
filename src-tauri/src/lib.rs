@@ -288,6 +288,7 @@ pub fn run() {
             commands::weather::weather_context,
             commands::weather::weather_now,
             commands::weather::weather_past_day,
+            commands::weather::weather_track_place,
             commands::weather::list_weather_plans,
             commands::weather::save_weather_plan,
             commands::weather::delete_weather_plan,

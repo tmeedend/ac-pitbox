@@ -117,8 +117,6 @@ export interface WeatherNow {
   place?: string;
 }
 
-/** `null` without an answer; fails with an error key when the track has no
- * known position. */
 /** The weather a track really had on a past day (METEO§14), hour by hour.
  * Fails with an error key when the date is out of the archive or the track
  * has no known position. */
@@ -126,6 +124,14 @@ export function weatherPastDay(trackId: string, layout: string | null, date: str
   return invoke<WeatherArchive>("weather_past_day", { trackId, layout, date });
 }
 
+/** The town and country the track names, shown under a past day's reading;
+ * `null` when it names none. */
+export function weatherTrackPlace(trackId: string, layout: string | null): Promise<string | null> {
+  return invoke<string | null>("weather_track_place", { trackId, layout });
+}
+
+/** `null` without an answer; fails with an error key when the track has no
+ * known position. */
 export function weatherNow(trackId: string, layout: string | null): Promise<WeatherNow | null> {
   return invoke<WeatherNow | null>("weather_now", { trackId, layout });
 }

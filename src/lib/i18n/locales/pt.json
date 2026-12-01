@@ -3572,7 +3572,7 @@
     "puddlesSome": "Algumas",
     "puddlesMore": "Mais",
     "puddlesFull": "Cheia",
-    "modeLive": "Ao vivo",
+    "modeReal": "Real",
     "realTemperature": "Temperatura real",
     "realWind": "Vento real",
     "realRain": "Chuva real",
@@ -3759,8 +3759,6 @@
       "implied": "pelo clima",
       "timeMultiplier": "Multiplicador de tempo",
       "weather": "Clima",
-      "simpleWeathers": "Climas",
-      "plans": "Planos de clima",
       "trackState": "Estado da pista",
       "trackStateDefault": "Padrão do jogo"
     },

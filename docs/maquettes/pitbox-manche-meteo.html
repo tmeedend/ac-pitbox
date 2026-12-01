@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Box — météo d'une manche</title>
+<style>
+  /* Jetons repris de src/lib/styles/global.css — l'UI vient de l'app. */
+  :root{
+    --rosso:#d40000; --rosso-bright:#ff5555; --rosso-dim:#1a0606; --rosso-border:#5c1212;
+    --bg:#08080c; --panel:#0d0d12; --card:#13131a; --raised:#15151c; --line:#1e1e26;
+    --cell:#1a1b1e; --cell-line:#2e2f34;
+    --txt:#f2f2f4; --txt2:#cfd2d9; --muted:#86868f; --muted2:#5d6470; --faint:#4a4a55;
+    --yellow:#f1d83c; --blue:#6a9ec9;
+    --mono:"SF Mono",ui-monospace,"Cascadia Code","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:19px;font-weight:600;margin:0 0 6px}
+  .lede{color:var(--muted);margin:0 0 6px;max-width:80ch;line-height:1.55;font-size:13px}
+  .step{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--rosso-bright);text-transform:uppercase;margin:38px 0 7px}
+  .note{color:var(--muted);font-size:12.5px;margin:0 0 14px;max-width:80ch;line-height:1.55}
+  .note b{color:var(--txt2)}
+
+  .screen{background:var(--panel);border:1px solid var(--line);padding:18px}
+  .blk{border-top:1px solid var(--line);padding:16px 0 18px}
+  .blk:first-child{border-top:none;padding-top:0}
+  .blk-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .blk-t{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--rosso-bright);text-transform:uppercase}
+  .blk-t small{color:var(--txt2);letter-spacing:.1em;margin-left:10px}
+  .blk-n{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;display:block}
+  .origin{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-top:6px}
+  .origin.over{color:var(--txt2)}
+  .origin a{color:var(--muted);text-decoration:underline;margin-left:8px;cursor:pointer}
+
+  /* Les bannières sont le sélecteur */
+  .scope{display:flex;gap:6px;margin-bottom:10px;align-items:center}
+  .chip{font-size:12px;padding:5px 12px;border:1px solid var(--cell-line);color:var(--muted);cursor:pointer;background:var(--cell)}
+  .chip.on{border-color:var(--rosso);color:var(--txt);background:var(--rosso-dim)}
+  .launches{display:flex;gap:14px}
+  .ban{flex:1;position:relative;min-height:128px;padding:12px 16px;border:1px solid var(--line);cursor:pointer;
+       background:linear-gradient(180deg,#2c3d58 0%,#3b4b63 45%,#2a2f3a 100%);overflow:hidden}
+  .ban::after{content:"";position:absolute;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#f5e6c0 0%,rgba(245,230,192,0) 70%);top:6px;left:52%}
+  .ban.wet{background:linear-gradient(180deg,#232a33 0%,#2f3844 50%,#1d2128 100%)}
+  .ban.wet::after{display:none}
+  .ban.sel{outline:2px solid var(--rosso);outline-offset:-2px}
+  .ban.dim{opacity:.55}
+  .ban .top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--txt2);text-transform:uppercase;position:relative;z-index:1}
+  .ban .row{position:relative;z-index:1;margin-top:10px;background:rgba(8,8,12,.55);font-size:12.5px;padding:6px 9px;color:var(--txt)}
+  .ban .sess{position:relative;z-index:1;display:flex;margin-top:5px;background:rgba(8,8,12,.55)}
+  .ban .sess span{font-size:12px;padding:6px 9px;border-right:1px solid rgba(255,255,255,.08);color:var(--txt2)}
+  .ban .tag{position:relative;z-index:1;display:inline-block;margin-top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--yellow);text-transform:uppercase}
+  .start{position:relative;z-index:1;display:inline-block;margin-top:10px;background:#b3261e;color:#f2f2f4;font-size:12.5px;font-weight:600;padding:7px 14px}
+
+  /* Champs */
+  .fields{display:flex;gap:28px;flex-wrap:wrap}
+  .f{min-width:120px}
+  .input{background:var(--cell);border:1px solid var(--cell-line);color:var(--txt);padding:8px 11px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:150px}
+  .input .ico{color:var(--muted);font-size:12px}
+  .input.ph{color:var(--muted)}
+  .stepper{display:inline-flex;align-items:center;background:var(--cell);border:1px solid var(--cell-line);font-family:var(--mono);font-size:13px}
+  .stepper b{padding:7px 14px;font-weight:600}
+  .stepper i{font-style:normal;color:var(--muted);font-size:9px;padding:0 7px;border-left:1px solid var(--cell-line);line-height:15px;display:flex;flex-direction:column}
+  .btn{display:inline-block;font-size:12px;padding:7px 12px;background:var(--raised);border:1px solid var(--cell-line);color:var(--txt2);cursor:pointer}
+  .raw{font-size:12px;color:var(--muted);margin-top:6px}
+  .raw q{color:var(--txt2)}
+
+  /* Bloc météo — celui de l'écran de session */
+  .weather{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+  .seg{display:inline-flex;margin-bottom:12px}
+  .seg span{font-size:12px;padding:6px 14px;border:1px solid var(--cell-line);border-right:none;color:var(--muted);background:var(--cell)}
+  .seg span:last-child{border-right:1px solid var(--cell-line)}
+  .seg span.on{color:var(--txt);border-color:var(--rosso);background:var(--rosso-dim)}
+  .now{font-size:13px;color:var(--txt2);margin:4px 0}
+  .source{font-size:11px;color:var(--muted);margin:3px 0}
+  .reveal{margin-top:12px;font-size:12px;color:var(--txt2);cursor:pointer;display:inline-flex;gap:7px;align-items:center;border:1px dashed var(--cell-line);padding:6px 11px}
+  .reveal .chev{color:var(--muted)}
+  .side{border-left:1px solid var(--line);padding-left:22px}
+  .side p{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 8px}
+
+  /* Bande du plan, à deux étages comme sur l'écran de session */
+  .band{margin-top:12px}
+  .slots{display:flex;gap:2px;height:28px}
+  .slots div{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;color:#0a0a0c;white-space:nowrap;overflow:hidden}
+  .s-clear{background:#d9b44a}.s-few{background:#c9b683}.s-over{background:#6b7280}.s-rain{background:#3f6ea8;color:#f2f2f4!important}
+  .sessrow{display:flex;gap:2px;height:20px;margin-top:3px}
+  .sessrow div{border:1px solid var(--cell-line);border-top:none;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;background:var(--cell)}
+  .sessrow .est{border-style:dashed}
+  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--faint);margin-top:4px}
+
+  .warn{border:1px solid rgba(241,216,60,.35);background:rgba(241,216,60,.06);color:var(--yellow);font-size:12.5px;padding:9px 12px;margin-top:10px}
+  .ann{font-family:var(--mono);font-size:10px;color:var(--rosso-bright);margin-left:6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Météo d'une manche — proposition</h1>
+  <p class="lede">Écran de manche d'un championnat (monaco_1966, deux lancements). Trois
+  changements : <b>les bannières des lancements deviennent le sélecteur</b> de ce qu'on
+  règle en dessous ; <b>un bloc Météo repris de l'écran de session</b> vient juste sous
+  elles ; <b>la date de l'événement devient un calendrier</b>. Le bloc Weekend n'est pas
+  touché. Maquette d'UX : couleurs et contrôles sont ceux de l'app.</p>
+
+  <!-- ===================== ÉTAT 1 ===================== -->
+  <div class="step">1 · Toute la manche, météo réelle, plan caché</div>
+  <p class="note">Aucune bannière choisie : tout ce qui est en dessous règle <b>la manche
+  entière</b>, et les deux lancements sont surlignés à égalité. Le menu « Whole round »
+  du bloc Conditions disparaît : c'est ici qu'on choisit.</p>
+
+  <div class="screen">
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Lancements</span><span class="blk-n">2 lancements</span></div>
+      <div class="scope">
+        <span class="chip on">Toute la manche</span>
+        <span class="chip">Lancement 1</span>
+        <span class="chip">Lancement 2</span>
+      </div>
+      <div class="launches">
+        <div class="ban sel">
+          <div class="top"><span>Lancement 1</span><span>☀ Météo réelle</span></div>
+          <div class="row">Météo du 22 mai 1966</div>
+          <div class="sess"><span>Essais · 30 min</span><span>Qualifs · 15 min</span><span>Course · ~1 h</span></div>
+          <span class="start">Start</span>
+        </div>
+        <div class="ban sel">
+          <div class="top"><span>Lancement 2</span><span>☀ Météo réelle</span></div>
+          <div class="row">Météo du 22 mai 1966</div>
+          <div class="sess"><span>Course · ~1 h</span></div>
+          <span class="start">Start</span>
+        </div>
+      </div>
+      <div class="warn">Contenu manquant pour cette manche : 11 &nbsp;<u>Voir la liste</u></div>
+    </section>
+
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Météo <small>· toute la manche</small></span></div>
+      <div class="weather">
+        <div>
+          <div class="seg"><span>Simple</span><span>Plan</span><span class="on">Réelle</span></div>
+          <p class="now">Le 22 mai 1966 à 14 h : 21 °C, vent 9 km/h</p>
+          <p class="source">Lu pour Monaco, Monaco</p>
+          <p class="source">Météo fournie par Open-Meteo.com</p>
+          <div class="reveal"><span class="chev">▸</span> Voir le plan</div>
+          <div class="origin">hérité de la saison</div>
+        </div>
+        <div class="side">
+          <p><b style="color:var(--txt2)">Pas de « Maintenant » ici.</b> Une manche se
+          rejoue à l'identique (CHAMP§13.1) : la météo réelle d'un championnat est
+          toujours celle de la date de l'événement, lue une fois et gardée.</p>
+          <p>La date se règle dans le bloc Événement : le bloc Météo la cite, il ne la
+          redemande pas.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Événement</span></div>
+      <div class="fields">
+        <div class="f"><span class="lbl">Nom</span><div class="input ph">monaco_1966</div></div>
+        <div class="f"><span class="lbl">Date</span><div class="input">22/05/1966 <span class="ico">▦</span></div></div>
+        <div class="f"><span class="lbl">Dans le calendrier</span><span class="btn">Plus tôt</span> <span class="btn">Plus tard</span></div>
+        <div class="f"><span class="lbl">Circuit</span><div style="font-family:var(--mono);font-size:13px;padding-top:8px">monaco_1966</div></div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Conditions <small>· toute la manche</small></span></div>
+      <div class="fields">
+        <div class="f"><span class="lbl">Heure</span><span class="stepper"><b>14,0</b><i>▲<br>▼</i></span><div class="origin">hérité de la saison</div></div>
+        <div class="f"><span class="lbl">Air °C</span><span class="stepper"><b>21</b><i>▲<br>▼</i></span><div class="origin">de la météo</div></div>
+        <div class="f"><span class="lbl">Piste °C</span><span class="stepper"><b>&nbsp;&nbsp;</b><i>▲<br>▼</i></span><div class="origin">de la météo</div></div>
+        <div class="f"><span class="lbl">Multiplicateur</span><span class="stepper"><b>1</b><i>▲<br>▼</i></span><div class="origin">hérité de la saison</div></div>
+        <div class="f"><span class="lbl">État de piste</span><div class="input">Par défaut du jeu <span class="ico">▾</span></div><div class="origin">hérité de la saison</div></div>
+      </div>
+      <p class="note" style="margin-top:14px">Les durées de session quittent ce bloc : elles
+      sont déjà dans Weekend, lancement par lancement, et apparaissaient deux fois.</p>
+    </section>
+
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Weekend</span><span class="blk-n">inchangé</span></div>
+      <p class="note" style="margin:0">… format, lancements et sessions, comme aujourd'hui.</p>
+    </section>
+  </div>
+
+  <!-- ===================== ÉTAT 2 ===================== -->
+  <div class="step">2 · Lancement 2 choisi, météo surchargée, plan montré</div>
+  <p class="note">Un clic sur une bannière (ou sur sa pastille) <b>limite le réglage à ce
+  lancement</b> ; l'autre s'estompe. Ici, la course du lancement 2 reçoit la météo réelle
+  de la veille au soir — la ligne d'origine passe à « surcharge » avec son bouton de
+  retour. « Voir le plan » déplie la même bande à deux étages que l'écran de session ;
+  la course, de durée estimée, est en pointillés.</p>
+
+  <div class="screen">
+    <section class="blk">
+      <div class="scope">
+        <span class="chip">Toute la manche</span>
+        <span class="chip">Lancement 1</span>
+        <span class="chip on">Lancement 2</span>
+      </div>
+      <div class="launches">
+        <div class="ban dim">
+          <div class="top"><span>Lancement 1</span><span>☀ Météo réelle</span></div>
+          <div class="row">Météo du 22 mai 1966</div>
+          <div class="sess"><span>Essais · 30 min</span><span>Qualifs · 15 min</span><span>Course · ~1 h</span></div>
+        </div>
+        <div class="ban wet sel">
+          <div class="top"><span>Lancement 2</span><span>☂ Météo réelle</span></div>
+          <div class="row">Météo du 22 mai 1966 · 19 h</div>
+          <div class="sess"><span>Course · ~1 h</span></div>
+          <span class="tag">surcharge</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Météo <small>· lancement 2</small></span></div>
+      <div class="seg"><span>Simple</span><span>Plan</span><span class="on">Réelle</span></div>
+      <p class="now">Le 22 mai 1966 à 19 h : 17 °C, vent 14 km/h</p>
+      <p class="source">Lu pour Monaco, Monaco · Météo fournie par Open-Meteo.com</p>
+      <div class="reveal"><span class="chev">▾</span> Cacher le plan</div>
+      <div class="band">
+        <div class="slots">
+          <div class="s-few" style="flex:20">Quelques nuages</div>
+          <div class="s-over" style="flex:15">Couvert</div>
+          <div class="s-rain" style="flex:25">Pluie légère</div>
+        </div>
+        <div class="sessrow"><div class="est" style="flex:60">Course · estimée</div></div>
+        <div class="scale"><span>19 h 00</span><span>19 h 20</span><span>19 h 35</span><span>20 h 00</span></div>
+      </div>
+      <div class="origin over">surcharge <a>revenir à la manche</a></div>
+    </section>
+  </div>
+
+  <!-- ===================== ÉTAT 3 ===================== -->
+  <div class="step">3 · Date importée de CM, en texte libre</div>
+  <p class="note">Un championnat importé porte souvent une date que le calendrier ne sait
+  pas lire. <b>Elle reste affichée telle quelle</b>, et rien ne l'efface en silence : le
+  calendrier ne la remplace que si on choisit une date. Tant qu'il n'y en a pas, le bloc
+  Météo dit pourquoi la météo réelle ne se lit pas — à côté du choix, pas seulement dans
+  les anomalies.</p>
+
+  <div class="screen two">
+    <section class="blk">
+      <div class="blk-h"><span class="blk-t">Événement</span></div>
+      <span class="lbl">Date</span>
+      <div class="input ph">jj/mm/aaaa <span class="ico">▦</span></div>
+      <div class="raw">Date importée : <q>Mai 1966</q></div>
+    </section>
+    <section class="blk" style="border-top:none;padding-top:0">
+      <div class="blk-h"><span class="blk-t">Météo</span></div>
+      <div class="seg"><span>Simple</span><span>Plan</span><span class="on">Réelle</span></div>
+      <div class="warn" style="margin-top:0">Choisissez la date de l'événement pour lire sa météo réelle.</div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

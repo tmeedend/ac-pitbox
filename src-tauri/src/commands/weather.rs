@@ -47,6 +47,24 @@ pub async fn weather_now(
     .await
 }
 
+/// The town and country a track names, shown under a reading of a past day
+/// (METEO§14) — a reading now carries its own (`weather_now`). Off the window
+/// thread: it reads the track's files.
+#[tauri::command]
+pub async fn weather_track_place(
+    app: AppHandle,
+    track_id: String,
+    layout: Option<String>,
+) -> Result<Option<String>, String> {
+    off_window(app, move |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        Ok(crate::weather::now::track_place(&ac, &track_id, layout.as_deref()))
+    })
+    .await
+}
+
 /// The weather a track really had on a past day (METEO§14), for a free
 /// session's Live mode — the same reading as a championship round's
 /// (`championship_real_weather`). Off the window thread: it asks a web
