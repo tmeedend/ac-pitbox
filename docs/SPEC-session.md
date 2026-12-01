@@ -511,7 +511,8 @@ météo) ».
   infobulle) : nuit, crépuscule civil, plein jour, avec deux repères cliquables
   à l'heure exacte du lever et du coucher.
 - **La bande ne s'invente pas** : ce sont les entrées que CSP lit (`sun.rs`).
-  Position et fuseau viennent de `extension/config/data_track_params.ini`, puis
+  Position et fuseau viennent de la position placée à la main (§6.5 de
+  `SPEC.md`, fuseau approché), puis de `extension/config/data_track_params.ini`, puis
   de sa copie chez Content Manager, puis des `geotags` du `ui_track.json`
   (toutes les formes rencontrées ; ceux des circuits Kunos, littéralement
   `["lat", "lon"]`, sont ignorés), le fuseau étant alors approché d'après la

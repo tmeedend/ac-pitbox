@@ -511,7 +511,7 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 **« My times »** (RESULTAT§10) est une carte de la colonne de droite, sous le sélecteur de livrée ou de tracé, masquée tant que le mod n'a jamais été roulé.
 
-**Un circuit n'a que deux cartes de données** — « Circuit » (longueur, nombre de tracés et combien une couche en apporte, pays, odomètre) puis « Habillages » —, et la grille n'est pas dictée par le type le plus riche. **La longueur porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`). Le nom du tracé n'entre pas dans la carte : le sélecteur le dit. Le sous-titre de l'en-tête : marque et année pour une voiture, longueur et nombre de tracés pour un circuit.
+**Un circuit n'a que deux cartes de données** — « Circuit » (longueur, nombre de tracés et combien une couche en apporte, pays, odomètre, stands et position, §6.5) puis « Habillages » —, et la grille n'est pas dictée par le type le plus riche. **La longueur porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`). Le nom du tracé n'entre pas dans la carte : le sélecteur le dit. Le sous-titre de l'en-tête : marque et année pour une voiture, longueur et nombre de tracés pour un circuit.
 
 **Le bloc textuel est à sous-onglets** : Description | Notes | l'article Wikipédia (« Le modèle réel » sur une voiture, « Le circuit » sur un circuit). Notes n'est jamais l'onglet par défaut et porte une pastille quand une note existe. **L'onglet Wikipédia est toujours présent** : sans article, il dit lequel des cinq cas s'applique (recherche en cours, rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et propose d'en associer un à la main — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
 
@@ -547,6 +547,40 @@ Page pleine posée sur la liste, comme les autres fiches.
 **Une note se retrouve** : elle entre dans la **recherche plein texte**, la bibliothèque offre « Note contient… », « A une note » et une colonne Note, et un **marqueur ✎** est sur la carte et la ligne, la note en infobulle.
 
 ---
+
+### 6.5 Position d'un circuit
+
+**La carte « Circuit » dit aussi combien de voitures le tracé peut faire partir**
+— « Stands », le `pitboxes` du `ui_track.json` du tracé choisi, « — » s'il ne le
+dit pas — **et où est le circuit** : le lieu (« Biguglia, France ») et « Voir sur
+la carte », qui ouvre OpenStreetMap dans le navigateur du système. Les
+coordonnées ne s'affichent pas : elles ne parlent à personne.
+
+**Les sources, de la plus sûre à la moins sûre** : la position que l'utilisateur
+a donnée, la table de CSP, sa copie dans Content Manager, les `geotags` du mod.
+La position donnée gagne parce que quelqu'un l'a vérifiée. Elle sert partout
+où une position sert : météo réelle (METEO§9.1, METEO§14), lever et coucher du
+soleil (SESSION§3.3), page Online, connecteur IA. Elle n'a pas de fuseau : il
+s'approche d'après la longitude, comme pour des `geotags`.
+
+**Un circuit inconnu se dit « Inconnue », et se place au crayon** : un lieu
+cherché par son nom — le champ part de la ville que nomme le `ui_track.json`,
+et la recherche part d'elle-même —, ou des coordonnées collées depuis une
+carte (degrés décimaux, virgule décimale, ou degrés-minutes-secondes). **Rien
+n'est placé sans un choix** : les homonymes sont courants, et une mauvaise
+ville donne une mauvaise météo que le pilote ne voit pas. La recherche est
+celle d'Open-Meteo, le fournisseur de la météo : gratuite, sans clé. « Revenir
+aux fichiers du circuit » retire la position donnée.
+
+**Rangée dans la base, jamais dans le mod** (règle d'or n°1), par identifiant
+de circuit et sans lien au mod : elle survit à une suppression suivie d'une
+réimportation, et l'export de la bibliothèque l'emporte, arbitrée avec le
+classement (EXPORT§7.4).
+
+**La météo envoie là quand la position lui manque** : en Réelle (maintenant ou
+à une date) et dans le bloc Météo d'une manche, l'échec faute de position
+propose « Placer le circuit », qui ouvre la fiche du circuit sur l'éditeur ; le
+retour ramène à l'écran d'où l'on venait, qui lit de nouveau.
 
 ## 7. Bibliothèque et navigation
 

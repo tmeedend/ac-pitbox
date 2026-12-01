@@ -356,8 +356,9 @@ export interface TrackSun {
   utcOffsetHours: number;
   /** "csp" = data_track_params.ini (ce que le jeu lira), "cm" = la copie de
    * cette table dans les données de Content Manager, "geotags" = position
-   * déclarée par le mod, fuseau approché d'après la longitude. */
-  source: "csp" | "cm" | "geotags";
+   * déclarée par le mod, fuseau approché d'après la longitude ; "user" =
+   * placed by hand (§6.5), timezone approximated the same way. */
+  source: "csp" | "cm" | "geotags" | "user";
   seasonalSetting: number;
   dateBasis: "session" | "today" | "midsummer";
   date: string;

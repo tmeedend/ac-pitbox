@@ -65,6 +65,70 @@ pub async fn weather_track_place(
     .await
 }
 
+/// Where a track is, as its detail shows it (§6.5).
+#[derive(serde::Serialize)]
+pub struct TrackPositionView {
+    /// `None`: no source knows — no real weather, no sunrise.
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
+    pub source: Option<crate::sun::CoordSource>,
+    /// The place shown: the one the user picked, else the files' town.
+    pub place: Option<String>,
+    /// The town the track's files name: where the place search starts.
+    pub search_from: Option<String>,
+}
+
+/// Where a track is and where that comes from (§6.5). Off the window thread:
+/// it reads the track's files and the CSP tables.
+#[tauri::command]
+pub async fn track_position(
+    app: AppHandle,
+    track_id: String,
+    layout: Option<String>,
+) -> Result<TrackPositionView, String> {
+    off_window(app, move |app| {
+        let ac = crate::config::load(app)
+            .ac_install_path
+            .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
+        let layout = layout.as_deref();
+        let found = crate::sun::track_location(&ac, &track_id, layout);
+        Ok(TrackPositionView {
+            latitude: found.as_ref().map(|f| f.latitude),
+            longitude: found.as_ref().map(|f| f.longitude),
+            source: found.map(|f| f.source),
+            place: crate::weather::now::track_place(&ac, &track_id, layout),
+            search_from: crate::weather::now::search_from(&ac, &track_id, layout),
+        })
+    })
+    .await
+}
+
+/// Gives a track the position the user picked, or with `None` takes it back
+/// (§6.5). A short write: kept on the window thread, in the order made.
+#[tauri::command]
+pub fn set_track_position(
+    db: State<Db>,
+    track_id: String,
+    position: Option<crate::track_position::UserPosition>,
+) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::track_position::save(&conn, &track_id, position.as_ref())
+}
+
+/// The places matching a name, to place a track by its town (§6.5). Off the
+/// window thread: it asks a web service.
+#[tauri::command]
+pub async fn search_places(
+    app: AppHandle,
+    query: String,
+    language: String,
+) -> Result<Vec<crate::track_position::PlaceFound>, String> {
+    off_window(app, move |_| {
+        crate::track_position::search_places(&query, &language).map_err(String::from)
+    })
+    .await
+}
+
 /// The weather a track really had on a past day (METEO§14), for a free
 /// session's Live mode — the same reading as a championship round's
 /// (`championship_real_weather`). Off the window thread: it asks a web

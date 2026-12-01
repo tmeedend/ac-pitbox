@@ -532,6 +532,18 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             chosen_at  TEXT NOT NULL
         );
 
+        -- Where a track is, given by the user when its files do not say
+        -- (§6.5), by lowercase track id. **No foreign key, deliberately**:
+        -- a place survives a deletion followed by a reimport. Mirrored in
+        -- memory by `track_position`, whose readers hold no connection.
+        CREATE TABLE IF NOT EXISTS track_position_user (
+            track_id  TEXT PRIMARY KEY,
+            latitude  REAL NOT NULL,
+            longitude REAL NOT NULL,
+            place     TEXT,
+            edited_at TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS wiki_no_match (
             mod_key      TEXT PRIMARY KEY,
             attempted_at TEXT NOT NULL

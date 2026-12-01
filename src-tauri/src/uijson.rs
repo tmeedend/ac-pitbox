@@ -303,6 +303,8 @@ pub struct LayoutItem {
     pub id: String,
     pub name: String,
     pub length: Option<String>,
+    /// How many cars the layout can start (`pitboxes`, §6.3bis).
+    pub pit_boxes: Option<u32>,
     /// Image illustratrice (`preview.png`).
     pub preview: Option<String>,
     /// Tracé (`outline.png`/`map.png`).
@@ -378,12 +380,14 @@ pub fn read_track_detail(dirs: &[PathBuf]) -> TrackDetail {
             description = v.as_ref().and_then(|v| v.get("description").and_then(as_string));
         }
         let length = v.as_ref().and_then(|v| v.get("length").and_then(as_string));
+        let pit_boxes = v.as_ref().and_then(pit_boxes);
         let preview = dirs.iter().find_map(|d| first_file(&of(d), &TRACK_PREVIEW));
         let outline = dirs.iter().find_map(|d| first_file(&of(d), &TRACK_OUTLINE));
         layouts.push(LayoutItem {
             id,
             name,
             length,
+            pit_boxes,
             preview,
             outline,
         });
@@ -697,8 +701,16 @@ mod tests {
     #[test]
     fn pit_boxes_read_as_number_or_string() {
         assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": 25})), Some(25));
-        assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": " 25 "})), Some(25), "a string");
-        assert_eq!(pit_boxes(&serde_json::json!({"pitboxes": "many"})), None, "not a number");
+        assert_eq!(
+            pit_boxes(&serde_json::json!({"pitboxes": " 25 "})),
+            Some(25),
+            "a string"
+        );
+        assert_eq!(
+            pit_boxes(&serde_json::json!({"pitboxes": "many"})),
+            None,
+            "not a number"
+        );
         assert_eq!(pit_boxes(&serde_json::json!({})), None, "absent");
     }
 }

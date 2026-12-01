@@ -56,6 +56,9 @@ pub(crate) fn open_base(app: &App) -> Result<Connection, Box<dyn std::error::Err
     // from whichever startup pass happens to touch a damaged page —
     // and went unnoticed for three days in 2026-09. One line naming
     // the cause, before them.
+    // The positions the user gave tracks, read by callers that hold no
+    // connection (§6.5).
+    crate::track_position::load(&conn);
     match timing::step("setup.quick_check", || overlay::quick_check(&conn)) {
         Ok(v) if v == "ok" => {}
         Ok(v) => log::warn!("overlay.sqlite failed its integrity check: {v}"),

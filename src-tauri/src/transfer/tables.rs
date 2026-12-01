@@ -78,6 +78,9 @@ pub(super) const TABLES: &[(&str, Out, In)] = &[
     // Track categories chosen on the Online page, by track id: a decision of
     // the user's, which no file of either machine could compute again.
     ("online_track_categories", Out::Keep, In::Decide),
+    // Where the user placed a track (§6.5), by track id: a decision of the
+    // user's, as above.
+    ("track_position_user", Out::Keep, In::Decide),
     ("profiles", Out::Profiles, In::Profiles),
     ("profile_entries", Out::Profiles, In::Profiles),
     ("profile_extra_entries", Out::Profiles, In::Profiles),

@@ -1308,7 +1308,7 @@ s'en sert pour ses manches historiques (CHAMP§5.5) ; une session libre la
 choisit dans Réelle.
 
 **La source** est l'archive d'Open-Meteo : sans clé, heure par heure, depuis
-1940. La position vient du géotag du circuit. Le dernier jour lisible est la
+1940. La position est celle du circuit (§6.5 de `SPEC.md`). Le dernier jour lisible est la
 veille, en UTC : l'archive refuse un jour qui n'est pas fini. Une date hors de
 l'archive, un circuit sans position ou un échec réseau ne produisent rien
 d'inventé : la raison s'affiche, et la session part sur la météo simple.

@@ -18,6 +18,8 @@
   import { conditionLabelKey } from "$lib/weather/plans";
   import { archiveHourAt, lastPastDay } from "$lib/weather/pastDay";
   import { realSky, type AmbienceWeather } from "$lib/weather/ambience";
+  import { isNoPosition } from "$lib/detail/trackPosition";
+  import { placeTrack } from "$lib/detail/positionRequest.svelte";
   import {
     LIVE_DEFAULTS,
     weatherNow,
@@ -78,6 +80,9 @@
   let asked = $state(false);
   /** Why the reading failed, when the reason is known (no track position). */
   let nowError = $state("");
+  /** The reading failed for want of the track's position (§6.5), now or on
+   * a past day: the panel offers to place it. */
+  let noPosition = $state(false);
   $effect(() => {
     const track = setup.track_id;
     const layout = setup.track_layout ?? null;
@@ -86,13 +91,14 @@
     const ask = () =>
       void weatherNow(track, layout)
         .then(
-          (n) => ({ n, error: "" }),
-          (e: unknown) => ({ n: null, error: errorText(e) }),
+          (n) => ({ n, error: "", nowhere: false }),
+          (e: unknown) => ({ n: null, error: errorText(e), nowhere: isNoPosition(e) }),
         )
-        .then(({ n, error }) => {
+        .then(({ n, error, nowhere }) => {
           if (stale) return;
           now = n;
           nowError = error;
+          noPosition = nowhere;
           asked = true;
         });
     ask();
@@ -131,6 +137,7 @@
   const reading = $derived(pending > 0);
   async function readDay(date: string, track: string, layout: string | null) {
     pastError = "";
+    noPosition = false;
     asking = `${track}|${layout ?? ""}|${date}`;
     if (!date || !track) {
       setup.weather_archive = null;
@@ -146,6 +153,7 @@
       if (key === asking) {
         setup.weather_archive = null;
         pastError = errorText(e);
+        noPosition = isNoPosition(e);
       }
     } finally {
       pending -= 1;
@@ -232,6 +240,12 @@
   ];
 </script>
 
+{#snippet placeButton()}
+  <button class="btn place" type="button" onclick={() => void placeTrack(setup.track_id)}>
+    {t("weatherPlan.placeTrack")}
+  </button>
+{/snippet}
+
 <div class="live">
   <Seg
     items={[
@@ -249,6 +263,7 @@
       <p class="source">{t("weatherPlan.pastReading")}</p>
     {:else if pastError}
       <p class="source">{pastError}</p>
+      {#if noPosition}{@render placeButton()}{/if}
     {:else if setup.weather_archive && startHour}
       <p class="now">
         {t("weatherPlan.pastAtStart", {
@@ -293,6 +308,7 @@
       <p class="source">{t("weatherPlan.liveSource")}</p>
     {:else if nowError}
       <p class="source">{nowError}</p>
+      {#if noPosition}{@render placeButton()}{/if}
     {:else if asked}
       <p class="source">{t("weatherPlan.liveUnavailable")}</p>
     {/if}
@@ -318,6 +334,9 @@
   .source {
     font-size: 10px;
     color: var(--muted);
+  }
+  .place {
+    align-self: flex-start;
   }
   .txt {
     font-size: 11px;

@@ -58,10 +58,37 @@ fn parse(body: &[u8]) -> Option<WeatherNow> {
     })
 }
 
-/// The town and country a track's `ui_track.json` names — the layout's first,
-/// then the track's. Read only (golden rule 1); `None` when neither names one.
-/// Shown under a reading, now or of a past day (METEO§9.1, METEO§14).
+/// Where a track is, in words: the place the user picked it as (§6.5), else
+/// the town and country its `ui_track.json` names — the layout's first, then
+/// the track's. Read only (golden rule 1); `None` when nothing names one.
+/// Shown under a reading, now or of a past day (METEO§9.1, METEO§14), and in
+/// the track's detail.
 pub fn track_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
+    if let Some(place) = crate::track_position::get(track_id).and_then(|p| p.place) {
+        return Some(place);
+    }
+    file_place(ac_root, track_id, layout)
+}
+
+/// The town and country the track's own files name, whatever the user gave.
+fn file_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
+    file_fields(ac_root, track_id, layout).map(|(city, country)| match (city, country) {
+        (Some(city), Some(country)) => format!("{city}, {country}"),
+        (city, country) => city.or(country).unwrap_or_default(),
+    })
+}
+
+/// What the place search starts from (§6.5): the town the track's files name,
+/// alone — mods write the country in every shape (`France", "Corsica`), and
+/// a query carrying one Open-Meteo cannot read finds nothing at all. The
+/// country only when no town is named.
+pub fn search_from(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<String> {
+    file_fields(ac_root, track_id, layout).and_then(|(city, country)| city.or(country))
+}
+
+/// `city` and `country` of the first `ui_track.json` naming either — the
+/// layout's, then the track's.
+fn file_fields(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Option<(Option<String>, Option<String>)> {
     let ui = ac_root.join("content").join("tracks").join(track_id).join("ui");
     let mut files = Vec::new();
     if let Some(l) = layout.filter(|l| !l.is_empty()) {
@@ -78,8 +105,8 @@ pub fn track_place(ac_root: &Path, track_id: &str, layout: Option<&str>) -> Opti
                 .map(str::to_string)
         };
         match (field("city"), field("country")) {
-            (Some(city), Some(country)) => Some(format!("{city}, {country}")),
-            (city, country) => city.or(country),
+            (None, None) => None,
+            fields => Some(fields),
         }
     })
 }
@@ -161,6 +188,16 @@ mod tests {
             "the layout first"
         );
         assert_eq!(track_place(&ac, "nowhere", None), None, "no file, no place");
+        assert_eq!(
+            search_from(&ac, "lancone", None).as_deref(),
+            Some("Lancone"),
+            "the search starts from the town alone"
+        );
+        assert_eq!(
+            search_from(&ac, "lancone", Some("gp")).as_deref(),
+            Some("Corse"),
+            "the country without a town"
+        );
     }
 
     /// A track without a position says so, rather than showing nothing.

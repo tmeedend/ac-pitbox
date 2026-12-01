@@ -61,6 +61,8 @@ pub enum CoordSource {
     Cm,
     /// `ui_track.json` geotags — a track no table knows about.
     Geotags,
+    /// Given by the user (§6.5): wins over every file, carries no timezone.
+    User,
 }
 
 /// Which date the sun trajectory follows, once `ALLOW_ADJUSTMENTS` has had
@@ -213,9 +215,22 @@ pub fn track_names(ac_install_path: &Path) -> std::collections::HashMap<String, 
     names
 }
 
-/// A track's coordinates: the tables first, the mod's `ui_track.json` last.
+/// A track's coordinates: the position the user gave first (§6.5) — the one a
+/// person checked —, then the tables, the mod's `ui_track.json` last.
 pub fn track_location(ac_install_path: &Path, track_id: &str, layout: Option<&str>) -> Option<TrackLocation> {
-    locate(&params_tables(ac_install_path), ac_install_path, track_id, layout)
+    let found = locate(&params_tables(ac_install_path), ac_install_path, track_id, layout);
+    match crate::track_position::get(track_id) {
+        // The table's name still serves the Online page; its timezone does
+        // not follow a position it did not give.
+        Some(p) => Some(TrackLocation {
+            latitude: p.latitude,
+            longitude: p.longitude,
+            timezone: None,
+            name: found.and_then(|f| f.name),
+            source: CoordSource::User,
+        }),
+        None => found,
+    }
 }
 
 fn locate(

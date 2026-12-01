@@ -71,6 +71,10 @@ pub const REAL_WEATHER_NO_DATE: &str = "errors.realWeatherNoDate";
 pub const REAL_WEATHER_OUT_OF_RANGE: &str = "errors.realWeatherOutOfRange";
 pub const REAL_WEATHER_NO_POSITION: &str = "errors.realWeatherNoPosition";
 pub const REAL_WEATHER_UNREACHABLE: &str = "errors.realWeatherUnreachable";
+// A track's position given by hand (§6.5): coordinates out of range; the
+// place search could not reach Open-Meteo.
+pub const TRACK_POSITION_INVALID: &str = "errors.trackPositionInvalid";
+pub const PLACE_SEARCH_UNREACHABLE: &str = "errors.placeSearchUnreachable";
 // A thumbnail rendered in the game (GRILLE§7.1): `apps/lua/pitbox_shot` is a
 // real folder, not ours; the game never appeared after Content Manager was
 // asked; it was still running at the deadline; or it closed without having

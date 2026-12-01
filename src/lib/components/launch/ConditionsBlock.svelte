@@ -504,12 +504,16 @@
         <div
           class="sky-wrap"
           title={t("launch.sunBandTitle", { date: sun.date }) +
-            (sun.source === "geotags" ? ` — ${t("launch.sunApprox")}` : "")}
+            (sun.source === "geotags"
+              ? ` — ${t("launch.sunApprox")}`
+              : sun.source === "user"
+                ? ` — ${t("launch.sunApproxUser")}`
+                : "")}
         >
           <div class="sky">
             <div
               class="sky-band"
-              class:approx={sun.source === "geotags"}
+              class:approx={sun.source === "geotags" || sun.source === "user"}
               style:background-image={skyGradient(sun)}
             ></div>
             {#if sun.sunrise !== null && sun.sunset !== null}

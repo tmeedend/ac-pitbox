@@ -39,7 +39,8 @@ pub enum Side {
 pub enum Group {
     /// Name given by hand, description.
     Names,
-    /// Brand chosen, category decided, track categories chosen online.
+    /// Brand chosen, category decided, track categories chosen online, track
+    /// placed by hand.
     Classification,
     /// Tech sheet values corrected by hand.
     Tech,
@@ -466,6 +467,12 @@ const DECIDED: &[Decided] = &[
         table: "online_track_categories",
         keys: &["track_id"],
         values: &["categories"],
+        group: Group::Classification,
+    },
+    Decided {
+        table: "track_position_user",
+        keys: &["track_id"],
+        values: &["latitude", "longitude", "place"],
         group: Group::Classification,
     },
 ];

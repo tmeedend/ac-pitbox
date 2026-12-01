@@ -98,6 +98,7 @@ mod techsheet;
 mod testutil;
 mod thumbnails;
 mod timing;
+mod track_position;
 mod trackstates;
 mod transfer;
 mod ui_prefs;
@@ -290,6 +291,9 @@ pub fn run() {
             commands::weather::weather_now,
             commands::weather::weather_past_day,
             commands::weather::weather_track_place,
+            commands::weather::track_position,
+            commands::weather::set_track_position,
+            commands::weather::search_places,
             commands::weather::list_weather_plans,
             commands::weather::save_weather_plan,
             commands::weather::delete_weather_plan,

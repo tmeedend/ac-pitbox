@@ -86,7 +86,7 @@ pub async fn transfer_import(
     off_window(app, move |app| {
         let cfg = crate::config::load(app);
         let rules = crate::rules::load(app);
-        transfer::import(
+        let report = transfer::import(
             &app.state::<Db>(),
             &cfg,
             &places(app)?,
@@ -94,7 +94,13 @@ pub async fn transfer_import(
             Path::new(&path),
             &parts,
             &choices,
-        )
+        )?;
+        // The places the export brought are read without the base (§6.5).
+        match app.state::<Db>().0.lock() {
+            Ok(conn) => crate::track_position::load(&conn),
+            Err(e) => log::warn!("track positions not reread after the import: {e}"),
+        }
+        Ok(report)
     })
     .await
 }

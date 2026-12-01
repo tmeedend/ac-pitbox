@@ -97,6 +97,7 @@ L'export produit une copie de `overlay.sqlite` (`VACUUM INTO`, lecture seule, co
 | `import_decisions` | oui | le journal des décisions d'import (ce que l'app a décidé seule, et pourquoi) : de l'histoire, comme `history` |
 | `forced_extras` | oui | autorisations de remplacer un fichier du jeu : une décision, qui doit survivre comme elle survit à une désactivation |
 | `online_track_categories` | oui | catégories de circuit choisies sur la page Online, par id de circuit : une décision, que l'export emporte et qui l'emporte à l'import |
+| `track_position_user` | oui | position d'un circuit donnée à la main (§6.5 de `SPEC.md`), par id de circuit : une décision, arbitrée avec le classement |
 | `profiles`, `profile_entries`, `profile_extra_entries` | partie Profils | vidées sinon |
 | `media_links` | **non** | rattachements de captures et replays à des fichiers de la machine d'origine, par chemin ; ces fichiers ne voyagent pas |
 | `extra_links`, `game_backups` | **non** | état du dossier du jeu de la machine d'origine (R2) |
@@ -247,7 +248,7 @@ Un mod, une app ou un autre mod **est le même des deux côtés quand il a le m�
 | Groupe | Ce qu'il couvre |
 |---|---|
 | **Noms et textes** | nom repris, description |
-| **Classement** | marque choisie, catégorie décidée, catégories de circuit choisies sur la page Online |
+| **Classement** | marque choisie, catégorie décidée, catégories de circuit choisies sur la page Online, position d'un circuit placé à la main |
 | **Fiche technique** | les valeurs corrigées à la main, champ par champ |
 | **Préférences par mod** | livrée et layout préférés, article Wikipédia choisi |
 

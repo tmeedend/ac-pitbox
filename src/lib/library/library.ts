@@ -194,6 +194,8 @@ export interface LayoutItem {
   id: string;
   name: string;
   length: string | null;
+  /** How many cars the layout can start (`pitboxes`). */
+  pit_boxes: number | null;
   preview: string | null;
   outline: string | null;
 }

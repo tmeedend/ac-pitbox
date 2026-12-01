@@ -19,6 +19,8 @@
   import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
   import { archiveHourAt } from "$lib/weather/pastDay";
   import { weatherTrackPlace } from "$lib/weather/weather";
+  import { isNoPosition } from "$lib/detail/trackPosition";
+  import { placeTrack } from "$lib/detail/positionRequest.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
@@ -74,7 +76,7 @@
   const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round) : null);
   const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round) : false);
   const realKept = $derived(round ? currentReading(round) : null);
-  let reading = $state<{ key: string; error: string | null } | null>(null);
+  let reading = $state<{ key: string; error: string | null; nowhere?: boolean } | null>(null);
   $effect(() => {
     const key = realNeeded;
     if (!key) return;
@@ -92,7 +94,7 @@
       if (reading?.key !== key) return;
       await change((r) => (r.real_weather = archive));
     } catch (e) {
-      if (reading?.key === key) reading = { key, error: errorText(e) };
+      if (reading?.key === key) reading = { key, error: errorText(e), nowhere: isNoPosition(e) };
     }
   }
 
@@ -335,9 +337,17 @@
               {:else if reading?.error}
                 <p class="warnbox">
                   {reading.error}
-                  <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
-                    {t("championship.round.realWeatherRetry")}
-                  </button>
+                  {#if reading.nowhere}
+                    <!-- No position, no point retrying: the track is placed
+                         first (§6.5), and coming back reads again. -->
+                    <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
+                      {t("weatherPlan.placeTrack")}
+                    </button>
+                  {:else}
+                    <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
+                      {t("championship.round.realWeatherRetry")}
+                    </button>
+                  {/if}
                 </p>
               {:else}
                 <p class="note">{t("championship.round.realWeatherReading", { date: round.date ?? "" })}</p>
