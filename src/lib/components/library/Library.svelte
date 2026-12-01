@@ -609,8 +609,9 @@
 
   function select(c: ModCard) {
     selectedId = c.id_interne;
-    // Never into the session (ESPACE§6): its files are not on disk.
-    if (!isPlayable(c)) return;
+    // A mod in the showcase enters the session like any other (ESPACE§6):
+    // the session column says its files are missing and offers them back,
+    // and the launch refuses it. Refusing the click said nothing at all.
     // Restaure les préférences mémorisées de l'entité (skin voiture, layout circuit).
     const sk = isCar ? getPreferredSkin(c.id_interne) : null;
     const lay = !isCar ? getPreferredLayout(c.id_interne) : null;

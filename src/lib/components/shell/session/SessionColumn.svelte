@@ -247,7 +247,7 @@
   const trackInactive = $derived(
     nav.sessionTrack != null && trackDetail != null && !trackDetail.active && !trackDetail.showcase,
   );
-  /** A mod chosen for the session that went into the showcase since (ESPACE§6):
+  /** A mod of the session in the showcase, chosen so or gone there since (ESPACE§6):
    * activating it would be refused, so the column says it and the launch
    * waits for its files. */
   const showcased = $derived(

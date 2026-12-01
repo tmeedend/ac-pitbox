@@ -613,7 +613,8 @@ pub fn launch(conn: &Connection, cfg: &AppConfig, setup: &RaceSetup) -> Result<(
     steam_check()?;
 
     // Nothing in the showcase goes on track (ESPACE R5). The session column
-    // and the opponent picker already leave such mods out; this is the net,
+    // keeps its start button off for such a car or track, the opponent picker
+    // leaves them out; this is the net,
     // checked before anything is activated or written. The player's car and
     // track refuse the session; an opponent is left out of the grid instead
     // (`ready_opponents`).

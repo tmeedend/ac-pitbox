@@ -729,9 +729,8 @@
     if (!detail) return;
     const sk = skins[i];
     if (sk) setPreferredSkin(detail.id_interne, sk);
-    // In the showcase, choosing a livery stays a preference (ESPACE§6); the
-    // car itself never goes into the session.
-    if (detail.showcase) return;
+    // In the showcase too (ESPACE§6): the session column then says what is
+    // missing, as for a click in the library.
     // Marque et année seulement (SPEC SESSION§1) : la livrée a sa propre ligne
     // dans la colonne de session.
     const meta = [detail.brand, detail.year].filter(Boolean).join(" · ");
@@ -768,7 +767,6 @@
     if (!detail?.track) return;
     const l = detail.track.layouts[i];
     if (l) setPreferredLayout(detail.id_interne, l);
-    if (detail.showcase) return;
     // L'auteur seul : le tracé a sa propre ligne, le nom est juste au-dessus.
     const meta = detail.author ?? "";
     pickSession("Track", {

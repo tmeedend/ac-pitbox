@@ -290,7 +290,7 @@ Pour l'export (`EXPORT§`) : une app et un « autre mod » (mannequins et tenues
 | Fiche : Ressources et Ajouts au jeu | Ressources : la notice gardée, s'il y en a une ; Ajouts au jeu : vide |
 | Fiche : activer, choix de version | désactivés, remplacés par « Récupérer les fichiers » |
 | Fiche : showroom Content Manager, régénérer la vignette, exporter le mod | désactivés |
-| Colonne de session, choix de voiture ou de circuit | **exclu**. Si le choix retenu passe en vitrine, la carte le dit et « Démarrer la session » est désactivé avec la raison |
+| Colonne de session, choix de voiture ou de circuit | **entre dans la session** comme un autre, au clic dans la bibliothèque ou au choix d'une livrée ou d'un tracé sur sa fiche : un clic refusé sans un mot laissait croire à une panne. La colonne dit tout de suite qu'il est en vitrine et propose « Récupérer les fichiers », et « Démarrer la session » est désactivé avec la raison — de même pour un choix qui passe en vitrine après coup. Au premier démarrage, Pit Box n'en choisit jamais un d'office |
 | Sélecteur d'adversaires, grilles enregistrées | exclu du vivier ; une grille qui en contient lance sans lui, sans le signaler. La voiture ou le circuit du joueur, eux, refusent la session (`launch::launch`, en filet derrière l'écran) |
 | Mise à jour disponible (CUP) | **affichée normalement** : « Mettre à jour » est le moyen le plus simple de récupérer les fichiers |
 | Activation en masse, profils | le mod est sauté, compté à part : « 3 mods en vitrine ignorés » |
