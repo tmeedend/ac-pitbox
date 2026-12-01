@@ -205,6 +205,12 @@ export interface RaceSetup {
   weather_archive?: WeatherArchive | null;
   /** How long the weather runs when the launch has no known end (METEO§2.2). */
   weather_minutes?: number | null;
+  /** How fast the day goes by, `TimeMultipler` of the preset (SESSION§3.3).
+   * Absent or `null`: real time. */
+  time_multiplier?: number | null;
+  /** Tyre wear and fuel consumption multiplied by `time_multiplier`
+   * (SESSION§3.3). */
+  wear_follows_time?: boolean;
   /** Start wetness and puddles of a Pure plan (METEO§3.2). */
   weather_pure_start?: PureStartOptions;
   time_hours: number;

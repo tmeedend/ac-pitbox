@@ -167,7 +167,9 @@ fn draft_schema() -> Value {
             "race_laps": { "type": "integer" }, "weather": weather,
             "time_hours": { "type": "number", "description": "Start time, decimal hours." },
             "ambient_c": { "type": "integer" }, "road_c": { "type": "integer" },
-            "time_multiplier": { "type": "integer" }
+            "time_multiplier": { "type": "integer" },
+            "weather_minutes": { "type": "integer", "description": "How long the weather runs when a race has no known length, minutes." },
+            "wear_follows_time": { "type": "boolean", "description": "Tyre wear and fuel consumption multiplied by time_multiplier." }
         }
     });
     let grid = json!({

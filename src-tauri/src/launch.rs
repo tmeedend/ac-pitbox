@@ -361,6 +361,11 @@ pub struct RaceSetup {
     /// Chauffe-pneus au départ. Actif quel que soit le type de session.
     #[serde(default)]
     pub tyre_blankets: bool,
+    /// Tyre wear and fuel consumption are multiplied by `time_multiplier`
+    /// (SESSION§3.3): an hour of race driven in a quarter of an hour wears
+    /// and burns an hour's worth. Off in every setup saved before it existed.
+    #[serde(default)]
+    pub wear_follows_time: bool,
     // --- Aides à la conduite (Course uniquement, SESSION§3) ---
     /// Trois états, pas deux (SESSION§3) : une case à cocher ne pouvait pas dire la
     /// différence entre « comme la vraie voiture » et « forcée ».

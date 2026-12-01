@@ -510,6 +510,18 @@ météo) ».
   **datée** (la date effective écrite au-dessus, jamais seulement en
   infobulle) : nuit, crépuscule civil, plein jour, avec deux repères cliquables
   à l'heure exacte du lever et du coucher.
+- **Vitesse du temps** sous la bande : combien de fois plus vite que le temps
+  réel passe la journée, de ×1 à ×60 (`TimeMultipler` du preset). Grisée en
+  Réelle maintenant, dont l'horloge est celle du monde — l'usure et le
+  carburant ne la suivent pas non plus.
+- **« Usure et carburant suivent la vitesse du temps »**, une case de
+  Simulation : cochée, l'usure des pneus et la consommation sont multipliées
+  par la vitesse du temps, pour qu'une course accélérée use et consomme autant
+  qu'une vraie. Le curseur garde le réglage de base ; à côté, ce que le jeu
+  reçoit (« 100 % → 400 % »). **Bornée à ce que Content Manager accepte** —
+  usure ×5, consommation ×50 —, sans quoi il rognerait en silence. En course
+  avec des adversaires, un avertissement le dit : l'IA ne s'arrête pas toujours
+  au stand pour des pneus ou de l'essence. Décochée par défaut.
 - **La bande ne s'invente pas** : ce sont les entrées que CSP lit (`sun.rs`).
   Position et fuseau viennent de la position placée à la main (§6.5 de
   `SPEC.md`, fuseau approché), puis de `extension/config/data_track_params.ini`, puis

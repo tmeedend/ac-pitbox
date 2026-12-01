@@ -49,6 +49,7 @@ function season(): Championship {
         track_state: null,
         time_multiplier: null,
         weather_minutes: null,
+        wear_follows_time: null,
       },
       grid: { type: "qualifying" },
       reverse_second_race_only: false,

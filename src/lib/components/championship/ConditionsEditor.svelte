@@ -62,6 +62,7 @@
   }
 
   const mult = $derived(read("time_multiplier"));
+  const follows = $derived(read("wear_follows_time"));
   const ts = $derived(read("track_state"));
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 
@@ -140,6 +141,28 @@
     {/if}
   </div>
 
+  <!-- Wear and fuel following the clock (SESSION§3.3): only meaningful once
+       the clock runs faster, so shown with it. The rates themselves are the
+       session screen's. -->
+  <div class="cell" title={t("launch.wearFollowsTimeHint")}>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={(follows.value as boolean | null) ?? false}
+        onchange={(e) => onchange("wear_follows_time", e.currentTarget.checked)}
+      />
+      <span class="lbl">{t("launch.wearFollowsTime")}</span>
+    </label>
+    {#if level !== "season"}
+      <span class="origin mono">
+        {t(originKey(follows.from))}{#if follows.from === level}
+          <button class="reset" type="button" onclick={() => onchange("wear_follows_time", undefined)}
+            >{t("championship.origin.reset")}</button
+          >{/if}
+      </span>
+    {/if}
+  </div>
+
   <div class="cell wide">
     <span class="lbl">{t("championship.cond.trackState")}</span>
     <select
@@ -167,6 +190,12 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 14px 18px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
   }
   .cell {
     display: flex;

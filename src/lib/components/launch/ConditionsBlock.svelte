@@ -545,6 +545,20 @@
           </div>
         </div>
       {/if}
+      <!-- How fast the day goes by (SESSION§3.3): the clock's speed, so it
+           sits with the clock. Off with base-live, which keeps the real one. -->
+      <div class="mult" title={clockOff ? offTitle : t("launch.timeMultiplierHint")}>
+        <span class="lbl-key">{t("launch.timeMultiplier")}</span>
+        <NumberStepper
+          value={setup.time_multiplier ?? 1}
+          min={1}
+          max={60}
+          variant="compact"
+          width={60}
+          disabled={clockOff}
+          onchange={(x) => (setup.time_multiplier = x === 1 ? null : x)}
+        />
+      </div>
   </div>
   </div>
   <div class="col">
@@ -834,6 +848,12 @@
      placer au pixel. */
   .time-group {
     margin-top: 14px;
+  }
+  .mult {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
   }
   /* Marges de 5px = demi-largeur du pouce du curseur (voir Slider.svelte) :
      un `input[type=range]` réserve cette moitié à chaque bout, donc une bande

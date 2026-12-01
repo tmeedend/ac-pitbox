@@ -205,6 +205,11 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ("road_c", json!(cond.road_c.value)),
         ("time_multiplier", json!(cond.time_multiplier.value)),
         ("weather_minutes", json!(cond.weather_minutes.value)),
+        // A bool in the setup: not set is not following.
+        (
+            "wear_follows_time",
+            json!(cond.wear_follows_time.value.unwrap_or(false)),
+        ),
         ("weather_live", Value::Null),
         ("compiled_weather", Value::Null),
     ]

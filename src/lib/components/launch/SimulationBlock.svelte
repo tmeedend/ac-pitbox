@@ -16,8 +16,17 @@
   import { type RaceSetup } from "$lib/launch/launch";
   import Slider from "$lib/components/ui/Slider.svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { appliedRates } from "$lib/launch/wearRates";
 
   let { setup }: { setup: RaceSetup } = $props();
+
+  // Wear and fuel following the time multiplier (SESSION§3.3): the slider
+  // keeps the driver's base, the value beside it says what the game gets.
+  const rates = $derived(appliedRates(setup));
+  const shown = (base: number, applied: number) => (rates.factor > 1 ? `${base}% → ${applied}%` : `${base}%`);
+  /** AI cars do not reliably pit for tyres or fuel: in a race, a sped-up wear
+   * can leave them on bald tyres or dry. Said, not prevented. */
+  const aiWarning = $derived(rates.factor > 1 && setup.session_type === "race" && setup.opponents.length > 0);
 </script>
 
 <!-- Tyre blankets sits with the tyres rather than with the aids: it is the
@@ -40,7 +49,7 @@
         value={setup.fuel_rate}
         min={0}
         max={200}
-        display="{setup.fuel_rate}%"
+        display={shown(setup.fuel_rate, rates.fuel)}
         oninput={(v) => (setup.fuel_rate = v)}
       />
       <Slider
@@ -48,7 +57,7 @@
         value={setup.tyre_wear}
         min={0}
         max={200}
-        display="{setup.tyre_wear}%"
+        display={shown(setup.tyre_wear, rates.tyre)}
         oninput={(v) => (setup.tyre_wear = v)}
       />
     </div>
@@ -65,7 +74,13 @@
       <label class="check"
         ><input type="checkbox" bind:checked={setup.ideal_line} /><span>{t("launch.idealLine")}</span></label
       >
+      <label class="check" title={t("launch.wearFollowsTimeHint")}
+        ><input type="checkbox" bind:checked={() => setup.wear_follows_time ?? false, (v) => (setup.wear_follows_time = v)} /><span
+          >{t("launch.wearFollowsTime")}</span
+        ></label
+      >
     </div>
+    {#if aiWarning}<p class="warnbox ai">{t("launch.wearFollowsTimeAi")}</p>{/if}
   </div>
 </section>
 
@@ -83,6 +98,9 @@
     grid-template-columns: repeat(auto-fit, minmax(140px, 220px));
     justify-content: start;
     gap: 10px 16px;
+  }
+  .ai {
+    margin-top: 10px;
   }
   .ticks {
     display: flex;

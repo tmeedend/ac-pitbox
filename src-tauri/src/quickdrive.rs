@@ -31,6 +31,30 @@ fn track_id(s: &RaceSetup) -> String {
     }
 }
 
+/// The highest rates Content Manager accepts, in percent: it clamps
+/// `TyreWear` to 0–5 and `FuelConsumption` to 0–50 when it reads a preset
+/// (`AssistsViewModelBase.cs` of actools). Mirrored by `WEAR_MAX`/`FUEL_MAX`
+/// of `src/lib/launch/wearRates.ts`, which shows what is applied.
+const TYRE_WEAR_MAX: f64 = 500.0;
+const FUEL_RATE_MAX: f64 = 5000.0;
+
+/// The tyre wear and fuel rates sent to the game, in percent: the screen's,
+/// multiplied by the time multiplier when they follow it (SESSION§3.3), and
+/// bounded by what CM accepts — beyond, it would clamp them silently.
+pub(crate) fn applied_rates(s: &RaceSetup) -> (f64, f64) {
+    // Real weather now runs on the world's clock (base-live): no faster day
+    // for the rates to follow.
+    let factor = if s.wear_follows_time && s.weather_live.is_none() {
+        s.time_multiplier.unwrap_or(1).max(1) as f64
+    } else {
+        1.0
+    };
+    (
+        (s.tyre_wear as f64 * factor).min(TYRE_WEAR_MAX),
+        (s.fuel_rate as f64 * factor).min(FUEL_RATE_MAX),
+    )
+}
+
 /// Assists (SESSION§3) : dégâts/carburant/pneus/aides, valables quel que soit le
 /// type de session. `Damage` en pourcentage direct (0-100, comme notre champ) ;
 /// `TyreWear`/`FuelConsumption` en multiplicateur de taux (1.0 = 100%, notre
@@ -40,6 +64,7 @@ fn track_id(s: &RaceSetup) -> String {
 /// le launcher d'AC déclare lui-même — `0` Off, `1` Factory, `2` On, voir
 /// `AssistLevel`.
 fn build_assists(s: &RaceSetup) -> Value {
+    let (tyre_wear, fuel_rate) = applied_rates(s);
     json!({
         "IdealLine": s.ideal_line,
         "AutoBlip": false,
@@ -52,8 +77,8 @@ fn build_assists(s: &RaceSetup) -> Value {
         "TractionControl": s.traction_control.to_ac(),
         "VisualDamage": true,
         "Damage": s.damage as f64,
-        "TyreWear": s.tyre_wear as f64 / 100.0,
-        "FuelConsumption": s.fuel_rate as f64 / 100.0,
+        "TyreWear": tyre_wear / 100.0,
+        "FuelConsumption": fuel_rate / 100.0,
         "TyreBlankets": s.tyre_blankets,
     })
 }
@@ -663,6 +688,7 @@ mod tests {
             fuel_rate: 100,
             tyre_wear: 100,
             tyre_blankets: false,
+            wear_follows_time: false,
             abs: AssistLevel::Factory,
             traction_control: AssistLevel::Factory,
             ideal_line: false,
@@ -1152,6 +1178,32 @@ mod tests {
         assert_eq!(grid_of(&s)["StartingPosition"], 6, "bounded to the last rank");
         s.start_position = Some(0);
         assert_eq!(grid_of(&s)["StartingPosition"], 1, "ranks start at 1");
+    }
+
+    /// SESSION§3.3: following the time multiplier, wear and consumption are
+    /// multiplied by it, and bounded by what CM accepts; not following, or at
+    /// real time, they are the screen's.
+    #[test]
+    fn wear_and_fuel_follow_the_time_multiplier_when_asked() {
+        let assists = |s: &RaceSetup| -> Value {
+            serde_json::from_str(preset_value(s)["AssistsData"].as_str().unwrap()).unwrap()
+        };
+        let mut s = base_setup(SessionType::Race);
+        s.tyre_wear = 100;
+        s.fuel_rate = 100;
+        s.time_multiplier = Some(4);
+        assert_eq!(assists(&s)["TyreWear"], 1.0, "not following: the screen's");
+        s.wear_follows_time = true;
+        assert_eq!(assists(&s)["TyreWear"], 4.0, "four times faster, four times the wear");
+        assert_eq!(assists(&s)["FuelConsumption"], 4.0);
+        s.time_multiplier = Some(8);
+        assert_eq!(assists(&s)["TyreWear"], 5.0, "bounded by what CM accepts");
+        assert_eq!(assists(&s)["FuelConsumption"], 8.0, "fuel goes much higher");
+        s.time_multiplier = None;
+        assert_eq!(assists(&s)["TyreWear"], 1.0, "real time: unchanged");
+        s.time_multiplier = Some(4);
+        s.weather_live = Some(Default::default());
+        assert_eq!(assists(&s)["TyreWear"], 1.0, "real weather now keeps the real clock");
     }
 
     /// CHAMP§5.3: the time multiplier reaches the preset; absent, real time as

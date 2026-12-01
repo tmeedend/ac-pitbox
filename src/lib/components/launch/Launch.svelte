@@ -476,7 +476,7 @@
     void [setup.ai_level, setup.ai_spread, setup.aggression, setup.aggression_spread, setup.start_mode, setup.ghost_advantage,
       grid.count, grid.filters, grid.query, grid.pinned,
       setup.laps,
-      setup.time_hours, setup.penalties, setup.jump_start_penalty, setup.grip, setup.track_state,
+      setup.time_hours, setup.time_multiplier, setup.wear_follows_time, setup.weather_minutes, setup.penalties, setup.jump_start_penalty, setup.grip, setup.track_state,
       setup.practice_enabled, setup.practice_minutes, setup.qualify_minutes,
       setup.ghost_car, setup.practice_start, setup.damage, setup.fuel_rate, setup.tyre_wear, setup.tyre_blankets,
       selectedIntent, season, setup.weather_plan, setup.weather_pure_start, setup.weather_live,

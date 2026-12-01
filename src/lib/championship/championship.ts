@@ -35,6 +35,8 @@ export interface SeasonConditions {
   time_multiplier: number | null;
   /** How long the weather runs when a race has no known length (METEO§2.2). */
   weather_minutes?: number | null;
+  /** Tyre wear and fuel consumption follow the time multiplier (SESSION§3.3). */
+  wear_follows_time?: boolean | null;
 }
 
 /** What a round or a launch overrides; an absent field is inherited. */
@@ -49,6 +51,7 @@ export type ConditionOverrides = Partial<{
   track_state: unknown;
   time_multiplier: number;
   weather_minutes: number;
+  wear_follows_time: boolean;
 }>;
 
 export interface Session {

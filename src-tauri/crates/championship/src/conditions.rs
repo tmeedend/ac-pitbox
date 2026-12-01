@@ -54,6 +54,9 @@ pub struct SeasonConditions {
     /// How long the weather runs when a race has no known length, in minutes
     /// (METEO§2.2, CHAMP§5.5). `None`: an hour.
     pub weather_minutes: Option<u32>,
+    /// Tyre wear and fuel consumption multiplied by the time multiplier
+    /// (CHAMP§5.3, SESSION§3.3). `None`: they are not.
+    pub wear_follows_time: Option<bool>,
 }
 
 impl Default for SeasonConditions {
@@ -69,6 +72,7 @@ impl Default for SeasonConditions {
             track_state: None,
             time_multiplier: None,
             weather_minutes: None,
+            wear_follows_time: None,
         }
     }
 }
@@ -97,6 +101,8 @@ pub struct ConditionOverrides {
     pub time_multiplier: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub weather_minutes: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wear_follows_time: Option<bool>,
 }
 
 impl ConditionOverrides {
@@ -133,6 +139,7 @@ pub struct Resolved {
     pub track_state: Sourced<Option<serde_json::Value>>,
     pub time_multiplier: Sourced<Option<u32>>,
     pub weather_minutes: Sourced<Option<u32>>,
+    pub wear_follows_time: Sourced<Option<bool>>,
 }
 
 fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T> {
@@ -179,6 +186,11 @@ pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, launch: &C
         track_state: opt(&season.track_state, &round.track_state, &launch.track_state),
         time_multiplier: opt(&season.time_multiplier, &round.time_multiplier, &launch.time_multiplier),
         weather_minutes: opt(&season.weather_minutes, &round.weather_minutes, &launch.weather_minutes),
+        wear_follows_time: opt(
+            &season.wear_follows_time,
+            &round.wear_follows_time,
+            &launch.wear_follows_time,
+        ),
     }
 }
 
@@ -269,6 +281,33 @@ mod tests {
                 .unwrap()
                 .contains("weather_minutes"),
             "an override without it writes nothing"
+        );
+    }
+
+    /// CHAMP§5.3: whether wear follows the time multiplier reads from a file
+    /// written before it existed as not set, and a launch's own choice wins
+    /// over the round's.
+    #[test]
+    fn wear_following_time_reads_from_older_files_and_inherits() {
+        let season: SeasonConditions = serde_json::from_str(r#"{"practice_min":20,"race_laps":10}"#).unwrap();
+        assert_eq!(season.wear_follows_time, None, "an older season sets none");
+        let round = ConditionOverrides {
+            wear_follows_time: Some(true),
+            ..ConditionOverrides::default()
+        };
+        let launch = ConditionOverrides {
+            wear_follows_time: Some(false),
+            ..ConditionOverrides::default()
+        };
+        let r = resolve(&season, &round, &ConditionOverrides::default());
+        assert_eq!(
+            (r.wear_follows_time.value, r.wear_follows_time.from),
+            (Some(true), Origin::Round)
+        );
+        let l = resolve(&season, &round, &launch);
+        assert_eq!(
+            (l.wear_follows_time.value, l.wear_follows_time.from),
+            (Some(false), Origin::Launch)
         );
     }
 }

@@ -192,8 +192,10 @@ toutes le disent.
 ### 5.3 Réglages de saison, surcharges de manche
 
 Les réglages communs — durées de session, règle de grille, plan météo, heure,
-températures, état de piste, multiplicateur de temps — vivent au niveau de la
-saison. Une manche les hérite et peut les surcharger, et un lancement de même.
+températures, état de piste, multiplicateur de temps, usure et carburant qui
+le suivent (`SESSION§3.3`) — vivent au niveau de la saison. Une manche les
+hérite et peut les surcharger, et un lancement de même. Les taux d'usure et de
+consommation eux-mêmes restent ceux de l'écran de session.
 
 **Les durées de session se surchargent dans le week-end** (§6), session par
 session, pas dans les conditions de la manche : elles y figuraient deux fois.
