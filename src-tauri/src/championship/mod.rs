@@ -103,6 +103,25 @@ pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
     Ok(c)
 }
 
+/// A new draft from an existing season (CHAMP§3.1): its definition, its
+/// picture and the sources proposed for its content (MCP§8), none of its
+/// results or penalties. Not the connector's mark: the copy is the user's.
+pub fn duplicate(conn: &Connection, id: &str, name: &str) -> Result<Championship, String> {
+    let source = load(conn, id)?;
+    let copy = pitbox_championship::copy::duplicate(&source, name, &mut new_id, &mut new_seed);
+    let image = overlay::championship_image(conn, id).map_err(|e| e.to_string())?;
+    let sources = overlay::championship_sources(conn, id).map_err(|e| e.to_string())?;
+    overlay::in_savepoint(conn, || {
+        overlay::save_championship(conn, &copy, &now())?;
+        if let Some(img) = image.as_deref() {
+            overlay::set_championship_image(conn, &copy.id, Some(img))?;
+        }
+        overlay::set_championship_sources(conn, &copy.id, &sources)
+    })
+    .map_err(|e| e.to_string())?;
+    Ok(copy)
+}
+
 /// What the season screen paints a round with (CHAMP§5.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -459,4 +478,152 @@ pub fn return_view(conn: &Connection, launch_id: i64) -> Result<Option<ReturnVie
         finished: over,
         music: champ.settings.music.clone(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pitbox_championship::format::SessionKind;
+    use pitbox_championship::model::{Entry, PenaltyKind, PenaltySource, Round};
+
+    fn entry(id: &str) -> Entry {
+        Entry {
+            id: id.into(),
+            is_player: id == "me",
+            driver_name: String::new(),
+            nationality: None,
+            car_id: "car".into(),
+            skin: None,
+            team_id: None,
+            ballast: 0,
+            restrictor: 0,
+            ai_level: None,
+            aggression: None,
+            hand_edited: Vec::new(),
+        }
+    }
+
+    /// CHAMP§3.1: a duplicate is a new draft with the source's definition and
+    /// picture, and none of its results or penalties; the source is untouched.
+    #[test]
+    fn a_duplicate_starts_the_season_anew() {
+        let dir = crate::testutil::temp_dir("champ-duplicate");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut src = create(&conn, "Season").unwrap();
+        src.state = ChampionshipState::Active;
+        src.entries = vec![entry("me"), entry("ai")];
+        src.rounds = vec![Round {
+            id: "rd-1".into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            name: Some("Belgian GP".into()),
+            overrides: Default::default(),
+            weather_seed: 1,
+            real_weather: None,
+            format_overridden: false,
+            launches: pitbox_championship::format::Template::GrandPrix
+                .launches()
+                .iter()
+                .map(|l| l.to_launch())
+                .collect(),
+        }];
+        overlay::save_championship(&conn, &src, "t").unwrap();
+        overlay::set_championship_image(&conn, &src.id, Some(b"jpeg")).unwrap();
+        let line = ResultLine {
+            round_id: "rd-1".into(),
+            launch: 0,
+            session: 2,
+            kind: SessionKind::Race,
+            entry_id: "me".into(),
+            position: 1,
+            laps: 10,
+            best_lap_ms: None,
+            total_ms: 1,
+            dnf: false,
+        };
+        overlay::insert_championship_results(
+            &conn,
+            &src.id,
+            &[StoredResult {
+                id: "res-1".into(),
+                line,
+                session_id: None,
+                launch_seed: None,
+                recorded_at: "t".into(),
+            }],
+        )
+        .unwrap();
+        let penalty = Penalty {
+            id: "pen-1".into(),
+            entry_id: "ai".into(),
+            round_id: "rd-1".into(),
+            launch: 0,
+            session: 2,
+            kind: PenaltyKind::Disqualified,
+            reason: String::new(),
+            source: PenaltySource::Manual,
+        };
+        overlay::insert_championship_penalty(&conn, &src.id, &penalty, "t").unwrap();
+        let link = overlay::ProposedSource {
+            kind: "car".into(),
+            id: "car".into(),
+            name: "Car".into(),
+            url: "https://example.com/car".into(),
+            client: "Claude".into(),
+        };
+        overlay::set_championship_sources(&conn, &src.id, std::slice::from_ref(&link)).unwrap();
+        let proposal = overlay::Proposal {
+            client: "Claude".into(),
+            digest: "digest".into(),
+        };
+        overlay::set_championship_proposal(&conn, &src.id, &proposal).unwrap();
+
+        let copy = duplicate(&conn, &src.id, "Season (copy)").unwrap();
+        let stored = load(&conn, &copy.id).unwrap();
+        assert_eq!(stored, copy, "the copy is saved as returned");
+        assert_eq!(stored.state, ChampionshipState::Draft);
+        assert_eq!(
+            stored.rounds[0].name.as_deref(),
+            Some("Belgian GP"),
+            "the calendar came"
+        );
+        assert_eq!(stored.entries.len(), 2, "the entries came");
+        assert!(
+            overlay::list_championship_results(&conn, &copy.id).unwrap().is_empty(),
+            "no results"
+        );
+        assert!(
+            overlay::list_championship_penalties(&conn, &copy.id)
+                .unwrap()
+                .is_empty(),
+            "no penalties"
+        );
+        assert_eq!(
+            overlay::championship_image(&conn, &copy.id).unwrap().as_deref(),
+            Some(&b"jpeg"[..]),
+            "the picture came"
+        );
+        assert_eq!(
+            overlay::championship_sources(&conn, &copy.id).unwrap(),
+            vec![link],
+            "the sources proposed for its content came (MCP§8)"
+        );
+        let summary = |id: &str| {
+            overlay::list_championships(&conn)
+                .unwrap()
+                .into_iter()
+                .find(|s| s.id == id)
+                .unwrap()
+        };
+        assert_eq!(
+            summary(&copy.id).proposed_by,
+            None,
+            "the copy is the user's, not the connector's"
+        );
+        assert_eq!(summary(&src.id).proposed_by.as_deref(), Some("Claude"));
+        assert_eq!(load(&conn, &src.id).unwrap(), src, "the source is untouched");
+        assert_eq!(overlay::list_championship_results(&conn, &src.id).unwrap().len(), 1);
+        assert_eq!(overlay::list_championship_penalties(&conn, &src.id).unwrap().len(), 1);
+    }
 }

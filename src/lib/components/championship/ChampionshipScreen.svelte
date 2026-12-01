@@ -13,6 +13,7 @@
   import {
     championshipImage,
     deleteChampionship,
+    duplicateChampionship,
     setChampionshipImage,
     setChampionshipState,
   } from "$lib/championship/championship";
@@ -96,6 +97,19 @@
     }
   }
 
+  /** A new draft from this season, opened in its place (CHAMP§3.1). */
+  async function duplicate() {
+    if (!c) return;
+    try {
+      const copy = await duplicateChampionship(id, t("championship.season.copyName", { name: c.name }));
+      await refreshChampionships();
+      nav.openPack = null;
+      nav.openFull = copy.id;
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
   async function remove() {
     if (!c) return;
     const ok = await confirm(t("championship.season.deleteConfirm", { name: c.name }), {
@@ -135,6 +149,9 @@
             </button>
           {/if}
           <button class="btn" type="button" onclick={() => void pickImage()}>{t("championship.season.image")}</button>
+          <button class="btn" type="button" onclick={() => void duplicate()}>
+            {t("championship.season.duplicate")}
+          </button>
           <button class="btn btn-ghost" type="button" onclick={() => void remove()}>
             {t("championship.season.delete")}
           </button>

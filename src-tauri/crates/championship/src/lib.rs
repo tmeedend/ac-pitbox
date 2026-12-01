@@ -14,9 +14,11 @@
 //! - `hierarchy`: ballast and restrictor spread over the teams.
 //! - `validate`: what keeps a round from running, as data rather than sentences.
 //! - `champ`: reading a Content Manager `.champ` and its sidecar.
+//! - `copy`: a season duplicated into a new draft.
 
 pub mod champ;
 pub mod conditions;
+pub mod copy;
 pub mod format;
 pub mod grid;
 pub mod hierarchy;

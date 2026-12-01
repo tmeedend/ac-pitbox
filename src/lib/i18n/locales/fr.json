@@ -3775,6 +3775,8 @@
       "reopen": "Rouvrir",
       "image": "Image…",
       "pickImage": "L'image du championnat",
+      "duplicate": "Dupliquer",
+      "copyName": "{name} (copie)",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque."
     },

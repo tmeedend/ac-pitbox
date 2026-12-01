@@ -263,6 +263,7 @@ pub fn run() {
             commands::mcp::mcp_install_claude,
             commands::championship::championship_view,
             commands::championship::championship_create,
+            commands::championship::championship_duplicate,
             commands::championship::championship_save,
             commands::championship::championship_delete,
             commands::championship::championship_set_state,

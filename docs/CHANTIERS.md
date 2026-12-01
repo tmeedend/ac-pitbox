@@ -57,6 +57,8 @@ de reprendre. En cas d'écart, la spec fait foi.
       - le multiplicateur de temps d'un plan Pure (CHAMP§16), non testé ;
       - une grille fixe saisie à la main : la règle existe dans le modèle, pas
         encore son éditeur (on ne la choisit pas à l'écran).
+      - dupliquer un championnat (CHAMP§3.1, 2026-12-01) : fait et testé
+        côté Rust, bouton pas regardé à l'écran ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son

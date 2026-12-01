@@ -86,6 +86,28 @@ saison sans la lancer.
 dans une même saison sont normales (Red Bull Ring en F1 2020 ; les deux
 Sachsenring de *Gems from the East*).
 
+### 3.1 Dupliquer un championnat
+
+« Dupliquer », dans l'en-tête d'un championnat, en fait un nouveau **brouillon**
+nommé « *nom* (copie) » et l'ouvre. Une saison préparée sert ainsi de point de
+départ à la suivante sans repartir de zéro.
+
+- **La définition vient** : description, auteur, règlement, écuries engagées,
+  réglages de saison (format, conditions, grille, IA, musique), calendrier avec
+  ses surcharges et ses formats de manche, engagés, générateur, image, et les
+  sources proposées pour le contenu qui manque (`MCP§8`).
+- **La marque « proposé par » ne vient pas** : la copie est à l'utilisateur, le
+  connecteur IA ne peut pas la réécrire (`MCP§5`).
+- **L'avancement ne vient pas** : ni résultats, ni pénalités, donc ni
+  classement ; la copie est un brouillon quel que soit l'état de la source, qui
+  reste intacte.
+- **Les manches et les engagés reçoivent de nouveaux identifiants** ; une grille
+  saisie à la main suit ses engagés.
+- **Les graines météo sont tirées à nouveau** : une nouvelle saison tire sa propre
+  météo (§13.1).
+- **La météo réelle lue pour une manche est gardée** : c'est un fait de son
+  circuit et de sa date, pas un tirage, et la copie n'a pas à la relire (§5.5).
+
 ## 4. Les écuries
 
 Une écurie est **une entité de bibliothèque**, au même rang que les marques, les
