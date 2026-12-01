@@ -129,9 +129,25 @@ lent qu'un tour lancé ; 1,08 est un point de départ à ajuster). Source :
 l'historique de Pit Box pour ce couple circuit / voiture ; à défaut, celui du
 circuit toutes voitures confondues.
 
-Sans aucun historique, pas d'estimation inventée : `duration_min` vaut 0,
-`estimated` reste `true`, l'interface affiche la course comme indéterminée et la
-validation émet `RaceDurationUnknown`.
+**Sans historique sur ce circuit, le tour est simulé** sur la spline de l'IA du
+circuit (`ai/fast_lane.ai`, celle du layout d'abord) avec le rapport poids /
+puissance de la voiture, lu sur sa fiche technique. Le modèle est celui du
+point matériel : dans un virage, la vitesse est bornée par l'adhérence
+(`v² = μ·g·r`, le rayon tiré de la spline) ; entre deux virages, la voiture
+accélère selon sa puissance, moins la traînée, et freine à temps pour le
+suivant. Le temps simulé est ensuite **ramené au rythme du joueur** : un
+facteur unique, la médiane de *temps réel / temps simulé* sur ses douze
+derniers couples voiture-circuit roulés, borné entre 0,7 et 1,5 — à défaut,
+le modèle seul. Calculé à la volée, rien n'est stocké.
+
+Un temps réellement roulé passe toujours avant la simulation : celui de la
+voiture, puis celui de n'importe quelle voiture sur ce circuit. Le champ « temps
+au tour » de l'en-tête de la spline n'est pas lu : il vaut 0 dans les 58
+splines d'une installation relevées (2026-11-30), celles de Kunos comprises.
+
+Sans spline ni rapport poids / puissance, pas d'estimation inventée :
+`duration_min` vaut 0, `estimated` reste `true`, l'interface affiche la course
+comme indéterminée et la validation émet `RaceDurationUnknown`.
 
 **Un `SessionSpan` estimé doit être visuellement distinct** — pointillés, gris
 atténué — et accompagné d'une ligne disant que la bascule peut se décaler de
@@ -1239,7 +1255,7 @@ désinstallé relève de `PurePlanButPureMissing`, qui bloque.
 | Portée d'un plan | Un lancement du jeu (§1) — contrainte du moteur |
 | Porteur de la référence | Le lancement ; une manche en contient un ou plusieurs (§1.1, §12) |
 | Météo par session AC | Impossible ; se simule par le temps, bande à deux étages (§2) |
-| Durée de course | Estimée depuis l'historique, jamais inventée, toujours signalée (§2.2) |
+| Durée de course | Estimée depuis l'historique, sinon simulée sur la spline de l'IA et ramenée au rythme du joueur ; jamais inventée, toujours signalée (§2.2) |
 | Contrôleurs | Liste fermée de sept, codés explicitement ; `base-schedule` seul joue un plan Pit Box (§3) |
 | Contrôleur inconnu | Listé sans réglages, jamais interprété (§3.4) |
 | Sans Pure ni Sol | Rien ne disparaît ; créneaux égaux (au besoin par découpage, §11) et rebouclage imposés dans tous les cas (§3) |

@@ -148,7 +148,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       Date passée » en session libre (METEO§14), commande `weather_past_day`,
       heures fusionnées en créneaux inégaux quand Pure joue la journée ; une
       manche de championnat en profite aussi. Pas regardé à l'écran.
-      **Reste** : l'estimation de durée sans historique (lot 6).
+      **Lot 6 fait** : tour simulé sur la spline de l'IA quand aucun temps
+      n'existe (METEO§2.2) ; le champ temps de l'en-tête vaut 0 partout
+      (58 splines), la piste a été la simulation plutôt que la vitesse
+      moyenne du correctif. Mesuré à 2,5 kg/ch contre des temps de GT3 :
+      3 à 11 % trop lent, ordre des circuits respecté ; le facteur de
+      recalage corrige le biais dès que des tours réels existent. **Reste** :
+      un premier lancement réel de tout le chantier (plan Pit Box sur Pure,
+      date passée, plan généré libre), et régler `GRIP_G` / `BRAKING_G` sur
+      de vrais temps si le biais reste visible.
       L'éditeur pose désormais une durée par créneau (METEO§9.1), et en
       Live « Date passée » c'est le champ Date de la session qui choisit le
       jour (METEO§14).

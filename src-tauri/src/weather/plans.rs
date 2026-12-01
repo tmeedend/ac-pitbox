@@ -171,9 +171,17 @@ fn planned(
 }
 
 /// The sessions of this setup on the minutes axis, the race estimated from the
-/// lap history (METEO§2.2).
-fn timeline_of(conn: &Connection, setup: &RaceSetup) -> Vec<SessionSpan> {
-    session_timeline(&launch_shape(setup), best_lap_ms(conn, setup))
+/// lap history, else from a lap simulated on the track's spline (METEO§2.2).
+/// A lap actually driven always wins; the simulation is only asked for when
+/// there is a race to estimate.
+fn timeline_of(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<SessionSpan> {
+    let shape = launch_shape(setup);
+    let lap = best_lap_ms(conn, setup).or_else(|| {
+        shape.race_laps?;
+        let layout = setup.track_layout.as_deref().filter(|l| !l.is_empty());
+        super::laptime::simulated_lap_ms(conn, ac_root, &setup.car_id, &setup.track_id, layout)
+    });
+    session_timeline(&shape, lap)
 }
 
 /// What the session screen shows of the setup's plan before launching: the
@@ -204,7 +212,7 @@ pub fn preview_for(
     setup: &RaceSetup,
     usage: PlanUsage,
 ) -> WeatherPreview {
-    let timeline = timeline_of(conn, setup);
+    let timeline = timeline_of(conn, ac_root, setup);
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     if let Some(live) = &setup.weather_live {
         return WeatherPreview {
@@ -261,7 +269,7 @@ pub fn prepare_launch_weather(
     if let Some(live) = setup.weather_live {
         return prepare_live(ac_root, setup, &live);
     }
-    let timeline = timeline_of(conn, setup);
+    let timeline = timeline_of(conn, ac_root, setup);
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline, &ctx) else {
         if setup.weather_archive.is_some() {

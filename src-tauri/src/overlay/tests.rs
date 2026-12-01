@@ -28,6 +28,7 @@ fn every_listing_runs_on_a_fresh_database() {
     list_championship_results(&conn, "x").expect("championship_result");
     list_championship_penalties(&conn, "x").expect("championship_penalty");
     list_teams(&conn).expect("team");
+    recent_best_laps(&conn, 3).expect("session_results best laps");
     list_user_rulesets(&conn).expect("championship_ruleset");
     load_championship(&conn, "x").expect("championship rounds and entries");
     championship_proposal(&conn, "x").expect("championship proposal");

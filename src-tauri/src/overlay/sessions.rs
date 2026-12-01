@@ -239,6 +239,36 @@ pub fn track_best_lap(conn: &Connection, track_id: &str, layout: Option<&str>) -
     )
 }
 
+/// One car's best lap on one track layout.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BestLap {
+    pub car_id: String,
+    pub track_id: String,
+    pub layout: Option<String>,
+    pub best_lap_ms: i64,
+}
+
+/// The best lap of each car on each track layout driven, the most recently
+/// driven first, at most `limit` of them — what a simulated lap is measured
+/// against (METEO§2.2).
+pub fn recent_best_laps(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<BestLap>> {
+    let mut stmt = conn.prepare(
+        "SELECT car_id, track_id, NULLIF(track_layout, ''), MIN(best_lap_ms) FROM session_results
+         WHERE best_lap_ms IS NOT NULL
+         GROUP BY car_id, track_id, COALESCE(track_layout, '')
+         ORDER BY MAX(id) DESC LIMIT ?1",
+    )?;
+    let rows = stmt.query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |r| {
+        Ok(BestLap {
+            car_id: r.get(0)?,
+            track_id: r.get(1)?,
+            layout: r.get(2)?,
+            best_lap_ms: r.get(3)?,
+        })
+    })?;
+    rows.collect()
+}
+
 /// Whether a copy of CM's was read already.
 pub fn cm_file_seen(conn: &Connection, file: &str) -> rusqlite::Result<bool> {
     conn.query_row("SELECT 1 FROM cm_session_files WHERE file = ?1", [file], |_| Ok(()))

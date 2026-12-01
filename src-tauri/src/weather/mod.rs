@@ -10,6 +10,7 @@
 
 pub mod archive;
 pub mod context;
+pub mod laptime;
 pub mod now;
 pub mod plans;
 pub mod pure;
