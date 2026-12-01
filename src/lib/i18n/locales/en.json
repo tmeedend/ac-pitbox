@@ -3646,6 +3646,7 @@
     "showPlan": "Show the plan",
     "hidePlan": "Hide the plan",
     "liveWhenPast": "On a date",
+    "pastDateWhere": "Pick the date in the {section} section.",
     "pastReading": "Reading the archive…",
     "pastAtStart": "At the start: {temp} °C, wind {speed} km/h",
     "estimateTitle": "Estimated from the best known lap on this track",

@@ -3646,6 +3646,7 @@
     "showPlan": "Voir le plan",
     "hidePlan": "Cacher le plan",
     "liveWhenPast": "À une date",
+    "pastDateWhere": "La date se choisit dans la section {section}.",
     "pastReading": "Lecture de l'archive…",
     "pastAtStart": "Au départ : {temp} °C, vent {speed} km/h",
     "estimateTitle": "Estimée sur le meilleur tour connu sur ce circuit",

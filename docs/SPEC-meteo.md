@@ -1319,12 +1319,15 @@ gardée dans la session (`weather_archive`), relue quand le circuit change.
 
 **La session est la date** (§8) : le jour se choisit dans le champ Date de la
 session, de 1940 à la veille — passer en « À une date » le vide, la date du
-jour laissée par « Maintenant » n'étant pas un jour passé. Une fois le jour lu,
+jour laissée par « Maintenant » n'étant pas un jour passé. Ce champ est dans la
+section Saison, une colonne plus loin : l'onglet le dit sous ses deux choix. Une fois le jour lu,
 l'air et le vent sont ceux de l'heure de départ, et suivent quand on change
 l'heure. L'heure et la date restent au choix — une tuile de saison choisit le
 milieu de cette saison, dans l'année déjà choisie, ou l'année d'avant si ce
 jour n'est pas encore passé ; l'air, la piste et le vent ne se règlent plus à
-la main.
+la main. Les trois interrupteurs de Maintenant (température, vent, pluie
+réels) n'y sont pas : ils disent ce que `base-live` reprend du réel, alors
+qu'ici tout vient de la journée lue.
 
 **L'écran dit d'où vient la lecture et garde la surprise.** Sous la lecture
 de l'heure de départ, la ville et le pays que nomme le circuit, comme pour

@@ -242,6 +242,9 @@
     onselect={selectWhen}
   />
   {#if past}
+    <!-- The day is not picked here but in the session's date field, a column
+         away: said, so it is found (METEO§14). -->
+    <p class="txt">{t("weatherPlan.pastDateWhere", { section: t("launch.seasonLabel") })}</p>
     {#if reading}
       <p class="source">{t("weatherPlan.pastReading")}</p>
     {:else if pastError}
