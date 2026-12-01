@@ -52,6 +52,7 @@ impl PurePlanSummary {
             },
             content: PlanContent::Fixed(Vec::new()),
             loop_at_end: self.loops,
+            proposed_by: None,
         }
     }
 }

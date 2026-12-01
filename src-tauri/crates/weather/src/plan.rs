@@ -28,6 +28,11 @@ pub struct WeatherPlan {
     /// base-schedule, which always loops (METEO§2.3).
     #[serde(default)]
     pub loop_at_end: bool,
+    /// The AI assistant that proposed the plan through the connector (MCP§9),
+    /// as long as the user has not saved it since: any save outside the
+    /// connector drops it, and the plan is then the user's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposed_by: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -205,6 +210,7 @@ mod tests {
         let plan: WeatherPlan = serde_json::from_str(json).unwrap();
         assert_eq!(plan.description, None, "no description");
         assert!(!plan.loop_at_end, "no loop by default");
+        assert_eq!(plan.proposed_by, None, "not proposed by the AI connector (MCP§9)");
         assert_eq!(plan.content.fixed_total_min(), Some(40), "two slots of twenty minutes");
     }
 }

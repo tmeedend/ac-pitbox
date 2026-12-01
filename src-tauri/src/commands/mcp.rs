@@ -59,11 +59,12 @@ impl Provider for AppProvider {
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
-        // A grid or a session written: the notification stack says so too
-        // (MCP§9).
+        // A grid, a session or a weather plan written: the notification
+        // stack says so too (MCP§9). A plan refused has no name: nothing said.
         let what = match tool {
             "create_saved_grid" | "update_saved_grid" => Some("grid"),
             "create_saved_session" | "update_saved_session" => Some("session"),
+            "create_weather_plan" | "update_weather_plan" => Some("plan"),
             _ => None,
         };
         if let (Some(what), Some(name)) = (what, out.as_ref().ok().and_then(|v| v.get("name")?.as_str())) {
@@ -75,7 +76,8 @@ impl Provider for AppProvider {
         if let Some(id) = out
             .as_ref()
             .ok()
-            .filter(|_| tools::writes(tool))
+            // A weather plan carries an id too: only a draft is a draft.
+            .filter(|_| matches!(tool, "create_championship_draft" | "update_championship_draft"))
             .and_then(|v| v.get("id")?.as_str())
         {
             if let Err(e) = app.emit("mcp://draft", json!({ "id": id, "client": client })) {

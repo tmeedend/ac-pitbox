@@ -11,6 +11,7 @@
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
 //! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
 //! - `sessions`: create and rewrite a saved session (MCP§9, lot 3).
+//! - `plans`: create and rewrite a weather plan (MCP§9, lot 4).
 //! - `tools`: the tools as an assistant sees them, and the dispatch.
 //! - `server`: the MCP server on the named pipe (MCP§3).
 //! - `setup`: how each AI client is plugged in (MCP§2).
@@ -23,6 +24,7 @@
 pub mod catalog;
 pub mod drafts;
 pub mod grids;
+pub mod plans;
 pub mod server;
 pub mod sessions;
 pub mod setup;

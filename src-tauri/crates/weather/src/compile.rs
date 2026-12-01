@@ -336,6 +336,7 @@ pub(crate) mod tests {
             origin: PlanOrigin::PitBox,
             content,
             loop_at_end: false,
+            proposed_by: None,
         }
     }
 

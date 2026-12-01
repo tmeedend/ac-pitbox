@@ -264,7 +264,7 @@ sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
 | **1** | le pont local, Réglages › Connecteur IA, le `.mcpb` de Claude Desktop, la configuration affichée pour ChatGPT de bureau et les clients locaux, la lecture (§4), la validation et les brouillons (§5) |
 | **2** | les sources proposées et leur passage par la liste de liens (§8) |
 | **3** | les sessions et les grilles enregistrées |
-| **4** | les plans météo, une fois que Pit Box sait écrire des plans au format Pure |
+| **4** | les plans météo nommés, durées inégales et recettes comprises |
 
 **Lot 3 : sessions et grilles.** L'IA crée une session enregistrée ou une
 grille enregistrée (`SESSION§`) avec les mêmes règles que le brouillon :
@@ -313,10 +313,33 @@ Les sessions, telles que construites :
   et son arrivée se signale dans la pile de notifications.
 
 **Lot 4 : plans météo.** Au lot 1, l'IA choisit déjà un plan de la
-bibliothèque, généré compris, ou la météo réelle d'une date. Créer un plan nommé attend l'écriture
-de plans au format Pure : sans elle, un plan ne couvre pas plus de 2 h 30
-(`CHAMP§5.5`), et c'est justement pour les courses longues qu'une IA
-servirait.
+bibliothèque, généré compris, ou la météo réelle d'une date. Elle peut
+désormais en créer un, avec les mêmes règles que les grilles et les sessions :
+
+- **Créer un plan** (`create_weather_plan`) : un nom, une description
+  facultative, et soit des **créneaux** (condition et durée, de 1 à 1440
+  minutes chacun, au plus 200), soit une **recette** tirée à chaque lancement
+  (intention et variabilité, `METEO§5`). Un nom déjà pris reçoit un numéro.
+  Le plan est rangé avec ceux de l'utilisateur (`METEO§4`) et sert ensuite à
+  une session comme à une manche, par son identifiant.
+- **Jugé contre cette installation**, par la validation du lancement
+  (`METEO§10`) : une anomalie bloquante le refuse, rien n'est écrit ; les
+  autres reviennent avec lui. **Les durées inégales sont acceptées** comme le
+  modèle les accepte (`METEO§6`) : refusées seulement quand rien d'installé ne
+  les joue — ni `base-schedule` une fois coupées par leur PGCD, ni Pure par le
+  plan de session (`METEO§4.2`, `METEO§11`). La réponse dit ce qui le jouera
+  (`base_schedule` ou `pure`).
+- **Ce qui ne sert qu'à juger** : l'IA peut nommer le circuit visé (sa pluie
+  est alors vérifiée) et la durée de la course (un plan plus court est
+  signalé). Ni l'un ni l'autre n'est gardé : un plan n'appartient à aucun
+  circuit.
+- **Réécrire un plan** (`update_weather_plan`) : seulement un plan du
+  connecteur que l'utilisateur n'a pas enregistré depuis. Tout enregistrement
+  hors du connecteur — l'éditeur de plans, l'import d'un championnat — retire
+  la marque : le plan est à lui.
+- Le plan porte « Proposé par » sous le sélecteur de plan quand il est choisi,
+  `list_weather` dit lesquels le connecteur a proposés, et son arrivée se
+  signale dans la pile de notifications.
 
 ## 10. Décisions arrêtées
 

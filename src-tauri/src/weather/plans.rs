@@ -76,7 +76,23 @@ pub fn list(config_dir: &Path) -> Vec<WeatherPlan> {
 }
 
 /// Creates (empty id) or replaces (same id) a plan, and returns it as stored.
+///
+/// Saved here, the plan is the user's: a mark of the AI connector it may
+/// carry (MCP§9) is dropped, as a grid saved again from the session screen
+/// loses its own. Only [`save_proposed`] writes one.
 pub fn save(config_dir: &Path, mut plan: WeatherPlan) -> Result<WeatherPlan, String> {
+    plan.proposed_by = None;
+    store(config_dir, plan)
+}
+
+/// [`save`] for the AI connector (MCP§9): the plan is stored with the name of
+/// the assistant that proposed it, which keeps it the connector's to rewrite.
+pub fn save_proposed(config_dir: &Path, mut plan: WeatherPlan, client: &str) -> Result<WeatherPlan, String> {
+    plan.proposed_by = Some(client.to_string());
+    store(config_dir, plan)
+}
+
+fn store(config_dir: &Path, mut plan: WeatherPlan) -> Result<WeatherPlan, String> {
     if !matches!(plan.origin, PlanOrigin::PitBox) {
         return Err("a Pure plan is read from Pure's folder, never stored".into());
     }
@@ -394,6 +410,7 @@ mod tests {
             origin: PlanOrigin::PitBox,
             content: PlanContent::Fixed(slots),
             loop_at_end: false,
+            proposed_by: None,
         }
     }
 

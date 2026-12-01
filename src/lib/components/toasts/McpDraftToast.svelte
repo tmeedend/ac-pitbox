@@ -3,7 +3,8 @@
   // stack: the draft is written, the user decides what becomes of it. Sent by
   // the connector's façade whenever a draft is created or rewritten, whatever
   // screen is open. A saved grid or session proposed (MCP§9) is said the same
-  // way; it is found in the session screen's lists.
+  // way; it is found in the session screen's lists. So is a weather plan,
+  // found in the plan picker.
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import Toast from "./Toast.svelte";
@@ -12,18 +13,20 @@
   import { openInSection } from "$lib/shell/nav.svelte";
   import type { DraftArrived } from "$lib/mcp/connector";
 
+  const ARRIVED = { grid: "mcp.gridArrived", session: "mcp.sessionArrived", plan: "mcp.planArrived" } as const;
+
   let arrivals = $state<DraftArrived[]>([]);
   const last = $derived(arrivals.at(-1) ?? null);
-  /** Grids and sessions proposed (MCP§9): said, found in the session
-   * screen's lists. */
-  let saved = $state<{ what: "grid" | "session"; name: string; client: string }[]>([]);
+  /** Grids, sessions and weather plans proposed (MCP§9): said, found in
+   * the session screen. */
+  let saved = $state<{ what: "grid" | "session" | "plan"; name: string; client: string }[]>([]);
 
   onMount(() => {
     const stop = listen<DraftArrived>("mcp://draft", (e) => {
       arrivals = [...arrivals.filter((a) => a.id !== e.payload.id), e.payload];
       void refreshChampionships();
     });
-    const stopSaved = listen<{ what: "grid" | "session"; name: string; client: string }>("mcp://saved", (e) => {
+    const stopSaved = listen<{ what: "grid" | "session" | "plan"; name: string; client: string }>("mcp://saved", (e) => {
       saved = [...saved.filter((s) => s.what !== e.payload.what || s.name !== e.payload.name), e.payload];
     });
     return () => {
@@ -54,7 +57,7 @@
 {#if saved.length}
   {@const latest = saved.at(-1)!}
   <Toast
-    title={t(latest.what === "grid" ? "mcp.gridArrived" : "mcp.sessionArrived", { client: latest.client })}
+    title={t(ARRIVED[latest.what], { client: latest.client })}
     onclose={() => (saved = [])}
   >
     <p class="more">{saved.map((s) => s.name).join(", ")}</p>

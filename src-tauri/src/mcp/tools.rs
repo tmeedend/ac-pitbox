@@ -12,7 +12,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, drafts, grids, sessions, Context, ToolError};
+use super::{catalog, drafts, grids, plans, sessions, Context, ToolError};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -103,6 +103,47 @@ fn session_schema(update: bool) -> Value {
     if update {
         properties["current_name"] = json!({ "type": "string", "description": "The name the session is saved under." });
         required.insert(0, "current_name");
+    }
+    object(properties, &required)
+}
+
+/// A weather plan (MCP§9, lot 4): what `create_weather_plan` and
+/// `update_weather_plan` take. The conditions are the model's closed
+/// vocabulary (METEO§7), listed from it so the schema cannot drift.
+fn plan_schema(update: bool) -> Value {
+    let conditions: Vec<Value> = pitbox_weather::condition::ALL
+        .iter()
+        .filter_map(|c| serde_json::to_value(c).ok())
+        .collect();
+    let minutes = json!({ "type": "integer", "minimum": 1, "maximum": 1440 });
+    let mut properties = json!({
+        "name": { "type": "string" },
+        "description": { "type": "string", "description": "Tells two similar plans apart." },
+        "slots": { "type": "array", "minItems": 1, "maxItems": plans::MAX_SLOTS,
+            "description": "Fixed weather, slot after slot, in real minutes. Durations may differ: validation says whether this install plays them. Give either slots or recipe.",
+            "items": {
+                "type": "object",
+                "properties": { "condition": { "enum": conditions }, "duration_min": minutes },
+                "required": ["condition", "duration_min"]
+            }
+        },
+        "recipe": { "type": "object",
+            "description": "Weather drawn anew at every launch instead of fixed slots: dry never rains, overcast at most drizzles, wet rains at least once, unpredictable may do anything.",
+            "properties": {
+                "intent": { "enum": ["dry", "overcast", "wet", "unpredictable"] },
+                "volatility": { "type": "number", "minimum": 0, "maximum": 1, "description": "0: the weather barely moves; 1: it changes often." },
+                "target_duration_min": minutes
+            },
+            "required": ["intent", "volatility"]
+        },
+        "loop_at_end": { "type": "boolean", "description": "Start over once the last slot has elapsed." },
+        "track_id": { "type": "string", "description": "Validation only, not stored: the track the plan is meant for, checked for rain support (search_tracks)." },
+        "launch_minutes": { "type": "integer", "minimum": 1, "description": "Validation only, not stored: how long the race it is meant for lasts." }
+    });
+    let mut required = vec!["name"];
+    if update {
+        properties["id"] = json!({ "type": "string", "description": "The plan's id." });
+        required.insert(0, "id");
     }
     object(properties, &required)
 }
@@ -304,7 +345,7 @@ pub fn tools() -> Vec<ToolSpec> {
         simple_read("list_teams", "Teams", "The teams of the library, reusable from one season to the next."),
         simple_read("list_rulesets", "Rulesets", "Built-in rulesets and the user's: points scales, pole and fastest-lap points."),
         simple_read("list_weekend_formats", "Weekend formats", "The shipped weekend models (Grand Prix, Sprint, Race only, Endurance, Oval) as launches and sessions."),
-        simple_read("list_weather", "Weather", "The simple weathers available and the weather plans of the library. The real weather of a past date needs no plan."),
+        simple_read("list_weather", "Weather", "The simple weathers available and the weather plans of the library, with those this connector proposed. The real weather of a past date needs no plan."),
         simple_read("list_saved_grids", "Saved grids", "The opponent grids the user saved, with their cars and liveries."),
         simple_read("list_saved_sessions", "Saved sessions", "The sessions the user saved: track, car, session type."),
         simple_read("list_championships", "Championships", "Existing championships, and which ones this connector proposed."),
@@ -334,6 +375,20 @@ pub fn tools() -> Vec<ToolSpec> {
             title: "Rewrite a saved session",
             description: "Replaces a session this connector created, as long as the user has not saved it again since.",
             schema: session_schema(true),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "create_weather_plan",
+            title: "Create a weather plan",
+            description: "Saves a named weather plan beside the user's own (a number is added to a name that is taken), for any session or championship round to use by its id. Judged against this install: refused, with its issues, if any is blocking; `played_by` says what plays it (base_schedule, or pure for durations base-schedule cannot cut).",
+            schema: plan_schema(false),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "update_weather_plan",
+            title: "Rewrite a weather plan",
+            description: "Replaces a weather plan this connector created, as long as the user has not saved it since.",
+            schema: plan_schema(true),
             read_only: false,
         },
         ToolSpec {
@@ -446,6 +501,13 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
             let (name, rest) = current_name(raw)?;
             out(grids::update_saved_grid(ctx, client, &name, &args(&rest)?)?)
         }
+        "create_weather_plan" => out(plans::create_weather_plan(ctx, client, &args(raw)?)?),
+        "update_weather_plan" => out(plans::update_weather_plan(
+            ctx,
+            client,
+            &id(raw)?,
+            &args(&without_id(raw))?,
+        )?),
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
         "validate_championship" => out(drafts::validate_championship(ctx, &args(raw)?)?),
         "create_championship_draft" => out(drafts::create_championship_draft(ctx, client, &args(raw)?)?),
@@ -468,6 +530,8 @@ pub fn writes(name: &str) -> bool {
             | "update_saved_grid"
             | "create_saved_session"
             | "update_saved_session"
+            | "create_weather_plan"
+            | "update_weather_plan"
     )
 }
 
@@ -561,6 +625,8 @@ mod tests {
                 "update_saved_grid",
                 "create_saved_session",
                 "update_saved_session",
+                "create_weather_plan",
+                "update_weather_plan",
                 "create_championship_draft",
                 "update_championship_draft"
             ],

@@ -350,6 +350,10 @@ enum PlanOrigin {
 enum PurePlanKind { Daycycle, Timed, Stamp }
 ```
 
+Un plan peut aussi porter `proposed_by`, le nom de l'assistant d'IA qui l'a
+proposé par le connecteur (`MCP§9`) : tant qu'il est là, le connecteur peut
+réécrire le plan ; tout enregistrement hors du connecteur le retire.
+
 Un `PlanContent::Fixed` ne peut pas être vide : le cas « météo constante » est un
 plan à un créneau. Un plan `PlanOrigin::Pure` est toujours `Fixed` du point de
 vue de Pit Box — son contenu réel reste chez Pure (§4.1).
