@@ -1319,7 +1319,9 @@ la main.
 de l'heure de départ, la ville et le pays que nomme le circuit, comme pour
 Maintenant. Le plan qui en sort se montre dans la même bande que l'onglet
 Plan (§2.2), mais **replié par défaut** derrière « Voir le plan » : le pilote
-découvre le ciel en roulant, sauf s'il veut savoir.
+découvre le ciel en roulant, sauf s'il veut savoir. Replié, la bannière ne
+montre que le ciel du départ — celui qu'on verrait avant de s'élancer ;
+déplié, tout le plan, créneau par créneau.
 
 **Des heures aux créneaux.** Chaque heure prend la condition de son code
 météo (le même tableau que Maintenant), une heure sans code celle de sa voisine.

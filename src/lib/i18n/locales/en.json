@@ -3640,6 +3640,7 @@
     "liveWhere": "Read for {place}",
     "withoutPure": "The weather controller CSP ships plays at most 5 slots of the same length, 30 minutes each at most. With the Pure mod installed, this plan would play as it is.",
     "liveWhenNow": "Now",
+    "atStart": "At the start: {condition}",
     "showPlan": "Show the plan",
     "hidePlan": "Hide the plan",
     "liveWhenPast": "On a date",

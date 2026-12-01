@@ -43,7 +43,7 @@
   import { LIVE_DEFAULTS } from "$lib/weather/weather";
   import { seasonOfDate } from "$lib/launch/setupRules";
   import { conditionLabelKey, conditionOfTile } from "$lib/weather/plans";
-  import { scenesFor, type AmbienceScene } from "$lib/weather/ambience";
+  import { scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
   import type { WeatherPlan } from "$lib/weather/weather";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
   import CircleDashed from "@lucide/svelte/icons/circle-dashed";
@@ -301,8 +301,10 @@
 
   // The banner's sky (SESSION§3.3). Simple: the tile or condition picked. Plan:
   // the tile the plan suggests air and wind from — its opening weather —, the
-  // tile still picked until the plan says. Live: the real sky is unknown until
-  // the game asks for it, so a neutral, lightly clouded one.
+  // tile still picked until the plan says. Real: the sky read now, or the
+  // start of a past day — its whole plan once shown —, else a neutral,
+  // lightly clouded one while nothing is read.
+  let liveSky = $state<AmbienceWeather | null>(null);
   let planBasis = $state<string | null>(null);
   function onPlanBasis(tile: string | null) {
     planBasis = tile;
@@ -315,8 +317,12 @@
   const scenes = $derived.by((): AmbienceScene[] => {
     const content = planOfLibrary?.content;
     const condition = mode === "live" ? "few_clouds" : mode === "plan" ? (planBasis ?? selectedIntent) : selectedIntent;
-    const weather =
-      mode === "plan" && content && "fixed" in content ? { slots: content.fixed } : { condition };
+    const weather: AmbienceWeather =
+      mode === "live" && liveSky
+        ? liveSky
+        : mode === "plan" && content && "fixed" in content
+          ? { slots: content.fixed }
+          : { condition };
     return scenesFor(weather, setup.time_hours, {
       sun,
       windKmh: setup.wind_speed_kmh,
@@ -358,7 +364,7 @@
       onplan={(p) => (planOfLibrary = p)}
     />
   {:else if mode === "live"}
-    <div class="glass"><LiveWeatherPanel {setup} /></div>
+    <div class="glass"><LiveWeatherPanel {setup} onsky={(s) => (liveSky = s)} /></div>
   {:else if conditions.length > 0}
     <div class="all glass">
       {#each CONDITION_FAMILIES as family (family)}

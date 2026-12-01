@@ -16,6 +16,7 @@
   import { errorText } from "$lib/errors";
   import { conditionLabelKey } from "$lib/weather/plans";
   import { archiveHourAt, lastPastDay } from "$lib/weather/pastDay";
+  import { realSky, type AmbienceWeather } from "$lib/weather/ambience";
   import {
     LIVE_DEFAULTS,
     weatherNow,
@@ -26,7 +27,16 @@
     type WeatherNow,
   } from "$lib/weather/weather";
 
-  let { setup }: { setup: RaceSetup } = $props();
+  let {
+    setup,
+    onsky,
+  }: {
+    setup: RaceSetup;
+    /** The sky the banner can show (SESSION§3.3): the real weather now, or
+     * the start of a past day's plan — all of it once shown. `null` while
+     * nothing is known. */
+    onsky?: (sky: AmbienceWeather | null) => void;
+  } = $props();
 
   // Now is base-live's setting; a past day is the archive the session carries.
   // In Live without base-live's setting, the session is on a past day — read
@@ -204,6 +214,15 @@
   /** The plan made from the day stays folded by default: the session keeps
    * its surprise, and the driver can still look (METEO§14). */
   let planShown = $state(false);
+
+  $effect(() => {
+    const sky = past
+      ? realSky(preview.value?.slots ?? null, planShown)
+      : now?.condition
+        ? { condition: now.condition }
+        : null;
+    untrack(() => onsky?.(sky));
+  });
 
   const SWITCHES: { key: "real_temperature" | "real_wind" | "real_rain"; label: string }[] = [
     { key: "real_temperature", label: "weatherPlan.realTemperature" },

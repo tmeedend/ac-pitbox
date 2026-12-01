@@ -538,7 +538,9 @@ météo) ».
   dérivent lentement même sans vent. Une pluie d'hiver tombe en neige à 2 °C
   d'air ou moins, jamais par la seule saison.
 - **Le ciel de la bannière** est la météo choisie en Simple, et un ciel neutre
-  peu nuageux en Réelle, où le vrai ciel n'est connu qu'en jeu. En Plan, un plan
+  peu nuageux en Réelle tant que rien n'est lu ; une fois lue, la météo de
+  maintenant, ou pour une date passée le ciel du départ seul — tout le plan
+  quand il est déplié (`METEO§14`). En Plan, un plan
   à créneaux fixes est **découpé en colonnes**, une par créneau, chacune aussi large
   que son créneau dure et vue à l'heure où il commence ; un plan généré (tiré au
   lancement) ou un plan Pure (non lu) montre sa météo d'ouverture. Un seul

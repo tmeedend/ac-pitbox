@@ -205,6 +205,14 @@ export function planSpans(slots: { condition: string; duration_min: number }[], 
  * plan. */
 export type AmbienceWeather = { condition: string } | { slots: { condition: string; duration_min: number }[] };
 
+/** What the banner shows of a plan made from the real weather (METEO§14,
+ * CHAMP§5.5): the sky one would see before the start, its first slot, until
+ * the driver asks for the whole plan. `null` without a slot. */
+export function realSky(slots: { condition: string; duration_min: number }[] | null, shown: boolean): AmbienceWeather | null {
+  if (!slots || slots.length === 0) return null;
+  return shown ? { slots } : { condition: slots[0].condition };
+}
+
 /** The scenes of a weather at an hour, around the conditions they share: one
  * scene for a condition or a single slot, one column per slot otherwise, each
  * seen at the hour it starts (SESSION§3.3). */

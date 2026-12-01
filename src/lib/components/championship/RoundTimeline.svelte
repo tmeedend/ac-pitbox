@@ -13,8 +13,8 @@
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
   import { trackSun, type TrackSun } from "$lib/launch/launch";
-  import { scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
-  import { tileOfPlan } from "$lib/weather/plans";
+  import { realSky, scenesFor, type AmbienceScene, type AmbienceWeather } from "$lib/weather/ambience";
+  import { conditionLabelKey, tileOfPlan } from "$lib/weather/plans";
   import WeatherBadge from "./WeatherBadge.svelte";
   import type { WeatherSlot } from "$lib/weather/weather";
 
@@ -68,6 +68,13 @@
     return w.type === "real" && !planShown ? null : slotsOf(w, li);
   }
 
+  /** What the band says without slots: the weather's name, or for a real
+   * weather still folded, the sky of the start. */
+  function intentLabel(w: WeatherChoice, li: number): string {
+    const first = w.type === "real" ? realSlots(li)?.[0] : undefined;
+    return first ? t("weatherPlan.atStart", { condition: t(conditionLabelKey(first.condition)) }) : weatherName(w);
+  }
+
   // Each launch over its own sky, as on the session screen (CHAMP§14.3,
   // SESSION§3.3): its weather, at its hour, on this track's day. The sun's
   // course comes from the track and the round's date; without it, a generic
@@ -95,10 +102,7 @@
    * a fixed plan by its slots, a generated one by its typical condition. */
   function ambienceWeather(w: WeatherChoice, li: number): AmbienceWeather {
     if (w.type === "simple") return { condition: intentOf(w) ?? "few_clouds" };
-    if (w.type === "real") {
-      const slots = slotsOf(w, li);
-      return slots ? { slots } : { condition: "few_clouds" };
-    }
+    if (w.type === "real") return realSky(realSlots(li), planShown) ?? { condition: "few_clouds" };
     const plan = weathers.plans.find((p) => p.id === w.id);
     if (!plan) return { condition: "few_clouds" };
     return "fixed" in plan.content ? { slots: plan.content.fixed } : { condition: tileOfPlan(plan) };
@@ -146,7 +150,7 @@
       </div>
       <PlanBand
         slots={shownSlots(w, li)}
-        intentLabel={shownSlots(w, li) ? null : weatherName(w)}
+        intentLabel={shownSlots(w, li) ? null : intentLabel(w, li)}
         timeline={lv?.timeline ?? []}
       />
       {#if lv && !lv.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEATHER_IDS } from "$lib/launch/weatherIntents";
 import { CONDITION_CHOICES } from "./plans";
-import { ambienceOf, daylightAt, driftOf, glowAt, moonPhase, nightProgress, planSpans, scenesFor, skyOf } from "./ambience";
+import { ambienceOf, daylightAt, driftOf, glowAt, moonPhase, nightProgress, planSpans, realSky, scenesFor, skyOf } from "./ambience";
 
 const SUN = { sunrise: 7, sunset: 19, dawn: 6.5, dusk: 19.5, polarNight: false };
 const base = { condition: "clear", hour: 13, sun: SUN, windKmh: 0, windDeg: 0, season: "" as const, airC: 20 };
@@ -165,5 +165,24 @@ describe("ambienceOf", () => {
     const clear = ambienceOf({ ...base, hour: 19 });
     const grey = ambienceOf({ ...base, hour: 19, condition: "overcast" });
     expect(grey.glow).toBeLessThan(clear.glow);
+  });
+});
+
+describe("realSky", () => {
+  // METEO§14, CHAMP§5.5: before the start, the sky is the one of the start;
+  // the rest of the plan shows only once asked for.
+  const slots = [
+    { condition: "clear", duration_min: 20 },
+    { condition: "rain", duration_min: 40 },
+  ];
+  it("shows only the start until the plan is shown", () => {
+    expect(realSky(slots, false)).toEqual({ condition: "clear" });
+  });
+  it("shows every slot once asked", () => {
+    expect(realSky(slots, true)).toEqual({ slots });
+  });
+  it("has nothing to show without a slot", () => {
+    expect(realSky(null, true)).toBeNull();
+    expect(realSky([], false)).toBeNull();
   });
 });

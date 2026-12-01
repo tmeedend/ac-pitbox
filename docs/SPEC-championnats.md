@@ -248,8 +248,9 @@ lancement).
   rien ne l'efface sans un geste.
 - **L'écran montre ce qui a été lu** dans le bloc Météo : le jour, l'air et le
   vent à l'heure du départ, la ville et le pays que nomme le circuit. Le plan
-  qui en sort est **replié par défaut** — les bannières portent « Météo réelle
-  de la date » — et « Voir le plan » le dessine dans les bannières.
+  qui en sort est **replié par défaut** : les bannières ne montrent que le
+  ciel du départ (« Au départ : … »), et « Voir le plan » y dessine tout le
+  plan, créneau par créneau.
 - **Le plan est fait au lancement**, à partir des heures gardées : c'est là
   que sont connues l'heure de départ, la vitesse de l'horloge et la durée des
   sessions, qu'on peut changer sans relire. Le lancement est découpé en
