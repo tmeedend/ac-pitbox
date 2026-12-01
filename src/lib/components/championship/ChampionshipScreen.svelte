@@ -1,7 +1,7 @@
 <script lang="ts">
   // A championship (CHAMP§14.2): its header — name, the season's figures, the
-  // ruleset's chips, the progress — and three tabs: Calendar, Entries,
-  // Standings. A round opens on top (`nav.openPack`, CHAMP§14.3).
+  // ruleset's chips, the progress — and four tabs: Season, Calendar, Entries,
+  // Standings (not on a draft). A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
@@ -23,6 +23,7 @@
   import { reachView } from "$lib/music/context.svelte";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
+  import SeasonTab from "./SeasonTab.svelte";
   import Calendar from "./Calendar.svelte";
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
@@ -31,7 +32,7 @@
 
   let { id }: { id: string } = $props();
 
-  let tab = $state<"calendar" | "entries" | "standings">("calendar");
+  let tab = $state<"season" | "calendar" | "entries" | "standings">("calendar");
   let picture = $state<string | null>(null);
   let error = $state<string | null>(null);
 
@@ -67,6 +68,22 @@
     view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
   );
   const runCount = $derived(view?.standings.rounds_run ?? 0);
+
+  // A draft has run nothing — it turns active at its first launch — so its
+  // standings would only list everyone on zero points.
+  const tabs = $derived(
+    c
+      ? [
+          { id: "season", label: t("championship.tab.season") },
+          { id: "calendar", label: t("championship.tab.calendar"), count: c.rounds.length },
+          { id: "entries", label: t("championship.tab.entries"), count: c.entries.length },
+          ...(c.state === "draft" ? [] : [{ id: "standings", label: t("championship.tab.standings") }]),
+        ]
+      : [],
+  );
+  // Duplicating from the standings opens a draft in this same screen, where
+  // that tab no longer exists: fall back on the calendar.
+  const shown = $derived(tabs.some((x) => x.id === tab) ? tab : "calendar");
 
   function close() {
     void goBackOr(() => (nav.openFull = null));
@@ -206,19 +223,13 @@
 
       <MissingContent issues={view.issues} id={view.championship.id} name={view.championship.name} />
 
-      <Tabs
-        tabs={[
-          { id: "calendar", label: t("championship.tab.calendar"), count: c.rounds.length },
-          { id: "entries", label: t("championship.tab.entries"), count: c.entries.length },
-          { id: "standings", label: t("championship.tab.standings") },
-        ]}
-        active={tab}
-        onselect={(v) => (tab = v as typeof tab)}
-      />
+      <Tabs {tabs} active={shown} onselect={(v) => (tab = v as typeof tab)} />
 
-      {#if tab === "calendar"}
+      {#if shown === "season"}
+        <SeasonTab {view} />
+      {:else if shown === "calendar"}
         <Calendar {view} />
-      {:else if tab === "entries"}
+      {:else if shown === "entries"}
         <Entries {view} />
       {:else}
         <StandingsTab {view} />

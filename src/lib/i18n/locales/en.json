@@ -3799,12 +3799,17 @@
       "finished": "Finished"
     },
     "tab": {
+      "season": "Season",
       "calendar": "Calendar",
       "entries": "Entries",
       "standings": "Standings"
     },
     "season": {
-      "settings": "Season settings",
+      "about": "Championship",
+      "scoring": "Points and penalties",
+      "weekendDefault": "Default weekend",
+      "weatherDefault": "Default weather",
+      "conditionsDefault": "Default conditions",
       "name": "Name",
       "author": "Author",
       "description": "Description",
@@ -3815,12 +3820,7 @@
       "reverseSecondOnly": "Reverse only for the second race",
       "carryGridPenalties": "Carry grid penalties",
       "gamePenalties": "Game penalties",
-      "conditions": "Conditions",
       "ai": "Opponents",
-      "aiLevel": "AI level",
-      "aiSpread": "Spread",
-      "aggression": "Aggression",
-      "aggressionSpread": "Spread",
       "figures": "rounds: {rounds} · entries: {entries} · teams: {teams}",
       "fromCm": "imported from Content Manager",
       "progress": "Season",

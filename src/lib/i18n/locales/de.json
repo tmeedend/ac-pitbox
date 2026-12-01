@@ -3688,7 +3688,6 @@
       "standings": "Wertung"
     },
     "season": {
-      "settings": "Saisoneinstellungen",
       "name": "Name",
       "author": "Autor",
       "description": "Beschreibung",
@@ -3699,12 +3698,7 @@
       "reverseSecondOnly": "Nur für das zweite Rennen umkehren",
       "carryGridPenalties": "Startplatzstrafen übertragen",
       "gamePenalties": "Strafen des Spiels",
-      "conditions": "Bedingungen",
       "ai": "Gegner",
-      "aiLevel": "KI-Stärke",
-      "aiSpread": "Streuung",
-      "aggression": "Aggressivität",
-      "aggressionSpread": "Streuung",
       "figures": "Läufe: {rounds} · Teilnehmer: {entries} · Teams: {teams}",
       "fromCm": "aus Content Manager importiert",
       "progress": "Saison",

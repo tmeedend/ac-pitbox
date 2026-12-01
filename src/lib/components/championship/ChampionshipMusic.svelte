@@ -38,46 +38,52 @@
 </script>
 
 {#if FEATURE_MUSIC_ASSIGNMENTS && ownMusicOn()}
-  <div class="lbl section">{t("music.label")}</div>
-  <div class="grid">
-    {#each CHAMPIONSHIP_MOMENTS as m (m)}
-      {@const slot = music[m]}
-      <span class="name">{t(LABEL[m])}</span>
-      <div>
-        <MusicSourcePicker
-          value={slot?.source ?? null}
-          defaultLabel={t("music.championship.followsSettings")}
-          label={t(LABEL[m])}
-          onchange={(s) => set((raw) => withMoment(raw, m, s))}
-        />
-        {#if !slot?.source && slot?.hint}
-          <MusicSuggestion
-            hint={slot.hint}
-            onpick={(s) => set((raw) => withMoment(raw, m, s))}
-            ondismiss={() => set((raw) => withoutHint(raw, m))}
+  <section class="blk card">
+    <div class="blk-h"><span class="blk-t">{t("music.label")}</span></div>
+    <div class="blk-b grid">
+      {#each CHAMPIONSHIP_MOMENTS as m (m)}
+        {@const slot = music[m]}
+        <span class="name">{t(LABEL[m])}</span>
+        <div>
+          <MusicSourcePicker
+            value={slot?.source ?? null}
+            defaultLabel={t("music.championship.followsSettings")}
+            label={t(LABEL[m])}
+            onchange={(s) => set((raw) => withMoment(raw, m, s))}
           />
-        {/if}
-      </div>
-    {/each}
-    <span class="name">{t("music.championship.trackMusicShort")}</span>
-    <select
-      class="input track"
-      value={trackValue}
-      onchange={(e) => {
-        const v = e.currentTarget.value;
-        set((raw) => ({ ...musicOf(raw), track_music: v === "" ? null : v === "on" }));
-      }}
-    >
-      <option value="">
-        {t("music.championship.asSettings", { value: trackDefault ? t("music.championship.yes") : t("music.championship.no") })}
-      </option>
-      <option value="on">{t("music.championship.yes")}</option>
-      <option value="off">{t("music.championship.no")}</option>
-    </select>
-  </div>
+          {#if !slot?.source && slot?.hint}
+            <MusicSuggestion
+              hint={slot.hint}
+              onpick={(s) => set((raw) => withMoment(raw, m, s))}
+              ondismiss={() => set((raw) => withoutHint(raw, m))}
+            />
+          {/if}
+        </div>
+      {/each}
+      <span class="name">{t("music.championship.trackMusicShort")}</span>
+      <select
+        class="input track"
+        value={trackValue}
+        onchange={(e) => {
+          const v = e.currentTarget.value;
+          set((raw) => ({ ...musicOf(raw), track_music: v === "" ? null : v === "on" }));
+        }}
+      >
+        <option value="">
+          {t("music.championship.asSettings", { value: trackDefault ? t("music.championship.yes") : t("music.championship.no") })}
+        </option>
+        <option value="on">{t("music.championship.yes")}</option>
+        <option value="off">{t("music.championship.no")}</option>
+      </select>
+    </div>
+  </section>
 {/if}
 
 <style>
+  /* A card in the season tab's grid, which carries the spacing. */
+  .card {
+    margin-bottom: 0;
+  }
   .grid {
     display: grid;
     grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);

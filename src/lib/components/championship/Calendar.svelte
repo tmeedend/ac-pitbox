@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The calendar (CHAMP§5): the season's settings folded on top, a card per
-  // round, and the first anomaly said in full under them (CHAMP§5.2) — one
-  // does not discover at the start line that a round cannot run.
+  // The calendar (CHAMP§5): a card per round, and the first anomaly said in
+  // full above them (CHAMP§5.2) — one does not discover at the start line that
+  // a round cannot run.
   import { onMount } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
@@ -13,7 +13,6 @@
   import { isMissingContent } from "$lib/championship/missing";
   import { loadWeathers } from "$lib/championship/weatherNames.svelte";
   import Modal from "$lib/components/ui/Modal.svelte";
-  import SeasonSettings from "./SeasonSettings.svelte";
   import RoundCard from "./RoundCard.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
@@ -55,8 +54,6 @@
   const first = $derived(view.issues.find((i) => i.severity === "blocking" && !isMissingContent(i)));
   const firstRound = $derived(first?.round_id ? c.rounds.findIndex((r) => r.id === first.round_id) : -1);
 </script>
-
-<SeasonSettings {view} />
 
 {#if first}
   <p class="warnbox">

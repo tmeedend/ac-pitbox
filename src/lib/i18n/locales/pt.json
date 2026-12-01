@@ -3688,7 +3688,6 @@
       "standings": "Classificação"
     },
     "season": {
-      "settings": "Configurações da temporada",
       "name": "Nome",
       "author": "Autor",
       "description": "Descrição",
@@ -3699,12 +3698,7 @@
       "reverseSecondOnly": "Inverter só para a segunda corrida",
       "carryGridPenalties": "Transferir as punições de grid",
       "gamePenalties": "Punições do jogo",
-      "conditions": "Condições",
       "ai": "Adversários",
-      "aiLevel": "Nível da IA",
-      "aiSpread": "Dispersão",
-      "aggression": "Agressividade",
-      "aggressionSpread": "Dispersão",
       "figures": "etapas: {rounds} · inscritos: {entries} · equipes: {teams}",
       "fromCm": "importado do Content Manager",
       "progress": "Temporada",

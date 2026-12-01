@@ -3799,12 +3799,17 @@
       "finished": "Terminé"
     },
     "tab": {
+      "season": "Saison",
       "calendar": "Calendrier",
       "entries": "Engagés",
       "standings": "Classement"
     },
     "season": {
-      "settings": "Réglages de la saison",
+      "about": "Championnat",
+      "scoring": "Points et pénalités",
+      "weekendDefault": "Week-end par défaut",
+      "weatherDefault": "Météo par défaut",
+      "conditionsDefault": "Conditions par défaut",
       "name": "Nom",
       "author": "Auteur",
       "description": "Description",
@@ -3815,12 +3820,7 @@
       "reverseSecondOnly": "N'inverser que pour la seconde course",
       "carryGridPenalties": "Reporter les pénalités de grille",
       "gamePenalties": "Pénalités du jeu",
-      "conditions": "Conditions",
       "ai": "Adversaires",
-      "aiLevel": "Niveau d'IA",
-      "aiSpread": "Écart",
-      "aggression": "Agressivité",
-      "aggressionSpread": "Écart",
       "figures": "manches : {rounds} · engagés : {entries} · écuries : {teams}",
       "fromCm": "importé de Content Manager",
       "progress": "Saison",

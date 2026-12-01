@@ -193,9 +193,10 @@ toutes le disent.
 
 Les réglages communs — durées de session, règle de grille, plan météo, heure,
 températures, état de piste, multiplicateur de temps, usure et carburant qui
-le suivent (`SESSION§3.3`) — vivent au niveau de la saison. Une manche les
-hérite et peut les surcharger, et un lancement de même. Les taux d'usure et de
-consommation eux-mêmes restent ceux de l'écran de session.
+le suivent (`SESSION§3.3`) — vivent au niveau de la saison, dans l'onglet
+Saison (§14.2). Une manche les hérite et peut les surcharger, et un lancement
+de même. Les taux d'usure et de consommation eux-mêmes restent ceux de l'écran
+de session.
 
 **Les durées de session se surchargent dans le week-end** (§6), session par
 session, pas dans les conditions de la manche : elles y figuraient deux fois.
@@ -708,9 +709,23 @@ actuelle. Les brouillons sont groupés à part.
 
 ### 14.2 L'écran d'un championnat
 
-Le calendrier du §5, avec en-tête : nom, chiffres de la saison, les puces du
-règlement, la barre de progression. Trois onglets : **Calendrier**,
-**Engagés**, **Classement**.
+En-tête : nom, chiffres de la saison, les puces du règlement, la barre de
+progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
+**Classement**. L'écran s'ouvre sur le calendrier.
+
+**L'onglet Saison** porte les réglages de saison du §5.3, en cartes à titre
+rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
+championnat — *Championnat* (nom, auteur, description), *Points et pénalités*
+(règlement, pénalités du jeu, report des pénalités de grille) — et celles dont
+une manche hérite tant qu'elle n'a pas posé la sienne : *Week-end par défaut*
+(format, règle de grille, inversion de la seule seconde course), *Météo par
+défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
+chacun « centre ± écart », le même composant que l'écran de session) sont ceux
+de la saison ; un engagé hérite d'eux tant que l'onglet Engagés ne lui en donne
+pas d'autres. La musique s'y ajoute quand elle est allumée (§14.6).
+
+**Un brouillon n'a pas d'onglet Classement** : il n'a rien couru — il devient
+actif à son premier lancement (§3) —, donc chacun y serait à zéro point.
 
 ### 14.3 L'écran d'une manche
 
