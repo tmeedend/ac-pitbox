@@ -267,6 +267,7 @@ mod tests {
                     duration_min: 30,
                 }]),
                 loop_at_end: false,
+                proposed_by: None,
             },
         )
         .unwrap();

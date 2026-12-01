@@ -459,6 +459,9 @@ pub struct PlanOut {
     /// `fixed`, `generated` or `pure`.
     pub kind: &'static str,
     pub intent: Option<WeatherIntent>,
+    /// The assistant that proposed it, while it is still the connector's to
+    /// rewrite (MCP§9).
+    pub proposed_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -492,6 +495,7 @@ pub fn list_weather(ctx: &Context) -> WeatherList {
                 PlanContent::Generated(r) => Some(r.intent),
                 PlanContent::Fixed(_) => None,
             },
+            proposed_by: short_opt(p.proposed_by.as_deref()),
         })
         .collect();
     if let Some(ac) = ctx.cfg.ac_install_path.as_deref() {
@@ -500,6 +504,7 @@ pub fn list_weather(ctx: &Context) -> WeatherList {
             id: p.id,
             kind: "pure",
             intent: None,
+            proposed_by: None,
         }));
     }
     WeatherList { simple, plans }

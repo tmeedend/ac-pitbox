@@ -263,11 +263,15 @@ de reprendre. En cas d'écart, la spec fait foi.
         contexte (`sessions_dir`), les tests auraient écrit dans le vrai
         dossier de Content Manager de la machine. **Pas essayé** avec un vrai
         assistant ni regardé à l'écran ;
-      - **reste le lot 4, les plans météo** (MCP§9) : l'IA crée un plan météo
-        nommé de la bibliothèque. **Bloqué** par « Pit Box écrit des plans au
-        format Pure » (entrée Plans météo) : sans lui, un plan s'arrête à
-        2 h 30, et c'est pour les courses longues qu'une IA servirait. Au lot 1,
-        l'IA choisit déjà un plan existant ou la météo réelle d'une date ;
+      - **lot 4 fait** (2026-12-01) : `create_weather_plan` et
+        `update_weather_plan` (`src-tauri/src/mcp/plans.rs`), créneaux ou
+        recette, jugés par la validation du lancement contre l'installation
+        (bloquant = refus) ; durées inégales acceptées, jouées par
+        `base-schedule` coupé au PGCD ou par Pure (`played_by` le dit).
+        Marque `proposed_by` sur le plan, retirée par tout `plans::save`
+        (éditeur, import de championnat). Notification et « Proposé par » sous
+        le sélecteur. **Pas essayé** avec un vrai assistant ni regardé à
+        l'écran ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).

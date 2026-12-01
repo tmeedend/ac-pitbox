@@ -217,6 +217,7 @@ pub fn archive_plan(
         origin: PlanOrigin::PitBox,
         content: PlanContent::Fixed(slots),
         loop_at_end: false,
+        proposed_by: None,
     })
 }
 

@@ -2231,7 +2231,8 @@
     "draftsArrived": "{count} brouillons proposés",
     "open": "Ouvrir",
     "gridArrived": "{client} a proposé une grille",
-    "sessionArrived": "{client} a proposé une session"
+    "sessionArrived": "{client} a proposé une session",
+    "planArrived": "{client} a proposé un plan météo"
   },
   "prefs": {
     "writeFailedTitle": "Vos réglages ne sont pas enregistrés",
@@ -3584,6 +3585,7 @@
   },
   "weatherPlan": {
     "modeSimple": "Simple",
+    "proposedBy": "Proposé par {client}",
     "modePlan": "Plan",
     "planLabel": "Plan météo",
     "choose": "Choisir un plan",

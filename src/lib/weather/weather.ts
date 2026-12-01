@@ -75,6 +75,8 @@ export interface WeatherPlan {
   origin: PlanOrigin;
   content: PlanContent;
   loop_at_end: boolean;
+  /** The AI assistant that proposed it (MCP§9); dropped by any save from Pit Box. */
+  proposed_by?: string | null;
 }
 
 /** A fixed seed is a decimal string: a JSON number would lose a u64 above 2^53 (METEO§5.5). */

@@ -2231,7 +2231,8 @@
     "draftsArrived": "{count} drafts proposed",
     "open": "Open",
     "gridArrived": "{client} proposed a grid",
-    "sessionArrived": "{client} proposed a session"
+    "sessionArrived": "{client} proposed a session",
+    "planArrived": "{client} proposed a weather plan"
   },
   "prefs": {
     "writeFailedTitle": "Your settings are not being saved",
@@ -3584,6 +3585,7 @@
   },
   "weatherPlan": {
     "modeSimple": "Simple",
+    "proposedBy": "Proposed by {client}",
     "modePlan": "Plan",
     "planLabel": "Weather plan",
     "choose": "Choose a plan",

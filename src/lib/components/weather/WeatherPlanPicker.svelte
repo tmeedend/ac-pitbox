@@ -4,6 +4,7 @@
   // as asked — the same validation the launch applies, so the screen never
   // promises what the launch would refuse (METEO§10).
   import { onMount, untrack } from "svelte";
+  import { listen } from "@tauri-apps/api/event";
   import { t } from "$lib/i18n/index.svelte";
   import type { RaceSetup } from "$lib/launch/launch";
   import PlanBand from "./PlanBand.svelte";
@@ -62,6 +63,15 @@
     // Nothing to pick from yet: the editor opens on a new plan, its first slot
     // the weather the screen had.
     if (plans.length === 0 && purePlans.length === 0 && untrack(() => openIfEmpty)) editing = true;
+  });
+
+  // A plan an AI assistant just proposed (MCP§9) joins the list without
+  // leaving the screen.
+  onMount(() => {
+    const stop = listen<{ what: string }>("mcp://saved", async (e) => {
+      if (e.payload.what === "plan") plans = await listWeatherPlans().catch(() => plans);
+    });
+    return () => void stop.then((unlisten) => unlisten());
   });
 
   const current = $derived(plans.find((p) => p.id === setup.weather_plan?.id) ?? null);
@@ -176,6 +186,10 @@
   </select>
 
   {#if current}
+    {#if current.proposed_by}
+      <!-- MCP§9: a plan an AI assistant proposed, until the user saves it. -->
+      <p class="pure-sum">{t("weatherPlan.proposedBy", { client: current.proposed_by })}</p>
+    {/if}
     {#if "fixed" in current.content}
       <PlanBand slots={current.content.fixed} {timeline} />
     {:else}
