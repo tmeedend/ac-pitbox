@@ -7,7 +7,9 @@ import {
   moveRound,
   newSeed,
   nextKinds,
+  originLabelKey,
   originOf,
+  readCondition,
   resetRoundFormat,
   scaleLabel,
   setOverride,
@@ -139,5 +141,28 @@ describe("the scale", () => {
     const r = { points: [9, 6, 4, 3, 2, 1, 0, 0, 0] } as Ruleset;
     expect(scaleLabel(r)).toBe("9·6·4·3·2·1");
     expect(scaleLabel({ points: [] as number[] } as Ruleset)).toBe("");
+  });
+});
+
+describe("reading a condition", () => {
+  // CHAMP§5.3: a launch reads its own override, else the round's, else the
+  // season's — and the line under the field says which.
+  it("takes the nearest override and says where it came from", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    const l = r.launches[0];
+    const cond = c.settings.conditions;
+    expect(readCondition(cond, null, null, "time_hours")).toEqual({ value: cond.time_hours, from: "season" });
+    setOverride(r.overrides, "time_hours", 18);
+    expect(readCondition(cond, r, l, "time_hours")).toEqual({ value: 18, from: "round" });
+    setOverride(l.overrides, "time_hours", 9);
+    expect(readCondition(cond, r, l, "time_hours")).toEqual({ value: 9, from: "launch" });
+    expect(readCondition(cond, r, null, "time_hours")).toEqual({ value: 18, from: "round" });
+  });
+
+  it("calls a value set at the level being edited an override", () => {
+    expect(originLabelKey("round", "round")).toBe("championship.origin.override");
+    expect(originLabelKey("season", "launch")).toBe("championship.origin.season");
+    expect(originLabelKey("round", "launch")).toBe("championship.origin.round");
   });
 });

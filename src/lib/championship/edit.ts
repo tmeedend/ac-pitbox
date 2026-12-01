@@ -84,9 +84,32 @@ export function setSeasonCondition(c: SeasonConditions, key: ConditionKey, value
   Object.assign(c, { [key]: value ?? null });
 }
 
+export type ConditionLevel = "season" | "round" | "launch";
+
+/** A condition as a level sees it (CHAMP§5.3): the launch's override, else
+ * the round's, else the season's — and where it came from. Without a round,
+ * the season's own value. */
+export function readCondition<K extends ConditionKey>(
+  season: SeasonConditions,
+  round: Round | null,
+  launch: Launch | null,
+  key: K,
+): { value: ConditionOverrides[K] | SeasonConditions[K] | null; from: ConditionLevel } {
+  if (launch && launch.overrides[key] !== undefined) return { value: launch.overrides[key], from: "launch" };
+  if (round && round.overrides[key] !== undefined) return { value: round.overrides[key], from: "round" };
+  return { value: season[key] ?? null, from: "season" };
+}
+
+/** The line under a field edited at `level` (CHAMP§5.3): "override" for a
+ * value set here, else where it is inherited from. An i18n key. */
+export function originLabelKey(from: ConditionLevel, level: ConditionLevel): string {
+  if (from === level) return "championship.origin.override";
+  return from === "season" ? "championship.origin.season" : "championship.origin.round";
+}
+
 /** Where a launch's condition comes from (CHAMP§5.3): the line under every
  * field says it. */
-export function originOf(r: Round, l: Launch | null, key: ConditionKey): "season" | "round" | "launch" {
+export function originOf(r: Round, l: Launch | null, key: ConditionKey): ConditionLevel {
   if (l && l.overrides[key] !== undefined) return "launch";
   if (r.overrides[key] !== undefined) return "round";
   return "season";

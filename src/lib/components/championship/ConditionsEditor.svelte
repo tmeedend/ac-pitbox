@@ -22,7 +22,7 @@
     SeasonConditions,
     WeatherChoice,
   } from "$lib/championship/championship";
-  import type { ConditionKey } from "$lib/championship/edit";
+  import { originLabelKey, readCondition, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
   import { optionName, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
@@ -47,25 +47,20 @@
       .catch((e) => console.warn("track states not read", e));
   });
 
-  type Origin = "season" | "round" | "launch";
-
   /** An empty temperature field: implied by the weather, as on the session
    * screen (SESSION§3.3). A sentinel, the stepper's way of saying "nothing". */
   const IMPLIED = -999;
 
-  function read<K extends ConditionKey>(key: K): { value: unknown; from: Origin } {
-    if (launch && launch.overrides[key] !== undefined) return { value: launch.overrides[key], from: "launch" };
-    if (round && round.overrides[key] !== undefined) return { value: round.overrides[key], from: "round" };
-    return { value: season[key] ?? null, from: "season" };
+  function read<K extends ConditionKey>(key: K): { value: unknown; from: ConditionLevel } {
+    return readCondition(season, round, launch, key);
   }
 
   /** The level being edited: an override set here is "override", a value
    * read from above is inherited. */
-  const level: Origin = $derived(launch ? "launch" : round ? "round" : "season");
+  const level: ConditionLevel = $derived(launch ? "launch" : round ? "round" : "season");
 
-  function originKey(from: Origin): string {
-    if (from === level) return "championship.origin.override";
-    return from === "season" ? "championship.origin.season" : "championship.origin.round";
+  function originKey(from: ConditionLevel): string {
+    return originLabelKey(from, level);
   }
 
   function weatherValue(w: WeatherChoice): string {
