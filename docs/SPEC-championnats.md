@@ -60,9 +60,9 @@ leur création (§12).
 
 | Table | Contenu |
 | --- | --- |
-| `championship` | nom, description, auteur, image, état, règlement, défauts de saison |
-| `championship_round` | rang, circuit + layout, date, surcharges, graine météo |
-| `championship_launch` | rang dans la manche, référence de plan météo, conditions de départ |
+| `championship` | nom, description, auteur, image, état, règlement, défauts de saison — dont la date de la première manche et la cadence (§5.6) |
+| `championship_round` | circuit + layout, date, surcharges, graine météo ; son rang se déduit de sa date (§5.6) |
+| `championship_launch` | rang dans la manche, jour dans le week-end (§6.3), référence de plan météo, conditions de départ |
 | `championship_session` | rang dans le lancement, type, durée, ce qu'elle détermine |
 | `championship_entry` | pilote, voiture, livrée, écurie, ballast, restrictor, niveau d'IA |
 | `championship_result` | une session courue : position, tours, meilleur tour, abandon |
@@ -82,9 +82,10 @@ pas un détail d'affichage : c'est ce qui permettra à un générateur externe d
 proposer une saison à valider (§15), et il sert tout de suite à préparer une
 saison sans la lancer.
 
-**Clé de la manche** : le rang, pas le circuit. Deux manches sur le même circuit
-dans une même saison sont normales (Red Bull Ring en F1 2020 ; les deux
-Sachsenring de *Gems from the East*).
+**Clé de la manche** : son identifiant, ni le circuit ni le rang. Deux manches
+sur le même circuit dans une même saison sont normales (Red Bull Ring en F1
+2020 ; les deux Sachsenring de *Gems from the East*), et le rang n'est pas une
+donnée : c'est la place de la manche dans le tri par date (§5.6).
 
 ### 3.1 Dupliquer un championnat
 
@@ -155,14 +156,21 @@ liste de lignes avec un panneau de réglages.
 
 ### 5.1 Ce qu'une carte montre
 
-- le rang (`R5`) et le pays, quand l'index par pays le connaît (`INDEX§`) ;
-- le nom du circuit et son layout, plus le nombre de tours ;
+- le rang (`R5`) et le drapeau du pays, celui de l'index par pays
+  (`INDEX§`) — le drapeau seul, le nom du pays au survol ;
+- la date de la manche (§5.6) : le jour et le mois, l'année quand la saison en
+  couvre deux ;
+- le nom de la manche ;
+- le circuit et son layout, plus le nombre de tours ;
 - la météo, en pictogramme ;
 - l'état : `couru` avec la position et les points, `prochaine`, `à venir`, ou
   l'anomalie qui empêche de la courir ;
 - le nombre de lancements, s'il y en a plus d'un.
 
-Le pays absent ne laisse pas de case vide : la carte se referme dessus.
+**Le pays est un drapeau, pas un nom** : l'en-tête d'une carte est étroit, et
+« R1· UNITED KINGDOM » y passait sur deux lignes en faisant tronquer le libellé
+météo. Le drapeau libère la place de la date. Un pays inconnu ne laisse pas de
+case vide : la carte se referme dessus.
 
 La météo se dessine comme sur l'écran de session : le pictogramme d'une météo
 simple — celui de l'intention que porte le nom du dossier, pour une saison
@@ -236,19 +244,20 @@ lancement).
 - **La source est l'archive d'Open-Meteo**, comme le mode Live de l'écran de
   session (`METEO§9.1`) : sans clé, et ses archives remontent à 1940. L'écran
   la nomme.
-- **La date s'écrit `AAAA-MM-JJ`** ; un calendrier en texte libre n'a pas de
-  météo réelle. **Seul un jour fini se lit** : la date doit être antérieure à
-  aujourd'hui (UTC). L'archive répond pourtant jusqu'au jour même, mais les
-  heures à venir y sont une prévision.
-- **La lecture se fait une fois et se garde avec la manche** : les heures du
-  jour, de minuit, à l'heure locale du circuit, et celles du lendemain quand
-  il est fini aussi. Elle a lieu d'elle-même dès qu'un lancement de la manche
+- **Toute manche a une date** (§5.6). **Seul un jour fini se lit** : la date
+  doit être antérieure à aujourd'hui (UTC). L'archive répond pourtant jusqu'au
+  jour même, mais les heures à venir y sont une prévision.
+- **La lecture se fait une fois et se garde avec la manche** : les heures de
+  chaque jour du week-end où court un de ses lancements (§6.3), de minuit, à
+  l'heure locale du circuit, et celles du lendemain du dernier quand il est
+  fini aussi. Elle a lieu d'elle-même dès qu'un lancement de la manche
   court sous météo réelle et que la manche n'en a pas pour son circuit et sa
   date ; jamais au lancement. Une manche se rejoue donc à l'identique (§13.1).
   Changer de circuit, de layout ou de date relit.
-- **La date se choisit au calendrier.** Une date importée en texte libre
-  (« Mai 1966 ») reste affichée à côté tant qu'aucune date n'est choisie :
-  rien ne l'efface sans un geste.
+- **La date se change au calendrier**, et la changer déplace la manche
+  (§5.6). Une date écrite en texte libre par une version antérieure ou dans un
+  brouillon proposé (« Mai 1966 ») reste affichée à côté de la date générée
+  tant qu'aucune date n'est choisie : rien ne l'efface sans un geste.
 - **L'écran montre ce qui a été lu** dans le bloc Météo : le jour, l'air et le
   vent à l'heure du départ, la ville et le pays que nomme le circuit. Le plan
   qui en sort est **replié par défaut** : les bannières ne montrent que le
@@ -269,13 +278,61 @@ lancement).
   que la manche signale (`PlanShorterThanLaunch`). Avec Pure, une course plus
   longue est couverte entière.
 - **Avec la météo vont l'air et le vent de l'heure du départ**, l'air
-  seulement si le championnat ne le fixe pas, et **la date du jour**, pour que
-  le soleil soit celui de ce jour-là.
+  seulement si le championnat ne le fixe pas ; la date du lancement, elle,
+  part toujours (§6.3).
 - **Rien n'est inventé.** Une manche sans lecture de sa date ne se lance pas,
-  et l'écran dit pourquoi : date absente ou mal écrite, jour pas encore fini
-  ou d'avant 1940, circuit sans position connue, archive injoignable (avec un
-  bouton pour réessayer). Une heure sans code météo prend celle de l'heure
+  et l'écran dit pourquoi : jour pas encore fini ou d'avant 1940, circuit sans
+  position connue, archive injoignable (avec un bouton pour réessayer). Une heure sans code météo prend celle de l'heure
   voisine ; une heure sans température arrête la lecture là.
+
+### 5.6 L'ordre des manches est celui de leurs dates
+
+**Le rang d'une manche n'est pas stocké** : c'est son rang dans le tri des
+manches par date. Un calendrier dans le désordre devient impossible par
+construction, et aucune anomalie de validation n'existe pour lui. **Deux
+manches ne partagent jamais une date** : c'est ce qui rend le tri
+déterministe ; une date déjà prise par une autre manche est refusée, et le
+champ le dit.
+
+**Le cas qui a fixé la règle.** Le championnat de test « Formula 1 – Saison
+1991 » porte les vraies dates de la saison, au jour près, et ses deux premières
+manches étaient dans le désordre : Grande-Bretagne (14 juillet) en R1,
+Saint-Marin (28 avril) en R2. Personne ne l'avait vu, parce que la carte d'une
+manche n'affichait pas sa date. Un rang saisi à côté d'une date peut toujours
+la contredire ; un rang déduit de la date, jamais.
+
+**Toute manche a une date, et personne n'a à la saisir.** La saison porte deux
+réglages, dans l'onglet Saison (§14.2) : **la date de la première manche** et
+**la cadence**, deux semaines par défaut. Une manche ajoutée prend le créneau
+qui suit la dernière, et la supprimer ne déplace pas les autres.
+
+- **L'année par défaut se lit dans la bibliothèque**, dans cet ordre : l'année
+  de modèle la plus récente parmi les voitures engagées, sinon la plus récente
+  des circuits du calendrier, sinon l'année courante. Les voitures d'abord,
+  parce qu'un championnat est daté par ses voitures : les circuits sont
+  souvent des versions modernes courues en historique, et Silverstone et Monza
+  dans une saison 1991 donneraient une année des années 2010.
+- **La première manche tombe par défaut le deuxième dimanche de mars** de cette
+  année ; les courses, le dimanche.
+- **« Régénérer les dates »** rééchelonne l'ordre courant à partir de ces deux
+  réglages : la première manche à la date de départ, chacune des suivantes une
+  cadence plus loin. L'ordre ne change pas, seules les dates.
+
+### 5.7 Déplacer une manche
+
+**Les dates appartiennent aux créneaux, pas aux manches.** Une manche se fait
+glisser à sa place dans le calendrier : glissée de R5 à R2, elle prend la date
+de R2, et les manches de R2 à R4 descendent d'un cran, chacune avec la date du
+créneau suivant. Les dates du calendrier restent les mêmes ; seule leur
+attribution change. C'est ainsi qu'on pense un calendrier réel : échanger deux
+Grands Prix, c'est échanger leurs week-ends. Le glissé-déposé remplace les
+anciens boutons *avancer* et *reculer*, qui disparaissent de l'écran d'une
+manche (§14.3).
+
+**Changer la date d'une manche la déplace**, et c'est la fonctionnalité, pas
+une anomalie : corriger Saint-Marin au 28 avril la fait remonter en R1. La
+carte glisse à sa nouvelle place, et une ligne dit ce qui a changé
+(« Saint-Marin passe de R2 à R1 »).
 
 ## 6. Les formats de week-end
 
@@ -321,6 +378,21 @@ courses est donc une manche à deux lancements, et chaque lancement est un
 passage par le jeu, avec son écran de chargement et son retour au bureau. C'est
 une limite du moteur, pas un choix de Pit Box, et l'écran le dit en toutes
 lettres au moment où l'on ajoute la seconde course.
+
+### 6.3 Le jour de chaque lancement
+
+Une manche est un week-end. **Un lancement porte son jour**, en décalage par
+rapport à la date de la manche, qui est celle de la course : vendredi les
+essais, samedi la qualification, dimanche la course. Par défaut le dernier
+lancement court le jour de la manche, et chacun des précédents la veille du
+suivant : un Sprint fait son premier lancement le samedi, sa course le
+dimanche.
+
+C'est ce qui rend littéral le « samedi sec, dimanche pluie » du modèle météo
+(`METEO§1`) : chaque lancement a sa journée, et la météo réelle d'une manche
+lit celle de chacun (§5.5). **La date complète part au jeu** avec le
+lancement : le soleil se place pour ce jour-là, et pas seulement l'habillage
+de l'écran.
 
 ## 7. Les engagés
 
@@ -607,7 +679,8 @@ seules les manches qui en diffèrent la surchargent — le corpus est uniforme
 (§5.4), l'inverse donnerait 55 surcharges identiques. Des essais ou une
 qualification à 0 minute dans les règles du `.champ` ne font pas de session.
 Le barème devient le règlement livré qui a exactement ce barème, sinon un
-règlement de l'utilisateur au nom du championnat. L'image est recadrée par
+règlement de l'utilisateur au nom du championnat. Les manches gardent l'ordre
+du fichier, et les dates sont générées pour s'y conformer (§16). L'image est recadrée par
 `previewCrop` à l'import et gardée en base.
 
 
@@ -717,7 +790,8 @@ progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
 championnat — *Championnat* (nom, auteur, description), *Points et pénalités*
 (règlement, pénalités du jeu, report des pénalités de grille) — et celles dont
-une manche hérite tant qu'elle n'a pas posé la sienne : *Week-end par défaut*
+une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
+la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*
 (format, règle de grille, inversion de la seule seconde course), *Météo par
 défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
 chacun « centre ± écart », le même composant que l'écran de session) sont ceux
@@ -729,8 +803,9 @@ actif à son premier lancement (§3) —, donc chacun y serait à zéro point.
 
 ### 14.3 L'écran d'une manche
 
-Les flèches de l'en-tête mènent à la manche précédente ou suivante ; l'ordre du
-calendrier se change dans le bloc de l'épreuve (*avancer*, *reculer*).
+Les flèches de l'en-tête mènent à la manche précédente ou suivante. L'ordre du
+calendrier ne se change pas ici : il suit les dates, et une manche se déplace
+en la faisant glisser dans le calendrier ou en changeant sa date (§5.7).
 
 La frise du §2, la météo et les surcharges du §5.3, et le bouton de
 lancement. La frise superpose les créneaux météo et les sessions à la même
@@ -838,6 +913,14 @@ une seule chose à ne pas faire : coupler le championnat à l'écran de session.
 - **Le nom du fichier image** et la forme exacte de `previewCrop` (`x,y,l,h` sur
   l'image) sont déduits du corpus, pas confirmés par une source. À vérifier à
   l'implémentation ; l'image n'est pas bloquante.
+- **Les dates sont toujours là, et toujours générées.** Jamais obligatoires à
+  saisir, toujours modifiables (§5.6). Une date affichée n'est donc pas une
+  date voulue : celle d'une manche qu'on n'a pas touchée est un créneau du
+  calendrier, pas un fait.
+- **Un `.champ` n'apporte aucune date** : le format n'en contient pas. L'ordre
+  du fichier est conservé tel quel, et les dates sont générées pour s'y
+  conformer (§11.8) ; un calendrier réel se corrige ensuite date par date, et
+  les manches se rangent d'elles-mêmes.
 - **Régénérer une grille écrase les lignes modifiées à la main.** L'écran
   prévient ; il ne garde pas d'historique, conformément au principe général
   (pas de versions, les couches servent de filet).
