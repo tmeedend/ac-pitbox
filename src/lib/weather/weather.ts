@@ -213,6 +213,9 @@ export interface WeatherPreview {
   /** The slots of a plan made for this launch (a round's real weather). */
   slots: WeatherSlot[] | null;
   issues: WeatherPlanIssue[];
+  /** The launch has no known end of its own: the screen asks how long its
+   * weather runs (METEO§2.2). */
+  open_length: boolean;
 }
 
 /** One hour of a past day at a track (CHAMP§5.5), local time. */

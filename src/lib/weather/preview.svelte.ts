@@ -36,6 +36,7 @@ export function trackPreview(setup: () => RaceSetup, extra: () => unknown[] = ()
       s.weather_archive?.date,
       s.weather_archive?.track_id,
       s.weather_archive ? s.time_hours : null,
+      s.weather_minutes,
       ...extra(),
     ];
     // Untracked: a snapshot reads every field, and would re-run the preview on

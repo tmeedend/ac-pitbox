@@ -11,6 +11,7 @@
   import IssueList from "./IssueList.svelte";
   import PlanBand from "./PlanBand.svelte";
   import PlanReveal from "./PlanReveal.svelte";
+  import WeatherLengthField from "./WeatherLengthField.svelte";
   import { trackPreview } from "$lib/weather/preview.svelte";
   import { untrack } from "svelte";
   import { errorText } from "$lib/errors";
@@ -255,6 +256,9 @@
       {#if place}<p class="source">{t("weatherPlan.liveWhere", { place })}</p>{/if}
       <!-- Open-Meteo's data is CC BY 4.0: the source is named. -->
       <p class="source">{t("weatherPlan.liveSource")}</p>
+      {#if preview.value?.open_length}
+        <WeatherLengthField value={setup.weather_minutes} onchange={(m) => (setup.weather_minutes = m)} />
+      {/if}
       {#if preview.value?.slots}
         <PlanReveal bind:shown={planShown} />
         {#if planShown}<PlanBand slots={preview.value.slots} timeline={preview.value.timeline} />{/if}

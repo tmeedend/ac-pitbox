@@ -33,6 +33,8 @@ export interface SeasonConditions {
   road_c: number | null;
   track_state: unknown | null;
   time_multiplier: number | null;
+  /** How long the weather runs when a race has no known length (METEO§2.2). */
+  weather_minutes?: number | null;
 }
 
 /** What a round or a launch overrides; an absent field is inherited. */
@@ -46,6 +48,7 @@ export type ConditionOverrides = Partial<{
   road_c: number;
   track_state: unknown;
   time_multiplier: number;
+  weather_minutes: number;
 }>;
 
 export interface Session {
@@ -274,6 +277,9 @@ export interface LaunchView {
   weather_found: boolean;
   /** The slots made from the round's real weather. */
   weather_slots: WeatherSlot[] | null;
+  /** The race has no known length of its own: the round asks how long its
+   * weather runs (METEO§2.2). */
+  open_length: boolean;
   run: boolean;
 }
 

@@ -204,6 +204,7 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ("ambient_c", json!(cond.ambient_c.value)),
         ("road_c", json!(cond.road_c.value)),
         ("time_multiplier", json!(cond.time_multiplier.value)),
+        ("weather_minutes", json!(cond.weather_minutes.value)),
         ("weather_live", Value::Null),
         ("compiled_weather", Value::Null),
     ]

@@ -23,6 +23,7 @@
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
   import PlanReveal from "$lib/components/weather/PlanReveal.svelte";
+  import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
@@ -30,7 +31,7 @@
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
   import { libraryVersion } from "$lib/library/libraryVersion.svelte";
-  import { loadWeathers } from "$lib/championship/weatherNames.svelte";
+  import { loadWeathers, weathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
   import RoundTimeline from "./RoundTimeline.svelte";
@@ -144,6 +145,23 @@
       stale = true;
     };
   });
+
+  /** A weather that changes over time — the real one, a plan drawn at the
+   * launch — needs a length when a race edited here has none (METEO§2.2). */
+  const askLength = $derived.by(() => {
+    const w = weather?.value as WeatherChoice | undefined;
+    if (!w) return false;
+    const drawn =
+      w.type === "real" ||
+      (w.type === "plan" && !!weathers.plans.find((p) => p.id === w.id && "generated" in p.content));
+    return (
+      drawn &&
+      (status?.launches ?? []).some((l, li) => (launchLevel === null || launchLevel === li) && l.open_length)
+    );
+  });
+  const weatherMinutes = $derived(
+    c && round ? (readCondition(c.settings.conditions, round, launchEdited, "weather_minutes").value as number | null) : null,
+  );
 
   /** The plans the real weather makes stay folded: the round keeps its
    * surprise, and the driver can still look (CHAMP§5.5). */
@@ -326,6 +344,11 @@
               {/if}
             {/snippet}
           </WeatherChoiceEditor>
+          {#if askLength}
+            <div class="length">
+              <WeatherLengthField value={weatherMinutes} onchange={(m) => setCondition("weather_minutes", m)} />
+            </div>
+          {/if}
         </div>
       </section>
     {/if}
@@ -455,6 +478,9 @@
     font-size: 11px;
     color: var(--txt2);
     padding-top: 6px;
+  }
+  .length {
+    margin-top: 10px;
   }
   .scope {
     margin-bottom: 10px;

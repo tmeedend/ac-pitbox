@@ -636,6 +636,7 @@ mod tests {
             ghost_advantage: 0.0,
             laps: 5,
             time_multiplier: None,
+            weather_minutes: None,
             weather: "sol_01_clear".into(),
             weather_plan: None,
             weather_live: None,

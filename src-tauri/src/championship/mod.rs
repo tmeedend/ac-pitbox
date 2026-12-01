@@ -141,6 +141,9 @@ pub struct LaunchView {
     /// The slots made from the round's real weather (CHAMP§5.5), which no plan
     /// of the library holds for the band to draw.
     pub weather_slots: Option<Vec<WeatherSlot>>,
+    /// The launch's race has no known length of its own (METEO§2.2): the
+    /// round asks how long its weather runs.
+    pub open_length: bool,
     pub run: bool,
 }
 
@@ -182,6 +185,7 @@ struct LaunchWeather {
     timeline: Vec<SessionSpan>,
     found: bool,
     slots: Option<Vec<WeatherSlot>>,
+    open_length: bool,
 }
 
 /// The weather of every launch, validated once per launch (CHAMP§13): a plan
@@ -207,6 +211,7 @@ fn weather_issues(
                     timeline: Vec::new(),
                     found: true,
                     slots: None,
+                    open_length: false,
                 });
                 continue;
             };
@@ -228,6 +233,7 @@ fn weather_issues(
                 timeline: preview.timeline,
                 found: preview.found || !is_plan,
                 slots: preview.slots,
+                open_length: preview.open_length,
             });
         }
         timelines.push(per_launch);
@@ -259,6 +265,7 @@ fn round_views(
                     timeline: w.timeline,
                     weather_found: w.found,
                     weather_slots: w.slots,
+                    open_length: w.open_length,
                     run: lines.iter().any(|x| x.round_id == r.id && x.launch == li),
                 })
                 .collect();

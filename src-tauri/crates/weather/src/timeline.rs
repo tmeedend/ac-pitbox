@@ -54,6 +54,37 @@ pub fn session_timeline(shape: &LaunchShape, best_lap_ms: Option<u64>) -> Vec<Se
     spans
 }
 
+/// Whether the end of a launch is unknown (METEO§2.2): an open session —
+/// Quick Drive's practice, hotlap or track day, no timeline at all — or a race
+/// with no lap to estimate it from. A weather that runs over time then needs
+/// a length the driver gives (`with_open_length`).
+pub fn length_unknown(spans: &[SessionSpan]) -> bool {
+    spans.is_empty() || spans.iter().any(|s| s.estimated && s.duration_min <= 0.0)
+}
+
+/// The length the driver gave a launch whose end is unknown (METEO§2.2), in
+/// minutes: the race of unknown length lasts that long, an open session
+/// becomes one session that long. It only shapes the weather — the session
+/// does not end there, the weather stops changing. The span stays flagged as
+/// an estimate. Nothing changes without minutes or with a known end.
+pub fn with_open_length(mut spans: Vec<SessionSpan>, minutes: Option<u32>) -> Vec<SessionSpan> {
+    let Some(minutes) = minutes.filter(|m| *m > 0) else {
+        return spans;
+    };
+    if spans.is_empty() {
+        spans.push(SessionSpan {
+            kind: SessionKind::FreePractice,
+            start_min: 0.0,
+            duration_min: minutes as f32,
+            estimated: true,
+        });
+    }
+    for span in spans.iter_mut().filter(|s| s.estimated && s.duration_min <= 0.0) {
+        span.duration_min = minutes as f32;
+    }
+    spans
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,5 +129,37 @@ mod tests {
     #[test]
     fn an_open_practice_has_no_timeline() {
         assert!(session_timeline(&LaunchShape::default(), Some(90_000)).is_empty());
+    }
+
+    /// METEO§2.2: the length the driver gives fills only what is unknown — the
+    /// race without a lap, or an open session —, still flagged as an estimate;
+    /// a known end is never moved.
+    #[test]
+    fn the_given_length_fills_only_an_unknown_end() {
+        let race_only = LaunchShape {
+            qualifying_min: Some(10),
+            race_laps: Some(10),
+            ..LaunchShape::default()
+        };
+        let unknown = session_timeline(&race_only, None);
+        assert!(length_unknown(&unknown), "a race without a lap");
+        let filled = with_open_length(unknown, Some(45));
+        assert_eq!(filled[1].duration_min, 45.0, "the race lasts what was given");
+        assert!(filled[1].estimated, "still an estimate");
+        assert!(!length_unknown(&filled), "and the end is now known");
+
+        let known = session_timeline(&race_only, Some(120_000));
+        let before = known[1].duration_min;
+        assert!(!length_unknown(&known), "a race with a lap");
+        assert_eq!(with_open_length(known, Some(45))[1].duration_min, before, "never moved");
+
+        let open = with_open_length(Vec::new(), Some(90));
+        assert_eq!(open.len(), 1, "an open session becomes one session");
+        assert_eq!((open[0].start_min, open[0].duration_min), (0.0, 90.0));
+        assert!(length_unknown(&[]), "an open session has no end");
+        assert!(
+            with_open_length(Vec::new(), None).is_empty(),
+            "nothing given, nothing made up"
+        );
     }
 }

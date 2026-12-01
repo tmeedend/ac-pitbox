@@ -8,6 +8,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { RaceSetup } from "$lib/launch/launch";
   import PlanBand from "./PlanBand.svelte";
+  import WeatherLengthField from "./WeatherLengthField.svelte";
   import WeatherPlanEditor from "./WeatherPlanEditor.svelte";
   import { INTENT_KEYS, INTENT_PROMISE_KEYS, tileOfPlan } from "$lib/weather/plans";
   import { trackPreview } from "$lib/weather/preview.svelte";
@@ -220,6 +221,9 @@
         intentLabel="{t(INTENT_KEYS[intent])} · {t(INTENT_PROMISE_KEYS[intent])}"
         {timeline}
       />
+      {#if preview.value?.open_length}
+        <WeatherLengthField value={setup.weather_minutes} onchange={(m) => (setup.weather_minutes = m)} />
+      {/if}
     {/if}
   {:else if currentPure}
     <!-- A Pure plan is played by Pure, never shown slot by slot (METEO§4.1):

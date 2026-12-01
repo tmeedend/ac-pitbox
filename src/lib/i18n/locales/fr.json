@@ -3641,6 +3641,8 @@
     "withoutPure": "Le contrôleur météo livré avec CSP ne joue que 5 créneaux de même durée, 30 minutes au plus chacun. Avec le mod Pure installé, ce plan se jouerait tel quel.",
     "liveWhenNow": "Maintenant",
     "atStart": "Au départ : {condition}",
+    "weatherLength": "Durée de la météo (min)",
+    "weatherLengthHint": "La session ne s'arrête pas là : la météo cesse simplement d'évoluer.",
     "showPlan": "Voir le plan",
     "hidePlan": "Cacher le plan",
     "liveWhenPast": "À une date",

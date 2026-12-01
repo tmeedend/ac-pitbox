@@ -238,6 +238,12 @@ pub struct RaceSetup {
     /// `None` is 1, real time — what every session sent before it existed.
     #[serde(default)]
     pub time_multiplier: Option<u32>,
+    /// How long the weather of a launch with no known end runs, in minutes
+    /// (METEO§2.2): a race with no lap to estimate it, an open practice. The
+    /// session does not end there; the weather stops changing. `None`: an
+    /// hour, as before it existed.
+    #[serde(default)]
+    pub weather_minutes: Option<u32>,
     /// Nom du dossier météo (ex. "3_clear").
     #[serde(default)]
     pub weather: String,

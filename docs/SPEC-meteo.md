@@ -149,6 +149,17 @@ Sans spline ni rapport poids / puissance, pas d'estimation inventée :
 `duration_min` vaut 0, `estimated` reste `true`, l'interface affiche la course
 comme indéterminée et la validation émet `RaceDurationUnknown`.
 
+**Quand la fin d'un lancement est inconnue, le pilote peut donner la durée de
+la météo** (`weather_minutes`) : une course sans estimation, ou une session
+ouverte (essais libres, hotlap, journée piste, sans durée dans Quick Drive).
+Le champ « Durée de la météo » n'apparaît que dans ce cas, et seulement pour
+une météo qui évolue dans le temps — une date passée (§14), un plan tiré au
+lancement (§5) ; un plan à créneaux fixes porte sa propre durée. Il montre
+60 min, ce que le lancement compte sans réponse. La durée donnée devient
+celle de la course inconnue, ou une session de cette durée pour une session
+ouverte, toujours marquée estimée. **La session ne s'arrête pas là** : la
+météo cesse d'évoluer, ce que l'infobulle du champ dit.
+
 **Un `SessionSpan` estimé doit être visuellement distinct** — pointillés, gris
 atténué — et accompagné d'une ligne disant que la bascule peut se décaler de
 quelques minutes. Ne jamais présenter une estimation comme une durée.

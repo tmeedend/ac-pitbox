@@ -304,6 +304,7 @@ fn season_conditions(read: &[ReadRound], rules: &Rules, side: &Sidecar) -> Seaso
         track_state: None,
         // 0 is "not set", never a stopped clock (CHAMP§11.7).
         time_multiplier: side.time_multiplier.filter(|m| *m > 0.0).map(|m| m.round() as u32),
+        weather_minutes: None,
     }
 }
 

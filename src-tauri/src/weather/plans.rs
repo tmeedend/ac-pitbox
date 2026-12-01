@@ -17,7 +17,7 @@ use pitbox_weather::live::{live_preset, validate_live, LiveWeather};
 use pitbox_weather::plan::{
     PlanContent, PlanOrigin, SessionSpan, WeatherPlan, WeatherPlanId, WeatherSeed, WeatherSlot,
 };
-use pitbox_weather::timeline::{session_timeline, LaunchShape};
+use pitbox_weather::timeline::{length_unknown, session_timeline, with_open_length, LaunchShape};
 use pitbox_weather::validate::{validate_weather_plan, PlanUsage, Severity, WeatherContext, WeatherPlanIssue};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -190,7 +190,7 @@ fn planned(
 /// lap history, else from a lap simulated on the track's spline (METEO§2.2).
 /// A lap actually driven always wins; the simulation is only asked for when
 /// there is a race to estimate.
-fn timeline_of(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<SessionSpan> {
+fn raw_timeline(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<SessionSpan> {
     let shape = launch_shape(setup);
     let lap = best_lap_ms(conn, setup).or_else(|| {
         shape.race_laps?;
@@ -198,6 +198,12 @@ fn timeline_of(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<Sess
         super::laptime::simulated_lap_ms(conn, ac_root, &setup.car_id, &setup.track_id, layout)
     });
     session_timeline(&shape, lap)
+}
+
+/// [`raw_timeline`] with the length the driver gave a launch whose end is
+/// unknown (METEO§2.2).
+fn timeline_of(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<SessionSpan> {
+    with_open_length(raw_timeline(conn, ac_root, setup), setup.weather_minutes)
 }
 
 /// What the session screen shows of the setup's plan before launching: the
@@ -213,6 +219,10 @@ pub struct WeatherPreview {
     /// which no plan of the library holds for the band to draw.
     pub slots: Option<Vec<WeatherSlot>>,
     pub issues: Vec<WeatherPlanIssue>,
+    /// The launch has no known end of its own (METEO§2.2): the screen asks
+    /// how long its weather runs. Read before the driver's answer, so the
+    /// field stays once filled.
+    pub open_length: bool,
 }
 
 pub fn preview(conn: &Connection, ac_root: &Path, config_dir: &Path, setup: &RaceSetup) -> WeatherPreview {
@@ -228,7 +238,9 @@ pub fn preview_for(
     setup: &RaceSetup,
     usage: PlanUsage,
 ) -> WeatherPreview {
-    let timeline = timeline_of(conn, ac_root, setup);
+    let raw = raw_timeline(conn, ac_root, setup);
+    let open_length = length_unknown(&raw);
+    let timeline = with_open_length(raw, setup.weather_minutes);
     let ctx = super::context::collect_weather_context(ac_root, &setup.track_id);
     if let Some(live) = &setup.weather_live {
         return WeatherPreview {
@@ -236,6 +248,7 @@ pub fn preview_for(
             timeline,
             slots: None,
             issues: validate_live(live, &ctx),
+            open_length,
         };
     }
     let Some((plan, seed)) = planned(config_dir, ac_root, setup, &timeline, &ctx) else {
@@ -244,6 +257,7 @@ pub fn preview_for(
             timeline,
             slots: None,
             issues: Vec::new(),
+            open_length,
         };
     };
     let issues = validate_weather_plan(&plan, &ctx, &timeline, usage, seed);
@@ -256,6 +270,7 @@ pub fn preview_for(
         timeline,
         slots,
         issues,
+        open_length,
     }
 }
 

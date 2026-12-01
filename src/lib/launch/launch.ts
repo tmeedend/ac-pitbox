@@ -203,6 +203,8 @@ export interface RaceSetup {
   /** A past day's real weather at the track, sent by a championship round
    * (CHAMP§5.5) and made into a plan at launch. */
   weather_archive?: WeatherArchive | null;
+  /** How long the weather runs when the launch has no known end (METEO§2.2). */
+  weather_minutes?: number | null;
   /** Start wetness and puddles of a Pure plan (METEO§3.2). */
   weather_pure_start?: PureStartOptions;
   time_hours: number;

@@ -51,6 +51,9 @@ pub struct SeasonConditions {
     pub track_state: Option<serde_json::Value>,
     /// `None`: not set — never read as a stopped clock (CHAMP§11.7).
     pub time_multiplier: Option<u32>,
+    /// How long the weather runs when a race has no known length, in minutes
+    /// (METEO§2.2, CHAMP§5.5). `None`: an hour.
+    pub weather_minutes: Option<u32>,
 }
 
 impl Default for SeasonConditions {
@@ -65,6 +68,7 @@ impl Default for SeasonConditions {
             road_c: None,
             track_state: None,
             time_multiplier: None,
+            weather_minutes: None,
         }
     }
 }
@@ -91,6 +95,8 @@ pub struct ConditionOverrides {
     pub track_state: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_multiplier: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weather_minutes: Option<u32>,
 }
 
 impl ConditionOverrides {
@@ -126,6 +132,7 @@ pub struct Resolved {
     pub road_c: Sourced<Option<i32>>,
     pub track_state: Sourced<Option<serde_json::Value>>,
     pub time_multiplier: Sourced<Option<u32>>,
+    pub weather_minutes: Sourced<Option<u32>>,
 }
 
 fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T> {
@@ -171,6 +178,7 @@ pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, launch: &C
         road_c: opt(&season.road_c, &round.road_c, &launch.road_c),
         track_state: opt(&season.track_state, &round.track_state, &launch.track_state),
         time_multiplier: opt(&season.time_multiplier, &round.time_multiplier, &launch.time_multiplier),
+        weather_minutes: opt(&season.weather_minutes, &round.weather_minutes, &launch.weather_minutes),
     }
 }
 
@@ -227,5 +235,40 @@ mod tests {
         assert_eq!(s, r#"{"race_laps":5}"#, "only what is overridden is written");
         let c: SeasonConditions = serde_json::from_str("{}").unwrap();
         assert_eq!(c, SeasonConditions::default(), "an older season reads with defaults");
+    }
+
+    /// CHAMP§5.3, METEO§2.2: a season or an override written before the
+    /// weather's length existed reads as an hour — no length set — and a
+    /// launch's own length wins over the round's.
+    #[test]
+    fn the_weather_length_reads_from_older_files_and_inherits() {
+        let season: SeasonConditions = serde_json::from_str(r#"{"practice_min":20,"race_laps":10}"#).unwrap();
+        assert_eq!(season.weather_minutes, None, "an older season sets none");
+        let round: ConditionOverrides = serde_json::from_str(r#"{"time_hours":18.0}"#).unwrap();
+        assert_eq!(round.weather_minutes, None, "an older override sets none");
+        let round = ConditionOverrides {
+            weather_minutes: Some(40),
+            ..ConditionOverrides::default()
+        };
+        let launch = ConditionOverrides {
+            weather_minutes: Some(25),
+            ..ConditionOverrides::default()
+        };
+        let r = resolve(&season, &round, &ConditionOverrides::default());
+        assert_eq!(
+            (r.weather_minutes.value, r.weather_minutes.from),
+            (Some(40), Origin::Round)
+        );
+        let l = resolve(&season, &round, &launch);
+        assert_eq!(
+            (l.weather_minutes.value, l.weather_minutes.from),
+            (Some(25), Origin::Launch)
+        );
+        assert!(
+            !serde_json::to_string(&ConditionOverrides::default())
+                .unwrap()
+                .contains("weather_minutes"),
+            "an override without it writes nothing"
+        );
     }
 }
