@@ -398,6 +398,8 @@ export const championshipSources = (id: string) => invoke<SourceLink[]>("champio
 export const listChampionships = () => invoke<ListItem[]>("championship_list");
 export const championshipView = (id: string) => invoke<ChampionshipView>("championship_view", { id });
 export const createChampionship = (name: string) => invoke<Championship>("championship_create", { name });
+export const duplicateChampionship = (id: string, name: string) =>
+  invoke<Championship>("championship_duplicate", { id, name });
 export const saveChampionship = (championship: Championship) =>
   invoke<void>("championship_save", { championship });
 export const deleteChampionship = (id: string) => invoke<void>("championship_delete", { id });

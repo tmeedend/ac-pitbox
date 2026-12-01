@@ -104,6 +104,14 @@ pub fn championship_create(db: State<Db>, name: String) -> Result<Championship, 
     championship::create(&conn, &name)
 }
 
+/// A new draft from an existing season (CHAMP§3.1). The name comes from the
+/// frontend, translated.
+#[tauri::command]
+pub fn championship_duplicate(db: State<Db>, id: String, name: String) -> Result<Championship, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::duplicate(&conn, &id, &name)
+}
+
 #[tauri::command]
 pub fn championship_save(db: State<Db>, championship: Championship) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

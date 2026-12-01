@@ -3773,6 +3773,8 @@
       "reopen": "Reopen",
       "image": "Picture…",
       "pickImage": "The championship's picture",
+      "duplicate": "Duplicate",
+      "copyName": "{name} (copy)",
       "delete": "Delete",
       "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library."
     },
