@@ -17,6 +17,9 @@ export interface McpStatus {
   clients: ClientSeen[];
   /** `false`: the bridge is not beside Pit Box, no client can connect. */
   bridge_found: boolean;
+  /** Bridges seen that are not the one Pit Box ships: a client's copy made
+   * by an older Pit Box (MCP§3). */
+  stale_bridges: string[];
   chatgpt_toml: string;
   gemini_json: string;
 }

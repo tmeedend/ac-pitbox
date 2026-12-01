@@ -20,12 +20,50 @@ pub struct Connector {
     stop: Mutex<Option<Arc<CancellationToken>>>,
     /// Client name → time of its last call (RFC 3339).
     clients: Mutex<BTreeMap<String, String>>,
+    /// Bridges seen since Pit Box started that are not the one it ships
+    /// (MCP§3): Claude Desktop's copy, from a package made by an older Pit Box.
+    stale_bridges: Mutex<std::collections::BTreeSet<PathBuf>>,
+}
+
+/// Whether two files hold the same bytes. A bridge is a few megabytes, read
+/// once per connection.
+fn same_bytes(a: &std::path::Path, b: &std::path::Path) -> std::io::Result<bool> {
+    if std::fs::metadata(a)?.len() != std::fs::metadata(b)?.len() {
+        return Ok(false);
+    }
+    Ok(std::fs::read(a)? == std::fs::read(b)?)
 }
 
 /// The application, as the connector's tools reach it.
 struct AppProvider(AppHandle);
 
 impl Provider for AppProvider {
+    fn bridge_connected(&self, bridge: &std::path::Path) {
+        let Ok((shipped, _)) = exes() else {
+            return;
+        };
+        // No bridge shipped (a development build without it): nothing to
+        // compare with.
+        if !shipped.is_file() {
+            return;
+        }
+        let stale = match same_bytes(bridge, &shipped) {
+            Ok(same) => !same,
+            Err(e) => {
+                log::warn!("mcp: the bridge {} was not compared ({e})", bridge.display());
+                return;
+            }
+        };
+        if let Ok(mut seen) = self.0.state::<Connector>().stale_bridges.lock() {
+            if stale {
+                log::warn!("mcp: an older bridge connected ({})", bridge.display());
+                seen.insert(bridge.to_path_buf());
+            } else {
+                seen.remove(bridge);
+            }
+        }
+    }
+
     fn call(&self, client: &str, tool: &str, args: &Value) -> Result<Value, ToolError> {
         let app = &self.0;
         if let Ok(mut seen) = app.state::<Connector>().clients.lock() {
@@ -185,6 +223,8 @@ pub struct McpStatus {
     pub clients: Vec<ClientSeen>,
     /// `false` when the bridge is not beside Pit Box: no client can connect.
     pub bridge_found: bool,
+    /// Bridges seen that are not the one Pit Box ships (MCP§3).
+    pub stale_bridges: Vec<String>,
     pub chatgpt_toml: String,
     pub gemini_json: String,
 }
@@ -206,12 +246,18 @@ pub fn mcp_status(app: AppHandle) -> Result<McpStatus, String> {
         })
         .unwrap_or_default();
     clients.sort_by(|a, b| b.last_call.cmp(&a.last_call));
+    let stale_bridges = state
+        .stale_bridges
+        .lock()
+        .map(|s| s.iter().map(|p| p.display().to_string()).collect())
+        .unwrap_or_default();
     let (bridge, pitbox) = exes()?;
     Ok(McpStatus {
         enabled: crate::config::load(&app).prefs.mcp_connector,
         running,
         clients,
         bridge_found: bridge.is_file(),
+        stale_bridges,
         chatgpt_toml: setup::chatgpt_toml(&bridge, &pitbox),
         gemini_json: setup::gemini_json(&bridge, &pitbox),
     })

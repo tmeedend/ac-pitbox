@@ -31,7 +31,7 @@ use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToS
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 
 use super::tools::{self, ToolSpec};
-use super::winsec::{current_user_sid, os_err};
+use super::winsec::{current_user_sid, os_err, process_image};
 use super::ToolError;
 
 /// What the server needs of the application: one tool run against its state.
@@ -39,6 +39,11 @@ pub trait Provider: Send + Sync + 'static {
     /// Runs the tool on a blocking thread's time: it locks the base and reads
     /// mod folders.
     fn call(&self, client: &str, tool: &str, args: &Value) -> Result<Value, ToolError>;
+
+    /// A bridge connected, from this executable (MCP§3): the Settings tab
+    /// says when it is not the one Pit Box ships. On a blocking thread's
+    /// time: it may read both files.
+    fn bridge_connected(&self, _bridge: &std::path::Path) {}
 }
 
 /// MCP§5: at most this many writes in a minute, whoever asks. A model that
@@ -129,8 +134,14 @@ fn client_name(context: &RequestContext<RoleServer>) -> String {
 
 impl ServerHandler for PitBoxServer {
     fn get_info(&self) -> ServerConfig {
-        let mut info =
-            InitializeResult::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(INSTRUCTIONS);
+        // `listChanged`: the bridge tells the client when a Pit Box that came
+        // back may serve other tools (MCP§3), and the client must know to
+        // listen for it.
+        let capabilities = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_tool_list_changed()
+            .build();
+        let mut info = InitializeResult::new(capabilities).with_instructions(INSTRUCTIONS);
         info.server_info = Implementation::new("pitbox", env!("CARGO_PKG_VERSION")).with_title("Pit Box");
         info
     }
@@ -232,6 +243,21 @@ impl Drop for OwnerOnly {
     }
 }
 
+/// The executable at the other end of a connected pipe: the bridge.
+fn client_image(pipe: &NamedPipeServer) -> std::io::Result<std::path::PathBuf> {
+    use std::os::windows::io::AsRawHandle;
+    let mut pid = 0u32;
+    // SAFETY: `pipe` is a live, connected server handle.
+    unsafe {
+        windows::Win32::System::Pipes::GetNamedPipeClientProcessId(
+            windows::Win32::Foundation::HANDLE(pipe.as_raw_handle()),
+            &mut pid,
+        )
+    }
+    .map_err(os_err)?;
+    process_image(pid)
+}
+
 /// Serves the connector on `name` until `stop` is cancelled: one MCP session
 /// per connection, every instance of the pipe for the current user only.
 /// Cancelling ends the sessions in progress too — switching the connector
@@ -249,7 +275,7 @@ pub async fn listen(name: String, provider: Arc<dyn Provider>, stop: Cancellatio
         unsafe { options.create_with_security_attributes_raw(&name, security.as_ptr()) }
     };
     let mut pipe = create(true)?;
-    let server = PitBoxServer::new(provider);
+    let server = PitBoxServer::new(provider.clone());
     loop {
         let connected = tokio::select! {
             r = pipe.connect() => r,
@@ -265,6 +291,13 @@ pub async fn listen(name: String, provider: Arc<dyn Provider>, stop: Cancellatio
         // A new instance before serving this one: the next client never finds
         // the name gone.
         let connected = std::mem::replace(&mut pipe, create(false)?);
+        match client_image(&connected) {
+            Ok(bridge) => {
+                let provider = provider.clone();
+                tokio::task::spawn_blocking(move || provider.bridge_connected(&bridge));
+            }
+            Err(e) => log::warn!("mcp: the bridge's executable is unknown ({e})"),
+        }
         let server = server.clone();
         let session_stop = stop.child_token();
         tokio::spawn(async move {
