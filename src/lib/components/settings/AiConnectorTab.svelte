@@ -93,6 +93,12 @@
     {#if !status.bridge_found}
       <p class="warnbox">{t("errors.mcpBridgeMissing")}</p>
     {/if}
+    <!-- An older bridge still works, without what came since — following
+         Pit Box through an update, for one. Claude Desktop keeps its own copy:
+         a new package replaces it. -->
+    {#each status.stale_bridges as b (b)}
+      <p class="warnbox" title={b}>{t("mcp.staleBridge")}</p>
+    {/each}
   {/if}
 
   <div class="lbl-sub section">{t("mcp.sentTitle")}</div>

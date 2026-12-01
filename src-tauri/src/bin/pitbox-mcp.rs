@@ -1,11 +1,22 @@
 //! `pitbox-mcp`: the bridge an AI client launches (docs/SPEC-mcp.md, MCP§3).
 //!
 //! Claude Desktop, the ChatGPT desktop app or Gemini CLI start this program
-//! and speak MCP on its standard input and output. It knows nothing of the
-//! protocol: it relays bytes to the named pipe that Pit Box serves, and Pit
-//! Box answers. A bridge that never changes keeps working with every Pit Box
-//! after it — and the installer may fail to replace it while a client keeps it
-//! running (mcp-research.md §4).
+//! and speak MCP on its standard input and output. It knows next to nothing
+//! of the protocol: it relays lines to the named pipe that Pit Box serves, and
+//! Pit Box answers — the tools, their descriptions, every answer. An older
+//! bridge keeps working with every Pit Box after it; the installer may fail to
+//! replace it while a client keeps it running (mcp-research.md §4), and Claude
+//! Desktop runs its own copy. Pit Box tells when the one calling it is older
+//! than the one it ships (MCP§3).
+//!
+//! **Pit Box closing is not the end of the session** (MCP§3): an update
+//! closes it, and so does the user. The bridge keeps the client's handshake
+//! (`initialize`, then `notifications/initialized`); at the next request it
+//! waits for Pit Box's pipe, replays the handshake to the new Pit Box — the
+//! answer is the client's no more —, tells the client the tools may have
+//! changed (`notifications/tools/list_changed`), then relays the request. It
+//! never starts a Pit Box that went away: one closed by an update would be
+//! started under the installer's feet.
 //!
 //! Before relaying anything it checks the process serving the pipe is the
 //! `pitbox.exe` beside it (MCP§7). When no pipe answers it starts that Pit Box,
@@ -28,16 +39,12 @@ use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
-use windows::core::PWSTR;
 use windows::Win32::Foundation::{ERROR_PIPE_BUSY, HANDLE};
 use windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
 use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
-use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, CREATE_BREAKAWAY_FROM_JOB, DETACHED_PROCESS, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION,
-};
+use windows::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, DETACHED_PROCESS};
 
-use winsec::{os_err, Owned};
+use winsec::os_err;
 
 /// How long a Pit Box just started gets to open its pipe: under the ten
 /// seconds of the ChatGPT desktop app (`startup_timeout_sec`).
@@ -49,20 +56,17 @@ const OFF: &str = "Pit Box's AI connector is turned off, or Pit Box could not be
 Ask the user to turn it on in Pit Box (Settings > AI connector).";
 const NOT_PITBOX: &str = "The pipe this bridge opened is not served by Pit Box; nothing was sent.";
 const BUSY: &str = "Pit Box did not accept the connection in time.";
+const CLOSED: &str = "Pit Box was closed. Ask the user to open it again: the connector comes back by itself.";
+
+/// Said to the client once Pit Box is back: a newer one may serve other tools.
+const LIST_CHANGED: &str = r#"{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}"#;
 
 /// The executable of the process serving the pipe this handle is a client of.
 fn server_image(pipe: HANDLE) -> io::Result<PathBuf> {
-    // SAFETY: `pipe` is a live client handle; the process handle is closed by
-    // `Owned`; the buffer is sized and its length returned by the call.
-    unsafe {
-        let mut pid = 0u32;
-        GetNamedPipeServerProcessId(pipe, &mut pid).map_err(os_err)?;
-        let process = Owned(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).map_err(os_err)?);
-        let mut buf = vec![0u16; 32_768];
-        let mut len = buf.len() as u32;
-        QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).map_err(os_err)?;
-        Ok(PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
-    }
+    let mut pid = 0u32;
+    // SAFETY: `pipe` is a live client handle.
+    unsafe { GetNamedPipeServerProcessId(pipe, &mut pid) }.map_err(os_err)?;
+    winsec::process_image(pid)
 }
 
 /// Two paths to the same executable, Windows-style: case is no difference.
@@ -115,7 +119,9 @@ enum Outcome {
 }
 
 /// The pipe, once its server is known to be the Pit Box beside the bridge.
-async fn connect(name: &str, pitbox: &Path) -> Outcome {
+/// `may_start`: start Pit Box when it is not running — only until the session
+/// first reached it.
+async fn connect(name: &str, pitbox: &Path, may_start: bool) -> Outcome {
     let mut deadline: Option<Instant> = None;
     loop {
         match open(name) {
@@ -136,11 +142,15 @@ async fn connect(name: &str, pitbox: &Path) -> Outcome {
                 None => deadline = Some(Instant::now() + START_WAIT),
             },
             Err(_) => match deadline {
-                Some(d) if Instant::now() >= d => return Outcome::Refuse(OFF),
+                // Never came back: closed, rather than "off", once the session
+                // had reached it.
+                Some(d) if Instant::now() >= d => return Outcome::Refuse(if may_start { OFF } else { CLOSED }),
                 Some(_) => {}
                 // A Pit Box that runs without a pipe has its connector off:
                 // starting a second one would not change that.
                 None if running(pitbox) => return Outcome::Refuse(OFF),
+                // Gone since the session began: waited for, never started.
+                None if !may_start => deadline = Some(Instant::now() + START_WAIT),
                 None => {
                     launch(pitbox);
                     deadline = Some(Instant::now() + START_WAIT);
@@ -148,20 +158,6 @@ async fn connect(name: &str, pitbox: &Path) -> Outcome {
             },
         }
         tokio::time::sleep(POLL).await;
-    }
-}
-
-async fn relay(pipe: NamedPipeClient) {
-    let (mut from_pitbox, mut to_pitbox) = tokio::io::split(pipe);
-    let mut stdin = tokio::io::stdin();
-    let mut stdout = tokio::io::stdout();
-    tokio::select! {
-        r = tokio::io::copy(&mut stdin, &mut to_pitbox) => {
-            if let Err(e) = r { eprintln!("pitbox-mcp: input relay ended ({e})"); }
-        }
-        r = tokio::io::copy(&mut from_pitbox, &mut stdout) => {
-            if let Err(e) = r { eprintln!("pitbox-mcp: output relay ended ({e})"); }
-        }
     }
 }
 
@@ -178,13 +174,155 @@ fn refusal(line: &str, why: &str) -> Option<String> {
     Some(answer.to_string())
 }
 
-async fn refuse_all(why: &'static str) {
-    let mut lines = BufReader::new(tokio::io::stdin()).lines();
+/// The client's handshake, kept to be replayed to a Pit Box that came back.
+#[derive(Default)]
+struct Handshake {
+    initialize: Option<String>,
+    initialized: Option<String>,
+}
+
+impl Handshake {
+    fn note(&mut self, line: &str) {
+        match method_of(line).as_deref() {
+            Some("initialize") => self.initialize = Some(line.to_string()),
+            Some("notifications/initialized") => self.initialized = Some(line.to_string()),
+            _ => {}
+        }
+    }
+}
+
+fn parse(line: &str) -> Option<serde_json::Value> {
+    serde_json::from_str(line).ok()
+}
+
+fn method_of(line: &str) -> Option<String> {
+    parse(line)?.get("method")?.as_str().map(str::to_string)
+}
+
+/// Whether `line` answers the request `request`: its id, and no method.
+fn answers(line: &str, request: &str) -> bool {
+    let (Some(a), Some(r)) = (parse(line), parse(request)) else {
+        return false;
+    };
+    a.get("method").is_none() && a.get("id").is_some() && a.get("id") == r.get("id")
+}
+
+/// One line out, flushed.
+async fn send<W: tokio::io::AsyncWrite + Unpin>(out: &mut W, line: &str) -> io::Result<()> {
+    out.write_all(format!("{line}\n").as_bytes()).await?;
+    out.flush().await
+}
+
+type PipeLines = tokio::io::Lines<BufReader<tokio::io::ReadHalf<NamedPipeClient>>>;
+type PipeWriter = tokio::io::WriteHalf<NamedPipeClient>;
+
+/// Replays the handshake on a fresh pipe, its answer swallowed: the client
+/// had its own from the first Pit Box.
+async fn replay(lines: &mut PipeLines, to_pitbox: &mut PipeWriter, hs: &Handshake) -> io::Result<()> {
+    if let Some(init) = &hs.initialize {
+        send(to_pitbox, init).await?;
+        let answered = tokio::time::timeout(START_WAIT, async {
+            while let Some(line) = lines.next_line().await? {
+                if answers(&line, init) {
+                    return Ok(());
+                }
+            }
+            Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "Pit Box closed during the handshake",
+            ))
+        })
+        .await;
+        answered.map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "no answer to the handshake"))??;
+    }
+    if let Some(note) = &hs.initialized {
+        send(to_pitbox, note).await?;
+    }
+    Ok(())
+}
+
+/// Relays until the client goes away, following Pit Box as it closes and
+/// comes back. Lines from a pipe come through a task of their own, tagged
+/// with the pipe's generation: one from a pipe since replaced is dropped.
+async fn serve(name: String, pitbox: PathBuf) {
+    let (from_pipes, mut pipe_lines) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<String>)>();
+    let mut stdin = BufReader::new(tokio::io::stdin()).lines();
     let mut stdout = tokio::io::stdout();
-    while let Ok(Some(line)) = lines.next_line().await {
-        if let Some(answer) = refusal(&line, why) {
-            if stdout.write_all(format!("{answer}\n").as_bytes()).await.is_err() || stdout.flush().await.is_err() {
-                return;
+    let mut hs = Handshake::default();
+    let mut to_pitbox: Option<PipeWriter> = None;
+    let mut generation = 0u64;
+    // Whether the session ever reached Pit Box: from then on, it is never
+    // started by the bridge, only waited for.
+    let mut reached = false;
+    let mut why: &'static str = OFF;
+    loop {
+        tokio::select! {
+            got = stdin.next_line() => {
+                let Ok(Some(line)) = got else { return };
+                if to_pitbox.is_none() {
+                    match connect(&name, &pitbox, !reached).await {
+                        Outcome::Relay(pipe) => {
+                            let (from_pitbox, mut writer) = tokio::io::split(pipe);
+                            let mut lines = BufReader::new(from_pitbox).lines();
+                            match replay(&mut lines, &mut writer, &hs).await {
+                                Ok(()) => {
+                                    generation += 1;
+                                    let (tx, g) = (from_pipes.clone(), generation);
+                                    tokio::spawn(async move {
+                                        while let Ok(Some(l)) = lines.next_line().await {
+                                            if tx.send((g, Some(l))).is_err() {
+                                                return;
+                                            }
+                                        }
+                                        let _ = tx.send((g, None));
+                                    });
+                                    to_pitbox = Some(writer);
+                                    // Back on a Pit Box after the client
+                                    // initialized: its tools may be others.
+                                    if reached && hs.initialize.is_some() && send(&mut stdout, LIST_CHANGED).await.is_err() {
+                                        return;
+                                    }
+                                    reached = true;
+                                }
+                                Err(e) => {
+                                    eprintln!("pitbox-mcp: the handshake was not replayed ({e})");
+                                    why = CLOSED;
+                                }
+                            }
+                        }
+                        Outcome::Refuse(r) => why = r,
+                    }
+                }
+                hs.note(&line);
+                let sent = match to_pitbox.as_mut() {
+                    Some(w) => send(w, &line).await.is_ok(),
+                    None => false,
+                };
+                if !sent {
+                    to_pitbox = None;
+                    if let Some(answer) = refusal(&line, why) {
+                        if send(&mut stdout, &answer).await.is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+            Some((g, got)) = pipe_lines.recv() => {
+                if g != generation {
+                    continue;
+                }
+                match got {
+                    Some(line) => {
+                        if send(&mut stdout, &line).await.is_err() {
+                            return;
+                        }
+                    }
+                    None => {
+                        eprintln!("pitbox-mcp: Pit Box closed the pipe; waiting for it to come back");
+                        to_pitbox = None;
+                        why = CLOSED;
+                    }
+                }
             }
         }
     }
@@ -221,10 +359,7 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match connect(&name, &pitbox).await {
-        Outcome::Relay(pipe) => relay(pipe).await,
-        Outcome::Refuse(why) => refuse_all(why).await,
-    }
+    serve(name, pitbox).await;
     ExitCode::SUCCESS
 }
 
@@ -246,6 +381,25 @@ mod tests {
             "no answer to a notification"
         );
         assert_eq!(refusal("not json", OFF), None, "nor to noise");
+    }
+
+    /// MCP§3: the handshake kept is the client's own, and only an answer
+    /// with the request's id is taken for the answer to it.
+    #[test]
+    fn the_handshake_is_kept_and_its_answer_recognised() {
+        let init = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{}}"#;
+        let mut hs = Handshake::default();
+        hs.note(init);
+        hs.note(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+        hs.note(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#);
+        assert_eq!(hs.initialize.as_deref(), Some(init), "the initialize request");
+        assert!(hs.initialized.is_some(), "and its notification");
+        assert!(answers(r#"{"jsonrpc":"2.0","id":0,"result":{}}"#, init), "same id");
+        assert!(!answers(r#"{"jsonrpc":"2.0","id":1,"result":{}}"#, init), "another id");
+        assert!(
+            !answers(r#"{"jsonrpc":"2.0","id":0,"method":"ping"}"#, init),
+            "a request of the server is no answer"
+        );
     }
 
     /// MCP§2: the Pit Box named by the package wins over the one beside the

@@ -57,6 +57,25 @@ quelle que soit l'architecture de Pit Box.
 - **Pit Box répond, le pont ne sait rien.** Les outils, la bibliothèque, la
   validation et l'écriture des brouillons sont dans Pit Box ; une seule base,
   un seul écrivain, et l'écran voit le brouillon arriver.
+- **Une nouvelle version de Pit Box arrive seule chez l'assistant.** Le pont
+  ne connaît aucun outil : la liste, les descriptions et les réponses viennent
+  de Pit Box. Rien n'est à réinstaller côté client pour un outil nouveau.
+- **Pit Box fermé en cours de route ne coupe pas le connecteur** — une mise à
+  jour le ferme, l'utilisateur aussi. Le pont garde la poignée de main du
+  client ; à la requête suivante, il attend le tube (sans jamais rouvrir Pit
+  Box lui-même : un Pit Box fermé par une mise à jour serait relancé sous les
+  pieds de l'installateur), rejoue la poignée de main au nouveau Pit Box, et
+  **dit au client que la liste d'outils a pu changer**
+  (`notifications/tools/list_changed`, annoncé par Pit Box dans ses
+  capacités) — le client qui sait l'entendre la relit sans redémarrage. Tant
+  que Pit Box ne revient pas, chaque requête reçoit une erreur que l'IA peut
+  dire : Pit Box est fermé, il faut le rouvrir. Valable pour tout client, pas
+  seulement Claude Desktop.
+- **Un pont plus ancien se signale.** Claude Desktop garde sa propre copie du
+  pont, faite avec le paquet ; un pont plus ancien marche, sans ce qui est
+  venu depuis (suivre Pit Box à travers une mise à jour, d'abord). Pit Box
+  compare l'exécutable qui se connecte à celui qu'il livre, et Réglages ›
+  Connecteur IA le dit, avec le remède : refaire le paquet et l'installer.
 - **Le pont est installé à côté de `pitbox.exe`, et ne parle qu'à lui.** Avant
   de relayer quoi que ce soit, il vérifie que le tube est servi par ce
   `pitbox.exe`-là ; sinon il refuse, sans rien envoyer.

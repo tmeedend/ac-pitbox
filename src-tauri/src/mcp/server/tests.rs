@@ -90,6 +90,10 @@ fn a_session_runs_over_the_pipe() {
                 answers.insert(id, v);
             }
         }
+        assert_eq!(
+            answers[&1]["result"]["capabilities"]["tools"]["listChanged"], true,
+            "the client is told the tools may change (MCP§3)"
+        );
         let tools = answers[&2]["result"]["tools"].as_array().expect("a tool list");
         assert!(
             tools.iter().any(|t| t["name"] == "search_cars"),

@@ -16,12 +16,16 @@
 //! before relaying anything (`bin/pitbox-mcp.rs`).
 
 use std::io;
+use std::path::PathBuf;
 
 use windows::core::PWSTR;
 use windows::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, HLOCAL};
 use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
-use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+};
 
 pub fn os_err(e: windows::core::Error) -> io::Error {
     io::Error::from_raw_os_error(e.code().0 & 0xFFFF)
@@ -60,6 +64,20 @@ pub fn current_user_sid() -> io::Result<String> {
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e));
         LocalFree(Some(HLOCAL(text.0.cast())));
         sid
+    }
+}
+
+/// The executable a process runs: each end of the pipe asks it of the other
+/// — the bridge of the server, Pit Box of the bridge (MCP§3, MCP§7).
+pub fn process_image(pid: u32) -> io::Result<PathBuf> {
+    // SAFETY: the process handle is closed by `Owned`; the buffer is sized and
+    // its length returned by the call.
+    unsafe {
+        let process = Owned(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).map_err(os_err)?);
+        let mut buf = vec![0u16; 32_768];
+        let mut len = buf.len() as u32;
+        QueryFullProcessImageNameW(process.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).map_err(os_err)?;
+        Ok(PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
     }
 }
 

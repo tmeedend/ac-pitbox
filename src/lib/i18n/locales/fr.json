@@ -2248,6 +2248,7 @@
     "claude": "Claude Desktop",
     "claudeInstall": "Créer le paquet pour Claude Desktop",
     "claudeHint": "Glissez pitbox.mcpb dans la fenêtre de Claude Desktop, ou installez-le depuis Réglages › Extensions › Paramètres avancés de Claude.",
+    "staleBridge": "Un assistant utilise une copie du connecteur plus ancienne que celle de ce Pit Box : il fonctionne, mais ne suit pas Pit Box à travers une mise à jour. Pour Claude Desktop, refaites le paquet ci-dessous et installez-le.",
     "claudeReady": "Paquet créé : l'Explorateur montre pitbox.mcpb, glissez-le dans Claude Desktop.",
     "chatgpt": "ChatGPT (application de bureau)",
     "chatgptHint": "Dans ChatGPT : Réglages › MCP servers › Add server › STDIO, ou collez dans config.toml.",
