@@ -166,6 +166,8 @@ Désactiver depuis cet écran est un geste ordinaire (§5) : la règle reste dan
 
 `Revenir à v13` restaure la version précédente du catalogue **sans toucher à la surcouche**. Disponible jusqu'à la mise à jour suivante ; au-delà, seules les désactivations individuelles restent.
 
+**Le retour se défait.** Tant qu'on est revenu en arrière, le bandeau le dit (« Catalogue de règles revenu à v13 ») et propose **Ré-appliquer v14** : le catalogue livré avec l'app est rétabli et la bibliothèque reclassée, comme à une mise à jour. Une mise à jour de l'app **pendant** un retour en arrière ne le conserve pas : elle applique le nouveau catalogue, le retour est levé, et la version précédente devient celle d'où l'on venait, le rapport étant mesuré depuis elle.
+
 Une seule version précédente est conservée. Un historique complet serait du stockage pour un cas qui ne se présente pas.
 
 ---
