@@ -484,9 +484,11 @@ mod tests {
             "the tag no rule knows"
         );
         assert_eq!(s.cars[0].specs.get("drivetrain").map(String::as_str), Some("RWD"));
-        // Its tags reach no family, but its class does: Race.
-        assert_eq!(s.cars[0].families, ["race"], "the class counts");
-        assert!(s.summary.unclassified_cars.is_empty());
+        // Its tags reach no family, and its class feeds none (TAXO§7.3): it is
+        // unclassified, told apart by its class in the library's computed
+        // entries rather than here.
+        assert!(s.cars[0].families.is_empty(), "the class counts for no family");
+        assert_eq!(s.summary.unclassified_cars.len(), 1, "the car is unclassified");
 
         let file = base.join("survey.json");
         write(&file, &s).unwrap();

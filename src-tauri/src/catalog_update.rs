@@ -315,6 +315,37 @@ pub struct Report {
     /// Mods whose classification the update changed (REGLES§6.3: the measured
     /// effect, not the rule alone).
     pub reclassified: Vec<String>,
+    /// The ids of the families the update retired that the user's music still
+    /// names (MUSIQUE§): the attribution stays in `music.json`, but no car is
+    /// in that family any more, so it plays for nothing. Said here rather than
+    /// left silent, and never moved to another family: the meaning is not the
+    /// same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub music_without_effect: Vec<String>,
+}
+
+/// The music attributions an update left without a family to match: the
+/// families `old` had and `new` has not, that `music.json` of `dir` names.
+pub fn music_without_effect(dir: &Path, old: &Rules, new: &Rules) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(dir.join("music.json")) else {
+        return Vec::new();
+    };
+    let music: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(v) => v,
+        Err(e) => {
+            log::warn!("catalogue update: music.json unreadable, attributions not checked: {e}");
+            return Vec::new();
+        }
+    };
+    let Some(named) = music.pointer("/assignments/family").and_then(|m| m.as_object()) else {
+        return Vec::new();
+    };
+    let has = |r: &Rules, id: &str| r.car.category_families.iter().any(|f| f.id == id);
+    named
+        .keys()
+        .filter(|id| has(old, id) && !has(new, id))
+        .cloned()
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -443,6 +474,10 @@ pub fn on_startup(dir: &Path, conn: &rusqlite::Connection, cfg: &crate::config::
             let old_rules = rules_with(dir, &before);
             pin(None);
             let new_rules = crate::rules::load_from_dir(dir);
+            let music_without_effect = old_rules
+                .as_ref()
+                .map(|old| music_without_effect(dir, old, &new_rules))
+                .unwrap_or_default();
             let (changes, reclassified) = match &old_rules {
                 Some(old) => {
                     let mut changes = changes(old, &new_rules);
@@ -476,12 +511,14 @@ pub fn on_startup(dir: &Path, conn: &rusqlite::Connection, cfg: &crate::config::
             });
             state.reverted = false;
             state.report_dismissed = false;
-            state.report = (!changes.is_empty() || !reclassified.is_empty()).then_some(Report {
-                from_version,
-                to_version: version,
-                changes,
-                reclassified,
-            });
+            state.report = (!changes.is_empty() || !reclassified.is_empty() || !music_without_effect.is_empty())
+                .then_some(Report {
+                    from_version,
+                    to_version: version,
+                    changes,
+                    reclassified,
+                    music_without_effect,
+                });
         }
     }
     if let Err(e) = save_state(dir, &state) {
@@ -726,6 +763,41 @@ mod tests {
         save_state(&base, &state).unwrap();
         on_startup(&base, &conn, &crate::config::AppConfig::default(), false);
         assert_eq!(load_state(&base), state, "nothing recorded");
+    }
+
+    /// A music attribution on a family the update retired is reported, not left
+    /// silent - and one on a family that survives is not.
+    #[test]
+    fn a_music_attribution_on_a_retired_family_is_reported() {
+        let base = crate::testutil::temp_dir("catalog-update-music");
+        std::fs::write(
+            base.join("music.json"),
+            r#"{"assignments":{"family":{"street":"D:/m/a","classic":"D:/m/b"}}}"#,
+        )
+        .unwrap();
+        let old = default_rules();
+        let mut new = old.clone();
+        new.car.category_families.retain(|f| f.id != "street");
+        assert_eq!(
+            music_without_effect(&base, &old, &new),
+            ["street"],
+            "the retired family's attribution, and only it"
+        );
+        assert!(
+            music_without_effect(&base, &old, &old).is_empty(),
+            "nothing retired, nothing said"
+        );
+    }
+
+    /// A `catalog-state.json` written before the report named the music reads
+    /// back, with none.
+    #[test]
+    fn an_older_report_reads_without_music() {
+        let r: Report = serde_json::from_str(
+            r#"{"from_version":"0.11.0","to_version":"0.12.0","changes":{"added":[],"corrected":[],"retired":[]},"reclassified":["a"]}"#,
+        )
+        .unwrap();
+        assert!(r.music_without_effect.is_empty(), "defaulted");
     }
 
     /// A checkout converting line endings must not look like a new catalogue.

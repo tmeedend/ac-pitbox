@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../../../src-tauri/rules/taxonomy-catalog.json";
-import { familiesOfTags, familyLookup, familyTag, familyTagsOf } from "./families";
+import {
+  RESIDUAL_NONE,
+  RESIDUAL_RACE,
+  RESIDUAL_ROAD,
+  familiesOfTags,
+  familiesOrResidual,
+  familyLookup,
+  familyTag,
+  familyTagsOf,
+  residualOf,
+} from "./families";
 import { FAMILY_ICONS } from "./familyIcons";
 
 const FAMILIES = [
@@ -10,22 +20,31 @@ const FAMILIES = [
 ];
 
 describe("families", () => {
-  // A road car whose file only says `"class": "street"` is a road car: the
-  // class is read with the tags (35 unclassified cars of the first Mod
-  // Organizer survey).
   // REGLES§3 level 4: a category forced on a car is in no rule's output, and
   // still reaches the families that declare it.
   it("reads a forced category along with the tags", () => {
-    const car = { tags_from_mod: [], tags_from_rule: [], tags_manual: [], car_class: null, category_forced: "#hot_rods" };
+    const car = { tags_from_mod: [], tags_from_rule: [], tags_manual: [], category_forced: "#hot_rods" };
     const fams = [{ id: "hotrod", tags: ["hot_rods"] }];
     expect(familiesOfTags(familyTagsOf(car), familyLookup(fams), fams)).toEqual(["hotrod"]);
   });
 
-  it("reads the class along with the tags", () => {
+  // TAXO§7.3: the class feeds no family. `street` and `race` are the two values
+  // of the class filter; a car no family reaches is told apart by it instead.
+  it("does not read the class as a tag", () => {
     const car = { tags_from_mod: ["rwd"], tags_from_rule: [], tags_manual: [], car_class: "street" };
-    const fams = [{ id: "street", tags: ["street"] }];
-    expect(familiesOfTags(familyTagsOf(car), familyLookup(fams), fams)).toEqual(["street"]);
-    expect(familyTagsOf({ ...car, car_class: null })).toEqual(["rwd"]);
+    expect(familyTagsOf(car)).toEqual(["rwd"]);
+  });
+
+  // TAXO§6.1: a car no family reaches is in one of three computed entries,
+  // by class - never in none, so the family filter always has a value for it.
+  it("files a car no family reaches under its class", () => {
+    const fams = [{ id: "gt", tags: ["gt3"] }];
+    const lookup = familyLookup(fams);
+    expect(familiesOrResidual(["gt3"], "race", lookup, fams)).toEqual(["gt"]);
+    expect(familiesOrResidual(["rwd"], "street", lookup, fams)).toEqual([RESIDUAL_ROAD]);
+    expect(familiesOrResidual(["rwd"], " Race ", lookup, fams)).toEqual([RESIDUAL_RACE]);
+    expect(familiesOrResidual([], null, lookup, fams)).toEqual([RESIDUAL_NONE]);
+    expect(residualOf("kart")).toBe(RESIDUAL_NONE);
   });
 
   // The same tag reaches a car as `#rally` through a rule and as `rally` from

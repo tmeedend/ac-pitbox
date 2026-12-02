@@ -19,7 +19,7 @@
 // (cars and tracks) share them and they stay readable on their own.
 import { carPerf, clampPerfPct, perfBand, PERF_DEFAULT_PCT } from "$lib/detail/carSpecs";
 import { modTags } from "./cardSearch";
-import { familiesOfTags, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
+import { RESIDUALS, RESIDUAL_KEYS, familiesOrResidual, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
 import type { ModCard, ModKind } from "./library";
 import { t } from "$lib/i18n/index.svelte";
 
@@ -174,10 +174,14 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
       // A car carries SEVERAL families: the operator is what lets a second
       // tile cross with the first instead of replacing it (INDEX§7).
       operator: true,
-      choices: families.map((f) =>
-        f.name ? { value: f.id, label: f.name } : { value: f.id, labelKey: `families.${f.id}` },
-      ),
-      unsetLabelKey: "index.unclassified",
+      // The three computed entries close the list (TAXO§6.1): a car no
+      // family reaches is in one of them, so the filter has no "unset".
+      choices: [
+        ...families.map((f) =>
+          f.name ? { value: f.id, label: f.name } : { value: f.id, labelKey: `families.${f.id}` },
+        ),
+        ...RESIDUALS.map((id) => ({ value: id, labelKey: RESIDUAL_KEYS[id] })),
+      ],
     });
   }
   if (isCar) {
@@ -882,7 +886,7 @@ export function buildCardIndex(
   const familyIndex = new Map<string, string[]>();
   const lookup = familyLookup(families);
   for (const c of cards) {
-    if (families.length) familyIndex.set(c.id_interne, familiesOfTags(familyTagsOf(c), lookup, families));
+    if (families.length) familyIndex.set(c.id_interne, familiesOrResidual(familyTagsOf(c), c.car_class, lookup, families));
     if (c.description) descIndex.set(c.id_interne, c.description.replace(/<[^>]*>/g, " ").toLowerCase());
     if (c.notes_user) noteIndex.set(c.id_interne, c.notes_user.toLowerCase());
     if (!isCar) continue;

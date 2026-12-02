@@ -71,15 +71,15 @@ pub(super) fn forced_categories(ctx: &Context) -> Result<BTreeMap<String, String
         .collect())
 }
 
-/// What a car's families are read from: its three origins of tags, its class
-/// and the category the user forced — the twin of `familyTagsOf`
-/// (`families.ts`).
+/// What a car's families are read from: its three origins of tags and the
+/// category the user forced — the twin of `familyTagsOf` (`families.ts`). Not
+/// its class: that is a filter of its own, and the two residual entries
+/// (TAXO§6.1).
 pub(super) fn family_tags_of(m: &ModRow, forced: Option<&str>) -> Vec<String> {
     m.tags_from_mod
         .iter()
         .chain(&m.tags_from_rule)
         .chain(&m.tags_manual)
-        .chain(m.car_class.iter())
         .cloned()
         .chain(forced.map(str::to_string))
         .collect()
@@ -400,7 +400,12 @@ pub struct Unresolved {
     pub countries_checked: bool,
     pub unknown_countries: Vec<Counted>,
     pub tags_without_family: Vec<Counted>,
-    pub unclassified_cars: Page<CarRef>,
+    /// The cars no family reaches, told apart by class (TAXO§6.1): class
+    /// `street` ("Autres · route"), class `race` ("Autres · course"), and the
+    /// cars with no class at all ("Non classé").
+    pub other_road: Page<CarRef>,
+    pub other_race: Page<CarRef>,
+    pub no_class: Page<CarRef>,
     pub single_car_brands: Vec<String>,
 }
 
@@ -443,14 +448,19 @@ pub fn list_unresolved(ctx: &Context, page: PageRequest) -> Result<Unresolved, T
     let (countries_checked, unknown_countries) = unknown_countries(&loaded, &mods);
 
     let mut orphan_tags: BTreeMap<String, usize> = BTreeMap::new();
-    let mut unclassified = Vec::new();
+    let (mut road, mut race, mut none) = (Vec::new(), Vec::new(), Vec::new());
     for m in &cars {
         let tags = family_tags_of(m, forced.get(&m.id_interne).map(String::as_str));
         if families_of(&loaded.rules, &tags).is_empty() {
-            unclassified.push(CarRef {
+            let car = CarRef {
                 id: m.id_interne.clone(),
                 name: short(m.display_name.as_deref().unwrap_or(&m.id_interne)),
-            });
+            };
+            match m.car_class.as_deref().map(str::to_lowercase).as_deref() {
+                Some("street") => road.push(car),
+                Some("race") => race.push(car),
+                _ => none.push(car),
+            }
         }
         let own: BTreeSet<String> = tags
             .iter()
@@ -471,7 +481,9 @@ pub fn list_unresolved(ctx: &Context, page: PageRequest) -> Result<Unresolved, T
         countries_checked,
         unknown_countries,
         tags_without_family: counted(orphan_tags),
-        unclassified_cars: page.cut(unclassified),
+        other_road: page.cut(road),
+        other_race: page.cut(race),
+        no_class: page.cut(none),
         single_car_brands,
     })
 }

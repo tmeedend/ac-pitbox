@@ -2285,7 +2285,12 @@
     "touring": "Touring",
     "offroad": "Tout-terrain",
     "kart": "Kart",
-    "misc": "Divers"
+    "misc": "Divers",
+    "gt": "GT",
+    "hatchback": "Compacte",
+    "restRoad": "Autres · route",
+    "restRace": "Autres · course",
+    "restNone": "Non classé"
   },
   "trackCategories": {
     "circuit": "Circuit",
@@ -2336,7 +2341,6 @@
   },
   "categories": {
     "subtitle": "Les familles de voitures : ce qui range une voiture dans l'index et dans le filtre Famille.",
-    "unclassified": "{count} voitures sans famille",
     "tagCount": "{count} tags",
     "curated": "Modifiée",
     "name": "Nom",
@@ -2461,6 +2465,7 @@
     "titleSameVersion": "Catalogue de règles mis à jour",
     "counts": "{added} ajoutées · {corrected} corrigées · {retired} retirées",
     "reclassified": "{count} mods reclassés",
+    "musicWithoutEffect": "{count} attribution(s) de musique sans effet",
     "details": "Voir le détail",
     "hideDetails": "Masquer le détail",
     "revert": "Revenir à {version}",

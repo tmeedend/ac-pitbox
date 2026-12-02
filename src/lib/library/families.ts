@@ -45,24 +45,64 @@ export function familyLookup(families: CategoryFamily[]): Map<string, string> {
 
 /**
  * What a car's families are read from: its tags - the file's, the rules',
- * the user's (`modTags`) - AND its class.
- *
- * The class is a tag the file declares in another field: `street` or `race`
- * (or what a class rule made of it). Read from the tags alone, a road car
- * whose file only says `"class": "street"` belonged to no family - measured
- * on the first Mod Organizer survey: 35 of its 43 unclassified cars (Tesla
- * Model 3, Subaru 22B, Honda Prelude…). The engine drops the `street`/`race`
- * TAGS precisely because the class carries them.
+ * the user's (`modTags`) - and the category the user forced. **Not its class**:
+ * `street` and `race` are the two values of the class filter, no longer
+ * families (TAXO§7.3). A car no family reaches is told apart by its class in
+ * the computed entries below.
  */
 export function familyTagsOf(
-  c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual" | "car_class"> &
-    Partial<Pick<ModCard, "category_forced">>,
+  c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual"> & Partial<Pick<ModCard, "category_forced">>,
 ): string[] {
   const tags = modTags(c);
   // A category the user forced counts for the families that declare it, like
   // any tag the rules produce: it is not in `tags_from_rule`, being no rule's.
-  const withClass = c.car_class ? [...tags, c.car_class] : tags;
-  return c.category_forced ? [...withClass, c.category_forced] : withClass;
+  return c.category_forced ? [...tags, c.category_forced] : tags;
+}
+
+/**
+ * The three computed entries that close the families (TAXO§6.1): not
+ * families - no tag attaches to them - but what a car no family reaches is
+ * filed under, by its class. Filterable like a family, so a car is always in
+ * at least one of the values of the family filter.
+ */
+export const RESIDUAL_ROAD = "rest:road";
+export const RESIDUAL_RACE = "rest:race";
+export const RESIDUAL_NONE = "rest:none";
+/** In the order they close every list, whatever their count. */
+export const RESIDUALS = [RESIDUAL_ROAD, RESIDUAL_RACE, RESIDUAL_NONE];
+
+/** Their label keys: written out, so the key check sees them. */
+export const RESIDUAL_KEYS: Record<string, string> = {
+  [RESIDUAL_ROAD]: "families.restRoad",
+  [RESIDUAL_RACE]: "families.restRace",
+  [RESIDUAL_NONE]: "families.restNone",
+};
+
+export function isResidual(id: string): boolean {
+  return RESIDUALS.includes(id);
+}
+
+/** The residual a car with no family belongs to: its class, or none at all. */
+export function residualOf(carClass: string | null | undefined): string {
+  switch (carClass?.trim().toLowerCase()) {
+    case "street":
+      return RESIDUAL_ROAD;
+    case "race":
+      return RESIDUAL_RACE;
+    default:
+      return RESIDUAL_NONE;
+  }
+}
+
+/** A card's families, or - when it has none - its residual. Never empty. */
+export function familiesOrResidual(
+  tags: string[],
+  carClass: string | null | undefined,
+  lookup: Map<string, string>,
+  families: CategoryFamily[],
+): string[] {
+  const ids = familiesOfTags(tags, lookup, families);
+  return ids.length ? ids : [residualOf(carClass)];
 }
 
 /** Families a set of tags reaches, each once, in the order of the table. */

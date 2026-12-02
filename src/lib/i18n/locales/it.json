@@ -2251,7 +2251,6 @@
   },
   "categories": {
     "subtitle": "Le famiglie di auto: ciò che colloca un'auto nell'indice e nel filtro Famiglia.",
-    "unclassified": "{count} auto senza famiglia",
     "tagCount": "{count} tag",
     "curated": "Modificata",
     "name": "Nome",

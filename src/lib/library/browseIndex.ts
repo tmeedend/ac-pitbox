@@ -8,6 +8,7 @@
 // filters cards - it only decides WHICH tiles to show, in what order.
 //
 // Pure, no i18n: the component translates, this orders.
+import { RESIDUALS } from "./families";
 import { UNSET_VALUE, type FilterOption } from "./filters";
 
 export interface IndexTile {
@@ -28,13 +29,19 @@ export interface IndexTile {
  * so two launches give the same grid. A value no mod carries gets no tile (a
  * shipped family with nothing in it leads nowhere), and the absent-value tile
  * closes the grid, whatever its count - it is the gap in the data, not a value
- * among the others.
+ * among the others. The three computed entries of the families (TAXO§6.1) are
+ * the same kind of gap: after every family and in their own order, dashed.
  */
 export function indexTiles(options: FilterOption[]): IndexTile[] {
+  const residual = (o: FilterOption) => RESIDUALS.includes(o.value);
   const tiles = options
-    .filter((o) => o.count > 0 && o.value !== UNSET_VALUE)
+    .filter((o) => o.count > 0 && o.value !== UNSET_VALUE && !residual(o))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .map((o) => ({ value: o.value, label: o.label, count: o.count, unset: false }));
+  for (const id of RESIDUALS) {
+    const o = options.find((x) => x.value === id && x.count > 0);
+    if (o) tiles.push({ value: o.value, label: o.label, count: o.count, unset: true });
+  }
   const unset = options.find((o) => o.value === UNSET_VALUE && o.count > 0);
   if (unset) tiles.push({ value: unset.value, label: unset.label, count: unset.count, unset: true });
   return tiles;

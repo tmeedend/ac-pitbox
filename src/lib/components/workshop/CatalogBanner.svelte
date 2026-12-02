@@ -104,6 +104,12 @@
             </ul>
           </div>
         {/each}
+        {#if report.music_without_effect?.length}
+          <div class="group">
+            <span class="lbl-key">{t("catalogReport.musicWithoutEffect", { count: report.music_without_effect.length })}</span>
+            <p class="mono mods">{report.music_without_effect.join(", ")}</p>
+          </div>
+        {/if}
         {#if report.reclassified.length}
           <div class="group">
             <span class="lbl-key">{t("catalogReport.reclassified", { count: report.reclassified.length })}</span>

@@ -2251,7 +2251,6 @@
   },
   "categories": {
     "subtitle": "Familias de coches: lo que sitúa un coche en el índice y en el filtro Familia.",
-    "unclassified": "{count} coches sin familia",
     "tagCount": "{count} tags",
     "curated": "Modificada",
     "name": "Nombre",

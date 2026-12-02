@@ -2251,7 +2251,6 @@
   },
   "categories": {
     "subtitle": "Fahrzeugfamilien: was ein Fahrzeug im Index und im Familienfilter einordnet.",
-    "unclassified": "{count} Fahrzeuge ohne Familie",
     "tagCount": "{count} Tags",
     "curated": "Geändert",
     "name": "Name",

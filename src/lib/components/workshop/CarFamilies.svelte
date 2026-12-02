@@ -23,7 +23,16 @@
   import { errorText } from "$lib/errors";
   import { writeQueue } from "$lib/workshop/writeQueue";
   import { t } from "$lib/i18n/index.svelte";
-  import { familiesOfTags, familyLookup, familyTag, familyTagsOf, type CategoryFamily } from "$lib/library/families";
+  import {
+    RESIDUALS,
+    RESIDUAL_KEYS,
+    familiesOfTags,
+    familyLookup,
+    familyTag,
+    familyTagsOf,
+    residualOf,
+    type CategoryFamily,
+  } from "$lib/library/families";
   import { FAMILY_ICONS, NEUTRAL_ICON, familyIcon } from "$lib/library/familyIcons";
   import { setFamilies } from "$lib/library/familyTable.svelte";
   import { listLibrary } from "$lib/library/library";
@@ -46,8 +55,9 @@
   let shipped = $state<CategoryFamily[]>([]);
   /** The user's decisions: what every gesture edits. */
   let overlay = $state<FamilyOverlay>({});
-  /** Tags of every car, all origins merged — what the index reads. */
-  let cars = $state<string[][]>([]);
+  /** Tags of every car, all origins merged — what the index reads — and its
+   * class, which tells apart the cars no family reaches. */
+  let cars = $state<{ tags: string[]; cls: string | null | undefined }[]>([]);
   let loading = $state(true);
   let error = $state("");
   let open = $state<string | null>(null);
@@ -62,7 +72,7 @@
       families = view.effective.families;
       shipped = view.catalog.families;
       overlay = view.overlay.families;
-      cars = cards.filter((c) => c.kind === "Car").map(familyTagsOf);
+      cars = cards.filter((c) => c.kind === "Car").map((c) => ({ tags: familyTagsOf(c), cls: c.car_class }));
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -96,15 +106,15 @@
   const lookup = $derived(familyLookup(families));
   const counts = $derived.by(() => {
     const m = new Map<string, number>();
-    let none = 0;
-    for (const tags of cars) {
+    const residual = new Map<string, number>();
+    for (const { tags, cls } of cars) {
       const ids = familiesOfTags(tags, lookup, families);
-      if (!ids.length) none++;
+      if (!ids.length) residual.set(residualOf(cls), (residual.get(residualOf(cls)) ?? 0) + 1);
       for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1);
     }
-    return { byFamily: m, none };
+    return { byFamily: m, residual };
   });
-  const perTag = $derived(tagCounts(cars));
+  const perTag = $derived(tagCounts(cars.map((c) => c.tags)));
   /** Largest first, as in every list of terms (TAXO§6.1): the ones that
    * matter are the ones seen most. */
   const rows = $derived(
@@ -164,9 +174,6 @@
   <!-- Workshop tab: the screen title belongs to the Workshop. -->
   <header>
     <p class="lbl-sub">{t("categories.subtitle")}</p>
-    {#if !loading}
-      <p class="none-count">{t("categories.unclassified", { count: counts.none })}</p>
-    {/if}
   </header>
 
   {#if error}<div class="errbox">{error}</div>{/if}
@@ -302,6 +309,17 @@
           {/if}
         </li>
       {/each}
+      <!-- Computed, not families: no tag attaches to them, they cannot be
+           opened. Always last, whatever their count (TAXO§6.1). -->
+      {#each RESIDUALS as id (id)}
+        <li class="computed" data-family={id}>
+          <div class="row">
+            <svg class="ico" viewBox="0 0 120 52" aria-hidden="true">{@html NEUTRAL_ICON}</svg>
+            <span class="nm">{t(RESIDUAL_KEYS[id])}</span>
+            <span class="num">{t("index.cars", { count: counts.residual.get(id) ?? 0 })}</span>
+          </div>
+        </li>
+      {/each}
     </ul>
 
     <div class="foot">
@@ -336,10 +354,13 @@
   header {
     margin-bottom: 14px;
   }
-  .none-count {
-    margin: 4px 0 0;
-    font-size: 11.5px;
-    color: var(--muted2);
+  /* The computed closing entries: not rows to open. */
+  .computed .row {
+    color: var(--muted);
+    cursor: default;
+  }
+  .computed .row:hover {
+    background: none;
   }
   .errbox {
     margin-bottom: 12px;

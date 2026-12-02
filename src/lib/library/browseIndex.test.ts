@@ -31,6 +31,22 @@ describe("indexTiles", () => {
 
 // Asked at use: the countries of the track index are looked up by name, the
 // count order scattered them. The absent value still closes the list.
+describe("indexTiles, the computed entries of the families", () => {
+  // TAXO§6.1: "Autres · route", "Autres · course" and "Non classé" close the
+  // families in that order, however many cars they hold.
+  it("closes the grid with the three residuals, in their own order", () => {
+    const tiles = indexTiles([
+      opt("rest:none", 90),
+      opt("gt", 3),
+      opt("rest:race", 50),
+      opt("classic", 70),
+      opt("rest:road", 60),
+    ]);
+    expect(tiles.map((t) => t.value)).toEqual(["classic", "gt", "rest:road", "rest:race", "rest:none"]);
+    expect(tiles.slice(2).every((t) => t.unset), "dashed, neutral emblem").toBe(true);
+  });
+});
+
 describe("tilesByName", () => {
   it("orders by the label shown, case aside, the absent value last", () => {
     const tiles = indexTiles([opt("Italy", 38), opt(UNSET_VALUE, 40), opt("belgium", 2), opt("Japan", 34)]);
@@ -154,20 +170,28 @@ describe("the tile poses a chip", () => {
     expect(hasActiveFilter(poseValue(TRACK_DEFS, {}, "country", "Japan"), "")).toBe(true);
   });
 
-  // The "Unclassified" tile poses a value like any other, and it has to match
-  // exactly the cars the tile counted.
-  it("matches the unclassified tile on the cars that reach no family", () => {
-    const card = (id: string, tags: string[]) =>
-      ({ id_interne: id, kind: "Car", tags_from_mod: tags, tags_from_rule: [], tags_manual: [] }) as unknown as ModCard;
-    const cards = [card("a", ["#LMP1", "race"]), card("b", ["traffic"]), card("c", ["gt3"])];
+  // TAXO§6.1: the family filter has no "unset" any more - a car no family
+  // reaches is in the computed entry of its class, and the tile poses it like
+  // any other value, matching exactly the cars it counted.
+  it("matches the residual tile on the cars that reach no family, by class", () => {
+    const card = (id: string, tags: string[], car_class: string | null) =>
+      ({ id_interne: id, kind: "Car", tags_from_mod: tags, tags_from_rule: [], tags_manual: [], car_class }) as unknown as ModCard;
+    const cards = [
+      card("a", ["#LMP1", "race"], "race"),
+      card("b", ["traffic"], "street"),
+      card("c", ["gt3"], "race"),
+      card("d", ["traffic"], "race"),
+      card("e", [], null),
+    ];
     const index = buildCardIndex(cards, DEFS, true, () => false, null, FAMILIES);
     expect(index.optionsFor("family").map((o) => [o.value, o.count])).toEqual([
       ["prototype", 1],
       ["race", 2],
-      [UNSET_VALUE, 1],
+      ["rest:road", 1],
+      ["rest:race", 1],
+      ["rest:none", 1],
     ]);
-    const posed = poseValue(DEFS, {}, "family", UNSET_VALUE);
-    const keep = buildPredicate(DEFS, posed, index.ctx);
-    expect(cards.filter(keep).map((c) => c.id_interne), "the tile's own cars, no more").toEqual(["b"]);
+    const keep = buildPredicate(DEFS, poseValue(DEFS, {}, "family", "rest:race"), index.ctx);
+    expect(cards.filter(keep).map((c) => c.id_interne), "the tile's own cars, no more").toEqual(["d"]);
   });
 });

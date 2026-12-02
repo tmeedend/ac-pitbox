@@ -409,7 +409,7 @@ n'écrit, aucune ne modifie la bibliothèque.
   l'utilisateur a choisi de laisser, et seulement quand la table du jeu est
   chargée : sans elle, Pit Box ne peut pas dire qu'un pays est inconnu, et la
   réponse le dit), les **tags rattachés à aucune famille**, avec le nombre de
-  voitures qui les portent, les **voitures « Non classé »** (aucune famille),
+  voitures qui les portent, les **voitures qu'aucune famille n'atteint**, en trois listes comme à l'écran (`TAXO§6.1`) — classe route (« Autres · route »), classe course (« Autres · course »), sans classe (« Non classé ») —,
   et les **marques à une seule voiture** (souvent une variante
   d'orthographe).
 - **`explain_classification(id)`** : pour une voiture ou un circuit, la **trace**

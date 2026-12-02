@@ -67,7 +67,11 @@ Le drapeau d'un pays est celui qu'Assetto Corsa livre (`content/gui/NationFlags/
 
 Jeu de silhouettes SVG livrées avec l'application (`src/lib/library/familyIcons.ts`), de profil, sur une grille de 120 × 52. Le corps prend la couleur de l'interface ; un accent de couleur (aileron, liseré, boue…) garde la sienne ; vitres et pneus sont de vrais trous.
 
-**Avec une famille livrée** : berline de rue (`Street`), coupé sportif (`Sports`), classique (`Classic`), voiture de course à aileron (`Race`), prototype fermé (`Proto`), monoplace (`Openwheel`), drift, rallye, camion léger (`Traffic`), muscle car (`Muscle`), supercar (`Supercar`), berline de course à aileron (`Touring`), pick-up haut sur roues (`Offroad`, buggy compris), kart (`Kart`), et un cône de chantier (`Misc`).
+**Avec une famille livrée** : berline compacte (`Hatchback`, l'ancienne silhouette `street`), coupé sportif (`Sports`), classique (`Classic`), voiture de course à aileron (`GT`, l'ancienne silhouette `race`), prototype fermé (`Proto`), monoplace (`Openwheel`), drift, rallye, camion léger (`Traffic`), muscle car (`Muscle`), supercar (`Supercar`), berline de course à aileron (`Touring`), pick-up haut sur roues (`Offroad`, buggy compris), kart (`Kart`), et un cône de chantier (`Misc`).
+
+**`Street` et `Race` ne sont plus des familles livrées** : elles venaient du champ `class` de `ui_car.json` et couvraient presque toute la bibliothèque (193 et 184 voitures sur 430) ; une tuile qui couvre la moitié des voitures ne filtre rien. Leurs silhouettes servent à `Hatchback` et à `GT`. Leurs identifiants sont retirés du catalogue et ne sont pas réutilisés. Une attribution de musique qui les nommait reste dans `music.json`, sans effet, et le rapport de mise à jour le dit.
+
+**`GT`** est celle de course : `gt1`, `gt2`, `gt3`, `gt4`, `gte-gt3` et leurs voisins sans ambiguïté (`gt500`, `n-gt`, `ngt`, `lm-gte`, `lmgt`). Le tag `gt` nu n'y est pas : il est posé aussi sur des prototypes LMP1 et sur une voiture de route. **`Hatchback`** (« Compacte » en français) : `hatchback`, `hot hatchback`, `hot hatch`, `hothatch`.
 
 **Icônes seules**, sans famille livrée : bus et van, dragster, camion de course, monoplace d'avant-guerre. Elles se choisissent pour une famille de l'utilisateur, ou comme autre icône de `Traffic`. Une icône coûte peu et ne dit rien du classement ; une famille livrée engage tout le catalogue de règles.
 
@@ -152,6 +156,8 @@ Colonnes : emblème, nom canonique, nombre de mods rattachés, nombre de variant
 
 Tri : **les pays et les familles par nombre de mods décroissant** (les termes qui comptent sont ceux qu'on voit le plus), **les marques par nom** — on y cherche une marque comme dans un répertoire ; l'ordre par nombre reste celui de l'index.
 
+**Trois entrées calculées ferment la liste, qui ne sont pas des familles** (aucun tag ne s'y rattache) : « Autres · route » (classe `street`, aucune famille), « Autres · course » (classe `race`, aucune famille) et « Non classé » (pas de classe, aucune famille). Toujours à la fin, dans l'ordre, quel que soit leur nombre — exception au tri par nombre. Dans l'index, tuiles pointillées à emblème neutre ; chacune se filtre comme une famille.
+
 **Colonne supplémentaire pour les catégories :** le nombre de tags rattachés à la famille.
 
 ## 6.2 Détail d'un terme
@@ -232,12 +238,13 @@ Pour les marques et les pays, fusionner signifie *ces deux valeurs sont la même
 
 ```
 Prototype  ←  #prototype, #group-c, #lmp1, #lmp2, #lmp3, #lmh, #gtp
-Race       ←  #gt3, #gt2, #dtm, #touring, #btcc, #nascar
+GT         ←  #gt3, #gt2, #gt4, #gt1, #gte-gt3
 ```
 
 Conséquences :
 
 - **Le tag reste utilisable seul** comme filtre. Rattacher `#lmp1` à `Prototype` ne le fait pas disparaître ; il reste dans le filtre `Tag`.
+- **La classe (`street` / `race`) ne rattache rien.** Elle ne nourrit aucune famille : c'est un filtre à part entière, à deux valeurs qui partitionnent la bibliothèque et se croisent avec les familles. Une voiture qu'aucune famille n'atteint tombe dans l'entrée calculée de sa classe (§6.1).
 - **Un tag n'appartient qu'à une famille.** Le rattacher ailleurs l'y déplace. Sinon les compteurs d'index deviennent incompréhensibles.
 - **Les propositions se font sur le vocabulaire du domaine**, pas sur la distance d'édition seule : une table de départ livrée avec l'application couvre les tags courants d'Assetto Corsa, et l'utilisateur complète.
 

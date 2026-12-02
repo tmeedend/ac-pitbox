@@ -382,20 +382,17 @@ pub fn snapshot(
 /// What a car's families are read from - the Rust twin of `familyTagsOf`
 /// (`families.ts`), minus the category the user forced: this serves the
 /// reports on what the RULES change (the catalogue update, the survey), where
-/// a decision of the user's is not the rules' doing. It reads: its file's tags, the rules' tags, the user's, AND its
-/// class. A road car whose file only says `"class": "street"` belonged to no
-/// family while the tags alone were read (35 of the 43 unclassified cars of
-/// the first Mod Organizer survey).
+/// a decision of the user's is not the rules' doing. It reads: its file's tags,
+/// the rules' tags and the user's - **not its class**: `street` and `race` are
+/// the two values of the class filter, no longer families (TAXO§7.3). A car no
+/// family reaches is told apart by its class instead, in the three computed
+/// entries that close the families (TAXO§6.1).
 pub fn family_tags<'a>(
     from_mod: &'a [String],
     h: &'a Harmonized,
     manual: &'a [String],
 ) -> impl Iterator<Item = &'a String> {
-    from_mod
-        .iter()
-        .chain(&h.tags_from_rule)
-        .chain(manual)
-        .chain(h.car_class.iter())
+    from_mod.iter().chain(&h.tags_from_rule).chain(manual)
 }
 
 /// Mod id → ids of the rules that acted on it (`Harmonized::fired`).

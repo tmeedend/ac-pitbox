@@ -140,19 +140,39 @@ fn an_unknown_kind_is_refused() {
     assert_eq!(e.code, "InvalidArguments", "a closed vocabulary");
 }
 
-/// MCP§9 (5.1): a car in no family is listed as unclassified, a tag in no
-/// family with the cars that carry it, and a brand with one car as a suspect.
+/// MCP§9 (5.1): a car in no family is listed under the class that tells it
+/// apart (TAXO§6.1), a tag in no family with the cars that carry it, and a
+/// brand with one car as a suspect.
 #[test]
-fn what_no_family_reaches_is_listed() {
+fn what_no_family_reaches_is_listed_by_class() {
     let (base, conn) = library();
     overlay::set_manual_tags(&conn, "odd_car", &["#hovercraft".to_string()]).unwrap();
+    overlay::set_mod_field(&conn, "odd_car", "car_class", Some("street")).unwrap();
     let u = run(&base, &conn, |ctx| {
         list_unresolved(ctx, PageRequest::default()).unwrap()
     });
-    let ids: Vec<&str> = u.unclassified_cars.items.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(ids, ["odd_car"], "only the car no tag reaches");
+    let ids = |p: &Page<CarRef>| p.items.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&u.other_road), ["odd_car"], "a road car no tag reaches");
+    assert!(u.other_race.items.is_empty(), "no race car is left out");
+    assert!(
+        ids(&u.no_class).is_empty(),
+        "the karts are in a family, odd_car has a class"
+    );
     assert_eq!(u.tags_without_family[0].value, "hovercraft", "the tag, without its #");
     assert_eq!(u.single_car_brands, ["Zorg"], "a brand with one car");
+}
+
+/// TAXO§6.1: the class feeds no family any more - a car of class `race`
+/// whose tags reach nothing is "Autres · course", not "in Race".
+#[test]
+fn the_class_alone_reaches_no_family() {
+    let (base, conn) = library();
+    overlay::set_mod_field(&conn, "odd_car", "car_class", Some("race")).unwrap();
+    let u = run(&base, &conn, |ctx| {
+        list_unresolved(ctx, PageRequest::default()).unwrap()
+    });
+    assert_eq!(u.other_race.items.len(), 1, "told apart by its class, in no family");
+    assert_eq!(u.other_race.items[0].id, "odd_car", "the car");
 }
 
 /// MCP§9 (5.1): reading never writes — no file appears in the config folder.

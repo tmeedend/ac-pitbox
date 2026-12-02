@@ -38,6 +38,9 @@
       {t("catalogReport.counts", { added: c.added.length, corrected: c.corrected.length, retired: c.retired.length })}
     </div>
     <div class="line strong">{t("catalogReport.reclassified", { count: report.reclassified.length })}</div>
+    {#if report.music_without_effect?.length}
+      <div class="line">{t("catalogReport.musicWithoutEffect", { count: report.music_without_effect.length })}</div>
+    {/if}
     {#if catalogReport.error}<div class="err">{catalogReport.error}</div>{/if}
     <div class="acts">
       <button type="button" class="btn" onclick={() => void requestSection("rules")}>{t("catalogReport.details")}</button>

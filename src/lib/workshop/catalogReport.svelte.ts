@@ -26,6 +26,9 @@ export interface CatalogReport {
   changes: { added: CatalogChange[]; corrected: CatalogChange[]; retired: CatalogChange[] };
   /** Mods the update classified differently - the measured effect. */
   reclassified: string[];
+  /** The families the update retired that the user's music still names:
+   * attributions that now play for nothing. Absent in an older report. */
+  music_without_effect?: string[];
 }
 
 export interface CatalogReportView {

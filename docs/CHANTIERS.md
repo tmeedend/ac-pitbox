@@ -2874,6 +2874,20 @@ de reprendre. En cas d'écart, la spec fait foi.
       **À surveiller** : chaque modification de l'onglet réharmonise toute la
       bibliothèque (le pays est décidé à l'écriture). Non mesuré sur la
       bibliothèque réelle — si c'est lent, regrouper les écritures.
+
+      **Street et Race, de fourre-tout à résiduelles (2026-12-02).** La classe
+      ne nourrit plus aucune famille (`familyTagsOf`, `harmonize::family_tags`,
+      `mcp::classification`) ; trois entrées calculées ferment la liste, dans
+      l'index, le filtre `family` et Classement › Familles (TAXO§6.1) ; le
+      rapport de mise à jour compte les attributions de musique sans effet
+      (`music_without_effect`). Mesuré sur 430 voitures, familles du point 3
+      créées : GT 48, Hatchback 12, « Autres · route » 33, « Autres · course »
+      16, « Non classé » 1, contre 429 voitures dans Street ou Race avant.
+      **Reste** : le promote (retrait de `street`/`race`, ajout de `gt` et
+      `hatchback` au catalogue, avec les clés `families.*` à retirer), le
+      test du catalogue promu, et le regard à l'écran. Pas de famille pour
+      `van` (deux Berlingo jouables, pas du trafic) ni pour `cup` (`tt cup`,
+      `porsche cup`, `global cup` : tags de Race laissés sans famille).
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
       Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
       l'utilisateur (`taxonomy.json`, avec une copie
