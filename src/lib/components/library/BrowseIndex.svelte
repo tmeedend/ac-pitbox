@@ -19,7 +19,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { brandTiles, indexTiles, initials, tilesByName, type IndexTile } from "$lib/library/browseIndex";
   import type { CategoryFamily } from "$lib/library/families";
-  import { familyIcon, NEUTRAL_ICON } from "$lib/library/familyIcons";
+  import { familyIcon, residualIcon } from "$lib/library/familyIcons";
   import Emblem from "$lib/components/ui/Emblem.svelte";
   import TrackCategoryIcon from "./TrackCategoryIcon.svelte";
   import type { FilterOption } from "$lib/library/filters";
@@ -112,7 +112,7 @@
         {#if flag}<img src={flag} alt="" />{:else}<span class="none" aria-hidden="true">?</span>{/if}
       </span>
     {:else if emblem === "family"}
-      <svg class="ico" viewBox="0 0 120 52" aria-hidden="true">{@html tl.unset ? NEUTRAL_ICON : iconOf(tl.value)}</svg>
+      <svg class="ico" viewBox="0 0 120 52" aria-hidden="true">{@html tl.unset ? residualIcon(tl.value) : iconOf(tl.value)}</svg>
     {:else if emblem === "category"}
       <span class="cat"><TrackCategoryIcon icon={tl.unset ? "" : undefined} tag={tl.value} /></span>
     {:else}

@@ -33,7 +33,7 @@
     residualOf,
     type CategoryFamily,
   } from "$lib/library/families";
-  import { FAMILY_ICONS, NEUTRAL_ICON, familyIcon } from "$lib/library/familyIcons";
+  import { FAMILY_ICONS, NEUTRAL_ICON, familyIcon, residualIcon } from "$lib/library/familyIcons";
   import { setFamilies } from "$lib/library/familyTable.svelte";
   import { listLibrary } from "$lib/library/library";
   import {
@@ -314,7 +314,7 @@
       {#each RESIDUALS as id (id)}
         <li class="computed" data-family={id}>
           <div class="row">
-            <svg class="ico" viewBox="0 0 120 52" aria-hidden="true">{@html NEUTRAL_ICON}</svg>
+            <svg class="ico" viewBox="0 0 120 52" aria-hidden="true">{@html residualIcon(id)}</svg>
             <span class="nm">{t(RESIDUAL_KEYS[id])}</span>
             <span class="num">{t("index.cars", { count: counts.residual.get(id) ?? 0 })}</span>
           </div>
