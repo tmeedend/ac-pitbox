@@ -174,6 +174,39 @@ fn map_changes(list: &str, old: &BTreeMap<String, String>, new: &BTreeMap<String
     }
 }
 
+/// What the families of two catalogues differ by, tag by tag - the natural
+/// key of that table (`race: + lmgt3`).
+fn family_changes(o: &crate::rules::CarRules, n: &crate::rules::CarRules, out: &mut Changes) {
+    let (of, nf) = (
+        pitbox_catalog::taxonomy::lookup(&o.category_families),
+        pitbox_catalog::taxonomy::lookup(&n.category_families),
+    );
+    let tags: BTreeSet<&String> = of.keys().chain(nf.keys()).collect();
+    for t in tags {
+        match (of.get(t), nf.get(t)) {
+            (None, Some(f)) => out.added.push(Change {
+                list: "family".into(),
+                key: t.clone(),
+                label: format!("{f}: + {t}"),
+                mods: None,
+            }),
+            (Some(f), None) => out.retired.push(Change {
+                list: "family".into(),
+                key: t.clone(),
+                label: format!("{f}: − {t}"),
+                mods: None,
+            }),
+            (Some(a), Some(b)) if a != b => out.corrected.push(Change {
+                list: "family".into(),
+                key: t.clone(),
+                label: format!("{a} → {b}: {t}"),
+                mods: None,
+            }),
+            _ => {}
+        }
+    }
+}
+
 /// Everything that differs between two catalogues, entry by entry - by id for
 /// the list rules, by natural key for the taxonomy tables (a family's tags
 /// are reported one by one: `race: + lmgt3`).
@@ -243,35 +276,7 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
             mods: None,
         });
     }
-    // Families: tag by tag, the natural key of that table.
-    let (of, nf) = (
-        pitbox_catalog::taxonomy::lookup(&o.category_families),
-        pitbox_catalog::taxonomy::lookup(&n.category_families),
-    );
-    let tags: BTreeSet<&String> = of.keys().chain(nf.keys()).collect();
-    for t in tags {
-        match (of.get(t), nf.get(t)) {
-            (None, Some(f)) => out.added.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{f}: + {t}"),
-                mods: None,
-            }),
-            (Some(f), None) => out.retired.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{f}: − {t}"),
-                mods: None,
-            }),
-            (Some(a), Some(b)) if a != b => out.corrected.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{a} → {b}: {t}"),
-                mods: None,
-            }),
-            _ => {}
-        }
-    }
+    family_changes(o, n, &mut out);
     map_changes(
         "country_alias",
         &old.country_aliases.map,
