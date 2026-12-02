@@ -806,8 +806,11 @@ impl Filing<'_> {
             &ui.tags,
             name,
             &class,
-            ui.country.as_deref(),
-            ui.brand.as_deref(),
+            harmonize::FileValues {
+                country: ui.country.as_deref(),
+                brand: ui.brand.as_deref(),
+                year: ui.year,
+            },
         );
         harmonize::store(conn, id_interne, &h, ui.country.as_deref(), self.rules).map_err(|e| said(e.to_string()))?;
         Ok(sound_off)

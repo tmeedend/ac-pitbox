@@ -194,8 +194,11 @@ pub fn build_from_folder(root: &Path, rules: &Rules, dir: &Path) -> Survey {
             &ui.tags,
             &name,
             &class,
-            ui.country.as_deref(),
-            ui.brand.as_deref(),
+            crate::harmonize::FileValues {
+                country: ui.country.as_deref(),
+                brand: ui.brand.as_deref(),
+                year: ui.year,
+            },
         );
         if is_car {
             if let (Some(brand), Some(path)) = (&h.brand, crate::inspect::brand_badge(&f.dir)) {

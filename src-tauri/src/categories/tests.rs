@@ -237,7 +237,14 @@ fn a_decision_survives_every_recomputation() {
     assert_eq!(l.row("track").categories, ["#rally", "#drift"]);
 
     // An import or an update of the mod: the harmonisation stores a new result.
-    let h = harmonize::compute(&rules, ModKind::Car, &["#gt4".to_string()], "car", "", None, None);
+    let h = harmonize::compute(
+        &rules,
+        ModKind::Car,
+        &["#gt4".to_string()],
+        "car",
+        "",
+        harmonize::FileValues::default(),
+    );
     harmonize::store(&l.conn, "car", &h, None, &rules).unwrap();
     let h = harmonize::compute(
         &rules,
@@ -245,8 +252,7 @@ fn a_decision_survives_every_recomputation() {
         &["drift".to_string(), "rallycross".to_string()],
         "track",
         "",
-        None,
-        None,
+        harmonize::FileValues::default(),
     );
     harmonize::store(&l.conn, "track", &h, None, &rules).unwrap();
     assert_eq!(l.row("car").category.as_deref(), Some("#hot_rods"), "update");

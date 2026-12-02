@@ -52,6 +52,22 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+/// A tag a car earns from its YEAR (TAXO§7.3): `before` - known and earlier
+/// than it - or `unknown_tagged` - no year at all, and one of these tags. A
+/// rule says one or the other. The threshold is a number written in the
+/// catalogue, never "N years ago": a car must not change family on the first of
+/// January without an update and its report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct YearToTag {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_tagged: Vec<String>,
+    pub add: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClassFix {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -100,6 +116,7 @@ macro_rules! rule {
 rule!(BrandFix);
 rule!(NameToTag);
 rule!(ClassFix);
+rule!(YearToTag);
 rule!(TagMerge);
 rule!(SetRule);
 
@@ -458,6 +475,8 @@ pub struct RulesOverlay {
     #[serde(default, skip_serializing_if = "ListOverlay::is_empty")]
     pub class_fix: ListOverlay<ClassFix>,
     #[serde(default, skip_serializing_if = "ListOverlay::is_empty")]
+    pub year_to_tag: ListOverlay<YearToTag>,
+    #[serde(default, skip_serializing_if = "ListOverlay::is_empty")]
     pub car_tag_merge: ListOverlay<TagMerge>,
     #[serde(default, skip_serializing_if = "ListOverlay::is_empty")]
     pub drivetrain: ListOverlay<SetRule>,
@@ -655,5 +674,23 @@ mod tests {
         let old: NameToTag = serde_json::from_str(r##"{"name_contains":"lanzo","add":["#gt1"]}"##).unwrap();
         assert!(!old.whole_word, "absent means substring, as before");
         assert!(!content(&old).contains("whole_word"), "and is not written back");
+    }
+
+    /// A rules file or overlay written before the year rules existed reads
+    /// without them, and nothing of them is written back while empty.
+    #[test]
+    fn a_rules_overlay_without_year_rules_reads_and_stays_without() {
+        let o: RulesOverlay = serde_json::from_str(r##"{"format":1,"brand_fix":{"disabled":["a"]}}"##).unwrap();
+        assert!(o.year_to_tag.is_empty(), "absent means no decision");
+        assert!(
+            !serde_json::to_string(&o).unwrap().contains("year_to_tag"),
+            "and is not written back"
+        );
+        let r: YearToTag = serde_json::from_str(r##"{"before":1990,"add":["#classic"]}"##).unwrap();
+        assert_eq!(
+            (r.before, r.unknown_tagged.len()),
+            (Some(1990), 0),
+            "one kind of rule per entry"
+        );
     }
 }

@@ -224,6 +224,8 @@ pub struct CarRules {
     #[serde(default)]
     pub class_fix: Vec<ClassFix>,
     #[serde(default)]
+    pub year_to_tag: Vec<YearToTag>,
+    #[serde(default)]
     pub tag_merge: Vec<TagMerge>,
     #[serde(default)]
     pub extraction_specs: ExtractionSpecs,
@@ -258,7 +260,7 @@ pub struct TrackRules {
 
 /// The list-rule types, with their stable id (REGLES§4) — defined in the
 /// `pitbox-catalog` crate, shared with `rules-tool`.
-pub use pitbox_catalog::rules::{BrandFix, ClassFix, NameToTag, RulesOverlay, SetRule, TagMerge};
+pub use pitbox_catalog::rules::{BrandFix, ClassFix, NameToTag, RulesOverlay, SetRule, TagMerge, YearToTag};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ExtractionSpecs {
@@ -517,6 +519,9 @@ fn known_car_tags(c: &CarRules) -> BTreeSet<String> {
     for r in &c.class_fix {
         known.extend(r.add.iter().map(|t| norm_tag(t)));
     }
+    for r in &c.year_to_tag {
+        known.extend(r.add.iter().map(|t| norm_tag(t)));
+    }
     known
 }
 
@@ -564,7 +569,14 @@ fn name_has(name_l: &str, needle: &str, whole_word: bool) -> bool {
 
 /// Harmonise une voiture. `country_empty` indique si le champ natif `country`
 /// est vide (auquel cas l'extraction de pays peut le remplir).
-pub fn apply_car(rules: &Rules, raw_tags: &[String], name: &str, class: &str, country_empty: bool) -> Harmonized {
+pub fn apply_car(
+    rules: &Rules,
+    raw_tags: &[String],
+    name: &str,
+    class: &str,
+    country_empty: bool,
+    year: Option<i64>,
+) -> Harmonized {
     let c = &rules.car;
     let name_l = name.to_lowercase();
     let mut out: BTreeSet<String> = BTreeSet::new();
@@ -659,9 +671,57 @@ pub fn apply_car(rules: &Rules, raw_tags: &[String], name: &str, class: &str, co
         }
     }
 
+    apply_year(c, raw_tags, year, &mut out, &mut h);
+
     h.category = pick_category(&out);
     h.tags_from_rule = out.into_iter().collect();
     h
+}
+
+/// The two year rules Classic is deduced with (TAXO§7.3), as the catalogue
+/// states them - for the tests, until the promote ships them in
+/// `default-tag-rules.json`, from which they then come.
+#[cfg(test)]
+pub fn with_classic_year_rules(mut rules: Rules) -> Rules {
+    rules.car.year_to_tag = vec![
+        YearToTag {
+            id: Some("pitbox.car-year.classic".into()),
+            before: Some(1990),
+            unknown_tagged: Vec::new(),
+            add: vec!["#classic".into()],
+        },
+        YearToTag {
+            id: Some("pitbox.car-year-unknown.classic".into()),
+            before: None,
+            unknown_tagged: ["vintage", "historic", "vintage gt", "pre-war", "prewar", "pre war"]
+                .map(String::from)
+                .to_vec(),
+            add: vec!["#classic".into()],
+        },
+    ];
+    rules
+}
+
+/// The tags a car earns from its year (TAXO§7.3). `year` is the best one known -
+/// the user's own correction, else the file's, else the game's table - and
+/// `None` only when none says: a rule of `unknown_tagged` then reads the tags,
+/// the file's as they came and what the rules made of them.
+fn apply_year(c: &CarRules, raw_tags: &[String], year: Option<i64>, out: &mut BTreeSet<String>, h: &mut Harmonized) {
+    if c.year_to_tag.is_empty() {
+        return;
+    }
+    let seen: BTreeSet<String> = raw_tags.iter().chain(out.iter()).map(|t| strip_hash(t)).collect();
+    for r in &c.year_to_tag {
+        let fires = match (r.before, year) {
+            (Some(limit), Some(y)) => y < limit,
+            (Some(_), None) => false,
+            (None, y) => y.is_none() && r.unknown_tagged.iter().any(|t| seen.contains(&strip_hash(t))),
+        };
+        if fires {
+            out.extend(r.add.iter().cloned());
+            fired(h, &r.id);
+        }
+    }
 }
 
 /// Harmonises a track (tag_merge only; no class, no specs). Categories
@@ -822,7 +882,7 @@ mod tests {
     #[test]
     fn car_tag_outside_vocabulary_is_not_promoted() {
         let rules = car_rules(vec![merge(&["gt3"], &["#gt3"])]);
-        let h = apply_car(&rules, &tags(&["gt3", "wobbly"]), "Some Car", "", false);
+        let h = apply_car(&rules, &tags(&["gt3", "wobbly"]), "Some Car", "", false, None);
         assert!(h.tags_from_rule.contains(&"#gt3".to_string()), "merged tag kept");
         assert!(
             !h.tags_from_rule.contains(&"wobbly".to_string()),
@@ -836,7 +896,7 @@ mod tests {
     #[test]
     fn car_unknown_hash_tag_is_not_a_category() {
         let rules = car_rules(vec![merge(&["gt3"], &["#gt3"])]);
-        let h = apply_car(&rules, &tags(&["#homemade"]), "Some Car", "", false);
+        let h = apply_car(&rules, &tags(&["#homemade"]), "Some Car", "", false, None);
         assert_eq!(h.category, None, "undeclared category refused");
         assert!(h.tags_from_rule.is_empty(), "nothing promoted");
     }
@@ -846,7 +906,7 @@ mod tests {
     #[test]
     fn car_canonical_tag_survives_without_merge_rule() {
         let rules = car_rules(vec![merge(&["gt3"], &["#gt3"])]);
-        let h = apply_car(&rules, &tags(&["#gt3"]), "Some Car", "", false);
+        let h = apply_car(&rules, &tags(&["#gt3"]), "Some Car", "", false, None);
         assert_eq!(
             h.category.as_deref(),
             Some("#gt3"),
@@ -1056,7 +1116,7 @@ mod tests {
     #[test]
     fn the_engine_names_the_rules_that_acted() {
         let rules = default_rules();
-        let h = apply_car(&rules, &["rwd".into()], "Bayro M3 E30", "street", false);
+        let h = apply_car(&rules, &["rwd".into()], "Bayro M3 E30", "street", false, None);
         assert!(h.fired.iter().any(|id| id == "pitbox.brand.bayro"), "{:?}", h.fired);
         assert!(
             h.fired.iter().any(|id| id.starts_with("pitbox.spec-drivetrain.")),
@@ -1069,6 +1129,33 @@ mod tests {
             "{:?}",
             t.fired
         );
+    }
+
+    /// TAXO§7.3: a car is Classic from its YEAR - known and before 1990, a fixed
+    /// number in the catalogue - and, only when no year is known at all, from a
+    /// vintage tag. A year that is known wins over the tag: a 2003 car the file
+    /// tags "vintage" is not Classic.
+    #[test]
+    fn a_car_is_classic_from_its_year_and_a_vintage_tag_only_without_one() {
+        let rules = with_classic_year_rules(default_rules());
+        let classic = |tags: &[&str], year: Option<i64>| {
+            let tags: Vec<String> = tags.iter().map(|t| t.to_string()).collect();
+            let h = apply_car(&rules, &tags, "Some Car", "", false, year);
+            h.tags_from_rule.iter().any(|t| t == "#classic")
+        };
+        assert!(classic(&[], Some(1967)), "known and old, no tag at all");
+        assert!(classic(&[], Some(1989)), "the last year before the threshold");
+        assert!(!classic(&[], Some(1990)), "1990 is not before 1990");
+        assert!(!classic(&["vintage"], Some(2003)), "a known recent year beats the tag");
+        assert!(
+            !classic(&["#vintage racecar"], Some(1995)),
+            "same, whatever the spelling"
+        );
+        assert!(classic(&["vintage"], None), "no year: the tag decides");
+        assert!(classic(&["#vintage"], None), "its # spelling too");
+        assert!(classic(&["pre-war"], None), "pre-war, which no other rule knows");
+        assert!(!classic(&["gt3"], None), "no year and no vintage tag: nothing to say");
+        assert!(!classic(&[], None), "nothing at all");
     }
 
     /// A name rule marked whole-word fires on the word and not inside another:
@@ -1088,7 +1175,7 @@ mod tests {
             rules
         };
         let tagged = |rules: &Rules, name: &str| {
-            apply_car(rules, &[], name, "", false)
+            apply_car(rules, &[], name, "", false, None)
                 .tags_from_rule
                 .iter()
                 .any(|t| t.trim_start_matches('#') == "cup")

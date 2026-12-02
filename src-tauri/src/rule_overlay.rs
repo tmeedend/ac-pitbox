@@ -21,7 +21,8 @@
 use std::path::Path;
 
 use pitbox_catalog::rules::{
-    BrandFix, ClassFix, ListOverlay, NameToTag, OrderOverlay, Row, Rule, RulesOverlay, SetRule, TagMerge, FORMAT,
+    BrandFix, ClassFix, ListOverlay, NameToTag, OrderOverlay, Row, Rule, RulesOverlay, SetRule, TagMerge, YearToTag,
+    FORMAT,
 };
 use serde::Serialize;
 
@@ -50,6 +51,7 @@ fn switched_off(catalog: &Rules) -> Rules {
     c.brand_fix.clear();
     c.name_to_tag.clear();
     c.class_fix.clear();
+    c.year_to_tag.clear();
     c.tag_merge.clear();
     r.track.tag_merge.clear();
     r.track.category_allowlist.clear();
@@ -70,6 +72,7 @@ pub fn apply(rules: &mut Rules, catalog: &Rules, o: &RulesOverlay) {
     rules.car.brand_fix = o.brand_fix.apply(&c.brand_fix);
     rules.car.name_to_tag = o.name_to_tag.apply(&c.name_to_tag);
     rules.car.class_fix = o.class_fix.apply(&c.class_fix);
+    rules.car.year_to_tag = o.year_to_tag.apply(&c.year_to_tag);
     rules.car.tag_merge = o.car_tag_merge.apply(&c.tag_merge);
     s.drivetrain = o.drivetrain.apply(&cs.drivetrain);
     s.aspiration = o.aspiration.apply(&cs.aspiration);
@@ -93,6 +96,7 @@ pub fn normalized(mut o: RulesOverlay, catalog: &Rules) -> RulesOverlay {
     o.brand_fix = o.brand_fix.normalized(&c.brand_fix);
     o.name_to_tag = o.name_to_tag.normalized(&c.name_to_tag);
     o.class_fix = o.class_fix.normalized(&c.class_fix);
+    o.year_to_tag = o.year_to_tag.normalized(&c.year_to_tag);
     o.car_tag_merge = o.car_tag_merge.normalized(&c.tag_merge);
     o.drivetrain = o.drivetrain.normalized(&cs.drivetrain);
     o.aspiration = o.aspiration.normalized(&cs.aspiration);
@@ -120,6 +124,7 @@ pub fn set_enabled(o: &mut RulesOverlay, list: &str, key: &str, on: bool) -> Res
         "brand_fix" => flip(&mut o.brand_fix.disabled, key, on),
         "name_to_tag" => flip(&mut o.name_to_tag.disabled, key, on),
         "class_fix" => flip(&mut o.class_fix.disabled, key, on),
+        "year_to_tag" => flip(&mut o.year_to_tag.disabled, key, on),
         "tag_merge" | "car_tag_merge" => flip(&mut o.car_tag_merge.disabled, key, on),
         "drivetrain" => flip(&mut o.drivetrain.disabled, key, on),
         "aspiration" => flip(&mut o.aspiration.disabled, key, on),
@@ -140,6 +145,7 @@ pub fn disabled_keys(o: &RulesOverlay) -> Vec<String> {
         &o.brand_fix.disabled,
         &o.name_to_tag.disabled,
         &o.class_fix.disabled,
+        &o.year_to_tag.disabled,
         &o.car_tag_merge.disabled,
         &o.drivetrain.disabled,
         &o.aspiration.disabled,
@@ -196,6 +202,7 @@ pub struct RulesView {
     pub brand_fix: Vec<RowView<BrandFix>>,
     pub name_to_tag: Vec<RowView<NameToTag>>,
     pub class_fix: Vec<RowView<ClassFix>>,
+    pub year_to_tag: Vec<RowView<YearToTag>>,
     pub car_tag_merge: Vec<RowView<TagMerge>>,
     pub drivetrain: Vec<RowView<SetRule>>,
     pub aspiration: Vec<RowView<SetRule>>,
@@ -263,6 +270,7 @@ pub fn view(o: &RulesOverlay, catalog: &Rules, effects: &Effects, version: Strin
         catalog_count: k.brand_fix.len()
             + k.name_to_tag.len()
             + k.class_fix.len()
+            + k.year_to_tag.len()
             + k.tag_merge.len()
             + ks.drivetrain.len()
             + ks.aspiration.len()
@@ -274,6 +282,7 @@ pub fn view(o: &RulesOverlay, catalog: &Rules, effects: &Effects, version: Strin
         brand_fix: rows(&o.brand_fix, &c.brand_fix, effects),
         name_to_tag: rows(&o.name_to_tag, &c.name_to_tag, effects),
         class_fix: rows(&o.class_fix, &c.class_fix, effects),
+        year_to_tag: rows(&o.year_to_tag, &c.year_to_tag, effects),
         car_tag_merge: rows(&o.car_tag_merge, &c.tag_merge, effects),
         drivetrain: rows(&o.drivetrain, &cs.drivetrain, effects),
         aspiration: rows(&o.aspiration, &cs.aspiration, effects),
@@ -297,6 +306,7 @@ pub fn diff(edited: &Rules, catalog: &Rules) -> RulesOverlay {
         brand_fix: ListOverlay::diff(&e.brand_fix, &c.brand_fix),
         name_to_tag: ListOverlay::diff(&e.name_to_tag, &c.name_to_tag),
         class_fix: ListOverlay::diff(&e.class_fix, &c.class_fix),
+        year_to_tag: ListOverlay::diff(&e.year_to_tag, &c.year_to_tag),
         car_tag_merge: ListOverlay::diff(&e.tag_merge, &c.tag_merge),
         drivetrain: ListOverlay::diff(&es.drivetrain, &cs.drivetrain),
         aspiration: ListOverlay::diff(&es.aspiration, &cs.aspiration),
@@ -331,6 +341,7 @@ pub fn migrate(file: &Rules, manifest: &Rules) -> RulesOverlay {
         brand_fix: migrate_list(&f.brand_fix, &m.brand_fix),
         name_to_tag: migrate_list(&f.name_to_tag, &m.name_to_tag),
         class_fix: migrate_list(&f.class_fix, &m.class_fix),
+        year_to_tag: migrate_list(&f.year_to_tag, &m.year_to_tag),
         car_tag_merge: migrate_list(&f.tag_merge, &m.tag_merge),
         drivetrain: migrate_list(&fs.drivetrain, &ms.drivetrain),
         aspiration: migrate_list(&fs.aspiration, &ms.aspiration),
@@ -399,6 +410,7 @@ mod tests {
             v(c.brand_fix.iter().map(content).collect()),
             v(c.name_to_tag.iter().map(content).collect()),
             v(c.class_fix.iter().map(content).collect()),
+            v(c.year_to_tag.iter().map(content).collect()),
             v(c.tag_merge.iter().map(content).collect()),
             v(s.drivetrain.iter().map(content).collect()),
             v(s.aspiration.iter().map(content).collect()),
@@ -419,6 +431,9 @@ mod tests {
             x.id = None;
         }
         for x in &mut r.car.class_fix {
+            x.id = None;
+        }
+        for x in &mut r.car.year_to_tag {
             x.id = None;
         }
         for x in r.car.tag_merge.iter_mut().chain(r.track.tag_merge.iter_mut()) {

@@ -84,6 +84,7 @@ fn sections(loaded: &Loaded) -> BTreeMap<String, &'static str> {
     put("brand_fix", c.brand_fix.iter().map(|r| r.id()).collect());
     put("name_to_tag", c.name_to_tag.iter().map(|r| r.id()).collect());
     put("class_fix", c.class_fix.iter().map(|r| r.id()).collect());
+    put("year_to_tag", c.year_to_tag.iter().map(|r| r.id()).collect());
     put("car_tag_merge", c.tag_merge.iter().map(|r| r.id()).collect());
     put("drivetrain", s.drivetrain.iter().map(|r| r.id()).collect());
     put("aspiration", s.aspiration.iter().map(|r| r.id()).collect());
@@ -106,6 +107,7 @@ fn shipped_ids(loaded: &Loaded) -> BTreeSet<String> {
         .filter_map(|r| r.id())
         .chain(c.name_to_tag.iter().filter_map(|r| r.id()))
         .chain(c.class_fix.iter().filter_map(|r| r.id()))
+        .chain(c.year_to_tag.iter().filter_map(|r| r.id()))
         .chain(c.tag_merge.iter().filter_map(|r| r.id()))
         .chain(s.drivetrain.iter().filter_map(|r| r.id()))
         .chain(s.aspiration.iter().filter_map(|r| r.id()))
@@ -212,7 +214,13 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
             category.rules = fired_in(
                 &h.fired,
                 &secs,
-                &["car_tag_merge", "name_to_tag", "class_fix", "track_tag_merge"],
+                &[
+                    "car_tag_merge",
+                    "name_to_tag",
+                    "class_fix",
+                    "year_to_tag",
+                    "track_tag_merge",
+                ],
             );
             if let Some(f) = forced.filter(|_| is_car) {
                 category.source = "manual";
@@ -336,10 +344,11 @@ fn lines<T: Rule>(section: &'static str, rows: &[RowView<T>], text: impl Fn(&T) 
         .collect()
 }
 
-pub const SECTIONS: [&str; 11] = [
+pub const SECTIONS: [&str; 12] = [
     "brand_fix",
     "name_to_tag",
     "class_fix",
+    "year_to_tag",
     "car_tag_merge",
     "drivetrain",
     "aspiration",
@@ -374,6 +383,12 @@ pub fn list_rules(ctx: &Context, q: &RulesQuery) -> Result<Page<RuleLine>, ToolE
             format!("{} {}", r.set_class.clone().unwrap_or_default(), join(&r.add))
                 .trim()
                 .to_string(),
+        )
+    }));
+    all.extend(lines("year_to_tag", &v.year_to_tag, |r| {
+        (
+            r.before.map_or_else(|| join(&r.unknown_tagged), |y| format!("< {y}")),
+            join(&r.add),
         )
     }));
     all.extend(lines("car_tag_merge", &v.car_tag_merge, |r| {

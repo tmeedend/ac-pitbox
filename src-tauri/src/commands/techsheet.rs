@@ -6,9 +6,24 @@ use tauri::{Emitter, Manager};
 
 /// Applies the corrections of one "Enregistrer" (FICHE§8).
 #[tauri::command]
-pub fn save_tech_sheet(db: State<Db>, id: String, edits: Vec<crate::techsheet::Edit>) -> Result<(), String> {
+pub fn save_tech_sheet(
+    app: AppHandle,
+    db: State<Db>,
+    id: String,
+    edits: Vec<crate::techsheet::Edit>,
+) -> Result<(), String> {
+    // A corrected year can change the tags the rules give the car (Classic,
+    // TAXO§3.2): re-read them. Best-effort - the correction is saved either way.
+    let year_edited = edits.iter().any(|e| e.field == crate::techsheet::field::YEAR);
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    crate::techsheet::save_user(&conn, &id, edits)
+    crate::techsheet::save_user(&conn, &id, edits)?;
+    if year_edited {
+        let (cfg, rules) = (crate::config::load(&app), crate::rules::load(&app));
+        if let Err(e) = crate::harmonize::harmonize_mod(&conn, &cfg, &rules, &id) {
+            log::warn!("harmonisation of {id} after a year correction: {e}");
+        }
+    }
+    Ok(())
 }
 
 /// The report of the last reading of the cars' files (FICHE§9.3), until

@@ -258,6 +258,16 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
         &mut out,
     );
     list_changes(
+        "year_to_tag",
+        &o.year_to_tag,
+        &n.year_to_tag,
+        |r| match r.before {
+            Some(y) => format!("< {y} → {}", join(&r.add)),
+            None => format!("{} (no year) → {}", join(&r.unknown_tagged), join(&r.add)),
+        },
+        &mut out,
+    );
+    list_changes(
         "tag_merge",
         &o.tag_merge,
         &n.tag_merge,

@@ -16,6 +16,16 @@ fn is_empty(c: Option<&str>) -> bool {
     c.is_none_or(|s| s.trim().is_empty())
 }
 
+/// What a mod itself says, besides its tags, name and class: the values the
+/// rules may complete, never overwrite. The year is the best one known (the
+/// user's correction, else the file's, else the game's table).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FileValues<'a> {
+    pub country: Option<&'a str>,
+    pub brand: Option<&'a str>,
+    pub year: Option<i64>,
+}
+
 /// Computes the harmonisation from the mod's raw values.
 ///
 /// A car's brand is decided here, whole: a `brand_fix` rule's if one matched,
@@ -28,12 +38,16 @@ pub fn compute(
     raw_tags: &[String],
     name: &str,
     class: &str,
-    native_country: Option<&str>,
-    native_brand: Option<&str>,
+    own: FileValues,
 ) -> Harmonized {
+    let FileValues {
+        country: native_country,
+        brand: native_brand,
+        year,
+    } = own;
     match kind {
         ModKind::Car => {
-            let mut h = rules::apply_car(rules, raw_tags, name, class, is_empty(native_country));
+            let mut h = rules::apply_car(rules, raw_tags, name, class, is_empty(native_country), year);
             h.brand = h
                 .brand
                 .take()
@@ -250,6 +264,9 @@ fn rule_outputs(rules: &Rules) -> Outputs {
     for r in &rules.car.class_fix {
         put(&r.id, &r.add);
     }
+    for r in &rules.car.year_to_tag {
+        put(&r.id, &r.add);
+    }
     for r in &rules.track.tag_merge {
         put(&r.id, &r.to);
     }
@@ -347,8 +364,11 @@ pub fn read_and_compute(
         &ui.tags,
         &name,
         &class,
-        ui.country.as_deref(),
-        ui.brand.as_deref(),
+        FileValues {
+            country: ui.country.as_deref(),
+            brand: ui.brand.as_deref(),
+            year: m.year,
+        },
     );
     Some((ui, h))
 }
@@ -462,11 +482,28 @@ mod tests {
         let rules = rules::default_rules();
 
         // 1. Déclaré dans le fichier, orthographe non canonique.
-        let declared = compute(&rules, ModKind::Car, &[], "Any Car", "street", Some("U.S.A."), None);
+        let declared = compute(
+            &rules,
+            ModKind::Car,
+            &[],
+            "Any Car",
+            "street",
+            FileValues {
+                country: Some("U.S.A."),
+                ..Default::default()
+            },
+        );
         let from_file = super::final_country(&rules, &declared, Some("U.S.A."));
 
         // 2. Champ natif vide : c'est le tag qui parle.
-        let tagged = compute(&rules, ModKind::Car, &["usa".into()], "Any Car", "street", None, None);
+        let tagged = compute(
+            &rules,
+            ModKind::Car,
+            &["usa".into()],
+            "Any Car",
+            "street",
+            FileValues::default(),
+        );
         let from_tag = super::final_country(&rules, &tagged, None);
 
         assert_eq!(from_file.as_deref(), Some("United States"), "declared in the file");
@@ -485,7 +522,13 @@ mod tests {
         // A merged spelling is part of what a name is searched for - and
         // needs no library to be known, unlike the elected brands.
         rules.brand_aliases.insert("ferrari".into(), "Ferrari".into());
-        let car = |name: &str| compute(&rules, ModKind::Car, &[], name, "race", None, Some("AER")).brand;
+        let car = |name: &str| {
+            let own = FileValues {
+                brand: Some("AER"),
+                ..Default::default()
+            };
+            compute(&rules, ModKind::Car, &[], name, "race", own).brand
+        };
         assert_eq!(car("Ferrari 488 GTE").as_deref(), Some("Ferrari"));
         assert_eq!(
             car("Benetton B191").as_deref(),
@@ -503,8 +546,10 @@ mod tests {
             &["germany".into()],
             "Any Car",
             "street",
-            Some("U.S.A."),
-            None,
+            FileValues {
+                country: Some("U.S.A."),
+                ..Default::default()
+            },
         );
         assert_eq!(
             super::final_country(&rules, &h, Some("U.S.A.")).as_deref(),
@@ -657,6 +702,68 @@ mod tests {
             "the new rule tagged the showcase car: {:?}",
             m.tags_from_rule
         );
+    }
+
+    /// TAXO§7.3: the year the rules read is the best the app knows - the user's
+    /// correction on the tech sheet before the file's - and a forced "unknown"
+    /// is an unknown year: only then does a vintage tag make a car Classic.
+    #[test]
+    fn the_year_a_user_corrects_is_the_one_that_makes_a_car_classic() {
+        let base = crate::testutil::temp_dir("harmo-year");
+        let lib = base.join("lib");
+        let dir = lib.join("cars").join("old_car").join("v");
+        std::fs::create_dir_all(dir.join("ui")).unwrap();
+        std::fs::write(
+            dir.join("ui").join("ui_car.json"),
+            r#"{"name":"Old Car","class":"street","tags":["vintage"],"year":2005}"#,
+        )
+        .unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::upsert_mod(&conn, "old_car", "Car", None, Some("Old Car"), "h", Some(2005), &now).unwrap();
+        overlay::insert_version(
+            &conn,
+            "old_car_v",
+            "old_car",
+            Some("1.0"),
+            None,
+            &now,
+            &dir.to_string_lossy(),
+            None,
+            "sig",
+            &[],
+            &[],
+            &[],
+            &[],
+            None,
+        )
+        .unwrap();
+        overlay::set_active_version(&conn, "old_car", "old_car_v").unwrap();
+        let cfg = AppConfig {
+            library_path: Some(lib),
+            ..Default::default()
+        };
+        let rules = rules::with_classic_year_rules(rules::default_rules());
+        let classic = |conn: &Connection| {
+            harmonize_mod(conn, &cfg, &rules, "old_car").unwrap();
+            let m = overlay::get_mod(conn, "old_car").unwrap().unwrap();
+            m.tags_from_rule.iter().any(|t| t == "#classic")
+        };
+        let edit = |value: serde_json::Value| crate::techsheet::Edit {
+            field: "year".into(),
+            value,
+            revert: false,
+        };
+        assert!(
+            !classic(&conn),
+            "2005 is known: the vintage tag does not make it Classic"
+        );
+        crate::techsheet::save_user(&conn, "old_car", vec![edit(serde_json::json!(1967))]).unwrap();
+        assert!(classic(&conn), "corrected to 1967 by hand");
+        crate::techsheet::save_user(&conn, "old_car", vec![edit(serde_json::Value::Null)]).unwrap();
+        assert!(classic(&conn), "forced unknown: the vintage tag decides");
+        crate::techsheet::save_user(&conn, "old_car", vec![edit(serde_json::json!(1995))]).unwrap();
+        assert!(!classic(&conn), "corrected to 1995: known and recent again");
     }
 
     /// REGLES§13.5 on a REAL install: the rules as the legacy `tag-rules.json`
@@ -823,8 +930,10 @@ mod tests {
             &[],
             "Any Track",
             "",
-            Some("Great Britain"),
-            None,
+            FileValues {
+                country: Some("Great Britain"),
+                ..Default::default()
+            },
         );
         assert_eq!(
             super::final_country(&rules, &h, Some("Great Britain")).as_deref(),

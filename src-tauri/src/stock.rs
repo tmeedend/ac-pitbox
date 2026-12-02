@@ -225,8 +225,11 @@ pub fn index_stock_content(
                 &ui.tags,
                 &name,
                 &class,
-                ui.country.as_deref(),
-                ui.brand.as_deref(),
+                harmonize::FileValues {
+                    country: ui.country.as_deref(),
+                    brand: ui.brand.as_deref(),
+                    year,
+                },
             );
             harmonize::store(conn, &id, &h, ui.country.as_deref(), rules).map_err(|e| e.to_string())?;
 

@@ -22,7 +22,7 @@
 use std::collections::BTreeSet;
 
 use pitbox_catalog::rules::{
-    content, BrandFix, ClassFix, ListOverlay, NameToTag, Rule, RulesOverlay, SetRule, TagMerge, FORMAT,
+    content, BrandFix, ClassFix, ListOverlay, NameToTag, Rule, RulesOverlay, SetRule, TagMerge, YearToTag, FORMAT,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
@@ -44,6 +44,8 @@ struct CarLists {
     brand_fix: Vec<BrandFix>,
     name_to_tag: Vec<NameToTag>,
     class_fix: Vec<ClassFix>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    year_to_tag: Vec<YearToTag>,
     tag_merge: Vec<TagMerge>,
     extraction_specs: Specs,
 }
@@ -195,6 +197,7 @@ pub fn promote(file: &RulesFile, o: &RulesOverlay) -> Promotion {
         .filter_map(Rule::id)
         .chain(c.name_to_tag.iter().filter_map(Rule::id))
         .chain(c.class_fix.iter().filter_map(Rule::id))
+        .chain(c.year_to_tag.iter().filter_map(Rule::id))
         .chain(c.tag_merge.iter().filter_map(Rule::id))
         .chain(
             [
@@ -226,6 +229,7 @@ pub fn promote(file: &RulesFile, o: &RulesOverlay) -> Promotion {
         (f.car.brand_fix, left.brand_fix) = promote_list("brand_fix", &c.brand_fix, &o.brand_fix, &mut cx);
         (f.car.name_to_tag, left.name_to_tag) = promote_list("name_to_tag", &c.name_to_tag, &o.name_to_tag, &mut cx);
         (f.car.class_fix, left.class_fix) = promote_list("class_fix", &c.class_fix, &o.class_fix, &mut cx);
+        (f.car.year_to_tag, left.year_to_tag) = promote_list("year_to_tag", &c.year_to_tag, &o.year_to_tag, &mut cx);
         (f.car.tag_merge, left.car_tag_merge) = promote_list("car_tag_merge", &c.tag_merge, &o.car_tag_merge, &mut cx);
         let fs = &mut f.car.extraction_specs;
         (fs.drivetrain, left.drivetrain) = promote_list("drivetrain", &s.drivetrain, &o.drivetrain, &mut cx);

@@ -130,6 +130,7 @@ pub fn merge_rules(mine: &mut RulesOverlay, theirs: &RulesOverlay, catalog: &Rul
     merge_list(&mut mine.brand_fix, &theirs.brand_fix, catalog.brand_fix, st);
     merge_list(&mut mine.name_to_tag, &theirs.name_to_tag, catalog.name_to_tag, st);
     merge_list(&mut mine.class_fix, &theirs.class_fix, catalog.class_fix, st);
+    merge_list(&mut mine.year_to_tag, &theirs.year_to_tag, catalog.year_to_tag, st);
     merge_list(
         &mut mine.car_tag_merge,
         &theirs.car_tag_merge,
@@ -163,6 +164,7 @@ pub struct RulesCatalog<'a> {
     pub brand_fix: &'a [crate::rules::BrandFix],
     pub name_to_tag: &'a [crate::rules::NameToTag],
     pub class_fix: &'a [crate::rules::ClassFix],
+    pub year_to_tag: &'a [crate::rules::YearToTag],
     pub car_tag_merge: &'a [crate::rules::TagMerge],
     pub drivetrain: &'a [crate::rules::SetRule],
     pub aspiration: &'a [crate::rules::SetRule],
