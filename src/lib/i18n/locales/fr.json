@@ -2288,6 +2288,9 @@
     "misc": "Divers",
     "gt": "GT",
     "hatchback": "Compacte",
+    "cup": "Monotype",
+    "stockcar": "Stock car",
+    "tuner": "Tuner",
     "restRoad": "Autres · route",
     "restRace": "Autres · course",
     "restNone": "Non classé"

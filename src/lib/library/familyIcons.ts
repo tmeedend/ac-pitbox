@@ -13,8 +13,8 @@
 //
 // To add one: give it an entry here; the family editor lists every key of
 // `FAMILY_ICONS`. The set is TAXO§3.2: the first block has a shipped family,
-// the second is only there to be picked. `misc`, `drag` and `racetruck` are
-// hand-drawn; the others are traced. A drawn hole is a subpath of a
+// the second is only there to be picked. `misc`, `cup`, `stockcar`, `tuner`, `drag` and
+// `racetruck` are hand-drawn; the others are traced. A drawn hole is a subpath of a
 // `fill-rule="evenodd"` path, never a colour painted over the body.
 
 export const FAMILY_ICONS: Record<string, string> = {
@@ -63,6 +63,13 @@ export const FAMILY_ICONS: Record<string, string> = {
   // Misc: not a car (bike, mower, plane...)
   misc:
     '<path d="M54 4h12l14 40H40z"/><path d="M50.5 14h19l5.95 7H44.55z" fill="#e8742a"/><path d="M45.6 28H74.4L76.85 35H43.15z" fill="#e8742a"/><path d="M34 44h52a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H34a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2z"/>',
+  // Production-based one-make cup car, stock car, tuned coupe: hand-drawn like `misc`.
+  cup:
+    '<path d="M6 38V30Q6 27 9 26.5L24 23L34 13Q35 12 38 12H70Q73 12 75 14L86 23L108 27Q113 28 113 32V38H102A10 10 0 0 0 82 38H38A10 10 0 0 0 18 38ZM28 22.5L35 15H46V22.5ZM50 15H69L78 22.5H50ZM65 31a7 7 0 1 0-14 0a7 7 0 1 0 14 0zM63 31a5 5 0 1 1-10 0a5 5 0 1 1 10 0zM57 27.5h2.4v7H57zM55.2 28.8l1.8-1.3v1.7z" fill-rule="evenodd"/><path d="M36.5 38a8.5 8.5 0 1 0-17.0 0a8.5 8.5 0 1 0 17.0 0zM32 38a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" fill-rule="evenodd"/><path d="M100.5 38a8.5 8.5 0 1 0-17.0 0a8.5 8.5 0 1 0 17.0 0zM96 38a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" fill-rule="evenodd"/><path d="M40 33H49v2H40zM67 33H80v2H67z" fill="#fccc24"/>',
+  stockcar:
+    '<path d="M5 39V31Q5 28 8 27L26 25Q32 24 38 18L42 15Q43 14.5 45 14.5H72Q75 14.5 77 17L84 25L106 27Q111 28 111 31V39H102A9.5 9.5 0 0 0 83 39H36A9.5 9.5 0 0 0 17 39ZM44 24L47 17.5H70L75 24Z" fill-rule="evenodd"/><path d="M101 14H118V18H101zM104 18H106V27H104z"/><path d="M2 37H14V40H2z"/><path d="M34.5 39a8 8 0 1 0-16 0a8 8 0 1 0 16 0zM30.5 39a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" fill-rule="evenodd"/><path d="M100.5 39a8 8 0 1 0-16 0a8 8 0 1 0 16 0zM96.5 39a4 4 0 1 1-8 0a4 4 0 1 1 8 0z" fill-rule="evenodd"/><path d="M46 28H72V36H46z" fill="#e03a3a"/>',
+  tuner:
+    '<path d="M6 40V34Q6 31 10 30L28 27Q36 26 46 19Q50 15.5 56 15H68Q74 15 78 19L90 26L102 28Q108 29 108 33V40H100A10.5 10.5 0 0 0 79 40H36A10.5 10.5 0 0 0 15 40ZM44 25L51 18H66L74 25Z" fill-rule="evenodd"/><path d="M86 8H115L117 11.5H88zM93 11.5H95V26H93zM105 11.5H107V28H105z" fill="#e43c84"/><path d="M36.0 40a10.5 10.5 0 1 0-21.0 0a10.5 10.5 0 1 0 21.0 0zM32.0 40a6.5 6.5 0 1 1-13.0 0a6.5 6.5 0 1 1 13.0 0zM28.0 40a2.5 2.5 0 1 0-5.0 0a2.5 2.5 0 1 0 5.0 0z" fill-rule="evenodd"/><path d="M100.0 40a10.5 10.5 0 1 0-21.0 0a10.5 10.5 0 1 0 21.0 0zM96.0 40a6.5 6.5 0 1 1-13.0 0a6.5 6.5 0 1 1 13.0 0zM92.0 40a2.5 2.5 0 1 0-5.0 0a2.5 2.5 0 1 0 5.0 0z" fill-rule="evenodd"/><path d="M38 44H77V45.6H38z" fill="#0cb4cc"/>',
   // Icons only, no shipped family: for the user's own families.
   // Bus and van
   bus:
