@@ -498,6 +498,7 @@ pub(crate) mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: None,
+            date_note: None,
             name: None,
             overrides: Default::default(),
             weather_seed: 1,

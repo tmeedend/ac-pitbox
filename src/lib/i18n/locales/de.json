@@ -3799,9 +3799,6 @@
       "deleteConfirm": "Diesen Lauf und seine Ergebnisse löschen?",
       "previous": "Vorheriger Lauf",
       "nextRound": "Nächster Lauf",
-      "order": "Im Kalender",
-      "moveEarlier": "Früher",
-      "moveLater": "Später",
       "missingContent": "Fehlende Inhalte für diesen Lauf: {count}",
       "seeMissing": "Liste ansehen"
     },

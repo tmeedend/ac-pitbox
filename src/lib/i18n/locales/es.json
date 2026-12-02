@@ -3799,9 +3799,6 @@
       "deleteConfirm": "¿Eliminar esta ronda y sus resultados?",
       "previous": "Ronda anterior",
       "nextRound": "Ronda siguiente",
-      "order": "En el calendario",
-      "moveEarlier": "Antes",
-      "moveLater": "Después",
       "missingContent": "Contenido ausente para esta ronda: {count}",
       "seeMissing": "Ver la lista"
     },

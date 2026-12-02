@@ -3808,6 +3808,11 @@
     "season": {
       "about": "Championnat",
       "scoring": "Points et pénalités",
+      "calendar": "Calendrier",
+      "firstDate": "Première manche",
+      "cadence": "Jours entre deux manches",
+      "regenerate": "Régénérer les dates",
+      "regenerateConfirm": "La date de chaque manche est réécrite, dans l'ordre actuel.",
       "weekendDefault": "Week-end par défaut",
       "weatherDefault": "Météo par défaut",
       "conditionsDefault": "Conditions par défaut",
@@ -3886,6 +3891,7 @@
       "trackStateDefault": "Défaut du jeu"
     },
     "calendar": {
+      "moved": "{name} passe de {from} à {to}.",
       "addRound": "Ajouter une manche",
       "track": "Circuit",
       "layout": "Layout",
@@ -3928,14 +3934,13 @@
       "date": "Date",
       "conditions": "Conditions",
       "wholeRound": "Toute la manche",
+      "dateTaken": "Une autre manche court déjà ce jour-là.",
+      "dateMoved": "Cette manche passe de {from} à {to}.",
       "importedDate": "Date importée : « {date} »",
       "delete": "Supprimer la manche",
       "deleteConfirm": "Supprimer cette manche et ses résultats ?",
       "previous": "Manche précédente",
       "nextRound": "Manche suivante",
-      "order": "Dans le calendrier",
-      "moveEarlier": "Avancer",
-      "moveLater": "Reculer",
       "missingContent": "Contenu manquant pour cette manche : {count}",
       "seeMissing": "Voir la liste"
     },

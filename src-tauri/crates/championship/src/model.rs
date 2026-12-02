@@ -68,6 +68,11 @@ pub struct SeasonSettings {
     /// The season's music (CHAMP§14.6): owned by the application's music,
     /// opaque here — sources by screen, and the hints an import brought.
     pub music: Option<serde_json::Value>,
+    /// The first round's date, `YYYY-MM-DD` (CHAMP§5.6). `None`: the second
+    /// Sunday of March of the year the library dates the season by.
+    pub first_date: Option<String>,
+    /// Days between two rounds a date is given to (CHAMP§5.6).
+    pub cadence_days: u32,
 }
 
 impl Default for SeasonSettings {
@@ -85,6 +90,8 @@ impl Default for SeasonSettings {
             penalties: true,
             jump_start: 1,
             music: None,
+            first_date: None,
+            cadence_days: crate::calendar::DEFAULT_CADENCE_DAYS,
         }
     }
 }
@@ -126,9 +133,15 @@ pub struct Round {
     pub track_id: String,
     #[serde(default)]
     pub track_layout: Option<String>,
-    /// Free text, ISO date or not: a calendar written by hand.
+    /// `YYYY-MM-DD`, once settled (CHAMP§5.6): every round has one, and the
+    /// rounds are in its order. `None` only on the way in (a `.champ`, a draft
+    /// of the AI connector), which `calendar::settle` dates.
     #[serde(default)]
     pub date: Option<String>,
+    /// A date written as free text (« Mai 1966 ») by an older version or in a
+    /// proposed draft, kept to be shown beside the date given (CHAMP§5.5).
+    #[serde(default)]
+    pub date_note: Option<String>,
     /// The round's own name (« Australian GP »), when its author gave one.
     #[serde(default)]
     pub name: Option<String>,

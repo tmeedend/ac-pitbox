@@ -13,7 +13,9 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Template } from "$lib/championship/championship";
   import { templateLaunches } from "$lib/championship/championship";
-  import { applySeasonFormat, setSeasonCondition } from "$lib/championship/edit";
+  import { applySeasonFormat, regenerateDates, setSeasonCondition } from "$lib/championship/edit";
+  import DateInput from "$lib/components/ui/DateInput.svelte";
+  import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import { edit } from "$lib/championship/open.svelte";
   import { TEMPLATE_KEYS, TEMPLATES } from "$lib/championship/labels";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
@@ -29,6 +31,18 @@
   const c = $derived(view.championship);
 
   let rulesets = $state(false);
+
+  /** CHAMP§5.6: two weeks between rounds unless the season says otherwise. */
+  const DEFAULT_CADENCE = 14;
+  const cadence = $derived(c.settings.cadence_days ?? DEFAULT_CADENCE);
+  /** Every date is rewritten: asked twice, the hand-set ones included. */
+  let confirmRegenerate = $state(false);
+  function regenerate() {
+    confirmRegenerate = false;
+    void edit((x) =>
+      regenerateDates(x, x.settings.first_date ?? view.calendar_start, x.settings.cadence_days ?? DEFAULT_CADENCE),
+    );
+  }
 
   async function applyTemplate(template: Template) {
     const specs = await templateLaunches(template);
@@ -64,6 +78,46 @@
               onchange={(e) => void edit((x) => (x.description = e.currentTarget.value))}
             ></textarea>
           </label>
+        </div>
+      </section>
+
+      <!-- The calendar's dates (CHAMP§5.6): where the first round falls and
+           how far apart the next ones are. A round added takes the next slot;
+           « Regenerate » spreads the current order again. -->
+      <section class="blk card">
+        <div class="blk-h"><span class="blk-t">{t("championship.season.calendar")}</span></div>
+        <div class="blk-b body">
+          <div class="row">
+            <label class="cell">
+              <span class="lbl">{t("championship.season.firstDate")}</span>
+              <DateInput
+                value={c.settings.first_date ?? view.calendar_start}
+                onchange={(d) => void edit((x) => (x.settings.first_date = d))}
+              />
+            </label>
+            <div class="cell">
+              <span class="lbl">{t("championship.season.cadence")}</span>
+              <NumberStepper
+                value={cadence}
+                min={1}
+                max={90}
+                onchange={(n: number) => void edit((x) => (x.settings.cadence_days = n))}
+              />
+            </div>
+            <div class="cell">
+              {#if confirmRegenerate}
+                <span class="lbl">{t("championship.season.regenerateConfirm")}</span>
+                <span class="acts">
+                  <button class="btn btn-primary" type="button" onclick={regenerate}>{t("championship.season.regenerate")}</button>
+                  <button class="btn" type="button" onclick={() => (confirmRegenerate = false)}>{t("common.cancel")}</button>
+                </span>
+              {:else}
+                <button class="btn" type="button" disabled={c.rounds.length === 0} onclick={() => (confirmRegenerate = true)}>
+                  {t("championship.season.regenerate")}
+                </button>
+              {/if}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -232,6 +286,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  .acts {
+    display: flex;
+    gap: 6px;
   }
   .row {
     display: flex;

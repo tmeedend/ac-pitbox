@@ -5,6 +5,7 @@
 //! fuel — come from the session screen's preset, handed in as `base`; what
 //! the championship decides is laid on top of it.
 
+use pitbox_championship::calendar;
 use pitbox_championship::conditions::{resolve, Resolved, WeatherChoice};
 use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
 use pitbox_championship::grid::{race_grid, RaceGrid};
@@ -100,6 +101,12 @@ pub fn build_setup(
     }
     if let Some(state) = &cond.track_state.value {
         setup.insert("track_state".into(), state.clone());
+    }
+    // The launch's day of the weekend (CHAMP§6.3): the sun stands where it
+    // did that day. Real weather sets the day it read instead, just below.
+    if let Some(date) = r.date.as_deref().and_then(calendar::parse) {
+        let day = calendar::launch_day(date, launch, r.launches.len());
+        setup.insert("season_date".into(), json!(calendar::format(day)));
     }
     for (k, v) in weather_fields(r, &cond, launch_seed(r.weather_seed, launch))? {
         setup.insert(k.to_string(), v);
@@ -320,6 +327,7 @@ mod tests {
                 track_id: "spa".into(),
                 track_layout: Some("gp".into()),
                 date: None,
+                date_note: None,
                 name: None,
                 overrides: Default::default(),
                 weather_seed: 7,
@@ -380,6 +388,18 @@ mod tests {
         assert_eq!(setup["qualify_enabled"], false, "a Race, not a Weekend");
         assert_eq!(setup["start_position"], 3, "the sprint winner starts last");
         assert_eq!(detail.entries, ["me", "b", "a"], "reversed");
+    }
+
+    /// CHAMP§6.3: each launch is sent on its day of the weekend — a sprint
+    /// weekend's first launch the day before the race.
+    #[test]
+    fn each_launch_is_sent_on_its_day() {
+        let mut c = champ(Template::Sprint);
+        c.rounds[0].date = Some("1991-04-28".into());
+        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
+        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({})).unwrap();
+        assert_eq!(first["season_date"], "1991-04-27", "Saturday");
+        assert_eq!(second["season_date"], "1991-04-28", "Sunday, the round's date");
     }
 
     /// CHAMP§13.1: a plan travels with the launch's derived seed, never fresh.

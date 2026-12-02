@@ -59,6 +59,15 @@ de reprendre. En cas d'écart, la spec fait foi.
         encore son éditeur (on ne la choisit pas à l'écran).
       - dupliquer un championnat (CHAMP§3.1, 2026-12-01) : fait et testé
         côté Rust, bouton pas regardé à l'écran ;
+      - **le calendrier par les dates** (CHAMP§5.6, CHAMP§5.7, CHAMP§6.3, 2026-12-02) :
+        fait — `calendar.rs` (crate) date et range les manches à chaque
+        lecture et chaque enregistrement, le rang stocké n'est plus qu'un
+        cache de cet ordre ; glisser une manche, onglet Saison (première
+        manche, cadence, régénérer), jour de chaque lancement envoyé au jeu.
+        Pas regardé à l'écran, ni le glisser sous WebView2. **Reste** : la
+        météo réelle d'un lancement de la veille (un Sprint du samedi) joue
+        la journée de la manche, faute d'une lecture par jour ; et le jour
+        d'un lancement ne se règle pas, il suit son rang ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son

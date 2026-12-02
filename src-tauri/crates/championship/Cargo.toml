@@ -13,3 +13,6 @@ license = "MIT"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 pitbox-weather = { path = "../weather" }
+# Dates of the calendar (CHAMP§5.6): parsing, days apart, the weekday. No
+# clock: "this year" is handed in by the application.
+chrono = { version = "0.4", default-features = false }

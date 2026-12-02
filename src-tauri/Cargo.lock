@@ -3284,6 +3284,7 @@ dependencies = [
 name = "pitbox-championship"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "pitbox-weather",
  "serde",
  "serde_json",

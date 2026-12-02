@@ -3799,9 +3799,6 @@
       "deleteConfirm": "Excluir esta etapa e os seus resultados?",
       "previous": "Etapa anterior",
       "nextRound": "Próxima etapa",
-      "order": "No calendário",
-      "moveEarlier": "Antes",
-      "moveLater": "Depois",
       "missingContent": "Conteúdo ausente para esta etapa: {count}",
       "seeMissing": "Ver a lista"
     },

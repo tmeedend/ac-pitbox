@@ -3808,6 +3808,11 @@
     "season": {
       "about": "Championship",
       "scoring": "Points and penalties",
+      "calendar": "Calendar",
+      "firstDate": "First round",
+      "cadence": "Days between rounds",
+      "regenerate": "Regenerate the dates",
+      "regenerateConfirm": "Every round's date is rewritten, in the current order.",
       "weekendDefault": "Default weekend",
       "weatherDefault": "Default weather",
       "conditionsDefault": "Default conditions",
@@ -3886,6 +3891,7 @@
       "trackStateDefault": "Game default"
     },
     "calendar": {
+      "moved": "{name} moves from {from} to {to}.",
       "addRound": "Add a round",
       "track": "Track",
       "layout": "Layout",
@@ -3928,14 +3934,13 @@
       "date": "Date",
       "conditions": "Conditions",
       "wholeRound": "Whole round",
+      "dateTaken": "Another round already runs on that day.",
+      "dateMoved": "This round moves from {from} to {to}.",
       "importedDate": "Imported date: “{date}”",
       "delete": "Delete the round",
       "deleteConfirm": "Delete this round and its results?",
       "previous": "Previous round",
       "nextRound": "Next round",
-      "order": "In the calendar",
-      "moveEarlier": "Earlier",
-      "moveLater": "Later",
       "missingContent": "Content missing for this round: {count}",
       "seeMissing": "See the list"
     },

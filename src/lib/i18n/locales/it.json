@@ -3799,9 +3799,6 @@
       "deleteConfirm": "Eliminare questo round e i suoi risultati?",
       "previous": "Round precedente",
       "nextRound": "Round successivo",
-      "order": "Nel calendario",
-      "moveEarlier": "Anticipa",
-      "moveLater": "Posticipa",
       "missingContent": "Contenuti mancanti per questo round: {count}",
       "seeMissing": "Vedi l'elenco"
     },

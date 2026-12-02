@@ -15,7 +15,9 @@
 //! - `validate`: what keeps a round from running, as data rather than sentences.
 //! - `champ`: reading a Content Manager `.champ` and its sidecar.
 //! - `copy`: a season duplicated into a new draft.
+//! - `calendar`: every round dated, the rounds in the order of their dates.
 
+pub mod calendar;
 pub mod champ;
 pub mod conditions;
 pub mod copy;

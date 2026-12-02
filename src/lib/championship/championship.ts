@@ -84,13 +84,23 @@ export interface SeasonSettings {
   jump_start: number;
   /** The season's music (`championship/music.ts`), opaque to the backend. */
   music: unknown | null;
+  /** The first round's date, `YYYY-MM-DD` (CHAMP§5.6); `null`: the second
+   * Sunday of March of the year the library dates the season by. */
+  first_date?: string | null;
+  /** Days between two rounds a date is given to (CHAMP§5.6). */
+  cadence_days?: number;
 }
 
 export interface Round {
   id: string;
   track_id: string;
   track_layout: string | null;
+  /** `YYYY-MM-DD` once saved: every round has one, and the rounds are in its
+   * order (CHAMP§5.6). `null` only for a round just added, dated on save. */
   date: string | null;
+  /** A date written as free text by an older version or a proposed draft,
+   * shown beside the date (CHAMP§5.5). */
+  date_note?: string | null;
   name: string | null;
   overrides: ConditionOverrides;
   /** Decimal: a u64 does not survive a JS number (METEO§5.5). */
@@ -320,6 +330,9 @@ export interface ChampionshipView {
   cars: Record<string, CarLabel>;
   teams: Team[];
   has_image: boolean;
+  /** Where the first round falls (CHAMP§5.6): what « Regenerate the
+   * dates » starts from. */
+  calendar_start: string;
 }
 
 export interface ListItem {

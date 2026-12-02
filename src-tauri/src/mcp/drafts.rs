@@ -372,6 +372,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 track_id: r.track_id.clone(),
                 track_layout: r.track_layout.clone().filter(|l| !l.is_empty()),
                 date: r.date.clone(),
+                date_note: None,
                 name: r.name.as_deref().map(short),
                 overrides: r.overrides.clone(),
                 weather_seed: kept.map_or_else(champ::new_seed, |k| k.weather_seed),

@@ -1,9 +1,13 @@
 <script lang="ts">
-  // One card of the calendar (CHAMP§5.1): rank and country, track and layout
-  // with the laps, the weather, the state — run with position and points,
-  // next, upcoming, or the anomaly that keeps it from running — and the number
-  // of launches when there is more than one. No country, no empty box.
-  import { t } from "$lib/i18n/index.svelte";
+  // One card of the calendar (CHAMP§5.1): rank and the country's flag, the
+  // date, the name, track and layout with the laps, the weather, the state —
+  // run with position and points, next, upcoming, or the anomaly that keeps
+  // it from running — and the number of launches when there is more than
+  // one. The country is a flag, its name on hover: the header is narrow, and
+  // a name ("UNITED KINGDOM") took two lines and cut the weather's label.
+  // No flag, no empty box.
+  import { i18n, t } from "$lib/i18n/index.svelte";
+  import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
   import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
   import { ROUND_STATE_KEYS } from "$lib/championship/labels";
@@ -16,7 +20,16 @@
     index,
     status,
     onopen,
-  }: { view: ChampionshipView; round: Round; index: number; status: RoundView | undefined; onopen: () => void } = $props();
+    onpress,
+  }: {
+    view: ChampionshipView;
+    round: Round;
+    index: number;
+    status: RoundView | undefined;
+    onopen: () => void;
+    /** A press that may become a drag to another slot (CHAMP§5.7). */
+    onpress?: (e: MouseEvent) => void;
+  } = $props();
 
   const track = $derived(view.tracks[round.track_id]);
   const layoutName = $derived(
@@ -29,6 +42,24 @@
    * a car missing blocks every round (CHAMP§5.2). */
   const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id) : null);
   const warned = $derived(issuesOfRound(view.issues, round.id).some((i) => i.severity === "warning"));
+
+  // Idempotent: every component showing a flag asks for the table.
+  $effect(() => {
+    void loadFlags();
+  });
+  const flag = $derived(track?.country ? flagFor(track.country) : null);
+  /** Day and month; the year too when the season spans two (CHAMP§5.1). */
+  const spansYears = $derived(new Set(view.championship.rounds.map((r) => r.date?.slice(0, 4))).size > 1);
+  const dateText = $derived(
+    round.date
+      ? new Date(`${round.date}T00:00:00Z`).toLocaleDateString(i18n.locale, {
+          day: "numeric",
+          month: "short",
+          ...(spansYears ? { year: "numeric" } : {}),
+          timeZone: "UTC",
+        })
+      : null,
+  );
 </script>
 
 <button
@@ -38,9 +69,14 @@
   class:run={status?.state === "run"}
   type="button"
   onclick={onopen}
+  onmousedown={onpress}
 >
   <span class="top">
-    <span class="n mono">{roundTag(index)}{#if track?.country} · {track.country}{/if}</span>
+    <span class="n mono">
+      {roundTag(index)}
+      {#if flag && track?.country}<img class="flag" src={flag} alt={countryLabel(track.country)} title={countryLabel(track.country)} />{/if}
+      {#if dateText}<span class="date">{dateText}</span>{/if}
+    </span>
     <span class="w mono"><WeatherBadge {weather} size={18} /></span>
   </span>
   <span class="trk">{round.name ?? track?.name ?? round.track_id}</span>
@@ -92,6 +128,23 @@
     display: flex;
     justify-content: space-between;
     gap: 8px;
+  }
+  .n {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* The app's one flag size (TrackInfoBlock, the tech sheet, the filters). */
+  .flag {
+    width: 16px;
+    height: 12px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+  }
+  .date {
+    color: var(--txt2);
+    letter-spacing: 0;
+    text-transform: none;
   }
   .n,
   .w {

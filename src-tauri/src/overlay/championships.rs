@@ -5,6 +5,7 @@
 //! never leaves half a season. Results and penalties are written apart, as
 //! they come: a result per car of a session run, a penalty per decision.
 
+use chrono::Datelike;
 use pitbox_championship::model::{
     Championship, ChampionshipState, Entry, Launch, Penalty, PenaltyKind, PenaltySource, ResultLine, Round, Session,
     Team,
@@ -141,6 +142,30 @@ pub fn set_championship_sources(conn: &Connection, id: &str, sources: &[Proposed
     Ok(())
 }
 
+/// The year a season is dated by when it says none (CHAMP§5.6): the most
+/// recent model year of its cars in the library, else of its tracks, else
+/// this year.
+pub fn calendar_year(conn: &Connection, c: &Championship) -> i32 {
+    let most_recent = |kind: &str, ids: Vec<&str>| -> Option<i32> {
+        ids.into_iter()
+            .filter_map(|id| {
+                conn.query_row(
+                    "SELECT year FROM mods WHERE id_interne = ?1 AND kind = ?2",
+                    params![id, kind],
+                    |r| r.get::<_, Option<i64>>(0),
+                )
+                .ok()
+                .flatten()
+            })
+            .filter(|y| (1886..=9999).contains(y))
+            .max()
+            .map(|y| y as i32)
+    };
+    let cars = most_recent("Car", c.entries.iter().map(|e| e.car_id.as_str()).collect());
+    let tracks = most_recent("Track", c.rounds.iter().map(|r| r.track_id.as_str()).collect());
+    pitbox_championship::calendar::default_year(cars, tracks, chrono::Local::now().year())
+}
+
 pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option<Championship>> {
     let head = conn
         .query_row(
@@ -165,7 +190,7 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
     let Some((name, description, author, state, ruleset_id, team_ids, settings, generator, source)) = head else {
         return Ok(None);
     };
-    Ok(Some(Championship {
+    let mut c = Championship {
         id: id.to_string(),
         name,
         description,
@@ -178,13 +203,18 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
         source: source.and_then(|s| serde_json::from_str(&s).ok()),
         rounds: load_rounds(conn, id)?,
         entries: load_entries(conn, id)?,
-    }))
+    };
+    // A season saved by an older version, or not touched since a library
+    // change: shown dated and in order (CHAMP§5.6), written at its next save.
+    let year = calendar_year(conn, &c);
+    pitbox_championship::calendar::settle(&mut c, year);
+    Ok(Some(c))
 }
 
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
         "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
-                real_weather
+                real_weather, date_note
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -193,6 +223,7 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             track_id: r.get(1)?,
             track_layout: r.get(2)?,
             date: r.get(3)?,
+            date_note: r.get(9)?,
             name: r.get(4)?,
             overrides: parse(&r.get::<_, String>(5)?, "round overrides"),
             weather_seed: r.get::<_, String>(6)?.parse().unwrap_or(0),
@@ -285,8 +316,14 @@ pub fn in_savepoint<T>(conn: &Connection, f: impl FnOnce() -> rusqlite::Result<T
     }
 }
 
-/// Creates or replaces a championship, whole. The image is kept.
+/// Creates or replaces a championship, whole. The image is kept. Every round
+/// is dated and the rounds sorted by date first (CHAMP§5.6): whoever saves —
+/// the screen, an import, the AI connector — the calendar is in order.
 pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusqlite::Result<()> {
+    let mut settled = c.clone();
+    let year = calendar_year(conn, &settled);
+    pitbox_championship::calendar::settle(&mut settled, year);
+    let c = &settled;
     in_savepoint(conn, || {
         conn.execute(
             "INSERT INTO championship (id, name, description, author, state, ruleset_id, team_ids, settings,
@@ -343,8 +380,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
 fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
-             overrides, weather_seed, format_overridden, real_weather)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+             overrides, weather_seed, format_overridden, real_weather, date_note)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             r.id,
             championship,
@@ -357,6 +394,7 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             r.weather_seed.to_string(),
             r.format_overridden,
             r.real_weather.as_ref().map(json),
+            r.date_note,
         ],
     )?;
     for (li, l) in r.launches.iter().enumerate() {
@@ -697,6 +735,7 @@ mod tests {
                 track_id: "spa".into(),
                 track_layout: Some("gp".into()),
                 date: Some("2026-05-01".into()),
+                date_note: None,
                 name: Some("Belgian GP".into()),
                 overrides: ConditionOverrides {
                     race_laps: Some(12),
@@ -749,6 +788,51 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM championship_session", [], |r| r.get(0))
             .unwrap();
         assert_eq!(rounds, 0, "the children go with it");
+    }
+
+    /// CHAMP§5.6: a season saved by an older version — rounds in a rank
+    /// order its dates contradict, one without a date, one dated as free
+    /// text, no `date_note` written — reads back sorted by date and dated,
+    /// the text kept as a note; and saved, it stays so.
+    #[test]
+    fn an_older_season_reads_back_dated_and_in_order() {
+        let base = crate::testutil::temp_dir("champ-calendar");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        let mut c = season();
+        let mut gb = c.rounds[0].clone();
+        gb.id = "gb".into();
+        gb.date = Some("1991-07-14".into());
+        let mut sm = c.rounds[0].clone();
+        sm.id = "sm".into();
+        sm.date = Some("1991-04-28".into());
+        c.rounds = vec![gb, sm];
+        save_championship(&conn, &c, "t1").unwrap();
+        // As an older version wrote it: GB first, San Marino second, then a
+        // round of free text, none of them with a note.
+        conn.execute("UPDATE championship_round SET rank = 0 WHERE id = 'gb'", [])
+            .unwrap();
+        conn.execute("UPDATE championship_round SET rank = 1 WHERE id = 'sm'", [])
+            .unwrap();
+        conn.execute(
+            "INSERT INTO championship_round (id, championship_id, rank, track_id, date, overrides, weather_seed)
+             VALUES ('hu', 'c1', 2, 'hungaroring', 'Août 1991', '{}', '0')",
+            [],
+        )
+        .unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        let order: Vec<(&str, Option<&str>)> = back.rounds.iter().map(|r| (r.id.as_str(), r.date.as_deref())).collect();
+        assert_eq!(
+            order,
+            vec![
+                ("sm", Some("1991-04-28")),
+                ("gb", Some("1991-07-14")),
+                ("hu", Some("1991-07-28"))
+            ],
+            "sorted by date, the undated one a cadence after the round before it"
+        );
+        assert_eq!(back.rounds[2].date_note.as_deref(), Some("Août 1991"), "the text kept");
+        save_championship(&conn, &back, "t2").unwrap();
+        assert_eq!(load_championship(&conn, "c1").unwrap().unwrap(), back, "saved as read");
     }
 
     /// CHAMP§5.5: the real weather read for a round is kept with it, and a

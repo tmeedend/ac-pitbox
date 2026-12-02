@@ -359,6 +359,7 @@ fn rounds_of(
             track_id: r.track.0.clone(),
             track_layout: r.track.1.clone(),
             date: None,
+            date_note: None,
             name: r.name.clone(),
             overrides: overrides_of(r, season),
             weather_seed: new_seed(),

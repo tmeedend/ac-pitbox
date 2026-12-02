@@ -247,10 +247,10 @@ lancement).
 - **Toute manche a une date** (§5.6). **Seul un jour fini se lit** : la date
   doit être antérieure à aujourd'hui (UTC). L'archive répond pourtant jusqu'au
   jour même, mais les heures à venir y sont une prévision.
-- **La lecture se fait une fois et se garde avec la manche** : les heures de
-  chaque jour du week-end où court un de ses lancements (§6.3), de minuit, à
-  l'heure locale du circuit, et celles du lendemain du dernier quand il est
-  fini aussi. Elle a lieu d'elle-même dès qu'un lancement de la manche
+- **La lecture se fait une fois et se garde avec la manche** : les heures du
+  jour de la manche, de minuit, à l'heure locale du circuit, et celles du
+  lendemain quand il est fini aussi. Tous les lancements la jouent, même celui
+  qui court la veille (§6.3). Elle a lieu d'elle-même dès qu'un lancement de la manche
   court sous météo réelle et que la manche n'en a pas pour son circuit et sa
   date ; jamais au lancement. Une manche se rejoue donc à l'identique (§13.1).
   Changer de circuit, de layout ou de date relit.
@@ -383,16 +383,16 @@ lettres au moment où l'on ajoute la seconde course.
 
 Une manche est un week-end. **Un lancement porte son jour**, en décalage par
 rapport à la date de la manche, qui est celle de la course : vendredi les
-essais, samedi la qualification, dimanche la course. Par défaut le dernier
-lancement court le jour de la manche, et chacun des précédents la veille du
-suivant : un Sprint fait son premier lancement le samedi, sa course le
-dimanche.
+essais, samedi la qualification, dimanche la course. Le dernier lancement
+court le jour de la manche, et chacun des précédents la veille du suivant :
+un Sprint fait son premier lancement le samedi, sa course le dimanche. Le jour
+suit le rang du lancement ; il ne se règle pas.
 
 C'est ce qui rend littéral le « samedi sec, dimanche pluie » du modèle météo
-(`METEO§1`) : chaque lancement a sa journée, et la météo réelle d'une manche
-lit celle de chacun (§5.5). **La date complète part au jeu** avec le
-lancement : le soleil se place pour ce jour-là, et pas seulement l'habillage
-de l'écran.
+(`METEO§1`) : chaque lancement a sa journée. **La date complète part au jeu**
+avec le lancement : le soleil se place pour ce jour-là, et pas seulement
+l'habillage de l'écran. La météo réelle, elle, reste celle du jour de la
+manche pour tous ses lancements (§5.5).
 
 ## 7. Les engagés
 

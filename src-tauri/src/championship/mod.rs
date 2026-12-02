@@ -171,6 +171,10 @@ pub struct ChampionshipView {
     pub cars: BTreeMap<String, CarLabel>,
     pub teams: Vec<Team>,
     pub has_image: bool,
+    /// Where the first round falls (CHAMP§5.6): the season's date, else the
+    /// second Sunday of March of the year its library dates it by — what
+    /// « Regenerate the dates » starts from.
+    pub calendar_start: String,
 }
 
 /// Where the screen's reads take place: the base, and the paths that a launch
@@ -341,6 +345,10 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let has_image = overlay::championship_image(conn, id)
         .map_err(|e| e.to_string())?
         .is_some();
+    let calendar_start = pitbox_championship::calendar::format(pitbox_championship::calendar::start(
+        &champ.settings,
+        overlay::calendar_year(conn, &champ),
+    ));
     Ok(ChampionshipView {
         championship: champ,
         ruleset,
@@ -353,6 +361,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         cars,
         teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
         has_image,
+        calendar_start,
     })
 }
 
@@ -524,6 +533,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: None,
+            date_note: None,
             name: Some("Belgian GP".into()),
             overrides: Default::default(),
             weather_seed: 1,
@@ -629,7 +639,12 @@ mod tests {
             "the copy is the user's, not the connector's"
         );
         assert_eq!(summary(&src.id).proposed_by.as_deref(), Some("Claude"));
-        assert_eq!(load(&conn, &src.id).unwrap(), src, "the source is untouched");
+        // The source as it reads back: dated and sorted, as every season is
+        // (CHAMP§5.6) — untouched by the copy beyond that.
+        let mut expected = src.clone();
+        let year = overlay::calendar_year(&conn, &expected);
+        pitbox_championship::calendar::settle(&mut expected, year);
+        assert_eq!(load(&conn, &src.id).unwrap(), expected, "the source is untouched");
         assert_eq!(overlay::list_championship_results(&conn, &src.id).unwrap().len(), 1);
         assert_eq!(overlay::list_championship_penalties(&conn, &src.id).unwrap().len(), 1);
     }

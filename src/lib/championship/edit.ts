@@ -69,11 +69,45 @@ export function resetRoundFormat(c: Championship, r: Round): void {
   r.format_overridden = false;
 }
 
-/** A round moved in the calendar: its id stays, so its results follow it. */
-export function moveRound(c: Championship, from: number, to: number): void {
+/** `YYYY-MM-DD` plus `days`, on the calendar (no time zone to shift it). */
+export function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** A round moved in the calendar (CHAMP§5.7). The dates belong to the slots,
+ * not to the rounds: the dates stay where they are and the rounds take them
+ * in their new order — moved from R5 to R2, a round takes R2's date and R2 to
+ * R4 move down a slot. Its id stays, so its results follow it. */
+export function moveToSlot(c: Championship, from: number, to: number): void {
   if (from === to || from < 0 || to < 0 || from >= c.rounds.length || to >= c.rounds.length) return;
+  const dates = c.rounds.map((r) => r.date);
   const [r] = c.rounds.splice(from, 1);
   c.rounds.splice(to, 0, r);
+  c.rounds.forEach((x, i) => (x.date = dates[i]));
+}
+
+/** What changing a round's date did (CHAMP§5.7): refused because another
+ * round has that day, or the rank it had and the one it has now. */
+export type DateChange = { taken: true } | { taken: false; from: number; to: number };
+
+/** Gives a round a date, and puts it where that date sorts it (CHAMP§5.6):
+ * changing a date moves the round. Two rounds never share a day. */
+export function setRoundDate(c: Championship, id: string, date: string): DateChange {
+  const from = c.rounds.findIndex((r) => r.id === id);
+  if (from < 0) return { taken: false, from: -1, to: -1 };
+  if (c.rounds.some((r) => r.id !== id && r.date === date)) return { taken: true };
+  c.rounds[from].date = date;
+  c.rounds.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+  return { taken: false, from, to: c.rounds.findIndex((r) => r.id === id) };
+}
+
+/** « Regenerate the dates » (CHAMP§5.6): the rounds in their order, the first
+ * at `start`, each next one `cadenceDays` later. */
+export function regenerateDates(c: Championship, start: string, cadenceDays: number): void {
+  const step = Math.max(1, Math.round(cadenceDays));
+  c.rounds.forEach((r, i) => (r.date = addDays(start, i * step)));
 }
 
 /** A condition both the season and an override carry — the same names. */

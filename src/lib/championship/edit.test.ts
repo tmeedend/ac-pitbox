@@ -3,16 +3,19 @@ import type { Championship, LaunchSpec, Ruleset } from "./championship";
 import {
   addRaceLaunch,
   addRound,
+  addDays,
   applySeasonFormat,
-  moveRound,
+  moveToSlot,
   newSeed,
   nextKinds,
   originLabelKey,
   originOf,
   readCondition,
+  regenerateDates,
   resetRoundFormat,
   scaleLabel,
   setOverride,
+  setRoundDate,
   setRoundFormat,
 } from "./edit";
 
@@ -103,13 +106,44 @@ describe("the season's weekend", () => {
 });
 
 describe("the calendar", () => {
-  it("moves a round without changing its id", () => {
+  const dated = () => {
     const c = season();
     const ids = ["spa", "monza", "imola"].map((t) => addRound(c, t, null).id);
-    moveRound(c, 2, 0);
+    c.rounds.forEach((r, i) => (r.date = addDays("1991-03-10", 14 * i)));
+    return { c, ids };
+  };
+  const dates = (c: Championship) => c.rounds.map((r) => r.date);
+
+  // CHAMP§5.7: the dates belong to the slots — a round moved takes the date
+  // of where it lands, the others move down a slot; ids stay.
+  it("moves a round to a slot, the dates staying with the slots", () => {
+    const { c, ids } = dated();
+    moveToSlot(c, 2, 0);
     expect(c.rounds.map((r) => r.id)).toEqual([ids[2], ids[0], ids[1]]);
-    moveRound(c, 0, 9);
+    expect(dates(c)).toEqual(["1991-03-10", "1991-03-24", "1991-04-07"]);
+    moveToSlot(c, 0, 9);
     expect(c.rounds.map((r) => r.id)).toEqual([ids[2], ids[0], ids[1]]);
+  });
+
+  // CHAMP§5.6, CHAMP§5.7: changing a date moves the round; a day already
+  // taken is refused.
+  it("moves a round whose date changes, and refuses a day taken", () => {
+    const { c, ids } = dated();
+    expect(setRoundDate(c, ids[2], "1991-03-01")).toEqual({ taken: false, from: 2, to: 0 });
+    expect(c.rounds[0].id).toBe(ids[2]);
+    expect(setRoundDate(c, ids[0], "1991-03-24")).toEqual({ taken: true });
+    expect(c.rounds.find((r) => r.id === ids[0])?.date).toBe("1991-03-10");
+  });
+
+  it("regenerates the dates in the current order", () => {
+    const { c } = dated();
+    regenerateDates(c, "1991-04-28", 7);
+    expect(dates(c)).toEqual(["1991-04-28", "1991-05-05", "1991-05-12"]);
+  });
+
+  it("adds days across a month and a year", () => {
+    expect(addDays("1991-12-25", 14)).toBe("1992-01-08");
+    expect(addDays("1991-04-28", -1)).toBe("1991-04-27");
   });
 
   // METEO§5.5: a seed beyond 2^53 is kept as text, never a rounded number.

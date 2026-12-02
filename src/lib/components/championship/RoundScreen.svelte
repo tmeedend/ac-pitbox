@@ -14,7 +14,7 @@
   import { untrack } from "svelte";
   import { readRealWeather, type Round } from "$lib/championship/championship";
   import { currentReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
-  import { moveRound, originLabelKey, readCondition, roundTag, setOverride } from "$lib/championship/edit";
+  import { originLabelKey, readCondition, roundTag, setOverride, setRoundDate } from "$lib/championship/edit";
   import type { ConditionKey } from "$lib/championship/edit";
   import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
   import { archiveHourAt } from "$lib/weather/pastDay";
@@ -174,11 +174,28 @@
     ),
   );
 
-  /** A date the calendar can show; an imported one in free text is kept and
-   * shown beside it, never cleared behind the driver's back. */
-  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-  const isoDate = $derived(round?.date && ISO_DATE.test(round.date.trim()) ? round.date.trim() : "");
-  const rawDate = $derived(round?.date && !isoDate ? round.date : null);
+  /** Every round has a date (CHAMP§5.6); one written as free text before is
+   * kept and shown beside it, never cleared behind the driver's back. */
+  const isoDate = $derived(round?.date ?? "");
+  const rawDate = $derived(round?.date_note ?? null);
+  /** What the last change of date did: the round moved, or the day was taken
+   * (CHAMP§5.7). Said once, under the field. */
+  let dateNotice = $state<string | null>(null);
+  function changeDate(d: string | null) {
+    // A date is never emptied: every round has one.
+    if (!d || !c || d === isoDate) return;
+    if (c.rounds.some((r) => r.id !== roundId && r.date === d)) {
+      dateNotice = t("championship.round.dateTaken");
+      return;
+    }
+    let moved: { from: number; to: number } | null = null;
+    void edit((x) => {
+      const outcome = setRoundDate(x, roundId, d);
+      if (!outcome.taken && outcome.from !== outcome.to) moved = { from: outcome.from, to: outcome.to };
+    });
+    const m = moved as { from: number; to: number } | null;
+    dateNotice = m ? t("championship.round.dateMoved", { from: roundTag(m.from), to: roundTag(m.to) }) : null;
+  }
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   let error = $state<string | null>(null);
   let pending = $state<number | null>(null);
@@ -383,30 +400,11 @@
             value={isoDate}
             min={realRuns ? "1940-01-01" : undefined}
             max={realRuns ? yesterday : undefined}
-            onchange={(d) => {
-              // An emptied calendar clears a date it showed; an imported text
-              // it never showed stays until a date is picked.
-              if (d || isoDate) void change((r) => (r.date = d));
-            }}
+            onchange={changeDate}
           />
+          {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
           {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
         </label>
-        <div class="cell">
-          <span class="lbl">{t("championship.round.order")}</span>
-          <span class="order">
-            <button class="btn" type="button" disabled={index === 0} onclick={() => void edit((x) => moveRound(x, index, index - 1))}>
-              {t("championship.round.moveEarlier")}
-            </button>
-            <button
-              class="btn"
-              type="button"
-              disabled={index === c.rounds.length - 1}
-              onclick={() => void edit((x) => moveRound(x, index, index + 1))}
-            >
-              {t("championship.round.moveLater")}
-            </button>
-          </span>
-        </div>
         <div class="cell">
           <span class="lbl">{t("championship.calendar.track")}</span>
           <span class="mono track">{round.track_id}{#if round.track_layout} / {round.track_layout}{/if}</span>
@@ -508,10 +506,6 @@
   .note {
     font-size: 10px;
     color: var(--muted);
-  }
-  .order {
-    display: flex;
-    gap: 6px;
   }
   .link {
     background: none;
