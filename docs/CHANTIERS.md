@@ -283,6 +283,22 @@ de reprendre. En cas d'écart, la spec fait foi.
         (éditeur, import de championnat). Notification et « Proposé par » sous
         le sélecteur. **Pas essayé** avec un vrai assistant ni regardé à
         l'écran ;
+      - **lot 5 spécifié** (2026-12-02, `SPEC-mcp.md` §9) : le classement lu,
+        puis proposé en lot en attente que l'utilisateur accepte ligne par
+        ligne ; **sous-lot 5.1 fait** : `get_taxonomy`, `list_unresolved`,
+        `explain_classification`, `list_rules` (`mcp/classification.rs`,
+        `mcp/explain.rs`) et les familles dans `library_overview`. Tout est en
+        lecture : les règles sont reconstruites depuis le catalogue et les
+        deux surcouches **sans** la migration de `load_from_dir_on`, qui peut
+        écrire. Choix faits sans demander : l'origine `edited` d'une entrée
+        livrée modifiée ; une marque n'a pas de liste livrée, seulement des
+        alias, donc elle est `edited` dès qu'un alias est de l'utilisateur ;
+        le nom d'une famille livrée est son identifiant en capitales
+        initiales (la traduction est dans l'interface) ; `explain` ne suit
+        ni un pays ni une fiche technique saisis à la main. **Pas essayé**
+        avec un vrai assistant. **5.2** (lot en attente, 200 lignes au plus)
+        et **5.3** (règles et familles proposées, `preview_rule`) attendent
+        la relecture de la spec ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).
@@ -2858,6 +2874,28 @@ de reprendre. En cas d'écart, la spec fait foi.
       **À surveiller** : chaque modification de l'onglet réharmonise toute la
       bibliothèque (le pays est décidé à l'écriture). Non mesuré sur la
       bibliothèque réelle — si c'est lent, regrouper les écritures.
+      **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
+      Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
+      l'utilisateur (`taxonomy.json`, avec une copie
+      `taxonomy.before-families-20261202.json`) puis `rules:diff` ; **le
+      `rules:promote` attend son feu vert** après relecture dans Classement ›
+      Familles. Mesuré sur sa bibliothèque (430 voitures) : 86 voitures
+      changent de famille — Supercar en prend 57 et Muscle 6, tous retirés de
+      Sportscar (63 le quittent pour de bon, les autres gardent le tag
+      `sportscars`) ; Touring en prend 20, **sans qu'aucune quitte Race** (le
+      tag de classe `race` les y retient) ; Offroad prend les 3 SUV de Street ;
+      Kart et Misc ne remplissent aucune voiture (aucun tag de ce genre dans sa
+      bibliothèque : un test sur le catalogue promu les couvre). **À traiter
+      plus tard, signalé sans l'être** : (1) Race garde ce que les tags de
+      classe y mettent — 188 voitures par `race`, dont les 20 de Touring ;
+      (2) les tags composés `vintage touring` (10 voitures), `vintage gt` (16)
+      et `vintage supercars` (12, dont 11 reçoivent aussi Supercar par un autre
+      tag) restent dans Classic seul ; (3) **l'utilisateur penche pour déduire
+      Classic de l'année** plutôt que de tags composés — ce qui ferait d'une
+      Touring des années 60 un croisement Touring ET Classic sans tag dédié, et
+      supprimerait la famille `vintage *`. Pas décidé : à mesurer sur
+      `mods.year` (couverture de l'année dans sa bibliothèque) avant de s'y
+      engager.
 
 - [ ] **Catalogue de règles et surcouche (`SPEC-regles.md`) — lots 1 à 5 faits.**
       Ordre convenu avec l'utilisateur : (1) deux couches pour les tables de

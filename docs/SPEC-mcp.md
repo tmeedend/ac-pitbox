@@ -10,14 +10,17 @@ modèle d'un championnat est au `CHAMP§`, dont ce document est le premier
 consommateur extérieur ; la météo au `METEO§` ; les téléchargements au §4.7 et
 au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
 
-**Spécifié, pas construit.** Rien n'est implémenté.
+**Construit** : les lots 1 à 4 et le sous-lot 5.1. **Spécifié, pas construit** :
+les sous-lots 5.2 et 5.3 (§9).
 
 ## 1. Le principe
 
 - **L'IA propose, l'utilisateur décide.** Tout ce que l'IA écrit est
   **nouveau** et marqué comme venant d'elle : un **brouillon** de championnat
   (`CHAMP§3`) au lot 1, une session, une grille ou un plan météo enregistrés
-  aux lots suivants (§9). Elle ne remplace jamais ce qui existe. L'activer, le
+  aux lots suivants (§9). Elle ne remplace jamais ce qui existe : **la
+  classification existante** (marques, pays, familles, catégories, règles) **ne
+  change que par un clic de l'utilisateur**, jamais par un appel de l'IA. L'activer, le
   lancer, le modifier ou le supprimer restent des gestes de l'utilisateur,
   dans Pit Box.
 - **La bibliothèque est la vérité.** L'IA ne connaît pas l'installation de
@@ -120,7 +123,7 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 
 | Outil | Rend |
 | --- | --- |
-| `library_overview` | le nombre de voitures et de circuits, et les valeurs de chaque facette : marques, familles, pays, décennies, tags |
+| `library_overview` | le nombre de voitures et de circuits, et les valeurs de chaque facette : marques, familles de voitures (identifiant, nom, nombre de voitures), catégories de circuit, pays, décennies, tags |
 | `search_cars` | les voitures d'après marque, famille, catégorie, pays, années, tags, puissance, masse, texte libre |
 | `get_car` | une voiture : fiche technique (`FICHE§`), classe, et ses livrées (nom, numéro, pilote, pays) |
 | `search_tracks` | les circuits d'après pays, longueur, places au départ, tags, texte libre |
@@ -133,6 +136,10 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 | `list_saved_sessions` | les sessions enregistrées, avec leur circuit et leur format |
 | `list_championships` | les championnats existants : nom, état, nombre de manches |
 | `get_championship` | un championnat, au format du brouillon (pour « le même que X, mais… ») |
+| `get_taxonomy` | une table de classement, au choix : marques, pays, familles ou catégories de circuit (lot 5, §9) |
+| `list_unresolved` | ce que le classement n'a pas su ranger (lot 5, §9) |
+| `explain_classification` | d'où vient le rangement d'une voiture ou d'un circuit (lot 5, §9) |
+| `list_rules` | les règles de classement, avec le nombre de mods que chacune touche (lot 5, §9) |
 
 Les identifiants rendus sont ceux de la bibliothèque (`ks_nordschleife`,
 `rss_gtm_lanzo_v8`) : ce sont eux que le brouillon référence.
@@ -144,7 +151,7 @@ refusée, puisqu'ils ne peuvent pas rouler.
 
 ## 5. Ce que l'IA peut écrire
 
-Trois outils, et seulement trois :
+Au lot 1, trois outils d'écriture, et seulement trois (les lots suivants en ajoutent, §9) :
 
 | Outil | Effet |
 | --- | --- |
@@ -208,7 +215,12 @@ le prix du service, et l'écran Connecteur IA le dit avant l'allumage.
 **Part** : le catalogue de ce qui est installé (identifiants, noms, marques,
 années, tags, fiche technique, noms et pilotes des livrées), les écuries, les
 règlements, les plans météo, les grilles et sessions enregistrées, les
-championnats.
+championnats ; et, depuis le lot 5, **ce qui explique le rangement** : les
+valeurs brutes que les fichiers des mods déclarent (marque, pays, classe,
+tags), les alias de marque et de pays, les familles et leurs tags, les règles
+de classement avec leur compteur d'effet, et les décisions de l'utilisateur
+sur le classement (une catégorie forcée, une marque corrigée à la main, ce
+qu'il a choisi d'ignorer).
 
 **Ne part jamais** : un chemin de la machine, le nom du joueur, son
 identifiant Steam, les notes de l'utilisateur sur un mod, l'historique des
@@ -231,9 +243,11 @@ sessions et les résultats, les réglages. Les descriptions longues des mods
   lirait. D'où trois règles : les champs envoyés sont courts et tronqués, les
   textes libres des auteurs ne partent pas, et surtout aucun outil n'a d'effet
   qu'on ne puisse pas défaire d'un clic — le pire qu'une injection obtienne
-  est un brouillon de trop.
-- **Les annotations MCP sont posées** : lecture seule pour le §4 et pour
-  `validate_championship`, écriture non destructive pour la création et la
+  est un brouillon de trop, et, au lot 5, **une mauvaise ligne dans un lot en
+  attente** (§9, 5.2) : rien ne change tant que l'utilisateur ne l'a pas
+  acceptée, ligne par ligne ou d'un coup.
+- **Les annotations MCP sont posées** : lecture seule pour le §4 (les quatre
+  lectures du lot 5 comprises) et pour `validate_championship`, écriture non destructive pour la création et la
   réécriture, monde fermé partout (aucune requête ne sort), pour que le client
   demande confirmation où il le fait. Elles ne servent pas de sécurité : c'est le serveur qui refuse.
 - **Le connecteur éteint, le canal n'existe pas.**
@@ -284,6 +298,7 @@ sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
 | **2** | les sources proposées et leur passage par la liste de liens (§8) |
 | **3** | les sessions et les grilles enregistrées |
 | **4** | les plans météo nommés, durées inégales et recettes comprises |
+| **5** | le classement : le lire (5.1, construit), proposer des corrections en lot (5.2), proposer des règles et des familles (5.3) |
 
 **Lot 3 : sessions et grilles.** L'IA crée une session enregistrée ou une
 grille enregistrée (`SESSION§`) avec les mêmes règles que le brouillon :
@@ -359,6 +374,110 @@ désormais en créer un, avec les mêmes règles que les grilles et les sessions
 - Le plan porte « Proposé par » sous le sélecteur de plan quand il est choisi,
   `list_weather` dit lesquels le connecteur a proposés, et son arrivée se
   signale dans la pile de notifications.
+
+**Lot 5 : le classement.** L'IA lit comment la bibliothèque est rangée, puis
+propose de mieux la ranger. Trois sous-lots, dans cet ordre : lire (5.1),
+proposer des corrections en lot (5.2), proposer des règles et des familles
+(5.3). Seul le 5.1 est construit.
+
+**Le constat qui l'a ouvert.** Le §4 disait que `library_overview` rend les
+familles ; il rendait les tags `#` bruts des voitures. Une IA qui ne voit pas
+les familles ne peut ni dire qu'un tag n'en a pas, ni proposer de l'y
+rattacher.
+
+**5.1 — Lire le classement.** Quatre lectures nouvelles et une corrigée, au
+régime du §4 : paginées, courtes, tronquées (§7), en lecture seule. Aucune
+n'écrit, aucune ne modifie la bibliothèque.
+
+- **`library_overview`** rend désormais les **familles de voitures** (leur
+  identifiant, leur nom et leur nombre de voitures) à côté des catégories de
+  circuit et des tags. Une voiture compte dans chacune de ses familles
+  (`TAXO§7.3`) ; une voiture sans famille ne compte nulle part, et
+  `list_unresolved` la liste.
+- **`get_taxonomy(kind)`**, `kind` valant `brand`, `country`, `family` ou
+  `track_category` : le nom canonique de chaque entrée, ses alias (chacun avec
+  son origine), le nombre de mods qui la portent, et son **origine** —
+  `catalog` quand l'entrée est celle que Pit Box livre, `user` quand
+  l'utilisateur l'a créée, et `edited` quand il a modifié une entrée livrée
+  (alias ajouté, nom changé, tag déplacé). Une famille dit aussi son icône et
+  ses tags ; un pays, les tags qui le donnent. La réponse porte en plus **ce
+  que l'utilisateur a choisi d'ignorer** pour ce type (fusions de marque, pays
+  laissés tels quels) : l'ignorer est définitif (`TAXO§7.2`), l'IA ne le
+  repropose pas.
+- **`list_unresolved`** : ce que le classement n'a pas su ranger, en quatre
+  groupes — les **pays inconnus de la table du jeu** (sans ceux que
+  l'utilisateur a choisi de laisser, et seulement quand la table du jeu est
+  chargée : sans elle, Pit Box ne peut pas dire qu'un pays est inconnu, et la
+  réponse le dit), les **tags rattachés à aucune famille**, avec le nombre de
+  voitures qui les portent, les **voitures « Non classé »** (aucune famille),
+  et les **marques à une seule voiture** (souvent une variante
+  d'orthographe).
+- **`explain_classification(id)`** : pour une voiture ou un circuit, la **trace**
+  de la cascade (`REGLES§3`) de chaque valeur rangée — marque, classe,
+  catégorie, pays, année, tags — d'où elle vient : `raw` (le fichier du mod),
+  `catalog` ou `user` (une règle, avec son identifiant), `manual` (une
+  décision de l'utilisateur sur ce mod, avec ce que les règles auraient
+  donné). Un mod dont les fichiers ne se lisent pas (contenu de base,
+  bibliothèque déplacée) n'a que ses valeurs rangées, sans les valeurs brutes :
+  la réponse le dit. Un pays ou une fiche technique saisis à la main ne sont
+  pas tracés.
+- **`list_rules`** : les règles de classement dans l'ordre où elles
+  s'appliquent — identifiant, section, origine (`catalog`, `fork` ou `own`),
+  allumée ou non, ce qu'elle reconnaît et ce qu'elle produit — avec le
+  **compteur d'effet** (`REGLES§8.3`) : combien de mods elle touche, et parmi
+  eux combien une décision de l'utilisateur masque. Filtrable par section.
+
+**5.2 — Proposer des corrections (spécifié).** `propose_classification` ne
+corrige rien : il crée un **lot en attente**.
+
+- **Un lot, jamais une écriture directe.** Il est marqué « proposé par »
+  suivi du nom du client, et s'affiche dans le bandeau des fusions proposées
+  de Classement (`TAXO§7.2`) avec son **effet mesuré** (« 23 corrections · 41
+  voitures reclassées ») et son détail par type de ligne. L'utilisateur accepte
+  ou ignore **ligne par ligne**, ou fait « Tout appliquer ». Les lignes
+  appliquées deviennent des décisions de l'utilisateur dans sa surcouche
+  (`REGLES§2`), avec leur provenance, et **le lot s'annule d'un clic**. Une
+  notification dans la pile (`§4.2bis`) annonce son arrivée.
+- **Les types de ligne** : un alias de marque ou de pays ; le rattachement
+  d'un tag à une famille ; une correction sur un mod précis (marque, pays,
+  année, famille forcée, catégories de circuit ajoutées ou retirées) ; le
+  rangement d'un pays sous « Fictif » — `TAXO§7.5` refuse de le présélectionner,
+  et une proposition que l'utilisateur valide est exactement ce qu'il faut.
+- **Validation** : des vocabulaires fermés (la cible d'une ligne doit
+  exister : une famille, un pays de la table, une marque de la bibliothèque) ;
+  un identifiant inconnu refuse la ligne ; une proposition que l'utilisateur
+  avait ignorée est refusée, et la réponse le dit ; pas de doublon avec une
+  ligne d'un lot en attente. Au plus 200 lignes par lot, et le plafond de dix
+  écritures par minute du §5, partagé avec tous les autres outils d'écriture.
+- **`update_classification_proposal`** réécrit un lot que le connecteur a créé
+  et que l'utilisateur n'a pas touché (accepter ou ignorer une ligne le
+  touche), comme un brouillon (§5).
+- **Pourquoi proposer plutôt qu'appliquer puis rendre compte**, comme le font
+  les mises à jour du catalogue (`REGLES§6.2`) : le catalogue est écrit et testé
+  par l'auteur de l'application, alors que l'IA lit des noms écrits par des
+  inconnus (§7) ; et un « oui » dit dans la conversation n'est pas visible du
+  serveur. L'utilisateur, lui, a sous les yeux la conversation **et** l'effet
+  mesuré de chaque ligne.
+
+**5.3 — Règles et familles (spécifié).**
+
+- **`preview_rule`** : simule une règle sans rien écrire et rend son compteur
+  d'effet, comme `validate_championship` juge un brouillon sans l'enregistrer.
+- **Proposer une règle de l'utilisateur, ou une famille nouvelle** — avec ses
+  tags et une icône du jeu embarqué (`TAXO§3.2`) — dans le même lot en attente
+  que les corrections.
+
+**Exclu du lot 5, et le restera :**
+
+- **Les logos** : choisir une image est un jugement visuel, qui revient à
+  l'utilisateur.
+- **Toute valeur numérique de la fiche technique** (puissance, masse…) : la
+  règle déjà posée tient — Pit Box ne reçoit pas de données de simulation
+  inventées par une IA.
+- **Affirmer l'identité réelle d'une voiture sous licence fictive** : une
+  voiture dont le nom est d'emprunt reste ce que ses fichiers disent ; une IA
+  qui croit reconnaître la voiture réelle le propose (une ligne d'un lot),
+  jamais comme un fait.
 
 ## 10. Décisions arrêtées
 

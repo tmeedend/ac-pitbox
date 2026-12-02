@@ -12,7 +12,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, drafts, grids, plans, sessions, Context, ToolError};
+use super::{catalog, classification, drafts, explain, grids, plans, sessions, Context, ToolError};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -298,7 +298,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "library_overview",
             title: "Library overview",
-            description: "Counts of installed cars and tracks, and the values each facet takes (brands, categories, countries, decades, tags). Start here to know what the library can offer.",
+            description: "Counts of installed cars and tracks, and the values each facet takes (brands, car families, track categories, countries, decades, tags). Start here to know what the library can offer.",
             schema: object(json!({}), &[]),
             read_only: true,
         },
@@ -342,6 +342,40 @@ pub fn tools() -> Vec<ToolSpec> {
             title: "Track details",
             description: "One track: its layouts with grid size, length, and whether its position is known (needed for the real weather).",
             schema: id_arg("A track id from search_tracks."),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "get_taxonomy",
+            title: "Classification table",
+            description: "One classification table as the user has it: brands, countries, car families or track categories. Each entry gives its canonical name, how many mods carry it, its aliases (each with its origin) and whether Pit Box ships it (`catalog`), the user made it (`user`) or changed a shipped one (`edited`). `ignored` lists what the user chose to leave as it is: never propose it again.",
+            schema: object(
+                with_page(json!({ "kind": { "enum": ["brand", "country", "family", "track_category"] } })),
+                &["kind"],
+            ),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "list_unresolved",
+            title: "What is not classified",
+            description: "What the classification could not file: countries unknown to the game, tags that belong to no family, cars in no family (paged), and brands with a single car, often a misspelling. Read-only: nothing is corrected.",
+            schema: object(page(), &[]),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "explain_classification",
+            title: "Explain a classification",
+            description: "Where each value of one car or track comes from: its file, an alias, a rule (by id) or a decision of the user's. Also its tags by origin and a car's families.",
+            schema: id_arg("A car or track id from search_cars or search_tracks."),
+            read_only: true,
+        },
+        ToolSpec {
+            name: "list_rules",
+            title: "Classification rules",
+            description: "The classification rules in the order they apply: id, section, origin, on or off, what each recognises and produces, and how many mods it acts on.",
+            schema: object(
+                with_page(json!({ "section": { "enum": explain::SECTIONS } })),
+                &[],
+            ),
             read_only: true,
         },
         simple_read("list_teams", "Teams", "The teams of the library, reusable from one season to the next."),
@@ -486,6 +520,10 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
         "get_car" => out(catalog::get_car(ctx, &id(raw)?)?),
         "search_tracks" => out(catalog::search_tracks(ctx, &args(raw)?)?),
         "get_track" => out(catalog::get_track(ctx, &id(raw)?)?),
+        "get_taxonomy" => out(classification::get_taxonomy(ctx, &args(raw)?)?),
+        "list_unresolved" => out(classification::list_unresolved(ctx, args(raw)?)?),
+        "explain_classification" => out(explain::explain_classification(ctx, &id(raw)?)?),
+        "list_rules" => out(explain::list_rules(ctx, &args(raw)?)?),
         "list_teams" => out(catalog::list_teams(ctx)?),
         "list_rulesets" => out(catalog::list_rulesets(ctx)?),
         "list_weekend_formats" => out(catalog::list_weekend_formats()),

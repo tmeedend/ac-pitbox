@@ -37,6 +37,8 @@ pub struct Overview {
     pub tracks: usize,
     pub brands: Vec<Count>,
     pub car_categories: Vec<Count>,
+    /// The families of cars (TAXO§7.3), each with the cars it reaches.
+    pub car_families: Vec<super::classification::FamilyCount>,
     pub car_countries: Vec<Count>,
     pub car_decades: Vec<Count>,
     pub car_tags: Vec<Count>,
@@ -88,11 +90,13 @@ pub fn library_overview(ctx: &Context) -> Result<Overview, ToolError> {
         .collect();
     let car_tags: Vec<String> = cars.iter().flat_map(|m| tags_of(m)).collect();
     let track_tags: Vec<String> = tracks.iter().flat_map(|m| tags_of(m)).collect();
+    let car_families = super::classification::car_families(ctx, &super::classification::load(ctx), &cars)?;
     Ok(Overview {
         cars: cars.len(),
         tracks: tracks.len(),
         brands: counts(cars.iter().filter_map(|m| m.brand.as_deref())),
         car_categories: counts(cars.iter().filter_map(|m| m.category.as_deref())),
+        car_families,
         car_countries: counts(cars.iter().filter_map(|m| m.country.as_deref())),
         car_decades: counts(decades.iter().map(String::as_str)),
         car_tags: counts(car_tags.iter().map(String::as_str)),

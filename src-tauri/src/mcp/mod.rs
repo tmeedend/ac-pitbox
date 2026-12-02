@@ -8,6 +8,7 @@
 //! (MCP§7).
 //!
 //! - `catalog`: the faceted reads (MCP§4).
+//! - `classification`, `explain`: how the library is classified, read (MCP§9, lot 5).
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
 //! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
 //! - `sessions`: create and rewrite a saved session (MCP§9, lot 3).
@@ -22,7 +23,9 @@
 //! by field for that reason, never by serialising an internal struct whole.
 
 pub mod catalog;
+pub mod classification;
 pub mod drafts;
+pub mod explain;
 pub mod grids;
 pub mod plans;
 pub mod server;
