@@ -65,11 +65,25 @@ Le drapeau d'un pays est celui qu'Assetto Corsa livre (`content/gui/NationFlags/
 
 ## 3.2 Catégories — icônes embarquées
 
-Jeu d'une douzaine de silhouettes SVG livrées avec l'application : berline de rue, coupé sportif, classique, voiture de course à aileron, prototype fermé, monoplace, drift, rallye, et un glyphe neutre pour `Non classé`.
+Jeu de silhouettes SVG livrées avec l'application (`src/lib/library/familyIcons.ts`), de profil, sur une grille de 120 × 52. Le corps prend la couleur de l'interface ; un accent de couleur (aileron, liseré, boue…) garde la sienne ; vitres et pneus sont de vrais trous.
+
+**Avec une famille livrée** : berline de rue (`Street`), coupé sportif (`Sports`), classique (`Classic`), voiture de course à aileron (`Race`), prototype fermé (`Proto`), monoplace (`Openwheel`), drift, rallye, camion léger (`Traffic`), muscle car (`Muscle`), supercar (`Supercar`), berline de course à aileron (`Touring`), pick-up haut sur roues (`Offroad`, buggy compris), kart (`Kart`), et un cône de chantier (`Misc`).
+
+**Icônes seules**, sans famille livrée : bus et van, dragster, camion de course, monoplace d'avant-guerre. Elles se choisissent pour une famille de l'utilisateur, ou comme autre icône de `Traffic`. Une icône coûte peu et ne dit rien du classement ; une famille livrée engage tout le catalogue de règles.
+
+Le glyphe neutre est celui de `Non classé`.
+
+**Ce qui fait une famille livrée** — trois critères, tous vrais :
+
+1. **Elle se reconnaît de profil à 34 px de haut.** Sinon l'index ne se lit pas : la largeur d'une voiture ne se voit pas de profil, seuls la ligne, l'assiette et les accessoires distinguent.
+2. **Ce n'est pas déjà le croisement de deux familles.** Une voiture peut avoir plusieurs familles, qui se croisent par ET : une monoplace d'avant-guerre est `Openwheel` ET `Classic`, elle n'a pas de famille à elle.
+3. **C'est une forme ou un usage, pas une caractéristique.** L'électrique est une motorisation : elle relève de la fiche technique, pas d'une famille.
+
+Écartés, chacun pour sa raison : `Electric` (motorisation, critère 3), `Hillclimb` (une discipline, déjà une catégorie de circuit, §3.3), `Vintage F1` (croisement `Openwheel` ET `Classic`, critère 2), la moto en famille à part (des mods trop rares : elle va dans `Misc`).
+
+**`Misc` n'est pas `Non classé`.** `Non classé` veut dire *on ne sait pas* : glyphe neutre. `Misc` veut dire *on sait, et ce n'est pas une voiture* — moto, tondeuse, avion, simracer…
 
 L'utilisateur **choisit** l'icône d'une famille dans ce jeu ; il n'en fournit pas. Une famille inventée par l'utilisateur reçoit le glyphe neutre tant qu'il n'en a pas assigné une.
-
-
 
 ## 3.3 Catégories de circuit — pictogrammes embarqués
 

@@ -2279,7 +2279,13 @@
     "prototype": "Prototype",
     "drift": "Drift",
     "rally": "Rallye",
-    "traffic": "Trafic"
+    "traffic": "Trafic",
+    "muscle": "Muscle",
+    "supercar": "Supercar",
+    "touring": "Touring",
+    "offroad": "Tout-terrain",
+    "kart": "Kart",
+    "misc": "Divers"
   },
   "trackCategories": {
     "circuit": "Circuit",
