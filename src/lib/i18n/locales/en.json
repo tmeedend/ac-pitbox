@@ -2289,6 +2289,8 @@
     "cup": "Cup",
     "stockcar": "Stock car",
     "tuner": "Tuner",
+    "street": "Street",
+    "race": "Race",
     "restRoad": "Other · road",
     "restRace": "Other · race",
     "restNone": "Unclassified"
@@ -2469,6 +2471,7 @@
     "musicWithoutEffect": "{count} music assignment(s) without effect",
     "details": "See details",
     "hideDetails": "Hide details",
+    "tags": "{count} tags",
     "revert": "Go back to {version}",
     "reapply": "Re-apply {version}",
     "reverted": "Rules catalogue back to {version}",

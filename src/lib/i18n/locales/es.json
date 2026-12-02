@@ -2192,6 +2192,8 @@
     "writeFailedTablesBody": "Las columnas de tus tablas (mostradas, orden, anchos) no se están guardando: volverán a como estaban en el próximo arranque."
   },
   "families": {
+    "street": "Calle",
+    "race": "Carreras",
     "sportscars": "Deportivo",
     "classic": "Clásico",
     "openwheel": "Monoplaza",
@@ -2375,6 +2377,7 @@
     "reclassified": "{count} mods reclasificados",
     "details": "Ver detalles",
     "hideDetails": "Ocultar detalles",
+    "tags": "{count} etiquetas",
     "revert": "Volver a {version}",
     "reapply": "Volver a aplicar {version}",
     "reverted": "Catálogo de reglas devuelto a {version}",

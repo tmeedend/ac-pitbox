@@ -2289,6 +2289,8 @@
     "cup": "Monotype",
     "stockcar": "Stock car",
     "tuner": "Tuner",
+    "street": "Route",
+    "race": "Course",
     "restRoad": "Autres · route",
     "restRace": "Autres · course",
     "restNone": "Non classé"
@@ -2469,6 +2471,7 @@
     "musicWithoutEffect": "{count} attribution(s) de musique sans effet",
     "details": "Voir le détail",
     "hideDetails": "Masquer le détail",
+    "tags": "{count} tags",
     "revert": "Revenir à {version}",
     "reapply": "Réappliquer {version}",
     "reverted": "Catalogue de règles revenu à {version}",

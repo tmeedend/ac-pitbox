@@ -246,6 +246,8 @@ fn catch_up_classification(app: &App, conn: &Connection, cfg: &AppConfig) {
     // what re-installs the previous catalogue of a user who went back.
     match app.path().app_config_dir() {
         Ok(dir) => timing::step("setup.catalog", || {
+            #[cfg(debug_assertions)]
+            crate::catalog_replay::replay_if_asked(&dir);
             catalog_update::on_startup(&dir, conn, cfg, lib_ready)
         }),
         Err(e) => log::warn!("catalogue update skipped: {e}"),

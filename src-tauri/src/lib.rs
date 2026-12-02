@@ -10,6 +10,8 @@ mod brands;
 mod bulk;
 mod byte_range;
 mod cardata;
+#[cfg(debug_assertions)]
+mod catalog_replay;
 mod catalog_update;
 mod categories;
 mod championship;

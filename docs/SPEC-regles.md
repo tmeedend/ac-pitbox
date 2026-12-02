@@ -158,6 +158,8 @@ RETIRÉE (1)
 
 Chaque ligne nomme **l'effet mesuré**, pas la règle seule. `a classé 4 mods` est ce qui permet de juger ; l'énoncé de la règle ne suffit pas.
 
+**Une famille a une ligne, pas une par tag** : ajoutée, retirée ou modifiée, avec le nombre de voitures qui y sont entrées ou qui en sont sorties (mesuré avant/après, comme le reste). Les tags déplacés (`+ gt3`, `− suv`) se déplient en dessous. Une famille n'est pas une règle : pas de « Désactiver » sur sa ligne.
+
 Désactiver depuis cet écran est un geste ordinaire (§5) : la règle reste dans le catalogue et continuera de recevoir les améliorations.
 
 ## 6.4 Revenir en arrière

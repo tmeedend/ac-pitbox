@@ -2192,6 +2192,8 @@
     "writeFailedTablesBody": "Le colonne delle tue tabelle (mostrate, ordine, larghezze) non vengono salvate: al prossimo avvio torneranno come prima."
   },
   "families": {
+    "street": "Stradale",
+    "race": "Corsa",
     "sportscars": "Sportiva",
     "classic": "Classica",
     "openwheel": "Monoposto",
@@ -2375,6 +2377,7 @@
     "reclassified": "{count} mod riclassificate",
     "details": "Vedi i dettagli",
     "hideDetails": "Nascondi i dettagli",
+    "tags": "{count} tag",
     "revert": "Torna a {version}",
     "reapply": "Riapplica {version}",
     "reverted": "Catalogo di regole tornato a {version}",

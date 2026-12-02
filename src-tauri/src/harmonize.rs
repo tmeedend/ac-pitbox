@@ -376,7 +376,7 @@ pub fn snapshot(
     cfg: &AppConfig,
     rules: &Rules,
 ) -> rusqlite::Result<std::collections::BTreeMap<String, String>> {
-    snapshot_fired(conn, cfg, rules).map(|(lines, _)| lines)
+    snapshot_fired(conn, cfg, rules).map(|(lines, _, _)| lines)
 }
 
 /// What a car's families are read from - the Rust twin of `familyTagsOf`
@@ -395,6 +395,9 @@ pub fn family_tags<'a>(
     from_mod.iter().chain(&h.tags_from_rule).chain(manual)
 }
 
+/// Mod id → ids of the families it reaches, from its tags alone.
+pub type FamiliesOf = std::collections::BTreeMap<String, std::collections::BTreeSet<String>>;
+
 /// Mod id → ids of the rules that acted on it (`Harmonized::fired`).
 pub type Fired = std::collections::BTreeMap<String, Vec<String>>;
 
@@ -404,9 +407,10 @@ pub fn snapshot_fired(
     conn: &Connection,
     cfg: &AppConfig,
     rules: &Rules,
-) -> rusqlite::Result<(std::collections::BTreeMap<String, String>, Fired)> {
+) -> rusqlite::Result<(std::collections::BTreeMap<String, String>, Fired, FamiliesOf)> {
     let mut out = std::collections::BTreeMap::new();
     let mut fired = Fired::new();
+    let mut of_families = FamiliesOf::new();
     let owner = pitbox_catalog::taxonomy::lookup(&rules.car.category_families);
     for m in overlay::list_mods(conn)? {
         let Some((mut h, native)) = recompute_for(conn, cfg, rules, &m) else {
@@ -422,11 +426,12 @@ pub fn snapshot_fired(
         } else {
             Default::default()
         };
-        let line = serde_json::to_string(&(&h, country, families)).unwrap_or_default();
+        let line = serde_json::to_string(&(&h, country, &families)).unwrap_or_default();
+        of_families.insert(m.id_interne.clone(), families.iter().map(|f| (*f).clone()).collect());
         fired.insert(m.id_interne.clone(), std::mem::take(&mut h.fired));
         out.insert(m.id_interne, line);
     }
-    Ok((out, fired))
+    Ok((out, fired, of_families))
 }
 
 /// The mods two snapshots classify differently.

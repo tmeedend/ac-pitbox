@@ -18,6 +18,8 @@ export interface CatalogChange {
   /** Reclassified mods this rule acted on; absent for the taxonomy tables,
    * which the engine does not trace. */
   mods?: number;
+  /** For a family: the tags it gained (`+ gt3`) and lost (`− suv`). */
+  tags?: string[];
 }
 
 export interface CatalogReport {

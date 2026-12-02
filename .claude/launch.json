@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "tauri", "dev"],
       "port": 1420
+    },
+    {
+      "name": "tauri (rejeu mise à jour du catalogue)",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:PITBOX_REPLAY_PUBLISHED_UPDATE='1'; npm run tauri dev"],
+      "port": 1420
     }
   ]
 }

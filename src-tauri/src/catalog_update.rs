@@ -96,6 +96,10 @@ pub struct Change {
     /// fires.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mods: Option<usize>,
+    /// For a family: the tags it gained (`+ gt3`) and lost (`− suv`), the detail
+    /// folded under its line. Empty elsewhere, and absent from an older report.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl Change {
@@ -137,6 +141,7 @@ fn list_changes<T: pitbox_catalog::rules::Rule>(
         key: key(r),
         label: label(r),
         mods: None,
+        tags: Vec::new(),
     };
     for n in new {
         match old.iter().find(|o| o.id().is_some() && o.id() == n.id()) {
@@ -157,6 +162,7 @@ fn map_changes(list: &str, old: &BTreeMap<String, String>, new: &BTreeMap<String
             key: k.clone(),
             label: format!("{k} → {v}"),
             mods: None,
+            tags: Vec::new(),
         };
         match old.get(k) {
             None => out.added.push(c),
@@ -170,46 +176,62 @@ fn map_changes(list: &str, old: &BTreeMap<String, String>, new: &BTreeMap<String
             key: k.clone(),
             label: format!("{k} → {v}"),
             mods: None,
+            tags: Vec::new(),
         });
     }
 }
 
-/// What the families of two catalogues differ by, tag by tag - the natural
-/// key of that table (`race: + lmgt3`).
+/// What the families of two catalogues differ by - one line per FAMILY, added,
+/// retired or modified, with the tags it gained and lost folded under it
+/// (TAXO§3.2). Its effect in cars is measured afterwards (`measure`).
 fn family_changes(o: &crate::rules::CarRules, n: &crate::rules::CarRules, out: &mut Changes) {
-    let (of, nf) = (
-        pitbox_catalog::taxonomy::lookup(&o.category_families),
-        pitbox_catalog::taxonomy::lookup(&n.category_families),
-    );
-    let tags: BTreeSet<&String> = of.keys().chain(nf.keys()).collect();
-    for t in tags {
-        match (of.get(t), nf.get(t)) {
-            (None, Some(f)) => out.added.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{f}: + {t}"),
-                mods: None,
-            }),
-            (Some(f), None) => out.retired.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{f}: − {t}"),
-                mods: None,
-            }),
-            (Some(a), Some(b)) if a != b => out.corrected.push(Change {
-                list: "family".into(),
-                key: t.clone(),
-                label: format!("{a} → {b}: {t}"),
-                mods: None,
-            }),
-            _ => {}
+    use pitbox_catalog::taxonomy::family_tag;
+    let tags_of = |f: &pitbox_catalog::taxonomy::CategoryFamily| -> BTreeSet<String> {
+        f.tags.iter().map(|t| family_tag(t)).collect()
+    };
+    let line = |id: &str, name: &Option<String>, tags: Vec<String>| Change {
+        list: "family".into(),
+        key: id.to_string(),
+        label: name.clone().unwrap_or_else(|| capitalised(id)),
+        mods: None,
+        tags,
+    };
+    let signed =
+        |sign: &str, tags: &BTreeSet<String>| -> Vec<String> { tags.iter().map(|t| format!("{sign} {t}")).collect() };
+    for f in &n.category_families {
+        match o.category_families.iter().find(|x| x.id == f.id) {
+            None => out.added.push(line(&f.id, &f.name, signed("+", &tags_of(f)))),
+            Some(was) => {
+                let (before, after) = (tags_of(was), tags_of(f));
+                let mut moved = signed("+", &after.difference(&before).cloned().collect());
+                moved.extend(signed("−", &before.difference(&after).cloned().collect()));
+                if !moved.is_empty() {
+                    out.corrected.push(line(&f.id, &f.name, moved));
+                }
+            }
         }
+    }
+    for f in o
+        .category_families
+        .iter()
+        .filter(|f| !n.category_families.iter().any(|x| x.id == f.id))
+    {
+        out.retired.push(line(&f.id, &f.name, signed("−", &tags_of(f))));
     }
 }
 
+/// A shipped family has no name of its own (the interface translates its id):
+/// the report shows the id, capitalised, where the interface has no translation.
+fn capitalised(id: &str) -> String {
+    let mut c = id.chars();
+    c.next()
+        .map(|f| f.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
 /// Everything that differs between two catalogues, entry by entry - by id for
-/// the list rules, by natural key for the taxonomy tables (a family's tags
-/// are reported one by one: `race: + lmgt3`).
+/// the list rules, by natural key for the taxonomy tables (a family is ONE line,
+/// its moved tags detailed under it: `gt: + lmgt3`).
 pub fn changes(old: &Rules, new: &Rules) -> Changes {
     let mut out = Changes::default();
     let (o, n) = (&old.car, &new.car);
@@ -266,6 +288,7 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
             key: c.clone(),
             label: c.clone(),
             mods: None,
+            tags: Vec::new(),
         });
     }
     for c in oa.iter().filter(|c| !na.contains(c)) {
@@ -274,6 +297,7 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
             key: c.clone(),
             label: c.clone(),
             mods: None,
+            tags: Vec::new(),
         });
     }
     family_changes(o, n, &mut out);
@@ -302,6 +326,7 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
         key: k.clone(),
         label: k.clone(),
         mods: None,
+        tags: Vec::new(),
     };
     out.added.extend(new.not_brands.difference(&old.not_brands).map(set));
     out.retired.extend(old.not_brands.difference(&new.not_brands).map(set));
@@ -539,12 +564,14 @@ fn reclassify(
     old: &Rules,
     new: &Rules,
 ) -> rusqlite::Result<Reclassified> {
-    let (a, fired_before) = crate::harmonize::snapshot_fired(conn, cfg, old)?;
-    let (b, fired_after) = crate::harmonize::snapshot_fired(conn, cfg, new)?;
+    let (a, fired_before, families_before) = crate::harmonize::snapshot_fired(conn, cfg, old)?;
+    let (b, fired_after, families_after) = crate::harmonize::snapshot_fired(conn, cfg, new)?;
     Ok(Reclassified {
         mods: crate::harmonize::snapshot_diff(&a, &b),
         fired_before,
         fired_after,
+        families_before,
+        families_after,
     })
 }
 
@@ -554,6 +581,10 @@ struct Reclassified {
     mods: Vec<String>,
     fired_before: crate::harmonize::Fired,
     fired_after: crate::harmonize::Fired,
+    /// The families each car reaches, under the old catalogue and the new:
+    /// what a family's own line is measured on.
+    families_before: crate::harmonize::FamiliesOf,
+    families_after: crate::harmonize::FamiliesOf,
 }
 
 /// Gives each traced line of the report its effect: the reclassified mods its
@@ -571,13 +602,26 @@ fn measure(changes: &mut Changes, r: &Reclassified) {
             })
             .count()
     };
+    // A family is not a rule that fires: its effect is the cars that entered or
+    // left it, read off the families each car reaches before and after.
+    let in_family =
+        |m: &crate::harmonize::FamiliesOf, car: &String, id: &str| m.get(car).is_some_and(|f| f.contains(id));
+    let moved = |id: &str| {
+        r.families_before
+            .keys()
+            .chain(r.families_after.keys().filter(|k| !r.families_before.contains_key(*k)))
+            .filter(|car| in_family(&r.families_before, car, id) != in_family(&r.families_after, car, id))
+            .count()
+    };
     for c in changes
         .added
         .iter_mut()
         .chain(changes.corrected.iter_mut())
         .chain(changes.retired.iter_mut())
     {
-        if let Some(key) = c.fired_key() {
+        if c.list == "family" && !c.tags.is_empty() {
+            c.mods = Some(moved(&c.key));
+        } else if let Some(key) = c.fired_key() {
             c.mods = Some(acted(&key));
         }
     }
@@ -632,13 +676,20 @@ mod tests {
             from: vec!["lmgt3".into()],
             to: vec!["#gt3".into()],
         });
+        let family = new.car.category_families[2].id.clone();
         new.car.category_families[2].tags.push("lmgt3".into());
         new.country_aliases.map.insert("nippon".into(), "Japan".into());
         let c = changes(&old, &new);
         assert_eq!(c.corrected.iter().filter(|x| x.list == "brand_fix").count(), 1);
         assert_eq!(c.retired[0].key, retired.id.unwrap(), "retired by its id");
         assert!(c.added.iter().any(|x| x.key == "pitbox.car-merge.lmgt3"));
-        assert!(c.added.iter().any(|x| x.list == "family" && x.key == "lmgt3"));
+        let line = c
+            .corrected
+            .iter()
+            .find(|x| x.list == "family")
+            .expect("the family is one modified line");
+        assert_eq!(line.key, family, "one line per family, keyed by its id");
+        assert_eq!(line.tags, ["+ lmgt3"], "the tag it gained, detailed under it");
         assert!(c.added.iter().any(|x| x.list == "country_alias" && x.key == "nippon"));
         assert!(changes(&old, &old).is_empty(), "same catalogue, nothing to say");
     }
@@ -814,34 +865,6 @@ mod tests {
         );
     }
 
-    /// The catalogue of the last published version: this one's taxonomy with
-    /// Street and Race back as the two catch-all families, and none of the
-    /// families added since.
-    fn published_texts() -> CatalogTexts {
-        const ADDED: [&str; 11] = [
-            "muscle",
-            "supercar",
-            "touring",
-            "offroad",
-            "kart",
-            "misc",
-            "gt",
-            "hatchback",
-            "cup",
-            "stockcar",
-            "tuner",
-        ];
-        let mut tax: serde_json::Value = serde_json::from_str(crate::taxonomy::CATALOG).unwrap();
-        let families = tax["families"].as_array_mut().unwrap();
-        families.retain(|f| !ADDED.contains(&f["id"].as_str().unwrap()));
-        families.push(serde_json::json!({"id": "street", "icon": "street", "tags": ["street", "suv"]}));
-        families.push(serde_json::json!({"id": "race", "icon": "race", "tags": ["race", "gt3"]}));
-        CatalogTexts {
-            rules: crate::rules::DEFAULT_RULES.to_string(),
-            taxonomy: tax.to_string(),
-        }
-    }
-
     /// A library of cars `(id, class, tags)`, each read from its own `ui_car.json`.
     fn library(base: &Path, cars: &[(&str, &str, &str)]) -> (rusqlite::Connection, crate::config::AppConfig) {
         let lib = base.join("lib");
@@ -902,7 +925,7 @@ mod tests {
         );
         let config = base.join("config");
         std::fs::create_dir_all(&config).unwrap();
-        let published = published_texts();
+        let published = crate::catalog_replay::published_texts();
         save_state(
             &config,
             &CatalogState {
@@ -933,22 +956,17 @@ mod tests {
             ["a_gt3", "a_suv"],
             "the cars the new families took, and not the plain one"
         );
+        let family = |list: &[Change], id: &str| list.iter().find(|c| c.list == "family" && c.key == id).cloned();
+        let gt = family(&report.changes.added, "gt").expect("GT is announced, one line");
+        assert_eq!(gt.mods, Some(1), "its effect: the one GT3 car it took in");
         assert!(
-            report
-                .changes
-                .added
-                .iter()
-                .any(|c| c.list == "family" && c.label.starts_with("gt:")),
-            "GT is announced"
+            gt.tags.iter().any(|t| t == "+ gt3"),
+            "the tags it holds, detailed: {:?}",
+            gt.tags
         );
-        assert!(
-            report
-                .changes
-                .retired
-                .iter()
-                .any(|c| c.list == "family" && c.label.starts_with("street:")),
-            "Street's tags are retired"
-        );
+        let street = family(&report.changes.retired, "street").expect("Street is retired, one line");
+        assert!(street.tags.iter().all(|t| t.starts_with('−')), "its tags leave with it");
+        assert!(family(&report.changes.retired, "race").is_some(), "Race is retired too");
         assert_eq!(
             s.previous.as_ref().map(|p| &p.texts),
             Some(&published),

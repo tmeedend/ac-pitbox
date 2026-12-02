@@ -18,6 +18,17 @@
   } from "$lib/workshop/catalogReport.svelte";
 
   let open = $state(false);
+  /** The family lines whose moved tags are unfolded (`family:gt`). */
+  let unfolded = $state<string[]>([]);
+  const fold = (id: string) => (unfolded = unfolded.includes(id) ? unfolded.filter((x) => x !== id) : [...unfolded, id]);
+
+  /** A shipped family is named by the interface; one the catalogue only knows
+   * by id (a retired one the translations dropped) shows the report's label. */
+  const lineLabel = (ch: CatalogChange) => {
+    if (ch.list !== "family") return ch.label;
+    const name = t(`families.${ch.key}`);
+    return name === `families.${ch.key}` ? ch.label : name;
+  };
   const view = $derived(catalogReport.view);
   const report = $derived(view?.report ?? null);
 
@@ -83,13 +94,23 @@
                 {@const off = view.disabled.includes(ch.key)}
                 <li class:off>
                   <span class="kind">{t(`catalogReport.list.${ch.list}`)}</span>
-                  <span class="mono label">{ch.label}</span>
+                  <span class="mono label" class:plain={ch.list === "family"}>{lineLabel(ch)}</span>
+                  {#if ch.tags?.length}
+                    <button
+                      type="button"
+                      class="btn mini"
+                      aria-expanded={unfolded.includes(`${ch.list}:${ch.key}`)}
+                      onclick={() => fold(`${ch.list}:${ch.key}`)}
+                    >
+                      {t("catalogReport.tags", { count: ch.tags.length })}
+                    </button>
+                  {/if}
                   {#if ch.mods !== undefined}
                     <!-- The measured effect (REGLES§6.3): reclassified mods
                          this rule acted on. -->
                     <span class="effect" class:none={ch.mods === 0}>{effectText(ch.mods)}</span>
                   {/if}
-                  {#if switchable && ch.mods !== undefined}
+                  {#if switchable && ch.mods !== undefined && ch.list !== "family"}
                     <button
                       type="button"
                       class="btn mini"
@@ -100,6 +121,9 @@
                     </button>
                   {/if}
                 </li>
+                {#if ch.tags?.length && unfolded.includes(`${ch.list}:${ch.key}`)}
+                  <li class="tags mono">{ch.tags.join("  ·  ")}</li>
+                {/if}
               {/each}
             </ul>
           </div>
@@ -192,6 +216,15 @@
   .label {
     flex: 1;
     min-width: 0;
+  }
+  .label.plain {
+    font-family: inherit;
+  }
+  .tags {
+    padding-left: 180px;
+    color: var(--muted);
+    font-size: 11.5px;
+    min-height: 0;
   }
   .effect {
     font-family: var(--mono);

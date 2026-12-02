@@ -2192,6 +2192,8 @@
     "writeFailedTablesBody": "Die Spalten deiner Tabellen (angezeigt, Reihenfolge, Breiten) werden nicht gespeichert: beim nächsten Start sind sie wieder wie vorher."
   },
   "families": {
+    "street": "Straße",
+    "race": "Rennwagen",
     "sportscars": "Sportwagen",
     "classic": "Klassiker",
     "openwheel": "Formelwagen",
@@ -2375,6 +2377,7 @@
     "reclassified": "{count} Mods neu eingeordnet",
     "details": "Details ansehen",
     "hideDetails": "Details ausblenden",
+    "tags": "{count} Tags",
     "revert": "Zurück zu {version}",
     "reapply": "{version} erneut anwenden",
     "reverted": "Regelkatalog zurück auf {version}",
