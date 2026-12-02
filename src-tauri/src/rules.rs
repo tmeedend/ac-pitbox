@@ -48,7 +48,10 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 ///     `Venezuela, {Bolivarian Republic of}`, with their flags.
 /// 10 — `Fictional` is a country of the app (TAXO§7.5): `fictional`, however
 ///     written, lands on it.
-pub const ENGINE_VERSION: u32 = 10;
+/// 11 — a name rule can target a whole word (`whole_word`) and the Group A /
+///     Group 4 fixes of the catalogue no longer add `#rally`/`group 3`/`group 4`:
+///     the bump re-files the library under the rules as they now read.
+pub const ENGINE_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {

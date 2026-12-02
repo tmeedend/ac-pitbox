@@ -2903,6 +2903,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       Les neuf Caterham de la vitrine sans tag de règle n'en ont pas parce
       qu'aucune règle ne reconnaît leurs tags (`trackday`, `lightweight`…) ;
       33 voitures complètes sur 331 sont dans le même cas.
+      **À faire : `whole_word` visible et modifiable** dans l'éditeur de règles
+      (une case « mot entier » sur une règle de nom) ; aujourd'hui l'éditeur le
+      conserve sans l'afficher. **Effets de bord corrigés (2026-12-02)** :
+      `gra` (Groupe A) n'ajoute plus `#rally` ni `group 3`, `rally gr4` n'ajoute
+      plus `group 4` — sinon des Groupe 4 de rallye et des Groupe A entraient en
+      GT. **Signalés, pas corrigés** : la fusion `lmgt` ajoute `vintage`
+      (donc Classic) et `gt1` ; `gt2` devient `gt500` dans `pitbox.class.gt500`.
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
       Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
       l'utilisateur (`taxonomy.json`, avec une copie
