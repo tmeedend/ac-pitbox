@@ -341,9 +341,6 @@
   .tile:hover .ico {
     fill: var(--txt);
   }
-  .tile.unset .ico {
-    fill: var(--faint);
-  }
   /* A track category's pictogram: the same 34 px and the same greys as the
      families' silhouettes. */
   .cat {

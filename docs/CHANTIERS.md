@@ -2908,8 +2908,8 @@ de reprendre. En cas d'écart, la spec fait foi.
       conserve sans l'afficher. **Effets de bord corrigés (2026-12-02)** :
       `gra` (Groupe A) n'ajoute plus `#rally` ni `group 3`, `rally gr4` n'ajoute
       plus `group 4` — sinon des Groupe 4 de rallye et des Groupe A entraient en
-      GT. **Signalés, pas corrigés** : la fusion `lmgt` ajoute `vintage`
-      (donc Classic) et `gt1` ; `gt2` devient `gt500` dans `pitbox.class.gt500`.
+      GT. `lmgt` n'ajoute plus `vintage` (la catégorie a couru de 1999 à 2010 : pas des
+      classiques). **Laissé** : `gt2` devient `gt500` dans `pitbox.class.gt500`.
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
       Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
       l'utilisateur (`taxonomy.json`, avec une copie
