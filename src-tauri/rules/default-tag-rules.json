@@ -15,11 +15,6 @@
   "car": {
     "brand_fix": [
       {
-        "id": "pitbox.brand.abflug",
-        "name_contains": "abflug",
-        "set_brand": "Toyota"
-      },
-      {
         "id": "pitbox.brand.lanzo",
         "name_contains": "lanzo",
         "set_brand": "Lamborghini"

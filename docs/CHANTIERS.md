@@ -2910,6 +2910,16 @@ de reprendre. En cas d'écart, la spec fait foi.
       plus `group 4` — sinon des Groupe 4 de rallye et des Groupe A entraient en
       GT. `lmgt` n'ajoute plus `vintage` (la catégorie a couru de 1999 à 2010 : pas des
       classiques). **Laissé** : `gt2` devient `gt500` dans `pitbox.class.gt500`.
+      **`rules:promote` livre tout le contenu de la surcouche**, y compris ce que
+      l'utilisateur a ajouté sans y penser : une règle de marque « abflug →
+      Toyota » (ABflug est un préparateur, pas une marque) est partie au
+      catalogue au promote du 2026-12-02 et a été retirée à la main. **Relire
+      `rules:diff` en entier avant chaque promote.** **`set_reverted` repose sur
+      un état global du processus** (`PINNED` : le catalogue épinglé que lisent
+      `default_rules` et `taxonomy::catalog`) : l'appeler dans un test épingle le
+      catalogue pour tous les tests qui tournent en parallèle, donc « Revenir »
+      n'est pas testé de bout en bout ; le test de mise à jour rejoue le
+      classement sous le catalogue précédent à la place.
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
       Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
       l'utilisateur (`taxonomy.json`, avec une copie
