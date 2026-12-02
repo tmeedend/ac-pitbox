@@ -98,3 +98,14 @@ describe("row editor", () => {
     });
   });
 });
+
+// A whole-word name rule has no field on the form: editing it must not turn it
+// back into a substring rule, which would tag every Cupra.
+describe("a whole-word name rule through the form", () => {
+  it("keeps its mark when edited, and an ordinary rule never gains one", () => {
+    const rule = { name_contains: "cup", whole_word: true, add: ["#cup"] };
+    expect(fromForm("name_to_tag", toForm("name_to_tag", rule))).toEqual(rule);
+    const plain = { name_contains: "lanzo", add: ["#gt1"] };
+    expect(fromForm("name_to_tag", toForm("name_to_tag", plain))).toEqual(plain);
+  });
+});

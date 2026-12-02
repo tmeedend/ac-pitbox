@@ -22,6 +22,8 @@ export interface BrandFix {
 export interface NameToTag {
   id?: string;
   name_contains: string;
+  /** Matches the text as a word of its own ("cup" is not in "Cupra"). */
+  whole_word?: boolean;
   add: string[];
 }
 export interface ClassFix {

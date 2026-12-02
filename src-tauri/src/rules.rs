@@ -548,6 +548,20 @@ fn known_track_tags(t: &TrackRules) -> BTreeSet<String> {
     known
 }
 
+/// Does `name_l` (lowercased) contain `needle`? With `whole_word`, only where
+/// the text is bounded by something that is not a letter or a digit: "cup" is in
+/// "civic cup" and "cup-class", never in "cupra".
+fn name_has(name_l: &str, needle: &str, whole_word: bool) -> bool {
+    if !whole_word {
+        return name_l.contains(needle);
+    }
+    name_l.match_indices(needle).any(|(i, m)| {
+        let before = name_l[..i].chars().next_back();
+        let after = name_l[i + m.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
+}
+
 /// Harmonise une voiture. `country_empty` indique si le champ natif `country`
 /// est vide (auquel cas l'extraction de pays peut le remplir).
 pub fn apply_car(rules: &Rules, raw_tags: &[String], name: &str, class: &str, country_empty: bool) -> Harmonized {
@@ -567,7 +581,7 @@ pub fn apply_car(rules: &Rules, raw_tags: &[String], name: &str, class: &str, co
 
     // name_to_tag.
     for r in &c.name_to_tag {
-        if name_l.contains(&r.name_contains.to_lowercase()) {
+        if name_has(&name_l, &r.name_contains.to_lowercase(), r.whole_word) {
             out.extend(r.add.iter().cloned());
             fired(&mut h, &r.id);
         }
@@ -1055,5 +1069,36 @@ mod tests {
             "{:?}",
             t.fired
         );
+    }
+
+    /// A name rule marked whole-word fires on the word and not inside another:
+    /// "cup" tags a Civic Cup and leaves a Cupra alone, while the same rule
+    /// without the mark - how every rule written before it behaves - still
+    /// matches any substring.
+    #[test]
+    fn a_whole_word_name_rule_does_not_fire_inside_another_word() {
+        let rule = |whole_word| {
+            let mut rules = Rules::default();
+            rules.car.name_to_tag.push(pitbox_catalog::rules::NameToTag {
+                id: Some("t".into()),
+                name_contains: "cup".into(),
+                whole_word,
+                add: vec!["#cup".into()],
+            });
+            rules
+        };
+        let tagged = |rules: &Rules, name: &str| {
+            apply_car(rules, &[], name, "", false)
+                .tags_from_rule
+                .iter()
+                .any(|t| t.trim_start_matches('#') == "cup")
+        };
+        let word = rule(true);
+        assert!(tagged(&word, "Honda Civic EK Cup"), "the word at the end");
+        assert!(tagged(&word, "Cup-class Spec"), "a hyphen bounds it");
+        assert!(tagged(&word, "Porsche 911 (Cup) 2019"), "parentheses bound it");
+        assert!(!tagged(&word, "Cupra Leon"), "inside Cupra");
+        assert!(!tagged(&word, "Teacup 3000"), "inside another word");
+        assert!(tagged(&rule(false), "Cupra Leon"), "unmarked: a substring, as before");
     }
 }

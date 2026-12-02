@@ -2887,7 +2887,22 @@ de reprendre. En cas d'écart, la spec fait foi.
       `hatchback` au catalogue, avec les clés `families.*` à retirer), le
       test du catalogue promu, et le regard à l'écran. Pas de famille pour
       `van` (deux Berlingo jouables, pas du trafic) ni pour `cup` (`tt cup`,
-      `porsche cup`, `global cup` : tags de Race laissés sans famille).
+      `van` (deux Berlingo jouables, pas du trafic). **Monotype, Stock car et
+      Tuner (2026-12-02)** : trois familles de plus dans la surcouche, icônes
+      dessinées ; `trans am` rejoint Muscle, `drm`, `group 5` et `group a`
+      Touring, `group 3` et `group 4` GT. **Limite connue** : le catalogue
+      fusionne `gra` en `#rally` + `group 3`, donc la M3 Groupe A tombe aussi
+      en GT, et `rally gr4` ajoute `group 4`, donc ses voitures de rallye
+      entrent aussi en GT ; à reprendre côté règles, pas côté familles.
+      Deux règles de nom en **mot entier** (`cup` → `#cup`, `tuned` →
+      `#tuned`, champ `whole_word` d'une règle `name_to_tag`, absent = comme
+      avant) ; l'éditeur de règles le conserve sans l'afficher. **Les
+      vitrines ne sont pas un angle mort des règles** : leur squelette garde
+      les `ui/`, que le moteur relit ; le test
+      `a_showcase_mod_is_reclassified_by_a_new_rule_like_any_other` le fige.
+      Les neuf Caterham de la vitrine sans tag de règle n'en ont pas parce
+      qu'aucune règle ne reconnaît leurs tags (`trackday`, `lightweight`…) ;
+      33 voitures complètes sur 331 sont dans le même cas.
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,
       Supercar, Touring, Offroad, Kart, Misc : écrites dans la surcouche de
       l'utilisateur (`taxonomy.json`, avec une copie

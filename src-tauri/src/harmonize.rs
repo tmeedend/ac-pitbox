@@ -584,6 +584,76 @@ mod tests {
         );
     }
 
+    /// ESPACE§3: a showcase mod keeps its `ui/` files, which is all the rules
+    /// read - so a rule added later still reaches it, and no mod is left out of
+    /// a catalogue update for being in the showcase.
+    #[test]
+    fn a_showcase_mod_is_reclassified_by_a_new_rule_like_any_other() {
+        let base = crate::testutil::temp_dir("harmo-showcase");
+        let lib = base.join("lib");
+        let dir = lib.join("cars").join("honda_civic").join("v");
+        std::fs::create_dir_all(dir.join("ui")).unwrap();
+        std::fs::write(
+            dir.join("ui").join("ui_car.json"),
+            r#"{"name":"Honda Civic EK Cup","class":"street","tags":["fwd"]}"#,
+        )
+        .unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::upsert_mod(
+            &conn,
+            "honda_civic",
+            "Car",
+            None,
+            Some("Honda Civic EK Cup"),
+            "h",
+            None,
+            &now,
+        )
+        .unwrap();
+        overlay::insert_version(
+            &conn,
+            "honda_civic_v",
+            "honda_civic",
+            Some("1.0"),
+            None,
+            &now,
+            &dir.to_string_lossy(),
+            None,
+            "sig",
+            &[],
+            &[],
+            &[],
+            &[],
+            None,
+        )
+        .unwrap();
+        overlay::set_active_version(&conn, "honda_civic", "honda_civic_v").unwrap();
+        conn.execute("UPDATE versions SET content_state = 'skeleton'", [])
+            .unwrap();
+        let cfg = AppConfig {
+            library_path: Some(lib),
+            ..Default::default()
+        };
+        let mut rules = rules::default_rules();
+        rules.car.name_to_tag.push(pitbox_catalog::rules::NameToTag {
+            id: Some("t".into()),
+            name_contains: "cup".into(),
+            whole_word: true,
+            add: vec!["#cup".into()],
+        });
+        assert!(
+            harmonize_mod(&conn, &cfg, &rules, "honda_civic").unwrap(),
+            "the skeleton is read"
+        );
+        let m = overlay::get_mod(&conn, "honda_civic").unwrap().unwrap();
+        assert!(
+            m.tags_from_rule.iter().any(|t| t.trim_start_matches('#') == "cup"),
+            "the new rule tagged the showcase car: {:?}",
+            m.tags_from_rule
+        );
+    }
+
     /// REGLES§13.5 on a REAL install: the rules as the legacy `tag-rules.json`
     /// held them, against the rules after the migration to catalogue +
     /// overlays - the library must be classified exactly the same. Works on

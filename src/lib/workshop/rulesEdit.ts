@@ -195,13 +195,17 @@ const tags = (s: string) =>
     .map((x) => x.trim().toLowerCase())
     .filter(Boolean);
 
+/** What a name rule's form carries in `c` when the rule is whole-word. */
+const WHOLE_WORD = "word";
+
 export function toForm(s: Section, r: AnyRule): RuleForm {
   const x = r as Partial<BrandFix & NameToTag & ClassFix & TagMerge & SetRule>;
   switch (s) {
     case "brand_fix":
       return { a: x.name_contains ?? "", b: x.set_brand ?? "", c: "" };
     case "name_to_tag":
-      return { a: x.name_contains ?? "", b: join(x.add ?? []), c: "" };
+      // `c` carries the whole-word mark, which has no field of its own on the form.
+      return { a: x.name_contains ?? "", b: join(x.add ?? []), c: x.whole_word ? WHOLE_WORD : "" };
     case "class_fix":
       return { a: join(x.from ?? []), b: x.set_class ?? "", c: join(x.add ?? []) };
     case "car_tag_merge":
@@ -222,7 +226,7 @@ export function fromForm(s: Section, f: RuleForm): AnyRule | null {
       return a && b ? { name_contains: a.toLowerCase(), set_brand: b } : null;
     case "name_to_tag": {
       const add = tags(b);
-      return a && add.length ? { name_contains: a.toLowerCase(), add } : null;
+      return a && add.length ? { name_contains: a.toLowerCase(), ...(f.c === WHOLE_WORD ? { whole_word: true } : {}), add } : null;
     }
     case "class_fix": {
       const from = tags(a);

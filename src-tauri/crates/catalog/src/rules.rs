@@ -40,7 +40,16 @@ pub struct NameToTag {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub name_contains: String,
+    /// The text must stand as a word of its own: `cup` is in "Civic Cup" and
+    /// not in "Cupra". Absent in every file written before it existed - such a
+    /// rule keeps matching any substring, as it always did.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub whole_word: bool,
     pub add: Vec<String>,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -637,5 +646,14 @@ mod tests {
             fingerprint(&fix(Some("a"), "x", "y")),
             fingerprint(&fix(None, "x", "y"))
         );
+    }
+
+    /// A name rule written before `whole_word` existed reads back as a
+    /// substring rule, and a substring rule is written back without the key.
+    #[test]
+    fn a_name_rule_without_whole_word_reads_as_a_substring_rule() {
+        let old: NameToTag = serde_json::from_str(r##"{"name_contains":"lanzo","add":["#gt1"]}"##).unwrap();
+        assert!(!old.whole_word, "absent means substring, as before");
+        assert!(!content(&old).contains("whole_word"), "and is not written back");
     }
 }
