@@ -375,23 +375,11 @@
     outline: 2px solid var(--rosso);
     outline-offset: -2px;
   }
-  /* 20 px in the list (TAXO§6.1). The holes are painted in the background of
-     the row, as on the index tiles. */
+  /* 20 px in the list (TAXO§6.1). */
   .ico {
     height: 20px;
     width: auto;
     fill: var(--txt2);
-  }
-  .ico :global(.cut),
-  .pick :global(.cut) {
-    fill: var(--panel);
-  }
-  .ico :global(.smoke),
-  .pick :global(.smoke) {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    opacity: 0.5;
   }
   .num {
     color: var(--muted);

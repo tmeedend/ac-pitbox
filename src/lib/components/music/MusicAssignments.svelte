@@ -178,9 +178,6 @@
     width: auto;
     fill: var(--txt2);
   }
-  .ico :global(.cut) {
-    fill: var(--panel);
-  }
   .flag {
     width: 24px;
     height: 16px;

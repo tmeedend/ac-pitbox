@@ -344,12 +344,6 @@
   .tile.unset .ico {
     fill: var(--faint);
   }
-  /* Windows and tyres are holes in the colour of the tile: they follow its
-     hover background instead of freezing one grey. */
-  .ico :global(.cut) {
-    fill: var(--tile-bg);
-    transition: fill 0.12s;
-  }
   /* A track category's pictogram: the same 34 px and the same greys as the
      families' silhouettes. */
   .cat {
@@ -362,12 +356,6 @@
   }
   .tile.unset .cat {
     color: var(--faint);
-  }
-  .ico :global(.smoke) {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    opacity: 0.5;
   }
 
   .logo {
