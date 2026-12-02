@@ -772,15 +772,15 @@ mod tests {
         let base = crate::testutil::temp_dir("catalog-update-music");
         std::fs::write(
             base.join("music.json"),
-            r#"{"assignments":{"family":{"street":"D:/m/a","classic":"D:/m/b"}}}"#,
+            r#"{"assignments":{"family":{"touring":"D:/m/a","classic":"D:/m/b"}}}"#,
         )
         .unwrap();
         let old = default_rules();
         let mut new = old.clone();
-        new.car.category_families.retain(|f| f.id != "street");
+        new.car.category_families.retain(|f| f.id != "touring");
         assert_eq!(
             music_without_effect(&base, &old, &new),
-            ["street"],
+            ["touring"],
             "the retired family's attribution, and only it"
         );
         assert!(
@@ -807,5 +807,164 @@ mod tests {
             texts("{\n\"a\": 1\n}").fingerprint(),
             texts("{\r\n\"a\": 1\r\n}").fingerprint()
         );
+    }
+
+    /// The catalogue of the last published version: this one's taxonomy with
+    /// Street and Race back as the two catch-all families, and none of the
+    /// families added since.
+    fn published_texts() -> CatalogTexts {
+        const ADDED: [&str; 11] = [
+            "muscle",
+            "supercar",
+            "touring",
+            "offroad",
+            "kart",
+            "misc",
+            "gt",
+            "hatchback",
+            "cup",
+            "stockcar",
+            "tuner",
+        ];
+        let mut tax: serde_json::Value = serde_json::from_str(crate::taxonomy::CATALOG).unwrap();
+        let families = tax["families"].as_array_mut().unwrap();
+        families.retain(|f| !ADDED.contains(&f["id"].as_str().unwrap()));
+        families.push(serde_json::json!({"id": "street", "icon": "street", "tags": ["street", "suv"]}));
+        families.push(serde_json::json!({"id": "race", "icon": "race", "tags": ["race", "gt3"]}));
+        CatalogTexts {
+            rules: crate::rules::DEFAULT_RULES.to_string(),
+            taxonomy: tax.to_string(),
+        }
+    }
+
+    /// A library of cars `(id, class, tags)`, each read from its own `ui_car.json`.
+    fn library(base: &Path, cars: &[(&str, &str, &str)]) -> (rusqlite::Connection, crate::config::AppConfig) {
+        let lib = base.join("lib");
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        for (id, class, tags) in cars {
+            let dir = lib.join("cars").join(id).join("v");
+            std::fs::create_dir_all(dir.join("ui")).unwrap();
+            std::fs::write(
+                dir.join("ui").join("ui_car.json"),
+                format!(r#"{{"name":"{id}","class":"{class}","tags":[{tags}]}}"#),
+            )
+            .unwrap();
+            crate::overlay::upsert_mod(&conn, id, "Car", None, Some(id), "h", None, &now).unwrap();
+            let vid = format!("{id}_v");
+            let stored: Vec<String> = serde_json::from_str(&format!("[{tags}]")).unwrap();
+            crate::overlay::insert_version(
+                &conn,
+                &vid,
+                id,
+                Some("1.0"),
+                None,
+                &now,
+                &dir.to_string_lossy(),
+                None,
+                "sig",
+                &[],
+                &[],
+                &[],
+                &stored,
+                None,
+            )
+            .unwrap();
+            crate::overlay::set_active_version(&conn, id, &vid).unwrap();
+        }
+        let cfg = crate::config::AppConfig {
+            library_path: Some(lib),
+            ..Default::default()
+        };
+        (conn, cfg)
+    }
+
+    /// REGLES§6.2, TAXO§3.2: a user of the published version who updates to the
+    /// one that retires Street and Race gets ONE report - the cars the new
+    /// families took, and none for the one nothing moved - no second
+    /// re-classification for the engine (the stamp of the published version is
+    /// the same), and the previous catalogue kept whole to go back to.
+    #[test]
+    fn updating_from_the_published_catalogue_reports_once() {
+        let base = crate::testutil::temp_dir("catalog-update-families");
+        let (conn, cfg) = library(
+            &base,
+            &[
+                ("a_gt3", "race", r#""gt3""#),
+                ("a_suv", "street", r#""suv""#),
+                ("a_plain", "street", r#""rwd""#),
+            ],
+        );
+        let config = base.join("config");
+        std::fs::create_dir_all(&config).unwrap();
+        let published = published_texts();
+        save_state(
+            &config,
+            &CatalogState {
+                current: Some(Seen {
+                    app_version: "0.12.0".into(),
+                    texts: published.clone(),
+                }),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        crate::overlay::set_meta(
+            &conn,
+            crate::overlay::META_ENGINE_VERSION,
+            &crate::rules::ENGINE_VERSION.to_string(),
+        )
+        .unwrap();
+        let before = crate::harmonize::snapshot(&conn, &cfg, &rules_with(&config, &published).unwrap()).unwrap();
+
+        on_startup(&config, &conn, &cfg, true);
+
+        let s = load_state(&config);
+        let report = s.report.clone().expect("one report");
+        let mut moved = report.reclassified.clone();
+        moved.sort();
+        assert_eq!(
+            moved,
+            ["a_gt3", "a_suv"],
+            "the cars the new families took, and not the plain one"
+        );
+        assert!(
+            report
+                .changes
+                .added
+                .iter()
+                .any(|c| c.list == "family" && c.label.starts_with("gt:")),
+            "GT is announced"
+        );
+        assert!(
+            report
+                .changes
+                .retired
+                .iter()
+                .any(|c| c.list == "family" && c.label.starts_with("street:")),
+            "Street's tags are retired"
+        );
+        assert_eq!(
+            s.previous.as_ref().map(|p| &p.texts),
+            Some(&published),
+            "kept for going back"
+        );
+        assert!(
+            matches!(
+                crate::harmonize::catch_up_engine(&conn, &cfg, true, crate::rules::default_rules),
+                Ok(None)
+            ),
+            "the engine has nothing more to do on top of the catalogue update"
+        );
+        on_startup(&config, &conn, &cfg, true);
+        assert_eq!(
+            load_state(&config).report.map(|r| r.reclassified.len()),
+            Some(2),
+            "still the one report, not replaced by a second"
+        );
+        // Going back classifies as the published version did, library untouched.
+        let previous = s.previous.unwrap();
+        let back = crate::harmonize::snapshot(&conn, &cfg, &rules_with(&config, &previous.texts).unwrap()).unwrap();
+        assert_eq!(back, before, "the previous catalogue gives the previous classification");
     }
 }

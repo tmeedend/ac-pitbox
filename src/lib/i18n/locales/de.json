@@ -2192,9 +2192,7 @@
     "writeFailedTablesBody": "Die Spalten deiner Tabellen (angezeigt, Reihenfolge, Breiten) werden nicht gespeichert: beim nächsten Start sind sie wieder wie vorher."
   },
   "families": {
-    "street": "Straße",
     "sportscars": "Sportwagen",
-    "race": "Rennwagen",
     "classic": "Klassiker",
     "openwheel": "Formelwagen",
     "prototype": "Prototyp",

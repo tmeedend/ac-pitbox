@@ -4,7 +4,8 @@ use crate::testutil::TempDir;
 use rusqlite::Connection;
 
 /// A library of cars under a config folder whose taxonomy overlay makes a
-/// `kart` family of the tag `#kart`.
+/// `hobby` family of the tag `#kart` (the shipped `kart` family is not the
+/// user's, which is what these tests tell apart).
 fn library() -> (TempDir, Connection) {
     let base = crate::testutil::temp_dir("mcp-classification");
     let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
@@ -32,7 +33,7 @@ fn library() -> (TempDir, Connection) {
     }
     let taxonomy = serde_json::json!({
         "format": 1,
-        "families": { "created": [{ "id": "kart", "icon": "kart" }], "tags": { "kart": "kart" } },
+        "families": { "created": [{ "id": "hobby", "icon": "kart" }], "tags": { "kart": "hobby" } },
         "ignored_brand_merges": ["birel>birel italia"]
     });
     std::fs::write(base.join("taxonomy.json"), taxonomy.to_string()).unwrap();
@@ -64,10 +65,10 @@ fn a_car_counts_in_the_family_its_tag_reaches() {
     let kart = o
         .car_families
         .iter()
-        .find(|f| f.id == "kart")
+        .find(|f| f.id == "hobby")
         .expect("the user's family is listed");
     assert_eq!(kart.cars, 2, "both karts reach it, the odd car does not");
-    assert_eq!(kart.name, "Kart", "a family without a name shows its id, capitalised");
+    assert_eq!(kart.name, "Hobby", "a family without a name shows its id, capitalised");
 }
 
 /// MCP§9 (5.1): the family table says what is the user's and what is
@@ -89,7 +90,7 @@ fn the_family_table_tells_the_users_from_the_shipped() {
         .entries
         .items
         .iter()
-        .find(|e| e.id.as_deref() == Some("kart"))
+        .find(|e| e.id.as_deref() == Some("hobby"))
         .unwrap();
     assert_eq!(kart.origin, "user", "made by the user");
     assert_eq!(kart.tags, vec!["kart".to_string()], "its tags");
@@ -192,4 +193,36 @@ fn reading_the_classification_writes_nothing() {
         let _ = list_unresolved(ctx, PageRequest::default());
     });
     assert_eq!(before, count(), "no file created by a read");
+}
+
+/// TAXO§3.2: the families the catalogue ships catch their tags for everybody -
+/// a car tagged `#kart`, `#bike` or `#suv` lands in its family with no overlay
+/// of the user's at all - and Street and Race are no longer families.
+#[test]
+fn the_shipped_catalogue_files_a_tag_in_its_family() {
+    let rules = crate::rules::default_rules();
+    let family = |tag: &str| families_of(&rules, &[tag.to_string()]);
+    for (tag, id) in [
+        ("#kart", "kart"),
+        ("#bike", "misc"),
+        ("#suv", "offroad"),
+        ("#nascar", "stockcar"),
+        ("#cup", "cup"),
+        ("#wangan", "tuner"),
+        ("#trans am", "muscle"),
+        ("#drm", "touring"),
+        ("#group 4", "gt"),
+        ("#hatchback", "hatchback"),
+        ("#hypercars", "supercar"),
+    ] {
+        assert_eq!(family(tag), [id], "{tag} is filed in {id}");
+    }
+    for tag in ["#street", "#race", "#gt"] {
+        assert!(family(tag).is_empty(), "{tag} alone belongs to no family");
+    }
+    let ids: Vec<&str> = rules.car.category_families.iter().map(|f| f.id.as_str()).collect();
+    assert!(
+        !ids.contains(&"street") && !ids.contains(&"race"),
+        "Street and Race are retired: {ids:?}"
+    );
 }

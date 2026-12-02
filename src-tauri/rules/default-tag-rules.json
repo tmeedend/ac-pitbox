@@ -15,6 +15,11 @@
   "car": {
     "brand_fix": [
       {
+        "id": "pitbox.brand.abflug",
+        "name_contains": "abflug",
+        "set_brand": "Toyota"
+      },
+      {
         "id": "pitbox.brand.lanzo",
         "name_contains": "lanzo",
         "set_brand": "Lamborghini"
@@ -272,6 +277,22 @@
     ],
     "name_to_tag": [
       {
+        "id": "pitbox.name.cup",
+        "name_contains": "cup",
+        "whole_word": true,
+        "add": [
+          "#cup"
+        ]
+      },
+      {
+        "id": "pitbox.name.tuned",
+        "name_contains": "tuned",
+        "whole_word": true,
+        "add": [
+          "#tuned"
+        ]
+      },
+      {
         "id": "pitbox.name.gt-ferruccio",
         "name_contains": "gt ferruccio",
         "add": [
@@ -403,8 +424,7 @@
         ],
         "set_class": null,
         "add": [
-          "#rally",
-          "group 4"
+          "#rally"
         ]
       },
       {
@@ -426,7 +446,6 @@
         ],
         "set_class": "race",
         "add": [
-          "#rally",
           "group a"
         ]
       },
@@ -847,7 +866,6 @@
           "#lmgt",
           "gt1",
           "gt",
-          "vintage",
           "endurance"
         ]
       },
@@ -963,8 +981,7 @@
           "gra"
         ],
         "to": [
-          "#rally",
-          "group 3"
+          "group a"
         ]
       },
       {

@@ -2192,9 +2192,7 @@
     "writeFailedTablesBody": "Las columnas de tus tablas (mostradas, orden, anchos) no se están guardando: volverán a como estaban en el próximo arranque."
   },
   "families": {
-    "street": "Calle",
     "sportscars": "Deportivo",
-    "race": "Carreras",
     "classic": "Clásico",
     "openwheel": "Monoplaza",
     "prototype": "Prototipo",

@@ -1,70 +1,12 @@
 {
   "families": [
     {
-      "id": "street",
-      "icon": "street",
-      "tags": [
-        "street",
-        "stock",
-        "super street",
-        "trackday",
-        "tuned",
-        "hot hatchback",
-        "touge",
-        "wangan",
-        "shutoko",
-        "suv",
-        "van"
-      ]
-    },
-    {
       "id": "sportscars",
       "icon": "sports",
       "tags": [
         "sportscars",
         "sportscar",
-        "small sports",
-        "supercars",
-        "supercar",
-        "hypercars",
-        "hypercar",
-        "hypercars r",
-        "muscle",
-        "bigblock"
-      ]
-    },
-    {
-      "id": "race",
-      "icon": "race",
-      "tags": [
-        "race",
-        "racing",
-        "gt",
-        "gt1",
-        "gt2",
-        "gt3",
-        "gt4",
-        "gte-gt3",
-        "lm-gte",
-        "lmgt",
-        "gt500",
-        "n-gt",
-        "touring",
-        "90s touring",
-        "dtm",
-        "btcc",
-        "tcr",
-        "drm",
-        "cup",
-        "tt cup",
-        "porsche cup",
-        "global cup",
-        "458challenge",
-        "trans am",
-        "nascar",
-        "group 3",
-        "group 4",
-        "group 5"
+        "small sports"
       ]
     },
     {
@@ -151,6 +93,154 @@
       "tags": [
         "traffic",
         "traffic-jp"
+      ]
+    },
+    {
+      "id": "muscle",
+      "icon": "muscle",
+      "tags": [
+        "bigblock",
+        "muscle",
+        "muscle car",
+        "muscle cars",
+        "trans am",
+        "trans-am",
+        "transam"
+      ]
+    },
+    {
+      "id": "supercar",
+      "icon": "supercar",
+      "tags": [
+        "hypercar",
+        "hypercars",
+        "hypercars r",
+        "supercar",
+        "supercars"
+      ]
+    },
+    {
+      "id": "touring",
+      "icon": "touring",
+      "tags": [
+        "90s touring",
+        "btcc",
+        "drm",
+        "dtm",
+        "group 5",
+        "group a",
+        "group5",
+        "super touring",
+        "tcr",
+        "touring",
+        "wtcr"
+      ]
+    },
+    {
+      "id": "offroad",
+      "icon": "offroad",
+      "tags": [
+        "buggy",
+        "off-road",
+        "offroad",
+        "pick-up",
+        "pickup",
+        "suv"
+      ]
+    },
+    {
+      "id": "kart",
+      "icon": "kart",
+      "tags": [
+        "go-kart",
+        "gokart",
+        "kart",
+        "karting",
+        "karts"
+      ]
+    },
+    {
+      "id": "misc",
+      "icon": "misc",
+      "tags": [
+        "aircraft",
+        "bike",
+        "bikes",
+        "lawnmower",
+        "moto",
+        "motorbike",
+        "motorcycle",
+        "motorcycles",
+        "mower",
+        "plane",
+        "sim racer",
+        "simracer",
+        "tractor"
+      ]
+    },
+    {
+      "id": "gt",
+      "icon": "race",
+      "tags": [
+        "group 3",
+        "group 4",
+        "group3",
+        "group4",
+        "gt1",
+        "gt2",
+        "gt3",
+        "gt4",
+        "gt500",
+        "gte-gt3",
+        "lm-gte",
+        "lmgt",
+        "n-gt",
+        "ngt"
+      ]
+    },
+    {
+      "id": "hatchback",
+      "icon": "street",
+      "tags": [
+        "hatchback",
+        "hot hatch",
+        "hot hatchback",
+        "hothatch"
+      ]
+    },
+    {
+      "id": "cup",
+      "icon": "cup",
+      "tags": [
+        "458challenge",
+        "cup",
+        "global cup",
+        "porsche cup",
+        "tt cup"
+      ]
+    },
+    {
+      "id": "stockcar",
+      "icon": "stockcar",
+      "tags": [
+        "arca",
+        "nascar",
+        "stock car",
+        "stockcar"
+      ]
+    },
+    {
+      "id": "tuner",
+      "icon": "tuner",
+      "tags": [
+        "shutoko",
+        "street-spec",
+        "streetspec",
+        "super street",
+        "touge",
+        "tuned",
+        "tuning",
+        "wangan"
       ]
     }
   ],

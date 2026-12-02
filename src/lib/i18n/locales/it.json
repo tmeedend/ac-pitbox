@@ -2192,9 +2192,7 @@
     "writeFailedTablesBody": "Le colonne delle tue tabelle (mostrate, ordine, larghezze) non vengono salvate: al prossimo avvio torneranno come prima."
   },
   "families": {
-    "street": "Stradale",
     "sportscars": "Sportiva",
-    "race": "Corsa",
     "classic": "Classica",
     "openwheel": "Monoposto",
     "prototype": "Prototipo",

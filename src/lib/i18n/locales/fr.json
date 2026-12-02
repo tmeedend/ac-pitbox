@@ -2271,9 +2271,7 @@
     "writeFailedTablesBody": "Les colonnes de vos tableaux (affichées, ordre, largeurs) ne sont pas enregistrées : elles reviendront comme avant au prochain démarrage."
   },
   "families": {
-    "street": "Route",
     "sportscars": "Sportive",
-    "race": "Course",
     "classic": "Classique",
     "openwheel": "Monoplace",
     "prototype": "Prototype",

@@ -2271,9 +2271,7 @@
     "writeFailedTablesBody": "The columns of your tables (shown, order, widths) are not being saved: they will come back as before at the next start."
   },
   "families": {
-    "street": "Street",
     "sportscars": "Sportscar",
-    "race": "Race",
     "classic": "Classic",
     "openwheel": "Open-wheel",
     "prototype": "Prototype",

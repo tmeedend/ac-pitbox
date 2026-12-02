@@ -2192,9 +2192,7 @@
     "writeFailedTablesBody": "As colunas das suas tabelas (exibidas, ordem, larguras) não estão sendo salvas: elas voltarão como antes na próxima inicialização."
   },
   "families": {
-    "street": "Rua",
     "sportscars": "Esportivo",
-    "race": "Corrida",
     "classic": "Clássico",
     "openwheel": "Monoposto",
     "prototype": "Protótipo",

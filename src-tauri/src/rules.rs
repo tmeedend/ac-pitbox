@@ -868,7 +868,7 @@ mod tests {
     #[test]
     fn embedded_seed_has_category_families() {
         let fams = default_rules().car.category_families;
-        assert!(fams.iter().any(|f| f.id == "race"), "shipped families present");
+        assert!(fams.iter().any(|f| f.id == "gt"), "shipped families present");
         assert!(fams.iter().all(|f| !f.tags.is_empty()), "no family without a tag");
     }
 
