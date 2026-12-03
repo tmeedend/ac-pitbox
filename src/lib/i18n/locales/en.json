@@ -1359,7 +1359,6 @@
     "nameToTagHint": "If the name contains X → add tag(s).",
     "classFixTitle": "Class normalization",
     "yearToTagTitle": "Guess from the year",
-    "yearToTagHint": "A known year wins over the tags.",
     "yearBefore": "year before {year}",
     "yearUnknown": "no year · {tags}",
     "classFixHint": "The ui's \"class\" value → race/street class + derived tags.",

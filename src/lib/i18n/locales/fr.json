@@ -1359,7 +1359,6 @@
     "nameToTagHint": "Si le nom contient X → ajouter tag(s).",
     "classFixTitle": "Normalisation de classe",
     "yearToTagTitle": "Déduire de l'année",
-    "yearToTagHint": "Une année connue l'emporte sur les tags.",
     "yearBefore": "année avant {year}",
     "yearUnknown": "sans année · {tags}",
     "classFixHint": "Valeur de « class » du ui → classe race/street + tags déduits.",

@@ -263,7 +263,6 @@
     brand_fix: "rules.brandFixHint",
     name_to_tag: "rules.nameToTagHint",
     class_fix: "rules.classFixHint",
-    year_to_tag: "rules.yearToTagHint",
     car_tag_merge: "rules.tagMergeHint",
     track_tag_merge: "rules.tagMergeHint",
   };
