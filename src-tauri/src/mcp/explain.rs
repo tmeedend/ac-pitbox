@@ -160,107 +160,184 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
     let decision = overlay::get_category_decision(ctx.conn, &m.id_interne).map_err(ToolError::internal)?;
     let read = crate::harmonize::read_and_compute(ctx.conn, ctx.cfg, &loaded.rules, &m);
     let secs = sections(&loaded);
-    let shipped = shipped_ids(&loaded);
 
-    let mut values = Vec::new();
-    let mut rules_fired = Vec::new();
-    match &read {
-        None => {
-            values.push(trace("brand", m.brand.as_deref(), "stored"));
-            values.push(trace("class", m.car_class.as_deref(), "stored"));
-            values.push(trace("category", m.category.as_deref(), "stored"));
-            values.push(trace("country", m.country.as_deref(), "stored"));
-        }
+    let (mut values, rules_fired) = match &read {
+        None => (stored_traces(&m), Vec::new()),
         Some((ui, h)) => {
-            rules_fired = h
-                .fired
-                .iter()
-                .map(|id| RuleRef {
-                    id: short(id),
-                    section: secs.get(id).copied().unwrap_or("track_category"),
-                    origin: if shipped.contains(id) || id.starts_with("track-category:") {
-                        "catalog"
-                    } else {
-                        "user"
-                    },
-                })
-                .collect();
-
-            let mut brand = trace("brand", m.brand.as_deref(), "rule");
-            brand.rules = fired_in(&h.fired, &secs, &["brand_fix"]);
-            if brand.rules.is_empty() || h.brand.is_none() {
-                let aliased = ui
-                    .brand
-                    .as_deref()
-                    .is_some_and(|b| loaded.rules.brand_aliases.contains_key(&b.trim().to_lowercase()));
-                (brand.source, brand.raw) = from_raw(ui.brand.as_deref(), m.brand.as_deref(), aliased);
-                brand.rules.clear();
-            }
-            values.push(brand);
-
-            let mut class = trace("class", m.car_class.as_deref(), "rule");
-            class.rules = fired_in(&h.fired, &secs, &["class_fix"]);
-            if class.rules.is_empty() || h.car_class.is_none() {
-                (class.source, class.raw) = from_raw(ui.class.as_deref(), m.car_class.as_deref(), false);
-                class.rules.clear();
-            }
-            values.push(class);
-
-            let mut category = trace(
-                "category",
-                m.category.as_deref(),
-                if m.category.is_some() { "rule" } else { "other" },
-            );
-            category.rules = fired_in(
-                &h.fired,
-                &secs,
-                &[
-                    "car_tag_merge",
-                    "name_to_tag",
-                    "class_fix",
-                    "year_to_tag",
-                    "track_tag_merge",
-                ],
-            );
-            if let Some(f) = forced.filter(|_| is_car) {
-                category.source = "manual";
-                category.value = short_opt(Some(f));
-                category.rules_gave = short_opt(h.category.as_deref());
-            }
-            values.push(category);
-
-            let mut country = trace("country", m.country.as_deref(), "other");
-            let aliased = ui
-                .country
-                .as_deref()
-                .is_some_and(|c| loaded.rules.country_aliases.map.contains_key(&crate::rules::fold(c)));
-            (country.source, country.raw) = from_raw(ui.country.as_deref(), m.country.as_deref(), aliased);
-            if ui.country.as_deref().is_none_or(|c| c.trim().is_empty()) && h.country.is_some() {
-                country.source = "rule";
-            }
-            values.push(country);
-
-            let year = trace("year", m.year.map(|y| y.to_string()).as_deref(), "raw");
-            values.push(Trace {
-                source: if ui.year == m.year { "raw" } else { "other" },
-                raw: (ui.year != m.year).then(|| ui.year.map(|y| y.to_string()).unwrap_or_default()),
-                ..year
-            });
+            let seen = Seen {
+                m: &m,
+                ui,
+                h,
+                secs: &secs,
+                loaded: &loaded,
+            };
+            let values = vec![
+                seen.brand(),
+                seen.class(),
+                seen.category(forced.filter(|_| is_car)),
+                seen.country(),
+                seen.year(),
+            ];
+            (values, rule_refs(h, &secs, &shipped_ids(&loaded)))
         }
-    }
+    };
     if !is_car {
-        for (field, list) in decision
-            .iter()
-            .flat_map(|d| [("categories_added", &d.added), ("categories_removed", &d.removed)])
-        {
-            if !list.is_empty() {
-                let joined = list.join(" ");
-                values.push(trace(field, Some(&joined), "manual"));
-            }
+        values.extend(track_category_traces(&m, decision.as_ref()));
+    }
+    let families = if is_car {
+        families_of(&loaded.rules, &family_tags_of(&m, forced))
+    } else {
+        Vec::new()
+    };
+    Ok(Explanation {
+        id: m.id_interne.clone(),
+        kind: m.kind.clone(),
+        raw_available: read.is_some(),
+        values,
+        tags: tag_traces(&m),
+        families,
+        rules_fired,
+    })
+}
+
+/// Without the mod's `ui_*.json` to read, only what is stored can be told.
+fn stored_traces(m: &overlay::ModRow) -> Vec<Trace> {
+    vec![
+        trace("brand", m.brand.as_deref(), "stored"),
+        trace("class", m.car_class.as_deref(), "stored"),
+        trace("category", m.category.as_deref(), "stored"),
+        trace("country", m.country.as_deref(), "stored"),
+    ]
+}
+
+fn rule_refs(
+    h: &crate::rules::Harmonized,
+    secs: &BTreeMap<String, &'static str>,
+    shipped: &BTreeSet<String>,
+) -> Vec<RuleRef> {
+    h.fired
+        .iter()
+        .map(|id| RuleRef {
+            id: short(id),
+            section: secs.get(id).copied().unwrap_or("track_category"),
+            origin: if shipped.contains(id) || id.starts_with("track-category:") {
+                "catalog"
+            } else {
+                "user"
+            },
+        })
+        .collect()
+}
+
+/// What a mod's file said and what the rules made of it: one value each.
+struct Seen<'a> {
+    m: &'a overlay::ModRow,
+    ui: &'a crate::uijson::UiInfo,
+    h: &'a crate::rules::Harmonized,
+    secs: &'a BTreeMap<String, &'static str>,
+    loaded: &'a Loaded,
+}
+
+impl Seen<'_> {
+    fn brand(&self) -> Trace {
+        let (m, ui, h) = (self.m, self.ui, self.h);
+        let mut brand = trace("brand", m.brand.as_deref(), "rule");
+        brand.rules = fired_in(&h.fired, self.secs, &["brand_fix"]);
+        if brand.rules.is_empty() || h.brand.is_none() {
+            let aliased = ui
+                .brand
+                .as_deref()
+                .is_some_and(|b| self.loaded.rules.brand_aliases.contains_key(&b.trim().to_lowercase()));
+            (brand.source, brand.raw) = from_raw(ui.brand.as_deref(), m.brand.as_deref(), aliased);
+            brand.rules.clear();
         }
-        values.push(trace("categories", Some(&m.categories.join(" ")), "rule"));
+        brand
     }
 
+    fn class(&self) -> Trace {
+        let (m, ui, h) = (self.m, self.ui, self.h);
+        let mut class = trace("class", m.car_class.as_deref(), "rule");
+        class.rules = fired_in(&h.fired, self.secs, &["class_fix"]);
+        if class.rules.is_empty() || h.car_class.is_none() {
+            (class.source, class.raw) = from_raw(ui.class.as_deref(), m.car_class.as_deref(), false);
+            class.rules.clear();
+        }
+        class
+    }
+
+    /// `forced`: the category the user chose for this car, if any.
+    fn category(&self, forced: Option<&str>) -> Trace {
+        let (m, h) = (self.m, self.h);
+        let mut category = trace(
+            "category",
+            m.category.as_deref(),
+            if m.category.is_some() { "rule" } else { "other" },
+        );
+        category.rules = fired_in(
+            &h.fired,
+            self.secs,
+            &[
+                "car_tag_merge",
+                "name_to_tag",
+                "class_fix",
+                "year_to_tag",
+                "track_tag_merge",
+            ],
+        );
+        if let Some(f) = forced {
+            category.source = "manual";
+            category.value = short_opt(Some(f));
+            category.rules_gave = short_opt(h.category.as_deref());
+        }
+        category
+    }
+
+    fn country(&self) -> Trace {
+        let (m, ui, h) = (self.m, self.ui, self.h);
+        let mut country = trace("country", m.country.as_deref(), "other");
+        let aliased = ui.country.as_deref().is_some_and(|c| {
+            self.loaded
+                .rules
+                .country_aliases
+                .map
+                .contains_key(&crate::rules::fold(c))
+        });
+        (country.source, country.raw) = from_raw(ui.country.as_deref(), m.country.as_deref(), aliased);
+        if ui.country.as_deref().is_none_or(|c| c.trim().is_empty()) && h.country.is_some() {
+            country.source = "rule";
+        }
+        country
+    }
+
+    fn year(&self) -> Trace {
+        let (m, ui) = (self.m, self.ui);
+        let year = trace("year", m.year.map(|y| y.to_string()).as_deref(), "raw");
+        Trace {
+            source: if ui.year == m.year { "raw" } else { "other" },
+            raw: (ui.year != m.year).then(|| ui.year.map(|y| y.to_string()).unwrap_or_default()),
+            ..year
+        }
+    }
+}
+
+/// A track's categories: the user's additions and removals, then the result.
+fn track_category_traces(m: &overlay::ModRow, decision: Option<&overlay::CategoryDecision>) -> Vec<Trace> {
+    let mut out = Vec::new();
+    for (field, list) in decision
+        .iter()
+        .flat_map(|d| [("categories_added", &d.added), ("categories_removed", &d.removed)])
+    {
+        if !list.is_empty() {
+            let joined = list.join(" ");
+            out.push(trace(field, Some(&joined), "manual"));
+        }
+    }
+    out.push(trace("categories", Some(&m.categories.join(" ")), "rule"));
+    out
+}
+
+/// Every tag once, from the strongest source: the user's, the mod's, a rule's.
+fn tag_traces(m: &overlay::ModRow) -> Vec<TagTrace> {
     let mut tags = Vec::new();
     let mut seen = BTreeSet::new();
     let origins: [(&Vec<String>, &'static str); 3] = [
@@ -275,20 +352,7 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
             }
         }
     }
-    let families = if is_car {
-        families_of(&loaded.rules, &family_tags_of(&m, forced))
-    } else {
-        Vec::new()
-    };
-    Ok(Explanation {
-        id: m.id_interne.clone(),
-        kind: m.kind.clone(),
-        raw_available: read.is_some(),
-        values,
-        tags,
-        families,
-        rules_fired,
-    })
+    tags
 }
 
 // --- list_rules --------------------------------------------------------------------
