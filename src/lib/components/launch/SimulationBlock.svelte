@@ -17,13 +17,13 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { appliedRates } from "$lib/launch/wearRates";
+  import { SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
 
   let { setup }: { setup: RaceSetup } = $props();
 
   // Wear and fuel following the time multiplier (SESSION§3.3): the slider
   // keeps the driver's base, the value beside it says what the game gets.
   const rates = $derived(appliedRates(setup));
-  const shown = (base: number, applied: number) => (rates.factor > 1 ? `${base}% → ${applied}%` : `${base}%`);
   /** AI cars do not reliably pit for tyres or fuel: in a race, a sped-up wear
    * can leave them on bald tyres or dry. Said, not prevented. */
   const aiWarning = $derived(rates.factor > 1 && setup.session_type === "race" && setup.opponents.length > 0);
@@ -36,30 +36,16 @@
   <header class="blk-h"><span class="blk-t">{t("launch.simulationLabel")}</span></header>
   <div class="blk-b">
     <div class="opt-row">
-      <Slider
-        label={t("launch.damageLabel")}
-        value={setup.damage}
-        min={0}
-        max={100}
-        display="{setup.damage}%"
-        oninput={(v) => (setup.damage = v)}
-      />
-      <Slider
-        label={t("launch.fuelLabel")}
-        value={setup.fuel_rate}
-        min={0}
-        max={200}
-        display={shown(setup.fuel_rate, rates.fuel)}
-        oninput={(v) => (setup.fuel_rate = v)}
-      />
-      <Slider
-        label={t("launch.tyreLabel")}
-        value={setup.tyre_wear}
-        min={0}
-        max={200}
-        display={shown(setup.tyre_wear, rates.tyre)}
-        oninput={(v) => (setup.tyre_wear = v)}
-      />
+      {#each SIMULATION_RATES as r (r.key)}
+        <Slider
+          label={t(r.label)}
+          value={setup[r.key]}
+          min={0}
+          max={r.max}
+          display={rateDisplay(r, setup[r.key], rates)}
+          oninput={(v) => (setup[r.key] = v)}
+        />
+      {/each}
     </div>
     <!-- Three ticks on one line: what the simulation starts from and what it
          forgives. The ideal line joined them when the driving aids left —
