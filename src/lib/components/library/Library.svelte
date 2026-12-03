@@ -40,20 +40,14 @@
   import { bigPictureView } from "$lib/shell/bigpicture.svelte";
   import { withoutBrand } from "$lib/library/displayName";
   import ModIdentity from "./ModIdentity.svelte";
-  import { moveFocus } from "$lib/shell/gamepadNav";
-  import { registerModNav } from "$lib/shell/screenActions";
+  import { isTypingTarget, useSheetNavigation } from "$lib/library/sheetNav.svelte";
   import { libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { cardImage, getPreferredSkin, getPreferredLayout, thumbnailSkinId } from "$lib/preferred";
   import { hasCorrectionsToReview } from "$lib/detail/correctionsState.svelte";
   import { isPlayable } from "$lib/library/showcase.svelte";
   import { sessionFallback } from "$lib/library/sessionFallback";
-  import {
-    enqueueGridThumbs,
-    carPicture,
-    wantsGridThumb,
-    requestFrozenThumb,
-    requestGridThumb,
-  } from "$lib/gridthumbs/gridThumbs.svelte";
+  import { carPicture, wantsGridThumb } from "$lib/gridthumbs/gridThumbs.svelte";
+  import { CardThumbs, queueBehind } from "$lib/gridthumbs/cardThumbs";
   import { gridThumbsOn, presetFor, renderTemplate } from "$lib/gridthumbs/gridThumbPrefs.svelte";
   import { buildModContextItems, type ModContextItem } from "$lib/library/modContextActions";
   import { canRenderInGame, requestInGame, type InGameCar } from "$lib/gridthumbs/inGame.svelte";
@@ -215,143 +209,44 @@
     saveColumnsPrefs(kind, next);
   }
 
-  // --- Vignettes régénérées : demandées à la visibilité (GRILLE§5.4) ---
+  // --- Regenerated thumbnails (GRILLE§5.4), asked for by `CardThumbs` ---
   //
-  // **Pas au chargement de la liste.** Trois cents conversions demandées d'un
-  // coup, c'est cinq minutes de travail pour des cartes que personne ne
-  // regarde ; demandées à l'entrée dans le champ de vision, la bibliothèque se
-  // normalise pendant qu'on l'utilise. Un seul observateur pour toute la
-  // grille : un par carte coûterait trois cents abonnements pour la même
-  // information.
-  // **Le preset suit la densité de la grille** (SPEC-grille FMOD§6bis). La densité
-  // est déjà une déclaration d'intention : passer en dense, c'est dire « je
-  // cherche » ; passer en confortable, c'est dire « je regarde ». Y accrocher le
-  // style n'ajoute donc pas un réglage, ça donne un second sens à un contrôle
-  // qui le portait déjà.
-  //
-  // Les deux jeux d'images coexistent sur disque, donc rebasculer est
-  // instantané une fois les deux produits — c'est le balayage qui garde les
-  // images de tous les presets vivants qui rend ça vrai.
+  // **The preset follows the grid's density** (FMOD§6bis). The density is
+  // already a statement of intent: switching to dense says "I am looking for
+  // something", to comfortable "I am looking at them". Hanging the style on it
+  // adds no setting, it gives a second meaning to a control that already had
+  // one. Both sets of images coexist on disk, so switching back is instant
+  // once both are made - the sweep that keeps every preset's images alive is
+  // what makes that true.
   const preset = $derived(presetFor(shown === "comfortable" ? "comfortable" : "dense"));
   /** Le gabarit tel qu'il part au rendu : les valeurs du preset **plus son
    * mat**, que le fond cuit d'un preset comme Officiel reprend. */
   const template = $derived(renderTemplate(preset));
-
-  /** `frozen`: a car in the showcase, whose thumbnail is looked up in its
-   * skeleton and never rendered (ESPACE§3.3). */
-  type ThumbWant = { car: string; skin: string | null; name: string; want: boolean; frozen: boolean };
-  const wanted = new WeakMap<Element, ThumbWant>();
-  let visibility: IntersectionObserver | null = null;
-
-  /** The cards on screen (and just around it), for what must be asked again
-   * when the template changes: the observer does not fire again for a card
-   * that stays visible. */
-  const onScreen = new Set<Element>();
-
-  function requestFor(want: ThumbWant) {
-    if (want.frozen) requestFrozenThumb(preset.id, template, want.car);
-    else if (want.want) requestGridThumb(template, want.car, want.skin, want.name);
-  }
-
-  function whenVisible(node: HTMLElement, want: ThumbWant) {
-    // `IntersectionObserver` manque dans certains contextes de test : son
-    // absence doit coûter le tri par visibilité, jamais l'écran — une carte
-    // attend sa vignette sans montrer sa photo, elle doit donc la demander.
-    if (typeof IntersectionObserver === "undefined") {
-      requestFor(want);
-      return;
-    }
-    visibility ??= new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) {
-            onScreen.delete(entry.target);
-            continue;
-          }
-          onScreen.add(entry.target);
-          const target = wanted.get(entry.target);
-          if (target) requestFor(target);
-        }
-      },
-      // Un peu avant le bord : la vignette d'une carte qui arrive a une
-      // chance d'être là quand elle arrive vraiment.
-      { rootMargin: "300px" },
-    );
-    wanted.set(node, want);
-    visibility.observe(node);
-    return {
-      update(next: ThumbWant) {
-        const previous = wanted.get(node);
-        wanted.set(node, next);
-        // Another livery, or a card that now wants a thumbnail: asked again
-        // if it is on screen — the observer will not fire for it.
-        const changed = !previous || previous.car !== next.car || previous.skin !== next.skin || previous.want !== next.want;
-        if (changed && onScreen.has(node)) requestFor(next);
-      },
-      destroy() {
-        visibility?.unobserve(node);
-        onScreen.delete(node);
-        wanted.delete(node);
-      },
-    };
-  }
-
-  // A new template (density switched, preset applied): the cards on screen ask
-  // for their thumbnail under it at once, instead of waiting for the
-  // background pass while showing nothing.
+  const thumbs = new CardThumbs(() => ({ preset, template }));
   $effect(() => {
     void template;
-    untrack(() => {
-      for (const node of onScreen) {
-        const want = wanted.get(node);
-        if (want) requestFor(want);
-      }
-    });
+    untrack(() => thumbs.refreshOnScreen());
   });
+  onDestroy(() => thumbs.dispose());
 
-  onDestroy(() => {
-    visibility?.disconnect();
-    visibility = null;
-  });
-
-  // **Et tout le reste derrière**, une fois la liste filtrée connue (§5).
-  // Sans cette seconde moitié, la génération ne produirait que ce qu'on a
-  // regardé : le travail n'aurait pas de fin, et la tâche de fond pas de
-  // dénominateur — sa file se viderait à chaque arrêt du défilement. Les
-  // cartes visibles, elles, continuent de passer devant.
-  //
-  // `untrack` sur la mise en file : elle lit le cache des vignettes, qui est un
-  // `$state` que la génération réécrit à chaque image — sans lui, cet effet se
-  // redéclencherait trois cents fois pour trois cents vignettes.
+  // `untrack` around the queueing: it reads the thumbnail cache, a `$state`
+  // that generation rewrites at every image - without it, this effect would
+  // run again three hundred times for three hundred thumbnails.
   $effect(() => {
     if (!isCar || !gridThumbsOn()) return;
     const list = filtered;
-    const wanted = template;
-    // « Laisser le contenu de base tel quel » : les voitures Kunos ont déjà
-    // exactement le rendu qu'un preset qui les imite produirait, donc les
-    // régénérer coûte trois minutes pour un résultat identique. Avec un preset
-    // qui cherche l'homogénéité, au contraire, les sauter ruine ce qu'on
-    // cherche — d'où une propriété du preset et non un réglage global.
-    const skipStock = preset.skipStock;
-    const presetId = preset.id;
-    // The showcase cars' frozen thumbnails, looked up here too and not only
-    // when a card enters the view: switching density changes the preset, and
-    // cards already on screen fire no new intersection (ESPACE§3.3).
-    untrack(() => {
-      for (const c of list) if (c.showcase) requestFrozenThumb(presetId, wanted, c.id_interne);
-    });
+    const [p, tpl] = [preset, template];
     untrack(() =>
-      enqueueGridThumbs(
-        wanted,
-        list
-          // A car in the showcase has no model to render: it shows what its
-          // skeleton froze (GRILLE§7), and stays out of the count.
-          .filter((c) => !c.showcase && (!skipStock || !c.is_stock))
-          .map((c) => ({
-            id: c.id_interne,
-            skin: thumbnailSkinId(c.id_interne),
-            name: cardName(c),
-          })),
+      queueBehind(
+        p,
+        tpl,
+        list.map((c) => ({
+          id_interne: c.id_interne,
+          is_stock: c.is_stock,
+          showcase: c.showcase,
+          skin: thumbnailSkinId(c.id_interne),
+          name: cardName(c),
+        })),
       ),
     );
   });
@@ -851,71 +746,8 @@
     refresh();
   });
 
-  // --- Navigation clavier/manette dans la fiche pleine page ---
-  // Mod précédent/suivant, dans l'ordre affiché (tri et filtres courants). Ne
-  // touche pas à la sélection de session (comme le double-clic qui ouvre la
-  // fiche) — juste la navigation dans la vue.
-  function navigateFull(delta: 1 | -1) {
-    // Une visionneuse plein écran ouverte par-dessus la fiche (§6.1), ou le
-    // panneau de périphérique (§7.4), consomme les entrées en exclusivité —
-    // sinon une même pression ferait défiler les images ET changer de mod.
-    if (!nav.openFull || nav.openPack || nav.inputCapture) return;
-    const ids = sorted.map((c) => c.id_interne);
-    const idx = ids.indexOf(nav.openFull);
-    if (idx === -1 || ids.length < 2) return;
-    nav.openFull = ids[(idx + delta + ids.length) % ids.length];
-  }
-
-  // Ouverte à la manette (boutons « mod précédent/suivant », §7.4bis) sans que
-  // celle-ci ait à connaître le tri courant : seule la bibliothèque le sait.
-  // Inscrite uniquement pendant qu'une fiche est ouverte — hors de là, ces
-  // boutons n'ont rien à faire.
-  $effect(() => {
-    if (!nav.openFull) return;
-    return registerModNav(navigateFull);
-  });
-
-  // Un champ de saisie garde ses flèches (déplacement du caret) — et un
-  // curseur `range` aussi, c'est un `<input>` : les réglages de l'aperçu 3D,
-  // posés sur la fiche, restent réglables au clavier.
-  function isTypingTarget(e: KeyboardEvent): boolean {
-    const t = e.target as HTMLElement | null;
-    return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-  }
-
-  const ARROW_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
-    ArrowUp: "up",
-    ArrowDown: "down",
-    ArrowLeft: "left",
-    ArrowRight: "right",
-  };
-
-  // Clavier dans la fiche pleine page (§7.4bis) :
-  // - Page préc./suiv. = mod précédent/suivant. Les flèches tenaient ce rôle
-  //   avant, et c'était le mauvais choix : elles sont l'équivalent naturel de
-  //   la croix directionnelle, donc du déplacement du curseur DANS la fiche.
-  //   Tant qu'elles changeaient de mod, rien de la fiche (skins, onglets,
-  //   boutons) n'était atteignable autrement qu'à la souris.
-  // - Flèches = déplacement du curseur, exactement comme la croix
-  //   directionnelle (`moveFocus`, partagé avec la manette : un seul
-  //   comportement, pas deux implémentations qui divergent).
-  $effect(() => {
-    function onKeydown(e: KeyboardEvent) {
-      if (!nav.openFull || nav.openPack || isTypingTarget(e) || e.ctrlKey || e.altKey || e.metaKey) return;
-      if (e.key === "PageUp") {
-        e.preventDefault();
-        navigateFull(-1);
-      } else if (e.key === "PageDown") {
-        e.preventDefault();
-        navigateFull(1);
-      } else if (ARROW_DIRS[e.key]) {
-        e.preventDefault();
-        moveFocus(ARROW_DIRS[e.key]);
-      }
-    }
-    window.addEventListener("keydown", onKeydown);
-    return () => window.removeEventListener("keydown", onKeydown);
-  });
+  // Previous/next mod and the arrows inside the full-page sheet (§7.4bis).
+  useSheetNavigation(() => sorted.map((c) => c.id_interne));
 
   // Ctrl+A = sélectionner tout **ce qui est affiché** (filtres et recherche
   // courants), jamais la bibliothèque entière. C'est le geste attendu après un
@@ -1145,7 +977,7 @@
           {@const ol = previewSrc(prefLayout?.outline ?? c.outline)}
           {@const blocked = unusableReason(c)}
           <button data-id={c.id_interne} class="card" class:unusable={blocked !== null} class:sel={effectiveId === c.id_interne && selectedIds.size === 0} class:multisel={selectedIds.has(c.id_interne)} class:session={sessionId === c.id_interne} onclick={(e) => onCardClick(c, e)} ondblclick={() => (nav.openFull = c.id_interne)} oncontextmenu={(e) => openCardContextMenu(e, c)} title={blocked ? `${t(blocked)}\n${t("library.cardTooltip")}` : t("library.cardTooltip")}>
-            <div class="thumb" use:whenVisible={{ car: c.id_interne, skin: thumbSkin, name: cardName(c), want: isCar && wantsGridThumb(preset, c), frozen: isCar && c.showcase }}>
+            <div class="thumb" use:thumbs.whenVisible={{ car: c.id_interne, skin: thumbSkin, name: cardName(c), want: isCar && wantsGridThumb(preset, c), frozen: isCar && c.showcase }}>
               {#if cardSrc}<img src={cardSrc} alt={c.display_name ?? c.id_interne} loading="lazy" />
               {:else if waiting}<!-- the disk has not answered yet -->
               {:else}<div class="noprev">{isCar ? t("library.typeCar") : t("library.typeTrack")}</div>{/if}
