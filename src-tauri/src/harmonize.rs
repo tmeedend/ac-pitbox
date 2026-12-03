@@ -743,7 +743,7 @@ mod tests {
             library_path: Some(lib),
             ..Default::default()
         };
-        let rules = rules::with_classic_year_rules(rules::default_rules());
+        let rules = rules::default_rules();
         let classic = |conn: &Connection| {
             harmonize_mod(conn, &cfg, &rules, "old_car").unwrap();
             let m = overlay::get_mod(conn, "old_car").unwrap().unwrap();

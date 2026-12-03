@@ -109,3 +109,22 @@ describe("a whole-word name rule through the form", () => {
     expect(fromForm("name_to_tag", toForm("name_to_tag", plain))).toEqual(plain);
   });
 });
+
+describe("the year rules", () => {
+  const fromYear = { id: "pitbox.category.classic-from-year", before: 1990, add: ["#classic"] };
+  const noYear = { id: "pitbox.category.classic-without-year", unknown_tagged: ["vintage", "historic"], add: ["#classic"] };
+
+  // Shipped only, no editor yet: the switch is the one gesture they have, and
+  // it is the same decision as for any other list.
+  it("switch off like any shipped rule, never as a fork", () => {
+    const off = setEnabled({}, "year_to_tag", fromYear.id, false);
+    expect(off.year_to_tag?.disabled).toEqual([fromYear.id]);
+    expect(off.year_to_tag?.forks ?? {}).toEqual({});
+  });
+
+  it("read as what they wait for and what they give, and cannot be written by a form", () => {
+    expect(toForm("year_to_tag", fromYear)).toEqual({ a: "1990", b: "#classic", c: "" });
+    expect(toForm("year_to_tag", noYear)).toEqual({ a: "vintage, historic", b: "#classic", c: "" });
+    expect(fromForm("year_to_tag", { a: "1990", b: "#classic", c: "" }), "no editor yet").toBeNull();
+  });
+});

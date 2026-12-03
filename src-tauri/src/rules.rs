@@ -678,30 +678,6 @@ pub fn apply_car(
     h
 }
 
-/// The two year rules Classic is deduced with (TAXO§7.3), as the catalogue
-/// states them - for the tests, until the promote ships them in
-/// `default-tag-rules.json`, from which they then come.
-#[cfg(test)]
-pub fn with_classic_year_rules(mut rules: Rules) -> Rules {
-    rules.car.year_to_tag = vec![
-        YearToTag {
-            id: Some("pitbox.car-year.classic".into()),
-            before: Some(1990),
-            unknown_tagged: Vec::new(),
-            add: vec!["#classic".into()],
-        },
-        YearToTag {
-            id: Some("pitbox.car-year-unknown.classic".into()),
-            before: None,
-            unknown_tagged: ["vintage", "historic", "vintage gt", "pre-war", "prewar", "pre war"]
-                .map(String::from)
-                .to_vec(),
-            add: vec!["#classic".into()],
-        },
-    ];
-    rules
-}
-
 /// The tags a car earns from its year (TAXO§7.3). `year` is the best one known -
 /// the user's own correction, else the file's, else the game's table - and
 /// `None` only when none says: a rule of `unknown_tagged` then reads the tags,
@@ -1137,7 +1113,7 @@ mod tests {
     /// tags "vintage" is not Classic.
     #[test]
     fn a_car_is_classic_from_its_year_and_a_vintage_tag_only_without_one() {
-        let rules = with_classic_year_rules(default_rules());
+        let rules = default_rules();
         let classic = |tags: &[&str], year: Option<i64>| {
             let tags: Vec<String> = tags.iter().map(|t| t.to_string()).collect();
             let h = apply_car(&rules, &tags, "Some Car", "", false, year);

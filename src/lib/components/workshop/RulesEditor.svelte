@@ -22,9 +22,11 @@
     type RuleRow,
     type RulesOverlay,
     type RulesView,
+    type YearToTag,
   } from "$lib/workshop/rules";
   import {
     CAR_SECTIONS,
+    READ_ONLY_SECTIONS,
     addRule,
     describe,
     editRule,
@@ -236,12 +238,19 @@
     if (!row.disabled) toggle(section, row);
   }
 
+  /** What a year rule waits for, in words: the year, or its absence and the tags. */
+  const yearCondition = (r: YearToTag) =>
+    r.before != null
+      ? t("rules.yearBefore", { year: r.before })
+      : t("rules.yearUnknown", { tags: (r.unknown_tagged ?? []).join(", ") });
+
   const effectText = (n: number) => (n === 0 ? "—" : n === 1 ? t("rules.effectOne") : t("rules.effect", { count: n }));
 
   const SECTION_TITLE: Record<Section, string> = {
     brand_fix: "rules.brandFixTitle",
     name_to_tag: "rules.nameToTagTitle",
     class_fix: "rules.classFixTitle",
+    year_to_tag: "rules.yearToTagTitle",
     car_tag_merge: "rules.tagMerge",
     drivetrain: "rules.fieldDrivetrain",
     aspiration: "rules.fieldAspiration",
@@ -254,6 +263,7 @@
     brand_fix: "rules.brandFixHint",
     name_to_tag: "rules.nameToTagHint",
     class_fix: "rules.classFixHint",
+    year_to_tag: "rules.yearToTagHint",
     car_tag_merge: "rules.tagMergeHint",
     track_tag_merge: "rules.tagMergeHint",
   };
@@ -318,7 +328,9 @@
       <svelte:element this={sub ? "h4" : "h3"}>
         {t(SECTION_TITLE[s])} <span class="cnt">{rows.length}</span>
       </svelte:element>
-      <button class="btn-ghost add" type="button" disabled={busy} onclick={() => startAdd(s)}>+ {t("rules.addRule")}</button>
+      {#if !READ_ONLY_SECTIONS.includes(s)}
+        <button class="btn-ghost add" type="button" disabled={busy} onclick={() => startAdd(s)}>+ {t("rules.addRule")}</button>
+      {/if}
     </div>
     {#if SECTION_HINT[s]}<p class="hint">{t(SECTION_HINT[s]!)}</p>{/if}
     {#if editing?.section === s && editing.id === null}{@render editor(s)}{/if}
@@ -334,8 +346,12 @@
               {#if row.origin !== "own"}<span class="badge">{t("rules.badgeCatalog")}</span>{/if}
               {#if row.origin === "fork"}<span class="forked" title={t("rules.forkedTitle")}>✎</span>{/if}
             </span>
-            <button type="button" class="what" ondblclick={() => startEdit(s, row)}>
-              <span class="mono from">{d.from}</span>
+            <button type="button" class="what" ondblclick={() => !READ_ONLY_SECTIONS.includes(s) && startEdit(s, row)}>
+              {#if s === "year_to_tag"}
+                <span class="from">{yearCondition(row.rule as YearToTag)}</span>
+              {:else}
+                <span class="mono from">{d.from}</span>
+              {/if}
               <span class="arrow">→</span>
               <span class="mono to">{d.to}</span>
             </button>
@@ -346,7 +362,11 @@
             <span class="masked" title={row.masked ? t("rules.maskedTitle", { count: row.masked }) : undefined}
               >{row.masked ? `⚑ ${row.masked}` : ""}</span
             >
-            <button type="button" class="more" title={t("rules.actions")} onclick={(e) => openMenu(e, s, row)}>⋮</button>
+            {#if READ_ONLY_SECTIONS.includes(s)}
+              <span class="more"></span>
+            {:else}
+              <button type="button" class="more" title={t("rules.actions")} onclick={(e) => openMenu(e, s, row)}>⋮</button>
+            {/if}
           </div>
         {/if}
       {:else}

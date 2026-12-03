@@ -1358,6 +1358,10 @@
     "nameToTagTitle": "Name → tag",
     "nameToTagHint": "If the name contains X → add tag(s).",
     "classFixTitle": "Class normalization",
+    "yearToTagTitle": "Guess from the year",
+    "yearToTagHint": "A known year wins over the tags.",
+    "yearBefore": "year before {year}",
+    "yearUnknown": "no year · {tags}",
     "classFixHint": "The ui's \"class\" value → race/street class + derived tags.",
     "noneOption": "— none —",
     "specsExtractionTitle": "Tech sheet extraction",
@@ -2483,6 +2487,7 @@
     "list": {
       "brand_fix": "Brand",
       "name_to_tag": "Name → tag",
+      "year_to_tag": "Year",
       "class_fix": "Class",
       "tag_merge": "Tag merge",
       "drivetrain": "Drivetrain",

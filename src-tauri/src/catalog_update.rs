@@ -931,8 +931,19 @@ mod tests {
                 ("a_gt3", "race", r#""gt3""#),
                 ("a_suv", "street", r#""suv""#),
                 ("a_plain", "street", r#""rwd""#),
+                ("a_old", "street", r#""rwd""#),
+                ("a_recent_vintage", "race", r#""vintage""#),
             ],
         );
+        // A 1967 car no tag calls vintage enters Classic; a 2003 one tagged
+        // vintage leaves it (TAXO§7.3).
+        for (id, year) in [("a_old", 1967), ("a_recent_vintage", 2003)] {
+            conn.execute(
+                "UPDATE mods SET year = ?1 WHERE id_interne = ?2",
+                rusqlite::params![year, id],
+            )
+            .unwrap();
+        }
         let config = base.join("config");
         std::fs::create_dir_all(&config).unwrap();
         let published = crate::catalog_replay::published_texts();
@@ -963,8 +974,8 @@ mod tests {
         moved.sort();
         assert_eq!(
             moved,
-            ["a_gt3", "a_suv"],
-            "the cars the new families took, and not the plain one"
+            ["a_gt3", "a_old", "a_recent_vintage", "a_suv"],
+            "the cars the new families took and the year moved, and not the plain one"
         );
         let family = |list: &[Change], id: &str| list.iter().find(|c| c.list == "family" && c.key == id).cloned();
         let gt = family(&report.changes.added, "gt").expect("GT is announced, one line");
@@ -977,6 +988,16 @@ mod tests {
         let street = family(&report.changes.retired, "street").expect("Street is retired, one line");
         assert!(street.tags.iter().all(|t| t.starts_with('−')), "its tags leave with it");
         assert!(family(&report.changes.retired, "race").is_some(), "Race is retired too");
+        let classic = family(&report.changes.corrected, "classic").expect("Classic is a modified family, one line");
+        assert_eq!(classic.mods, Some(2), "its effect: one car in, one car out");
+        assert!(
+            report
+                .changes
+                .added
+                .iter()
+                .any(|c| c.list == "year_to_tag" && c.key == "pitbox.category.classic-from-year"),
+            "the year rule is announced"
+        );
         assert_eq!(
             s.previous.as_ref().map(|p| &p.texts),
             Some(&published),
@@ -992,7 +1013,7 @@ mod tests {
         on_startup(&config, &conn, &cfg, true);
         assert_eq!(
             load_state(&config).report.map(|r| r.reclassified.len()),
-            Some(2),
+            Some(4),
             "still the one report, not replaced by a second"
         );
         // Going back classifies as the published version did, library untouched.

@@ -2920,16 +2920,18 @@ de reprendre. En cas d'écart, la spec fait foi.
       catalogue pour tous les tests qui tournent en parallèle, donc « Revenir »
       n'est pas testé de bout en bout ; le test de mise à jour rejoue le
       classement sous le catalogue précédent à la place.
-      **Classic d'après l'année (2026-12-02, TAXO§7.3), dans le catalogue, pas
-      encore promu.** Nouvelle liste de règles `year_to_tag` (crate `catalog`,
+      **Classic d'après l'année (2026-12-02, TAXO§7.3), dans le catalogue.** Nouvelle liste de règles `year_to_tag` (crate `catalog`,
       `CarRules`, surcouche, partage, MCP) : `before: 1990` pour l'année connue,
       `unknown_tagged` pour l'absence d'année ; `apply_car` et `harmonize::compute`
       reçoivent l'année, celle de la fiche (`ModRow.year` : correction à la main,
       sinon fichier, sinon table du jeu) ; enregistrer une année sur la fiche
-      re-harmonise la voiture. **Pas d'éditeur** : l'écran Règles ne montre pas
-      encore cette liste (les lignes et leurs compteurs sont dans `RulesView`,
-      le front les ignore) — à faire si l'on veut qu'un utilisateur ajoute la
-      sienne. Le seuil 1990 exclut 1990 : la Corvette ZR-1 1990, la 190E Evo II
+      re-harmonise la voiture. Les deux règles, `pitbox.category.classic-from-year`
+      et `pitbox.category.classic-without-year`, sont écrites à la main dans
+      `default-tag-rules.json` (le hash de contenu est calculé, `rules:diff`
+      ne voit rien en attente) et paraissent dans Classement › Règles (badge
+      PIT BOX, bascule, compteur). **Pas d'éditeur** : la section est en lecture
+      seule, ni ajout, ni dérivation — à faire si l'on veut qu'un utilisateur
+      ajoute la sienne. Le seuil 1990 exclut 1990 : la Corvette ZR-1 1990, la 190E Evo II
       et deux Formula RSS 1990 quittent Classic. Un tag `classic` écrit tel quel
       dans un fichier rattache toujours à la famille (même clé que `#classic`).
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,

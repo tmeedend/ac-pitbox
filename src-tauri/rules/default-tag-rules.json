@@ -595,6 +595,33 @@
         ]
       }
     ],
+    "year_to_tag": [
+      {
+        "id": "pitbox.category.classic-from-year",
+        "before": 1990,
+        "add": [
+          "#classic"
+        ]
+      },
+      {
+        "id": "pitbox.category.classic-without-year",
+        "unknown_tagged": [
+          "vintage",
+          "historic",
+          "vintage gt",
+          "vintage supercars",
+          "vintage touring",
+          "vintage racecar",
+          "vintage can am",
+          "pre-war",
+          "prewar",
+          "pre war"
+        ],
+        "add": [
+          "#classic"
+        ]
+      }
+    ],
     "tag_merge": [
       {
         "id": "pitbox.car-merge.lmdh",

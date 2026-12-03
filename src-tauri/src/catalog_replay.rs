@@ -13,9 +13,10 @@ use crate::catalog_update::{save_state, CatalogState, CatalogTexts, Seen};
 const ASKED: &str = "PITBOX_REPLAY_PUBLISHED_UPDATE";
 
 /// The catalogue of the last published version: this one's taxonomy with
-/// Street and Race back as the two catch-all families, and none of the
-/// families added since. An approximation of the published files (the rules
-/// are this build's), good enough to see the families come and go.
+/// Street and Race back as the two catch-all families, none of the families
+/// added since, Classic reading the vintage tags, and no year rule. An
+/// approximation of the published files (the other rules are this build's),
+/// good enough to see the families come and go.
 pub fn published_texts() -> CatalogTexts {
     const ADDED: [&str; 11] = [
         "muscle",
@@ -35,8 +36,22 @@ pub fn published_texts() -> CatalogTexts {
     families.retain(|f| !ADDED.contains(&f["id"].as_str().unwrap()));
     families.push(serde_json::json!({"id": "street", "icon": "street", "tags": ["street", "suv"]}));
     families.push(serde_json::json!({"id": "race", "icon": "race", "tags": ["race", "gt3"]}));
+    for f in families.iter_mut().filter(|f| f["id"] == "classic") {
+        f["tags"] = serde_json::json!([
+            "vintage",
+            "classic",
+            "historic",
+            "vintage gt",
+            "vintage supercars",
+            "vintage touring",
+            "vintage racecar",
+            "vintage can am"
+        ]);
+    }
+    let mut rules: serde_json::Value = serde_json::from_str(crate::rules::DEFAULT_RULES).unwrap();
+    rules["car"].as_object_mut().unwrap().remove("year_to_tag");
     CatalogTexts {
-        rules: crate::rules::DEFAULT_RULES.to_string(),
+        rules: rules.to_string(),
         taxonomy: tax.to_string(),
     }
 }

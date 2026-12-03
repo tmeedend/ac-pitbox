@@ -1358,6 +1358,10 @@
     "nameToTagTitle": "Nom → tag",
     "nameToTagHint": "Si le nom contient X → ajouter tag(s).",
     "classFixTitle": "Normalisation de classe",
+    "yearToTagTitle": "Déduire de l'année",
+    "yearToTagHint": "Une année connue l'emporte sur les tags.",
+    "yearBefore": "année avant {year}",
+    "yearUnknown": "sans année · {tags}",
     "classFixHint": "Valeur de « class » du ui → classe race/street + tags déduits.",
     "noneOption": "— aucune —",
     "specsExtractionTitle": "Extraction fiche technique",
@@ -2483,6 +2487,7 @@
     "list": {
       "brand_fix": "Marque",
       "name_to_tag": "Nom → tag",
+      "year_to_tag": "Année",
       "class_fix": "Classe",
       "tag_merge": "Fusion de tags",
       "drivetrain": "Transmission",

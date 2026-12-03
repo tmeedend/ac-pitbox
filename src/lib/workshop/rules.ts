@@ -32,6 +32,15 @@ export interface ClassFix {
   set_class: string | null;
   add: string[];
 }
+/** A tag a car earns from its year: `before` (the year known and earlier) or
+ * `unknown_tagged` (no year, and one of these tags). Shipped only: the screen
+ * has no editor for it yet. */
+export interface YearToTag {
+  id?: string;
+  before?: number | null;
+  unknown_tagged?: string[];
+  add: string[];
+}
 export interface ExtractionSpecs {
   drivetrain: SetRule[];
   aspiration: SetRule[];
@@ -66,6 +75,7 @@ export interface CarRules {
   brand_fix: BrandFix[];
   name_to_tag: NameToTag[];
   class_fix: ClassFix[];
+  year_to_tag: YearToTag[];
   tag_merge: TagMerge[];
   extraction_specs: ExtractionSpecs;
   extraction_country: ExtractionCountry;
@@ -118,6 +128,7 @@ export interface RulesOverlay {
   brand_fix?: ListOverlay<BrandFix>;
   name_to_tag?: ListOverlay<NameToTag>;
   class_fix?: ListOverlay<ClassFix>;
+  year_to_tag?: ListOverlay<YearToTag>;
   car_tag_merge?: ListOverlay<TagMerge>;
   drivetrain?: ListOverlay<SetRule>;
   aspiration?: ListOverlay<SetRule>;
@@ -167,6 +178,7 @@ export interface RulesView {
   brand_fix: RuleRow<BrandFix>[];
   name_to_tag: RuleRow<NameToTag>[];
   class_fix: RuleRow<ClassFix>[];
+  year_to_tag: RuleRow<YearToTag>[];
   car_tag_merge: RuleRow<TagMerge>[];
   drivetrain: RuleRow<SetRule>[];
   aspiration: RuleRow<SetRule>[];

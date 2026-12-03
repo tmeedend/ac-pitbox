@@ -16,12 +16,14 @@ import type {
   RuleRow,
   SetRule,
   TagMerge,
+  YearToTag,
 } from "./rules";
 
 export type Section =
   | "brand_fix"
   | "name_to_tag"
   | "class_fix"
+  | "year_to_tag"
   | "car_tag_merge"
   | "drivetrain"
   | "aspiration"
@@ -30,12 +32,13 @@ export type Section =
   | "gearbox"
   | "track_tag_merge";
 
-export type AnyRule = BrandFix | NameToTag | ClassFix | TagMerge | SetRule;
+export type AnyRule = BrandFix | NameToTag | ClassFix | YearToTag | TagMerge | SetRule;
 
 export const CAR_SECTIONS: Section[] = [
   "brand_fix",
   "name_to_tag",
   "class_fix",
+  "year_to_tag",
   "car_tag_merge",
   "drivetrain",
   "aspiration",
@@ -118,6 +121,9 @@ export function setCatalogOn(o: RulesOverlay, on: boolean): RulesOverlay {
   else out.catalog_off = true;
   return out;
 }
+
+/** The sections the screen only shows and switches: no editor for them yet. */
+export const READ_ONLY_SECTIONS: Section[] = ["year_to_tag"];
 
 /** Whether a row offers "restore the default". */
 export function isFork(row: RuleRow<AnyRule>): boolean {
@@ -208,6 +214,10 @@ export function toForm(s: Section, r: AnyRule): RuleForm {
       return { a: x.name_contains ?? "", b: join(x.add ?? []), c: x.whole_word ? WHOLE_WORD : "" };
     case "class_fix":
       return { a: join(x.from ?? []), b: x.set_class ?? "", c: join(x.add ?? []) };
+    case "year_to_tag": {
+      const y = r as YearToTag;
+      return { a: y.before != null ? String(y.before) : join(y.unknown_tagged ?? []), b: join(y.add), c: "" };
+    }
     case "car_tag_merge":
     case "track_tag_merge":
       return { a: join(x.from ?? []), b: join(x.to ?? []), c: "" };
@@ -222,6 +232,8 @@ export function fromForm(s: Section, f: RuleForm): AnyRule | null {
   const a = f.a.trim();
   const b = f.b.trim();
   switch (s) {
+    case "year_to_tag":
+      return null; // shipped only
     case "brand_fix":
       return a && b ? { name_contains: a.toLowerCase(), set_brand: b } : null;
     case "name_to_tag": {
