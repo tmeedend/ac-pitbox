@@ -2903,9 +2903,8 @@ de reprendre. En cas d'écart, la spec fait foi.
       Les neuf Caterham de la vitrine sans tag de règle n'en ont pas parce
       qu'aucune règle ne reconnaît leurs tags (`trackday`, `lightweight`…) ;
       33 voitures complètes sur 331 sont dans le même cas.
-      **À faire : `whole_word` visible et modifiable** dans l'éditeur de règles
-      (une case « mot entier » sur une règle de nom) ; aujourd'hui l'éditeur le
-      conserve sans l'afficher. **Effets de bord corrigés (2026-12-02)** :
+      **`whole_word` est visible et modifiable** dans l'éditeur (case « mot entier »,
+      cochée pour une règle neuve). **Effets de bord corrigés (2026-12-02)** :
       `gra` (Groupe A) n'ajoute plus `#rally` ni `group 3`, `rally gr4` n'ajoute
       plus `group 4` — sinon des Groupe 4 de rallye et des Groupe A entraient en
       GT. `lmgt` n'ajoute plus `vintage` (la catégorie a couru de 1999 à 2010 : pas des

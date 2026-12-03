@@ -212,6 +212,8 @@ Règles du catalogue et règles utilisateur cohabitent dans une liste unique, **
 
 **Filtre `Mes règles seulement`**, en tête de liste. Soixante-huit règles livrées noient les cinq de l'utilisateur.
 
+**Une règle qui lit le nom dit si elle cherche un mot entier.** La ligne porte la pastille « Mot entier » et l'éditeur une case : « cup » ne rattrape pas « Cupra ». Une règle neuve la coche par défaut ; une règle écrite avant l'existence de la marque garde ce qu'elle avait (absente = sous-chaîne).
+
 ## 8.2 Modifier une règle du catalogue
 
 Le geste est explicite et annonce sa conséquence :

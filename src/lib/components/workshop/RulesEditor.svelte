@@ -21,13 +21,16 @@
     saveRulesOverlay,
     type RuleRow,
     type RulesOverlay,
+    type NameToTag,
     type RulesView,
     type YearToTag,
   } from "$lib/workshop/rules";
   import {
     CAR_SECTIONS,
     READ_ONLY_SECTIONS,
+    WHOLE_WORD,
     addRule,
+    blankForm,
     describe,
     editRule,
     fromForm,
@@ -130,7 +133,7 @@
   }
 
   function startAdd(s: Section) {
-    editing = { section: s, id: null, form: { a: "", b: "", c: "" } };
+    editing = { section: s, id: null, form: blankForm(s) };
   }
 
   function saveEdit() {
@@ -312,6 +315,16 @@
       {:else}
         <input class="input mono" bind:value={editing.form.b} placeholder={pb} />
       {/if}
+      {#if s === "name_to_tag"}
+        <label class="word-opt">
+          <input
+            type="checkbox"
+            checked={editing.form.c === WHOLE_WORD}
+            onchange={(e) => editing && (editing.form.c = e.currentTarget.checked ? WHOLE_WORD : "")}
+          />
+          <span>{t("rules.wholeWord")}</span>
+        </label>
+      {/if}
       <button class="btn btn-primary" type="submit" disabled={!fromForm(s, editing.form) || busy}>
         {t("rules.save")}
       </button>
@@ -350,6 +363,9 @@
                 <span class="from">{yearCondition(row.rule as YearToTag)}</span>
               {:else}
                 <span class="mono from">{d.from}</span>
+              {/if}
+              {#if s === "name_to_tag" && (row.rule as NameToTag).whole_word}
+                <span class="badge word">{t("rules.wholeWord")}</span>
               {/if}
               <span class="arrow">→</span>
               <span class="mono to">{d.to}</span>
@@ -606,6 +622,18 @@
     border-radius: 2px;
     padding: 1px 4px;
     white-space: nowrap;
+  }
+  .word-opt {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--txt2);
+    white-space: nowrap;
+  }
+  .badge.word {
+    letter-spacing: 0.06em;
+    flex: none;
   }
   .forked {
     font-size: 11px;

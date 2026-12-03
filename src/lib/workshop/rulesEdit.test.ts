@@ -5,7 +5,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addCategory,
+  WHOLE_WORD,
   addRule,
+  blankForm,
   editRule,
   fromForm,
   moveCategory,
@@ -107,6 +109,28 @@ describe("a whole-word name rule through the form", () => {
     expect(fromForm("name_to_tag", toForm("name_to_tag", rule))).toEqual(rule);
     const plain = { name_contains: "lanzo", add: ["#gt1"] };
     expect(fromForm("name_to_tag", toForm("name_to_tag", plain))).toEqual(plain);
+  });
+});
+
+// REGLES§8: a rule written before `whole_word` existed carries no mark and keeps
+// matching any substring; a new name rule starts as a whole-word one.
+describe("the whole-word mark", () => {
+  it("an old rule without it reads as a substring rule and is written back without it", () => {
+    const old = { id: "pitbox.name.lanzo", name_contains: "lanzo", add: ["#gt1"] };
+    expect(toForm("name_to_tag", old).c).toBe("");
+    expect(fromForm("name_to_tag", toForm("name_to_tag", old))).toEqual({ name_contains: "lanzo", add: ["#gt1"] });
+  });
+
+  it("a new name rule starts whole-word, the other sections do not", () => {
+    expect(blankForm("name_to_tag").c).toBe(WHOLE_WORD);
+    expect(blankForm("brand_fix").c).toBe("");
+    expect(fromForm("name_to_tag", { ...blankForm("name_to_tag"), a: "cup", b: "#cup" })).toMatchObject({ whole_word: true });
+  });
+
+  it("can be unticked on a rule that has it", () => {
+    const rule = { name_contains: "cup", whole_word: true, add: ["#cup"] };
+    const form = { ...toForm("name_to_tag", rule), c: "" };
+    expect(fromForm("name_to_tag", form)).toEqual({ name_contains: "cup", add: ["#cup"] });
   });
 });
 

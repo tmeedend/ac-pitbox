@@ -202,7 +202,14 @@ const tags = (s: string) =>
     .filter(Boolean);
 
 /** What a name rule's form carries in `c` when the rule is whole-word. */
-const WHOLE_WORD = "word";
+export const WHOLE_WORD = "word";
+
+/** The form of a rule being added. A new name rule looks for a whole word:
+ * the substring that catches "Cupra" is the case that surprises. Rules that
+ * already exist keep what they have - absent means substring. */
+export function blankForm(s: Section): RuleForm {
+  return { a: "", b: "", c: s === "name_to_tag" ? WHOLE_WORD : "" };
+}
 
 export function toForm(s: Section, r: AnyRule): RuleForm {
   const x = r as Partial<BrandFix & NameToTag & ClassFix & TagMerge & SetRule>;

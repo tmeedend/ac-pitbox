@@ -1358,6 +1358,7 @@
     "nameToTagTitle": "Nom → tag",
     "nameToTagHint": "Si le nom contient X → ajouter tag(s).",
     "classFixTitle": "Normalisation de classe",
+    "wholeWord": "Mot entier",
     "yearToTagTitle": "Déduire de l'année",
     "yearBefore": "année avant {year}",
     "yearUnknown": "sans année · {tags}",
