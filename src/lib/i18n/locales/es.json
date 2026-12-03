@@ -2200,7 +2200,21 @@
     "prototype": "Prototipo",
     "drift": "Drift",
     "rally": "Rally",
-    "traffic": "Tráfico"
+    "traffic": "Tráfico",
+    "muscle": "Muscle",
+    "supercar": "Supercar",
+    "touring": "Turismo",
+    "offroad": "Todoterreno",
+    "kart": "Kart",
+    "misc": "Varios",
+    "gt": "GT",
+    "hatchback": "Hatchback",
+    "cup": "Monomarca",
+    "stockcar": "Stock car",
+    "tuner": "Tuner",
+    "restRoad": "Otros · calle",
+    "restRace": "Otros · carreras",
+    "restNone": "Sin clasificar"
   },
   "trackCategories": {
     "circuit": "Circuito",
