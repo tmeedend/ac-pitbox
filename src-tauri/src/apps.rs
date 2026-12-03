@@ -114,57 +114,71 @@ pub fn import_apps(
     copy: bool,
     mode: ExtractionMode,
 ) -> Vec<AppImported> {
-    let mut out = Vec::new();
-    for app in apps {
-        // An app without its files comes back into its own folder, the one
-        // its row names (ESPACE§5.6) — never one derived anew next to it.
-        let freed_dir = overlay::get_app(conn, &app.name)
-            .ok()
-            .flatten()
-            .filter(overlay::AppRow::is_skeleton)
-            .and_then(|row| crate::libpath::resolve(Some(library), &row.library_path))
-            .filter(|dir| dir.starts_with(library));
-        let freed = freed_dir.as_deref().and_then(crate::skeleton::read_manifest);
-        let dest = freed_dir.unwrap_or_else(|| library.join("apps").join(&app.name));
-        // Ré-import : on remplace les fichiers existants (les ressources déjà
-        // extraites, elles, sont conservées — dossier séparé, mod-level).
-        if dest.exists() {
-            let _ = std::fs::remove_dir_all(&dest);
+    apps.iter()
+        .filter_map(|app| store_app(conn, library, source_name, app, copy, mode))
+        .collect()
+}
+
+/// Stores one app in the library, in place of the copy already there, and
+/// records it (§8.4). `None` when it could not be stored or recorded — the
+/// cause is logged, and the rest of the batch goes on.
+fn store_app(
+    conn: &Connection,
+    library: &Path,
+    source_name: &str,
+    app: &FoundApp,
+    copy: bool,
+    mode: ExtractionMode,
+) -> Option<AppImported> {
+    // An app without its files comes back into its own folder, the one
+    // its row names (ESPACE§5.6) — never one derived anew next to it.
+    let freed_dir = overlay::get_app(conn, &app.name)
+        .ok()
+        .flatten()
+        .filter(overlay::AppRow::is_skeleton)
+        .and_then(|row| crate::libpath::resolve(Some(library), &row.library_path))
+        .filter(|dir| dir.starts_with(library));
+    let freed = freed_dir.as_deref().and_then(crate::skeleton::read_manifest);
+    let dest = freed_dir.unwrap_or_else(|| library.join("apps").join(&app.name));
+    // Ré-import : on remplace les fichiers existants (les ressources déjà
+    // extraites, elles, sont conservées — dossier séparé, mod-level).
+    if dest.exists() {
+        if let Err(e) = std::fs::remove_dir_all(&dest) {
+            log::warn!("store_app {}: clear previous copy: {e}", app.name);
         }
-        // Fichiers annexes (§4.5.2) redirigés à part : une image à la racine
-        // d'une app peut être une icône réellement utilisée par le script
-        // (allow_root_images=false, jamais présumée annexe).
-        let res_dir = resources::resources_dir_for(library, "apps", &[&app.name]);
-        let Ok(resources_extracted) =
-            resources::file_mod(&app.dir, &dest, &res_dir, mode, !copy, resources::Source::ModFolder)
-        else {
-            if let Some(manifest) = &freed {
-                crate::skeleton::restore_manifest(&dest, manifest);
-            }
-            continue;
-        };
-        // A known id keeps its row (`insert_app`): an app in the showcase
-        // comes back with its name and note, complete again (ESPACE§5.6).
-        if let Err(e) = overlay::insert_app(
-            conn,
-            &app.name,
-            &crate::libpath::to_relative(Some(library), &dest),
-            Some(source_name),
-            &Local::now().to_rfc3339(),
-        ) {
-            log::warn!("import_apps {}: not recorded: {e}", app.name);
-            continue;
-        }
-        if let Some(manifest) = &freed {
-            crate::skeleton::warn_missing(&app.name, &dest, manifest);
-        }
-        out.push(AppImported {
-            name: app.name.clone(),
-            resources_extracted,
-            rehydrated: freed.is_some(),
-        });
     }
-    out
+    // Fichiers annexes (§4.5.2) redirigés à part : une image à la racine
+    // d'une app peut être une icône réellement utilisée par le script
+    // (allow_root_images=false, jamais présumée annexe).
+    let res_dir = resources::resources_dir_for(library, "apps", &[&app.name]);
+    let Ok(resources_extracted) =
+        resources::file_mod(&app.dir, &dest, &res_dir, mode, !copy, resources::Source::ModFolder)
+    else {
+        if let Some(manifest) = &freed {
+            crate::skeleton::restore_manifest(&dest, manifest);
+        }
+        return None;
+    };
+    // A known id keeps its row (`insert_app`): an app in the showcase
+    // comes back with its name and note, complete again (ESPACE§5.6).
+    if let Err(e) = overlay::insert_app(
+        conn,
+        &app.name,
+        &crate::libpath::to_relative(Some(library), &dest),
+        Some(source_name),
+        &Local::now().to_rfc3339(),
+    ) {
+        log::warn!("import_apps {}: not recorded: {e}", app.name);
+        return None;
+    }
+    if let Some(manifest) = &freed {
+        crate::skeleton::warn_missing(&app.name, &dest, manifest);
+    }
+    Some(AppImported {
+        name: app.name.clone(),
+        resources_extracted,
+        rehydrated: freed.is_some(),
+    })
 }
 
 /// Dossier bibliothèque d'une app, pour l'ouvrir dans l'explorateur.
