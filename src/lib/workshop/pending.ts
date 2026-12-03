@@ -8,10 +8,11 @@ import { invoke } from "@tauri-apps/api/core";
 
 /** Formes reconnues — miroir des constantes de `pending.rs`. Elles ne décident
  * de rien : elles choisissent ce qu'on montre et ce qu'on pré-remplit. */
-export type PendingShape = "jsgme" | "gameTree" | "skinVariant" | "documents" | "unknown";
+export type PendingShape = "jsgme" | "gameTree" | "skinVariant" | "documents" | "unknown" | "olderApp";
 
-/** Sorts possibles. `discard` est le seul qui supprime — voir §4.5.3. */
-export type PendingAction = "game" | "layer" | "resources" | "other" | "discard";
+/** Sorts possibles. `discard` est le seul qui supprime — voir §4.5.3.
+ * `replaceApp` n'est offert qu'à une copie d'app non plus récente (§8.4). */
+export type PendingAction = "game" | "layer" | "resources" | "other" | "discard" | "replaceApp";
 
 export interface PendingFolder {
   id: string;
@@ -42,6 +43,9 @@ export interface PendingFolder {
   /** The answer given to this folder at a previous import, when it was not
    * applied again by itself (§4.6ter) — shown, never pre-selected. */
   previous: PendingAction | null;
+  /** `olderApp` only: the `VERSION` of each copy, `null` when it does not say. */
+  incoming_version: string | null;
+  installed_version: string | null;
 }
 
 /** i18n key of each answer's label — shared by the question and the import
@@ -52,6 +56,7 @@ export const PENDING_ACTION_LABEL: Record<PendingAction, string> = {
   resources: "importOverlay.pendingActionResources",
   other: "importOverlay.pendingActionOther",
   discard: "importOverlay.pendingActionDiscard",
+  replaceApp: "importOverlay.pendingActionReplaceApp",
 };
 
 export function listPendingFolders(): Promise<PendingFolder[]> {
@@ -89,10 +94,11 @@ export function folderName(relPath: string): string {
  *
  * `null` = never grouped. A folder that replaces base-game files stays alone:
  * that answer changes every session, not one mod (§4.6bis), and it is read
- * against its own count of replaced files.
+ * against its own count of replaced files. Nor is an older copy of an app:
+ * two of them are two editions, and only one can replace the app.
  */
 export function groupKey(f: PendingFolder): string | null {
-  if (f.replaced > 0) return null;
+  if (f.replaced > 0 || f.shape === "olderApp") return null;
   return [
     folderName(f.rel_path).toLowerCase(),
     f.title ?? "",

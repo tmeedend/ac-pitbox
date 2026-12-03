@@ -75,6 +75,7 @@
     resources: "importOverlay.pendingActionResourcesHint",
     other: "importOverlay.pendingActionOtherHint",
     discard: "importOverlay.pendingActionDiscardHint",
+    replaceApp: "importOverlay.pendingActionReplaceAppHint",
   };
   const SHAPE_LABEL: Record<string, string> = {
     jsgme: "importOverlay.pendingShapeJsgme",
@@ -82,6 +83,7 @@
     skinVariant: "importOverlay.pendingShapeSkinVariant",
     documents: "importOverlay.pendingShapeDocuments",
     unknown: "importOverlay.pendingShapeUnknown",
+    olderApp: "importOverlay.pendingShapeOlderApp",
   };
 </script>
 
@@ -123,6 +125,15 @@
       {:else if owners.length}
         <span class="info">{t("importOverlay.pendingFor", { name: owners.join(", ") })}</span>
       {/if}
+    {:else if f.shape === "olderApp"}
+      <!-- The two editions side by side: the only fact the answer rests on. -->
+      <span class="info">
+        {t("importOverlay.pendingAppVersions", {
+          name: f.owner_id ?? "",
+          installed: f.installed_version ?? t("importOverlay.pendingAppVersionUnknown"),
+          incoming: f.incoming_version ?? t("importOverlay.pendingAppVersionUnknown"),
+        })}
+      </span>
     {:else if f.skin_target}
       <span class="info">{t("importOverlay.pendingOverwrites", { name: f.skin_target })}</span>
     {:else if f.owner_id}

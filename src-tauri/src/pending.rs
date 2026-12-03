@@ -58,6 +58,10 @@ pub const SHAPE_GAME_TREE: &str = "gameTree";
 pub const SHAPE_SKIN_VARIANT: &str = "skinVariant";
 pub const SHAPE_DOCUMENTS: &str = "documents";
 pub const SHAPE_UNKNOWN: &str = "unknown";
+/// An app the library already holds, delivered again in an edition that is not
+/// known to be newer (§8.4): not an author's offer, but parked the same way,
+/// because which of the two copies to keep is the user's call.
+pub const SHAPE_OLDER_APP: &str = "olderApp";
 
 /// Sorts possibles d'un dossier proposé.
 pub const ACTION_DISCARD: &str = "discard";
@@ -65,6 +69,8 @@ pub const ACTION_RESOURCES: &str = "resources";
 pub const ACTION_GAME: &str = "game";
 pub const ACTION_LAYER: &str = "layer";
 pub const ACTION_OTHER: &str = "other";
+/// Only for [`SHAPE_OLDER_APP`]: the parked copy replaces the app's.
+pub const ACTION_REPLACE_APP: &str = "replaceApp";
 
 /// Un dossier proposé, tel que l'écran d'arbitrage le montre. Taille et nombre
 /// de fichiers sont **lus en direct sur disque**, comme les ressources et les
@@ -105,6 +111,10 @@ pub struct PendingFolder {
     /// among `actions` and was not applied again by itself — adding to the game
     /// a folder that replaces base-game files is always asked again.
     pub previous: Option<String>,
+    /// [`SHAPE_OLDER_APP`] only: the `VERSION` of each copy's `manifest.ini`,
+    /// read live like the weight. `None` when that copy does not say.
+    pub incoming_version: Option<String>,
+    pub installed_version: Option<String>,
 }
 
 /// A proposed folder given the answer remembered for it (§4.6ter), as the
@@ -494,12 +504,20 @@ fn actions_for(row: &PendingFolderRow, has_game_tree: bool) -> (String, Vec<Stri
 fn to_card(conn: &Connection, cfg: &AppConfig, row: PendingFolderRow) -> PendingFolder {
     let dir = crate::libpath::resolve(cfg.library_path.as_deref(), &row.library_path);
     let (file_count, size_bytes) = dir.as_deref().map(weigh).unwrap_or((0, 0));
-    // Lu sur disque comme le poids (§4.5.5), et non depuis la forme mémorisée :
-    // c'est l'arbre réel qui décide de ce qu'on peut faire du dossier.
-    let (suggestion, actions) = actions_for(&row, dir.as_deref().is_some_and(holds_game_tree));
-    // An answer the folder can no longer receive (the new edition lost its
-    // game tree) is not an answer to it.
-    let previous = remembered(conn, &row).filter(|a| actions.contains(a));
+    let (suggestion, actions, previous, incoming_version, installed_version) = if row.shape == SHAPE_OLDER_APP {
+        let older = crate::apps::OlderCopy::read(conn, cfg, &row, dir.as_deref());
+        let (suggestion, actions) = older.actions();
+        (suggestion, actions, None, older.incoming, older.installed)
+    } else {
+        // Lu sur disque comme le poids (§4.5.5), et non depuis la forme
+        // mémorisée : c'est l'arbre réel qui décide de ce qu'on peut faire du
+        // dossier.
+        let (suggestion, actions) = actions_for(&row, dir.as_deref().is_some_and(holds_game_tree));
+        // An answer the folder can no longer receive (the new edition lost
+        // its game tree) is not an answer to it.
+        let previous = remembered(conn, &row).filter(|a| actions.contains(a));
+        (suggestion, actions, previous, None, None)
+    };
     PendingFolder {
         id: row.id,
         archive: row.archive,
@@ -517,6 +535,8 @@ fn to_card(conn: &Connection, cfg: &AppConfig, row: PendingFolderRow) -> Pending
         suggestion,
         actions,
         previous,
+        incoming_version,
+        installed_version,
     }
 }
 
@@ -641,12 +661,17 @@ pub fn resolve(conn: &Connection, cfg: &AppConfig, id: &str, action: &str) -> Re
         ACTION_GAME => into_game(conn, cfg, &row, library, &dir)?,
         ACTION_LAYER => into_layer(conn, cfg, &row, library, &dir)?,
         ACTION_OTHER => into_other(conn, cfg, &row, library, &dir)?,
+        ACTION_REPLACE_APP if row.shape == SHAPE_OLDER_APP => crate::apps::replace_with_parked(conn, cfg, &row, &dir)?,
         _ => return Err(crate::errors::PENDING_UNKNOWN_ACTION.into()),
     }
 
     let _ = std::fs::remove_dir_all(&dir);
-    if let (Some(owner), Some(kind)) = (&row.owner_id, &row.owner_kind) {
-        remember(conn, owner, kind, &leaf_name(&row.rel_path), action);
+    // An older copy of an app is never answered for good: the next archive
+    // may deliver yet another edition, compared afresh (§8.4).
+    if row.shape != SHAPE_OLDER_APP {
+        if let (Some(owner), Some(kind)) = (&row.owner_id, &row.owner_kind) {
+            remember(conn, owner, kind, &leaf_name(&row.rel_path), action);
+        }
     }
     overlay::delete_pending_folder(conn, id).map_err(|e| e.to_string())
 }

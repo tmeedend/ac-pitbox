@@ -19,6 +19,8 @@ function folder(id: string, relPath: string, over: Partial<PendingFolder> = {}):
     suggestion: "",
     actions: ["resources", "discard"],
     previous: null,
+    incoming_version: null,
+    installed_version: null,
     ...over,
   };
 }
@@ -40,6 +42,17 @@ describe("groupPending", () => {
   it("never groups a folder that replaces base-game files", () => {
     const groups = groupPending(
       [folder("a", "Patch", { replaced: 2 }), folder("b", "Patch", { replaced: 2 })],
+      new Set(),
+    );
+    expect(groups).toHaveLength(2);
+  });
+
+  // Rule (§8.4): two older copies of one app are two editions — only one
+  // can replace it, so one answer for both would make no sense.
+  it("never groups older copies of an app", () => {
+    const older: Partial<PendingFolder> = { shape: "olderApp", owner_kind: "apps", actions: ["discard", "replaceApp"] };
+    const groups = groupPending(
+      [folder("a", "apps/lua/RSS_Settings", { ...older }), folder("b", "apps/lua/RSS_Settings", { ...older })],
       new Set(),
     );
     expect(groups).toHaveLength(2);

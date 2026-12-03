@@ -185,6 +185,7 @@ selon qu'il porte ou non un arbre de jeu.
 | **Garder sans installer** | ressources du propriétaire | rien à défaire |
 | **Garder à part** | entrée « autre mod » | écran « Autres mods » |
 | **Ne pas importer** | supprimé, journalisé `userDiscarded` | l'archive source, si conservée |
+| **Remplacer quand même** (app déjà installée seulement) | à la place de l'app de la bibliothèque | réimporter l'archive de l'autre copie |
 
 **« Ajouter au dossier du mod » n'apparaît que pour une variante de livrées** —
 le seul cas où on sait *où* les fichiers vont dedans, la structure `skins/<nom>`
@@ -230,6 +231,12 @@ exclusive au premier arrivé.
 ---
 
 ## 7. Quand la place est déjà prise
+
+**Une app déjà en bibliothèque** (SPEC §8.4) : une copie plus récente ou
+identique la remplace ; toute autre copie attend en dossier proposé, y compris
+celle qu'embarque l'archive d'une voiture. Une app livrée avec une voiture est
+figée à la date de sortie de la voiture : sans cette règle, réimporter la
+voiture faisait reculer l'app en silence.
 
 Deux mécanismes posent des fichiers isolés — les ajouts au jeu et les mods
 « autres ». Les deux suivent les mêmes règles.

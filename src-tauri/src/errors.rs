@@ -142,6 +142,7 @@ pub const LAYER_NOT_FOUND: &str = "errors.layerNotFound";
 pub const PENDING_NOT_FOUND: &str = "errors.pendingNotFound";
 pub const PENDING_UNKNOWN_ACTION: &str = "errors.pendingUnknownAction";
 pub const PENDING_ALREADY_KNOWN: &str = "errors.pendingAlreadyKnown";
+pub const PENDING_APP_NOT_REPLACED: &str = "errors.pendingAppNotReplaced";
 pub const APP_NOT_FOUND: &str = "errors.appNotFound";
 pub const SUB_MOD_NOT_FOUND: &str = "errors.subModNotFound";
 pub const SOUND_NOT_FOUND: &str = "errors.soundNotFound";

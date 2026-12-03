@@ -1101,7 +1101,7 @@ fn file_nested(
         file_opaque(f, extracted, result);
         return;
     }
-    let owners = file_nested_mods(f, &found, &subs, &apps, result, discovered);
+    let owners = file_nested_mods(f, extracted, &found, &subs, &apps, result, discovered);
 
     // What surrounds them inside the archive is swept like the first level —
     // same two roots, same owners rules — with the mods that came out of it as
@@ -1124,9 +1124,11 @@ fn file_nested(
 
 /// Files the mods, skins and apps found in a nested archive, and adds them to
 /// the owners its neighbours may belong to. Returns those of this archive
-/// alone, for the sweep of what surrounds them inside it.
+/// alone, for the sweep of what surrounds them inside it. `root` is where the
+/// nested archive was extracted.
 fn file_nested_mods(
     f: &Filer,
+    root: &Path,
     found: &[modscan::FoundMod],
     subs: &[modscan::FoundSub],
     apps: &[modscan::FoundApp],
@@ -1168,7 +1170,11 @@ fn file_nested_mods(
         ));
     }
     if !apps.is_empty() {
-        let imported_apps = crate::apps::import_apps(f.conn, f.library, f.archive_name, apps, false, f.res_mode);
+        // Same rule as at the first level (§8.4): an app held in a newer or
+        // unknown edition is parked and asked.
+        let filed = crate::apps::import_apps(f.conn, f.library, f.archive_name, root, apps, false, f.res_mode);
+        result.pending += filed.parked.len();
+        let imported_apps = filed.imported;
         auto_activate_apps(f.conn, f.cfg, &imported_apps);
         // Propriétaires possibles, comme les voitures : la notice
         // livrée à côté d'une app appartient à cette app (§4.5.2).

@@ -4,6 +4,7 @@
 //! `<ac>/apps/lua/<id>` selon le langage détecté (`app_lang`). Pas de fiche ni
 //! de tags en v1 — juste nom, état, activation, ressources annexes (§4.5.2).
 
+use std::cmp::Ordering;
 use std::path::{Path, PathBuf};
 
 use chrono::Local;
@@ -12,6 +13,8 @@ use serde::Serialize;
 
 use crate::config::AppConfig;
 use crate::modscan::FoundApp;
+use crate::overlay::PendingFolderRow;
+use crate::pending::{ACTION_DISCARD, ACTION_REPLACE_APP, SHAPE_OLDER_APP};
 use crate::resources::{self, ExtractionMode};
 use crate::{activation, overlay};
 
@@ -22,6 +25,14 @@ pub struct AppImported {
     pub resources_extracted: usize,
     /// The app was in the showcase and got its files back (ESPACE§5.6).
     pub rehydrated: bool,
+}
+
+/// What an import did with the apps an archive delivered.
+#[derive(Debug, Default)]
+pub struct AppsFiled {
+    pub imported: Vec<AppImported>,
+    /// Pending-folder ids of the copies kept aside for the user (§8.4).
+    pub parked: Vec<String>,
 }
 
 /// App avec son état d'activation (junction présente) pour la vue dédiée.
@@ -106,17 +117,164 @@ pub(crate) fn app_link(cfg: &AppConfig, id: &str, lang: &str) -> Option<PathBuf>
 }
 
 /// Importe les apps détectées : stockage bibliothèque + enregistrement (§8.4).
+///
+/// An app the library already holds is replaced only by a copy known to be
+/// newer, or by the same copy. Any other is parked for the user: an archive
+/// that embeds an app (a car shipping its settings app) froze it at the car's
+/// release, and importing the car again silently took the app back to that
+/// edition. `root` is where the archive was extracted, to name the parked
+/// copy by its path in the archive.
 pub fn import_apps(
     conn: &Connection,
     library: &Path,
     source_name: &str,
+    root: &Path,
     apps: &[FoundApp],
     copy: bool,
     mode: ExtractionMode,
-) -> Vec<AppImported> {
-    apps.iter()
-        .filter_map(|app| store_app(conn, library, source_name, app, copy, mode))
-        .collect()
+) -> AppsFiled {
+    let mut filed = AppsFiled::default();
+    for app in apps {
+        let held = held_copy(conn, library, &app.name);
+        if held.is_some_and(|existing| !may_replace(&app.dir, &existing)) {
+            // Parking failed (disk): the app the user has stays as it is,
+            // which is the safe side of the two.
+            if let Some(id) = park_copy(conn, library, source_name, root, app, copy) {
+                filed.parked.push(id);
+            }
+            continue;
+        }
+        filed
+            .imported
+            .extend(store_app(conn, library, source_name, app, copy, mode));
+    }
+    filed
+}
+
+/// `VERSION` in the `[ABOUT]` section of an app's `manifest.ini` — the CSP
+/// convention, and the only place an app states its version: Python apps
+/// carry none (checked on a real library: every Lua app has it, no Python
+/// one does).
+pub(crate) fn manifest_version(dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(dir.join("manifest.ini")).ok()?;
+    let version = crate::cardata::ini_value(&text, "[ABOUT]", "VERSION")?;
+    (!version.is_empty()).then(|| version.to_string())
+}
+
+/// The library folder of an app that has its files, if the library holds one.
+/// An app in the showcase (ESPACE§5.6) has nothing to protect.
+fn held_copy(conn: &Connection, library: &Path, id: &str) -> Option<PathBuf> {
+    overlay::get_app(conn, id)
+        .ok()
+        .flatten()
+        .filter(|row| !row.is_skeleton())
+        .and_then(|row| crate::libpath::resolve(Some(library), &row.library_path))
+        .filter(|dir| dir.is_dir())
+}
+
+/// Whether `incoming` may replace the app held at `existing` without asking:
+/// a version known to be newer, or the very same files (a plain reimport).
+fn may_replace(incoming: &Path, existing: &Path) -> bool {
+    let (new, old) = (manifest_version(incoming), manifest_version(existing));
+    if let (Some(new), Some(old)) = (&new, &old) {
+        if crate::cup::compare_versions(Some(new), Some(old)) == Ordering::Greater {
+            return true;
+        }
+    }
+    match crate::identity::content_differs(incoming, existing) {
+        Ok(differs) => !differs,
+        Err(e) => {
+            log::warn!("may_replace {}: compare: {e}", existing.display());
+            false
+        }
+    }
+}
+
+/// Keeps an incoming copy of an app aside as a pending folder (§4.6ter).
+fn park_copy(
+    conn: &Connection,
+    library: &Path,
+    source_name: &str,
+    root: &Path,
+    app: &FoundApp,
+    copy: bool,
+) -> Option<String> {
+    let rel = app.dir.strip_prefix(root).unwrap_or(Path::new(&app.name));
+    let detected = crate::pending::Detected {
+        shape: SHAPE_OLDER_APP.into(),
+        title: None,
+        description: None,
+        readme: None,
+        skin_target: None,
+    };
+    let owner = Some((app.name.as_str(), crate::extras::OwnerKind::App));
+    crate::pending::park(conn, library, source_name, rel, &app.dir, owner, detected, copy, 0)
+}
+
+/// The two editions an older-copy question rests on, read live from disk like
+/// the rest of a pending card (§4.5.5).
+pub struct OlderCopy {
+    pub incoming: Option<String>,
+    pub installed: Option<String>,
+}
+
+impl OlderCopy {
+    pub fn read(conn: &Connection, cfg: &AppConfig, row: &PendingFolderRow, parked: Option<&Path>) -> Self {
+        let installed = row
+            .owner_id
+            .as_deref()
+            .and_then(|id| app_folder_path(conn, cfg, id).ok())
+            .and_then(|dir| manifest_version(&dir));
+        Self {
+            incoming: parked.and_then(manifest_version),
+            installed,
+        }
+    }
+
+    /// The suggestion and the answers, suggestion first. Keeping the installed
+    /// app is suggested only when the parked copy is known to be older:
+    /// otherwise neither answer is better up front.
+    pub fn actions(&self) -> (String, Vec<String>) {
+        let older = match (&self.incoming, &self.installed) {
+            (Some(new), Some(old)) => crate::cup::compare_versions(Some(new), Some(old)) == Ordering::Less,
+            _ => false,
+        };
+        if older {
+            (
+                ACTION_DISCARD.into(),
+                vec![ACTION_DISCARD.into(), ACTION_REPLACE_APP.into()],
+            )
+        } else {
+            (String::new(), vec![ACTION_REPLACE_APP.into(), ACTION_DISCARD.into()])
+        }
+    }
+}
+
+/// "Replace anyway" on a parked copy (§8.4): it takes the app's place, as an
+/// import would have done, and is laid in the game the same way.
+pub fn replace_with_parked(
+    conn: &Connection,
+    cfg: &AppConfig,
+    row: &PendingFolderRow,
+    parked: &Path,
+) -> Result<(), String> {
+    let id = row.owner_id.as_deref().ok_or(crate::errors::PENDING_UNKNOWN_ACTION)?;
+    let library = cfg
+        .library_path
+        .as_deref()
+        .ok_or(crate::errors::LIBRARY_NOT_CONFIGURED)?;
+    let mode = ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
+    let app = FoundApp {
+        name: id.to_string(),
+        dir: parked.to_path_buf(),
+    };
+    store_app(conn, library, &row.archive, &app, false, mode).ok_or(crate::errors::PENDING_APP_NOT_REPLACED)?;
+    // Same best effort as an import's activation: the copy is in place either
+    // way, and an unconfigured game folder is no reason to undo it.
+    if let Err(e) = activate_app(conn, cfg, id) {
+        log::warn!("replace_with_parked {id}: activate: {e}");
+    }
+    Ok(())
 }
 
 /// Stores one app in the library, in place of the copy already there, and
@@ -373,8 +531,16 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].name, "MyApp");
 
-        let res = import_apps(&conn, &library, "myapp.7z", &found, true, ExtractionMode::InfoOnly);
-        assert_eq!(res.len(), 1);
+        let res = import_apps(
+            &conn,
+            &library,
+            "myapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
+        assert_eq!(res.imported.len(), 1);
         assert!(library.join("apps").join("MyApp").join("MyApp.py").is_file());
         assert!(overlay::app_exists(&conn, "MyApp").unwrap());
 
@@ -415,7 +581,15 @@ mod tests {
         assert_eq!(found.len(), 1, "détecté malgré l'extension .lua");
         assert_eq!(found[0].name, "MyLuaApp");
 
-        import_apps(&conn, &library, "myluaapp.7z", &found, true, ExtractionMode::InfoOnly);
+        import_apps(
+            &conn,
+            &library,
+            "myluaapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
         assert!(overlay::app_exists(&conn, "MyLuaApp").unwrap());
 
         activate_app(&conn, &cfg, "MyLuaApp").unwrap();
@@ -451,7 +625,15 @@ mod tests {
         std::fs::create_dir_all(&app).unwrap();
         std::fs::write(app.join("MyApp.py"), b"# app").unwrap();
         let found = modscan::scan_apps(&base.join("src"));
-        import_apps(&conn, &library, "myapp.7z", &found, true, ExtractionMode::InfoOnly);
+        import_apps(
+            &conn,
+            &library,
+            "myapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
 
         activate_app(&conn, &cfg, "MyApp").unwrap();
         assert!(activation::is_junction(&ac.join("apps").join("python").join("MyApp")));
@@ -489,7 +671,15 @@ mod tests {
         std::fs::create_dir_all(&src).unwrap();
         std::fs::write(src.join("CamTool_2.py"), b"# app").unwrap();
         let found = modscan::scan_apps(&base.join("src"));
-        import_apps(&conn, &library, "camtool.7z", &found, true, ExtractionMode::InfoOnly);
+        import_apps(
+            &conn,
+            &library,
+            "camtool.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
 
         // App nue : junction, comme avant.
         activate_app(&conn, &cfg, "CamTool_2").unwrap();
@@ -565,7 +755,15 @@ mod tests {
         std::fs::create_dir_all(&app).unwrap();
         std::fs::write(app.join("MyLuaApp.lua"), b"-- app").unwrap();
         let found = modscan::scan_apps(&base.join("src"));
-        import_apps(&conn, &library, "myluaapp.7z", &found, true, ExtractionMode::InfoOnly);
+        import_apps(
+            &conn,
+            &library,
+            "myluaapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
         use crate::usermeta::{set_display_name, set_note, EntityKind};
         set_display_name(&conn, EntityKind::App, "MyLuaApp", Some("Lap timer")).unwrap();
         set_note(&conn, EntityKind::App, "MyLuaApp", Some("keep it")).unwrap();
@@ -601,8 +799,16 @@ mod tests {
     fn reimporting_its_archive_brings_an_app_back_with_its_name_and_note() {
         let (base, library, conn, cfg) = freed_lua_app("app-refill");
         let found = modscan::scan_apps(&base.join("src"));
-        let back = import_apps(&conn, &library, "myluaapp.7z", &found, true, ExtractionMode::InfoOnly);
-        assert!(back[0].rehydrated, "the report says the files came back");
+        let back = import_apps(
+            &conn,
+            &library,
+            "myluaapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
+        assert!(back.imported[0].rehydrated, "the report says the files came back");
 
         let row = overlay::get_app(&conn, "MyLuaApp").unwrap().unwrap();
         assert!(!row.is_skeleton(), "complete again");
@@ -616,10 +822,190 @@ mod tests {
         );
         activate_app(&conn, &cfg, "MyLuaApp").expect("it can be laid again");
 
-        let again = import_apps(&conn, &library, "myluaapp.7z", &found, true, ExtractionMode::InfoOnly);
+        let again = import_apps(
+            &conn,
+            &library,
+            "myluaapp.7z",
+            &base.join("src"),
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
         assert!(
-            !again[0].rehydrated,
+            !again.imported[0].rehydrated,
             "a complete app imported again is a plain reimport"
         );
+        assert!(again.parked.is_empty(), "the same copy is not asked about");
+    }
+
+    /// A library and game folder for the version rules (§8.4).
+    fn app_setup(tag: &str) -> (crate::testutil::TempDir, Connection, AppConfig) {
+        let base = crate::testutil::temp_dir(tag);
+        let (library, ac) = (base.join("library"), base.join("ac"));
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(&ac).unwrap();
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac),
+            library_path: Some(library),
+            ..Default::default()
+        };
+        (base, conn, cfg)
+    }
+
+    /// Imports `RSS_Settings` from an archive extracted at `<base>/<archive>`,
+    /// with that `VERSION` in its `manifest.ini` (none when `None`) and that
+    /// script. Activates what got imported, as the importer does.
+    fn import_rss(
+        base: &Path,
+        conn: &Connection,
+        cfg: &AppConfig,
+        archive: &str,
+        version: Option<&str>,
+        script: &str,
+    ) -> AppsFiled {
+        let root = base.join(archive);
+        let app = root.join("apps").join("lua").join("RSS_Settings");
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::write(app.join("RSS_Settings.lua"), script).unwrap();
+        if let Some(v) = version {
+            std::fs::write(
+                app.join("manifest.ini"),
+                format!("[ABOUT]\nNAME = RSS Settings\nVERSION = {v}\n"),
+            )
+            .unwrap();
+        }
+        let found = modscan::scan_apps(&root);
+        let library = cfg.library_path.as_ref().unwrap();
+        let filed = import_apps(conn, library, archive, &root, &found, true, ExtractionMode::InfoOnly);
+        for a in &filed.imported {
+            activate_app(conn, cfg, &a.name).unwrap();
+        }
+        filed
+    }
+
+    fn library_version(cfg: &AppConfig) -> Option<String> {
+        manifest_version(&cfg.library_path.as_ref().unwrap().join("apps").join("RSS_Settings"))
+    }
+
+    /// Rule (§8.4): a car archive that embeds an older edition of an app never
+    /// takes the user's app back to it — the copy waits for the user, keeping
+    /// the installed one is suggested, and both editions are shown.
+    #[test]
+    fn an_older_copy_never_replaces_the_app_unasked() {
+        let (base, conn, cfg) = app_setup("app-older");
+        import_rss(&base, &conn, &cfg, "rss_settings.7z", Some("3.1"), "-- 3.1");
+        let filed = import_rss(&base, &conn, &cfg, "rss_car.7z", Some("3.0"), "-- 3.0");
+
+        assert!(filed.imported.is_empty(), "not imported");
+        assert_eq!(filed.parked.len(), 1, "kept aside for the user");
+        assert_eq!(
+            library_version(&cfg).as_deref(),
+            Some("3.1"),
+            "the installed edition stays"
+        );
+
+        let card = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+        assert_eq!(card.shape, SHAPE_OLDER_APP);
+        assert_eq!(card.owner_id.as_deref(), Some("RSS_Settings"));
+        assert_eq!(
+            card.rel_path, "apps/lua/RSS_Settings",
+            "named by its path in the archive"
+        );
+        assert_eq!(card.suggestion, ACTION_DISCARD, "keeping the newer one is suggested");
+        assert_eq!(card.actions, vec![ACTION_DISCARD, ACTION_REPLACE_APP]);
+        assert_eq!(card.incoming_version.as_deref(), Some("3.0"));
+        assert_eq!(card.installed_version.as_deref(), Some("3.1"));
+
+        crate::pending::resolve(&conn, &cfg, &card.id, ACTION_DISCARD).unwrap();
+        assert_eq!(
+            library_version(&cfg).as_deref(),
+            Some("3.1"),
+            "still the installed edition"
+        );
+        assert!(
+            crate::pending::list(&conn, &cfg).unwrap().is_empty(),
+            "nothing left to ask"
+        );
+    }
+
+    /// Rule (§8.4): "Replace anyway" puts the parked copy in the app's place
+    /// and lays it in the game, as an import would have.
+    #[test]
+    fn replace_anyway_puts_the_parked_copy_in_place() {
+        let (base, conn, cfg) = app_setup("app-replace");
+        import_rss(&base, &conn, &cfg, "rss_settings.7z", Some("3.1"), "-- 3.1");
+        import_rss(&base, &conn, &cfg, "rss_car.7z", Some("3.0"), "-- 3.0");
+        let card = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+
+        crate::pending::resolve(&conn, &cfg, &card.id, ACTION_REPLACE_APP).unwrap();
+        assert_eq!(
+            library_version(&cfg).as_deref(),
+            Some("3.0"),
+            "the parked edition replaced it"
+        );
+        let link = cfg.ac_install_path.as_ref().unwrap().join("apps/lua/RSS_Settings");
+        assert_eq!(
+            std::fs::read_to_string(link.join("RSS_Settings.lua")).unwrap(),
+            "-- 3.0",
+            "the game sees the replaced copy"
+        );
+        assert!(
+            crate::pending::list(&conn, &cfg).unwrap().is_empty(),
+            "nothing left to ask"
+        );
+    }
+
+    /// Rule (§8.4): a copy known to be newer is an update, applied at once.
+    #[test]
+    fn a_newer_copy_replaces_the_app() {
+        let (base, conn, cfg) = app_setup("app-newer");
+        import_rss(&base, &conn, &cfg, "rss_car.7z", Some("3.0"), "-- 3.0");
+        let filed = import_rss(&base, &conn, &cfg, "rss_settings.7z", Some("3.1"), "-- 3.1");
+        assert_eq!(filed.imported.len(), 1, "imported");
+        assert!(filed.parked.is_empty(), "not asked");
+        assert_eq!(library_version(&cfg).as_deref(), Some("3.1"));
+    }
+
+    /// Rule (§8.4): when either copy does not state its version, a different
+    /// copy is asked about, with no answer suggested — Python apps have none.
+    #[test]
+    fn a_different_copy_without_version_is_asked_without_suggestion() {
+        let (base, conn, cfg) = app_setup("app-unknown");
+        import_rss(&base, &conn, &cfg, "first.7z", None, "-- one");
+        let filed = import_rss(&base, &conn, &cfg, "second.7z", None, "-- two");
+        assert_eq!(filed.parked.len(), 1, "asked");
+
+        let card = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+        assert_eq!(card.suggestion, "", "neither answer is better up front");
+        assert_eq!(card.actions, vec![ACTION_REPLACE_APP, ACTION_DISCARD]);
+        assert_eq!(card.incoming_version, None);
+    }
+
+    /// Rule (§8.4): a same-numbered copy whose files differ is asked too —
+    /// the number does not say which of the two is right.
+    #[test]
+    fn a_same_version_with_other_files_is_asked() {
+        let (base, conn, cfg) = app_setup("app-same-version");
+        import_rss(&base, &conn, &cfg, "first.7z", Some("3.1"), "-- one");
+        let filed = import_rss(&base, &conn, &cfg, "second.7z", Some("3.1"), "-- two");
+        assert_eq!(filed.parked.len(), 1, "asked");
+        let card = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+        assert_eq!(card.suggestion, "", "no suggestion between two equal numbers");
+    }
+
+    /// Rule (§8.4): the answer about an older copy is never remembered — the
+    /// next archive is compared afresh, and asked again.
+    #[test]
+    fn an_older_copy_is_asked_again_at_the_next_import() {
+        let (base, conn, cfg) = app_setup("app-asked-again");
+        import_rss(&base, &conn, &cfg, "rss_settings.7z", Some("3.1"), "-- 3.1");
+        import_rss(&base, &conn, &cfg, "rss_car.7z", Some("3.0"), "-- 3.0");
+        let card = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+        crate::pending::resolve(&conn, &cfg, &card.id, ACTION_DISCARD).unwrap();
+
+        let again = import_rss(&base, &conn, &cfg, "rss_car.7z", Some("3.0"), "-- 3.0");
+        assert_eq!(again.parked.len(), 1, "asked again, not answered from memory");
+        assert_eq!(crate::pending::list(&conn, &cfg).unwrap().len(), 1);
     }
 }

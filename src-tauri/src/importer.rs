@@ -1192,7 +1192,11 @@ fn file_tail(
     ctx.file_ratio(index, TAIL_SUBS_END);
 
     if !apps.is_empty() {
-        result.apps = crate::apps::import_apps(conn, library, name, apps, copy, res_mode);
+        // An app the library holds in a newer or unknown edition is parked
+        // and asked, never replaced unasked (§8.4).
+        let filed = crate::apps::import_apps(conn, library, name, root, apps, copy, res_mode);
+        result.pending += filed.parked.len();
+        result.apps = filed.imported;
         auto_activate_apps(conn, cfg, &result.apps);
     }
     ctx.file_ratio(index, TAIL_APPS_END);
@@ -2402,6 +2406,55 @@ mod tests {
         assert!(
             crate::activation::is_junction(&ac.join("apps").join("lua").join("MyApp")),
             "app activée dès l'import, sans action manuelle"
+        );
+    }
+
+    /// Rule (§8.4): a car archive that embeds an older edition of an app the
+    /// library holds imports the car, and leaves the app as it is — the older
+    /// copy waits as a question that the import report announces.
+    #[test]
+    fn a_car_archive_embedding_an_older_app_keeps_the_newer_one() {
+        let base = crate::testutil::temp_dir("import-older-app");
+        let library = base.join("library");
+        let ac = base.join("ac");
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(&ac).unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            library_path: Some(library.clone()),
+            ac_install_path: Some(ac.clone()),
+            ..Default::default()
+        };
+        let rules = crate::rules::default_rules();
+        let write_app = |root: &Path, version: &str| {
+            let app = root.join("apps").join("lua").join("RSS_Settings");
+            std::fs::create_dir_all(&app).unwrap();
+            std::fs::write(app.join("RSS_Settings.lua"), format!("-- {version}")).unwrap();
+            std::fs::write(app.join("manifest.ini"), format!("[ABOUT]\nVERSION = {version}\n")).unwrap();
+        };
+
+        let app_src = base.join("RSS_Settings_3.1");
+        write_app(&app_src, "3.1");
+        import_folder_for_test(&conn, &cfg, &rules, &app_src, true, &[]);
+
+        let car_src = base.join("rss_car");
+        make_fake_car(&car_src.join("content").join("cars"), "rss_gtm_lanzo_v8");
+        write_app(&car_src, "3.0");
+        let r = import_folder_for_test(&conn, &cfg, &rules, &car_src, true, &[]);
+
+        assert!(r.error.is_none(), "unexpected error: {:?}", r.error);
+        assert_eq!(r.mods.len(), 1, "the car is imported");
+        assert!(r.apps.is_empty(), "the app is not reimported");
+        assert_eq!(r.pending, 1, "the report announces a question");
+        let live = ac
+            .join("apps")
+            .join("lua")
+            .join("RSS_Settings")
+            .join("RSS_Settings.lua");
+        assert_eq!(
+            std::fs::read_to_string(live).unwrap(),
+            "-- 3.1",
+            "the game still runs 3.1"
         );
     }
 

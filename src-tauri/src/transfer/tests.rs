@@ -155,6 +155,7 @@ fn source(root: &Path) -> Install {
             &conn,
             src.library(),
             "timer.7z",
+            &src.root.join("appsrc"),
             &found,
             true,
             crate::resources::ExtractionMode::InfoOnly,
