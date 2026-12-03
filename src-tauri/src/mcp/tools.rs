@@ -12,7 +12,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, classification, drafts, explain, grids, plans, sessions, Context, ToolError};
+use super::{catalog, classification, drafts, explain, grids, plans, proposals, sessions, Context, ToolError};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -143,6 +143,44 @@ fn plan_schema(update: bool) -> Value {
     let mut required = vec!["name"];
     if update {
         properties["id"] = json!({ "type": "string", "description": "The plan's id." });
+        required.insert(0, "id");
+    }
+    object(properties, &required)
+}
+
+/// A batch of classification corrections (MCP§9, lot 5.2): what
+/// `propose_classification` and `update_classification_proposal` take.
+fn proposal_schema(update: bool) -> Value {
+    let text = |what: &str| json!({ "type": "string", "description": what });
+    let line = json!({
+        "description": "One correction. Nothing is applied: the user accepts or ignores each line in Pit Box.",
+        "oneOf": [
+            { "type": "object", "description": "Two spellings of one brand; both must be brands the library has (get_taxonomy brand).",
+              "properties": { "type": { "const": "brand_alias" }, "from": text("The spelling to merge."), "to": text("The brand it becomes.") },
+              "required": ["type", "from", "to"] },
+            { "type": "object", "description": "A country spelling filed under a country of the game, or Fictional (list_unresolved).",
+              "properties": { "type": { "const": "country_alias" }, "from": text("A spelling the library carries."), "to": text("A country of the game's table, or Fictional.") },
+              "required": ["type", "from", "to"] },
+            { "type": "object", "description": "A tag that belongs to a car family (get_taxonomy family; list_unresolved lists the tags without one). A tag already in another family is refused.",
+              "properties": { "type": { "const": "family_tag" }, "tag": text("A tag some car carries."), "family": text("A family id.") },
+              "required": ["type", "tag", "family"] },
+            { "type": "object", "description": "A correction on one mod (search_cars, search_tracks). A brand is corrected here, never by a rule. A year across the Classic threshold changes the car's family: the answer says so.",
+              "properties": {
+                  "type": { "const": "mod_fix" }, "mod_id": text("A car or track id."),
+                  "brand": text("Cars: a brand the library has."), "country": text("A country of the game's table, or Fictional."),
+                  "year": { "type": "integer" }, "family": text("Cars: a family id; files the car under it whatever its tags say."),
+                  "add_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: categories to add." },
+                  "remove_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: computed categories to take off." }
+              },
+              "required": ["type", "mod_id"] }
+        ]
+    });
+    let mut properties = json!({
+        "lines": { "type": "array", "minItems": 1, "maxItems": proposals::MAX_LINES, "items": line }
+    });
+    let mut required = vec!["lines"];
+    if update {
+        properties["id"] = json!({ "type": "string", "description": "The batch's id." });
         required.insert(0, "id");
     }
     object(properties, &required)
@@ -428,6 +466,20 @@ pub fn tools() -> Vec<ToolSpec> {
             read_only: false,
         },
         ToolSpec {
+            name: "propose_classification",
+            title: "Propose classification corrections",
+            description: "Files a BATCH of corrections for the user to accept or ignore line by line in Pit Box; nothing changes until he does. Lines are checked against the library: a refused line comes back with its code (UnknownBrand, UnknownCountry, UnknownFamily, UnknownTag, TagOwned, UnknownId, Ignored, AlreadyDone, Duplicate…), the others are kept. Read get_taxonomy first: what the user chose to ignore is never proposed again.",
+            schema: proposal_schema(false),
+            read_only: false,
+        },
+        ToolSpec {
+            name: "update_classification_proposal",
+            title: "Rewrite a classification proposal",
+            description: "Replaces a batch this connector filed, as long as the user has not answered any of its lines.",
+            schema: proposal_schema(true),
+            read_only: false,
+        },
+        ToolSpec {
             name: "get_championship",
             title: "Championship",
             description: "One championship in the draft format, and whether this connector may still rewrite it.",
@@ -548,6 +600,12 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
             &id(raw)?,
             &args(&without_id(raw))?,
         )?),
+        "propose_classification" => out(proposals::propose_classification(ctx, client, &args(raw)?)?),
+        "update_classification_proposal" => out(proposals::update_classification_proposal(
+            ctx,
+            &id(raw)?,
+            &args(&without_id(raw))?,
+        )?),
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
         "validate_championship" => out(drafts::validate_championship(ctx, &args(raw)?)?),
         "create_championship_draft" => out(drafts::create_championship_draft(ctx, client, &args(raw)?)?),
@@ -572,6 +630,8 @@ pub fn writes(name: &str) -> bool {
             | "update_saved_session"
             | "create_weather_plan"
             | "update_weather_plan"
+            | "propose_classification"
+            | "update_classification_proposal"
     )
 }
 
@@ -667,6 +727,8 @@ mod tests {
                 "update_saved_session",
                 "create_weather_plan",
                 "update_weather_plan",
+                "propose_classification",
+                "update_classification_proposal",
                 "create_championship_draft",
                 "update_championship_draft"
             ],

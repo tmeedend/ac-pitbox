@@ -34,6 +34,7 @@ pub mod others;
 pub mod packs;
 pub mod preview;
 pub mod profiles;
+pub mod proposals;
 pub mod rules;
 pub mod saved_grids;
 pub mod session;

@@ -13,6 +13,7 @@
 //! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
 //! - `sessions`: create and rewrite a saved session (MCP§9, lot 3).
 //! - `plans`: create and rewrite a weather plan (MCP§9, lot 4).
+//! - `proposals`: the batches of classification corrections the connector files and the user answers (MCP§9, lot 5.2).
 //! - `tools`: the tools as an assistant sees them, and the dispatch.
 //! - `server`: the MCP server on the named pipe (MCP§3).
 //! - `setup`: how each AI client is plugged in (MCP§2).
@@ -28,6 +29,7 @@ pub mod drafts;
 pub mod explain;
 pub mod grids;
 pub mod plans;
+pub mod proposals;
 pub mod server;
 pub mod sessions;
 pub mod setup;

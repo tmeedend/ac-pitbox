@@ -97,15 +97,22 @@ impl Provider for AppProvider {
         };
         let out = tools::dispatch(&ctx, client, tool, args);
         drop(conn);
-        // A grid, a session or a weather plan written: the notification
+        // A grid, a session, a weather plan or a classification batch written (its
+        // id stands for a name): the notification
         // stack says so too (MCP§9). A plan refused has no name: nothing said.
         let what = match tool {
             "create_saved_grid" | "update_saved_grid" => Some("grid"),
             "create_saved_session" | "update_saved_session" => Some("session"),
             "create_weather_plan" | "update_weather_plan" => Some("plan"),
+            "propose_classification" | "update_classification_proposal" => Some("classification"),
             _ => None,
         };
-        if let (Some(what), Some(name)) = (what, out.as_ref().ok().and_then(|v| v.get("name")?.as_str())) {
+        if let (Some(what), Some(name)) = (
+            what,
+            out.as_ref()
+                .ok()
+                .and_then(|v| v.get("name").or_else(|| v.get("id"))?.as_str()),
+        ) {
             if let Err(e) = app.emit("mcp://saved", json!({ "what": what, "name": name, "client": client })) {
                 log::warn!("mcp: the interface was not told of {what} {name} ({e})");
             }

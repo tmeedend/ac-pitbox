@@ -742,6 +742,15 @@ pub fn save_user(conn: &Connection, mod_id: &str, edits: Vec<Edit>) -> Result<()
     .map_err(|e| e.to_string())
 }
 
+/// What the user decided for a field: `None` when nothing, `Some(null)` when
+/// he forced it to "unknown". The decision itself, not the effective value
+/// (`effective`): what undoing a correction has to put back.
+pub fn user_decision(conn: &Connection, mod_id: &str, field: &str) -> rusqlite::Result<Option<Value>> {
+    Ok(store::user(conn, mod_id)?
+        .remove(field)
+        .map(|v| v.unwrap_or(Value::Null)))
+}
+
 /// ABS and traction control of a car, as the session screen asks for them
 /// (SESSION§3) — through the sheet, so a correction made there holds there too.
 pub fn factory_assists(conn: &Connection, mod_id: &str) -> rusqlite::Result<(Option<bool>, Option<bool>)> {
