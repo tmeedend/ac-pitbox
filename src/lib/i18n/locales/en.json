@@ -2272,7 +2272,8 @@
     "open": "Open",
     "gridArrived": "{client} proposed a grid",
     "sessionArrived": "{client} proposed a session",
-    "planArrived": "{client} proposed a weather plan"
+    "planArrived": "{client} proposed a weather plan",
+    "classificationArrived": "{client} proposed classification corrections"
   },
   "prefs": {
     "writeFailedTitle": "Your settings are not being saved",
@@ -2473,6 +2474,31 @@
     "added": "Added by you",
     "removed": "Shipped with Pit Box, removed by you",
     "putBack": "Put back"
+  },
+  "proposals": {
+    "title": "{client} proposes {count} corrections",
+    "reclassified": "{count} mods reclassified",
+    "acceptAll": "Apply all",
+    "accept": "Accept",
+    "ignore": "Ignore",
+    "cancelBatch": "Undo the batch",
+    "close": "Close",
+    "accepted": "Accepted",
+    "ignored": "Ignored",
+    "type": {
+      "brand_alias": "Brand",
+      "country_alias": "Country",
+      "family_tag": "Family",
+      "mod_fix": "Mod"
+    },
+    "enters": "enters {family}",
+    "leaves": "leaves {family}",
+    "fixBrand": "brand {value}",
+    "fixCountry": "country {value}",
+    "fixYear": "year {value}",
+    "fixFamily": "family {value}",
+    "fixAdd": "+ {list}",
+    "fixRemove": "− {list}"
   },
   "catalogReport": {
     "title": "Rules catalogue updated — {from} → {to}",

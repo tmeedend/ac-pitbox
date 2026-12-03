@@ -2272,7 +2272,8 @@
     "open": "Ouvrir",
     "gridArrived": "{client} a proposé une grille",
     "sessionArrived": "{client} a proposé une session",
-    "planArrived": "{client} a proposé un plan météo"
+    "planArrived": "{client} a proposé un plan météo",
+    "classificationArrived": "{client} a proposé des corrections de classement"
   },
   "prefs": {
     "writeFailedTitle": "Vos réglages ne sont pas enregistrés",
@@ -2473,6 +2474,31 @@
     "added": "Ajouté par vous",
     "removed": "Livré avec Pit Box, retiré par vous",
     "putBack": "Remettre"
+  },
+  "proposals": {
+    "title": "{client} propose {count} corrections",
+    "reclassified": "{count} mods reclassés",
+    "acceptAll": "Tout appliquer",
+    "accept": "Accepter",
+    "ignore": "Ignorer",
+    "cancelBatch": "Annuler le lot",
+    "close": "Fermer",
+    "accepted": "Accepté",
+    "ignored": "Ignoré",
+    "type": {
+      "brand_alias": "Marque",
+      "country_alias": "Pays",
+      "family_tag": "Famille",
+      "mod_fix": "Mod"
+    },
+    "enters": "entre dans {family}",
+    "leaves": "sort de {family}",
+    "fixBrand": "marque {value}",
+    "fixCountry": "pays {value}",
+    "fixYear": "année {value}",
+    "fixFamily": "famille {value}",
+    "fixAdd": "+ {list}",
+    "fixRemove": "− {list}"
   },
   "catalogReport": {
     "title": "Catalogue de règles mis à jour — {from} → {to}",

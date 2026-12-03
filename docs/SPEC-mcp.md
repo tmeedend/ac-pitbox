@@ -10,8 +10,8 @@ modèle d'un championnat est au `CHAMP§`, dont ce document est le premier
 consommateur extérieur ; la météo au `METEO§` ; les téléchargements au §4.7 et
 au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
 
-**Construit** : les lots 1 à 4 et le sous-lot 5.1. **Spécifié, pas construit** :
-les sous-lots 5.2 et 5.3 (§9).
+**Construit** : les lots 1 à 4 et les sous-lots 5.1 et 5.2. **Spécifié, pas
+construit** : le sous-lot 5.3 (§9).
 
 ## 1. Le principe
 
@@ -378,7 +378,7 @@ désormais en créer un, avec les mêmes règles que les grilles et les sessions
 **Lot 5 : le classement.** L'IA lit comment la bibliothèque est rangée, puis
 propose de mieux la ranger. Trois sous-lots, dans cet ordre : lire (5.1),
 proposer des corrections en lot (5.2), proposer des règles et des familles
-(5.3). Seul le 5.1 est construit.
+(5.3). Le 5.1 et le 5.2 sont construits.
 
 **Le constat qui l'a ouvert.** Le §4 disait que `library_overview` rend les
 familles ; il rendait les tags `#` bruts des voitures. Une IA qui ne voit pas
@@ -431,7 +431,7 @@ n'écrit, aucune ne modifie la bibliothèque.
   **compteur d'effet** (`REGLES§8.3`) : combien de mods elle touche, et parmi
   eux combien une décision de l'utilisateur masque. Filtrable par section.
 
-**5.2 — Proposer des corrections (spécifié).** `propose_classification` ne
+**5.2 — Proposer des corrections.** `propose_classification` ne
 corrige rien : il crée un **lot en attente**.
 
 - **Une correction d'année change peut-être de famille.** Une voiture de 1989
@@ -447,11 +447,23 @@ corrige rien : il crée un **lot en attente**.
   appliquées deviennent des décisions de l'utilisateur dans sa surcouche
   (`REGLES§2`), avec leur provenance, et **le lot s'annule d'un clic**. Une
   notification dans la pile (`§4.2bis`) annonce son arrivée.
-- **Les types de ligne** : un alias de marque ou de pays ; le rattachement
-  d'un tag à une famille ; une correction sur un mod précis (marque, pays,
-  année, famille forcée, catégories de circuit ajoutées ou retirées) ; le
-  rangement d'un pays sous « Fictif » — `TAXO§7.5` refuse de le présélectionner,
-  et une proposition que l'utilisateur valide est exactement ce qu'il faut.
+- **Les types de ligne** : `brand_alias` ; `country_alias` ; `family_tag`, le
+  rattachement d'un tag à une famille ; `mod_fix`, une correction sur un mod
+  précis (marque, pays, année, famille forcée, catégories de circuit ajoutées
+  ou retirées). Le rangement d'un pays sous « Fictif » — `TAXO§7.5` refuse de
+  le présélectionner, et une proposition que l'utilisateur valide est
+  exactement ce qu'il faut — est un `country_alias` dont la cible est
+  « Fictional » : la même décision, le même retour en arrière.
+- **Ce que l'IA reçoit** : le lot s'enregistre ligne par ligne. Une ligne
+  refusée revient avec son code (`UnknownBrand`, `UnknownCountry`,
+  `UnknownFamily`, `UnknownTag`, `TagOwned`, `UnknownId`, `SameValue`,
+  `AlreadyDone`, `Ignored`, `Duplicate`, `CountryTableNotLoaded`…) et ses
+  voisines sont gardées ; seul un lot de plus de 200 lignes est refusé en bloc.
+  Sans aucune ligne valable, rien n'est enregistré.
+- **Ignorer se retient**, comme dans l'onglet Marques : une ligne de marque
+  ou de pays ignorée entre dans les listes d'ignorés du classement, et toute
+  ligne ignorée — de n'importe quel type — est refusée (`Ignored`) si l'IA la
+  repropose.
 - **Validation — les leçons des relevés, écrites comme règles** :
   - **aucune ligne n'ajoute un tag de famille par effet de bord** : un tag
     rattaché à une famille ne rattache pas aussi les voitures qui le portent

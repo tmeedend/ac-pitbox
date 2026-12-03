@@ -10,23 +10,28 @@
   import Toast from "./Toast.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
-  import { openInSection } from "$lib/shell/nav.svelte";
+  import { openInSection, requestSection } from "$lib/shell/nav.svelte";
   import type { DraftArrived } from "$lib/mcp/connector";
 
-  const ARRIVED = { grid: "mcp.gridArrived", session: "mcp.sessionArrived", plan: "mcp.planArrived" } as const;
+  const ARRIVED = {
+    grid: "mcp.gridArrived",
+    session: "mcp.sessionArrived",
+    plan: "mcp.planArrived",
+    classification: "mcp.classificationArrived",
+  } as const;
 
   let arrivals = $state<DraftArrived[]>([]);
   const last = $derived(arrivals.at(-1) ?? null);
   /** Grids, sessions and weather plans proposed (MCP§9): said, found in
    * the session screen. */
-  let saved = $state<{ what: "grid" | "session" | "plan"; name: string; client: string }[]>([]);
+  let saved = $state<{ what: "grid" | "session" | "plan" | "classification"; name: string; client: string }[]>([]);
 
   onMount(() => {
     const stop = listen<DraftArrived>("mcp://draft", (e) => {
       arrivals = [...arrivals.filter((a) => a.id !== e.payload.id), e.payload];
       void refreshChampionships();
     });
-    const stopSaved = listen<{ what: "grid" | "session" | "plan"; name: string; client: string }>("mcp://saved", (e) => {
+    const stopSaved = listen<{ what: "grid" | "session" | "plan" | "classification"; name: string; client: string }>("mcp://saved", (e) => {
       saved = [...saved.filter((s) => s.what !== e.payload.what || s.name !== e.payload.name), e.payload];
     });
     return () => {
@@ -60,7 +65,21 @@
     title={t(ARRIVED[latest.what], { client: latest.client })}
     onclose={() => (saved = [])}
   >
-    <p class="more">{saved.map((s) => s.name).join(", ")}</p>
+    {#if latest.what !== "classification"}
+      <p class="more">{saved.map((s) => s.name).join(", ")}</p>
+    {/if}
+    {#snippet actions()}
+      {#if latest.what === "classification"}
+        <button
+          class="btn-ghost"
+          type="button"
+          onclick={() => {
+            saved = [];
+            void requestSection("rules");
+          }}>{t("mcp.open")}</button
+        >
+      {/if}
+    {/snippet}
   </Toast>
 {/if}
 

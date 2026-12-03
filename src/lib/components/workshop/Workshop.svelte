@@ -22,6 +22,7 @@
   import Countries from "./Countries.svelte";
   import Brands from "./Brands.svelte";
   import CatalogBanner from "./CatalogBanner.svelte";
+  import ProposalsBanner from "./ProposalsBanner.svelte";
   import Import from "./Import.svelte";
   import Profiles from "./Profiles.svelte";
   import Maintenance from "./Maintenance.svelte";
@@ -50,6 +51,7 @@
     <!-- The last catalogue update (REGLES§6.2), on every tab whose content it
          changes - which is all of Sorting. -->
     {#if sorting}
+      <ProposalsBanner />
       <CatalogBanner />
     {/if}
   </div>
