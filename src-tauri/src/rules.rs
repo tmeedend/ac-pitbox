@@ -311,12 +311,17 @@ pub(crate) fn read_legacy(dir: &std::path::Path) -> Option<Rules> {
 /// The overlay on the taxonomy tables as stored — migrated the first time.
 pub fn load_taxonomy(app: &AppHandle) -> crate::taxonomy::TaxonomyOverlay {
     match config_dir(app) {
-        Ok(dir) => crate::taxonomy::load_or_migrate(&dir.join("taxonomy.json"), &read_legacy(&dir).unwrap_or_default()),
+        Ok(dir) => load_taxonomy_in(&dir),
         Err(e) => {
             log::warn!("taxonomy overlay path: {e}");
             crate::taxonomy::TaxonomyOverlay::default()
         }
     }
+}
+
+/// [`load_taxonomy`] from an explicit configuration directory.
+pub fn load_taxonomy_in(dir: &std::path::Path) -> crate::taxonomy::TaxonomyOverlay {
+    crate::taxonomy::load_or_migrate(&dir.join("taxonomy.json"), &read_legacy(dir).unwrap_or_default())
 }
 
 /// Writes the taxonomy overlay (normalised against the catalogue) and returns
@@ -325,9 +330,19 @@ pub fn save_taxonomy(
     app: &AppHandle,
     overlay: crate::taxonomy::TaxonomyOverlay,
 ) -> Result<(Rules, crate::taxonomy::TaxonomyOverlay), String> {
-    let overlay = overlay.normalized(&crate::taxonomy::catalog());
-    crate::taxonomy::save(&config_dir(app)?.join("taxonomy.json"), &overlay)?;
+    let dir = config_dir(app)?;
+    let overlay = save_taxonomy_in(&dir, overlay)?;
     Ok((load(app), overlay))
+}
+
+/// [`save_taxonomy`] into an explicit directory; the overlay as written.
+pub fn save_taxonomy_in(
+    dir: &std::path::Path,
+    overlay: crate::taxonomy::TaxonomyOverlay,
+) -> Result<crate::taxonomy::TaxonomyOverlay, String> {
+    let overlay = overlay.normalized(&crate::taxonomy::catalog());
+    crate::taxonomy::save(&dir.join("taxonomy.json"), &overlay)?;
+    Ok(overlay)
 }
 
 /// The shipped rules — the catalogue: `default-tag-rules.json` for the list
