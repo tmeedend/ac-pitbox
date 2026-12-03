@@ -15,20 +15,14 @@
 // records what it sees, which no new caller can forget to do.
 import { tick } from "svelte";
 import { nav, requestSection } from "./nav.svelte";
-
-export interface Screen {
-  section: string;
-  openFull: string | null;
-  openPack: string | null;
-}
+import { ScreenHistory, type Screen } from "./screenHistory";
 
 /** Enough to walk back through a browsing session, small enough that the list
  * is never worth thinking about. Never persisted: an app reopened tomorrow has
  * no "previous screen", the same way a fresh browser tab has no back button. */
 const MAX_ENTRIES = 60;
 
-let entries: Screen[] = [];
-let index = -1;
+const history = new ScreenHistory(MAX_ENTRIES);
 /** Raised while a back/forward is being applied, so the screens it walks
  * through are not recorded as new ones. It has to stay up until the observer
  * effect has run (hence the `tick()` in `apply`): `requestSection` clears the
@@ -37,21 +31,11 @@ let index = -1;
  * nobody ever saw and truncate the forward history. */
 let applying = false;
 
-const same = (a: Screen, b: Screen) =>
-  a.section === b.section && a.openFull === b.openFull && a.openPack === b.openPack;
-
 /** Notes the screen currently on display. Called from an effect watching the
  * triple, so it fires on every arrival whatever the path taken. */
 export function recordScreen(screen: Screen): void {
   if (applying) return;
-  const at = entries[index];
-  if (at && same(at, screen)) return;
-  // Anything ahead of the cursor is dropped, as a browser does: navigating
-  // somewhere new after going back rewrites that future.
-  entries = entries.slice(0, index + 1);
-  entries.push(screen);
-  if (entries.length > MAX_ENTRIES) entries.shift();
-  index = entries.length - 1;
+  history.record(screen);
 }
 
 /** Puts a recorded screen back on display. Returns false when the move was
@@ -74,22 +58,8 @@ async function apply(target: Screen): Promise<boolean> {
   }
 }
 
-/**
- * The cursor moves BEFORE the screen does, and rolls back if the guard says
- * no. The other order looks more natural and is wrong: the observer effect can
- * run before an `await` gives us the chance to move the cursor, and it would
- * then compare the restored screen against the entry we are leaving, decide it
- * is new, and truncate the very future we are walking into.
- */
 export async function goBack(): Promise<boolean> {
-  if (index <= 0) return false;
-  const from = index;
-  index -= 1;
-  if (!(await apply(entries[index]))) {
-    index = from;
-    return false;
-  }
-  return true;
+  return step(-1);
 }
 
 /**
@@ -109,8 +79,22 @@ export async function goBackOr(fallback: () => void): Promise<void> {
 }
 
 export async function goForward(): Promise<void> {
-  if (index >= entries.length - 1) return;
-  const from = index;
-  index += 1;
-  if (!(await apply(entries[index]))) index = from;
+  await step(1);
+}
+
+/**
+ * The cursor moves BEFORE the screen does, and rolls back if the guard says
+ * no. The other order looks more natural and is wrong: the observer effect can
+ * run before an `await` gives us the chance to move the cursor, and it would
+ * then compare the restored screen against the entry we are leaving, decide it
+ * is new, and truncate the very future we are walking into.
+ */
+async function step(delta: 1 | -1): Promise<boolean> {
+  const target = history.move(delta);
+  if (!target) return false;
+  if (!(await apply(target))) {
+    history.undo(delta);
+    return false;
+  }
+  return true;
 }
