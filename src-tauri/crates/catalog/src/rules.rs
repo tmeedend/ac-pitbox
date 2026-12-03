@@ -52,17 +52,20 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
-/// A tag a car earns from its YEAR (TAXO§7.3): `before` - known and earlier
-/// than it - or `unknown_tagged` - no year at all, and one of these tags. A
-/// rule says one or the other. The threshold is a number written in the
-/// catalogue, never "N years ago": a car must not change family on the first of
-/// January without an update and its report.
+/// A tag a car earns from its YEAR (TAXO§7.3): `before` and `since` - the year
+/// known, earlier than the first and not earlier than the second (either alone,
+/// or both for a range) - or `unknown_tagged` - no year at all, and one of
+/// these tags. A rule is of one kind or the other. The thresholds are numbers
+/// written in the rule, never "N years ago": a car must not change family on
+/// the first of January without an update and its report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct YearToTag {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<i64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unknown_tagged: Vec<String>,
     pub add: Vec<String>,

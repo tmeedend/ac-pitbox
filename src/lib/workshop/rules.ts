@@ -32,12 +32,13 @@ export interface ClassFix {
   set_class: string | null;
   add: string[];
 }
-/** A tag a car earns from its year: `before` (the year known and earlier) or
- * `unknown_tagged` (no year, and one of these tags). Shipped only: the screen
- * has no editor for it yet. */
+/** A tag a car earns from its year: `before` and `since` (the year known,
+ * earlier than the first, not earlier than the second) or `unknown_tagged`
+ * (no year, and one of these tags). */
 export interface YearToTag {
   id?: string;
   before?: number | null;
+  since?: number | null;
   unknown_tagged?: string[];
   add: string[];
 }

@@ -1361,6 +1361,13 @@
     "wholeWord": "Whole word",
     "yearToTagTitle": "Guess from the year",
     "yearBefore": "year before {year}",
+    "yearSince": "year {year} or later",
+    "yearRange": "years {from}–{to}",
+    "yearMode": {
+      "before": "Year before",
+      "since": "Year from",
+      "unknown": "No year, tagged"
+    },
     "yearUnknown": "no year · {tags}",
     "classFixHint": "The ui's \"class\" value → race/street class + derived tags.",
     "noneOption": "— none —",

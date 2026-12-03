@@ -233,9 +233,11 @@ fn capitalised(id: &str) -> String {
 /// its absence and the tags) and the tags it gives.
 fn year_label(r: &YearToTag) -> String {
     let add = r.add.join(", ");
-    match r.before {
-        Some(y) => format!("< {y} → {add}"),
-        None => format!("{} (no year) → {add}", r.unknown_tagged.join(", ")),
+    match (r.since, r.before) {
+        (Some(from), Some(to)) => format!("{from}–{to} → {add}"),
+        (Some(from), None) => format!("≥ {from} → {add}"),
+        (None, Some(to)) => format!("< {to} → {add}"),
+        (None, None) => format!("{} (no year) → {add}", r.unknown_tagged.join(", ")),
     }
 }
 

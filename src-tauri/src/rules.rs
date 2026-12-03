@@ -688,10 +688,10 @@ fn apply_year(c: &CarRules, raw_tags: &[String], year: Option<i64>, out: &mut BT
     }
     let seen: BTreeSet<String> = raw_tags.iter().chain(out.iter()).map(|t| strip_hash(t)).collect();
     for r in &c.year_to_tag {
-        let fires = match (r.before, year) {
-            (Some(limit), Some(y)) => y < limit,
-            (Some(_), None) => false,
-            (None, y) => y.is_none() && r.unknown_tagged.iter().any(|t| seen.contains(&strip_hash(t))),
+        let fires = if r.before.is_some() || r.since.is_some() {
+            year.is_some_and(|y| r.before.is_none_or(|b| y < b) && r.since.is_none_or(|s| y >= s))
+        } else {
+            year.is_none() && r.unknown_tagged.iter().any(|t| seen.contains(&strip_hash(t)))
         };
         if fires {
             out.extend(r.add.iter().cloned());
@@ -1132,6 +1132,38 @@ mod tests {
         assert!(classic(&["pre-war"], None), "pre-war, which no other rule knows");
         assert!(!classic(&["gt3"], None), "no year and no vintage tag: nothing to say");
         assert!(!classic(&[], None), "nothing at all");
+    }
+
+    /// TAXO§7.3: a rule of the user's can read a lower bound too - "year 2020 or
+    /// later gives #modern" - and a range; a car whose year is unknown is in
+    /// neither.
+    #[test]
+    fn a_year_rule_can_have_a_lower_bound_and_a_range() {
+        let mut rules = default_rules();
+        let rule = |before, since, tag: &str| YearToTag {
+            id: Some(format!("own-{tag}")),
+            before,
+            since,
+            unknown_tagged: Vec::new(),
+            add: vec![format!("#{tag}")],
+        };
+        rules.car.year_to_tag = vec![
+            rule(None, Some(2020), "modern"),
+            rule(Some(2010), Some(2000), "noughties"),
+        ];
+        let tags = |year| apply_car(&rules, &[], "Some Car", "", false, year).tags_from_rule;
+        assert!(tags(Some(2020)).contains(&"#modern".to_string()), "2020 itself counts");
+        assert!(!tags(Some(2019)).contains(&"#modern".to_string()), "2019 does not");
+        assert!(tags(Some(2005)).contains(&"#noughties".to_string()), "inside the range");
+        assert!(
+            !tags(Some(2010)).contains(&"#noughties".to_string()),
+            "the upper bound is excluded"
+        );
+        assert!(
+            !tags(Some(1999)).contains(&"#noughties".to_string()),
+            "the lower bound is included"
+        );
+        assert!(tags(None).is_empty(), "no year, no year rule of this kind");
     }
 
     /// A name rule marked whole-word fires on the word and not inside another:

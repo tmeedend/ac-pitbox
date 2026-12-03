@@ -27,8 +27,8 @@
   } from "$lib/workshop/rules";
   import {
     CAR_SECTIONS,
-    READ_ONLY_SECTIONS,
     WHOLE_WORD,
+    YEAR_MODES,
     addRule,
     blankForm,
     describe,
@@ -243,9 +243,13 @@
 
   /** What a year rule waits for, in words: the year, or its absence and the tags. */
   const yearCondition = (r: YearToTag) =>
-    r.before != null
-      ? t("rules.yearBefore", { year: r.before })
-      : t("rules.yearUnknown", { tags: (r.unknown_tagged ?? []).join(", ") });
+    r.before != null && r.since != null
+      ? t("rules.yearRange", { from: r.since, to: r.before })
+      : r.before != null
+        ? t("rules.yearBefore", { year: r.before })
+        : r.since != null
+          ? t("rules.yearSince", { year: r.since })
+          : t("rules.yearUnknown", { tags: (r.unknown_tagged ?? []).join(", ") });
 
   const effectText = (n: number) => (n === 0 ? "—" : n === 1 ? t("rules.effectOne") : t("rules.effect", { count: n }));
 
@@ -274,6 +278,7 @@
     brand_fix: ["bayro", "BMW"],
     name_to_tag: ["police", "police"],
     class_fix: ["rally, hillclimb", "#rally"],
+    year_to_tag: ["1990", "#classic"],
     tags: ["hothatch, hot hatchback", "hatchback"],
     spec: ["rwd, propulsion", "RWD"],
   };
@@ -302,6 +307,14 @@
         saveEdit();
       }}
     >
+      {#if s === "year_to_tag"}
+        <select class="input sel" bind:value={editing.form.c}>
+          {#each YEAR_MODES as m (m)}<option value={m}>{t(`rules.yearMode.${m}`)}</option>{/each}
+        </select>
+        <input class="input mono" bind:value={editing.form.a} placeholder={editing.form.c === "unknown" ? "vintage" : "1990"} />
+        <span class="arrow">→</span>
+        <input class="input mono" bind:value={editing.form.b} placeholder={pb} />
+      {:else}
       <!-- svelte-ignore a11y_autofocus -->
       <input class="input mono" bind:value={editing.form.a} placeholder={pa} autofocus />
       <span class="arrow">→</span>
@@ -325,6 +338,7 @@
           <span>{t("rules.wholeWord")}</span>
         </label>
       {/if}
+      {/if}
       <button class="btn btn-primary" type="submit" disabled={!fromForm(s, editing.form) || busy}>
         {t("rules.save")}
       </button>
@@ -340,9 +354,7 @@
       <svelte:element this={sub ? "h4" : "h3"}>
         {t(SECTION_TITLE[s])} <span class="cnt">{rows.length}</span>
       </svelte:element>
-      {#if !READ_ONLY_SECTIONS.includes(s)}
-        <button class="btn-ghost add" type="button" disabled={busy} onclick={() => startAdd(s)}>+ {t("rules.addRule")}</button>
-      {/if}
+      <button class="btn-ghost add" type="button" disabled={busy} onclick={() => startAdd(s)}>+ {t("rules.addRule")}</button>
     </div>
     {#if SECTION_HINT[s]}<p class="hint">{t(SECTION_HINT[s]!)}</p>{/if}
     {#if editing?.section === s && editing.id === null}{@render editor(s)}{/if}
@@ -358,7 +370,7 @@
               {#if row.origin !== "own"}<span class="badge">{t("rules.badgeCatalog")}</span>{/if}
               {#if row.origin === "fork"}<span class="forked" title={t("rules.forkedTitle")}>✎</span>{/if}
             </span>
-            <button type="button" class="what" ondblclick={() => !READ_ONLY_SECTIONS.includes(s) && startEdit(s, row)}>
+            <button type="button" class="what" ondblclick={() => startEdit(s, row)}>
               {#if s === "year_to_tag"}
                 <span class="from">{yearCondition(row.rule as YearToTag)}</span>
               {:else}
@@ -377,11 +389,7 @@
             <span class="masked" title={row.masked ? t("rules.maskedTitle", { count: row.masked }) : undefined}
               >{row.masked ? `⚑ ${row.masked}` : ""}</span
             >
-            {#if READ_ONLY_SECTIONS.includes(s)}
-              <span class="more"></span>
-            {:else}
-              <button type="button" class="more" title={t("rules.actions")} onclick={(e) => openMenu(e, s, row)}>⋮</button>
-            {/if}
+            <button type="button" class="more" title={t("rules.actions")} onclick={(e) => openMenu(e, s, row)}>⋮</button>
           </div>
         {/if}
       {:else}

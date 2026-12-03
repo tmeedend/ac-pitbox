@@ -1361,6 +1361,13 @@
     "wholeWord": "Mot entier",
     "yearToTagTitle": "Déduire de l'année",
     "yearBefore": "année avant {year}",
+    "yearSince": "année {year} ou après",
+    "yearRange": "années {from}–{to}",
+    "yearMode": {
+      "before": "Année avant",
+      "since": "Année dès",
+      "unknown": "Sans année, tagué"
+    },
     "yearUnknown": "sans année · {tags}",
     "classFixHint": "Valeur de « class » du ui → classe race/street + tags déduits.",
     "noneOption": "— aucune —",

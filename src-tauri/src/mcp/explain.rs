@@ -387,7 +387,12 @@ pub fn list_rules(ctx: &Context, q: &RulesQuery) -> Result<Page<RuleLine>, ToolE
     }));
     all.extend(lines("year_to_tag", &v.year_to_tag, |r| {
         (
-            r.before.map_or_else(|| join(&r.unknown_tagged), |y| format!("< {y}")),
+            match (r.since, r.before) {
+                (Some(from), Some(to)) => format!("{from}-{to}"),
+                (Some(from), None) => format!(">= {from}"),
+                (None, Some(to)) => format!("< {to}"),
+                (None, None) => join(&r.unknown_tagged),
+            },
             join(&r.add),
         )
     }));

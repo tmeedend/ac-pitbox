@@ -138,17 +138,39 @@ describe("the year rules", () => {
   const fromYear = { id: "pitbox.category.classic-from-year", before: 1990, add: ["#classic"] };
   const noYear = { id: "pitbox.category.classic-without-year", unknown_tagged: ["vintage", "historic"], add: ["#classic"] };
 
-  // Shipped only, no editor yet: the switch is the one gesture they have, and
-  // it is the same decision as for any other list.
   it("switch off like any shipped rule, never as a fork", () => {
     const off = setEnabled({}, "year_to_tag", fromYear.id, false);
     expect(off.year_to_tag?.disabled).toEqual([fromYear.id]);
     expect(off.year_to_tag?.forks ?? {}).toEqual({});
   });
 
-  it("read as what they wait for and what they give, and cannot be written by a form", () => {
-    expect(toForm("year_to_tag", fromYear)).toEqual({ a: "1990", b: "#classic", c: "" });
-    expect(toForm("year_to_tag", noYear)).toEqual({ a: "vintage, historic", b: "#classic", c: "" });
-    expect(fromForm("year_to_tag", { a: "1990", b: "#classic", c: "" }), "no editor yet").toBeNull();
+  it("go through the form in each of their three kinds, and come back as they were", () => {
+    expect(toForm("year_to_tag", fromYear)).toEqual({ a: "1990", b: "#classic", c: "before" });
+    expect(toForm("year_to_tag", noYear)).toEqual({ a: "vintage, historic", b: "#classic", c: "unknown" });
+    expect(toForm("year_to_tag", { since: 2020, add: ["#modern"] })).toEqual({ a: "2020", b: "#modern", c: "since" });
+    for (const r of [{ before: 1990, add: ["#classic"] }, { unknown_tagged: ["vintage", "historic"], add: ["#classic"] }]) {
+      expect(fromForm("year_to_tag", toForm("year_to_tag", r))).toEqual(r);
+    }
+    expect(fromForm("year_to_tag", { a: "2020", b: "#modern", c: "since" })).toEqual({ since: 2020, add: ["#modern"] });
+  });
+
+  // TAXO§7.3: a threshold is a year written down, nothing relative.
+  it("refuse what is not a fixed year, or gives nothing", () => {
+    for (const a of ["", "recent", "20", "-5", "5 years"]) {
+      expect(fromForm("year_to_tag", { a, b: "#classic", c: "before" }), a).toBeNull();
+    }
+    expect(fromForm("year_to_tag", { a: "1990", b: "", c: "before" }), "no tag to give").toBeNull();
+    expect(fromForm("year_to_tag", { a: "", b: "#classic", c: "unknown" }), "no tag to wait for").toBeNull();
+  });
+
+  it("a new one starts as a year it stays under", () => {
+    expect(blankForm("year_to_tag").c).toBe("before");
+  });
+
+  it("a shipped one edited becomes his frozen copy; a new one of his goes first", () => {
+    const forked = editRule({}, "year_to_tag", fromYear.id, { before: 1985, add: ["#classic"] });
+    expect(forked.year_to_tag?.forks?.[fromYear.id]?.rule).toMatchObject({ before: 1985 });
+    const added = addRule({}, "year_to_tag", { since: 2020, add: ["#modern"] });
+    expect(added.year_to_tag?.own?.[0]).toEqual({ since: 2020, add: ["#modern"] });
   });
 });

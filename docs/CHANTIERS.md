@@ -2928,9 +2928,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       et `pitbox.category.classic-without-year`, sont écrites à la main dans
       `default-tag-rules.json` (le hash de contenu est calculé, `rules:diff`
       ne voit rien en attente) et paraissent dans Classement › Règles (badge
-      PIT BOX, bascule, compteur). **Pas d'éditeur** : la section est en lecture
-      seule, ni ajout, ni dérivation — à faire si l'on veut qu'un utilisateur
-      ajoute la sienne. Le seuil 1990 exclut 1990 : la Corvette ZR-1 1990, la 190E Evo II
+      PIT BOX, bascule, compteur) avec les mêmes gestes que les autres : modifier
+      (le seuil d'une règle livrée la dérive), dupliquer, rétablir, supprimer,
+      « + ajouter ». Une règle à soi peut lire « année avant », « année dès »
+      (`since`) ou « sans année, tagué », et donner le tag d'une autre famille. Le seuil 1990 exclut 1990 : la Corvette ZR-1 1990, la 190E Evo II
       et deux Formula RSS 1990 quittent Classic. Un tag `classic` écrit tel quel
       dans un fichier rattache toujours à la famille (même clé que `#classic`).
       **Six familles de plus (2026-12-02, TAXO§3.2), en cours.** Muscle,

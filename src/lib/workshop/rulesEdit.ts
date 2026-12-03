@@ -122,9 +122,6 @@ export function setCatalogOn(o: RulesOverlay, on: boolean): RulesOverlay {
   return out;
 }
 
-/** The sections the screen only shows and switches: no editor for them yet. */
-export const READ_ONLY_SECTIONS: Section[] = ["year_to_tag"];
-
 /** Whether a row offers "restore the default". */
 export function isFork(row: RuleRow<AnyRule>): boolean {
   return row.origin === "fork";
@@ -208,8 +205,14 @@ export const WHOLE_WORD = "word";
  * the substring that catches "Cupra" is the case that surprises. Rules that
  * already exist keep what they have - absent means substring. */
 export function blankForm(s: Section): RuleForm {
-  return { a: "", b: "", c: s === "name_to_tag" ? WHOLE_WORD : "" };
+  return { a: "", b: "", c: s === "name_to_tag" ? WHOLE_WORD : s === "year_to_tag" ? "before" : "" };
 }
+
+/** What a year rule waits for, the `c` field of its form: a year it stays
+ * under, a year it starts at, or no year at all with some tags. A fixed year
+ * every time, never "N years ago" (TAXO§7.3). */
+export const YEAR_MODES = ["before", "since", "unknown"] as const;
+export type YearMode = (typeof YEAR_MODES)[number];
 
 export function toForm(s: Section, r: AnyRule): RuleForm {
   const x = r as Partial<BrandFix & NameToTag & ClassFix & TagMerge & SetRule>;
@@ -223,7 +226,8 @@ export function toForm(s: Section, r: AnyRule): RuleForm {
       return { a: join(x.from ?? []), b: x.set_class ?? "", c: join(x.add ?? []) };
     case "year_to_tag": {
       const y = r as YearToTag;
-      return { a: y.before != null ? String(y.before) : join(y.unknown_tagged ?? []), b: join(y.add), c: "" };
+      const mode: YearMode = y.before != null ? "before" : y.since != null ? "since" : "unknown";
+      return { a: String(y.before ?? y.since ?? join(y.unknown_tagged ?? [])), b: join(y.add), c: mode };
     }
     case "car_tag_merge":
     case "track_tag_merge":
@@ -239,8 +243,16 @@ export function fromForm(s: Section, f: RuleForm): AnyRule | null {
   const a = f.a.trim();
   const b = f.b.trim();
   switch (s) {
-    case "year_to_tag":
-      return null; // shipped only
+    case "year_to_tag": {
+      const add = tags(b);
+      if (!add.length) return null;
+      if (f.c === "unknown") {
+        const unknown_tagged = tags(a);
+        return unknown_tagged.length ? { unknown_tagged, add } : null;
+      }
+      if (!/^\d{3,4}$/.test(a)) return null;
+      return f.c === "since" ? { since: Number(a), add } : { before: Number(a), add };
+    }
     case "brand_fix":
       return a && b ? { name_contains: a.toLowerCase(), set_brand: b } : null;
     case "name_to_tag": {
