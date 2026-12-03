@@ -25,7 +25,7 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::rules::Rules;
+use crate::rules::{Rules, YearToTag};
 
 /// A catalogue as the application embeds it: the two JSON texts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -229,6 +229,16 @@ fn capitalised(id: &str) -> String {
         .unwrap_or_default()
 }
 
+/// What a year rule reads, in the rules' own words: the year it waits for (or
+/// its absence and the tags) and the tags it gives.
+fn year_label(r: &YearToTag) -> String {
+    let add = r.add.join(", ");
+    match r.before {
+        Some(y) => format!("< {y} → {add}"),
+        None => format!("{} (no year) → {add}", r.unknown_tagged.join(", ")),
+    }
+}
+
 /// Everything that differs between two catalogues, entry by entry - by id for
 /// the list rules, by natural key for the taxonomy tables (a family is ONE line,
 /// its moved tags detailed under it: `gt: + lmgt3`).
@@ -257,16 +267,7 @@ pub fn changes(old: &Rules, new: &Rules) -> Changes {
         |r| format!("{} → {}", join(&r.from), r.set_class.clone().unwrap_or_default()),
         &mut out,
     );
-    list_changes(
-        "year_to_tag",
-        &o.year_to_tag,
-        &n.year_to_tag,
-        |r| match r.before {
-            Some(y) => format!("< {y} → {}", join(&r.add)),
-            None => format!("{} (no year) → {}", join(&r.unknown_tagged), join(&r.add)),
-        },
-        &mut out,
-    );
+    list_changes("year_to_tag", &o.year_to_tag, &n.year_to_tag, year_label, &mut out);
     list_changes(
         "tag_merge",
         &o.tag_merge,
