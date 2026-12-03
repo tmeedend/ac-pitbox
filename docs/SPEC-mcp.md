@@ -411,7 +411,11 @@ n'écrit, aucune ne modifie la bibliothèque.
   réponse le dit), les **tags rattachés à aucune famille**, avec le nombre de
   voitures qui les portent, les **voitures qu'aucune famille n'atteint**, en trois listes comme à l'écran (`TAXO§6.1`) — classe route (« Autres · route »), classe course (« Autres · course »), sans classe (« Non classé ») —,
   et les **marques à une seule voiture** (souvent une variante
-  d'orthographe).
+  d'orthographe). Les familles sont celles que Pit Box livre (dont les onze
+  ajoutées après Street et Race : muscle, supercar, touring, offroad, kart,
+  GT, hatchback, cup, stock car, tuner, divers) et **Classic se déduit de
+  l'année** (`TAXO§7.3`), pas d'un tag : un tag « vintage » ne rattache plus à
+  rien tout seul.
 - **`explain_classification(id)`** : pour une voiture ou un circuit, la **trace**
   de la cascade (`REGLES§3`) de chaque valeur rangée — marque, classe,
   catégorie, pays, année, tags — d'où elle vient : `raw` (le fichier du mod),
@@ -430,6 +434,11 @@ n'écrit, aucune ne modifie la bibliothèque.
 **5.2 — Proposer des corrections (spécifié).** `propose_classification` ne
 corrige rien : il crée un **lot en attente**.
 
+- **Une correction d'année change peut-être de famille.** Une voiture de 1989
+  corrigée en 1995 sort de Classic ; l'inverse y entre. La proposition
+  l'annonce dans sa ligne (« sort de Classic ») et l'effet mesuré du lot la
+  compte, puisque la voiture est reclassée.
+
 - **Un lot, jamais une écriture directe.** Il est marqué « proposé par »
   suivi du nom du client, et s'affiche dans le bandeau des fusions proposées
   de Classement (`TAXO§7.2`) avec son **effet mesuré** (« 23 corrections · 41
@@ -443,7 +452,16 @@ corrige rien : il crée un **lot en attente**.
   année, famille forcée, catégories de circuit ajoutées ou retirées) ; le
   rangement d'un pays sous « Fictif » — `TAXO§7.5` refuse de le présélectionner,
   et une proposition que l'utilisateur valide est exactement ce qu'il faut.
-- **Validation** : des vocabulaires fermés (la cible d'une ligne doit
+- **Validation — les leçons des relevés, écrites comme règles** :
+  - **aucune ligne n'ajoute un tag de famille par effet de bord** : un tag
+    rattaché à une famille ne rattache pas aussi les voitures qui le portent
+    pour une autre raison (leçons `gra`, `rally gr4`, `lmgt`) — la ligne dit
+    les voitures qu'elle fait entrer, et une famille que le rattachement
+    gonfle de voitures sans rapport est refusée ;
+  - **la marque d'un préparateur** (un ABflug sur une base Kunos) se corrige
+    **sur le mod**, jamais par une règle de marque, qui l'imposerait à toutes
+    les voitures dont le nom contient le mot ;
+  - des vocabulaires fermés (la cible d'une ligne doit
   exister : une famille, un pays de la table, une marque de la bibliothèque) ;
   un identifiant inconnu refuse la ligne ; une proposition que l'utilisateur
   avait ignorée est refusée, et la réponse le dit ; pas de doublon avec une
@@ -463,9 +481,16 @@ corrige rien : il crée un **lot en attente**.
 
 - **`preview_rule`** : simule une règle sans rien écrire et rend son compteur
   d'effet, comme `validate_championship` juge un brouillon sans l'enregistrer.
+  Une règle de nom y précise `whole_word` (le mot entier, pas la chaîne) et la
+  simulation le respecte : c'est ce qui sépare « gra » de « grand ».
 - **Proposer une règle de l'utilisateur, ou une famille nouvelle** — avec ses
   tags et une icône du jeu embarqué (`TAXO§3.2`) — dans le même lot en attente
   que les corrections.
+- **Une règle acceptée finit dans le catalogue.** `rules:promote` livre la
+  surcouche entière de l'auteur : une règle proposée par une IA et acceptée
+  sur son poste part avec la prochaine promotion si le `rules:diff` n'est pas
+  lu. L'écran du lot le dit à l'acceptation d'une règle (pas d'une
+  correction de mod).
 
 **Exclu du lot 5, et le restera :**
 
