@@ -17,7 +17,7 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { appliedRates } from "$lib/launch/wearRates";
-  import { SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
+  import { RATE_NORMAL, SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
 
   let { setup }: { setup: RaceSetup } = $props();
 
@@ -42,8 +42,10 @@
           value={setup[r.key]}
           min={0}
           max={r.max}
-          display={rateDisplay(r, setup[r.key], rates)}
+          display={rateDisplay(r, setup[r.key], rates.factor)}
           oninput={(v) => (setup[r.key] = v)}
+          resetTo={RATE_NORMAL}
+          resetLabel="{RATE_NORMAL}%"
         />
       {/each}
     </div>

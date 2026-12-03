@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "$lib/i18n/index.svelte";
   // The one slider of the app. Label, current value, track — same shape
   // everywhere, from session settings to the 3D preview panel.
   //
@@ -24,6 +25,10 @@
      * guess, not a setting. */
     display?: string;
     oninput: (value: number) => void;
+    /** The value once the hand lets go (or a key or a double-click set it):
+     * for a setting whose every write is a save, which a drag would otherwise
+     * fire once per step. */
+    oncommit?: (value: number) => void;
     /** Explanation under the track (Settings). Absent in a panel where the
      * result is right there under the eye. */
     hint?: string;
@@ -41,6 +46,13 @@
      * which is deliberate: they have no button to hold. */
     onpress?: () => void;
     onrelease?: () => void;
+    /** The value a double-click puts back. A drag lands to the nearest
+     * percent at best, and the value one wants back is usually the exact one
+     * the game calls normal (100 % of fuel or wear) - which a hand on a
+     * 200-wide track only reaches by luck. */
+    resetTo?: number;
+    /** How `resetTo` reads in the tooltip, formatted like `display`. */
+    resetLabel?: string;
   }
   const {
     label,
@@ -50,11 +62,14 @@
     step = 1,
     display,
     oninput,
+    oncommit,
     hint,
     compact = false,
     disabled = false,
     onpress,
     onrelease,
+    resetTo,
+    resetLabel,
   }: Props = $props();
 
   // The release is listened for on the WINDOW, not on the input: a drag
@@ -80,7 +95,11 @@
 </script>
 
 <div class="slider" class:compact class:off={disabled}>
-  <label>
+  <label
+    title={resetTo !== undefined && !disabled
+      ? t("common.sliderReset", { value: resetLabel ?? String(resetTo) })
+      : undefined}
+  >
     <span class="head">
       <span class="name lbl-key">{label}</span>
       <span class="value mono">{display ?? value}</span>
@@ -94,7 +113,13 @@
       {disabled}
       style:--f="{fill}%"
       oninput={(e) => oninput(Number(e.currentTarget.value))}
+      onchange={(e) => oncommit?.(Number(e.currentTarget.value))}
       onpointerdown={press}
+      ondblclick={() => {
+        if (resetTo === undefined || disabled) return;
+        oninput(resetTo);
+        oncommit?.(resetTo);
+      }}
     />
   </label>
   {#if hint && !compact}<p class="hint">{hint}</p>{/if}

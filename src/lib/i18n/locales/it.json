@@ -487,6 +487,7 @@
     }
   },
   "common": {
+    "sliderReset": "Doppio clic: {value}",
     "noResults": "Nessun risultato per questa ricerca.",
     "error": "Errore",
     "active": "Attivo",
@@ -3758,6 +3759,9 @@
       "reset": "ripristina"
     },
     "cond": {
+      "fromSession": "dalla schermata sessione",
+      "on": "Sì",
+      "off": "No",
       "practice": "Prove libere (min)",
       "qualifying": "Qualifiche (min)",
       "laps": "Giri di gara",

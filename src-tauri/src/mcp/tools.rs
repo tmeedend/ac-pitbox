@@ -216,7 +216,11 @@ fn draft_schema() -> Value {
             "ambient_c": { "type": "integer" }, "road_c": { "type": "integer" },
             "time_multiplier": { "type": "integer" },
             "weather_minutes": { "type": "integer", "description": "How long the weather runs when a race has no known length, minutes." },
-            "wear_follows_time": { "type": "boolean", "description": "Tyre wear and fuel consumption multiplied by time_multiplier." }
+            "wear_follows_time": { "type": "boolean", "description": "Tyre wear and fuel consumption multiplied by time_multiplier." },
+            "damage": { "type": "integer", "description": "Damage, percent (0-100). Absent: the player's own setting." },
+            "fuel_rate": { "type": "integer", "description": "Fuel consumption, percent (0-200, 100 is real). Absent: the player's own setting." },
+            "tyre_wear": { "type": "integer", "description": "Tyre wear, percent (0-200, 100 is real). Absent: the player's own setting." },
+            "tyre_blankets": { "type": "boolean", "description": "Tyres start warm. Absent: the player's own setting." }
         }
     });
     let grid = json!({

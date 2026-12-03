@@ -487,6 +487,7 @@
     }
   },
   "common": {
+    "sliderReset": "Clique duplo: {value}",
     "noResults": "Nenhum resultado para esta busca.",
     "error": "Erro",
     "active": "Ativo",
@@ -3758,6 +3759,9 @@
       "reset": "redefinir"
     },
     "cond": {
+      "fromSession": "conforme o ecrã de sessão",
+      "on": "Sim",
+      "off": "Não",
       "practice": "Treino (min)",
       "qualifying": "Classificação (min)",
       "laps": "Voltas da corrida",

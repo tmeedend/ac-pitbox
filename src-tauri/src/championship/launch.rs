@@ -99,8 +99,8 @@ pub fn build_setup(
     for (k, v) in fields {
         setup.insert(k.to_string(), v);
     }
-    if let Some(state) = &cond.track_state.value {
-        setup.insert("track_state".into(), state.clone());
+    for (key, value) in set_only_fields(&cond) {
+        setup.insert(key.into(), value);
     }
     // The launch's day of the weekend (CHAMP§6.3): the sun stands where it
     // did that day. Real weather sets the day it read instead, just below.
@@ -165,6 +165,22 @@ struct Sent<'a> {
     cond: Resolved,
     opponents: Vec<&'a Entry>,
     start_position: Option<usize>,
+}
+
+/// What the championship sends only when it sets it, leaving `base` its own
+/// otherwise: the track state (the game's default), and the simulation's rates
+/// and tyre blankets (CHAMP§5.3, the player's own from the session screen).
+fn set_only_fields(cond: &Resolved) -> Vec<(&'static str, Value)> {
+    [
+        ("track_state", cond.track_state.value.clone()),
+        ("damage", cond.damage.value.map(Value::from)),
+        ("fuel_rate", cond.fuel_rate.value.map(Value::from)),
+        ("tyre_wear", cond.tyre_wear.value.map(Value::from)),
+        ("tyre_blankets", cond.tyre_blankets.value.map(Value::from)),
+    ]
+    .into_iter()
+    .filter_map(|(key, value)| value.map(|v| (key, v)))
+    .collect()
 }
 
 fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
@@ -341,6 +357,20 @@ mod tests {
 
     fn f1() -> Ruleset {
         builtin_by_id("builtin-f1-modern").unwrap()
+    }
+
+    /// CHAMP§5.3: a rate the championship sets replaces the player's, one it
+    /// leaves unset keeps the player's from the session screen.
+    #[test]
+    fn the_championship_rates_replace_the_players_only_when_set() {
+        let mut c = champ(Template::GrandPrix);
+        c.settings.conditions.fuel_rate = Some(100);
+        c.settings.conditions.tyre_blankets = Some(true);
+        let base = json!({"damage": 30, "fuel_rate": 175, "tyre_blankets": false});
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base).unwrap();
+        assert_eq!(setup["fuel_rate"], 100, "the championship's fuel");
+        assert_eq!(setup["tyre_blankets"], true, "the championship's blankets");
+        assert_eq!(setup["damage"], 30, "the player's damage, unset here");
     }
 
     /// CHAMP§2, CHAMP§8.2: a Grand Prix is one Weekend, the game builds the grid

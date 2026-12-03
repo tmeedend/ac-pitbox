@@ -203,8 +203,16 @@ Les réglages communs — durées de session, règle de grille, plan météo, he
 températures, état de piste, multiplicateur de temps, usure et carburant qui
 le suivent (`SESSION§3.3`) — vivent au niveau de la saison, dans l'onglet
 Saison (§14.2). Une manche les hérite et peut les surcharger, et un lancement
-de même. Les taux d'usure et de consommation eux-mêmes restent ceux de l'écran
-de session.
+de même.
+
+**Dégâts, consommation, usure et chauffe-pneus sont des règles du
+championnat**, sur les curseurs de l'écran de session (`SESSION§3.3`) : un
+pilote qui court sans chauffe-pneus ou avec l'usure doublée ne court pas la
+même course qu'un autre. **Non fixé, c'est le réglage de l'écran de session
+du joueur** qui part, comme avant qu'ils existent ici — d'où un trait à la
+place de la valeur et la ligne « selon l'écran de session » ; « rétablir » y
+ramène. Quand l'usure et le carburant suivent le temps, le curseur garde la
+base et dit à côté ce que le jeu reçoit.
 
 **Les durées de session se surchargent dans le week-end** (§6), session par
 session, pas dans les conditions de la manche : elles y figuraient deux fois.

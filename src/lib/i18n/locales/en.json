@@ -488,6 +488,7 @@
     }
   },
   "common": {
+    "sliderReset": "Double-click: {value}",
     "noResults": "No result for this search.",
     "error": "Error",
     "active": "Active",
@@ -3935,6 +3936,9 @@
       "reset": "reset"
     },
     "cond": {
+      "fromSession": "from the session screen",
+      "on": "On",
+      "off": "Off",
       "practice": "Practice (min)",
       "qualifying": "Qualifying (min)",
       "laps": "Race laps",

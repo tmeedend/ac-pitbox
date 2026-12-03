@@ -6,15 +6,19 @@ const def = (key: string) => SIMULATION_RATES.find((r) => r.key === key)!;
 
 describe("rateDisplay", () => {
   it("shows the base alone when the clock runs at its normal speed", () => {
-    expect(rateDisplay(def("fuel_rate"), 100, { factor: 1, fuel: 100, tyre: 100 })).toBe("100%");
+    expect(rateDisplay(def("fuel_rate"), 100, 1)).toBe("100%");
   });
 
   it("shows what the game gets when the rate follows a faster clock", () => {
-    expect(rateDisplay(def("fuel_rate"), 100, { factor: 4, fuel: 400, tyre: 300 })).toBe("100% → 400%");
-    expect(rateDisplay(def("tyre_wear"), 75, { factor: 4, fuel: 400, tyre: 300 })).toBe("75% → 300%");
+    expect(rateDisplay(def("fuel_rate"), 100, 4)).toBe("100% → 400%");
+    expect(rateDisplay(def("tyre_wear"), 75, 4)).toBe("75% → 300%");
+  });
+
+  it("stops where Content Manager clamps", () => {
+    expect(rateDisplay(def("tyre_wear"), 200, 10)).toBe("200% → 500%");
   });
 
   it("never multiplies the damage, which does not follow the clock", () => {
-    expect(rateDisplay(def("damage"), 50, { factor: 4, fuel: 400, tyre: 300 })).toBe("50%");
+    expect(rateDisplay(def("damage"), 50, 4)).toBe("50%");
   });
 });

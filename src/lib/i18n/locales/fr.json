@@ -488,6 +488,7 @@
     }
   },
   "common": {
+    "sliderReset": "Double-clic : {value}",
     "noResults": "Aucun résultat pour cette recherche.",
     "error": "Erreur",
     "active": "Actif",
@@ -3935,6 +3936,9 @@
       "reset": "rétablir"
     },
     "cond": {
+      "fromSession": "selon l’écran de session",
+      "on": "Oui",
+      "off": "Non",
       "practice": "Essais (min)",
       "qualifying": "Qualification (min)",
       "laps": "Tours de course",

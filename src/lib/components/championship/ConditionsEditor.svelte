@@ -1,7 +1,7 @@
 <script lang="ts">
   // The conditions of a season, a round or a launch (CHAMP§5.3): session
-  // lengths, hour, temperatures, track state, time multiplier. The weather has
-  // its own block (`WeatherChoiceEditor`).
+  // lengths, hour, temperatures, track state, time multiplier, and the
+  // simulation's rates. The weather has its own block (`WeatherChoiceEditor`).
   //
   // Session lengths are the season's to set: a round sets its own in its
   // weekend, session by session (CHAMP§6), so they show here below the season
@@ -23,6 +23,9 @@
   import type { ConditionOverrides, Launch, Round, SeasonConditions } from "$lib/championship/championship";
   import { originLabelKey, readCondition, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import Slider from "$lib/components/ui/Slider.svelte";
+  import { RATE_NORMAL, SIMULATION_RATES, rateDisplay } from "$lib/launch/simulationRates";
+  import { appliedRates } from "$lib/launch/wearRates";
 
   let {
     season,
@@ -64,6 +67,27 @@
   const mult = $derived(read("time_multiplier"));
   const follows = $derived(read("wear_follows_time"));
   const ts = $derived(read("track_state"));
+  const blankets = $derived(read("tyre_blankets"));
+
+  /** A rate being dragged: shown at once, saved when the hand lets go - every
+   * save reloads the championship, and one per step would pull the thumb
+   * back mid-drag. */
+  let dragged = $state<Partial<Record<string, number>>>({});
+
+  // The simulation's rates (CHAMP§5.3), on the session screen's sliders. An
+  // unset rate is the player's own, which this screen does not know: its
+  // slider rests on the normal rate and says where the value will come from.
+  // Only the time factor is read here: the rates beside it are the sliders'.
+  const factor = $derived(
+    appliedRates({
+      fuel_rate: RATE_NORMAL,
+      tyre_wear: RATE_NORMAL,
+      time_multiplier: (mult.value as number | null) ?? 1,
+      wear_follows_time: (follows.value as boolean | null) ?? false,
+      weather_live: null,
+    }).factor,
+  );
+
   const current = $derived(findTrackState(states, (ts.value as TrackStateRef | null) ?? null));
 
   const LENGTHS: ConditionKey[] = ["practice_min", "qualifying_min", "race_laps"];
@@ -142,8 +166,8 @@
   </div>
 
   <!-- Wear and fuel following the clock (SESSION§3.3): only meaningful once
-       the clock runs faster, so shown with it. The rates themselves are the
-       session screen's. -->
+       the clock runs faster, so shown with it. The rates it multiplies follow
+       it below. -->
   <div class="cell" title={t("launch.wearFollowsTimeHint")}>
     <label class="check">
       <input
@@ -160,6 +184,54 @@
             >{t("championship.origin.reset")}</button
           >{/if}
       </span>
+    {/if}
+  </div>
+
+  {#each SIMULATION_RATES as r (r.key)}
+    {@const v = read(r.key)}
+    {@const set = dragged[r.key] ?? (v.value as number | null)}
+    <div class="cell">
+      <Slider
+        label={t(r.label)}
+        value={set ?? RATE_NORMAL}
+        min={0}
+        max={r.max}
+        display={set == null ? "—" : rateDisplay(r, set, factor)}
+        oninput={(x) => (dragged[r.key] = x)}
+        oncommit={(x) => {
+          delete dragged[r.key];
+          onchange(r.key, x);
+        }}
+        resetTo={RATE_NORMAL}
+        resetLabel="{RATE_NORMAL}%"
+      />
+      <span class="origin mono">
+        {#if set == null}{t("championship.cond.fromSession")}{:else if level !== "season"}{t(originKey(v.from))}{/if}
+        {#if v.from === level && set != null}
+          <button class="reset" type="button" onclick={() => onchange(r.key, undefined)}>{t("championship.origin.reset")}</button>
+        {/if}
+      </span>
+    </div>
+  {/each}
+
+  <!-- Three states and not a box: unset is the player's own, which may be
+       either. -->
+  <div class="cell">
+    <span class="lbl">{t("launch.tyreBlankets")}</span>
+    <select
+      class="input"
+      value={blankets.value == null ? "" : blankets.value ? "on" : "off"}
+      onchange={(e) => {
+        const raw = e.currentTarget.value;
+        onchange("tyre_blankets", raw === "" ? undefined : raw === "on");
+      }}
+    >
+      <option value="">{t("championship.cond.fromSession")}</option>
+      <option value="on">{t("championship.cond.on")}</option>
+      <option value="off">{t("championship.cond.off")}</option>
+    </select>
+    {#if level !== "season" && blankets.value != null}
+      <span class="origin mono">{t(originKey(blankets.from))}</span>
     {/if}
   </div>
 

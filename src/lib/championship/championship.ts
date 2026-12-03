@@ -37,6 +37,12 @@ export interface SeasonConditions {
   weather_minutes?: number | null;
   /** Tyre wear and fuel consumption follow the time multiplier (SESSION§3.3). */
   wear_follows_time?: boolean | null;
+  /** The simulation's rates in percent and the tyre blankets (CHAMP§5.3);
+   * `null`: the player's own, from the session screen. */
+  damage?: number | null;
+  fuel_rate?: number | null;
+  tyre_wear?: number | null;
+  tyre_blankets?: boolean | null;
 }
 
 /** What a round or a launch overrides; an absent field is inherited. */
@@ -52,6 +58,10 @@ export type ConditionOverrides = Partial<{
   time_multiplier: number;
   weather_minutes: number;
   wear_follows_time: boolean;
+  damage: number;
+  fuel_rate: number;
+  tyre_wear: number;
+  tyre_blankets: boolean;
 }>;
 
 export interface Session {

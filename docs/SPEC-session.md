@@ -309,7 +309,9 @@ devient un fourre-tout.
 | Page dédiée | les adversaires | filtres, générateur, plateau |
 
 **Communs aux quatre types** : « Simulation » (dégâts, consommation, usure, puis
-chauffe-pneus, pénalités et ligne idéale) et les conditions. **Options de
+chauffe-pneus, pénalités et ligne idéale) et les conditions. **Un double-clic sur
+l'un des trois curseurs le remet à 100 %**, la valeur réelle, qu'un glissé
+n'atteint qu'au hasard. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
 et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
 position de départ en Course ; faux départ en Track day. Ordre invariant :

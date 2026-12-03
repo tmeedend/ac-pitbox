@@ -57,6 +57,14 @@ pub struct SeasonConditions {
     /// Tyre wear and fuel consumption multiplied by the time multiplier
     /// (CHAMP§5.3, SESSION§3.3). `None`: they are not.
     pub wear_follows_time: Option<bool>,
+    /// The simulation's rates in percent and the tyre blankets, as the
+    /// session screen sets them (CHAMP§5.3). `None`: the player's own, read
+    /// from the session screen at launch — what every season did before they
+    /// could be set here.
+    pub damage: Option<u32>,
+    pub fuel_rate: Option<u32>,
+    pub tyre_wear: Option<u32>,
+    pub tyre_blankets: Option<bool>,
 }
 
 impl Default for SeasonConditions {
@@ -73,6 +81,10 @@ impl Default for SeasonConditions {
             time_multiplier: None,
             weather_minutes: None,
             wear_follows_time: None,
+            damage: None,
+            fuel_rate: None,
+            tyre_wear: None,
+            tyre_blankets: None,
         }
     }
 }
@@ -103,6 +115,14 @@ pub struct ConditionOverrides {
     pub weather_minutes: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wear_follows_time: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuel_rate: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tyre_wear: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tyre_blankets: Option<bool>,
 }
 
 impl ConditionOverrides {
@@ -140,6 +160,10 @@ pub struct Resolved {
     pub time_multiplier: Sourced<Option<u32>>,
     pub weather_minutes: Sourced<Option<u32>>,
     pub wear_follows_time: Sourced<Option<bool>>,
+    pub damage: Sourced<Option<u32>>,
+    pub fuel_rate: Sourced<Option<u32>>,
+    pub tyre_wear: Sourced<Option<u32>>,
+    pub tyre_blankets: Sourced<Option<bool>>,
 }
 
 fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T> {
@@ -191,6 +215,10 @@ pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, launch: &C
             &round.wear_follows_time,
             &launch.wear_follows_time,
         ),
+        damage: opt(&season.damage, &round.damage, &launch.damage),
+        fuel_rate: opt(&season.fuel_rate, &round.fuel_rate, &launch.fuel_rate),
+        tyre_wear: opt(&season.tyre_wear, &round.tyre_wear, &launch.tyre_wear),
+        tyre_blankets: opt(&season.tyre_blankets, &round.tyre_blankets, &launch.tyre_blankets),
     }
 }
 
@@ -308,6 +336,44 @@ mod tests {
         assert_eq!(
             (l.wear_follows_time.value, l.wear_follows_time.from),
             (Some(false), Origin::Launch)
+        );
+    }
+
+    /// CHAMP§5.3: the simulation's rates are unset in a season written before
+    /// they existed — the player's own then go — and inherit like the rest.
+    #[test]
+    fn the_simulation_rates_read_from_older_files_and_inherit() {
+        let season: SeasonConditions = serde_json::from_str(r#"{"practice_min":20,"wear_follows_time":true}"#).unwrap();
+        assert_eq!(
+            (season.damage, season.fuel_rate, season.tyre_wear, season.tyre_blankets),
+            (None, None, None, None),
+            "an older season sets none: the session screen's go"
+        );
+        let season = SeasonConditions {
+            fuel_rate: Some(150),
+            tyre_blankets: Some(true),
+            ..Default::default()
+        };
+        let round: ConditionOverrides = serde_json::from_str(r#"{"fuel_rate":100}"#).unwrap();
+        let launch = ConditionOverrides {
+            tyre_blankets: Some(false),
+            ..Default::default()
+        };
+        let r = resolve(&season, &round, &launch);
+        assert_eq!(
+            (r.fuel_rate.value, r.fuel_rate.from),
+            (Some(100), Origin::Round),
+            "the round's"
+        );
+        assert_eq!(
+            (r.tyre_blankets.value, r.tyre_blankets.from),
+            (Some(false), Origin::Launch),
+            "the launch's"
+        );
+        assert_eq!(
+            (r.damage.value, r.damage.from),
+            (None, Origin::Season),
+            "still the player's"
         );
     }
 }

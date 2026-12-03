@@ -487,6 +487,7 @@
     }
   },
   "common": {
+    "sliderReset": "Doppelklick: {value}",
     "noResults": "Kein Ergebnis für diese Suche.",
     "error": "Fehler",
     "active": "Aktiv",
@@ -3758,6 +3759,9 @@
       "reset": "zurücksetzen"
     },
     "cond": {
+      "fromSession": "vom Sitzungsbildschirm",
+      "on": "An",
+      "off": "Aus",
       "practice": "Training (Min.)",
       "qualifying": "Qualifying (Min.)",
       "laps": "Rennrunden",

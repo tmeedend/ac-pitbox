@@ -487,6 +487,7 @@
     }
   },
   "common": {
+    "sliderReset": "Doble clic: {value}",
     "noResults": "Ningún resultado para esta búsqueda.",
     "error": "Error",
     "active": "Activo",
@@ -3758,6 +3759,9 @@
       "reset": "restablecer"
     },
     "cond": {
+      "fromSession": "según la pantalla de sesión",
+      "on": "Sí",
+      "off": "No",
       "practice": "Libres (min)",
       "qualifying": "Clasificación (min)",
       "laps": "Vueltas de carrera",

@@ -306,6 +306,11 @@ fn season_conditions(read: &[ReadRound], rules: &Rules, side: &Sidecar) -> Seaso
         time_multiplier: side.time_multiplier.filter(|m| *m > 0.0).map(|m| m.round() as u32),
         weather_minutes: None,
         wear_follows_time: None,
+        // Not read from the import: the player's own rates go (CHAMP§5.3).
+        damage: None,
+        fuel_rate: None,
+        tyre_wear: None,
+        tyre_blankets: None,
     }
 }
 
