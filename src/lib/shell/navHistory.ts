@@ -38,12 +38,60 @@ export function recordScreen(screen: Screen): void {
   history.record(screen);
 }
 
+// --- A screen's own state (§7.2bis) ------------------------------------
+//
+// The library's filters are not part of the screen's address, yet stepping
+// back through them is what the back button is expected to do. A screen that
+// has such a state declares it here; the history keeps it with each entry and
+// hands it back on a move.
+
+type Restore = (state: string) => void;
+const restorers = new Map<string, Restore>();
+/** A state to put back once its screen is mounted: a move that changes
+ * section lands before the screen has read its saved settings, and restoring
+ * then would be overwritten by them. */
+const pending = new Map<string, string>();
+
+/**
+ * Declares the state of a section's screen, once that screen has read its
+ * saved settings. Returns the unregister function, for `onDestroy`.
+ */
+export function registerScreenState(section: string, snapshot: () => string, restore: Restore): () => void {
+  restorers.set(section, restore);
+  const want = pending.get(section);
+  pending.delete(section);
+  if (want !== undefined) restore(want);
+  // Folded into the current entry, never a step: reading the saved settings is
+  // not a gesture, and their round trip through the disk can reorder what the
+  // entry noted on arrival without changing anything shown.
+  history.noteLocal(section, snapshot(), true);
+  return () => {
+    if (restorers.get(section) === restore) restorers.delete(section);
+  };
+}
+
+/** Notes a change of that state. `replace`: see `ScreenHistory.noteLocal`. */
+export function noteScreenState(section: string, state: string, replace = false): void {
+  if (applying) return;
+  history.noteLocal(section, state, replace);
+}
+
+function restoreLocal(target: Screen, sectionChanged: boolean): void {
+  const want = target.local;
+  if (want === undefined || want === history.localOf(target.section)) return;
+  const restore = sectionChanged ? undefined : restorers.get(target.section);
+  if (restore) restore(want);
+  else pending.set(target.section, want);
+  history.noteLocal(target.section, want);
+}
+
 /** Puts a recorded screen back on display. Returns false when the move was
  * refused, which only the unsaved-changes guard of §11 can do. */
 async function apply(target: Screen): Promise<boolean> {
   applying = true;
   try {
-    if (target.section !== nav.section) {
+    const sectionChanged = target.section !== nav.section;
+    if (sectionChanged) {
       // Through `requestSection` and not `nav.section` directly: leaving a
       // screen with unsaved changes must still offer to save, whether the user
       // left it by clicking the sidebar or by pressing the back button.
@@ -51,6 +99,7 @@ async function apply(target: Screen): Promise<boolean> {
     }
     nav.openFull = target.openFull;
     nav.openPack = target.openPack;
+    restoreLocal(target, sectionChanged);
     await tick();
     return true;
   } finally {

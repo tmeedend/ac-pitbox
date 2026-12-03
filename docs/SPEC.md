@@ -747,6 +747,7 @@ Les deux **boutons latéraux de la souris** reculent et avancent, comme dans un 
 
 - **Le « ← » d'une fiche est ce même retour**, comme le bouton B de la manette : l'historique d'abord, la fermeture de la fiche en repli (`goBackOr`).
 - **Changer de section et ouvrir une fiche passe par `openInSection`**, sans quoi la liste d'arrivée passerait pour un écran à part entière.
+- **Les filtres d'une bibliothèque sont des pas de l'historique** : une tuile de l'index, une puce posée ou retirée, « Tout effacer », « Voir tout » — reculer rend l'état d'avant, l'index compris. **Une recherche tapée est un seul pas**, pas un par lettre ; la commencer et la vider en sont un chacune. La vue, le tri et les puces épinglées n'en font pas partie : ce sont des préférences, pas des endroits où l'on est allé.
 - **Naviguer après un retour efface l'avance.**
 - **La garde du §11 s'applique** : reculer depuis les Réglages avec des changements non enregistrés propose de les enregistrer ; un refus laisse l'historique où il était.
 - **Rien n'est persisté.**

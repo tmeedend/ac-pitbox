@@ -35,7 +35,8 @@
   } from "$lib/library/columns";
   import { defaultPrefs, toggleVisible, type ColumnsPrefs } from "$lib/tableColumns";
   import { nav, pickSession } from "$lib/shell/nav.svelte";
-  import { goBackOr } from "$lib/shell/navHistory";
+  import { goBackOr, noteScreenState, registerScreenState } from "$lib/shell/navHistory";
+  import { continuesStep, parseStep, serializeStep, type FilterStep } from "$lib/library/filterHistory";
   import { bigPictureView } from "$lib/shell/bigpicture.svelte";
   import { withoutBrand } from "$lib/library/displayName";
   import ModIdentity from "./ModIdentity.svelte";
@@ -397,6 +398,7 @@
     if (savedSortDir) sortDir = savedSortDir === "-1" ? -1 : 1;
 
     prefsReady = true;
+    unregisterHistory = registerScreenState(historySection, () => serializeStep(currentStep()), restoreStep);
   });
 
   /** One sort for both views: the table's headers and the grid's « Sort by »
@@ -769,6 +771,31 @@
   $effect(() => {
     if (filtering) untrack(() => (browseAll = false));
   });
+
+  // --- Back / forward through the filters (§7.2bis) ----------------------
+  //
+  // A tile of the index, a chip, "Clear all", a search: each is a step the
+  // mouse's back button undoes, the index included. Noted only once the saved
+  // filters are read, so the defaults of the first render are no step.
+  const historySection = isCar ? "cars" : "tracks";
+  let unregisterHistory: (() => void) | null = null;
+  let lastStep: FilterStep | null = null;
+  const currentStep = (): FilterStep => ({ query, filters, browseAll });
+  $effect(() => {
+    const step = $state.snapshot(currentStep());
+    if (!prefsReady) return;
+    noteScreenState(historySection, serializeStep(step), continuesStep(lastStep, step));
+    lastStep = step;
+  });
+  function restoreStep(raw: string) {
+    const step = parseStep(raw);
+    lastStep = step;
+    query = step.query;
+    filters = step.filters;
+    browseAll = step.browseAll;
+    if (mainEl) mainEl.scrollTop = 0;
+  }
+  onDestroy(() => unregisterHistory?.());
 
   // --- Music (§16.5) ---------------------------------------------------
   //
