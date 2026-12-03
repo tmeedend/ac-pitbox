@@ -172,7 +172,16 @@ fn proposal_schema(update: bool) -> Value {
                   "add_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: categories to add." },
                   "remove_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: computed categories to take off." }
               },
-              "required": ["type", "mod_id"] }
+              "required": ["type", "mod_id"] },
+            { "type": "object", "description": "A name rule of the user's: a car whose name contains the text gets the tags. Run preview_rule first. Four letters or fewer need whole_word; the tags are ones the rules already produce (list_rules, get_taxonomy family). No brand rules: correct a brand with mod_fix.",
+              "properties": { "type": { "const": "name_rule" }, "name_contains": text("Lowercase text found in a car's name."),
+                  "whole_word": { "type": "boolean", "description": "The text must stand as a word of its own." },
+                  "add": { "type": "array", "items": { "type": "string" }, "description": "Tags like #gt3." } },
+              "required": ["type", "name_contains", "add"] },
+            { "type": "object", "description": "A new car family with its tags and an icon of the embedded set. Its tags must belong to no family yet.",
+              "properties": { "type": { "const": "new_family" }, "family_id": text("A slug, 2 to 30 lowercase letters, digits or dashes."), "name": text("Shown name."),
+                  "icon": { "enum": proposals::check::FAMILY_ICONS }, "tags": { "type": "array", "items": { "type": "string" } } },
+              "required": ["type", "family_id", "name", "icon", "tags"] }
         ]
     });
     let mut properties = json!({
@@ -466,6 +475,20 @@ pub fn tools() -> Vec<ToolSpec> {
             read_only: false,
         },
         ToolSpec {
+            name: "preview_rule",
+            title: "Preview a name rule",
+            description: "What a name rule would do, without writing anything: how many mods it changes, a sample of them and the families they enter or leave. Refused for the reasons a proposed rule is (TooShort, WholeWordRequired, UnknownTag, AlreadyDone).",
+            schema: object(
+                json!({
+                    "name_contains": { "type": "string" },
+                    "whole_word": { "type": "boolean" },
+                    "add": { "type": "array", "items": { "type": "string" } }
+                }),
+                &["name_contains", "add"],
+            ),
+            read_only: true,
+        },
+        ToolSpec {
             name: "propose_classification",
             title: "Propose classification corrections",
             description: "Files a BATCH of corrections for the user to accept or ignore line by line in Pit Box; nothing changes until he does. Lines are checked against the library: a refused line comes back with its code (UnknownBrand, UnknownCountry, UnknownFamily, UnknownTag, TagOwned, UnknownId, Ignored, AlreadyDone, Duplicate…), the others are kept. Read get_taxonomy first: what the user chose to ignore is never proposed again.",
@@ -600,6 +623,7 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
             &id(raw)?,
             &args(&without_id(raw))?,
         )?),
+        "preview_rule" => out(proposals::preview_rule(ctx, &args(raw)?)?),
         "propose_classification" => out(proposals::propose_classification(ctx, client, &args(raw)?)?),
         "update_classification_proposal" => out(proposals::update_classification_proposal(
             ctx,

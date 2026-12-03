@@ -15,7 +15,7 @@ export interface ProposalEffect {
 /** A line as stored: `type` tells which of the optional fields it carries. */
 export interface ProposalLine {
   id: number;
-  type: "brand_alias" | "country_alias" | "family_tag" | "mod_fix";
+  type: "brand_alias" | "country_alias" | "family_tag" | "mod_fix" | "name_rule" | "new_family";
   status: LineStatus;
   effect: ProposalEffect;
   from?: string;
@@ -28,6 +28,13 @@ export interface ProposalLine {
   year?: number | null;
   add_categories?: string[];
   remove_categories?: string[];
+  name_contains?: string;
+  whole_word?: boolean;
+  add?: string[];
+  family_id?: string;
+  name?: string;
+  icon?: string;
+  tags?: string[];
 }
 
 export interface ProposalBatch {

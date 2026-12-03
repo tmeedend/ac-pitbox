@@ -10,8 +10,8 @@ modèle d'un championnat est au `CHAMP§`, dont ce document est le premier
 consommateur extérieur ; la météo au `METEO§` ; les téléchargements au §4.7 et
 au §4.8. Les mesures et les pistes écartées sont dans `mcp-research.md`.
 
-**Construit** : les lots 1 à 4 et les sous-lots 5.1 et 5.2. **Spécifié, pas
-construit** : le sous-lot 5.3 (§9).
+**Construit** : les lots 1 à 5 (5.1, 5.2 et 5.3). Reste à faire : les essais
+en vrai du lot 5 avec un assistant (§9).
 
 ## 1. Le principe
 
@@ -378,7 +378,7 @@ désormais en créer un, avec les mêmes règles que les grilles et les sessions
 **Lot 5 : le classement.** L'IA lit comment la bibliothèque est rangée, puis
 propose de mieux la ranger. Trois sous-lots, dans cet ordre : lire (5.1),
 proposer des corrections en lot (5.2), proposer des règles et des familles
-(5.3). Le 5.1 et le 5.2 sont construits.
+(5.3). Les trois sont construits.
 
 **Le constat qui l'a ouvert.** Le §4 disait que `library_overview` rend les
 familles ; il rendait les tags `#` bruts des voitures. Une IA qui ne voit pas
@@ -489,7 +489,7 @@ corrige rien : il crée un **lot en attente**.
   serveur. L'utilisateur, lui, a sous les yeux la conversation **et** l'effet
   mesuré de chaque ligne.
 
-**5.3 — Règles et familles (spécifié).**
+**5.3 — Règles et familles.**
 
 - **`preview_rule`** : simule une règle sans rien écrire et rend son compteur
   d'effet, comme `validate_championship` juge un brouillon sans l'enregistrer.
@@ -497,7 +497,12 @@ corrige rien : il crée un **lot en attente**.
   simulation le respecte : c'est ce qui sépare « gra » de « grand ».
 - **Proposer une règle de l'utilisateur, ou une famille nouvelle** — avec ses
   tags et une icône du jeu embarqué (`TAXO§3.2`) — dans le même lot en attente
-  que les corrections.
+  que les corrections : deux types de ligne de plus, `name_rule` (règle de nom
+  seulement : ni règle de marque, ni de classe) et `new_family` (un
+  identifiant libre, un nom, une icône du jeu embarqué, des tags qu'aucune
+  famille ne possède). Une règle de nom de quatre lettres ou moins doit être
+  en mot entier ; ses tags sont ceux que les règles produisent déjà ; son effet
+  nomme les familles où ses voitures entrent ou dont elles sortent.
 - **Une règle acceptée finit dans le catalogue.** `rules:promote` livre la
   surcouche entière de l'auteur : une règle proposée par une IA et acceptée
   sur son poste part avec la prochaine promotion si le `rules:diff` n'est pas

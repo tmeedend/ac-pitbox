@@ -43,6 +43,10 @@
         return `${l.from} → ${l.to}`;
       case "family_tag":
         return `#${l.tag} → ${familyName(l.family ?? "")}`;
+      case "name_rule":
+        return `${l.name_contains} → ${(l.add ?? []).join(" ")}`;
+      case "new_family":
+        return `${l.name} ← ${(l.tags ?? []).map((x) => `#${x}`).join(" ")}`;
       default: {
         const parts = [proposals.view.names[l.mod_id ?? ""] ?? l.mod_id ?? ""];
         const fix: string[] = [];

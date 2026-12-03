@@ -58,6 +58,51 @@ fn write_line(dir: &Path, conn: &Connection, kind: &LineKind) -> Result<Undo, St
             Ok(Undo::Tag { previous })
         }
         LineKind::ModFix(fix) => write_mod_fix(conn, dir, fix).map(Undo::Mod),
+        LineKind::NameRule {
+            name_contains,
+            whole_word,
+            add,
+        } => {
+            let path = dir.join("rules-overlay.json");
+            let catalog = crate::rules::default_rules();
+            let mut o = crate::rule_overlay::normalized(crate::rule_overlay::load_or_migrate(&path, None), &catalog);
+            let known: Vec<Option<String>> = o.name_to_tag.own.iter().map(|r| r.id.clone()).collect();
+            o.name_to_tag.own.insert(
+                0,
+                pitbox_catalog::rules::NameToTag {
+                    id: None,
+                    name_contains: name_contains.clone(),
+                    whole_word: *whole_word,
+                    add: add.clone(),
+                },
+            );
+            // The overlay gives the new rule its `own-N`: the one id not known before.
+            let o = crate::rule_overlay::normalized(o, &catalog);
+            let id = o
+                .name_to_tag
+                .own
+                .iter()
+                .find_map(|r| r.id.clone().filter(|id| !known.contains(&Some(id.clone()))))
+                .ok_or("the new rule has no id")?;
+            crate::rule_overlay::save(&path, &o)?;
+            Ok(Undo::Rule { id })
+        }
+        LineKind::NewFamily {
+            family_id: id,
+            name,
+            icon,
+            tags,
+        } => {
+            let mut tax = crate::rules::load_taxonomy_in(dir);
+            tax.families.created.push(pitbox_catalog::taxonomy::CategoryFamily {
+                id: id.clone(),
+                name: Some(name.clone()),
+                icon: Some(icon.clone()),
+                tags: tags.clone(),
+            });
+            crate::rules::save_taxonomy_in(dir, tax)?;
+            Ok(Undo::Family { id: id.clone() })
+        }
     }
 }
 
@@ -153,6 +198,18 @@ fn undo_line(dir: &Path, conn: &Connection, kind: &LineKind, undo: &Undo) -> Res
             crate::rules::save_taxonomy_in(dir, tax).map(drop)
         }
         (LineKind::ModFix(fix), Undo::Mod(u)) => undo_mod_fix(conn, &fix.mod_id, u),
+        (LineKind::NameRule { .. }, Undo::Rule { id }) => {
+            let path = dir.join("rules-overlay.json");
+            let catalog = crate::rules::default_rules();
+            let mut o = crate::rule_overlay::normalized(crate::rule_overlay::load_or_migrate(&path, None), &catalog);
+            o.name_to_tag.own.retain(|r| r.id.as_ref() != Some(id));
+            crate::rule_overlay::save(&path, &o)
+        }
+        (LineKind::NewFamily { .. }, Undo::Family { id }) => {
+            let mut tax = crate::rules::load_taxonomy_in(dir);
+            tax.families.created.retain(|f| &f.id != id);
+            crate::rules::save_taxonomy_in(dir, tax).map(drop)
+        }
         _ => Err("a line and its undo do not match".into()),
     }
 }

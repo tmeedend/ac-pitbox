@@ -2489,7 +2489,9 @@
       "brand_alias": "Brand",
       "country_alias": "Country",
       "family_tag": "Family",
-      "mod_fix": "Mod"
+      "mod_fix": "Mod",
+      "name_rule": "Rule",
+      "new_family": "New family"
     },
     "enters": "enters {family}",
     "leaves": "leaves {family}",

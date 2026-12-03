@@ -42,6 +42,23 @@ pub enum LineKind {
     FamilyTag { tag: String, family: String },
     /// A correction on one mod.
     ModFix(ModFix),
+    /// A name rule of the user's (REGLES§3): a car whose name contains the
+    /// text gets the tags. There is no brand rule, and none for the class: a
+    /// brand is corrected on the mod (`check` says why).
+    NameRule {
+        name_contains: String,
+        #[serde(default)]
+        whole_word: bool,
+        add: Vec<String>,
+    },
+    /// A family of the user's (TAXO§3), its icon picked from the embedded set.
+    NewFamily {
+        /// Not `id`: the line has one, and the two flatten into one object.
+        family_id: String,
+        name: String,
+        icon: String,
+        tags: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -97,6 +114,13 @@ pub enum Undo {
         previous: Option<String>,
     },
     Mod(ModUndo),
+    /// The id the overlay gave a rule of the user's.
+    Rule {
+        id: String,
+    },
+    Family {
+        id: String,
+    },
 }
 
 /// A decision as it was before the line: `was` is `None` when there was none.
@@ -267,6 +291,52 @@ fn proposed(id: Option<String>, lines: &[Line], refused: Vec<Refusal>) -> Propos
         accepted: lines.len(),
         refused,
         mods: lines.iter().map(|l| l.effect.mods).sum(),
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RulePreviewInput {
+    pub name_contains: String,
+    #[serde(default)]
+    pub whole_word: bool,
+    pub add: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RulePreview {
+    /// The rule as it would be stored.
+    pub name_contains: String,
+    pub whole_word: bool,
+    pub add: Vec<String>,
+    #[serde(flatten)]
+    pub effect: Effect,
+}
+
+/// MCP§9 (5.3): what a name rule would do, without writing anything — the
+/// effect counter of the Rules screen (REGLES§8.3), asked before the rule is
+/// proposed. Refused for the reasons a proposed rule is.
+pub fn preview_rule(ctx: &Context, input: &RulePreviewInput) -> Result<RulePreview, ToolError> {
+    let env = check::Env::new(ctx)?;
+    let kind = LineKind::NameRule {
+        name_contains: input.name_contains.clone(),
+        whole_word: input.whole_word,
+        add: input.add.clone(),
+    };
+    match check::check(&env, &kind)? {
+        (
+            LineKind::NameRule {
+                name_contains,
+                whole_word,
+                add,
+            },
+            effect,
+        ) => Ok(RulePreview {
+            name_contains,
+            whole_word,
+            add,
+            effect,
+        }),
+        _ => Err(ToolError::new("Internal")),
     }
 }
 

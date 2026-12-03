@@ -361,3 +361,204 @@ fn the_store_reads_leniently() {
     );
     assert!(!s.batches[0].touched, "so does the touched flag");
 }
+
+fn name_rule(text: &str, whole_word: bool, add: &[&str]) -> LineKind {
+    LineKind::NameRule {
+        name_contains: text.into(),
+        whole_word,
+        add: add.iter().map(|s| s.to_string()).collect(),
+    }
+}
+
+/// MCP§9 (5.3), lesson of the surveys: a short text must stand as a word, the
+/// tags are the vocabulary's, and a brand has no rule at all.
+#[test]
+fn a_name_rule_is_held_to_the_lessons_of_the_surveys() {
+    let (base, conn) = library();
+    let p = run(&base, &conn, |ctx| {
+        propose_classification(
+            ctx,
+            "Claude",
+            &lines(vec![
+                name_rule("gra", false, &["#classic"]),
+                name_rule("al", true, &["#classic"]),
+                name_rule("alfa", true, &["#nonsense"]),
+                name_rule("alfa", true, &[]),
+            ]),
+        )
+        .unwrap()
+    });
+    let codes: Vec<&str> = p.refused.iter().map(|r| r.code).collect();
+    assert_eq!(
+        codes,
+        vec!["WholeWordRequired", "TooShort", "UnknownTag", "NothingToChange"],
+        "four letters or fewer need a word; the tag must exist"
+    );
+}
+
+/// MCP§9 (5.3): `preview_rule` measures without writing, and says the families
+/// the cars enter.
+#[test]
+fn a_rule_preview_measures_and_writes_nothing() {
+    let (base, conn) = library();
+    let r = run(&base, &conn, |ctx| {
+        preview_rule(
+            ctx,
+            &RulePreviewInput {
+                name_contains: "ALFA_".into(),
+                whole_word: false,
+                add: vec!["classic".into()],
+            },
+        )
+        .unwrap()
+    });
+    assert_eq!(r.effect.mods, 3, "the three alfa cars");
+    assert_eq!(r.effect.enters, vec!["classic"], "and they would enter Classic");
+    assert_eq!(
+        (r.name_contains.as_str(), r.add.clone()),
+        ("alfa_", vec!["#classic".to_string()]),
+        "stored form"
+    );
+    assert!(
+        !base.join(FILE).exists() && !base.join("rules-overlay.json").exists(),
+        "nothing written"
+    );
+}
+
+/// MCP§9 (5.3): an accepted rule joins the user's own rules, and cancelling
+/// the batch removes exactly that rule; a new family is created and removed
+/// the same way.
+#[test]
+fn an_accepted_rule_and_family_are_the_users_and_can_be_taken_back() {
+    let (base, conn) = library();
+    let id = run(&base, &conn, |ctx| {
+        propose_classification(
+            ctx,
+            "Claude",
+            &lines(vec![
+                name_rule("alfa_", false, &["#classic"]),
+                LineKind::NewFamily {
+                    family_id: "birel-karts".into(),
+                    name: "Birel karts".into(),
+                    icon: "kart".into(),
+                    tags: vec!["zzmystery".into()],
+                },
+            ]),
+        )
+        .unwrap()
+        .id
+        .unwrap()
+    });
+    let cfg = AppConfig::default();
+    assert_eq!(apply::accept(&base, &conn, &cfg, &id, None).unwrap(), 2, "both written");
+    let rules = crate::rules::load_from_dir(&base);
+    assert!(
+        rules
+            .car
+            .name_to_tag
+            .iter()
+            .any(|r| r.name_contains == "alfa_" && r.id.as_deref().is_some_and(|i| i.starts_with("own-"))),
+        "the rule applies, under an own- id"
+    );
+    assert!(
+        rules.car.category_families.iter().any(|f| f.id == "birel-karts"),
+        "the family exists"
+    );
+    apply::cancel(&base, &conn, &cfg, &id).unwrap();
+    let rules = crate::rules::load_from_dir(&base);
+    assert!(
+        !rules.car.name_to_tag.iter().any(|r| r.name_contains == "alfa_"),
+        "rule gone"
+    );
+    assert!(
+        !rules.car.category_families.iter().any(|f| f.id == "birel-karts"),
+        "family gone"
+    );
+}
+
+/// MCP§9 (5.3): a family needs a free slug, an icon of the set, and tags no
+/// family owns.
+#[test]
+fn a_new_family_is_checked() {
+    let (base, conn) = library();
+    let fam = |id: &str, icon: &str, tags: &[&str]| LineKind::NewFamily {
+        family_id: id.into(),
+        name: "X".into(),
+        icon: icon.into(),
+        tags: tags.iter().map(|s| s.to_string()).collect(),
+    };
+    let p = run(&base, &conn, |ctx| {
+        propose_classification(
+            ctx,
+            "Claude",
+            &lines(vec![
+                fam("Bad Id!", "kart", &["a"]),
+                fam("muscle", "kart", &["a"]),
+                fam("fine", "nope", &["a"]),
+                fam("fine", "kart", &["kart"]),
+            ]),
+        )
+        .unwrap()
+    });
+    let codes: Vec<&str> = p.refused.iter().map(|r| r.code).collect();
+    assert_eq!(
+        codes,
+        vec!["InvalidId", "FamilyExists", "UnknownIcon", "TagOwned"],
+        "each refusal says why"
+    );
+}
+
+/// The icons a proposal may name are the ones the family editor draws: the
+/// list of the backend is the keys of `familyIcons.ts`.
+#[test]
+fn the_proposable_icons_are_the_editors() {
+    let ts = include_str!("../../../../src/lib/library/familyIcons.ts");
+    let keys: Vec<&str> = ts
+        .lines()
+        .filter_map(|l| l.strip_prefix("  ")?.strip_suffix(':'))
+        .filter(|k| k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+        .collect();
+    assert_eq!(keys, check::FAMILY_ICONS, "same icons, same order");
+}
+
+/// A line flattens its kind into one object: a kind with a field named like a
+/// field of the line (`id`, `status`…) would write two keys of the same name
+/// and the whole file would read as "no batch". Every kind round-trips.
+#[test]
+fn every_kind_of_line_survives_the_file() {
+    let kinds = vec![
+        brand_line("a", "b"),
+        LineKind::CountryAlias {
+            from: "a".into(),
+            to: "b".into(),
+        },
+        LineKind::FamilyTag {
+            tag: "t".into(),
+            family: "f".into(),
+        },
+        LineKind::ModFix(ModFix {
+            mod_id: "m".into(),
+            year: Some(1990),
+            ..Default::default()
+        }),
+        name_rule("abc", true, &["#x"]),
+        LineKind::NewFamily {
+            family_id: "f".into(),
+            name: "F".into(),
+            icon: "kart".into(),
+            tags: vec!["t".into()],
+        },
+    ];
+    for kind in kinds {
+        let line = Line {
+            id: 7,
+            kind: kind.clone(),
+            status: Status::Pending,
+            effect: Effect::default(),
+            undo: None,
+        };
+        let text = serde_json::to_string(&line).unwrap();
+        let back: Line = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{kind:?} does not read back: {e}"));
+        assert_eq!(back, line, "{kind:?} comes back as it left");
+    }
+}

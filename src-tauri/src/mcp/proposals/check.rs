@@ -115,6 +115,12 @@ pub fn key(kind: &LineKind) -> String {
         LineKind::CountryAlias { from, .. } => format!("country:{}", crate::rules::fold(from)),
         LineKind::FamilyTag { tag, .. } => format!("tag:{}", family_tag(tag)),
         LineKind::ModFix(f) => format!("mod:{}", f.mod_id),
+        LineKind::NameRule {
+            name_contains,
+            whole_word,
+            ..
+        } => format!("rule:{}:{whole_word}", name_contains.trim().to_lowercase()),
+        LineKind::NewFamily { family_id, .. } => format!("family:{family_id}"),
     }
 }
 
@@ -135,6 +141,17 @@ pub fn check(env: &Env, kind: &LineKind) -> Result<(LineKind, Effect), ToolError
         LineKind::CountryAlias { from, to } => country_alias(env, from, to),
         LineKind::FamilyTag { tag, family } => family_tag_line(env, tag, family),
         LineKind::ModFix(fix) => mod_fix(env, fix),
+        LineKind::NameRule {
+            name_contains,
+            whole_word,
+            add,
+        } => name_rule(env, name_contains, *whole_word, add),
+        LineKind::NewFamily {
+            family_id,
+            name,
+            icon,
+            tags,
+        } => new_family(env, family_id, name, icon, tags),
     }
 }
 
@@ -344,6 +361,170 @@ fn mod_fix(env: &Env, fix: &ModFix) -> Result<(LineKind, Effect), ToolError> {
         effect.leaves = before.iter().filter(|f| !after.contains(f)).cloned().collect();
     }
     Ok((LineKind::ModFix(out), effect))
+}
+
+/// The icons the family editor offers (`familyIcons.ts`): a test compares this
+/// list with the file, so that a new silhouette is proposable at once.
+pub const FAMILY_ICONS: &[&str] = &[
+    "street",
+    "hatchback",
+    "sports",
+    "classic",
+    "race",
+    "proto",
+    "openwheel",
+    "drift",
+    "rally",
+    "traffic",
+    "muscle",
+    "supercar",
+    "touring",
+    "offroad",
+    "kart",
+    "misc",
+    "cup",
+    "stockcar",
+    "tuner",
+    "bus",
+    "drag",
+    "racetruck",
+    "prewar",
+];
+
+/// A name rule of the user's, simulated on the whole library.
+///
+/// Lessons of the surveys, as rules: a text of four letters or fewer must
+/// stand as a word (`gra` is in "Gran Turismo" and "Grande Punto", `lmgt` and
+/// `gr4` in names of other cars), and the tags are the closed vocabulary's —
+/// a rule never invents one. The effect is the cars whose tags actually change
+/// and the families they enter, so a rule that swells a family with cars that
+/// have nothing to do with it shows before it is accepted.
+fn name_rule(env: &Env, text: &str, whole_word: bool, add: &[String]) -> Result<(LineKind, Effect), ToolError> {
+    let text = text.trim().to_lowercase();
+    let len = text.chars().count();
+    if len < 3 {
+        return Err(ToolError::about("TooShort", short(&text)));
+    }
+    if len <= 4 && !whole_word {
+        return Err(ToolError::about("WholeWordRequired", short(&text)));
+    }
+    let vocabulary: BTreeSet<String> = crate::rules::car_category_vocabulary(&env.loaded.rules)
+        .into_iter()
+        .collect();
+    let mut tags = Vec::new();
+    for t in add {
+        let tag = format!("#{}", family_tag(t));
+        if !vocabulary.contains(&tag) {
+            return Err(ToolError::about("UnknownTag", short(t)));
+        }
+        if !tags.contains(&tag) {
+            tags.push(tag);
+        }
+    }
+    if tags.is_empty() {
+        return Err(ToolError::about("NothingToChange", short(&text)));
+    }
+    let rule = pitbox_catalog::rules::NameToTag {
+        id: None,
+        name_contains: text.clone(),
+        whole_word,
+        add: tags.clone(),
+    };
+    if env.loaded.rules.car.name_to_tag.iter().any(|r| {
+        r.name_contains.trim().to_lowercase() == text
+            && r.whole_word == whole_word
+            && tags.iter().all(|t| r.add.contains(t))
+    }) {
+        return Err(ToolError::about("AlreadyDone", short(&text)));
+    }
+    let mut with = env.loaded.rules.clone();
+    with.car.name_to_tag.insert(0, rule);
+    let (mut ids, mut enters, mut leaves) = (Vec::new(), BTreeSet::new(), BTreeSet::new());
+    for m in env.cars() {
+        let name = m.display_name.as_deref().unwrap_or(&m.id_interne);
+        let class = m.car_class.as_deref().unwrap_or("");
+        let run =
+            |rules: &crate::rules::Rules| crate::rules::apply_car(rules, &m.tags_from_mod, name, class, false, m.year);
+        let (before, after) = (run(&env.loaded.rules), run(&with));
+        if before.tags_from_rule == after.tags_from_rule {
+            continue;
+        }
+        ids.push(m.id_interne.clone());
+        let own = env.forced.get(&m.id_interne).map(String::as_str);
+        let families = |rule_tags: &[String]| {
+            let all: Vec<String> = m
+                .tags_from_mod
+                .iter()
+                .chain(rule_tags)
+                .chain(&m.tags_manual)
+                .cloned()
+                .chain(own.map(str::to_string))
+                .collect();
+            families_of(&env.loaded.rules, &all)
+        };
+        let (a, b) = (families(&before.tags_from_rule), families(&after.tags_from_rule));
+        enters.extend(b.iter().filter(|f| !a.contains(f)).cloned());
+        leaves.extend(a.iter().filter(|f| !b.contains(f)).cloned());
+    }
+    let effect = Effect {
+        mods: ids.len(),
+        sample: ids.into_iter().take(SAMPLE).collect(),
+        enters: enters.into_iter().collect(),
+        leaves: leaves.into_iter().collect(),
+    };
+    Ok((
+        LineKind::NameRule {
+            name_contains: text,
+            whole_word,
+            add: tags,
+        },
+        effect,
+    ))
+}
+
+/// A family of the user's: a free slug, a name, an icon of the embedded set
+/// (TAXO§3.2), and tags no other family owns (TAXO§7.3).
+fn new_family(env: &Env, id: &str, name: &str, icon: &str, tags: &[String]) -> Result<(LineKind, Effect), ToolError> {
+    let id = id.trim().to_lowercase();
+    let slug = (2..=30).contains(&id.len())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !slug {
+        return Err(ToolError::about("InvalidId", short(&id)));
+    }
+    if env.loaded.rules.car.category_families.iter().any(|f| f.id == id) {
+        return Err(ToolError::about("FamilyExists", id));
+    }
+    let name = short(name);
+    if name.is_empty() {
+        return Err(ToolError::new("NameMissing"));
+    }
+    if !FAMILY_ICONS.contains(&icon) {
+        return Err(ToolError::about("UnknownIcon", short(icon)));
+    }
+    let tags: Vec<String> = tags.iter().map(|t| family_tag(t)).filter(|t| !t.is_empty()).collect();
+    if tags.is_empty() || tags.len() > 20 {
+        return Err(ToolError::new("TagCount"));
+    }
+    let owners = lookup(&env.loaded.rules.car.category_families);
+    if let Some(t) = tags.iter().find(|t| owners.contains_key(*t)) {
+        return Err(ToolError::about("TagOwned", short(t)));
+    }
+    let effect = effect_of(env.cars().filter(|m| {
+        family_tags_of(m, env.forced.get(&m.id_interne).map(String::as_str))
+            .iter()
+            .any(|t| tags.contains(&family_tag(t)))
+    }));
+    Ok((
+        LineKind::NewFamily {
+            family_id: id,
+            name,
+            icon: icon.to_string(),
+            tags,
+        },
+        effect,
+    ))
 }
 
 /// The families a car would reach with another year and/or another forced
