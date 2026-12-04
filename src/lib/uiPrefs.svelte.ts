@@ -18,6 +18,7 @@
 import { untrack } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { invokeSafe } from "./invokeSafe";
+import { durableWriter } from "./durableWrite.svelte";
 
 const PREFIX = "pitbox.";
 // Clés qui vivent déjà dans un fichier Rust dédié (session, presets de
@@ -64,24 +65,13 @@ function migrateLegacyLocalStorage(): Record<string, string> {
  * L'appel n'a donc plus de délai : une écriture lente reste une écriture, et
  * rien à l'écran ne l'attend (tous les appelants sont en `void`). Un échec
  * réel est **réessayé une fois** — un fichier verrouillé une seconde par un
- * antivirus est le cas courant — puis journalisé sans être caché.
+ * antivirus est le cas courant — puis journalisé sans être caché : c'est
+ * `durableWriter`, le même que pour les autres fichiers de réglages.
  */
-async function persist(all: Record<string, string>): Promise<void> {
-  try {
-    await invoke<void>("save_ui_prefs", { prefs: all });
-    failure.since = null;
-  } catch (first) {
-    console.error("save_ui_prefs : premier essai échoué, nouvelle tentative", first);
-    try {
-      await invoke<void>("save_ui_prefs", { prefs: all });
-      failure.since = null;
-    } catch (second) {
-      console.error("save_ui_prefs : réglages non enregistrés sur disque", second);
-      failure.since ??= Date.now();
-      failure.reason = String(second);
-    }
-  }
-}
+const writer = durableWriter<Record<string, string>>("save_ui_prefs", (prefs) =>
+  invoke<void>("save_ui_prefs", { prefs }),
+);
+const persist = (all: Record<string, string>): Promise<void> => writer.save(all);
 
 /** Une écriture qui n'atteint pas le disque, et depuis quand.
  *
@@ -90,7 +80,7 @@ async function persist(all: Record<string, string>): Promise<void> {
  * suivant, quand plus personne ne peut relier la perte au geste qui l'a
  * causée. Un `console.error` ne suffit pas — personne n'ouvre la console d'une
  * app empaquetée. */
-const failure = $state<{ since: number | null; reason: string }>({ since: null, reason: "" });
+const failure = writer.failure;
 
 export function prefsWriteFailure(): { since: number | null; reason: string } {
   return failure;

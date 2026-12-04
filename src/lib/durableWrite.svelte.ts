@@ -8,8 +8,8 @@
 // start, when nobody can tie it to the gesture that lost it. The Rust command
 // logs each failure in the log file; a packaged app has no console.
 //
-// `ui_prefs.json` has its own version of this, behind a write queue
-// (`uiPrefs.svelte.ts`).
+// `ui_prefs.json` uses it too, behind its write queue (`uiPrefs.svelte.ts`),
+// which is why `save` returns the write: the queue waits for it.
 
 export interface WriteFailure {
   /** When writes started failing, `null` while they succeed. */
@@ -19,7 +19,8 @@ export interface WriteFailure {
 }
 
 export interface DurableWriter<T> {
-  save(value: T): void;
+  /** Resolves once written or given up on; never rejects. */
+  save(value: T): Promise<void>;
   readonly failure: WriteFailure;
 }
 
@@ -51,7 +52,7 @@ export function durableWriter<T>(label: string, send: (value: T) => Promise<unkn
   return {
     save(value: T) {
       latest = { value };
-      void write(value);
+      return write(value);
     },
     failure,
   };
