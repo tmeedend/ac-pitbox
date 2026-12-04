@@ -563,7 +563,7 @@ fn keep_source(cfg: &AppConfig, source: &Path, label: &str) -> Option<String> {
 ///
 /// L'overlay fait autorité plutôt que l'issue affichée : une issue ajoutée plus
 /// tard n'a pas à être reportée ici pour que le nettoyage reste juste.
-fn drop_unused_kept_source(conn: &Connection, cfg: &AppConfig, kept: Option<&str>) {
+pub(crate) fn drop_unused_kept_source(conn: &Connection, cfg: &AppConfig, kept: Option<&str>) {
     let Some(kept) = kept else { return };
     match crate::overlay::kept_archive_in_use(conn, kept) {
         Ok(true) => return,

@@ -201,20 +201,10 @@ pub fn delete_broken(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(),
     let kind = ModKind::from_column(&m.kind);
 
     // Fichiers : versions individuelles + dossier parent du mod dans la bibliothèque.
-    for v in overlay::get_versions(conn, id).map_err(|e| e.to_string())? {
+    let versions = overlay::get_versions(conn, id).map_err(|e| e.to_string())?;
+    for v in &versions {
         if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &v.library_path) {
             let _ = std::fs::remove_dir_all(dir);
-        }
-        // Archive source conservée (§10/§11), si le réglage était actif à l'import :
-        // `<lib>/_source_archives/<uuid>/<nom>` — on efface tout le dossier `<uuid>`.
-        if let Some(kept) = v
-            .kept_archive_path
-            .as_deref()
-            .and_then(|p| crate::libpath::resolve(cfg.library_path.as_deref(), p))
-        {
-            if let Some(parent) = kept.parent() {
-                let _ = std::fs::remove_dir_all(parent);
-            }
         }
     }
     if let Some(lib) = &cfg.library_path {
@@ -253,6 +243,11 @@ pub fn delete_broken(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(),
     }
 
     overlay::delete_mod(conn, id).map_err(|e| e.to_string())?;
+    // The kept source (§10/§11) once the mod is gone from the base: one archive
+    // is shared by every mod found in it, so it goes only when none is left.
+    for v in &versions {
+        crate::importer::drop_unused_kept_source(conn, cfg, v.kept_archive_path.as_deref());
+    }
 
     // Le pack est relu **après** la suppression : s'il ne reste aucun membre,
     // ce qu'il possédait n'a plus de raison d'être, ni dans le jeu ni en
@@ -1531,6 +1526,54 @@ mod tests {
             !kept_dir.exists(),
             "la copie d'archive source doit être nettoyée avec le mod"
         );
+    }
+
+    /// §10/§11: one archive holding several mods is kept once for all of them.
+    /// Deleting one of them leaves the copy to the others; the last one takes
+    /// it away.
+    #[test]
+    fn delete_broken_keeps_a_source_archive_another_mod_still_uses() {
+        let base = crate::testutil::temp_dir("delkept-shared");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            library_path: Some(base.join("library")),
+            ..Default::default()
+        };
+        let now = chrono::Local::now().to_rfc3339();
+        let kept_dir = base.join("library").join("_source_archives").join("packuuid");
+        std::fs::create_dir_all(&kept_dir).unwrap();
+        let kept = kept_dir.join("pack.zip");
+        std::fs::write(&kept, b"fake archive").unwrap();
+
+        for id in ["car_a", "car_b"] {
+            let lib_path = base.join("library").join("cars").join(id).join("v1");
+            std::fs::create_dir_all(lib_path.join("ui")).unwrap();
+            overlay::upsert_mod(&conn, id, "Car", Some("B"), Some(id), "h", None, &now).unwrap();
+            let version = format!("{id}-v1");
+            overlay::insert_version(
+                &conn,
+                &version,
+                id,
+                Some("1.0"),
+                None,
+                &now,
+                &lib_path.to_string_lossy(),
+                None,
+                "sig",
+                &[],
+                &[],
+                &[],
+                &[],
+                None,
+            )
+            .unwrap();
+            overlay::set_kept_archive(&conn, &version, &kept.to_string_lossy()).unwrap();
+        }
+
+        delete_broken(&conn, &cfg, "car_a").unwrap();
+        assert!(kept.is_file(), "car_b still needs the pack's source archive");
+        delete_broken(&conn, &cfg, "car_b").unwrap();
+        assert!(!kept_dir.exists(), "the last mod of the pack takes the copy away");
     }
 
     #[test]
