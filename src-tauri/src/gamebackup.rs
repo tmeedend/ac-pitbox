@@ -133,22 +133,40 @@ pub fn restore(conn: &Connection, ac_path: &Path) {
     if let Some(parent) = ac_path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if ac_path.exists() {
-        if let Err(e) = std::fs::remove_file(ac_path) {
-            log::warn!("game restore {}: {e}", ac_path.display());
+    // Copy beside, then rename over: a failed copy (disk full, file locked)
+    // leaves the game with the mod's file instead of no file at all, and the
+    // startup sweep retries. The rename replaces a hardlinked mod file's entry
+    // without writing through it into the library. A leftover from a crash
+    // between the two steps is ours and is cleared first.
+    let staged = staging_path(ac_path);
+    if staged.exists() {
+        if let Err(e) = std::fs::remove_file(&staged) {
+            log::warn!("game restore {}: {e}", staged.display());
             return;
         }
     }
-    match std::fs::copy(&backup, ac_path) {
-        Ok(_) => {
+    let placed = std::fs::copy(&backup, &staged).and_then(|_| std::fs::rename(&staged, ac_path));
+    match placed {
+        Ok(()) => {
             let _ = std::fs::remove_file(&backup);
             if let Err(e) = crate::overlay::remove_game_backup(conn, &key) {
                 log::warn!("remove_game_backup {}: {e}", ac_path.display());
             }
         }
         // La sauvegarde reste en base : le filet de démarrage réessaiera.
-        Err(e) => log::warn!("game restore {} <- {}: {e}", ac_path.display(), backup.display()),
+        Err(e) => {
+            let _ = std::fs::remove_file(&staged);
+            log::warn!("game restore {} <- {}: {e}", ac_path.display(), backup.display());
+        }
     }
+}
+
+/// Where `restore` stages the original before renaming it into place: beside
+/// the game file, under a name no game or mod file uses.
+fn staging_path(ac_path: &Path) -> PathBuf {
+    let mut name = ac_path.file_name().unwrap_or_default().to_os_string();
+    name.push(".pitbox-restore");
+    ac_path.with_file_name(name)
 }
 
 /// Filet de sécurité au démarrage (règle d'or n°5) : restaure tout fichier du
@@ -270,6 +288,77 @@ mod tests {
         restore(&conn, &target);
         assert_eq!(std::fs::read(&target).unwrap(), b"NOT-OURS", "intact");
         assert!(!is_replaced(&conn, &target));
+    }
+
+    #[test]
+    fn restoring_over_a_hardlinked_mod_file_leaves_the_library_copy_intact() {
+        // Golden rule n°5. A mod's file in the game folder is usually a
+        // hardlink to its copy in the library: restoring the original must
+        // replace that link, never write through it into the library.
+        let base = crate::testutil::temp_dir("gb-hardlink");
+        let cfg = cfg_for(&base);
+        let ac = cfg.ac_install_path.clone().unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+
+        let target = ac.join("system").join("shaders").join("stock.fxo");
+        write(&target, b"KUNOS");
+        assert!(protect(&conn, &cfg, &target));
+        let lib_file = base.join("library").join("mod").join("stock.fxo");
+        write(&lib_file, b"MOD");
+        std::fs::remove_file(&target).unwrap();
+        std::fs::hard_link(&lib_file, &target).unwrap();
+
+        restore(&conn, &target);
+        assert_eq!(std::fs::read(&target).unwrap(), b"KUNOS", "the original is back");
+        assert_eq!(
+            std::fs::read(&lib_file).unwrap(),
+            b"MOD",
+            "the library copy is untouched"
+        );
+    }
+
+    #[test]
+    fn a_failed_restore_leaves_the_mod_file_rather_than_no_file() {
+        // Golden rule n°5. When the original cannot be put back, the game
+        // keeps the file it was running with, and the backup stays recorded
+        // for the startup sweep. A directory squatting the staging name makes
+        // the copy fail the way a full disk would.
+        let base = crate::testutil::temp_dir("gb-failed");
+        let cfg = cfg_for(&base);
+        let ac = cfg.ac_install_path.clone().unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+
+        let target = ac.join("system").join("shaders").join("stock.fxo");
+        write(&target, b"KUNOS");
+        assert!(protect(&conn, &cfg, &target));
+        std::fs::write(&target, b"MOD").unwrap();
+        std::fs::create_dir(staging_path(&target)).unwrap();
+
+        restore(&conn, &target);
+        assert_eq!(
+            std::fs::read(&target).unwrap(),
+            b"MOD",
+            "the game is never left without the file"
+        );
+        assert!(is_replaced(&conn, &target), "the backup is kept for the next try");
+    }
+
+    #[test]
+    fn a_staging_file_left_by_a_crash_is_cleared_and_the_restore_goes_through() {
+        let base = crate::testutil::temp_dir("gb-stale");
+        let cfg = cfg_for(&base);
+        let ac = cfg.ac_install_path.clone().unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+
+        let target = ac.join("system").join("shaders").join("stock.fxo");
+        write(&target, b"KUNOS");
+        assert!(protect(&conn, &cfg, &target));
+        std::fs::write(&target, b"MOD").unwrap();
+        write(&staging_path(&target), b"HALF");
+
+        restore(&conn, &target);
+        assert_eq!(std::fs::read(&target).unwrap(), b"KUNOS", "the original is back");
+        assert!(!staging_path(&target).exists(), "no stray file left in the game folder");
     }
 
     /// Sets a file's modification time, so the arbitration can be tested
