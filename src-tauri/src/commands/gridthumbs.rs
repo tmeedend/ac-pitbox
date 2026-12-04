@@ -43,7 +43,8 @@ pub(crate) fn car_set(app: &AppHandle, ids: Option<&[String]>) -> Option<CarSet>
     Some(CarSet {
         store,
         ac_install: cfg.ac_install_path.clone(),
-        prefs: crate::ui_prefs::load(app),
+        // Read only, for the presets: defaults are enough when it fails.
+        prefs: crate::ui_prefs::load(app).unwrap_or_else(|_| serde_json::json!({})),
         cars,
     })
 }

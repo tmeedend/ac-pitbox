@@ -14,28 +14,41 @@ import type { ColumnsPrefs, TableScreen } from "$lib/tableColumns";
 
 type AllPrefs = Partial<Record<TableScreen, Partial<ColumnsPrefs>>>;
 
-let all: Promise<AllPrefs> | null = null;
+/** The file as read, or `null` while it has not been: a slow or failed read
+ * leaves the defaults on screen and is tried again by the next save. */
+let all: Promise<AllPrefs | null> | null = null;
 
-const writer = durableWriter<AllPrefs>("save_library_columns", (prefs) =>
-  invoke<void>("save_library_columns", { prefs }),
-);
-
-function loadAll(): Promise<AllPrefs> {
+function read(): Promise<AllPrefs | null> {
   // A read that fails gives no saved columns — the defaults — rather than a
   // screen stuck waiting.
-  all ??= invokeSafe<AllPrefs>("get_library_columns", undefined, {}).then((prefs) => prefs ?? {});
+  all ??= invokeSafe<AllPrefs | null>("get_library_columns", undefined, null).then((prefs) => {
+    if (!prefs) all = null;
+    return prefs;
+  });
   return all;
 }
 
+/** A save is the whole file: it is never built on a file that was not read,
+ * or the other screens' columns would go with it (golden rule 6). A read that
+ * fails here fails the save, which `durableWriter` retries and then shows. */
+const writer = durableWriter<{ screen: TableScreen; prefs: ColumnsPrefs }>("save_library_columns", async (change) => {
+  let current = await read();
+  if (!current) {
+    current = await invoke<AllPrefs>("get_library_columns");
+    all = Promise.resolve(current);
+  }
+  current[change.screen] = change.prefs;
+  await invoke<void>("save_library_columns", { prefs: { ...current } });
+});
+
 /** The saved prefs of a screen, untouched: `undefined` when it has none yet. */
 export async function loadSavedPrefs(screen: TableScreen): Promise<Partial<ColumnsPrefs> | undefined> {
-  return (await loadAll())[screen];
+  return (await read())?.[screen];
 }
 
-export async function saveTablePrefs(screen: TableScreen, prefs: ColumnsPrefs): Promise<void> {
-  const current = await loadAll();
-  current[screen] = prefs;
-  writer.save({ ...current });
+export function saveTablePrefs(screen: TableScreen, prefs: ColumnsPrefs): Promise<void> {
+  writer.save({ screen, prefs });
+  return Promise.resolve();
 }
 
 export function tablePrefsWriteFailure() {

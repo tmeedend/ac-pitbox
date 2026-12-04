@@ -13,16 +13,10 @@ fn file(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join("library_columns.json"))
 }
 
-/// Objet vide si le fichier n'existe pas encore ou est illisible — premier
-/// démarrage, ou fichier corrompu : jamais bloquant.
-pub fn load(app: &AppHandle) -> serde_json::Value {
-    let Some(path) = file(app) else {
-        return serde_json::json!({});
-    };
-    match std::fs::read_to_string(&path) {
-        Ok(s) => serde_json::from_str(&s).unwrap_or_else(|_| serde_json::json!({})),
-        Err(_) => serde_json::json!({}),
-    }
+/// See `ui_prefs::read_store`: empty only when missing or set aside.
+pub fn load(app: &AppHandle) -> Result<serde_json::Value, String> {
+    let path = file(app).ok_or("config folder unavailable")?;
+    crate::ui_prefs::read_store(&path)
 }
 
 pub fn save(app: &AppHandle, prefs: &serde_json::Value) -> Result<(), String> {

@@ -3,7 +3,7 @@
 use super::prelude::*;
 
 #[tauri::command]
-pub fn get_library_columns(app: AppHandle) -> serde_json::Value {
+pub fn get_library_columns(app: AppHandle) -> Result<serde_json::Value, String> {
     crate::library_columns::load(&app)
 }
 

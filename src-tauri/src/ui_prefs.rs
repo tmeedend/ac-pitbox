@@ -10,7 +10,7 @@
 //! préfixées/suffixées correctement côté frontend, `storage.ts`) — migrées en
 //! bloc au premier démarrage après la mise à jour, pas une par une.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
@@ -20,13 +20,38 @@ fn file(app: &AppHandle) -> Option<PathBuf> {
 
 /// Objet vide si le fichier n'existe pas encore ou est illisible — premier
 /// démarrage, ou fichier corrompu : jamais bloquant.
-pub fn load(app: &AppHandle) -> serde_json::Value {
-    let Some(path) = file(app) else {
-        return serde_json::json!({});
+pub fn load(app: &AppHandle) -> Result<serde_json::Value, String> {
+    let path = file(app).ok_or("config folder unavailable")?;
+    read_store(&path)
+}
+
+/// A whole-object settings file (`ui_prefs.json`, `library_columns.json`), as
+/// read before the front end writes it back in full. Empty only when it does
+/// not exist yet: a read that fails is an error, never an empty object, since
+/// the next save would write that empty object over every setting (golden
+/// rule 6). A file that no longer parses is set aside, not lost, and reads as
+/// empty - otherwise no setting could ever be saved again.
+pub(crate) fn read_store(path: &Path) -> Result<serde_json::Value, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(serde_json::json!({})),
+        Err(e) => {
+            log::warn!("settings: {} unreadable — {e}", path.display());
+            return Err(format!("{}: {e}", path.display()));
+        }
     };
-    match std::fs::read_to_string(&path) {
-        Ok(s) => serde_json::from_str(&s).unwrap_or_else(|_| serde_json::json!({})),
-        Err(_) => serde_json::json!({}),
+    match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(v) if v.is_object() => Ok(v),
+        _ => {
+            let aside = path.with_extension("corrupt.json");
+            log::warn!(
+                "settings: {} malformed, set aside as {}",
+                path.display(),
+                aside.display()
+            );
+            std::fs::rename(path, &aside).map_err(|e| format!("{}: {e}", path.display()))?;
+            Ok(serde_json::json!({}))
+        }
     }
 }
 
@@ -61,9 +86,34 @@ mod tests {
         assert_eq!(back["pitbox.view.cars"], "table");
     }
 
+    /// Golden rule 6: a missing file is empty, a malformed one is set aside
+    /// and reads empty, a valid one reads as written.
     #[test]
-    fn malformed_json_falls_back_to_empty_object() {
-        let value: serde_json::Value = serde_json::from_str("{not json").unwrap_or_else(|_| serde_json::json!({}));
-        assert!(value.as_object().unwrap().is_empty());
+    fn a_settings_file_reads_empty_only_when_missing_or_set_aside() {
+        let dir = crate::testutil::temp_dir("ui-prefs-read");
+        let path = dir.join("ui_prefs.json");
+        assert_eq!(super::read_store(&path).unwrap(), serde_json::json!({}), "first start");
+
+        std::fs::write(&path, r#"{"pitbox.view.cars":"table"}"#).unwrap();
+        assert_eq!(super::read_store(&path).unwrap()["pitbox.view.cars"], "table");
+
+        std::fs::write(&path, "{\"pitbox.view.ca").unwrap();
+        assert_eq!(super::read_store(&path).unwrap(), serde_json::json!({}), "truncated");
+        assert!(!path.exists(), "the malformed file is not left to be overwritten");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("ui_prefs.corrupt.json")).unwrap(),
+            "{\"pitbox.view.ca",
+            "set aside as it was"
+        );
+    }
+
+    /// A read that fails is an error: an empty object would be saved back over
+    /// every setting.
+    #[test]
+    fn an_unreadable_settings_file_is_an_error_not_an_empty_object() {
+        let dir = crate::testutil::temp_dir("ui-prefs-unreadable");
+        let path = dir.join("ui_prefs.json");
+        std::fs::create_dir_all(&path).unwrap(); // a folder: exists, cannot be read as a file
+        assert!(super::read_store(&path).is_err());
     }
 }

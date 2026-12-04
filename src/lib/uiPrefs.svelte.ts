@@ -104,12 +104,22 @@ export function prefsWriteFailure(): { since: number | null; reason: string } {
 // récursivement chaque valeur du Record à chaque lecture/écriture.
 let cache = $state.raw<Record<string, string> | null>(null);
 let loadPromise: Promise<Record<string, string>> | null = null;
+/** The file was really read. Until it is, the screen runs on defaults and
+ * nothing is written: each write is a whole object, and one built on a failed
+ * read would erase every setting (golden rule 6). */
+let readFromDisk = false;
 
 function ensureLoaded(): Promise<Record<string, string>> {
   if (cache) return Promise.resolve(cache);
   if (!loadPromise) {
-    loadPromise = invokeSafe<Record<string, string>>("get_ui_prefs", undefined, {}).then(
+    loadPromise = invokeSafe<Record<string, string> | null>("get_ui_prefs", undefined, null).then(
       async (fromRust) => {
+        if (fromRust === null) {
+          // Slow or failed read: defaults for now, `enqueue` reads again.
+          cache = {};
+          return cache;
+        }
+        readFromDisk = true;
         if (Object.keys(fromRust).length > 0) {
           cache = fromRust;
           return fromRust;
@@ -193,6 +203,16 @@ function enqueue(mutate: (all: Record<string, string>) => Record<string, string>
     writing = writing
       .then(async () => {
         await ensureLoaded();
+        if (!readFromDisk) {
+          try {
+            cache = await invoke<Record<string, string>>("get_ui_prefs");
+            readFromDisk = true;
+          } catch (e) {
+            failure.since ??= Date.now();
+            failure.reason = String(e);
+            throw e;
+          }
+        }
         // `cache` relu ICI, après l'attente, et jamais l'instantané capturé
         // avant : c'est toute la correction.
         const next = mutate(cache ?? {});
@@ -249,6 +269,7 @@ export function reloadUiPrefs(): Promise<void> {
     writing = writing
       .then(async () => {
         cache = await invoke<Record<string, string>>("get_ui_prefs");
+        readFromDisk = true;
       })
       .catch((e: unknown) => {
         console.error("ui_prefs: reload abandoned", e);

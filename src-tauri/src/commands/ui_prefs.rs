@@ -22,7 +22,7 @@ use super::prelude::*;
 pub async fn get_ui_prefs(app: AppHandle) -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || crate::ui_prefs::load(&app))
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
