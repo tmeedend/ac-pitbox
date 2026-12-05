@@ -185,6 +185,41 @@ fn a_copy_import_leaves_every_leftover_in_the_source_folder() {
     assert_eq!(tree(&src), before, "the source folder is untouched");
 }
 
+/// Rule (§4.5.3): a crew outfit delivered bare beside a bare `cars/` — the
+/// LaFerrari's `texture/crew_brand/mnba/`, which every skin names — is the
+/// car's `content/texture` extra, laid in the game with it. It used to be
+/// parked as an offered folder, with "resources" as the obvious answer.
+#[test]
+fn a_bare_crew_texture_folder_is_the_cars_game_extra() {
+    let l = lib("leftover-crew-texture");
+    let src = l.base.join("bg_ferrari_laferrari");
+    make_fake_car(&src.join("cars"), "some_car");
+    write(
+        &src.join("texture")
+            .join("crew_brand")
+            .join("mnba")
+            .join("Brands_Crew.dds"),
+        b"DDS",
+    );
+
+    let r = import_folder_for_test(&l.conn, &l.cfg, &l.rules, &src, true, &[]);
+    assert!(r.error.is_none(), "unexpected error: {:?}", r.error);
+    assert_eq!(r.pending, 0, "nothing waits for the user");
+    assert_eq!(r.extras, 1, "the outfit is the car's extra");
+    let rel = Path::new("content")
+        .join("texture")
+        .join("crew_brand")
+        .join("mnba")
+        .join("Brands_Crew.dds");
+    assert!(
+        crate::extras::dir(&l.library, OwnerKind::Car, "some_car")
+            .join(&rel)
+            .is_file(),
+        "stored under its game path"
+    );
+    assert!(l.ac.join(&rel).is_file(), "laid in the game with the car");
+}
+
 /// Rule (§7.3, §4.5.3): what a nested archive delivers beside its car is swept
 /// like the first level, with the same two roots — the author's `AC Files/`
 /// wrapper is not part of the game path — and belongs to that car. It used to

@@ -8,7 +8,8 @@
 //!
 //! - l'auteur livre un dossier de jeu **à nu**, sans son préfixe : un
 //!   `driver/` posé à côté du dossier de la voiture, alors qu'AC le lit dans
-//!   `content/driver/`. C'est ce que [`normalize_leftover`] rattrape ;
+//!   `content/driver/` (ou un `texture/` de tenues d'équipe). C'est ce que
+//!   [`normalize_leftover`] rattrape ;
 //! - l'auteur emballe sa livraison dans un dossier à lui — `Ferrari F2002
 //!   V1.4/`, `Track Installation/`, `Optional - No ambient sounds/`. Là il n'y
 //!   a rien à rattraper : ce n'est pas un chemin de jeu, et le poser revient à
@@ -253,16 +254,49 @@ fn contains_kn5(dir: &Path) -> bool {
 /// `<AC>\driver\` — un dossier que le jeu ne lit pas, donc un pilote
 /// silencieusement absent, et un dossier de plus à la racine de l'install.
 ///
+/// Second rule, also seen for real: a bare `texture/` holding a crew or driver
+/// wardrobe folder is AC's `content/texture/`. Real case: the LaFerrari ships
+/// `texture/crew_brand/mnba/` beside `cars/`, which its skins name in
+/// `skin.ini` (`[CREW] BRAND=\mnba`); left bare, it was parked as an offered
+/// folder and the pit crew wore the default outfit.
+///
 /// Renvoie `None` quand la règle ne s'applique pas : l'appelant garde son
-/// chemin d'origine. Volontairement **une** règle et non une table de tous les
-/// sous-dossiers de `content/` : `weather/` et `sfx/` existent aussi sous
-/// `extension/`, on ne peut pas trancher sans regarder le contenu, et deviner
-/// mal ici pose des fichiers au mauvais endroit dans le jeu.
+/// chemin d'origine. Volontairement des règles **vues en vrai**, chacune
+/// prouvée par le contenu, et non une table de tous les sous-dossiers de
+/// `content/` : `weather/` et `sfx/` existent aussi sous `extension/`, on ne
+/// peut pas trancher sans regarder le contenu, et deviner mal ici pose des
+/// fichiers au mauvais endroit dans le jeu.
 pub fn normalize_leftover(rel: &Path, src: &Path) -> Option<PathBuf> {
-    if first_segment(rel)? != "driver" || !contains_kn5(src) {
-        return None;
-    }
-    Some(Path::new("content").join(rel))
+    let recognised = match first_segment(rel)?.as_str() {
+        "driver" => contains_kn5(src),
+        "texture" => holds_wardrobe(src),
+        _ => false,
+    };
+    recognised.then(|| Path::new("content").join(rel))
+}
+
+/// The folders AC reads under `content/texture/` for the pit crew's and the
+/// driver's outfits.
+const WARDROBE_DIRS: &[&str] = &[
+    "crew_brand",
+    "crew_gloves",
+    "crew_helmet",
+    "crew_suit",
+    "driver_gloves",
+    "driver_helmet",
+    "driver_suit",
+];
+
+/// The folder holds one of [`WARDROBE_DIRS`] directly.
+fn holds_wardrobe(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|e| {
+            e.file_type().is_ok_and(|t| t.is_dir())
+                && e.file_name()
+                    .to_str()
+                    .is_some_and(|n| WARDROBE_DIRS.iter().any(|w| n.eq_ignore_ascii_case(w)))
+        })
+    })
 }
 
 #[cfg(test)]
@@ -296,6 +330,31 @@ mod tests {
             normalize_leftover(Path::new("Driver"), &deep),
             Some(PathBuf::from("content").join("Driver")),
             "casse ignorée, profondeur ignorée"
+        );
+    }
+
+    #[test]
+    fn bare_texture_folder_with_a_crew_outfit_becomes_content_texture() {
+        // Real case (LaFerrari): `texture/crew_brand/mnba/` beside `cars/`,
+        // named by every skin. Without the prefix it was parked as an
+        // offered folder and never reached `content/texture/`.
+        let base = crate::testutil::temp_dir("acpath-texture");
+        let src = base.join("texture");
+        write(&src.join("crew_brand").join("mnba").join("Brands_Crew.dds"));
+        assert_eq!(
+            normalize_leftover(Path::new("texture"), &src),
+            Some(PathBuf::from("content").join("texture")),
+            "prefixed with content/"
+        );
+
+        // A `texture/` with no outfit folder may belong elsewhere (CSP has
+        // textures too): left alone, so the user is asked.
+        let other = base.join("other").join("texture");
+        write(&other.join("road").join("asphalt.dds"));
+        assert_eq!(
+            normalize_leftover(Path::new("texture"), &other),
+            None,
+            "no outfit, no guess"
         );
     }
 

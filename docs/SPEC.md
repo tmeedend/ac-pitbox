@@ -216,7 +216,7 @@ Ce qu'AC lit ailleurs que dans `content/<type>/<id>` : configs CSP, shaders, tex
 
 **Le chemin d'archive n'est pas toujours un chemin de jeu** (`acpath.rs`) :
 
-- **Dossier de jeu livré à nu** : un `driver/` contenant un `.kn5` est le `content/driver/` d'AC, préfixé avant tout usage. **Une seule règle de ce type**, volontairement : `weather/` et `sfx/` existent sous `content/` et sous `extension/`, on ne devine pas.
+- **Dossier de jeu livré à nu** : un `driver/` contenant un `.kn5` est le `content/driver/` d'AC, et un `texture/` contenant un dossier de tenues (`crew_brand`, `crew_suit`, `driver_helmet`…) est son `content/texture/`, préfixés avant tout usage. **Seulement des règles prouvées par le contenu**, volontairement : `weather/` et `sfx/` existent sous `content/` et sous `extension/`, on ne devine pas — un dossier non reconnu reste proposé à l'utilisateur.
 - **Emballage unique à la racine** : un dossier qui enveloppe toute la livraison (`NFS_TOURNAMENT…/content/…`) est traversé (`acpath::effective_root`), avec trois garde-fous — jamais un dossier accompagné d'autres entrées (c'est un choix de l'auteur), jamais un dossier de jeu (`content/` seul *est* la racine), jamais un mod reconnu (règle d'or n°3).
 - **Emballage accompagné : la racine de jeu se déduit des mods trouvés.** Un mod à `<X>/content/cars/<id>` établit que `<X>` est la racine (`acpath::game_root`) ; à défaut d'une déduction sûre (aucun mod sous un `content/`, ou plusieurs qui ne s'accordent pas), on retombe sur `effective_root`. **Le balayage tient deux racines** : celle qu'on parcourt pour ne rien laisser derrière, et celle à laquelle les chemins sont relatifs pour AC. Un reste hors de la racine de jeu n'est pas posable. Le test d'annexe vaut aux deux.
 - **Dossier d'emballage de l'auteur** (`Ferrari F2002 V1.4/`, `Optional - No ambient sounds/`) : un reste dont le premier segment n'est pas un dossier lu par AC — `content`, `system`, `extension`, `apps`, `cfg`, `launcher`, `sdk`, `server`, `plugins` — **n'est jamais posé**. `mods/` n'y est pas : c'est le dossier de stockage de JSGME, qu'AC ne lit pas. Un fichier isolé à la racine est refusé aussi (le `dwrite.dll` de CSP n'est pas posé par un gestionnaire de mods).
@@ -328,7 +328,7 @@ Un pack de skins dont la cible est inconnue **et** dont les livrées recouvrent 
 
 **Une modale centrée, ouverte en fin de lot** (`PendingDialog`), **non bloquante** : la fermer ne décide rien, et le rapport garde un bandeau pour y revenir.
 
-**Ce qui reste automatique** : un dossier de jeu livré à nu (`driver/` avec un `.kn5`) est corrigé sans rien demander, et journalisé (`pathNormalized`).
+**Ce qui reste automatique** : un dossier de jeu livré à nu (`driver/` avec un `.kn5`, `texture/` avec des tenues) est corrigé sans rien demander, et journalisé (`pathNormalized`).
 
 ### 4.7 Mises à jour des mods
 

@@ -279,7 +279,8 @@ fn deployable(src: &Path, rel: &Path) -> bool {
 ///
 /// Deux règles, dans cet ordre, et le chemin d'origine si aucune ne s'applique :
 ///
-/// 1. un dossier `driver/` livré à nu devient `content/driver`
+/// 1. un dossier `driver/` (ou un `texture/` de tenues) livré à nu prend son
+///    préfixe `content/`
 ///    ([`crate::acpath::normalize_leftover`]) — règle de chemin pur ;
 /// 2. un **`.kn5` isolé** qui ne mène nulle part dans le jeu et qui *est* un
 ///    mannequin ([`crate::driver::is_driver_model`]) devient
