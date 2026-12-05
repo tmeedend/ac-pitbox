@@ -60,11 +60,12 @@
 <!-- Session options (SESSION§3): first card of the column, the most consulted.
      Everything here depends on the session type — what does not has left, to
      the car card (ballast, restrictor, aids), to the conditions rail (track
-     state) or to the simulation block (penalties).
+     state). No game penalties nor jump start: the game always runs without
+     them (DISC§5).
 
-     Jump start / laps / practice / qualifying are absent from the
+     Laps / practice / qualifying are absent from the
      Practice/Hotlap schemas (no grid, no weekend phase): never shown for those
-     two types. Track day shares the grid and the jump start with Race, but not
+     two types. Track day shares the grid with Race, but not
      the lap count: the session never ends on a lap count in game (tested), so
      the setting has no effect there despite being present in the `ModeData`
      that is sent. -->
@@ -137,21 +138,6 @@
             />
             <span class="unit lbl-key">{t("launch.secondsUnit")}</span>
           </span>
-        </div>
-      {/if}
-
-      {#if setup.session_type === "race" || setup.session_type === "trackday"}
-        <div>
-          <span class="fk lbl-key">{t("launch.jumpStart")}</span>
-          <Seg
-            value={String(setup.jump_start_penalty)}
-            onselect={(v) => (setup.jump_start_penalty = Number(v))}
-            items={[
-              { value: "0", label: t("launch.jumpStartNone") },
-              { value: "1", label: t("launch.jumpStartTeleport") },
-              { value: "2", label: t("launch.jumpStartDrivethrough") },
-            ]}
-          />
         </div>
       {/if}
 

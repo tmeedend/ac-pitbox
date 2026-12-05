@@ -53,8 +53,6 @@ export function defaultSetup(): RaceSetup {
     wind_direction_deg: null,
     season: null,
     season_date: null,
-    penalties: false,
-    jump_start_penalty: 0,
     track_state: null,
     grip: 96,
     // No free practice until one is asked for: 0 on screen is what is sent

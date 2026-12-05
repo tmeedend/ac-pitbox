@@ -12,7 +12,7 @@
   // them there.
   //
   // The ideal line does **not** follow: it is not a capability of the car but a
-  // display aid, so it stays here with the tyre blankets and the penalties.
+  // display aid, so it stays here with the tyre blankets.
   import { type RaceSetup } from "$lib/launch/launch";
   import Slider from "$lib/components/ui/Slider.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -49,15 +49,12 @@
         />
       {/each}
     </div>
-    <!-- Three ticks on one line: what the simulation starts from and what it
+    <!-- Ticks on one line: what the simulation starts from and what it
          forgives. The ideal line joined them when the driving aids left —
          it was the only one of that block that was never about the car. -->
     <div class="ticks">
       <label class="check"
         ><input type="checkbox" bind:checked={setup.tyre_blankets} /><span>{t("launch.tyreBlankets")}</span></label
-      >
-      <label class="check"
-        ><input type="checkbox" bind:checked={setup.penalties} /><span>{t("launch.penalties")}</span></label
       >
       <label class="check"
         ><input type="checkbox" bind:checked={setup.ideal_line} /><span>{t("launch.idealLine")}</span></label

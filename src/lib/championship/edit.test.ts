@@ -63,8 +63,6 @@ function season(): Championship {
       ai_spread: 0,
       aggression: 0,
       aggression_spread: 0,
-      penalties: true,
-      jump_start: 1,
       music: null,
     },
     generator: null,

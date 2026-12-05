@@ -204,8 +204,6 @@ fn setup(ctx: &Context, input: &SessionInput, warnings: &mut Vec<GridWarning>) -
         "wind_direction_deg": Value::Null,
         "season": Value::Null,
         "season_date": Value::Null,
-        "penalties": true,
-        "jump_start_penalty": 0,
         "track_state": Value::Null,
         "grip": 100,
         "practice_enabled": input.practice_minutes.is_some(),

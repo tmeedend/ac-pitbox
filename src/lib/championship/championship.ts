@@ -98,8 +98,6 @@ export interface SeasonSettings {
   ai_spread: number;
   aggression: number;
   aggression_spread: number;
-  penalties: boolean;
-  jump_start: number;
   /** The season's music (`championship/music.ts`), opaque to the backend. */
   music: unknown | null;
   /** The first round's date, `YYYY-MM-DD` (CHAMP§5.6); `null`: the second

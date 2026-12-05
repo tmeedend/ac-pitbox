@@ -228,8 +228,6 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ("ai_spread", json!(champ.settings.ai_spread)),
         ("aggression", json!(champ.settings.aggression)),
         ("aggression_spread", json!(champ.settings.aggression_spread)),
-        ("penalties", json!(champ.settings.penalties)),
-        ("jump_start_penalty", json!(champ.settings.jump_start)),
         ("practice_enabled", json!(shape.practice.is_some())),
         ("practice_minutes", json!(duration(shape.practice))),
         ("qualify_enabled", json!(shape.qualifying.is_some())),

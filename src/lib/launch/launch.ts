@@ -222,8 +222,6 @@ export interface RaceSetup {
   season: string | null;
   /** Date ISO (YYYY-MM-DD) associée à la saison choisie ; best-effort côté preset Quick Drive (udt/dtv). */
   season_date: string | null;
-  penalties: boolean;
-  jump_start_penalty: number;
   /** L'état de piste retenu, porté en entier (L4§4.7). `null` sur une
    * configuration antérieure : `grip` est alors relu. */
   track_state: TrackStateRef | null;

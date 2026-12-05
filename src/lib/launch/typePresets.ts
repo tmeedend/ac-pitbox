@@ -38,7 +38,6 @@ export interface TypePreset extends SavedPool {
    * Manager, dernier sur la grille et agressivité nulle. */
   aggression?: number; start_mode?: StartMode; ghost_advantage?: number;
   laps: number; time_hours: number;
-  penalties: boolean; jump_start_penalty: number;
   /** L'état de piste entier (L4§4.7). `grip` reste écrit pour qu'un retour en
    * arrière de version retrouve quelque chose, et relu quand `track_state`
    * manque. */
@@ -71,7 +70,7 @@ export interface PresetGrid {
 export type PresetSetup = Pick<
   RaceSetup,
   | "ai_level" | "ai_spread" | "aggression" | "aggression_spread" | "start_mode" | "ghost_advantage"
-  | "laps" | "time_hours" | "penalties" | "jump_start_penalty" | "track_state" | "grip"
+  | "laps" | "time_hours" | "track_state" | "grip"
   | "practice_enabled" | "practice_minutes" | "qualify_enabled" | "qualify_minutes" | "ghost_car" | "practice_start"
   | "damage" | "fuel_rate" | "tyre_wear" | "tyre_blankets" | "ideal_line" | "weather_plan" | "weather_pure_start" | "weather_live"
 >;
@@ -95,7 +94,6 @@ export function presetFromSetup(setup: RaceSetup, grid: PresetGrid, intent: stri
     opponent_count: grid.count,
     grid_filters: grid.pool, grid_pinned: [...grid.pinned],
     laps: setup.laps, time_hours: setup.time_hours,
-    penalties: setup.penalties, jump_start_penalty: setup.jump_start_penalty,
     track_state: setup.track_state ? { ...setup.track_state } : null, grip: setup.grip,
     practice_enabled: setup.practice_enabled, practice_minutes: setup.practice_minutes,
     qualify_enabled: setup.qualify_enabled, qualify_minutes: setup.qualify_minutes, ghost_car: setup.ghost_car,
@@ -142,8 +140,6 @@ export function readPreset(p: TypePreset): PresetValues {
       ghost_advantage: Math.max(0, Math.min(5, p.ghost_advantage ?? 0)),
       laps: p.laps,
       time_hours: p.time_hours,
-      penalties: p.penalties,
-      jump_start_penalty: p.jump_start_penalty ?? 0,
       // L'état entier s'il est là, le pourcentage seul sinon : `TrackConditionBlock`
       // retrouve alors l'état natif le plus proche, ce que faisait l'ancien select.
       track_state: p.track_state ?? null,

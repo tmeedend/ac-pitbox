@@ -36,10 +36,6 @@ struct Rules {
     qualifying: u32,
     #[serde(default)]
     points: Vec<u32>,
-    #[serde(default)]
-    penalties: bool,
-    #[serde(default)]
-    jumpstart: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -488,8 +484,6 @@ pub fn import(
         settings: SeasonSettings {
             format,
             conditions,
-            penalties: champ.rules.penalties,
-            jump_start: champ.rules.jumpstart,
             ..SeasonSettings::default()
         },
         generator,

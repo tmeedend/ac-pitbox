@@ -176,14 +176,6 @@
           </div>
           <div class="cell switch">
             <Switch
-              on={c.settings.penalties}
-              label={t("championship.season.gamePenalties")}
-              onclick={() => void edit((x) => (x.settings.penalties = !x.settings.penalties))}
-            />
-            <span>{t("championship.season.gamePenalties")}</span>
-          </div>
-          <div class="cell switch">
-            <Switch
               on={c.settings.carry_grid_penalties}
               label={t("championship.season.carryGridPenalties")}
               onclick={() => void edit((x) => (x.settings.carry_grid_penalties = !x.settings.carry_grid_penalties))}

@@ -566,8 +566,6 @@ pub(crate) fn from_cm(preset: &Value, name: &str, saved_at: &str) -> Result<(Val
         "wind_direction_deg": number(preset, "wd").map(|w| w.round().max(0.0) as u32),
         "season": Value::Null,
         "season_date": season_date,
-        "penalties": flag(&data, "Penalties").unwrap_or(true),
-        "jump_start_penalty": number(&data, "JumpStartPenalty").unwrap_or(0.0).max(0.0) as u32,
         "track_state": track_state,
         "grip": grip,
         "practice_enabled": practice_length > 0,
