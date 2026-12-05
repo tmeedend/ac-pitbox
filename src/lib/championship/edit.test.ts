@@ -18,6 +18,7 @@ import {
   setRoundDate,
   setRoundFormat,
   setRoundTrack,
+  templateOf,
 } from "./edit";
 
 const gp: LaunchSpec[] = [
@@ -226,5 +227,32 @@ describe("reading a condition", () => {
     expect(originLabelKey("round", "round")).toBe("championship.origin.override");
     expect(originLabelKey("season", "launch")).toBe("championship.origin.season");
     expect(originLabelKey("round", "launch")).toBe("championship.origin.round");
+  });
+});
+
+describe("templateOf", () => {
+  const gp: LaunchSpec[] = [
+    { sessions: [{ kind: "practice", duration: null, grid: null }, { kind: "qualifying", duration: null, grid: null }, { kind: "race", duration: null, grid: null }] },
+  ];
+  const endurance: LaunchSpec[] = [
+    { sessions: [{ kind: "practice", duration: 60, grid: null }, { kind: "qualifying", duration: 20, grid: null }, { kind: "race", duration: null, grid: null }] },
+  ];
+  const templates = { grand_prix: gp, endurance };
+
+  it("names the template a weekend is, its lengths telling apart the same sessions", () => {
+    expect(templateOf(gp, templates)).toBe("grand_prix");
+    expect(templateOf(endurance, templates)).toBe("endurance");
+  });
+
+  it("ignores a grid rule the ruleset's advice set on the race", () => {
+    const advised = structuredClone(gp);
+    advised[0].sessions[2].grid = { type: "best_of_qualifying" };
+    expect(templateOf(advised, templates)).toBe("grand_prix");
+  });
+
+  it("finds none for a weekend of the user's making", () => {
+    const own = structuredClone(gp);
+    own[0].sessions[0].duration = 45;
+    expect(templateOf(own, templates)).toBeNull();
   });
 });

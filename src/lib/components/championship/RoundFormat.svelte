@@ -9,8 +9,16 @@
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Round, SessionKind, Template } from "$lib/championship/championship";
-  import { templateLaunches } from "$lib/championship/championship";
-  import { addRaceLaunch, gridOf, isRace, nextKinds, resetRoundFormat, setRoundFormat } from "$lib/championship/edit";
+  import { allTemplateLaunches, templateLaunches, type LaunchSpec } from "$lib/championship/championship";
+  import {
+    addRaceLaunch,
+    gridOf,
+    isRace,
+    nextKinds,
+    resetRoundFormat,
+    setRoundFormat,
+    templateOf,
+  } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
   import { GRID_KEYS, SESSION_KEYS, TEMPLATE_KEYS, TEMPLATES } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -35,6 +43,15 @@
     return round.overrides.race_laps ?? cond.race_laps;
   }
 
+  let templates = $state<Partial<Record<Template, LaunchSpec[]>>>({});
+  $effect(() => {
+    allTemplateLaunches(TEMPLATES)
+      .then((t) => (templates = t))
+      .catch((e) => console.warn("weekend templates not read", e));
+  });
+  /** The template the round's weekend is, shown in the picker. */
+  const currentTemplate = $derived(templateOf(round.launches, templates));
+
   async function applyTemplate(template: Template) {
     const specs = await templateLaunches(template);
     await change((r) => setRoundFormat(r, specs));
@@ -58,7 +75,7 @@
   </div>
   <div class="blk-b body">
     <div class="bar">
-      <select class="input" value="" onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}>
+      <select class="input" value={currentTemplate ?? ""} onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}>
         <option value="" disabled>{t("championship.season.applyTemplate")}</option>
         {#each TEMPLATES as tpl (tpl)}
           <option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>

@@ -12,7 +12,9 @@ import type {
   Round,
   Ruleset,
   SeasonConditions,
+  Session,
   SessionKind,
+  Template,
 } from "./championship";
 
 /** A fresh id: random, never reused, never colliding with an imported season. */
@@ -67,6 +69,20 @@ export function applySeasonFormat(c: Championship, specs: LaunchSpec[]): void {
   for (const r of c.rounds) {
     if (!r.format_overridden) r.launches = launchesOf(specs);
   }
+}
+
+/** The template a weekend is, by its sessions' kinds and lengths — the grid
+ * rule aside, which the advice of a ruleset may set on a template's race.
+ * `null` for a weekend of the user's own making. */
+export function templateOf(
+  launches: { sessions: Session[] }[],
+  templates: Partial<Record<Template, LaunchSpec[]>>,
+): Template | null {
+  const shape = (ls: { sessions: Session[] }[]) =>
+    JSON.stringify(ls.map((l) => l.sessions.map((s) => [s.kind, s.duration])));
+  const mine = shape(launches);
+  const found = Object.entries(templates).find(([, specs]) => specs && shape(specs) === mine);
+  return found ? (found[0] as Template) : null;
 }
 
 /** A round takes a weekend of its own. */

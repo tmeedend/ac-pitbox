@@ -12,8 +12,8 @@
   // without looking empty.
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Template } from "$lib/championship/championship";
-  import { templateLaunches } from "$lib/championship/championship";
-  import { applySeasonFormat, regenerateDates, setSeasonCondition } from "$lib/championship/edit";
+  import { allTemplateLaunches, templateLaunches, type LaunchSpec } from "$lib/championship/championship";
+  import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import { RULESETS_SCREEN, applyAdvice, edit } from "$lib/championship/open.svelte";
@@ -46,6 +46,15 @@
       regenerateDates(x, x.settings.first_date ?? view.calendar_start, x.settings.cadence_days ?? DEFAULT_CADENCE),
     );
   }
+
+  let templates = $state<Partial<Record<Template, LaunchSpec[]>>>({});
+  $effect(() => {
+    allTemplateLaunches(TEMPLATES)
+      .then((t) => (templates = t))
+      .catch((e) => console.warn("weekend templates not read", e));
+  });
+  /** The template the season's weekend is, shown in the picker. */
+  const currentTemplate = $derived(templateOf(view.championship.settings.format, templates));
 
   async function applyTemplate(template: Template) {
     const specs = await templateLaunches(template);
@@ -141,7 +150,7 @@
         <div class="blk-b body">
           <label class="cell">
             <span class="lbl">{t("championship.season.weekend")}</span>
-            <select class="input" value="" onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}>
+            <select class="input" value={currentTemplate ?? ""} onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}>
               <option value="" disabled>{t("championship.season.applyTemplate")}</option>
               {#each TEMPLATES as tpl (tpl)}
                 <option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>

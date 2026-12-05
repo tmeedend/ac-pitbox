@@ -566,3 +566,13 @@ export const generateEntries = (generator: Generator) => invoke<Entry[]>("champi
 export const spreadHierarchy = (championship: Championship, gap: { ballast: number; restrictor: number }) =>
   invoke<{ entries: Entry[]; overwritten: string[] }>("championship_spread", { championship, gap });
 export const templateLaunches = (template: Template) => invoke<LaunchSpec[]>("championship_template", { template });
+
+let everyTemplate: Promise<Partial<Record<Template, LaunchSpec[]>>> | null = null;
+/** Every shipped template's launches, read once: the weekend pickers show
+ * which one a weekend is. */
+export function allTemplateLaunches(templates: readonly Template[]): Promise<Partial<Record<Template, LaunchSpec[]>>> {
+  everyTemplate ??= Promise.all(templates.map(async (t) => [t, await templateLaunches(t)] as const)).then(Object.fromEntries);
+  // A failed read is tried again at the next opening, not cached.
+  everyTemplate.catch(() => (everyTemplate = null));
+  return everyTemplate;
+}
