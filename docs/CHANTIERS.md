@@ -312,7 +312,11 @@ de reprendre. En cas d'écart, la spec fait foi.
         `docs/mcp-banc-essai.md`), A (sessions, grilles et plans : proposition
         directe, `defaulted`), B (circuit sans tracé IA), C (résumé lisible),
         D (erreurs qui proposent une solution), F (prompts MCP), G (notes et
-        sources d'un brouillon). Écartés en préparant le plan : les arrêts au
+        sources d'un brouillon), **tous faits** sur la branche
+        `claude/mcp-ameliorations` ; restent le passage du banc d'essai avec un
+        vrai assistant, l'écran des notes à regarder, et l'affichage des
+        prompts par Claude Desktop, qu'un ticket non confirmé dit cassé pour un
+        serveur local (`mcp-research.md`). Écartés en préparant le plan : les arrêts au
         stand (la consommation n'est pas lisible : `CONSUMPTION` de `car.ini`
         est un coefficient, pas des litres au tour), les voitures sans phares
         (`lights.ini` non lu, souvent dans `data.acd`, et CSP en ajoute),
