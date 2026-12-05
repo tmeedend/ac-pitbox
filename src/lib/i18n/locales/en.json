@@ -546,7 +546,8 @@
   },
   "toast": {
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "clearAll": "Clear all"
   },
   "library": {
     "searchPlaceholder": "Name, id, pack, tag…",

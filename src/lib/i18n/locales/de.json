@@ -545,7 +545,8 @@
   },
   "toast": {
     "expand": "Ausklappen",
-    "collapse": "Einklappen"
+    "collapse": "Einklappen",
+    "clearAll": "Alle schließen"
   },
   "library": {
     "searchPlaceholder": "Suchen (Name, Marke, Tag…)",

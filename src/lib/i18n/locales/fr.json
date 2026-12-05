@@ -546,7 +546,8 @@
   },
   "toast": {
     "expand": "Déplier",
-    "collapse": "Replier"
+    "collapse": "Replier",
+    "clearAll": "Tout effacer"
   },
   "library": {
     "searchPlaceholder": "Nom, id, pack, tag…",

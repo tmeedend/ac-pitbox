@@ -1,3 +1,18 @@
+<script lang="ts" module>
+  // The toasts "Clear all" may close (`ToastStack`): those with a plain ✕.
+  // Left out: no ✕ (running work), and a ✕ that means something else —
+  // "Later" on a decision still to make, "Stop" on the YouTube player.
+  let closers = $state.raw<(() => void)[]>([]);
+
+  export function clearableCount(): number {
+    return closers.length;
+  }
+
+  export function clearAll(): void {
+    for (const close of [...closers]) close();
+  }
+</script>
+
 <script lang="ts">
   // One notification of the bottom-right stack (`ToastStack`), shared by
   // everything that lands there: import progress, import reports, new
@@ -9,7 +24,7 @@
   // same corner silently covering each other (a second import hid the first
   // one's report behind it). Positioning belongs to the stack, the frame
   // belongs here; nothing lays itself out on its own any more.
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import { t } from "$lib/i18n/index.svelte";
 
@@ -69,6 +84,18 @@
     observer.observe(el, { childList: true, subtree: true, characterData: true });
     return { destroy: () => observer.disconnect() };
   }
+
+  $effect(() => {
+    // Both read before any exit, so the effect follows both.
+    const close = onclose;
+    const meansSomethingElse = closeLabel != null;
+    if (!close || meansSomethingElse) return;
+    // Untracked: reading the list it writes would re-run the effect forever.
+    untrack(() => (closers = [...closers, close]));
+    return () => {
+      closers = closers.filter((c) => c !== close);
+    };
+  });
 
   // An empty body has nothing to fold either: no chevron on a bare title.
   const foldable = $derived(ontoggle != null && children != null && hasBody);

@@ -545,7 +545,8 @@
   },
   "toast": {
     "expand": "Expandir",
-    "collapse": "Recolher"
+    "collapse": "Recolher",
+    "clearAll": "Limpar tudo"
   },
   "library": {
     "searchPlaceholder": "Buscar (nome, marca, tag…)",

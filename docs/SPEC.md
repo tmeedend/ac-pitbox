@@ -97,6 +97,8 @@ Pensé pour un lot de plusieurs dizaines de mods.
 
 **La pile de notifications** (`ToastStack.svelte`) : progression, rapports d'import et « nouveau périphérique » (§7.4) partagent une seule colonne en bas à droite. Les rapports **s'empilent**, le plus récent déplié près du coin, les précédents réduits à leur bandeau ; au-delà de trois, les plus anciens sortent. Les arbitrages qui attendent une réponse (§4.3, §4.4) restent des modales. **Une écriture de réglage qui échoue s'y voit** : une alerte jaune quand `ui_prefs.json` ne peut pas être écrit, qui ne se referme pas d'elle-même — ce n'est pas une information de passage mais une perte de données en cours.
 
+**« Tout effacer »**, en haut de la pile dès que deux notifications peuvent se fermer, ferme celles dont le ✕ ne fait que fermer. Restent à l'écran celles qui travaillent encore (pas de ✕) et celles dont le ✕ veut dire autre chose : « Plus tard » sur une décision à prendre, « Arrêter » sur le lecteur YouTube.
+
 **Un lot se pipeline et garde la base libre** : l'archive suivante se décompresse pendant que la précédente se range (au plus deux dossiers temporaires vivants), et extraction comme copie de l'archive source se font hors du verrou de la base ; seul le rangement d'un mod le garde, parce qu'il entrelace décisions et écritures.
 
 ### 4.3 Mise à jour vs couche (recomposition)

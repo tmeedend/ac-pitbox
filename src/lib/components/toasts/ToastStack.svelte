@@ -7,12 +7,20 @@
   // report completely, with no way of getting it back. Position lives here and
   // nowhere else, so a new kind of notification can never re-create that.
   import type { Snippet } from "svelte";
+  import { t } from "$lib/i18n/index.svelte";
+  import { clearableCount, clearAll } from "./Toast.svelte";
   /** `lift`: CSS px the column rises by, above the YouTube mini-player in
    * its corner (§16.11) — a card of its own, which cannot join the column. */
   const { children, lift = 0 }: { children: Snippet; lift?: number } = $props();
 </script>
 
-<div class="stack" style:bottom="{22 + lift}px">{@render children()}</div>
+<div class="stack" style:bottom="{22 + lift}px">
+  <!-- Top of the column, farthest from the corner: only worth it from two. -->
+  {#if clearableCount() > 1}
+    <button class="btn clear" type="button" onclick={clearAll}>{t("toast.clearAll")}</button>
+  {/if}
+  {@render children()}
+</div>
 
 <style>
   .stack {
@@ -31,5 +39,8 @@
   }
   .stack > :global(*) {
     pointer-events: auto;
+  }
+  .clear {
+    font-size: 11px;
   }
 </style>
