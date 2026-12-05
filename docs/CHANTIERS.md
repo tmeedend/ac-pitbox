@@ -299,6 +299,15 @@ de reprendre. En cas d'écart, la spec fait foi.
         avec un vrai assistant. **5.2** (lot en attente, 200 lignes au plus)
         et **5.3** (règles et familles proposées, `preview_rule`) attendent
         la relecture de la spec ;
+      - **ce que l'utilisateur n'a pas dit** (2026-12-05) : les consignes du
+        serveur demandent à l'IA de poser les questions ouvertes avant un
+        championnat (longueur, météo, livrées, IA, usure), et les outils de
+        championnat rendent `defaulted`. Choix faits sans demander : le
+        joueur sans livrée n'est pas signalé (Pit Box choisit la sienne),
+        la température non plus (déduite de la météo). **Pas essayé** avec
+        un vrai assistant : qu'il pose vraiment les questions dépend de lui.
+        Écarté pour l'instant : un champ « fraction de course » qui
+        calculerait temps et usure à la place de l'IA ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).

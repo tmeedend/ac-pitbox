@@ -569,6 +569,14 @@ fn out<T: serde::Serialize>(v: T) -> Result<Value, ToolError> {
     serde_json::to_value(v).map_err(ToolError::internal)
 }
 
+/// A championship tool's answer, with what the proposal left to Pit Box's
+/// defaults (MCP§5).
+fn draft_out<T: serde::Serialize>(v: T, raw: &Value) -> Result<Value, ToolError> {
+    let mut v = out(v)?;
+    v["defaulted"] = json!(drafts::defaulted(raw));
+    Ok(v)
+}
+
 /// The name a grid or a session is saved under, and the arguments without it.
 fn current_name(raw: &Value) -> Result<(String, Value), ToolError> {
     let name = raw
@@ -635,11 +643,11 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
             &args(&without_id(raw))?,
         )?),
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
-        "validate_championship" => out(drafts::validate_championship(ctx, &args(raw)?)?),
-        "create_championship_draft" => out(drafts::create_championship_draft(ctx, client, &args(raw)?)?),
+        "validate_championship" => draft_out(drafts::validate_championship(ctx, &args(raw)?)?, raw),
+        "create_championship_draft" => draft_out(drafts::create_championship_draft(ctx, client, &args(raw)?)?, raw),
         "update_championship_draft" => {
             let draft = args(&without_id(raw))?;
-            out(drafts::update_championship_draft(ctx, client, &id(raw)?, &draft)?)
+            draft_out(drafts::update_championship_draft(ctx, client, &id(raw)?, &draft)?, raw)
         }
         _ => Err(ToolError::about("UnknownTool", name)),
     }
@@ -738,6 +746,10 @@ mod tests {
             let example: Value = serde_json::from_str(EXAMPLE_DRAFT).unwrap();
             let written = dispatch(ctx, "test", "create_championship_draft", &example).unwrap();
             assert!(written["id"].is_string(), "created: {written}");
+            assert!(
+                written["defaulted"].is_array(),
+                "what was left to defaults is said back: {written}"
+            );
         });
     }
 
