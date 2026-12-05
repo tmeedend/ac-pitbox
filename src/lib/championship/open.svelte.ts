@@ -13,6 +13,7 @@ import {
   type RecommendedSetting,
 } from "./championship";
 import { refreshChampionships } from "./state.svelte";
+import { applySeasonFormat } from "./edit";
 
 export const opened = $state<{ id: string | null; view: ChampionshipView | null; error: string | null; busy: boolean }>({
   id: null,
@@ -94,6 +95,8 @@ export async function applyAdvice(rulesetId: string, setting: RecommendedSetting
     await edit((x) => {
       x.ruleset_id = rulesetId;
       x.settings = settings;
+      // The rounds that follow the season take its new weekend too.
+      applySeasonFormat(x, settings.format);
     });
   } catch (e) {
     opened.error = errorText(e);
