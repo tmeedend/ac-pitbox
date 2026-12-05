@@ -20,6 +20,9 @@ pub enum GridRule {
     /// The qualifying of the same launch; else the round's latest qualifying.
     #[default]
     Qualifying,
+    /// The better time of every qualifying of the round (DISC§9.2): a driver
+    /// timed in one only takes that one, a driver timed in none starts behind.
+    BestOfQualifying,
     Standings,
     ReverseStandings,
     /// The first `n` of the previous race, reversed; the others behind them in
@@ -36,6 +39,12 @@ pub enum GridRule {
 }
 
 impl GridRule {
+    /// A rule the qualifying of the race's own launch honours: the game then
+    /// builds the grid itself.
+    pub fn reads_qualifying(&self) -> bool {
+        matches!(self, Self::Qualifying | Self::BestOfQualifying)
+    }
+
     fn is_reversed(&self) -> bool {
         matches!(self, Self::ReverseStandings | Self::ReverseTopOfPreviousRace { .. })
     }
@@ -58,6 +67,9 @@ pub enum RaceGrid {
     Ordered {
         order: Vec<String>,
         fallback: Option<GridFallback>,
+        /// Beyond 107 % of the best qualifying time (DISC§9.3): not sent.
+        #[serde(default)]
+        not_qualified: Vec<String>,
     },
 }
 
@@ -110,14 +122,19 @@ pub fn race_grid(
 ) -> RaceGrid {
     let (round, launch, session) = at;
     let rule = effective_rule(champ, round, launch, session);
-    if rule == GridRule::Qualifying && qualifies_in_launch(champ, round, launch, session) {
+    if rule.reads_qualifying() && qualifies_in_launch(champ, round, launch, session) {
         return RaceGrid::FromQualifying;
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
+    let not_qualified = if champ.settings.rule_107 && rule.reads_qualifying() {
+        earlier.beyond_107(round, rule == GridRule::Qualifying)
+    } else {
+        Vec::new()
+    };
     // Only entries of the championship, each once; the missing behind, in
     // entry order — a car added since that result still starts.
-    let mut seen = std::collections::HashSet::new();
+    let mut seen: std::collections::HashSet<String> = not_qualified.iter().cloned().collect();
     order.retain(|id| champ.entry(id).is_some() && seen.insert(id.clone()));
     for e in &champ.entries {
         if seen.insert(e.id.clone()) {
@@ -127,7 +144,11 @@ pub fn race_grid(
     if champ.settings.carry_grid_penalties {
         earlier.apply_grid_penalties(&mut order);
     }
-    RaceGrid::Ordered { order, fallback }
+    RaceGrid::Ordered {
+        order,
+        fallback,
+        not_qualified,
+    }
 }
 
 /// The order a rule gives, and whether it had to fall back on the standings.
@@ -139,6 +160,12 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
     };
     match rule {
         GridRule::Qualifying => or_standings(earlier.latest(|k, r| k.is_qualifying() && r == round)),
+        GridRule::BestOfQualifying => {
+            let times = earlier.qualifying_times(round, false);
+            let mut timed: Vec<(&String, &u32)> = times.iter().collect();
+            timed.sort_by_key(|(id, ms)| (**ms, (*id).clone()));
+            or_standings((!timed.is_empty()).then(|| timed.into_iter().map(|(id, _)| id.clone()).collect()))
+        }
         GridRule::Standings => (earlier.standings(), None),
         GridRule::ReverseStandings => {
             let mut o = earlier.standings();
@@ -230,6 +257,42 @@ impl<'a> Earlier<'a> {
         )
     }
 
+    /// Each driver's best lap in the round's qualifying sessions run before
+    /// the race: the latest one only, or all of them.
+    fn qualifying_times(&self, round: usize, latest_only: bool) -> HashMap<String, u32> {
+        let quali = |k: &Key, l: &ResultLine| k.0 == round && l.kind.is_qualifying();
+        let latest = self.before.iter().filter(|(k, l)| quali(k, l)).map(|(k, _)| *k).max();
+        let mut out: HashMap<String, u32> = HashMap::new();
+        for (k, l) in &self.before {
+            if !quali(k, l) || (latest_only && Some(*k) != latest) {
+                continue;
+            }
+            if let Some(ms) = l.best_lap_ms {
+                out.entry(l.entry_id.clone())
+                    .and_modify(|t| *t = (*t).min(ms))
+                    .or_insert(ms);
+            }
+        }
+        out
+    }
+
+    /// The drivers whose best qualifying time is beyond 107 % of the best one
+    /// (DISC§9.3). The player always starts: a season they cannot race in is
+    /// no season. A driver without a time starts, behind.
+    fn beyond_107(&self, round: usize, latest_only: bool) -> Vec<String> {
+        let times = self.qualifying_times(round, latest_only);
+        let Some(best) = times.values().min().map(|ms| u64::from(*ms)) else {
+            return Vec::new();
+        };
+        let mut out: Vec<String> = times
+            .into_iter()
+            .filter(|(id, ms)| u64::from(*ms) * 100 > best * 107 && !self.champ.entry(id).is_some_and(|e| e.is_player))
+            .map(|(id, _)| id)
+            .collect();
+        out.sort();
+        out
+    }
+
     fn standings(&self) -> Vec<String> {
         let lines: Vec<ResultLine> = self.before.iter().map(|(_, l)| (*l).clone()).collect();
         standings(self.champ, &lines, self.penalties, self.ruleset, false)
@@ -302,7 +365,7 @@ mod tests {
         c.rounds[0].launches[1].sessions[0].grid = Some(GridRule::ReverseTopOfPreviousRace { n: 3 });
         let results = sprint("r1", &["a", "b", "c", "d"]);
         match race_grid(&c, &results, &[], &f1(), (0, 1, 0)) {
-            RaceGrid::Ordered { order, fallback } => {
+            RaceGrid::Ordered { order, fallback, .. } => {
                 assert_eq!(order, ["c", "b", "a", "d"]);
                 assert_eq!(fallback, None);
             }
@@ -324,7 +387,7 @@ mod tests {
             }],
         }];
         match race_grid(&c, &[], &[], &f1(), (0, 0, 0)) {
-            RaceGrid::Ordered { order, fallback } => {
+            RaceGrid::Ordered { order, fallback, .. } => {
                 assert_eq!(order, ["a", "b"], "entry order before any result");
                 assert_eq!(fallback, Some(GridFallback::NoEarlierResult));
             }
@@ -389,5 +452,85 @@ mod tests {
         assert_eq!(a, b, "same seed, same grid");
         let RaceGrid::Ordered { order, .. } = a else { panic!() };
         assert_eq!(order.len(), 8, "every entry starts");
+    }
+
+    fn two_qualifying_round(id: &str) -> crate::model::Round {
+        let mut r = round(id);
+        r.launches = Template::GrandPrixTwoQualifying
+            .launches()
+            .iter()
+            .map(|l| l.to_launch())
+            .collect();
+        r
+    }
+
+    /// A qualifying session's lines: (entry, best lap) at (launch, session).
+    fn quali(launch: usize, session: usize, times: &[(&str, Option<u32>)]) -> Vec<ResultLine> {
+        times
+            .iter()
+            .enumerate()
+            .map(|(i, (id, ms))| ResultLine {
+                round_id: "r1".into(),
+                launch,
+                session,
+                kind: SessionKind::Qualifying,
+                entry_id: (*id).into(),
+                position: i as u32 + 1,
+                laps: 5,
+                best_lap_ms: *ms,
+                total_ms: 0,
+                dnf: false,
+            })
+            .collect()
+    }
+
+    /// DISC§9.2: the better of the two qualifying times makes the grid; a
+    /// driver timed in one only takes it, a driver timed in none starts behind.
+    #[test]
+    fn the_better_of_two_qualifying_sessions_makes_the_grid() {
+        let mut c = champ(
+            vec![entry("a", None), entry("b", None), entry("c", None), entry("d", None)],
+            vec![two_qualifying_round("r1")],
+        );
+        c.settings.grid = GridRule::BestOfQualifying;
+        let mut results = quali(0, 1, &[("a", Some(80_000)), ("b", Some(79_000)), ("d", None)]);
+        results.extend(quali(1, 0, &[("a", Some(78_500)), ("c", Some(79_500))]));
+        match race_grid(&c, &results, &[], &f1(), (0, 2, 0)) {
+            RaceGrid::Ordered { order, fallback, .. } => {
+                assert_eq!(order, ["a", "b", "c", "d"], "a on its Saturday time, d untimed behind");
+                assert_eq!(fallback, None);
+            }
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        }
+    }
+
+    /// DISC§9.3: beyond 107 % of the best time, a car does not start — never
+    /// the player, and only when the season asks for the rule.
+    #[test]
+    fn beyond_107_percent_a_car_does_not_start() {
+        let mut c = champ(
+            vec![entry("me", None), entry("b", None), entry("slow", None)],
+            vec![two_qualifying_round("r1")],
+        );
+        c.entries[0].is_player = true;
+        c.settings.grid = GridRule::BestOfQualifying;
+        let results = quali(
+            0,
+            1,
+            &[("b", Some(100_000)), ("me", Some(120_000)), ("slow", Some(107_001))],
+        );
+        let grid = |c: &Championship| match race_grid(c, &results, &[], &f1(), (0, 2, 0)) {
+            RaceGrid::Ordered {
+                order, not_qualified, ..
+            } => (order, not_qualified),
+            other => panic!("{other:?}"),
+        };
+        let (order, out) = grid(&c);
+        assert!(out.is_empty(), "the rule is off by default");
+        assert_eq!(order, ["b", "slow", "me"]);
+        c.settings.rule_107 = true;
+        let (order, out) = grid(&c);
+        assert_eq!(out, ["slow"], "107.001 % is out");
+        assert_eq!(order, ["b", "me"], "the player starts, last, even beyond 107 %");
     }
 }

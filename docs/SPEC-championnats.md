@@ -391,7 +391,8 @@ qualification normale, et la validation le dit (`QualifyingByExitAsQualifying`).
 | Modèle | Lancements | Sessions |
 | --- | --- | --- |
 | Grand Prix | 1 | essais, qualification, course |
-| Grand Prix à deux qualifications | 3 | qualification ; qualification ; course, grille au meilleur temps des deux (`DISC§9.2`) |
+| Grand Prix à deux qualifications | 3 | essais + qualification ; qualification ; course, grille au meilleur temps des deux (`DISC§9.2`) |
+| Grand Prix, course à part | 2 | essais + qualification ; course, grille construite par Pit Box (`DISC§9.3`) |
 | Sprint | 2 | essais + qualification + sprint ; puis course |
 | Course seule | 1 | course |
 | Endurance | 1 | essais, qualification, course longue |

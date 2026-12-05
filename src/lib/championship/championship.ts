@@ -14,10 +14,18 @@ export async function installedTracks(): Promise<ModCard[]> {
 
 export type ChampionshipState = "draft" | "active" | "finished";
 export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";
-export type Template = "grand_prix" | "sprint" | "race_only" | "endurance" | "oval";
+export type Template =
+  | "grand_prix"
+  | "grand_prix_two_qualifying"
+  | "grand_prix_race_apart"
+  | "sprint"
+  | "race_only"
+  | "endurance"
+  | "oval";
 
 export type GridRule =
   | { type: "qualifying" }
+  | { type: "best_of_qualifying" }
   | { type: "standings" }
   | { type: "reverse_standings" }
   | { type: "reverse_top_of_previous_race"; n: number }
@@ -94,6 +102,8 @@ export interface SeasonSettings {
   grid: GridRule;
   reverse_second_race_only: boolean;
   carry_grid_penalties: boolean;
+  /** The 107 % rule at the grids Pit Box builds (DISC§9.3). */
+  rule_107: boolean;
   ai_level: number;
   ai_spread: number;
   aggression: number;
@@ -335,6 +345,7 @@ export type IssueCode =
   | "real_weather_missing"
   | "no_ai_line"
   | "setting_away_from_ruleset"
+  | "rule_107_on_game_grid"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -410,7 +421,7 @@ export type RetainedRounds =
   | { kind: "halves"; first: Half; second: Half };
 
 /** A season setting a ruleset advises (DISC§3). */
-export type RecommendedSetting = "format" | "grid" | "tyre_blankets";
+export type RecommendedSetting = "format" | "grid" | "rule_107" | "tyre_blankets";
 
 export interface ListItem {
   id: string;

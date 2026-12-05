@@ -50,6 +50,12 @@ pub enum Determines {
 #[serde(rename_all = "snake_case")]
 pub enum Template {
     GrandPrix,
+    /// Two qualifying sessions, each in its own launch, then the race on a
+    /// grid Pit Box builds from the better of the two (DISC§9.2).
+    GrandPrixTwoQualifying,
+    /// The Grand Prix with its race in a launch of its own, so that Pit Box
+    /// builds the grid and can apply the 107 % rule (DISC§9.3).
+    GrandPrixRaceApart,
     Sprint,
     RaceOnly,
     Endurance,
@@ -71,8 +77,10 @@ fn session(kind: SessionKind, duration: Option<u32>) -> Session {
 }
 
 impl Template {
-    pub const ALL: [Template; 5] = [
+    pub const ALL: [Template; 7] = [
         Template::GrandPrix,
+        Template::GrandPrixTwoQualifying,
+        Template::GrandPrixRaceApart,
         Template::Sprint,
         Template::RaceOnly,
         Template::Endurance,
@@ -88,6 +96,26 @@ impl Template {
                 session(Qualifying, None),
                 session(Race, None),
             ]),
+            // Friday, Saturday, Sunday (CHAMP§6.3).
+            Template::GrandPrixTwoQualifying => vec![
+                LaunchSpec {
+                    sessions: vec![session(Practice, None), session(Qualifying, None)],
+                },
+                LaunchSpec {
+                    sessions: vec![session(Qualifying, None)],
+                },
+                LaunchSpec {
+                    sessions: vec![session(Race, None)],
+                },
+            ],
+            Template::GrandPrixRaceApart => vec![
+                LaunchSpec {
+                    sessions: vec![session(Practice, None), session(Qualifying, None)],
+                },
+                LaunchSpec {
+                    sessions: vec![session(Race, None)],
+                },
+            ],
             Template::Sprint => vec![
                 LaunchSpec {
                     sessions: vec![
@@ -128,6 +156,9 @@ impl LaunchSpec {
 
 /// What one launch asks Quick Drive for: a Weekend (practice, qualifying, race),
 /// a Race, or a Practice. Anything else has no mode in Quick Drive.
+///
+/// A qualifying without a race is a Weekend too (DISC§9.2): the game always
+/// ends it on a race, which the player leaves unrun and which is never kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuickDriveShape {
     /// Index in the launch of each session kept.
@@ -159,12 +190,13 @@ pub fn quick_drive_shape(launch: &Launch) -> Option<QuickDriveShape> {
         *slot = Some(i);
         stage = at;
     }
-    // A qualifying alone, or a practice and a qualifying without a race, is
-    // no mode of Quick Drive's: the Weekend mode always ends on a race.
-    match (shape.practice, shape.qualifying, shape.race) {
-        (_, _, Some(_)) | (Some(_), None, None) => Some(shape),
-        _ => None,
-    }
+    (shape
+        != QuickDriveShape {
+            practice: None,
+            qualifying: None,
+            race: None,
+        })
+    .then_some(shape)
 }
 
 #[cfg(test)]
@@ -200,10 +232,8 @@ mod tests {
             quick_drive_shape(&launch(&[Race, Qualifying])).is_none(),
             "qualifying after the race"
         );
-        assert!(
-            quick_drive_shape(&launch(&[Qualifying])).is_none(),
-            "a qualifying alone"
-        );
+        let q = quick_drive_shape(&launch(&[Qualifying])).expect("a qualifying alone: DISC§9.2");
+        assert_eq!(q.race, None, "its race is the game's, never kept");
         assert!(quick_drive_shape(&launch(&[])).is_none(), "nothing");
         let s = quick_drive_shape(&launch(&[Practice, Qualifying, SprintRace])).expect("a weekend");
         assert_eq!((s.practice, s.qualifying, s.race), (Some(0), Some(1), Some(2)));

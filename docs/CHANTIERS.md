@@ -39,11 +39,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       final réel. Lot 2 (réglages conseillés copiés à la création et au
       choix d'un règlement, écart réglage par réglage dans l'onglet Saison,
       transposition des résultats retenus, écran Règlements empilé qui
-      remplace la boîte de choix). **Reste** : les lots 3 à 6 ; la longueur de
-      course en fraction de la distance de référence (il faut la longueur du
-      circuit au lancement et à la validation), et la grille « meilleure des
-      deux qualifications », qui attend le lot 3 (la qualification seule
-      tient lieu de conseil d'ici là).
+      remplace la boîte de choix). Lot 3 (week-end à deux qualifications et
+      Grand Prix « course à part », qualification seule lancée en Weekend dont
+      la course d'un tour n'est jamais retenue, grille au meilleur temps des
+      qualifications, règle des 107 %). **Reste** : les lots 5 et 6 ; la
+      longueur de course en fraction de la distance de référence (il faut la
+      longueur du circuit au lancement et à la validation) ; et l'essai en
+      jeu d'une qualification seule : le `race_out.json` écrit quand on
+      quitte avant la course porte-t-il bien la qualification ? Fermer le jeu
+      à la place du joueur attend la réponse, et l'app CSP.
       Lot 4 (lot 6 du connecteur, MCP§9) fait : `list_rulesets` rend tout
       ce qu'un règlement porte (sources seulement pour la saison demandée,
       `season`), le brouillon prend `apply_recommended` et `discipline`, la

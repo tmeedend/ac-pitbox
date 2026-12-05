@@ -3895,7 +3895,8 @@
       "duplicate": "Duplicate",
       "copyName": "{name} (copy)",
       "delete": "Delete",
-      "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library."
+      "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library.",
+      "rule107": "107 % rule"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3907,7 +3908,9 @@
       "sprint": "Sprint",
       "raceOnly": "Race only",
       "endurance": "Endurance",
-      "oval": "Oval"
+      "oval": "Oval",
+      "grandPrixTwoQualifying": "Grand Prix, two qualifying sessions",
+      "grandPrixRaceApart": "Grand Prix, race launched apart"
     },
     "session": {
       "practice": "Practice",
@@ -3923,7 +3926,8 @@
       "reverseTop": "First N of the previous race, reversed",
       "previousRace": "Previous race's finish",
       "random": "Random",
-      "fixed": "Fixed grid"
+      "fixed": "Fixed grid",
+      "bestOfQualifying": "Best time of the qualifying sessions"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4003,7 +4007,8 @@
       "previous": "Previous round",
       "nextRound": "Next round",
       "missingContent": "Content missing for this round: {count}",
-      "seeMissing": "See the list"
+      "seeMissing": "See the list",
+      "quitAfterQualifying": "Leave the game when the qualifying ends: the race after it does not count."
     },
     "format": {
       "title": "Weekend",
@@ -4157,7 +4162,8 @@
       "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
       "realWeatherMissing": "The real weather of this round's date has not been read.",
       "unknown": "Something keeps this round from running.",
-      "settingAwayFromRuleset": "A season setting differs from what its ruleset advises."
+      "settingAwayFromRuleset": "A season setting differs from what its ruleset advises.",
+      "rule107OnGameGrid": "The 107 % rule cannot apply here: the game builds this race's grid from the qualifying just before it. Launch the race apart to apply it."
     },
     "missing": {
       "title": "Missing content",

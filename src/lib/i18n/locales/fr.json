@@ -3895,7 +3895,8 @@
       "duplicate": "Dupliquer",
       "copyName": "{name} (copie)",
       "delete": "Supprimer",
-      "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque."
+      "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque.",
+      "rule107": "Règle des 107 %"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3907,7 +3908,9 @@
       "sprint": "Sprint",
       "raceOnly": "Course seule",
       "endurance": "Endurance",
-      "oval": "Oval"
+      "oval": "Oval",
+      "grandPrixTwoQualifying": "Grand Prix, deux qualifications",
+      "grandPrixRaceApart": "Grand Prix, course lancée à part"
     },
     "session": {
       "practice": "Essais",
@@ -3923,7 +3926,8 @@
       "reverseTop": "N premiers de la course précédente, inversés",
       "previousRace": "Arrivée de la course précédente",
       "random": "Aléatoire",
-      "fixed": "Grille fixe"
+      "fixed": "Grille fixe",
+      "bestOfQualifying": "Meilleur temps des qualifications"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4003,7 +4007,8 @@
       "previous": "Manche précédente",
       "nextRound": "Manche suivante",
       "missingContent": "Contenu manquant pour cette manche : {count}",
-      "seeMissing": "Voir la liste"
+      "seeMissing": "Voir la liste",
+      "quitAfterQualifying": "Quittez le jeu à la fin de la qualification : la course qui suit ne compte pas."
     },
     "format": {
       "title": "Week-end",
@@ -4157,7 +4162,8 @@
       "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
       "realWeatherMissing": "La météo réelle de la date de cette manche n'a pas été lue.",
       "unknown": "Quelque chose empêche de courir cette manche.",
-      "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement."
+      "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement.",
+      "rule107OnGameGrid": "La règle des 107 % ne peut pas s'appliquer ici : le jeu construit la grille de cette course à partir de la qualification qui la précède. Lancez la course à part pour l'appliquer."
     },
     "missing": {
       "title": "Contenu manquant",

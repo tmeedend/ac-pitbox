@@ -57,6 +57,8 @@ pub struct SeasonSettings {
     /// Grid penalties carried to the next session whose grid Pit Box builds
     /// (CHAMP§8.1, CHAMP§10.2).
     pub carry_grid_penalties: bool,
+    /// The 107 % rule at the grids Pit Box builds from a qualifying (DISC§9.3).
+    pub rule_107: bool,
     /// AI strength: a centre and a spread, as on the session screen.
     pub ai_level: u32,
     pub ai_spread: u32,
@@ -80,6 +82,7 @@ impl Default for SeasonSettings {
             grid: GridRule::Qualifying,
             reverse_second_race_only: false,
             carry_grid_penalties: false,
+            rule_107: false,
             ai_level: 95,
             ai_spread: 0,
             aggression: 0,

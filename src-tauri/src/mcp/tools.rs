@@ -229,7 +229,7 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race." }
         },
         "required": ["type"]

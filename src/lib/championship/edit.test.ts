@@ -59,6 +59,7 @@ function season(): Championship {
       grid: { type: "qualifying" },
       reverse_second_race_only: false,
       carry_grid_penalties: false,
+      rule_107: false,
       ai_level: 95,
       ai_spread: 0,
       aggression: 0,

@@ -154,6 +154,11 @@
         timeline={lv?.timeline ?? []}
       />
       {#if lv && !lv.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
+      <!-- DISC§9.2: the game ends every Weekend on a race; after a lone
+           qualifying the player leaves it unrun. -->
+      {#if l.sessions.some((s) => s.kind === "qualifying" || s.kind === "qualifying_by_exit") && !l.sessions.some((s) => s.kind === "race" || s.kind === "sprint_race")}
+        <p class="quit">{t("championship.round.quitAfterQualifying")}</p>
+      {/if}
       <button
         class="btn"
         class:btn-primary={!lv?.run}
@@ -168,6 +173,11 @@
 </div>
 
 <style>
+  .quit {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
   .row {
     display: flex;
     gap: 0;

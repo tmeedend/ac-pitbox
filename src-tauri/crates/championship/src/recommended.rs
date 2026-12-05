@@ -15,42 +15,50 @@ use crate::ruleset::Recommended;
 pub enum Setting {
     Format,
     Grid,
+    Rule107,
     TyreBlankets,
 }
 
 impl Setting {
-    pub const ALL: [Setting; 3] = [Setting::Format, Setting::Grid, Setting::TyreBlankets];
+    pub const ALL: [Setting; 4] = [Setting::Format, Setting::Grid, Setting::Rule107, Setting::TyreBlankets];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Setting::Format => "format",
             Setting::Grid => "grid",
+            Setting::Rule107 => "rule_107",
             Setting::TyreBlankets => "tyre_blankets",
         }
     }
 }
 
 impl Recommended {
-    /// The weekend the ruleset advises. The two-qualifying weekend of the
-    /// early seasons is not built yet (DISC§9.2): one qualifying stands in.
+    /// The weekend the ruleset advises. Under the 107 % rule the race runs in
+    /// a launch of its own: only a grid Pit Box builds can apply it (DISC§9.3).
     pub fn template(&self) -> Template {
-        Template::GrandPrix
+        match self.format.as_str() {
+            "grand_prix_two_qualifying" => Template::GrandPrixTwoQualifying,
+            _ if self.rule_107 => Template::GrandPrixRaceApart,
+            _ => Template::GrandPrix,
+        }
     }
 
     /// The weekends that count as following the advice: a season that may run
     /// sprints follows it with the Sprint weekend too.
-    fn templates(&self) -> &'static [Template] {
+    fn templates(&self) -> Vec<Template> {
+        let mut out = vec![self.template()];
         if self.format == "grand_prix_or_sprint" {
-            &[Template::GrandPrix, Template::Sprint]
-        } else {
-            &[Template::GrandPrix]
+            out.push(Template::Sprint);
         }
+        out
     }
 
-    /// The grid the ruleset advises; the best of two qualifying sessions waits
-    /// for its weekend (DISC§9.2), the qualifying stands in.
+    /// The grid the ruleset advises.
     pub fn grid(&self) -> GridRule {
-        GridRule::Qualifying
+        match self.grid.as_str() {
+            "best_of_two_qualifying" => GridRule::BestOfQualifying,
+            _ => GridRule::Qualifying,
+        }
     }
 }
 
@@ -66,6 +74,7 @@ pub fn reset(settings: &mut SeasonSettings, r: &Recommended, setting: Setting) {
     match setting {
         Setting::Format => settings.format = r.template().launches(),
         Setting::Grid => settings.grid = r.grid(),
+        Setting::Rule107 => settings.rule_107 = r.rule_107,
         Setting::TyreBlankets => settings.conditions.tyre_blankets = Some(r.tyre_blankets),
     }
 }
@@ -77,6 +86,7 @@ pub fn drift(settings: &SeasonSettings, r: &Recommended) -> Vec<Setting> {
         .filter(|s| match s {
             Setting::Format => !r.templates().iter().any(|t| settings.format == t.launches()),
             Setting::Grid => settings.grid != r.grid(),
+            Setting::Rule107 => settings.rule_107 != r.rule_107,
             Setting::TyreBlankets => settings.conditions.tyre_blankets != Some(r.tyre_blankets),
         })
         .collect()

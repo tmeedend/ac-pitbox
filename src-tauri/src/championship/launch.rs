@@ -215,9 +215,16 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ("player_restrictor", json!(player.restrictor)),
         ("track_id", json!(r.track_id)),
         ("track_layout", json!(r.track_layout)),
+        // A qualifying without a race is a Weekend all the same (DISC§9.2):
+        // its one-lap race is the game's, left unrun and never kept, since
+        // the journal maps no session of ours to it.
         (
             "session_type",
-            json!(if shape.race.is_some() { "race" } else { "practice" }),
+            json!(if shape.race.is_some() || shape.qualifying.is_some() {
+                "race"
+            } else {
+                "practice"
+            }),
         ),
         (
             "opponents",
@@ -503,6 +510,26 @@ mod tests {
         assert_eq!(setup["opponents"][0]["driver_name"], "Driver a");
         assert_eq!(detail.entries, ["me", "a", "b"], "player first");
         assert_eq!(detail.sessions.len(), 3);
+    }
+
+    /// DISC§9.2: a qualifying without a race goes as a Weekend whose one-lap
+    /// race the journal maps to nothing — it is never kept.
+    #[test]
+    fn a_lone_qualifying_is_a_weekend_whose_race_is_not_kept() {
+        let c = champ(Template::GrandPrixTwoQualifying);
+        let (setup, detail) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
+        assert_eq!(
+            setup["session_type"], "race",
+            "the game always ends a Weekend on a race"
+        );
+        assert_eq!(setup["qualify_enabled"], true);
+        assert_eq!(setup["practice_enabled"], false);
+        assert_eq!(setup["laps"], 1, "the shortest race there is");
+        assert_eq!(
+            detail.sessions,
+            [(SessionKind::Qualifying, 0)],
+            "only the qualifying is kept"
+        );
     }
 
     /// CHAMP§8.3: the second launch of a sprint weekend is a Race whose grid

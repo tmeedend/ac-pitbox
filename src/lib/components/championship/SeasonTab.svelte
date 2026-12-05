@@ -165,6 +165,17 @@
             />
             <span>{t("championship.season.reverseSecondOnly")}</span>
           </div>
+          <div class="cell">
+            <div class="switch">
+              <Switch
+                on={c.settings.rule_107}
+                label={t("championship.season.rule107")}
+                onclick={() => void edit((x) => (x.settings.rule_107 = !x.settings.rule_107))}
+              />
+              <span>{t("championship.season.rule107")}</span>
+            </div>
+            <AdviceOrigin {view} setting="rule_107" />
+          </div>
         </div>
       </section>
     </div>

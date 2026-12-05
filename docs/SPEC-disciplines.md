@@ -248,7 +248,7 @@ transposition (§4.1).
 | Barème, sprint, meilleur tour, résultats retenus, écuries | toutes | réglage Pit Box (§4) |
 | Points doublés à la dernière course | 2014 | réglage Pit Box (§4.2) |
 | Deux qualifications, le meilleur temps des deux fait la grille | 1950–1995 | réglage Pit Box : format et règle de grille (§9.2) |
-| Règle des 107 % | 1996–2002, 2011– | réglage Pit Box à la construction de la grille ; dérogation au choix du joueur |
+| Règle des 107 % | 1996–2002, 2011– | réglage de la saison, appliqué à la grille que Pit Box construit (§9.3) |
 | Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |
 | Ravitaillement interdit | 1984–1993, 2010– | app Pit Box |
 | Pas de changement de pneus en course | 2005 | app Pit Box |
@@ -287,10 +287,15 @@ sortie normale du jeu (`RESULTAT§3.1`).
 
 À la construction de la grille, un pilote dont le meilleur temps de
 qualification dépasse 107 % du meilleur temps (celui de la première partie,
-dès 2011) ne part pas, sauf dérogation. Elle ne vaut que pour une grille que Pit Box
-construit : la course part alors dans son propre lancement, après celui de la
-qualification. La dérogation est au choix du joueur,
-réglage de la saison : par défaut, tout le monde part.
+dès 2011) ne part pas. C'est un réglage de la saison, éteint par défaut et
+allumé par les réglages conseillés des saisons qui l'avaient. Le joueur part
+toujours, même au-delà, et un pilote sans temps part derrière.
+
+Elle ne vaut que pour une grille que Pit Box construit : la course part alors
+dans son propre lancement, après celui de la qualification. Les saisons à 107 %
+conseillent donc le Grand Prix « course à part » (`CHAMP§6.1`). Sur une
+course dont le jeu fait la grille, la validation dit que la règle ne s'applique
+pas.
 
 ## 10. Hors v1
 

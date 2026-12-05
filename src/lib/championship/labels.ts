@@ -44,15 +44,26 @@ export const SESSION_KEYS: Record<SessionKind, string> = {
 
 export const TEMPLATE_KEYS: Record<Template, string> = {
   grand_prix: "championship.template.grandPrix",
+  grand_prix_two_qualifying: "championship.template.grandPrixTwoQualifying",
+  grand_prix_race_apart: "championship.template.grandPrixRaceApart",
   sprint: "championship.template.sprint",
   race_only: "championship.template.raceOnly",
   endurance: "championship.template.endurance",
   oval: "championship.template.oval",
 };
-export const TEMPLATES: Template[] = ["grand_prix", "sprint", "race_only", "endurance", "oval"];
+export const TEMPLATES: Template[] = [
+  "grand_prix",
+  "grand_prix_two_qualifying",
+  "grand_prix_race_apart",
+  "sprint",
+  "race_only",
+  "endurance",
+  "oval",
+];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
   qualifying: "championship.grid.qualifying",
+  best_of_qualifying: "championship.grid.bestOfQualifying",
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
   reverse_top_of_previous_race: "championship.grid.reverseTop",
@@ -62,6 +73,7 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
 };
 export const GRID_TYPES: GridRule["type"][] = [
   "qualifying",
+  "best_of_qualifying",
   "standings",
   "reverse_standings",
   "reverse_top_of_previous_race",
@@ -111,6 +123,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
+  rule_107_on_game_grid: "championship.issue.rule107OnGameGrid",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
@@ -180,7 +193,8 @@ export const UNJUDGED_KEYS: Record<string, string> = {
 export function advisedValue(r: Recommended, setting: RecommendedSetting): string {
   if (setting === "format") return t(ADVISED_FORMAT_KEYS[r.format] ?? r.format);
   if (setting === "grid") return t(ADVISED_GRID_KEYS[r.grid] ?? r.grid);
-  return t(r.tyre_blankets ? "championship.cond.on" : "championship.cond.off");
+  const on = setting === "rule_107" ? r.rule_107 : r.tyre_blankets;
+  return t(on ? "championship.cond.on" : "championship.cond.off");
 }
 
 /** Which round scores count, as the real season had them (DISC§4.1). */

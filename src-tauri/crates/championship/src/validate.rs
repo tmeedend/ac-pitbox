@@ -52,6 +52,9 @@ pub enum IssueCode {
     /// A season setting away from what its ruleset recommends (DISC§3); the
     /// setting in `subject`. Information only: the season stays the player's.
     SettingAwayFromRuleset,
+    /// The 107 % rule on a race whose grid the game builds from the
+    /// qualifying of its own launch (DISC§9.3): Pit Box cannot apply it there.
+    Rule107OnGameGrid,
     /// The connector only (MCP§9): a ruleset made by hand where a built-in
     /// season matches the discipline and the year; that one in `subject`.
     HandmadeRulesetForPeriod,
@@ -296,8 +299,11 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
         for (si, _) in launch.sessions.iter().enumerate().filter(|(_, s)| s.kind.is_race()) {
             let rule = effective_rule(champ, ri, li, si);
             let own_quali = qualifies_in_launch(champ, ri, li, si);
-            if rule != GridRule::Qualifying && own_quali {
+            if !rule.reads_qualifying() && own_quali {
                 out.push(at(GridAfterQualifying, Blocking));
+            }
+            if rule.reads_qualifying() && own_quali && champ.settings.rule_107 {
+                out.push(at(Rule107OnGameGrid, Info));
             }
             if needs_earlier_result(&rule, own_quali) && !earlier_result_exists(champ, results, &rule, (ri, li, si)) {
                 out.push(at(RoundOrderUndetermined, Warning));
@@ -307,7 +313,7 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
 }
 fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
     match rule {
-        GridRule::Qualifying => !own_quali,
+        GridRule::Qualifying | GridRule::BestOfQualifying => !own_quali,
         GridRule::PreviousRaceOrder | GridRule::ReverseTopOfPreviousRace { .. } => true,
         _ => false,
     }
@@ -321,7 +327,7 @@ fn earlier_result_exists(
     rule: &GridRule,
     at: (usize, usize, usize),
 ) -> bool {
-    let want_race = !matches!(rule, GridRule::Qualifying);
+    let want_race = !rule.reads_qualifying();
     let round = at.0;
     let scheduled = champ.rounds.iter().enumerate().any(|(ri, r)| {
         r.launches.iter().enumerate().any(|(li, l)| {
@@ -385,11 +391,19 @@ mod tests {
         builtin_by_id("builtin-gp-2025").unwrap()
     }
 
+    /// The season with its ruleset's advice, its rounds on the advised weekend.
+    fn advised(mut c: Championship) -> Championship {
+        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
+        for r in &mut c.rounds {
+            r.launches = c.settings.format.iter().map(|l| l.to_launch()).collect();
+        }
+        c
+    }
+
     /// A clean season, which follows its ruleset's advice, has nothing to say.
     #[test]
     fn a_runnable_season_is_clean() {
-        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
-        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
+        let c = advised(champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]));
         assert_eq!(codes(&validate(&c, &Lib, &f1(), &[])), Vec::<IssueCode>::new());
     }
 
@@ -397,8 +411,7 @@ mod tests {
     /// the setting it is about.
     #[test]
     fn a_setting_away_from_the_ruleset_is_information() {
-        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
-        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
+        let mut c = advised(champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]));
         c.settings.conditions.tyre_blankets = Some(false);
         let issues = validate(&c, &Lib, &f1(), &[]);
         assert_eq!(issues.len(), 1, "{issues:?}");
