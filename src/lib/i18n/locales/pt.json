@@ -3773,7 +3773,7 @@
       "timeMultiplier": "Multiplicador de tempo",
       "weather": "Clima",
       "trackState": "Estado da pista",
-      "trackStateDefault": "Padrão do jogo"
+      "trackStateDefault": "Auto (conforme o tempo)"
     },
     "calendar": {
       "addRound": "Adicionar uma etapa",

@@ -3773,7 +3773,7 @@
       "timeMultiplier": "Zeitfaktor",
       "weather": "Wetter",
       "trackState": "Streckenzustand",
-      "trackStateDefault": "Standard des Spiels"
+      "trackStateDefault": "Auto (nach Wetter)"
     },
     "calendar": {
       "addRound": "Lauf hinzufügen",

@@ -258,7 +258,8 @@
       }}
     >
       <option value="">{t("championship.cond.trackStateDefault")}</option>
-      {#each states as s (`${s.origin}:${s.name}`)}
+      <!-- Auto is the unset choice above: listed once. -->
+      {#each states.filter((s) => !s.weather_defined) as s (`${s.origin}:${s.name}`)}
         <option value="{s.origin}:{s.name}">{s.name}</option>
       {/each}
     </select>

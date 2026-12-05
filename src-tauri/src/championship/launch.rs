@@ -168,11 +168,10 @@ struct Sent<'a> {
 }
 
 /// What the championship sends only when it sets it, leaving `base` its own
-/// otherwise: the track state (the game's default), and the simulation's rates
-/// and tyre blankets (CHAMP§5.3, the player's own from the session screen).
+/// otherwise: the simulation's rates and tyre blankets (CHAMP§5.3, the
+/// player's own from the session screen).
 fn set_only_fields(cond: &Resolved) -> Vec<(&'static str, Value)> {
     [
-        ("track_state", cond.track_state.value.clone()),
         ("damage", cond.damage.value.map(Value::from)),
         ("fuel_rate", cond.fuel_rate.value.map(Value::from)),
         ("tyre_wear", cond.tyre_wear.value.map(Value::from)),
@@ -235,6 +234,10 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ),
         ("weather_live", Value::Null),
         ("compiled_weather", Value::Null),
+        // Unset is Auto, set by the weather (CHAMP§5.3) — never the player's
+        // session screen, which would make a round depend on it.
+        ("track_state", json!(cond.track_state.value)),
+        ("grip", json!(crate::quickdrive::GRIP_WEATHER)),
     ]
 }
 
@@ -369,6 +372,17 @@ mod tests {
         assert_eq!(setup["fuel_rate"], 100, "the championship's fuel");
         assert_eq!(setup["tyre_blankets"], true, "the championship's blankets");
         assert_eq!(setup["damage"], 30, "the player's damage, unset here");
+    }
+
+    /// CHAMP§5.3: an unset track state is Auto, set by the weather, whatever
+    /// the player's session screen holds.
+    #[test]
+    fn an_unset_track_state_is_set_by_the_weather() {
+        let c = champ(Template::GrandPrix);
+        let base = json!({"grip": 96, "track_state": {"origin": "builtin", "name": "Green"}});
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base).unwrap();
+        assert_eq!(setup["track_state"], Value::Null, "the player's state is not kept");
+        assert_eq!(setup["grip"], crate::quickdrive::GRIP_WEATHER, "Auto");
     }
 
     /// CHAMP§2, CHAMP§8.2: a Grand Prix is one Weekend, the game builds the grid

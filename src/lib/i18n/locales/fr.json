@@ -3955,7 +3955,7 @@
       "noPlans": "Aucun plan météo dans la bibliothèque pour l’instant.",
       "realEachRound": "Chaque manche lit la météo de sa propre date.",
       "trackState": "État de piste",
-      "trackStateDefault": "Défaut du jeu"
+      "trackStateDefault": "Auto (selon la météo)"
     },
     "calendar": {
       "moved": "{name} passe de {from} à {to}.",

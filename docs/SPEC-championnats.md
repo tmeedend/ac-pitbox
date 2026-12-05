@@ -224,6 +224,10 @@ place de la valeur et la ligne « selon l'écran de session » ; « rétablir »
 ramène. Quand l'usure et le carburant suivent le temps, le curseur garde la
 base et dit à côté ce que le jeu reçoit.
 
+**L'état de piste non fixé est « Auto (selon la météo) »**, jamais celui de
+l'écran de session : une manche ne dépend pas de ce que le joueur a réglé
+ailleurs, et la piste suit la pluie. Sans CSP, Auto vaut Green.
+
 **Les durées de session se surchargent dans le week-end** (§6), session par
 session, pas dans les conditions de la manche : elles y figuraient deux fois.
 Une surcharge de durée posée par une version antérieure sur une manche ou un
