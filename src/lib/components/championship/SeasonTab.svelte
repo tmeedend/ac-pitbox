@@ -10,7 +10,7 @@
   // opponents, weather); the left one — the championship, the weekend — is
   // stretched to match by its description field, the only one that can grow
   // without looking empty.
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Template } from "$lib/championship/championship";
   import { allTemplateLaunches, templateLaunches, type LaunchSpec } from "$lib/championship/championship";
   import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
@@ -30,6 +30,7 @@
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
+  const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(i18n.locale, { dateStyle: "medium" }) : "—");
 
   /** DISC§4.1: which results count on this calendar, transposed from the
    * real season when the lengths differ. */
@@ -82,6 +83,9 @@
               />
             </label>
           </div>
+          <p class="dates">
+            {t("championship.season.dates", { created: day(view.created_at), updated: day(view.updated_at) })}
+          </p>
           <label class="cell grows">
             <span class="lbl">{t("championship.season.description")}</span>
             <textarea
@@ -332,6 +336,11 @@
   .acts {
     display: flex;
     gap: 6px;
+  }
+  .dates {
+    margin: -4px 0 0;
+    font-size: 12px;
+    color: var(--faint);
   }
   .row {
     display: flex;

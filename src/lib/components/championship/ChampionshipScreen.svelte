@@ -7,7 +7,6 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
-  import { goBackOr } from "$lib/shell/navHistory";
   import { RULESETS_SCREEN, opened, openChampionship, reload, reloadAfterSaves } from "$lib/championship/open.svelte";
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
@@ -89,10 +88,6 @@
   // that tab no longer exists: fall back on the calendar.
   const shown = $derived(tabs.some((x) => x.id === tab) ? tab : "calendar");
 
-  function close() {
-    void goBackOr(() => (nav.openFull = null));
-  }
-
   async function setState(state: "draft" | "active" | "finished") {
     try {
       await setChampionshipState(id, state);
@@ -157,7 +152,7 @@
   <div class="screen">
     <header class="head">
       <h1 class="lbl-screen">
-        <button class="crumb" type="button" onclick={close}>{t("championship.list.title")}</button>
+        <button class="crumb" type="button" onclick={() => ((nav.openPack = null), (nav.openFull = null))}>{t("championship.list.title")}</button>
         <span class="sep">·</span>{c?.name ?? ""}
       </h1>
       {#if c}

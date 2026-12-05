@@ -413,6 +413,8 @@ export interface ChampionshipView {
   /** Where the first round falls (CHAMP§5.6): what « Regenerate the
    * dates » starts from. */
   calendar_start: string;
+  created_at: string;
+  updated_at: string;
 }
 
 /** The retained results of a ruleset on a given calendar (DISC§4.1). */

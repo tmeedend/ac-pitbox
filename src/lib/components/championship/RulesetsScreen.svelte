@@ -142,7 +142,7 @@
   <div class="screen">
     <header class="head">
       <h1 class="lbl-screen">
-        <button class="crumb" type="button" onclick={close}>{c.name}</button>
+        <button class="crumb" type="button" onclick={() => (nav.openPack = null)}>{c.name}</button>
         <span class="sep">·</span>{t("championship.ruleset.title")}
       </h1>
       <div class="actions">

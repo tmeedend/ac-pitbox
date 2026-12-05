@@ -89,6 +89,17 @@ impl Default for SeasonConditions {
     }
 }
 
+impl SeasonConditions {
+    /// What a new season starts with beyond the defaults read from older ones
+    /// (CHAMP§5.3): wear and fuel follow the time multiplier, so a shortened
+    /// race keeps its pit strategy. Not in `Default`: a season saved before
+    /// the setting existed reads as it ran.
+    pub fn for_new_season(mut self) -> Self {
+        self.wear_follows_time.get_or_insert(true);
+        self
+    }
+}
+
 /// What a round or a launch changes. Absent = inherited.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -237,6 +248,31 @@ impl Resolved {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CHAMP§5.3: a new season has wear follow time; a saved one without the
+    /// setting reads as it ran, and a choice already made is kept.
+    #[test]
+    fn a_new_season_has_wear_follow_time_an_old_one_reads_as_it_ran() {
+        assert_eq!(
+            SeasonConditions::default().for_new_season().wear_follows_time,
+            Some(true),
+            "new season"
+        );
+        let old: SeasonConditions = serde_json::from_str("{}").unwrap();
+        assert_eq!(
+            old.wear_follows_time, None,
+            "a season saved before the setting is unchanged"
+        );
+        let chosen = SeasonConditions {
+            wear_follows_time: Some(false),
+            ..Default::default()
+        };
+        assert_eq!(
+            chosen.for_new_season().wear_follows_time,
+            Some(false),
+            "an explicit choice is kept"
+        );
+    }
 
     /// CHAMP§5.3: the nearest override wins, and every value says where it
     /// came from.

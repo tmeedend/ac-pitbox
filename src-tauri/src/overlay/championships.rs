@@ -450,6 +450,16 @@ pub fn championship_image(conn: &Connection, id: &str) -> rusqlite::Result<Optio
         .map(Option::flatten)
 }
 
+/// When a championship was created and last saved (RFC 3339), for its screen.
+pub fn championship_dates(conn: &Connection, id: &str) -> rusqlite::Result<Option<(String, String)>> {
+    conn.query_row(
+        "SELECT created_at, updated_at FROM championship WHERE id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+}
+
 pub fn set_championship_image(conn: &Connection, id: &str, image: Option<&[u8]>) -> rusqlite::Result<()> {
     conn.execute("UPDATE championship SET image = ?2 WHERE id = ?1", params![id, image])?;
     Ok(())

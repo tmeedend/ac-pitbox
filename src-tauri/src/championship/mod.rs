@@ -104,6 +104,7 @@ pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
         rounds: Vec::new(),
         entries: Vec::new(),
     };
+    c.settings.conditions = c.settings.conditions.for_new_season();
     if let Some(advice) = ruleset_of(conn, &c.ruleset_id).recommended {
         recommended::apply(&mut c.settings, &advice);
     }
@@ -188,6 +189,9 @@ pub struct ChampionshipView {
     /// second Sunday of March of the year its library dates it by — what
     /// « Regenerate the dates » starts from.
     pub calendar_start: String,
+    /// When the season was created and last saved (RFC 3339).
+    pub created_at: String,
+    pub updated_at: String,
 }
 
 /// Where the screen's reads take place: the base, and the paths that a launch
@@ -382,6 +386,9 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let has_image = overlay::championship_image(conn, id)
         .map_err(|e| e.to_string())?
         .is_some();
+    let (created_at, updated_at) = overlay::championship_dates(conn, id)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
     let calendar_start = pitbox_championship::calendar::format(pitbox_championship::calendar::start(
         &champ.settings,
         overlay::calendar_year(conn, &champ),
@@ -407,6 +414,8 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
         has_image,
         calendar_start,
+        created_at,
+        updated_at,
     })
 }
 

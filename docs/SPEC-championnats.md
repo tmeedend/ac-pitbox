@@ -228,6 +228,10 @@ place de la valeur et la ligne « selon l'écran de session » ; « rétablir »
 ramène. Quand l'usure et le carburant suivent le temps, le curseur garde la
 base et dit à côté ce que le jeu reçoit.
 
+**Une saison neuve a l'usure et le carburant qui suivent le temps** — créée à
+l'écran comme par le connecteur IA : une course raccourcie garde sa stratégie
+d'arrêts. Une saison enregistrée avant ce réglage se relit comme elle courait.
+
 **L'état de piste non fixé est « Auto (selon la météo) »**, jamais celui de
 l'écran de session : une manche ne dépend pas de ce que le joueur a réglé
 ailleurs, et la piste suit la pluie. Sans CSP, Auto vaut Green.

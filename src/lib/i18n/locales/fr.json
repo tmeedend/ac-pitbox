@@ -3877,6 +3877,7 @@
       "conditionsDefault": "Conditions par défaut",
       "name": "Nom",
       "author": "Auteur",
+      "dates": "Créé le {created} · modifié le {updated}",
       "description": "Description",
       "notes": "Notes et sources",
       "ruleset": "Règlement",

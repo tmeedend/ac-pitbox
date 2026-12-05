@@ -413,6 +413,7 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
     let teams = resolve_teams(conn, &input.teams)?;
     let (ruleset, new_ruleset) = resolve_ruleset(conn, input)?;
     let mut settings = input.settings.clone();
+    settings.conditions = settings.conditions.for_new_season();
     if let Some(advice) = ruleset.recommended.as_ref().filter(|_| input.apply_recommended) {
         recommended::apply(&mut settings, advice);
     }
