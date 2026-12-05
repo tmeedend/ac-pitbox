@@ -91,7 +91,16 @@ const INSTRUCTIONS: &str = "Pit Box is the user's Assetto Corsa mod manager. \
 Read what is installed with the search and list tools, then propose a championship \
 with create_championship_draft. It is saved as a draft that the user reviews and \
 starts in Pit Box; validate_championship checks a proposal without saving it. \
-Only reference ids the tools returned.";
+Only reference ids the tools returned.\n\n\
+Before drafting a championship, ask the user, in one short message, what their request \
+leaves open and would change the season: race length (the real distance, or a fraction \
+of it), weather (the real weather of each round's date, or a chosen one), liveries, AI \
+strength, damage, fuel consumption and tyre wear. Skip what they already said; when they \
+tell you to choose, choose. A race shortened by a factor k keeps its pit strategy with \
+time_multiplier k and wear_follows_time true. Pit Box reads nothing from the web: a period ruleset, calendar or \
+entry list comes from you, as a new ruleset or in the draft itself. Every answer of the \
+championship tools lists in `defaulted` what the proposal left to Pit Box's defaults: \
+tell the user which of these you did not choose.";
 
 fn to_tool(t: ToolSpec) -> Tool {
     let schema = match t.schema {

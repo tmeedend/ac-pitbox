@@ -344,3 +344,63 @@ fn unusable_sources_are_refused() {
         assert_eq!(err.code, code, "{url}");
     }
 }
+
+/// MCP§5: what a proposal leaves to Pit Box is said back — a condition set
+/// nowhere, the default ruleset, an opponent without a livery — and a value
+/// given at any level, a session's own length included, is the assistant's.
+#[test]
+fn what_the_proposal_left_to_defaults_is_said_back() {
+    let bare = serde_json::json!({
+        "name": "Cup",
+        "rounds": [{"track_id": "ks_monza"}],
+        "entries": [
+            {"is_player": true, "car_id": "ks_ferrari_488_gt3"},
+            {"car_id": "ks_ferrari_488_gt3"}
+        ]
+    });
+    let left = defaulted(&bare);
+    for key in [
+        "race_laps",
+        "weather",
+        "fuel_rate",
+        "tyre_wear",
+        "ai_level",
+        "ruleset",
+        "skin",
+    ] {
+        assert!(left.contains(&key), "{key} left to Pit Box: {left:?}");
+    }
+
+    let chosen = serde_json::json!({
+        "name": "Cup",
+        "ruleset_id": "f1_1991",
+        "settings": {
+            "ai_level": 90,
+            "conditions": {"weather": {"type": "real"}},
+            "format": [{"sessions": [{"kind": "race", "duration": 25}]}]
+        },
+        "rounds": [{
+            "track_id": "ks_monza",
+            "overrides": {"time_multiplier": 3},
+            "launches": [{"overrides": {"wear_follows_time": true}, "sessions": [{"kind": "qualifying", "duration": 15}]}]
+        }],
+        "entries": [
+            {"is_player": true, "car_id": "ks_ferrari_488_gt3"},
+            {"car_id": "ks_ferrari_488_gt3", "skin": "red"}
+        ]
+    });
+    let left = defaulted(&chosen);
+    for key in [
+        "race_laps",
+        "qualifying_min",
+        "weather",
+        "time_multiplier",
+        "wear_follows_time",
+        "ai_level",
+        "ruleset",
+        "skin",
+    ] {
+        assert!(!left.contains(&key), "{key} was chosen: {left:?}");
+    }
+    assert!(left.contains(&"fuel_rate"), "still left: {left:?}");
+}

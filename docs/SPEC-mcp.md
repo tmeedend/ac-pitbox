@@ -202,6 +202,20 @@ second format à maintenir.
 - **Ce que l'IA n'envoie pas** : identifiants, graines, état, lecture de la
   météo réelle. Pit Box les tire ou les lit ; une proposition qui les
   inventerait n'a pas où les mettre.
+- **Ce qui n'est pas choisi se dit.** Avant de proposer un championnat, l'IA
+  est invitée par les consignes du connecteur à demander ce que la demande
+  laisse ouvert : longueur des courses (distance réelle ou fraction), météo
+  (réelle à la date ou choisie), livrées, niveau des IA, dégâts, consommation
+  et usure. Elle ne pose pas la question quand l'utilisateur a déjà répondu
+  ou lui a laissé le choix. Les consignes lui donnent aussi la règle d'une
+  course raccourcie d'un facteur k : `time_multiplier` k et l'usure qui suit
+  le temps. Pit Box ne lit rien sur le web : règlement, calendrier et
+  plateau d'époque viennent de l'IA. Quoi qu'elle fasse, les trois outils de
+  championnat rendent dans `defaulted` ce que la proposition laisse aux
+  défauts de Pit Box : une condition réglée nulle part (saison, manche,
+  lancement, ni durée propre d'une séance), le niveau des IA, le règlement
+  par défaut, un adversaire sans livrée. L'IA doit les signaler à
+  l'utilisateur : un défaut ne passe jamais pour un choix.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
   dix écritures par minute, tous clients confondus. Une IA qui boucle ne
   remplit pas la base ; une personne qui demande des brouillons ne le voit
