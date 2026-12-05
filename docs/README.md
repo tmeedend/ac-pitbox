@@ -301,6 +301,9 @@ dans un commentaire de code.
   serveur MCP sur un PC Windows : le stdio des applis de bureau, l'adresse
   publique en HTTPS et OAuth des versions web, l'appli Gemini réservée aux
   États-Unis ; et pourquoi ni serveur HTTP local ni tunnel fourni par Pit Box.
+- **`mcp-banc-essai.md`** — dix demandes types à passer à la main dans Claude
+  Desktop après chaque changement des consignes du connecteur, avec le
+  comportement attendu de chacune et le relevé des passages.
 - **`controller-onboarding-design.md`** — choix du périphérique de contrôle.
   Part d'un bug réel (des éléments d'interface se déplaçaient seuls, volant
   branché) : `mapping === "standard"` est *déclaré* par le périphérique, pas

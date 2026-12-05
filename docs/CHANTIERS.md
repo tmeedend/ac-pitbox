@@ -308,6 +308,27 @@ de reprendre. En cas d'écart, la spec fait foi.
         un vrai assistant : qu'il pose vraiment les questions dépend de lui.
         Écarté pour l'instant : un champ « fraction de course » qui
         calculerait temps et usure à la place de l'IA ;
+      - **suite décidée** (2026-12-05) : les lots H (banc d'essai,
+        `docs/mcp-banc-essai.md`), A (sessions, grilles et plans : proposition
+        directe, `defaulted`), B (circuit sans tracé IA), C (résumé lisible),
+        D (erreurs qui proposent une solution), F (prompts MCP), G (notes et
+        sources d'un brouillon). Écartés en préparant le plan : les arrêts au
+        stand (la consommation n'est pas lisible : `CONSUMPTION` de `car.ini`
+        est un coefficient, pas des litres au tour), les voitures sans phares
+        (`lights.ini` non lu, souvent dans `data.acd`, et CSP en ajoute),
+        l'écart d'époque voiture / circuit (l'année d'un circuit est celle de
+        sa version), la grille plus grande que les stands (`GridExceedsTrack`
+        existe déjà) ;
+      - **lot E mis de côté** (2026-12-05) : exposer à l'IA les réglages de
+        course habituels du joueur. Le seul endroit où ils existent est
+        `launch_state.json` (le dernier plateau de l'écran de session), et le
+        `MCP§6` dit que les réglages et l'historique ne partent jamais chez
+        l'éditeur de l'IA. Options pesées : une exception étroite dans le
+        `MCP§6` (une dizaine de valeurs, sans voiture ni circuit), la même
+        derrière une case éteinte par défaut, laisser l'IA demander dans la
+        conversation, ou rien. À rouvrir avec ce choix ; piège à garder en
+        tête : `launch_state.json` est opaque côté Rust, son schéma est au
+        front ;
       - **piste, rien de décidé** : l'IA pourrait aider aux setups des
         voitures, le jour où Pit Box gérera les setups (il ne le fait pas
         aujourd'hui).
