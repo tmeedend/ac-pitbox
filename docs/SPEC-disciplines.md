@@ -275,15 +275,21 @@ une règle de grille nouvelle, **le meilleur temps des deux qualifications** ;
 un pilote qui n'a de temps que dans l'une prend celui-là, un pilote sans temps
 part derrière.
 
-Une qualification seule dans son lancement est une forme que le Quick Drive ne
-démarre pas telle quelle (`CHAMP§6`) : la façon de la courir est établie avec
-ce format, avant d'être promise à l'écran.
+Le Quick Drive ne démarre pas une qualification seule (`CHAMP§6`) : elle se
+lance comme une qualification suivie d'une course, pour garder le comportement
+d'AC en qualification (les IA y font de vrais tours rapides, ce que le Track
+day ne garantit pas). À la fin de la qualification, Pit Box demande au joueur
+de quitter le jeu ; la course n'est pas courue et rien n'en est retenu. Fermer
+le jeu à la place du joueur reste à étudier : le résultat ne s'écrit qu'à une
+sortie normale du jeu (`RESULTAT§3.1`).
 
 ### 9.3 La règle des 107 %
 
 À la construction de la grille, un pilote dont le meilleur temps de
 qualification dépasse 107 % du meilleur temps (celui de la première partie,
-dès 2011) ne part pas, sauf dérogation. La dérogation est au choix du joueur,
+dès 2011) ne part pas, sauf dérogation. Elle ne vaut que pour une grille que Pit Box
+construit : la course part alors dans son propre lancement, après celui de la
+qualification. La dérogation est au choix du joueur,
 réglage de la saison : par défaut, tout le monde part.
 
 ## 10. Hors v1
