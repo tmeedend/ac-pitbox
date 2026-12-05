@@ -3882,6 +3882,7 @@
       "name": "Name",
       "author": "Author",
       "description": "Description",
+      "notes": "Notes and sources",
       "ruleset": "Ruleset",
       "weekend": "Weekend",
       "applyTemplate": "Apply a format…",

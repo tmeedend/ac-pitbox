@@ -150,6 +150,7 @@ export interface Championship {
   id: string;
   name: string;
   description: string;
+  notes: string;
   author: string;
   state: ChampionshipState;
   ruleset_id: string;

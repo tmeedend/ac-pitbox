@@ -36,6 +36,7 @@ function season(): Championship {
     id: "c",
     name: "c",
     description: "",
+    notes: "",
     author: "",
     state: "draft",
     ruleset_id: "builtin-f1-modern",

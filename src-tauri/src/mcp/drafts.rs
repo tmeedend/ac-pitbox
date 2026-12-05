@@ -39,6 +39,9 @@ pub struct DraftInput {
     pub name: String,
     #[serde(default)]
     pub description: String,
+    /// Where the calendar, points and entries come from (MCP§5).
+    #[serde(default)]
+    pub notes: String,
     /// A built-in ruleset or one of the user's; the default when absent.
     #[serde(default)]
     pub ruleset_id: Option<String>,
@@ -406,6 +409,7 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
         id: previous.map_or_else(|| champ::new_id("ch"), |p| p.id.clone()),
         name,
         description: input.description.trim().to_string(),
+        notes: input.notes.trim().to_string(),
         author: previous.map(|p| p.author.clone()).unwrap_or_default(),
         state: ChampionshipState::Draft,
         ruleset_id: ruleset.id.clone(),

@@ -60,7 +60,7 @@ leur création (§12).
 
 | Table | Contenu |
 | --- | --- |
-| `championship` | nom, description, auteur, image, état, règlement, défauts de saison — dont la date de la première manche et la cadence (§5.6) |
+| `championship` | nom, description, notes (d'où vient la saison, `MCP§5`), auteur, image, état, règlement, défauts de saison — dont la date de la première manche et la cadence (§5.6) |
 | `championship_round` | circuit + layout, date, surcharges, graine météo ; son rang se déduit de sa date (§5.6) |
 | `championship_launch` | rang dans la manche, jour dans le week-end (§6.3), référence de plan météo, conditions de départ |
 | `championship_session` | rang dans le lancement, type, durée, ce qu'elle détermine |
@@ -807,7 +807,7 @@ progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
 
 **L'onglet Saison** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
-championnat — *Championnat* (nom, auteur, description), *Points et pénalités*
+championnat — *Championnat* (nom, auteur, description, et les notes quand il y en a), *Points et pénalités*
 (règlement, pénalités du jeu, report des pénalités de grille) — et celles dont
 une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
 la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*

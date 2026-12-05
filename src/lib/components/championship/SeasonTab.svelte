@@ -78,6 +78,18 @@
               onchange={(e) => void edit((x) => (x.description = e.currentTarget.value))}
             ></textarea>
           </label>
+          <!-- Where the season comes from (MCP§5): written by the AI connector,
+               edited like the description, hidden when empty. -->
+          {#if c.notes}
+            <label class="cell grows">
+              <span class="lbl">{t("championship.season.notes")}</span>
+              <textarea
+                class="input"
+                value={c.notes}
+                onchange={(e) => void edit((x) => (x.notes = e.currentTarget.value))}
+              ></textarea>
+            </label>
+          {/if}
         </div>
       </section>
 

@@ -170,6 +170,11 @@ second format à maintenir.
   corrige ; rien n'est enregistré. Avertissements et informations passent,
   rendus avec l'identifiant ; les consignes du connecteur obligent l'IA à
   répéter chaque avertissement à l'utilisateur.
+- **Le brouillon dit d'où il vient.** Un champ `notes`, libre, porte ce que
+  l'IA veut que l'utilisateur sache de la saison : d'où viennent le
+  calendrier, le barème et le plateau, et les libertés prises. Il s'affiche
+  dans l'onglet Saison, sous la description, et se modifie comme elle ; vide,
+  il ne s'affiche pas. Un championnat d'avant n'en a pas.
 - **Toujours un brouillon.** L'état est forcé à `brouillon`, quel que soit ce
   que dit la proposition ; aucun outil n'active, ne lance ni ne supprime.
 - **Le brouillon porte son origine** : « proposé par » et le nom du client.

@@ -480,6 +480,7 @@ pub fn import(
         id: new_id(),
         name,
         description: side.description.clone().unwrap_or_default(),
+        notes: String::new(),
         author: side.author.clone().unwrap_or_default(),
         state: ChampionshipState::Draft,
         ruleset_id: String::new(),

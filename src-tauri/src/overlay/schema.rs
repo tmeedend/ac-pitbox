@@ -154,6 +154,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // Where the AI said the content a draft lacks can be found (MCP§8): JSON,
     // NULL for a championship that has none.
     let _ = conn.execute("ALTER TABLE championship ADD COLUMN proposed_sources TEXT", []);
+    // Where a season comes from, as the AI connector noted it (MCP§5): free
+    // text, empty for every championship written before.
+    let _ = conn.execute("ALTER TABLE championship ADD COLUMN notes TEXT NOT NULL DEFAULT ''", []);
     // A date written as free text, kept beside the date every round now has
     // (CHAMP§5.5, CHAMP§5.6). NULL for a round that never had one.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN date_note TEXT", []);

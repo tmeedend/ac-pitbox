@@ -255,6 +255,7 @@ fn draft_schema() -> Value {
         json!({
             "name": { "type": "string" },
             "description": { "type": "string" },
+            "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent." },
             "ruleset": { "type": "object", "description": "A new ruleset, created with the draft.", "properties": {
                 "name": { "type": "string" },
@@ -327,6 +328,7 @@ fn draft_schema() -> Value {
 /// library that holds its car and track.
 pub const EXAMPLE_DRAFT: &str = r##"{
   "name": "GT3 Sprint Cup",
+  "notes": "Calendar after the 1998 season; points of the modern F1 scale.",
   "ruleset_id": "builtin-f1-modern",
   "teams": [{ "key": "red", "name": "Scuderia Rossa", "color": "#c00000" }],
   "settings": {
@@ -766,6 +768,14 @@ mod tests {
             let example: Value = serde_json::from_str(EXAMPLE_DRAFT).unwrap();
             let written = dispatch(ctx, "test", "create_championship_draft", &example).unwrap();
             assert!(written["id"].is_string(), "created: {written}");
+            let saved = overlay::load_championship(ctx.conn, written["id"].as_str().unwrap())
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                saved.notes,
+                example["notes"].as_str().unwrap(),
+                "the notes are kept with the draft"
+            );
             assert!(
                 written["defaulted"].is_array(),
                 "what was left to defaults is said back: {written}"

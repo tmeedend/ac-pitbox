@@ -169,7 +169,7 @@ pub fn calendar_year(conn: &Connection, c: &Championship) -> i32 {
 pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option<Championship>> {
     let head = conn
         .query_row(
-            "SELECT name, description, author, state, ruleset_id, team_ids, settings, generator, source
+            "SELECT name, description, author, state, ruleset_id, team_ids, settings, generator, source, notes
              FROM championship WHERE id = ?1",
             [id],
             |r| {
@@ -183,17 +183,20 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
                     r.get::<_, String>(6)?,
                     r.get::<_, Option<String>>(7)?,
                     r.get::<_, Option<String>>(8)?,
+                    r.get::<_, String>(9)?,
                 ))
             },
         )
         .optional()?;
-    let Some((name, description, author, state, ruleset_id, team_ids, settings, generator, source)) = head else {
+    let Some((name, description, author, state, ruleset_id, team_ids, settings, generator, source, notes)) = head
+    else {
         return Ok(None);
     };
     let mut c = Championship {
         id: id.to_string(),
         name,
         description,
+        notes,
         author,
         state: ChampionshipState::parse(&state),
         ruleset_id,
@@ -327,10 +330,11 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
     in_savepoint(conn, || {
         conn.execute(
             "INSERT INTO championship (id, name, description, author, state, ruleset_id, team_ids, settings,
-                                       generator, source, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
+                                       generator, source, created_at, updated_at, notes)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12)
              ON CONFLICT(id) DO UPDATE SET name = ?2, description = ?3, author = ?4, state = ?5,
-                 ruleset_id = ?6, team_ids = ?7, settings = ?8, generator = ?9, source = ?10, updated_at = ?11",
+                 ruleset_id = ?6, team_ids = ?7, settings = ?8, generator = ?9, source = ?10, updated_at = ?11,
+                 notes = ?12",
             params![
                 c.id,
                 c.name,
@@ -343,6 +347,7 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
                 c.generator.as_ref().map(json),
                 c.source.as_ref().map(json),
                 now,
+                c.notes,
             ],
         )?;
         conn.execute("DELETE FROM championship_round WHERE championship_id = ?1", [&c.id])?;
@@ -723,6 +728,7 @@ mod tests {
             id: "c1".into(),
             name: "Season".into(),
             description: "d".into(),
+            notes: "n".into(),
             author: "a".into(),
             state: ChampionshipState::Active,
             ruleset_id: "builtin-historic".into(),

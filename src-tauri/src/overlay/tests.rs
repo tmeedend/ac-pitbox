@@ -75,6 +75,7 @@ fn a_championship_written_before_the_connector_reads_as_the_users() {
             .unwrap();
         conn.execute("ALTER TABLE championship DROP COLUMN proposed_sources", [])
             .unwrap();
+        conn.execute("ALTER TABLE championship DROP COLUMN notes", []).unwrap();
         assert!(
             championship_proposal(&conn, "ch-old").is_err(),
             "the guard: the columns are really gone"
@@ -86,9 +87,10 @@ fn a_championship_written_before_the_connector_reads_as_the_users() {
         None,
         "made by the user"
     );
-    assert!(
-        load_championship(&conn, "ch-old").unwrap().is_some(),
-        "the season itself still reads"
+    assert_eq!(
+        load_championship(&conn, "ch-old").unwrap().map(|c| c.notes),
+        Some(String::new()),
+        "the season itself still reads, without notes"
     );
     let proposal = Proposal {
         client: "Claude".into(),

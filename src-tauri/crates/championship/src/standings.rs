@@ -519,6 +519,7 @@ pub(crate) mod tests {
             id: "c".into(),
             name: "c".into(),
             description: String::new(),
+            notes: String::new(),
             author: String::new(),
             state: Default::default(),
             ruleset_id: "builtin-f1-modern".into(),

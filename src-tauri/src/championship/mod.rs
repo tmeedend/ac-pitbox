@@ -90,6 +90,7 @@ pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
         id: new_id("ch"),
         name: name.trim().to_string(),
         description: String::new(),
+        notes: String::new(),
         author: String::new(),
         state: ChampionshipState::Draft,
         ruleset_id: ruleset::default_id(),

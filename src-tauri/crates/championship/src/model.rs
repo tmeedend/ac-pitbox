@@ -102,6 +102,11 @@ pub struct Championship {
     pub name: String,
     #[serde(default)]
     pub description: String,
+    /// Where the season comes from (calendar, points, entry list) and the
+    /// liberties taken, as the AI connector wrote them (MCP§5). The user may
+    /// edit them like the description.
+    #[serde(default)]
+    pub notes: String,
     #[serde(default)]
     pub author: String,
     #[serde(default)]
