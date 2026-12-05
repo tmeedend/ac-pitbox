@@ -113,9 +113,42 @@ des utilisateurs réels. Donc :
 Avant chaque commit, relire `git diff --staged` **en entier**, comme un
 relecteur qui ne connaît pas la conversation : code mort laissé derrière,
 `dbg!`/`console.log` oubliés, commentaire ou doc devenus faux, chaîne visible
-en dur, fichier touché par erreur. Pour un changement qui dépasse une poignée
-de fichiers, ou qui touche une zone des règles d'or, lancer `/code-review` et
-traiter ce qu'il trouve avant de commiter.
+en dur, fichier touché par erreur. Ça ne coûte rien et ça vaut pour tout
+commit, même d'une ligne.
+
+### Branches, vérification et revues : chaque contrôle à son moment
+
+`npm run verify` dure plusieurs minutes et une revue coûte cher : les lancer à
+chaque petit fix paie le prix fort pour presque rien, puisque c'est `main` qui
+doit rester vert. Chaque contrôle a donc son moment.
+
+**Les branches.** Une branche par session (le worktree `claude/…`) ; plusieurs
+petits fixes qui vont ensemble peuvent la partager. Une branche vit quelques
+jours, pas des semaines — un chantier long vit sur `main` derrière un drapeau
+(voir « Chantiers longs derrière un drapeau »). Un commit par geste, le
+refactoring dans le sien.
+
+**Pendant le travail, à chaque commit** : les tests du module touché
+(`cargo test <module>`, ou le `*.test.ts` concerné) et `npm run check`, que le
+hook de commit lance de lui-même. Pas de `verify`.
+
+**Dans une zone des règles d'or** (`activation.rs`, `deploy.rs`,
+`gamebackup.rs`, `maintenance.rs`) : le test d'abord, comme toujours, et
+`/code-review` **avant le commit**, sans attendre le merge — une erreur là
+détruit des fichiers de jeu et ne doit pas vivre sur la branche.
+
+**Avant de merger dans `main`, dans cet ordre** :
+
+1. **les revues**, une seule fois, sur le diff complet de la branche
+   (`main...HEAD`), pas commit par commit — c'est moins cher, et les
+   interactions entre commits (un helper ajouté au commit 2, recopié au
+   commit 5) ne se voient que dans l'ensemble :
+   - branche de petits fixes : `/ponytail-review` seul ;
+   - fonctionnalité, ou branche qui touche une zone des règles d'or :
+     `/code-review` (les bugs) puis `/ponytail-review` (le superflu) ;
+2. **les corrections** qu'elles appellent ;
+3. **`npm run verify`**, en dernier, puisque les corrections ont changé le
+   code ; vert obligatoire avant le merge.
 
 ### Le compte rendu : la seule fenêtre sur le code
 
@@ -159,8 +192,8 @@ Une consigne écrite s'oublie — ce fichier le constate plus bas à propos de
   **bloque** le commit en renvoyant la sortie. En cas de succès, les lignes
   `[code]` reviennent en contexte : c'est le moment d'écrire la rubrique
   Refactoring. Seulement `check`, pas `verify` (plusieurs minutes, un hook
-  aussi lent finirait désactivé) : `npm run verify` reste l'étape 2 de « Fin de
-  tâche ».
+  aussi lent finirait désactivé) : `npm run verify` se lance avant le merge
+  (voir « Branches, vérification et revues »).
 
 ### Revue de refactoring
 
@@ -1035,9 +1068,12 @@ où aller lire. Une entrée se retire **des deux endroits** dès qu'elle est fai
    et son entrée se retire quand il est fini, ici comme dans le tableau des
    chantiers. Les deux fichiers ne disent pas la même chose : le SPEC dit ce
    que l'app fait, le journal dit ce qu'on a appris en le construisant.
-2. **Vérifier** — une seule commande, qui enchaîne exactement les portes de la
-   CI dans l'ordre qui les satisfait (`tauri-build` exige que `build/` existe,
-   donc le build front précède `cargo test`) :
+2. **Vérifier** — à la mesure du moment (voir « Branches, vérification et
+   revues ») : en cours de branche, les tests du module touché ; **avant un
+   merge dans `main`**, après les revues, une seule commande qui enchaîne
+   exactement les portes de la CI dans l'ordre qui les satisfait
+   (`tauri-build` exige que `build/` existe, donc le build front précède
+   `cargo test`) :
    ```bash
    npm run verify
    ```
