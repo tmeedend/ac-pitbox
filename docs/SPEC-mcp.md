@@ -207,15 +207,30 @@ second format à maintenir.
   laisse ouvert : longueur des courses (distance réelle ou fraction), météo
   (réelle à la date ou choisie), livrées, niveau des IA, dégâts, consommation
   et usure. Elle ne pose pas la question quand l'utilisateur a déjà répondu
-  ou lui a laissé le choix. Les consignes lui donnent aussi la règle d'une
-  course raccourcie d'un facteur k : `time_multiplier` k et l'usure qui suit
-  le temps. Pit Box ne lit rien sur le web : règlement, calendrier et
-  plateau d'époque viennent de l'IA. Quoi qu'elle fasse, les trois outils de
-  championnat rendent dans `defaulted` ce que la proposition laisse aux
-  défauts de Pit Box : une condition réglée nulle part (saison, manche,
-  lancement, ni durée propre d'une séance), le niveau des IA, le règlement
-  par défaut, un adversaire sans livrée. L'IA doit les signaler à
-  l'utilisateur : un défaut ne passe jamais pour un choix.
+  ou lui a laissé le choix. **Une session isolée, une grille ou un plan
+  météo se proposent directement**, l'IA choisissant elle-même type,
+  longueur, force des IA, plateau, météo et heure : elle ne questionne que
+  si la demande est vraiment ambiguë. Les consignes lui donnent aussi la
+  règle d'une course raccourcie d'un facteur k : `time_multiplier` k et
+  l'usure qui suit le temps. Pit Box ne lit rien sur le web : règlement,
+  calendrier et plateau d'époque viennent de l'IA. Quoi qu'elle fasse,
+  **chaque outil d'écriture** rend dans `defaulted` ce que la proposition
+  laisse aux défauts de Pit Box, et l'IA doit le signaler à l'utilisateur :
+  un défaut ne passe jamais pour un choix.
+  - un **championnat** : une condition réglée nulle part (saison, manche,
+    lancement, ni durée propre d'une séance), le niveau des IA, le règlement
+    par défaut, un adversaire sans livrée ;
+  - une **session** : la livrée du joueur, l'heure et la météo ; pour une
+    course, sa longueur, les essais et la qualification (aucune quand ils
+    manquent) et la position de départ ; pour une course ou une journée
+    piste, la force et les livrées du plateau ;
+  - une **grille** : sa force et les livrées de ses adversaires ;
+  - un **plan météo** : ce que font ses créneaux une fois le dernier passé,
+    ou la durée tirée par une recette.
+
+  La force des IA compte comme choisie quand chaque adversaire a la sienne,
+  et les adversaires d'une grille enregistrée sont un choix de
+  l'utilisateur. La température ne se signale jamais : elle suit la météo.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
   dix écritures par minute, tous clients confondus. Une IA qui boucle ne
   remplit pas la base ; une personne qui demande des brouillons ne le voit

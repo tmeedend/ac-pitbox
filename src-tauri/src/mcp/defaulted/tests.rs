@@ -133,3 +133,56 @@ fn conditions_cover_every_override() {
     expected.sort_unstable();
     assert_eq!(keys, expected, "every override is a condition or a derived one");
 }
+
+/// MCP§9: a saved session says what it left to the session screen — always
+/// the livery, start time and weather; for a race its length, practice,
+/// qualifying and start; the field only where a session has one.
+#[test]
+fn a_session_says_what_it_left_to_the_screen() {
+    let race = serde_json::json!({
+        "name": "Spa", "car_id": "a", "track_id": "spa", "session_type": "race",
+        "laps": 10, "opponents": [{"car_id": "b", "skin": "red"}]
+    });
+    let left = session(&race);
+    for key in [
+        "car_skin",
+        "time_hours",
+        "weather",
+        "practice_minutes",
+        "qualify_minutes",
+        "start_mode",
+        "ai_level",
+    ] {
+        assert!(left.contains(&key), "{key} left to the screen: {left:?}");
+    }
+    assert!(!left.contains(&"laps") && !left.contains(&"skin"), "chosen: {left:?}");
+
+    let hotlap = serde_json::json!({
+        "name": "Spa", "car_id": "a", "car_skin": "red", "track_id": "spa", "session_type": "hotlap",
+        "time_hours": 14, "weather": "3_clear"
+    });
+    assert!(session(&hotlap).is_empty(), "a hotlap has no length nor field to leave");
+
+    let from_grid = serde_json::json!({
+        "name": "Spa", "car_id": "a", "track_id": "spa", "session_type": "trackday", "grid": "GT3"
+    });
+    assert!(
+        !session(&from_grid).contains(&"ai_level"),
+        "a saved grid's strength is the user's"
+    );
+}
+
+/// MCP§9: a saved grid says when its strength or a livery were left open, and
+/// a weather plan what happens past its last slot or how long a recipe lasts.
+#[test]
+fn a_grid_and_a_weather_plan_say_what_they_left() {
+    let bare = serde_json::json!({"name": "G", "opponents": [{"car_id": "b"}]});
+    assert_eq!(grid(&bare), ["ai_level", "skin"], "nothing chosen");
+    let banded = serde_json::json!({"name": "G", "ai_level_min": 85, "opponents": [{"car_id": "b", "skin": "x"}]});
+    assert!(grid(&banded).is_empty(), "a band and every livery: all chosen");
+
+    let slots = serde_json::json!({"name": "P", "slots": [{"condition": "clear", "duration_min": 30}]});
+    assert_eq!(weather_plan(&slots), ["loop_at_end"]);
+    let recipe = serde_json::json!({"name": "P", "recipe": {"intent": "wet", "volatility": 0.5}, "loop_at_end": false});
+    assert_eq!(weather_plan(&recipe), ["target_duration_min"]);
+}

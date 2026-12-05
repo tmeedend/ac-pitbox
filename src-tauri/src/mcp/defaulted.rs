@@ -78,6 +78,55 @@ pub fn championship(raw: &Value) -> Vec<&'static str> {
     out
 }
 
+/// What a saved session leaves to the session screen's defaults: the player's
+/// livery, the start time and the weather always; for a race, its length,
+/// the practice and qualifying before it (none when absent) and the start
+/// position; for a race or a track day, the field's strength and liveries.
+/// The temperature is not said, as for a championship: it follows the weather.
+pub fn session(raw: &Value) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = ["car_skin", "time_hours", "weather"]
+        .into_iter()
+        .filter(|k| raw[k].is_null())
+        .collect();
+    let kind = raw["session_type"].as_str();
+    if kind == Some("race") {
+        out.extend(
+            ["laps", "practice_minutes", "qualify_minutes", "start_mode"]
+                .into_iter()
+                .filter(|k| raw[k].is_null()),
+        );
+    }
+    if matches!(kind, Some("race" | "trackday")) {
+        let opponents = raw["opponents"].as_array().into_iter().flatten();
+        out.extend(opponent_defaults(
+            opponents,
+            !raw["ai_level"].is_null(),
+            !raw["grid"].is_null(),
+        ));
+    }
+    out
+}
+
+/// What a saved grid leaves to Pit Box: the strength of its field and the
+/// liveries of its opponents.
+pub fn grid(raw: &Value) -> Vec<&'static str> {
+    let level_set = !raw["ai_level_min"].is_null() || !raw["ai_level_max"].is_null();
+    opponent_defaults(raw["opponents"].as_array().into_iter().flatten(), level_set, false)
+}
+
+/// What a weather plan leaves to Pit Box: what its slots do once the last one
+/// is over, or how long a recipe's draw lasts.
+pub fn weather_plan(raw: &Value) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if !raw["slots"].is_null() && raw["loop_at_end"].is_null() {
+        out.push("loop_at_end");
+    }
+    if !raw["recipe"].is_null() && raw["recipe"]["target_duration_min"].is_null() {
+        out.push("target_duration_min");
+    }
+    out
+}
+
 /// What a field of opponents leaves to Pit Box: the AI strength, when neither
 /// the field (`level_set`) nor every opponent sets it, and a livery, when one
 /// opponent has none. A saved grid named beside them (`grid`) is the user's

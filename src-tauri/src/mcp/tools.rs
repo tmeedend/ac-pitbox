@@ -571,11 +571,11 @@ fn out<T: serde::Serialize>(v: T) -> Result<Value, ToolError> {
     serde_json::to_value(v).map_err(ToolError::internal)
 }
 
-/// A championship tool's answer, with what the proposal left to Pit Box's
+/// A writing tool's answer, with what the proposal left to Pit Box's
 /// defaults (MCP§5).
-fn draft_out<T: serde::Serialize>(v: T, raw: &Value) -> Result<Value, ToolError> {
+fn with_defaulted<T: serde::Serialize>(v: T, defaulted: Vec<&str>) -> Result<Value, ToolError> {
     let mut v = out(v)?;
-    v["defaulted"] = json!(defaulted::championship(raw));
+    v["defaulted"] = json!(defaulted);
     Ok(v)
 }
 
@@ -620,23 +620,34 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
         "list_saved_grids" => out(catalog::list_saved_grids(ctx)),
         "list_saved_sessions" => out(catalog::list_saved_sessions(ctx)),
         "list_championships" => out(catalog::list_championships(ctx)?),
-        "create_saved_grid" => out(grids::create_saved_grid(ctx, client, &args(raw)?)?),
-        "create_saved_session" => out(sessions::create_saved_session(ctx, client, &args(raw)?)?),
+        "create_saved_grid" => with_defaulted(
+            grids::create_saved_grid(ctx, client, &args(raw)?)?,
+            defaulted::grid(raw),
+        ),
+        "create_saved_session" => with_defaulted(
+            sessions::create_saved_session(ctx, client, &args(raw)?)?,
+            defaulted::session(raw),
+        ),
         "update_saved_session" => {
             let (name, rest) = current_name(raw)?;
-            out(sessions::update_saved_session(ctx, client, &name, &args(&rest)?)?)
+            let written = sessions::update_saved_session(ctx, client, &name, &args(&rest)?)?;
+            with_defaulted(written, defaulted::session(raw))
         }
         "update_saved_grid" => {
             let (name, rest) = current_name(raw)?;
-            out(grids::update_saved_grid(ctx, client, &name, &args(&rest)?)?)
+            with_defaulted(
+                grids::update_saved_grid(ctx, client, &name, &args(&rest)?)?,
+                defaulted::grid(raw),
+            )
         }
-        "create_weather_plan" => out(plans::create_weather_plan(ctx, client, &args(raw)?)?),
-        "update_weather_plan" => out(plans::update_weather_plan(
-            ctx,
-            client,
-            &id(raw)?,
-            &args(&without_id(raw))?,
-        )?),
+        "create_weather_plan" => with_defaulted(
+            plans::create_weather_plan(ctx, client, &args(raw)?)?,
+            defaulted::weather_plan(raw),
+        ),
+        "update_weather_plan" => {
+            let written = plans::update_weather_plan(ctx, client, &id(raw)?, &args(&without_id(raw))?)?;
+            with_defaulted(written, defaulted::weather_plan(raw))
+        }
         "preview_rule" => out(proposals::preview_rule(ctx, &args(raw)?)?),
         "propose_classification" => out(proposals::propose_classification(ctx, client, &args(raw)?)?),
         "update_classification_proposal" => out(proposals::update_classification_proposal(
@@ -645,11 +656,18 @@ pub fn dispatch(ctx: &Context, client: &str, name: &str, raw: &Value) -> Result<
             &args(&without_id(raw))?,
         )?),
         "get_championship" => out(catalog::get_championship(ctx, &id(raw)?)?),
-        "validate_championship" => draft_out(drafts::validate_championship(ctx, &args(raw)?)?, raw),
-        "create_championship_draft" => draft_out(drafts::create_championship_draft(ctx, client, &args(raw)?)?, raw),
+        "validate_championship" => with_defaulted(
+            drafts::validate_championship(ctx, &args(raw)?)?,
+            defaulted::championship(raw),
+        ),
+        "create_championship_draft" => with_defaulted(
+            drafts::create_championship_draft(ctx, client, &args(raw)?)?,
+            defaulted::championship(raw),
+        ),
         "update_championship_draft" => {
             let draft = args(&without_id(raw))?;
-            draft_out(drafts::update_championship_draft(ctx, client, &id(raw)?, &draft)?, raw)
+            let written = drafts::update_championship_draft(ctx, client, &id(raw)?, &draft)?;
+            with_defaulted(written, defaulted::championship(raw))
         }
         _ => Err(ToolError::about("UnknownTool", name)),
     }
