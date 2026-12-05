@@ -1587,6 +1587,7 @@
     "pendingFiles": "{count} file(s) · {size}",
     "pendingReplaces": "Replaces {count} base game file(s)",
     "pendingFor": "Attached to {name}",
+    "pendingFrom": "From {archive}",
     "pendingForMore": "Belongs to {names} and {count} more",
     "pendingGroupCount": "{count} mods",
     "pendingSplit": "Answer mod by mod",
