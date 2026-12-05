@@ -105,16 +105,21 @@ enum ImportClass {
     Extension,
     /// Indécidable automatiquement → demander à l'utilisateur.
     Ambiguous,
+    /// An update that may be a rebuild: asked when someone can answer, an
+    /// update otherwise — a bulk import keeps doing what it always did.
+    Rebuild,
 }
 
 /// Classe une comparaison de contenu (§4.4). `coverage` = part de la base qui
 /// serait écrasée. Peu d'écrasements + surtout du neuf = extension ; recouvrement
 /// large = mise à jour ; entre les deux = ambigu (on demande).
 ///
-/// A wide overwrite that also brings more new files than the mod had is a
-/// rebuild, not a routine update: asked, because the user may want to keep
-/// the original under it as a layer. Real case: a 2020 Interlagos rewriting
-/// the 15 files of the 2015 one and adding 54 — silently replaced.
+/// A wide overwrite that also brings more new files than the mod had may be a
+/// rebuild: asked, because the user may want to keep the original under it as
+/// a layer. Real case: a 2020 Interlagos rewriting the 15 files of the 2015
+/// one and adding 54 — silently replaced. The file count cannot tell a rebuild
+/// from an update that adds many skins, hence `Rebuild` and not `Ambiguous`:
+/// in a bulk import, where nobody is asked, it stays an update.
 fn classify_diff(d: &crate::identity::DiffStats) -> ImportClass {
     if d.existing_total == 0 {
         return ImportClass::Update; // rien à comparer : comportement historique
@@ -124,7 +129,7 @@ fn classify_diff(d: &crate::identity::DiffStats) -> ImportClass {
     }
     let coverage = d.overwritten as f64 / d.existing_total as f64;
     if coverage >= 0.6 && d.added > d.existing_total {
-        ImportClass::Ambiguous
+        ImportClass::Rebuild
     } else if coverage >= 0.6 {
         ImportClass::Update
     } else if coverage <= 0.15 && d.added >= d.overwritten {
@@ -1739,11 +1744,7 @@ mod tests {
             overwritten,
             existing_total,
         };
-        assert_eq!(
-            classify_diff(&diff(15, 54, 15)),
-            ImportClass::Ambiguous,
-            "rebuild: asked"
-        );
+        assert_eq!(classify_diff(&diff(15, 54, 15)), ImportClass::Rebuild, "rebuild: asked");
         assert_eq!(classify_diff(&diff(15, 3, 15)), ImportClass::Update, "routine update");
         assert_eq!(
             classify_diff(&diff(15, 15, 15)),

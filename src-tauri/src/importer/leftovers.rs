@@ -275,22 +275,21 @@ fn deployable(src: &Path, rel: &Path) -> bool {
     }
 }
 
-/// Où va ce reste, quand son propre chemin ne le dit pas.
+/// Where this leftover goes, when its own path does not say.
 ///
-/// Deux règles, dans cet ordre, et le chemin d'origine si aucune ne s'applique :
+/// Two rules, in this order, and the original path if neither applies:
 ///
-/// 1. un dossier `driver/` (ou un `texture/` de tenues) livré à nu prend son
-///    préfixe `content/`
-///    ([`crate::acpath::normalize_leftover`]) — règle de chemin pur ;
-/// 2. un **`.kn5` isolé** qui ne mène nulle part dans le jeu et qui *est* un
-///    mannequin ([`crate::driver::is_driver_model`]) devient
-///    `content/driver/<nom>`.
+/// 1. a bare `driver/` folder (or a `texture/` of outfits) gets its
+///    `content/` prefix ([`crate::acpath::normalize_leftover`]) — it only
+///    lists folders;
+/// 2. a **lone `.kn5`** that leads nowhere in the game and *is* a driver
+///    model ([`crate::driver::is_driver_model`]) becomes
+///    `content/driver/<name>`.
 ///
-/// La seconde ouvre le fichier, ce que la première se garde bien de faire :
-/// c'est pour ça qu'elle passe en dernier et seulement sur ce qui n'a pas déjà
-/// une destination. Un mod de pilote se distribue couramment comme un `.kn5`
-/// nu — quatre des huit exemples réels examinés — et rien dans son chemin ne
-/// dit où il va.
+/// The second opens the file, which the first never does: that is why it
+/// comes last, and only on what has no destination yet. A driver mod is
+/// commonly shipped as a bare `.kn5` — four of the eight real examples looked
+/// at — and nothing in its path says where it goes.
 pub(super) fn leftover_rel(raw: &Path, src: &Path) -> Option<PathBuf> {
     if let Some(normalized) = crate::acpath::normalize_leftover(raw, src) {
         return Some(normalized);

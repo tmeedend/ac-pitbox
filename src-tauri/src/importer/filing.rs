@@ -439,10 +439,12 @@ impl Filing<'_> {
             // Poursuit vers le chemin UPDATE_REPLACE (`new_version`).
             ImportClass::Update => Ok(None),
             ImportClass::Extension => self.as_layer(incoming, diff).map(Some),
-            ImportClass::Ambiguous if self.block_ambiguous => {
+            ImportClass::Ambiguous | ImportClass::Rebuild if self.block_ambiguous => {
                 // Rien écrit : on attend le choix de l'utilisateur (§4.4).
                 Ok(Some(incoming.counted("AMBIGUOUS", diff)))
             }
+            // Nobody to ask (bulk import): what it always was (§4.3).
+            ImportClass::Rebuild => Ok(None),
             ImportClass::Ambiguous => {
                 // Import en masse : défaut sûr = extension (jamais destructif).
                 let (_, resources_extracted) = self.store_layer(incoming, diff)?;

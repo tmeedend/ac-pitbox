@@ -124,6 +124,7 @@ pub fn import_other(
     let resources_extracted =
         resources::file_mod(root, &dest, &res_dir, mode, !copy, resources::Source::BesideMod).ok()?;
     relocate_driver_models(&dest);
+    relocate_bare_wardrobe(&dest);
     overlay::insert_other_mod(
         conn,
         &id,
@@ -183,6 +184,7 @@ fn refill(
             }
         };
     relocate_driver_models(&dest);
+    relocate_bare_wardrobe(&dest);
     if let Some(manifest) = &manifest {
         crate::skeleton::warn_missing(&row.id, &dest, manifest);
     }
@@ -245,6 +247,26 @@ fn relocate_driver_models(dest: &Path) {
             Ok(()) => log::info!("others: mannequin {} rangé en content/driver", to.display()),
             Err(e) => log::warn!("others: {} non rangé — {e}", from.display()),
         }
+    }
+}
+
+/// Moves a bare `texture/` holding crew or driver outfits to `content/texture/`,
+/// where AC reads it. Same funnel as [`relocate_driver_models`]: a folder sent
+/// whole to `import_other` never meets the leftover pass that would have
+/// prefixed it (`acpath::normalize_leftover`).
+fn relocate_bare_wardrobe(dest: &Path) {
+    let from = dest.join("texture");
+    let Some(rel) = crate::acpath::normalize_leftover(Path::new("texture"), &from) else {
+        return;
+    };
+    let to = dest.join(rel);
+    // Never merged into an existing `content/texture/`: one tree, one place.
+    if to.exists() {
+        log::warn!("others: {} left bare, {} already exists", from.display(), to.display());
+        return;
+    }
+    if let Err(e) = std::fs::create_dir_all(dest.join("content")).and_then(|()| std::fs::rename(&from, &to)) {
+        log::warn!("others: {} not moved to content/texture — {e}", from.display());
     }
 }
 
@@ -899,6 +921,34 @@ mod tests {
         assert!(
             !base.join("content").join("driver").exists(),
             "et aucun dossier de pilote n'a été inventé"
+        );
+    }
+
+    /// §4.6: a bare `texture/` of outfits sent whole as an "other mod" lands
+    /// in `content/texture/`; a `texture/` holding anything else stays put.
+    #[test]
+    fn a_bare_wardrobe_folder_moves_to_content_texture() {
+        let base = crate::testutil::temp_dir("others-relocate-wardrobe");
+        std::fs::create_dir_all(base.join("texture").join("crew_brand").join("mnba")).unwrap();
+
+        relocate_bare_wardrobe(&base);
+
+        assert!(
+            base.join("content")
+                .join("texture")
+                .join("crew_brand")
+                .join("mnba")
+                .is_dir(),
+            "the outfit is where AC reads it"
+        );
+        assert!(!base.join("texture").exists(), "nothing left at the root");
+
+        let other = crate::testutil::temp_dir("others-relocate-texture-other");
+        std::fs::create_dir_all(other.join("texture").join("something")).unwrap();
+        relocate_bare_wardrobe(&other);
+        assert!(
+            other.join("texture").join("something").is_dir(),
+            "not an outfit, not moved"
         );
     }
 

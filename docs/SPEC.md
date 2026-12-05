@@ -97,7 +97,7 @@ Pensé pour un lot de plusieurs dizaines de mods.
 
 **La pile de notifications** (`ToastStack.svelte`) : progression, rapports d'import et « nouveau périphérique » (§7.4) partagent une seule colonne en bas à droite. Les rapports **s'empilent**, le plus récent déplié près du coin, les précédents réduits à leur bandeau ; au-delà de trois, les plus anciens sortent. Les arbitrages qui attendent une réponse (§4.3, §4.4) restent des modales. **Une écriture de réglage qui échoue s'y voit** : une alerte jaune quand `ui_prefs.json` ne peut pas être écrit, qui ne se referme pas d'elle-même — ce n'est pas une information de passage mais une perte de données en cours.
 
-**« Tout effacer »**, en haut de la pile dès que deux notifications peuvent se fermer, ferme celles dont le ✕ ne fait que fermer. Restent à l'écran celles qui travaillent encore (pas de ✕) et celles dont le ✕ veut dire autre chose : « Plus tard » sur une décision à prendre, « Arrêter » sur le lecteur YouTube.
+**« Tout effacer »**, en haut de la pile dès que deux notifications peuvent se fermer, ferme celles qui ne font qu'informer. Restent à l'écran celles qui travaillent encore (pas de ✕), celles dont le ✕ veut dire autre chose (« Plus tard » sur une décision à prendre, « Arrêter » sur le lecteur YouTube), celles qui offrent encore un geste (rejoindre un serveur, ouvrir un brouillon) et les alertes jaunes (réglages non enregistrés).
 
 **Un lot se pipeline et garde la base libre** : l'archive suivante se décompresse pendant que la précédente se range (au plus deux dossiers temporaires vivants), et extraction comme copie de l'archive source se font hors du verrou de la base ; seul le rangement d'un mod le garde, parce qu'il entrelace décisions et écritures.
 
@@ -106,7 +106,7 @@ Pensé pour un lot de plusieurs dizaines de mods.
 **Pas d'historique de versions conservé** (choix assumé pour la place disque) : une mise à jour remplace. Le filet de sécurité est le **modèle de couches** — la base reste toujours intacte.
 
 **Détection à l'import sur un contenu existant**, en comparant les fichiers :
-- fort chevauchement des fichiers existants → **mise à jour** (remplace) — **sauf** si l'entrant ajoute aussi plus de fichiers que le mod n'en avait : c'est une refonte, et on demande (l'original peut rester dessous, la refonte en couche) ;
+- fort chevauchement des fichiers existants → **mise à jour** (remplace) — **sauf** si l'entrant ajoute aussi plus de fichiers que le mod n'en avait : c'est peut-être une refonte, et on demande (l'original peut rester dessous, la refonte en couche) — sauf en import de masse, où personne ne répond : le décompte ne distingue pas une refonte d'une mise à jour qui ajoute beaucoup de skins, donc elle reste une mise à jour ;
 - majorité de chemins nouveaux, peu de fichiers écrasés → **couche / extension** (ajoute) ;
 - détection **automatique**, question **seulement si ambigu**, avec récapitulatif chiffré (« ajoute 84 fichiers, en écrase 6 sur 412 »).
 

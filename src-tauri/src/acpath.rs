@@ -245,14 +245,13 @@ fn contains_kn5(dir: &Path) -> bool {
             .any(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("kn5")))
 }
 
-/// Rattrape un dossier de jeu livré **à nu** à la racine de l'archive.
+/// Catches a game folder delivered **bare** at the root of the archive.
 ///
-/// Une seule règle pour l'instant, celle qu'on a vue en vrai : un dossier
-/// `driver/` contenant un modèle `.kn5` est le `content/driver/` d'AC. Cas
-/// réel : la Ferrari 599 GTO livre `driver/driver_501.kn5` à côté du dossier
-/// de la voiture, et sans ce préfixe le pilote atterrissait dans
-/// `<AC>\driver\` — un dossier que le jeu ne lit pas, donc un pilote
-/// silencieusement absent, et un dossier de plus à la racine de l'install.
+/// First rule, seen for real: a `driver/` folder holding a `.kn5` model is
+/// AC's `content/driver/`. Real case: the Ferrari 599 GTO ships
+/// `driver/driver_501.kn5` beside the car folder, and without the prefix the
+/// driver landed in `<AC>\driver\` — a folder the game never reads, so a
+/// silently missing driver and one more folder at the root of the install.
 ///
 /// Second rule, also seen for real: a bare `texture/` holding a crew or driver
 /// wardrobe folder is AC's `content/texture/`. Real case: the LaFerrari ships
@@ -260,12 +259,11 @@ fn contains_kn5(dir: &Path) -> bool {
 /// `skin.ini` (`[CREW] BRAND=\mnba`); left bare, it was parked as an offered
 /// folder and the pit crew wore the default outfit.
 ///
-/// Renvoie `None` quand la règle ne s'applique pas : l'appelant garde son
-/// chemin d'origine. Volontairement des règles **vues en vrai**, chacune
-/// prouvée par le contenu, et non une table de tous les sous-dossiers de
-/// `content/` : `weather/` et `sfx/` existent aussi sous `extension/`, on ne
-/// peut pas trancher sans regarder le contenu, et deviner mal ici pose des
-/// fichiers au mauvais endroit dans le jeu.
+/// Returns `None` when no rule applies: the caller keeps its original path.
+/// Only rules **seen for real**, each proven by the content, and no table of
+/// every `content/` subfolder: `weather/` and `sfx/` also exist under
+/// `extension/`, which cannot be settled without looking at the content, and
+/// a wrong guess here puts files in the wrong place in the game.
 pub fn normalize_leftover(rel: &Path, src: &Path) -> Option<PathBuf> {
     let recognised = match first_segment(rel)?.as_str() {
         "driver" => contains_kn5(src),
