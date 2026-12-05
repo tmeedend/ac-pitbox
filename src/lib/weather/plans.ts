@@ -11,6 +11,10 @@ import type {
   WeatherRun,
   WeatherSlot,
 } from "./weather";
+import tiles from "./tiles.json";
+
+/** Which simple tile a condition, or a generated plan's intent, stands for. */
+const TILES = tiles as { conditions: Record<string, WeatherCondition[]>; plan_intents: Record<WeatherIntent, string> };
 
 /** The conditions a slot can take when CSP's full list is not at hand: the
  * severity scale of METEO§5.4, plus what the simple tiles offer (mist, fog,
@@ -123,16 +127,12 @@ export function conditionOfTile(tile: string): WeatherCondition {
 }
 
 /** The simple tile closest to a condition: what the suggested air and wind of
- * a plan are computed from, by the same backend rule as the tiles. */
+ * a plan are computed from. The table is shared with the backend, which
+ * suggests a championship's air from it (`weather::tile_of_condition`) and
+ * checks it covers every condition. */
 export function tileOfCondition(c: WeatherCondition): string {
-  if (c === "clear" || c === "hot") return "clear";
-  if (c === "few_clouds" || c === "scattered_clouds" || c === "windy") return "few_clouds";
-  if (c === "broken_clouds" || c === "overcast_clouds" || c === "haze" || c === "cold") return "overcast";
-  if (c === "mist" || c === "fog" || c === "smoke" || c === "dust" || c === "sand") return "fog";
-  if (c.includes("drizzle") || c === "light_rain") return "light_rain";
-  if (c === "rain" || c === "heavy_rain" || c === "squalls") return "rain";
-  if (c.includes("thunderstorm") || c === "hail" || c === "tornado" || c === "hurricane") return "storm";
-  return "snow";
+  const found = Object.entries(TILES.conditions).find(([, conditions]) => conditions.includes(c));
+  return found?.[0] ?? "";
 }
 
 /** What a plan's suggested air and wind come from (METEO§9.1): the weather
@@ -140,13 +140,7 @@ export function tileOfCondition(c: WeatherCondition): string {
  * whose slots are drawn only at launch, a typical condition of its intent. */
 export function tileOfPlan(plan: WeatherPlan): string {
   if ("fixed" in plan.content) return tileOfCondition(plan.content.fixed[0]?.condition ?? "clear");
-  const byIntent: Record<WeatherIntent, string> = {
-    dry: "clear",
-    overcast: "overcast",
-    wet: "light_rain",
-    unpredictable: "overcast",
-  };
-  return byIntent[plan.content.generated.intent];
+  return TILES.plan_intents[plan.content.generated.intent];
 }
 
 /** Total of explicit slots, `null` for a generated plan. */

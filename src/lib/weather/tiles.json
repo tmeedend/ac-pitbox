@@ -1,0 +1,18 @@
+{
+  "conditions": {
+    "clear": ["clear", "hot"],
+    "few_clouds": ["few_clouds", "scattered_clouds", "windy"],
+    "overcast": ["broken_clouds", "overcast_clouds", "haze", "cold"],
+    "fog": ["mist", "fog", "smoke", "dust", "sand"],
+    "light_rain": ["light_drizzle", "drizzle", "heavy_drizzle", "light_rain"],
+    "rain": ["rain", "heavy_rain", "squalls"],
+    "storm": ["light_thunderstorm", "thunderstorm", "heavy_thunderstorm", "hail", "tornado", "hurricane"],
+    "snow": ["light_snow", "snow", "heavy_snow", "light_sleet", "sleet", "heavy_sleet"]
+  },
+  "plan_intents": {
+    "dry": "clear",
+    "overcast": "overcast",
+    "wet": "light_rain",
+    "unpredictable": "overcast"
+  }
+}

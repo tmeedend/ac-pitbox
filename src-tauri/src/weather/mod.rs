@@ -324,35 +324,43 @@ pub fn tile_of_weather(weather: &str) -> Option<&'static str> {
         .map(tile_of_condition)
 }
 
-/// The tile nearest a condition (METEO§9.1). Mirrors `tileOfCondition` of
-/// `src/lib/weather/plans.ts`, which the session screen suggests from: the
-/// two must agree.
+/// Which simple tile a condition, or a generated plan's intent, stands for
+/// (METEO§9.1): `src/lib/weather/tiles.json`, read by the session screen as
+/// well, so that both suggest the same air for the same weather.
+#[derive(serde::Deserialize)]
+struct Tiles {
+    conditions: std::collections::BTreeMap<String, Vec<WeatherCondition>>,
+    /// By the intent's name in a plan file (`dry`, `wet`…).
+    plan_intents: std::collections::BTreeMap<String, String>,
+}
+
+fn tiles() -> &'static Tiles {
+    static TILES: std::sync::OnceLock<Tiles> = std::sync::OnceLock::new();
+    TILES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../src/lib/weather/tiles.json")).expect("tiles.json is shipped valid")
+    })
+}
+
+/// The tile nearest a condition; `""` (the table's middle values) for one the
+/// table forgot, which `every_condition_has_one_tile` rules out.
 pub fn tile_of_condition(c: WeatherCondition) -> &'static str {
-    use WeatherCondition::*;
-    match c {
-        Clear | Hot => "clear",
-        FewClouds | ScatteredClouds | Windy => "few_clouds",
-        BrokenClouds | OvercastClouds | Haze | Cold => "overcast",
-        Mist | Fog | Smoke | Dust | Sand => "fog",
-        LightDrizzle | Drizzle | HeavyDrizzle | LightRain => "light_rain",
-        Rain | HeavyRain | Squalls => "rain",
-        LightThunderstorm | Thunderstorm | HeavyThunderstorm | Hail | Tornado | Hurricane => "storm",
-        LightSnow | Snow | HeavySnow | LightSleet | Sleet | HeavySleet => "snow",
-    }
+    tiles()
+        .conditions
+        .iter()
+        .find(|(_, conditions)| conditions.contains(&c))
+        .map_or("", |(tile, _)| tile.as_str())
 }
 
 /// What a plan's suggested air and wind come from (METEO§9.1): its first
-/// slot, or a typical condition of a generated plan's intent. Mirrors
-/// `tileOfPlan` of `src/lib/weather/plans.ts`.
+/// slot, or a typical condition of a generated plan's intent.
 pub fn tile_of_plan(plan: &pitbox_weather::plan::WeatherPlan) -> &'static str {
-    use pitbox_weather::plan::{PlanContent, WeatherIntent};
+    use pitbox_weather::plan::PlanContent;
     match &plan.content {
         PlanContent::Fixed(slots) => slots.first().map_or("clear", |s| tile_of_condition(s.condition)),
-        PlanContent::Generated(recipe) => match recipe.intent {
-            WeatherIntent::Dry => "clear",
-            WeatherIntent::Overcast | WeatherIntent::Unpredictable => "overcast",
-            WeatherIntent::Wet => "light_rain",
-        },
+        PlanContent::Generated(recipe) => serde_json::to_value(recipe.intent)
+            .ok()
+            .and_then(|name| tiles().plan_intents.get(name.as_str()?))
+            .map_or("", String::as_str),
     }
 }
 
@@ -372,13 +380,38 @@ pub fn season_of_date(date: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
 
+    /// METEO§9.1: the table shared with the session screen gives every
+    /// condition one tile, and every generated plan's intent one tile — a
+    /// condition CSP adds and the table misses would suggest middle values.
+    #[test]
+    fn every_condition_has_one_tile() {
+        let tiles = tiles();
+        let known: Vec<&str> = INTENTS.iter().map(|it| it.id).collect();
+        for c in pitbox_weather::condition::ALL {
+            let n = tiles.conditions.values().filter(|cs| cs.contains(&c)).count();
+            assert_eq!(n, 1, "{c:?} in {n} tiles");
+        }
+        for tile in tiles.conditions.keys().chain(tiles.plan_intents.values()) {
+            assert!(known.contains(&tile.as_str()), "{tile} is no tile");
+        }
+        use pitbox_weather::plan::WeatherIntent::*;
+        for intent in [Dry, Overcast, Wet, Unpredictable] {
+            let name = serde_json::to_value(intent).unwrap();
+            assert!(tiles.plan_intents.contains_key(name.as_str().unwrap()), "{intent:?}");
+        }
+    }
+
     /// A simple weather names its tile as a folder or as a CSP condition — a
     /// tile's or any other —, and a folder the table does not know names none.
     #[test]
     fn a_simple_weather_names_its_tile() {
         assert_eq!(tile_of_weather("7_heavy_clouds"), Some("overcast"));
         let drizzle = PresetWeather::Static(WeatherCondition::Drizzle).to_weather_id();
-        assert_eq!(tile_of_weather(&drizzle), Some("light_rain"), "a condition off the tiles");
+        assert_eq!(
+            tile_of_weather(&drizzle),
+            Some("light_rain"),
+            "a condition off the tiles"
+        );
         assert_eq!(tile_of_weather("my_custom_weather"), None);
         assert_eq!(season_of_date("1991-12-01"), Some("winter"));
         assert_eq!(season_of_date("Mai 1966"), None, "free text is no date");
