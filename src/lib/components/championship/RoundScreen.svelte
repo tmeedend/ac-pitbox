@@ -431,9 +431,11 @@
         </label>
         <label class="cell">
           <span class="lbl">{t("championship.calendar.track")}</span>
+          <!-- A round already run keeps the track its results were set on. -->
           <select
             class="input"
             value={round.track_id}
+            disabled={status?.state === "run"}
             onchange={(e) => {
               const id = e.currentTarget.value;
               const layouts = tracks.find((m) => m.id_interne === id)?.layouts ?? [];
