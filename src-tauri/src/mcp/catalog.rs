@@ -689,7 +689,7 @@ pub fn get_championship(ctx: &Context, id: &str) -> Result<ChampionshipDetail, T
     let mut c = overlay::load_championship(ctx.conn, id)
         .map_err(ToolError::internal)?
         .ok_or_else(|| ToolError::about("ChampionshipNotFound", id))?;
-    let may_edit = super::drafts::connector_may_edit(ctx.conn, &c).map_err(ToolError::internal)?;
+    let may_edit = super::drafts::connector_may_edit(&c);
     let proposal = overlay::championship_proposal(ctx.conn, id).map_err(ToolError::internal)?;
     c.generator = None;
     c.source = None;

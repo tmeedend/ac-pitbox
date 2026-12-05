@@ -72,10 +72,7 @@ fn a_proposal_becomes_a_marked_draft() {
     assert_eq!(c.rounds[0].launches.len(), 1, "the season's Grand Prix weekend");
     let proposal = overlay::championship_proposal(&conn, &id).unwrap().unwrap();
     assert_eq!(proposal.client, "Claude", "the client is recorded");
-    assert!(
-        connector_may_edit(&conn, &c).unwrap(),
-        "untouched: still the connector's"
-    );
+    assert!(connector_may_edit(&c), "untouched: still the connector's");
 }
 
 /// MCP§5: a blocking issue refuses the write — nothing saved, the issues
@@ -116,11 +113,10 @@ fn a_misspelt_car_comes_back_with_the_nearest_ids() {
     assert_eq!(json["code"], "car_missing", "the issue's own fields, flattened");
 }
 
-/// MCP§5: a draft the user touched is no longer the connector's — the
-/// rewrite is refused; untouched, it is accepted and a named round keeps its
-/// seed.
+/// MCP§5: a draft is rewritten, a named round keeping its seed — even after
+/// the user edited it.
 #[test]
-fn a_draft_touched_by_the_user_is_no_longer_the_connectors() {
+fn a_draft_is_rewritten_even_after_the_user_edited_it() {
     let (_base, conn) = library();
     let id = run(&conn, |ctx| {
         create_championship_draft(ctx, "Claude", &proposal()).unwrap()
@@ -147,21 +143,32 @@ fn a_draft_touched_by_the_user_is_no_longer_the_connectors() {
     let mut edited = after.clone();
     edited.name = "Mine now".into();
     overlay::save_championship(&conn, &edited, "2026-02-01").unwrap();
-    let err = run(&conn, |ctx| {
-        update_championship_draft(ctx, "Claude", &id, &again).unwrap_err()
+    run(&conn, |ctx| {
+        update_championship_draft(ctx, "Claude", &id, &again).unwrap()
     });
-    assert_eq!(err.code, "NotEditableByConnector", "the user's edit hands it over");
+    assert_eq!(
+        overlay::load_championship(&conn, &id).unwrap().unwrap().name,
+        "GT3 Sprint Cup, longer",
+        "the user's edit does not hand it over"
+    );
 }
 
-/// MCP§5: a season made by the user is never rewritten by the connector.
+/// MCP§5: a draft made by the user is rewritten too; a season that has
+/// started never is.
 #[test]
-fn a_season_of_the_user_is_never_rewritten() {
+fn a_draft_of_the_user_is_rewritten_a_started_season_never() {
     let (_base, conn) = library();
-    let mine = champ::create(&conn, "Mine").unwrap();
+    let mut mine = champ::create(&conn, "Mine").unwrap();
+    run(&conn, |ctx| {
+        update_championship_draft(ctx, "Claude", &mine.id, &proposal()).unwrap()
+    });
+    mine = overlay::load_championship(&conn, &mine.id).unwrap().unwrap();
+    assert_eq!(mine.name, proposal().name, "the user's draft rewritten");
+    overlay::set_championship_state(&conn, &mine.id, ChampionshipState::Active, "t").unwrap();
     let err = run(&conn, |ctx| {
         update_championship_draft(ctx, "Claude", &mine.id, &proposal()).unwrap_err()
     });
-    assert_eq!(err.code, "NotEditableByConnector", "made by the user");
+    assert_eq!(err.code, "NotEditableByConnector", "a started season");
 }
 
 /// MCP§5: a reference the proposal cannot resolve is refused with its code,
@@ -285,29 +292,6 @@ fn a_team_named_twice_is_refused() {
         "DuplicateTeam",
         "two teams under one key"
     );
-}
-
-/// MCP§5, CHAMP§5.5: the real weather Pit Box reads after the save is not
-/// an edit of the user — the draft stays the connector's.
-#[test]
-fn the_real_weather_read_after_the_save_is_not_an_edit() {
-    let (_base, conn) = library();
-    let id = run(&conn, |ctx| {
-        create_championship_draft(ctx, "Claude", &proposal()).unwrap()
-    })
-    .id
-    .unwrap();
-    let mut c = overlay::load_championship(&conn, &id).unwrap().unwrap();
-    c.rounds[0].real_weather = Some(pitbox_weather::archive::WeatherArchive {
-        track_id: "ks_monza".into(),
-        track_layout: None,
-        date: "1998-09-13".into(),
-        hours: Vec::new(),
-    });
-    overlay::save_championship(&conn, &c, "2026-02-01").unwrap();
-    let stored = overlay::load_championship(&conn, &id).unwrap().unwrap();
-    assert!(stored.rounds[0].real_weather.is_some(), "the reading is stored");
-    assert!(connector_may_edit(&conn, &stored).unwrap(), "still the connector's");
 }
 
 /// MCP§8: a missing car the proposal says where to find does not refuse the

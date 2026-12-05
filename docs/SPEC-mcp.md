@@ -157,7 +157,7 @@ Au lot 1, trois outils d'écriture, et seulement trois (les lots suivants en ajo
 | --- | --- |
 | `validate_championship` | juge un brouillon sans rien écrire ; rend les anomalies du `CHAMP§13`, météo comprise (une validation par lancement) |
 | `create_championship_draft` | valide, puis enregistre un **brouillon** ; rend son identifiant et les anomalies restantes |
-| `update_championship_draft` | remplace un brouillon que le connecteur a créé et que l'utilisateur n'a pas touché depuis |
+| `update_championship_draft` | remplace un championnat encore en brouillon, qu'il vienne du connecteur ou de l'utilisateur |
 
 **Le format du brouillon est celui du modèle** (`CHAMP§3`) : saison, manches,
 lancements, sessions, engagés, écuries, règlement, plans météo. Son schéma est
@@ -181,12 +181,10 @@ second format à maintenir.
   Il apparaît dans la liste des championnats, groupé avec les brouillons,
   avec cette marque, et une notification dans la pile (`§4.2bis`) annonce son
   arrivée avec « Ouvrir ».
-- **Un brouillon touché par l'utilisateur n'appartient plus à l'IA.** Dès que
-  l'utilisateur le modifie dans Pit Box, `update_championship_draft` est
-  refusé : l'IA en crée un autre. Ce que Pit Box écrit de lui-même dans la
-  saison, la météo réelle lue après l'enregistrement, ne compte pas comme
-  une modification. Un championnat qui ne vient pas du
-  connecteur ne se modifie jamais par lui.
+- **Tout brouillon se modifie par l'IA**, qu'elle l'ait créé ou non, et même
+  après une modification de l'utilisateur : c'est un jeu, rien n'y est
+  critique. Le brouillon réécrit porte alors la marque du client. Un
+  championnat commencé ne se modifie jamais par elle.
 - **Le joueur est une ligne marquée, sans nom.** Pit Box y met le pilote de
   l'utilisateur ; l'IA ne le connaît pas et n'a pas à le connaître.
 - **Les écuries et le règlement peuvent être neufs.** Une écurie proposée qui
@@ -545,7 +543,7 @@ corrige rien : il crée un **lot en attente**.
   écritures par minute du §5, partagé avec tous les autres outils d'écriture.
 - **`update_classification_proposal`** réécrit un lot que le connecteur a créé
   et que l'utilisateur n'a pas touché (accepter ou ignorer une ligne le
-  touche), comme un brouillon (§5).
+  touche).
 - **Pourquoi proposer plutôt qu'appliquer puis rendre compte**, comme le font
   les mises à jour du catalogue (`REGLES§6.2`) : le catalogue est écrit et testé
   par l'auteur de l'application, alors que l'IA lit des noms écrits par des

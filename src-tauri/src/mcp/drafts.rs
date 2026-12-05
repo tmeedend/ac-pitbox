@@ -644,10 +644,10 @@ fn digest(c: &Championship) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
 }
 
-/// The draft the connector proposed, still a draft, still as it wrote it.
-pub fn connector_may_edit(conn: &Connection, c: &Championship) -> rusqlite::Result<bool> {
-    let proposal = overlay::championship_proposal(conn, &c.id)?;
-    Ok(c.state == ChampionshipState::Draft && proposal.is_some_and(|p| p.digest == digest(c)))
+/// Any draft, whoever made or last edited it (MCP§5): a season that has
+/// started is never rewritten.
+pub fn connector_may_edit(c: &Championship) -> bool {
+    c.state == ChampionshipState::Draft
 }
 
 fn write(ctx: &Context, client: &str, built: Built, validation: Validation) -> Result<Written, ToolError> {
@@ -721,7 +721,7 @@ pub fn update_championship_draft(
     let previous = overlay::load_championship(ctx.conn, id)
         .map_err(ToolError::internal)?
         .ok_or_else(|| ToolError::about("ChampionshipNotFound", id))?;
-    if !connector_may_edit(ctx.conn, &previous).map_err(ToolError::internal)? {
+    if !connector_may_edit(&previous) {
         return Err(ToolError::about("NotEditableByConnector", id));
     }
     let built = build(ctx.conn, &with_grid(ctx, input)?, Some(&previous))?;

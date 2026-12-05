@@ -23,7 +23,7 @@ pub struct ToolSpec {
     pub description: &'static str,
     pub schema: Value,
     /// Reads only. The writes are never destructive: they add a draft, or
-    /// rewrite one the connector made and the user has not touched (MCP§7).
+    /// rewrite a draft (MCP§7).
     pub read_only: bool,
 }
 
@@ -545,7 +545,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "update_championship_draft",
             title: "Rewrite a championship draft",
-            description: "Replaces a draft this connector created, as long as the user has not edited it since. Same format as create_championship_draft, plus the draft's id.",
+            description: "Replaces a championship that is still a draft, whoever made it. Same format as create_championship_draft, plus the draft's id.",
             schema: {
                 let mut s = draft;
                 s["properties"]["id"] = json!({ "type": "string", "description": "The draft's id." });
