@@ -354,7 +354,7 @@ mod tests {
         let layer = base.join("layer");
         std::fs::create_dir_all(layer.join("ai")).unwrap();
         std::fs::write(layer.join("ai").join("fast_lane.ai"), b"x").unwrap();
-        assert!(!stack_has_ai_line(&[track.clone()], ""), "the base alone has none");
+        assert!(!stack_has_ai_line(std::slice::from_ref(&track), ""), "the base alone has none");
         assert!(
             stack_has_ai_line(&[track, layer], ""),
             "the layer's line is laid in the game"
