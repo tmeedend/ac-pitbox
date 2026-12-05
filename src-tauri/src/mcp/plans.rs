@@ -22,6 +22,7 @@ use pitbox_weather::validate::{
 };
 use serde::{Deserialize, Serialize};
 
+use super::closest::closest_mods;
 use super::{short, short_opt, Context, ToolError};
 use crate::championship::library::AppLibrary;
 
@@ -108,7 +109,8 @@ fn weather_context(ctx: &Context, input: &PlanInput) -> Result<(WeatherContext, 
     let track = input.track_id.as_deref().filter(|t| !t.is_empty());
     if let Some(id) = track {
         let lib = AppLibrary::new(ctx.conn, ctx.cfg);
-        pitbox_championship::validate::Library::track(&lib, id).ok_or_else(|| ToolError::about("TrackMissing", id))?;
+        pitbox_championship::validate::Library::track(&lib, id)
+            .ok_or_else(|| ToolError::about("TrackMissing", id).closest(closest_mods(ctx.conn, &["Track"], id)))?;
     }
     let mut weather = crate::weather::context::collect_weather_context(ac, track.unwrap_or_default());
     if track.is_none() {

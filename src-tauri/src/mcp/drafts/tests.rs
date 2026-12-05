@@ -96,6 +96,26 @@ fn a_blocking_issue_saves_nothing() {
     assert!(overlay::list_teams(&conn).unwrap().is_empty(), "not even the new team");
 }
 
+/// MCP§5: a missing id comes back with what it is about — the entry
+/// counted from 1, as the assistant sent it — and the ids it most likely
+/// meant, so the assistant corrects itself instead of giving up.
+#[test]
+fn a_misspelt_car_comes_back_with_the_nearest_ids() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.entries[1].car_id = "ks_ferarri_488_gt3".into();
+    let written = run(&conn, |ctx| validate_championship(ctx, &p).unwrap());
+    let missing = written
+        .issues
+        .iter()
+        .find(|i| i.code == IssueCode::CarMissing)
+        .expect("the car is missing");
+    assert_eq!(missing.entry, Some(2), "the second entry sent");
+    assert_eq!(missing.closest, ["ks_ferrari_488_gt3"], "the car it meant");
+    let json = serde_json::to_value(missing).unwrap();
+    assert_eq!(json["code"], "car_missing", "the issue's own fields, flattened");
+}
+
 /// MCP§5: a draft the user touched is no longer the connector's — the
 /// rewrite is refused; untouched, it is accepted and a named round keeps its
 /// seed.

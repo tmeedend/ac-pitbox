@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use super::closest::closest_mods;
 use super::{short, Context, ToolError};
 use crate::championship::library::AppLibrary;
 
@@ -89,8 +90,9 @@ pub(super) fn opponents(
     let lib = AppLibrary::new(ctx.conn, ctx.cfg);
     list.iter()
         .map(|o| {
-            let car = pitbox_championship::validate::Library::car(&lib, &o.car_id)
-                .ok_or_else(|| ToolError::about("CarMissing", o.car_id.as_str()))?;
+            let car = pitbox_championship::validate::Library::car(&lib, &o.car_id).ok_or_else(|| {
+                ToolError::about("CarMissing", o.car_id.as_str()).closest(closest_mods(ctx.conn, &["Car"], &o.car_id))
+            })?;
             if car.showcase {
                 return Err(ToolError::about("CarInShowcase", o.car_id.as_str()));
             }

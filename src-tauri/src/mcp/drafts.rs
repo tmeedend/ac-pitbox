@@ -16,12 +16,14 @@ use std::collections::HashMap;
 use pitbox_championship::conditions::{resolve, ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Launch, Round, SeasonSettings, Team};
 use pitbox_championship::ruleset::{self, Ruleset, TeamScoring};
-use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
+use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::closest::{closest, closest_mods};
 use super::{short, Context, ToolError};
+use crate::championship::library::AppLibrary;
 use crate::championship::summary::{summary, Summary};
 use crate::championship::{self as champ, Places};
 use crate::overlay::{self, Proposal};
@@ -466,11 +468,80 @@ fn past_day(date: Option<&str>, today: chrono::NaiveDate) -> bool {
 
 // --- The three tools ---------------------------------------------------------------
 
+/// An issue as the assistant reads it (MCP§5): the round and entry counted
+/// from 1 in the order it sent them — the ids are Pit Box's —, the car of a
+/// missing livery, the track of a missing layout, and for an id the library
+/// does not have, the ones it most likely meant (`closest.rs`).
+#[derive(Debug, Clone, Serialize)]
+pub struct IssueOut {
+    #[serde(flatten)]
+    pub issue: ChampionshipIssue,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub round: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub car_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub track_id: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub closest: Vec<String>,
+}
+
+impl std::ops::Deref for IssueOut {
+    type Target = ChampionshipIssue;
+    fn deref(&self) -> &ChampionshipIssue {
+        &self.issue
+    }
+}
+
+/// The issues of a season, each with what it is about (see [`IssueOut`]).
+fn explain_issues(ctx: &Context, c: &Championship, issues: Vec<ChampionshipIssue>) -> Vec<IssueOut> {
+    let lib = AppLibrary::new(ctx.conn, ctx.cfg);
+    issues
+        .into_iter()
+        .map(|issue| {
+            let round = issue
+                .round_id
+                .as_ref()
+                .and_then(|id| c.rounds.iter().position(|r| &r.id == id));
+            let entry = issue
+                .entry_id
+                .as_ref()
+                .and_then(|id| c.entries.iter().position(|e| &e.id == id));
+            let track_id = round.map(|i| c.rounds[i].track_id.clone());
+            let car_id = entry.map(|i| c.entries[i].car_id.clone());
+            let subject = issue.subject.as_deref().unwrap_or_default();
+            let near = match issue.code {
+                IssueCode::CarMissing => closest_mods(ctx.conn, &["Car"], subject),
+                IssueCode::TrackMissing => closest_mods(ctx.conn, &["Track"], subject),
+                IssueCode::LayoutMissing => {
+                    let layouts = track_id.as_deref().and_then(|t| lib.track(t)).map(|t| t.layouts);
+                    closest(subject, layouts.iter().flatten().map(|l| (l.as_str(), None)))
+                }
+                IssueCode::SkinMissing => {
+                    let skins = car_id.as_deref().and_then(|c| lib.car(c)).map(|c| c.skins);
+                    closest(subject, skins.iter().flatten().map(|s| (s.as_str(), None)))
+                }
+                _ => Vec::new(),
+            };
+            IssueOut {
+                round: round.map(|i| i + 1),
+                entry: entry.map(|i| i + 1),
+                car_id,
+                track_id,
+                closest: near,
+                issue,
+            }
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Validation {
     /// A blocking issue refuses the creation (MCP§5).
     pub blocking: bool,
-    pub issues: Vec<ChampionshipIssue>,
+    pub issues: Vec<IssueOut>,
     /// The season in a few figures, for the assistant to say back (MCP§5).
     pub summary: Summary,
 }
@@ -515,7 +586,7 @@ fn check(ctx: &Context, built: &Built) -> Result<Validation, ToolError> {
     let today = chrono::Local::now().date_naive();
     Ok(Validation {
         blocking: issues.iter().any(|i| refuses(i, &built.champ, &built.sources)),
-        issues,
+        issues: explain_issues(ctx, &built.champ, issues),
         summary: summary(&built.champ, &timelines, &places, today),
     })
 }
@@ -528,7 +599,7 @@ pub fn validate_championship(ctx: &Context, input: &DraftInput) -> Result<Valida
 pub struct Written {
     /// `None` when a blocking issue refused the write: nothing was saved.
     pub id: Option<String>,
-    pub issues: Vec<ChampionshipIssue>,
+    pub issues: Vec<IssueOut>,
     pub summary: Summary,
     pub created_teams: Vec<String>,
     pub created_ruleset: Option<String>,

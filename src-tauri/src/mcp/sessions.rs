@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use super::closest::{closest, closest_mods};
 use super::grids::{self, GridWarning, OpponentInput};
 use super::{short, Context, ToolError};
 use crate::championship::library::AppLibrary;
@@ -95,9 +96,9 @@ fn car_and_track(
     warnings: &mut Vec<GridWarning>,
 ) -> Result<(Option<String>, Option<String>, bool), ToolError> {
     let lib = AppLibrary::new(ctx.conn, ctx.cfg);
-    let car = lib
-        .car(&input.car_id)
-        .ok_or_else(|| ToolError::about("CarMissing", input.car_id.as_str()))?;
+    let car = lib.car(&input.car_id).ok_or_else(|| {
+        ToolError::about("CarMissing", input.car_id.as_str()).closest(closest_mods(ctx.conn, &["Car"], &input.car_id))
+    })?;
     if car.showcase {
         return Err(ToolError::about("CarInShowcase", input.car_id.as_str()));
     }
@@ -111,16 +112,21 @@ fn car_and_track(
         }
         found.then(|| s.to_string())
     });
-    let track = lib
-        .track(&input.track_id)
-        .ok_or_else(|| ToolError::about("TrackMissing", input.track_id.as_str()))?;
+    let track = lib.track(&input.track_id).ok_or_else(|| {
+        ToolError::about("TrackMissing", input.track_id.as_str()).closest(closest_mods(
+            ctx.conn,
+            &["Track"],
+            &input.track_id,
+        ))
+    })?;
     if track.showcase {
         return Err(ToolError::about("TrackInShowcase", input.track_id.as_str()));
     }
     let layout = input.track_layout.clone().filter(|l| !l.is_empty());
     if let Some(l) = &layout {
         if !track.layouts.iter().any(|x| x.eq_ignore_ascii_case(l)) {
-            return Err(ToolError::about("LayoutMissing", l.as_str()));
+            let near = closest(l, track.layouts.iter().map(|x| (x.as_str(), None)));
+            return Err(ToolError::about("LayoutMissing", l.as_str()).closest(near));
         }
     }
     // A track with layouts and none chosen runs its first (CHAMP§13).

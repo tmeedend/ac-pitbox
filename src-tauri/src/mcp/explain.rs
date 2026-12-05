@@ -16,6 +16,7 @@ use pitbox_catalog::rules::Rule;
 use serde::{Deserialize, Serialize};
 
 use super::classification::{families_of, family_tags_of, forced_categories, load, same, Loaded};
+use super::closest::closest_mods;
 use super::{short, short_opt, Context, Page, PageRequest, ToolError};
 use crate::overlay;
 use crate::rule_overlay::RowView;
@@ -153,7 +154,9 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
     let loaded = load(ctx);
     let m = overlay::get_mod(ctx.conn, id)
         .map_err(ToolError::internal)?
-        .ok_or_else(|| ToolError::about("UnknownId", short(id)))?;
+        .ok_or_else(|| {
+            ToolError::about("UnknownId", short(id)).closest(closest_mods(ctx.conn, &["Car", "Track"], id))
+        })?;
     let is_car = m.kind == "Car";
     let forced = forced_categories(ctx)?;
     let forced = forced.get(&m.id_interne).map(String::as_str);

@@ -232,6 +232,14 @@ second format à maintenir.
   La force des IA compte comme choisie quand chaque adversaire a la sienne,
   et les adversaires d'une grille enregistrée sont un choix de
   l'utilisateur. La température ne se signale jamais : elle suit la météo.
+- **Une erreur propose une solution.** Un identifiant que la bibliothèque
+  n'a pas — voiture, circuit, layout, livrée, ou un mod pour
+  `explain_classification` — revient avec les trois identifiants les plus
+  proches (`closest`), comparés sur l'identifiant et sur le nom affiché ;
+  rien quand aucun n'est assez proche, plutôt que du bruit. Une anomalie de
+  championnat dit aussi de quoi elle parle dans l'ordre où l'IA l'a envoyée :
+  la manche et l'engagé comptés à partir de 1 (les identifiants sont ceux de
+  Pit Box), la voiture d'une livrée absente, le circuit d'un layout absent.
 - **Un championnat se résume.** Les trois outils de championnat rendent un
   `summary`, que les consignes font répéter à l'utilisateur en une phrase :
   le nombre de manches, le temps de jeu (toutes les séances, la course

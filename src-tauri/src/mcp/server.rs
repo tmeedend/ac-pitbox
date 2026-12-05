@@ -91,7 +91,8 @@ const INSTRUCTIONS: &str = "Pit Box is the user's Assetto Corsa mod manager. \
 Read what is installed with the search and list tools, then propose a championship \
 with create_championship_draft. It is saved as a draft that the user reviews and \
 starts in Pit Box; validate_championship checks a proposal without saving it. \
-Only reference ids the tools returned.\n\n\
+Only reference ids the tools returned; an id Pit Box does not know comes back with the \
+nearest ones it has in `closest`.\n\n\
 A championship is worth a question first: before drafting one, ask the user, in one \
 short message, what their request leaves open and would change the season: race length \
 (the real distance, or a fraction of it), weather (the real weather of each round's date, \

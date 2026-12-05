@@ -17,6 +17,7 @@ use pitbox_weather::plan::{PlanContent, PlanOrigin, WeatherIntent};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::closest::closest;
 use super::{short, short_opt, Context, Page, PageRequest, ToolError};
 use crate::championship::library::AppLibrary;
 use crate::overlay::{self, ModRow};
@@ -243,10 +244,20 @@ pub struct CarDetail {
 }
 
 fn find_mod(ctx: &Context, id: &str, kind: &str) -> Result<ModRow, ToolError> {
-    mods(ctx)?
-        .into_iter()
-        .find(|m| m.kind == kind && m.id_interne.eq_ignore_ascii_case(id))
-        .ok_or_else(|| ToolError::about(if kind == "Car" { "CarMissing" } else { "TrackMissing" }, id))
+    let mut mods = mods(ctx)?;
+    if let Some(i) = mods
+        .iter()
+        .position(|m| m.kind == kind && m.id_interne.eq_ignore_ascii_case(id))
+    {
+        return Ok(mods.swap_remove(i));
+    }
+    let near = closest(
+        id,
+        mods.iter()
+            .filter(|m| m.kind == kind)
+            .map(|m| (m.id_interne.as_str(), m.display_name.as_deref())),
+    );
+    Err(ToolError::about(if kind == "Car" { "CarMissing" } else { "TrackMissing" }, id).closest(near))
 }
 
 pub fn get_car(ctx: &Context, id: &str) -> Result<CarDetail, ToolError> {

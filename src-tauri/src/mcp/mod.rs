@@ -25,6 +25,7 @@
 
 pub mod catalog;
 pub mod classification;
+pub mod closest;
 pub mod defaulted;
 pub mod drafts;
 pub mod explain;
@@ -70,18 +71,32 @@ pub struct ToolError {
     pub code: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subject: Option<String>,
+    /// For an id the library does not have: the ones it most likely meant
+    /// (`closest.rs`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub closest: Vec<String>,
 }
 
 impl ToolError {
     pub fn new(code: &'static str) -> Self {
-        Self { code, subject: None }
+        Self {
+            code,
+            subject: None,
+            closest: Vec::new(),
+        }
     }
 
     pub fn about(code: &'static str, subject: impl Into<String>) -> Self {
         Self {
-            code,
             subject: Some(subject.into()),
+            ..Self::new(code)
         }
+    }
+
+    /// The same refusal, with the ids nearest to its subject.
+    pub fn closest(mut self, ids: Vec<String>) -> Self {
+        self.closest = ids;
+        self
     }
 
     /// The base or a file failed: a diagnostic, kept raw (CLAUDE.md, errors).
