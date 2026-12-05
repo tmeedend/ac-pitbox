@@ -488,8 +488,13 @@ const CONDITIONS: [&str; 11] = [
 /// its default. Said back so a default never passes for a choice.
 pub fn defaulted(raw: &Value) -> Vec<&'static str> {
     fn note(set: &mut HashSet<&'static str>, overrides: &Value) {
-        let keys = overrides.as_object().into_iter().flat_map(|m| m.keys());
-        set.extend(keys.filter_map(|k| CONDITIONS.into_iter().find(|c| c == k)));
+        // A key sent as `null` is a condition left to the default, not a choice.
+        let keys = overrides
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(_, v)| !v.is_null());
+        set.extend(keys.filter_map(|(k, _)| CONDITIONS.into_iter().find(|c| c == k)));
     }
     let mut set = HashSet::new();
     let settings = &raw["settings"];
@@ -516,18 +521,22 @@ pub fn defaulted(raw: &Value) -> Vec<&'static str> {
         }
     }
     let mut out: Vec<&'static str> = CONDITIONS.into_iter().filter(|c| !set.contains(c)).collect();
-    if settings["ai_level"].is_null() {
+    // The opponents the proposal wrote; a saved grid's were chosen by the user.
+    let opponents: Vec<&Value> = raw["entries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["is_player"] != true)
+        .collect();
+    let each_has_level = opponents.iter().all(|e| !e["ai_level"].is_null());
+    let has_opponents = !opponents.is_empty() || !raw["grid"].is_null();
+    if settings["ai_level"].is_null() && !(each_has_level && has_opponents) {
         out.push("ai_level");
     }
     if raw["ruleset_id"].is_null() && raw["ruleset"].is_null() {
         out.push("ruleset");
     }
-    if raw["entries"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|e| e["is_player"] != true && e["skin"].is_null())
-    {
+    if opponents.iter().any(|e| e["skin"].is_null()) {
         out.push("skin");
     }
     out
