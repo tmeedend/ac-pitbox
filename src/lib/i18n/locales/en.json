@@ -4128,6 +4128,12 @@
       "you": "you: P{n} · {points} pts (+{gained})",
       "openRound": "Open the round"
     },
+    "incidents": {
+      "title": "Incidents",
+      "moment": "{session} · lap {lap} · {time}",
+      "contact": "{a} and {b} touched",
+      "penalize": "Penalize {driver}…"
+    },
     "import": {
       "title": "Imported: {name}",
       "draft": "The championship is a draft: settle what is listed here, then start the season.",

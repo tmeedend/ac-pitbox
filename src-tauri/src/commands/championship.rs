@@ -324,9 +324,14 @@ pub async fn championship_launch_setup(
 /// What the result screen adds when the session was a championship's
 /// (CHAMP§14.4); `None` otherwise.
 #[tauri::command]
-pub fn championship_return(db: State<Db>, launch_id: i64) -> Result<Option<championship::ReturnView>, String> {
+pub fn championship_return(
+    app: AppHandle,
+    db: State<Db>,
+    launch_id: i64,
+) -> Result<Option<championship::ReturnView>, String> {
+    let dir = crate::rules::config_dir(&app)?;
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    championship::return_view(&conn, launch_id)
+    championship::return_view(&conn, &dir, launch_id)
 }
 
 /// A new entry list from the library (CHAMP§7.1). Reads every car's
@@ -365,20 +370,14 @@ pub fn championship_template(template: Template) -> Vec<LaunchSpec> {
     template.launches()
 }
 
-/// Hooked on the game watch (`startup.rs`), called on every change and once
-/// at startup: when the game is not running, the referee's journal is filed
-/// away and its app unlinked (DISC§6). On its own thread, off the watch.
-pub fn on_game_running(app: &AppHandle, running: bool) {
-    if running {
+/// The game has closed, or Pit Box starts: the referee's journal is filed
+/// away and judged, and its app unlinked (DISC§6). Called by the end of a
+/// session (`sessionlog`) before the window hears of it, so the result
+/// screen finds the penalties.
+pub(crate) fn settle_referee(app: &AppHandle, conn: &rusqlite::Connection) {
+    let ac = crate::config::load(app).ac_install_path;
+    let (Some(ac), Some(docs), Ok(dir)) = (ac, crate::media::documents_ac_dir(), crate::rules::config_dir(app)) else {
         return;
-    }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let ac = crate::config::load(&app).ac_install_path;
-        let (Some(ac), Some(docs), Ok(dir)) = (ac, crate::media::documents_ac_dir(), crate::rules::config_dir(&app))
-        else {
-            return;
-        };
-        championship::referee::finish(&ac, &docs, &dir);
-    });
+    };
+    championship::referee::finish(conn, &ac, &docs, &dir);
 }

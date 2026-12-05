@@ -7,7 +7,7 @@
   import { fmtLap } from "$lib/results/returnView";
   import { deletePenalty, type ChampionshipView, type Round, type ScoredSession } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
-  import { PENALTY_KEYS, SESSION_KEYS } from "$lib/championship/labels";
+  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason } from "$lib/championship/labels";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
   import PenaltyDialog from "./PenaltyDialog.svelte";
 
@@ -71,7 +71,7 @@
               {driverOf(car.entry_id)}
               {#each penaltiesOf(s, car.entry_id) as p (p.id)}
                 <div class="pen mono">
-                  {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {p.reason}{/if}
+                  {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if}
                   <button class="x" type="button" title={t("championship.penalty.remove")} onclick={() => void removePenalty(p.id)}
                     >✕</button
                   >

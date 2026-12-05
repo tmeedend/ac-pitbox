@@ -95,6 +95,9 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
     let app = app.clone();
     let started = GAME_STARTED_AT.swap(0, Ordering::SeqCst);
     std::thread::spawn(move || {
+        // The referee's journal first: the round's penalties are there when
+        // the window hears the session ended (DISC§6).
+        with_db(&app, &mut |conn| super::championship::settle_referee(&app, conn));
         if started == 0 {
             // Startup: a launch left open belongs to a game closed while Pit
             // Box was not there; it ends, unannounced.

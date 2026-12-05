@@ -5,7 +5,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
-  import { PENALTY_KEYS } from "$lib/championship/labels";
+  import { PENALTY_KEYS, penaltyReason } from "$lib/championship/labels";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
 
   let { view }: { view: ChampionshipView } = $props();
@@ -48,7 +48,7 @@
                 {name(d.entry_id)}{#if team}<span class="sub"> {team.name}</span>{/if}
                 {#each d.penalties as p (p.id)}
                   <div class="pen mono">
-                    {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {p.reason}{/if} · {roundTag(
+                    {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if} · {roundTag(
                       roundIndex(p.round_id),
                     )}
                   </div>

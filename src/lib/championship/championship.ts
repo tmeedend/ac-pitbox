@@ -478,6 +478,21 @@ export interface ReturnView {
   /** This launch ends the season: the Title music plays (CHAMP§14.6). */
   finished: boolean;
   music: unknown | null;
+  /** The contacts the Pit Box app noted (DISC§7.3). */
+  incidents: Incident[];
+  /** This launch's penalties, automatic or not. */
+  penalties: Penalty[];
+}
+
+/** A contact between two cars, noted by the Pit Box app (DISC§7.3). */
+export interface Incident {
+  session: number;
+  kind: SessionKind;
+  lap: number;
+  time_ms: number;
+  /** The car that noted it, then the car it touched. */
+  entries: [string, string];
+  speed_kmh: number;
 }
 
 export type PoolMode =

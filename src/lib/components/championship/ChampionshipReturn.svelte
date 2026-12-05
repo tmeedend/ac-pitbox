@@ -1,10 +1,15 @@
 <script lang="ts">
   // What the result screen adds after a championship launch (CHAMP§14.4):
   // the points it gave, the standings before and after, and the way to the
-  // round — where penalties are added, line by line.
+  // round — where penalties are added, line by line. Then the incidents the
+  // Pit Box app noted and the penalties it gave (DISC§7.3).
   import { t } from "$lib/i18n/index.svelte";
   import { openInSection } from "$lib/shell/nav.svelte";
-  import { championshipReturn, type ReturnView } from "$lib/championship/championship";
+  import { championshipReturn, deletePenalty, type Incident, type ReturnView } from "$lib/championship/championship";
+  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason } from "$lib/championship/labels";
+  import { penaltyValue } from "$lib/championship/standingsView";
+  import { fmtDuration } from "$lib/format";
+  import PenaltyDialog from "./PenaltyDialog.svelte";
   import { roundTag } from "$lib/championship/edit";
   import { moves } from "$lib/championship/standingsView";
   import { afterShell, sourcesOf } from "$lib/championship/music";
@@ -49,6 +54,29 @@
     return view.drivers[entryId] || entryId;
   }
 
+  let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
+
+  async function reload() {
+    view = await championshipReturn(launchId);
+  }
+
+  async function cancel(id: string) {
+    try {
+      await deletePenalty(id);
+      await reload();
+    } catch (e) {
+      console.warn("penalty not removed", e);
+    }
+  }
+
+  function moment(i: Incident): string {
+    return t("championship.incidents.moment", {
+      session: t(SESSION_KEYS[i.kind]),
+      lap: i.lap + 1,
+      time: fmtDuration(i.time_ms / 1000),
+    });
+  }
+
   function openRound() {
     if (view) void openInSection("championships", view.championship_id, view.round_id);
   }
@@ -83,6 +111,56 @@
       <button class="btn" type="button" onclick={openRound}>{t("championship.return.openRound")}</button>
     </div>
   </section>
+
+  {#if view.incidents.length > 0 || view.penalties.length > 0}
+    <section class="blk">
+      <div class="blk-h">
+        <span class="blk-t">{t("championship.incidents.title")}</span>
+        <span class="blk-n">{view.incidents.length + view.penalties.length}</span>
+      </div>
+      <div class="blk-b">
+        {#each view.penalties as p (p.id)}
+          <div class="row">
+            <span class="what">
+              {name(p.entry_id)} · {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if}
+            </span>
+            <button class="btn" type="button" onclick={() => void cancel(p.id)}>{t("championship.penalty.remove")}</button>
+          </div>
+        {/each}
+        {#each view.incidents as i, k (k)}
+          <div class="row">
+            <span class="what">
+              <span class="mono when">{moment(i)}</span>
+              {t("championship.incidents.contact", { a: name(i.entries[0]), b: name(i.entries[1]) })}
+            </span>
+            {#each i.entries as entry (entry)}
+              <button class="btn" type="button" onclick={() => (penalizing = { incident: i, entry })}>
+                {t("championship.incidents.penalize", { driver: name(entry) })}
+              </button>
+            {/each}
+          </div>
+        {/each}
+      </div>
+    </section>
+  {/if}
+{/if}
+
+{#if view && penalizing}
+  {@const p = penalizing}
+  <PenaltyDialog
+    championshipId={view.championship_id}
+    entryId={p.entry}
+    driver={name(p.entry)}
+    roundId={view.round_id}
+    launch={view.launch}
+    session={p.incident.session}
+    sessionLabel={moment(p.incident)}
+    onclose={() => (penalizing = null)}
+    ondone={() => {
+      penalizing = null;
+      void reload();
+    }}
+  />
 {/if}
 
 <style>
@@ -115,6 +193,22 @@
   }
   .gained {
     color: var(--green);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .what {
+    flex: 1;
+    color: var(--txt2);
+  }
+  .when {
+    color: var(--muted);
+    margin-right: 6px;
   }
   tr.me td {
     background: var(--rosso-dim);

@@ -9,6 +9,7 @@ import type {
   GridRule,
   IssueCode,
   Judged,
+  Penalty,
   PenaltyKind,
   PoolMode,
   Recommended,
@@ -181,6 +182,24 @@ export const JUDGED_KEYS: Record<keyof Judged, string> = {
   drs_one_second: "disciplines.judged.drsOneSecond",
   pit_lane_speed: "disciplines.judged.pitLaneSpeed",
 };
+
+/** The rule an automatic penalty was given for (DISC§6), by the id the
+ * referee stores as its reason. */
+const RULE_KEYS: Record<string, string> = {
+  track_limits: JUDGED_KEYS.track_limits,
+  jump_start: JUDGED_KEYS.jump_start,
+  pit_lane_speed: JUDGED_KEYS.pit_lane_speed,
+  refuelling: JUDGED_KEYS.refuelling_banned,
+  tyre_change: JUDGED_KEYS.tyre_change_banned,
+  two_dry_compounds: JUDGED_KEYS.two_dry_compounds,
+};
+
+/** A penalty's reason as shown: the rule's name for an automatic one, the
+ * player's words otherwise. */
+export function penaltyReason(p: Penalty): string {
+  const key = p.source === "auto" ? RULE_KEYS[p.reason] : undefined;
+  return key ? t(key) : p.reason;
+}
 
 /** What a season had that Pit Box does not judge (DISC§10). */
 export const UNJUDGED_KEYS: Record<string, string> = {

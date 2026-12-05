@@ -4128,6 +4128,12 @@
       "you": "vous : P{n} · {points} pts (+{gained})",
       "openRound": "Ouvrir la manche"
     },
+    "incidents": {
+      "title": "Incidents",
+      "moment": "{session} · tour {lap} · {time}",
+      "contact": "{a} et {b} se sont touchés",
+      "penalize": "Sanctionner {driver}…"
+    },
     "import": {
       "title": "Importé : {name}",
       "draft": "Le championnat est un brouillon : règle ce qui est listé ici, puis lance la saison.",

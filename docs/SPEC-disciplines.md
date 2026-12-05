@@ -170,13 +170,21 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
-| Limites de piste | compte les sorties (roues hors de la zone autorisée), avertit, puis applique la sanction du règlement (temps ajouté, drive-through), sans ralentissement imposé | pendant, puis cumul au retour |
-| Faux départ | mesure l'avance au départ et applique la sanction de la saison : drive-through jusqu'en 2019, graduée selon l'avance ensuite | pendant |
-| DRS | ne l'autorise qu'à moins d'une seconde au point de détection, après les premiers tours, sur piste sèche, pour le joueur et les IA | pendant |
-| Ravitaillement, changement de pneus interdits | détecte l'ajout d'essence ou le changement de pneus au stand | pendant |
-| Composés obligatoires | note les composés utilisés | jugé au retour |
-| Vitesse dans la voie des stands | mesure la vitesse dans la voie | pendant |
+| Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
+| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà | pendant, ou temps ajouté au retour |
+| DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
+| Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
+| Changement de pneus interdit | relève le changement de gomme au stand : un drive-through en temps (20 s) | au retour |
+| Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; une seule gomme, sur piste restée sèche, disqualifie | au retour |
+| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
+
+**Un drive-through** se purge au passage suivant dans la voie des stands : le
+joueur le reçoit du jeu, une IA est appelée à s'arrêter. Non purgé à la fin de
+la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
+qualification seule et sa course d'un tour ne le sont pas. **Les sanctions
+jugées au retour sont des pénalités automatiques** de la manche, remplacées si
+le lancement est recouru ; celles du joueur restent.
 
 **L'accès à la physique se vérifie au démarrage de l'app** (`physics.allowed()`),
 et l'app dit à l'écran quand il est refusé. Un jeu sans CSP, sous un règlement
@@ -215,13 +223,16 @@ transposition des résultats retenus (§4.1).
 
 ### 7.3 Les incidents
 
-Sur l'écran de résultat d'une manche, un bloc *Incidents* au-dessus du tableau
-de chaque session : le moment (tour, temps de course), les pilotes en cause, le
-type, la règle concernée en une ligne avec un lien vers la fiche. Les pénalités
-posées par l'app ou au retour y figurent aussi.
+Sur l'écran de résultat d'une manche, sous le bloc du championnat, un bloc
+*Incidents* : les pénalités du lancement, une automatique nommée par sa règle,
+puis les contacts entre deux voitures que l'app a notés, avec leur moment
+(session, tour, temps) et les deux pilotes. Un contact noté par les deux
+voitures n'en fait qu'un. Les contacts avec le décor n'y sont pas.
 
-Gestes : « Revoir » (§6) ; « Sanctionner… », la boîte de pénalité existante,
-pré-remplie ; « Sans suite » ; annuler une pénalité automatique.
+Gestes : « Sanctionner… » pour chacun des deux pilotes, la boîte de pénalité
+existante sur la session du contact ; retirer une pénalité, automatique ou non.
+Partout ailleurs (manche, classement), une pénalité automatique porte le nom de
+sa règle comme motif.
 
 ### 7.4 Ce qui manque
 

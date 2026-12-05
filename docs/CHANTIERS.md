@@ -56,7 +56,22 @@ de reprendre. En cas d'écart, la spec fait foi.
       `physics.setCarDRS` est le repli), l'essence et le composé se lisent-ils
       au stand, les contacts sont-ils relevés ; puis la version minimale de
       CSP, fixée d'après cet essai (seule l'absence est signalée aujourd'hui) ;
-      le lot 5b et le lot 6 ; la
+      le lot 5b et le lot 6 sont faits (`crates/championship/src/stewarding.rs`
+      pour les sanctions et le jugement au retour, testés ; l'app Lua arbitre
+      en course ; le journal est jugé dans le fil de fin de session, avant que
+      la fenêtre l'apprenne, pour que l'écran de résultat trouve les
+      pénalités ; bloc Incidents sur l'écran de résultat) — **rien n'en est
+      vu en jeu**. À vérifier en plus des quatre points : la pénalité
+      « MandatoryPits » de CSP tient-elle alors que les pénalités d'AC sont
+      coupées, l'IA appelée par `setAIPitStopRequest` s'arrête-t-elle (et
+      change-t-elle de pneus, ce qui la pénaliserait), `setCarFuel` à la
+      sortie des stands, le faux départ (AC immobilise-t-il les voitures
+      avant le feu ?), l'écart DRS mesuré à l'ouverture plutôt qu'au point de
+      détection, que l'API ne donne pas, et `physics.allowCarDRS` (déprécié).
+      Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
+      « Sans suite » (il faudrait garder la décision), le lien vers la fiche
+      du règlement, et les pénalités de qualification (limites de piste :
+      tour annulé) ; la
       longueur de course en fraction de la distance de référence (il faut la
       longueur du circuit au lancement et à la validation) ; et l'essai en
       jeu d'une qualification seule : le `race_out.json` écrit quand on

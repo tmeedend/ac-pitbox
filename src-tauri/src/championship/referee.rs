@@ -1,19 +1,26 @@
 //! The Pit Box app in the game (DISC§6): linked for a championship launch
-//! whose ruleset judges something, it keeps a journal of the session that
-//! Pit Box files away when the game closes. Never a prerequisite: a launch
-//! goes ahead without it, and every failure here is logged, not raised.
+//! whose ruleset judges something, it enforces what it can during the race
+//! and keeps a journal of the session. When the game closes, Pit Box files
+//! the journal away, judges what needs the whole race (`stewarding`), and the
+//! result screen lists the incidents (DISC§7.3). Never a prerequisite: a
+//! launch goes ahead without the app, and every failure here is logged.
 //!
-//! The journal is kept as the app wrote it, under
-//! `<data>/referee/journals/<championship>/`: what it holds is read by the
-//! judging on the way back (DISC§7.3), not yet written.
+//! The journals are kept as the app wrote them, under
+//! `<data>/referee/journals/<championship>/<round>-<launch>-<time>.json`.
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
+use pitbox_championship::format::SessionKind;
+use pitbox_championship::model::{Penalty, PenaltySource};
 use pitbox_championship::ruleset::Judged;
+use pitbox_championship::stewarding::{self, Event, Fact, Sanctions};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
-use serde::Serialize;
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
 
 use crate::luaapp::LuaApp;
+use crate::overlay;
 
 const APP: LuaApp = LuaApp {
     id: "pitbox_referee",
@@ -32,13 +39,29 @@ const APP: LuaApp = LuaApp {
     taken: "apps/lua/pitbox_referee is not Pit Box's",
 };
 
-/// What the app is told of the session it watches.
-#[derive(Debug, Clone, Serialize)]
+/// Two contacts of the same pair this close are one incident: each car
+/// notes the touch.
+const SAME_CONTACT_MS: u64 = 1000;
+
+/// What the app is told of the session it watches. The app copies it into
+/// its journal, which is thereby read back on its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Job {
     pub championship_id: String,
     pub round_id: String,
     pub launch: usize,
-    pub judged: Judged,
+    /// Entry ids by the game's car index: the player first.
+    pub entries: Vec<String>,
+    /// The championship session each of the game's sessions stands for.
+    pub sessions: Vec<(SessionKind, usize)>,
+    pub sanctions: Sanctions,
+}
+
+#[derive(Debug, Deserialize)]
+struct Journal {
+    job: Job,
+    #[serde(default)]
+    events: Vec<Event>,
 }
 
 /// Whether a ruleset gives the app anything to watch.
@@ -66,12 +89,12 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
 
 /// Before a round's launch: the app linked when its ruleset judges something.
 /// Best-effort, logged: the race runs without it.
-pub fn before_launch(conn: &rusqlite::Connection, ac: &Path, data_dir: &Path, detail: &super::launch::LaunchDetail) {
+pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &super::launch::LaunchDetail) {
     let Ok(champ) = super::load(conn, &detail.championship_id) else {
         return;
     };
-    let judged = super::ruleset_of(conn, &champ.ruleset_id).judged;
-    if !needed(&judged) {
+    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    if !needed(&ruleset.judged) {
         return;
     }
     let Some(docs) = crate::media::documents_ac_dir() else {
@@ -82,27 +105,163 @@ pub fn before_launch(conn: &rusqlite::Connection, ac: &Path, data_dir: &Path, de
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
         launch: detail.launch,
-        judged,
+        entries: detail.entries.clone(),
+        sessions: detail.sessions.clone(),
+        sanctions: stewarding::sanctions(&ruleset.judged, ruleset.season),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
     }
 }
 
-/// The game has closed (or Pit Box starts): the journal is filed away and the
-/// app unlinked, so a game started by hand afterwards does not carry it.
-pub fn finish(ac: &Path, ac_documents: &Path, data_dir: &Path) {
-    file_journal(ac_documents, data_dir);
+/// The game has closed (or Pit Box starts): the journal is filed away, the
+/// app unlinked so a game started by hand afterwards does not carry it, and
+/// the race judged on the facts noted.
+pub fn finish(conn: &Connection, ac: &Path, ac_documents: &Path, data_dir: &Path) {
+    let filed = file_journal(ac_documents, data_dir);
     APP.uninstall(ac, ac_documents);
+    if let Some(path) = filed {
+        if let Err(e) = judge_journal(conn, &path) {
+            log::warn!("referee: journal {} not judged ({e})", path.display());
+        }
+    }
 }
+
+fn read_journal(path: &Path) -> Result<Journal, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+/// The sanctions of a journal, as automatic penalties of its launch. They
+/// replace the automatic ones of an earlier run of the launch; the ones the
+/// player added by hand stay.
+fn judge_journal(conn: &Connection, path: &Path) -> Result<(), String> {
+    let journal = read_journal(path)?;
+    let job = &journal.job;
+    let verdicts = stewarding::judge(&job.sanctions, &job.sessions, &journal.events);
+    let earlier = overlay::list_championship_penalties(conn, &job.championship_id).map_err(|e| e.to_string())?;
+    let now = super::now();
+    overlay::in_savepoint(conn, || {
+        for p in earlier
+            .iter()
+            .filter(|p| p.source == PenaltySource::Auto && p.round_id == job.round_id && p.launch == job.launch)
+        {
+            overlay::delete_championship_penalty(conn, &p.id)?;
+        }
+        for v in &verdicts {
+            let Some(entry_id) = job.entries.get(v.car) else {
+                log::warn!("referee: car {} matches no entry", v.car);
+                continue;
+            };
+            let penalty = Penalty {
+                id: super::new_id("pen"),
+                entry_id: entry_id.clone(),
+                round_id: job.round_id.clone(),
+                launch: job.launch,
+                session: v.session,
+                kind: v.kind,
+                // The rule's id: the screens say it in words.
+                reason: rule_id(v.rule),
+                source: PenaltySource::Auto,
+            };
+            overlay::insert_championship_penalty(conn, &job.championship_id, &penalty, &now)?;
+        }
+        Ok(())
+    })
+    .map_err(|e| e.to_string())
+}
+
+fn rule_id(rule: stewarding::Rule) -> String {
+    serde_json::to_value(rule)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// A contact between two cars, for the result screen to show and the player
+/// to judge (DISC§7.3).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Incident {
+    pub session: usize,
+    pub kind: SessionKind,
+    pub lap: u32,
+    pub time_ms: u64,
+    /// The car that noted it, then the car it touched.
+    pub entries: [String; 2],
+    pub speed_kmh: f64,
+}
+
+/// The incidents of a launch's latest journal, if it has one.
+pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, launch: usize) -> Vec<Incident> {
+    let dir = data_dir.join("referee").join("journals").join(championship_id);
+    let prefix = format!("{round_id}-{launch}-");
+    let latest = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with(&prefix) && n.ends_with(".json"))
+        .max();
+    let Some(name) = latest else {
+        return Vec::new();
+    };
+    match read_journal(&dir.join(&name)) {
+        Ok(j) => contacts(&j.job, &j.events),
+        Err(e) => {
+            log::warn!("referee: journal {name} unreadable ({e})");
+            Vec::new()
+        }
+    }
+}
+
+fn contacts(job: &Job, events: &[Event]) -> Vec<Incident> {
+    let mut out: Vec<Incident> = Vec::new();
+    let mut seen: Vec<(usize, usize, usize, u64)> = Vec::new();
+    for e in events {
+        let Fact::Contact {
+            with: Some(other),
+            speed_kmh,
+        } = e.fact
+        else {
+            continue;
+        };
+        let Some(&(kind, session)) = job.sessions.get(e.session) else {
+            continue;
+        };
+        let pair = (e.car.min(other), e.car.max(other));
+        if seen
+            .iter()
+            .any(|&(s, a, b, t)| s == e.session && (a, b) == pair && e.time_ms.abs_diff(t) < SAME_CONTACT_MS)
+        {
+            continue;
+        }
+        seen.push((e.session, pair.0, pair.1, e.time_ms));
+        let (Some(a), Some(b)) = (job.entries.get(e.car), job.entries.get(other)) else {
+            continue;
+        };
+        out.push(Incident {
+            session,
+            kind,
+            lap: e.lap,
+            time_ms: e.time_ms,
+            entries: [a.clone(), b.clone()],
+            speed_kmh,
+        });
+    }
+    out
+}
+
+/// One filing at a time: the game watch and a launch may both reach for it.
+static FILING: Mutex<()> = Mutex::new(());
 
 /// Moves the app's journal, if any, to Pit Box's data, named after its
 /// championship, round and launch.
 fn file_journal(ac_documents: &Path, data_dir: &Path) -> Option<PathBuf> {
+    let _one = FILING.lock().unwrap_or_else(|e| e.into_inner());
     let from = APP.work(ac_documents).join("journal.json");
     let text = std::fs::read_to_string(&from).ok()?;
     let head: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-    let field = |k: &str| match &head[k] {
+    let field = |k: &str| match &head["job"][k] {
         serde_json::Value::String(s) => s.clone(),
         serde_json::Value::Number(n) => n.to_string(),
         _ => "unknown".into(),
@@ -129,25 +288,58 @@ fn file_journal(ac_documents: &Path, data_dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pitbox_championship::model::PenaltyKind;
 
     fn job() -> Job {
         Job {
             championship_id: "ch1".into(),
             round_id: "r1".into(),
             launch: 0,
-            judged: Judged {
-                drs_one_second: true,
-                ..Judged::default()
-            },
+            entries: vec!["me".into(), "ai1".into(), "ai2".into()],
+            sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
+            sanctions: stewarding::sanctions(
+                &Judged {
+                    track_limits: true,
+                    drs_one_second: true,
+                    ..Judged::default()
+                },
+                Some(2024),
+            ),
         }
     }
 
+    fn journal(events: &str) -> String {
+        format!(
+            r#"{{"job":{},"events":{events}}}"#,
+            serde_json::to_string(&job()).unwrap()
+        )
+    }
+
+    fn champ_with_penalty(conn: &Connection) {
+        let mut c = super::super::create(conn, "Season").unwrap();
+        c.id = "ch1".into();
+        overlay::save_championship(conn, &c, "t").unwrap();
+        let manual = Penalty {
+            id: "pen-manual".into(),
+            entry_id: "ai1".into(),
+            round_id: "r1".into(),
+            launch: 0,
+            session: 2,
+            kind: PenaltyKind::TimeAdded { seconds: 3 },
+            reason: "by hand".into(),
+            source: PenaltySource::Manual,
+        };
+        overlay::insert_championship_penalty(conn, "ch1", &manual, "t").unwrap();
+    }
+
     /// DISC§6: the app is linked for the session only, with its job; when the
-    /// game closes, the journal goes to Pit Box's data and nothing stays in
-    /// the game's folder.
+    /// game closes, the journal goes to Pit Box's data, nothing stays in the
+    /// game's folder, and the race is judged.
     #[test]
     fn the_app_is_linked_for_the_session_and_its_journal_filed_after() {
         let base = crate::testutil::temp_dir("referee");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        champ_with_penalty(&conn);
         let (ac, docs, data) = (base.join("ac"), base.join("docs"), base.join("data"));
         std::fs::create_dir_all(ac.join("apps").join("lua")).unwrap();
         prepare(&ac, &docs, &data, &job()).unwrap();
@@ -158,17 +350,12 @@ mod tests {
             "the script reachable through it"
         );
         let job_text = std::fs::read_to_string(docs.join("pitbox_referee").join("job.json")).unwrap();
-        assert!(
-            job_text.contains("\"drs_one_second\":true"),
-            "the rules judged: {job_text}"
-        );
+        assert!(job_text.contains("\"gap_ms\":1000"), "the sanctions sent: {job_text}");
 
-        std::fs::write(
-            docs.join("pitbox_referee").join("journal.json"),
-            r#"{"championship_id":"ch1","round_id":"r1","launch":0,"events":[]}"#,
-        )
-        .unwrap();
-        finish(&ac, &docs, &data);
+        let off = r#"{"kind":"off_track","car":1,"session":1,"lap":2,"length_ms":900}"#;
+        let events = format!("[{}]", [off; 4].join(","));
+        std::fs::write(docs.join("pitbox_referee").join("journal.json"), journal(&events)).unwrap();
+        finish(&conn, &ac, &docs, &data);
         assert!(!link.exists(), "unlinked after the game");
         assert!(!docs.join("pitbox_referee").join("job.json").exists(), "the job gone");
         let filed: Vec<_> = std::fs::read_dir(data.join("referee").join("journals").join("ch1"))
@@ -178,13 +365,57 @@ mod tests {
             .collect();
         assert_eq!(filed.len(), 1, "one journal filed: {filed:?}");
         assert!(filed[0].starts_with("r1-0-"), "named after round and launch: {filed:?}");
+        let penalties = overlay::list_championship_penalties(&conn, "ch1").unwrap();
+        let auto: Vec<_> = penalties.iter().filter(|p| p.source == PenaltySource::Auto).collect();
+        assert_eq!(auto.len(), 1, "one over the warnings: {penalties:?}");
+        assert_eq!(
+            (auto[0].entry_id.as_str(), auto[0].session, auto[0].reason.as_str()),
+            ("ai1", 2, "track_limits"),
+            "the car's entry, the championship's race session, the rule"
+        );
+    }
+
+    /// A journal judged again (a launch run twice) replaces the automatic
+    /// penalties of the launch, never the ones added by hand.
+    #[test]
+    fn judging_again_replaces_the_automatic_penalties_only() {
+        let base = crate::testutil::temp_dir("referee-again");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        champ_with_penalty(&conn);
+        let off = r#"{"kind":"off_track","car":2,"session":1,"lap":2}"#;
+        let path = base.join("j.json");
+        std::fs::write(&path, journal(&format!("[{}]", [off; 5].join(",")))).unwrap();
+        judge_journal(&conn, &path).unwrap();
+        judge_journal(&conn, &path).unwrap();
+        let penalties = overlay::list_championship_penalties(&conn, "ch1").unwrap();
+        assert_eq!(penalties.len(), 2, "the manual one and one automatic: {penalties:?}");
+        assert!(penalties.iter().any(|p| p.id == "pen-manual"));
+    }
+
+    /// DISC§7.3: a contact between two cars is one incident, noted by both;
+    /// a touch with the walls is not one.
+    #[test]
+    fn a_contact_between_two_cars_is_one_incident() {
+        let raw = r#"[{"kind":"contact","car":1,"session":1,"lap":3,"time_ms":60000,"with":2,"speed_kmh":150},
+            {"kind":"contact","car":2,"session":1,"lap":3,"time_ms":60010,"with":1,"speed_kmh":148},
+            {"kind":"contact","car":0,"session":1,"lap":4,"time_ms":90000,"speed_kmh":80},
+            {"kind":"contact","car":1,"session":0,"lap":1,"time_ms":1000,"with":2}]"#;
+        let events: Vec<Event> = serde_json::from_str(raw).unwrap();
+        let found = contacts(&job(), &events);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!(found[0].entries, ["ai1".to_string(), "ai2".to_string()]);
+        assert_eq!((found[0].session, found[0].kind), (2, SessionKind::Race));
+        assert_eq!(found[1].kind, SessionKind::Qualifying, "the qualifying's contact");
     }
 
     /// A ruleset that judges nothing does not need the app.
     #[test]
     fn nothing_judged_needs_no_app() {
         assert!(!needed(&Judged::default()));
-        assert!(needed(&job().judged));
+        assert!(needed(&Judged {
+            jump_start: true,
+            ..Judged::default()
+        }));
     }
 
     /// DISC§6: a judged ruleset on a game without CSP is a warning; with CSP,
@@ -192,7 +423,10 @@ mod tests {
     #[test]
     fn a_game_without_csp_is_warned_of_only_when_something_is_judged() {
         let ac = crate::testutil::temp_dir("referee-csp");
-        let judged = job().judged;
+        let judged = Judged {
+            track_limits: true,
+            ..Judged::default()
+        };
         assert!(csp_issue(&ac, &judged).is_some(), "judged, no CSP");
         assert!(csp_issue(&ac, &Judged::default()).is_none(), "nothing judged");
         let config = ac.join("extension").join("config");

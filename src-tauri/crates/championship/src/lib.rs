@@ -11,6 +11,7 @@
 //! - `ruleset`: the points scales and what a ruleset advises and judges.
 //! - `discipline`: the built-in rulesets, one per real season (DISC§).
 //! - `recommended`: a ruleset's advice copied into a season, and the drift.
+//! - `stewarding`: what the Pit Box app enforces, and the sanctions judged on return.
 //! - `standings`: drivers' and teams' standings, computed, never stored.
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
@@ -31,4 +32,5 @@ pub mod model;
 pub mod recommended;
 pub mod ruleset;
 pub mod standings;
+pub mod stewarding;
 pub mod validate;
