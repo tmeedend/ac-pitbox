@@ -108,10 +108,7 @@ fn in_the_dark(start: f64, end: f64, sunrise: Option<f64>, sunset: Option<f64>, 
 /// `None` when only the launch or the save will know.
 fn wetness(weather: &WeatherChoice, places: &Places) -> Option<bool> {
     match weather {
-        WeatherChoice::Simple { weather } => crate::weather::options(places.cfg)
-            .into_iter()
-            .find(|o| o.weather.as_deref() == Some(weather.as_str()))
-            .map(|o| o.wet),
+        WeatherChoice::Simple { weather } => crate::weather::is_wet(weather),
         WeatherChoice::Plan { id, .. } => {
             let ac = places.cfg.ac_install_path.as_deref()?;
             let plan = crate::weather::plans::find_plan(places.config_dir, ac, &WeatherPlanId(id.clone()))?;

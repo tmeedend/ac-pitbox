@@ -492,13 +492,6 @@ pub struct IssueOut {
     pub closest: Vec<String>,
 }
 
-impl std::ops::Deref for IssueOut {
-    type Target = ChampionshipIssue;
-    fn deref(&self) -> &ChampionshipIssue {
-        &self.issue
-    }
-}
-
 /// The issues of a season, each with what it is about (see [`IssueOut`]).
 fn explain_issues(ctx: &Context, c: &Championship, issues: Vec<ChampionshipIssue>) -> Vec<IssueOut> {
     let lib = AppLibrary::new(ctx.conn, ctx.cfg);

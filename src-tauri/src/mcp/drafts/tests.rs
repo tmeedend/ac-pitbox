@@ -88,7 +88,7 @@ fn a_blocking_issue_saves_nothing() {
     let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
     assert_eq!(written.id, None, "refused");
     assert!(
-        written.issues.iter().any(|i| i.code == IssueCode::CarMissing),
+        written.issues.iter().any(|i| i.issue.code == IssueCode::CarMissing),
         "{:?}",
         written.issues
     );
@@ -108,7 +108,7 @@ fn a_misspelt_car_comes_back_with_the_nearest_ids() {
     let missing = written
         .issues
         .iter()
-        .find(|i| i.code == IssueCode::CarMissing)
+        .find(|i| i.issue.code == IssueCode::CarMissing)
         .expect("the car is missing");
     assert_eq!(missing.entry, Some(2), "the second entry sent");
     assert_eq!(missing.closest, ["ks_ferrari_488_gt3"], "the car it meant");
@@ -327,7 +327,7 @@ fn missing_content_with_a_source_is_drafted() {
     let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
     let id = written.id.expect("covered: written");
     assert!(
-        written.issues.iter().any(|i| i.code == IssueCode::CarMissing),
+        written.issues.iter().any(|i| i.issue.code == IssueCode::CarMissing),
         "the issue stays for the screen"
     );
     let kept = overlay::championship_sources(&conn, &id).unwrap();

@@ -324,6 +324,13 @@ pub fn tile_of_weather(weather: &str) -> Option<&'static str> {
         .map(tile_of_condition)
 }
 
+/// Whether a simple weather rains or snows, by its tile; `None` for a folder
+/// the table does not know.
+pub fn is_wet(weather: &str) -> Option<bool> {
+    let tile = tile_of_weather(weather)?;
+    INTENTS.iter().find(|it| it.id == tile).map(|it| it.wet)
+}
+
 /// Which simple tile a condition, or a generated plan's intent, stands for
 /// (METEO§9.1): `src/lib/weather/tiles.json`, read by the session screen as
 /// well, so that both suggest the same air for the same weather.
@@ -413,6 +420,9 @@ mod tests {
             "a condition off the tiles"
         );
         assert_eq!(tile_of_weather("my_custom_weather"), None);
+        // Any folder of a tile, not only the one this install would pick.
+        assert_eq!(is_wet("sol_36_heavy_rain"), Some(true), "the summary's wet round");
+        assert_eq!(is_wet("sol_03_scattered_clouds"), Some(false));
         assert_eq!(season_of_date("1991-12-01"), Some("winter"));
         assert_eq!(season_of_date("Mai 1966"), None, "free text is no date");
     }

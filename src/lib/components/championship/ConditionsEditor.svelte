@@ -151,7 +151,9 @@
       />
       <span class="origin mono">
         {#if realWeather}{t("weatherPlan.liveFollows")}{:else if v.value == null}{t("championship.cond.implied")}{:else if level !== "season"}{t(originKey(v.from))}{/if}
-        {#if v.from === level && v.value != null && !realWeather}
+        <!-- Still offered under the real weather: an override kept there would
+             come back unseen once the weather is chosen again. -->
+        {#if v.from === level && v.value != null}
           <button class="reset" type="button" onclick={() => onchange(temp.key, undefined)}>{t("championship.origin.reset")}</button>
         {/if}
       </span>

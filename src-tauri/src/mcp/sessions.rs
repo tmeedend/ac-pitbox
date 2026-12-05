@@ -129,15 +129,7 @@ fn car_and_track(
             return Err(ToolError::about("LayoutMissing", l.as_str()).closest(near));
         }
     }
-    // A track with layouts and none chosen runs its first (CHAMP§13).
-    let runs = layout
-        .clone()
-        .or_else(|| track.layouts.first().cloned())
-        .map(|l| l.to_lowercase());
-    let no_ai_line = track
-        .without_ai_line
-        .iter()
-        .any(|l| l.as_ref().map(|l| l.to_lowercase()) == runs);
+    let no_ai_line = track.runs_without_ai_line(layout.as_deref());
     Ok((skin, layout, no_ai_line))
 }
 

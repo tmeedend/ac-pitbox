@@ -129,6 +129,17 @@ pub struct TrackInfo {
     pub showcase: bool,
 }
 
+impl TrackInfo {
+    /// Whether the layout that runs (`layout`, or the first when none is
+    /// chosen) is known to have no AI line: the AI cannot drive it.
+    pub fn runs_without_ai_line(&self, layout: Option<&str>) -> bool {
+        let runs = layout.or_else(|| self.layouts.first().map(String::as_str));
+        self.without_ai_line
+            .iter()
+            .any(|l| l.as_deref().map(str::to_lowercase) == runs.map(str::to_lowercase))
+    }
+}
+
 /// What the library holds of a car.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CarInfo {
@@ -243,13 +254,7 @@ fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out:
     if boxes.is_some_and(|n| (n as usize) < champ.entries.len()) {
         out.push(ChampionshipIssue::new(GridExceedsTrack, Blocking).round(&round.id));
     }
-    // A track with layouts and none chosen runs its first.
-    let runs = layout.or_else(|| track.layouts.first().map(String::as_str));
-    let no_line = track
-        .without_ai_line
-        .iter()
-        .any(|l| l.as_deref().map(str::to_lowercase) == runs.map(str::to_lowercase));
-    if no_line && champ.entries.iter().any(|e| !e.is_player) {
+    if track.runs_without_ai_line(layout) && champ.entries.iter().any(|e| !e.is_player) {
         out.push(
             ChampionshipIssue::new(NoAiLine, Warning)
                 .round(&round.id)
