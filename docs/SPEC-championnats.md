@@ -228,6 +228,13 @@ base et dit à côté ce que le jeu reçoit.
 l'écran de session : une manche ne dépend pas de ce que le joueur a réglé
 ailleurs, et la piste suit la pluie. Sans CSP, Auto vaut Green.
 
+**L'air non fixé suit la météo**, comme ce que propose l'écran de session
+(`SESSION§3.3`) : la météo simple, ou la première météo du plan, à l'heure du
+départ et dans la saison de la date du lancement — l'hémisphère nord, comme
+là-bas. La piste et le vent suivent de même ; un air fixé garde l'écart à la
+piste que la météo donnerait. Une manche ne porte pas de vent à elle : celui
+de l'écran de session du joueur ne part plus.
+
 **Les durées de session se surchargent dans le week-end** (§6), session par
 session, pas dans les conditions de la manche : elles y figuraient deux fois.
 Une surcharge de durée posée par une version antérieure sur une manche ou un

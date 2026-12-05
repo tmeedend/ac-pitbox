@@ -11,9 +11,11 @@ use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKin
 use pitbox_championship::grid::{race_grid, RaceGrid};
 use pitbox_championship::model::{Championship, Entry, Launch, Penalty, ResultLine, Round};
 use pitbox_championship::ruleset::Ruleset;
-use pitbox_weather::plan::{WeatherPlanId, WeatherPlanRef, WeatherSeed};
+use pitbox_weather::plan::{WeatherPlan, WeatherPlanId, WeatherPlanRef, WeatherSeed};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+
+use crate::weather;
 
 /// What the launch journal keeps of a championship launch (RESULTAT§2), so
 /// the session the game writes back finds its round and its drivers.
@@ -55,6 +57,9 @@ fn opponent(e: &Entry) -> Value {
 
 /// The setup of launch `launch` of round `round`, laid on `base`, and what the
 /// journal keeps of it. Fails with an error key when the launch cannot start.
+/// `plan_of` finds a weather plan of the library, whose first weather the
+/// suggested air and wind come from.
+#[allow(clippy::too_many_arguments)]
 pub fn build_setup(
     champ: &Championship,
     results: &[ResultLine],
@@ -63,6 +68,7 @@ pub fn build_setup(
     round: usize,
     launch: usize,
     base: Value,
+    plan_of: &dyn Fn(&WeatherPlanId) -> Option<WeatherPlan>,
 ) -> Result<(Value, LaunchDetail), String> {
     let r = champ
         .rounds
@@ -109,6 +115,13 @@ pub fn build_setup(
         setup.insert("season_date".into(), json!(calendar::format(day)));
     }
     for (k, v) in weather_fields(r, &cond, launch_seed(r.weather_seed, launch))? {
+        setup.insert(k.to_string(), v);
+    }
+    let season = setup
+        .get("season_date")
+        .and_then(Value::as_str)
+        .and_then(weather::season_of_date);
+    for (k, v) in suggested_fields(&cond, season, plan_of) {
         setup.insert(k.to_string(), v);
     }
 
@@ -270,6 +283,34 @@ fn weather_fields(round: &Round, cond: &Resolved, seed: u64) -> Result<Vec<(&'st
     })
 }
 
+/// Under a simple weather or a plan, the air, the track and the wind the
+/// session screen would suggest (SESSION§3.3, METEO§9.1) — from the weather,
+/// the start hour and the season of the launch's date — where the
+/// championship fixes none: without them the game got a flat 22 °C and the
+/// player's own wind. A fixed air keeps the suggested gap to the track.
+fn suggested_fields(
+    cond: &Resolved,
+    season: Option<&str>,
+    plan_of: &dyn Fn(&WeatherPlanId) -> Option<WeatherPlan>,
+) -> Vec<(&'static str, Value)> {
+    let tile = match &cond.weather.value {
+        // An unknown folder takes the table's middle values.
+        WeatherChoice::Simple { weather } => weather::tile_of_weather(weather).unwrap_or(""),
+        WeatherChoice::Plan { id, .. } => plan_of(&WeatherPlanId(id.clone()))
+            .as_ref()
+            .map_or("", weather::tile_of_plan),
+        WeatherChoice::Real => return Vec::new(),
+    };
+    let s = weather::implicit_conditions(tile, cond.time_hours.value, season);
+    let air = cond.ambient_c.value.unwrap_or(s.ambient);
+    vec![
+        ("ambient_c", json!(air)),
+        ("road_c", json!(cond.road_c.value.unwrap_or(air + s.road - s.ambient))),
+        ("wind_speed_kmh", json!(s.wind_speed_kmh)),
+        ("wind_direction_deg", json!(s.wind_direction_deg)),
+    ]
+}
+
 /// The round's real weather (CHAMP§5.5): the hours it read, which the launch
 /// makes into slots, and what goes with them at the start hour — the air and
 /// the wind, over any air the championship fixes (an imported `.champ` fixes
@@ -360,6 +401,58 @@ mod tests {
         builtin_by_id("builtin-f1-modern").unwrap()
     }
 
+    fn no_plans(_: &WeatherPlanId) -> Option<WeatherPlan> {
+        None
+    }
+
+    /// CHAMP§5.3, SESSION§3.3: with no air fixed, a simple weather or a plan
+    /// sends the air, track and wind the session screen would suggest for that
+    /// weather, hour and season — not a flat 22 °C and the player's wind.
+    #[test]
+    fn the_air_follows_the_weather_unless_fixed() {
+        let mut c = champ(Template::GrandPrix);
+        c.rounds[0].date = Some("1991-07-14".into());
+        c.settings.conditions.time_hours = 14.0;
+        c.settings.conditions.weather = WeatherChoice::Simple {
+            weather: "sol_35_rain".into(),
+        };
+        let base = json!({"wind_speed_kmh": 3});
+        let (rain, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
+        let s = weather::implicit_conditions("rain", 14.0, Some("summer"));
+        assert_eq!(rain["ambient_c"], s.ambient, "rain at 14:00 in July");
+        assert_eq!(rain["road_c"], s.road);
+        assert_eq!(rain["wind_speed_kmh"], s.wind_speed_kmh, "not the player's wind");
+
+        c.settings.conditions.ambient_c = Some(30);
+        let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
+        assert_eq!(fixed["ambient_c"], 30, "a fixed air stays");
+        assert_eq!(fixed["road_c"], 30 + s.road - s.ambient, "the track keeps its gap");
+
+        c.settings.conditions.ambient_c = None;
+        c.settings.conditions.weather = WeatherChoice::Plan {
+            id: "wp-1".into(),
+            name: "Storm".into(),
+        };
+        let storm = |_: &WeatherPlanId| {
+            Some(WeatherPlan {
+                id: WeatherPlanId("wp-1".into()),
+                name: "Storm".into(),
+                description: None,
+                origin: pitbox_weather::plan::PlanOrigin::PitBox,
+                content: pitbox_weather::plan::PlanContent::Fixed(vec![pitbox_weather::plan::WeatherSlot {
+                    condition: pitbox_weather::condition::WeatherCondition::Thunderstorm,
+                    duration_min: 30,
+                }]),
+                loop_at_end: false,
+                proposed_by: None,
+            })
+        };
+        let (plan, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &storm).unwrap();
+        let s = weather::implicit_conditions("storm", 14.0, Some("summer"));
+        assert_eq!(plan["ambient_c"], s.ambient, "from the plan's first weather");
+        assert_eq!(plan["wind_speed_kmh"], s.wind_speed_kmh);
+    }
+
     /// CHAMP§5.3: a rate the championship sets replaces the player's, one it
     /// leaves unset keeps the player's from the session screen.
     #[test]
@@ -368,7 +461,7 @@ mod tests {
         c.settings.conditions.fuel_rate = Some(100);
         c.settings.conditions.tyre_blankets = Some(true);
         let base = json!({"damage": 30, "fuel_rate": 175, "tyre_blankets": false});
-        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base).unwrap();
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
         assert_eq!(setup["fuel_rate"], 100, "the championship's fuel");
         assert_eq!(setup["tyre_blankets"], true, "the championship's blankets");
         assert_eq!(setup["damage"], 30, "the player's damage, unset here");
@@ -380,7 +473,7 @@ mod tests {
     fn an_unset_track_state_is_set_by_the_weather() {
         let c = champ(Template::GrandPrix);
         let base = json!({"grip": 96, "track_state": {"origin": "builtin", "name": "Green"}});
-        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base).unwrap();
+        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, base, &no_plans).unwrap();
         assert_eq!(setup["track_state"], Value::Null, "the player's state is not kept");
         assert_eq!(setup["grip"], crate::quickdrive::GRIP_WEATHER, "Auto");
     }
@@ -390,7 +483,17 @@ mod tests {
     #[test]
     fn a_grand_prix_is_one_weekend_on_the_base_settings() {
         let c = champ(Template::GrandPrix);
-        let (setup, detail) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({"damage": 30, "abs": "off"})).unwrap();
+        let (setup, detail) = build_setup(
+            &c,
+            &[],
+            &[],
+            &f1(),
+            0,
+            0,
+            json!({"damage": 30, "abs": "off"}),
+            &no_plans,
+        )
+        .unwrap();
         assert_eq!(setup["session_type"], "race");
         assert_eq!(setup["practice_enabled"], true);
         assert_eq!(setup["qualify_enabled"], true);
@@ -426,7 +529,7 @@ mod tests {
                 dnf: false,
             })
             .collect();
-        let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 1, json!({})).unwrap();
+        let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
         assert_eq!(setup["qualify_enabled"], false, "a Race, not a Weekend");
         assert_eq!(setup["start_position"], 3, "the sprint winner starts last");
         assert_eq!(detail.entries, ["me", "b", "a"], "reversed");
@@ -438,8 +541,8 @@ mod tests {
     fn each_launch_is_sent_on_its_day() {
         let mut c = champ(Template::Sprint);
         c.rounds[0].date = Some("1991-04-28".into());
-        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
-        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({})).unwrap();
+        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
+        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
         assert_eq!(first["season_date"], "1991-04-27", "Saturday");
         assert_eq!(second["season_date"], "1991-04-28", "Sunday, the round's date");
     }
@@ -452,8 +555,8 @@ mod tests {
             id: "wp-1".into(),
             name: "Shower".into(),
         };
-        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
-        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({})).unwrap();
+        let (first, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
+        let (second, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
         let seed = |s: &Value| s["weather_plan"]["seed"]["fixed"].as_str().unwrap().to_string();
         assert_eq!(seed(&first), launch_seed(7, 0).to_string());
         assert_ne!(seed(&first), seed(&second), "sprint and race draw apart");
@@ -469,7 +572,7 @@ mod tests {
         c.settings.conditions.weather = WeatherChoice::Real;
         c.rounds[0].date = Some("1998-08-30".into());
         assert_eq!(
-            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap_err(),
             crate::errors::REAL_WEATHER_MISSING,
             "never read"
         );
@@ -485,7 +588,17 @@ mod tests {
             date: "1998-08-30".into(),
             hours: (0..24).map(|h| hour(h as f32)).collect(),
         });
-        let (setup, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({"weather_plan": {"id": "x"}})).unwrap();
+        let (setup, _) = build_setup(
+            &c,
+            &[],
+            &[],
+            &f1(),
+            0,
+            0,
+            json!({"weather_plan": {"id": "x"}}),
+            &no_plans,
+        )
+        .unwrap();
         assert_eq!(setup["weather_archive"]["date"], "1998-08-30");
         assert_eq!(setup["weather_plan"], Value::Null, "no plan of the base kept");
         assert_eq!(setup["ambient_c"], 13, "the air at the 13:00 start");
@@ -493,7 +606,7 @@ mod tests {
         assert_eq!(setup["wind_direction_deg"], 5, "degrees on the compass");
         assert_eq!(setup["season_date"], "1998-08-30", "the sun of that day");
         c.settings.conditions.ambient_c = Some(25);
-        let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
+        let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
         assert_eq!(fixed["ambient_c"], 13, "the real air wins over the championship's");
     }
 
@@ -503,13 +616,13 @@ mod tests {
         let mut c = champ(Template::GrandPrix);
         c.rounds[0].launches[0].sessions.reverse();
         assert_eq!(
-            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap_err(),
             crate::errors::CHAMPIONSHIP_LAUNCH_UNSUPPORTED
         );
         c.entries.retain(|e| !e.is_player);
         c.rounds[0].launches = Template::GrandPrix.launches().iter().map(|l| l.to_launch()).collect();
         assert_eq!(
-            build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap_err(),
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap_err(),
             crate::errors::CHAMPIONSHIP_NO_PLAYER
         );
     }

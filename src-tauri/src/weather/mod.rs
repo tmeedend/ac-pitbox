@@ -308,9 +308,81 @@ pub fn implicit_conditions(intent_id: &str, hour: f32, season: Option<&str>) -> 
     }
 }
 
+/// The tile a simple weather stands for — a folder of the table, a tile's
+/// condition or any condition of CSP —, for [`implicit_conditions`]; `None`
+/// for a folder the table does not know (an imported season's).
+pub fn tile_of_weather(weather: &str) -> Option<&'static str> {
+    if let Some(it) = INTENTS
+        .iter()
+        .find(|it| it.sol.contains(&weather) || it.vanilla.contains(&weather))
+    {
+        return Some(it.id);
+    }
+    pitbox_weather::condition::ALL
+        .into_iter()
+        .find(|c| PresetWeather::Static(*c).to_weather_id() == weather)
+        .map(tile_of_condition)
+}
+
+/// The tile nearest a condition (METEO§9.1). Mirrors `tileOfCondition` of
+/// `src/lib/weather/plans.ts`, which the session screen suggests from: the
+/// two must agree.
+pub fn tile_of_condition(c: WeatherCondition) -> &'static str {
+    use WeatherCondition::*;
+    match c {
+        Clear | Hot => "clear",
+        FewClouds | ScatteredClouds | Windy => "few_clouds",
+        BrokenClouds | OvercastClouds | Haze | Cold => "overcast",
+        Mist | Fog | Smoke | Dust | Sand => "fog",
+        LightDrizzle | Drizzle | HeavyDrizzle | LightRain => "light_rain",
+        Rain | HeavyRain | Squalls => "rain",
+        LightThunderstorm | Thunderstorm | HeavyThunderstorm | Hail | Tornado | Hurricane => "storm",
+        LightSnow | Snow | HeavySnow | LightSleet | Sleet | HeavySleet => "snow",
+    }
+}
+
+/// What a plan's suggested air and wind come from (METEO§9.1): its first
+/// slot, or a typical condition of a generated plan's intent. Mirrors
+/// `tileOfPlan` of `src/lib/weather/plans.ts`.
+pub fn tile_of_plan(plan: &pitbox_weather::plan::WeatherPlan) -> &'static str {
+    use pitbox_weather::plan::{PlanContent, WeatherIntent};
+    match &plan.content {
+        PlanContent::Fixed(slots) => slots.first().map_or("clear", |s| tile_of_condition(s.condition)),
+        PlanContent::Generated(recipe) => match recipe.intent {
+            WeatherIntent::Dry => "clear",
+            WeatherIntent::Overcast | WeatherIntent::Unpredictable => "overcast",
+            WeatherIntent::Wet => "light_rain",
+        },
+    }
+}
+
+/// The season of a `YYYY-MM-DD` date, as [`implicit_conditions`] takes it —
+/// the northern hemisphere's, as on the session screen (`seasonOfDate`).
+pub fn season_of_date(date: &str) -> Option<&'static str> {
+    match date.get(5..7)?.parse::<u8>().ok()? {
+        12 | 1 | 2 => Some("winter"),
+        3..=5 => Some("spring"),
+        6..=8 => Some("summer"),
+        9..=11 => Some("autumn"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A simple weather names its tile as a folder or as a CSP condition — a
+    /// tile's or any other —, and a folder the table does not know names none.
+    #[test]
+    fn a_simple_weather_names_its_tile() {
+        assert_eq!(tile_of_weather("7_heavy_clouds"), Some("overcast"));
+        let drizzle = PresetWeather::Static(WeatherCondition::Drizzle).to_weather_id();
+        assert_eq!(tile_of_weather(&drizzle), Some("light_rain"), "a condition off the tiles");
+        assert_eq!(tile_of_weather("my_custom_weather"), None);
+        assert_eq!(season_of_date("1991-12-01"), Some("winter"));
+        assert_eq!(season_of_date("Mai 1966"), None, "free text is no date");
+    }
 
     fn install(with_csp: bool) -> (crate::testutil::TempDir, AppConfig) {
         let ac = crate::testutil::temp_dir("simple-weather");

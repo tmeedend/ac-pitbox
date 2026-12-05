@@ -206,12 +206,25 @@ fn weather_issues(
 ) -> (Vec<ChampionshipIssue>, Vec<Vec<LaunchWeather>>) {
     let mut issues = Vec::new();
     let mut timelines = Vec::new();
+    let plan_of = |id: &pitbox_weather::plan::WeatherPlanId| {
+        let ac = places.cfg.ac_install_path.as_deref()?;
+        crate::weather::plans::find_plan(places.config_dir, ac, id)
+    };
     for (ri, round) in champ.rounds.iter().enumerate() {
         let mut per_launch = Vec::new();
         for (li, l) in round.launches.iter().enumerate() {
-            let setup = launch::build_setup(champ, lines, penalties, ruleset, ri, li, serde_json::json!({}))
-                .ok()
-                .and_then(|(v, _)| serde_json::from_value::<crate::launch::RaceSetup>(v).ok());
+            let setup = launch::build_setup(
+                champ,
+                lines,
+                penalties,
+                ruleset,
+                ri,
+                li,
+                serde_json::json!({}),
+                &plan_of,
+            )
+            .ok()
+            .and_then(|(v, _)| serde_json::from_value::<crate::launch::RaceSetup>(v).ok());
             let (Some(setup), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
                 per_launch.push(LaunchWeather {
                     timeline: Vec::new(),

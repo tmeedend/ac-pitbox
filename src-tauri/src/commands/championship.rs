@@ -267,6 +267,7 @@ pub async fn championship_launch_setup(
     launch: usize,
     base: serde_json::Value,
 ) -> Result<LaunchSetup, String> {
+    let config_dir = super::weather::config_dir(&app)?;
     read_off_window(app, move |conn, cfg| {
         let champ = championship::load(conn, &championship_id)?;
         let ruleset = championship::ruleset_of(conn, &champ.ruleset_id);
@@ -285,7 +286,11 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        let (setup, detail) = launch::build_setup(&champ, &results, &penalties, &ruleset, round, launch, base)?;
+        let (setup, detail) =
+            launch::build_setup(&champ, &results, &penalties, &ruleset, round, launch, base, &|id| {
+                let ac = cfg.ac_install_path.as_deref()?;
+                crate::weather::plans::find_plan(&config_dir, ac, id)
+            })?;
         if champ.state == ChampionshipState::Draft {
             crate::overlay::set_championship_state(conn, &champ.id, ChampionshipState::Active, &championship::now())
                 .map_err(db_err)?;
