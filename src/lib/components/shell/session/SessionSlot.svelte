@@ -164,19 +164,6 @@
     aspect-ratio: 2.9;
     background: linear-gradient(135deg, #0a1a14, var(--panel));
   }
-  /* Tracé du layout superposé à la photo du circuit (comme la fiche). */
-  /* Le tracé est un CALQUE, pas la photo : il garde la boîte entière, quelle
-     que soit la hauteur que la photo lui a donnée (sans les deux dimensions
-     explicites, le `height: auto` de la règle du dessus le ferait retomber
-     sur sa taille intrinsèque et déborder). */
-  .thumb img.outline {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    padding: 8px;
-  }
   /* **La photo est montrée entière.** Elle l'était en `cover` sous un rapport
      imposé, donc rognée en haut et en bas — les roues d'une voiture et les
      bords d'un tracé y passaient, et ça se voyait (signalé à l'écran). C'est
@@ -198,6 +185,21 @@
     display: block;
     width: 100%;
     height: auto;
+  }
+  /* Tracé du layout superposé à la photo du circuit (comme la fiche). Le
+     tracé est un CALQUE, pas la photo : il garde la boîte entière, quelle que
+     soit la hauteur que la photo lui a donnée. **Cette règle vient après
+     `.thumb.photo img`, et c'est ce qui la fait gagner** : même spécificité,
+     donc la dernière l'emporte. Placée avant, le `height: auto` de la photo
+     la faisait retomber sur sa taille intrinsèque, et un tracé plus haut que
+     la photo (Interlagos, Blackwood) débordait par le bas, rogné. */
+  .thumb img.outline {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 8px;
   }
   /* Low window (SESSION§1): the photo stops taking room of its own and becomes
      the BACKDROP of the whole block — darkened and blurred, with the name and
