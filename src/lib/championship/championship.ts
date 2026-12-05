@@ -2,7 +2,15 @@
 // them (`pitbox-championship`), and one typed call per command.
 import { invoke } from "@tauri-apps/api/core";
 import type { RaceSetup } from "$lib/launch/launch";
+import { listLibrary, type ModCard } from "$lib/library/library";
 import type { SessionSpan, WeatherArchive, WeatherPlanIssue, WeatherSlot } from "$lib/weather/weather";
+
+/** The installed tracks a round can run on, by name. */
+export async function installedTracks(): Promise<ModCard[]> {
+  return (await listLibrary())
+    .filter((m) => m.kind === "Track")
+    .sort((a, b) => (a.display_name ?? a.id_interne).localeCompare(b.display_name ?? b.id_interne));
+}
 
 export type ChampionshipState = "draft" | "active" | "finished";
 export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";

@@ -11,8 +11,8 @@
   import { flip } from "svelte/animate";
   import { t } from "$lib/i18n/index.svelte";
   import { nav } from "$lib/shell/nav.svelte";
-  import { listLibrary, type ModCard } from "$lib/library/library";
-  import type { ChampionshipView } from "$lib/championship/championship";
+  import type { ModCard } from "$lib/library/library";
+  import { installedTracks, type ChampionshipView } from "$lib/championship/championship";
   import { addRound, moveToSlot, roundTag } from "$lib/championship/edit";
   import { edit } from "$lib/championship/open.svelte";
   import { issueKey } from "$lib/championship/labels";
@@ -35,9 +35,7 @@
     adding = true;
     if (tracks.length === 0) {
       try {
-        tracks = (await listLibrary())
-          .filter((m) => m.kind === "Track")
-          .sort((a, b) => (a.display_name ?? a.id_interne).localeCompare(b.display_name ?? b.id_interne));
+        tracks = await installedTracks();
       } catch (e) {
         console.warn("tracks not listed", e);
       }
