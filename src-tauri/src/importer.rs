@@ -717,6 +717,27 @@ fn auto_activate_apps(conn: &Connection, cfg: &AppConfig, apps: &[crate::apps::A
     }
 }
 
+/// The track ids a patch without `ui/` may be named after: the library's,
+/// stock included (`modscan::scan_with`, §4.3bis).
+fn known_track_ids(conn: &Connection) -> Vec<String> {
+    match crate::overlay::list_mods(conn) {
+        Ok(mods) => mods
+            .into_iter()
+            .filter(|m| ModKind::from_column(&m.kind) == ModKind::Track)
+            .map(|m| m.id_interne)
+            .collect(),
+        Err(e) => {
+            log::warn!("known_track_ids: {e}");
+            Vec::new()
+        }
+    }
+}
+
+/// `modscan::scan`, patches without `ui/` named after a known track included.
+fn scan_mods(conn: &Connection, root: &Path) -> Vec<modscan::FoundMod> {
+    modscan::scan_with(root, &known_track_ids(conn))
+}
+
 /// Range une archive déjà extraite (§4.2). Seule cette moitié du pipeline tient
 /// le verrou base — voir `run_import`.
 fn file_extracted(
@@ -751,7 +772,7 @@ fn file_extracted(
     // à chaque import.
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = modscan::scan(workdir);
+    let found = scan_mods(conn, workdir);
     // Sous-éléments rattachés (skins/sons) et apps — peuvent constituer une archive seuls.
     let subs = modscan::scan_subs(workdir);
     let apps = modscan::scan_apps(workdir);
@@ -1021,7 +1042,7 @@ fn import_one_folder(
     }
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = modscan::scan(dir);
+    let found = scan_mods(conn, dir);
     let subs = modscan::scan_subs(dir);
     let apps = modscan::scan_apps(dir);
     if found.is_empty() && subs.is_empty() && apps.is_empty() {
@@ -4124,6 +4145,62 @@ mod tests {
                 .unwrap()
                 .is_none(),
             "aucun circuit fantôme créé"
+        );
+    }
+
+    // Rule (§4.3bis): a folder without `ui/` named after a known track is a
+    // layer of that track — never an "other mod", never an update.
+    // Real case: "Monaco 1966 (Reboot Team) new AI + background fix", a
+    // `monaco_1966/` holding only `background.kn5`, `models.ini`, `ai/`,
+    // `data/` and `extension/`. With no `ui_track.json` the scan saw no track
+    // at all, and each file became an "other mod" of its own.
+    #[test]
+    fn a_patch_without_ui_named_after_a_track_lands_as_its_layer() {
+        let base = crate::testutil::temp_dir("import-uiless-patch");
+        let library = base.join("library");
+        std::fs::create_dir_all(&library).unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            library_path: Some(library.clone()),
+            ..Default::default()
+        };
+        let rules = crate::rules::default_rules();
+
+        let src1 = base.join("src1");
+        make_track_with_layouts(&src1, "monaco_1966", &["gp"], true);
+        let track = src1.join("monaco_1966");
+        std::fs::write(track.join("models.ini"), b"[MODEL_0]\nFILE=model.kn5").unwrap();
+        std::fs::create_dir_all(track.join("ai")).unwrap();
+        std::fs::write(track.join("ai").join("fast_lane.ai"), b"OLD").unwrap();
+        let r1 = import_folder_for_test(&conn, &cfg, &rules, &src1, true, &[]);
+        assert_eq!(r1.mods[0].outcome, "IMPORT", "the base track imports normally");
+
+        // The patch: mostly files the track already has, which the file counts
+        // alone would read as an update.
+        let src2 = base.join("src2");
+        let patch = src2.join("monaco_1966");
+        std::fs::create_dir_all(patch.join("ai")).unwrap();
+        std::fs::create_dir_all(patch.join("extension")).unwrap();
+        std::fs::write(patch.join("background.kn5"), b"NEW_BG").unwrap();
+        std::fs::write(
+            patch.join("models.ini"),
+            b"[MODEL_0]\nFILE=model.kn5\n[MODEL_1]\nFILE=background.kn5",
+        )
+        .unwrap();
+        std::fs::write(patch.join("ai").join("fast_lane.ai"), b"NEW").unwrap();
+        std::fs::write(patch.join("extension").join("ext_config.ini"), b"[BASIC]").unwrap();
+
+        let r2 = import_folder_for_test(&conn, &cfg, &rules, &src2, true, &[]);
+        assert!(r2.others.is_empty(), "no file filed as an other mod");
+        assert_eq!(r2.mods.len(), 1, "one content filed");
+        assert_eq!(r2.mods[0].outcome, "EXTENSION", "a layer, not an update");
+        assert_eq!(r2.mods[0].id_interne, "monaco_1966", "on the track it is named after");
+        assert_eq!(
+            crate::overlay::list_layers(&conn, "monaco_1966", crate::layers::HostKind::Track)
+                .unwrap()
+                .len(),
+            1,
+            "one layer on the track"
         );
     }
 

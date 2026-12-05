@@ -218,6 +218,7 @@ pub fn plan_bulk(conn: &Connection, cfg: &AppConfig, parent: &Path) -> Result<Bu
         .collect();
     subs.sort();
 
+    let known_tracks = super::known_track_ids(conn);
     let mut entries = Vec::new();
     let mut pending = Vec::new();
     for sub in subs {
@@ -226,7 +227,7 @@ pub fn plan_bulk(conn: &Connection, cfg: &AppConfig, parent: &Path) -> Result<Bu
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let path = sub.to_string_lossy().into_owned();
-        let found = modscan::scan(&sub);
+        let found = modscan::scan_with(&sub, &known_tracks);
         // « Ignoré » veut dire « rien à importer », pas seulement « pas de
         // voiture ni de circuit ». Un sous-dossier sans structure reconnue
         // mais non vide (mannequin de pilote nu, notice, images d'un mod
@@ -395,7 +396,7 @@ fn exec_one(
     };
     let res_mode = crate::resources::ExtractionMode::parse(&cfg.prefs.resource_extraction_mode);
 
-    let found = modscan::scan(dir);
+    let found = super::scan_mods(conn, dir);
     let subs = modscan::scan_subs(dir);
     let apps = modscan::scan_apps(dir);
     if found.is_empty() && subs.is_empty() && apps.is_empty() {
