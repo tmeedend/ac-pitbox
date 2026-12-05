@@ -280,6 +280,7 @@ pub fn run() {
             commands::championship::championship_set_image,
             commands::championship::championship_import,
             commands::championship::championship_rulesets,
+            commands::championship::championship_apply_recommended,
             commands::championship::championship_save_ruleset,
             commands::championship::championship_delete_ruleset,
             commands::championship::championship_teams,

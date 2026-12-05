@@ -1,0 +1,437 @@
+<script lang="ts">
+  // The rulesets (DISC§7.1), stacked on top of the championship: on the left
+  // the disciplines, their eras and seasons, then the user's own rulesets; on
+  // the right the sheet of the one picked. A built-in season is read as it
+  // is — copied, never changed, so a correction of the shipped data still
+  // reaches the championships that use it.
+  import { onMount } from "svelte";
+  import { confirm } from "@tauri-apps/plugin-dialog";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { t } from "$lib/i18n/index.svelte";
+  import { errorText } from "$lib/errors";
+  import { nav } from "$lib/shell/nav.svelte";
+  import { goBackOr } from "$lib/shell/navHistory";
+  import { deleteRuleset, listRulesets, saveRuleset, type Ruleset } from "$lib/championship/championship";
+  import {
+    ADVISED_FORMAT_KEYS,
+    ADVISED_GRID_KEYS,
+    JUDGED_KEYS,
+    UNJUDGED_KEYS,
+    eraTextKey,
+    retainedText,
+    rulesetName,
+    seasonNoteKey,
+  } from "$lib/championship/labels";
+  import type { Judged } from "$lib/championship/championship";
+  import { applyAdvice, edit, opened } from "$lib/championship/open.svelte";
+  import RulesetEditor from "./RulesetEditor.svelte";
+
+  const view = $derived(opened.view);
+  const c = $derived(view?.championship ?? null);
+
+  let rulesets = $state<Ruleset[]>([]);
+  let selected = $state("");
+  let error = $state<string | null>(null);
+  /** The eras unfolded on the left; the selected season's one opens itself. */
+  let unfolded = $state<string[]>([]);
+
+  onMount(async () => {
+    await load();
+    // DISC§7.1: the season of the first round's year, else the one in use.
+    const year = c?.rounds.find((r) => r.date)?.date?.slice(0, 4);
+    const ofYear = year ? rulesets.find((r) => r.builtin && r.season === Number(year)) : undefined;
+    pick(ofYear?.id ?? c?.ruleset_id ?? "");
+  });
+
+  async function load() {
+    try {
+      rulesets = await listRulesets();
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  function pick(id: string) {
+    selected = id;
+    const era = rulesets.find((r) => r.id === id)?.era;
+    if (era && !unfolded.includes(era)) unfolded = [...unfolded, era];
+  }
+
+  /** The built-in seasons by era, in the data's order (Grand Prix only for
+   * now, DISC§9). */
+  const eras = $derived.by(() => {
+    const out: { era: string; seasons: Ruleset[] }[] = [];
+    for (const r of rulesets) {
+      if (!r.builtin || !r.era) continue;
+      const last = out[out.length - 1];
+      if (last?.era === r.era) last.seasons.push(r);
+      else out.push({ era: r.era, seasons: [r] });
+    }
+    return out;
+  });
+  const own = $derived(rulesets.filter((r) => !r.builtin));
+  const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
+  const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
+  const judged = $derived(
+    chosen ? (Object.keys(JUDGED_KEYS) as (keyof Judged)[]).filter((k) => chosen.judged[k]) : [],
+  );
+
+  function eraLabel(era: string): string {
+    return era.replace("-", "–");
+  }
+
+  function toggle(era: string) {
+    unfolded = unfolded.includes(era) ? unfolded.filter((e) => e !== era) : [...unfolded, era];
+  }
+
+  function close() {
+    void goBackOr(() => (nav.openPack = null));
+  }
+
+  /** DISC§3: taking a ruleset offers its advice; refused, the season keeps
+   * its own settings. */
+  async function use() {
+    if (!chosen) return;
+    const id = chosen.id;
+    const take =
+      chosen.recommended != null &&
+      (await confirm(t("championship.advice.applyPrompt", { name: rulesetName(chosen) }), {
+        title: t("championship.advice.title"),
+        kind: "info",
+        okLabel: t("championship.advice.apply"),
+        cancelLabel: t("championship.advice.keep"),
+      }));
+    if (take) await applyAdvice(id);
+    else await edit((x) => (x.ruleset_id = id));
+    close();
+  }
+
+  async function persist(r: Ruleset) {
+    try {
+      const saved = await saveRuleset(r);
+      await load();
+      pick(saved.id);
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  function copy() {
+    if (!chosen) return;
+    void persist({
+      ...$state.snapshot(chosen),
+      id: "",
+      name: t("championship.ruleset.copyOf", { name: rulesetName(chosen) }),
+      builtin: false,
+    });
+  }
+
+  async function remove() {
+    if (!chosen || chosen.builtin) return;
+    try {
+      await deleteRuleset(chosen.id);
+      await load();
+      pick(c?.ruleset_id ?? "");
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+</script>
+
+{#if c}
+  <div class="screen">
+    <header class="head">
+      <h1 class="lbl-screen">
+        <button class="crumb" type="button" onclick={close}>{c.name}</button>
+        <span class="sep">·</span>{t("championship.ruleset.title")}
+      </h1>
+      <div class="actions">
+        <button class="btn" type="button" onclick={close}>{t("common.back")}</button>
+      </div>
+    </header>
+
+    {#if error}<p class="errbox">{error}</p>{/if}
+
+    <div class="panes">
+      <nav class="blk list">
+        <div class="blk-h"><span class="blk-t">{t("disciplines.grandPrix.name")}</span></div>
+        <div class="blk-b">
+          {#each eras as e (e.era)}
+            <button class="era" type="button" onclick={() => toggle(e.era)}>
+              <span class="mono">{unfolded.includes(e.era) ? "▾" : "▸"}</span>
+              {eraLabel(e.era)}
+            </button>
+            {#if unfolded.includes(e.era)}
+              <div class="seasons">
+                {#each e.seasons as r (r.id)}
+                  <button
+                    class="item mono"
+                    class:on={r.id === selected}
+                    class:used={r.id === c.ruleset_id}
+                    type="button"
+                    onclick={() => pick(r.id)}>{r.season}</button
+                  >
+                {/each}
+              </div>
+            {/if}
+          {/each}
+        </div>
+        {#if own.length}
+          <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
+          <div class="blk-b">
+            {#each own as r (r.id)}
+              <button
+                class="item own"
+                class:on={r.id === selected}
+                class:used={r.id === c.ruleset_id}
+                type="button"
+                onclick={() => pick(r.id)}>{r.name}</button
+              >
+            {/each}
+          </div>
+        {/if}
+      </nav>
+
+      {#if chosen}
+        <section class="blk sheet">
+          <div class="blk-h">
+            <span class="blk-t">{rulesetName(chosen)}</span>
+            {#if inUse}<span class="blk-n">{t("disciplines.sheet.inUse")}</span>{/if}
+          </div>
+          <div class="blk-b body">
+            <div class="acts">
+              <button class="btn btn-primary" type="button" disabled={inUse} onclick={() => void use()}
+                >{t("championship.ruleset.use")}</button
+              >
+              <button class="btn" type="button" onclick={copy}>{t("championship.ruleset.copy")}</button>
+              {#if !chosen.builtin}
+                <button class="btn btn-ghost" type="button" disabled={inUse} onclick={() => void remove()}
+                  >{t("championship.ruleset.delete")}</button
+                >
+              {/if}
+            </div>
+
+            {#if chosen.builtin}
+              {@const era = eraTextKey(chosen)}
+              {@const note = seasonNoteKey(chosen)}
+              {#if era}<p class="text">{t(era)}</p>{/if}
+              {#if note}<p class="text">{t(note)}</p>{/if}
+
+              <div class="blk-sub">{t("disciplines.sheet.points")}</div>
+              <dl>
+                <dt>{t("championship.ruleset.points")}</dt>
+                <dd class="mono">{chosen.points.join(" · ")}</dd>
+                {#if chosen.sprint_points.length}
+                  <dt>{t("championship.ruleset.sprintPoints")}</dt>
+                  <dd class="mono">{chosen.sprint_points.join(" · ")}</dd>
+                {/if}
+                {#if chosen.fastest_lap_points}
+                  <dt>{t("championship.ruleset.fastestLap")}</dt>
+                  <dd>
+                    {chosen.fastest_lap_within
+                      ? t("disciplines.sheet.fastestLapWithin", {
+                          n: chosen.fastest_lap_points,
+                          within: chosen.fastest_lap_within,
+                        })
+                      : chosen.fastest_lap_points}
+                  </dd>
+                {/if}
+                <dt>{t("disciplines.sheet.retained")}</dt>
+                <dd>{retainedText(chosen.retained)}</dd>
+                <dt>{t("disciplines.sheet.teams")}</dt>
+                <dd>
+                  {t(
+                    chosen.team.no_standings
+                      ? "disciplines.sheet.teamsNone"
+                      : chosen.team.best_per_session
+                        ? "disciplines.sheet.teamsBest"
+                        : "disciplines.sheet.teamsAll",
+                  )}
+                </dd>
+                {#if chosen.last_round_factor > 1}
+                  <dt>{t("disciplines.sheet.lastRound")}</dt>
+                  <dd class="mono">×{chosen.last_round_factor}</dd>
+                {/if}
+              </dl>
+
+              {#if chosen.recommended}
+                {@const r = chosen.recommended}
+                <div class="blk-sub">{t("disciplines.sheet.recommended")}</div>
+                <dl>
+                  <dt>{t("championship.season.weekend")}</dt>
+                  <dd>{t(ADVISED_FORMAT_KEYS[r.format] ?? r.format)}</dd>
+                  <dt>{t("championship.season.grid")}</dt>
+                  <dd>{t(ADVISED_GRID_KEYS[r.grid] ?? r.grid)}</dd>
+                  {#if r.rule_107}
+                    <dt>{t("disciplines.sheet.rule107")}</dt>
+                    <dd>{t("championship.cond.on")}</dd>
+                  {/if}
+                  {#if r.race_km || r.race_max_hours}
+                    <dt>{t("disciplines.sheet.raceLength")}</dt>
+                    <dd class="mono">
+                      {[r.race_km ? `${r.race_km} km` : null, r.race_max_hours ? `≤ ${r.race_max_hours} h` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </dd>
+                  {/if}
+                  {#if r.sprint_km}
+                    <dt>{t("disciplines.sheet.sprintLength")}</dt>
+                    <dd class="mono">{r.sprint_km} km</dd>
+                  {/if}
+                  <dt>{t("launch.tyreBlankets")}</dt>
+                  <dd>{t(r.tyre_blankets ? "championship.cond.on" : "championship.cond.off")}</dd>
+                </dl>
+              {/if}
+
+              {#if judged.length}
+                <div class="blk-sub">{t("disciplines.sheet.judged")}</div>
+                <ul>
+                  {#each judged as k (k)}<li>{t(JUDGED_KEYS[k])}</li>{/each}
+                </ul>
+              {/if}
+              {#if chosen.unjudged.length}
+                <div class="blk-sub">{t("disciplines.sheet.unjudged")}</div>
+                <ul>
+                  {#each chosen.unjudged as u (u)}<li>{t(UNJUDGED_KEYS[u] ?? u)}</li>{/each}
+                </ul>
+              {/if}
+
+              {#if chosen.sources.length}
+                <div class="blk-sub">{t("disciplines.sheet.sources")}</div>
+                <ul class="sources">
+                  {#each chosen.sources as s (s)}
+                    <li>
+                      <button class="link mono" type="button" onclick={() => openUrl(s).catch((e) => console.warn("openUrl", e))}
+                        >{s}</button
+                      >
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            {:else}
+              <RulesetEditor ruleset={chosen} onchange={(r) => void persist(r)} />
+            {/if}
+          </div>
+        </section>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .screen {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 1180px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .actions,
+  .acts {
+    display: flex;
+    gap: 6px;
+  }
+  .crumb {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .crumb:hover {
+    color: var(--txt);
+  }
+  .sep {
+    color: var(--faint);
+    margin: 0 8px;
+  }
+  .panes {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .list,
+  .sheet {
+    margin-bottom: 0;
+  }
+  .era,
+  .item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--txt2);
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .era:hover,
+  .item:hover {
+    color: var(--txt);
+  }
+  .seasons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 2px 0 6px 14px;
+  }
+  .item.on {
+    background: var(--line);
+    color: var(--txt);
+  }
+  /* The ruleset the championship uses, wherever the selection is. */
+  .item.used {
+    color: var(--rosso);
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .text {
+    margin: 0;
+    font-size: 12px;
+    color: var(--txt2);
+    line-height: 1.5;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0;
+    font-size: 12px;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    color: var(--txt);
+  }
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--txt2);
+  }
+  .link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 11px;
+    color: var(--txt2);
+    text-decoration: underline;
+    cursor: pointer;
+    text-align: left;
+    word-break: break-all;
+  }
+</style>

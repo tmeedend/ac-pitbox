@@ -3911,7 +3911,6 @@
       "copy": "Copiar",
       "copyOf": "{name} (cópia)",
       "delete": "Excluir",
-      "builtinNote": "Um regulamento integrado não é editado: copie-o e depois mude a cópia.",
       "name": "Nome",
       "points": "Pontos por posição",
       "sprintPoints": "Pontos da sprint",

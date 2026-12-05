@@ -215,6 +215,8 @@ export interface Ruleset {
   recommended: Recommended | null;
   judged: Judged;
   unjudged: string[];
+  /** Where the season's facts come from (DISC§9). */
+  sources: string[];
 }
 
 export interface Team {
@@ -332,6 +334,7 @@ export type IssueCode =
   | "qualifying_by_exit_as_qualifying"
   | "real_weather_missing"
   | "no_ai_line"
+  | "setting_away_from_ruleset"
   | "weather";
 
 export interface ChampionshipIssue {
@@ -391,10 +394,23 @@ export interface ChampionshipView {
   cars: Record<string, CarLabel>;
   teams: Team[];
   has_image: boolean;
+  /** The retained results on this calendar (DISC§4.1). */
+  retained: RetainedRounds;
+  /** The season settings away from the ruleset's advice (DISC§3). */
+  drift: RecommendedSetting[];
   /** Where the first round falls (CHAMP§5.6): what « Regenerate the
    * dates » starts from. */
   calendar_start: string;
 }
+
+/** The retained results of a ruleset on a given calendar (DISC§4.1). */
+export type RetainedRounds =
+  | { kind: "all"; dropped: number }
+  | { kind: "best"; n: number }
+  | { kind: "halves"; first: Half; second: Half };
+
+/** A season setting a ruleset advises (DISC§3). */
+export type RecommendedSetting = "format" | "grid" | "tyre_blankets";
 
 export interface ListItem {
   id: string;
@@ -494,6 +510,10 @@ export const setChampionshipImage = (id: string, path: string | null) =>
 export const importChampionship = (path: string) => invoke<Imported>("championship_import", { path });
 export const listRulesets = () => invoke<Ruleset[]>("championship_rulesets");
 export const saveRuleset = (ruleset: Ruleset) => invoke<Ruleset>("championship_save_ruleset", { ruleset });
+/** The season settings with a ruleset's advice copied in: all of it, or one
+ * setting (DISC§3). Nothing is saved: the caller saves the season. */
+export const applyRecommended = (rulesetId: string, settings: SeasonSettings, setting: RecommendedSetting | null = null) =>
+  invoke<SeasonSettings>("championship_apply_recommended", { rulesetId, settings, setting });
 export const deleteRuleset = (id: string) => invoke<void>("championship_delete_ruleset", { id });
 export const listTeams = () => invoke<Team[]>("championship_teams");
 export const saveTeam = (team: Team) => invoke<Team>("championship_save_team", { team });

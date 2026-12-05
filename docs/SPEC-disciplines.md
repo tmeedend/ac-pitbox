@@ -60,7 +60,9 @@ aucune version avec les championnats n'a été diffusée.
 
 **Choisir un règlement propose d'appliquer aussi ses réglages conseillés.**
 Accepté, Pit Box les copie dans la saison ; refusé, la saison garde les siens.
-Dans les deux cas, ils restent modifiables, et rien n'est imposé.
+Dans les deux cas, ils restent modifiables, et rien n'est imposé. Un
+championnat neuf part de la dernière saison Grand Prix, réglages conseillés
+appliqués.
 
 **L'écart se voit réglage par réglage.** Sous chaque champ couvert par le
 règlement, la ligne d'origine qui existe déjà (`CHAMP§5.3`) dit d'où vient la
@@ -193,8 +195,10 @@ présélectionnée**. À droite, la fiche : le texte de l'ère, la ligne de la
 saison, le barème et les résultats retenus, les réglages conseillés, les règles
 arbitrées et celles qui ne le sont pas, les prérequis, les sources.
 
-Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer les réglages
-conseillés, §3), « Copier pour modifier ». Depuis un incident, la fiche s'ouvre
+Le règlement du championnat reste repérable dans la liste, quelle que soit la
+sélection. Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer
+les réglages conseillés, §3), « Copier pour modifier » ; un règlement de
+l'utilisateur se modifie sur place et se supprime, sauf celui en cours. Depuis un incident, la fiche s'ouvre
 directement sur le règlement du championnat, sans le choix.
 
 ### 7.2 L'écart de la saison

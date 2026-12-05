@@ -137,6 +137,9 @@ pub struct Ruleset {
     /// on the sheet (`safety_car`, `knockout_qualifying`…, DISC§9.1).
     #[serde(default)]
     pub unjudged: Vec<String>,
+    /// Where the season's facts come from, shown on the sheet (DISC§2).
+    #[serde(default)]
+    pub sources: Vec<String>,
 }
 
 impl Default for Ruleset {
@@ -162,6 +165,7 @@ impl Default for Ruleset {
             recommended: None,
             judged: Judged::default(),
             unjudged: Vec::new(),
+            sources: Vec::new(),
         }
     }
 }

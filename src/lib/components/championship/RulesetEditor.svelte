@@ -1,14 +1,12 @@
 <script lang="ts">
-  // The form of a ruleset (CHAMP§9.1): its name, its scales, what earns points
-  // on top. Read only for a built-in one — it is copied, never changed, so a
-  // correction of the shipped table still reaches the seasons that use it.
+  // The form of the user's own ruleset (CHAMP§9.1): its name, its scales, what
+  // earns points on top. A built-in season has its sheet instead (DISC§7.1).
   import { t } from "$lib/i18n/index.svelte";
   import type { Ruleset } from "$lib/championship/championship";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
 
-  const locked = $derived(ruleset.builtin);
   let pointsText = $state("");
   let sprintText = $state("");
 
@@ -28,26 +26,21 @@
   }
 
   function update(change: (r: Ruleset) => void) {
-    if (locked) return;
     const r = structuredClone($state.snapshot(ruleset));
     change(r);
     onchange(r);
   }
 </script>
 
-{#if locked}<p class="note">{t("championship.ruleset.builtinNote")}</p>{/if}
 <div class="form">
-  {#if !locked}
-    <label class="row">
-      <span class="lbl">{t("championship.ruleset.name")}</span>
-      <input class="input" value={ruleset.name} onchange={(e) => update((r) => (r.name = e.currentTarget.value))} />
-    </label>
-  {/if}
+  <label class="row">
+    <span class="lbl">{t("championship.ruleset.name")}</span>
+    <input class="input" value={ruleset.name} onchange={(e) => update((r) => (r.name = e.currentTarget.value))} />
+  </label>
   <label class="row">
     <span class="lbl">{t("championship.ruleset.points")}</span>
     <input
       class="input mono"
-      disabled={locked}
       bind:value={pointsText}
       onchange={() => update((r) => (r.points = scale(pointsText)))}
     />
@@ -56,7 +49,6 @@
     <span class="lbl">{t("championship.ruleset.sprintPoints")}</span>
     <input
       class="input mono"
-      disabled={locked}
       bind:value={sprintText}
       placeholder={t("championship.ruleset.sprintSame")}
       onchange={() => update((r) => (r.sprint_points = scale(sprintText)))}
@@ -71,7 +63,6 @@
           value={ruleset[key]}
           min={0}
           max={50}
-          disabled={locked}
           onchange={(n: number) => update((r) => (r[key] = n))}
         />
       </div>
@@ -83,7 +74,6 @@
         min={0}
         max={10}
         emptyValue={0}
-        disabled={locked}
         onchange={(n: number) => update((r) => (r.team.best_per_session = n > 0 ? n : null))}
       />
     </div>
@@ -91,11 +81,6 @@
 </div>
 
 <style>
-  .note {
-    font-size: 11px;
-    color: var(--muted);
-    margin: 0 0 10px;
-  }
   .form {
     display: flex;
     flex-direction: column;

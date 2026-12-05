@@ -49,6 +49,9 @@ pub enum IssueCode {
     /// AI opponents on a layout that has no AI line (`ai/fast_lane.ai`): the
     /// game cannot drive them round it.
     NoAiLine,
+    /// A season setting away from what its ruleset recommends (DISC§3); the
+    /// setting in `subject`. Information only: the season stays the player's.
+    SettingAwayFromRuleset,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -170,6 +173,11 @@ pub fn validate(
     for (ri, round) in champ.rounds.iter().enumerate() {
         track_issues(champ, round, library, &mut out);
         launch_issues(champ, ri, results, &mut out);
+    }
+    if let Some(advice) = &ruleset.recommended {
+        for s in crate::recommended::drift(&champ.settings, advice) {
+            out.push(ChampionshipIssue::new(IssueCode::SettingAwayFromRuleset, Severity::Info).subject(s.as_str()));
+        }
     }
     out
 }
@@ -374,11 +382,26 @@ mod tests {
         builtin_by_id("builtin-gp-2025").unwrap()
     }
 
-    /// A clean season has nothing to say but the short scale.
+    /// A clean season, which follows its ruleset's advice, has nothing to say.
     #[test]
     fn a_runnable_season_is_clean() {
-        let c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
         assert_eq!(codes(&validate(&c, &Lib, &f1(), &[])), Vec::<IssueCode>::new());
+    }
+
+    /// DISC§3: a setting away from the advice is said, as information, with
+    /// the setting it is about.
+    #[test]
+    fn a_setting_away_from_the_ruleset_is_information() {
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
+        c.settings.conditions.tyre_blankets = Some(false);
+        let issues = validate(&c, &Lib, &f1(), &[]);
+        assert_eq!(issues.len(), 1, "{issues:?}");
+        assert_eq!(issues[0].code, IssueCode::SettingAwayFromRuleset);
+        assert_eq!(issues[0].severity, Severity::Info, "never blocks");
+        assert_eq!(issues[0].subject.as_deref(), Some("tyre_blankets"));
     }
 
     /// CHAMP§13: a car or a track kept in showcase (ESPACE§) is in the library

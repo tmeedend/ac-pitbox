@@ -8,7 +8,7 @@
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
-  import { opened, openChampionship, reload, reloadAfterSaves } from "$lib/championship/open.svelte";
+  import { RULESETS_SCREEN, opened, openChampionship, reload, reloadAfterSaves } from "$lib/championship/open.svelte";
   import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
   import {
@@ -29,6 +29,7 @@
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
   import RoundScreen from "./RoundScreen.svelte";
+  import RulesetsScreen from "./RulesetsScreen.svelte";
   import MissingContent from "./MissingContent.svelte";
 
   let { id }: { id: string } = $props();
@@ -148,7 +149,9 @@
   }
 </script>
 
-{#if nav.openPack && view}
+{#if nav.openPack === RULESETS_SCREEN && view}
+  <RulesetsScreen />
+{:else if nav.openPack && view}
   <RoundScreen roundId={nav.openPack} />
 {:else}
   <div class="screen">
@@ -199,7 +202,7 @@
           </div>
           {#if c.description}<p class="desc">{c.description}</p>{/if}
           <div class="chips">
-            <span class="pill">{rulesetLabel}</span>
+            <button class="pill pick" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>{rulesetLabel}</button>
             {#if scaleLabel(view.ruleset)}<span class="pill mono">{scaleLabel(view.ruleset)}</span>{/if}
             {#if view.ruleset.pole_points}<span class="pill">{t("championship.chip.pole", { n: view.ruleset.pole_points })}</span
               >{/if}
@@ -329,5 +332,14 @@
     display: block;
     height: 100%;
     background: var(--rosso);
+  }
+  /* The ruleset's chip opens the rulesets (DISC§7.1). */
+  .pick {
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .pick:hover {
+    color: var(--txt);
   }
 </style>

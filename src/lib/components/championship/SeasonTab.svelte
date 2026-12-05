@@ -16,21 +16,24 @@
   import { applySeasonFormat, regenerateDates, setSeasonCondition } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
-  import { edit } from "$lib/championship/open.svelte";
-  import { TEMPLATE_KEYS, TEMPLATES, rulesetName } from "$lib/championship/labels";
+  import { RULESETS_SCREEN, applyAdvice, edit } from "$lib/championship/open.svelte";
+  import { nav } from "$lib/shell/nav.svelte";
+  import { TEMPLATE_KEYS, TEMPLATES, rulesetName, transposedText } from "$lib/championship/labels";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
   import CenterSpread from "$lib/components/launch/CenterSpread.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
-  import RulesetDialog from "./RulesetDialog.svelte";
+  import AdviceOrigin from "./AdviceOrigin.svelte";
   import ChampionshipMusic from "./ChampionshipMusic.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
 
-  let rulesets = $state(false);
+  /** DISC§4.1: which results count on this calendar, transposed from the
+   * real season when the lengths differ. */
+  const transposed = $derived(transposedText(view.ruleset, view.retained, c.rounds.length));
 
   /** CHAMP§5.6: two weeks between rounds unless the season says otherwise. */
   const DEFAULT_CADENCE = 14;
@@ -144,6 +147,7 @@
                 <option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>
               {/each}
             </select>
+            <AdviceOrigin {view} setting="format" />
           </label>
           <div class="cell">
             <span class="lbl">{t("championship.season.grid")}</span>
@@ -151,6 +155,7 @@
               rule={c.settings.grid}
               onchange={(rule) => void edit((x) => (x.settings.grid = rule ?? { type: "qualifying" }))}
             />
+            <AdviceOrigin {view} setting="grid" />
           </div>
           <div class="cell switch">
             <Switch
@@ -170,9 +175,21 @@
         <div class="blk-b body">
           <div class="cell">
             <span class="lbl">{t("championship.season.ruleset")}</span>
-            <button class="btn" type="button" onclick={() => (rulesets = true)}>
+            <button class="btn" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>
               {rulesetName(view.ruleset)}
             </button>
+            {#if transposed}<span class="note">{transposed}</span>{/if}
+            <!-- DISC§3: how many advised settings the season moved away from,
+                 and the way back for all of them at once. -->
+            {#if view.drift.length}
+              <span class="note">
+                {t("championship.advice.changedCount", { count: view.drift.length })}<button
+                  class="reset"
+                  type="button"
+                  onclick={() => void applyAdvice(view.ruleset.id)}>{t("championship.advice.restoreAll")}</button
+                >
+              </span>
+            {/if}
           </div>
           <div class="cell switch">
             <Switch
@@ -235,23 +252,15 @@
       <ConditionsEditor
         season={c.settings.conditions}
         onchange={(key, value) => void edit((x) => setSeasonCondition(x.settings.conditions, key, value))}
-      />
+      >
+        {#snippet blanketsOrigin()}<AdviceOrigin {view} setting="tyre_blankets" />{/snippet}
+      </ConditionsEditor>
     </div>
   </section>
 
   <ChampionshipMusic championship={c} />
 </div>
 
-{#if rulesets}
-  <RulesetDialog
-    current={c.ruleset_id}
-    onclose={() => (rulesets = false)}
-    onpick={(id) => {
-      rulesets = false;
-      void edit((x) => (x.ruleset_id = id));
-    }}
-  />
-{/if}
 
 <style>
   .season {
@@ -290,6 +299,15 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  .reset {
+    background: none;
+    border: none;
+    padding: 0 0 0 6px;
+    font: inherit;
+    color: var(--txt2);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .acts {
     display: flex;

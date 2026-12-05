@@ -36,7 +36,14 @@ de reprendre. En cas d'écart, la spec fait foi.
       livrés, les quatre anciens retirés ; textes des fiches en i18n fr/en,
       clés `disciplines.grandPrix.*`). Le test
       `grand_prix_1988_crowns_senna_on_his_eleven_best` refait le classement
-      final réel. **Reste** : les lots 2 à 6.
+      final réel. Lot 2 (réglages conseillés copiés à la création et au
+      choix d'un règlement, écart réglage par réglage dans l'onglet Saison,
+      transposition des résultats retenus, écran Règlements empilé qui
+      remplace la boîte de choix). **Reste** : les lots 3 à 6 ; la longueur de
+      course en fraction de la distance de référence (il faut la longueur du
+      circuit au lancement et à la validation), et la grille « meilleure des
+      deux qualifications », qui attend le lot 3 (la qualification seule
+      tient lieu de conseil d'ici là).
       Pièges et mesures déjà acquis :
       - un import `.champ` ne reprend jamais un règlement livré : un barème
         9-6-4-3-2-1 tomberait sur une saison qui apporte ses résultats retenus ;

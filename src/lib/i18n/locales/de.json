@@ -3911,7 +3911,6 @@
       "copy": "Kopieren",
       "copyOf": "{name} (Kopie)",
       "delete": "Löschen",
-      "builtinNote": "Ein eingebautes Regelwerk wird nicht bearbeitet: kopiere es und ändere dann die Kopie.",
       "name": "Name",
       "points": "Punkte nach Position",
       "sprintPoints": "Sprintpunkte",

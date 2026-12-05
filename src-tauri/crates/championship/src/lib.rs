@@ -10,6 +10,7 @@
 //! - `conditions`: season settings, round overrides, and where a value comes from.
 //! - `ruleset`: the points scales and what a ruleset advises and judges.
 //! - `discipline`: the built-in rulesets, one per real season (DISC§).
+//! - `recommended`: a ruleset's advice copied into a season, and the drift.
 //! - `standings`: drivers' and teams' standings, computed, never stored.
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
@@ -27,6 +28,7 @@ pub mod format;
 pub mod grid;
 pub mod hierarchy;
 pub mod model;
+pub mod recommended;
 pub mod ruleset;
 pub mod standings;
 pub mod validate;

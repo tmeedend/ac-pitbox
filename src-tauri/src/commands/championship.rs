@@ -6,7 +6,8 @@ use super::prelude::*;
 use crate::championship::{self, generator, import, launch, library::AppLibrary, ChampionshipView, ListItem};
 use pitbox_championship::format::{LaunchSpec, Template};
 use pitbox_championship::hierarchy::{self, Gap};
-use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, ResultLine, Team};
+use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, ResultLine, SeasonSettings, Team};
+use pitbox_championship::recommended;
 use pitbox_championship::ruleset::Ruleset;
 
 fn data_url(bytes: &[u8]) -> String {
@@ -168,6 +169,26 @@ pub fn championship_save_ruleset(db: State<Db>, mut ruleset: Ruleset) -> Result<
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     crate::overlay::save_user_ruleset(&conn, &ruleset, &championship::now()).map_err(db_err)?;
     Ok(ruleset)
+}
+
+/// The season settings with a ruleset's advice copied in: all of it, or the
+/// one setting the player resets (DISC§3). Nothing is saved here: the screen
+/// saves the season as it saves every change.
+#[tauri::command]
+pub fn championship_apply_recommended(
+    db: State<Db>,
+    ruleset_id: String,
+    mut settings: SeasonSettings,
+    setting: Option<recommended::Setting>,
+) -> Result<SeasonSettings, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    if let Some(advice) = championship::ruleset_of(&conn, &ruleset_id).recommended {
+        match setting {
+            Some(s) => recommended::reset(&mut settings, &advice, s),
+            None => recommended::apply(&mut settings, &advice),
+        }
+    }
+    Ok(settings)
 }
 
 #[tauri::command]

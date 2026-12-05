@@ -14,6 +14,8 @@ const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 
 #[derive(Deserialize)]
 struct Data {
+    /// Source addresses by topic; every season of the file cites them all.
+    sources: std::collections::BTreeMap<String, Vec<String>>,
     seasons: Vec<Season>,
 }
 
@@ -83,7 +85,7 @@ fn retained(kept: &Kept, races: Option<u32>) -> Retained {
     }
 }
 
-fn ruleset(s: Season) -> Ruleset {
+fn ruleset(s: Season, sources: &[String]) -> Ruleset {
     let (fastest_lap_points, fastest_lap_within) = s.fastest_lap.map_or((0, None), |f| (f.points, f.within));
     Ruleset {
         id: format!("{BUILTIN_PREFIX}gp-{}", s.year),
@@ -108,6 +110,7 @@ fn ruleset(s: Season) -> Ruleset {
         recommended: Some(s.recommended),
         judged: s.judged,
         unjudged: s.unjudged,
+        sources: sources.to_vec(),
         ..Ruleset::default()
     }
 }
@@ -117,7 +120,11 @@ pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
         let data: Data = serde_json::from_str(GRAND_PRIX_DATA).expect("the Grand Prix data is valid");
-        data.seasons.into_iter().map(ruleset).collect()
+        let mut sources: Vec<String> = data.sources.into_values().flatten().collect();
+        // A source cited under two topics is listed once.
+        let mut seen = std::collections::HashSet::new();
+        sources.retain(|s| seen.insert(s.clone()));
+        data.seasons.into_iter().map(|s| ruleset(s, &sources)).collect()
     })
 }
 

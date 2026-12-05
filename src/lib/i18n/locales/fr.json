@@ -4098,10 +4098,9 @@
     },
     "ruleset": {
       "title": "Règlements",
-      "copy": "Copier",
+      "copy": "Copier pour modifier",
       "copyOf": "{name} (copie)",
       "delete": "Supprimer",
-      "builtinNote": "Un règlement livré ne se modifie pas : copie-le, puis change la copie.",
       "name": "Nom",
       "points": "Points par position",
       "sprintPoints": "Points du sprint",
@@ -4110,7 +4109,7 @@
       "fastestLap": "Meilleur tour",
       "dropped": "Résultats écartés",
       "teamBest": "Écurie : meilleurs par session",
-      "use": "Utiliser",
+      "use": "Utiliser pour ce championnat",
       "participation": "Participation"
     },
     "standings": {
@@ -4157,7 +4156,8 @@
       "gridAfterQualifying": "Une grille construite par Pit Box ne peut pas suivre une qualification du même lancement : le jeu partirait de la qualification.",
       "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
       "realWeatherMissing": "La météo réelle de la date de cette manche n'a pas été lue.",
-      "unknown": "Quelque chose empêche de courir cette manche."
+      "unknown": "Quelque chose empêche de courir cette manche.",
+      "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4174,6 +4174,21 @@
       "fromCup": "registre de Content Manager",
       "fromAssistant": "proposé par {client}",
       "listTitle": "Sources de {name}"
+    },
+    "advice": {
+      "title": "Réglages conseillés",
+      "applyPrompt": "Appliquer aussi les réglages que conseille {name} (week-end, grille, couvertures chauffantes) ? Ceux de la saison sont remplacés.",
+      "apply": "Appliquer",
+      "keep": "Garder les miens",
+      "fromRuleset": "selon {name}",
+      "changed": "changé · {name} : {value}",
+      "changedCount": "Réglages changés par rapport au règlement : {count}",
+      "restoreAll": "tout rétablir"
+    },
+    "retained": {
+      "best": "Les {n} meilleurs résultats sur {rounds}",
+      "transposed": "Les {n} meilleurs résultats sur {rounds}, transposé des {real} sur {of} de {season}",
+      "halvesTransposed": "{text}, transposé de {season}"
     }
   },
   "linkList": {
@@ -4251,7 +4266,54 @@
         "y2026": "Aérodynamique active et mode dépassement.",
         "y2027": "Course de 290 km."
       },
-      "season": "Grand Prix {year}"
+      "season": "Grand Prix {year}",
+      "name": "Grand Prix"
+    },
+    "sheet": {
+      "mine": "Mes règlements",
+      "inUse": "en cours",
+      "points": "Points",
+      "fastestLapWithin": "{n}, si classé dans les {within} premiers",
+      "retained": "Résultats retenus",
+      "retainedAll": "Tous les résultats comptent",
+      "retainedBest": "Les {n} meilleurs sur {of}",
+      "retainedHalves": "Les {k1} meilleurs des {r1} premières manches, les {k2} meilleurs des {r2} dernières",
+      "teams": "Écuries",
+      "teamsNone": "Pas de classement des écuries",
+      "teamsBest": "La meilleure voiture de chaque écurie marque",
+      "teamsAll": "Toutes les voitures marquent",
+      "lastRound": "Dernière manche",
+      "recommended": "Réglages conseillés",
+      "rule107": "Règle des 107 %",
+      "raceLength": "Longueur de course",
+      "sprintLength": "Longueur du sprint",
+      "judged": "Arbitré par Pit Box",
+      "unjudged": "Non arbitré",
+      "sources": "Sources"
+    },
+    "format": {
+      "grandPrix": "Week-end Grand Prix",
+      "grandPrixTwoQualifying": "Week-end Grand Prix, deux qualifications",
+      "grandPrixOrSprint": "Week-end Grand Prix ou sprint"
+    },
+    "grid": {
+      "qualifying": "Qualification",
+      "bestOfTwoQualifying": "Meilleure des deux qualifications"
+    },
+    "judged": {
+      "trackLimits": "Limites de piste",
+      "jumpStart": "Faux départ",
+      "refuellingBanned": "Ravitaillement interdit",
+      "tyreChangeBanned": "Changement de pneus interdit",
+      "twoDryCompounds": "Deux gommes sèches en course",
+      "drsOneSecond": "DRS à moins d'une seconde",
+      "pitLaneSpeed": "Vitesse dans la voie des stands"
+    },
+    "unjudged": {
+      "safetyCar": "Voiture de sécurité",
+      "virtualSafetyCar": "Voiture de sécurité virtuelle",
+      "singleLapQualifying": "Qualification sur un tour",
+      "knockoutQualifying": "Qualification à élimination"
     }
   }
 }

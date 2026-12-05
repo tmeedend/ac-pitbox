@@ -4098,10 +4098,9 @@
     },
     "ruleset": {
       "title": "Rulesets",
-      "copy": "Copy",
+      "copy": "Copy to edit",
       "copyOf": "{name} (copy)",
       "delete": "Delete",
-      "builtinNote": "A built-in ruleset is not edited: copy it, then change the copy.",
       "name": "Name",
       "points": "Points by position",
       "sprintPoints": "Sprint points",
@@ -4110,7 +4109,7 @@
       "fastestLap": "Fastest lap",
       "dropped": "Results dropped",
       "teamBest": "Team: best per session",
-      "use": "Use",
+      "use": "Use for this championship",
       "participation": "Participation"
     },
     "standings": {
@@ -4157,7 +4156,8 @@
       "gridAfterQualifying": "A grid built by Pit Box cannot follow a qualifying in the same launch: the game would start from the qualifying.",
       "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
       "realWeatherMissing": "The real weather of this round's date has not been read.",
-      "unknown": "Something keeps this round from running."
+      "unknown": "Something keeps this round from running.",
+      "settingAwayFromRuleset": "A season setting differs from what its ruleset advises."
     },
     "missing": {
       "title": "Missing content",
@@ -4174,6 +4174,21 @@
       "fromCup": "Content Manager registry",
       "fromAssistant": "proposed by {client}",
       "listTitle": "Sources of {name}"
+    },
+    "advice": {
+      "title": "Recommended settings",
+      "applyPrompt": "Also apply the settings {name} advises (weekend, grid, tyre blankets)? The season's own are replaced.",
+      "apply": "Apply",
+      "keep": "Keep mine",
+      "fromRuleset": "as {name} advises",
+      "changed": "changed · {name}: {value}",
+      "changedCount": "Settings changed from the ruleset: {count}",
+      "restoreAll": "restore all"
+    },
+    "retained": {
+      "best": "Best {n} results of {rounds}",
+      "transposed": "Best {n} results of {rounds}, transposed from {real} of {of} in {season}",
+      "halvesTransposed": "{text}, transposed from {season}"
     }
   },
   "linkList": {
@@ -4251,7 +4266,54 @@
         "y2026": "Active aerodynamics and overtake mode.",
         "y2027": "Races of 290 km."
       },
-      "season": "Grand Prix {year}"
+      "season": "Grand Prix {year}",
+      "name": "Grand Prix"
+    },
+    "sheet": {
+      "mine": "My rulesets",
+      "inUse": "in use",
+      "points": "Points",
+      "fastestLapWithin": "{n}, if classified in the top {within}",
+      "retained": "Results kept",
+      "retainedAll": "Every result counts",
+      "retainedBest": "Best {n} of {of}",
+      "retainedHalves": "Best {k1} of the first {r1} rounds, best {k2} of the last {r2}",
+      "teams": "Constructors",
+      "teamsNone": "No constructors' standings",
+      "teamsBest": "Best car of each team scores",
+      "teamsAll": "Every car scores",
+      "lastRound": "Last round",
+      "recommended": "Recommended settings",
+      "rule107": "107 % rule",
+      "raceLength": "Race length",
+      "sprintLength": "Sprint length",
+      "judged": "Judged by Pit Box",
+      "unjudged": "Not judged",
+      "sources": "Sources"
+    },
+    "format": {
+      "grandPrix": "Grand Prix weekend",
+      "grandPrixTwoQualifying": "Grand Prix weekend, two qualifying sessions",
+      "grandPrixOrSprint": "Grand Prix or sprint weekend"
+    },
+    "grid": {
+      "qualifying": "Qualifying",
+      "bestOfTwoQualifying": "Best of two qualifying sessions"
+    },
+    "judged": {
+      "trackLimits": "Track limits",
+      "jumpStart": "Jump start",
+      "refuellingBanned": "No refuelling",
+      "tyreChangeBanned": "No tyre changes",
+      "twoDryCompounds": "Two dry compounds in the race",
+      "drsOneSecond": "DRS within one second",
+      "pitLaneSpeed": "Pit lane speed limit"
+    },
+    "unjudged": {
+      "safetyCar": "Safety car",
+      "virtualSafetyCar": "Virtual safety car",
+      "singleLapQualifying": "Single-lap qualifying",
+      "knockoutQualifying": "Knockout qualifying"
     }
   }
 }

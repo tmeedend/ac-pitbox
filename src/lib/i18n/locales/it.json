@@ -3911,7 +3911,6 @@
       "copy": "Copia",
       "copyOf": "{name} (copia)",
       "delete": "Elimina",
-      "builtinNote": "Un regolamento predefinito non si modifica: copialo, poi cambia la copia.",
       "name": "Nome",
       "points": "Punti per posizione",
       "sprintPoints": "Punti della sprint",

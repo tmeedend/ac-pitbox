@@ -4,7 +4,14 @@
 // standings, the anomalies and the inherited values all come from the one
 // place that computes them.
 import { errorText } from "$lib/errors";
-import { championshipView, saveChampionship, type Championship, type ChampionshipView } from "./championship";
+import {
+  applyRecommended,
+  championshipView,
+  saveChampionship,
+  type Championship,
+  type ChampionshipView,
+  type RecommendedSetting,
+} from "./championship";
 import { refreshChampionships } from "./state.svelte";
 
 export const opened = $state<{ id: string | null; view: ChampionshipView | null; error: string | null; busy: boolean }>({
@@ -75,3 +82,24 @@ export function edit(change: (c: Championship) => void): Promise<void> {
   queue = run.catch(() => {});
   return run;
 }
+
+/** Gives the season a ruleset and copies its advice in (DISC§3): every
+ * advised setting, or just `setting`. The season's current ruleset again
+ * restores what drifted. */
+export async function applyAdvice(rulesetId: string, setting: RecommendedSetting | null = null): Promise<void> {
+  const view = opened.view;
+  if (!view) return;
+  try {
+    const settings = await applyRecommended(rulesetId, $state.snapshot(view.championship.settings), setting);
+    await edit((x) => {
+      x.ruleset_id = rulesetId;
+      x.settings = settings;
+    });
+  } catch (e) {
+    opened.error = errorText(e);
+  }
+}
+
+/** `nav.openPack` while the rulesets screen is on top of the championship
+ * (DISC§7.1); any other value is a round's id. */
+export const RULESETS_SCREEN = "rulesets";

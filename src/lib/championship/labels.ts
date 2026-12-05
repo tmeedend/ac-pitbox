@@ -8,8 +8,13 @@ import type {
   ChampionshipState,
   GridRule,
   IssueCode,
+  Judged,
   PenaltyKind,
   PoolMode,
+  Recommended,
+  RecommendedSetting,
+  Retained,
+  RetainedRounds,
   RoundState,
   Ruleset,
   SessionKind,
@@ -105,6 +110,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
+  setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */
@@ -136,4 +142,84 @@ export function seasonNoteKey(r: Ruleset): string | null {
 export function issueKey(i: ChampionshipIssue): string {
   if (i.code === "weather" && i.weather) return WEATHER_ISSUE_KEYS[i.weather.code];
   return ISSUE_KEYS[i.code as Exclude<IssueCode, "weather">] ?? "championship.issue.unknown";
+}
+
+/** The weekend a season advises (DISC§3). */
+export const ADVISED_FORMAT_KEYS: Record<string, string> = {
+  grand_prix: "disciplines.format.grandPrix",
+  grand_prix_two_qualifying: "disciplines.format.grandPrixTwoQualifying",
+  grand_prix_or_sprint: "disciplines.format.grandPrixOrSprint",
+};
+
+/** The grid a season advises (DISC§3). */
+export const ADVISED_GRID_KEYS: Record<string, string> = {
+  qualifying: "disciplines.grid.qualifying",
+  best_of_two_qualifying: "disciplines.grid.bestOfTwoQualifying",
+};
+
+/** What Pit Box judges of a season (DISC§5), in the data's order. */
+export const JUDGED_KEYS: Record<keyof Judged, string> = {
+  track_limits: "disciplines.judged.trackLimits",
+  jump_start: "disciplines.judged.jumpStart",
+  refuelling_banned: "disciplines.judged.refuellingBanned",
+  tyre_change_banned: "disciplines.judged.tyreChangeBanned",
+  two_dry_compounds: "disciplines.judged.twoDryCompounds",
+  drs_one_second: "disciplines.judged.drsOneSecond",
+  pit_lane_speed: "disciplines.judged.pitLaneSpeed",
+};
+
+/** What a season had that Pit Box does not judge (DISC§10). */
+export const UNJUDGED_KEYS: Record<string, string> = {
+  safety_car: "disciplines.unjudged.safetyCar",
+  virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",
+  single_lap_qualifying: "disciplines.unjudged.singleLapQualifying",
+  knockout_qualifying: "disciplines.unjudged.knockoutQualifying",
+};
+
+/** The advised value of one season setting, in words. */
+export function advisedValue(r: Recommended, setting: RecommendedSetting): string {
+  if (setting === "format") return t(ADVISED_FORMAT_KEYS[r.format] ?? r.format);
+  if (setting === "grid") return t(ADVISED_GRID_KEYS[r.grid] ?? r.grid);
+  return t(r.tyre_blankets ? "championship.cond.on" : "championship.cond.off");
+}
+
+/** Which round scores count, as the real season had them (DISC§4.1). */
+export function retainedText(r: Retained): string {
+  if (r.kind === "best") return t("disciplines.sheet.retainedBest", { n: r.n, of: r.of });
+  if (r.kind === "halves")
+    return t("disciplines.sheet.retainedHalves", {
+      k1: r.first.kept,
+      r1: r.first.rounds,
+      k2: r.second.kept,
+      r2: r.second.rounds,
+    });
+  return t("disciplines.sheet.retainedAll");
+}
+
+/** Which round scores count on this calendar, and where it was transposed
+ * from when the calendar is not the real season's (DISC§4.1). `null` when
+ * every result counts. */
+export function transposedText(ruleset: Ruleset, on: RetainedRounds, rounds: number): string | null {
+  const real = ruleset.retained;
+  if (on.kind === "best" && real.kind === "best") {
+    if (on.n === real.n && rounds === real.of) return t("championship.retained.best", { n: on.n, rounds });
+    return t("championship.retained.transposed", { n: on.n, rounds, real: real.n, of: real.of, season: ruleset.season ?? "" });
+  }
+  if (on.kind === "halves") {
+    const text = t("disciplines.sheet.retainedHalves", {
+      k1: on.first.kept,
+      r1: on.first.rounds,
+      k2: on.second.kept,
+      r2: on.second.rounds,
+    });
+    const same =
+      real.kind === "halves" &&
+      real.first.kept === on.first.kept &&
+      real.first.rounds === on.first.rounds &&
+      real.second.kept === on.second.kept &&
+      real.second.rounds === on.second.rounds;
+    return same ? text : t("championship.retained.halvesTransposed", { text, season: ruleset.season ?? "" });
+  }
+  if (on.kind === "all" && on.dropped > 0) return t("championship.chip.dropped", { n: on.dropped });
+  return null;
 }

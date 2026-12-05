@@ -27,7 +27,8 @@ use std::path::Path;
 
 use pitbox_championship::conditions::{resolve, WeatherChoice};
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Team};
-use pitbox_championship::ruleset::{self, Ruleset};
+use pitbox_championship::recommended;
+use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
 use pitbox_championship::standings::{standings, Standings};
 use pitbox_championship::validate::{validate, ChampionshipIssue, Severity};
 use pitbox_weather::plan::{SessionSpan, WeatherSlot};
@@ -84,9 +85,9 @@ pub fn load(conn: &Connection, id: &str) -> Result<Championship, String> {
         .ok_or_else(|| crate::errors::CHAMPIONSHIP_NOT_FOUND.to_string())
 }
 
-/// A new, empty draft under the default ruleset, on the Grand Prix weekend.
+/// A new, empty draft under the default ruleset, its advice applied (DISC§3).
 pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
-    let c = Championship {
+    let mut c = Championship {
         id: new_id("ch"),
         name: name.trim().to_string(),
         description: String::new(),
@@ -101,6 +102,9 @@ pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
         rounds: Vec::new(),
         entries: Vec::new(),
     };
+    if let Some(advice) = ruleset_of(conn, &c.ruleset_id).recommended {
+        recommended::apply(&mut c.settings, &advice);
+    }
     overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())?;
     Ok(c)
 }
@@ -173,6 +177,11 @@ pub struct ChampionshipView {
     pub cars: BTreeMap<String, CarLabel>,
     pub teams: Vec<Team>,
     pub has_image: bool,
+    /// The retained results on this calendar (DISC§4.1), transposed when it
+    /// is not the real season's length.
+    pub retained: RetainedRounds,
+    /// The season settings away from the ruleset's advice (DISC§3).
+    pub drift: Vec<recommended::Setting>,
     /// Where the first round falls (CHAMP§5.6): the season's date, else the
     /// second Sunday of March of the year its library dates it by — what
     /// « Regenerate the dates » starts from.
@@ -372,7 +381,15 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         &champ.settings,
         overlay::calendar_year(conn, &champ),
     ));
+    let retained = ruleset.retained_rounds(champ.rounds.len() as u32);
+    let drift = ruleset
+        .recommended
+        .as_ref()
+        .map(|r| recommended::drift(&champ.settings, r))
+        .unwrap_or_default();
     Ok(ChampionshipView {
+        retained,
+        drift,
         championship: champ,
         ruleset,
         standings: table,
