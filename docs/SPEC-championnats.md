@@ -773,7 +773,7 @@ Anomalies, par niveau :
 | `NoEntries` | bloquant | aucun engagé |
 | `PlayerNotEntered` | bloquant | le joueur n'est pas dans la liste |
 | `GridExceedsTrack` | bloquant | plus d'engagés que de places au départ |
-| `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
+| `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit, cherché dans la version et ses couches actives, comme le jeu le reçoit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
 | `RoundOrderUndetermined` | avertissement | une règle de grille référence un résultat qui n'existe pas |

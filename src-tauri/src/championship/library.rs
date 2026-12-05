@@ -8,7 +8,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use pitbox_championship::champ::ImportLibrary;
 use pitbox_championship::validate::{CarInfo, Library, TrackInfo};
@@ -61,6 +61,12 @@ pub struct AppLibrary<'a> {
 fn has_ai_line(track_dir: &Path, layout: &str) -> bool {
     let line = |d: &Path| d.join("ai").join("fast_lane.ai").is_file();
     (!layout.is_empty() && line(&track_dir.join(layout))) || line(track_dir)
+}
+
+/// [`has_ai_line`] over what the game receives: the base, then its active
+/// layers (`compose::planned_sources`).
+fn stack_has_ai_line(stack: &[PathBuf], layout: &str) -> bool {
+    stack.iter().any(|d| has_ai_line(d, layout))
 }
 
 /// `pitboxes` of a `ui_track.json` file.
@@ -120,11 +126,18 @@ impl<'a> AppLibrary<'a> {
         };
         let without_ai_line = match dir.as_deref() {
             // A showcase track has no files left: that is its own issue.
-            Some(d) if !m.showcase => layouts
-                .iter()
-                .filter(|l| !has_ai_line(d, &l.id))
-                .map(|l| (!l.id.is_empty()).then(|| l.id.clone()))
-                .collect(),
+            Some(d) if !m.showcase => {
+                // Base + active layers: a layer may be what brings the line.
+                let stack = match crate::compose::planned_sources(self.conn, self.cfg, &m.id_interne) {
+                    Some((base, layers)) => std::iter::once(base).chain(layers).collect(),
+                    None => vec![d.to_path_buf()],
+                };
+                layouts
+                    .iter()
+                    .filter(|l| !stack_has_ai_line(&stack, &l.id))
+                    .map(|l| (!l.id.is_empty()).then(|| l.id.clone()))
+                    .collect()
+            }
             _ => Vec::new(),
         };
         let pit_boxes = dir
@@ -327,6 +340,24 @@ mod tests {
         assert!(
             has_ai_line(&shared, "short"),
             "the track's line serves a layout without one"
+        );
+    }
+
+    /// CHAMP§13: the line the game finds may come from an active layer. Real
+    /// case: `acu_interlagos`, whose base ships an empty `ai/` and whose AI
+    /// line comes with a layer — the warning said the AI could not drive it.
+    #[test]
+    fn an_ai_line_brought_by_a_layer_counts() {
+        let base = crate::testutil::temp_dir("champ-ai-layer");
+        let track = base.join("base");
+        std::fs::create_dir_all(track.join("ai")).unwrap();
+        let layer = base.join("layer");
+        std::fs::create_dir_all(layer.join("ai")).unwrap();
+        std::fs::write(layer.join("ai").join("fast_lane.ai"), b"x").unwrap();
+        assert!(!stack_has_ai_line(&[track.clone()], ""), "the base alone has none");
+        assert!(
+            stack_has_ai_line(&[track, layer], ""),
+            "the layer's line is laid in the game"
         );
     }
 }
