@@ -19,10 +19,11 @@
     suggestions: string[];
     ariaLabel: string;
     placeholder?: string;
+    disabled?: boolean;
     /** Called for the keys the list did not use. */
     onkeydown?: (e: KeyboardEvent) => void;
   }
-  let { value = $bindable(), suggestions, ariaLabel, placeholder = "", onkeydown }: Props = $props();
+  let { value = $bindable(), suggestions, ariaLabel, placeholder = "", disabled = false, onkeydown }: Props = $props();
 
   const MAX_ITEMS = 50;
   const uid = $props.id();
@@ -129,6 +130,7 @@
   aria-autocomplete="list"
   aria-label={ariaLabel}
   {placeholder}
+  {disabled}
   bind:this={field}
   bind:value
   {oninput}

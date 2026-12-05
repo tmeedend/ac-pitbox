@@ -60,13 +60,21 @@ const MAX_PROBED_PATHS: usize = 400;
 
 /// Finds the mod an incoming folder belongs to (§4.3bis).
 ///
-/// Returns [`Host::SelfStanding`] for anything that carries its geometry — the
+/// Returns [`Host::SelfStanding`] for anything that carries its `ui/` and its geometry — the
 /// gate is checked first and on its own, so a real mod can never be demoted to
 /// a fragment by a coincidence in the signals below. The one exception is a
 /// track that loads at least `MIN_BORROWED_MODELS` kn5 of a single other
 /// track (`borrowed_models_host`).
 pub fn resolve(conn: &Connection, cfg: &AppConfig, kind: ModKind, dir: &Path) -> Host {
-    if crate::modscan::has_geometry(kind, dir) {
+    // No `ui/`: the game cannot list it, whatever geometry it brings — a patch
+    // found by `modscan::scan_with` under a known id. Left to the file counts,
+    // a few files all overwriting the track read as an update and would
+    // replace the whole track.
+    let shaped = match kind {
+        ModKind::Car => crate::modscan::is_car(dir),
+        ModKind::Track => crate::modscan::is_track(dir),
+    };
+    if shaped && crate::modscan::has_geometry(kind, dir) {
         // Geometry of its own, but maybe not all of it: a track that loads a
         // host's models is a layer of that host however many kn5 it brings.
         return match borrowed_models_host(conn, cfg, kind, dir) {

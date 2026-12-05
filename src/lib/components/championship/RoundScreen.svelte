@@ -31,6 +31,8 @@
   import { placeTrack } from "$lib/detail/positionRequest.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import DateInput from "$lib/components/ui/DateInput.svelte";
+  import SuggestInput from "$lib/components/ui/SuggestInput.svelte";
+  import { trackChoices } from "$lib/championship/trackChoice";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
   import PlanReveal from "$lib/components/weather/PlanReveal.svelte";
   import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
@@ -79,6 +81,35 @@
    * round only says how much of it concerns it. */
   const missing = $derived(missingContent(issues));
   const missingCount = $derived(missing.tracks.length + missing.layouts.length + missing.cars.length);
+
+  // The track field: the round's track, or what is being typed to find another.
+  const trackOptions = $derived(trackChoices(tracks));
+  let trackQuery = $state<string | null>(null);
+  const roundTrackLabel = $derived.by(() => {
+    if (!round) return "";
+    const known = trackOptions.find((o) => o.id === round.track_id);
+    if (known) return known.label;
+    // The track the season named, while it is not installed: shown for what
+    // it is until another one is picked.
+    return tracksRead ? `${round.track_id} — ${t("championship.card.trackMissing")}` : round.track_id;
+  });
+  function typeTrack(text: string) {
+    const picked = trackOptions.find((o) => o.label === text);
+    if (!picked) {
+      trackQuery = text;
+      return;
+    }
+    trackQuery = null;
+    if (picked.id === round?.track_id) return;
+    const layouts = tracks.find((m) => m.id_interne === picked.id)?.layouts ?? [];
+    void change((r) => setRoundTrack(r, picked.id, layouts));
+  }
+  /** Leaving the field without picking puts the round's track back. */
+  function leaveTrack(e: FocusEvent) {
+    const into = e.relatedTarget;
+    if (into instanceof Node && (e.currentTarget as HTMLElement).contains(into)) return;
+    trackQuery = null;
+  }
   // The missing real weather says why on its own line, below.
   const shown = $derived(issues.filter((i) => !isMissingContent(i) && i.code !== "real_weather_missing"));
   const track = $derived(round && view ? view.tracks[round.track_id] : undefined);
@@ -429,31 +460,16 @@
           {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
           {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
         </label>
-        <label class="cell">
+        <div class="cell" onfocusout={leaveTrack}>
           <span class="lbl">{t("championship.calendar.track")}</span>
           <!-- A round already run keeps the track its results were set on. -->
-          <select
-            class="input"
-            value={round.track_id}
+          <SuggestInput
+            bind:value={() => trackQuery ?? roundTrackLabel, typeTrack}
+            suggestions={trackOptions.map((o) => o.label)}
+            ariaLabel={t("championship.calendar.track")}
             disabled={status?.state === "run"}
-            onchange={(e) => {
-              const id = e.currentTarget.value;
-              const layouts = tracks.find((m) => m.id_interne === id)?.layouts ?? [];
-              void change((r) => setRoundTrack(r, id, layouts));
-            }}
-          >
-            <!-- The track the season named, while it is not installed: shown
-                 for what it is until another one is picked. -->
-            {#if !tracks.some((m) => m.id_interne === round.track_id)}
-              <option value={round.track_id}>
-                {round.track_id}{#if tracksRead} — {t("championship.card.trackMissing")}{/if}
-              </option>
-            {/if}
-            {#each tracks as m (m.id_interne)}
-              <option value={m.id_interne}>{m.display_name ?? m.id_interne}</option>
-            {/each}
-          </select>
-        </label>
+          />
+        </div>
         {#if track && track.layouts.filter((l) => l.id).length > 1}
           <label class="cell">
             <span class="lbl">{t("championship.calendar.layout")}</span>

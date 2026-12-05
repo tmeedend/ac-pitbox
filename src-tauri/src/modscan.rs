@@ -181,9 +181,31 @@ pub struct FoundSub {
 /// Descend récursivement à partir de `root` et collecte les voitures/circuits.
 /// Un dossier reconnu comme mod n'est pas exploré plus profond.
 pub fn scan(root: &Path) -> Vec<FoundMod> {
+    scan_with(root, &[])
+}
+
+/// [`scan`], plus the folders without `ui/` that are named after one of
+/// `known_tracks` and carry track content ([`is_track_patch`]).
+pub fn scan_with(root: &Path, known_tracks: &[String]) -> Vec<FoundMod> {
     let mut found = Vec::new();
-    descend(root, &mut found);
+    descend(root, known_tracks, &mut found);
     found
+}
+
+/// A folder named after a known track, without `ui/`, carrying what a track
+/// patch carries: models (`has_geometry`) or an AI line (`ai/`).
+///
+/// Without `ui_track.json`, [`is_track`] never sees it, and each of its files
+/// used to become an "other mod" of its own — real case: a Monaco 1966 patch
+/// shipping `monaco_1966/` with only `background.kn5`, `models.ini`, `ai/`,
+/// `data/` and `extension/` (§4.3bis). The id must already be known: a bare
+/// `ai/` folder under an unknown name says nothing about where it goes.
+fn is_track_patch(dir: &Path, known_tracks: &[String]) -> bool {
+    let Some(name) = dir.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    known_tracks.iter().any(|id| id.eq_ignore_ascii_case(name))
+        && (has_geometry(ModKind::Track, dir) || dir.join("ai").is_dir())
 }
 
 /// Descend et collecte les **sous-éléments** (packs de skins, mods de son) qui
@@ -320,8 +342,8 @@ fn descend_subs(dir: &Path, out: &mut Vec<FoundSub>) {
     }
 }
 
-fn descend(dir: &Path, out: &mut Vec<FoundMod>) {
-    if is_track(dir) {
+fn descend(dir: &Path, known_tracks: &[String], out: &mut Vec<FoundMod>) {
+    if is_track(dir) || is_track_patch(dir, known_tracks) {
         out.push(FoundMod {
             kind: ModKind::Track,
             dir: dir.to_path_buf(),
@@ -343,7 +365,7 @@ fn descend(dir: &Path, out: &mut Vec<FoundMod>) {
         for e in entries.flatten() {
             let p = e.path();
             if p.is_dir() {
-                descend(&p, out);
+                descend(&p, known_tracks, out);
             }
         }
     }

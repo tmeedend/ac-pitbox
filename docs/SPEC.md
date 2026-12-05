@@ -133,6 +133,8 @@ Un dossier peut avoir **la forme** d'un mod sans en être un : un dossier conçu
 
 **La géométrie est nécessaire, pas suffisante.** Un circuit qui livre ses `.kn5` mais en charge l'essentiel chez un autre (ses `models*.ini` nomment des `.kn5` qu'il n'a pas) est une couche de **l'hôte qui possède tous les `.kn5` manquants**, s'il est seul à les posséder **et** qu'il en manque **au moins trois** — un ou deux `.kn5` nommés mais absents sont courants dans des circuits complets. Un dossier qui porte déjà le nom d'un mod connu reste à l'arbitrage du §4.3.
 
+**Sans `ui/`, un dossier n'est jamais un mod autonome**, même avec sa géométrie : le jeu ne le liste pas. Un dossier sans `ui/` qui porte **exactement le nom d'un circuit connu** (bibliothèque ou contenu Kunos) et livre des modèles ou une ligne IA (`ai/`) est un patch de ce circuit : il entre dans l'import comme un fragment et devient une couche, au lieu de voir chacun de ses fichiers partir en « autre mod ». Sous un nom inconnu, il reste un « autre mod » (§7.3).
+
 **Trouver l'hôte** (`fragment.rs`), de la source la plus sûre à la plus faible :
 
 1. le dossier porte déjà le nom d'un mod connu ;

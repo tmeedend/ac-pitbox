@@ -199,7 +199,11 @@ installés : celui que la saison nommait peut manquer, ou un autre mod, sous un
 autre id, faire mieux l'affaire. La manche prend le layout principal du
 nouveau circuit (à défaut le premier), et une météo réelle déjà lue pour
 l'ancien est oubliée — elle valait pour un autre lieu. Un circuit absent reste
-affiché dans la liste, marqué comme tel, tant qu'on n'en a pas choisi un autre.
+affiché dans le champ, marqué comme tel, tant qu'on n'en a pas choisi un autre.
+Le choix se fait par un champ de recherche : la frappe filtre les circuits par
+leur nom, chacun affiché avec son année quand on la connaît (« Monaco (1966) ») ;
+deux circuits qui s'afficheraient pareil portent leur id en plus. Quitter le
+champ sans choisir remet le circuit de la manche.
 Une manche déjà courue garde son circuit : ses résultats y ont été faits.
 
 Toute marque d'une manche impossible est en jaune, et elle nomme d'abord le

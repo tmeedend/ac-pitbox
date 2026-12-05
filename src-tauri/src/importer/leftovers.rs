@@ -1087,7 +1087,7 @@ fn file_nested(
     depth: u8,
     discovered: &mut Vec<(String, OwnerKind)>,
 ) {
-    let found = modscan::scan(extracted);
+    let found = super::scan_mods(f.conn, extracted);
     let subs = modscan::scan_subs(extracted);
     let apps = modscan::scan_apps(extracted);
     if found.is_empty() && subs.is_empty() && apps.is_empty() {
