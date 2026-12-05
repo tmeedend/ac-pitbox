@@ -160,6 +160,16 @@ client aujourd'hui (journaliser la première requête), le `manifest_version`,
 les chemins Windows de ChatGPT et Gemini CLI, et l'emplacement réel du pont
 après une installation NSIS.
 
+**Les prompts (relevé du 2026-12-05).** rmcp 3.12 les sert
+(`list_prompts`, `get_prompt`). Claude Desktop les propose dans le menu
+d'ajout de la zone de saisie, mais aucune doc d'Anthropic ne le décrit : on ne
+le sait que par des guides tiers et des tickets. L'un d'eux, ouvert le
+2026-07-28 et sans réponse, affirme que les prompts d'un serveur local
+(stdio, notre pont) ne s'attachent pas (« Failed to attach prompt »), alors
+que ceux d'un serveur distant marchent. Ce n'est confirmé par personne. Pit
+Box les publie quand même : un client qui ne sait pas les afficher les ignore,
+et les consignes du connecteur restent le filet. **À essayer en vrai.**
+
 ## Sources
 
 - OpenAI — [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
@@ -178,3 +188,4 @@ après une installation NSIS.
 - Microsoft — [sécurité des tubes nommés](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights), [GetNamedPipeServerProcessId](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid)
 - tokio — [ServerOptions des tubes nommés](https://docs.rs/tokio/latest/tokio/net/windows/named_pipe/struct.ServerOptions.html)
 - Tauri — [sidecar](https://v2.tauri.app/develop/sidecar/), [tauri#15134](https://github.com/tauri-apps/tauri/issues/15134)
+- Claude Desktop et les prompts — [ticket « Failed to attach prompt »](https://claudeissues.com/issue/82045-bug-claude-desktop-prompts-from-local-stdio-mcp-servers-fail-to-attach-remote-mc), [guide Portkey](https://portkey.ai/docs/integrations/mcp-clients/claude)

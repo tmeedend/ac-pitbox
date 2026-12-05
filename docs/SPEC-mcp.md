@@ -251,6 +251,13 @@ second format à maintenir.
   lancement). Pit Box rend des chiffres, pas une phrase (§1). **Pas
   d'arrêts au stand** : le réservoir se lit, la consommation au tour non, et
   rien n'est estimé à la place.
+- **Deux modèles de demande** (des *prompts* MCP), que l'utilisateur choisit
+  dans son application d'IA : « Create a historical championship » (série et
+  saison en option) et « Quick race » (une envie en option). Le premier porte
+  les questions qui changent une saison, le second demande de proposer sans
+  questionnaire et d'enregistrer une session : la conduite attendue voyage
+  dans la demande elle-même, sans dépendre de la lecture des consignes. Leurs
+  titres sont en anglais, comme ceux des outils.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
   dix écritures par minute, tous clients confondus. Une IA qui boucle ne
   remplit pas la base ; une personne qui demande des brouillons ne le voit
