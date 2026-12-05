@@ -25,6 +25,61 @@ de reprendre. En cas d'écart, la spec fait foi.
 
 ---
 
+- [ ] **Disciplines et règlements (2026-12-05).** Spec :
+      `docs/SPEC-disciplines.md` (DISC§), discipline Grand Prix seule. Les
+      saisons sont dans `src-tauri/crates/championship/data/grand-prix.json`
+      (78 saisons, sources en tête), que rien ne lit encore.
+      **Fait** : la spec et les données. **Reste** : tout le code, par lots.
+      Pièges et mesures déjà acquis :
+      - `era_text_fr` et `note_fr` du fichier de données sont le texte de
+        départ des fiches : ils deviennent des clés i18n (fr, en) au lot du
+        modèle, et quittent alors le fichier ;
+      - `physics.allowed()` répond oui hors ligne (première capture du test
+        n° 1, 2026-12-05), et l'état physique se lit pour les IA comme pour le
+        joueur. Au départ, les IA n'ont pas le même carburant que le joueur
+        (environ 38,8 L contre 50 L) et trois sur quatre pas le même composé.
+        **Restent à confirmer au premier lot de l'app**, qui est fait pour ça :
+        roues hors piste qui montent à la coupe, DRS bloqué pour tous pendant
+        une interdiction, carburant et composé qui changent à l'arrêt, contacts
+        enregistrés. Référence de l'API :
+        `<racine AC>/extension/internal/lua-sdk/ac_apps/lib.lua`. Une sanction
+        en course ne s'impose qu'au joueur (`physics.setCarPenalty`) ; pour une
+        IA, `physics.setAIPitStopRequest`, ou un temps ajouté au retour.
+        `physics.allowCarDRS` est marqué obsolète au profit de
+        `physics.setCarDRS` ;
+      - tests en jeu restant, hors ligne, contenu Kunos (SF15-T à Monza),
+        résultat et replay gardés : DRS sans app (s'ouvre-t-il à toute
+        distance, les IA l'utilisent-elles ?) ; voie des stands sans limiteur
+        (sanction ? limiteur automatique ?) ; couvertures (température au
+        premier virage avec et sans) ; arrêt au stand (le fichier de résultat
+        porte-t-il l'arrêt, les pneus, le carburant ?) ;
+      - les mods regardés pour savoir ce qui est faisable : RARE (DRS à la
+        seconde pour joueur et IA, CSP 0.1.79 ; course seule hors ligne, donc
+        inutilisable pour un lancement essais + qualification + course), ACRL
+        DRS (n'empêche pas d'ouvrir), une app DRS et aéro active sur Patreon
+        (jusqu'à CSP 0.2.11, à examiner), Real Penalty (serveur) ;
+      - les pénalités d'AC : ralentissement après une coupe (vitesse exacte
+        variable selon les témoignages), faux départ renvoyé au stand
+        (~17 s rapportées) ou drive-through. La vitesse dans la voie des
+        stands n'est sanctionnée qu'en ligne (option serveur de CSP) ;
+      - une qualification seule dans un lancement n'existe pas dans le Quick
+        Drive (DISC§9.2) : à établir au lot du format à deux qualifications ;
+      - à sourcer : couvertures en 1985 (sources secondaires), fin des pneus
+        rainurés, pneus de départ de Q3, longueur de référence avant 1958,
+        nombre de courses de 2027, seuil de classement d'une voiture qui n'a
+        pas fini (DISC§4.3) ;
+      - le bloc Incidents est à regarder à l'écran après une première manche ;
+      - **hors v1**, à faire plus tard : voiture de sécurité et voiture de
+        sécurité virtuelle, qualification éliminatoire, qualification sur un
+        tour, pneus de départ du top 10, règles de course en session isolée,
+        puis les autres disciplines (ordre envisagé : coupe monotype, GT par
+        classe, prototypes d'endurance, formules de promotion, tourisme,
+        karting, stock-car et monoplaces américaines, sport-prototypes
+        historiques) ;
+      - règles repérées pour plus tard : drapeaux jaunes et bleus, drapeau
+        rouge, parc fermé, poids minimal et lest de performance, départ
+        lancé, points pour un tour mené.
+
 - [ ] **Championnats (2026-11-24).** Spec : `docs/SPEC-championnats.md`
       (CHAMP§), branche `championnats`, caché dans les builds livrés
       (`FEATURE_CHAMPIONSHIPS` de `features.ts`).

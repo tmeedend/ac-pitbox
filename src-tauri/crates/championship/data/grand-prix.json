@@ -1,0 +1,3555 @@
+{
+  "$comment": [
+    "Grand Prix seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§). Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
+    "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
+    "era_text_fr and note_fr are the source copy of the explanation sheets: they become i18n keys (fr, en) when the model is built (DISC lot 1), and leave this file then.",
+    "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027."
+  ],
+  "sources": {
+    "points": [
+      "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Championship_points_scoring_systems",
+      "https://8w.forix.com/6thgear/points.html"
+    ],
+    "races": [
+      "https://en.wikipedia.org/wiki/List_of_Formula_One_seasons"
+    ],
+    "qualifying_and_refuelling": [
+      "https://www.formula1.com/en/latest/article/deciding-the-grid-a-history-of-f1-qualifying-formats.1oh1hemlnZ4x9rt2nff8vn.html",
+      "https://www.motorsport.com/f1/news/why-do-f1-regulations-change/7827957/",
+      "https://speedcafe.com/how-does-f1-qualifying-work/",
+      "https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-in-reverse-again-v8s-and-refuelling-set-to-come-back-from-bans/",
+      "https://www.autosport.com/f1/news/why-f1-should-stop-considering-a-return-to-refuelling-in-2031/10834960/"
+    ],
+    "sporting_rules": [
+      "https://www.fia.com/sites/default/files/formula_1_-_sporting_regulations_-_2022_-_iss_6_-_2022-04-29.pdf",
+      "https://www.williamsf1.com/posts/f1783718-39b3-4cc3-bfd3-eb52165df9d5/the-formula-1-rules-that-every-new-fan-needs-to-know-in-2025",
+      "https://f1technical.net/articles/12497",
+      "https://fia.com/node/51351"
+    ],
+    "race_length": [
+      "https://www.motorsportmagazine.com/articles/single-seaters/f1/f1-races-shortened-for-2027-trivial-tweak-or-fundamental-change/",
+      "https://www.timeslive.co.za/motoring/2026-09-22-f1-commission-agrees-to-shorten-grand-prix-races-from-2027/"
+    ],
+    "safety_car": [
+      "https://www.autosport.com/f1/news/149628/history-of-safety-devices-in-formula-1"
+    ],
+    "drs": [
+      "https://www.silverstone.co.uk/news/ode-drs",
+      "https://www.espn.com/f1/story/_/id/47333501/",
+      "https://the-race.com/formula-1/f1-dropping-drs-2026-cars-explained"
+    ],
+    "rule_107": [
+      "https://en.wikipedia.org/wiki/107%25_rule",
+      "https://www.racefans.net/?p=34007"
+    ],
+    "tyres": [
+      "https://www.autosport.com/f1/news/56370/bridgestone-unlikely-to-use-red-tyres",
+      "https://handwiki.org/wiki/Engineering:Formula_One_tyres",
+      "https://www.autosport.com/f1/news/f1-tyres-what-are-the-compoundsand-what-do-they-mean/10344284/"
+    ],
+    "jump_start": [
+      "https://www.racefans.net/?p=416736",
+      "https://www.motorsport.com/f1/news/what-f1-penalties-are-there-and-how-are-they-applied"
+    ]
+  },
+  "eras": [
+    {
+      "id": "1960",
+      "era_text_fr": "Le point du meilleur tour disparaît et le sixième marque désormais un point."
+    },
+    {
+      "id": "1950-1959",
+      "era_text_fr": "Les premières saisons du championnat du monde. Seuls les meilleurs résultats comptent, 4 à 6 selon l'année, et le meilleur tour rapporte un point. Jusqu'en 1957, deux pilotes qui partagent une voiture se partagent ses points ; dès 1958, une voiture partagée ne marque plus. Les 500 miles d'Indianapolis comptent pour le championnat."
+    },
+    {
+      "id": "1961-1966",
+      "era_text_fr": "La victoire vaut 9 points. On garde les 5 ou 6 meilleurs résultats."
+    },
+    {
+      "id": "1967-1978",
+      "era_text_fr": "La saison est coupée en deux moitiés, et l'on garde les meilleurs résultats de chacune, en général tous sauf un par moitié. Au championnat des constructeurs, seule la mieux placée des voitures d'une écurie marque. Les slicks arrivent en 1971."
+    },
+    {
+      "id": "1979-1980",
+      "era_text_fr": "La saison reste coupée en deux, mais on retire davantage de résultats par moitié. Toutes les voitures d'une écurie comptent désormais pour les constructeurs."
+    },
+    {
+      "id": "1981-1990",
+      "era_text_fr": "On garde les 10 meilleurs résultats en 1981, puis les 11 meilleurs. Le ravitaillement est interdit dès 1984 et les couvertures chauffantes apparaissent en 1985."
+    },
+    {
+      "id": "1991-2002",
+      "era_text_fr": "Tous les résultats comptent et la victoire vaut 10 points. La voiture de sécurité est utilisée en permanence dès 1993, le ravitaillement revient en 1994, une seule qualification et la règle des 107 % arrivent en 1996."
+    },
+    {
+      "id": "2003-2009",
+      "era_text_fr": "Les points vont jusqu'à la huitième place. La qualification se fait sur un tour, puis par élimination dès 2006. En 2005, on ne change pas de pneus en course ; dès 2007, il faut utiliser deux composés secs."
+    },
+    {
+      "id": "2010-2018",
+      "era_text_fr": "Le barème passe à 25 points pour la victoire et le ravitaillement est interdit. Le DRS et le retour de la règle des 107 % datent de 2011, la voiture de sécurité virtuelle de 2015. En 2014, la dernière course rapporte des points doublés."
+    },
+    {
+      "id": "2019-2024",
+      "era_text_fr": "Un point pour le meilleur tour, s'il est réalisé par un pilote classé dans les 10. Les sprints apparaissent en 2021."
+    },
+    {
+      "id": "2025-",
+      "era_text_fr": "Le point du meilleur tour disparaît. 2025 est la dernière saison du DRS ; en 2026, l'aérodynamique active et le mode dépassement le remplacent. En 2027, la course passe à 290 km."
+    }
+  ],
+  "seasons": [
+    {
+      "year": 1950,
+      "era": "1950-1959",
+      "races": 7,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 4
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1951,
+      "era": "1950-1959",
+      "races": 8,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 4
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1952,
+      "era": "1950-1959",
+      "races": 8,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 4
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1953,
+      "era": "1950-1959",
+      "races": 9,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 4
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1954,
+      "era": "1950-1959",
+      "races": 9,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 5
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1955,
+      "era": "1950-1959",
+      "races": 7,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 5
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1956,
+      "era": "1950-1959",
+      "races": 8,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 5
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1957,
+      "era": "1950-1959",
+      "races": 8,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 5
+      },
+      "teams": "none",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": null,
+        "race_max_hours": null,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1958,
+      "era": "1950-1959",
+      "races": 11,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 6
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Une voiture partagée ne marque plus. Titre des constructeurs créé. Course ramenée à 300 km et 2 h."
+    },
+    {
+      "year": 1959,
+      "era": "1950-1959",
+      "races": 9,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1
+      },
+      "dropped": {
+        "best": 5
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1960,
+      "era": "1960",
+      "races": 10,
+      "points": [
+        8,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 6
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Plus de point pour le meilleur tour."
+    },
+    {
+      "year": 1961,
+      "era": "1961-1966",
+      "races": 8,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 5
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Constructeurs : 8 points pour la victoire."
+    },
+    {
+      "year": 1962,
+      "era": "1961-1966",
+      "races": 9,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 5
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1963,
+      "era": "1961-1966",
+      "races": 10,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 6
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1964,
+      "era": "1961-1966",
+      "races": 10,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 6
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1965,
+      "era": "1961-1966",
+      "races": 10,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 6
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1966,
+      "era": "1961-1966",
+      "races": 9,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 5
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1967,
+      "era": "1967-1978",
+      "races": 11,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 6,
+            "kept": 5
+          },
+          {
+            "rounds": 5,
+            "kept": 4
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1968,
+      "era": "1967-1978",
+      "races": 12,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 6,
+            "kept": 5
+          },
+          {
+            "rounds": 6,
+            "kept": 5
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1969,
+      "era": "1967-1978",
+      "races": 11,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 6,
+            "kept": 5
+          },
+          {
+            "rounds": 5,
+            "kept": 4
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1970,
+      "era": "1967-1978",
+      "races": 13,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 7,
+            "kept": 6
+          },
+          {
+            "rounds": 6,
+            "kept": 5
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1971,
+      "era": "1967-1978",
+      "races": 11,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 6,
+            "kept": 5
+          },
+          {
+            "rounds": 5,
+            "kept": 4
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Slicks à partir de cette saison."
+    },
+    {
+      "year": 1972,
+      "era": "1967-1978",
+      "races": 12,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 6,
+            "kept": 5
+          },
+          {
+            "rounds": 6,
+            "kept": 5
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1973,
+      "era": "1967-1978",
+      "races": 15,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 8,
+            "kept": 7
+          },
+          {
+            "rounds": 7,
+            "kept": 6
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1974,
+      "era": "1967-1978",
+      "races": 15,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 8,
+            "kept": 7
+          },
+          {
+            "rounds": 7,
+            "kept": 6
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1975,
+      "era": "1967-1978",
+      "races": 14,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 7,
+            "kept": 6
+          },
+          {
+            "rounds": 7,
+            "kept": 6
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Demi-points pour une course arrêtée tôt (Espagne)."
+    },
+    {
+      "year": 1976,
+      "era": "1967-1978",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 8,
+            "kept": 7
+          },
+          {
+            "rounds": 8,
+            "kept": 7
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1977,
+      "era": "1967-1978",
+      "races": 17,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 9,
+            "kept": 8
+          },
+          {
+            "rounds": 8,
+            "kept": 7
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1978,
+      "era": "1967-1978",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 8,
+            "kept": 7
+          },
+          {
+            "rounds": 8,
+            "kept": 7
+          }
+        ]
+      },
+      "teams": "best_car",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Dernier titre des constructeurs à une seule voiture par écurie."
+    },
+    {
+      "year": 1979,
+      "era": "1979-1980",
+      "races": 15,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 7,
+            "kept": 4
+          },
+          {
+            "rounds": 8,
+            "kept": 4
+          }
+        ]
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Constructeurs : toutes les voitures comptent."
+    },
+    {
+      "year": 1980,
+      "era": "1979-1980",
+      "races": 14,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "halves": [
+          {
+            "rounds": 7,
+            "kept": 5
+          },
+          {
+            "rounds": 7,
+            "kept": 5
+          }
+        ]
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1981,
+      "era": "1981-1990",
+      "races": 15,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 10
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1982,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1983,
+      "era": "1981-1990",
+      "races": 15,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Dernier ravitaillement autorisé avant 1994."
+    },
+    {
+      "year": 1984,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Ravitaillement interdit."
+    },
+    {
+      "year": 1985,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Premières couvertures chauffantes."
+    },
+    {
+      "year": 1986,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1987,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1988,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 300,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Prost marque 105 points, dont 87 seulement comptent."
+    },
+    {
+      "year": 1989,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": "Course de 305 km."
+    },
+    {
+      "year": 1990,
+      "era": "1981-1990",
+      "races": 16,
+      "points": [
+        9,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": {
+        "best": 11
+      },
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1991,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1992,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [],
+      "note_fr": null
+    },
+    {
+      "year": 1993,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": false
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": "Voiture de sécurité."
+    },
+    {
+      "year": 1994,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": "Retour du ravitaillement."
+    },
+    {
+      "year": 1995,
+      "era": "1991-2002",
+      "races": 17,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 1996,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": "Une seule qualification ; règle des 107 %."
+    },
+    {
+      "year": 1997,
+      "era": "1991-2002",
+      "races": 17,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 1998,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": "Pneus rainurés."
+    },
+    {
+      "year": 1999,
+      "era": "1991-2002",
+      "races": 16,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2000,
+      "era": "1991-2002",
+      "races": 17,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2001,
+      "era": "1991-2002",
+      "races": 17,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2002,
+      "era": "1991-2002",
+      "races": 17,
+      "points": [
+        10,
+        6,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "note_fr": "Dernière saison de la règle des 107 % avant 2011."
+    },
+    {
+      "year": 2003,
+      "era": "2003-2009",
+      "races": 16,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "single_lap_qualifying"
+      ],
+      "note_fr": "Qualification sur un tour."
+    },
+    {
+      "year": 2004,
+      "era": "2003-2009",
+      "races": 18,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "single_lap_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2005,
+      "era": "2003-2009",
+      "races": 19,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": true,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "single_lap_qualifying"
+      ],
+      "note_fr": "Pas de changement de pneus en course."
+    },
+    {
+      "year": 2006,
+      "era": "2003-2009",
+      "races": 18,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": false,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Qualification éliminatoire."
+    },
+    {
+      "year": 2007,
+      "era": "2003-2009",
+      "races": 17,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Deux composés secs obligatoires."
+    },
+    {
+      "year": 2008,
+      "era": "2003-2009",
+      "races": 18,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2009,
+      "era": "2003-2009",
+      "races": 17,
+      "points": [
+        10,
+        8,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": false,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2010,
+      "era": "2010-2018",
+      "races": 19,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": false,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Ravitaillement interdit."
+    },
+    {
+      "year": 2011,
+      "era": "2010-2018",
+      "races": 19,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "DRS ; retour de la règle des 107 %."
+    },
+    {
+      "year": 2012,
+      "era": "2010-2018",
+      "races": 20,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2013,
+      "era": "2010-2018",
+      "races": 19,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2014,
+      "era": "2010-2018",
+      "races": 19,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 2,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Points doublés à la dernière course."
+    },
+    {
+      "year": 2015,
+      "era": "2010-2018",
+      "races": 19,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Voiture de sécurité virtuelle."
+    },
+    {
+      "year": 2016,
+      "era": "2010-2018",
+      "races": 21,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2017,
+      "era": "2010-2018",
+      "races": 20,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2018,
+      "era": "2010-2018",
+      "races": 21,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2019,
+      "era": "2019-2024",
+      "races": 21,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Un point pour le meilleur tour, si son auteur est classé dans les 10."
+    },
+    {
+      "year": 2020,
+      "era": "2019-2024",
+      "races": 17,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": null,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2021,
+      "era": "2019-2024",
+      "races": 22,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Sprint (3-2-1)."
+    },
+    {
+      "year": 2022,
+      "era": "2019-2024",
+      "races": 22,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Sprint (8-7-6-5-4-3-2-1)."
+    },
+    {
+      "year": 2023,
+      "era": "2019-2024",
+      "races": 22,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2024,
+      "era": "2019-2024",
+      "races": 24,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": {
+        "points": 1,
+        "within": 10
+      },
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": null
+    },
+    {
+      "year": 2025,
+      "era": "2025-",
+      "races": 24,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Plus de point pour le meilleur tour ; dernière saison du DRS."
+    },
+    {
+      "year": 2026,
+      "era": "2025-",
+      "races": 23,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 305,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Aérodynamique active et mode dépassement."
+    },
+    {
+      "year": 2027,
+      "era": "2025-",
+      "races": null,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
+      "sprint_points": [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "fastest_lap": null,
+      "dropped": "all",
+      "teams": "all_cars",
+      "last_round_factor": 1,
+      "recommended": {
+        "format": "grand_prix_or_sprint",
+        "grid": "qualifying",
+        "rule_107": true,
+        "race_km": 290,
+        "race_max_hours": 2,
+        "sprint_km": 100,
+        "tyre_blankets": true
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "refuelling_banned": true,
+        "tyre_change_banned": false,
+        "two_dry_compounds": true,
+        "drs_one_second": false,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car",
+        "virtual_safety_car",
+        "knockout_qualifying"
+      ],
+      "note_fr": "Course de 290 km."
+    }
+  ]
+}

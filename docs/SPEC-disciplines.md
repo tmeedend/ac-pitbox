@@ -1,0 +1,286 @@
+# Disciplines et règlements
+
+Ce que Pit Box sait des règles d'une discipline sur une période : barèmes,
+résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge en
+jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
+ce que Pit Box en fait.
+
+**Une seule discipline pour l'instant : Grand Prix** (§9). Les autres viendront
+une à une, sur son modèle ; drift et rallye restent hors du cadre.
+
+Les faits de chaque saison (barème, résultats retenus, nombre de courses,
+réglages conseillés, règles arbitrées) ne sont pas dans cette spec : ils sont
+dans le fichier de données embarqué
+`src-tauri/crates/championship/data/grand-prix.json`, avec leurs sources. En
+cas d'écart entre un chiffre écrit ici et ce fichier, le fichier fait foi.
+
+## 1. Le principe
+
+**Un règlement par saison, groupé par ère.** Chaque saison réelle est un
+règlement exact ; l'ère regroupe les saisons où le barème ne change pas, et
+porte la fiche d'explication commune. Le joueur choisit « Grand Prix 1988 »,
+pas « l'ère 1981–1990 ».
+
+**Chaque règle a sa solution**, parmi cinq :
+
+| Solution | Sens |
+| --- | --- |
+| AC | le jeu le gère, Pit Box le règle au lancement |
+| Réglage Pit Box | Pit Box l'applique hors du jeu : calcul des points, construction de la grille |
+| App Pit Box | l'app Lua CSP de Pit Box observe la course et juge ce qui se mesure sans ambiguïté (§6) |
+| Mod prérequis | un mod existant le fait ; le règlement le déclare et Pit Box dit s'il manque |
+| Ignoré | pas géré, et la fiche le dit |
+
+**Pit Box écrit lui-même ce qu'il peut écrire.** Un mod n'est prérequis que
+quand Pit Box ne sait pas faire la même chose dans sa propre app.
+
+## 2. Le règlement
+
+| Partie | Contenu | Lien avec la saison |
+| --- | --- | --- |
+| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche | lu à chaque calcul : changer de règlement change le classement |
+| Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence | copiés à l'application, jamais liés (§3) |
+| Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
+| Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
+| Prérequis | apps ou mods nécessaires, familles de voitures conseillées | dits avant le lancement, jamais bloquants (§7.4) |
+| Identité | discipline, saison, ère | affichée dans la liste |
+
+**Les règlements livrés sont relus depuis l'embarqué à chaque chargement** et
+ne se modifient pas : on les copie (« Copier pour modifier »). Une copie est un
+règlement de l'utilisateur, qui garde sa discipline et sa saison d'origine.
+
+**Les noms sont neutres** : « Grand Prix 1988 ». Aucune marque déposée, aucun
+nom de mod, aucun logo. Les barèmes, eux, sont exacts.
+
+**Les quatre anciens règlements livrés** (*F1 moderne*, *Historique*,
+*Points de participation*, *Sans points*) sont retirés, sans migration :
+aucune version avec les championnats n'a été diffusée.
+
+## 3. Appliquer un règlement
+
+**Choisir un règlement propose d'appliquer aussi ses réglages conseillés.**
+Accepté, Pit Box les copie dans la saison ; refusé, la saison garde les siens.
+Dans les deux cas, ils restent modifiables, et rien n'est imposé.
+
+**L'écart se voit réglage par réglage.** Sous chaque champ couvert par le
+règlement, la ligne d'origine qui existe déjà (`CHAMP§5.3`) dit d'où vient la
+valeur : *selon le règlement 1988*, ou *changé · 1988 : valeur*, avec
+« rétablir ». L'en-tête de la carte compte les réglages changés et offre de
+tout rétablir. L'écart ne se juge qu'au niveau de la saison : une manche qui
+surcharge un réglage garde sa ligne de surcharge habituelle.
+
+**Le coefficient de la dernière manche** (points doublés en 2014) est un
+réglage de la manche : appliquer le règlement le pose sur la dernière manche
+du calendrier, où il se change comme un autre.
+
+**La longueur de course.** Le règlement porte la longueur de référence quand
+le règlement réel la fixe (une distance, une durée maximale) ; quand c'est
+l'épreuve qui la fixe, c'est la manche. Le joueur choisit une fraction, et le
+temps accéléré et l'usure suivent ce facteur (`SESSION§3.3`).
+
+## 4. Les points
+
+Tout se calcule au classement, jamais stocké (`CHAMP§9.3`).
+
+### 4.1 Les résultats retenus
+
+Trois formes : tous, les N meilleurs, ou les N meilleurs de chaque moitié de
+saison (Grand Prix 1967–1980).
+
+**Un calendrier de la même longueur que la saison réelle** applique la règle
+telle quelle. **Un calendrier différent garde la même proportion**, arrondie
+au plus proche, à la demie vers le haut, et jamais moins d'un résultat : 11
+sur 16 devient 6 sur 8. Une saison coupée en deux garde aussi la proportion de
+ses moitiés : la première moitié d'un calendrier de N manches compte la même
+part de manches que celle de la saison réelle. L'écran dit la transposition
+(« 6 meilleurs sur 8, transposé des 11 sur 16 de 1988 ») dans la carte des
+points, parce qu'elle change quand le calendrier change. La valeur se modifie
+après application, comme tout réglage conseillé.
+
+Les résultats retenus portent sur les **pilotes** ; le classement des écuries
+retient tout.
+
+### 4.2 Ce que le modèle ajoute
+
+- **Le meilleur tour sous condition** : il ne marque que si son auteur est
+  classé dans les N premiers (Grand Prix 2019–2024 : 10).
+- **Les écuries « meilleure voiture »** : seule la mieux placée des voitures
+  d'une écurie marque à chaque course (Grand Prix 1958–1978). Le meilleur tour
+  ne compte jamais pour les écuries. Une saison sans titre des écuries (avant
+  1958) n'a pas de classement des écuries.
+- **Le coefficient d'une manche** multiplie les points de ses courses (§3).
+
+Ignoré : les points partagés d'une voiture partagée (Grand Prix 1950–1957),
+puisque AC ne fait pas changer de pilote hors ligne ; les points réduits d'une
+course arrêtée tôt, puisqu'une course AC va à son terme.
+
+### 4.3 Le classement d'une voiture qui n'a pas fini
+
+Pit Box suit le classement d'AC. Le seuil réel (une part de la distance du
+vainqueur) reste à sourcer avant d'en faire une règle.
+
+## 5. L'arbitrage
+
+Il suit la réalité : certaines infractions se sanctionnent pendant la course,
+d'autres après. **Les trois moments aboutissent à la pénalité du `CHAMP§10.2`**
+(temps, places, points, places de grille, disqualification) : aucune autre
+mécanique.
+
+| Moment | Pour quoi | Qui juge | Exemples |
+| --- | --- | --- | --- |
+| Pendant la course | ce qui se mesure sans ambiguïté | l'app Pit Box, affiché tout de suite | faux départ, ravitaillement interdit, vitesse dans la voie des stands |
+| Après la course, automatique | ce qui demande toute la course | Pit Box, au retour, d'après le journal de l'app | limites de piste cumulées, composés obligatoires |
+| Après la course, par le joueur | ce qui demande un jugement | le joueur, sur l'écran de résultat (§7.3) | accrochage, défense trop agressive |
+
+**Une sanction en course ne s'impose directement qu'à la voiture du joueur.**
+Pour une IA, l'app passe par ses arrêts aux stands quand la sanction en est un
+(drive-through), sinon la sanction devient un temps ajouté au retour.
+
+**Les pénalités d'AC ne servent plus.** Elles ne couvrent que les coupes de
+piste (ralentissement imposé) et le faux départ, et l'app Pit Box juge les
+deux selon la discipline. **Pit Box lance toujours AC avec les pénalités et la
+sanction du faux départ désactivées**, en championnat comme en session isolée,
+et les deux réglages disparaissent des écrans (« Pénalités du jeu », « Pénalité
+de faux départ »). Une session ou un championnat enregistré qui les portait
+les perd sans migration.
+
+**Une règle dont le prérequis manque n'est pas arbitrée**, et la fiche le dit.
+Sans l'app Pit Box en état de marche (CSP trop ancien, accès à la physique
+refusé), aucune règle de l'app n'est arbitrée : la course se court, le retour
+le dit.
+
+## 6. L'app Pit Box en jeu
+
+Une app Lua CSP, livrée et installée par Pit Box dans le dossier du jeu, à nom
+réservé et marquée comme sienne (règle d'or n° 5, même exception que le plan
+de session de Pure). **Elle n'est jamais un prérequis** : Pit Box l'installe
+lui-même avant un lancement qui en a besoin. Elle lit les règles arbitrées de
+la session lancée, que Pit Box lui écrit, et écrit un journal que Pit Box lit
+au retour.
+
+| Fonction | Ce que l'app fait | Moment |
+| --- | --- | --- |
+| Limites de piste | compte les sorties (roues hors de la zone autorisée), avertit, puis applique la sanction du règlement (temps ajouté, drive-through), sans ralentissement imposé | pendant, puis cumul au retour |
+| Faux départ | mesure l'avance au départ et applique la sanction de la saison : drive-through jusqu'en 2019, graduée selon l'avance ensuite | pendant |
+| DRS | ne l'autorise qu'à moins d'une seconde au point de détection, après les premiers tours, sur piste sèche, pour le joueur et les IA | pendant |
+| Ravitaillement, changement de pneus interdits | détecte l'ajout d'essence ou le changement de pneus au stand | pendant |
+| Composés obligatoires | note les composés utilisés | jugé au retour |
+| Vitesse dans la voie des stands | mesure la vitesse dans la voie | pendant |
+| Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
+
+**L'accès à la physique se vérifie au démarrage de l'app** (`physics.allowed()`),
+et l'app dit à l'écran quand il est refusé. **Une version minimale de CSP** est
+fixée ; une version plus ancienne est signalée avant le lancement (§7.4).
+
+**Revoir un incident** ouvre le replay de la session dans le jeu, et l'app se
+place à l'instant de l'incident.
+
+## 7. Les écrans
+
+### 7.1 Règlements
+
+Une fiche pleine, empilée par-dessus le championnat (`CHAMP§14.2`), retour par
+l'historique ; ouverte par la puce du règlement dans l'en-tête du championnat.
+Elle remplace la boîte de choix des règlements.
+
+À gauche, les disciplines, leurs ères dépliables et leurs saisons, plus les
+règlements de l'utilisateur ; **la saison de l'année de la première manche est
+présélectionnée**. À droite, la fiche : le texte de l'ère, la ligne de la
+saison, le barème et les résultats retenus, les réglages conseillés, les règles
+arbitrées et celles qui ne le sont pas, les prérequis, les sources.
+
+Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer les réglages
+conseillés, §3), « Copier pour modifier ». Depuis un incident, la fiche s'ouvre
+directement sur le règlement du championnat, sans le choix.
+
+### 7.2 L'écart de la saison
+
+Dans l'onglet Saison, carte *Points et pénalités* et réglages couverts : la
+ligne d'origine sous chaque champ et le compte des réglages changés (§3), la
+transposition des résultats retenus (§4.1).
+
+### 7.3 Les incidents
+
+Sur l'écran de résultat d'une manche, un bloc *Incidents* au-dessus du tableau
+de chaque session : le moment (tour, temps de course), les pilotes en cause, le
+type, la règle concernée en une ligne avec un lien vers la fiche. Les pénalités
+posées par l'app ou au retour y figurent aussi.
+
+Gestes : « Revoir » (§6) ; « Sanctionner… », la boîte de pénalité existante,
+pré-remplie ; « Sans suite » ; annuler une pénalité automatique.
+
+### 7.4 Ce qui manque
+
+Les prérequis manquants rejoignent le bloc *Contenu manquant* du championnat,
+dans un groupe *Apps et mods* à côté des circuits, avec les mêmes gestes. Une
+version de CSP trop ancienne pour l'app Pit Box y est signalée de même. **Rien
+de cela ne bloque** : la manche se lance, et la règle qui en dépend n'est pas
+arbitrée.
+
+## 8. Le connecteur IA
+
+Le détail est au `MCP§`. Ce que cette spec y change : les règlements livrés se
+lisent avec leur fiche ; un brouillon choisit un règlement et dit s'il en
+applique les réglages conseillés ; la validation signale ce qui s'écarte du
+conseillé, les prérequis manquants, et **un règlement fait à la main là où un
+règlement livré correspond** à la discipline et à l'année. Ce dernier n'est
+qu'une information : un joueur peut vouloir son propre règlement.
+
+## 9. La discipline Grand Prix
+
+Le championnat du monde depuis 1950, une saison par règlement, onze ères là où
+le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
+d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
+transposition (§4.1).
+
+### 9.1 Les règles et leurs solutions
+
+| Règle | Saisons | Solution |
+| --- | --- | --- |
+| Barème, sprint, meilleur tour, résultats retenus, écuries | toutes | réglage Pit Box (§4) |
+| Points doublés à la dernière course | 2014 | réglage Pit Box, sur la manche (§3) |
+| Deux qualifications, le meilleur temps des deux fait la grille | 1950–1995 | réglage Pit Box : format et règle de grille (§9.2) |
+| Règle des 107 % | 1996–2002, 2011– | réglage Pit Box à la construction de la grille ; dérogation au choix du joueur |
+| Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |
+| Ravitaillement interdit | 1984–1993, 2010– | app Pit Box |
+| Pas de changement de pneus en course | 2005 | app Pit Box |
+| Deux composés secs en course, sauf pneus pluie ou intermédiaires | 2007– | app Pit Box, jugé au retour |
+| DRS à moins d'une seconde | 2011–2025 | app Pit Box |
+| Vitesse dans la voie des stands | 1994– | app Pit Box |
+| Limites de piste, faux départ | toutes | app Pit Box |
+| Couvertures chauffantes | 1985– | AC (oui ou non), sans réglage par type de pneu |
+| Slicks, pneus rainurés, aéro active et mode dépassement | selon la saison | voitures conseillées : ils viennent du mod |
+| Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
+
+**Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
+concernée : la voiture de sécurité (1993–) et la voiture de sécurité virtuelle
+(2015–), la qualification sur un tour (2003–2005) et la qualification
+éliminatoire (2006–), courues comme une qualification unique, et les pneus de
+départ imposés aux qualifiés de la dernière partie.
+
+### 9.2 Le format à deux qualifications
+
+Un modèle de week-end livré de plus (`CHAMP§6.1`) : la première
+qualification le vendredi, la seconde le samedi, la course le dimanche, chacune
+dans son lancement. La grille de la course est construite (`CHAMP§8.3`) selon
+une règle de grille nouvelle, **le meilleur temps des deux qualifications** ;
+un pilote qui n'a de temps que dans l'une prend celui-là, un pilote sans temps
+part derrière.
+
+Une qualification seule dans son lancement est une forme que le Quick Drive ne
+démarre pas telle quelle (`CHAMP§6`) : la façon de la courir est établie avec
+ce format, avant d'être promise à l'écran.
+
+### 9.3 La règle des 107 %
+
+À la construction de la grille, un pilote dont le meilleur temps de
+qualification dépasse 107 % du meilleur temps (celui de la première partie,
+dès 2011) ne part pas, sauf dérogation. La dérogation est au choix du joueur,
+réglage de la saison : par défaut, tout le monde part.
+
+## 10. Hors v1
+
+Voiture de sécurité et voiture de sécurité virtuelle ; qualification
+éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
+règles de course en session isolée (un choix « Règles de course » limité à la
+partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.

@@ -129,7 +129,7 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 | `search_tracks` | les circuits d'après pays, longueur, places au départ, tags, texte libre |
 | `get_track` | un circuit : ses layouts, avec longueur, places au départ et position connue ou non (météo réelle, `CHAMP§5.5`) |
 | `list_teams` | les écuries de la bibliothèque (`CHAMP§4`) |
-| `list_rulesets` | les règlements livrés et ceux de l'utilisateur (`CHAMP§9.1`) |
+| `list_rulesets` | les règlements livrés et ceux de l'utilisateur (`CHAMP§9.1`) ; pour chacun, discipline, saison, barème, résultats retenus, longueur de référence, réglages conseillés, règles arbitrées, prérequis et fiche d'explication (`DISC§2`, lot 6) |
 | `list_weekend_formats` | les modèles de week-end (`CHAMP§6.1`) |
 | `list_weather` | les plans météo nommés, les intentions de plan généré, la météo réelle (`METEO§`) |
 | `list_saved_grids` | les grilles enregistrées, avec leurs voitures (`SESSION§`) |
@@ -360,6 +360,7 @@ sans les voitures —, l'IA peut le proposer au lieu d'abandonner.
 | **3** | les sessions et les grilles enregistrées |
 | **4** | les plans météo nommés, durées inégales et recettes comprises |
 | **5** | le classement : le lire (5.1, construit), proposer des corrections en lot (5.2), proposer des règles et des familles (5.3) |
+| **6** | les règlements des disciplines (`DISC§8`) |
 
 **Lot 3 : sessions et grilles.** L'IA crée une session enregistrée ou une
 grille enregistrée (`SESSION§`) avec les mêmes règles que le brouillon :
@@ -583,6 +584,27 @@ corrige rien : il crée un **lot en attente**.
   voiture dont le nom est d'emprunt reste ce que ses fichiers disent ; une IA
   qui croit reconnaître la voiture réelle le propose (une ligne d'un lot),
   jamais comme un fait.
+
+**Lot 6 : les règlements.** Pour que l'IA s'appuie sur les règlements
+livrés plutôt que sur sa mémoire. Sans eux, elle fabrique un barème à la
+main : le championnat « F1 1991 » créé par le connecteur portait un règlement
+« F1 1991 (10-6-4-3-2-1) », sans résultat écarté, pénalités du jeu allumées —
+juste pour 1991 par chance, faux pour 1988 (11 meilleurs résultats sur 16).
+
+- `list_rulesets` rend tout ce qu'un règlement porte (§4), fiche comprise.
+- **Le brouillon** nomme un règlement et dit s'il en applique les réglages
+  conseillés (`DISC§3`) ; il peut nommer sa discipline, ce qui permet à la
+  validation de reconnaître la saison qui lui correspond.
+- **La validation** rend les réglages qui s'écartent du conseillé, les
+  prérequis manquants, et un règlement fait à la main là où un règlement
+  livré correspond à la discipline et à l'année de la première manche
+  (`CHAMP§13`). Ce n'est qu'une information : le brouillon est créé.
+- **Les consignes**, pour un championnat historique : choisir le règlement
+  livré de la discipline et de l'année, ou dire qu'aucun ne correspond ;
+  proposer une fraction de la longueur de référence, temps accéléré et usure
+  suivant ; appliquer les réglages conseillés et dire ceux qu'elle change, et
+  pourquoi ; signaler les prérequis manquants ; s'appuyer sur la fiche pour
+  répondre aux questions sur le règlement.
 
 ## 10. Décisions arrêtées
 

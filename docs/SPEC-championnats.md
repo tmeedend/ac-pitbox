@@ -391,6 +391,7 @@ qualification normale, et la validation le dit (`QualifyingByExitAsQualifying`).
 | Modèle | Lancements | Sessions |
 | --- | --- | --- |
 | Grand Prix | 1 | essais, qualification, course |
+| Grand Prix à deux qualifications | 3 | qualification ; qualification ; course, grille au meilleur temps des deux (`DISC§9.2`) |
 | Sprint | 2 | essais + qualification + sprint ; puis course |
 | Course seule | 1 | course |
 | Endurance | 1 | essais, qualification, course longue |
@@ -466,6 +467,7 @@ garde ses noms tels quels (§11.5).
 Par session de course, une règle au choix :
 
 - résultat de la qualification du même lancement ;
+- meilleur temps des deux qualifications de la manche (`DISC§9.2`) ;
 - classement du championnat ;
 - inverse du classement ;
 - inverse des N premiers de la course précédente — le format sprint ;
@@ -473,8 +475,9 @@ Par session de course, une règle au choix :
 - aléatoire ;
 - grille fixe, saisie à la main.
 
-Plus deux options transverses : n'inverser que pour la seconde course du
-week-end, et reporter les pénalités de grille (§10.2).
+Plus trois options transverses : n'inverser que pour la seconde course du
+week-end, reporter les pénalités de grille (§10.2), et la règle des 107 %
+(`DISC§9.3`).
 
 Ce que Pit Box fait quand il construit une grille :
 
@@ -524,16 +527,15 @@ c'est un « Règlement », entité réutilisable choisie à la création.** Sans
 séparation, ajouter un jour les règles NASCAR demanderait de refaire l'éditeur.
 
 Un règlement porte : le barème par position, les points de pole et de meilleur
-tour, le nombre de résultats écartés en fin de saison, le barème des écuries, et
-plus tard les règles d'arbitrage (§10.3).
+tour, les résultats retenus, le barème des écuries, un barème de **sprint**
+(vide : celui de la course) et des **points de participation**, donnés à toute
+voiture qui a couru une course sans être disqualifiée.
 
-Règlements livrés : *F1 moderne* (25-18-15-12-10-8-6-4-2-1), *Historique*
-(9-6-4-3-2-1), *Points de participation*, *Sans points*.
-
-Le règlement porte aussi un barème de **sprint** (vide : celui de la course ;
-*F1 moderne* : 8-7-6-5-4-3-2-1) et des **points de participation**, donnés à
-toute voiture qui a couru une course sans être disqualifiée (*Points de
-participation* : 1). Un règlement livré ne se modifie pas : il se copie.
+**Ce qu'est un règlement, ce qu'il conseille et ce qu'il arbitre est au
+`DISC§`** : discipline et saison, réglages conseillés copiés dans la saison,
+fiche d'explication, prérequis, règles arbitrées. Les règlements livrés sont
+ceux des disciplines, un par saison réelle (« Grand Prix 1988 ») ; un
+règlement livré ne se modifie pas : il se copie.
 
 Ce qui marque, session par session :
 
@@ -544,9 +546,9 @@ Ce qui marque, session par session :
   avec la première course qui marque de la manche ;
 - le **meilleur tour** va à la voiture la plus rapide d'une course principale,
   jamais d'un sprint ;
-- les **résultats écartés** ne s'appliquent qu'une fois le championnat
-  terminé, aux plus faibles scores de manche ; les points retirés par pénalité
-  se décomptent après.
+- les **résultats retenus** ne s'appliquent qu'une fois le championnat
+  terminé, aux meilleurs scores de manche, et seulement aux pilotes
+  (`DISC§4.1`) ; les points retirés par pénalité se décomptent après.
 
 ### 9.2 Le barème n'est pas normalisé
 
@@ -573,16 +575,15 @@ Une victoire est une course principale gagnée ; un sprint n'en est pas une.
 
 ## 10. L'arbitrage
 
-AC n'offre presque rien en matière de règlement sportif. Le chantier se fait en
-trois étages de coût très différent, et seul le premier est dans cette version.
+AC n'offre presque rien en matière de règlement sportif, et ses pénalités ne
+servent plus : Pit Box le lance toujours sans elles (`DISC§5`).
 
-### 10.1 Les trois étages
+### 10.1 Les trois moments
 
-| Étage | Ce qu'il permet | Coût |
-| --- | --- | --- |
-| **Manuel** | ajouter une pénalité depuis l'écran de résultat | faible, marche pour toutes les disciplines |
-| **Lu du jeu** | sanctionner ce que le fichier de résultat contient déjà (sorties de piste) | moyen, dépend de ce que `race_out.json` porte réellement |
-| **App in-game** | juger un dépassement hors piste ou un contact en direct | élevé, chantier Lua |
+L'arbitrage suit la réalité, en trois moments décrits au `DISC§5` : pendant la
+course par l'app Pit Box, après la course automatiquement d'après son journal,
+et après la course par le joueur, qui juge les incidents listés sur l'écran de
+résultat (`DISC§7.3`). Les trois produisent la pénalité ci-dessous.
 
 ### 10.2 La pénalité
 
@@ -600,16 +601,15 @@ voiture, jamais au-delà de la dernière ; une disqualification la met en fin
 de classement, sans points. Sans pénalité de temps, l'ordre du jeu est gardé tel
 quel.
 
-Le modèle est posé dès maintenant, avec le seul étage manuel branché dessus,
-pour que les deux autres s'y raccordent sans rien casser. Le motif est conservé
-et s'affiche dans le classement sous la ligne du pilote.
+Le motif est conservé et s'affiche dans le classement sous la ligne du pilote.
+Une pénalité posée par l'app ou au retour est de source `auto`, et s'annule
+depuis le bloc Incidents (`DISC§7.3`).
 
-### 10.3 Ce qui reste ouvert
+### 10.3 Par discipline
 
-Les règles diffèrent par discipline — ce qui est un dépassement illégal en F1 ne
-l'est pas en NASCAR. Un règlement portera donc un jeu de règles d'arbitrage, et
-c'est pour cela que le §9.1 en fait une entité. Rien n'est spécifié ici tant que
-le contenu réel du fichier de résultat n'a pas été mesuré (`RESULTAT§`).
+Les règles diffèrent par discipline — ce qui est un dépassement illégal en
+Grand Prix ne l'est pas en stock-car. C'est le règlement qui porte les règles
+arbitrées (`DISC§2`), et c'est pour cela que le §9.1 en fait une entité.
 
 ## 11. Lire un `.champ`
 
@@ -781,6 +781,10 @@ Anomalies, par niveau :
 | `LaunchShapeUnsupported` | bloquant | un lancement que le Quick Drive ne sait pas démarrer (§6) |
 | `GridAfterQualifying` | bloquant | une grille construite après une qualification du même lancement (§8.1) |
 | `QualifyingByExitAsQualifying` | information | la qualification par sortie se court en qualification normale (§6) |
+| `PrerequisiteMissing` | avertissement | une app ou un mod que le règlement demande manque ; la règle qui en dépend n'est pas arbitrée (`DISC§7.4`) |
+| `CspTooOld` | avertissement | CSP absent ou trop ancien pour l'app Pit Box ; aucune règle de l'app n'est arbitrée (`DISC§6`) |
+| `SettingAwayFromRuleset` | information | un réglage de la saison s'écarte du conseillé du règlement (`DISC§3`) |
+| `HandmadeRulesetForPeriod` | information | un règlement fait à la main alors qu'un règlement livré correspond à la discipline et à l'année (`DISC§8`) |
 
 Les anomalies météo viennent de `validate_weather_plan` (`METEO§10`), appelée
 **une fois par lancement** et jamais une fois pour la saison : `WeatherContext`
@@ -814,14 +818,14 @@ actuelle. Les brouillons sont groupés à part.
 
 ### 14.2 L'écran d'un championnat
 
-En-tête : nom, chiffres de la saison, les puces du règlement, la barre de
-progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
+En-tête : nom, chiffres de la saison, les puces du règlement — qui ouvrent
+l'écran Règlements (`DISC§7.1`) —, la barre de progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
 **Classement**. L'écran s'ouvre sur le calendrier.
 
 **L'onglet Saison** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
 championnat — *Championnat* (nom, auteur, description, et les notes quand il y en a), *Points et pénalités*
-(règlement, pénalités du jeu, report des pénalités de grille) — et celles dont
+(règlement et son écart, `DISC§7.2` ; report des pénalités de grille) — et celles dont
 une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
 la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*
 (format, règle de grille, inversion de la seule seconde course), *Météo par
@@ -865,7 +869,8 @@ pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 ### 14.4 L'écran de résultat
 
 Celui du `RESULTAT§`, augmenté de ce que le championnat ajoute : les points
-marqués, le classement avant et après, et le bouton d'ajout de pénalité (§10.2).
+marqués, le classement avant et après, le bloc Incidents de chaque session
+(`DISC§7.3`), et le bouton d'ajout de pénalité (§10.2).
 
 Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat
 y mène. **Recourir** un lancement remplace son résultat ; « Encore » de l'écran de
@@ -921,8 +926,8 @@ rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
-**L'arbitrage automatique** (§10.3), tant que le contenu du fichier de résultat
-n'est pas mesuré.
+**Ce que l'arbitrage laisse hors v1** : voiture de sécurité, qualifications
+éliminatoire et sur un tour (`DISC§10`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —
 « la saison 1982 se court, finis dans les trois premiers » — au lieu de

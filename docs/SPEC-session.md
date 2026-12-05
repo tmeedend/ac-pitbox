@@ -193,8 +193,7 @@ avant de lancer CM ne sert à rien : CM le réécrit.
 ### 2.2 Track day
 
 Quatrième type, par le mode `Trackday` de CM : même grille d'adversaires que
-Course (SESSION§3), tours, faux départ et pénalités ; jamais de qualification
-ni d'essais libres. La limite de vitesse du mode vaut toujours 0.
+Course (SESSION§3) et des tours ; jamais de qualification ni d'essais libres. La limite de vitesse du mode vaut toujours 0.
 
 ### 2.3 Steam doit tourner avant le lancement
 
@@ -309,12 +308,14 @@ devient un fourre-tout.
 | Page dédiée | les adversaires | filtres, générateur, plateau |
 
 **Communs aux quatre types** : « Simulation » (dégâts, consommation, usure, puis
-chauffe-pneus, pénalités et ligne idéale) et les conditions. **Un double-clic sur
+chauffe-pneus et ligne idéale) et les conditions. **Un double-clic sur
 l'un des trois curseurs le remet à 100 %**, la valeur réelle, qu'un glissé
 n'atteint qu'au hasard. **Options de
 session** ne porte que ce qui dépend du type : départ en Practice ; ghost car
-et son avance en Hotlap ; tours, qualification, essais libres, faux départ et
-position de départ en Course ; faux départ en Track day. Ordre invariant :
+et son avance en Hotlap ; tours, qualification, essais libres et
+position de départ en Course ; tours en Track day. **Pas de pénalités
+ni de sanction du faux départ** : AC part toujours avec les deux désactivées
+(`DISC§5`). Ordre invariant :
 Options de session et Simulation **côte à côte** (la première, faite de
 champs courts, prend la part la plus étroite), puis Conditions **dessous, sur
 toute la largeur** : bandes météo, bande jour/nuit et état de piste sont ce
@@ -343,8 +344,7 @@ pourquoi.
   grisé est réservé aux **dépendances internes** (la qualification éteint les
   essais libres et la position de départ). Dans les deux cas la valeur est
   conservée.
-- **Position de départ** (Course) : Au hasard (défaut), 1er, 2e, Dernier, après
-  le faux départ ; le rang se résout à la construction du preset (« Dernier » =
+- **Position de départ** (Course) : Au hasard (défaut), 1er, 2e, Dernier ; le rang se résout à la construction du preset (« Dernier » =
   adversaires + 1). **Écart assumé avec CM** : une qualification non nulle
   l'**éteint** au lieu de la retirer — chez CM les deux vivent dans deux vues,
   ici à côté, et un réglage qui disparaît quand on coche une case voisine se

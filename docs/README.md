@@ -18,6 +18,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | `METEO§` | `SPEC-meteo.md` |
 | `CHAMP§` | `SPEC-championnats.md` |
 | `MCP§` | `SPEC-mcp.md` |
+| `DISC§` | `SPEC-disciplines.md` |
 | `GRILLE§` | `SPEC-grille.md` |
 | `PILOTE§` | `SPEC-ecran-pilote.md` |
 | `WIKI§` | `SPEC-wikipedia-fiche-detail.md` |
@@ -89,6 +90,15 @@ chose qui rendait jusqu'ici une renumérotation invisible au code.
   unique** : aucun export `.champ`. Mesures sur six championnats téléchargés,
   qui servent de corpus de test. Maquette :
   `maquettes/pitbox-championnats.html`. **Spécifiée, pas encore construite.**
+
+- **`SPEC-disciplines.md`** (`DISC§`) — **les disciplines et leurs
+  règlements** : un règlement par saison réelle, groupé par ère, avec ce qui
+  fait foi (barème, résultats retenus, transposés quand le calendrier diffère),
+  des réglages conseillés copiés dans la saison, l'arbitrage en trois moments
+  et l'app Lua CSP de Pit Box qui juge en jeu. Une seule discipline pour
+  l'instant, Grand Prix ; ses 78 saisons et leurs sources sont dans
+  `src-tauri/crates/championship/data/grand-prix.json`. **Spécifiée, pas
+  construite.**
 
 - **`SPEC-mcp.md`** (`MCP§`) — **le connecteur IA** : un serveur MCP par lequel
   Claude, ChatGPT ou Gemini lisent la bibliothèque en requêtes à facettes et

@@ -71,6 +71,9 @@ const DOCS = {
   // Le connecteur IA : ce qu'un serveur MCP expose de la bibliothèque, et les
   // brouillons de championnat qu'il accepte.
   MCP: "SPEC-mcp.md",
+  // Les disciplines et leurs règlements : barèmes, réglages conseillés,
+  // arbitrage, l'app Pit Box en jeu.
+  DISC: "SPEC-disciplines.md",
   // Les instructions par lot de la refonte de l'écran de session. Livrées,
   // gardées pour leurs arguments — et parce que le code y renvoie.
   L5: "LOT5-refonte-ecran-session.md",
