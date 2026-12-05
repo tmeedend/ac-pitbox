@@ -63,14 +63,14 @@
   {@const failed = bulkState.result.report.failed}
   {@const sc = bulkState.result.report.showcase}
   {@const done = bulkState.result.report.ok}
-  <Toast title={resultTitle} onclose={dismissBulkResult}>
-    {#snippet actions()}
-      {#if sc && done.length}
-        <button class="btn-ghost b-cancel" type="button" onclick={() => deleteThemCompletely(done)}>
-          {t("showcase.complete")}
-        </button>
-      {/if}
-    {/snippet}
+  <!-- Passed only when there is a button: a toast with actions is one "Clear
+       all" leaves alone (`Toast.svelte`). -->
+  {#snippet complete()}
+    <button class="btn-ghost b-cancel" type="button" onclick={() => deleteThemCompletely(done)}>
+      {t("showcase.complete")}
+    </button>
+  {/snippet}
+  <Toast title={resultTitle} onclose={dismissBulkResult} actions={sc && done.length ? complete : undefined}>
     {#if sc && !sc.recycled && done.length}
       <div class="fail"><span class="fail-err">{t("showcase.deletedForGood")}</span></div>
     {/if}

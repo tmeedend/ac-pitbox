@@ -1,7 +1,9 @@
 <script lang="ts" module>
-  // The toasts "Clear all" may close (`ToastStack`): those with a plain ✕.
-  // Left out: no ✕ (running work), and a ✕ that means something else —
-  // "Later" on a decision still to make, "Stop" on the YouTube player.
+  // The toasts "Clear all" may close (`ToastStack`): those that only inform.
+  // Left out: no ✕ (running work); a ✕ that means something else ("Later" on
+  // a decision still to make, "Stop" on the YouTube player); a button that
+  // still waits for the user (join a server that just freed a slot, open a
+  // draft); and a warning, such as settings that could not be saved.
   let closers = $state.raw<(() => void)[]>([]);
 
   export function clearableCount(): number {
@@ -9,7 +11,8 @@
   }
 
   export function clearAll(): void {
-    for (const close of [...closers]) close();
+    // `closers` is replaced, never mutated: closing one while looping is safe.
+    for (const close of closers) close();
   }
 </script>
 
@@ -86,10 +89,10 @@
   }
 
   $effect(() => {
-    // Both read before any exit, so the effect follows both.
+    // All read before any exit, so the effect follows all of them.
     const close = onclose;
-    const meansSomethingElse = closeLabel != null;
-    if (!close || meansSomethingElse) return;
+    const keep = closeLabel != null || actions != null || tone === "warn";
+    if (!close || keep) return;
     // Untracked: reading the list it writes would re-run the effect forever.
     untrack(() => (closers = [...closers, close]));
     return () => {

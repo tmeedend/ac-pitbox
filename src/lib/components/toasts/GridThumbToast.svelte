@@ -114,13 +114,12 @@
     {/if}
   </Toast>
 {:else if p.finished}
-  <Toast title={report} onclose={dismissGridThumbReport}>
-    {#snippet actions()}
-      {#if p.failed > 0}
-        <button class="btn-ghost g-cancel" type="button" onclick={renderProtected}>{t("gridThumbs.inGameAll")}</button>
-      {/if}
-    {/snippet}
-  </Toast>
+  <!-- Passed only when there is a button: a toast with actions is one "Clear
+       all" leaves alone (`Toast.svelte`). -->
+  {#snippet inGame()}
+    <button class="btn-ghost g-cancel" type="button" onclick={renderProtected}>{t("gridThumbs.inGameAll")}</button>
+  {/snippet}
+  <Toast title={report} onclose={dismissGridThumbReport} actions={p.failed > 0 ? inGame : undefined} />
 {/if}
 
 <style>

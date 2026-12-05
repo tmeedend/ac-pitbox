@@ -61,25 +61,26 @@
 
 {#if saved.length}
   {@const latest = saved.at(-1)!}
+  <!-- Passed only when there is a button: a toast with actions is one "Clear
+       all" leaves alone (`Toast.svelte`). -->
+  {#snippet openRules()}
+    <button
+      class="btn-ghost"
+      type="button"
+      onclick={() => {
+        saved = [];
+        void requestSection("rules");
+      }}>{t("mcp.open")}</button
+    >
+  {/snippet}
   <Toast
     title={t(ARRIVED[latest.what], { client: latest.client })}
     onclose={() => (saved = [])}
+    actions={latest.what === "classification" ? openRules : undefined}
   >
     {#if latest.what !== "classification"}
       <p class="more">{saved.map((s) => s.name).join(", ")}</p>
     {/if}
-    {#snippet actions()}
-      {#if latest.what === "classification"}
-        <button
-          class="btn-ghost"
-          type="button"
-          onclick={() => {
-            saved = [];
-            void requestSection("rules");
-          }}>{t("mcp.open")}</button
-        >
-      {/if}
-    {/snippet}
   </Toast>
 {/if}
 
