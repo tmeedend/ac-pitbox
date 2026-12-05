@@ -371,7 +371,7 @@ mod tests {
     }
 
     fn f1() -> Ruleset {
-        builtin_by_id("builtin-f1-modern").unwrap()
+        builtin_by_id("builtin-gp-2025").unwrap()
     }
 
     /// A clean season has nothing to say but the short scale.

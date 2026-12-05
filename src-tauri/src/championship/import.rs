@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use pitbox_championship::champ::{self, ImportReport};
-use pitbox_championship::ruleset::{Ruleset, TeamScoring};
+use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
 use serde::Serialize;
 
@@ -48,14 +48,15 @@ fn cropped_image(bytes: &[u8], crop: Option<[u32; 4]>) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
-/// The ruleset of the scale read: a built-in one when it is that very scale,
-/// else one of the user's named after the championship — the scale kept as
-/// written, never normalised (CHAMP§9.2).
+/// The ruleset of the scale read: one of the user's that is that very scale,
+/// else a new one named after the championship — the scale kept as written,
+/// never normalised (CHAMP§9.2). Never a built-in season: it would bring rules
+/// the file does not say, its retained results first (DISC§4.1).
 fn ruleset_for(conn: &Connection, name: &str, points: Vec<u32>, pole: u32, fastest: u32) -> Result<String, String> {
     let same = |r: &Ruleset| r.points == points && r.pole_points == pole && r.fastest_lap_points == fastest;
     if let Some(r) = super::rulesets(conn)?
         .into_iter()
-        .find(|r| same(r) && r.sprint_points.is_empty())
+        .find(|r| !r.builtin && same(r) && r.sprint_points.is_empty())
     {
         return Ok(r.id);
     }
@@ -67,9 +68,7 @@ fn ruleset_for(conn: &Connection, name: &str, points: Vec<u32>, pole: u32, faste
         participation_points: 0,
         pole_points: pole,
         fastest_lap_points: fastest,
-        dropped_results: 0,
-        team: TeamScoring::default(),
-        builtin: false,
+        ..Ruleset::default()
     };
     overlay::save_user_ruleset(conn, &r, &super::now()).map_err(|e| e.to_string())?;
     Ok(r.id)
@@ -173,10 +172,11 @@ mod tests {
         assert_eq!((decoded.width(), decoded.height()), (2, 2), "cropped by previewCrop");
         assert!(imported.report.tracks_missing.len() == 1, "no library here");
 
-        // A built-in scale, exactly: that ruleset is reused.
-        assert_eq!(
-            ruleset_for(&conn, "x", vec![9, 6, 4, 3, 2, 1], 0, 0).unwrap(),
-            "builtin-historic"
-        );
+        // The same scale again: the user's ruleset is reused, never a built-in
+        // season with the same scale (DISC§4.1).
+        let again = ruleset_for(&conn, "x", vec![9, 6, 4, 3, 2, 1, 0], 0, 0).unwrap();
+        assert_eq!(again, c.ruleset_id, "the user's ruleset is reused");
+        let historic = ruleset_for(&conn, "y", vec![9, 6, 4, 3, 2, 1], 0, 0).unwrap();
+        assert!(!historic.starts_with("builtin-"), "not a Grand Prix season: {historic}");
     }
 }

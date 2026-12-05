@@ -328,8 +328,8 @@ fn draft_schema() -> Value {
 /// library that holds its car and track.
 pub const EXAMPLE_DRAFT: &str = r##"{
   "name": "GT3 Sprint Cup",
-  "notes": "Calendar after the 1998 season; points of the modern F1 scale.",
-  "ruleset_id": "builtin-f1-modern",
+  "notes": "Calendar after the 1998 season; points of the 2025 Grand Prix season.",
+  "ruleset_id": "builtin-gp-2025",
   "teams": [{ "key": "red", "name": "Scuderia Rossa", "color": "#c00000" }],
   "settings": {
     "conditions": { "race_laps": 12, "weather": { "type": "simple", "weather": "3_clear" } },

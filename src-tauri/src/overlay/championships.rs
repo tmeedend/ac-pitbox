@@ -731,7 +731,7 @@ mod tests {
             notes: "n".into(),
             author: "a".into(),
             state: ChampionshipState::Active,
-            ruleset_id: "builtin-historic".into(),
+            ruleset_id: "builtin-gp-1988".into(),
             team_ids: vec!["t1".into()],
             settings: Default::default(),
             generator: Some(serde_json::json!({"ModeId": "manual"})),

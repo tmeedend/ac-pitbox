@@ -4098,10 +4098,6 @@
     },
     "ruleset": {
       "title": "Règlements",
-      "f1Modern": "F1 moderne",
-      "historic": "Historique",
-      "participation": "Participation",
-      "none": "Sans points",
       "copy": "Copier",
       "copyOf": "{name} (copie)",
       "delete": "Supprimer",
@@ -4114,7 +4110,8 @@
       "fastestLap": "Meilleur tour",
       "dropped": "Résultats écartés",
       "teamBest": "Écurie : meilleurs par session",
-      "use": "Utiliser"
+      "use": "Utiliser",
+      "participation": "Participation"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4205,5 +4202,56 @@
     "dismiss": "Ignorer",
     "busy": "Une liste est en cours de téléchargement : attends la fin pour en ouvrir une autre.",
     "fileFilter": "Fichier texte"
+  },
+  "disciplines": {
+    "grandPrix": {
+      "era": {
+        "y1960": "Le point du meilleur tour disparaît et le sixième marque désormais un point.",
+        "y1950": "Les premières saisons du championnat du monde. Seuls les meilleurs résultats comptent, 4 à 6 selon l'année, et le meilleur tour rapporte un point. Jusqu'en 1957, deux pilotes qui partagent une voiture se partagent ses points ; dès 1958, une voiture partagée ne marque plus. Les 500 miles d'Indianapolis comptent pour le championnat.",
+        "y1961": "La victoire vaut 9 points. On garde les 5 ou 6 meilleurs résultats.",
+        "y1967": "La saison est coupée en deux moitiés, et l'on garde les meilleurs résultats de chacune, en général tous sauf un par moitié. Au championnat des constructeurs, seule la mieux placée des voitures d'une écurie marque. Les slicks arrivent en 1971.",
+        "y1979": "La saison reste coupée en deux, mais on retire davantage de résultats par moitié. Toutes les voitures d'une écurie comptent désormais pour les constructeurs.",
+        "y1981": "On garde les 10 meilleurs résultats en 1981, puis les 11 meilleurs. Le ravitaillement est interdit dès 1984 et les couvertures chauffantes apparaissent en 1985.",
+        "y1991": "Tous les résultats comptent et la victoire vaut 10 points. La voiture de sécurité est utilisée en permanence dès 1993, le ravitaillement revient en 1994, une seule qualification et la règle des 107 % arrivent en 1996.",
+        "y2003": "Les points vont jusqu'à la huitième place. La qualification se fait sur un tour, puis par élimination dès 2006. En 2005, on ne change pas de pneus en course ; dès 2007, il faut utiliser deux composés secs.",
+        "y2010": "Le barème passe à 25 points pour la victoire et le ravitaillement est interdit. Le DRS et le retour de la règle des 107 % datent de 2011, la voiture de sécurité virtuelle de 2015. En 2014, la dernière course rapporte des points doublés.",
+        "y2019": "Un point pour le meilleur tour, s'il est réalisé par un pilote classé dans les 10. Les sprints apparaissent en 2021.",
+        "y2025": "Le point du meilleur tour disparaît. 2025 est la dernière saison du DRS ; en 2026, l'aérodynamique active et le mode dépassement le remplacent. En 2027, la course passe à 290 km."
+      },
+      "note": {
+        "y1958": "Une voiture partagée ne marque plus. Titre des constructeurs créé. Course ramenée à 300 km et 2 h.",
+        "y1960": "Plus de point pour le meilleur tour.",
+        "y1961": "Constructeurs : 8 points pour la victoire.",
+        "y1971": "Slicks à partir de cette saison.",
+        "y1975": "Demi-points pour une course arrêtée tôt (Espagne).",
+        "y1978": "Dernier titre des constructeurs à une seule voiture par écurie.",
+        "y1979": "Constructeurs : toutes les voitures comptent.",
+        "y1983": "Dernier ravitaillement autorisé avant 1994.",
+        "y1984": "Ravitaillement interdit.",
+        "y1985": "Premières couvertures chauffantes.",
+        "y1988": "Prost marque 105 points, dont 87 seulement comptent.",
+        "y1989": "Course de 305 km.",
+        "y1993": "Voiture de sécurité.",
+        "y1994": "Retour du ravitaillement.",
+        "y1996": "Une seule qualification ; règle des 107 %.",
+        "y1998": "Pneus rainurés.",
+        "y2002": "Dernière saison de la règle des 107 % avant 2011.",
+        "y2003": "Qualification sur un tour.",
+        "y2005": "Pas de changement de pneus en course.",
+        "y2006": "Qualification éliminatoire.",
+        "y2007": "Deux composés secs obligatoires.",
+        "y2010": "Ravitaillement interdit.",
+        "y2011": "DRS ; retour de la règle des 107 %.",
+        "y2014": "Points doublés à la dernière course.",
+        "y2015": "Voiture de sécurité virtuelle.",
+        "y2019": "Un point pour le meilleur tour, si son auteur est classé dans les 10.",
+        "y2021": "Sprint (3-2-1).",
+        "y2022": "Sprint (8-7-6-5-4-3-2-1).",
+        "y2025": "Plus de point pour le meilleur tour ; dernière saison du DRS.",
+        "y2026": "Aérodynamique active et mode dépassement.",
+        "y2027": "Course de 290 km."
+      },
+      "season": "Grand Prix {year}"
+    }
   }
 }

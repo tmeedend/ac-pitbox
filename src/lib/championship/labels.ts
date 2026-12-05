@@ -2,6 +2,7 @@
 // mapped to its i18n key here once — written in full so the conventions check
 // can verify each key exists.
 import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
+import { t } from "$lib/i18n/index.svelte";
 import type {
   ChampionshipIssue,
   ChampionshipState,
@@ -10,6 +11,7 @@ import type {
   PenaltyKind,
   PoolMode,
   RoundState,
+  Ruleset,
   SessionKind,
   Template,
 } from "./championship";
@@ -104,6 +106,31 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
 };
+
+/** A season of a discipline, by its discipline (DISC§2). */
+export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
+  grand_prix: "disciplines.grandPrix.season",
+};
+
+/** A ruleset's name on screen: a built-in season is named in the player's
+ * language, a copy or the user's own keeps its name. */
+export function rulesetName(r: Ruleset): string {
+  const key = r.builtin && r.discipline ? DISCIPLINE_SEASON_KEYS[r.discipline] : undefined;
+  return key && r.season ? t(key, { year: r.season }) : r.name;
+}
+
+/** The explanation of a season's era (DISC§2): its text is under the era's
+ * first year, in the discipline's keys. `null` for a ruleset of no discipline. */
+export function eraTextKey(r: Ruleset): string | null {
+  if (r.discipline !== "grand_prix" || !r.era) return null;
+  return `disciplines.grandPrix.era.y${r.era.slice(0, 4)}`;
+}
+
+/** The line a season adds to its era's explanation, when it has one. */
+export function seasonNoteKey(r: Ruleset): string | null {
+  if (r.discipline !== "grand_prix" || !r.has_note || !r.season) return null;
+  return `disciplines.grandPrix.note.y${r.season}`;
+}
 
 /** The key of an issue, the weather's own when it comes from the plan. */
 export function issueKey(i: ChampionshipIssue): string {

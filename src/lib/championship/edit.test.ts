@@ -39,7 +39,7 @@ function season(): Championship {
     notes: "",
     author: "",
     state: "draft",
-    ruleset_id: "builtin-f1-modern",
+    ruleset_id: "builtin-gp-2025",
     team_ids: [],
     settings: {
       format: gp,

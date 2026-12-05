@@ -28,12 +28,20 @@ de reprendre. En cas d'écart, la spec fait foi.
 - [ ] **Disciplines et règlements (2026-12-05).** Spec :
       `docs/SPEC-disciplines.md` (DISC§), discipline Grand Prix seule. Les
       saisons sont dans `src-tauri/crates/championship/data/grand-prix.json`
-      (78 saisons, sources en tête), que rien ne lit encore.
-      **Fait** : la spec et les données. **Reste** : tout le code, par lots.
+      (78 saisons, sources en tête), lu par `discipline.rs` de la crate.
+      **Fait** : la spec et les données ; lot 1a (pénalités d'AC retirées
+      partout) ; lot 1 (modèle : résultats retenus et leur transposition,
+      moitiés de saison, meilleur tour sous condition, dernière manche
+      doublée, écuries « meilleure voiture » ou sans titre ; 78 règlements
+      livrés, les quatre anciens retirés ; textes des fiches en i18n fr/en,
+      clés `disciplines.grandPrix.*`). Le test
+      `grand_prix_1988_crowns_senna_on_his_eleven_best` refait le classement
+      final réel. **Reste** : les lots 2 à 6.
       Pièges et mesures déjà acquis :
-      - `era_text_fr` et `note_fr` du fichier de données sont le texte de
-        départ des fiches : ils deviennent des clés i18n (fr, en) au lot du
-        modèle, et quittent alors le fichier ;
+      - un import `.champ` ne reprend jamais un règlement livré : un barème
+        9-6-4-3-2-1 tomberait sur une saison qui apporte ses résultats retenus ;
+      - le point du meilleur tour comptait pour les constructeurs en
+        2019–2024 : le brouillon disait l'inverse, le code compte comme le réel ;
       - `physics.allowed()` répond oui hors ligne (première capture du test
         n° 1, 2026-12-05), et l'état physique se lit pour les IA comme pour le
         joueur. Au départ, les IA n'ont pas le même carburant que le joueur

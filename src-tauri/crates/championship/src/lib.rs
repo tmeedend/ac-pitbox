@@ -8,7 +8,8 @@
 //! - `model`: the entities, as the application stores them.
 //! - `format`: the weekend templates and what a launch can be in Quick Drive.
 //! - `conditions`: season settings, round overrides, and where a value comes from.
-//! - `ruleset`: the points scales, the built-in rulesets.
+//! - `ruleset`: the points scales and what a ruleset advises and judges.
+//! - `discipline`: the built-in rulesets, one per real season (DISC§).
 //! - `standings`: drivers' and teams' standings, computed, never stored.
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
@@ -21,6 +22,7 @@ pub mod calendar;
 pub mod champ;
 pub mod conditions;
 pub mod copy;
+pub mod discipline;
 pub mod format;
 pub mod grid;
 pub mod hierarchy;

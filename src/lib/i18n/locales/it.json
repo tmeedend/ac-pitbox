@@ -3908,10 +3908,6 @@
     },
     "ruleset": {
       "title": "Regolamenti",
-      "f1Modern": "F1 moderna",
-      "historic": "Storico",
-      "participation": "Partecipazione",
-      "none": "Senza punti",
       "copy": "Copia",
       "copyOf": "{name} (copia)",
       "delete": "Elimina",
@@ -3924,7 +3920,8 @@
       "fastestLap": "Giro più veloce",
       "dropped": "Risultati scartati",
       "teamBest": "Team: migliori per sessione",
-      "use": "Usa"
+      "use": "Usa",
+      "participation": "Partecipazione"
     },
     "standings": {
       "drivers": "Piloti",

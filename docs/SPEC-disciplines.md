@@ -38,7 +38,7 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 
 | Partie | Contenu | Lien avec la saison |
 | --- | --- | --- |
-| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche | lu à chaque calcul : changer de règlement change le classement |
+| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier | lu à chaque calcul : changer de règlement change le classement |
 | Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence | copiés à l'application, jamais liés (§3) |
 | Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
@@ -68,10 +68,6 @@ valeur : *selon le règlement 1988*, ou *changé · 1988 : valeur*, avec
 « rétablir ». L'en-tête de la carte compte les réglages changés et offre de
 tout rétablir. L'écart ne se juge qu'au niveau de la saison : une manche qui
 surcharge un réglage garde sa ligne de surcharge habituelle.
-
-**Le coefficient de la dernière manche** (points doublés en 2014) est un
-réglage de la manche : appliquer le règlement le pose sur la dernière manche
-du calendrier, où il se change comme un autre.
 
 **La longueur de course.** Le règlement porte la longueur de référence quand
 le règlement réel la fixe (une distance, une durée maximale) ; quand c'est
@@ -105,10 +101,18 @@ retient tout.
 - **Le meilleur tour sous condition** : il ne marque que si son auteur est
   classé dans les N premiers (Grand Prix 2019–2024 : 10).
 - **Les écuries « meilleure voiture »** : seule la mieux placée des voitures
-  d'une écurie marque à chaque course (Grand Prix 1958–1978). Le meilleur tour
-  ne compte jamais pour les écuries. Une saison sans titre des écuries (avant
-  1958) n'a pas de classement des écuries.
-- **Le coefficient d'une manche** multiplie les points de ses courses (§3).
+  d'une écurie marque à chaque course (Grand Prix 1958–1978). Une saison sans
+  titre des écuries (avant 1958) n'a pas de classement des écuries. Le point
+  du meilleur tour compte pour l'écurie de son auteur, comme en 2019–2024.
+- **Le coefficient de la dernière manche** multiplie les points de ses
+  sessions (Grand Prix 2014 : 2). Il appartient au règlement et suit le
+  calendrier : c'est toujours la dernière manche qui compte double, quelle
+  qu'elle soit.
+
+**Un import `.champ` ne reprend jamais un règlement livré**, même de barème
+identique : une saison apporterait des règles que le fichier ne dit pas,
+les résultats retenus d'abord. Il reprend un règlement de l'utilisateur
+identique, ou en crée un.
 
 Ignoré : les points partagés d'une voiture partagée (Grand Prix 1950–1957),
 puisque AC ne fait pas changer de pilote hors ligne ; les points réduits d'une
@@ -238,7 +242,7 @@ transposition (§4.1).
 | Règle | Saisons | Solution |
 | --- | --- | --- |
 | Barème, sprint, meilleur tour, résultats retenus, écuries | toutes | réglage Pit Box (§4) |
-| Points doublés à la dernière course | 2014 | réglage Pit Box, sur la manche (§3) |
+| Points doublés à la dernière course | 2014 | réglage Pit Box (§4.2) |
 | Deux qualifications, le meilleur temps des deux fait la grille | 1950–1995 | réglage Pit Box : format et règle de grille (§9.2) |
 | Règle des 107 % | 1996–2002, 2011– | réglage Pit Box à la construction de la grille ; dérogation au choix du joueur |
 | Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |

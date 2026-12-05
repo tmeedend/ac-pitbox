@@ -2,7 +2,7 @@
   "$comment": [
     "Grand Prix seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§). Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
     "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
-    "era_text_fr and note_fr are the source copy of the explanation sheets: they become i18n keys (fr, en) when the model is built (DISC lot 1), and leave this file then.",
+    "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027."
   ],
   "sources": {
@@ -52,52 +52,6 @@
       "https://www.motorsport.com/f1/news/what-f1-penalties-are-there-and-how-are-they-applied"
     ]
   },
-  "eras": [
-    {
-      "id": "1960",
-      "era_text_fr": "Le point du meilleur tour disparaît et le sixième marque désormais un point."
-    },
-    {
-      "id": "1950-1959",
-      "era_text_fr": "Les premières saisons du championnat du monde. Seuls les meilleurs résultats comptent, 4 à 6 selon l'année, et le meilleur tour rapporte un point. Jusqu'en 1957, deux pilotes qui partagent une voiture se partagent ses points ; dès 1958, une voiture partagée ne marque plus. Les 500 miles d'Indianapolis comptent pour le championnat."
-    },
-    {
-      "id": "1961-1966",
-      "era_text_fr": "La victoire vaut 9 points. On garde les 5 ou 6 meilleurs résultats."
-    },
-    {
-      "id": "1967-1978",
-      "era_text_fr": "La saison est coupée en deux moitiés, et l'on garde les meilleurs résultats de chacune, en général tous sauf un par moitié. Au championnat des constructeurs, seule la mieux placée des voitures d'une écurie marque. Les slicks arrivent en 1971."
-    },
-    {
-      "id": "1979-1980",
-      "era_text_fr": "La saison reste coupée en deux, mais on retire davantage de résultats par moitié. Toutes les voitures d'une écurie comptent désormais pour les constructeurs."
-    },
-    {
-      "id": "1981-1990",
-      "era_text_fr": "On garde les 10 meilleurs résultats en 1981, puis les 11 meilleurs. Le ravitaillement est interdit dès 1984 et les couvertures chauffantes apparaissent en 1985."
-    },
-    {
-      "id": "1991-2002",
-      "era_text_fr": "Tous les résultats comptent et la victoire vaut 10 points. La voiture de sécurité est utilisée en permanence dès 1993, le ravitaillement revient en 1994, une seule qualification et la règle des 107 % arrivent en 1996."
-    },
-    {
-      "id": "2003-2009",
-      "era_text_fr": "Les points vont jusqu'à la huitième place. La qualification se fait sur un tour, puis par élimination dès 2006. En 2005, on ne change pas de pneus en course ; dès 2007, il faut utiliser deux composés secs."
-    },
-    {
-      "id": "2010-2018",
-      "era_text_fr": "Le barème passe à 25 points pour la victoire et le ravitaillement est interdit. Le DRS et le retour de la règle des 107 % datent de 2011, la voiture de sécurité virtuelle de 2015. En 2014, la dernière course rapporte des points doublés."
-    },
-    {
-      "id": "2019-2024",
-      "era_text_fr": "Un point pour le meilleur tour, s'il est réalisé par un pilote classé dans les 10. Les sprints apparaissent en 2021."
-    },
-    {
-      "id": "2025-",
-      "era_text_fr": "Le point du meilleur tour disparaît. 2025 est la dernière saison du DRS ; en 2026, l'aérodynamique active et le mode dépassement le remplacent. En 2027, la course passe à 290 km."
-    }
-  ],
   "seasons": [
     {
       "year": 1950,
@@ -138,7 +92,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1951,
@@ -179,7 +133,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1952,
@@ -220,7 +174,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1953,
@@ -261,7 +215,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1954,
@@ -302,7 +256,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1955,
@@ -343,7 +297,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1956,
@@ -384,7 +338,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1957,
@@ -425,7 +379,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1958,
@@ -466,7 +420,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Une voiture partagée ne marque plus. Titre des constructeurs créé. Course ramenée à 300 km et 2 h."
+      "has_note": true
     },
     {
       "year": 1959,
@@ -507,7 +461,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1960,
@@ -547,7 +501,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Plus de point pour le meilleur tour."
+      "has_note": true
     },
     {
       "year": 1961,
@@ -587,7 +541,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Constructeurs : 8 points pour la victoire."
+      "has_note": true
     },
     {
       "year": 1962,
@@ -627,7 +581,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1963,
@@ -667,7 +621,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1964,
@@ -707,7 +661,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1965,
@@ -747,7 +701,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1966,
@@ -787,7 +741,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1967,
@@ -836,7 +790,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1968,
@@ -885,7 +839,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1969,
@@ -934,7 +888,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1970,
@@ -983,7 +937,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1971,
@@ -1032,7 +986,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Slicks à partir de cette saison."
+      "has_note": true
     },
     {
       "year": 1972,
@@ -1081,7 +1035,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1973,
@@ -1130,7 +1084,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1974,
@@ -1179,7 +1133,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1975,
@@ -1228,7 +1182,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Demi-points pour une course arrêtée tôt (Espagne)."
+      "has_note": true
     },
     {
       "year": 1976,
@@ -1277,7 +1231,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1977,
@@ -1326,7 +1280,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1978,
@@ -1375,7 +1329,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Dernier titre des constructeurs à une seule voiture par écurie."
+      "has_note": true
     },
     {
       "year": 1979,
@@ -1424,7 +1378,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Constructeurs : toutes les voitures comptent."
+      "has_note": true
     },
     {
       "year": 1980,
@@ -1473,7 +1427,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1981,
@@ -1513,7 +1467,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1982,
@@ -1553,7 +1507,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1983,
@@ -1593,7 +1547,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Dernier ravitaillement autorisé avant 1994."
+      "has_note": true
     },
     {
       "year": 1984,
@@ -1633,7 +1587,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Ravitaillement interdit."
+      "has_note": true
     },
     {
       "year": 1985,
@@ -1673,7 +1627,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Premières couvertures chauffantes."
+      "has_note": true
     },
     {
       "year": 1986,
@@ -1713,7 +1667,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1987,
@@ -1753,7 +1707,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1988,
@@ -1793,7 +1747,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Prost marque 105 points, dont 87 seulement comptent."
+      "has_note": true
     },
     {
       "year": 1989,
@@ -1833,7 +1787,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": "Course de 305 km."
+      "has_note": true
     },
     {
       "year": 1990,
@@ -1873,7 +1827,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1991,
@@ -1911,7 +1865,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1992,
@@ -1949,7 +1903,7 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1993,
@@ -1989,7 +1943,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": "Voiture de sécurité."
+      "has_note": true
     },
     {
       "year": 1994,
@@ -2029,7 +1983,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": "Retour du ravitaillement."
+      "has_note": true
     },
     {
       "year": 1995,
@@ -2069,7 +2023,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1996,
@@ -2109,7 +2063,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": "Une seule qualification ; règle des 107 %."
+      "has_note": true
     },
     {
       "year": 1997,
@@ -2149,7 +2103,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 1998,
@@ -2189,7 +2143,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": "Pneus rainurés."
+      "has_note": true
     },
     {
       "year": 1999,
@@ -2229,7 +2183,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2000,
@@ -2269,7 +2223,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2001,
@@ -2309,7 +2263,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2002,
@@ -2349,7 +2303,7 @@
       "unjudged": [
         "safety_car"
       ],
-      "note_fr": "Dernière saison de la règle des 107 % avant 2011."
+      "has_note": true
     },
     {
       "year": 2003,
@@ -2392,7 +2346,7 @@
         "safety_car",
         "single_lap_qualifying"
       ],
-      "note_fr": "Qualification sur un tour."
+      "has_note": true
     },
     {
       "year": 2004,
@@ -2435,7 +2389,7 @@
         "safety_car",
         "single_lap_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2005,
@@ -2478,7 +2432,7 @@
         "safety_car",
         "single_lap_qualifying"
       ],
-      "note_fr": "Pas de changement de pneus en course."
+      "has_note": true
     },
     {
       "year": 2006,
@@ -2521,7 +2475,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Qualification éliminatoire."
+      "has_note": true
     },
     {
       "year": 2007,
@@ -2564,7 +2518,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Deux composés secs obligatoires."
+      "has_note": true
     },
     {
       "year": 2008,
@@ -2607,7 +2561,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2009,
@@ -2650,7 +2604,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2010,
@@ -2695,7 +2649,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Ravitaillement interdit."
+      "has_note": true
     },
     {
       "year": 2011,
@@ -2740,7 +2694,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "DRS ; retour de la règle des 107 %."
+      "has_note": true
     },
     {
       "year": 2012,
@@ -2785,7 +2739,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2013,
@@ -2830,7 +2784,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2014,
@@ -2875,7 +2829,7 @@
         "safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Points doublés à la dernière course."
+      "has_note": true
     },
     {
       "year": 2015,
@@ -2921,7 +2875,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Voiture de sécurité virtuelle."
+      "has_note": true
     },
     {
       "year": 2016,
@@ -2967,7 +2921,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2017,
@@ -3013,7 +2967,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2018,
@@ -3059,7 +3013,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2019,
@@ -3108,7 +3062,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Un point pour le meilleur tour, si son auteur est classé dans les 10."
+      "has_note": true
     },
     {
       "year": 2020,
@@ -3157,7 +3111,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2021,
@@ -3210,7 +3164,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Sprint (3-2-1)."
+      "has_note": true
     },
     {
       "year": 2022,
@@ -3268,7 +3222,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Sprint (8-7-6-5-4-3-2-1)."
+      "has_note": true
     },
     {
       "year": 2023,
@@ -3326,7 +3280,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2024,
@@ -3384,7 +3338,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": null
+      "has_note": false
     },
     {
       "year": 2025,
@@ -3439,7 +3393,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Plus de point pour le meilleur tour ; dernière saison du DRS."
+      "has_note": true
     },
     {
       "year": 2026,
@@ -3494,7 +3448,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Aérodynamique active et mode dépassement."
+      "has_note": true
     },
     {
       "year": 2027,
@@ -3549,7 +3503,7 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "note_fr": "Course de 290 km."
+      "has_note": true
     }
   ]
 }

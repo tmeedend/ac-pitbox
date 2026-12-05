@@ -3908,10 +3908,6 @@
     },
     "ruleset": {
       "title": "Regulamentos",
-      "f1Modern": "F1 moderna",
-      "historic": "Histórico",
-      "participation": "Participação",
-      "none": "Sem pontos",
       "copy": "Copiar",
       "copyOf": "{name} (cópia)",
       "delete": "Excluir",
@@ -3924,7 +3920,8 @@
       "fastestLap": "Volta mais rápida",
       "dropped": "Resultados descartados",
       "teamBest": "Equipe: melhor por sessão",
-      "use": "Usar"
+      "use": "Usar",
+      "participation": "Participação"
     },
     "standings": {
       "drivers": "Pilotos",

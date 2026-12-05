@@ -7,6 +7,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { deleteRuleset, listRulesets, saveRuleset, type Ruleset } from "$lib/championship/championship";
+  import { rulesetName } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
@@ -32,7 +33,7 @@
   }
 
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
-  const nameOf = (r: Ruleset) => (r.builtin ? t(r.name) : r.name);
+  const nameOf = rulesetName;
 
   $effect(() => {
     pointsText = chosen?.points.join(", ") ?? "";

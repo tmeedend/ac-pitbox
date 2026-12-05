@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::format::{Determines, SessionKind};
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine};
-use crate::ruleset::Ruleset;
+use crate::ruleset::{RetainedRounds, Ruleset};
 
 /// One car in a session once the penalties are applied (CHAMP§10.2).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -166,10 +166,14 @@ pub fn score_sessions(
                     };
                 }
                 if kind == SessionKind::Race && ruleset.fastest_lap_points > 0 {
-                    if let Some(c) = cars
+                    let fastest = cars
                         .iter_mut()
                         .filter(|c| !c.disqualified && c.best_lap_ms.is_some())
-                        .min_by_key(|c| c.best_lap_ms)
+                        .min_by_key(|c| c.best_lap_ms);
+                    // DISC§4.2: under a condition, the lap scores only if its
+                    // driver is classified within it — and nobody else gets it.
+                    if let Some(c) =
+                        fastest.filter(|c| ruleset.fastest_lap_within.is_none_or(|n| !c.dnf && c.position <= n))
                     {
                         c.points += ruleset.fastest_lap_points;
                     }
@@ -202,6 +206,18 @@ pub fn score_sessions(
                         c.points += ruleset.pole_points;
                     }
                 }
+            }
+        }
+    }
+    // DISC§4.2: the calendar's last round can count more (Grand Prix 2014).
+    if ruleset.last_round_factor > 1 {
+        if let Some(last) = champ.rounds.last() {
+            for c in sessions
+                .iter_mut()
+                .filter(|s| s.round_id == last.id)
+                .flat_map(|s| s.cars.iter_mut())
+            {
+                c.points *= ruleset.last_round_factor;
             }
         }
     }
@@ -282,7 +298,7 @@ pub fn standings(
                 .map(|r| round_score(&sessions, &r.id, &e.id))
                 .collect();
             if season_over {
-                drop_worst(&mut rounds, ruleset.dropped_results as usize);
+                retain(&mut rounds, ruleset.retained_rounds(champ.rounds.len() as u32));
             }
             let kept: u32 = rounds.iter().filter(|r| !r.dropped).map(|r| r.points).sum();
             DriverStanding {
@@ -331,6 +347,25 @@ fn round_score(sessions: &[ScoredSession], round_id: &str, entry_id: &str) -> Ro
         points,
         best_position: best,
         dropped: false,
+    }
+}
+
+/// Marks as dropped the round scores the ruleset does not retain, the rounds
+/// in the calendar's order (CHAMP§9.1, DISC§4.1).
+fn retain(rounds: &mut [RoundScore], rule: RetainedRounds) {
+    match rule {
+        RetainedRounds::All { dropped } => drop_worst(rounds, dropped as usize),
+        RetainedRounds::Best { n } => {
+            let len = rounds.len();
+            drop_worst(rounds, len.saturating_sub(n as usize));
+        }
+        RetainedRounds::Halves { first, second } => {
+            let (a, b) = rounds.split_at_mut((first.rounds as usize).min(rounds.len()));
+            for (half, kept) in [(a, first.kept), (b, second.kept)] {
+                let len = half.len();
+                drop_worst(half, len.saturating_sub(kept as usize));
+            }
+        }
     }
 }
 
@@ -406,6 +441,9 @@ fn team_standings(
     penalties: &[Penalty],
     ruleset: &Ruleset,
 ) -> Vec<TeamStanding> {
+    if ruleset.team.no_standings {
+        return Vec::new();
+    }
     // The championship's list first, then a team set on an entry but missing
     // from it, which still counts — in entry order, so the result never
     // depends on a hash.
@@ -522,7 +560,7 @@ pub(crate) mod tests {
             notes: String::new(),
             author: String::new(),
             state: Default::default(),
-            ruleset_id: "builtin-f1-modern".into(),
+            ruleset_id: "builtin-gp-2025".into(),
             team_ids,
             settings: SeasonSettings::default(),
             generator: None,
@@ -565,7 +603,7 @@ pub(crate) mod tests {
     }
 
     fn f1() -> Ruleset {
-        builtin_by_id("builtin-f1-modern").unwrap()
+        builtin_by_id("builtin-gp-2025").unwrap()
     }
 
     /// CHAMP§9.3: points by position, summed over the rounds.
@@ -673,6 +711,7 @@ pub(crate) mod tests {
         let best_one = Ruleset {
             team: crate::ruleset::TeamScoring {
                 best_per_session: Some(1),
+                ..Default::default()
             },
             ..f1()
         };
@@ -694,6 +733,120 @@ pub(crate) mod tests {
         let over = standings(&c, &results, &[], &drop_one, true);
         assert_eq!(over.drivers[0].points, 25, "the 18 is dropped");
         assert!(over.drivers[0].rounds.iter().any(|r| r.dropped));
+    }
+
+    /// DISC§4.1 against the real thing: in 1988 Prost scored 105 points and
+    /// Senna 94, but only the 11 best of 16 counted — 87 against 90, and
+    /// Senna was champion.
+    #[test]
+    fn grand_prix_1988_crowns_senna_on_his_eleven_best() {
+        // Each round: the finishing order down to the last of the two who
+        // scored; `f` fills a place neither of them took. A retirement or a
+        // disqualification (Senna in Brazil, both at Monza) is an absence.
+        let rounds: [&[&str]; 16] = [
+            &["prost"],                                  // Brazil
+            &["senna", "prost"],                         // San Marino
+            &["prost"],                                  // Monaco
+            &["prost", "senna"],                         // Mexico
+            &["senna", "prost"],                         // Canada
+            &["senna", "prost"],                         // Detroit
+            &["prost", "senna"],                         // France
+            &["senna"],                                  // Britain
+            &["senna", "prost"],                         // Germany
+            &["senna", "prost"],                         // Hungary
+            &["senna", "prost"],                         // Belgium
+            &["f1"],                                     // Italy
+            &["prost", "f1", "f2", "f3", "f4", "senna"], // Portugal
+            &["prost", "f1", "f2", "senna"],             // Spain
+            &["senna", "prost"],                         // Japan
+            &["prost", "senna"],                         // Australia
+        ];
+        let ids: Vec<String> = (1..=16).map(|i| format!("r{i}")).collect();
+        let entries = ["prost", "senna", "f1", "f2", "f3", "f4"]
+            .map(|e| entry(e, None))
+            .to_vec();
+        let c = champ(entries, ids.iter().map(|r| round(r)).collect());
+        let results: Vec<ResultLine> = rounds.iter().zip(&ids).flat_map(|(o, r)| race(r, o)).collect();
+        let r = builtin_by_id("builtin-gp-1988").unwrap();
+        let points = |s: &Standings, who: &str| s.drivers.iter().find(|d| d.entry_id == who).unwrap().points;
+
+        let running = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            (points(&running, "prost"), points(&running, "senna")),
+            (105, 94),
+            "gross"
+        );
+        assert_eq!(running.drivers[0].entry_id, "prost", "ahead before the drops");
+
+        let over = standings(&c, &results, &[], &r, true);
+        assert_eq!(
+            (points(&over, "prost"), points(&over, "senna")),
+            (87, 90),
+            "the 11 best"
+        );
+        assert_eq!(over.drivers[0].entry_id, "senna", "Senna is champion");
+    }
+
+    /// DISC§4.1: a season cut in two retains the best of each half, in the
+    /// calendar's order.
+    #[test]
+    fn halves_retain_within_each_half() {
+        let ids: Vec<String> = (1..=4).map(|i| format!("r{i}")).collect();
+        let c = champ(
+            vec![entry("a", None), entry("b", None)],
+            ids.iter().map(|r| round(r)).collect(),
+        );
+        // a wins r1, r2 and r4 and is second in r3.
+        let order: [&[&str]; 4] = [&["a", "b"], &["a", "b"], &["b", "a"], &["a", "b"]];
+        let results: Vec<ResultLine> = order.iter().zip(&ids).flat_map(|(o, r)| race(r, o)).collect();
+        let r = Ruleset {
+            retained: crate::ruleset::Retained::Halves {
+                first: crate::ruleset::Half { rounds: 2, kept: 1 },
+                second: crate::ruleset::Half { rounds: 2, kept: 1 },
+            },
+            ..f1()
+        };
+        let s = standings(&c, &results, &[], &r, true);
+        let a = s.drivers.iter().find(|d| d.entry_id == "a").unwrap();
+        assert_eq!(a.points, 50, "one win per half, the second place of r3 dropped");
+        let dropped: Vec<bool> = a.rounds.iter().map(|r| r.dropped).collect();
+        assert_eq!(dropped, [true, false, true, false], "one dropped in each half");
+    }
+
+    /// DISC§4.2: under a condition, the fastest lap scores only within the
+    /// first N, and nobody takes it in its place.
+    #[test]
+    fn the_fastest_lap_scores_only_within_the_ten() {
+        let ids: Vec<String> = (1..=11).map(|i| format!("e{i}")).collect();
+        let c = champ(ids.iter().map(|e| entry(e, None)).collect(), vec![round("r1")]);
+        let order: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let mut results = race("r1", &order);
+        results[10].best_lap_ms = Some(1); // the eleventh sets it
+        let r = builtin_by_id("builtin-gp-2020").unwrap();
+        let s = standings(&c, &results, &[], &r, false);
+        let total: i64 = s.drivers.iter().map(|d| d.points).sum();
+        assert_eq!(total, 101, "the scale alone: no point for the fastest lap");
+        results[10].best_lap_ms = Some(90_010);
+        results[9].best_lap_ms = Some(1); // now the tenth
+        let s = standings(&c, &results, &[], &r, false);
+        let tenth = s.drivers.iter().find(|d| d.entry_id == "e10").unwrap();
+        assert_eq!(tenth.points, 2, "1 + the fastest lap");
+    }
+
+    /// DISC§4.2: the last round of the calendar counts double in 2014, and a
+    /// season without a constructors' title has no teams' standings.
+    #[test]
+    fn the_last_round_counts_double_and_early_seasons_have_no_teams() {
+        let c = champ(
+            vec![entry("a", Some("t")), entry("b", Some("t"))],
+            vec![round("r1"), round("r2")],
+        );
+        let mut results = race("r1", &["a", "b"]);
+        results.extend(race("r2", &["a", "b"]));
+        let s = standings(&c, &results, &[], &builtin_by_id("builtin-gp-2014").unwrap(), false);
+        assert_eq!(s.drivers[0].points, 75, "25 + 2 × 25");
+        let s = standings(&c, &results, &[], &builtin_by_id("builtin-gp-1955").unwrap(), false);
+        assert!(s.teams.is_empty(), "no constructors' title before 1958");
     }
 
     /// The pole and the fastest lap score on top of the finish.

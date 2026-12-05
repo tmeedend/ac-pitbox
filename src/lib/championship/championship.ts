@@ -160,18 +160,61 @@ export interface Championship {
   entries: Entry[];
 }
 
+export interface Half {
+  rounds: number;
+  kept: number;
+}
+
+/** Which round scores count (DISC§4.1), as the real season had it. */
+export type Retained =
+  | { kind: "all" }
+  | { kind: "best"; n: number; of: number }
+  | { kind: "halves"; first: Half; second: Half };
+
+/** What a ruleset advises, copied into the season on request (DISC§3). */
+export interface Recommended {
+  format: string;
+  grid: string;
+  rule_107: boolean;
+  race_km: number | null;
+  race_max_hours: number | null;
+  sprint_km: number | null;
+  tyre_blankets: boolean;
+}
+
+/** What the Pit Box app judges, or Pit Box on the way back (DISC§5). */
+export interface Judged {
+  track_limits: boolean;
+  jump_start: boolean;
+  refuelling_banned: boolean;
+  tyre_change_banned: boolean;
+  two_dry_compounds: boolean;
+  drs_one_second: boolean;
+  pit_lane_speed: boolean;
+}
+
 export interface Ruleset {
   id: string;
-  /** An i18n key for a built-in ruleset, the user's own name otherwise. */
+  /** The user's own name; a built-in one is labelled by `rulesetName`. */
   name: string;
   points: number[];
   sprint_points: number[];
   participation_points: number;
   pole_points: number;
   fastest_lap_points: number;
+  fastest_lap_within: number | null;
   dropped_results: number;
-  team: { best_per_session: number | null };
+  retained: Retained;
+  last_round_factor: number;
+  team: { best_per_session: number | null; no_standings: boolean };
   builtin: boolean;
+  discipline: string | null;
+  season: number | null;
+  era: string | null;
+  has_note: boolean;
+  recommended: Recommended | null;
+  judged: Judged;
+  unjudged: string[];
 }
 
 export interface Team {

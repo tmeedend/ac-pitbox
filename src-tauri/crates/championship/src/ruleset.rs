@@ -1,9 +1,10 @@
-//! The ruleset (CHAMP§9.1): points scales and what earns points, an entity of
-//! its own chosen at creation — not fields of the championship, so a series
-//! with other rules is a new ruleset, not a new editor.
+//! The ruleset (CHAMP§9.1, DISC§2): points scales and what earns points, an
+//! entity of its own chosen at creation — not fields of the championship, so a
+//! series with other rules is a new ruleset, not a new editor.
 //!
-//! The built-in rulesets are read from here every time, never copied into the
-//! user's base: a correction to them reaches everyone (the rule of shipped
+//! The built-in rulesets are those of the disciplines (`discipline`), one per
+//! real season, read from the embedded data every time and never copied into
+//! the user's base: a correction to them reaches everyone (the rule of shipped
 //! tables, `CLAUDE.md`). The user's own live in `championship_ruleset`.
 
 use serde::{Deserialize, Serialize};
@@ -16,8 +17,67 @@ pub const BUILTIN_PREFIX: &str = "builtin-";
 #[serde(default)]
 pub struct TeamScoring {
     /// Only the N best results of the team count in a session; `None` counts
-    /// every driver (CHAMP§4.1).
+    /// every driver (CHAMP§4.1). `Some(1)` is the « best car » rule of Grand
+    /// Prix 1958–1978 (DISC§4.2).
     pub best_per_session: Option<u32>,
+    /// No teams' title at all (Grand Prix before 1958): no teams' standings.
+    pub no_standings: bool,
+}
+
+/// One half of a season cut in two (DISC§4.1): `kept` best of its `rounds`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Half {
+    pub rounds: u32,
+    pub kept: u32,
+}
+
+/// Which round scores of a driver count (DISC§4.1). The counts are those of
+/// the real season; `retained_rounds` transposes them to a calendar of
+/// another length.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Retained {
+    /// Every round, less `Ruleset::dropped_results` worst.
+    #[default]
+    All,
+    /// The `n` best rounds of a season of `of` rounds.
+    Best { n: u32, of: u32 },
+    /// The best of each half of the season.
+    Halves { first: Half, second: Half },
+}
+
+/// What a ruleset advises for the season, copied into it when the player
+/// accepts, never linked (DISC§3).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Recommended {
+    /// `grand_prix`, `grand_prix_two_qualifying`, `grand_prix_or_sprint`.
+    pub format: String,
+    /// `qualifying`, `best_of_two_qualifying`.
+    pub grid: String,
+    pub rule_107: bool,
+    pub race_km: Option<u32>,
+    pub race_max_hours: Option<u32>,
+    pub sprint_km: Option<u32>,
+    pub tyre_blankets: bool,
+}
+
+/// What the Pit Box app judges during the race, or Pit Box on the way back
+/// (DISC§5, DISC§6).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Judged {
+    pub track_limits: bool,
+    pub jump_start: bool,
+    pub refuelling_banned: bool,
+    pub tyre_change_banned: bool,
+    pub two_dry_compounds: bool,
+    pub drs_one_second: bool,
+    pub pit_lane_speed: bool,
+}
+
+fn one() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -39,13 +99,92 @@ pub struct Ruleset {
     pub pole_points: u32,
     #[serde(default)]
     pub fastest_lap_points: u32,
-    /// Worst round scores dropped once the season is over.
+    /// The fastest lap scores only when its driver is classified in the N
+    /// first (Grand Prix 2019–2024: 10). `None`: whoever sets it.
+    #[serde(default)]
+    pub fastest_lap_within: Option<u32>,
+    /// Worst round scores dropped once the season is over, when `retained`
+    /// is `All`.
     #[serde(default)]
     pub dropped_results: u32,
+    #[serde(default)]
+    pub retained: Retained,
+    /// The points of the calendar's last round are multiplied by this (Grand
+    /// Prix 2014: 2).
+    #[serde(default = "one")]
+    pub last_round_factor: u32,
     #[serde(default)]
     pub team: TeamScoring,
     #[serde(default)]
     pub builtin: bool,
+    /// `grand_prix`; `None` for a ruleset that belongs to no discipline.
+    #[serde(default)]
+    pub discipline: Option<String>,
+    /// The real season the ruleset is, kept by a copy (DISC§2).
+    #[serde(default)]
+    pub season: Option<u16>,
+    /// The era's id in the discipline's data (`1981-1990`).
+    #[serde(default)]
+    pub era: Option<String>,
+    /// The season has a line of its own in the explanation sheet.
+    #[serde(default)]
+    pub has_note: bool,
+    #[serde(default)]
+    pub recommended: Option<Recommended>,
+    #[serde(default)]
+    pub judged: Judged,
+    /// Rules of the season the app does not judge in this version, said as such
+    /// on the sheet (`safety_car`, `knockout_qualifying`…, DISC§9.1).
+    #[serde(default)]
+    pub unjudged: Vec<String>,
+}
+
+impl Default for Ruleset {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            points: Vec::new(),
+            sprint_points: Vec::new(),
+            participation_points: 0,
+            pole_points: 0,
+            fastest_lap_points: 0,
+            fastest_lap_within: None,
+            dropped_results: 0,
+            retained: Retained::All,
+            last_round_factor: 1,
+            team: TeamScoring::default(),
+            builtin: false,
+            discipline: None,
+            season: None,
+            era: None,
+            has_note: false,
+            recommended: None,
+            judged: Judged::default(),
+            unjudged: Vec::new(),
+        }
+    }
+}
+
+/// Rounds rounded to the nearest, half up — the transposition of DISC§4.1.
+fn share(count: u32, part: u32, whole: u32) -> u32 {
+    if whole == 0 {
+        return count;
+    }
+    (2 * count * part + whole) / (2 * whole)
+}
+
+/// How the retained results of a ruleset fall on a calendar of `rounds`
+/// rounds, in the calendar's order (DISC§4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RetainedRounds {
+    /// Every round, less the `dropped` worst.
+    All { dropped: u32 },
+    /// The `n` best of the season.
+    Best { n: u32 },
+    /// The `kept` best of the `rounds` first, then of the rest.
+    Halves { first: Half, second: Half },
 }
 
 impl Ruleset {
@@ -70,67 +209,87 @@ impl Ruleset {
     pub fn scoring_positions(&self) -> usize {
         self.points.iter().rposition(|p| *p > 0).map_or(0, |i| i + 1)
     }
-}
 
-fn builtin(id: &str, name: &str, points: &[u32]) -> Ruleset {
-    Ruleset {
-        id: format!("{BUILTIN_PREFIX}{id}"),
-        name: name.into(),
-        points: points.to_vec(),
-        sprint_points: Vec::new(),
-        participation_points: 0,
-        pole_points: 0,
-        fastest_lap_points: 0,
-        dropped_results: 0,
-        team: TeamScoring::default(),
-        builtin: true,
+    /// The retained results on a calendar of `rounds` rounds: the real rule
+    /// when the calendar has the real season's length, the same proportion,
+    /// rounded to the nearest and never below one, otherwise (DISC§4.1).
+    pub fn retained_rounds(&self, rounds: u32) -> RetainedRounds {
+        match self.retained {
+            Retained::All => RetainedRounds::All {
+                dropped: self.dropped_results,
+            },
+            Retained::Best { n, of } => RetainedRounds::Best {
+                n: share(n, rounds, of).clamp(1.min(rounds), rounds),
+            },
+            Retained::Halves { first, second } => {
+                let whole = first.rounds + second.rounds;
+                let f = share(first.rounds, rounds, whole).min(rounds);
+                let s = rounds - f;
+                let kept = |h: Half, n: u32| share(h.kept, n, h.rounds).clamp(1.min(n), n);
+                RetainedRounds::Halves {
+                    first: Half {
+                        rounds: f,
+                        kept: kept(first, f),
+                    },
+                    second: Half {
+                        rounds: s,
+                        kept: kept(second, s),
+                    },
+                }
+            }
+        }
     }
 }
 
-/// CHAMP§9.1: modern F1, historic, participation points, no points. Names
-/// are i18n keys: the screen translates them.
+/// Every built-in ruleset: the seasons of every discipline (DISC§2).
 pub fn builtins() -> Vec<Ruleset> {
-    vec![
-        Ruleset {
-            sprint_points: vec![8, 7, 6, 5, 4, 3, 2, 1],
-            ..builtin(
-                "f1-modern",
-                "championship.ruleset.f1Modern",
-                &[25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-            )
-        },
-        builtin("historic", "championship.ruleset.historic", &[9, 6, 4, 3, 2, 1]),
-        Ruleset {
-            participation_points: 1,
-            ..builtin("participation", "championship.ruleset.participation", &[])
-        },
-        builtin("none", "championship.ruleset.none", &[]),
-    ]
+    crate::discipline::rulesets().to_vec()
 }
 
 pub fn builtin_by_id(id: &str) -> Option<Ruleset> {
-    builtins().into_iter().find(|r| r.id == id)
+    crate::discipline::rulesets().iter().find(|r| r.id == id).cloned()
 }
 
-/// The default of a new championship.
+/// The default of a new championship: the latest Grand Prix season.
 pub fn default_id() -> String {
-    format!("{BUILTIN_PREFIX}f1-modern")
+    crate::discipline::rulesets()
+        .iter()
+        .filter(|r| r.discipline.as_deref() == Some(crate::discipline::GRAND_PRIX))
+        .max_by_key(|r| r.season)
+        .map(|r| r.id.clone())
+        .expect("the Grand Prix seasons are built in")
+}
+
+/// The built-in ruleset of a discipline for a year, if there is one (DISC§7.1,
+/// DISC§8).
+pub fn builtin_for(discipline: &str, year: u16) -> Option<Ruleset> {
+    crate::discipline::rulesets()
+        .iter()
+        .find(|r| r.discipline.as_deref() == Some(discipline) && r.season == Some(year))
+        .cloned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn scale(points: &[u32]) -> Ruleset {
+        Ruleset {
+            points: points.to_vec(),
+            ..Ruleset::default()
+        }
+    }
+
     /// CHAMP§9.2: a scale shorter than the grid gives zero after it, and a
     /// scale is never normalised.
     #[test]
     fn a_short_scale_gives_nothing_after_it() {
-        let r = builtin("t", "t", &[9, 6, 4, 3, 2, 1]);
+        let r = scale(&[9, 6, 4, 3, 2, 1]);
         assert_eq!(r.finish_points(SessionKind::Race, 1), 9);
         assert_eq!(r.finish_points(SessionKind::Race, 6), 1);
         assert_eq!(r.finish_points(SessionKind::Race, 7), 0, "beyond the scale");
         assert_eq!(r.finish_points(SessionKind::Race, 0), 0, "no position 0");
-        let padded = builtin("t", "t", &[9, 6, 0, 0, 0]);
+        let padded = scale(&[9, 6, 0, 0, 0]);
         assert_eq!(padded.points.len(), 5, "trailing zeros are kept");
         assert_eq!(
             padded.scoring_positions(),
@@ -142,16 +301,83 @@ mod tests {
     /// A sprint uses its own scale when the ruleset has one.
     #[test]
     fn a_sprint_uses_its_own_scale() {
-        let f1 = builtin_by_id("builtin-f1-modern").expect("built in");
-        assert_eq!(f1.finish_points(SessionKind::SprintRace, 1), 8);
-        assert_eq!(f1.finish_points(SessionKind::Race, 1), 25);
-        let historic = builtin_by_id("builtin-historic").unwrap();
+        let gp = builtin_by_id("builtin-gp-2025").expect("built in");
+        assert_eq!(gp.finish_points(SessionKind::SprintRace, 1), 8);
+        assert_eq!(gp.finish_points(SessionKind::Race, 1), 25);
+        let old = builtin_by_id("builtin-gp-1988").unwrap();
         assert_eq!(
-            historic.finish_points(SessionKind::SprintRace, 1),
+            old.finish_points(SessionKind::SprintRace, 1),
             9,
             "no sprint scale: the race's"
         );
-        let part = builtin_by_id("builtin-participation").unwrap();
-        assert_eq!(part.finish_points(SessionKind::Race, 18), 1, "everyone who raced");
+    }
+
+    /// DISC§4.1: the real rule on a calendar of the real length, the same
+    /// proportion otherwise — 11 of 16 is 6 of 8, never fewer than one.
+    #[test]
+    fn retained_results_follow_the_calendar() {
+        let r = builtin_by_id("builtin-gp-1988").unwrap();
+        assert_eq!(r.retained_rounds(16), RetainedRounds::Best { n: 11 }, "the real season");
+        assert_eq!(r.retained_rounds(8), RetainedRounds::Best { n: 6 }, "5.5 rounds up");
+        assert_eq!(r.retained_rounds(1), RetainedRounds::Best { n: 1 }, "never zero");
+        assert_eq!(
+            r.retained_rounds(30),
+            RetainedRounds::Best { n: 21 },
+            "longer: same share"
+        );
+        assert_eq!(
+            builtin_by_id("builtin-gp-2000").unwrap().retained_rounds(5),
+            RetainedRounds::All { dropped: 0 }
+        );
+    }
+
+    /// DISC§4.1: a season cut in two keeps the share of its halves and of what
+    /// each retains.
+    #[test]
+    fn halves_keep_their_share() {
+        // 1967: 5 of the first 6, 4 of the last 5.
+        let r = builtin_by_id("builtin-gp-1967").unwrap();
+        let real = Half { rounds: 6, kept: 5 };
+        assert_eq!(
+            r.retained_rounds(11),
+            RetainedRounds::Halves {
+                first: real,
+                second: Half { rounds: 5, kept: 4 }
+            }
+        );
+        // 8 rounds: 8×6/11 = 4.36 → 4 and 4; 5/6×4 = 3.33 → 3; 4/5×4 = 3.2 → 3.
+        assert_eq!(
+            r.retained_rounds(8),
+            RetainedRounds::Halves {
+                first: Half { rounds: 4, kept: 3 },
+                second: Half { rounds: 4, kept: 3 }
+            }
+        );
+    }
+
+    /// The default of a new championship is a Grand Prix season, and a year
+    /// finds its season.
+    #[test]
+    fn a_year_finds_its_season() {
+        assert!(builtin_by_id(&default_id()).is_some(), "the default exists");
+        let r = builtin_for(crate::discipline::GRAND_PRIX, 1988).expect("1988 is shipped");
+        assert_eq!(r.id, "builtin-gp-1988");
+        assert!(
+            builtin_for(crate::discipline::GRAND_PRIX, 1949).is_none(),
+            "no season before 1950"
+        );
+    }
+
+    /// A user ruleset written before the disciplines reads back unchanged.
+    #[test]
+    fn an_older_user_ruleset_reads_back() {
+        let old = r#"{"id":"rs-1","name":"Mine","points":[10,6,4],"sprint_points":[],
+            "participation_points":0,"pole_points":1,"fastest_lap_points":0,
+            "dropped_results":2,"team":{"best_per_session":null},"builtin":false}"#;
+        let r: Ruleset = serde_json::from_str(old).expect("reads");
+        assert_eq!(r.dropped_results, 2, "the drops survive");
+        assert_eq!(r.retained_rounds(10), RetainedRounds::All { dropped: 2 });
+        assert_eq!(r.last_round_factor, 1, "no factor: the last round counts once");
+        assert!(r.discipline.is_none());
     }
 }

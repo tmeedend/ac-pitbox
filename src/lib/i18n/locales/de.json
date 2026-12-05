@@ -3908,10 +3908,6 @@
     },
     "ruleset": {
       "title": "Regelwerke",
-      "f1Modern": "Moderne F1",
-      "historic": "Historisch",
-      "participation": "Teilnahme",
-      "none": "Keine Punkte",
       "copy": "Kopieren",
       "copyOf": "{name} (Kopie)",
       "delete": "Löschen",
@@ -3924,7 +3920,8 @@
       "fastestLap": "Schnellste Runde",
       "dropped": "Streichresultate",
       "teamBest": "Team: Bester pro Session",
-      "use": "Verwenden"
+      "use": "Verwenden",
+      "participation": "Teilnahme"
     },
     "standings": {
       "drivers": "Fahrer",

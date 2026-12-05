@@ -302,7 +302,7 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             fastest_lap_points: r.fastest_lap_points,
             dropped_results: r.dropped_results,
             team: r.team.clone(),
-            builtin: false,
+            ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {
             !u.builtin

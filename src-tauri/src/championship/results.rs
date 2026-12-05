@@ -220,7 +220,7 @@ mod tests {
     #[test]
     fn the_game_file_becomes_lines_of_the_round() {
         let mut champ: Championship = serde_json::from_value(serde_json::json!({
-            "id": "c", "name": "c", "ruleset_id": "builtin-f1-modern",
+            "id": "c", "name": "c", "ruleset_id": "builtin-gp-2025",
             "rounds": [], "entries": []
         }))
         .unwrap();

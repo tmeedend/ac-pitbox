@@ -17,7 +17,7 @@
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import { edit } from "$lib/championship/open.svelte";
-  import { TEMPLATE_KEYS, TEMPLATES } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, TEMPLATES, rulesetName } from "$lib/championship/labels";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
   import CenterSpread from "$lib/components/launch/CenterSpread.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
@@ -171,7 +171,7 @@
           <div class="cell">
             <span class="lbl">{t("championship.season.ruleset")}</span>
             <button class="btn" type="button" onclick={() => (rulesets = true)}>
-              {view.ruleset.builtin ? t(view.ruleset.name) : view.ruleset.name}
+              {rulesetName(view.ruleset)}
             </button>
           </div>
           <div class="cell switch">

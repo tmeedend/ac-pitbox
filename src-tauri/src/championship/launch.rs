@@ -370,7 +370,7 @@ mod tests {
             notes: String::new(),
             author: String::new(),
             state: ChampionshipState::Active,
-            ruleset_id: "builtin-f1-modern".into(),
+            ruleset_id: "builtin-gp-2025".into(),
             team_ids: Vec::new(),
             settings: SeasonSettings {
                 format: template.launches(),
@@ -396,7 +396,7 @@ mod tests {
     }
 
     fn f1() -> Ruleset {
-        builtin_by_id("builtin-f1-modern").unwrap()
+        builtin_by_id("builtin-gp-2025").unwrap()
     }
 
     fn no_plans(_: &WeatherPlanId) -> Option<WeatherPlan> {

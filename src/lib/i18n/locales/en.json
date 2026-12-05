@@ -4098,10 +4098,6 @@
     },
     "ruleset": {
       "title": "Rulesets",
-      "f1Modern": "Modern F1",
-      "historic": "Historic",
-      "participation": "Participation",
-      "none": "No points",
       "copy": "Copy",
       "copyOf": "{name} (copy)",
       "delete": "Delete",
@@ -4114,7 +4110,8 @@
       "fastestLap": "Fastest lap",
       "dropped": "Results dropped",
       "teamBest": "Team: best per session",
-      "use": "Use"
+      "use": "Use",
+      "participation": "Participation"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4205,5 +4202,56 @@
     "dismiss": "Dismiss",
     "busy": "A list is downloading: wait for it to finish before opening another.",
     "fileFilter": "Text file"
+  },
+  "disciplines": {
+    "grandPrix": {
+      "era": {
+        "y1950": "The first seasons of the world championship. Only the best results count, 4 to 6 depending on the year, and the fastest lap earns a point. Until 1957, two drivers sharing a car share its points; from 1958, a shared car no longer scores. The Indianapolis 500 counts for the championship.",
+        "y1960": "The fastest lap point disappears and sixth place now scores a point.",
+        "y1961": "A win is worth 9 points. The 5 or 6 best results count.",
+        "y1967": "The season is cut in two halves, and the best results of each count, usually all but one per half. In the constructors' championship, only the best-placed car of a team scores. Slicks arrive in 1971.",
+        "y1979": "The season is still cut in two, but more results are dropped per half. Every car of a team now counts for the constructors.",
+        "y1981": "The 10 best results count in 1981, then the 11 best. Refuelling is banned from 1984 and tyre blankets appear in 1985.",
+        "y1991": "Every result counts and a win is worth 10 points. The safety car is in permanent use from 1993, refuelling returns in 1994, a single qualifying session and the 107% rule arrive in 1996.",
+        "y2003": "Points go down to eighth place. Qualifying is run over one lap, then by elimination from 2006. In 2005, tyres are not changed during the race; from 2007, two dry compounds must be used.",
+        "y2010": "The scale moves to 25 points for a win and refuelling is banned. DRS and the return of the 107% rule date from 2011, the virtual safety car from 2015. In 2014, the last race awards double points.",
+        "y2019": "One point for the fastest lap, if set by a driver classified in the top 10. Sprints appear in 2021.",
+        "y2025": "The fastest lap point disappears. 2025 is the last season of DRS; in 2026, active aerodynamics and overtake mode replace it. In 2027, the race shortens to 290 km."
+      },
+      "note": {
+        "y1958": "A shared car no longer scores. Constructors' title created. Races cut to 300 km and 2 hours.",
+        "y1960": "No more point for the fastest lap.",
+        "y1961": "Constructors: 8 points for a win.",
+        "y1971": "Slicks from this season on.",
+        "y1975": "Half points for a race stopped early (Spain).",
+        "y1978": "Last constructors' title scored by a single car per team.",
+        "y1979": "Constructors: every car counts.",
+        "y1983": "Last refuelling allowed before 1994.",
+        "y1984": "Refuelling banned.",
+        "y1985": "First tyre blankets.",
+        "y1988": "Prost scores 105 points, of which only 87 count.",
+        "y1989": "Races of 305 km.",
+        "y1993": "Safety car.",
+        "y1994": "Refuelling returns.",
+        "y1996": "A single qualifying session; 107% rule.",
+        "y1998": "Grooved tyres.",
+        "y2002": "Last season of the 107% rule before 2011.",
+        "y2003": "One-lap qualifying.",
+        "y2005": "No tyre changes during the race.",
+        "y2006": "Knockout qualifying.",
+        "y2007": "Two dry compounds required.",
+        "y2010": "Refuelling banned.",
+        "y2011": "DRS; the 107% rule returns.",
+        "y2014": "Double points at the last race.",
+        "y2015": "Virtual safety car.",
+        "y2019": "One point for the fastest lap, if its driver is classified in the top 10.",
+        "y2021": "Sprint (3-2-1).",
+        "y2022": "Sprint (8-7-6-5-4-3-2-1).",
+        "y2025": "No more point for the fastest lap; last season of DRS.",
+        "y2026": "Active aerodynamics and overtake mode.",
+        "y2027": "Races of 290 km."
+      },
+      "season": "Grand Prix {year}"
+    }
   }
 }

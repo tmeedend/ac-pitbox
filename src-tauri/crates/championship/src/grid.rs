@@ -265,7 +265,7 @@ mod tests {
     use crate::standings::tests::{champ, entry, race, round};
 
     fn f1() -> Ruleset {
-        builtin_by_id("builtin-f1-modern").unwrap()
+        builtin_by_id("builtin-gp-2025").unwrap()
     }
 
     fn sprint_round(id: &str) -> crate::model::Round {

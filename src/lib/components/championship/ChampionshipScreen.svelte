@@ -18,7 +18,7 @@
     setChampionshipImage,
     setChampionshipState,
   } from "$lib/championship/championship";
-  import { GRID_KEYS, STATE_KEYS } from "$lib/championship/labels";
+  import { GRID_KEYS, STATE_KEYS, rulesetName } from "$lib/championship/labels";
   import { scaleLabel } from "$lib/championship/edit";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
@@ -66,7 +66,7 @@
       .catch((e) => console.warn("championship picture not read", e));
   });
 
-  const rulesetName = $derived(view ? (view.ruleset.builtin ? t(view.ruleset.name) : view.ruleset.name) : "");
+  const rulesetLabel = $derived(view ? rulesetName(view.ruleset) : "");
   const player = $derived(
     view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
   );
@@ -199,7 +199,7 @@
           </div>
           {#if c.description}<p class="desc">{c.description}</p>{/if}
           <div class="chips">
-            <span class="pill">{rulesetName}</span>
+            <span class="pill">{rulesetLabel}</span>
             {#if scaleLabel(view.ruleset)}<span class="pill mono">{scaleLabel(view.ruleset)}</span>{/if}
             {#if view.ruleset.pole_points}<span class="pill">{t("championship.chip.pole", { n: view.ruleset.pole_points })}</span
               >{/if}
