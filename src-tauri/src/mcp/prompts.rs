@@ -24,8 +24,9 @@ const TEMPLATES: &[Template] = &[
 short message what I have not said among: the series and season; race length (the real distance, \
 or a fraction of it); weather (the real weather of each round's date, or a chosen one); liveries; \
 AI strength; damage, fuel consumption and tyre wear. If I tell you to choose, choose. Then read my \
-library with Pit Box's tools, build the calendar and the entry list from what is installed, and save \
-it with create_championship_draft. Tell me what you left to the defaults, repeat every warning, and \
+library with Pit Box's tools, build the calendar and the entry list from what is installed, take the \
+season's built-in ruleset with its recommended settings (or tell me none matches), and save it with \
+create_championship_draft. Tell me what you left to the defaults, repeat every warning, and \
 sum the season up in one sentence.",
     },
     Template {

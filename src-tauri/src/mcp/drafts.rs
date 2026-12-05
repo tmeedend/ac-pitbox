@@ -17,6 +17,7 @@ use pitbox_championship::conditions::{resolve, ConditionOverrides, WeatherChoice
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Launch, Round, SeasonSettings, Team};
 use pitbox_championship::ruleset::{self, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
+use pitbox_championship::{discipline, recommended};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -48,6 +49,13 @@ pub struct DraftInput {
     /// A new ruleset, created with the draft; wins over `ruleset_id`.
     #[serde(default)]
     pub ruleset: Option<RulesetInput>,
+    /// The ruleset's recommended settings copied over `settings` (DISC§3).
+    #[serde(default)]
+    pub apply_recommended: bool,
+    /// The discipline of the season (DISC§1): the validation then knows which
+    /// built-in season matches its year.
+    #[serde(default)]
+    pub discipline: Option<String>,
     /// The teams entered, strongest first (CHAMP§4.2).
     #[serde(default)]
     pub teams: Vec<TeamInput>,
@@ -193,6 +201,7 @@ pub struct EntryInput {
 /// A season ready to validate, and what it would create beside itself.
 struct Built {
     champ: Championship,
+    discipline: Option<String>,
     ruleset: Ruleset,
     new_ruleset: bool,
     new_teams: Vec<Team>,
@@ -404,6 +413,9 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
     let teams = resolve_teams(conn, &input.teams)?;
     let (ruleset, new_ruleset) = resolve_ruleset(conn, input)?;
     let mut settings = input.settings.clone();
+    if let Some(advice) = ruleset.recommended.as_ref().filter(|_| input.apply_recommended) {
+        recommended::apply(&mut settings, advice);
+    }
     settings.music = previous.and_then(|p| p.settings.music.clone());
     let champ = Championship {
         id: previous.map_or_else(|| champ::new_id("ch"), |p| p.id.clone()),
@@ -423,6 +435,7 @@ fn build(conn: &Connection, input: &DraftInput, previous: Option<&Championship>)
     check_sources(&input.sources)?;
     Ok(Built {
         champ,
+        discipline: input.discipline.clone(),
         ruleset,
         new_ruleset,
         new_teams: teams.created,
@@ -576,10 +589,27 @@ fn refuses(i: &ChampionshipIssue, c: &Championship, sources: &[SourceInput]) -> 
     i.severity == Severity::Blocking && i.code != IssueCode::RealWeatherMissing && !covered
 }
 
+/// MCP§9, lot 6: a ruleset made by hand where a shipped season matches the
+/// discipline and the year of the first round — information only, the draft
+/// is written. The built-in one in `subject`.
+fn handmade_for_period(built: &Built) -> Option<ChampionshipIssue> {
+    if built.ruleset.builtin || built.discipline.as_deref() != Some(discipline::GRAND_PRIX) {
+        return None;
+    }
+    let year: u16 = built
+        .champ
+        .rounds
+        .iter()
+        .find_map(|r| r.date.as_deref()?.get(..4)?.parse().ok())?;
+    let shipped = discipline::rulesets().iter().find(|r| r.season == Some(year))?;
+    Some(ChampionshipIssue::new(IssueCode::HandmadeRulesetForPeriod, Severity::Info).subject(&shipped.id))
+}
+
 fn check(ctx: &Context, built: &Built) -> Result<Validation, ToolError> {
     pre_checks(ctx, &built.champ)?;
     let places = places(ctx);
-    let (issues, timelines) = champ::draft_issues(ctx.conn, &places, &built.champ, &built.ruleset);
+    let (mut issues, timelines) = champ::draft_issues(ctx.conn, &places, &built.champ, &built.ruleset);
+    issues.extend(handmade_for_period(built));
     let today = chrono::Local::now().date_naive();
     Ok(Validation {
         blocking: issues.iter().any(|i| refuses(i, &built.champ, &built.sources)),

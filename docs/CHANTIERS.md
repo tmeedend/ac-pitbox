@@ -44,6 +44,14 @@ de reprendre. En cas d'écart, la spec fait foi.
       circuit au lancement et à la validation), et la grille « meilleure des
       deux qualifications », qui attend le lot 3 (la qualification seule
       tient lieu de conseil d'ici là).
+      Lot 4 (lot 6 du connecteur, MCP§9) fait : `list_rulesets` rend tout
+      ce qu'un règlement porte (sources seulement pour la saison demandée,
+      `season`), le brouillon prend `apply_recommended` et `discipline`, la
+      validation signale un règlement fait main là où une saison livrée
+      correspond, consignes et prompt « championnat historique » à jour.
+      Manquent au connecteur : le texte de la fiche (il vit dans les locales
+      du front, que le backend ne lit pas) et les prérequis (ils viennent avec
+      le lot de l'app CSP).
       Pièges et mesures déjà acquis :
       - un import `.champ` ne reprend jamais un règlement livré : un barème
         9-6-4-3-2-1 tomberait sur une saison qui apporte ses résultats retenus ;

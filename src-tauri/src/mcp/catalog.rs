@@ -439,8 +439,23 @@ pub fn list_teams(ctx: &Context) -> Result<Vec<TeamOut>, ToolError> {
         .collect())
 }
 
-pub fn list_rulesets(ctx: &Context) -> Result<Vec<Ruleset>, ToolError> {
-    crate::championship::rulesets(ctx.conn).map_err(ToolError::internal)
+#[derive(Debug, Default, Deserialize)]
+pub struct RulesetQuery {
+    /// One shipped season, with its sources; the user's rulesets come too.
+    #[serde(default)]
+    pub season: Option<u16>,
+}
+
+/// Every ruleset with all it carries (MCP§9, lot 6). The sources of the shipped
+/// seasons only come with the season asked: repeated on 78 seasons, they would
+/// weigh more than the rulesets themselves.
+pub fn list_rulesets(ctx: &Context, query: &RulesetQuery) -> Result<Vec<Ruleset>, ToolError> {
+    let mut all = crate::championship::rulesets(ctx.conn).map_err(ToolError::internal)?;
+    match query.season {
+        Some(year) => all.retain(|r| !r.builtin || r.season == Some(year)),
+        None => all.iter_mut().for_each(|r| r.sources.clear()),
+    }
+    Ok(all)
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -364,3 +364,51 @@ fn unusable_sources_are_refused() {
         assert_eq!(err.code, code, "{url}");
     }
 }
+
+/// MCP§9, lot 6: a draft that asks for its ruleset's advice gets it copied
+/// over its own settings (DISC§3); without asking, its settings stay.
+#[test]
+fn the_recommended_settings_are_applied_on_request() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.ruleset_id = Some("builtin-gp-1988".into());
+    p.settings.conditions.tyre_blankets = Some(false);
+    let kept = run(&conn, |ctx| validate_championship(ctx, &p).unwrap());
+    assert!(
+        kept.issues
+            .iter()
+            .any(|i| i.issue.code == IssueCode::SettingAwayFromRuleset),
+        "the drift is said: {:?}",
+        kept.issues
+    );
+    p.apply_recommended = true;
+    let applied = run(&conn, |ctx| validate_championship(ctx, &p).unwrap());
+    assert!(
+        !applied
+            .issues
+            .iter()
+            .any(|i| i.issue.code == IssueCode::SettingAwayFromRuleset),
+        "the advice replaced the draft's own: {:?}",
+        applied.issues
+    );
+}
+
+/// MCP§9, lot 6: a scale made by hand for a season Pit Box ships is pointed
+/// to the built-in one — information only, the draft is still written.
+#[test]
+fn a_handmade_ruleset_for_a_shipped_season_is_pointed_out() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.discipline = Some("grand_prix".into());
+    p.rounds[0].date = Some("1988-04-03".into());
+    p.ruleset =
+        Some(serde_json::from_value(serde_json::json!({"name": "1988", "points": [9, 6, 4, 3, 2, 1]})).unwrap());
+    let written = run(&conn, |ctx| create_championship_draft(ctx, "Claude", &p).unwrap());
+    assert!(written.id.is_some(), "never blocking");
+    let hint = written
+        .issues
+        .iter()
+        .find(|i| i.issue.code == IssueCode::HandmadeRulesetForPeriod)
+        .expect("the built-in season is pointed to");
+    assert_eq!(hint.issue.subject.as_deref(), Some("builtin-gp-1988"));
+}

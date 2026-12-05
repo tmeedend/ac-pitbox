@@ -52,6 +52,9 @@ pub enum IssueCode {
     /// A season setting away from what its ruleset recommends (DISC§3); the
     /// setting in `subject`. Information only: the season stays the player's.
     SettingAwayFromRuleset,
+    /// The connector only (MCP§9): a ruleset made by hand where a built-in
+    /// season matches the discipline and the year; that one in `subject`.
+    HandmadeRulesetForPeriod,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -111,7 +114,7 @@ impl ChampionshipIssue {
         self
     }
 
-    fn subject(mut self, s: &str) -> Self {
+    pub fn subject(mut self, s: &str) -> Self {
         self.subject = Some(s.into());
         self
     }
