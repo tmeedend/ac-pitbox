@@ -232,6 +232,17 @@ second format à maintenir.
   La force des IA compte comme choisie quand chaque adversaire a la sienne,
   et les adversaires d'une grille enregistrée sont un choix de
   l'utilisateur. La température ne se signale jamais : elle suit la météo.
+- **Un championnat se résume.** Les trois outils de championnat rendent un
+  `summary`, que les consignes font répéter à l'utilisateur en une phrase :
+  le nombre de manches, le temps de jeu (toutes les séances, la course
+  estimée par le temps au tour ; un plancher quand une course n'a pas de
+  temps au tour connu), les manches qui roulent de nuit (une séance avant
+  le lever ou après le coucher du soleil, le temps accéléré compris, sur un
+  circuit dont la position est connue), celles sous la pluie, et celles
+  dont la météo ne se connaît qu'après coup (météo réelle, recette tirée au
+  lancement). Pit Box rend des chiffres, pas une phrase (§1). **Pas
+  d'arrêts au stand** : le réservoir se lit, la consommation au tour non, et
+  rien n'est estimé à la place.
 - **Des bornes** : au plus 50 manches et 100 engagés par brouillon, et
   dix écritures par minute, tous clients confondus. Une IA qui boucle ne
   remplit pas la base ; une personne qui demande des brouillons ne le voit

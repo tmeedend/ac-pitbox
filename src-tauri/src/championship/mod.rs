@@ -19,6 +19,7 @@ pub mod launch;
 pub mod library;
 pub mod results;
 pub mod sources;
+pub mod summary;
 pub mod transfer;
 
 use std::collections::BTreeMap;
@@ -300,16 +301,24 @@ fn round_views(
 /// Every issue of a season not run yet, the weather's included (CHAMP§13):
 /// what the AI connector checks a proposal against before writing it (MCP§5).
 /// The ruleset is passed in, since a proposal may bring one not saved yet.
+/// With the issues, each launch's timeline, round by round: the summary
+/// (`summary.rs`) reads the length of a launch there rather than estimate it
+/// a second time.
 pub fn draft_issues(
     conn: &Connection,
     places: &Places,
     champ: &Championship,
     ruleset: &Ruleset,
-) -> Vec<ChampionshipIssue> {
+) -> (Vec<ChampionshipIssue>, Vec<Vec<Vec<SessionSpan>>>) {
     let lib = AppLibrary::new(conn, places.cfg);
     let mut issues = validate(champ, &lib, ruleset, &[]);
-    issues.extend(weather_issues(conn, places, champ, &[], &[], ruleset).0);
-    issues
+    let (weather, launches) = weather_issues(conn, places, champ, &[], &[], ruleset);
+    issues.extend(weather);
+    let timelines = launches
+        .into_iter()
+        .map(|round| round.into_iter().map(|l| l.timeline).collect())
+        .collect();
+    (issues, timelines)
 }
 
 /// The championship screen's view, read off the window: it reads the mods'

@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::{short, Context, ToolError};
+use crate::championship::summary::{summary, Summary};
 use crate::championship::{self as champ, Places};
 use crate::overlay::{self, Proposal};
 
@@ -470,6 +471,8 @@ pub struct Validation {
     /// A blocking issue refuses the creation (MCP§5).
     pub blocking: bool,
     pub issues: Vec<ChampionshipIssue>,
+    /// The season in a few figures, for the assistant to say back (MCP§5).
+    pub summary: Summary,
 }
 
 fn places<'a>(ctx: &'a Context) -> Places<'a> {
@@ -507,10 +510,13 @@ fn refuses(i: &ChampionshipIssue, c: &Championship, sources: &[SourceInput]) -> 
 
 fn check(ctx: &Context, built: &Built) -> Result<Validation, ToolError> {
     pre_checks(ctx, &built.champ)?;
-    let issues = champ::draft_issues(ctx.conn, &places(ctx), &built.champ, &built.ruleset);
+    let places = places(ctx);
+    let (issues, timelines) = champ::draft_issues(ctx.conn, &places, &built.champ, &built.ruleset);
+    let today = chrono::Local::now().date_naive();
     Ok(Validation {
         blocking: issues.iter().any(|i| refuses(i, &built.champ, &built.sources)),
         issues,
+        summary: summary(&built.champ, &timelines, &places, today),
     })
 }
 
@@ -523,6 +529,7 @@ pub struct Written {
     /// `None` when a blocking issue refused the write: nothing was saved.
     pub id: Option<String>,
     pub issues: Vec<ChampionshipIssue>,
+    pub summary: Summary,
     pub created_teams: Vec<String>,
     pub created_ruleset: Option<String>,
 }
@@ -550,6 +557,7 @@ fn write(ctx: &Context, client: &str, built: Built, validation: Validation) -> R
         return Ok(Written {
             id: None,
             issues: validation.issues,
+            summary: validation.summary,
             created_teams: Vec::new(),
             created_ruleset: None,
         });
@@ -590,6 +598,7 @@ fn write(ctx: &Context, client: &str, built: Built, validation: Validation) -> R
     Ok(Written {
         id: Some(id),
         issues: validation.issues,
+        summary: validation.summary,
         created_teams: built.new_teams.into_iter().map(|t| t.name).collect(),
         created_ruleset: built.new_ruleset.then_some(built.ruleset.name),
     })

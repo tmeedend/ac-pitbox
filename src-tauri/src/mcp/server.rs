@@ -105,7 +105,10 @@ from the web: a period ruleset, calendar or entry list comes from you, as a new 
 or in the draft itself. Every answer of the writing tools lists in `defaulted` what the \
 proposal left to Pit Box's defaults: tell the user which of these you did not choose. \
 Pit Box also checks what you cannot know, such as a track without an AI line: repeat to \
-the user every warning a tool returns, in plain words, never leave one out.";
+the user every warning a tool returns, in plain words, never leave one out. The \
+championship tools return a `summary` of the season: say it to the user in one sentence \
+(rounds, playing time — a floor when `play_minutes_complete` is false —, rounds at night, \
+in the wet, or whose weather is only known later); add nothing it does not say.";
 
 fn to_tool(t: ToolSpec) -> Tool {
     let schema = match t.schema {

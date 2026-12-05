@@ -160,7 +160,7 @@ fn best_lap_ms(conn: &Connection, setup: &RaceSetup) -> Option<u64> {
 /// A plan by the id a session refers to it by: one of Pit Box's, or one of
 /// Pure's, read from Pure's folder (METEO§4.1). A Pure plan whose file is gone
 /// is missing like any other — the simple weather is kept (METEO§12).
-fn find_plan(config_dir: &Path, ac_root: &Path, id: &WeatherPlanId) -> Option<WeatherPlan> {
+pub(crate) fn find_plan(config_dir: &Path, ac_root: &Path, id: &WeatherPlanId) -> Option<WeatherPlan> {
     if id.0.starts_with(super::pure::ID_PREFIX) {
         return super::pure::find(ac_root, &id.0).map(|summary| summary.as_plan());
     }
