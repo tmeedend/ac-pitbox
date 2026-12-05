@@ -11,7 +11,7 @@
 //! issue refuses the write, the state is always `draft`, and a draft the user
 //! has touched is no longer the connector's to rewrite.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use pitbox_championship::conditions::{resolve, ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Launch, Round, SeasonSettings, Team};
@@ -19,7 +19,6 @@ use pitbox_championship::ruleset::{self, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::{short, Context, ToolError};
@@ -462,84 +461,6 @@ fn weather_checks(c: &Championship, plans: &[String], today: chrono::NaiveDate) 
 fn past_day(date: Option<&str>, today: chrono::NaiveDate) -> bool {
     date.and_then(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
         .is_some_and(|d| d < today && d >= chrono::NaiveDate::from_ymd_opt(1940, 1, 1).expect("valid date"))
-}
-
-// --- What the proposal left to Pit Box ----------------------------------------------
-
-/// The conditions an assistant is expected to choose, or ask about.
-const CONDITIONS: [&str; 11] = [
-    "practice_min",
-    "qualifying_min",
-    "race_laps",
-    "weather",
-    "time_hours",
-    "time_multiplier",
-    "wear_follows_time",
-    "damage",
-    "fuel_rate",
-    "tyre_wear",
-    "tyre_blankets",
-];
-
-/// What a proposal leaves to Pit Box (MCP§5): a condition set nowhere —
-/// season, round, launch, or as a session's own length —, AI strength, the
-/// default ruleset, an opponent without a livery. Read from the raw arguments:
-/// once deserialized, an absent season condition is indistinguishable from
-/// its default. Said back so a default never passes for a choice.
-pub fn defaulted(raw: &Value) -> Vec<&'static str> {
-    fn note(set: &mut HashSet<&'static str>, overrides: &Value) {
-        // A key sent as `null` is a condition left to the default, not a choice.
-        let keys = overrides
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter(|(_, v)| !v.is_null());
-        set.extend(keys.filter_map(|(k, _)| CONDITIONS.into_iter().find(|c| c == k)));
-    }
-    let mut set = HashSet::new();
-    let settings = &raw["settings"];
-    note(&mut set, &settings["conditions"]);
-    let rounds = raw["rounds"].as_array().map(Vec::as_slice).unwrap_or_default();
-    for r in rounds {
-        note(&mut set, &r["overrides"]);
-    }
-    let launches = settings["format"]
-        .as_array()
-        .into_iter()
-        .chain(rounds.iter().filter_map(|r| r["launches"].as_array()))
-        .flatten();
-    for l in launches {
-        note(&mut set, &l["overrides"]);
-        for s in l["sessions"].as_array().into_iter().flatten() {
-            if !s["duration"].is_null() {
-                set.insert(match s["kind"].as_str() {
-                    Some("practice") => "practice_min",
-                    Some("qualifying" | "qualifying_by_exit") => "qualifying_min",
-                    _ => "race_laps",
-                });
-            }
-        }
-    }
-    let mut out: Vec<&'static str> = CONDITIONS.into_iter().filter(|c| !set.contains(c)).collect();
-    // The opponents the proposal wrote; a saved grid's were chosen by the user.
-    let opponents: Vec<&Value> = raw["entries"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|e| e["is_player"] != true)
-        .collect();
-    let each_has_level = opponents.iter().all(|e| !e["ai_level"].is_null());
-    let has_opponents = !opponents.is_empty() || !raw["grid"].is_null();
-    if settings["ai_level"].is_null() && !(each_has_level && has_opponents) {
-        out.push("ai_level");
-    }
-    if raw["ruleset_id"].is_null() && raw["ruleset"].is_null() {
-        out.push("ruleset");
-    }
-    if opponents.iter().any(|e| e["skin"].is_null()) {
-        out.push("skin");
-    }
-    out
 }
 
 // --- The three tools ---------------------------------------------------------------

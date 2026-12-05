@@ -25,6 +25,7 @@
 
 pub mod catalog;
 pub mod classification;
+pub mod defaulted;
 pub mod drafts;
 pub mod explain;
 pub mod grids;

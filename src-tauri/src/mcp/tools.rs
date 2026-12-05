@@ -12,7 +12,9 @@
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
-use super::{catalog, classification, drafts, explain, grids, plans, proposals, sessions, Context, ToolError};
+use super::{
+    catalog, classification, defaulted, drafts, explain, grids, plans, proposals, sessions, Context, ToolError,
+};
 
 /// One tool: what `tools/list` shows of it.
 pub struct ToolSpec {
@@ -573,7 +575,7 @@ fn out<T: serde::Serialize>(v: T) -> Result<Value, ToolError> {
 /// defaults (MCP§5).
 fn draft_out<T: serde::Serialize>(v: T, raw: &Value) -> Result<Value, ToolError> {
     let mut v = out(v)?;
-    v["defaulted"] = json!(drafts::defaulted(raw));
+    v["defaulted"] = json!(defaulted::championship(raw));
     Ok(v)
 }
 
