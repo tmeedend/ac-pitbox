@@ -130,6 +130,13 @@ pub fn launch_session(
             crate::weather::plans::prepare_launch_weather(&conn, ac, &config_dir, &mut parsed, usage)?;
             crate::weather::plans::record_compiled(&mut setup, &parsed);
         }
+        // The Pit Box app is linked before the game starts (DISC§6).
+        if let (Some(detail), Some(ac)) = (&championship, cfg.ac_install_path.as_deref()) {
+            match crate::rules::config_dir(&app) {
+                Ok(dir) => crate::championship::referee::before_launch(&conn, ac, &dir, detail),
+                Err(e) => log::warn!("referee: no data folder ({e})"),
+            }
+        }
         crate::launch::launch(&conn, &cfg, &parsed)?;
         let kind = match purpose {
             LaunchPurpose::Session => crate::sessionlog::LaunchKind::Session,

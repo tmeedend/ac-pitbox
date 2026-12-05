@@ -124,6 +124,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
   rule_107_on_game_grid: "championship.issue.rule107OnGameGrid",
+  referee_without_csp: "championship.issue.refereeWithoutCsp",
 };
 
 /** A season of a discipline, by its discipline (DISC§2). */

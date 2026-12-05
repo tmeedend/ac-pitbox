@@ -42,7 +42,21 @@ de reprendre. En cas d'écart, la spec fait foi.
       remplace la boîte de choix). Lot 3 (week-end à deux qualifications et
       Grand Prix « course à part », qualification seule lancée en Weekend dont
       la course d'un tour n'est jamais retenue, grille au meilleur temps des
-      qualifications, règle des 107 %). **Reste** : les lots 5 et 6 ; la
+      qualifications, règle des 107 %). Lot 5a (l'app Pit Box minimale,
+      `resources/csp/pitbox_referee/` et `championship/referee.rs` : reliée
+      par jonction le temps d'une manche dont le règlement arbitre quelque
+      chose, journal rangé à la fermeture du jeu, CSP absent signalé ; elle
+      ne sanctionne rien encore, elle relève : sorties quatre roues et
+      coupes comptées par le jeu, contacts, arrêts avec essence et composé
+      avant et après, vitesse de pointe dans la voie, DRS bloqué pour tous
+      quand le règlement l'arbitre). **Reste** : l'essai en jeu du lot 5a
+      (SF15-T à Monza, hors ligne), qui doit dire quatre choses — les roues
+      hors piste se distinguent-elles des coupes du jeu, le DRS est-il bien
+      fermé pour tous (`physics.allowCarDRS` est déprécié,
+      `physics.setCarDRS` est le repli), l'essence et le composé se lisent-ils
+      au stand, les contacts sont-ils relevés ; puis la version minimale de
+      CSP, fixée d'après cet essai (seule l'absence est signalée aujourd'hui) ;
+      le lot 5b et le lot 6 ; la
       longueur de course en fraction de la distance de référence (il faut la
       longueur du circuit au lancement et à la validation) ; et l'essai en
       jeu d'une qualification seule : le `race_out.json` écrit quand on

@@ -4163,7 +4163,8 @@
       "realWeatherMissing": "The real weather of this round's date has not been read.",
       "unknown": "Something keeps this round from running.",
       "settingAwayFromRuleset": "A season setting differs from what its ruleset advises.",
-      "rule107OnGameGrid": "The 107 % rule cannot apply here: the game builds this race's grid from the qualifying just before it. Launch the race apart to apply it."
+      "rule107OnGameGrid": "The 107 % rule cannot apply here: the game builds this race's grid from the qualifying just before it. Launch the race apart to apply it.",
+      "refereeWithoutCsp": "The ruleset is checked during the race by the Pit Box app, which needs Custom Shaders Patch: without it, the race runs unchecked."
     },
     "missing": {
       "title": "Missing content",

@@ -157,12 +157,16 @@ le dit.
 
 ## 6. L'app Pit Box en jeu
 
-Une app Lua CSP, livrée et installée par Pit Box dans le dossier du jeu, à nom
-réservé et marquée comme sienne (règle d'or n° 5, même exception que le plan
-de session de Pure). **Elle n'est jamais un prérequis** : Pit Box l'installe
-lui-même avant un lancement qui en a besoin. Elle lit les règles arbitrées de
-la session lancée, que Pit Box lui écrit, et écrit un journal que Pit Box lit
-au retour.
+Une app Lua CSP, livrée dans Pit Box et **reliée au jeu le temps d'une
+session** : une jonction `apps/lua/pitbox_referee` vers les données de Pit
+Box, comme l'app des vignettes (`GRILLE§7.1`), posée avant le lancement d'une
+manche dont le règlement arbitre quelque chose, retirée à la fermeture du jeu
+et par un balayage au démarrage. Rien du jeu n'est écrit (règle d'or n° 5).
+**Elle n'est jamais un prérequis** : Pit Box la relie lui-même, et un échec
+laisse la manche se lancer sans elle. Elle lit les règles arbitrées de la
+session dans `DocumentsAssetto Corsapitbox_refereejob.json`, et y écrit
+un journal que Pit Box range à la fermeture du jeu dans ses données
+(`referee/journals/<championnat>/`), avant de le lire au retour.
 
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
@@ -175,8 +179,10 @@ au retour.
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
 
 **L'accès à la physique se vérifie au démarrage de l'app** (`physics.allowed()`),
-et l'app dit à l'écran quand il est refusé. **Une version minimale de CSP** est
-fixée ; une version plus ancienne est signalée avant le lancement (§7.4).
+et l'app dit à l'écran quand il est refusé. Un jeu sans CSP, sous un règlement
+qui arbitre quelque chose, est signalé en avertissement sur la saison et ses
+manches. **Une version minimale de CSP** est fixée ; une version plus ancienne
+est signalée avant le lancement (§7.4).
 
 **Revoir un incident** ouvre le replay de la session dans le jeu, et l'app se
 place à l'instant de l'incident.

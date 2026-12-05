@@ -364,3 +364,21 @@ pub fn championship_spread(championship: Championship, gap: Gap) -> Spread {
 pub fn championship_template(template: Template) -> Vec<LaunchSpec> {
     template.launches()
 }
+
+/// Hooked on the game watch (`startup.rs`), called on every change and once
+/// at startup: when the game is not running, the referee's journal is filed
+/// away and its app unlinked (DISC§6). On its own thread, off the watch.
+pub fn on_game_running(app: &AppHandle, running: bool) {
+    if running {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let ac = crate::config::load(&app).ac_install_path;
+        let (Some(ac), Some(docs), Ok(dir)) = (ac, crate::media::documents_ac_dir(), crate::rules::config_dir(&app))
+        else {
+            return;
+        };
+        championship::referee::finish(&ac, &docs, &dir);
+    });
+}

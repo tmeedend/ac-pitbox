@@ -332,6 +332,9 @@ pub(crate) fn start_services(app: &App, conn: Connection) {
         // And a fourth: the layers a story's session switched on go off
         // (`story/session.rs`).
         commands::story::on_game_running(&watch_handle, running);
+        // A fifth: the referee of a championship round files its journal
+        // (DISC§6).
+        commands::championship::on_game_running(&watch_handle, running);
     });
     // The preview tells the engine when it starts and ends: the ambience
     // steps aside while it plays (`engine::PreviewHandle`).

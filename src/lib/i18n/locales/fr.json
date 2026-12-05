@@ -4163,7 +4163,8 @@
       "realWeatherMissing": "La météo réelle de la date de cette manche n'a pas été lue.",
       "unknown": "Quelque chose empêche de courir cette manche.",
       "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement.",
-      "rule107OnGameGrid": "La règle des 107 % ne peut pas s'appliquer ici : le jeu construit la grille de cette course à partir de la qualification qui la précède. Lancez la course à part pour l'appliquer."
+      "rule107OnGameGrid": "La règle des 107 % ne peut pas s'appliquer ici : le jeu construit la grille de cette course à partir de la qualification qui la précède. Lancez la course à part pour l'appliquer.",
+      "refereeWithoutCsp": "Le règlement est contrôlé pendant la course par l'app Pit Box, qui demande Custom Shaders Patch : sans lui, la course se court sans contrôle."
     },
     "missing": {
       "title": "Contenu manquant",

@@ -346,6 +346,7 @@ export type IssueCode =
   | "no_ai_line"
   | "setting_away_from_ruleset"
   | "rule_107_on_game_grid"
+  | "referee_without_csp"
   | "weather";
 
 export interface ChampionshipIssue {

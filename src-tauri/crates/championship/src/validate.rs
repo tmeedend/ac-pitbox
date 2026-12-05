@@ -58,6 +58,9 @@ pub enum IssueCode {
     /// The connector only (MCP§9): a ruleset made by hand where a built-in
     /// season matches the discipline and the year; that one in `subject`.
     HandmadeRulesetForPeriod,
+    /// The ruleset judges something in the race (DISC§6) and the game has no
+    /// Custom Shaders Patch: the race runs, unwatched.
+    RefereeWithoutCsp,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }

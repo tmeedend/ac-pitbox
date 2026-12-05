@@ -12,11 +12,13 @@
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
 //! - `transfer`: the Championships part of a `.pitbox` archive (CHAMP§12).
 //! - `sources`: where to find what a season lacks, as proposed (MCP§8).
+//! - `referee`: the Pit Box app in the game, and its journal (DISC§6).
 
 pub mod generator;
 pub mod import;
 pub mod launch;
 pub mod library;
+pub mod referee;
 pub mod results;
 pub mod sources;
 pub mod summary;
@@ -356,6 +358,9 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let mut issues = validate(&champ, &lib, &ruleset, &lines);
     let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
     issues.extend(weather);
+    if let Some(ac) = places.cfg.ac_install_path.as_deref() {
+        issues.extend(referee::csp_issue(ac, &ruleset.judged));
+    }
     let table = standings(
         &champ,
         &lines,
