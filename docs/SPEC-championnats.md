@@ -190,7 +190,9 @@ lancement qu'une manche est impossible.
 circuit, layout, voiture et livrée absents de la bibliothèque, avec le nombre
 de manches ou d'engagés qui en ont besoin, et une recherche sur le web pour
 les circuits et les voitures, comme sur la page Online. Une manche n'en répète
-pas la liste : elle dit combien la concernent et y renvoie.
+pas la liste : elle dit combien la concernent et y renvoie. **La liste se tient
+à jour d'elle-même** : un mod importé, activé ou supprimé pendant que le
+championnat est ouvert le fait relire, sans avoir à en sortir.
 
 **Le circuit d'une manche se change depuis son écran**, parmi les circuits
 installés : celui que la saison nommait peut manquer, ou un autre mod, sous un

@@ -45,6 +45,13 @@ export async function reload(): Promise<void> {
   }
 }
 
+/** Reads the view again once the saves already queued have landed: read
+ * before them, it would put back the values the driver just changed. For a
+ * change from outside the championship — a track imported (CHAMP§5.2). */
+export function reloadAfterSaves(): void {
+  queue = queue.then(reload);
+}
+
 /** Changes the open championship: `change` works on a plain copy, which is
  * saved and then read back. */
 export function edit(change: (c: Championship) => void): Promise<void> {

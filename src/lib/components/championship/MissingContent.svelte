@@ -2,7 +2,8 @@
   // What the season lacks from the library, in one place (CHAMP§5.2): each
   // missing track, layout, car and livery once, with how much of the season
   // needs it, and a web search for it — the archive found is dropped on Pit
-  // Box like any other, and the season finds it at the next reading.
+  // Box like any other, and the open season reads itself again as soon as
+  // the library changes (`ChampionshipScreen`).
   //
   // A draft an AI assistant proposed may carry where to find it (MCP§8): the
   // source shows under its id, said for what it is, and « Récupérer » hands

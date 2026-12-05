@@ -8,7 +8,8 @@
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
-  import { opened, openChampionship, reload } from "$lib/championship/open.svelte";
+  import { opened, openChampionship, reload, reloadAfterSaves } from "$lib/championship/open.svelte";
+  import { onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { refreshChampionships } from "$lib/championship/state.svelte";
   import {
     championshipImage,
@@ -40,6 +41,8 @@
     const wanted = id;
     untrack(() => void openChampionship(wanted));
   });
+  // A mod imported, activated or removed may be what a round lacked (CHAMP§5.2).
+  onLibraryChange(reloadAfterSaves);
 
   const view = $derived(opened.id === id ? opened.view : null);
   const c = $derived(view?.championship ?? null);

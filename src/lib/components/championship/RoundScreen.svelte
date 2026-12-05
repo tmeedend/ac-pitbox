@@ -40,7 +40,7 @@
   import { startLaunch } from "$lib/championship/run";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
-  import { libraryVersion } from "$lib/library/libraryVersion.svelte";
+  import { libraryVersion, onLibraryChange } from "$lib/library/libraryVersion.svelte";
   import { loadWeathers, weathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
@@ -56,14 +56,17 @@
   let tracks = $state<ModCard[]>([]);
   /** Until the list is read, the current track is not called missing. */
   let tracksRead = $state(false);
-  onMount(() => {
+  function readTracks() {
     installedTracks()
       .then((list) => {
         tracks = list;
         tracksRead = true;
       })
       .catch((e) => console.warn("tracks not listed", e));
-  });
+  }
+  onMount(readTracks);
+  // The track just imported joins the list without leaving the round.
+  onLibraryChange(readTracks);
 
   const view = $derived(opened.view);
   const c = $derived(view?.championship ?? null);
