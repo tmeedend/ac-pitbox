@@ -58,6 +58,7 @@ mod linklist;
 mod lods;
 mod logo_search;
 mod logos;
+mod luaapp;
 mod maintenance;
 mod mcp;
 mod media;

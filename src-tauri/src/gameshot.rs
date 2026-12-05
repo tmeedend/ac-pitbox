@@ -11,11 +11,9 @@
 //!
 //! Three properties hold this module together:
 //!
-//! **Nothing of the game is written.** The app is a junction in `apps/lua`,
-//! removed after the session and by a sweep at start-up (`sweep`) if Pit Box
-//! was closed in between; a real folder of that name is never touched. The job
-//! and the images live in `Documents\Assetto Corsa\pitbox_shot`, the folder a
-//! Lua app may write to.
+//! **Nothing of the game is written**: the app is linked for the session only
+//! (`luaapp`). The job and the images live in
+//! `Documents\Assetto Corsa\pitbox_shot`, the folder a Lua app may write to.
 //!
 //! **The session is driven like any other**: Content Manager owns `race.ini`
 //! (golden rule 4), the skin goes through the same patch as a normal launch.
@@ -37,8 +35,21 @@ pub const APP_ID: &str = "pitbox_shot";
 /// `<data>/gameshot/pitbox_shot`: what tells our junction from another.
 pub const SOURCE_PARENT: &str = "gameshot";
 
-const MANIFEST: &str = include_str!("../resources/csp/pitbox_shot/manifest.ini");
-const SCRIPT: &str = include_str!("../resources/csp/pitbox_shot/pitbox_shot.lua");
+const APP: crate::luaapp::LuaApp = crate::luaapp::LuaApp {
+    id: APP_ID,
+    source_parent: SOURCE_PARENT,
+    files: &[
+        (
+            "manifest.ini",
+            include_str!("../resources/csp/pitbox_shot/manifest.ini"),
+        ),
+        (
+            "pitbox_shot.lua",
+            include_str!("../resources/csp/pitbox_shot/pitbox_shot.lua"),
+        ),
+    ],
+    taken: crate::errors::GAMESHOT_APP_FOLDER_TAKEN,
+};
 
 /// The track every shot is taken on: base content, so present in every
 /// install. The shot draws the car alone, so the track never shows.
@@ -122,19 +133,17 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// Where the app is linked; the tests look at it.
+    #[cfg(test)]
     fn link(&self) -> PathBuf {
-        app_link(&self.ac)
+        APP.link(&self.ac)
     }
     fn work(&self) -> PathBuf {
-        self.ac_documents.join(APP_ID)
+        APP.work(&self.ac_documents)
     }
     fn out(&self) -> PathBuf {
         self.work().join("out")
     }
-}
-
-fn app_link(ac: &Path) -> PathBuf {
-    ac.join("apps").join("lua").join(APP_ID)
 }
 
 /// The skin a car goes on track in: the one its card shows, else the first,
@@ -152,65 +161,19 @@ pub fn session_skin(ac: &Path, request: &ShotRequest) -> String {
         .unwrap_or_default()
 }
 
-/// Whether `link` is a junction to the app as Pit Box writes it — a folder
-/// `gameshot/pitbox_shot`, wherever Pit Box's data lives. A junction elsewhere
-/// is a user app that happens to share the id, deployed by the Apps screen.
-fn is_ours(link: &Path) -> bool {
-    crate::activation::is_junction(link)
-        && std::fs::read_link(link).is_ok_and(|target| target.ends_with(Path::new(SOURCE_PARENT).join(APP_ID)))
-}
-
-/// Writes the app's files and links them into `apps/lua`.
-///
-/// The files are rewritten every time, so the game always runs the app of
-/// this version of Pit Box. A junction of ours already there, from an
-/// interrupted session, is replaced; anything else of that name — a real
-/// folder, or a user app of the same id linked by the Apps screen — is
-/// refused, never touched.
+/// Writes the app's files and links them into `apps/lua` (`luaapp`).
 pub fn install_app(paths: &Paths) -> Result<(), String> {
-    std::fs::create_dir_all(&paths.app_source).map_err(|e| format!("{} : {e}", paths.app_source.display()))?;
-    let script = format!("{APP_ID}.lua");
-    for (name, text) in [("manifest.ini", MANIFEST), (script.as_str(), SCRIPT)] {
-        let file = paths.app_source.join(name);
-        std::fs::write(&file, text).map_err(|e| format!("{} : {e}", file.display()))?;
-    }
-    let link = paths.link();
-    if is_ours(&link) {
-        crate::activation::remove_junction(&link)?;
-    } else if link.exists() || crate::activation::is_junction(&link) {
-        return Err(crate::errors::GAMESHOT_APP_FOLDER_TAKEN.into());
-    }
-    if let Some(parent) = link.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("{} : {e}", parent.display()))?;
-    }
-    crate::activation::create_junction(&link, &paths.app_source)
+    APP.install(&paths.ac, &paths.app_source)
 }
 
-/// Removes the app's junction and the job, so the app stays idle if the game
-/// is started by hand afterwards. Best-effort and logged: it runs on every
-/// exit path of a session, and again at start-up.
+/// Removes the app's junction and the job.
 pub fn uninstall_app(ac: &Path, ac_documents: &Path) {
-    let link = app_link(ac);
-    if is_ours(&link) {
-        if let Err(e) = crate::activation::remove_junction(&link) {
-            log::warn!("gameshot: junction {} left in place ({e})", link.display());
-        }
-    }
-    let job = ac_documents.join(APP_ID).join("job.json");
-    if let Err(e) = std::fs::remove_file(&job) {
-        if e.kind() != std::io::ErrorKind::NotFound {
-            log::warn!("gameshot: job {} left in place ({e})", job.display());
-        }
-    }
+    APP.uninstall(ac, ac_documents)
 }
 
-/// Start-up safety net: a session cut short by Pit Box closing leaves the
-/// app linked. Removed here, so the next game started by hand does not carry
-/// it. Only our junction goes — see `is_ours`.
+/// Start-up safety net: the app a session cut short left linked.
 pub fn sweep(ac: &Path) {
-    if let Some(docs) = crate::media::documents_ac_dir() {
-        uninstall_app(ac, &docs);
-    }
+    APP.sweep(ac)
 }
 
 /// Writes the job the Lua app reads, after clearing what a previous session
