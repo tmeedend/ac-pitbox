@@ -139,6 +139,10 @@
     {:else if f.owner_id}
       <span class="info">{t("importOverlay.pendingFor", { name: f.owner_id })}</span>
     {/if}
+    <!-- The dialog gathers folders from several imports: a bare `data` said
+         nothing of which download it came from (reported). A group spans
+         archives by definition, its owners already say which. -->
+    {#if !many}<span>{t("importOverlay.pendingFrom", { archive: f.archive })}</span>{/if}
   </div>
 
   <!-- L'avertissement porte sur le FAIT, pas sur un bouton : c'est le

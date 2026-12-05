@@ -306,7 +306,7 @@ Un pack de skins dont la cible est inconnue **et** dont les livrées recouvrent 
 
 **Rangé, jamais posé, jamais perdu** : le dossier attend dans `<lib>/pending/<id>/` (`pending_folders`), rien n'entre dans le jeu, et la question est posée **en fin de lot**. Ne rien décider reste valable.
 
-**Une question pour les dossiers identiques** : même nom (dernier segment, sans la casse), même forme, mêmes réponses → demandés une fois, la carte disant combien de mods elle couvre ; « Répondre mod par mod » la dédouble. Ce n'est pas un « appliquer à tout ». **Un dossier qui remplace des fichiers du jeu de base n'est jamais regroupé.** Un groupe dont une partie échoue se dédouble.
+**Une question pour les dossiers identiques** : même nom (dernier segment, sans la casse), même forme, mêmes réponses → demandés une fois, la carte disant combien de mods elle couvre ; « Répondre mod par mod » la dédouble. Ce n'est pas un « appliquer à tout ». **Un dossier qui remplace des fichiers du jeu de base n'est jamais regroupé.** Un groupe dont une partie échoue se dédouble. **Une carte d'un seul dossier nomme l'archive d'où il vient** : la modale réunit plusieurs imports, et un `data` nu ne disait pas lequel.
 
 **Cinq formes reconnues**, qui choisissent ce qu'on montre et ce qu'on pré-remplit : **variante JSGME** (un `description.jsgme`, libellé repris tel quel), **contenu de jeu** (un enfant direct est un dossier lu par AC), **livrées de remplacement**, **documents** (que des formats qu'AC ne lit jamais — images exclues), **indéterminé**.
 
