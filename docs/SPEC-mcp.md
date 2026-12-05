@@ -168,7 +168,8 @@ second format à maintenir.
 
 - **Une anomalie bloquante refuse la création.** L'IA reçoit la liste et
   corrige ; rien n'est enregistré. Avertissements et informations passent,
-  rendus avec l'identifiant pour que l'IA les mentionne.
+  rendus avec l'identifiant ; les consignes du connecteur obligent l'IA à
+  répéter chaque avertissement à l'utilisateur.
 - **Toujours un brouillon.** L'état est forcé à `brouillon`, quel que soit ce
   que dit la proposition ; aucun outil n'active, ne lance ni ne supprime.
 - **Le brouillon porte son origine** : « proposé par » et le nom du client.
@@ -368,7 +369,9 @@ Les sessions, telles que construites :
   un nom pris reçoit un numéro.
 - **Refusée** quand elle ne peut pas rouler : voiture, circuit ou layout
   absents ou en vitrine, météo inconnue, adversaires dans des essais ou un
-  hotlap (seules la course et la journée piste ont un plateau).
+  hotlap (seules la course et la journée piste ont un plateau). Un plateau
+  sur un layout sans tracé IA passe, avec l'avertissement `NoAiLine` du
+  `CHAMP§13`, que l'IA répète.
 - **Réécrire une session** (`update_saved_session`) : seulement une session
   du connecteur que l'utilisateur n'a pas enregistrée à nouveau depuis
   l'écran, qui la réécrit sans la marque.

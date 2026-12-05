@@ -103,7 +103,9 @@ ambiguous (no track and no car to go on, say). A race shortened by a factor k ke
 pit strategy with time_multiplier k and wear_follows_time true. Pit Box reads nothing \
 from the web: a period ruleset, calendar or entry list comes from you, as a new ruleset \
 or in the draft itself. Every answer of the writing tools lists in `defaulted` what the \
-proposal left to Pit Box's defaults: tell the user which of these you did not choose.";
+proposal left to Pit Box's defaults: tell the user which of these you did not choose. \
+Pit Box also checks what you cannot know, such as a track without an AI line: repeat to \
+the user every warning a tool returns, in plain words, never leave one out.";
 
 fn to_tool(t: ToolSpec) -> Tool {
     let schema = match t.schema {

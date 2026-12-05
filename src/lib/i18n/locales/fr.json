@@ -4157,6 +4157,7 @@
       "noRounds": "Aucune manche pour l'instant.",
       "playerNotEntered": "Tu n'es pas dans la liste des engagés.",
       "gridExceedsTrack": "Plus de voitures que de places au stand sur ce circuit.",
+      "noAiLine": "Pas de tracé IA sur ce circuit : les adversaires IA ne pourront pas y rouler.",
       "pointsShorterThanGrid": "Le barème ne couvre pas toute la grille.",
       "teamWithoutEntries": "Une écurie engagée n'a aucun pilote.",
       "roundOrderUndetermined": "La règle de grille lit un résultat qui n'existe pas encore : le classement fera la grille.",

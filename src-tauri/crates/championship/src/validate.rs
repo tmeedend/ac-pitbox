@@ -46,6 +46,9 @@ pub enum IssueCode {
     /// The launch runs the real weather of its round (CHAMP§5.5), and the round
     /// has no reading of it for its track and date: nothing is invented.
     RealWeatherMissing,
+    /// AI opponents on a layout that has no AI line (`ai/fast_lane.ai`): the
+    /// game cannot drive them round it.
+    NoAiLine,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -119,6 +122,9 @@ pub struct TrackInfo {
     /// Pit boxes by layout (`None` key: the track without layout); absent
     /// when the track does not say.
     pub pit_boxes: Vec<(Option<String>, u32)>,
+    /// Layouts known to have no AI line (`None`: the track without layout).
+    /// Empty when the track could not be read: unknown is not absent.
+    pub without_ai_line: Vec<Option<String>>,
     /// Kept as a skeleton (ESPACE§): listed, but not playable.
     pub showcase: bool,
 }
@@ -237,6 +243,19 @@ fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out:
     if boxes.is_some_and(|n| (n as usize) < champ.entries.len()) {
         out.push(ChampionshipIssue::new(GridExceedsTrack, Blocking).round(&round.id));
     }
+    // A track with layouts and none chosen runs its first.
+    let runs = layout.or_else(|| track.layouts.first().map(String::as_str));
+    let no_line = track
+        .without_ai_line
+        .iter()
+        .any(|l| l.as_deref().map(str::to_lowercase) == runs.map(str::to_lowercase));
+    if no_line && champ.entries.iter().any(|e| !e.is_player) {
+        out.push(
+            ChampionshipIssue::new(NoAiLine, Warning)
+                .round(&round.id)
+                .subject(&round.track_id),
+        );
+    }
 }
 
 /// A round's launches: each one Quick Drive can start, each race's grid rule
@@ -327,9 +346,10 @@ mod tests {
     struct Lib;
     impl Library for Lib {
         fn track(&self, id: &str) -> Option<TrackInfo> {
-            (id == "spa" || id == "kept").then(|| TrackInfo {
+            (id == "spa" || id == "kept" || id == "dirt").then(|| TrackInfo {
                 layouts: vec![],
                 pit_boxes: vec![(None, 3)],
+                without_ai_line: if id == "dirt" { vec![None] } else { vec![] },
                 showcase: id == "kept",
             })
         }
@@ -412,6 +432,29 @@ mod tests {
             .iter()
             .any(|i| i.code == IssueCode::SkinMissing && i.severity == Severity::Warning));
         assert!(blocks_round(&issues, "r2"));
+    }
+
+    /// CHAMP§13: AI opponents on a track without an AI line are a warning on
+    /// that round; the player alone there, or a track that has one, is not.
+    #[test]
+    fn opponents_on_a_track_without_ai_line_are_warned() {
+        let mut dirt = round("r2");
+        dirt.track_id = "dirt".into();
+        let c = champ(
+            vec![entry("me", None), entry("a", None)],
+            vec![round("r1"), dirt.clone()],
+        );
+        let issues = validate(&c, &Lib, &f1(), &[]);
+        let warned: Vec<_> = issues.iter().filter(|i| i.code == IssueCode::NoAiLine).collect();
+        assert_eq!(warned.len(), 1, "only the round without a line: {issues:?}");
+        assert_eq!(warned[0].round_id.as_deref(), Some("r2"));
+        assert_eq!(warned[0].severity, Severity::Warning, "it still launches");
+
+        let alone = champ(vec![entry("me", None)], vec![dirt]);
+        assert!(
+            !codes(&validate(&alone, &Lib, &f1(), &[])).contains(&IssueCode::NoAiLine),
+            "no AI to drive"
+        );
     }
 
     /// No player, too many cars for the pits, a short scale, an empty team.

@@ -289,6 +289,7 @@ export type IssueCode =
   | "grid_after_qualifying"
   | "qualifying_by_exit_as_qualifying"
   | "real_weather_missing"
+  | "no_ai_line"
   | "weather";
 
 export interface ChampionshipIssue {

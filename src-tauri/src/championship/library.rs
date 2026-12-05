@@ -33,6 +33,8 @@ pub struct TrackLabel {
     pub layouts: Vec<LayoutLabel>,
     #[serde(skip)]
     pit_boxes: Vec<(Option<String>, u32)>,
+    #[serde(skip)]
+    without_ai_line: Vec<Option<String>>,
 }
 
 /// What the entry list shows of a car.
@@ -51,6 +53,14 @@ pub struct AppLibrary<'a> {
     mods: HashMap<String, ModRow>,
     tracks: RefCell<HashMap<String, Option<TrackLabel>>>,
     cars: RefCell<HashMap<String, Option<CarLabel>>>,
+}
+
+/// Whether the game finds an AI line for this layout (`""`: the track
+/// without layout): its own `ai/fast_lane.ai`, or the track's. Same lookup
+/// as the lap estimate (`weather::laptime`).
+fn has_ai_line(track_dir: &Path, layout: &str) -> bool {
+    let line = |d: &Path| d.join("ai").join("fast_lane.ai").is_file();
+    (!layout.is_empty() && line(&track_dir.join(layout))) || line(track_dir)
 }
 
 /// `pitboxes` of a `ui_track.json` file.
@@ -108,6 +118,15 @@ impl<'a> AppLibrary<'a> {
                 })
                 .collect()
         };
+        let without_ai_line = match dir.as_deref() {
+            // A showcase track has no files left: that is its own issue.
+            Some(d) if !m.showcase => layouts
+                .iter()
+                .filter(|l| !has_ai_line(d, &l.id))
+                .map(|l| (!l.id.is_empty()).then(|| l.id.clone()))
+                .collect(),
+            _ => Vec::new(),
+        };
         let pit_boxes = dir
             .map(|d| {
                 layouts
@@ -127,6 +146,7 @@ impl<'a> AppLibrary<'a> {
             country: m.country.clone(),
             layouts,
             pit_boxes,
+            without_ai_line,
         }
     }
 
@@ -190,6 +210,7 @@ impl Library for AppLibrary<'_> {
                 .map(|l| l.id.clone())
                 .collect(),
             pit_boxes: t.pit_boxes,
+            without_ai_line: t.without_ai_line,
             showcase,
         })
     }
@@ -282,5 +303,30 @@ mod tests {
         assert_eq!(resolve("Scotland").as_deref(), Some("Scotland"));
         assert_eq!(resolve("aus").as_deref(), Some("Australia"));
         assert_eq!(resolve("Atlantis"), None, "unknown: no flag");
+    }
+
+    /// CHAMP§13: a layout has an AI line when its own folder or the track's
+    /// holds `ai/fast_lane.ai`.
+    #[test]
+    fn an_ai_line_is_found_in_the_layout_or_the_track() {
+        let base = crate::testutil::temp_dir("champ-ai-line");
+        let line = |d: &Path| {
+            std::fs::create_dir_all(d.join("ai")).unwrap();
+            std::fs::write(d.join("ai").join("fast_lane.ai"), b"x").unwrap();
+        };
+        let own = base.join("own");
+        line(&own.join("gp"));
+        std::fs::create_dir_all(own.join("short")).unwrap();
+        assert!(has_ai_line(&own, "gp"), "the layout's own line");
+        assert!(!has_ai_line(&own, "short"), "none for this layout, none at the root");
+        assert!(!has_ai_line(&own, ""), "none at the root");
+
+        let shared = base.join("shared");
+        line(&shared);
+        assert!(has_ai_line(&shared, ""), "the track without layout");
+        assert!(
+            has_ai_line(&shared, "short"),
+            "the track's line serves a layout without one"
+        );
     }
 }

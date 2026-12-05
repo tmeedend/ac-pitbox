@@ -102,6 +102,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   grid_after_qualifying: "championship.issue.gridAfterQualifying",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
   real_weather_missing: "championship.issue.realWeatherMissing",
+  no_ai_line: "championship.issue.noAiLine",
 };
 
 /** The key of an issue, the weather's own when it comes from the plan. */

@@ -87,12 +87,13 @@ fn within(v: Option<u32>, max: u32, what: &str) -> Result<Option<u32>, ToolError
 }
 
 /// The player's car and the track, as the library has them: absent or in
-/// showcase refuses, a missing livery is dropped with a warning.
+/// showcase refuses, a missing livery is dropped with a warning. The last
+/// value says whether the layout that runs is known to have no AI line.
 fn car_and_track(
     ctx: &Context,
     input: &SessionInput,
     warnings: &mut Vec<GridWarning>,
-) -> Result<(Option<String>, Option<String>), ToolError> {
+) -> Result<(Option<String>, Option<String>, bool), ToolError> {
     let lib = AppLibrary::new(ctx.conn, ctx.cfg);
     let car = lib
         .car(&input.car_id)
@@ -122,7 +123,16 @@ fn car_and_track(
             return Err(ToolError::about("LayoutMissing", l.as_str()));
         }
     }
-    Ok((skin, layout))
+    // A track with layouts and none chosen runs its first (CHAMP§13).
+    let runs = layout
+        .clone()
+        .or_else(|| track.layouts.first().cloned())
+        .map(|l| l.to_lowercase());
+    let no_ai_line = track
+        .without_ai_line
+        .iter()
+        .any(|l| l.as_ref().map(|l| l.to_lowercase()) == runs);
+    Ok((skin, layout, no_ai_line))
 }
 
 fn weather(ctx: &Context, input: &SessionInput) -> Result<String, ToolError> {
@@ -142,7 +152,7 @@ fn weather(ctx: &Context, input: &SessionInput) -> Result<String, ToolError> {
 /// field the screen reads, those the assistant did not give at the screen's
 /// own defaults.
 fn setup(ctx: &Context, input: &SessionInput, warnings: &mut Vec<GridWarning>) -> Result<Value, ToolError> {
-    let (skin, layout) = car_and_track(ctx, input, warnings)?;
+    let (skin, layout, no_ai_line) = car_and_track(ctx, input, warnings)?;
     let mut field = input.opponents.clone();
     if let Some(name) = &input.grid {
         field.extend(grids::grid_opponents(ctx, name)?);
@@ -152,6 +162,12 @@ fn setup(ctx: &Context, input: &SessionInput, warnings: &mut Vec<GridWarning>) -
         return Err(ToolError::new("OpponentsOnlyInRaceOrTrackday"));
     }
     let opponents = grids::opponents(ctx, &field, warnings)?;
+    if no_ai_line && !field.is_empty() {
+        warnings.push(GridWarning {
+            code: "NoAiLine",
+            subject: input.track_id.clone(),
+        });
+    }
     let time = input.time_hours.unwrap_or(13.0);
     if !(0.0..=24.0).contains(&time) {
         return Err(ToolError::about("OutOfRange", "time_hours"));

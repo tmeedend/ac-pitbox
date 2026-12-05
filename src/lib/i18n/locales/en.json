@@ -4157,6 +4157,7 @@
       "noRounds": "No round yet.",
       "playerNotEntered": "You are not in the entry list.",
       "gridExceedsTrack": "More cars than pit boxes on this track.",
+      "noAiLine": "No AI line on this track: the AI opponents cannot drive it.",
       "pointsShorterThanGrid": "The points scale does not cover the whole grid.",
       "teamWithoutEntries": "An entered team has no driver.",
       "roundOrderUndetermined": "The grid rule reads a result that does not exist yet: the standings will set the grid.",
