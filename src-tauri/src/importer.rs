@@ -110,6 +110,11 @@ enum ImportClass {
 /// Classe une comparaison de contenu (§4.4). `coverage` = part de la base qui
 /// serait écrasée. Peu d'écrasements + surtout du neuf = extension ; recouvrement
 /// large = mise à jour ; entre les deux = ambigu (on demande).
+///
+/// A wide overwrite that also brings more new files than the mod had is a
+/// rebuild, not a routine update: asked, because the user may want to keep
+/// the original under it as a layer. Real case: a 2020 Interlagos rewriting
+/// the 15 files of the 2015 one and adding 54 — silently replaced.
 fn classify_diff(d: &crate::identity::DiffStats) -> ImportClass {
     if d.existing_total == 0 {
         return ImportClass::Update; // rien à comparer : comportement historique
@@ -118,7 +123,9 @@ fn classify_diff(d: &crate::identity::DiffStats) -> ImportClass {
         return ImportClass::Extension; // addition pure (ex. nouveau layout)
     }
     let coverage = d.overwritten as f64 / d.existing_total as f64;
-    if coverage >= 0.6 {
+    if coverage >= 0.6 && d.added > d.existing_total {
+        ImportClass::Ambiguous
+    } else if coverage >= 0.6 {
         ImportClass::Update
     } else if coverage <= 0.15 && d.added >= d.overwritten {
         ImportClass::Extension
@@ -1720,6 +1727,29 @@ mod tests {
                 "aucun dossier ressources créé ({mode})"
             );
         }
+    }
+
+    #[test]
+    fn a_rebuild_that_adds_more_than_the_mod_had_is_asked_not_replaced() {
+        // §4.3. Real case: Interlagos 2020 overwrites the 15 files of the 2015
+        // track and adds 54. A routine update (same files, a few new) still
+        // replaces without a word.
+        let diff = |overwritten, added, existing_total| crate::identity::DiffStats {
+            added,
+            overwritten,
+            existing_total,
+        };
+        assert_eq!(
+            classify_diff(&diff(15, 54, 15)),
+            ImportClass::Ambiguous,
+            "rebuild: asked"
+        );
+        assert_eq!(classify_diff(&diff(15, 3, 15)), ImportClass::Update, "routine update");
+        assert_eq!(
+            classify_diff(&diff(15, 15, 15)),
+            ImportClass::Update,
+            "doubling is still an update"
+        );
     }
 
     #[test]

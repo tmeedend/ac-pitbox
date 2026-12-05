@@ -104,7 +104,7 @@ Pensé pour un lot de plusieurs dizaines de mods.
 **Pas d'historique de versions conservé** (choix assumé pour la place disque) : une mise à jour remplace. Le filet de sécurité est le **modèle de couches** — la base reste toujours intacte.
 
 **Détection à l'import sur un contenu existant**, en comparant les fichiers :
-- fort chevauchement des fichiers existants → **mise à jour** (remplace) ;
+- fort chevauchement des fichiers existants → **mise à jour** (remplace) — **sauf** si l'entrant ajoute aussi plus de fichiers que le mod n'en avait : c'est une refonte, et on demande (l'original peut rester dessous, la refonte en couche) ;
 - majorité de chemins nouveaux, peu de fichiers écrasés → **couche / extension** (ajoute) ;
 - détection **automatique**, question **seulement si ambigu**, avec récapitulatif chiffré (« ajoute 84 fichiers, en écrase 6 sur 412 »).
 
