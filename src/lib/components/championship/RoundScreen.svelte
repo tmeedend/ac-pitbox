@@ -11,10 +11,18 @@
   import { goBackOr } from "$lib/shell/navHistory";
   import { LaunchSequence } from "$lib/launch/launchSequence.svelte";
   import { canStartSession } from "$lib/launch/gameSession.svelte";
-  import { untrack } from "svelte";
-  import { readRealWeather, type Round } from "$lib/championship/championship";
+  import { onMount, untrack } from "svelte";
+  import { installedTracks, readRealWeather, type Round } from "$lib/championship/championship";
+  import type { ModCard } from "$lib/library/library";
   import { currentReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
-  import { originLabelKey, readCondition, roundTag, setOverride, setRoundDate } from "$lib/championship/edit";
+  import {
+    originLabelKey,
+    readCondition,
+    roundTag,
+    setOverride,
+    setRoundDate,
+    setRoundTrack,
+  } from "$lib/championship/edit";
   import type { ConditionKey } from "$lib/championship/edit";
   import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
   import { archiveHourAt } from "$lib/weather/pastDay";
@@ -43,6 +51,19 @@
   let { roundId }: { roundId: string } = $props();
 
   $effect(() => void loadWeathers());
+
+  /** What the round's track can be swapped for (CHAMP§5.2). */
+  let tracks = $state<ModCard[]>([]);
+  /** Until the list is read, the current track is not called missing. */
+  let tracksRead = $state(false);
+  onMount(() => {
+    installedTracks()
+      .then((list) => {
+        tracks = list;
+        tracksRead = true;
+      })
+      .catch((e) => console.warn("tracks not listed", e));
+  });
 
   const view = $derived(opened.view);
   const c = $derived(view?.championship ?? null);
@@ -405,10 +426,29 @@
           {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
           {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
         </label>
-        <div class="cell">
+        <label class="cell">
           <span class="lbl">{t("championship.calendar.track")}</span>
-          <span class="mono track">{round.track_id}{#if round.track_layout} / {round.track_layout}{/if}</span>
-        </div>
+          <select
+            class="input"
+            value={round.track_id}
+            onchange={(e) => {
+              const id = e.currentTarget.value;
+              const layouts = tracks.find((m) => m.id_interne === id)?.layouts ?? [];
+              void change((r) => setRoundTrack(r, id, layouts));
+            }}
+          >
+            <!-- The track the season named, while it is not installed: shown
+                 for what it is until another one is picked. -->
+            {#if !tracks.some((m) => m.id_interne === round.track_id)}
+              <option value={round.track_id}>
+                {round.track_id}{#if tracksRead} — {t("championship.card.trackMissing")}{/if}
+              </option>
+            {/if}
+            {#each tracks as m (m.id_interne)}
+              <option value={m.id_interne}>{m.display_name ?? m.id_interne}</option>
+            {/each}
+          </select>
+        </label>
         {#if track && track.layouts.filter((l) => l.id).length > 1}
           <label class="cell">
             <span class="lbl">{t("championship.calendar.layout")}</span>
@@ -481,11 +521,6 @@
     display: flex;
     flex-direction: column;
     min-width: 160px;
-  }
-  .track {
-    font-size: 11px;
-    color: var(--txt2);
-    padding-top: 6px;
   }
   .length {
     margin-top: 10px;

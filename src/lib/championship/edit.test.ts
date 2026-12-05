@@ -17,6 +17,7 @@ import {
   setOverride,
   setRoundDate,
   setRoundFormat,
+  setRoundTrack,
 } from "./edit";
 
 const gp: LaunchSpec[] = [
@@ -71,6 +72,31 @@ function season(): Championship {
     entries: [],
   };
 }
+
+describe("a round's track", () => {
+  // CHAMP§5.2: the driver swaps the track for one installed under another id.
+  it("takes the new track on its main layout, and forgets the old place's weather", () => {
+    const c = season();
+    const r = addRound(c, "interlagos", "gp");
+    r.real_weather = {} as never;
+    setRoundTrack(r, "acu_interlagos", ["", "short"]);
+    expect(r.track_id).toBe("acu_interlagos");
+    expect(r.track_layout).toBeNull();
+    expect(r.real_weather).toBeNull();
+  });
+
+  it("falls back on the first layout when there is no main one", () => {
+    const r = addRound(season(), "a", null);
+    setRoundTrack(r, "b", ["gp", "national"]);
+    expect(r.track_layout).toBe("gp");
+  });
+
+  it("keeps everything when the same track is picked again", () => {
+    const r = addRound(season(), "spa", "gp");
+    setRoundTrack(r, "spa", ["", "gp"]);
+    expect(r.track_layout).toBe("gp");
+  });
+});
 
 describe("the season's weekend", () => {
   // CHAMP§6.1: a model applies to the season, a round with its own keeps it.

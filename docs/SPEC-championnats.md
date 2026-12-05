@@ -192,6 +192,13 @@ de manches ou d'engagés qui en ont besoin, et une recherche sur le web pour
 les circuits et les voitures, comme sur la page Online. Une manche n'en répète
 pas la liste : elle dit combien la concernent et y renvoie.
 
+**Le circuit d'une manche se change depuis son écran**, parmi les circuits
+installés : celui que la saison nommait peut manquer, ou un autre mod, sous un
+autre id, faire mieux l'affaire. La manche prend le layout principal du
+nouveau circuit (à défaut le premier), et une météo réelle déjà lue pour
+l'ancien est oubliée — elle valait pour un autre lieu. Un circuit absent reste
+affiché dans la liste, marqué comme tel, tant qu'on n'en a pas choisi un autre.
+
 Toute marque d'une manche impossible est en jaune, et elle nomme d'abord le
 contenu : *circuit absent*, *voitures absentes*, *circuit et voitures absents*,
 puis les autres raisons. Une voiture absente bloque toutes les manches, et

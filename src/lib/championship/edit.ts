@@ -48,6 +48,18 @@ export function addRound(c: Championship, trackId: string, layout: string | null
   return round;
 }
 
+/** A round moves to another track (CHAMP§5.2): the one the season named may
+ * be missing, or a better one is installed under another id. The layout
+ * falls back on the main one, else the first; a real-weather reading was
+ * for the old track's place and is dropped. Nothing changes if the track is
+ * the same — its chosen layout stays. */
+export function setRoundTrack(r: Round, trackId: string, layouts: string[]): void {
+  if (r.track_id === trackId) return;
+  r.track_id = trackId;
+  r.track_layout = layouts.length === 0 || layouts.includes("") ? null : layouts[0];
+  r.real_weather = null;
+}
+
 /** The season's weekend changes: every round that does not have its own
  * follows (CHAMP§6.1 — applied to the season, then the round that differs). */
 export function applySeasonFormat(c: Championship, specs: LaunchSpec[]): void {
