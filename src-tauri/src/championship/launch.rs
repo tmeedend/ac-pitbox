@@ -268,10 +268,10 @@ fn weather_fields(round: &Round, cond: &Resolved, seed: u64) -> Result<Vec<(&'st
 }
 
 /// The round's real weather (CHAMP§5.5): the hours it read, which the launch
-/// makes into slots, and what goes with them at the start hour — the air
-/// unless the championship fixes it, the wind — on the day it was, so the
-/// sun stands where it stood. Refused without a reading of this track and
-/// date: nothing is invented.
+/// makes into slots, and what goes with them at the start hour — the air and
+/// the wind, over any air the championship fixes (an imported `.champ` fixes
+/// 18 °C everywhere) — on the day it was, so the sun stands where it stood.
+/// Refused without a reading of this track and date: nothing is invented.
 fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static str, Value)>, String> {
     let archive = round
         .current_real_weather()
@@ -279,7 +279,7 @@ fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static s
     let start = archive
         .hour_at(cond.time_hours.value)
         .ok_or(crate::errors::REAL_WEATHER_MISSING)?;
-    let mut fields = vec![
+    Ok(vec![
         ("weather_plan", Value::Null),
         (
             "weather_archive",
@@ -291,11 +291,8 @@ fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static s
             json!(start.wind_direction_deg.round().rem_euclid(360.0) as u32),
         ),
         ("season_date", json!(archive.date)),
-    ];
-    if cond.ambient_c.value.is_none() {
-        fields.push(("ambient_c", json!(start.temperature_c.round() as i32)));
-    }
-    Ok(fields)
+        ("ambient_c", json!(start.temperature_c.round() as i32)),
+    ])
 }
 
 #[cfg(test)]
@@ -483,7 +480,7 @@ mod tests {
         assert_eq!(setup["season_date"], "1998-08-30", "the sun of that day");
         c.settings.conditions.ambient_c = Some(25);
         let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({})).unwrap();
-        assert_eq!(fixed["ambient_c"], 25, "the championship's air stays");
+        assert_eq!(fixed["ambient_c"], 13, "the real air wins over the championship's");
     }
 
     /// A launch Quick Drive cannot start is refused before the game.

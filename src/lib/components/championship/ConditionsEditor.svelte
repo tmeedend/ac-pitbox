@@ -20,7 +20,13 @@
     type TrackStateOption,
     type TrackStateRef,
   } from "$lib/launch/launch";
-  import type { ConditionOverrides, Launch, Round, SeasonConditions } from "$lib/championship/championship";
+  import type {
+    ConditionOverrides,
+    Launch,
+    Round,
+    SeasonConditions,
+    WeatherChoice,
+  } from "$lib/championship/championship";
   import { originLabelKey, readCondition, type ConditionKey, type ConditionLevel } from "$lib/championship/edit";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
@@ -63,6 +69,10 @@
   function originKey(from: ConditionLevel): string {
     return originLabelKey(from, level);
   }
+
+  /** Under the real weather the air and the track are the day's (CHAMP§5.5),
+   * whatever is fixed above: shown off, as on the session screen. */
+  const realWeather = $derived((read("weather").value as WeatherChoice).type === "real");
 
   const mult = $derived(read("time_multiplier"));
   const follows = $derived(read("wear_follows_time"));
@@ -136,11 +146,12 @@
         max={60}
         emptyValue={IMPLIED}
         emptyStart={20}
+        disabled={realWeather}
         onchange={(x: number) => onchange(temp.key, x === IMPLIED ? undefined : x)}
       />
       <span class="origin mono">
-        {#if v.value == null}{t("championship.cond.implied")}{:else if level !== "season"}{t(originKey(v.from))}{/if}
-        {#if v.from === level && v.value != null}
+        {#if realWeather}{t("weatherPlan.liveFollows")}{:else if v.value == null}{t("championship.cond.implied")}{:else if level !== "season"}{t(originKey(v.from))}{/if}
+        {#if v.from === level && v.value != null && !realWeather}
           <button class="reset" type="button" onclick={() => onchange(temp.key, undefined)}>{t("championship.origin.reset")}</button>
         {/if}
       </span>

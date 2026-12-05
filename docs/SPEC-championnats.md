@@ -295,9 +295,11 @@ lancement).
   `base-schedule` ne sait pas faire plus long et reboucle (`METEO§2.3`), ce
   que la manche signale (`PlanShorterThanLaunch`). Avec Pure, une course plus
   longue est couverte entière.
-- **Avec la météo vont l'air et le vent de l'heure du départ**, l'air
-  seulement si le championnat ne le fixe pas ; la date du lancement, elle,
-  part toujours (§6.3).
+- **Avec la météo vont l'air et le vent de l'heure du départ**, même si le
+  championnat fixe l'air (un `.champ` importé fixe 18 °C partout) : la météo
+  réelle l'emporte, et le bloc Conditions grise l'air et la piste avec « suit
+  la météo réelle », comme l'écran de session (`METEO§9.1`). La date du
+  lancement, elle, part toujours (§6.3).
 - **Rien n'est inventé.** Une manche sans lecture de sa date ne se lance pas,
   et l'écran dit pourquoi : jour pas encore fini ou d'avant 1940, circuit sans
   position connue, archive injoignable (avec un bouton pour réessayer). Une heure sans code météo prend celle de l'heure
