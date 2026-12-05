@@ -186,13 +186,13 @@
     width: 100%;
     height: auto;
   }
-  /* Tracé du layout superposé à la photo du circuit (comme la fiche). Le
-     tracé est un CALQUE, pas la photo : il garde la boîte entière, quelle que
-     soit la hauteur que la photo lui a donnée. **Cette règle vient après
-     `.thumb.photo img`, et c'est ce qui la fait gagner** : même spécificité,
-     donc la dernière l'emporte. Placée avant, le `height: auto` de la photo
-     la faisait retomber sur sa taille intrinsèque, et un tracé plus haut que
-     la photo (Interlagos, Blackwood) débordait par le bas, rogné. */
+  /* The layout outline laid over the track photo (as on the detail page). It
+     is an OVERLAY, not the photo: it keeps the whole box, whatever height the
+     photo gave it. **This rule comes after `.thumb.photo img`, and that is
+     what makes it win**: same specificity, so the last one wins. Placed
+     before, the photo's `height: auto` sent it back to its intrinsic size,
+     and an outline taller than the photo (Interlagos, Blackwood) overflowed
+     at the bottom, cropped. */
   .thumb img.outline {
     position: absolute;
     inset: 0;
