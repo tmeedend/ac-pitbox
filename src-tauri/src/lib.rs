@@ -64,6 +64,7 @@ mod mcp;
 mod media;
 mod modscan;
 mod music;
+mod naming;
 mod nationalities;
 mod online;
 mod others;

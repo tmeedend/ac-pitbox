@@ -262,12 +262,7 @@ pub fn create_saved_session(ctx: &Context, client: &str, input: &SessionInput) -
         return Err(ToolError::new("NameMissing"));
     }
     let dir = ctx.sessions_dir;
-    let mut name = asked.clone();
-    let mut n = 2;
-    while crate::sessionpreset::preset_path(dir, &name).exists() {
-        name = format!("{asked} ({n})");
-        n += 1;
-    }
+    let name = crate::naming::numbered(&asked, |n| crate::sessionpreset::preset_path(dir, n).exists());
     let warnings = write(ctx, client, &name, input)?;
     Ok(SessionWritten { name, warnings })
 }
