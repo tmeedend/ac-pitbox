@@ -9,6 +9,7 @@ import type {
   GridRule,
   LaunchView,
   Round,
+  Recommended,
   Ruleset,
   SeasonConditions,
   Session,
@@ -268,6 +269,55 @@ export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
 export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule; inherited: boolean } {
   return own ? { rule: own, inherited: false } : { rule: c.settings.grid, inherited: true };
 }
+
+/** A ruleset of the user's own, from nothing (DISC§7.1): no points, nothing
+ * advised, nothing judged. Its id is given on save. */
+export function emptyRuleset(name: string): Ruleset {
+  return {
+    id: "",
+    name,
+    points: [],
+    sprint_points: [],
+    participation_points: 0,
+    pole_points: 0,
+    fastest_lap_points: 0,
+    fastest_lap_within: null,
+    dropped_results: 0,
+    retained: { kind: "all" },
+    last_round_factor: 1,
+    team: { best_per_session: null, no_standings: false },
+    builtin: false,
+    discipline: null,
+    season: null,
+    era: null,
+    has_note: false,
+    recommended: null,
+    judged: {
+      track_limits: false,
+      jump_start: false,
+      refuelling_banned: false,
+      tyre_change_banned: false,
+      two_dry_compounds: false,
+      drs_one_second: false,
+      pit_lane_speed: false,
+      params: {},
+    },
+    unjudged: [],
+    sources: [],
+  };
+}
+
+/** What a ruleset advises once the user turns advice on: a plain Grand Prix
+ * weekend. */
+export const NEW_ADVICE: Recommended = {
+  format: "grand_prix",
+  grid: "qualifying",
+  rule_107: false,
+  race_km: null,
+  race_max_hours: null,
+  sprint_km: null,
+  tyre_blankets: true,
+};
 
 /** The scale as the season header shows it: the positions that score, no
  * trailing zeros (CHAMP§9.2 — the scale itself is kept as it is). */

@@ -4112,7 +4112,20 @@
       "dropped": "Results dropped",
       "teamBest": "Team: best per session",
       "use": "Use for this championship",
-      "participation": "Participation"
+      "participation": "Participation",
+      "warnings": "Warnings",
+      "secondsEach": "Seconds per excursion",
+      "sanction": "Sanction",
+      "jumpStartTime": "Time (5 s, 10 s)",
+      "driveThrough": "Drive-through",
+      "drsGap": "Gap (s)",
+      "drsFromLap": "From lap",
+      "new": "New ruleset",
+      "newName": "My ruleset",
+      "startFrom": "Start from",
+      "startEmpty": "An empty ruleset",
+      "create": "Create",
+      "raceMaxHours": "Race at most"
     },
     "standings": {
       "drivers": "Drivers",

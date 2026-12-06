@@ -68,23 +68,26 @@ pub struct Sanctions {
 /// The sanctions of a ruleset, by its season (`None`: today's).
 pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
     let modern = season.is_none_or(|y| y >= 2020);
+    let p = &judged.params;
     Sanctions {
         track_limits: judged.track_limits.then_some(TrackLimits {
-            warnings: 3,
-            seconds: 5,
+            warnings: p.track_limit_warnings.unwrap_or(3),
+            seconds: p.track_limit_seconds.unwrap_or(5),
         }),
-        jump_start: judged.jump_start.then_some(if modern {
-            JumpStart::Graduated
-        } else {
-            JumpStart::DriveThrough
-        }),
+        jump_start: judged
+            .jump_start
+            .then_some(if p.jump_start_drive_through.unwrap_or(!modern) {
+                JumpStart::DriveThrough
+            } else {
+                JumpStart::Graduated
+            }),
         pit_lane_speed: judged.pit_lane_speed,
         refuelling_banned: judged.refuelling_banned,
         tyre_change_banned: judged.tyre_change_banned,
         two_dry_compounds: judged.two_dry_compounds,
         drs: judged.drs_one_second.then_some(Drs {
-            gap_ms: 1000,
-            from_lap: 3,
+            gap_ms: p.drs_gap_ms.unwrap_or(1000),
+            from_lap: p.drs_from_lap.unwrap_or(3),
         }),
     }
 }
@@ -339,6 +342,7 @@ mod tests {
                 two_dry_compounds: true,
                 drs_one_second: true,
                 pit_lane_speed: true,
+                params: Default::default(),
             },
             Some(2024),
         )
@@ -384,6 +388,34 @@ mod tests {
             Sanctions::default(),
             "nothing judged"
         );
+    }
+
+    /// DISC§6: a user's ruleset sets the parameters of its rules; what it
+    /// leaves unset keeps the season's usual value.
+    #[test]
+    fn a_ruleset_sets_the_parameters_of_its_rules() {
+        let judged = Judged {
+            track_limits: true,
+            jump_start: true,
+            drs_one_second: true,
+            params: crate::ruleset::JudgedParams {
+                track_limit_warnings: Some(1),
+                jump_start_drive_through: Some(true),
+                drs_from_lap: Some(2),
+                ..Default::default()
+            },
+            ..Judged::default()
+        };
+        let s = sanctions(&judged, Some(2024));
+        let limits = s.track_limits.expect("judged");
+        assert_eq!((limits.warnings, limits.seconds), (1, 5), "warnings set, seconds usual");
+        assert_eq!(
+            s.jump_start,
+            Some(JumpStart::DriveThrough),
+            "a drive-through even in 2024"
+        );
+        let drs = s.drs.expect("judged");
+        assert_eq!((drs.gap_ms, drs.from_lap), (1000, 2), "gap usual, first lap set");
     }
 
     /// DISC§6: three excursions are warnings, every one after costs 5 s; only

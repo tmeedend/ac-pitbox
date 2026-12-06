@@ -69,7 +69,12 @@ struct Journal {
 
 /// Whether a ruleset gives the app anything to watch.
 pub fn needed(judged: &Judged) -> bool {
-    judged != &Judged::default()
+    // A parameter set on a rule left off judges nothing.
+    let rules = Judged {
+        params: Default::default(),
+        ..judged.clone()
+    };
+    rules != Judged::default()
 }
 
 /// The warning of a season whose ruleset the app should judge, on a game
@@ -423,6 +428,14 @@ mod tests {
             jump_start: true,
             ..Judged::default()
         }));
+        let only_params = Judged {
+            params: pitbox_championship::ruleset::JudgedParams {
+                drs_from_lap: Some(2),
+                ..Default::default()
+            },
+            ..Judged::default()
+        };
+        assert!(!needed(&only_params), "a parameter alone judges nothing");
     }
 
     /// DISC§6: a judged ruleset on a game without CSP is a warning; with CSP,

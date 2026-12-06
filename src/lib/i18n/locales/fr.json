@@ -4112,7 +4112,20 @@
       "dropped": "Résultats écartés",
       "teamBest": "Écurie : meilleurs par session",
       "use": "Utiliser pour ce championnat",
-      "participation": "Participation"
+      "participation": "Participation",
+      "warnings": "Avertissements",
+      "secondsEach": "Secondes par sortie",
+      "sanction": "Sanction",
+      "jumpStartTime": "Temps (5 s, 10 s)",
+      "driveThrough": "Drive-through",
+      "drsGap": "Écart (s)",
+      "drsFromLap": "À partir du tour",
+      "new": "Nouveau règlement",
+      "newName": "Mon règlement",
+      "startFrom": "Partir de",
+      "startEmpty": "Un règlement vide",
+      "create": "Créer",
+      "raceMaxHours": "Course au plus"
     },
     "standings": {
       "drivers": "Pilotes",

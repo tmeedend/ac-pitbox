@@ -16,14 +16,16 @@
     ADVISED_FORMAT_KEYS,
     ADVISED_GRID_KEYS,
     JUDGED_KEYS,
+    type JudgedRule,
     UNJUDGED_KEYS,
     eraTextKey,
     retainedText,
     rulesetName,
     seasonNoteKey,
   } from "$lib/championship/labels";
-  import type { Judged } from "$lib/championship/championship";
   import { applyAdvice, edit, opened } from "$lib/championship/open.svelte";
+  import { emptyRuleset } from "$lib/championship/edit";
+  import Modal from "$lib/components/ui/Modal.svelte";
   import RulesetEditor from "./RulesetEditor.svelte";
 
   const view = $derived(opened.view);
@@ -73,7 +75,7 @@
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
   const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
   const judged = $derived(
-    chosen ? (Object.keys(JUDGED_KEYS) as (keyof Judged)[]).filter((k) => chosen.judged[k]) : [],
+    chosen ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => chosen.judged[k]) : [],
   );
 
   function eraLabel(era: string): string {
@@ -116,14 +118,32 @@
     }
   }
 
-  function copy() {
-    if (!chosen) return;
-    void persist({
-      ...$state.snapshot(chosen),
+  /** A user's copy of a ruleset, to change (DISC§2). */
+  function copyOf(source: Ruleset): Ruleset {
+    return {
+      ...$state.snapshot(source),
       id: "",
-      name: t("championship.ruleset.copyOf", { name: rulesetName(chosen) }),
+      name: t("championship.ruleset.copyOf", { name: rulesetName(source) }),
       builtin: false,
-    });
+    };
+  }
+
+  function copy() {
+    if (chosen) void persist(copyOf(chosen));
+  }
+
+  // « New ruleset » (DISC§7.1): from nothing, or from a shipped season —
+  // « Copy » is the shortcut of the second.
+  let creating = $state(false);
+  let startFrom = $state("");
+  function openNew() {
+    startFrom = chosen?.builtin ? chosen.id : "";
+    creating = true;
+  }
+  function create() {
+    const source = rulesets.find((r) => r.id === startFrom);
+    creating = false;
+    void persist(source ? copyOf(source) : emptyRuleset(t("championship.ruleset.newName")));
   }
 
   async function remove() {
@@ -137,6 +157,26 @@
     }
   }
 </script>
+
+{#if creating}
+  <Modal title={t("championship.ruleset.new")} onclose={() => (creating = false)} width="420px">
+    <label class="from">
+      <span class="lbl">{t("championship.ruleset.startFrom")}</span>
+      <select class="input" bind:value={startFrom}>
+        <option value="">{t("championship.ruleset.startEmpty")}</option>
+        {#each eras as e (e.era)}
+          <optgroup label={eraLabel(e.era)}>
+            {#each e.seasons as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
+          </optgroup>
+        {/each}
+      </select>
+    </label>
+    {#snippet footer()}
+      <button class="btn" type="button" onclick={() => (creating = false)}>{t("common.cancel")}</button>
+      <button class="btn btn-primary" type="button" onclick={create}>{t("championship.ruleset.create")}</button>
+    {/snippet}
+  </Modal>
+{/if}
 
 {#if c}
   <div class="screen">
@@ -176,9 +216,9 @@
             {/if}
           {/each}
         </div>
-        {#if own.length}
-          <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
-          <div class="blk-b">
+        <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
+        <div class="blk-b">
+          <button class="item own add" type="button" onclick={openNew}>+ {t("championship.ruleset.new")}</button>
             {#each own as r (r.id)}
               <button
                 class="item own"
@@ -188,8 +228,7 @@
                 onclick={() => pick(r.id)}>{r.name}</button
               >
             {/each}
-          </div>
-        {/if}
+        </div>
       </nav>
 
       {#if chosen}
@@ -335,6 +374,13 @@
   .acts {
     display: flex;
     gap: 6px;
+  }
+  .from {
+    display: flex;
+    flex-direction: column;
+  }
+  .add {
+    color: var(--muted);
   }
   .crumb {
     background: none;

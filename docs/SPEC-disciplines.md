@@ -185,6 +185,12 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
 
+**Un règlement de l'utilisateur règle les paramètres de ses règles** : les
+avertissements et les secondes des limites de piste, la sanction du faux
+départ (temps ou drive-through), l'écart et le premier tour du DRS. Un
+paramètre qu'il ne fixe pas garde la valeur du tableau ci-dessus, celle de sa
+saison ; un paramètre fixé sur une règle éteinte n'arbitre rien.
+
 **Un drive-through** se purge au passage suivant dans la voie des stands : le
 joueur le reçoit du jeu, une IA est appelée à s'arrêter. Non purgé à la fin de
 la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
@@ -217,8 +223,12 @@ arbitrées et celles qui ne le sont pas, les prérequis, les sources.
 
 Le règlement du championnat reste repérable dans la liste, quelle que soit la
 sélection. Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer
-les réglages conseillés, §3), « Copier pour modifier » ; un règlement de
-l'utilisateur se modifie sur place et se supprime, sauf celui en cours. Depuis un incident, la fiche s'ouvre
+les réglages conseillés, §3), « Copier pour modifier » ; « Nouveau règlement »,
+en tête des règlements de l'utilisateur, demande d'où partir : un règlement
+vide ou une saison livrée — « Copier » en est le raccourci. Un règlement de
+l'utilisateur se modifie sur place, toutes ses parties (points, réglages
+conseillés, règles arbitrées et leurs paramètres), et se supprime, sauf celui
+en cours. Les règlements livrés restent en lecture seule. Depuis un incident, la fiche s'ouvre
 directement sur le règlement du championnat, sans le choix.
 
 ### 7.2 L'écart de la saison

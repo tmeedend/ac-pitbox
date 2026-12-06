@@ -207,6 +207,17 @@ export interface Judged {
   two_dry_compounds: boolean;
   drs_one_second: boolean;
   pit_lane_speed: boolean;
+  params: JudgedParams;
+}
+
+/** The parameters of the judged rules (DISC§6); `null` or absent is the
+ * season's usual value. */
+export interface JudgedParams {
+  track_limit_warnings?: number | null;
+  track_limit_seconds?: number | null;
+  jump_start_drive_through?: boolean | null;
+  drs_gap_ms?: number | null;
+  drs_from_lap?: number | null;
 }
 
 export interface Ruleset {

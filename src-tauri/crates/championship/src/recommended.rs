@@ -148,7 +148,10 @@ mod tests {
     fn the_advice_keeps_the_days_and_leaves_the_spread_alone() {
         let mut s = SeasonSettings::default();
         apply(&mut s, &advice(2022));
-        assert!(!s.spread, "a new season is not spread, and the advice does not spread it");
+        assert!(
+            !s.spread,
+            "a new season is not spread, and the advice does not spread it"
+        );
         assert!(s.format.iter().any(|x| x.day.is_some()), "the template keeps its days");
     }
 }

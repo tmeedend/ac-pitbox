@@ -74,6 +74,26 @@ pub struct Judged {
     pub two_dry_compounds: bool,
     pub drs_one_second: bool,
     pub pit_lane_speed: bool,
+    /// What a user's ruleset sets apart from the season's usual values
+    /// (DISC§6); a built-in season leaves them all unset.
+    pub params: JudgedParams,
+}
+
+/// The parameters of the judged rules; `None` is the usual value of the
+/// season (`stewarding::sanctions`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct JudgedParams {
+    /// Track limits: the warnings before the first sanction.
+    pub track_limit_warnings: Option<u32>,
+    /// Track limits: the seconds added per excursion beyond them.
+    pub track_limit_seconds: Option<u32>,
+    /// Jump start: a drive-through rather than the graduated time penalty.
+    pub jump_start_drive_through: Option<bool>,
+    /// DRS: the gap to the car ahead, in milliseconds.
+    pub drs_gap_ms: Option<u32>,
+    /// DRS: the first lap it may open.
+    pub drs_from_lap: Option<u32>,
 }
 
 fn one() -> u32 {
@@ -383,5 +403,18 @@ mod tests {
         assert_eq!(r.retained_rounds(10), RetainedRounds::All { dropped: 2 });
         assert_eq!(r.last_round_factor, 1, "no factor: the last round counts once");
         assert!(r.discipline.is_none());
+    }
+
+    /// DISC§6: a user's ruleset saved before the rules had parameters reads
+    /// with every parameter at the season's usual value.
+    #[test]
+    fn a_ruleset_saved_without_parameters_reads_with_none() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6],
+            "judged": { "track_limits": true }
+        }))
+        .unwrap();
+        assert!(r.judged.track_limits);
+        assert_eq!(r.judged.params, JudgedParams::default(), "nothing set");
     }
 }

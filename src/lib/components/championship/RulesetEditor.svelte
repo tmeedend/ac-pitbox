@@ -1,9 +1,14 @@
 <script lang="ts">
-  // The form of the user's own ruleset (CHAMP§9.1): its name, its scales, what
-  // earns points on top. A built-in season has its sheet instead (DISC§7.1).
+  // The form of the user's own ruleset (CHAMP§9.1, DISC§7.1): the same
+  // sections as a season's sheet, all editable — its name, its scales and
+  // what earns points on top, the settings it advises, and the rules Pit Box
+  // judges with their parameters. A built-in season has its sheet instead.
   import { t } from "$lib/i18n/index.svelte";
-  import type { Ruleset } from "$lib/championship/championship";
+  import type { JudgedParams, Ruleset } from "$lib/championship/championship";
+  import { NEW_ADVICE } from "$lib/championship/edit";
+  import { ADVISED_FORMAT_KEYS, ADVISED_GRID_KEYS, JUDGED_KEYS, type JudgedRule } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
 
@@ -23,6 +28,15 @@
       .filter(Boolean)
       .map((n) => Math.max(0, Math.round(Number(n))))
       .filter((n) => Number.isFinite(n));
+  }
+
+  const RULES = Object.keys(JUDGED_KEYS) as JudgedRule[];
+  /** The usual sanction of a jump start for the ruleset's season (DISC§6). */
+  const usualDriveThrough = $derived(ruleset.season != null && ruleset.season < 2020);
+  const params = $derived(ruleset.judged.params ?? {});
+
+  function setParam<K extends keyof JudgedParams>(key: K, value: JudgedParams[K]) {
+    update((r) => (r.judged.params = { ...r.judged.params, [key]: value }));
   }
 
   function update(change: (r: Ruleset) => void) {
@@ -78,6 +92,138 @@
       />
     </div>
   </div>
+
+  <div class="blk-sub sub">
+    <Switch
+      on={ruleset.recommended != null}
+      label={t("disciplines.sheet.recommended")}
+      onclick={() => update((r) => (r.recommended = r.recommended ? null : { ...NEW_ADVICE }))}
+    />
+    {t("disciplines.sheet.recommended")}
+  </div>
+  {#if ruleset.recommended}
+    {@const a = ruleset.recommended}
+    <div class="nums">
+      <label class="num">
+        <span class="lbl">{t("championship.season.weekend")}</span>
+        <select
+          class="input"
+          value={a.format}
+          onchange={(e) => update((r) => (r.recommended!.format = e.currentTarget.value))}
+        >
+          {#each Object.entries(ADVISED_FORMAT_KEYS) as [v, k] (v)}<option value={v}>{t(k)}</option>{/each}
+        </select>
+      </label>
+      <label class="num">
+        <span class="lbl">{t("championship.season.grid")}</span>
+        <select class="input" value={a.grid} onchange={(e) => update((r) => (r.recommended!.grid = e.currentTarget.value))}>
+          {#each Object.entries(ADVISED_GRID_KEYS) as [v, k] (v)}<option value={v}>{t(k)}</option>{/each}
+        </select>
+      </label>
+      {#each [{ k: "race_km", l: t("disciplines.sheet.raceLength"), u: "km", max: 1000 }, { k: "race_max_hours", l: t("championship.ruleset.raceMaxHours"), u: "h", max: 24 }, { k: "sprint_km", l: t("disciplines.sheet.sprintLength"), u: "km", max: 500 }] as f (f.k)}
+        {@const key = f.k as "race_km" | "race_max_hours" | "sprint_km"}
+        <div class="num">
+          <span class="lbl">{f.l} ({f.u})</span>
+          <NumberStepper
+            value={a[key] ?? 0}
+            min={0}
+            max={f.max}
+            emptyValue={0}
+            onchange={(n: number) => update((r) => (r.recommended![key] = n > 0 ? n : null))}
+          />
+        </div>
+      {/each}
+    </div>
+    <div class="switches">
+      <span class="sw">
+        <Switch
+          on={a.rule_107}
+          label={t("disciplines.sheet.rule107")}
+          onclick={() => update((r) => (r.recommended!.rule_107 = !r.recommended!.rule_107))}
+        />
+        {t("disciplines.sheet.rule107")}
+      </span>
+      <span class="sw">
+        <Switch
+          on={a.tyre_blankets}
+          label={t("launch.tyreBlankets")}
+          onclick={() => update((r) => (r.recommended!.tyre_blankets = !r.recommended!.tyre_blankets))}
+        />
+        {t("launch.tyreBlankets")}
+      </span>
+    </div>
+  {/if}
+
+  <div class="blk-sub sub">{t("disciplines.sheet.judged")}</div>
+  <div class="rules">
+    {#each RULES as k (k)}
+      <div class="rule">
+        <span class="sw">
+          <Switch on={ruleset.judged[k]} label={t(JUDGED_KEYS[k])} onclick={() => update((r) => (r.judged[k] = !r.judged[k]))} />
+          {t(JUDGED_KEYS[k])}
+        </span>
+        {#if ruleset.judged[k] && k === "track_limits"}
+          <div class="params">
+            <div class="num">
+              <span class="lbl">{t("championship.ruleset.warnings")}</span>
+              <NumberStepper
+                value={params.track_limit_warnings ?? 3}
+                min={0}
+                max={20}
+                onchange={(n: number) => setParam("track_limit_warnings", n)}
+              />
+            </div>
+            <div class="num">
+              <span class="lbl">{t("championship.ruleset.secondsEach")}</span>
+              <NumberStepper
+                value={params.track_limit_seconds ?? 5}
+                min={1}
+                max={60}
+                onchange={(n: number) => setParam("track_limit_seconds", n)}
+              />
+            </div>
+          </div>
+        {:else if ruleset.judged[k] && k === "jump_start"}
+          <div class="params">
+            <label class="num">
+              <span class="lbl">{t("championship.ruleset.sanction")}</span>
+              <select
+                class="input"
+                value={(params.jump_start_drive_through ?? usualDriveThrough) ? "drive" : "time"}
+                onchange={(e) => setParam("jump_start_drive_through", e.currentTarget.value === "drive")}
+              >
+                <option value="time">{t("championship.ruleset.jumpStartTime")}</option>
+                <option value="drive">{t("championship.ruleset.driveThrough")}</option>
+              </select>
+            </label>
+          </div>
+        {:else if ruleset.judged[k] && k === "drs_one_second"}
+          <div class="params">
+            <div class="num">
+              <span class="lbl">{t("championship.ruleset.drsGap")}</span>
+              <NumberStepper
+                value={(params.drs_gap_ms ?? 1000) / 1000}
+                min={0.1}
+                max={5}
+                step={0.1}
+                decimals={1}
+                onchange={(n: number) => setParam("drs_gap_ms", Math.round(n * 1000))}
+              />
+            </div>
+            <div class="num">
+              <span class="lbl">{t("championship.ruleset.drsFromLap")}</span>
+              <NumberStepper
+                value={params.drs_from_lap ?? 3}
+                min={1}
+                max={20}
+                onchange={(n: number) => setParam("drs_from_lap", n)}
+              />
+            </div>
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </div>
 </div>
 
 <style>
@@ -98,5 +244,28 @@
   .num {
     display: flex;
     flex-direction: column;
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .switches,
+  .rules {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sw {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 4px 0 0 44px;
   }
 </style>
