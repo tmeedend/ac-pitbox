@@ -217,7 +217,7 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
         "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
-                real_weather, date_note, days, event
+                real_weather, date_note, days, event, teammate_qualifying
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -237,6 +237,9 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             days: parse(&r.get::<_, String>(10)?, "round day overrides"),
             sessions: Vec::new(),
             event: r.get(11)?,
+            teammate_qualifying: r
+                .get::<_, Option<String>>(12)?
+                .and_then(|raw| parse::<Option<_>>(&raw, "round teammate qualifying")),
         })
     })?;
     let mut rounds: Vec<Round> = rows.collect::<rusqlite::Result<_>>()?;
@@ -475,8 +478,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
 fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
-             overrides, weather_seed, format_overridden, real_weather, date_note, days, event)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+             overrides, weather_seed, format_overridden, real_weather, date_note, days, event, teammate_qualifying)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             r.id,
             championship,
@@ -492,6 +495,7 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             r.date_note,
             json(&r.days),
             r.event,
+            r.teammate_qualifying.as_ref().map(json),
         ],
     )?;
     // The weekend as sessions (CHAMP§3): `launch_rank` stays 0 and `rank` is
@@ -822,6 +826,7 @@ pub fn ruleset_users(conn: &Connection, id: &str) -> rusqlite::Result<usize> {
 mod tests {
     use super::*;
     use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
+    use pitbox_championship::crew::TeammateQualifying;
     use pitbox_championship::format::{SessionKind, Template};
     use pitbox_championship::grid::GridRule;
     use pitbox_championship::model::{CrewMember, HandField};
@@ -865,6 +870,7 @@ mod tests {
                 days: [(0, rain)].into(),
                 sessions,
                 event: Some("24h".into()),
+                teammate_qualifying: Some(TeammateQualifying::Driven),
             }],
             entries: vec![Entry {
                 id: "e1".into(),
@@ -973,6 +979,18 @@ mod tests {
             .unwrap();
         let e = &load_championship(&conn, "c1").unwrap().unwrap().entries[0];
         assert_eq!((&e.car_class, &e.category), (&None, &None), "nothing invented");
+    }
+
+    /// DISC§11.3: a round written before the column follows the season.
+    #[test]
+    fn an_older_round_follows_the_seasons_teammate_qualifying() {
+        let base = crate::testutil::temp_dir("champ-teammate");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        save_championship(&conn, &season(), "t1").unwrap();
+        conn.execute("UPDATE championship_round SET teammate_qualifying = NULL", [])
+            .unwrap();
+        let r = &load_championship(&conn, "c1").unwrap().unwrap().rounds[0];
+        assert_eq!(r.teammate_qualifying, None, "the season's");
     }
 
     /// CHAMP§7.4: an entry written before crews existed is a driver alone.

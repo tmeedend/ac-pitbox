@@ -3941,7 +3941,8 @@
       "fixed": "Grille fixe",
       "bestOfQualifying": "Meilleur temps des qualifications",
       "sessionResult": "Résultat d'une séance",
-      "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort"
+      "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort",
+      "averageOfQualifying": "Moyenne des séances de qualification"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4330,7 +4331,12 @@
       "maxStint": "Relais le plus long (min)",
       "maxContinuous": "Au volant d'affilée au plus (min)",
       "minDriver": "Chaque pilote au moins (min)",
-      "maxDriver": "Chaque pilote au plus (min)"
+      "maxDriver": "Chaque pilote au plus (min)",
+      "teammateQualifying": "Ton coéquipier IA en qualification",
+      "simulated": "Simulé",
+      "driven": "Roulé au pilote automatique",
+      "seasons": "Celui de la saison",
+      "byDriver": "Une séance de qualification par pilote"
     }
   },
   "linkList": {
@@ -4447,7 +4453,8 @@
     },
     "grid": {
       "qualifying": "Qualification",
-      "bestOfTwoQualifying": "Meilleure des deux qualifications"
+      "bestOfTwoQualifying": "Meilleure des deux qualifications",
+      "averageQualifying": "Moyenne des qualifications, une par pilote"
     },
     "judged": {
       "trackLimits": "Limites de piste",

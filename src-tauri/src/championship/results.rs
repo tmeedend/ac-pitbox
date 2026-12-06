@@ -95,6 +95,22 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
     out
 }
 
+/// The player's times in the qualifying sessions an AI teammate of theirs
+/// drove in simulation (DISC§11.3), session by session. `champ`: its
+/// entries in their class.
+fn simulate_teammates(lines: &mut [ResultLine], champ: &Championship, detail: &LaunchDetail) {
+    let Some(round) = champ.rounds.iter().find(|r| r.id == detail.round_id) else {
+        return;
+    };
+    for &(_, rank) in &detail.sessions {
+        let mut session: Vec<ResultLine> = lines.iter().filter(|l| l.session == rank).cloned().collect();
+        pitbox_championship::crew::simulate_teammate(&mut session, champ, round, rank);
+        for (l, s) in lines.iter_mut().filter(|l| l.session == rank).zip(session) {
+            *l = s;
+        }
+    }
+}
+
 /// Every launch of every round has a result: the season is over.
 pub fn season_complete(champ: &Championship, results: &[ResultLine]) -> bool {
     !champ.rounds.is_empty()
@@ -134,7 +150,16 @@ pub fn record(
         .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
     let now = super::now();
     let seed = seed_of(launch);
-    let stored: Vec<StoredResult> = lines_of(&champ, &detail, result)
+    let mut lines = lines_of(&champ, &detail, result);
+    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    if ruleset.qualifying_by_driver {
+        simulate_teammates(
+            &mut lines,
+            &super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset)),
+            &detail,
+        );
+    }
+    let stored: Vec<StoredResult> = lines
         .into_iter()
         .map(|line| StoredResult {
             id: super::new_id("res"),

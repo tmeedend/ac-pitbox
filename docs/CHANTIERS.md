@@ -117,7 +117,14 @@ de reprendre. En cas d'écart, la spec fait foi.
       cinq minutes vaut 10 s, un minimum manqué coûte le temps manquant.
       À vérifier en jeu : `setAIPitStopRequest` sur la voiture du joueur
       sous pilote automatique, et l'IA retenue assez longtemps pour presser
-      Ctrl+H. **Reste** le code des lots suivants. À vérifier
+      Ctrl+H. Lot 5 fait : la qualification par pilote (réglage du
+      règlement), la grille à la moyenne des séances, le point de
+      qualification au meilleur temps moyen, le coéquipier IA du joueur
+      simulé ou roulé (choix de la saison, repris par manche, colonne
+      `teammate_qualifying` de `championship_round`), et dans l'app chaque
+      séance donnée au pilote qui la roule. À vérifier en jeu : le pilote
+      automatique en qualification, et le nom du joueur rendu à la course.
+      **Reste** le code des lots suivants. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon

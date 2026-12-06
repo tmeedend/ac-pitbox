@@ -82,6 +82,7 @@ export const TEMPLATES: Template[] = [
 export const GRID_KEYS: Record<GridRule["type"], string> = {
   qualifying: "championship.grid.qualifying",
   best_of_qualifying: "championship.grid.bestOfQualifying",
+  average_of_qualifying: "championship.grid.averageOfQualifying",
   session_result: "championship.grid.sessionResult",
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
@@ -94,6 +95,7 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
 export const GRID_TYPES: GridRule["type"][] = [
   "qualifying",
   "best_of_qualifying",
+  "average_of_qualifying",
   "standings",
   "reverse_standings",
   "reverse_top_of_previous_race",
@@ -204,6 +206,7 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
 export const ADVISED_GRID_KEYS: Record<string, string> = {
   qualifying: "disciplines.grid.qualifying",
   best_of_two_qualifying: "disciplines.grid.bestOfTwoQualifying",
+  average_qualifying: "disciplines.grid.averageQualifying",
 };
 
 /** What Pit Box judges of a season (DISC§5), in the data's order. */

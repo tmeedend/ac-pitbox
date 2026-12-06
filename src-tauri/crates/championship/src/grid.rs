@@ -23,6 +23,10 @@ pub enum GridRule {
     /// The better time of every qualifying of the round (DISC§9.2): a driver
     /// timed in one only takes that one, a driver timed in none starts behind.
     BestOfQualifying,
+    /// The average of each car's best time in every qualifying of the round
+    /// (DISC§11.3): one session per driver of a crew. A car timed in fewer
+    /// sessions starts behind those timed in all.
+    AverageOfQualifying,
     Standings,
     ReverseStandings,
     /// The first `n` of the previous race, reversed; the others behind them in
@@ -54,7 +58,10 @@ impl GridRule {
     /// A rule the qualifying of the race's own launch honours: the game then
     /// builds the grid itself.
     pub fn reads_qualifying(&self) -> bool {
-        matches!(self, Self::Qualifying | Self::BestOfQualifying)
+        matches!(
+            self,
+            Self::Qualifying | Self::BestOfQualifying | Self::AverageOfQualifying
+        )
     }
 
     fn is_reversed(&self) -> bool {
@@ -127,7 +134,7 @@ pub fn game_builds(settings: &SeasonSettings, round: &Round, rank: usize) -> boo
     }
     match effective_rule(settings, round, rank) {
         GridRule::Qualifying => true,
-        GridRule::BestOfQualifying => {
+        GridRule::BestOfQualifying | GridRule::AverageOfQualifying => {
             round.sessions[..rank.min(round.sessions.len())]
                 .iter()
                 .filter(|s| s.kind.is_qualifying())
@@ -209,6 +216,15 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
             let mut timed: Vec<(&String, &u32)> = times.iter().collect();
             timed.sort_by_key(|(id, ms)| (**ms, (*id).clone()));
             or_standings((!timed.is_empty()).then(|| timed.into_iter().map(|(id, _)| id.clone()).collect()))
+        }
+        GridRule::AverageOfQualifying => {
+            let times = earlier
+                .before
+                .iter()
+                .filter(|(k, l)| k.0 == round && l.kind.is_qualifying())
+                .map(|(_, l)| (l.entry_id.as_str(), l.session, l.best_lap_ms));
+            let averages = crate::crew::qualifying_averages(times);
+            or_standings((!averages.is_empty()).then(|| averages.into_iter().map(|(id, ..)| id).collect()))
         }
         GridRule::Standings => (earlier.standings(), None),
         GridRule::ReverseStandings => {
@@ -595,6 +611,24 @@ mod tests {
                 assert_eq!(order, ["a", "b", "c", "d"], "a on its Saturday time, d untimed behind");
                 assert_eq!(fallback, None);
             }
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        }
+    }
+
+    /// DISC§11.3: qualifying by driver, the average of each car's sessions
+    /// makes the grid; a car timed in one only starts behind those timed in
+    /// both.
+    #[test]
+    fn the_average_of_the_qualifying_sessions_makes_the_grid() {
+        let mut c = champ(
+            vec![entry("a", None), entry("b", None), entry("c", None)],
+            vec![two_qualifying_round("r1")],
+        );
+        c.settings.grid = GridRule::AverageOfQualifying;
+        let mut results = quali(1, &[("a", Some(78_000)), ("b", Some(80_000)), ("c", Some(70_000))]);
+        results.extend(quali(2, &[("a", Some(83_000)), ("b", Some(80_000))]));
+        match race_grid(&c, &results, &[], &f1(), (0, 3)) {
+            RaceGrid::Ordered { order, .. } => assert_eq!(order, ["b", "a", "c"], "80 s before 80.5 s, c behind"),
             other => panic!("Pit Box builds this grid: {other:?}"),
         }
     }

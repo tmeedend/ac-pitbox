@@ -218,6 +218,11 @@ pub struct Ruleset {
     /// driver each when unset.
     #[serde(default)]
     pub crew: Option<CrewSize>,
+    /// Qualifying by driver (DISC§11.3): each qualifying session of a round
+    /// is driven by one driver of each crew, the grid is at the average of
+    /// their times and the qualifying points go to the best average.
+    #[serde(default)]
+    pub qualifying_by_driver: bool,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -272,6 +277,7 @@ impl Default for Ruleset {
             overall_classification: true,
             events: Vec::new(),
             crew: None,
+            qualifying_by_driver: false,
             season: None,
             era: None,
             has_note: false,

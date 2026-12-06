@@ -151,8 +151,6 @@ local function stateOf(i, car)
       seat = 1,
       stintStart = nil,
       driven = {},
-      ownName = ac.getDriverName(i),
-      ownLevel = car.aiLevel,
       offered = false,
       relayCalled = false,
       finished = false,
@@ -373,6 +371,14 @@ local function crewOf(i)
   return c and #c > 1 and c or nil
 end
 
+-- Each car's own name and level, read the first time it is seen: a session
+-- that renamed the player must not leave its name behind.
+local own = {}
+local function ownOf(i, car)
+  if not own[i] then own[i] = { name = ac.getDriverName(i), level = car.aiLevel } end
+  return own[i]
+end
+
 local function endStint(car, s)
   local ms = math.floor(sim.currentSessionTime - s.stintStart)
   s.driven[s.seat] = (s.driven[s.seat] or 0) + ms
@@ -389,19 +395,23 @@ local function nextSeat(crew, s)
   return best
 end
 
-local function seatName(crew, s, k)
-  return crew[k].name ~= '' and crew[k].name or s.ownName
+local function seatName(crew, i, k)
+  return (k ~= 1 and crew[k].name ~= '') and crew[k].name or own[i].name
+end
+
+local function seatLevel(crew, i, k)
+  return crew[k].ai_level and crew[k].ai_level / 100 or own[i].level
 end
 
 local function takeSeat(i, car, s, crew, k)
   s.seat, s.changed = k, true
   if i == 0 then
-    local own = k == 1
-    physics.setCarAutopilot(not own, true)
-    physics.setDriverName(seatName(crew, s, k))
-    tell(car, own and 'You have the wheel' or ('Handed over to ' .. seatName(crew, s, k)))
+    local mine = k == 1
+    physics.setCarAutopilot(not mine, true)
+    physics.setDriverName(seatName(crew, i, k))
+    tell(car, mine and 'You have the wheel' or ('Handed over to ' .. seatName(crew, i, k)))
   else
-    local level = crew[k].ai_level and crew[k].ai_level / 100 or s.ownLevel
+    local level = seatLevel(crew, i, k)
     if level and level >= 0 then physics.setAILevel(i, level) end
   end
 end
@@ -456,9 +466,40 @@ local function watchRelay(i, car, s, crew)
     local target = s.seat == 1 and nextSeat(crew, s) or 1
     if not s.offered then
       s.offered = true
-      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, s, target)) or 'Ctrl+H: take the wheel')
+      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, i, target)) or 'Ctrl+H: take the wheel')
     end
     if handOver:pressed() then takeSeat(i, car, s, crew, target) end
+  end
+end
+
+-- Qualifying by driver (DISC§11.3): in each qualifying session, the driver
+-- of that rank in each crew drives — an AI at its level; in the player's car
+-- the player, under a human teammate's name, or an AI teammate on autopilot,
+-- or nobody when its time is simulated (Pit Box sets it on the way back).
+-- Every other session starts with each car's own driver.
+local function seatForSession(i, car, s)
+  local crew = crewOf(i)
+  if not crew or not canAct then return end
+  local q = rules.qualifying
+  local index = q and q.index_by_session[sim.currentSessionIndex + 1]
+  local seat = index and (index % #crew) + 1 or 1
+  s.seat = seat
+  local name = seatName(crew, i, seat)
+  if i ~= 0 then
+    local level = seatLevel(crew, i, seat)
+    if level and level >= 0 then physics.setAILevel(i, level) end
+    return
+  end
+  local ai = seat ~= 1 and not crew[seat].human
+  local simulated = ai and q.teammate == 'simulated'
+  physics.setCarAutopilot(ai and not simulated, true)
+  physics.setDriverName(name)
+  if simulated then
+    tell(car, name .. ': time simulated, you may leave the session')
+  elseif ai then
+    tell(car, name .. ' qualifies on autopilot')
+  elseif seat ~= 1 then
+    tell(car, name .. ' qualifies: your turn at the wheel')
   end
 end
 
@@ -467,6 +508,11 @@ local function watch(i)
   if not car or not car.isConnected then return end
   local s = stateOf(i, car)
   local race = isRace()
+  ownOf(i, car)
+  if not s.seated then
+    s.seated = true
+    seatForSession(i, car, s)
+  end
 
   -- The start: a car that left its slot before it, and its compound.
   if race and not sim.isSessionStarted then

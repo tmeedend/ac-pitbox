@@ -172,6 +172,20 @@ pub struct Sanctions {
     /// (CHAMP§7.4); empty when no car has teammates.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub crews: Vec<Vec<Seat>>,
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qualifying: Option<ByDriver>,
+}
+
+/// Qualifying by driver (DISC§11.3), as the app applies it: which of the
+/// round's qualifying sessions each of the game's sessions is — the driver
+/// of that rank in each crew drives it — and how the player's AI teammate
+/// qualifies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ByDriver {
+    /// By the game's session index; `None`: not a qualifying.
+    pub index_by_session: Vec<Option<usize>>,
+    pub teammate: crate::crew::TeammateQualifying,
 }
 
 impl Sanctions {
@@ -258,6 +272,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             }
         }),
         crews: Vec::new(),
+        qualifying: None,
     }
 }
 

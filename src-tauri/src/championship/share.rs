@@ -520,6 +520,7 @@ mod tests {
             days: Default::default(),
             sessions: Template::GrandPrix.sessions(),
             event: None,
+            teammate_qualifying: None,
         }
     }
 

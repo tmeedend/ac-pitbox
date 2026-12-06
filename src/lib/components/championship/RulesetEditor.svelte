@@ -155,6 +155,14 @@
         <NumberStepper value={size.max} min={size.min} max={4} onchange={(n: number) => update((r) => (r.crew!.max = n))} />
       </div>
     </div>
+    <div class="sw">
+      <Switch
+        on={ruleset.qualifying_by_driver ?? false}
+        label={t("championship.crew.byDriver")}
+        onclick={() => update((r) => (r.qualifying_by_driver = !r.qualifying_by_driver))}
+      />
+      {t("championship.crew.byDriver")}
+    </div>
   {/if}
 
   <div class="blk-sub sub">

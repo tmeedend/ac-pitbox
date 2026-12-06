@@ -136,6 +136,7 @@ mod tests {
             days: Default::default(),
             sessions: Vec::new(),
             event: None,
+            teammate_qualifying: None,
         }
     }
 

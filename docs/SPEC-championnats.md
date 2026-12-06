@@ -594,6 +594,7 @@ Par session de course, une règle au choix :
 
 - résultat de la qualification qui la précède ;
 - meilleur temps des deux qualifications de la manche (`DISC§9.2`) ;
+- moyenne des qualifications de la manche, une par pilote d'un équipage (`DISC§11.3`) ;
 - résultat d'une séance précise de la manche (« résultat de la séance X ») ;
 - classement du championnat ;
 - inverse du classement ;

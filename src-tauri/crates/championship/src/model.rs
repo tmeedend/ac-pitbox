@@ -80,6 +80,9 @@ pub struct SeasonSettings {
     pub first_date: Option<String>,
     /// Days between two rounds a date is given to (CHAMP§5.6).
     pub cadence_days: u32,
+    /// The qualifying session of an AI teammate of the player's car, under a
+    /// ruleset that qualifies by driver (DISC§11.3).
+    pub teammate_qualifying: crate::crew::TeammateQualifying,
 }
 
 impl Default for SeasonSettings {
@@ -99,6 +102,7 @@ impl Default for SeasonSettings {
             music: None,
             first_date: None,
             cadence_days: crate::calendar::DEFAULT_CADENCE_DAYS,
+            teammate_qualifying: Default::default(),
         }
     }
 }
@@ -140,6 +144,7 @@ struct SettingsRest {
     music: Option<serde_json::Value>,
     first_date: Option<String>,
     cadence_days: u32,
+    teammate_qualifying: crate::crew::TeammateQualifying,
 }
 
 impl Default for SettingsRest {
@@ -158,6 +163,7 @@ impl Default for SettingsRest {
             music: d.music,
             first_date: d.first_date,
             cadence_days: d.cadence_days,
+            teammate_qualifying: d.teammate_qualifying,
         }
     }
 }
@@ -185,6 +191,7 @@ impl From<SettingsIn> for SeasonSettings {
             music: r.music,
             first_date: r.first_date,
             cadence_days: r.cadence_days,
+            teammate_qualifying: r.teammate_qualifying,
         }
     }
 }
@@ -268,6 +275,9 @@ pub struct Round {
     /// points on the way. `None`, or an event the ruleset lacks: the usual scale.
     #[serde(default)]
     pub event: Option<String>,
+    /// The season's `teammate_qualifying`, for this round (DISC§11.3).
+    #[serde(default)]
+    pub teammate_qualifying: Option<crate::crew::TeammateQualifying>,
     /// The weekend's sessions, in order (CHAMP§6); the launches follow.
     pub sessions: Vec<Session>,
 }
@@ -322,6 +332,7 @@ impl From<RoundIn> for Round {
             days,
             sessions,
             event: None,
+            teammate_qualifying: None,
         }
     }
 }

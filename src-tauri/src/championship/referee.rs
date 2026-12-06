@@ -14,7 +14,7 @@ use std::sync::Mutex;
 use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource};
 use pitbox_championship::ruleset::{Judged, Ruleset};
-use pitbox_championship::stewarding::{self, Event, Fact, Sanctions, Seat};
+use pitbox_championship::stewarding::{self, ByDriver, Event, Fact, Sanctions, Seat};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -77,10 +77,16 @@ pub fn needed(judged: &Judged) -> bool {
     rules != Judged::default()
 }
 
-/// The warning of a season whose ruleset the app should judge, on a game
+/// Whether a season needs the app: something judged, or crews to relay and
+/// qualify (DISC§6.2).
+pub fn app_needed(ruleset: &Ruleset, champ: &Championship) -> bool {
+    needed(&ruleset.judged) || champ.entries.iter().any(|e| !e.crew.is_empty())
+}
+
+/// The warning of a season that needs the app (`app_needed`), on a game
 /// without Custom Shaders Patch to run it.
-pub fn csp_issue(ac: &Path, judged: &Judged) -> Option<ChampionshipIssue> {
-    (needed(judged) && crate::online::readiness::csp_build(ac).is_none())
+pub fn csp_issue(ac: &Path, app_needed: bool) -> Option<ChampionshipIssue> {
+    (app_needed && crate::online::readiness::csp_build(ac).is_none())
         .then(|| ChampionshipIssue::new(IssueCode::RefereeWithoutCsp, Severity::Warning))
 }
 
@@ -102,7 +108,7 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
         return;
     };
     let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
-    if !needed(&ruleset.judged) {
+    if !app_needed(&ruleset, &champ) {
         return;
     }
     let Some(docs) = crate::media::documents_ac_dir() else {
@@ -115,19 +121,20 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
         first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
-        sanctions: sanctions_of(&ruleset, &champ, &detail.entries),
+        sanctions: sanctions_of(&ruleset, &champ, detail),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
     }
 }
 
-/// The sanctions of a launch, with what depends on its cars: the category
-/// the stop minimum holds for (DISC§6.1), the crews (CHAMP§7.4). `entries`:
-/// the entry ids by the game's car index.
-fn sanctions_of(ruleset: &Ruleset, champ: &Championship, entries: &[String]) -> Sanctions {
+/// The sanctions of a launch, with what depends on its cars and sessions:
+/// the category the stop minimum holds for (DISC§6.1), the crews
+/// (CHAMP§7.4), the qualifying by driver (DISC§11.3).
+fn sanctions_of(ruleset: &Ruleset, champ: &Championship, detail: &super::launch::LaunchDetail) -> Sanctions {
     let mut sanctions = stewarding::sanctions(&ruleset.judged, ruleset.season);
-    let by_car: Vec<Option<&Entry>> = entries
+    let by_car: Vec<Option<&Entry>> = detail
+        .entries
         .iter()
         .map(|id| champ.entries.iter().find(|e| &e.id == id))
         .collect();
@@ -139,6 +146,17 @@ fn sanctions_of(ruleset: &Ruleset, champ: &Championship, entries: &[String]) -> 
         stop.only_for(only, &categories);
     }
     sanctions.crews = crews_of(&by_car);
+    let round = champ.rounds.iter().find(|r| r.id == detail.round_id);
+    if let Some(round) = round.filter(|_| ruleset.qualifying_by_driver && !sanctions.crews.is_empty()) {
+        sanctions.qualifying = Some(ByDriver {
+            index_by_session: detail
+                .sessions
+                .iter()
+                .map(|(_, rank)| pitbox_championship::crew::qualifying_index(round, *rank))
+                .collect(),
+            teammate: round.teammate_qualifying.unwrap_or(champ.settings.teammate_qualifying),
+        });
+    }
     sanctions
 }
 
@@ -517,8 +535,8 @@ mod tests {
             track_limits: true,
             ..Judged::default()
         };
-        assert!(csp_issue(&ac, &judged).is_some(), "judged, no CSP");
-        assert!(csp_issue(&ac, &Judged::default()).is_none(), "nothing judged");
+        assert!(csp_issue(&ac, needed(&judged)).is_some(), "judged, no CSP");
+        assert!(csp_issue(&ac, needed(&Judged::default())).is_none(), "nothing judged");
         let config = ac.join("extension").join("config");
         std::fs::create_dir_all(&config).unwrap();
         std::fs::write(
@@ -526,6 +544,6 @@ mod tests {
             "[VERSION]\nSHADERS_PATCH_BUILD=3000\n",
         )
         .unwrap();
-        assert!(csp_issue(&ac, &judged).is_none(), "CSP installed");
+        assert!(csp_issue(&ac, needed(&judged)).is_none(), "CSP installed");
     }
 }

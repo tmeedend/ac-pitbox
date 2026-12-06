@@ -11,7 +11,7 @@
   // stretched to match by its description field, the only one that can grow
   // without looking empty.
   import { i18n, t } from "$lib/i18n/index.svelte";
-  import type { ChampionshipView, Template } from "$lib/championship/championship";
+  import type { ChampionshipView, TeammateQualifying, Template } from "$lib/championship/championship";
   import { templateSessions } from "$lib/championship/championship";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
@@ -175,6 +175,20 @@
             />
             <AdviceOrigin {view} setting="grid" />
           </div>
+          {#if view.ruleset.qualifying_by_driver}
+            <label class="cell">
+              <span class="lbl">{t("championship.crew.teammateQualifying")}</span>
+              <select
+                class="input"
+                value={c.settings.teammate_qualifying ?? "simulated"}
+                onchange={(e) =>
+                  void edit((x) => (x.settings.teammate_qualifying = e.currentTarget.value as TeammateQualifying))}
+              >
+                <option value="simulated">{t("championship.crew.simulated")}</option>
+                <option value="driven">{t("championship.crew.driven")}</option>
+              </select>
+            </label>
+          {/if}
           <div class="cell switch">
             <Switch
               on={c.settings.reverse_second_race_only}

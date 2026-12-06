@@ -550,8 +550,12 @@ pour que les prototypes d'endurance le reprennent.
 **Comme en réalité, trois séances, une par pilote**, et la grille au temps
 moyen des pilotes de la voiture ; le point de qualification va au meilleur
 temps moyen, au général et par catégorie. Dans chaque séance, une IA prend le
-nom et le niveau du pilote de son équipage qui la roule. Une voiture de quatre
-pilotes fait rouler les trois premiers.
+niveau du pilote de son équipage qui la roule (son nom reste celui de la
+voiture, §6.2). La séance de rang k d'une manche revient au pilote k de chaque
+équipage ; un équipage plus court que les séances recommence par son premier
+pilote, et une voiture de quatre pilotes fait rouler les trois premiers. Une
+voiture chronométrée dans moins de séances part derrière celles qui le sont
+dans toutes.
 
 **Dans la voiture du joueur**, chaque séance revient au pilote qui la roule :
 
@@ -560,7 +564,8 @@ pilotes fait rouler les trois premiers.
 - **un coéquipier IA**, au choix du joueur, une fois pour la saison et
   modifiable à chaque manche : **simulé**, son temps est celui de l'IA de la
   séance au niveau le plus proche du sien, sur une voiture de sa classe ; ou
-  **roulé**, la voiture tourne sous son nom au pilote automatique.
+  **roulé**, la voiture tourne sous son nom au pilote automatique. Simulé, à
+  égalité de temps, il se classe derrière l'IA dont il prend le temps.
 
 **La Superpole des 24 h** suit la qualification : les 20 premiers au temps
 moyen y prennent part, **une voiture à la fois, un seul tour lancé**, et ce

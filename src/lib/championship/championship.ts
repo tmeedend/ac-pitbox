@@ -28,9 +28,14 @@ export type Template =
   | "one_make_double_two_practices"
   | "one_make_reverse_grid";
 
+/** How an AI teammate of the player's car qualifies (DISC§11.3). */
+export type TeammateQualifying = "simulated" | "driven";
+
 export type GridRule =
   | { type: "qualifying" }
   | { type: "best_of_qualifying" }
+  /** The average of the round's qualifying sessions, one per driver (DISC§11.3). */
+  | { type: "average_of_qualifying" }
   /** The classification of one earlier session of the round, by its rank. */
   | { type: "session_result"; session: number }
   | { type: "standings" }
@@ -124,6 +129,8 @@ export interface SeasonSettings {
   first_date?: string | null;
   /** Days between two rounds a date is given to (CHAMP§5.6). */
   cadence_days?: number;
+  /** How an AI teammate of the player's car qualifies (DISC§11.3). */
+  teammate_qualifying?: TeammateQualifying;
 }
 
 export interface Round {
@@ -147,6 +154,8 @@ export interface Round {
   days: Record<string, ConditionOverrides>;
   /** The ruleset's event the round runs: its scale and its points on the way (DISC§4.5). */
   event?: string | null;
+  /** The season's `teammate_qualifying` for this round; null: the season's. */
+  teammate_qualifying?: TeammateQualifying | null;
   sessions: Session[];
 }
 
@@ -351,6 +360,8 @@ export interface Ruleset {
   events: EventScale[];
   /** How many drivers a car has, its own included (CHAMP§7.4). */
   crew?: { min: number; max: number } | null;
+  /** One qualifying session per driver, the grid at the average (DISC§11.3). */
+  qualifying_by_driver?: boolean;
   season: number | null;
   era: string | null;
   has_note: boolean;

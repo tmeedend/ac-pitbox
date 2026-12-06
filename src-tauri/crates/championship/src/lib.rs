@@ -27,6 +27,7 @@ pub mod champ;
 pub mod classes;
 pub mod conditions;
 pub mod copy;
+pub mod crew;
 pub mod discipline;
 pub mod format;
 pub mod grid;

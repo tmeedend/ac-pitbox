@@ -430,6 +430,7 @@ mod tests {
                 days: Default::default(),
                 sessions: template.sessions(),
                 event: None,
+                teammate_qualifying: None,
             }],
             entries: vec![entry("me", true), entry("a", false), entry("b", false)],
         }

@@ -219,7 +219,8 @@ fn score_session(
     race: usize,
     races: usize,
 ) {
-    if kind.is_qualifying() && ruleset.qualifying_points > 0 {
+    // By driver, the point goes to the round's best average instead.
+    if kind.is_qualifying() && ruleset.qualifying_points > 0 && !ruleset.qualifying_by_driver {
         if let Some(c) = cars.iter_mut().find(|c| c.position == 1 && !c.disqualified) {
             c.points += f64::from(ruleset.qualifying_points);
         }
@@ -297,6 +298,33 @@ fn award_intermediate(cars: &mut [Classified], lines: &[&ResultLine], event: &Ev
 /// points session — worth nothing in a round that awards none —, and the
 /// fastest lap of all its races (DISC§10.2).
 fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: &Ruleset) {
+    // DISC§11.3: qualifying by driver, the best average of the round's
+    // qualifying sessions, shown in the last of them.
+    if ruleset.qualifying_by_driver && ruleset.qualifying_points > 0 {
+        let qualis = || {
+            sessions
+                .iter()
+                .filter(|s| s.round_id == round_id && s.kind.is_qualifying())
+        };
+        let times = qualis().flat_map(|s| {
+            s.cars
+                .iter()
+                .filter(|c| !c.disqualified)
+                .map(move |c| (c.entry_id.as_str(), s.session, c.best_lap_ms))
+        });
+        let best = crate::crew::qualifying_averages(times)
+            .into_iter()
+            .next()
+            .map(|(id, ..)| id);
+        let last = sessions
+            .iter()
+            .rposition(|s| s.round_id == round_id && s.kind.is_qualifying());
+        if let (Some(id), Some(q)) = (best, last) {
+            if let Some(c) = sessions[q].cars.iter_mut().find(|c| c.entry_id == id) {
+                c.points += f64::from(ruleset.qualifying_points);
+            }
+        }
+    }
     if ruleset.pole_points > 0 {
         let last_quali = sessions
             .iter()
@@ -733,6 +761,7 @@ pub(crate) mod tests {
             days: Default::default(),
             sessions: crate::format::Template::GrandPrix.sessions(),
             event: None,
+            teammate_qualifying: None,
         }
     }
 
@@ -1133,6 +1162,43 @@ pub(crate) mod tests {
             points_of(&s1, "a"),
             10.0 + 1.0,
             "a round of one race takes the usual scale"
+        );
+    }
+
+    /// DISC§11.3: qualifying by driver, the qualifying points go once to
+    /// the best average of the round's sessions, not to the fastest of each.
+    #[test]
+    fn by_driver_the_qualifying_point_goes_to_the_best_average() {
+        use crate::model::Session;
+        let mut r = round("r1");
+        r.sessions = vec![
+            Session::new(SessionKind::Qualifying, None),
+            Session::new(SessionKind::Qualifying, None),
+            Session::new(SessionKind::Race, None),
+        ];
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let quali = |session, times: [u32; 2]| {
+            race("r1", &["a", "b"]).into_iter().zip(times).map(move |(mut l, ms)| {
+                l.session = session;
+                l.kind = SessionKind::Qualifying;
+                l.best_lap_ms = Some(ms);
+                l
+            })
+        };
+        // a is fastest in the first session, b on average.
+        let mut results: Vec<ResultLine> = quali(0, [90_000, 92_000]).chain(quali(1, [99_000, 93_000])).collect();
+        results.extend(race("r1", &["a", "b"]));
+        let r = Ruleset {
+            points: vec![0.0],
+            qualifying_points: 1,
+            qualifying_by_driver: true,
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            (points_of(&s, "a"), points_of(&s, "b")),
+            (0.0, 1.0),
+            "the best average only"
         );
     }
 

@@ -20,7 +20,7 @@ pub const ADVISED_FORMATS: [&str; 7] = [
     "one_make_reverse_grid",
 ];
 /// The grids a ruleset may advise (`Recommended::grid`).
-pub const ADVISED_GRIDS: [&str; 2] = ["qualifying", "best_of_two_qualifying"];
+pub const ADVISED_GRIDS: [&str; 3] = ["qualifying", "best_of_two_qualifying", "average_qualifying"];
 
 /// A season setting a ruleset recommends a value for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,6 +73,7 @@ impl Recommended {
     pub fn grid(&self) -> GridRule {
         match self.grid.as_str() {
             "best_of_two_qualifying" => GridRule::BestOfQualifying,
+            "average_qualifying" => GridRule::AverageOfQualifying,
             _ => GridRule::Qualifying,
         }
     }

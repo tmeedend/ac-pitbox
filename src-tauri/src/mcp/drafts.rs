@@ -167,6 +167,8 @@ pub struct RulesetInput {
     /// How many drivers a car has (CHAMP§7.4).
     #[serde(default)]
     pub crew: Option<CrewSize>,
+    #[serde(default)]
+    pub qualifying_by_driver: bool,
 }
 
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
@@ -400,6 +402,7 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             categories: r.categories.clone(),
             overall_classification: r.overall_classification.unwrap_or(true),
             crew: r.crew,
+            qualifying_by_driver: r.qualifying_by_driver,
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {
@@ -492,6 +495,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 sessions: own.unwrap_or_else(|| settings.format.clone()),
                 days,
                 event: None,
+                teammate_qualifying: None,
             }
         })
         .collect()

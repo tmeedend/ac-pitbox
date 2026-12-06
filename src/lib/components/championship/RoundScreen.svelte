@@ -33,7 +33,7 @@
     templateOf,
   } from "$lib/championship/edit";
   import type { ConditionKey } from "$lib/championship/edit";
-  import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
+  import type { ConditionOverrides, TeammateQualifying, WeatherChoice } from "$lib/championship/championship";
   import { archiveHourAt } from "$lib/weather/pastDay";
   import { weatherTrackPlace } from "$lib/weather/weather";
   import { isNoPosition } from "$lib/detail/trackPosition";
@@ -417,6 +417,21 @@
             >
               <option value="">{t("championship.event.usual")}</option>
               {#each view.ruleset.events as ev (ev.id)}<option value={ev.id}>{eventName(ev)}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if view.ruleset.qualifying_by_driver}
+          <label class="cell">
+            <span class="lbl">{t("championship.crew.teammateQualifying")}</span>
+            <select
+              class="input"
+              value={round.teammate_qualifying ?? ""}
+              onchange={(e) =>
+                void change((r) => (r.teammate_qualifying = (e.currentTarget.value || null) as TeammateQualifying | null))}
+            >
+              <option value="">{t("championship.crew.seasons")}</option>
+              <option value="simulated">{t("championship.crew.simulated")}</option>
+              <option value="driven">{t("championship.crew.driven")}</option>
             </select>
           </label>
         {/if}

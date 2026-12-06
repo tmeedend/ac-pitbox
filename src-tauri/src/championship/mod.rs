@@ -434,7 +434,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
     issues.extend(weather);
     if let Some(ac) = places.cfg.ac_install_path.as_deref() {
-        issues.extend(referee::csp_issue(ac, &ruleset.judged));
+        issues.extend(referee::csp_issue(ac, referee::app_needed(&ruleset, &champ)));
     }
     let deduced_classes = classes::deduced(conn, &champ, &ruleset);
     let table = standings(
@@ -694,6 +694,7 @@ mod tests {
             days: Default::default(),
             sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
             event: None,
+            teammate_qualifying: None,
         }];
         overlay::save_championship(&conn, &src, "t").unwrap();
         overlay::set_championship_image(&conn, &src.id, Some(b"jpeg")).unwrap();

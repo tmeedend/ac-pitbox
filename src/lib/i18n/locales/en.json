@@ -3941,7 +3941,8 @@
       "fixed": "Fixed grid",
       "bestOfQualifying": "Best time of the qualifying sessions",
       "sessionResult": "Result of a session",
-      "reverseDrawnTop": "First N of the previous race, reversed, N drawn"
+      "reverseDrawnTop": "First N of the previous race, reversed, N drawn",
+      "averageOfQualifying": "Average of the qualifying sessions"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4330,7 +4331,12 @@
       "maxStint": "Longest stint (min)",
       "maxContinuous": "Longest at the wheel (min)",
       "minDriver": "Each driver at least (min)",
-      "maxDriver": "Each driver at most (min)"
+      "maxDriver": "Each driver at most (min)",
+      "teammateQualifying": "Your AI teammate in qualifying",
+      "simulated": "Simulated",
+      "driven": "Driven on autopilot",
+      "seasons": "The season's",
+      "byDriver": "One qualifying session per driver"
     }
   },
   "linkList": {
@@ -4447,7 +4453,8 @@
     },
     "grid": {
       "qualifying": "Qualifying",
-      "bestOfTwoQualifying": "Best of two qualifying sessions"
+      "bestOfTwoQualifying": "Best of two qualifying sessions",
+      "averageQualifying": "Average of the qualifying sessions, one per driver"
     },
     "judged": {
       "trackLimits": "Track limits",

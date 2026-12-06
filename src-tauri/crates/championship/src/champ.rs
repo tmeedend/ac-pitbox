@@ -361,6 +361,7 @@ fn rounds_of(
             days: Default::default(),
             sessions: format.to_vec(),
             event: None,
+            teammate_qualifying: None,
         })
         .collect()
 }

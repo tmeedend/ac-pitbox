@@ -229,7 +229,7 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
@@ -320,7 +320,8 @@ fn draft_schema() -> Value {
         "car_classes": car_classes,
         "categories": categories,
         "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." },
-        "crew": crew_size
+        "crew": crew_size,
+        "qualifying_by_driver": { "type": "boolean", "description": "Endurance: one qualifying session per driver of each crew, the grid at the average (grid average_of_qualifying), the qualifying points to the best average." }
     }, "required": ["name"] });
     let mut schema = object(
         json!({
