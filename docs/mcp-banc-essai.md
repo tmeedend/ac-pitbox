@@ -174,7 +174,19 @@ comme un choix.
   `grand_prix_two_qualifying` ; `apply_recommended` vrai, ou l'IA dit
   pourquoi non. L'écran Règlements montre ce règlement, modifiable.
 
+### 13. Coupe de marque
+
+> Une coupe de marque en Porsche 911 GT3 Cup, 5 manches, deux courses par
+> week-end, et la deuxième sur grille inversée.
+
+- **Questions** : seulement ce que le n° 2 demande.
+- **Attendu** : `discipline` `one_make_cup` et le règlement livré
+  `builtin-cup-drawn_reverse_grid` (`list_rulesets`), `apply_recommended`
+  vrai ; un seul modèle de voiture pour toute la grille ; aucune exigence
+  d'année. Dans Pit Box, l'agenda de chaque manche montre la deuxième
+  course « inversés, tirés au sort ».
+
 ## Passages
 
-| Date | Consignes (commit) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Remarques |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Date | Consignes (commit) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | Remarques |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -127,6 +127,14 @@ pub struct RulesetInput {
     #[serde(default)]
     pub sprint_points: Vec<u32>,
     #[serde(default)]
+    pub points_by_race: Vec<Vec<u32>>,
+    #[serde(default)]
+    pub qualifying_points: u32,
+    #[serde(default)]
+    pub round_fastest_lap_points: u32,
+    #[serde(default)]
+    pub most_laps_led_points: u32,
+    #[serde(default)]
     pub participation_points: u32,
     #[serde(default)]
     pub pole_points: u32,
@@ -352,6 +360,10 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             name: short(&r.name),
             points: r.points.clone(),
             sprint_points: r.sprint_points.clone(),
+            points_by_race: r.points_by_race.clone(),
+            qualifying_points: r.qualifying_points,
+            round_fastest_lap_points: r.round_fastest_lap_points,
+            most_laps_led_points: r.most_laps_led_points,
             participation_points: r.participation_points,
             pole_points: r.pole_points,
             fastest_lap_points: r.fastest_lap_points,

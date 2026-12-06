@@ -229,8 +229,10 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
+            "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
+            "max": { "type": "integer" },
             "session": { "type": "integer", "description": "For session_result: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint)." }
         },
         "required": ["type"]
@@ -248,34 +250,45 @@ fn draft_schema() -> Value {
         "required": ["kind"]
     });
     // Apart: the whole draft schema in one `json!` passes the macro's recursion limit.
-    let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
-        "name": { "type": "string" },
-        "points": { "type": "array", "items": { "type": "integer" } },
-        "sprint_points": { "type": "array", "items": { "type": "integer" } },
-        "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
-        "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
-        "recommended": { "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
+    let advice = json!({ "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
             "format": { "enum": pitbox_championship::recommended::ADVISED_FORMATS, "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
             "grid": { "enum": pitbox_championship::recommended::ADVISED_GRIDS },
             "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying do not start." },
             "race_km": { "type": "integer", "description": "Reference race distance." },
             "race_max_hours": { "type": "integer", "description": "Longest race, in hours." },
+            "race_minutes": { "type": "integer", "description": "A race run against the clock, its length. Shown on the sheet; championship races still run on laps." },
             "sprint_km": { "type": "integer" },
             "tyre_blankets": { "type": "boolean" }
-        }, "required": ["format", "grid"] },
-        "judged": { "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
+        }, "required": ["format", "grid"] });
+    let judged = json!({ "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
             "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
             "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
             "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
             "pit_lane_speed": { "type": "boolean" },
+            "mandatory_stop": { "type": "boolean", "description": "One pit stop in a window of the race, of a minimum length: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window, disqualified without one." },
             "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
                 "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
                 "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
                 "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
                 "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
-                "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." }
+                "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
+                "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
+                "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
+                "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." }
             }}
-        }}
+        }});
+    let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
+        "name": { "type": "string" },
+        "points": { "type": "array", "items": { "type": "integer" } },
+        "sprint_points": { "type": "array", "items": { "type": "integer" } },
+        "points_by_race": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } }, "description": "The scale of each race of a round of several, in order; a round of one race, or an empty scale, takes points." },
+        "qualifying_points": { "type": "integer", "description": "To the fastest of each qualifying session (pole_points rewards one per round)." },
+        "round_fastest_lap_points": { "type": "integer", "description": "To the fastest lap of all the races of a round, once." },
+        "most_laps_led_points": { "type": "integer", "description": "To the driver who led the most laps of each race." },
+        "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
+        "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
+        "recommended": advice,
+        "judged": judged
     }, "required": ["name"] });
     let mut schema = object(
         json!({
@@ -284,7 +297,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix"], "description": "The discipline the season belongs to: lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",
@@ -461,7 +474,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "list_rulesets",
             title: "Rulesets",
-            description: "The built-in rulesets, one per real season (Grand Prix 1950 onwards: builtin-gp-<year>), and the user's: points scales, retained results, fastest-lap condition, constructors' scoring, last-round factor, recommended settings, what Pit Box judges and what it does not. Give a season to get only that one, with its sources.",
+            description: "The built-in rulesets — one per real Grand Prix season (1950 onwards: builtin-gp-<year>), one per One-make Cup format (builtin-cup-<format>: support_race, double_sprint, drawn_reverse_grid, points_for_all, mandatory_stop, with their advised car_families) — and the user's: points scales, retained results, fastest-lap condition, constructors' scoring, last-round factor, recommended settings, what Pit Box judges and what it does not. Give a season to get only that Grand Prix season, with its sources.",
             schema: object(
                 json!({ "season": { "type": "integer", "description": "A year: that season's built-in ruleset only, sources included." } }),
                 &[],
