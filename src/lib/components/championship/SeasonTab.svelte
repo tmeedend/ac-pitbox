@@ -12,7 +12,8 @@
   // without looking empty.
   import { i18n, t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Template } from "$lib/championship/championship";
-  import { allTemplateSessions, templateSessions, type Session } from "$lib/championship/championship";
+  import { templateSessions } from "$lib/championship/championship";
+  import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -48,14 +49,8 @@
     );
   }
 
-  let templates = $state<Partial<Record<Template, Session[]>>>({});
-  $effect(() => {
-    allTemplateSessions(TEMPLATES)
-      .then((t) => (templates = t))
-      .catch((e) => console.warn("weekend templates not read", e));
-  });
   /** The template the season's weekend is, shown in the picker. */
-  const currentTemplate = $derived(templateOf(view.championship.settings.format, templates));
+  const currentTemplate = $derived(templateOf(view.championship.settings.format, weekendTemplates()));
 
   async function applyTemplate(template: Template) {
     // The season keeps the template's days and times: its spread decides

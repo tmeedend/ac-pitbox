@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Championship, Ruleset, Session } from "./championship";
+import type { Championship, Round, Ruleset, Session } from "./championship";
 import {
   addRound,
   addDays,
@@ -175,6 +175,36 @@ describe("the days of a weekend", () => {
       ["qualifying", null],
       ["race", 0],
     ]);
+  });
+});
+
+// CHAMP§8.2: a race on « the result of session X » keeps reading that
+// session when another is added or removed before it; one whose session is
+// removed goes back to the season's rule.
+describe("a grid naming a session", () => {
+  const days = (...d: number[]) => new Map(d.map((x, rank) => [rank, x] as const));
+  const sprint = (): Round => {
+    const r = addRound(season(), "spa", null);
+    r.sessions = [
+      { kind: "practice", duration: null, grid: null },
+      { kind: "qualifying", duration: null, grid: null },
+      { kind: "sprint_race", duration: null, grid: { type: "session_result", session: 1 } },
+      { kind: "race", duration: null, grid: { type: "session_result", session: 0 } },
+    ];
+    return r;
+  };
+
+  it("follows its session when one is removed before it", () => {
+    const r = sprint();
+    removeSession(r, days(0, 0, 0, 0), 0);
+    expect(r.sessions[1].grid).toEqual({ type: "session_result", session: 0 });
+    expect(r.sessions[2].grid, "its session is gone").toBeNull();
+  });
+
+  it("follows its session when one is added before it", () => {
+    const r = sprint();
+    addSession(r, days(-1, 0, 0, 0), -1, "practice");
+    expect(r.sessions[3].grid).toEqual({ type: "session_result", session: 2 });
   });
 });
 

@@ -162,6 +162,9 @@ pub struct LaunchView {
     /// round asks how long its weather runs.
     pub open_length: bool,
     pub run: bool,
+    /// The races whose grid the game builds from the qualifying before them
+    /// (CHAMP§8.3): given a start of their own, Pit Box builds it instead.
+    pub game_grids: Vec<usize>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -327,6 +330,16 @@ fn round_views(
             let launches: Vec<LaunchView> = timelines
                 .into_iter()
                 .map(|w| LaunchView {
+                    game_grids: w
+                        .launch
+                        .sessions
+                        .iter()
+                        .copied()
+                        .filter(|&rank| {
+                            r.sessions.get(rank).is_some_and(|s| s.kind.is_race())
+                                && pitbox_championship::grid::game_builds(&champ.settings, r, rank)
+                        })
+                        .collect(),
                     run: lines
                         .iter()
                         .any(|x| x.round_id == r.id && w.launch.position_of(x.session).is_some()),

@@ -4125,7 +4125,9 @@
       "startFrom": "Partir de",
       "startEmpty": "Un règlement vide",
       "create": "Créer",
-      "raceMaxHours": "Course au plus"
+      "raceMaxHours": "Course au plus (h)",
+      "raceKm": "Distance de course (km)",
+      "sprintKm": "Distance du sprint (km)"
     },
     "standings": {
       "drivers": "Pilotes",

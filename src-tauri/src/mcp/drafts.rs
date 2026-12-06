@@ -145,18 +145,14 @@ pub struct RulesetInput {
     pub judged: Judged,
 }
 
-/// The advised weekends and grids a ruleset may name (DISC§3).
-const ADVISED_FORMATS: [&str; 3] = ["grand_prix", "grand_prix_two_qualifying", "grand_prix_or_sprint"];
-const ADVISED_GRIDS: [&str; 2] = ["qualifying", "best_of_two_qualifying"];
-
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
 /// does not know — read as a plain Grand Prix, it would say nothing.
 fn checked_advice(advice: &Option<Recommended>) -> Result<Option<Recommended>, ToolError> {
     if let Some(a) = advice {
-        if !ADVISED_FORMATS.contains(&a.format.as_str()) {
+        if !recommended::ADVISED_FORMATS.contains(&a.format.as_str()) {
             return Err(ToolError::about("OutOfRange", "ruleset.recommended.format"));
         }
-        if !ADVISED_GRIDS.contains(&a.grid.as_str()) {
+        if !recommended::ADVISED_GRIDS.contains(&a.grid.as_str()) {
             return Err(ToolError::about("OutOfRange", "ruleset.recommended.grid"));
         }
     }

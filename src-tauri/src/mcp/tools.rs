@@ -255,8 +255,8 @@ fn draft_schema() -> Value {
         "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
         "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
         "recommended": { "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
-            "format": { "enum": ["grand_prix", "grand_prix_two_qualifying", "grand_prix_or_sprint"], "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
-            "grid": { "enum": ["qualifying", "best_of_two_qualifying"] },
+            "format": { "enum": pitbox_championship::recommended::ADVISED_FORMATS, "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
+            "grid": { "enum": pitbox_championship::recommended::ADVISED_GRIDS },
             "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying do not start." },
             "race_km": { "type": "integer", "description": "Reference race distance." },
             "race_max_hours": { "type": "integer", "description": "Longest race, in hours." },

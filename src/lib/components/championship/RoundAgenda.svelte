@@ -154,21 +154,16 @@
    * run — nothing moves on the clock — once its cost is accepted. */
   async function detach(l: LaunchView, at: number, hour: number | null) {
     const rank = l.sessions[at];
-    const before = l.sessions.slice(0, at).map((r) => round.sessions[r].kind);
-    const cost = splitCost(round.sessions[rank].kind, before);
-    const ok = await confirm(
-      t(cost === "restart_grid" ? "championship.agenda.ownTimeGridCost" : "championship.agenda.ownTimeCost"),
-      { title: t("championship.agenda.ownTime"), kind: "info" },
-    );
+    const ok = await confirm(costHint(l, at), { title: t("championship.agenda.ownTime"), kind: "info" });
     if (!ok) return;
     const start = Math.round((hour ?? l.start_hours) * 12) / 12;
-    await change((r) => (r.sessions[rank].start_hours = start % 24));
+    // A start stays on its day: past midnight, the last five minutes of it.
+    await change((r) => (r.sessions[rank].start_hours = Math.min(start, 23 + 55 / 60)));
   }
 
   function costHint(l: LaunchView, at: number): string {
-    const before = l.sessions.slice(0, at).map((r) => round.sessions[r].kind);
     return t(
-      splitCost(round.sessions[l.sessions[at]].kind, before) === "restart_grid"
+      splitCost(l, at) === "restart_grid"
         ? "championship.agenda.ownTimeGridCost"
         : "championship.agenda.ownTimeCost",
     );

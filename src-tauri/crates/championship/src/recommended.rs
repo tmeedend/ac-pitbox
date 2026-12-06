@@ -9,6 +9,11 @@ use crate::grid::GridRule;
 use crate::model::SeasonSettings;
 use crate::ruleset::Recommended;
 
+/// The weekends a ruleset may advise (`Recommended::format`).
+pub const ADVISED_FORMATS: [&str; 3] = ["grand_prix", "grand_prix_two_qualifying", "grand_prix_or_sprint"];
+/// The grids a ruleset may advise (`Recommended::grid`).
+pub const ADVISED_GRIDS: [&str; 2] = ["qualifying", "best_of_two_qualifying"];
+
 /// A season setting a ruleset recommends a value for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

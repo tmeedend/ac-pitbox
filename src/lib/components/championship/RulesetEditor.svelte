@@ -120,10 +120,10 @@
           {#each Object.entries(ADVISED_GRID_KEYS) as [v, k] (v)}<option value={v}>{t(k)}</option>{/each}
         </select>
       </label>
-      {#each [{ k: "race_km", l: t("disciplines.sheet.raceLength"), u: "km", max: 1000 }, { k: "race_max_hours", l: t("championship.ruleset.raceMaxHours"), u: "h", max: 24 }, { k: "sprint_km", l: t("disciplines.sheet.sprintLength"), u: "km", max: 500 }] as f (f.k)}
+      {#each [{ k: "race_km", l: t("championship.ruleset.raceKm"), max: 1000 }, { k: "race_max_hours", l: t("championship.ruleset.raceMaxHours"), max: 24 }, { k: "sprint_km", l: t("championship.ruleset.sprintKm"), max: 500 }] as f (f.k)}
         {@const key = f.k as "race_km" | "race_max_hours" | "sprint_km"}
         <div class="num">
-          <span class="lbl">{f.l} ({f.u})</span>
+          <span class="lbl">{f.l}</span>
           <NumberStepper
             value={a[key] ?? 0}
             min={0}

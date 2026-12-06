@@ -3,7 +3,7 @@
 // hour of every session. The starts themselves are never deduced here — that
 // rule lives once, in the championship crate (`weekend::launches`); this only
 // lays them out. Pure, for Vitest.
-import type { LaunchView, SessionKind } from "./championship";
+import type { LaunchView } from "./championship";
 
 export interface AgendaDay {
   day: number;
@@ -61,19 +61,10 @@ export function hoursOf(text: string): number | null {
   return h < 24 && min < 60 ? h + min / 60 : null;
 }
 
-const STAGE: Record<SessionKind, number> = {
-  practice: 0,
-  qualifying: 1,
-  qualifying_by_exit: 1,
-  race: 2,
-  sprint_race: 2,
-};
-
-/** What giving a chained session its own start costs (CHAMP§2, CHAMP§8.3):
- * the game restarts — a loading screen, the rubber back to its start —, and
- * a race after a qualifying of the same start has its grid built by Pit Box
- * instead of the game. \`before\` are the kinds chained ahead of it. */
-export function splitCost(kind: SessionKind, before: SessionKind[]): "restart" | "restart_grid" {
-  const race = STAGE[kind] === 2;
-  return race && before.some((k) => STAGE[k] === 1) ? "restart_grid" : "restart";
+/** What giving session `at` of a start a start of its own costs (CHAMP§2,
+ * CHAMP§8.3): the game restarts — a loading screen, the rubber back to its
+ * start —, and a race whose grid the game built from the start's qualifying
+ * has it built by Pit Box instead. */
+export function splitCost(l: LaunchView, at: number): "restart" | "restart_grid" {
+  return l.game_grids.includes(l.sessions[at]) ? "restart_grid" : "restart";
 }

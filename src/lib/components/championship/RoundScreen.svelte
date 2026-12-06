@@ -13,12 +13,10 @@
   import { canStartSession } from "$lib/launch/gameSession.svelte";
   import { onMount, untrack } from "svelte";
   import {
-    allTemplateSessions,
     installedTracks,
     readRealWeather,
     templateSessions,
     type Round,
-    type Session,
     type Template,
   } from "$lib/championship/championship";
   import type { ModCard } from "$lib/library/library";
@@ -56,6 +54,7 @@
   import { loadWeathers, weathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
+  import { weekendTemplates } from "$lib/championship/templates.svelte";
   import RoundAgenda from "./RoundAgenda.svelte";
   import RoundResults from "./RoundResults.svelte";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
@@ -296,13 +295,7 @@
 
   // The weekend format (CHAMP§6.1): the season's until the round takes one of
   // its own, with the days and times the season's spread gives it.
-  let templates = $state<Partial<Record<Template, Session[]>>>({});
-  $effect(() => {
-    allTemplateSessions(TEMPLATES)
-      .then((t) => (templates = t))
-      .catch((e) => console.warn("weekend templates not read", e));
-  });
-  const currentTemplate = $derived(round ? templateOf(round.sessions, templates) : null);
+  const currentTemplate = $derived(round ? templateOf(round.sessions, weekendTemplates()) : null);
   async function applyTemplate(template: Template) {
     if (!c) return;
     const sessions = await templateSessions(template, c.settings.spread);

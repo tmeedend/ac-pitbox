@@ -4125,7 +4125,9 @@
       "startFrom": "Start from",
       "startEmpty": "An empty ruleset",
       "create": "Create",
-      "raceMaxHours": "Race at most"
+      "raceMaxHours": "Race at most (h)",
+      "raceKm": "Race distance (km)",
+      "sprintKm": "Sprint distance (km)"
     },
     "standings": {
       "drivers": "Drivers",

@@ -18,6 +18,7 @@ function launch(day: number, sessions: number[], start: number, spans: [number, 
     weather_slots: null,
     open_length: false,
     run: false,
+    game_grids: [],
   };
 }
 
@@ -58,10 +59,12 @@ describe("the agenda of a weekend", () => {
     expect(hoursOf("24:00")).toBeNull();
   });
 
-  // CHAMP§8.3: a race cut from its qualifying has its grid built by Pit Box.
+  // CHAMP§8.3: a race whose grid the game built has it built by Pit Box once
+  // cut from its qualifying; any other session only restarts the game.
   it("says what a start of its own costs", () => {
-    expect(splitCost("race", ["practice", "qualifying"])).toBe("restart_grid");
-    expect(splitCost("qualifying", ["practice"])).toBe("restart");
-    expect(splitCost("race", ["practice"])).toBe("restart");
+    const l = { ...launch(0, [0, 1, 2], 12, []), game_grids: [2] };
+    expect(splitCost(l, 2)).toBe("restart_grid");
+    expect(splitCost(l, 1)).toBe("restart");
+    expect(splitCost({ ...l, game_grids: [] }, 2), "a grid Pit Box already builds").toBe("restart");
   });
 });

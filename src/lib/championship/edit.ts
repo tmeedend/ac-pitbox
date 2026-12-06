@@ -79,10 +79,13 @@ export function applySeasonFormat(c: Championship, sessions: Session[]): void {
  * times and the grid rule aside, which the advice of a ruleset may set on a
  * template's race. `null` for a weekend of the user's own making. */
 export function templateOf(sessions: Session[], templates: Partial<Record<Template, Session[]>>): Template | null {
-  const shape = (ls: Session[]) => JSON.stringify(ls.map((s) => [s.kind, s.duration]));
-  const mine = shape(sessions);
-  const found = Object.entries(templates).find(([, list]) => list && shape(list) === mine);
+  const found = Object.entries(templates).find(([, list]) => list && sameWeekend(list, sessions));
   return found ? (found[0] as Template) : null;
+}
+
+/** Two weekends are the same by their sessions' kinds and lengths. */
+export function sameWeekend(a: Session[], b: Session[]): boolean {
+  return a.length === b.length && a.every((s, i) => s.kind === b[i].kind && (s.duration ?? null) === (b[i].duration ?? null));
 }
 
 /** A round takes a weekend of its own: a template's sessions, with the days
@@ -158,7 +161,18 @@ export function addSession(r: Round, days: Map<number, number>, day: number, kin
     at = rank;
   }
   r.sessions.splice(at, 0, { kind, duration: null, grid: null, day });
+  renumberGrids(r, (rank) => (rank >= at ? rank + 1 : rank));
   return at;
+}
+
+/** Keeps every « result of session X » grid on the same session once ranks
+ * move; one whose session is gone falls back to the season's rule. */
+function renumberGrids(r: Round, to: (rank: number) => number | null): void {
+  for (const s of r.sessions) {
+    if (s.grid?.type !== "session_result") continue;
+    const rank = to(s.grid.session);
+    s.grid = rank === null ? null : { type: "session_result", session: rank };
+  }
 }
 
 /** A session removed; the next one keeps its day. */
@@ -166,6 +180,7 @@ export function removeSession(r: Round, days: Map<number, number>, rank: number)
   const next = r.sessions[rank + 1];
   if (next && next.day == null) next.day = days.get(rank + 1) ?? null;
   r.sessions.splice(rank, 1);
+  renumberGrids(r, (x) => (x === rank ? null : x > rank ? x - 1 : x));
 }
 
 /** `YYYY-MM-DD` plus `days`, on the calendar (no time zone to shift it). */

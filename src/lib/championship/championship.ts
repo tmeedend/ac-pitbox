@@ -393,6 +393,8 @@ export interface LaunchView {
    * weather runs (METEO§2.2). */
   open_length: boolean;
   run: boolean;
+  /** The races whose grid the game builds from the qualifying before them. */
+  game_grids: number[];
 }
 
 export interface RoundView {
@@ -598,14 +600,3 @@ export const spreadHierarchy = (championship: Championship, gap: { ballast: numb
 export const templateSessions = (template: Template, spread: boolean) =>
   invoke<Session[]>("championship_template", { template, spread });
 
-let everyTemplate: Promise<Partial<Record<Template, Session[]>>> | null = null;
-/** Every shipped template's sessions, read once: the weekend pickers show
- * which one a weekend is — by kinds and lengths, days and times aside. */
-export function allTemplateSessions(templates: readonly Template[]): Promise<Partial<Record<Template, Session[]>>> {
-  everyTemplate ??= Promise.all(templates.map(async (t) => [t, await templateSessions(t, false)] as const)).then(
-    Object.fromEntries,
-  );
-  // A failed read is tried again at the next opening, not cached.
-  everyTemplate.catch(() => (everyTemplate = null));
-  return everyTemplate;
-}

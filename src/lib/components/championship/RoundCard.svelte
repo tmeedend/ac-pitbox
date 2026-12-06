@@ -8,16 +8,10 @@
   // No flag, no empty box.
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
-  import {
-    allTemplateSessions,
-    type ChampionshipView,
-    type Round,
-    type RoundView,
-    type Session,
-    type Template,
-  } from "$lib/championship/championship";
-  import { roundTag, templateOf } from "$lib/championship/edit";
-  import { ROUND_STATE_KEYS, TEMPLATE_KEYS, TEMPLATES, weekdayLabel } from "$lib/championship/labels";
+  import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
+  import { roundTag, sameWeekend, templateOf } from "$lib/championship/edit";
+  import { ROUND_STATE_KEYS, TEMPLATE_KEYS, weekdayLabel } from "$lib/championship/labels";
+  import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { cardProblem, issuesOfRound } from "$lib/championship/missing";
   import WeatherBadge from "./WeatherBadge.svelte";
 
@@ -53,17 +47,10 @@
 
   // The weekend format, when the round has one of its own that differs from
   // the season's (CHAMP§5.1): its template's name, else « Own format ».
-  let templates = $state<Partial<Record<Template, Session[]>>>({});
-  $effect(() => {
-    allTemplateSessions(TEMPLATES)
-      .then((x) => (templates = x))
-      .catch((e) => console.warn("weekend templates not read", e));
-  });
+
   const formatChip = $derived.by(() => {
-    if (!round.format_overridden) return null;
-    const mine = templateOf(round.sessions, templates);
-    const season = templateOf(view.championship.settings.format, templates);
-    if (mine !== null && mine === season) return null;
+    if (!round.format_overridden || sameWeekend(round.sessions, view.championship.settings.format)) return null;
+    const mine = templateOf(round.sessions, weekendTemplates());
     return mine ? t(TEMPLATE_KEYS[mine]) : t("championship.card.ownFormat");
   });
   /** The days the weekend spans, `Fri–Sun`, once it runs on more than one. */
