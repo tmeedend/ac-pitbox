@@ -292,12 +292,10 @@ fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
     }
 }
 
-/// Laps led by each car of a race (DISC§10.2): lap `n` is led by the car
-/// that completed it first, its first `n` laps added up. A lap the file gives
-/// no time for (begun, not driven) ends the car's count there. The laps the
-/// game extrapolates after the player leaves count like the others: their
-/// totals stay consistent with the order (see the head of this file).
-fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
+/// When each car of a race completed each of its laps, from the start: its
+/// first `n` laps added up. A lap the file gives no time for (begun, not
+/// driven) ends the car's count there.
+fn lap_ends(laps: &[RawLap], cars: usize) -> Vec<Vec<u64>> {
     let mut elapsed: Vec<Vec<u64>> = vec![Vec::new(); cars];
     let mut stopped = vec![false; cars];
     for l in laps.iter().filter(|l| l.car < cars) {
@@ -309,6 +307,16 @@ fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
             _ => stopped[l.car] = true,
         }
     }
+    elapsed
+}
+
+/// Laps led by each car of a race (DISC§10.2): lap `n` is led by the car
+/// that completed it first, its first `n` laps added up. A lap the file gives
+/// no time for (begun, not driven) ends the car's count there. The laps the
+/// game extrapolates after the player leaves count like the others: their
+/// totals stay consistent with the order (see the head of this file).
+fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
+    let elapsed = lap_ends(laps, cars);
     let mut led = vec![0; cars];
     let most = elapsed.iter().map(Vec::len).max().unwrap_or(0);
     for n in 0..most {
