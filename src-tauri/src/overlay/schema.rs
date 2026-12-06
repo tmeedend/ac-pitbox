@@ -182,6 +182,10 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // Car class and driver category of a multiclass season (CHAMP§7.3).
     let _ = conn.execute("ALTER TABLE championship_entry ADD COLUMN car_class TEXT", []);
     let _ = conn.execute("ALTER TABLE championship_entry ADD COLUMN category TEXT", []);
+    // The event a round runs, and when a car completed each lap of a race
+    // (DISC§4.5); none for the rows written before.
+    let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN event TEXT", []);
+    let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN lap_ends TEXT", []);
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

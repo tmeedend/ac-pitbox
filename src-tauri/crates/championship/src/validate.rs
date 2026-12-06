@@ -588,7 +588,7 @@ mod tests {
         );
         c.team_ids = vec!["t1".into()];
         let r = crate::ruleset::Ruleset {
-            points: vec![3, 2, 1],
+            points: vec![3.0, 2.0, 1.0],
             ..f1()
         };
         let got = codes(&validate(&c, &Lib, &r, &[]));

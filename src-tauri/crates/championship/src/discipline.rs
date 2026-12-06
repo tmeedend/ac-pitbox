@@ -55,8 +55,8 @@ struct Season {
     year: u16,
     era: String,
     races: Option<u32>,
-    points: Vec<u32>,
-    sprint_points: Vec<u32>,
+    points: Vec<f64>,
+    sprint_points: Vec<f64>,
     fastest_lap: Option<FastestLap>,
     dropped: Kept,
     teams: Teams,
@@ -122,9 +122,9 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
 #[derive(Deserialize)]
 struct CupFormat {
     id: String,
-    points: Vec<u32>,
+    points: Vec<f64>,
     #[serde(default)]
-    points_by_race: Vec<Vec<u32>>,
+    points_by_race: Vec<Vec<f64>>,
     #[serde(default)]
     qualifying_points: u32,
     #[serde(default)]
@@ -219,7 +219,7 @@ mod tests {
         let c = |v: &str| builtin_by_id(&format!("builtin-cup-{v}")).unwrap();
         assert_eq!(
             c("drawn_reverse_grid").points_by_race[0][0],
-            12,
+            12.0,
             "race 1 of a double header"
         );
         assert_eq!(c("drawn_reverse_grid").round_fastest_lap_points, 1);
@@ -248,7 +248,7 @@ mod tests {
         assert_eq!(s(1970).team.best_per_session, Some(1), "best car only until 1978");
         assert_eq!(s(1979).team.best_per_session, None, "every car from 1979");
         assert_eq!(s(2014).last_round_factor, 2, "double points at the last race");
-        assert_eq!(s(2021).sprint_points, [3, 2, 1]);
+        assert_eq!(s(2021).sprint_points, [3.0, 2.0, 1.0]);
         assert_eq!(s(2020).fastest_lap_within, Some(10), "fastest lap within the ten");
         assert_eq!(s(2025).fastest_lap_points, 0, "no fastest lap point from 2025");
         assert!(s(1984).judged.refuelling_banned && !s(1994).judged.refuelling_banned);

@@ -264,6 +264,10 @@ pub struct Round {
     /// round's date (CHAMP§5.3): the launches of one day share it.
     #[serde(default)]
     pub days: BTreeMap<i32, ConditionOverrides>,
+    /// The event of the ruleset the round runs (DISC§4.5): its scale and its
+    /// points on the way. `None`, or an event the ruleset lacks: the usual scale.
+    #[serde(default)]
+    pub event: Option<String>,
     /// The weekend's sessions, in order (CHAMP§6); the launches follow.
     pub sessions: Vec<Session>,
 }
@@ -317,6 +321,7 @@ impl From<RoundIn> for Round {
             format_overridden: r.format_overridden,
             days,
             sessions,
+            event: None,
         }
     }
 }
@@ -424,6 +429,10 @@ pub struct ResultLine {
     /// race.
     #[serde(default)]
     pub laps_led: u32,
+    /// When the car completed each of its laps, from the start, in a race:
+    /// its order at a share of the race comes from it (DISC§4.5).
+    #[serde(default)]
+    pub lap_ends_ms: Vec<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

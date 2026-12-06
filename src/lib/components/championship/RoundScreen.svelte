@@ -46,7 +46,7 @@
   import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
-  import { TEMPLATE_KEYS, TEMPLATES, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, TEMPLATES, eventName, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { startLaunch } from "$lib/championship/run";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
@@ -404,6 +404,19 @@
               onchange={(e) => void change((r) => (r.track_layout = e.currentTarget.value || null))}
             >
               {#each track.layouts as l (l.id)}<option value={l.id}>{l.name || l.id}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if view.ruleset.events.length}
+          <label class="cell">
+            <span class="lbl">{t("championship.event.title")}</span>
+            <select
+              class="input"
+              value={round.event ?? ""}
+              onchange={(e) => void change((r) => (r.event = e.currentTarget.value || null))}
+            >
+              <option value="">{t("championship.event.usual")}</option>
+              {#each view.ruleset.events as ev (ev.id)}<option value={ev.id}>{eventName(ev)}</option>{/each}
             </select>
           </label>
         {/if}

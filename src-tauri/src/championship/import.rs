@@ -53,6 +53,7 @@ fn cropped_image(bytes: &[u8], crop: Option<[u32; 4]>) -> Option<Vec<u8>> {
 /// never normalised (CHAMP§9.2). Never a built-in season: it would bring rules
 /// the file does not say, its retained results first (DISC§4.1).
 fn ruleset_for(conn: &Connection, name: &str, points: Vec<u32>, pole: u32, fastest: u32) -> Result<String, String> {
+    let points: Vec<f64> = points.into_iter().map(f64::from).collect();
     let same = |r: &Ruleset| r.points == points && r.pole_points == pole && r.fastest_lap_points == fastest;
     if let Some(r) = super::rulesets(conn)?
         .into_iter()
@@ -165,7 +166,11 @@ mod tests {
         let kinds: Vec<_> = c.settings.format.iter().map(|s| s.kind).collect();
         assert_eq!(kinds.len(), 2, "no practice minutes, no practice: {kinds:?}");
         let r = super::super::ruleset_of(&conn, &c.ruleset_id);
-        assert_eq!(r.points, vec![9, 6, 4, 3, 2, 1, 0], "kept with its trailing zero");
+        assert_eq!(
+            r.points,
+            vec![9.0, 6.0, 4.0, 3.0, 2.0, 1.0, 0.0],
+            "kept with its trailing zero"
+        );
         assert!(!r.builtin, "not the historic scale: one more entry");
         let img = overlay::championship_image(&conn, &c.id).unwrap().expect("an image");
         let decoded = image::load_from_memory(&img).unwrap();

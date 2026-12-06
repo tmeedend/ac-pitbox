@@ -10,6 +10,7 @@
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ClassesEditor from "./ClassesEditor.svelte";
+  import EventsEditor from "./EventsEditor.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
 
@@ -32,12 +33,12 @@
   }
 
   /** A scale as typed: numbers, kept in order, trailing zeros included
-   * (CHAMP§9.2 — never normalised). */
+   * (CHAMP§9.2 — never normalised), a half point allowed (DISC§4.5). */
   function scale(text: string): number[] {
     return text
       .split(/[\s,;·]+/)
       .filter(Boolean)
-      .map((n) => Math.max(0, Math.round(Number(n))))
+      .map((n) => Math.max(0, Number(n)))
       .filter((n) => Number.isFinite(n));
   }
 
@@ -121,6 +122,8 @@
       />
     </div>
   </div>
+
+  <EventsEditor {ruleset} {update} {scale} />
 
   <ClassesEditor {ruleset} {update} />
 

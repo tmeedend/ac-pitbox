@@ -4287,6 +4287,18 @@
       "band": "Niveau d'IA conseillé",
       "addCategory": "Catégorie",
       "overall": "Classement général"
+    },
+    "event": {
+      "title": "Barème",
+      "usual": "Celui de la saison",
+      "events": "Épreuves",
+      "raceMinutes": "Course (min)",
+      "atShare": "À (%)",
+      "addIntermediate": "Points en cours de route",
+      "add": "Épreuve",
+      "onTheWay": "À {share} % :",
+      "hours": "{n} h",
+      "minutes": "{n} min"
     }
   },
   "linkList": {

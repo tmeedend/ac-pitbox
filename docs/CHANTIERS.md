@@ -94,7 +94,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       engagé, pastille et infobulle ; un tableau par classe, le général selon
       le règlement ; équilibrage par classe ; classes dans l'éditeur de
       règlement et le connecteur). Pas de pastille « sur la grille » : aucun
-      écran de Pit Box ne montre la grille d'une manche. **Reste** le code
+      écran de Pit Box ne montre la grille d'une manche. Lot 2 fait : les
+      demi-points (points en décimaux partout), les barèmes par épreuve
+      choisis par la manche, les points intermédiaires lus dans les temps de
+      passage de chaque tour (gardés avec le résultat). **Reste** le code
       des lots suivants. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une

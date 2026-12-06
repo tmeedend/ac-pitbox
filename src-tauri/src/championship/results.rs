@@ -88,6 +88,7 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
                 total_ms: s.total_ms,
                 dnf: s.dnf,
                 laps_led: s.laps_led,
+                lap_ends_ms: s.lap_ends_ms.clone(),
             });
         }
     }
@@ -201,6 +202,7 @@ mod tests {
             total_ms: 900_000 + u64::from(position),
             dnf: false,
             laps_led: 0,
+            lap_ends_ms: Vec::new(),
         }
     }
 

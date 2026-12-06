@@ -135,6 +135,7 @@ mod tests {
             format_overridden: false,
             days: Default::default(),
             sessions: Vec::new(),
+            event: None,
         }
     }
 

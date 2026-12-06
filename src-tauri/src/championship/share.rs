@@ -519,6 +519,7 @@ mod tests {
             format_overridden: false,
             days: Default::default(),
             sessions: Template::GrandPrix.sessions(),
+            event: None,
         }
     }
 
@@ -544,7 +545,7 @@ mod tests {
         .unwrap();
         // A cup format, so that what the one-make cup added travels too (DISC§10).
         let mut ruleset = pitbox_championship::ruleset::builtin_by_id("builtin-cup-mandatory_stop").unwrap();
-        ruleset.points_by_race = vec![vec![12, 10], vec![10, 8]];
+        ruleset.points_by_race = vec![vec![12.0, 10.0], vec![10.0, 8.0]];
         ruleset.id = "rs-mine".into();
         ruleset.name = "Mine".into();
         ruleset.builtin = false;
@@ -582,6 +583,7 @@ mod tests {
             total_ms: 900_000,
             dnf: false,
             laps_led: 4,
+            lap_ends_ms: Vec::new(),
         };
         let result = StoredResult {
             id: "res-1".into(),
@@ -700,7 +702,7 @@ mod tests {
         import_from(&there, &b, &path);
         // The other machine changes its ruleset.
         let mut mine = super::super::ruleset_of(&there, "rs-mine");
-        mine.points = vec![1];
+        mine.points = vec![1.0];
         overlay::save_user_ruleset(&there, &mine, "t").unwrap();
 
         let landed = import_from(&there, &b, &path);
@@ -714,7 +716,7 @@ mod tests {
         );
         assert_eq!(
             super::super::ruleset_of(&there, "rs-mine").points,
-            [1],
+            [1.0],
             "this machine's kept"
         );
         let rs = &landed[0];

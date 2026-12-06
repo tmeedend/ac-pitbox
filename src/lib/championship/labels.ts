@@ -9,6 +9,7 @@ import type {
   ChampionshipIssue,
   ClassKey,
   DriverCategory,
+  EventScale,
   ChampionshipView,
   ChampionshipState,
   GridRule,
@@ -343,4 +344,12 @@ export function classTitle(r: Ruleset, k: ClassKey): string {
   const car = r.car_classes.find((c) => c.id === k.car_class);
   const cat = r.categories.find((c) => c.id === k.category);
   return [car && carClassName(car), cat && categoryName(cat)].filter(Boolean).join(" · ");
+}
+
+/** An event's name: the user's own, else its length (DISC§4.5). */
+export function eventName(e: EventScale): string {
+  if (e.name) return e.name;
+  const m = e.race_minutes;
+  if (!m) return e.id;
+  return m % 60 === 0 ? t("championship.event.hours", { n: m / 60 }) : t("championship.event.minutes", { n: m });
 }

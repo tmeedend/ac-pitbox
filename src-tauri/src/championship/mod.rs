@@ -177,7 +177,7 @@ pub struct RoundView {
     pub launches: Vec<LaunchView>,
     /// The player's best finish and points in the round, once run.
     pub player_position: Option<u32>,
-    pub player_points: u32,
+    pub player_points: f64,
     /// The races whose grid reverses a number drawn (DISC§10.2): their rank
     /// and the number, said before the start.
     pub drawn_reversals: Vec<(usize, u32)>,
@@ -380,7 +380,7 @@ fn round_views(
                 state,
                 launches,
                 player_position: score.and_then(|s| s.best_position),
-                player_points: score.map_or(0, |s| s.points),
+                player_points: score.map_or(0.0, |s| s.points),
                 drawn_reversals: drawn_reversals(champ, r),
             }
         })
@@ -500,7 +500,7 @@ pub struct ListItem {
     pub summary: overlay::ChampionshipSummary,
     pub rounds_run: usize,
     pub player_position: Option<u32>,
-    pub player_points: i64,
+    pub player_points: f64,
     pub blocked: bool,
 }
 
@@ -534,7 +534,7 @@ pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String>
         out.push(ListItem {
             rounds_run: table.rounds_run,
             player_position: me.filter(|_| table.rounds_run > 0).map(|d| d.position),
-            player_points: me.map_or(0, |d| d.points),
+            player_points: me.map_or(0.0, |d| d.points),
             blocked: blocked && champ.state != ChampionshipState::Finished,
             summary,
         });
@@ -692,6 +692,7 @@ mod tests {
             format_overridden: false,
             days: Default::default(),
             sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
+            event: None,
         }];
         overlay::save_championship(&conn, &src, "t").unwrap();
         overlay::set_championship_image(&conn, &src.id, Some(b"jpeg")).unwrap();
@@ -706,6 +707,7 @@ mod tests {
             total_ms: 1,
             dnf: false,
             laps_led: 0,
+            lap_ends_ms: Vec::new(),
         };
         overlay::insert_championship_results(
             &conn,

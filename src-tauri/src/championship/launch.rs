@@ -428,6 +428,7 @@ mod tests {
                 format_overridden: false,
                 days: Default::default(),
                 sessions: template.sessions(),
+                event: None,
             }],
             entries: vec![entry("me", true), entry("a", false), entry("b", false)],
         }
@@ -583,6 +584,7 @@ mod tests {
                 total_ms: 1000 * i as u64,
                 dnf: false,
                 laps_led: 0,
+                lap_ends_ms: Vec::new(),
             })
             .collect();
         let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 3, json!({}), &no_plans).unwrap();

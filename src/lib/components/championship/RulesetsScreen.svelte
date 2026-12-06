@@ -24,6 +24,7 @@
     UNJUDGED_KEYS,
     carClassName,
     eraTextKey,
+    eventName,
     retainedText,
     rulesetName,
     seasonNoteKey,
@@ -352,6 +353,21 @@
                   <dd class="mono">×{chosen.last_round_factor}</dd>
                 {/if}
               </dl>
+
+              {#if chosen.events.length}
+                <div class="blk-sub">{t("championship.event.events")}</div>
+                <dl>
+                  {#each chosen.events as ev (ev.id)}
+                    <dt>{eventName(ev)}</dt>
+                    <dd class="mono">
+                      {(ev.points.length ? ev.points : chosen.points).join(" · ")}
+                      {#each ev.intermediate as step, j (j)}
+                        <div>{t("championship.event.onTheWay", { share: Math.round(step.at_share * 100) })} {step.points.join(" · ")}</div>
+                      {/each}
+                    </dd>
+                  {/each}
+                </dl>
+              {/if}
 
               {#if isMulticlass(chosen)}
                 <div class="blk-sub">{t("championship.classes.title")}</div>

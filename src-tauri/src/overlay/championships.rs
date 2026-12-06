@@ -217,7 +217,7 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
         "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
-                real_weather, date_note, days
+                real_weather, date_note, days, event
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -236,6 +236,7 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
                 .and_then(|raw| parse::<Option<_>>(&raw, "round real weather")),
             days: parse(&r.get::<_, String>(10)?, "round day overrides"),
             sessions: Vec::new(),
+            event: r.get(11)?,
         })
     })?;
     let mut rounds: Vec<Round> = rows.collect::<rusqlite::Result<_>>()?;
@@ -472,8 +473,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
 fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
-             overrides, weather_seed, format_overridden, real_weather, date_note, days)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+             overrides, weather_seed, format_overridden, real_weather, date_note, days, event)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             r.id,
             championship,
@@ -488,6 +489,7 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             r.real_weather.as_ref().map(json),
             r.date_note,
             json(&r.days),
+            r.event,
         ],
     )?;
     // The weekend as sessions (CHAMP§3): `launch_rank` stays 0 and `rank` is
@@ -570,7 +572,7 @@ pub struct StoredResult {
 pub fn list_championship_results(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<StoredResult>> {
     let mut stmt = conn.prepare(
         "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
-                total_ms, dnf, session_id, launch_seed, recorded_at, laps_led
+                total_ms, dnf, session_id, launch_seed, recorded_at, laps_led, lap_ends
          FROM championship_result WHERE championship_id = ?1
          ORDER BY round_id, round_session, position",
     )?;
@@ -589,6 +591,10 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
                 total_ms: r.get::<_, i64>(8)?.max(0) as u64,
                 dnf: r.get(9)?,
                 laps_led: r.get::<_, i64>(13)?.max(0) as u32,
+                lap_ends_ms: r
+                    .get::<_, Option<String>>(14)?
+                    .map(|raw| parse(&raw, "result lap ends"))
+                    .unwrap_or_default(),
             },
             session_id: r.get(10)?,
             launch_seed: r.get(11)?,
@@ -626,8 +632,8 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
     conn.execute(
         "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
              round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
-             recorded_at, laps_led)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+             recorded_at, laps_led, lap_ends)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             s.id,
             championship,
@@ -644,6 +650,7 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
             s.launch_seed,
             s.recorded_at,
             s.line.laps_led,
+            (!s.line.lap_ends_ms.is_empty()).then(|| json(&s.line.lap_ends_ms)),
         ],
     )?;
     Ok(())
@@ -855,6 +862,7 @@ mod tests {
                 format_overridden: true,
                 days: [(0, rain)].into(),
                 sessions,
+                event: Some("24h".into()),
             }],
             entries: vec![Entry {
                 id: "e1".into(),
@@ -1007,8 +1015,9 @@ mod tests {
                 best_lap_ms: Some(80_000),
                 total_ms: 300_000,
                 dnf: false,
-                // Read back as written (DISC§10.2).
+                // Read back as written (DISC§10.2, DISC§4.5).
                 laps_led: pos + 3,
+                lap_ends_ms: vec![100_000, 200_000, 300_000],
             },
             session_id: Some(4),
             launch_seed: Some("18446744073709551000".into()),

@@ -312,6 +312,7 @@ export function emptyRuleset(name: string): Ruleset {
     car_classes: [],
     categories: [],
     overall_classification: true,
+    events: [],
     season: null,
     era: null,
     has_note: false,

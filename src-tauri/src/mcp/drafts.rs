@@ -126,11 +126,11 @@ const MAX_URL: usize = 2048;
 pub struct RulesetInput {
     pub name: String,
     #[serde(default)]
-    pub points: Vec<u32>,
+    pub points: Vec<f64>,
     #[serde(default)]
-    pub sprint_points: Vec<u32>,
+    pub sprint_points: Vec<f64>,
     #[serde(default)]
-    pub points_by_race: Vec<Vec<u32>>,
+    pub points_by_race: Vec<Vec<f64>>,
     #[serde(default)]
     pub qualifying_points: u32,
     #[serde(default)]
@@ -473,6 +473,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 format_overridden: own.is_some(),
                 sessions: own.unwrap_or_else(|| settings.format.clone()),
                 days,
+                event: None,
             }
         })
         .collect()

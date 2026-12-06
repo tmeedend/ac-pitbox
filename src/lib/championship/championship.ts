@@ -145,6 +145,8 @@ export interface Round {
   format_overridden: boolean;
   /** What a day of the weekend overrides, by its offset from the date. */
   days: Record<string, ConditionOverrides>;
+  /** The ruleset's event the round runs: its scale and its points on the way (DISC§4.5). */
+  event?: string | null;
   sessions: Session[];
 }
 
@@ -182,6 +184,16 @@ export interface DriverCategory {
   id: string;
   name?: string;
   ai_level: [number, number];
+}
+
+/** The points of one kind of event of a ruleset (DISC§4.5). */
+export interface EventScale {
+  id: string;
+  name?: string;
+  race_minutes: number | null;
+  /** Empty: the ruleset's own scale. */
+  points: number[];
+  intermediate: { at_share: number; points: number[] }[];
 }
 
 /** One table of a multiclass season. */
@@ -291,6 +303,8 @@ export interface Ruleset {
   car_classes: CarClass[];
   categories: DriverCategory[];
   overall_classification: boolean;
+  /** Scales of their own for some events, chosen by the round (DISC§4.5). */
+  events: EventScale[];
   season: number | null;
   era: string | null;
   has_note: boolean;

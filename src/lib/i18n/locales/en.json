@@ -4287,6 +4287,18 @@
       "band": "Advised AI level",
       "addCategory": "Category",
       "overall": "Overall standings"
+    },
+    "event": {
+      "title": "Scale",
+      "usual": "The season's",
+      "events": "Events",
+      "raceMinutes": "Race (min)",
+      "atShare": "At (%)",
+      "addIntermediate": "Points on the way",
+      "add": "Event",
+      "onTheWay": "At {share} %:",
+      "hours": "{n} h",
+      "minutes": "{n} min"
     }
   },
   "linkList": {

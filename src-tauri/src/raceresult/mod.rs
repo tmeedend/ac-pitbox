@@ -80,6 +80,9 @@ pub struct Standing {
     /// Laps it led, in a race: the first to complete each lap (DISC§10.2).
     #[serde(default)]
     pub laps_led: u32,
+    /// When it completed each lap of a race, from the start (DISC§4.5).
+    #[serde(default)]
+    pub lap_ends_ms: Vec<u64>,
 }
 
 /// One lap the player drove, in the order driven.
@@ -257,11 +260,16 @@ fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
                 .sum(),
             dnf: false,
             laps_led: 0,
+            lap_ends_ms: Vec::new(),
         })
         .collect();
     if kind == SessionKind::Race {
-        for (line, led) in lines.iter_mut().zip(laps_led(&s.laps, players.len())) {
+        let ends = lap_ends(&s.laps, players.len());
+        for (line, led) in lines.iter_mut().zip(laps_led(&ends)) {
             line.laps_led = led;
+        }
+        for (line, ends) in lines.iter_mut().zip(ends) {
+            line.lap_ends_ms = ends;
         }
     }
 
@@ -315,8 +323,8 @@ fn lap_ends(laps: &[RawLap], cars: usize) -> Vec<Vec<u64>> {
 /// no time for (begun, not driven) ends the car's count there. The laps the
 /// game extrapolates after the player leaves count like the others: their
 /// totals stay consistent with the order (see the head of this file).
-fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
-    let elapsed = lap_ends(laps, cars);
+fn laps_led(elapsed: &[Vec<u64>]) -> Vec<u32> {
+    let cars = elapsed.len();
     let mut led = vec![0; cars];
     let most = elapsed.iter().map(Vec::len).max().unwrap_or(0);
     for n in 0..most {
@@ -501,7 +509,7 @@ mod tests {
             lap(1, 90_000),
             lap(2, 80_000),
         ];
-        assert_eq!(laps_led(&laps, 3), [0, 2, 1]);
+        assert_eq!(laps_led(&lap_ends(&laps, 3)), [0, 2, 1]);
     }
 
     /// A cut lap does not count: the player's only lap of the race was cut, so

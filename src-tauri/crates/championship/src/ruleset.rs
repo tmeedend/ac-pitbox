@@ -118,15 +118,15 @@ pub struct Ruleset {
     /// shorter than the grid gives nothing to the cars after it, a longer one
     /// has no effect.
     #[serde(default)]
-    pub points: Vec<u32>,
+    pub points: Vec<f64>,
     /// The scale of a sprint race; empty uses `points`.
     #[serde(default)]
-    pub sprint_points: Vec<u32>,
+    pub sprint_points: Vec<f64>,
     /// The scale of each race of a round that runs several, in their order
     /// (DISC§10.2). A round of one race, a race past the list or an empty
     /// scale take `points`.
     #[serde(default)]
-    pub points_by_race: Vec<Vec<u32>>,
+    pub points_by_race: Vec<Vec<f64>>,
     /// To the fastest of each qualifying (DISC§10.2), where the pole rewards
     /// one per round.
     #[serde(default)]
@@ -182,6 +182,10 @@ pub struct Ruleset {
     /// Whether a multiclass season also has an overall table (DISC§4.4).
     #[serde(default = "overall_by_default")]
     pub overall_classification: bool,
+    /// Scales of their own for some events of the season, which a round
+    /// chooses (DISC§4.5): an endurance season scores its 24 h unlike its 3 h.
+    #[serde(default)]
+    pub events: Vec<EventScale>,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -234,6 +238,7 @@ impl Default for Ruleset {
             car_classes: Vec::new(),
             categories: Vec::new(),
             overall_classification: true,
+            events: Vec::new(),
             season: None,
             era: None,
             has_note: false,
@@ -266,32 +271,71 @@ pub enum RetainedRounds {
     Halves { first: Half, second: Half },
 }
 
+/// The points of one kind of event (DISC§4.5): its own finish scale, and the
+/// points given on the way at a share of the race.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EventScale {
+    pub id: String,
+    /// Shown as written; `None` for a built-in event, named from its length.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The race length the event is (DISC§11): its name when it has none.
+    #[serde(default)]
+    pub race_minutes: Option<u32>,
+    /// Empty: the ruleset's own scale.
+    #[serde(default)]
+    pub points: Vec<f64>,
+    #[serde(default)]
+    pub intermediate: Vec<Intermediate>,
+}
+
+/// Points given to the order of the race at a share of it (24 h: at a
+/// quarter and at half), as the leader crosses the line (DISC§4.5).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Intermediate {
+    pub at_share: f64,
+    pub points: Vec<f64>,
+}
+
 impl Ruleset {
+    /// The event a round runs, if the ruleset knows it.
+    pub fn event(&self, id: Option<&str>) -> Option<&EventScale> {
+        id.and_then(|id| self.events.iter().find(|e| e.id == id))
+    }
+
     /// The points of a race finish: the race `race` (0-based) of a round of
     /// `races` races. A position the scale does not reach scores nothing;
     /// participation comes on top.
-    pub fn finish_points(&self, kind: SessionKind, race: usize, races: usize, position: u32) -> u32 {
+    pub fn finish_points(
+        &self,
+        kind: SessionKind,
+        event: Option<&EventScale>,
+        race: usize,
+        races: usize,
+        position: u32,
+    ) -> f64 {
         let own = (races > 1)
             .then(|| self.points_by_race.get(race))
             .flatten()
             .filter(|s| !s.is_empty());
+        let event = event.map(|e| &e.points).filter(|s| !s.is_empty());
         let scale = if kind == SessionKind::SprintRace && !self.sprint_points.is_empty() {
             &self.sprint_points
         } else {
-            own.unwrap_or(&self.points)
+            event.or(own).unwrap_or(&self.points)
         };
         let placed = position
             .checked_sub(1)
             .and_then(|i| scale.get(i as usize))
             .copied()
-            .unwrap_or(0);
-        placed + self.participation_points
+            .unwrap_or(0.0);
+        placed + f64::from(self.participation_points)
     }
 
     /// The positions that score, for display: the scale up to its last
     /// non-zero value (CHAMP§9.2 — the screen stops there).
     pub fn scoring_positions(&self) -> usize {
-        self.points.iter().rposition(|p| *p > 0).map_or(0, |i| i + 1)
+        self.points.iter().rposition(|p| *p > 0.0).map_or(0, |i| i + 1)
     }
 
     /// The retained results on a calendar of `rounds` rounds: the real rule
@@ -357,7 +401,7 @@ pub fn builtin_for(discipline: &str, year: u16) -> Option<Ruleset> {
 mod tests {
     use super::*;
 
-    fn scale(points: &[u32]) -> Ruleset {
+    fn scale(points: &[f64]) -> Ruleset {
         Ruleset {
             points: points.to_vec(),
             ..Ruleset::default()
@@ -368,12 +412,16 @@ mod tests {
     /// scale is never normalised.
     #[test]
     fn a_short_scale_gives_nothing_after_it() {
-        let r = scale(&[9, 6, 4, 3, 2, 1]);
-        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 1), 9);
-        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 6), 1);
-        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 7), 0, "beyond the scale");
-        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 0), 0, "no position 0");
-        let padded = scale(&[9, 6, 0, 0, 0]);
+        let r = scale(&[9.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
+        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 1), 9.0);
+        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 6), 1.0);
+        assert_eq!(
+            r.finish_points(SessionKind::Race, None, 0, 1, 7),
+            0.0,
+            "beyond the scale"
+        );
+        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 0), 0.0, "no position 0");
+        let padded = scale(&[9.0, 6.0, 0.0, 0.0, 0.0]);
         assert_eq!(padded.points.len(), 5, "trailing zeros are kept");
         assert_eq!(
             padded.scoring_positions(),
@@ -382,16 +430,28 @@ mod tests {
         );
     }
 
+    /// DISC§4.5: a scale saved with whole points by an older version reads
+    /// back the same, and a half point is kept.
+    #[test]
+    fn a_whole_scale_reads_and_a_half_point_is_kept() {
+        let old: Ruleset = serde_json::from_str(r#"{"id":"x","name":"x","points":[10,8,6]}"#).expect("old body");
+        assert_eq!(old.points, [10.0, 8.0, 6.0]);
+        assert_eq!(
+            scale(&[16.5, 12.0]).finish_points(SessionKind::Race, None, 0, 1, 1),
+            16.5
+        );
+    }
+
     /// A sprint uses its own scale when the ruleset has one.
     #[test]
     fn a_sprint_uses_its_own_scale() {
         let gp = builtin_by_id("builtin-gp-2025").expect("built in");
-        assert_eq!(gp.finish_points(SessionKind::SprintRace, 0, 1, 1), 8);
-        assert_eq!(gp.finish_points(SessionKind::Race, 0, 1, 1), 25);
+        assert_eq!(gp.finish_points(SessionKind::SprintRace, None, 0, 1, 1), 8.0);
+        assert_eq!(gp.finish_points(SessionKind::Race, None, 0, 1, 1), 25.0);
         let old = builtin_by_id("builtin-gp-1988").unwrap();
         assert_eq!(
-            old.finish_points(SessionKind::SprintRace, 0, 1, 1),
-            9,
+            old.finish_points(SessionKind::SprintRace, None, 0, 1, 1),
+            9.0,
             "no sprint scale: the race's"
         );
     }

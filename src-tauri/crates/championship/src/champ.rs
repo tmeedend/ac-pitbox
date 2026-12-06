@@ -360,6 +360,7 @@ fn rounds_of(
             format_overridden: false,
             days: Default::default(),
             sessions: format.to_vec(),
+            event: None,
         })
         .collect()
 }

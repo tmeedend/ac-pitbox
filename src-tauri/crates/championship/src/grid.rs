@@ -574,6 +574,7 @@ mod tests {
                 total_ms: 0,
                 dnf: false,
                 laps_led: 0,
+                lap_ends_ms: Vec::new(),
             })
             .collect()
     }
