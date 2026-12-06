@@ -4299,6 +4299,22 @@
       "onTheWay": "At {share} %:",
       "hours": "{n} h",
       "minutes": "{n} min"
+    },
+    "stop": {
+      "count": "Stops",
+      "measure": "Minimum measured",
+      "stationary": "At the stop",
+      "pitLane": "Through the pit lane",
+      "minFor": "Minimum for",
+      "everyone": "Every car",
+      "outside": "Begun outside the window",
+      "shortWithinSecond": "First stop a second short or less",
+      "short": "Short",
+      "none": "Nothing",
+      "seconds": "Time added",
+      "secondsPlusMissing": "Time added plus the time missing",
+      "stopAndGo": "Stop-and-go",
+      "stopAndGoOfMissing": "Stop-and-go of the time missing"
     }
   },
   "linkList": {

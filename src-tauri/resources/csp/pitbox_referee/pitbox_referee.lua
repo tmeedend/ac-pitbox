@@ -8,7 +8,8 @@
 -- lane, the start — and acts on its own where the rule is plain: DRS shut
 -- outside one second, fuel added put back when refuelling is banned, a
 -- drive-through called for speeding in the pit lane or a jump start, an AI
--- called in and held at its mandatory stop. What
+-- called in and held at its mandatory stops, a stop-and-go called for a stop
+-- the rules sanction that way (served in the race, DISC§6.1). What
 -- needs the whole race (the excursions counted, a drive-through never served,
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
@@ -136,8 +137,15 @@ local function stateOf(i, car)
       drsBlocked = false,
       drsLap = -1,
       laneEnteredAt = nil,
+      laneClock = nil,
       boxSince = nil,
-      stopCalled = false,
+      stationary = nil,
+      called = 0,
+      inside = 0,
+      outside = {},
+      judgedOutside = 0,
+      joker = true,
+      stopAndGo = {},
     }
     was[i] = s
   end
@@ -201,6 +209,142 @@ local function watchDrs(i, car, s)
   end
 end
 
+-- The mandatory stops (DISC§6.1). Pit Box judges them on the way back
+-- (`judge_stops` of stewarding.rs); the app judges them the same way during
+-- the race only to call the stop-and-go, which is served in the race. The
+-- stops that count are the first `count` begun in the window, then the
+-- earliest others; the first one short by a second or less takes the lighter
+-- sanction, once.
+local STOP_TOLERANCE_MS = 1000
+
+local function minOf(i)
+  local stop = rules.mandatory_stop
+  local by = stop.min_ms_by_car
+  return (by and by[i + 1]) or stop.min_ms
+end
+
+local function stopAndGo(car, seconds)
+  local s = was[car.index]
+  s.stopAndGo[#s.stopAndGo + 1] = seconds
+  note(car, 'stop_and_go', { seconds = seconds })
+  if not canAct then return end
+  if car.index == 0 then
+    physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
+    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds))
+  else
+    physics.setAIPitStopRequest(car.index, true)
+  end
+end
+
+local function sanction(car, which, shortMs)
+  local missing = math.ceil(shortMs / 1000)
+  local t = which.type
+  if t == 'stop_and_go' then
+    stopAndGo(car, which.seconds)
+  elseif t == 'stop_and_go_of_missing' then
+    if missing > 0 then stopAndGo(car, missing) end
+  elseif t == 'seconds' then
+    tell(car, string.format('Mandatory stop: +%d s at the finish', which.seconds))
+  elseif t == 'seconds_plus_missing' then
+    tell(car, string.format('Mandatory stop: +%d s at the finish', which.seconds + missing))
+  end
+end
+
+local function judgeStop(car, s, made, inside)
+  local stop = rules.mandatory_stop
+  local sanctions = stop.sanctions
+  if not inside then sanction(car, sanctions.outside, 0) end
+  local measured = stop.measure == 'pit_lane' and made.lane_ms or made.stationary_ms
+  local short = minOf(car.index) - measured
+  if short <= 0 then return end
+  if short <= STOP_TOLERANCE_MS and s.joker then
+    s.joker = false
+    sanction(car, sanctions.short_within_second, short)
+  else
+    sanction(car, sanctions.short, short)
+  end
+end
+
+-- The window closed: the stops begun outside it make up for the ones missing.
+local function judgeOutside(car, s)
+  local made = math.max(0, math.min((rules.mandatory_stop.count or 1) - s.inside, #s.outside))
+  for k = 1, made do
+    judgeStop(car, s, s.outside[k], false)
+  end
+  s.judgedOutside = made
+end
+
+local function watchStop(i, car, s)
+  local stop = rules.mandatory_stop
+  local count = stop.count or 1
+  local t = sinceStart()
+  if not t then return end
+  -- Stop k is called at its share of the window: the player told, an AI
+  -- called in if it has not made it yet.
+  if s.called < count and t >= stop.from_ms + s.called * (stop.to_ms - stop.from_ms) / count then
+    s.called = s.called + 1
+    if car.index == 0 then
+      if s.called == 1 then
+        tell(car, string.format('Mandatory stop: window open, %d stop(s)', count))
+      end
+    elseif canAct and s.inside < s.called then
+      physics.setAIPitStopRequest(i, true)
+    end
+  end
+  if car.isInPitlane and not s.inPitlane then
+    s.laneEnteredAt, s.laneClock, s.stationary = t, sim.currentSessionTime, nil
+  end
+  if car.isInPit and not s.inPit then
+    s.boxSince = sim.currentSessionTime
+    if car.index ~= 0 and canAct then
+      local hold = s.stopAndGo[1]
+      if not hold then
+        -- Measured through the pit lane: the way out takes about as long as
+        -- the way in did.
+        local lane = stop.measure == 'pit_lane' and 2 * (sim.currentSessionTime - (s.laneClock or 0)) or 0
+        hold = math.max(0, minOf(i) - lane) / 1000
+      end
+      if hold > 0 then physics.setAIStopCounter(i, hold + 0.5) end
+    end
+  elseif s.inPit and not car.isInPit and s.boxSince then
+    s.stationary = (s.stationary or 0) + sim.currentSessionTime - s.boxSince
+    s.boxSince = nil
+  end
+  -- A stop is noted on the way out of the pit lane, once it is measured
+  -- through it; a stop long enough serves the first stop-and-go waiting.
+  if s.inPitlane and not car.isInPitlane and s.stationary then
+    local made = {
+      from_start_ms = math.max(0, math.floor(s.laneEnteredAt or t)),
+      stationary_ms = math.floor(s.stationary),
+      lane_ms = math.floor(sim.currentSessionTime - (s.laneClock or sim.currentSessionTime)),
+      serving = false,
+    }
+    s.stationary = nil
+    if s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
+      table.remove(s.stopAndGo, 1)
+      made.serving = true
+      note(car, 'stop', made)
+      note(car, 'stop_and_go_served', {})
+      return
+    end
+    note(car, 'stop', made)
+    local inside = made.from_start_ms >= stop.from_ms and made.from_start_ms < stop.to_ms
+    if inside and s.inside < count then
+      s.inside = s.inside + 1
+      judgeStop(car, s, made, true)
+    elseif not inside then
+      if windowClosed then
+        if s.inside + s.judgedOutside < count then
+          s.judgedOutside = s.judgedOutside + 1
+          judgeStop(car, s, made, false)
+        end
+      else
+        s.outside[#s.outside + 1] = made
+      end
+    end
+  end
+end
+
 local function watch(i)
   local car = ac.getCar(i)
   if not car or not car.isConnected then return end
@@ -258,31 +402,7 @@ local function watch(i)
   end
   s.collided = car.collidedWith
 
-  -- The mandatory stop (DISC§10.2): when its window opens, the player is
-  -- told and an AI called in; an AI at its stop is held there long enough.
-  -- Each stop is noted with its pit-lane entry and its time at the stop:
-  -- Pit Box judges them on the way back.
-  local stop = race and rules.mandatory_stop
-  local t = sinceStart()
-  if stop and t and t >= stop.from_ms and not s.stopCalled then
-    s.stopCalled = true
-    if car.index == 0 then
-      tell(car, string.format('Mandatory stop: window open, stay at least %d s', math.floor(stop.min_ms / 1000)))
-    elseif canAct then
-      physics.setAIPitStopRequest(i, true)
-    end
-  end
-  if stop and car.isInPitlane and not s.inPitlane then s.laneEnteredAt = t end
-  if stop and car.isInPit and not s.inPit then
-    s.boxSince = sim.currentSessionTime
-    if car.index ~= 0 and canAct then physics.setAIStopCounter(i, stop.min_ms / 1000 + 0.5) end
-  elseif stop and s.inPit and not car.isInPit and s.boxSince then
-    note(car, 'stop', {
-      from_start_ms = math.max(0, math.floor(s.laneEnteredAt or t or 0)),
-      stationary_ms = math.floor(sim.currentSessionTime - s.boxSince),
-    })
-    s.boxSince = nil
-  end
+  if race and rules.mandatory_stop then watchStop(i, car, s) end
 
   -- A pit stop: what the car had when it stopped, and when it left. Fuel
   -- added where refuelling is banned is put back.
@@ -338,6 +458,9 @@ function script.update(dt)
   if stop and not windowClosed and (sinceStart() or 0) >= stop.to_ms then
     note(ac.getCar(0), 'stop_window_closed', {})
     windowClosed = true
+    for i, s in pairs(was) do
+      judgeOutside(ac.getCar(i), s)
+    end
   end
   if not wetNoted and isWet() then
     note(ac.getCar(0), 'wet', {})

@@ -11,6 +11,7 @@
   import Switch from "$lib/components/ui/Switch.svelte";
   import ClassesEditor from "./ClassesEditor.svelte";
   import EventsEditor from "./EventsEditor.svelte";
+  import StopParams from "./StopParams.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
 
@@ -255,15 +256,7 @@
             </div>
           </div>
         {:else if ruleset.judged[k] && k === "mandatory_stop"}
-          <div class="params">
-            {#each [{ k: "stop_from_minute", l: t("championship.ruleset.stopFrom"), v: 20, max: 600 }, { k: "stop_to_minute", l: t("championship.ruleset.stopTo"), v: 30, max: 600 }, { k: "stop_min_seconds", l: t("championship.ruleset.stopMinSeconds"), v: 60, max: 600 }] as f (f.k)}
-              {@const key = f.k as "stop_from_minute" | "stop_to_minute" | "stop_min_seconds"}
-              <div class="num">
-                <span class="lbl">{f.l}</span>
-                <NumberStepper value={params[key] ?? f.v} min={0} max={f.max} onchange={(n: number) => setParam(key, n)} />
-              </div>
-            {/each}
-          </div>
+          <div class="stop"><StopParams {ruleset} {params} {setParam} /></div>
         {/if}
       </div>
     {/each}
@@ -310,6 +303,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+    margin: 4px 0 0 44px;
+  }
+  .stop {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: 4px 0 0 44px;
   }
 </style>

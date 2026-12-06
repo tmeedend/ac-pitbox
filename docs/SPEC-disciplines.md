@@ -258,13 +258,20 @@ Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
   appelée au stand et retenue le temps voulu. Il ne devient du temps ajouté
   que s'il n'est pas servi avant la fin : le temps d'un drive-through non
   servi (20 s) plus sa durée. Une sanction que le règlement réel donne en
-  temps ajouté reste du temps ajouté. **Aucun arrêt disqualifie**, partout :
+  temps ajouté reste du temps ajouté. Un arrêt qui sert un stop-and-go ne
+  compte pas comme arrêt obligatoire. **Aucun arrêt disqualifie**, partout :
   le règlement réel ne le dit pas, et c'est la seule sanction qui ne laisse
   aucun avantage.
 
+**Les arrêts qui comptent** sont les premiers commencés dans la fenêtre,
+puis, s'il en manque, les plus tôt commencés hors d'elle ; ils se jugent dans
+cet ordre, et la sanction d'un arrêt court d'une seconde au plus ne sert
+qu'une fois par course — les suivants prennent celle d'un arrêt court.
+
 Les fenêtres et durées suivent **la part de la course jouée**, comme les
-points intermédiaires. Une IA est appelée au stand à l'ouverture de la
-fenêtre et retenue le temps minimal ; le joueur est averti. Un équipage d'un
+points intermédiaires. Une IA est appelée au stand pour chaque arrêt à sa part de la
+fenêtre (le premier à son ouverture) et retenue le temps minimal ; le joueur
+est averti. Un équipage d'un
 seul pilote fait, à la place du changement de pilote, un arrêt d'une durée
 minimale, comme le pilote seul du règlement réel.
 

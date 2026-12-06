@@ -272,7 +272,36 @@ export interface JudgedParams {
   stop_from_minute?: number | null;
   stop_to_minute?: number | null;
   stop_min_seconds?: number | null;
+  stop_count?: number | null;
+  stop_measure?: StopMeasure | null;
+  /** The minimum holds for this driver category only (GT: Bronze). */
+  stop_min_category?: string | null;
+  stop_sanctions?: StopSanctions | null;
 }
+
+/** What the minimum of a mandatory stop measures (DISC§6.1). */
+export type StopMeasure = "stationary" | "pit_lane";
+
+/** One sanction of the mandatory stop, as the real regulations give it. */
+export type StopSanction =
+  | { type: "none" }
+  | { type: "seconds"; seconds: number }
+  | { type: "seconds_plus_missing"; seconds: number }
+  | { type: "stop_and_go"; seconds: number }
+  | { type: "stop_and_go_of_missing" };
+
+export interface StopSanctions {
+  outside: StopSanction;
+  short_within_second: StopSanction;
+  short: StopSanction;
+}
+
+/** The one-make cup's, the default when a ruleset sets none (DISC§10.2). */
+export const CUP_STOP_SANCTIONS: StopSanctions = {
+  outside: { type: "seconds", seconds: 5 },
+  short_within_second: { type: "seconds", seconds: 1 },
+  short: { type: "seconds", seconds: 20 },
+};
 
 export interface Ruleset {
   id: string;

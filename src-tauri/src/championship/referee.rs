@@ -109,13 +109,25 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
         return;
     };
+    let mut sanctions = stewarding::sanctions(&ruleset.judged, ruleset.season);
+    if let (Some(stop), Some(only)) = (
+        sanctions.mandatory_stop.as_mut(),
+        ruleset.judged.params.stop_min_category.as_deref(),
+    ) {
+        let categories: Vec<Option<&str>> = detail
+            .entries
+            .iter()
+            .map(|id| champ.entries.iter().find(|e| &e.id == id)?.category.as_deref())
+            .collect();
+        stop.only_for(only, &categories);
+    }
     let job = Job {
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
         first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
-        sanctions: stewarding::sanctions(&ruleset.judged, ruleset.season),
+        sanctions,
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");

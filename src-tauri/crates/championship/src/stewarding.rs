@@ -45,22 +45,100 @@ pub struct Drs {
     pub from_lap: u32,
 }
 
-/// The mandatory stop (DISC§10.2): its window, in milliseconds of race from
-/// the start, and the least time at the stop.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// The mandatory stops (DISC§6.1): their window, in milliseconds of race from
+/// the start, how many, the least time each takes and the sanctions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MandatoryStop {
     pub from_ms: u64,
     pub to_ms: u64,
     pub min_ms: u64,
+    #[serde(default = "one")]
+    pub count: u32,
+    #[serde(default)]
+    pub measure: StopMeasure,
+    /// The minimum of each car by its index in the game, when it is not the
+    /// same for all (a category's, DISC§6.1); empty: `min_ms` for every car.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub min_ms_by_car: Vec<u64>,
+    #[serde(default)]
+    pub sanctions: StopSanctions,
 }
 
-/// A stop this much short or less costs `STOP_SHORT_SECONDS`, more costs
-/// `STOP_TOO_SHORT_SECONDS`; one begun outside the window
-/// `STOP_OUTSIDE_SECONDS` (the one sourced regulation, DISC§10.2).
+fn one() -> u32 {
+    1
+}
+
+impl MandatoryStop {
+    /// The least time car `car` takes at a mandatory stop.
+    pub fn min_of(&self, car: usize) -> u64 {
+        self.min_ms_by_car.get(car).copied().unwrap_or(self.min_ms)
+    }
+
+    /// The minimum held by one driver category only (GT: Bronze): the
+    /// others' is none. `categories`: each car's, by its index in the game.
+    pub fn only_for(&mut self, category: &str, categories: &[Option<&str>]) {
+        self.min_ms_by_car = categories
+            .iter()
+            .map(|c| if *c == Some(category) { self.min_ms } else { 0 })
+            .collect();
+    }
+}
+
+/// What the minimum of a mandatory stop measures (DISC§6.1).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StopMeasure {
+    /// The time stationary at the stop.
+    #[default]
+    Stationary,
+    /// From the pit-lane entry to its exit.
+    PitLane,
+}
+
+/// One sanction of the mandatory stop, as the real regulations give it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum StopSanction {
+    None,
+    Seconds {
+        seconds: u32,
+    },
+    /// Seconds, plus the time missing at the stop.
+    SecondsPlusMissing {
+        seconds: u32,
+    },
+    /// Served in the race; unserved, a drive-through's time plus its length.
+    StopAndGo {
+        seconds: u32,
+    },
+    /// A stop-and-go of the time missing at the stop.
+    StopAndGoOfMissing,
+}
+
+/// The sanctions of the mandatory stop (DISC§6.1). The default is the one-make
+/// cup's, the one sourced regulation it has (DISC§10.2): 5 s begun outside
+/// the window, 1 s a second short or less, 20 s more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StopSanctions {
+    /// A counted stop begun outside the window.
+    pub outside: StopSanction,
+    /// The first counted stop of the race short by a second or less; the
+    /// later ones take `short` (GT: a joker, once).
+    pub short_within_second: StopSanction,
+    pub short: StopSanction,
+}
+
+impl Default for StopSanctions {
+    fn default() -> Self {
+        Self {
+            outside: StopSanction::Seconds { seconds: 5 },
+            short_within_second: StopSanction::Seconds { seconds: 1 },
+            short: StopSanction::Seconds { seconds: 20 },
+        }
+    }
+}
+
 const STOP_TOLERANCE_MS: u64 = 1000;
-const STOP_SHORT_SECONDS: u32 = 1;
-const STOP_TOO_SHORT_SECONDS: u32 = 20;
-const STOP_OUTSIDE_SECONDS: u32 = 5;
 
 /// What the app enforces, with the season's numbers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,6 +193,10 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
                 from_ms: minutes(p.stop_from_minute.unwrap_or(20)),
                 to_ms: minutes(p.stop_to_minute.unwrap_or(30)),
                 min_ms: u64::from(p.stop_min_seconds.unwrap_or(60)) * 1000,
+                count: p.stop_count.unwrap_or(1).max(1),
+                measure: p.stop_measure.unwrap_or_default(),
+                min_ms_by_car: Vec::new(),
+                sanctions: p.stop_sanctions.unwrap_or_default(),
             }
         }),
     }
@@ -189,13 +271,25 @@ pub enum Fact {
     /// The track got wet: the compound rule no longer holds.
     Wet,
     /// A stop under the mandatory-stop rule: when the car entered the pit
-    /// lane, from the race's start, and how long it stayed at its stop.
+    /// lane, from the race's start, how long it stayed at its stop and in the
+    /// pit lane. A stop that served a stop-and-go is not a mandatory stop.
     Stop {
         #[serde(default)]
         from_start_ms: u64,
         #[serde(default)]
         stationary_ms: u64,
+        #[serde(default)]
+        lane_ms: u64,
+        #[serde(default)]
+        serving: bool,
     },
+    /// A stop-and-go called in the race (DISC§6.1).
+    StopAndGo {
+        #[serde(default)]
+        seconds: u32,
+    },
+    /// A stop-and-go served: a stop at least its length.
+    StopAndGoServed,
     /// The mandatory-stop window has closed in this race: a car that has
     /// not stopped by the finish is judged.
     StopWindowClosed,
@@ -260,7 +354,8 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         refuelled: bool,
         changed_tyres: bool,
         /// The stops under the mandatory-stop rule, in order.
-        stops: Vec<(u64, u64)>,
+        stops: Vec<StopMade>,
+        stop_and_go_served: u32,
     }
     let closed: BTreeSet<usize> = events
         .iter()
@@ -300,7 +395,14 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             Fact::Stop {
                 from_start_ms,
                 stationary_ms,
-            } => t.stops.push((*from_start_ms, *stationary_ms)),
+                lane_ms,
+                serving: false,
+            } => t.stops.push(StopMade {
+                from_ms: *from_start_ms,
+                stationary_ms: *stationary_ms,
+                lane_ms: *lane_ms,
+            }),
+            Fact::StopAndGoServed => t.stop_and_go_served += 1,
             _ => {}
         }
     }
@@ -365,44 +467,96 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         {
             verdict(PenaltyKind::Disqualified, Rule::TwoDryCompounds);
         }
-        if let Some(rule) = sanctions.mandatory_stop.filter(|_| t.started) {
-            for kind in stop_sanctions(&rule, &t.stops, closed.contains(&game_session)) {
+        if let Some(rule) = sanctions.mandatory_stop.as_ref().filter(|_| t.started) {
+            let judged = judge_stops(rule, rule.min_of(car), &t.stops, closed.contains(&game_session));
+            for kind in judged.penalties {
                 verdict(kind, Rule::MandatoryStop);
+            }
+            // A stop-and-go not served by the finish: a drive-through's time
+            // plus its length (DISC§6.1), the last ones called first unserved.
+            let served = t.stop_and_go_served as usize;
+            for seconds in judged.stop_and_go.iter().skip(served) {
+                verdict(
+                    PenaltyKind::TimeAdded {
+                        seconds: DRIVE_THROUGH_SECONDS + seconds,
+                    },
+                    Rule::MandatoryStop,
+                );
             }
         }
     }
     out
 }
 
-/// The sanctions of one car's race under the mandatory stop (DISC§10.2):
-/// the stop that counts is the first begun in the window, else the first.
-/// No stop at all, once the window has closed, disqualifies.
-fn stop_sanctions(rule: &MandatoryStop, stops: &[(u64, u64)], window_closed: bool) -> Vec<PenaltyKind> {
-    let inside = |from: u64| (rule.from_ms..rule.to_ms).contains(&from);
-    let Some(&(from, stationary)) = stops.iter().find(|(f, _)| inside(*f)).or(stops.first()) else {
-        return if window_closed {
-            vec![PenaltyKind::Disqualified]
-        } else {
-            Vec::new()
-        };
-    };
-    let mut out = Vec::new();
-    if !inside(from) {
-        out.push(PenaltyKind::TimeAdded {
-            seconds: STOP_OUTSIDE_SECONDS,
-        });
+/// One stop a car made, as the app noted it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StopMade {
+    pub from_ms: u64,
+    pub stationary_ms: u64,
+    pub lane_ms: u64,
+}
+
+/// What one car's race owes under the mandatory stop.
+#[derive(Debug, Default, PartialEq)]
+pub struct JudgedStops {
+    /// Time added, or a disqualification, on the way back.
+    pub penalties: Vec<PenaltyKind>,
+    /// The stop-and-go called, by length in seconds, in the order the app
+    /// calls them (`pitbox_referee.lua` holds the same order).
+    pub stop_and_go: Vec<u32>,
+}
+
+/// The sanctions of one car's race under the mandatory stop (DISC§6.1). The
+/// stops that count are the first `count` begun in the window, then, short
+/// of that, the earliest others, judged in that order. A stop missing once
+/// the window has closed disqualifies, once.
+pub fn judge_stops(rule: &MandatoryStop, min_ms: u64, stops: &[StopMade], window_closed: bool) -> JudgedStops {
+    let inside = |s: &StopMade| (rule.from_ms..rule.to_ms).contains(&s.from_ms);
+    let count = rule.count as usize;
+    let mut counted: Vec<&StopMade> = stops.iter().filter(|s| inside(s)).take(count).collect();
+    let missing = count - counted.len();
+    counted.extend(stops.iter().filter(|s| !inside(s)).take(missing));
+    let mut out = JudgedStops::default();
+    if counted.len() < count && window_closed {
+        out.penalties.push(PenaltyKind::Disqualified);
     }
-    let short = rule.min_ms.saturating_sub(stationary);
-    if short > 0 {
-        out.push(PenaltyKind::TimeAdded {
-            seconds: if short <= STOP_TOLERANCE_MS {
-                STOP_SHORT_SECONDS
-            } else {
-                STOP_TOO_SHORT_SECONDS
-            },
-        });
+    let mut joker = true;
+    for s in counted {
+        if !inside(s) {
+            apply(rule.sanctions.outside, 0, &mut out);
+        }
+        let measured = match rule.measure {
+            StopMeasure::Stationary => s.stationary_ms,
+            StopMeasure::PitLane => s.lane_ms,
+        };
+        let short = min_ms.saturating_sub(measured);
+        if short == 0 {
+            continue;
+        }
+        let sanction = if short <= STOP_TOLERANCE_MS && joker {
+            joker = false;
+            rule.sanctions.short_within_second
+        } else {
+            rule.sanctions.short
+        };
+        apply(sanction, short, &mut out);
     }
     out
+}
+
+/// A sanction of the mandatory stop, `short_ms` missing at the stop.
+fn apply(sanction: StopSanction, short_ms: u64, out: &mut JudgedStops) {
+    let missing = short_ms.div_ceil(1000) as u32;
+    match sanction {
+        StopSanction::None => {}
+        StopSanction::Seconds { seconds } => out.penalties.push(PenaltyKind::TimeAdded { seconds }),
+        StopSanction::SecondsPlusMissing { seconds } => out.penalties.push(PenaltyKind::TimeAdded {
+            seconds: seconds + missing,
+        }),
+        StopSanction::StopAndGo { seconds } => out.stop_and_go.push(seconds),
+        StopSanction::StopAndGoOfMissing if missing > 0 => out.stop_and_go.push(missing),
+        StopSanction::StopAndGoOfMissing => {}
+    }
 }
 
 fn first_drive_through_rule(events: &[Event], car: usize, session: usize) -> Rule {
@@ -631,7 +785,7 @@ mod tests {
             },
             None,
         );
-        let rule = s.mandatory_stop.expect("judged");
+        let rule = s.mandatory_stop.clone().expect("judged");
         assert_eq!((rule.from_ms, rule.to_ms, rule.min_ms), (1_200_000, 1_800_000, 60_000));
         let started = |car| at(car, 2, Fact::RaceStart { compound: 1 });
         let stop = |car, minute: u64, seconds: u64| {
@@ -641,6 +795,8 @@ mod tests {
                 Fact::Stop {
                     from_start_ms: minute * 60_000,
                     stationary_ms: seconds * 1000,
+                    lane_ms: 0,
+                    serving: false,
                 },
             )
         };
@@ -664,6 +820,123 @@ mod tests {
         assert!(
             judge(&s, &WEEKEND, &short_race).is_empty(),
             "a race over before the window closed asks no stop"
+        );
+    }
+
+    /// DISC§6.1, the GT's rules: measured through the pit lane, a minimum
+    /// for some cars only, the first second missing forgiven once, ten
+    /// seconds plus the time missing beyond; a stop begun outside the window
+    /// calls a stop-and-go, which costs a drive-through's time plus its length
+    /// only when not served; a stop-and-go of the time missing.
+    #[test]
+    fn the_shared_mandatory_stop_takes_the_rulesets_sanctions() {
+        let mut s = sanctions(
+            &Judged {
+                mandatory_stop: true,
+                params: crate::ruleset::JudgedParams {
+                    stop_from_minute: Some(25),
+                    stop_to_minute: Some(35),
+                    stop_min_seconds: Some(80),
+                    stop_measure: Some(StopMeasure::PitLane),
+                    stop_sanctions: Some(StopSanctions {
+                        outside: StopSanction::StopAndGo { seconds: 0 },
+                        short_within_second: StopSanction::None,
+                        short: StopSanction::SecondsPlusMissing { seconds: 10 },
+                    }),
+                    ..Default::default()
+                },
+                ..Judged::default()
+            },
+            None,
+        );
+        let bronze = Some("bronze");
+        s.mandatory_stop
+            .as_mut()
+            .expect("judged")
+            .only_for("bronze", &[None, bronze, bronze, Some("pro"), None]);
+        let rule = s.mandatory_stop.clone().expect("judged");
+        let started = |car| at(car, 2, Fact::RaceStart { compound: 1 });
+        let stop = |car, minute: u64, lane_s: f64| {
+            at(
+                car,
+                2,
+                Fact::Stop {
+                    from_start_ms: minute * 60_000,
+                    stationary_ms: 30_000,
+                    lane_ms: (lane_s * 1000.0) as u64,
+                    serving: false,
+                },
+            )
+        };
+        let mut events: Vec<Event> = (0..5).map(started).collect();
+        events.extend([
+            stop(0, 26, 40.0),
+            stop(1, 26, 79.5),
+            stop(2, 26, 70.0),
+            stop(3, 20, 40.0),
+            at(3, 2, Fact::StopAndGoServed),
+            stop(4, 20, 40.0),
+            at(0, 2, Fact::StopWindowClosed),
+        ]);
+        let v = judge(&s, &WEEKEND, &events);
+        let of = |car| v.iter().filter(|x| x.car == car).map(|x| x.kind).collect::<Vec<_>>();
+        assert!(of(0).is_empty(), "no minimum for this car");
+        assert!(of(1).is_empty(), "half a second short, forgiven once");
+        assert_eq!(
+            of(2),
+            [PenaltyKind::TimeAdded { seconds: 20 }],
+            "10 s plus the 10 s missing"
+        );
+        assert!(of(3).is_empty(), "outside the window, the stop-and-go served");
+        assert_eq!(
+            of(4),
+            [PenaltyKind::TimeAdded { seconds: 20 }],
+            "not served: a drive-through's time"
+        );
+
+        let missing = MandatoryStop {
+            sanctions: StopSanctions {
+                outside: StopSanction::StopAndGoOfMissing,
+                short_within_second: StopSanction::StopAndGoOfMissing,
+                short: StopSanction::StopAndGoOfMissing,
+            },
+            count: 2,
+            ..rule.clone()
+        };
+        let made = [StopMade {
+            from_ms: 26 * 60_000,
+            stationary_ms: 0,
+            lane_ms: 50_000,
+        }];
+        let judged = judge_stops(&missing, 80_000, &made, true);
+        assert_eq!(judged.stop_and_go, [30], "a stop-and-go of the 30 s missing");
+        assert_eq!(
+            judged.penalties,
+            [PenaltyKind::Disqualified],
+            "the second stop never made"
+        );
+    }
+
+    /// A job and a stop written before DISC§6.1 read back as the cup's rule:
+    /// one stop, measured at the stop, the cup's sanctions.
+    #[test]
+    fn an_older_mandatory_stop_reads_as_the_cups() {
+        let stop: MandatoryStop =
+            serde_json::from_str(r#"{"from_ms":1200000,"to_ms":1800000,"min_ms":60000}"#).expect("older job");
+        assert_eq!(stop.count, 1);
+        assert_eq!(stop.measure, StopMeasure::Stationary);
+        assert_eq!(stop.sanctions, StopSanctions::default());
+        assert_eq!(stop.min_of(3), 60_000, "the same minimum for every car");
+        let e: Event =
+            serde_json::from_str(r#"{"car":0,"kind":"stop","from_start_ms":5,"stationary_ms":7}"#).expect("older stop");
+        assert_eq!(
+            e.fact,
+            Fact::Stop {
+                from_start_ms: 5,
+                stationary_ms: 7,
+                lane_ms: 0,
+                serving: false
+            }
         );
     }
 

@@ -260,12 +260,19 @@ fn draft_schema() -> Value {
             "sprint_km": { "type": "integer" },
             "tyre_blankets": { "type": "boolean" }
         }, "required": ["format", "grid"] });
+    let sanction = json!({ "type": "object", "description": "type: none, seconds (time added), seconds_plus_missing (plus the time missing at the stop), stop_and_go (served in the race; unserved, 20 s plus its length), stop_and_go_of_missing.", "properties": {
+        "type": { "enum": ["none", "seconds", "seconds_plus_missing", "stop_and_go", "stop_and_go_of_missing"] },
+        "seconds": { "type": "integer" }
+    }, "required": ["type"] });
+    let stop_sanctions = json!({ "type": "object", "description": "The real regulations' sanctions of the mandatory stop. Usual (one-make cup): 5 s outside, 1 s a second short or less, 20 s short.", "properties": {
+        "outside": sanction, "short_within_second": sanction, "short": sanction
+    }, "required": ["outside", "short_within_second", "short"] });
     let judged = json!({ "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
         "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
         "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
         "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
         "pit_lane_speed": { "type": "boolean" },
-        "mandatory_stop": { "type": "boolean", "description": "One pit stop in a window of the race, of a minimum length: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window, disqualified without one." },
+        "mandatory_stop": { "type": "boolean", "description": "Pit stops in a window of the race, of a minimum length, sanctioned as params.stop_sanctions say (usual: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window); disqualified without one." },
         "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
             "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
             "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
@@ -274,7 +281,11 @@ fn draft_schema() -> Value {
             "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
             "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
             "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
-            "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." }
+            "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." },
+            "stop_count": { "type": "integer", "description": "How many mandatory stops. Usual: 1." },
+            "stop_measure": { "enum": ["stationary", "pit_lane"], "description": "What the minimum measures: the time at the stop (usual) or from pit-lane entry to exit." },
+            "stop_min_category": { "type": "string", "description": "The minimum holds for this driver category only (GT: Bronze)." },
+            "stop_sanctions": stop_sanctions
         }}
     }});
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.

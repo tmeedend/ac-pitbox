@@ -77,7 +77,7 @@ pub struct Judged {
     pub two_dry_compounds: bool,
     pub drs_one_second: bool,
     pub pit_lane_speed: bool,
-    /// One stop in a window of the race, of a minimum length (DISC§10.2).
+    /// Stops in a window of the race, of a minimum length (DISC§6.1).
     pub mandatory_stop: bool,
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
@@ -104,6 +104,16 @@ pub struct JudgedParams {
     pub stop_to_minute: Option<u32>,
     /// Mandatory stop: the seconds the car stays at its stop, at least.
     pub stop_min_seconds: Option<u32>,
+    /// Mandatory stop: how many (DISC§6.1); one when unset.
+    pub stop_count: Option<u32>,
+    /// Mandatory stop: what the minimum measures; the time at the stop when unset.
+    pub stop_measure: Option<crate::stewarding::StopMeasure>,
+    /// Mandatory stop: the minimum holds for this driver category only (GT:
+    /// Bronze); for every car when unset.
+    pub stop_min_category: Option<String>,
+    /// Mandatory stop: the sanctions of the real regulations; the one-make
+    /// cup's when unset (DISC§10.2).
+    pub stop_sanctions: Option<crate::stewarding::StopSanctions>,
 }
 
 fn one() -> u32 {

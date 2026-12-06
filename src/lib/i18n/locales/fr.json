@@ -4299,6 +4299,22 @@
       "onTheWay": "À {share} % :",
       "hours": "{n} h",
       "minutes": "{n} min"
+    },
+    "stop": {
+      "count": "Arrêts",
+      "measure": "Minimum mesuré",
+      "stationary": "À l'arrêt",
+      "pitLane": "Dans la voie des stands",
+      "minFor": "Minimum pour",
+      "everyone": "Toutes les voitures",
+      "outside": "Commencé hors de la fenêtre",
+      "shortWithinSecond": "Premier arrêt court d'une seconde au plus",
+      "short": "Trop court",
+      "none": "Rien",
+      "seconds": "Temps ajouté",
+      "secondsPlusMissing": "Temps ajouté plus le temps manquant",
+      "stopAndGo": "Stop-and-go",
+      "stopAndGoOfMissing": "Stop-and-go du temps manquant"
     }
   },
   "linkList": {

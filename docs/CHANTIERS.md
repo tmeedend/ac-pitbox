@@ -97,8 +97,17 @@ de reprendre. En cas d'écart, la spec fait foi.
       écran de Pit Box ne montre la grille d'une manche. Lot 2 fait : les
       demi-points (points en décimaux partout), les barèmes par épreuve
       choisis par la manche, les points intermédiaires lus dans les temps de
-      passage de chaque tour (gardés avec le résultat). **Reste** le code
-      des lots suivants. À vérifier
+      passage de chaque tour (gardés avec le résultat). Lot 3 fait :
+      l'arrêt obligatoire commun (nombre d'arrêts, mesure à l'arrêt ou dans
+      la voie, minimum pour une catégorie seulement, sanctions du règlement
+      réel ; le stop-and-go appelé en course par l'app, servi au stand, sinon
+      20 s plus sa durée au retour). Pit Box juge au retour ; l'app refait
+      le même jugement en course pour appeler le stop-and-go, dans le même
+      ordre (le joker d'une seconde dépend de cet ordre). CSP n'a pas de
+      pénalité stop-and-go : le joueur est averti et reçoit un passage
+      obligatoire au stand, l'IA est appelée et retenue. Pas encore : les
+      fenêtres et durées à la part de la course jouée (lot 6, quand la durée
+      de course sera connue). **Reste** le code des lots suivants. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon
