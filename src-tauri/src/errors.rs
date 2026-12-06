@@ -68,6 +68,9 @@ pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";
 pub const SHARE_NOT_A_PITBOX: &str = "errors.shareNotAPitbox";
 pub const SHARE_TOO_NEW: &str = "errors.shareTooNew";
 pub const SHARE_RULESET_NOT_EXPORTABLE: &str = "errors.shareRulesetNotExportable";
+/// Not an item this machine can hand over: a Pure plan, a preset of Content
+/// Manager's, a mod protected or without its files (PITBOX§5).
+pub const SHARE_NOT_EXPORTABLE: &str = "errors.shareNotExportable";
 // The real weather of a past day (CHAMP§5.5): the round has no reading of it
 // (or one with no condition at all); its date is not a date (`YYYY-MM-DD`);
 // the day is not over yet, or before the archive begins (1940); the track has

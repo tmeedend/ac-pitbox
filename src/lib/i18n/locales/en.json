@@ -2027,7 +2027,8 @@
     "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log.",
     "shareNotAPitbox": "This file is not a Pit Box file.",
     "shareTooNew": "This file comes from a newer Pit Box. Update Pit Box to import it.",
-    "shareRulesetNotExportable": "Only your own rulesets can be exported."
+    "shareRulesetNotExportable": "Only your own rulesets can be exported.",
+    "shareNotExportable": "This can’t be exported."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -4375,12 +4376,32 @@
       "championship": "Championship",
       "ruleset": "Ruleset",
       "weatherPlan": "Weather plan",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "library": "Library",
+      "rules": "Classification rules",
+      "grid": "Saved grid",
+      "session": "Saved session",
+      "profile": "Profile",
+      "thumbPreset": "Thumbnail preset",
+      "car": "Car",
+      "track": "Track"
     },
     "outcome": {
       "added": "added",
       "alreadyHere": "already here",
-      "copied": "added as a copy"
-    }
+      "copied": "added as a copy",
+      "merged": "merged with yours"
+    },
+    "carries": "Carries {count} mod(s), imported if the library lacks them.",
+    "modsWaiting": "Another import was running: the mods of this file were not imported. Import the file again once it is over.",
+    "carryTitle": "Mods that can travel with it",
+    "carry": {
+      "protected": "protected",
+      "noFiles": "no files",
+      "notHere": "not in the library"
+    },
+    "rights": "I may share these mods: their authors allow it.",
+    "exporting": "Exporting…",
+    "saveFirst": "Save the changes first"
   }
 }

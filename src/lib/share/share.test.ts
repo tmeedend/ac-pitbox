@@ -26,6 +26,25 @@ describe("requiredMods", () => {
       exported_at: "",
       items: [item(["a", "b"], ["spa"]), item(["a"], ["spa", "monza"]), { ...item([], []), requires: {} }],
     };
-    expect(requiredMods(manifest)).toEqual({ cars: 2, tracks: 2 });
+    expect(requiredMods(manifest)).toEqual({ cars: 2, tracks: 2, carried: 0 });
+  });
+  it("leaves out the mods the file carries, and counts them apart", () => {
+    const manifest: Manifest = {
+      format: 1,
+      app_version: "1",
+      exported_at: "",
+      items: [
+        {
+          kind: "grid",
+          id: "g",
+          name: "g",
+          version: 1,
+          path: "items/grid-g/",
+          requires: { cars: [{ id: "a" }, { id: "b" }] },
+        },
+        { kind: "car", id: "a", name: "A", version: 1, path: "items/car-a/", requires: {} },
+      ],
+    };
+    expect(requiredMods(manifest)).toEqual({ cars: 1, tracks: 0, carried: 1 });
   });
 });

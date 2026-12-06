@@ -42,6 +42,8 @@
   import SessionOptionsBlock from "./SessionOptionsBlock.svelte";
   import SimulationBlock from "./SimulationBlock.svelte";
   import NamedListDialog from "$lib/components/ui/NamedListDialog.svelte";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
+  import type { ExportRequest } from "$lib/share/share";
   import OpponentPicker from "./OpponentPicker.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import SteamPrompt from "./SteamPrompt.svelte";
@@ -187,6 +189,8 @@
 
   // --- Grilles enregistrées (§5) : two buttons and a dialog, as for sessions.
   let gridDialog = $state<"save" | "load" | null>(null);
+  /** A saved grid or session on its way to a `.pitbox` (PITBOX§5.5, PITBOX§5.6). */
+  let exporting = $state<{ request: ExportRequest; name: string } | null>(null);
   let savedGrids = $state<SavedGrid[]>([]);
 
   async function openGridDialog(mode: "save" | "load") {
@@ -884,6 +888,10 @@
       if (e?.session) void doLoadSession(e.session, e.notes);
     }}
     ondelete={(path) => void removeSavedSession(path)}
+    onexport={(path) => {
+      sessions.dialog = null;
+      exporting = { request: { kind: "session", path }, name: sessions.entries.find((x) => x.path === path)?.name ?? "" };
+    }}
     onclose={() => (sessions.dialog = null)}
   />
 {/if}
@@ -907,8 +915,16 @@
     onsave={(name) => void doSaveGrid(name)}
     onpick={(name) => void doLoadGrid(name)}
     ondelete={(name) => void removeSavedGrid(name)}
+    onexport={(name) => {
+      gridDialog = null;
+      exporting = { request: { kind: "grid", name }, name };
+    }}
     onclose={() => (gridDialog = null)}
   />
+{/if}
+
+{#if exporting}
+  <ExportDialog request={exporting.request} name={exporting.name} onclose={() => (exporting = null)} />
 {/if}
 
 {#if pickerOpen}

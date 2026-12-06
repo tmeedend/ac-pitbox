@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use super::transfer::{plan_ids, plans_mut, MusicSides, Season};
 use crate::overlay::{self, ProposedSource, StoredResult};
-use crate::share::{CarNeed, Item, ItemRef, Kind, Outgoing, Package, TrackNeed};
+use crate::share::{car_needs, Item, ItemRef, Kind, Landed, Outcome, Outgoing, Package, TrackNeed};
 
 const IMAGE: &str = "image.jpg";
 const LOGOS: &str = "logos/";
@@ -108,26 +108,16 @@ pub fn export_championship(
     let c = &s.season.championship;
     let mut season = Outgoing::new(Kind::Championship, &c.id, &c.name, &s)?;
     if let Some(img) = overlay::championship_image(conn, id).map_err(db)? {
-        season.files.push((IMAGE.into(), img));
+        season.files.push((IMAGE.into(), img.into()));
     }
     for t in &s.teams {
         if let Some(logo) = overlay::team_logo(conn, &t.id).map_err(db)? {
-            season.files.push((format!("{LOGOS}{}.png", t.id), logo));
+            season.files.push((format!("{LOGOS}{}.png", t.id), logo.into()));
         }
     }
     let mut out = Vec::new();
     let req = &mut season.item.requires;
-    let mut cars: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for e in &c.entries {
-        cars.entry(&e.car_id).or_default().extend(e.skin.as_deref());
-    }
-    req.cars = cars
-        .into_iter()
-        .map(|(id, skins)| CarNeed {
-            id: id.into(),
-            skins: skins.into_iter().map(String::from).collect(),
-        })
-        .collect();
+    req.cars = car_needs(c.entries.iter().map(|e| (e.car_id.as_str(), e.skin.as_deref())));
     let tracks: BTreeSet<(&str, Option<&str>)> = c
         .rounds
         .iter()
@@ -173,24 +163,14 @@ pub fn export_ruleset(conn: &Connection, id: &str) -> Result<Vec<Outgoing>, Stri
     Ok(vec![ruleset_item(&r)?])
 }
 
-/// What became of an item of the file (PITBOX§6).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Outcome {
-    Added,
-    /// The same item, identical, was here: nothing changed.
-    AlreadyHere,
-    /// The same id, different here: it arrived as a copy.
-    Copied,
-}
-
-/// An item as it is here now: its id and name of this machine.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Landed {
-    pub kind: Kind,
-    pub id: String,
-    pub name: String,
-    pub outcome: Outcome,
+/// One of the user's Pit Box weather plans, alone (PITBOX§5.3). A Pure plan
+/// is a file of Pure's and stays here.
+pub fn export_weather_plan(config_dir: &Path, id: &str) -> Result<Vec<Outgoing>, String> {
+    let p = crate::weather::plans::list(config_dir)
+        .into_iter()
+        .find(|p| p.id.0 == id && matches!(p.origin, PlanOrigin::PitBox))
+        .ok_or_else(|| crate::errors::SHARE_NOT_EXPORTABLE.to_string())?;
+    Ok(vec![Outgoing::new(Kind::WeatherPlan, &p.id.0, &p.name, &p)?])
 }
 
 /// A season decided, ready to write.
@@ -211,8 +191,9 @@ fn same_plan(a: &WeatherPlan, b: &WeatherPlan) -> bool {
     }
 }
 
-/// Brings the file's items in (PITBOX§6). Everything is read before anything
-/// lands; the plans are written first, then the base in one savepoint, and a
+/// Brings the file's championships, rulesets and weather plans in (PITBOX§6);
+/// the other kinds are left to their own domains. Everything is read before
+/// anything lands; the plans are written first, then the base in one savepoint, and a
 /// failure there takes back the plans written.
 pub fn import(conn: &Connection, config_dir: &Path, pkg: &mut Package) -> Result<Vec<Landed>, String> {
     let items: Vec<Item> = pkg.manifest.items.clone();
@@ -224,8 +205,7 @@ pub fn import(conn: &Connection, config_dir: &Path, pkg: &mut Package) -> Result
             Kind::WeatherPlan => plans.push(pkg.body::<WeatherPlan>(item)?),
             Kind::Ruleset => rulesets.push(pkg.body::<Ruleset>(item)?),
             Kind::Championship => seasons.push((item.clone(), pkg.body::<SeasonItem>(item)?)),
-            // Refused by `share::read` already.
-            Kind::Unknown => return Err(crate::errors::SHARE_TOO_NEW.into()),
+            _ => {}
         }
     }
     let mut landed = Vec::new();

@@ -35,7 +35,7 @@ fn a_written_file_opens_with_its_items() {
     let dir = crate::testutil::temp_dir("share-write");
     let path = dir.join("a.pitbox");
     let mut o = Outgoing::new(Kind::Ruleset, "rs-1", "Mine", &serde_json::json!({ "a": 1 })).unwrap();
-    o.files.push(("extra.bin".into(), b"bytes".to_vec()));
+    o.files.push(("extra.bin".into(), b"bytes".to_vec().into()));
     write(&path, "1.2.3", vec![o]).unwrap();
 
     let mut pkg = read(&path).expect("accepted");
@@ -69,7 +69,7 @@ fn a_file_from_a_newer_pit_box_is_refused() {
 }
 
 /// PITBOX§4: a file that is no `.pitbox`, or an item folder Pit Box would
-/// never write, is refused; the library archive is told apart.
+/// never write, is refused; the library is told apart.
 #[test]
 fn what_is_not_a_pitbox_of_items_is_told_apart() {
     let dir = crate::testutil::temp_dir("share-other");
@@ -82,8 +82,11 @@ fn what_is_not_a_pitbox_of_items_is_told_apart() {
     assert_eq!(open(&empty).err().as_deref(), Some(crate::errors::SHARE_NOT_A_PITBOX));
 
     let library = dir.join("library.pitbox");
-    zip_of(&library, &[(crate::transfer::MANIFEST_ENTRY, b"{}")]);
-    assert!(matches!(open(&library), Ok(Opened::Library)), "the library archive");
+    zip_of(
+        &library,
+        &[(MANIFEST, &manifest_json(FORMAT, "library", 1, "items/library-main/"))],
+    );
+    assert!(matches!(open(&library), Ok(Opened::Library)), "the library");
 
     for bad in ["items/../x/", "items/a/b/", "other/x/", "items/x"] {
         let path = dir.join("bad.pitbox");

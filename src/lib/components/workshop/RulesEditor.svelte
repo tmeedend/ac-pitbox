@@ -10,6 +10,7 @@
   // is nothing pending to save. Modifying a SHIPPED rule is the one gesture
   // that asks first, because it freezes the rule (REGLES§8.2).
   import { onMount, tick } from "svelte";
+  import { PITBOX_FILTERS } from "$lib/share/share";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
@@ -185,10 +186,12 @@
     openExternal(newIssueUrl(title, body));
   }
 
-  const FILTERS = () => [{ name: t("rules.fileFilter"), extensions: ["json"] }];
+  // The decisions travel in a `.pitbox` (PITBOX§5.4); a library survey, a
+  // `.json`, carries the same and imports here too.
+  const FILTERS = () => [{ name: t("rules.fileFilter"), extensions: ["pitbox", "json"] }];
 
   async function doExport() {
-    const path = await save({ title: t("rules.exportTitle"), defaultPath: "pitbox-rules.json", filters: FILTERS() });
+    const path = await save({ title: t("rules.exportTitle"), defaultPath: "pitbox-rules.pitbox", filters: PITBOX_FILTERS });
     if (!path) return;
     error = "";
     try {

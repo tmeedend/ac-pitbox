@@ -217,11 +217,17 @@ pub fn set_rule_enabled(
     crate::harmonize::harmonize_all(&conn, &cfg, &rules).map_err(|e| e.to_string())
 }
 
-/// Writes the user's decisions to `path` (REGLES§9) - the overlays only.
+/// Writes the user's decisions to `path` (REGLES§9) - the overlays only, as
+/// the one item of a `.pitbox` (PITBOX§5.4).
 #[tauri::command]
 pub fn export_rules(app: AppHandle, path: String) -> Result<(), String> {
     let dir = crate::rules::config_dir(&app)?;
-    crate::rules_share::write_export(&dir, &crate::rules::default_rules(), std::path::Path::new(&path))
+    let item = crate::rules_share::item(&dir, &crate::rules::default_rules())?;
+    crate::share::write(
+        std::path::Path::new(&path),
+        &app.package_info().version.to_string(),
+        vec![item],
+    )
 }
 
 /// Merges an export into the user's decisions, then re-applies the library.

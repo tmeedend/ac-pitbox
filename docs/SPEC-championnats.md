@@ -12,7 +12,7 @@ de session au `RESULTAT§` ; l'export au `EXPORT§`.
 
 - **Un championnat est une entité de la bibliothèque**, pas un fichier. Il vit
   en base avec le reste, son classement se recalcule après chaque manche, et il
-  s'exporte par l'archive `.pitbox` (§12).
+  s'exporte dans un fichier `.pitbox` (§12).
 - **Pit Box étend le format de CM au lieu de le recopier.** Les `.champ` publiés
   sur les sites de mods sont lus (§11) ; rien n'est jamais réécrit vers ce
   format. L'interopérabilité est à sens unique, parce que Pit Box remplace CM.

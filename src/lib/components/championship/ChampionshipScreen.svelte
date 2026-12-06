@@ -3,9 +3,8 @@
   // ruleset's chips, the progress — and four tabs: Season, Calendar, Entries,
   // Standings (not on a draft). A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { untrack } from "svelte";
-  import { confirm, open, save } from "@tauri-apps/plugin-dialog";
-  import { exportChampionship, pitboxFileName } from "$lib/share/share";
-  import Modal from "$lib/components/ui/Modal.svelte";
+  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -134,27 +133,6 @@
   let exporting = $state(false);
   let withResults = $state(false);
 
-  function startExport() {
-    if (c?.state === "draft") void exportTo(false);
-    else exporting = true;
-  }
-
-  async function exportTo(results: boolean) {
-    if (!c) return;
-    const path = await save({
-      title: t("share.exportTitle"),
-      defaultPath: pitboxFileName(c.name),
-      filters: [{ name: "Pit Box", extensions: ["pitbox"] }],
-    });
-    if (!path) return;
-    exporting = false;
-    try {
-      await exportChampionship(id, results, path);
-    } catch (e) {
-      error = errorText(e);
-    }
-  }
-
   async function remove() {
     if (!c) return;
     const ok = await confirm(t("championship.season.deleteConfirm", { name: c.name }), {
@@ -199,7 +177,7 @@
           <button class="btn" type="button" onclick={() => void duplicate()}>
             {t("championship.season.duplicate")}
           </button>
-          <button class="btn" type="button" onclick={startExport}>{t("share.export")}</button>
+          <button class="btn" type="button" onclick={() => (exporting = true)}>{t("share.export")}</button>
           <button class="btn btn-ghost" type="button" onclick={() => void remove()}>
             {t("championship.season.delete")}
           </button>
@@ -269,19 +247,20 @@
   </div>
 {/if}
 
-{#if exporting}
-  <Modal title={t("share.exportTitle")} onclose={() => (exporting = false)} width="420px">
-    <label class="with-results">
-      <Switch on={withResults} labelledby="share-with-results" onclick={() => (withResults = !withResults)} />
-      <span id="share-with-results">{t("share.withResults")}</span>
-    </label>
-    {#snippet footer()}
-      <button class="btn" type="button" onclick={() => (exporting = false)}>{t("common.cancel")}</button>
-      <button class="btn btn-primary" type="button" onclick={() => void exportTo(withResults)}>
-        {t("share.export")}
-      </button>
-    {/snippet}
-  </Modal>
+{#snippet resultsOption()}
+  <label class="with-results">
+    <Switch on={withResults} labelledby="share-with-results" onclick={() => (withResults = !withResults)} />
+    <span id="share-with-results">{t("share.withResults")}</span>
+  </label>
+{/snippet}
+
+{#if exporting && c}
+  <ExportDialog
+    request={{ kind: "championship", id, with_results: withResults }}
+    name={c.name}
+    options={c.state === "draft" ? undefined : resultsOption}
+    onclose={() => (exporting = false)}
+  />
 {/if}
 
 <style>

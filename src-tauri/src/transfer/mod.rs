@@ -39,11 +39,17 @@ mod tests;
 mod unpack;
 mod weigh;
 
-/// The container's format. Bumped only when an older Pit Box could no longer
-/// read the zip itself; what the base holds is versioned by `app_version`.
+/// The format of the library item (its `item.json` and folder), the
+/// container's being `share::FORMAT`. Bumped only when an older Pit Box could
+/// no longer read the item; what the base holds is versioned by `app_version`.
 pub const FORMAT: u32 = 1;
-pub(crate) const MANIFEST_ENTRY: &str = "pitbox-export.json";
-const DATABASE_ENTRY: &str = "bibliotheque/overlay.sqlite";
+/// The library is the one item of its `.pitbox` (PITBOX§1): its folder, and
+/// its id there.
+const ROOT: &str = "items/library-main/";
+const LIBRARY_ID: &str = "main";
+/// The library's manifest is its `item.json`.
+const MANIFEST_ENTRY: &str = "items/library-main/item.json";
+const DATABASE_ENTRY: &str = "items/library-main/bibliotheque/overlay.sqlite";
 
 /// What an export is cut into, each checked or not (EXPORT§3, R5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -120,7 +126,7 @@ pub struct Counts {
     pub championships: usize,
 }
 
-/// `pitbox-export.json`, at the root of the zip (EXPORT§6).
+/// The library item's `item.json` (EXPORT§6).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     pub format: u32,
@@ -185,6 +191,7 @@ pub struct Refusal {
 }
 
 pub use fusion::{Choices, Group, Named, Side};
+pub(crate) use settings::scrub_paths;
 
 /// What an import would do here, counted before anything is written
 /// (EXPORT§7.3, step 3).
@@ -518,6 +525,22 @@ fn write_zip(
     let err = |e: zip::result::ZipError| e.to_string();
     let io = |e: std::io::Error| e.to_string();
 
+    let outer = crate::share::Manifest {
+        format: crate::share::FORMAT,
+        app_version: manifest.app_version.clone(),
+        exported_at: manifest.exported_at.clone(),
+        items: vec![crate::share::Item {
+            kind: crate::share::Kind::Library,
+            id: LIBRARY_ID.into(),
+            name: String::new(),
+            version: 1,
+            path: ROOT.into(),
+            requires: Default::default(),
+        }],
+    };
+    zip.start_file(crate::share::MANIFEST, deflated).map_err(err)?;
+    zip.write_all(&serde_json::to_vec_pretty(&outer).map_err(|e| e.to_string())?)
+        .map_err(io)?;
     zip.start_file(MANIFEST_ENTRY, deflated).map_err(err)?;
     let json = serde_json::to_vec_pretty(manifest).map_err(|e| e.to_string())?;
     zip.write_all(&json).map_err(io)?;
@@ -556,6 +579,18 @@ fn read_entry(zip: &mut Archive, name: &str) -> Option<Vec<u8>> {
 }
 
 fn read_manifest(zip: &mut Archive) -> Result<Manifest, String> {
+    let not_one = || crate::errors::TRANSFER_NOT_AN_EXPORT.to_string();
+    let outer = crate::share::read_manifest(zip).ok_or_else(not_one)?;
+    if outer.format > crate::share::FORMAT {
+        return Err(crate::errors::SHARE_TOO_NEW.into());
+    }
+    if !outer
+        .items
+        .iter()
+        .any(|i| i.kind == crate::share::Kind::Library && i.path == ROOT)
+    {
+        return Err(not_one());
+    }
     let mut entry = zip
         .by_name(MANIFEST_ENTRY)
         .map_err(|_| crate::errors::TRANSFER_NOT_AN_EXPORT.to_string())?;

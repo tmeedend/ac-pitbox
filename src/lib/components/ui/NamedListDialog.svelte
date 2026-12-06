@@ -52,9 +52,12 @@
     onpick?: (key: string) => void;
     /** The entry to remove, by `id` when it has one. */
     ondelete: (key: string) => void;
+    /** A line's export to a `.pitbox` (PITBOX§7), on the entries that can
+     * be deleted — those Pit Box wrote. */
+    onexport?: (key: string) => void;
     onclose: () => void;
   }
-  let { title, entries, mode, placeholder = "", emptyText, searchable = false, onsave, onpick, ondelete, onclose }: Props =
+  let { title, entries, mode, placeholder = "", emptyText, searchable = false, onsave, onpick, ondelete, onexport, onclose }: Props =
     $props();
 
   let name = $state("");
@@ -91,6 +94,11 @@
       return;
     }
     onsave?.(trimmed);
+  }
+
+  function exportOne(entry: NamedEntry, e: Event) {
+    e.stopPropagation();
+    onexport?.(keyOf(entry));
   }
 
   function remove(entry: NamedEntry, e: Event) {
@@ -150,6 +158,16 @@
               {#if e.meta}<div class="item-meta mono">{e.meta}</div>{/if}
             </div>
             {#if e.badge}<span class="badge">{e.badge}</span>{/if}
+            {#if onexport && e.deletable !== false}
+              <span
+                class="item-x item-share"
+                role="button"
+                tabindex="-1"
+                title={t("share.export")}
+                onclick={(ev) => exportOne(e, ev)}
+                onkeydown={(ev) => ev.key === "Enter" && exportOne(e, ev)}>⇪</span
+              >
+            {/if}
             {#if e.deletable !== false}
               <span
                 class="item-x"
@@ -295,5 +313,9 @@
   }
   .item-x:hover {
     color: var(--rosso-bright);
+  }
+  /* Nothing is lost in an export: no red. */
+  .item-share:hover {
+    color: var(--text);
   }
 </style>

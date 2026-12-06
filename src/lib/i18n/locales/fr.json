@@ -2027,7 +2027,8 @@
     "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box.",
     "shareNotAPitbox": "Ce fichier n’est pas un fichier Pit Box.",
     "shareTooNew": "Ce fichier vient d’une version plus récente de Pit Box. Mets Pit Box à jour pour l’importer.",
-    "shareRulesetNotExportable": "Seuls tes propres règlements s’exportent."
+    "shareRulesetNotExportable": "Seuls tes propres règlements s’exportent.",
+    "shareNotExportable": "Cet élément ne peut pas s’exporter."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -4375,12 +4376,32 @@
       "championship": "Championnat",
       "ruleset": "Règlement",
       "weatherPlan": "Plan météo",
-      "unknown": "Inconnu"
+      "unknown": "Inconnu",
+      "library": "Bibliothèque",
+      "rules": "Règles de classement",
+      "grid": "Grille enregistrée",
+      "session": "Session enregistrée",
+      "profile": "Profil",
+      "thumbPreset": "Preset de vignettes",
+      "car": "Voiture",
+      "track": "Circuit"
     },
     "outcome": {
       "added": "ajouté",
       "alreadyHere": "déjà là",
-      "copied": "ajouté en copie"
-    }
+      "copied": "ajouté en copie",
+      "merged": "fusionnées avec les tiennes"
+    },
+    "carries": "Porte {count} mod(s), importé(s) si la bibliothèque ne les a pas.",
+    "modsWaiting": "Un autre import était en cours : les mods de ce fichier n’ont pas été importés. Réimporte le fichier une fois qu’il est fini.",
+    "carryTitle": "Mods qui peuvent partir avec",
+    "carry": {
+      "protected": "protégé",
+      "noFiles": "sans fichiers",
+      "notHere": "pas dans la bibliothèque"
+    },
+    "rights": "J’ai le droit de partager ces mods : leurs auteurs le permettent.",
+    "exporting": "Export…",
+    "saveFirst": "Enregistre d’abord les modifications"
   }
 }

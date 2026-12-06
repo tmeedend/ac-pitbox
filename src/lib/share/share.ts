@@ -1,7 +1,19 @@
-// The `.pitbox` file of items (PITBOX§): the typed bridge to `commands/share.rs`.
+// The `.pitbox` file (PITBOX§): the typed bridge to `commands/share.rs`.
 import { invoke } from "@tauri-apps/api/core";
 
-export type ItemKind = "championship" | "ruleset" | "weather_plan" | "unknown";
+export type ItemKind =
+  | "library"
+  | "championship"
+  | "ruleset"
+  | "weather_plan"
+  | "rules"
+  | "grid"
+  | "session"
+  | "profile"
+  | "thumb_preset"
+  | "car"
+  | "track"
+  | "unknown";
 
 export interface Requires {
   cars?: { id: string; skins?: string[] }[];
@@ -26,13 +38,13 @@ export interface Manifest {
   items: ManifestItem[];
 }
 
-/** What a `.pitbox` turned out to be: the library archive (EXPORT§), or
+/** What a `.pitbox` turned out to be: the library (EXPORT§), or
  * items with the error key that keeps them out, if any. */
 export type Opened =
   | { container: "library" }
   | { container: "items"; manifest: Manifest; refusal: string | null };
 
-export type Outcome = "added" | "already_here" | "copied";
+export type Outcome = "added" | "already_here" | "copied" | "merged";
 
 /** An item as it is here after the import: its id and name of this machine. */
 export interface Landed {
@@ -46,17 +58,49 @@ export function openPitbox(path: string): Promise<Opened> {
   return invoke<Opened>("share_open", { path });
 }
 
-export function exportChampionship(id: string, withResults: boolean, path: string): Promise<void> {
-  return invoke<void>("share_export_championship", { id, withResults, path });
+/** What the user asks to export, from the screen where it lives (PITBOX§7). */
+export type ExportRequest =
+  | { kind: "championship"; id: string; with_results: boolean }
+  | { kind: "ruleset"; id: string }
+  | { kind: "weather_plan"; id: string }
+  | { kind: "grid"; name: string }
+  | { kind: "session"; path: string }
+  | { kind: "profile"; id: string }
+  | { kind: "thumb_preset"; id: string };
+
+/** Whether a mod can travel in the file (PITBOX§5.9), and if not why. */
+export type Carry = "yes" | "protected" | "no_files" | "not_here";
+
+export interface Candidate {
+  kind: ItemKind;
+  id: string;
+  name: string;
+  carry: Carry;
+  bytes: number;
 }
 
-export function exportRuleset(id: string, path: string): Promise<void> {
-  return invoke<void>("share_export_ruleset", { id, path });
+/** What an import did, and what is left to the frontend: the mods to import
+ * from their waiting folder, the thumbnail presets to add. */
+export interface Imported {
+  landed: Landed[];
+  mod_folders: string[];
+  thumb_presets: unknown[];
 }
 
-export function importPitbox(path: string): Promise<Landed[]> {
-  return invoke<Landed[]>("share_import", { path });
+/** The mods an export of `request` needs, each with whether it can travel. */
+export function shareCandidates(request: ExportRequest): Promise<Candidate[]> {
+  return invoke<Candidate[]>("share_candidates", { request });
 }
+
+export function shareExport(request: ExportRequest, mods: string[], path: string): Promise<void> {
+  return invoke<void>("share_export", { request, mods, path });
+}
+
+export function importPitbox(path: string): Promise<Imported> {
+  return invoke<Imported>("share_import", { path });
+}
+
+export const PITBOX_FILTERS = [{ name: "Pit Box", extensions: ["pitbox"] }];
 
 /** The file name an export proposes: the item's name, without what Windows
  * refuses in a file name. */
@@ -65,13 +109,15 @@ export function pitboxFileName(name: string): string {
   return `${clean || "Pit Box"}.pitbox`;
 }
 
-/** The mods the file's items need, counted once each. */
-export function requiredMods(manifest: Manifest): { cars: number; tracks: number } {
+/** The mods the file's items need and do not carry, counted once each, and
+ * those it carries (PITBOX§5.9). */
+export function requiredMods(manifest: Manifest): { cars: number; tracks: number; carried: number } {
+  const carried = new Set(manifest.items.filter((i) => i.kind === "car" || i.kind === "track").map((i) => i.id));
   const cars = new Set<string>();
   const tracks = new Set<string>();
   for (const item of manifest.items) {
-    for (const c of item.requires.cars ?? []) cars.add(c.id);
-    for (const tr of item.requires.tracks ?? []) tracks.add(tr.id);
+    for (const c of item.requires.cars ?? []) if (!carried.has(c.id)) cars.add(c.id);
+    for (const tr of item.requires.tracks ?? []) if (!carried.has(tr.id)) tracks.add(tr.id);
   }
-  return { cars: cars.size, tracks: tracks.size };
+  return { cars: cars.size, tracks: tracks.size, carried: carried.size };
 }

@@ -5,8 +5,9 @@
   // is — copied, never changed, so a correction of the shipped data still
   // reaches the championships that use it.
   import { onMount, untrack } from "svelte";
-  import { confirm, open, save } from "@tauri-apps/plugin-dialog";
-  import { exportRuleset, pitboxFileName } from "$lib/share/share";
+  import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import { PITBOX_FILTERS } from "$lib/share/share";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import { importPitboxFile, pendingPitbox } from "$lib/share/pending.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { t } from "$lib/i18n/index.svelte";
@@ -61,26 +62,13 @@
     if (pendingPitbox.imports > 0) untrack(() => void load());
   });
 
-  async function exportChosen() {
-    if (!chosen) return;
-    const path = await save({
-      title: t("share.exportTitle"),
-      defaultPath: pitboxFileName(rulesetName(chosen)),
-      filters: [{ name: "Pit Box", extensions: ["pitbox"] }],
-    });
-    if (!path) return;
-    try {
-      await exportRuleset(chosen.id, path);
-    } catch (e) {
-      error = errorText(e);
-    }
-  }
+  let exporting = $state(false);
 
   async function importFile() {
     const picked = await open({
       multiple: false,
       title: t("share.importTitle"),
-      filters: [{ name: "Pit Box", extensions: ["pitbox"] }],
+      filters: PITBOX_FILTERS,
     });
     if (typeof picked === "string") importPitboxFile(picked);
   }
@@ -190,6 +178,14 @@
   }
 </script>
 
+{#if exporting && chosen}
+  <ExportDialog
+    request={{ kind: "ruleset", id: chosen.id }}
+    name={rulesetName(chosen)}
+    onclose={() => (exporting = false)}
+  />
+{/if}
+
 {#if creating}
   <Modal title={t("championship.ruleset.new")} onclose={() => (creating = false)} width="420px">
     <label class="from">
@@ -277,7 +273,7 @@
               >
               <button class="btn" type="button" onclick={copy}>{t("championship.ruleset.copy")}</button>
               {#if !chosen.builtin}
-                <button class="btn" type="button" onclick={() => void exportChosen()}>{t("share.export")}</button>
+                <button class="btn" type="button" onclick={() => (exporting = true)}>{t("share.export")}</button>
                 <button class="btn btn-ghost" type="button" disabled={inUse} onclick={() => void remove()}
                   >{t("championship.ruleset.delete")}</button
                 >

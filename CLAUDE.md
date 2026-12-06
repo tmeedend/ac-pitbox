@@ -447,8 +447,9 @@ src-tauri/src/          Backend Rust — un module par domaine
   online/               Serveurs multijoueur : lobby Kunos, détail d'un
                         serveur, rejoindre via CM (SPEC-play-online.md)
   rules.rs harmonize.rs                Moteur de tags
-  share/                Le fichier `.pitbox` d'éléments : manifeste, écriture,
-                        lecture et refus (PITBOX§) ; chaque type chez son domaine
+  share/                Le fichier `.pitbox` : manifeste, écriture, lecture et
+                        refus, l'aiguillage des types, les mods joints (PITBOX§) ;
+                        chaque autre type chez son domaine
   maintenance.rs export.rs             Outils
   gamestate/            L'écran Dossier du jeu : scan du disque croisé avec la
                         base, en lecture seule (DOSSIER§9)

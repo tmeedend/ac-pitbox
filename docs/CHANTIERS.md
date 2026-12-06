@@ -195,13 +195,17 @@ de reprendre. En cas d'écart, la spec fait foi.
         les journaux d'arbitrage écrits avant se nomment par lancement et ne
         sont plus retrouvés par le bloc Incidents. **Reste** : tout regarder à
         l'écran (agenda, manette comprise), et une vraie manche sur deux jours ;
-      - **le `.pitbox` d'éléments** (PITBOX§, 2026-12-06) : exporter une
-        saison (avec ou sans ses résultats) ou un règlement, importer par
-        glisser-déposer ou bouton ; conteneur générique (`share/`), conflits en
-        copie numérotée. Testé côté Rust (aller-retour, copie, refus). **Reste** :
-        tout regarder à l'écran, l'essai d'un fichier entre deux machines, puis
-        les types suivants (mods embarqués, profil, grille, vignettes, et la
-        bibliothèque elle-même, PITBOX§8) ;
+      - **le fichier `.pitbox`** (PITBOX§, 2026-12-06) : tous les types en
+        export et import — saison (avec ou sans ses résultats), règlement, plan
+        météo, règles de classement, grille, session, profil, preset de
+        vignettes, mods joints sur accord (jamais un mod protégé), et la
+        bibliothèque fondue dans le même manifeste (son ancien
+        `pitbox-export.json` n'est plus lu, tout comme l'ancien export de
+        règles en `.json` : peu d'utilisateurs, compatibilité écartée à la
+        demande). Un dialogue d'export commun (`ExportDialog`), un aiguillage
+        commun (`share/land.rs`). Testé côté Rust, type par type (aller-retour,
+        déjà là, copie, refus). **Reste** : tout regarder à l'écran, l'essai
+        d'un fichier entre deux machines, et d'un mod joint de plusieurs Go ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son

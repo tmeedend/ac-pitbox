@@ -354,6 +354,13 @@ export async function importDownloadedArchive(
   return { report, stillNeeded };
 }
 
+/** The mods a `.pitbox` carried (PITBOX§5.9), extracted to a waiting folder
+ * of Pit Box's: imported as dropped folders, moved rather than copied since
+ * nothing else needs them. `null` when another import is running. */
+export function importCarriedMods(folders: string[]): Promise<ArchiveResult[] | null> {
+  return runImport({ paths: folders, folder: true, copy: false });
+}
+
 export async function pickAndImportArchive(): Promise<void> {
   const sel = await open({
     multiple: true,

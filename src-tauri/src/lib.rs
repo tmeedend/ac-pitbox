@@ -102,6 +102,7 @@ mod taxonomy;
 mod techsheet;
 #[cfg(test)]
 mod testutil;
+mod thumb_presets;
 mod thumbnails;
 mod timing;
 mod track_position;
@@ -416,8 +417,8 @@ pub fn run() {
             commands::transfer::transfer_inspect,
             commands::transfer::transfer_import,
             commands::share::share_open,
-            commands::share::share_export_championship,
-            commands::share::share_export_ruleset,
+            commands::share::share_candidates,
+            commands::share::share_export,
             commands::share::share_import,
             commands::bulk_ops::bulk_export,
             commands::addons::index_stock_content,

@@ -1,20 +1,20 @@
-//! The `.pitbox` file of items (PITBOX§): a zip whose manifest, `pitbox.json`,
-//! says exactly what it holds — a championship, a ruleset, a weather plan,
-//! and later mods, profiles, grids… — each item in a folder of its own.
+//! The `.pitbox` file (PITBOX§): a zip whose manifest, `pitbox.json`, says
+//! exactly what it holds — a championship, a ruleset, a grid, mods, the whole
+//! library… — each item in a folder of its own.
 //!
-//! This module is the container only: the manifest, writing a file, opening
-//! one and refusing it cleanly. What an item holds, and how it lands, belongs
-//! to its domain (`championship::share` for the three kinds of today).
-//!
-//! The library archive of EXPORT§ is a `.pitbox` too, with its own manifest
-//! (`pitbox-export.json`): [`open`] tells the two apart, and that archive
-//! keeps its own journey (`transfer`).
+//! This module is the container: the manifest, writing a file, opening one
+//! and refusing it cleanly. What an item holds, and how it lands, belongs to
+//! its domain; [`land`] only hands each item to it. The library is an item
+//! like the others, but it never travels with any other and keeps its own
+//! journey (`transfer`, EXPORT§): [`open`] tells it apart.
 
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+pub mod land;
+pub mod mods;
 #[cfg(test)]
 mod tests;
 
@@ -31,9 +31,24 @@ pub const ITEM_FILE: &str = "item.json";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
+    /// The whole library (EXPORT§): alone in its file, never with another item.
+    Library,
     Championship,
     Ruleset,
     WeatherPlan,
+    /// The user's decisions on the classification rules (REGLES§9).
+    Rules,
+    /// A saved grid of opponents (SESSION§5).
+    Grid,
+    /// A saved session, a Content Manager preset of ours (SESSION§3.6).
+    Session,
+    /// A named set of active mods (§7).
+    Profile,
+    /// A grid thumbnail preset of the user's (GRILLE§5.6).
+    ThumbPreset,
+    /// A mod's own folder, carried only with its sharer's consent (PITBOX§5.9).
+    Car,
+    Track,
     #[serde(other)]
     Unknown,
 }
@@ -43,16 +58,24 @@ impl Kind {
     /// does not know.
     fn version(self) -> Option<u32> {
         match self {
-            Kind::Championship | Kind::Ruleset | Kind::WeatherPlan => Some(1),
             Kind::Unknown => None,
+            _ => Some(1),
         }
     }
 
     fn folder_name(self) -> &'static str {
         match self {
+            Kind::Library => "library",
             Kind::Championship => "championship",
             Kind::Ruleset => "ruleset",
             Kind::WeatherPlan => "weather_plan",
+            Kind::Rules => "rules",
+            Kind::Grid => "grid",
+            Kind::Session => "session",
+            Kind::Profile => "profile",
+            Kind::ThumbPreset => "thumb_preset",
+            Kind::Car => "car",
+            Kind::Track => "track",
             Kind::Unknown => "unknown",
         }
     }
@@ -72,6 +95,20 @@ pub struct CarNeed {
     pub skins: Vec<String>,
 }
 
+/// The cars of `pairs` (car, skin), one need per car with its skins sorted.
+pub fn car_needs<'a>(pairs: impl IntoIterator<Item = (&'a str, Option<&'a str>)>) -> Vec<CarNeed> {
+    let mut cars: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> = Default::default();
+    for (car, skin) in pairs {
+        cars.entry(car).or_default().extend(skin);
+    }
+    cars.into_iter()
+        .map(|(id, skins)| CarNeed {
+            id: id.into(),
+            skins: skins.into_iter().map(String::from).collect(),
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrackNeed {
     pub id: String,
@@ -79,8 +116,9 @@ pub struct TrackNeed {
     pub layout: Option<String>,
 }
 
-/// What an item needs to work (PITBOX§2): mods declared, never carried in
-/// this lot; built-in rulesets by id; other items of the same file.
+/// What an item needs to work (PITBOX§2): the mods it uses, declared whether
+/// or not they travel too; built-in rulesets by id; other items of the same
+/// file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Requires {
@@ -117,11 +155,24 @@ pub struct Manifest {
     pub items: Vec<Item>,
 }
 
+/// A file of an item on its way out: in memory, or read from the disk as it
+/// is written — a mod weighs gigabytes.
+pub enum Body {
+    Bytes(Vec<u8>),
+    Disk(PathBuf),
+}
+
+impl From<Vec<u8>> for Body {
+    fn from(bytes: Vec<u8>) -> Self {
+        Body::Bytes(bytes)
+    }
+}
+
 /// An item on its way out: its line of the manifest (its `path` set by
 /// [`write`]) and its files, by name inside its folder, `item.json` first.
 pub struct Outgoing {
     pub item: Item,
-    pub files: Vec<(String, Vec<u8>)>,
+    pub files: Vec<(String, Body)>,
 }
 
 impl Outgoing {
@@ -139,9 +190,20 @@ impl Outgoing {
             },
             files: vec![(
                 ITEM_FILE.to_string(),
-                serde_json::to_vec_pretty(body).map_err(|e| e.to_string())?,
+                serde_json::to_vec_pretty(body).map_err(|e| e.to_string())?.into(),
             )],
         })
+    }
+}
+
+#[cfg(test)]
+impl Outgoing {
+    /// `item.json`, read back as `T`.
+    pub fn body<T: serde::de::DeserializeOwned>(&self) -> T {
+        match &self.files[0].1 {
+            Body::Bytes(b) => serde_json::from_slice(b).expect("item.json"),
+            Body::Disk(_) => panic!("item.json is written from memory"),
+        }
     }
 }
 
@@ -159,8 +221,48 @@ fn safe(id: &str) -> String {
         .collect()
 }
 
-/// Writes `items` into a new `.pitbox` at `path`.
+/// The folder of an item in the zip, `items/<kind>-<id>/` (PITBOX§3).
+pub fn item_folder(kind: Kind, id: &str) -> String {
+    format!("{ITEMS}{}-{}/", kind.folder_name(), safe(id))
+}
+
+/// What became of an item of the file (PITBOX§6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Added,
+    /// The same item, identical, was here: nothing changed.
+    AlreadyHere,
+    /// The same id, different here: it arrived as a copy.
+    Copied,
+    /// Merged into what is here, which keeps its own decisions (the rules).
+    Merged,
+}
+
+/// An item as it is here now: its id and name of this machine.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Landed {
+    pub kind: Kind,
+    pub id: String,
+    pub name: String,
+    pub outcome: Outcome,
+}
+
+/// Writes `items` into a new `.pitbox` at `path`. Written beside it first
+/// and renamed at the end: a failure never leaves half a file under the name
+/// the user chose.
 pub fn write(path: &Path, app_version: &str, items: Vec<Outgoing>) -> Result<(), String> {
+    let partial = path.with_extension("pitbox-partial");
+    if let Err(e) = write_zip(&partial, app_version, items) {
+        if let Err(rm) = std::fs::remove_file(&partial) {
+            log::warn!("share: partial file {} not removed: {rm}", partial.display());
+        }
+        return Err(e);
+    }
+    std::fs::rename(&partial, path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn write_zip(path: &Path, app_version: &str, items: Vec<Outgoing>) -> Result<(), String> {
     let mut manifest = Manifest {
         format: FORMAT,
         app_version: app_version.to_string(),
@@ -172,10 +274,21 @@ pub fn write(path: &Path, app_version: &str, items: Vec<Outgoing>) -> Result<(),
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     let err = |e: zip::result::ZipError| e.to_string();
     for mut o in items {
-        o.item.path = format!("{ITEMS}{}-{}/", o.item.kind.folder_name(), safe(&o.item.id));
-        for (name, bytes) in &o.files {
-            zip.start_file(format!("{}{name}", o.item.path), options).map_err(err)?;
-            zip.write_all(bytes).map_err(|e| e.to_string())?;
+        o.item.path = item_folder(o.item.kind, &o.item.id);
+        for (name, body) in &o.files {
+            let entry = format!("{}{name}", o.item.path);
+            match body {
+                Body::Bytes(bytes) => {
+                    zip.start_file(entry, options).map_err(err)?;
+                    zip.write_all(bytes).map_err(|e| e.to_string())?;
+                }
+                Body::Disk(file) => {
+                    let mut f = std::fs::File::open(file).map_err(|e| format!("{}: {e}", file.display()))?;
+                    let big = f.metadata().map(|m| m.len() >= u64::from(u32::MAX)).unwrap_or(true);
+                    zip.start_file(entry, options.large_file(big)).map_err(err)?;
+                    std::io::copy(&mut f, &mut zip).map_err(|e| format!("{}: {e}", file.display()))?;
+                }
+            }
         }
         manifest.items.push(o.item);
     }
@@ -185,13 +298,13 @@ pub fn write(path: &Path, app_version: &str, items: Vec<Outgoing>) -> Result<(),
     zip.finish().map_err(err)?.flush().map_err(|e| e.to_string())
 }
 
-type Archive = zip::ZipArchive<std::io::BufReader<std::fs::File>>;
+pub(crate) type Archive = zip::ZipArchive<std::io::BufReader<std::fs::File>>;
 
 /// What a `.pitbox` turned out to be.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "container", rename_all = "snake_case")]
 pub enum Opened {
-    /// The library archive (EXPORT§): its own dialog takes it from here.
+    /// The library (EXPORT§): its own dialog takes it from here.
     Library,
     /// Items, with the refusal (an error key) that keeps them out, if any.
     Items {
@@ -227,14 +340,14 @@ impl Package {
     }
 }
 
-fn read_manifest(zip: &mut Archive) -> Option<Manifest> {
+pub(crate) fn read_manifest(zip: &mut Archive) -> Option<Manifest> {
     let mut raw = String::new();
     zip.by_name(MANIFEST).ok()?.read_to_string(&mut raw).ok()?;
     serde_json::from_str(&raw).ok()
 }
 
 /// Why a manifest cannot be imported here (PITBOX§4), as an error key.
-fn refusal(m: &Manifest) -> Option<&'static str> {
+pub(crate) fn refusal(m: &Manifest) -> Option<&'static str> {
     let unreadable = m.items.iter().any(|i| i.kind.version().is_none_or(|v| i.version > v));
     if m.format > FORMAT || unreadable {
         return Some(crate::errors::SHARE_TOO_NEW);
@@ -258,14 +371,12 @@ fn open_zip(path: &Path) -> Result<Archive, String> {
 /// Reads what `path` is, writing nothing.
 pub fn open(path: &Path) -> Result<Opened, String> {
     let mut zip = open_zip(path)?;
-    if let Some(manifest) = read_manifest(&mut zip) {
-        let refusal = refusal(&manifest);
-        return Ok(Opened::Items { manifest, refusal });
-    }
-    if zip.by_name(crate::transfer::MANIFEST_ENTRY).is_ok() {
+    let manifest = read_manifest(&mut zip).ok_or_else(|| crate::errors::SHARE_NOT_A_PITBOX.to_string())?;
+    if manifest.items.iter().any(|i| i.kind == Kind::Library) {
         return Ok(Opened::Library);
     }
-    Err(crate::errors::SHARE_NOT_A_PITBOX.into())
+    let refusal = refusal(&manifest);
+    Ok(Opened::Items { manifest, refusal })
 }
 
 /// Opens a `.pitbox` of items to import it; any refusal is the error.

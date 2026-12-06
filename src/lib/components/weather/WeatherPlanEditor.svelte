@@ -16,6 +16,7 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import PlanBand from "./PlanBand.svelte";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import {
     CONDITION_CHOICES,
     INTENTS,
@@ -53,6 +54,8 @@
   let draft = $state<WeatherPlan | null>(null);
   let error = $state("");
   let confirmingDelete = $state(false);
+  /** The plan as saved, on its way to a `.pitbox` (PITBOX§5.3). */
+  let exporting = $state<WeatherPlan | null>(null);
 
   onMount(async () => {
     allConditions = (await weatherConditionChoices().catch(() => [])).map((c) => c.condition);
@@ -247,12 +250,26 @@
         </button>
       {/if}
     {/if}
+    {#if draft?.id}
+      {@const saved = plans.find((p) => p.id === draft?.id)}
+      <button type="button" class="btn btn-ghost" disabled={!saved} onclick={() => (exporting = saved ?? null)}>
+        {t("share.export")}
+      </button>
+    {/if}
     <span class="spacer"></span>
     <button type="button" class="btn btn-ghost" onclick={onclose}>{t("weatherPlan.close")}</button>
     <button type="button" class="btn" disabled={!draft?.name.trim()} onclick={save}>{t("weatherPlan.save")}</button>
     <button type="button" class="btn btn-primary" disabled={!draft?.name.trim()} onclick={saveAndUse}>{t("weatherPlan.use")}</button>
   {/snippet}
 </Modal>
+
+{#if exporting}
+  <ExportDialog
+    request={{ kind: "weather_plan", id: exporting.id }}
+    name={exporting.name}
+    onclose={() => (exporting = null)}
+  />
+{/if}
 
 <style>
   .layout {

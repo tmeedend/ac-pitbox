@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::Local;
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::activation;
@@ -166,6 +166,142 @@ pub fn apply(conn: &Connection, cfg: &AppConfig, profile_id: &str) -> Result<App
     }
 
     Ok(report)
+}
+
+// --- A profile in a `.pitbox` (PITBOX§5.7) -----------------------------------
+
+/// `item.json` of a profile: ids only. A version is this machine's, so the
+/// profile names its mods and takes their active version wherever it lands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileItem {
+    pub mods: Vec<String>,
+    #[serde(default)]
+    pub others: Vec<String>,
+    #[serde(default)]
+    pub apps: Vec<String>,
+}
+
+fn db(e: rusqlite::Error) -> String {
+    e.to_string()
+}
+
+/// The profile `id` as it reads here, every list sorted.
+fn item_of(conn: &Connection, id: &str) -> Result<ProfileItem, String> {
+    let mut mods: Vec<String> = overlay::get_profile_entries(conn, id)
+        .map_err(db)?
+        .into_iter()
+        .map(|e| e.mod_id)
+        .collect();
+    let extra = overlay::get_profile_extra_entries(conn, id).map_err(db)?;
+    let of = |kind: &str| {
+        let mut ids: Vec<String> = extra
+            .iter()
+            .filter(|e| e.kind == kind)
+            .map(|e| e.entry_id.clone())
+            .collect();
+        ids.sort();
+        ids
+    };
+    mods.sort();
+    Ok(ProfileItem {
+        mods,
+        others: of("other"),
+        apps: of("app"),
+    })
+}
+
+/// A profile as an item; its cars and tracks are its requirements.
+pub fn export_item(conn: &Connection, id: &str) -> Result<crate::share::Outgoing, String> {
+    use crate::share::{CarNeed, Kind, Outgoing, TrackNeed};
+    let row = overlay::list_profiles(conn)
+        .map_err(db)?
+        .into_iter()
+        .find(|p| p.id == id)
+        .ok_or_else(|| crate::errors::SHARE_NOT_EXPORTABLE.to_string())?;
+    let item = item_of(conn, id)?;
+    let mut o = Outgoing::new(Kind::Profile, id, &row.name, &item)?;
+    for m in &item.mods {
+        match overlay::get_mod(conn, m)
+            .map_err(db)?
+            .map(|m| ModKind::from_column(&m.kind))
+        {
+            Some(ModKind::Track) => o.item.requires.tracks.push(TrackNeed {
+                id: m.clone(),
+                layout: None,
+            }),
+            _ => o.item.requires.cars.push(CarNeed {
+                id: m.clone(),
+                skins: Vec::new(),
+            }),
+        }
+    }
+    Ok(o)
+}
+
+/// Brings profiles in, never replacing one (PITBOX§6). A mod the library does
+/// not hold is left out — a profile entry needs a version of this machine —
+/// so a profile is compared on what it would hold here.
+pub fn land(
+    conn: &Connection,
+    profiles: Vec<(String, String, ProfileItem)>,
+) -> Result<Vec<crate::share::Landed>, String> {
+    use crate::share::{Kind, Landed, Outcome};
+    let here = overlay::list_profiles(conn).map_err(db)?;
+    let mut names: Vec<String> = here.iter().map(|p| p.name.clone()).collect();
+    let now = Local::now().to_rfc3339();
+    let mut landed = Vec::new();
+    for (id, name, mut item) in profiles {
+        let mut versions = Vec::new();
+        for m in std::mem::take(&mut item.mods) {
+            if let Some(v) = overlay::get_mod(conn, &m)
+                .map_err(db)?
+                .and_then(|r| r.active_version_id)
+            {
+                versions.push(v);
+                item.mods.push(m);
+            }
+        }
+        let outcome = if here.iter().any(|p| p.id == id) {
+            if item_of(conn, &id)? == item {
+                Outcome::AlreadyHere
+            } else {
+                Outcome::Copied
+            }
+        } else {
+            Outcome::Added
+        };
+        let (id, name) = match outcome {
+            Outcome::Copied => (
+                Uuid::new_v4().to_string(),
+                crate::naming::numbered(&name, |n| names.iter().any(|x| x == n)),
+            ),
+            _ => (id, name),
+        };
+        if outcome != Outcome::AlreadyHere {
+            overlay::in_savepoint(conn, || {
+                overlay::create_profile(conn, &id, &name, &now)?;
+                for (m, v) in item.mods.iter().zip(&versions) {
+                    overlay::add_profile_entry(conn, &id, m, v)?;
+                }
+                for o in &item.others {
+                    overlay::add_profile_extra_entry(conn, &id, "other", o)?;
+                }
+                for a in &item.apps {
+                    overlay::add_profile_extra_entry(conn, &id, "app", a)?;
+                }
+                Ok(())
+            })
+            .map_err(db)?;
+            names.push(name.clone());
+        }
+        landed.push(Landed {
+            kind: Kind::Profile,
+            id,
+            name,
+            outcome,
+        });
+    }
+    Ok(landed)
 }
 
 #[cfg(test)]
@@ -322,5 +458,68 @@ mod tests {
             2,
             "the profile keeps them"
         );
+    }
+
+    fn add_car(conn: &Connection, id: &str, kind: &str, version: &str) {
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::upsert_mod(conn, id, kind, Some("B"), Some("Test"), "h", None, &now).unwrap();
+        overlay::insert_version(
+            conn,
+            version,
+            id,
+            Some("1.0"),
+            None,
+            &now,
+            "lib/x",
+            None,
+            "sig",
+            &[],
+            &[],
+            &[],
+            &[],
+            None,
+        )
+        .unwrap();
+        overlay::set_active_version(conn, id, version).unwrap();
+    }
+
+    /// PITBOX§5.7 and §6: a profile travels as ids, takes the active version
+    /// of each mod where it lands, leaves out a mod the library lacks, comes
+    /// back already here, and a different one arrives as a numbered copy.
+    #[test]
+    fn a_profile_travels_by_ids_and_never_replaces_one() {
+        let base = crate::testutil::temp_dir("share-profile");
+        let a = overlay::open(&base.join("a.sqlite")).unwrap();
+        let b = overlay::open(&base.join("b.sqlite")).unwrap();
+        add_car(&a, "test_car", "Car", "v1");
+        add_car(&a, "test_track", "Track", "v2");
+        add_car(&b, "test_car", "Car", "here");
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::create_profile(&a, "p1", "Mine", &now).unwrap();
+        overlay::add_profile_entry(&a, "p1", "test_car", "v1").unwrap();
+        overlay::add_profile_entry(&a, "p1", "test_track", "v2").unwrap();
+        overlay::add_profile_extra_entry(&a, "p1", "app", "MyApp").unwrap();
+
+        let out = export_item(&a, "p1").unwrap();
+        assert_eq!(out.item.requires.cars[0].id, "test_car");
+        assert_eq!(out.item.requires.tracks[0].id, "test_track");
+        let item: ProfileItem = out.body();
+
+        let first = land(&b, vec![("p1".into(), "Mine".into(), item.clone())]).unwrap();
+        assert_eq!(first[0].outcome, crate::share::Outcome::Added);
+        let entries = overlay::get_profile_entries(&b, "p1").unwrap();
+        assert_eq!(entries.len(), 1, "the track this library lacks is left out");
+        assert_eq!(entries[0].version_id, "here", "the version of this machine");
+        let again = land(&b, vec![("p1".into(), "Mine".into(), item.clone())]).unwrap();
+        assert_eq!(again[0].outcome, crate::share::Outcome::AlreadyHere);
+
+        let mut other = item;
+        other.apps.push("Another".into());
+        let copied = land(&b, vec![("p1".into(), "Mine".into(), other)]).unwrap();
+        assert_eq!(
+            (copied[0].outcome, copied[0].name.as_str()),
+            (crate::share::Outcome::Copied, "Mine (2)")
+        );
+        assert_ne!(copied[0].id, "p1");
     }
 }
