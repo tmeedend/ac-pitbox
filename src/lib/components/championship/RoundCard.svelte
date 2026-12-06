@@ -2,15 +2,22 @@
   // One card of the calendar (CHAMP§5.1): rank and the country's flag, the
   // date, the name, track and layout with the laps, the weather, the state —
   // run with position and points, next, upcoming, or the anomaly that keeps
-  // it from running — and the number of launches when there is more than
-  // one. The country is a flag, its name on hover: the header is narrow, and
+  // it from running —, its weekend format when it is not the season's, and
+  // the days its weekend spans when it runs on more than one. The country is a flag, its name on hover: the header is narrow, and
   // a name ("UNITED KINGDOM") took two lines and cut the weather's label.
   // No flag, no empty box.
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
-  import type { ChampionshipView, Round, RoundView } from "$lib/championship/championship";
-  import { roundTag } from "$lib/championship/edit";
-  import { ROUND_STATE_KEYS } from "$lib/championship/labels";
+  import {
+    allTemplateSessions,
+    type ChampionshipView,
+    type Round,
+    type RoundView,
+    type Session,
+    type Template,
+  } from "$lib/championship/championship";
+  import { roundTag, templateOf } from "$lib/championship/edit";
+  import { ROUND_STATE_KEYS, TEMPLATE_KEYS, TEMPLATES, weekdayLabel } from "$lib/championship/labels";
   import { cardProblem, issuesOfRound } from "$lib/championship/missing";
   import WeatherBadge from "./WeatherBadge.svelte";
 
@@ -43,6 +50,30 @@
    * a car missing blocks every round (CHAMP§5.2). */
   const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id) : null);
   const warned = $derived(issuesOfRound(view.issues, round.id).some((i) => i.severity === "warning"));
+
+  // The weekend format, when the round has one of its own that differs from
+  // the season's (CHAMP§5.1): its template's name, else « Own format ».
+  let templates = $state<Partial<Record<Template, Session[]>>>({});
+  $effect(() => {
+    allTemplateSessions(TEMPLATES)
+      .then((x) => (templates = x))
+      .catch((e) => console.warn("weekend templates not read", e));
+  });
+  const formatChip = $derived.by(() => {
+    if (!round.format_overridden) return null;
+    const mine = templateOf(round.sessions, templates);
+    const season = templateOf(view.championship.settings.format, templates);
+    if (mine !== null && mine === season) return null;
+    return mine ? t(TEMPLATE_KEYS[mine]) : t("championship.card.ownFormat");
+  });
+  /** The days the weekend spans, `Fri–Sun`, once it runs on more than one. */
+  const span = $derived.by(() => {
+    const first = Math.min(0, ...(status?.launches ?? []).map((l) => l.day));
+    if (first === 0) return null;
+    const from = weekdayLabel(round, first);
+    const to = weekdayLabel(round, 0);
+    return from && to ? `${from}–${to}` : t("championship.card.days", { count: 1 - first });
+  });
 
   // Idempotent: every component showing a flag asks for the table.
   $effect(() => {
@@ -84,6 +115,12 @@
   <span class="lay mono">
     {#if round.name && track}{track.name} · {/if}{#if layoutName}{layoutName} · {/if}{t("championship.card.laps", { count: laps })}
   </span>
+  {#if formatChip || span}
+    <span class="chips mono">
+      {#if formatChip}<span class="chip">{formatChip}</span>{/if}
+      {#if span}<span class="chip">{span}</span>{/if}
+    </span>
+  {/if}
   <span class="ft mono">
     {#if status?.state === "blocked"}
       <span class="warn">{t(problem ?? "championship.round.blocked")}</span>
@@ -167,6 +204,18 @@
   .lay {
     font-size: 9.5px;
     color: var(--muted);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .chip {
+    font-size: 9px;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    color: var(--txt2);
   }
   .ft {
     display: flex;

@@ -3779,7 +3779,6 @@
     },
     "card": {
       "laps": "Runden: {count}",
-      "launches": "Starts: {count}",
       "result": "P{n} · {points} Pkt.",
       "warning": "Zu prüfen",
       "trackMissing": "Strecke fehlt",
@@ -3795,9 +3794,6 @@
       "next": "Nächster",
       "upcoming": "Anstehend",
       "blocked": "Nicht fahrbar",
-      "timeline": "Starts",
-      "launchN": "Start {n}",
-      "restart": "Das Spiel startet hier neu",
       "start": "Starten",
       "runAgain": "Erneut fahren",
       "planMissing": "Dieser Wetterplan ist nicht mehr in der Bibliothek: es wird das einfache Wetter des Session-Bildschirms verwendet.",
@@ -3816,12 +3812,7 @@
     "format": {
       "title": "Wochenende",
       "backToSeason": "Zurück zum Wochenende der Saison",
-      "addRace": "Rennen hinzufügen",
-      "splitTitle": "Ein zweiter Start",
-      "splitBody": "Assetto Corsa fährt ein Rennen pro Start: ein zweites Rennen ist ein zweiter Start, mit eigenem Ladebildschirm und eigenem Wetter. Pit Box baut die Startaufstellung dieses Rennens dann selbst, und der Gummiabrieb der Strecke beginnt wieder beim Anfangszustand.",
-      "removeLaunch": "Diesen Start entfernen",
       "removeSession": "Entfernen",
-      "addSession": "Session hinzufügen",
       "laps": "Runden",
       "minutes": "Min.",
       "gridInherited": "Startaufstellung der Saison ({rule})"

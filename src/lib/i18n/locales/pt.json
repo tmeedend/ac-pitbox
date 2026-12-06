@@ -3779,7 +3779,6 @@
     },
     "card": {
       "laps": "voltas: {count}",
-      "launches": "lançamentos: {count}",
       "result": "P{n} · {points} pts",
       "warning": "A verificar",
       "trackMissing": "Pista ausente",
@@ -3795,9 +3794,6 @@
       "next": "Próxima",
       "upcoming": "Por vir",
       "blocked": "Não pode ser disputada",
-      "timeline": "Lançamentos",
-      "launchN": "Lançamento {n}",
-      "restart": "O jogo reinicia aqui",
       "start": "Iniciar",
       "runAgain": "Disputar de novo",
       "planMissing": "Este plano de clima não está mais na biblioteca: será usado o clima simples da tela da sessão.",
@@ -3816,12 +3812,7 @@
     "format": {
       "title": "Fim de semana",
       "backToSeason": "Voltar ao fim de semana da temporada",
-      "addRace": "Adicionar uma corrida",
-      "splitTitle": "Um segundo lançamento",
-      "splitBody": "O Assetto Corsa disputa uma corrida por inicialização: uma segunda corrida é um segundo lançamento, com a sua própria tela de carregamento e o seu próprio clima. O Pit Box então monta ele mesmo o grid dessa corrida, e a borracha da pista recomeça do estado inicial.",
-      "removeLaunch": "Remover este lançamento",
       "removeSession": "Remover",
-      "addSession": "Adicionar uma sessão",
       "laps": "voltas",
       "minutes": "min",
       "gridInherited": "Grid da temporada ({rule})"

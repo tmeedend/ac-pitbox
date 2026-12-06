@@ -185,7 +185,10 @@ liste de lignes avec un panneau de réglages.
 - la météo, en pictogramme ;
 - l'état : `couru` avec la position et les points, `prochaine`, `à venir`, ou
   l'anomalie qui empêche de la courir ;
-- le nombre de lancements, s'il y en a plus d'un.
+- son format de week-end, quand elle en a un à elle qui diffère de celui de
+  la saison ;
+- les jours que couvre son week-end (« ven.–dim. »), quand il en court plus
+  d'un.
 
 **Le pays est un drapeau, pas un nom** : l'en-tête d'une carte est étroit, et
 « R1· UNITED KINGDOM » y passait sur deux lignes en faisant tronquer le libellé

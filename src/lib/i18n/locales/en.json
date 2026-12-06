@@ -3972,7 +3972,6 @@
     },
     "card": {
       "laps": "laps: {count}",
-      "launches": "launches: {count}",
       "result": "P{n} · {points} pts",
       "warning": "To check",
       "trackMissing": "Track missing",
@@ -3982,16 +3981,15 @@
       "weather": "Weather to fix",
       "trackAndCarsMissing": "Track and cars missing",
       "entries": "Entries to fix",
-      "inShowcase": "In showcase"
+      "inShowcase": "In showcase",
+      "ownFormat": "Own format",
+      "days": "days: {count}"
     },
     "round": {
       "run": "Run",
       "next": "Next",
       "upcoming": "Upcoming",
       "blocked": "Cannot run",
-      "timeline": "Launches",
-      "launchN": "Launch {n}",
-      "restart": "The game starts again here",
       "start": "Start",
       "runAgain": "Run again",
       "planMissing": "This weather plan is no longer in the library: the simple weather of the session screen will be used.",
@@ -4017,12 +4015,7 @@
     "format": {
       "title": "Weekend",
       "backToSeason": "Back to the season's weekend",
-      "addRace": "Add a race",
-      "splitTitle": "A second launch",
-      "splitBody": "Assetto Corsa runs one race per start: a second race is a second launch, with its own loading screen and its own weather. Pit Box then builds that race's grid itself, and the track's rubber starts again from its initial state.",
-      "removeLaunch": "Remove this launch",
       "removeSession": "Remove",
-      "addSession": "Add a session",
       "laps": "laps",
       "minutes": "min",
       "gridInherited": "Season's grid ({rule})"

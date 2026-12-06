@@ -3779,7 +3779,6 @@
     },
     "card": {
       "laps": "vueltas: {count}",
-      "launches": "lanzamientos: {count}",
       "result": "P{n} · {points} pts",
       "warning": "Por revisar",
       "trackMissing": "Falta el circuito",
@@ -3795,9 +3794,6 @@
       "next": "Siguiente",
       "upcoming": "Próxima",
       "blocked": "No se puede disputar",
-      "timeline": "Lanzamientos",
-      "launchN": "Lanzamiento {n}",
-      "restart": "El juego vuelve a arrancar aquí",
       "start": "Iniciar",
       "runAgain": "Volver a disputar",
       "planMissing": "Este plan meteorológico ya no está en la biblioteca: se usará la meteorología simple de la pantalla de sesión.",
@@ -3816,12 +3812,7 @@
     "format": {
       "title": "Fin de semana",
       "backToSeason": "Volver al fin de semana de la temporada",
-      "addRace": "Añadir una carrera",
-      "splitTitle": "Un segundo lanzamiento",
-      "splitBody": "Assetto Corsa disputa una carrera por arranque: una segunda carrera es un segundo lanzamiento, con su propia pantalla de carga y su propia meteorología. Pit Box construye entonces él mismo la parrilla de esa carrera, y la goma de la pista vuelve a su estado inicial.",
-      "removeLaunch": "Quitar este lanzamiento",
       "removeSession": "Quitar",
-      "addSession": "Añadir una sesión",
       "laps": "vueltas",
       "minutes": "min",
       "gridInherited": "Parrilla de la temporada ({rule})"

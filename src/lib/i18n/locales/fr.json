@@ -3972,7 +3972,6 @@
     },
     "card": {
       "laps": "tours : {count}",
-      "launches": "lancements : {count}",
       "result": "P{n} · {points} pts",
       "warning": "À vérifier",
       "trackMissing": "Circuit absent",
@@ -3982,16 +3981,15 @@
       "weather": "Météo à régler",
       "trackAndCarsMissing": "Circuit et voitures absents",
       "entries": "Engagés à régler",
-      "inShowcase": "En vitrine"
+      "inShowcase": "En vitrine",
+      "ownFormat": "Format à elle",
+      "days": "jours : {count}"
     },
     "round": {
       "run": "Couru",
       "next": "Prochaine",
       "upcoming": "À venir",
       "blocked": "Impossible",
-      "timeline": "Lancements",
-      "launchN": "Lancement {n}",
-      "restart": "Le jeu redémarre ici",
       "start": "Lancer",
       "runAgain": "Recourir",
       "planMissing": "Ce plan météo n'est plus dans la bibliothèque : la météo simple de l'écran de session sera utilisée.",
@@ -4017,12 +4015,7 @@
     "format": {
       "title": "Week-end",
       "backToSeason": "Revenir au week-end de la saison",
-      "addRace": "Ajouter une course",
-      "splitTitle": "Un second lancement",
-      "splitBody": "Assetto Corsa ne court qu'une course par démarrage : une seconde course est un second lancement, avec son écran de chargement et sa propre météo. Pit Box construit alors lui-même la grille de cette course, et la gomme de la piste repart de son état initial.",
-      "removeLaunch": "Retirer ce lancement",
       "removeSession": "Retirer",
-      "addSession": "Ajouter une session",
       "laps": "tours",
       "minutes": "min",
       "gridInherited": "Grille de la saison ({rule})"

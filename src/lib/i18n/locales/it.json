@@ -3779,7 +3779,6 @@
     },
     "card": {
       "laps": "giri: {count}",
-      "launches": "lanci: {count}",
       "result": "P{n} · {points} pt",
       "warning": "Da verificare",
       "trackMissing": "Circuito mancante",
@@ -3795,9 +3794,6 @@
       "next": "Prossimo",
       "upcoming": "In arrivo",
       "blocked": "Impossibile",
-      "timeline": "Lanci",
-      "launchN": "Lancio {n}",
-      "restart": "Qui il gioco si riavvia",
       "start": "Avvia",
       "runAgain": "Corri di nuovo",
       "planMissing": "Questo piano meteo non è più nella libreria: verrà usato il meteo semplice della schermata della sessione.",
@@ -3816,12 +3812,7 @@
     "format": {
       "title": "Weekend",
       "backToSeason": "Torna al weekend della stagione",
-      "addRace": "Aggiungi una gara",
-      "splitTitle": "Un secondo lancio",
-      "splitBody": "Assetto Corsa corre una sola gara per avvio: una seconda gara è un secondo lancio, con la propria schermata di caricamento e il proprio meteo. Pit Box costruisce quindi da sé la griglia di quella gara, e la gommatura della pista riparte dallo stato iniziale.",
-      "removeLaunch": "Rimuovi questo lancio",
       "removeSession": "Rimuovi",
-      "addSession": "Aggiungi una sessione",
       "laps": "giri",
       "minutes": "min",
       "gridInherited": "Griglia della stagione ({rule})"
