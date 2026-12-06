@@ -231,7 +231,7 @@ export function penaltyReason(p: Penalty): string {
   return key ? t(key) : p.reason;
 }
 
-/** What a season had that Pit Box does not judge (DISC§11). */
+/** What a season had that Pit Box does not judge (DISC§12). */
 export const UNJUDGED_KEYS: Record<string, string> = {
   safety_car: "disciplines.unjudged.safetyCar",
   virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",

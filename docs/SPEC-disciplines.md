@@ -5,8 +5,8 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Deux disciplines : Grand Prix** (§9) **et Coupe de marque** (§10). Les
-autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+**Trois disciplines : Grand Prix** (§9), **Coupe de marque** (§10) **et GT**
+(§11). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
 cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -22,7 +22,8 @@ comment les découper. Grand Prix : un règlement par saison, groupé par ère �
 chaque saison réelle est un règlement exact ; l'ère regroupe les saisons où le
 barème ne change pas, et porte la fiche d'explication commune. Le joueur
 choisit « Grand Prix 1988 », pas « l'ère 1981–1990 ». Coupe de marque : un
-règlement par format de coupe, saison actuelle seulement (§10).
+règlement par format de coupe, saison actuelle seulement (§10). GT : un
+règlement par championnat réel actuel, sprint et endurance (§11).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -41,7 +42,7 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 
 | Partie | Contenu | Lien avec la saison |
 | --- | --- | --- |
-| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier | lu à chaque calcul : changer de règlement change le classement |
+| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier ; classes et classement général (§4.4), barèmes par épreuve et points intermédiaires (§4.5) | lu à chaque calcul : changer de règlement change le classement |
 | Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence ; l'étalement du week-end et ses horaires réels seulement quand une source les donne — aucun règlement livré n'en porte aujourd'hui | copiés à l'application, jamais liés (§3) |
 | Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
@@ -136,6 +137,33 @@ course arrêtée tôt, puisqu'une course AC va à son terme.
 Pit Box suit le classement d'AC. Le seuil réel (une part de la distance du
 vainqueur) reste à sourcer avant d'en faire une règle.
 
+### 4.4 Les classes
+
+**Le règlement déclare ses classes**, et la saison les donne à ses engagés
+(`CHAMP§7.3`) : ses classes de voiture, chacune avec les tags et familles qui
+y mènent ; ses catégories de pilote, chacune avec sa plage de niveau d'IA et
+son explication ; et s'il a un classement général. Points, pole et meilleur
+tour se jugent dans chaque classe, avec le même barème. Un règlement sans
+classes est à classe unique, comme aujourd'hui.
+
+### 4.5 Le barème selon l'épreuve
+
+- **Plusieurs barèmes nommés par la durée de l'épreuve** (3 h, 6 h, 24 h) :
+  chaque manche choisit le sien parmi ceux du règlement, et propose celui de
+  sa durée de course. Un barème d'épreuve peut aussi porter des points de
+  qualification par place (24 h : 3-2-1 aux trois premiers, au général).
+- **Les points intermédiaires** : un barème d'épreuve peut donner des points
+  en cours de course, à une part de la course (24 h : après 6 h et après
+  12 h, soit au quart et à la moitié). Ils tombent **à la même part de la
+  course jouée** : une course de 24 h jouée en 6 h en donne après 1 h 30 et
+  après 3 h. Le classement intermédiaire se lit dans le fichier de résultat
+  du jeu, comme les tours menés (§10.2) : c'est l'ordre des voitures la
+  première fois que le premier passe la ligne après cette part du temps de
+  course, par tours bouclés puis par temps. Une voiture n'a pas besoin de
+  finir pour les garder.
+- **Les demi-points** : un barème peut donner des demis (16,5 ; 9,5 ; 0,5),
+  et le classement les affiche tels quels.
+
 ## 5. L'arbitrage
 
 Il suit la réalité : certaines infractions se sanctionnent pendant la course,
@@ -213,6 +241,49 @@ est signalée avant le lancement (§7.4).
 **Revoir un incident** ouvre le replay de la session dans le jeu, et l'app se
 place à l'instant de l'incident.
 
+### 6.1 L'arrêt obligatoire
+
+Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
+§11) ; ses paramètres viennent du règlement :
+
+- **combien d'arrêts** (un à trois), **dans quelle fenêtre** (en minutes depuis
+  le départ ; un arrêt compte s'il commence dedans) ;
+- **ce qui se mesure** : le temps à l'arrêt, ou le temps de l'entrée à la
+  sortie de la voie des stands ; **le temps minimal**, pour toutes les voitures
+  ou pour une catégorie seulement (GT : Bronze) ;
+- **le changement de pilote**, pour un équipage (`CHAMP§7.4`) ;
+- **les sanctions** : en temps ajouté, propres au règlement. Un stop-and-go
+  du règlement réel devient le temps d'un drive-through (20 s) plus sa durée.
+  **Aucun arrêt disqualifie**, partout : c'est la seule sanction qui ne laisse
+  aucun avantage.
+
+Les fenêtres et durées suivent **la part de la course jouée**, comme les
+points intermédiaires. Une IA est appelée au stand à l'ouverture de la
+fenêtre et retenue le temps minimal ; le joueur est averti. Un équipage d'un
+seul pilote fait, à la place du changement de pilote, un arrêt d'une durée
+minimale, comme le pilote seul du règlement réel.
+
+### 6.2 Les équipages et les relais
+
+**AC ne change pas de pilote hors ligne ; l'app le simule.** À chaque arrêt,
+une IA prend le nom et le niveau du pilote suivant de son équipage : un relais
+Bronze roule plus lentement qu'un relais Pro. Le pilote suivant est celui qui a
+le plus de temps de conduite à rattraper.
+
+**Le joueur** se voit proposer « Passer le relais » à un arrêt : sa voiture
+repart sous le nom d'un coéquipier, conduite par l'IA (pilote automatique), et
+il reprend le volant à un arrêt suivant. Avant la fin d'un relais, l'app
+annonce l'arrêt (« Au stand dans 2 tours »).
+
+**Les temps de conduite** du règlement — relais le plus long, temps total
+minimal et maximal par pilote — suivent la part de la course jouée. L'app
+appelle une IA au stand avant qu'elle les dépasse. Au retour, un dépassement
+ou un minimum manqué reçoit la sanction du règlement réel, en temps ajouté.
+
+À vérifier au premier essai : la conduite de l'IA à la place du joueur, et
+l'effet du pilote automatique sur les temps au tour (il invalide le tour en
+cours).
+
 ## 7. Les écrans
 
 ### 7.1 Règlements
@@ -271,7 +342,9 @@ lisent avec leur fiche ; un brouillon choisit un règlement et dit s'il en
 applique les réglages conseillés ; la validation signale ce qui s'écarte du
 conseillé, les prérequis manquants, et **un règlement fait à la main là où un
 règlement livré correspond** à la discipline et à l'année — en Grand Prix
-seulement, puisque les coupes n'ont pas d'année. Ce dernier n'est
+seulement, puisque les coupes et le GT n'ont pas d'année. Un brouillon peut
+donner leur classe, leur catégorie et leur équipage aux engagés, et son
+barème d'épreuve à chaque manche. Ce dernier n'est
 qu'une information : un joueur peut vouloir son propre règlement.
 
 ## 9. La discipline Grand Prix
@@ -371,7 +444,7 @@ livrées par AC et celles des mods qui en portent le tag.
 | Points au plus de tours menés | tout le monde marque | réglage Pit Box, lu dans le fichier de résultat du jeu (§10.2) |
 | Arrêt obligatoire dans une fenêtre, durée minimale | arrêt obligatoire | app Pit Box, avec les sanctions en temps du règlement réel (§10.2) |
 | Départ lancé | arrêt obligatoire | ignoré : départ arrêté, et la fiche le dit |
-| Classes Pro, Pro-Am, Am | toutes les coupes réelles | ignoré : elles attendent le multiclasse |
+| Classes Pro, Pro-Am, Am | toutes les coupes réelles | ignoré : le multiclasse le permet (`CHAMP§7.3`), les coupes livrées ne déclarent pas encore leurs catégories |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
@@ -398,7 +471,7 @@ sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
   première. Ils ne demandent donc ni CSP ni l'app Pit Box. Les points vont au
   pilote qui a mené le plus de tours de la course ; à égalité, au mieux
   classé à l'arrivée.
-- **L'arrêt obligatoire** : l'app Pit Box relève l'arrêt au stand, son moment
+- **L'arrêt obligatoire** (la règle commune du §6.1) : l'app Pit Box relève l'arrêt au stand, son moment
   et sa durée à l'arrêt ; un arrêt hors de la fenêtre, trop court ou absent
   reçoit la sanction en temps que le règlement réel prévoit, ajoutée au
   retour (1 s pour une seconde manquante ou moins, 20 s au-delà, 5 s pour un
@@ -408,10 +481,56 @@ sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
   fenêtre, le premier arrêt fait. Le joueur comme les IA y sont tenus ; une IA qui ne s'arrête pas
   d'elle-même est appelée au stand dans la fenêtre.
 
-## 11. Hors v1
+## 11. La discipline GT
+
+Des GT3 de plusieurs marques, équilibrées par le ballast et le restrictor, et
+des équipages de pilotes de niveaux différents qui se relaient. **Un règlement
+par championnat réel actuel**, sprint et endurance, saison actuelle ;
+l'historique viendra ensuite (`CHANTIERS.md`).
+
+| Règlement | Ce qui le distingue |
+| --- | --- |
+| GT — sprint | deux courses d'une heure par manche, une qualification chacune, des demi-points, un arrêt obligatoire avec changement de pilote |
+| GT — endurance | une course de 3 h, 6 h ou 24 h par manche, un barème par durée, des points intermédiaires aux 24 h, des relais réglés par des temps de conduite |
+
+**Les deux se courent en catégories** : Pro, Gold, Silver, Bronze (`CHAMP§7.3`),
+une seule classe de voiture, GT3, et un classement général. Les points, la
+pole et le meilleur tour se jugent au général et dans chaque catégorie. Les
+voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
+
+### 11.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Catégories, classement général et par catégorie | les deux | réglage Pit Box (`CHAMP§9.3`) |
+| Un point au meilleur temps de chaque qualification, au général et par catégorie | les deux | réglage Pit Box (§10.2) |
+| Barème selon la durée de l'épreuve, points intermédiaires des 24 h | endurance | réglage Pit Box (§4.5) |
+| Points de Superpole des 24 h (3-2-1) | endurance | réglage Pit Box : aux trois premiers de la qualification, AC n'ayant pas de Superpole |
+| Demi-points | sprint | réglage Pit Box (§4.5) |
+| Arrêt obligatoire dans une fenêtre, avec changement de pilote ; arrêt minimal des Bronze | sprint | app Pit Box (§6.1) |
+| Deux arrêts obligatoires avec changement de pilote (3 h), arrêt technique de 5 min (24 h) | endurance | app Pit Box (§6.1) |
+| Relais et temps de conduite par pilote | les deux | app Pit Box (§6.2) |
+| Tous les pilotes d'un équipage marquent | les deux | réglage Pit Box (`CHAMP§7.4`) |
+| Équilibrage des performances | les deux | réglage Pit Box : ballast et restrictor par classe (`CHAMP§7.3`) |
+| Course au temps | endurance | réglage Pit Box : la course se court en tours, estimés depuis sa durée et le temps au tour de référence du circuit |
+| Qualification à la moyenne des pilotes d'un équipage | endurance | ignoré : une qualification par voiture, celle de son premier pilote |
+| Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
+| Catégorie Pro-Am des 24 h | endurance | ignoré |
+| Départ lancé | les deux | ignoré : départ arrêté, et la fiche le dit |
+
+### 11.2 Ce que le modèle ajoute
+
+Tout ce que le GT demande est commun : les classes et les équipages
+(`CHAMP§7.3`, `CHAMP§7.4`), les barèmes par épreuve, les points
+intermédiaires et les demi-points (§4.5), l'arrêt obligatoire à plusieurs
+arrêts et à temps minimal par catégorie (§6.1), les relais (§6.2). Rien n'est
+propre au GT, pour que les prototypes d'endurance le reprennent.
+
+## 12. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
-départ lancé ; classes d'une même course (Pro, Pro-Am, Am) ;
+départ lancé ; changement réel de pilote humain (plusieurs joueurs au même
+volant) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.

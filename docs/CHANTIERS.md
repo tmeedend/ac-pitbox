@@ -86,6 +86,17 @@ de reprendre. En cas d'écart, la spec fait foi.
       joueur voit-il l'avertissement de la fenêtre, et le Lua n'a jamais
       été exécuté (aucun interpréteur ici). Écartés : Ferrari (barème
       introuvable), classes Pro/Pro-Am/Am, départ lancé.
+      Multiclasse et GT (2026-12-06) : spécifiés (`CHAMP§7.3` à §7.4 et
+      §9.3 pour les classes, catégories et équipages ; DISC§4.4, §4.5, §6.1,
+      §6.2 et §11), faits sourcés dans `data/gt.json` (règlement sportif
+      2026, pas encore chargé). **Reste** tout le code, par lots. À vérifier
+      au premier essai : la conduite de l'IA à la place du joueur, l'effet du
+      pilote automatique sur les temps au tour, et si CSP sait courir une
+      course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon
+      la course se court en tours estimés. **Plus tard** : le GT historique
+      (FIA GT 1997–2009, GT1 2010–2012, BPR 1994–1996), à sourcer puis un
+      règlement par ère ; la catégorie Pro-Am des 24 h ; la fenêtre d'arrêt
+      partagée du sprint.
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :

@@ -68,7 +68,7 @@ leur création (§12).
 | `championship_round` | circuit + layout, date, surcharges, graine météo ; son rang se déduit de sa date (§5.6) |
 | `championship_session` | rang dans la manche, type, durée, règle de grille, jour et heure de départ quand elle les porte (§6) ; les surcharges par jour vivent avec la manche |
 | `championship_launch` | **plus écrite** : les lancements d'une version antérieure, relus une fois en sessions (ci-dessous) |
-| `championship_entry` | pilote, voiture, livrée, écurie, ballast, restrictor, niveau d'IA |
+| `championship_entry` | pilote, voiture, livrée, écurie, ballast, restrictor, niveau d'IA ; classe de voiture, catégorie et équipage quand le règlement en a (§7.3) |
 | `championship_result` | une session courue : position, tours, meilleur tour, abandon |
 | `championship_penalty` | pilote, session, type, valeur, motif, source |
 | `team` | entité de bibliothèque, pas de championnat (§4) |
@@ -541,6 +541,47 @@ Pit Box n'a pas de vivier de noms : un adversaire généré est `Auto`, et le je
 lui donne le pilote de sa livrée (`ui_skin.json`). Un championnat importé
 garde ses noms tels quels (§11.5).
 
+### 7.3 Les classes
+
+**Plusieurs classes courent ensemble, chacune avec son classement, ses points
+et son vainqueur.** Le règlement déclare ses classes (`DISC§4.4`) ; une saison
+dont le règlement n'en déclare pas reste à classe unique, et rien de ce qui
+suit ne s'affiche. Deux sortes de classes, qui se combinent :
+
+- **la classe de voiture** (GT3, GT4…) : déduite de la voiture, par ses tags
+  puis sa famille dans la taxonomie (`TAXO§`), modifiable par engagé. Une
+  famille seule ne suffit pas toujours : GT3 et GT4 sont toutes deux de la
+  famille *gt*, d'où les tags d'abord ;
+- **la catégorie de pilote** (Pro, Gold, Silver, Bronze) : choisie par engagé.
+  Le joueur part en Pro.
+
+**Une catégorie conseille une plage de niveau d'IA.** Choisir la catégorie d'un
+adversaire place son niveau au milieu de la plage ; le générateur (§7.1)
+donne à chaque adversaire la catégorie de son niveau. Le niveau reste
+modifiable : un niveau hors de la plage de sa catégorie est signalé, jamais
+corrigé. Les plages sont celles du règlement, et à défaut : Pro de 95 à 100,
+Gold de 90 à 95, Silver de 85 à 90, Bronze de 80 à 85, la borne commune allant
+à la catégorie du dessus.
+
+**Une catégorie se voit partout où un pilote apparaît** — engagés, grille,
+classement, résultat — par une pastille, et une infobulle dit ce qu'elle
+veut dire : la sorte de pilote qu'elle représente dans la réalité et la plage
+de niveau d'IA qu'elle conseille.
+
+**L'équilibrage par classe** remplit le ballast et le restrictor des engagés
+d'une classe, comme la hiérarchie des écuries (§4.2) : il remplit, il ne
+verrouille pas. Le lancement par CM porte ballast et restrictor voiture par
+voiture.
+
+### 7.4 Les équipages
+
+**Un engagé peut être un équipage** : une voiture et de un à quatre pilotes,
+chacun avec son nom et son niveau d'IA, pris par défaut dans la plage de la
+catégorie de l'engagé. L'équipage est celui de toute la saison ; le joueur est
+le premier pilote de sa voiture, ses coéquipiers sont des IA. Comment ils se
+relaient en course est au `DISC§6.2`. **Tous les pilotes d'un équipage
+marquent les points de la voiture**, comme en réalité.
+
 ## 8. La grille de départ
 
 ### 8.1 Les règles
@@ -561,6 +602,9 @@ Par session de course, une règle au choix :
 Plus trois options transverses : n'inverser que pour la seconde course du
 week-end, reporter les pénalités de grille (§10.2), et la règle des 107 %
 (`DISC§9.3`).
+
+**Avec des classes (§7.3), une seule grille**, toutes classes mêlées, comme
+en réalité : chaque règle s'applique au résultat général.
 
 Ce que Pit Box fait quand il construit une grille :
 
@@ -648,6 +692,15 @@ s'arrête là.
 ### 9.3 Les classements
 
 Pilotes et écuries, recalculés après chaque session qui attribue des points.
+**Un équipage est une seule ligne** du classement des pilotes : ses pilotes
+ont toujours roulé ensemble, et le règlement réel leur donne la même place.
+
+**Avec des classes (§7.3), chaque classe a son classement** : la position
+dans la classe se déduit du résultat général, et les points, la pole et le
+meilleur tour se jugent dans la classe, avec le même barème pour toutes. Le
+**classement général** n'existe que si le règlement le déclare. Classes de
+voiture et catégories se combinent : une saison GT3 et GT4 en catégories a un
+classement par classe de voiture et, dans chacune, un par catégorie.
 Le classement n'est **jamais stocké** : il se calcule depuis les résultats et
 les pénalités, comme le lien d'une session à son replay se calcule
 (`RESULTAT§1`). Une pénalité ajoutée après coup change le classement sans qu'on
@@ -980,7 +1033,8 @@ pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 
 ### 14.4 L'écran de résultat
 
-Celui du `RESULTAT§`, augmenté de ce que le championnat ajoute : les points
+Celui du `RESULTAT§`, augmenté de ce que le championnat ajoute : la position
+dans la classe et la pastille de catégorie (§7.3), l'équipage, les points
 marqués, le classement avant et après, le bloc Incidents de chaque session
 (`DISC§7.3`), et le bouton d'ajout de pénalité (§10.2).
 
@@ -1039,7 +1093,7 @@ chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
 **Ce que l'arbitrage laisse hors v1** : voiture de sécurité, qualifications
-éliminatoire et sur un tour (`DISC§11`).
+éliminatoire et sur un tour (`DISC§12`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —
 « la saison 1982 se court, finis dans les trois premiers » — au lieu de
