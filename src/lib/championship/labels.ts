@@ -56,6 +56,9 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   race_only: "championship.template.raceOnly",
   endurance: "championship.template.endurance",
   oval: "championship.template.oval",
+  one_make_double: "championship.template.oneMakeDouble",
+  one_make_double_two_practices: "championship.template.oneMakeDoubleTwoPractices",
+  one_make_reverse_grid: "championship.template.oneMakeReverseGrid",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -67,6 +70,9 @@ export const TEMPLATES: Template[] = [
   "race_only",
   "endurance",
   "oval",
+  "one_make_double",
+  "one_make_double_two_practices",
+  "one_make_reverse_grid",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -76,6 +82,7 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
   reverse_top_of_previous_race: "championship.grid.reverseTop",
+  reverse_drawn_top_of_previous_race: "championship.grid.reverseDrawnTop",
   previous_race_order: "championship.grid.previousRace",
   random: "championship.grid.random",
   fixed: "championship.grid.fixed",
@@ -86,6 +93,7 @@ export const GRID_TYPES: GridRule["type"][] = [
   "standings",
   "reverse_standings",
   "reverse_top_of_previous_race",
+  "reverse_drawn_top_of_previous_race",
   "previous_race_order",
   "random",
 ];
@@ -140,16 +148,24 @@ export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
   grand_prix: "disciplines.grandPrix.season",
 };
 
-/** A ruleset's name on screen: a built-in season is named in the player's
- * language, a copy or the user's own keeps its name. */
+/** A ruleset's name on screen: a built-in season or cup format is named in
+ * the player's language, a copy or the user's own keeps its name. */
 export function rulesetName(r: Ruleset): string {
+  if (r.builtin && r.discipline === "one_make_cup" && r.variant) return t(cupVariantKey(r.variant));
   const key = r.builtin && r.discipline ? DISCIPLINE_SEASON_KEYS[r.discipline] : undefined;
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
 
-/** The explanation of a season's era (DISC§2): its text is under the era's
- * first year, in the discipline's keys. `null` for a ruleset of no discipline. */
+/** The name of a cup format (DISC§10). */
+export function cupVariantKey(variant: string): string {
+  return `disciplines.oneMakeCup.variant.${variant}`;
+}
+
+/** The explanation of a built-in ruleset (DISC§2): a Grand Prix season's era,
+ * its text under the era's first year, or a cup format's own. `null` for a
+ * ruleset of no discipline. */
 export function eraTextKey(r: Ruleset): string | null {
+  if (r.discipline === "one_make_cup" && r.variant) return `disciplines.oneMakeCup.sheet.${r.variant}`;
   if (r.discipline !== "grand_prix" || !r.era) return null;
   return `disciplines.grandPrix.era.y${r.era.slice(0, 4)}`;
 }
@@ -171,6 +187,10 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   grand_prix: "disciplines.format.grandPrix",
   grand_prix_two_qualifying: "disciplines.format.grandPrixTwoQualifying",
   grand_prix_or_sprint: "disciplines.format.grandPrixOrSprint",
+  one_make_single: "disciplines.format.oneMakeSingle",
+  one_make_double: "disciplines.format.oneMakeDouble",
+  one_make_double_two_practices: "disciplines.format.oneMakeDoubleTwoPractices",
+  one_make_reverse_grid: "disciplines.format.oneMakeReverseGrid",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -189,6 +209,7 @@ export const JUDGED_KEYS: Record<JudgedRule, string> = {
   two_dry_compounds: "disciplines.judged.twoDryCompounds",
   drs_one_second: "disciplines.judged.drsOneSecond",
   pit_lane_speed: "disciplines.judged.pitLaneSpeed",
+  mandatory_stop: "disciplines.judged.mandatoryStop",
 };
 
 /** The rule an automatic penalty was given for (DISC§6), by the id the
@@ -200,6 +221,7 @@ const RULE_KEYS: Record<string, string> = {
   refuelling: JUDGED_KEYS.refuelling_banned,
   tyre_change: JUDGED_KEYS.tyre_change_banned,
   two_dry_compounds: JUDGED_KEYS.two_dry_compounds,
+  mandatory_stop: JUDGED_KEYS.mandatory_stop,
 };
 
 /** A penalty's reason as shown: the rule's name for an automatic one, the
@@ -215,6 +237,7 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",
   single_lap_qualifying: "disciplines.unjudged.singleLapQualifying",
   knockout_qualifying: "disciplines.unjudged.knockoutQualifying",
+  rolling_start: "disciplines.unjudged.rollingStart",
 };
 
 /** The advised value of one season setting, in words. */

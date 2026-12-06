@@ -87,6 +87,7 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
                 best_lap_ms: s.best_lap_ms,
                 total_ms: s.total_ms,
                 dnf: s.dnf,
+                laps_led: s.laps_led,
             });
         }
     }
@@ -197,6 +198,7 @@ mod tests {
             best_lap_ms: Some(90_000),
             total_ms: 900_000 + u64::from(position),
             dnf: false,
+            laps_led: 0,
         }
     }
 

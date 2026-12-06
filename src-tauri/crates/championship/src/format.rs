@@ -66,6 +66,13 @@ pub enum Template {
     RaceOnly,
     Endurance,
     Oval,
+    /// Two races, each after its own qualifying, on two days (DISC§10).
+    OneMakeDouble,
+    /// The same with two practices first (DISC§10).
+    OneMakeDoubleTwoPractices,
+    /// One qualifying, then two races, the second on the first's finish with
+    /// its first 4 to 6 reversed, drawn (DISC§10.2).
+    OneMakeReverseGrid,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -84,7 +91,7 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
 }
 
 impl Template {
-    pub const ALL: [Template; 9] = [
+    pub const ALL: [Template; 12] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -94,6 +101,9 @@ impl Template {
         Template::RaceOnly,
         Template::Endurance,
         Template::Oval,
+        Template::OneMakeDouble,
+        Template::OneMakeDoubleTwoPractices,
+        Template::OneMakeReverseGrid,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -150,6 +160,32 @@ impl Template {
                 session(QualifyingByExit, None),
                 session(Race, None),
             ],
+            // Each race starts from the qualifying just before it, in its own
+            // launch, so the game builds both grids (CHAMP§8.3).
+            Template::OneMakeDouble => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                session(Race, None),
+                on(Qualifying, 0, Some(10.0)),
+                session(Race, None),
+            ],
+            Template::OneMakeDoubleTwoPractices => vec![
+                on(Practice, -1, Some(9.0)),
+                on(Practice, -1, Some(11.5)),
+                session(Qualifying, None),
+                session(Race, None),
+                on(Qualifying, 0, Some(10.0)),
+                session(Race, None),
+            ],
+            Template::OneMakeReverseGrid => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                session(Race, None),
+                Session {
+                    grid: Some(crate::grid::GridRule::ReverseDrawnTopOfPreviousRace { min: 4, max: 6 }),
+                    ..on(Race, 0, Some(11.0))
+                },
+            ],
         }
     }
 
@@ -186,7 +222,11 @@ impl Template {
                 s(Race),
             ]],
             Template::Oval => vec![vec![s(Practice), s(QualifyingByExit), s(Race)]],
-            Template::GrandPrixThreePractices | Template::ModernSprint => Vec::new(),
+            Template::GrandPrixThreePractices
+            | Template::ModernSprint
+            | Template::OneMakeDouble
+            | Template::OneMakeDoubleTwoPractices
+            | Template::OneMakeReverseGrid => Vec::new(),
         }
     }
 }

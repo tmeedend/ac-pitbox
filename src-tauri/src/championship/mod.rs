@@ -28,7 +28,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use pitbox_championship::conditions::WeatherChoice;
-use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Team};
+use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
 use pitbox_championship::standings::{standings, Standings};
@@ -175,6 +175,9 @@ pub struct RoundView {
     /// The player's best finish and points in the round, once run.
     pub player_position: Option<u32>,
     pub player_points: u32,
+    /// The races whose grid reverses a number drawn (DISC§10.2): their rank
+    /// and the number, said before the start.
+    pub drawn_reversals: Vec<(usize, u32)>,
 }
 
 /// Everything the championship screen shows (CHAMP§14.2).
@@ -372,7 +375,19 @@ fn round_views(
                 launches,
                 player_position: score.and_then(|s| s.best_position),
                 player_points: score.map_or(0, |s| s.points),
+                drawn_reversals: drawn_reversals(champ, r),
             }
+        })
+        .collect()
+}
+
+fn drawn_reversals(champ: &Championship, r: &Round) -> Vec<(usize, u32)> {
+    use pitbox_championship::grid::{drawn_reversed, effective_rule, GridRule};
+    (0..r.sessions.len())
+        .filter(|&rank| r.sessions[rank].kind.is_race())
+        .filter_map(|rank| match effective_rule(&champ.settings, r, rank) {
+            GridRule::ReverseDrawnTopOfPreviousRace { min, max } => Some((rank, drawn_reversed(r, rank, min, max))),
+            _ => None,
         })
         .collect()
 }
@@ -669,6 +684,7 @@ mod tests {
             best_lap_ms: None,
             total_ms: 1,
             dnf: false,
+            laps_led: 0,
         };
         overlay::insert_championship_results(
             &conn,

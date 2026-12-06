@@ -58,6 +58,9 @@ pub struct Recommended {
     pub rule_107: bool,
     pub race_km: Option<u32>,
     pub race_max_hours: Option<u32>,
+    /// A race run against the clock (DISC§10): its length, said on the sheet.
+    /// A championship race still runs on laps.
+    pub race_minutes: Option<u32>,
     pub sprint_km: Option<u32>,
     pub tyre_blankets: bool,
 }
@@ -74,6 +77,8 @@ pub struct Judged {
     pub two_dry_compounds: bool,
     pub drs_one_second: bool,
     pub pit_lane_speed: bool,
+    /// One stop in a window of the race, of a minimum length (DISC§10.2).
+    pub mandatory_stop: bool,
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
     pub params: JudgedParams,
@@ -94,6 +99,11 @@ pub struct JudgedParams {
     pub drs_gap_ms: Option<u32>,
     /// DRS: the first lap it may open.
     pub drs_from_lap: Option<u32>,
+    /// Mandatory stop: the minute of the race its window opens, and closes.
+    pub stop_from_minute: Option<u32>,
+    pub stop_to_minute: Option<u32>,
+    /// Mandatory stop: the seconds the car stays at its stop, at least.
+    pub stop_min_seconds: Option<u32>,
 }
 
 fn one() -> u32 {
@@ -112,6 +122,21 @@ pub struct Ruleset {
     /// The scale of a sprint race; empty uses `points`.
     #[serde(default)]
     pub sprint_points: Vec<u32>,
+    /// The scale of each race of a round that runs several, in their order
+    /// (DISC§10.2). A round of one race, a race past the list or an empty
+    /// scale take `points`.
+    #[serde(default)]
+    pub points_by_race: Vec<Vec<u32>>,
+    /// To the fastest of each qualifying (DISC§10.2), where the pole rewards
+    /// one per round.
+    #[serde(default)]
+    pub qualifying_points: u32,
+    /// To the fastest lap of all the races of a round (DISC§10.2).
+    #[serde(default)]
+    pub round_fastest_lap_points: u32,
+    /// To the driver who led the most laps of a race (DISC§10.2).
+    #[serde(default)]
+    pub most_laps_led_points: u32,
     /// To every car that took part in a race and was not disqualified.
     #[serde(default)]
     pub participation_points: u32,
@@ -137,9 +162,17 @@ pub struct Ruleset {
     pub team: TeamScoring,
     #[serde(default)]
     pub builtin: bool,
-    /// `grand_prix`; `None` for a ruleset that belongs to no discipline.
+    /// `grand_prix`, `one_make_cup`; `None` for a ruleset that belongs to no
+    /// discipline.
     #[serde(default)]
     pub discipline: Option<String>,
+    /// The format of a discipline cut by format rather than by season
+    /// (`double_sprint`, DISC§10), kept by a copy.
+    #[serde(default)]
+    pub variant: Option<String>,
+    /// The car families the ruleset advises, taxonomy ids (DISC§2, DISC§10).
+    #[serde(default)]
+    pub car_families: Vec<String>,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -169,6 +202,10 @@ impl Default for Ruleset {
             name: String::new(),
             points: Vec::new(),
             sprint_points: Vec::new(),
+            points_by_race: Vec::new(),
+            qualifying_points: 0,
+            round_fastest_lap_points: 0,
+            most_laps_led_points: 0,
             participation_points: 0,
             pole_points: 0,
             fastest_lap_points: 0,
@@ -179,6 +216,8 @@ impl Default for Ruleset {
             team: TeamScoring::default(),
             builtin: false,
             discipline: None,
+            variant: None,
+            car_families: Vec::new(),
             season: None,
             era: None,
             has_note: false,
@@ -212,13 +251,18 @@ pub enum RetainedRounds {
 }
 
 impl Ruleset {
-    /// The points of a race finish. A position the scale does not reach scores
-    /// nothing; participation comes on top.
-    pub fn finish_points(&self, kind: SessionKind, position: u32) -> u32 {
+    /// The points of a race finish: the race `race` (0-based) of a round of
+    /// `races` races. A position the scale does not reach scores nothing;
+    /// participation comes on top.
+    pub fn finish_points(&self, kind: SessionKind, race: usize, races: usize, position: u32) -> u32 {
+        let own = (races > 1)
+            .then(|| self.points_by_race.get(race))
+            .flatten()
+            .filter(|s| !s.is_empty());
         let scale = if kind == SessionKind::SprintRace && !self.sprint_points.is_empty() {
             &self.sprint_points
         } else {
-            &self.points
+            own.unwrap_or(&self.points)
         };
         let placed = position
             .checked_sub(1)
@@ -309,10 +353,10 @@ mod tests {
     #[test]
     fn a_short_scale_gives_nothing_after_it() {
         let r = scale(&[9, 6, 4, 3, 2, 1]);
-        assert_eq!(r.finish_points(SessionKind::Race, 1), 9);
-        assert_eq!(r.finish_points(SessionKind::Race, 6), 1);
-        assert_eq!(r.finish_points(SessionKind::Race, 7), 0, "beyond the scale");
-        assert_eq!(r.finish_points(SessionKind::Race, 0), 0, "no position 0");
+        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 1), 9);
+        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 6), 1);
+        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 7), 0, "beyond the scale");
+        assert_eq!(r.finish_points(SessionKind::Race, 0, 1, 0), 0, "no position 0");
         let padded = scale(&[9, 6, 0, 0, 0]);
         assert_eq!(padded.points.len(), 5, "trailing zeros are kept");
         assert_eq!(
@@ -326,11 +370,11 @@ mod tests {
     #[test]
     fn a_sprint_uses_its_own_scale() {
         let gp = builtin_by_id("builtin-gp-2025").expect("built in");
-        assert_eq!(gp.finish_points(SessionKind::SprintRace, 1), 8);
-        assert_eq!(gp.finish_points(SessionKind::Race, 1), 25);
+        assert_eq!(gp.finish_points(SessionKind::SprintRace, 0, 1, 1), 8);
+        assert_eq!(gp.finish_points(SessionKind::Race, 0, 1, 1), 25);
         let old = builtin_by_id("builtin-gp-1988").unwrap();
         assert_eq!(
-            old.finish_points(SessionKind::SprintRace, 1),
+            old.finish_points(SessionKind::SprintRace, 0, 1, 1),
             9,
             "no sprint scale: the race's"
         );

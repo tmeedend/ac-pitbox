@@ -188,6 +188,7 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Changement de pneus interdit | relève le changement de gomme au stand : un drive-through en temps (20 s) | au retour |
 | Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; une seule gomme, sur piste restée sèche, disqualifie | au retour |
 | Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
+| Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
 
 **Un règlement de l'utilisateur règle les paramètres de ses règles** : les
@@ -269,7 +270,8 @@ Le détail est au `MCP§`. Ce que cette spec y change : les règlements livrés 
 lisent avec leur fiche ; un brouillon choisit un règlement et dit s'il en
 applique les réglages conseillés ; la validation signale ce qui s'écarte du
 conseillé, les prérequis manquants, et **un règlement fait à la main là où un
-règlement livré correspond** à la discipline et à l'année. Ce dernier n'est
+règlement livré correspond** à la discipline et à l'année — en Grand Prix
+seulement, puisque les coupes n'ont pas d'année. Ce dernier n'est
 qu'une information : un joueur peut vouloir son propre règlement.
 
 ## 9. La discipline Grand Prix
@@ -366,7 +368,7 @@ livrées par AC et celles des mods qui en portent le tag.
 | Points au meilleur temps de chaque qualification | grille inversée, arrêt obligatoire | réglage Pit Box (§10.2) |
 | Point au meilleur tour de la manche | grille inversée | réglage Pit Box (§10.2) |
 | Pole, meilleur tour de chaque course | tout le monde marque | réglage Pit Box (§4) |
-| Points au plus de tours menés | tout le monde marque | app Pit Box (§10.2) |
+| Points au plus de tours menés | tout le monde marque | réglage Pit Box, lu dans le fichier de résultat du jeu (§10.2) |
 | Arrêt obligatoire dans une fenêtre, durée minimale | arrêt obligatoire | app Pit Box, avec les sanctions en temps du règlement réel (§10.2) |
 | Départ lancé | arrêt obligatoire | ignoré : départ arrêté, et la fiche le dit |
 | Classes Pro, Pro-Am, Am | toutes les coupes réelles | ignoré : elles attendent le multiclasse |
@@ -376,6 +378,9 @@ sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
 
 ### 10.2 Ce que le modèle ajoute
 
+- **Chaque qualification juste avant sa course**, dans les formats à deux
+  qualifications : une coupe réelle les court parfois toutes deux d'abord,
+  l'écart ne change que l'ordre des séances.
 - **Un barème par course** : la première et la seconde course d'une manche
   peuvent avoir chacune le leur ; une manche d'une seule course prend le
   barème de course seule.
@@ -388,13 +393,19 @@ sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
   (`CHAMP§8.3`), mais N tiré entre deux bornes sur la graine de la manche
   (`CHAMP§13.1`) ; le même lancement retire le même N, et l'écran de la
   manche le dit avant le départ de la course.
-- **Les tours menés** : l'app Pit Box relève à chaque tour qui mène, et les
-  points vont au pilote qui a mené le plus de tours de la course ; à égalité,
-  au mieux classé à l'arrivée.
+- **Les tours menés** : lus dans le fichier de résultat du jeu, qui garde
+  chaque tour de chaque voiture ; mène un tour la voiture qui l'a bouclé la
+  première. Ils ne demandent donc ni CSP ni l'app Pit Box. Les points vont au
+  pilote qui a mené le plus de tours de la course ; à égalité, au mieux
+  classé à l'arrivée.
 - **L'arrêt obligatoire** : l'app Pit Box relève l'arrêt au stand, son moment
   et sa durée à l'arrêt ; un arrêt hors de la fenêtre, trop court ou absent
   reçoit la sanction en temps que le règlement réel prévoit, ajoutée au
-  retour. Le joueur comme les IA y sont tenus ; une IA qui ne s'arrête pas
+  retour (1 s pour une seconde manquante ou moins, 20 s au-delà, 5 s pour un
+  arrêt commencé hors fenêtre). **Aucun arrêt disqualifie** : le règlement
+  réel ne le dit pas, et c'est la seule sanction qui ne laisse aucun
+  avantage. Le premier arrêt dans la fenêtre compte ; sans arrêt dans la
+  fenêtre, le premier arrêt fait. Le joueur comme les IA y sont tenus ; une IA qui ne s'arrête pas
   d'elle-même est appelée au stand dans la fenêtre.
 
 ## 11. Hors v1

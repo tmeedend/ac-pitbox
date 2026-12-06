@@ -1,8 +1,8 @@
 <script lang="ts">
   // A race's grid rule (CHAMP§8.1): the qualifying (the default, and the
   // game's own grid), the standings, reversed, the previous race's order or
-  // its first N reversed, a draw — and, in a round, the result of one given
-  // earlier session.
+  // its first N reversed, fixed or drawn between two bounds (DISC§10.2), a
+  // draw — and, in a round, the result of one given earlier session.
   import { t } from "$lib/i18n/index.svelte";
   import type { GridRule } from "$lib/championship/championship";
   import { GRID_KEYS, GRID_TYPES } from "$lib/championship/labels";
@@ -28,6 +28,7 @@
     if (raw === "") return onchange(null);
     const type = raw as GridRule["type"];
     if (type === "reverse_top_of_previous_race") onchange({ type, n: 8 });
+    else if (type === "reverse_drawn_top_of_previous_race") onchange({ type, min: 4, max: 6 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
     else onchange({ type } as GridRule);
@@ -63,6 +64,26 @@
       onchange={(n: number) => onchange({ type: "reverse_top_of_previous_race", n })}
     />
   {/if}
+  {#if rule?.type === "reverse_drawn_top_of_previous_race"}
+    {@const r = rule}
+    <NumberStepper
+      value={r.min}
+      min={1}
+      max={40}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, min: n, max: Math.max(n, r.max) })}
+    />
+    <span class="to">–</span>
+    <NumberStepper
+      value={r.max}
+      min={1}
+      max={40}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, max: n, min: Math.min(n, r.min) })}
+    />
+  {/if}
 </div>
 
 <style>
@@ -70,5 +91,8 @@
     display: flex;
     gap: 8px;
     align-items: center;
+  }
+  .to {
+    color: var(--muted);
   }
 </style>

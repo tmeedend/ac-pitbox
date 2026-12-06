@@ -45,6 +45,23 @@ pub struct Drs {
     pub from_lap: u32,
 }
 
+/// The mandatory stop (DISC§10.2): its window, in milliseconds of race from
+/// the start, and the least time at the stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MandatoryStop {
+    pub from_ms: u64,
+    pub to_ms: u64,
+    pub min_ms: u64,
+}
+
+/// A stop this much short or less costs `STOP_SHORT_SECONDS`, more costs
+/// `STOP_TOO_SHORT_SECONDS`; one begun outside the window
+/// `STOP_OUTSIDE_SECONDS` (the one sourced regulation, DISC§10.2).
+const STOP_TOLERANCE_MS: u64 = 1000;
+const STOP_SHORT_SECONDS: u32 = 1;
+const STOP_TOO_SHORT_SECONDS: u32 = 20;
+const STOP_OUTSIDE_SECONDS: u32 = 5;
+
 /// What the app enforces, with the season's numbers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -63,6 +80,9 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub drs: Option<Drs>,
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mandatory_stop: Option<MandatoryStop>,
 }
 
 /// The sanctions of a ruleset, by its season (`None`: today's).
@@ -88,6 +108,14 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         drs: judged.drs_one_second.then_some(Drs {
             gap_ms: p.drs_gap_ms.unwrap_or(1000),
             from_lap: p.drs_from_lap.unwrap_or(3),
+        }),
+        mandatory_stop: judged.mandatory_stop.then(|| {
+            let minutes = |m: u32| u64::from(m) * 60_000;
+            MandatoryStop {
+                from_ms: minutes(p.stop_from_minute.unwrap_or(20)),
+                to_ms: minutes(p.stop_to_minute.unwrap_or(30)),
+                min_ms: u64::from(p.stop_min_seconds.unwrap_or(60)) * 1000,
+            }
         }),
     }
 }
@@ -160,6 +188,17 @@ pub enum Fact {
     DrsOpen,
     /// The track got wet: the compound rule no longer holds.
     Wet,
+    /// A stop under the mandatory-stop rule: when the car entered the pit
+    /// lane, from the race's start, and how long it stayed at its stop.
+    Stop {
+        #[serde(default)]
+        from_start_ms: u64,
+        #[serde(default)]
+        stationary_ms: u64,
+    },
+    /// The mandatory-stop window has closed in this race: a car that has
+    /// not stopped by the finish is judged.
+    StopWindowClosed,
     #[serde(other)]
     Other,
 }
@@ -173,6 +212,7 @@ pub enum Rule {
     Refuelling,
     TyreChange,
     TwoDryCompounds,
+    MandatoryStop,
 }
 
 /// A sanction decided on the way back, before it becomes a penalty of the
@@ -219,7 +259,14 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         jump: Option<f64>,
         refuelled: bool,
         changed_tyres: bool,
+        /// The stops under the mandatory-stop rule, in order.
+        stops: Vec<(u64, u64)>,
     }
+    let closed: BTreeSet<usize> = events
+        .iter()
+        .filter(|e| e.fact == Fact::StopWindowClosed)
+        .map(|e| e.session)
+        .collect();
     let mut tally: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     for e in events {
         let Some(&(kind, _)) = sessions.get(e.session) else {
@@ -250,6 +297,10 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 t.refuelled |= !reverted && fuel_after - fuel_before > REFUEL_LITRES;
                 t.changed_tyres |= compound_before != compound_after;
             }
+            Fact::Stop {
+                from_start_ms,
+                stationary_ms,
+            } => t.stops.push((*from_start_ms, *stationary_ms)),
             _ => {}
         }
     }
@@ -314,6 +365,42 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         {
             verdict(PenaltyKind::Disqualified, Rule::TwoDryCompounds);
         }
+        if let Some(rule) = sanctions.mandatory_stop.filter(|_| t.started) {
+            for kind in stop_sanctions(&rule, &t.stops, closed.contains(&game_session)) {
+                verdict(kind, Rule::MandatoryStop);
+            }
+        }
+    }
+    out
+}
+
+/// The sanctions of one car's race under the mandatory stop (DISC§10.2):
+/// the stop that counts is the first begun in the window, else the first.
+/// No stop at all, once the window has closed, disqualifies.
+fn stop_sanctions(rule: &MandatoryStop, stops: &[(u64, u64)], window_closed: bool) -> Vec<PenaltyKind> {
+    let inside = |from: u64| (rule.from_ms..rule.to_ms).contains(&from);
+    let Some(&(from, stationary)) = stops.iter().find(|(f, _)| inside(*f)).or(stops.first()) else {
+        return if window_closed {
+            vec![PenaltyKind::Disqualified]
+        } else {
+            Vec::new()
+        };
+    };
+    let mut out = Vec::new();
+    if !inside(from) {
+        out.push(PenaltyKind::TimeAdded {
+            seconds: STOP_OUTSIDE_SECONDS,
+        });
+    }
+    let short = rule.min_ms.saturating_sub(stationary);
+    if short > 0 {
+        out.push(PenaltyKind::TimeAdded {
+            seconds: if short <= STOP_TOLERANCE_MS {
+                STOP_SHORT_SECONDS
+            } else {
+                STOP_TOO_SHORT_SECONDS
+            },
+        });
     }
     out
 }
@@ -342,6 +429,7 @@ mod tests {
                 two_dry_compounds: true,
                 drs_one_second: true,
                 pit_lane_speed: true,
+                mandatory_stop: false,
                 params: Default::default(),
             },
             Some(2024),
@@ -529,6 +617,54 @@ mod tests {
         let mut wet = one;
         wet.push(at(0, 2, Fact::Wet));
         assert!(judge(&sanctions, &WEEKEND, &wet).is_empty(), "a wet race");
+    }
+
+    /// DISC§10.2: the mandatory stop — in the window and long enough costs
+    /// nothing; a second short costs 1 s, more 20 s; begun outside the window
+    /// 5 s; none at all, once the window has closed, disqualifies.
+    #[test]
+    fn the_mandatory_stop_is_judged_by_its_window_and_length() {
+        let s = sanctions(
+            &Judged {
+                mandatory_stop: true,
+                ..Judged::default()
+            },
+            None,
+        );
+        let rule = s.mandatory_stop.expect("judged");
+        assert_eq!((rule.from_ms, rule.to_ms, rule.min_ms), (1_200_000, 1_800_000, 60_000));
+        let started = |car| at(car, 2, Fact::RaceStart { compound: 1 });
+        let stop = |car, minute: u64, seconds: u64| {
+            at(
+                car,
+                2,
+                Fact::Stop {
+                    from_start_ms: minute * 60_000,
+                    stationary_ms: seconds * 1000,
+                },
+            )
+        };
+        let mut events: Vec<Event> = (0..5).map(started).collect();
+        events.extend([
+            stop(0, 25, 61),
+            stop(1, 25, 59),
+            stop(2, 25, 50),
+            stop(3, 31, 60),
+            at(0, 2, Fact::StopWindowClosed),
+        ]);
+        let v = judge(&s, &WEEKEND, &events);
+        let of = |car| v.iter().filter(|x| x.car == car).map(|x| x.kind).collect::<Vec<_>>();
+        assert!(of(0).is_empty(), "in the window, long enough");
+        assert_eq!(of(1), [PenaltyKind::TimeAdded { seconds: 1 }], "one second short");
+        assert_eq!(of(2), [PenaltyKind::TimeAdded { seconds: 20 }], "ten seconds short");
+        assert_eq!(of(3), [PenaltyKind::TimeAdded { seconds: 5 }], "after the window");
+        assert_eq!(of(4), [PenaltyKind::Disqualified], "never stopped");
+        assert!(v.iter().all(|x| x.rule == Rule::MandatoryStop));
+        let short_race: Vec<Event> = (0..2).map(started).collect();
+        assert!(
+            judge(&s, &WEEKEND, &short_race).is_empty(),
+            "a race over before the window closed asks no stop"
+        );
     }
 
     /// The journal as the app writes it reads back, unknown facts included.

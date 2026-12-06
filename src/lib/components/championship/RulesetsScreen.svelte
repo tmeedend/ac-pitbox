@@ -1,6 +1,7 @@
 <script lang="ts">
   // The rulesets (DISC§7.1), stacked on top of the championship: on the left
-  // the disciplines, their eras and seasons, then the user's own rulesets; on
+  // the disciplines — Grand Prix by era and season, One-make Cup by format —,
+  // then the user's own rulesets; on
   // the right the sheet of the one picked. A built-in season is read as it
   // is — copied, never changed, so a correction of the shipped data still
   // reaches the championships that use it.
@@ -71,6 +72,7 @@
     }
     return out;
   });
+  const cups = $derived(rulesets.filter((r) => r.builtin && r.discipline === "one_make_cup"));
   const own = $derived(rulesets.filter((r) => !r.builtin));
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
   const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
@@ -169,6 +171,9 @@
             {#each e.seasons as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
           </optgroup>
         {/each}
+        <optgroup label={t("disciplines.oneMakeCup.name")}>
+          {#each cups as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
+        </optgroup>
       </select>
     </label>
     {#snippet footer()}
@@ -214,6 +219,18 @@
                 {/each}
               </div>
             {/if}
+          {/each}
+        </div>
+        <div class="blk-h"><span class="blk-t">{t("disciplines.oneMakeCup.name")}</span></div>
+        <div class="blk-b">
+          {#each cups as r (r.id)}
+            <button
+              class="item"
+              class:on={r.id === selected}
+              class:used={r.id === c.ruleset_id}
+              type="button"
+              onclick={() => pick(r.id)}>{rulesetName(r)}</button
+            >
           {/each}
         </div>
         <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
@@ -264,6 +281,16 @@
                   <dt>{t("championship.ruleset.sprintPoints")}</dt>
                   <dd class="mono">{chosen.sprint_points.join(" · ")}</dd>
                 {/if}
+                {#each chosen.points_by_race as scale, i (i)}
+                  {#if scale.length}
+                    <dt>{t("championship.ruleset.racePoints", { n: i + 1 })}</dt>
+                    <dd class="mono">{scale.join(" · ")}</dd>
+                  {/if}
+                {/each}
+                {#each [{ v: chosen.pole_points, k: "championship.ruleset.pole" }, { v: chosen.qualifying_points, k: "championship.ruleset.qualifyingPoints" }, { v: chosen.round_fastest_lap_points, k: "championship.ruleset.roundFastestLap" }, { v: chosen.most_laps_led_points, k: "championship.ruleset.mostLapsLed" }].filter((b) => b.v) as b (b.k)}
+                  <dt>{t(b.k)}</dt>
+                  <dd class="mono">{b.v}</dd>
+                {/each}
                 {#if chosen.fastest_lap_points}
                   <dt>{t("championship.ruleset.fastestLap")}</dt>
                   <dd>
@@ -305,10 +332,14 @@
                     <dt>{t("disciplines.sheet.rule107")}</dt>
                     <dd>{t("championship.cond.on")}</dd>
                   {/if}
-                  {#if r.race_km || r.race_max_hours}
+                  {#if r.race_km || r.race_max_hours || r.race_minutes}
                     <dt>{t("disciplines.sheet.raceLength")}</dt>
                     <dd class="mono">
-                      {[r.race_km ? `${r.race_km} km` : null, r.race_max_hours ? `≤ ${r.race_max_hours} h` : null]
+                      {[
+                        r.race_km ? `${r.race_km} km` : null,
+                        r.race_max_hours ? `≤ ${r.race_max_hours} h` : null,
+                        r.race_minutes ? t("disciplines.sheet.minutes", { n: r.race_minutes }) : null,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </dd>
@@ -322,10 +353,29 @@
                 </dl>
               {/if}
 
+              {#if chosen.car_families.length}
+                <div class="blk-sub">{t("disciplines.sheet.cars")}</div>
+                <p class="text">{chosen.car_families.map((f) => t(`families.${f}`)).join(" · ")}</p>
+              {/if}
+
               {#if judged.length}
                 <div class="blk-sub">{t("disciplines.sheet.judged")}</div>
                 <ul>
-                  {#each judged as k (k)}<li>{t(JUDGED_KEYS[k])}</li>{/each}
+                  {#each judged as k (k)}
+                    <li>
+                      {t(JUDGED_KEYS[k])}
+                      {#if k === "mandatory_stop"}
+                        {@const p = chosen.judged.params}
+                        <span class="detail">
+                          {t("disciplines.sheet.stopWindow", {
+                            from: p.stop_from_minute ?? 20,
+                            to: p.stop_to_minute ?? 30,
+                            seconds: p.stop_min_seconds ?? 60,
+                          })}
+                        </span>
+                      {/if}
+                    </li>
+                  {/each}
                 </ul>
               {/if}
               {#if chosen.unjudged.length}
@@ -468,6 +518,9 @@
     padding-left: 18px;
     font-size: 12px;
     color: var(--txt2);
+  }
+  .detail {
+    color: var(--muted);
   }
   .link {
     background: none;

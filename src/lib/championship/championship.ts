@@ -23,7 +23,10 @@ export type Template =
   | "modern_sprint"
   | "race_only"
   | "endurance"
-  | "oval";
+  | "oval"
+  | "one_make_double"
+  | "one_make_double_two_practices"
+  | "one_make_reverse_grid";
 
 export type GridRule =
   | { type: "qualifying" }
@@ -33,6 +36,8 @@ export type GridRule =
   | { type: "standings" }
   | { type: "reverse_standings" }
   | { type: "reverse_top_of_previous_race"; n: number }
+  /** The same, the number drawn between the bounds (DISC§10.2). */
+  | { type: "reverse_drawn_top_of_previous_race"; min: number; max: number }
   | { type: "previous_race_order" }
   | { type: "random" }
   | { type: "fixed"; entry_ids: string[] };
@@ -195,6 +200,8 @@ export interface Recommended {
   race_km: number | null;
   race_max_hours: number | null;
   sprint_km: number | null;
+  /** A race run against the clock (DISC§10), said on the sheet. */
+  race_minutes?: number | null;
   tyre_blankets: boolean;
 }
 
@@ -207,6 +214,7 @@ export interface Judged {
   two_dry_compounds: boolean;
   drs_one_second: boolean;
   pit_lane_speed: boolean;
+  mandatory_stop: boolean;
   params: JudgedParams;
 }
 
@@ -218,6 +226,9 @@ export interface JudgedParams {
   jump_start_drive_through?: boolean | null;
   drs_gap_ms?: number | null;
   drs_from_lap?: number | null;
+  stop_from_minute?: number | null;
+  stop_to_minute?: number | null;
+  stop_min_seconds?: number | null;
 }
 
 export interface Ruleset {
@@ -226,6 +237,11 @@ export interface Ruleset {
   name: string;
   points: number[];
   sprint_points: number[];
+  /** The scale of each race of a round of several (DISC§10.2). */
+  points_by_race: number[][];
+  qualifying_points: number;
+  round_fastest_lap_points: number;
+  most_laps_led_points: number;
   participation_points: number;
   pole_points: number;
   fastest_lap_points: number;
@@ -236,6 +252,10 @@ export interface Ruleset {
   team: { best_per_session: number | null; no_standings: boolean };
   builtin: boolean;
   discipline: string | null;
+  /** The format of a discipline cut by format (DISC§10). */
+  variant: string | null;
+  /** Advised car families, taxonomy ids. */
+  car_families: string[];
   season: number | null;
   era: string | null;
   has_note: boolean;
@@ -264,6 +284,7 @@ export interface ResultLine {
   best_lap_ms: number | null;
   total_ms: number;
   dnf: boolean;
+  laps_led: number;
 }
 
 export interface StoredResult {
@@ -300,6 +321,7 @@ export interface Classified {
   total_ms: number;
   dnf: boolean;
   disqualified: boolean;
+  laps_led: number;
   points: number;
 }
 
@@ -403,6 +425,8 @@ export interface RoundView {
   launches: LaunchView[];
   player_position: number | null;
   player_points: number;
+  /** Races whose grid reverses a drawn number: [rank, number] (DISC§10.2). */
+  drawn_reversals: [number, number][];
 }
 
 export interface TrackLabel {

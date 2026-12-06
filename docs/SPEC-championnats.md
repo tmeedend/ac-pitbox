@@ -460,6 +460,9 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Course seule | course |
 | Endurance | essais (60 min), qualification (20 min), course longue, enchaînés |
 | Oval | essais, qualification par sortie, course, enchaînés |
+| Coupe, deux courses | essais sam. 10 h, qualification, course ; qualification dim. 10 h, course (`DISC§10`) |
+| Coupe, deux courses et deux essais | essais sam. 9 h et 11 h 30, qualification, course ; qualification dim. 10 h, course |
+| Coupe, grille inversée | essais sam. 10 h, qualification, course ; course dim. 11 h, sur l'arrivée de la première, tête inversée tirée au sort (`DISC§10.2`) |
 
 Les jours et heures d'un modèle ne servent que **quand la saison étale son
 week-end** (§6.3) ; sinon tout s'enchaîne le jour de la course, et seuls les
@@ -550,6 +553,7 @@ Par session de course, une règle au choix :
 - classement du championnat ;
 - inverse du classement ;
 - inverse des N premiers de la course précédente — le format sprint ;
+- la même, N tiré entre deux bornes sur la graine de la manche (`DISC§10.2`) ;
 - ordre d'arrivée de la course précédente ;
 - aléatoire ;
 - grille fixe, saisie à la main.

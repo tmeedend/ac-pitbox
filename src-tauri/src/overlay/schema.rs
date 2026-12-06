@@ -174,6 +174,11 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN start_hours REAL", []);
     let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN round_session INTEGER", []);
     let _ = conn.execute("ALTER TABLE championship_penalty ADD COLUMN round_session INTEGER", []);
+    // Laps led in a race (DISC§10.2); 0 for the lines recorded before.
+    let _ = conn.execute(
+        "ALTER TABLE championship_result ADD COLUMN laps_led INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

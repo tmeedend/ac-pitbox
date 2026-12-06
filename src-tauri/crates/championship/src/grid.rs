@@ -30,6 +30,12 @@ pub enum GridRule {
     ReverseTopOfPreviousRace {
         n: u32,
     },
+    /// The same, with `n` drawn between `min` and `max` from the round's
+    /// seed (DISC§10.2): the same launch draws the same number again.
+    ReverseDrawnTopOfPreviousRace {
+        min: u32,
+        max: u32,
+    },
     PreviousRaceOrder,
     Random,
     /// Typed by hand. Entries missing from it start behind, in entry order.
@@ -52,8 +58,24 @@ impl GridRule {
     }
 
     fn is_reversed(&self) -> bool {
-        matches!(self, Self::ReverseStandings | Self::ReverseTopOfPreviousRace { .. })
+        matches!(
+            self,
+            Self::ReverseStandings
+                | Self::ReverseTopOfPreviousRace { .. }
+                | Self::ReverseDrawnTopOfPreviousRace { .. }
+        )
     }
+}
+
+/// How many of the first are reversed on the grid of the race of rank `rank`
+/// under `ReverseDrawnTopOfPreviousRace` (DISC§10.2): drawn from the round's
+/// seed and the race's rank, so the screen can say it before the start and
+/// the launch draws it again the same. Bounds given the wrong way round are
+/// taken the right way.
+pub fn drawn_reversed(round: &Round, rank: usize, min: u32, max: u32) -> u32 {
+    let (lo, hi) = (min.min(max), min.max(max));
+    let state = mix(round.weather_seed ^ 0x5245_5645_5253_4500 ^ rank as u64);
+    lo + (state % u64::from(hi - lo + 1)) as u32
 }
 
 /// Why a grid is not what its rule asked.
@@ -202,6 +224,14 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
             o[..n].reverse();
             o
         })),
+        GridRule::ReverseDrawnTopOfPreviousRace { min, max } => {
+            let n = drawn_reversed(&earlier.champ.rounds[round], rank, *min, *max);
+            or_standings(earlier.latest(|k, _| k.is_race()).map(|mut o| {
+                let n = (n as usize).min(o.len());
+                o[..n].reverse();
+                o
+            }))
+        }
         GridRule::Random => {
             let champ = earlier.champ;
             let mut o: Vec<String> = champ.entries.iter().map(|e| e.id.clone()).collect();
@@ -411,6 +441,36 @@ mod tests {
         }
     }
 
+    /// DISC§10.2: the number reversed is drawn between the bounds from the
+    /// round's seed — the same each time, another on another round — and the
+    /// first of the previous race are reversed by it.
+    #[test]
+    fn a_drawn_reverse_grid_reverses_a_number_drawn_from_the_seed() {
+        let ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+        let mut r = round("r1");
+        r.sessions = Template::OneMakeReverseGrid.sessions();
+        let drawn: Vec<u32> = (0..40)
+            .map(|seed| {
+                let mut x = r.clone();
+                x.weather_seed = seed;
+                drawn_reversed(&x, 3, 4, 6)
+            })
+            .collect();
+        assert!(drawn.iter().all(|n| (4..=6).contains(n)), "within the bounds: {drawn:?}");
+        assert!((4..=6).all(|n| drawn.contains(&n)), "every number can come: {drawn:?}");
+        assert_eq!(drawn_reversed(&r, 3, 6, 4), drawn_reversed(&r, 3, 4, 6), "bounds either way");
+        let c = champ(ids.iter().map(|id| entry(id, None)).collect(), vec![r]);
+        let n = drawn_reversed(&c.rounds[0], 3, 4, 6) as usize;
+        match race_grid(&c, &race("r1", &ids), &[], &f1(), (0, 3)) {
+            RaceGrid::Ordered { order, .. } => {
+                let mut want: Vec<&str> = ids.to_vec();
+                want[..n].reverse();
+                assert_eq!(order, want, "the first {n} reversed");
+            }
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        }
+    }
+
     /// A rule naming a result that does not exist falls back on the standings,
     /// and says so.
     #[test]
@@ -508,6 +568,7 @@ mod tests {
                 best_lap_ms: *ms,
                 total_ms: 0,
                 dnf: false,
+                laps_led: 0,
             })
             .collect()
     }

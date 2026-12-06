@@ -14,11 +14,21 @@
 
   let pointsText = $state("");
   let sprintText = $state("");
+  /** The scales of race 1 and race 2 of a round of several (DISC§10.2). */
+  let raceTexts = $state(["", ""]);
 
   $effect(() => {
     pointsText = ruleset.points.join(", ");
     sprintText = ruleset.sprint_points.join(", ");
+    raceTexts = [0, 1].map((i) => (ruleset.points_by_race?.[i] ?? []).join(", "));
   });
+
+  /** The scales by race as typed, the trailing empty ones dropped. */
+  function byRace(): number[][] {
+    const out = raceTexts.map(scale);
+    while (out.length && !out[out.length - 1].length) out.pop();
+    return out;
+  }
 
   /** A scale as typed: numbers, kept in order, trailing zeros included
    * (CHAMP§9.2 — never normalised). */
@@ -68,13 +78,31 @@
       onchange={() => update((r) => (r.sprint_points = scale(sprintText)))}
     />
   </label>
+  {#each raceTexts as _, i (i)}
+    <label class="row">
+      <span class="lbl">{t("championship.ruleset.racePoints", { n: i + 1 })}</span>
+      <input
+        class="input mono"
+        bind:value={raceTexts[i]}
+        placeholder={t("championship.ruleset.raceSame")}
+        onchange={() => update((r) => (r.points_by_race = byRace()))}
+      />
+    </label>
+  {/each}
   <div class="nums">
-    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }] as f (f.k)}
-      {@const key = f.k as "pole_points" | "fastest_lap_points" | "participation_points" | "dropped_results"}
+    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }] as f (f.k)}
+      {@const key = f.k as
+        | "pole_points"
+        | "qualifying_points"
+        | "fastest_lap_points"
+        | "round_fastest_lap_points"
+        | "most_laps_led_points"
+        | "participation_points"
+        | "dropped_results"}
       <div class="num">
         <span class="lbl">{f.l}</span>
         <NumberStepper
-          value={ruleset[key]}
+          value={ruleset[key] ?? 0}
           min={0}
           max={50}
           onchange={(n: number) => update((r) => (r[key] = n))}
@@ -120,8 +148,8 @@
           {#each Object.entries(ADVISED_GRID_KEYS) as [v, k] (v)}<option value={v}>{t(k)}</option>{/each}
         </select>
       </label>
-      {#each [{ k: "race_km", l: t("championship.ruleset.raceKm"), max: 1000 }, { k: "race_max_hours", l: t("championship.ruleset.raceMaxHours"), max: 24 }, { k: "sprint_km", l: t("championship.ruleset.sprintKm"), max: 500 }] as f (f.k)}
-        {@const key = f.k as "race_km" | "race_max_hours" | "sprint_km"}
+      {#each [{ k: "race_km", l: t("championship.ruleset.raceKm"), max: 1000 }, { k: "race_max_hours", l: t("championship.ruleset.raceMaxHours"), max: 24 }, { k: "race_minutes", l: t("championship.ruleset.raceMinutes"), max: 600 }, { k: "sprint_km", l: t("championship.ruleset.sprintKm"), max: 500 }] as f (f.k)}
+        {@const key = f.k as "race_km" | "race_max_hours" | "race_minutes" | "sprint_km"}
         <div class="num">
           <span class="lbl">{f.l}</span>
           <NumberStepper
@@ -219,6 +247,16 @@
                 onchange={(n: number) => setParam("drs_from_lap", n)}
               />
             </div>
+          </div>
+        {:else if ruleset.judged[k] && k === "mandatory_stop"}
+          <div class="params">
+            {#each [{ k: "stop_from_minute", l: t("championship.ruleset.stopFrom"), v: 20, max: 600 }, { k: "stop_to_minute", l: t("championship.ruleset.stopTo"), v: 30, max: 600 }, { k: "stop_min_seconds", l: t("championship.ruleset.stopMinSeconds"), v: 60, max: 600 }] as f (f.k)}
+              {@const key = f.k as "stop_from_minute" | "stop_to_minute" | "stop_min_seconds"}
+              <div class="num">
+                <span class="lbl">{f.l}</span>
+                <NumberStepper value={params[key] ?? f.v} min={0} max={f.max} onchange={(n: number) => setParam(key, n)} />
+              </div>
+            {/each}
           </div>
         {/if}
       </div>

@@ -331,9 +331,10 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
 fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
     match rule {
         GridRule::Qualifying | GridRule::BestOfQualifying => !own_quali,
-        GridRule::PreviousRaceOrder | GridRule::ReverseTopOfPreviousRace { .. } | GridRule::SessionResult { .. } => {
-            true
-        }
+        GridRule::PreviousRaceOrder
+        | GridRule::ReverseTopOfPreviousRace { .. }
+        | GridRule::ReverseDrawnTopOfPreviousRace { .. }
+        | GridRule::SessionResult { .. } => true,
         _ => false,
     }
 }

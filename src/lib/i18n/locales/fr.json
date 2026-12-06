@@ -3915,7 +3915,10 @@
       "grandPrixTwoQualifying": "Grand Prix, deux qualifications",
       "grandPrixRaceApart": "Grand Prix, course lancée à part",
       "grandPrixThreePractices": "Grand Prix, trois essais",
-      "modernSprint": "Sprint moderne"
+      "modernSprint": "Sprint moderne",
+      "oneMakeDouble": "Coupe, deux courses",
+      "oneMakeDoubleTwoPractices": "Coupe, deux essais, deux courses",
+      "oneMakeReverseGrid": "Coupe, seconde course inversée"
     },
     "session": {
       "practice": "Essais",
@@ -3933,7 +3936,8 @@
       "random": "Aléatoire",
       "fixed": "Grille fixe",
       "bestOfQualifying": "Meilleur temps des qualifications",
-      "sessionResult": "Résultat d'une séance"
+      "sessionResult": "Résultat d'une séance",
+      "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4127,7 +4131,16 @@
       "create": "Créer",
       "raceMaxHours": "Course au plus (h)",
       "raceKm": "Distance de course (km)",
-      "sprintKm": "Distance du sprint (km)"
+      "sprintKm": "Distance du sprint (km)",
+      "racePoints": "Points de la course {n}",
+      "raceSame": "Le barème ci-dessus",
+      "qualifyingPoints": "Plus rapide de chaque qualification",
+      "roundFastestLap": "Meilleur tour de la manche",
+      "mostLapsLed": "Plus de tours menés",
+      "raceMinutes": "Durée de course (min)",
+      "stopFrom": "Fenêtre dès (min)",
+      "stopTo": "Fenêtre jusqu'à (min)",
+      "stopMinSeconds": "À l'arrêt au moins (s)"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4230,7 +4243,8 @@
       "startSession": "Démarrer · {session}",
       "addSession": "Séance",
       "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
-      "reading": "Lecture du week-end…"
+      "reading": "Lecture du week-end…",
+      "drawnReversed": "{n} inversés, tirés au sort"
     }
   },
   "linkList": {
@@ -4331,12 +4345,19 @@
       "sprintLength": "Longueur du sprint",
       "judged": "Arbitré par Pit Box",
       "unjudged": "Non arbitré",
-      "sources": "Sources"
+      "sources": "Sources",
+      "cars": "Voitures conseillées",
+      "minutes": "{n} min",
+      "stopWindow": "entre la {from}e et la {to}e minute, {seconds} s au moins"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
       "grandPrixTwoQualifying": "Week-end Grand Prix, deux qualifications",
-      "grandPrixOrSprint": "Week-end Grand Prix ou sprint"
+      "grandPrixOrSprint": "Week-end Grand Prix ou sprint",
+      "oneMakeSingle": "Week-end de coupe, une course",
+      "oneMakeDouble": "Week-end de coupe, deux courses, une qualification chacune",
+      "oneMakeDoubleTwoPractices": "Week-end de coupe, deux essais, deux courses, une qualification chacune",
+      "oneMakeReverseGrid": "Week-end de coupe, deux courses, la seconde inversée"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4349,13 +4370,32 @@
       "tyreChangeBanned": "Changement de pneus interdit",
       "twoDryCompounds": "Deux gommes sèches en course",
       "drsOneSecond": "DRS à moins d'une seconde",
-      "pitLaneSpeed": "Vitesse dans la voie des stands"
+      "pitLaneSpeed": "Vitesse dans la voie des stands",
+      "mandatoryStop": "Arrêt obligatoire"
     },
     "unjudged": {
       "safetyCar": "Voiture de sécurité",
       "virtualSafetyCar": "Voiture de sécurité virtuelle",
       "singleLapQualifying": "Qualification sur un tour",
-      "knockoutQualifying": "Qualification à élimination"
+      "knockoutQualifying": "Qualification à élimination",
+      "rollingStart": "Départ lancé (départ arrêté à la place)"
+    },
+    "oneMakeCup": {
+      "name": "Coupe de marque",
+      "variant": {
+        "support_race": "Coupe de marque — lever de rideau",
+        "double_sprint": "Coupe de marque — deux sprints",
+        "drawn_reverse_grid": "Coupe de marque — grille inversée tirée au sort",
+        "points_for_all": "Coupe de marque — tout le monde marque",
+        "mandatory_stop": "Coupe de marque — arrêt obligatoire"
+      },
+      "sheet": {
+        "support_race": "La coupe qui ouvre un week-end de Grand Prix : un essai, une qualification, une course courte d'une trentaine de minutes. Des points jusqu'au quinzième, rien en plus.",
+        "double_sprint": "Une coupe nationale à deux sprints : chaque course part de sa propre qualification, courue juste avant elle. Le même barème pour les deux courses, tous les résultats comptent.",
+        "drawn_reverse_grid": "Une qualification fait la grille de la première course ; la seconde part de l'arrivée de la première, un nombre de premiers — de quatre à six, tiré au sort — inversés. La course 1 a un barème plus riche ; le plus rapide en qualification et le meilleur tour de la manche marquent en plus.",
+        "points_for_all": "Un long barème où tout le plateau marque, et dix points chacun pour la pole, le plus de tours menés et le meilleur tour de chaque course. Chaque course a sa qualification.",
+        "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie. La vraie coupe part lancée ; Pit Box part arrêté."
+      }
     }
   }
 }

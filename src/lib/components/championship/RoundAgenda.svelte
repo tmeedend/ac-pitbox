@@ -307,6 +307,9 @@
                     onchange={(rule) => void change((r) => (r.sessions[rank].grid = rule))}
                   />
                   {#if g.inherited}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
+                  {#each status?.drawn_reversals.filter(([r]) => r === rank) ?? [] as [, n] (n)}
+                    <span class="calc mono">{t("championship.agenda.drawnReversed", { n })}</span>
+                  {/each}
                 </div>
               {/if}
             </div>

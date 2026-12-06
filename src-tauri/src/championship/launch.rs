@@ -580,6 +580,7 @@ mod tests {
                 best_lap_ms: None,
                 total_ms: 1000 * i as u64,
                 dnf: false,
+                laps_led: 0,
             })
             .collect();
         let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 3, json!({}), &no_plans).unwrap();

@@ -413,6 +413,10 @@ pub struct ResultLine {
     pub total_ms: u64,
     #[serde(default)]
     pub dnf: bool,
+    /// Laps the car led, read from the game's laps (DISC§10.2); 0 outside a
+    /// race.
+    #[serde(default)]
+    pub laps_led: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

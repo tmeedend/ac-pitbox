@@ -73,6 +73,19 @@ de reprendre. En cas d'écart, la spec fait foi.
       conseillés, règles arbitrées et leurs paramètres, DISC§6) ; pas regardé
       à l'écran. **Les prérequis n'existent pas dans le modèle** (ils viennent
       avec l'app CSP) : l'éditeur n'a donc pas de partie Prérequis.
+      Coupe de marque (2026-12-06, DISC§10) : cinq règlements livrés depuis
+      `one-make-cup.json` (un par format de coupe réel, saison actuelle,
+      noms neutres en i18n), barème par course, points de chaque
+      qualification, point au meilleur tour de la manche, tours menés lus
+      dans `race_out.json` (colonne `laps_led` ajoutée à
+      `championship_result`), grille inversée tirée au sort, trois formats
+      de week-end « coupe », arrêt obligatoire jugé au retour et IA appelée
+      au stand par l'app (`setAIPitStopRequest`, puis
+      `setAIStopCounter` pour la durée). **Pas vu en jeu ni à l'écran** :
+      l'IA s'arrête-t-elle à l'appel et reste-t-elle la durée voulue, le
+      joueur voit-il l'avertissement de la fenêtre, et le Lua n'a jamais
+      été exécuté (aucun interpréteur ici). Écartés : Ferrari (barème
+      introuvable), classes Pro/Pro-Am/Am, départ lancé.
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :

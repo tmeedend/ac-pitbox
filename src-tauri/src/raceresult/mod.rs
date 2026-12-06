@@ -77,6 +77,9 @@ pub struct Standing {
     pub total_ms: u64,
     /// Did not take the chequered flag. Only ever true in a race.
     pub dnf: bool,
+    /// Laps it led, in a race: the first to complete each lap (DISC§10.2).
+    #[serde(default)]
+    pub laps_led: u32,
 }
 
 /// One lap the player drove, in the order driven.
@@ -235,7 +238,7 @@ pub fn parse(bytes: &[u8]) -> Result<SessionResult, String> {
 
 fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
     let kind = SessionKind::from_code(s.kind);
-    let lines: Vec<Standing> = players
+    let mut lines: Vec<Standing> = players
         .iter()
         .enumerate()
         .map(|(car, p)| Standing {
@@ -253,8 +256,14 @@ fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
                 .map(|l| l.time as u64)
                 .sum(),
             dnf: false,
+            laps_led: 0,
         })
         .collect();
+    if kind == SessionKind::Race {
+        for (line, led) in lines.iter_mut().zip(laps_led(&s.laps, players.len())) {
+            line.laps_led = led;
+        }
+    }
 
     let order = match s.race_result.as_deref() {
         Some(order) if kind == SessionKind::Race && is_permutation(order, lines.len()) => order.to_vec(),
@@ -281,6 +290,38 @@ fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
             .collect(),
         any_lap_begun: !s.laps.is_empty() || s.lapstotal.iter().any(|&n| n > 0),
     }
+}
+
+/// Laps led by each car of a race (DISC§10.2): lap `n` is led by the car
+/// that completed it first, its first `n` laps added up. A lap the file gives
+/// no time for (begun, not driven) ends the car's count there. The laps the
+/// game extrapolates after the player leaves count like the others: their
+/// totals stay consistent with the order (see the head of this file).
+fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
+    let mut elapsed: Vec<Vec<u64>> = vec![Vec::new(); cars];
+    let mut stopped = vec![false; cars];
+    for l in laps.iter().filter(|l| l.car < cars) {
+        let time = if l.time > 0 {
+            Some(l.time as u64)
+        } else {
+            (!l.sectors.is_empty() && l.sectors.iter().all(|&s| s > 0)).then(|| l.sectors.iter().sum::<i64>() as u64)
+        };
+        match time {
+            Some(t) if !stopped[l.car] => {
+                let before = elapsed[l.car].last().copied().unwrap_or(0);
+                elapsed[l.car].push(before + t);
+            }
+            _ => stopped[l.car] = true,
+        }
+    }
+    let mut led = vec![0; cars];
+    let most = elapsed.iter().map(Vec::len).max().unwrap_or(0);
+    for n in 0..most {
+        if let Some(car) = (0..cars).filter(|&c| elapsed[c].len() > n).min_by_key(|&c| elapsed[c][n]) {
+            led[car] += 1;
+        }
+    }
+    led
 }
 
 impl SessionResult {
@@ -422,12 +463,39 @@ mod tests {
             ("Ali Goz", 7, 676_902)
         );
         assert!(s.standings[..7].iter().all(|l| !l.dnf), "every AI took the flag");
+        assert_eq!(winner.laps_led, 7, "the winner led from start to finish");
         let p = player(&s);
         assert_eq!(
             (p.position, p.laps, p.dnf),
             (8, 2, true),
             "the player stopped before the flag"
         );
+    }
+
+    /// DISC§10.2: each lap is led by the car that completes it first, its
+    /// laps added up; a lap without a time ends the car's count.
+    #[test]
+    fn a_lap_is_led_by_the_first_to_complete_it() {
+        let lap = |car, time| RawLap {
+            car,
+            time,
+            cuts: 0,
+            sectors: Vec::new(),
+        };
+        // Car 2 leads lap 1, then begins a lap it does not drive: its later
+        // lap is not counted. Car 1 leads laps 2 and 3.
+        let laps = vec![
+            lap(0, 90_000),
+            lap(1, 91_000),
+            lap(2, 89_000),
+            lap(0, 92_000),
+            lap(1, 89_000),
+            lap(2, -1),
+            lap(0, 90_000),
+            lap(1, 90_000),
+            lap(2, 80_000),
+        ];
+        assert_eq!(laps_led(&laps, 3), [0, 2, 1]);
     }
 
     /// A cut lap does not count: the player's only lap of the race was cut, so

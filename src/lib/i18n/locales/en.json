@@ -3915,7 +3915,10 @@
       "grandPrixTwoQualifying": "Grand Prix, two qualifying sessions",
       "grandPrixRaceApart": "Grand Prix, race launched apart",
       "grandPrixThreePractices": "Grand Prix, three practices",
-      "modernSprint": "Modern sprint"
+      "modernSprint": "Modern sprint",
+      "oneMakeDouble": "One-make, two races",
+      "oneMakeDoubleTwoPractices": "One-make, two practices, two races",
+      "oneMakeReverseGrid": "One-make, second race reversed"
     },
     "session": {
       "practice": "Practice",
@@ -3933,7 +3936,8 @@
       "random": "Random",
       "fixed": "Fixed grid",
       "bestOfQualifying": "Best time of the qualifying sessions",
-      "sessionResult": "Result of a session"
+      "sessionResult": "Result of a session",
+      "reverseDrawnTop": "First N of the previous race, reversed, N drawn"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4127,7 +4131,16 @@
       "create": "Create",
       "raceMaxHours": "Race at most (h)",
       "raceKm": "Race distance (km)",
-      "sprintKm": "Sprint distance (km)"
+      "sprintKm": "Sprint distance (km)",
+      "racePoints": "Race {n} points",
+      "raceSame": "Same as the scale above",
+      "qualifyingPoints": "Fastest in each qualifying",
+      "roundFastestLap": "Fastest lap of the round",
+      "mostLapsLed": "Most laps led",
+      "raceMinutes": "Race length (min)",
+      "stopFrom": "Window from (min)",
+      "stopTo": "Window to (min)",
+      "stopMinSeconds": "At the stop at least (s)"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4230,7 +4243,8 @@
       "startSession": "Start · {session}",
       "addSession": "Session",
       "notRaceDay": "The weekend ends before the round's date.",
-      "reading": "Reading the weekend…"
+      "reading": "Reading the weekend…",
+      "drawnReversed": "{n} reversed, drawn"
     }
   },
   "linkList": {
@@ -4331,12 +4345,19 @@
       "sprintLength": "Sprint length",
       "judged": "Judged by Pit Box",
       "unjudged": "Not judged",
-      "sources": "Sources"
+      "sources": "Sources",
+      "cars": "Recommended cars",
+      "minutes": "{n} min",
+      "stopWindow": "between minute {from} and {to}, {seconds} s at least"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
       "grandPrixTwoQualifying": "Grand Prix weekend, two qualifying sessions",
-      "grandPrixOrSprint": "Grand Prix or sprint weekend"
+      "grandPrixOrSprint": "Grand Prix or sprint weekend",
+      "oneMakeSingle": "One-make weekend, one race",
+      "oneMakeDouble": "One-make weekend, two races, a qualifying each",
+      "oneMakeDoubleTwoPractices": "One-make weekend, two practices, two races, a qualifying each",
+      "oneMakeReverseGrid": "One-make weekend, two races, the second reversed"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4349,13 +4370,32 @@
       "tyreChangeBanned": "No tyre changes",
       "twoDryCompounds": "Two dry compounds in the race",
       "drsOneSecond": "DRS within one second",
-      "pitLaneSpeed": "Pit lane speed limit"
+      "pitLaneSpeed": "Pit lane speed limit",
+      "mandatoryStop": "Mandatory stop"
     },
     "unjudged": {
       "safetyCar": "Safety car",
       "virtualSafetyCar": "Virtual safety car",
       "singleLapQualifying": "Single-lap qualifying",
-      "knockoutQualifying": "Knockout qualifying"
+      "knockoutQualifying": "Knockout qualifying",
+      "rollingStart": "Rolling start (standing start instead)"
+    },
+    "oneMakeCup": {
+      "name": "One-make Cup",
+      "variant": {
+        "support_race": "One-make Cup — Support race",
+        "double_sprint": "One-make Cup — Double sprint",
+        "drawn_reverse_grid": "One-make Cup — Drawn reverse grid",
+        "points_for_all": "One-make Cup — Points for all",
+        "mandatory_stop": "One-make Cup — Mandatory stop"
+      },
+      "sheet": {
+        "support_race": "The cup that opens a Grand Prix weekend: one practice, one qualifying, one short race of about thirty minutes. Points down to fifteenth, nothing on top.",
+        "double_sprint": "A national cup of two sprints: each race starts from its own qualifying, run just before it. The same scale for both races, every result counts.",
+        "drawn_reverse_grid": "One qualifying sets the first race; the second starts from the first's finish, with a number of the first — four to six, drawn — reversed. Race 1 has a richer scale, the fastest in qualifying and the fastest lap of the round score on top.",
+        "points_for_all": "A long scale where the whole field scores, and ten points each for the pole, the most laps led and the fastest lap of every race. Each race has its own qualifying.",
+        "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies. The real cup starts rolling; Pit Box starts standing."
+      }
     }
   }
 }

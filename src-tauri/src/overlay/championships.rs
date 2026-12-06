@@ -566,7 +566,7 @@ pub struct StoredResult {
 pub fn list_championship_results(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<StoredResult>> {
     let mut stmt = conn.prepare(
         "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
-                total_ms, dnf, session_id, launch_seed, recorded_at
+                total_ms, dnf, session_id, launch_seed, recorded_at, laps_led
          FROM championship_result WHERE championship_id = ?1
          ORDER BY round_id, round_session, position",
     )?;
@@ -584,6 +584,7 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
                 best_lap_ms: r.get::<_, Option<i64>>(7)?.map(|v| v as u32),
                 total_ms: r.get::<_, i64>(8)?.max(0) as u64,
                 dnf: r.get(9)?,
+                laps_led: r.get::<_, i64>(13)?.max(0) as u32,
             },
             session_id: r.get(10)?,
             launch_seed: r.get(11)?,
@@ -621,8 +622,8 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
     conn.execute(
         "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
              round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
-             recorded_at)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+             recorded_at, laps_led)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             s.id,
             championship,
@@ -638,6 +639,7 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
             s.session_id,
             s.launch_seed,
             s.recorded_at,
+            s.line.laps_led,
         ],
     )?;
     Ok(())
@@ -986,6 +988,8 @@ mod tests {
                 best_lap_ms: Some(80_000),
                 total_ms: 300_000,
                 dnf: false,
+                // Read back as written (DISC§10.2).
+                laps_led: pos + 3,
             },
             session_id: Some(4),
             launch_seed: Some("18446744073709551000".into()),

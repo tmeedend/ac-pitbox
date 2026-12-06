@@ -1,8 +1,12 @@
 {
   "$comment": [
-    "One-make cup formats, one shipped ruleset each, current season only, no eras (docs/SPEC-disciplines.md, DISC§10). Not loaded yet: the model additions of DISC§10.2 come first, and this file takes the shape they settle.",
-    "Shipped names are i18n keys (disciplines.oneMakeCup.<id>): no real cup or manufacturer name reaches the screen. They appear only in the sources below.",
-    "Open points, to settle against the sources before shipping: the second race of the drawn-reverse-grid format is assumed to use the single-race scale; its qualifying bonus is 1 or 2 points depending on the source; how the points-for-all scale goes on past 27th; which infraction of the mandatory stop takes which of the four time penalties."
+    "One-make cup formats, one shipped ruleset each, current season only, no eras (docs/SPEC-disciplines.md, DISC§10). Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
+    "Shipped names are i18n keys (disciplines.oneMakeCup.variant.<id>, and disciplines.oneMakeCup.sheet.<id> for the explanation): no real cup or manufacturer name reaches the screen. They appear only in `inspired_by` and in the sources.",
+    "Each format's weekend puts each qualifying just before its race; a real cup may run both qualifying sessions first. Practice and qualifying lengths are left to the season, as for Grand Prix.",
+    "drawn_reverse_grid follows the double-header round of its source (one qualifying, race 2 on race 1's finish with the top 4 to 6 reversed, drawn); its single-race scale is that of a single-header race. The 2 points of the fastest qualifying lap are those of a double-header round, the 1 point of the round's fastest lap is counted over its races.",
+    "points_for_all scores 1st to 27th as its 2026 page says (350 to 40), then 30, 20 and 10 for 30th and below as the 2024 season did. Its pole is one per race: two qualifying sessions, one per race, each worth its 10 points.",
+    "mandatory_stop: the window and the 60 s stop are art. 11 and 45.1 (63 s for a driver alone is not kept: in AC every car has one driver); its penalties are art. 45.2: 1 s short or less costs 1 s, more costs 20 s, a stop begun outside the window 5 s. A car that never stops is disqualified: the regulation does not say, and Pit Box chooses the sanction that leaves no advantage. Tyre heating is forbidden (art. 63 g).",
+    "Tyre blankets are off in every format: the one sourced regulation forbids them, and no source says otherwise for the others."
   ],
   "sources": {
     "support_race": [
@@ -31,93 +35,88 @@
   "formats": [
     {
       "id": "support_race",
-      "inspired_by": "Porsche Mobil 1 Supercup (Grand Prix support race)",
-      "weekend": [
-        { "kind": "practice", "minutes": 45, "note": "30 to 45 minutes" },
-        { "kind": "qualifying", "minutes": 30 },
-        { "kind": "race", "minutes": 30, "km": 70 }
-      ],
+      "inspired_by": "Porsche Mobil 1 Supercup, the Grand Prix support race: practice 30 to 45 min, qualifying 30 min, one race of 30 min (about 70 km)",
       "points": [25, 20, 17, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-      "dropped": "all",
-      "start": "standing"
+      "recommended": {
+        "format": "one_make_single",
+        "grid": "qualifying",
+        "race_km": 70,
+        "race_minutes": 30,
+        "tyre_blankets": false
+      },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": [],
+      "car_families": ["cup"]
     },
     {
       "id": "double_sprint",
-      "inspired_by": "Porsche Carrera Cup Deutschland, 2025 regulations art. 8.1 and 12",
-      "weekend": [
-        { "kind": "practice" },
-        { "kind": "qualifying", "minutes": 12 },
-        { "kind": "qualifying", "minutes": 12 },
-        { "kind": "race", "minutes": 30, "plus_laps": 1, "grid": "qualifying 1" },
-        { "kind": "race", "minutes": 30, "plus_laps": 1, "grid": "qualifying 2" }
-      ],
+      "inspired_by": "Porsche Carrera Cup Deutschland, 2025 regulations art. 8.1 and 12: two qualifying sessions of 12 min, one per race, two races of 30 min plus one lap, standing start",
       "points": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-      "dropped": "all",
-      "start": "standing"
+      "recommended": {
+        "format": "one_make_double",
+        "grid": "qualifying",
+        "race_minutes": 30,
+        "tyre_blankets": false
+      },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": [],
+      "car_families": ["cup"]
     },
     {
       "id": "drawn_reverse_grid",
-      "inspired_by": "Porsche Carrera Cup Great Britain",
-      "weekend": [
-        { "kind": "qualifying" },
-        { "kind": "race", "grid": "qualifying" },
-        { "kind": "race", "grid": "race 1, top N reversed" }
-      ],
-      "weekend_alternative": "two qualifying sessions, one per race",
-      "points_single_race": [10, 8, 6, 5, 4, 3, 2, 1],
+      "inspired_by": "Porsche Carrera Cup Great Britain, double-header round: one qualifying, race 2 on race 1's finish, the winner draws how many of the first 4 to 6 are reversed",
+      "points": [10, 8, 6, 5, 4, 3, 2, 1],
       "points_by_race": [
         [12, 10, 8, 6, 4, 3, 2, 1],
         [10, 8, 6, 5, 4, 3, 2, 1]
       ],
-      "qualifying_best_time_points": { "min": 1, "max": 2 },
+      "qualifying_points": 2,
       "round_fastest_lap_points": 1,
-      "reverse_grid": { "min": 4, "max": 6, "drawn": true },
-      "dropped": "all",
-      "start": "standing"
+      "recommended": {
+        "format": "one_make_reverse_grid",
+        "grid": "qualifying",
+        "tyre_blankets": false
+      },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": [],
+      "car_families": ["cup"]
     },
     {
       "id": "points_for_all",
-      "inspired_by": "Mazda MX-5 Cup (United States)",
-      "weekend": [
-        { "kind": "practice" },
-        { "kind": "practice" },
-        { "kind": "qualifying" },
-        { "kind": "race", "minutes": 45 },
-        { "kind": "race", "minutes": 45 }
-      ],
-      "points": {
-        "first": [350, 320, 300, 280, 260, 250, 240, 230, 220, 210],
-        "then_minus_per_place": 10,
-        "down_to": 40,
-        "at_place": 27
-      },
-      "pole_points": 10,
-      "most_laps_led_points": 10,
+      "inspired_by": "Mazda MX-5 Cup (United States): double-header rounds, races of 45 min, 10 points each for pole, most laps led and fastest race lap, per race",
+      "points": [350, 320, 300, 280, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+      "qualifying_points": 10,
       "fastest_lap_points": 10,
-      "dropped": "all",
-      "start": "standing"
+      "most_laps_led_points": 10,
+      "recommended": {
+        "format": "one_make_double_two_practices",
+        "grid": "qualifying",
+        "race_minutes": 45,
+        "tyre_blankets": false
+      },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": [],
+      "car_families": ["cup"]
     },
     {
       "id": "mandatory_stop",
-      "inspired_by": "Lamborghini Super Trofeo Europe, 2025 sporting regulations",
-      "weekend": [
-        { "kind": "practice" },
-        { "kind": "practice" },
-        { "kind": "qualifying", "minutes": 20 },
-        { "kind": "qualifying", "minutes": 20 },
-        { "kind": "race", "minutes": 50, "grid": "qualifying 1" },
-        { "kind": "race", "minutes": 50, "grid": "qualifying 2" }
-      ],
+      "inspired_by": "Lamborghini Super Trofeo Europe, 2025 sporting regulations: two practices, two qualifying sessions of 20 min, two races of 50 min with one mandatory stop, rolling start",
       "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
-      "pole_points": 1,
-      "mandatory_stop": {
-        "window_from_minute": 20,
-        "window_to_minute": 30,
-        "min_seconds": 60,
-        "time_penalties_seconds": [1, 5, 10, 20]
+      "qualifying_points": 1,
+      "recommended": {
+        "format": "one_make_double_two_practices",
+        "grid": "qualifying",
+        "race_minutes": 50,
+        "tyre_blankets": false
       },
-      "dropped": "all",
-      "start": "rolling"
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "pit_lane_speed": true,
+        "mandatory_stop": true
+      },
+      "unjudged": ["rolling_start"],
+      "car_families": ["cup", "gt"]
     }
   ]
 }

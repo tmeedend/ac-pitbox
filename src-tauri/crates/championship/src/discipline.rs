@@ -1,6 +1,6 @@
-//! The disciplines and their seasons (DISC§1): one built-in ruleset per real
-//! season, read from the embedded data (`data/*.json`, sources at its head).
-//! Grand Prix only for now (DISC§9).
+//! The disciplines and their built-in rulesets (DISC§1), read from the
+//! embedded data (`data/*.json`, sources at its head): Grand Prix, one per
+//! real season (DISC§9); One-make Cup, one per cup format (DISC§10).
 
 use std::sync::OnceLock;
 
@@ -9,8 +9,10 @@ use serde::Deserialize;
 use crate::ruleset::{Half, Judged, Recommended, Retained, Ruleset, TeamScoring, BUILTIN_PREFIX};
 
 pub const GRAND_PRIX: &str = "grand_prix";
+pub const ONE_MAKE_CUP: &str = "one_make_cup";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
+const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -115,7 +117,60 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
     }
 }
 
-/// Every built-in ruleset, read once.
+/// One cup format of the One-make Cup data (DISC§10): its sources are the
+/// topic of its own id.
+#[derive(Deserialize)]
+struct CupFormat {
+    id: String,
+    points: Vec<u32>,
+    #[serde(default)]
+    points_by_race: Vec<Vec<u32>>,
+    #[serde(default)]
+    qualifying_points: u32,
+    #[serde(default)]
+    round_fastest_lap_points: u32,
+    #[serde(default)]
+    fastest_lap_points: u32,
+    #[serde(default)]
+    most_laps_led_points: u32,
+    recommended: Recommended,
+    judged: Judged,
+    unjudged: Vec<String>,
+    car_families: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct CupData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    formats: Vec<CupFormat>,
+}
+
+fn cup_ruleset(f: CupFormat, sources: &std::collections::BTreeMap<String, Vec<String>>) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}cup-{}", f.id),
+        // The screen names it from its variant, in the player's language;
+        // this English one is what the connector and a copy start from.
+        name: format!("One-make Cup — {}", f.id.replace('_', " ")),
+        sources: sources.get(&f.id).cloned().unwrap_or_default(),
+        points: f.points,
+        points_by_race: f.points_by_race,
+        qualifying_points: f.qualifying_points,
+        round_fastest_lap_points: f.round_fastest_lap_points,
+        fastest_lap_points: f.fastest_lap_points,
+        most_laps_led_points: f.most_laps_led_points,
+        builtin: true,
+        discipline: Some(ONE_MAKE_CUP.into()),
+        variant: Some(f.id),
+        car_families: f.car_families,
+        recommended: Some(f.recommended),
+        judged: f.judged,
+        unjudged: f.unjudged,
+        ..Ruleset::default()
+    }
+}
+
+/// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
+/// formats.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -124,7 +179,12 @@ pub fn rulesets() -> &'static [Ruleset] {
         // A source cited under two topics is listed once.
         let mut seen = std::collections::HashSet::new();
         sources.retain(|s| seen.insert(s.clone()));
-        data.seasons.into_iter().map(|s| ruleset(s, &sources)).collect()
+        let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
+        data.seasons
+            .into_iter()
+            .map(|s| ruleset(s, &sources))
+            .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
+            .collect()
     })
 }
 
@@ -141,6 +201,30 @@ mod tests {
         assert_eq!(years.last(), Some(&2027));
         assert_eq!(years.len(), 78, "one per season, none missing");
         assert!(years.windows(2).all(|w| w[1] == w[0] + 1), "consecutive seasons");
+    }
+
+    /// DISC§10: the five cup formats, each with its own sources and the
+    /// rules that set it apart.
+    #[test]
+    fn the_cup_formats_are_shipped_with_their_rules() {
+        let cups: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(ONE_MAKE_CUP))
+            .collect();
+        assert_eq!(cups.len(), 5, "one per format");
+        assert!(cups.iter().all(|r| !r.sources.is_empty() && r.season.is_none()), "sourced, no season");
+        let c = |v: &str| builtin_by_id(&format!("builtin-cup-{v}")).unwrap();
+        assert_eq!(c("drawn_reverse_grid").points_by_race[0][0], 12, "race 1 of a double header");
+        assert_eq!(c("drawn_reverse_grid").round_fastest_lap_points, 1);
+        assert_eq!(c("points_for_all").most_laps_led_points, 10);
+        assert!(c("mandatory_stop").judged.mandatory_stop);
+        assert_eq!(c("mandatory_stop").car_families, ["cup", "gt"], "the shipped Huracán ST is a GT");
+        assert!(
+            cups.iter().all(|r| r.recommended.as_ref().is_some_and(|a| {
+                crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str())
+            })),
+            "every advised weekend is one the season knows"
+        );
     }
 
     /// The facts that set the eras apart (DISC§9.1), read back from the data.

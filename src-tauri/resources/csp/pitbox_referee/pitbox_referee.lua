@@ -7,7 +7,8 @@
 -- by car — excursions with four wheels out, contacts, pit stops, the pit
 -- lane, the start — and acts on its own where the rule is plain: DRS shut
 -- outside one second, fuel added put back when refuelling is banned, a
--- drive-through called for speeding in the pit lane or a jump start. What
+-- drive-through called for speeding in the pit lane or a jump start, an AI
+-- called in and held at its mandatory stop. What
 -- needs the whole race (the excursions counted, a drive-through never served,
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
@@ -103,6 +104,15 @@ local was = {}
 local session = -1
 local started = false
 local wetNoted = false
+-- The race's start, in session time, and whether the mandatory-stop window
+-- has been noted closed.
+local raceStart = nil
+local windowClosed = false
+
+-- Milliseconds of race since the start; nil before it.
+local function sinceStart()
+  return raceStart and (sim.currentSessionTime - raceStart) or nil
+end
 
 local function stateOf(i, car)
   local s = was[i]
@@ -125,6 +135,9 @@ local function stateOf(i, car)
       drsFrom = nil,
       drsBlocked = false,
       drsLap = -1,
+      laneEnteredAt = nil,
+      boxSince = nil,
+      stopCalled = false,
     }
     was[i] = s
   end
@@ -245,6 +258,32 @@ local function watch(i)
   end
   s.collided = car.collidedWith
 
+  -- The mandatory stop (DISC§10.2): when its window opens, the player is
+  -- told and an AI called in; an AI at its stop is held there long enough.
+  -- Each stop is noted with its pit-lane entry and its time at the stop:
+  -- Pit Box judges them on the way back.
+  local stop = race and rules.mandatory_stop
+  local t = sinceStart()
+  if stop and t and t >= stop.from_ms and not s.stopCalled then
+    s.stopCalled = true
+    if car.index == 0 then
+      tell(car, string.format('Mandatory stop: window open, stay at least %d s', math.floor(stop.min_ms / 1000)))
+    elseif canAct then
+      physics.setAIPitStopRequest(i, true)
+    end
+  end
+  if stop and car.isInPitlane and not s.inPitlane then s.laneEnteredAt = t end
+  if stop and car.isInPit and not s.inPit then
+    s.boxSince = sim.currentSessionTime
+    if car.index ~= 0 and canAct then physics.setAIStopCounter(i, stop.min_ms / 1000 + 0.5) end
+  elseif stop and s.inPit and not car.isInPit and s.boxSince then
+    note(car, 'stop', {
+      from_start_ms = math.max(0, math.floor(s.laneEnteredAt or t or 0)),
+      stationary_ms = math.floor(sim.currentSessionTime - s.boxSince),
+    })
+    s.boxSince = nil
+  end
+
   -- A pit stop: what the car had when it stopped, and when it left. Fuel
   -- added where refuelling is banned is put back.
   if car.isInPit and not s.inPit then
@@ -292,6 +331,13 @@ function script.update(dt)
   if not journal or sim.isReplayActive then return end
   if sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
+    raceStart, windowClosed = nil, false
+  end
+  if isRace() and sim.isSessionStarted and not raceStart then raceStart = sim.currentSessionTime end
+  local stop = isRace() and rules.mandatory_stop
+  if stop and not windowClosed and (sinceStart() or 0) >= stop.to_ms then
+    note(ac.getCar(0), 'stop_window_closed', {})
+    windowClosed = true
   end
   if not wetNoted and isWet() then
     note(ac.getCar(0), 'wet', {})
