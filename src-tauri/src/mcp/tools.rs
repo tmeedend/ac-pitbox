@@ -247,6 +247,36 @@ fn draft_schema() -> Value {
         },
         "required": ["kind"]
     });
+    // Apart: the whole draft schema in one `json!` passes the macro's recursion limit.
+    let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
+        "name": { "type": "string" },
+        "points": { "type": "array", "items": { "type": "integer" } },
+        "sprint_points": { "type": "array", "items": { "type": "integer" } },
+        "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
+        "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
+        "recommended": { "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
+            "format": { "enum": ["grand_prix", "grand_prix_two_qualifying", "grand_prix_or_sprint"], "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
+            "grid": { "enum": ["qualifying", "best_of_two_qualifying"] },
+            "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying do not start." },
+            "race_km": { "type": "integer", "description": "Reference race distance." },
+            "race_max_hours": { "type": "integer", "description": "Longest race, in hours." },
+            "sprint_km": { "type": "integer" },
+            "tyre_blankets": { "type": "boolean" }
+        }, "required": ["format", "grid"] },
+        "judged": { "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
+            "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
+            "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
+            "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
+            "pit_lane_speed": { "type": "boolean" },
+            "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
+                "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
+                "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
+                "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
+                "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
+                "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." }
+            }}
+        }}
+    }, "required": ["name"] });
     let mut schema = object(
         json!({
             "name": { "type": "string" },
@@ -255,13 +285,7 @@ fn draft_schema() -> Value {
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
             "discipline": { "type": "string", "enum": ["grand_prix"], "description": "The discipline the season belongs to: lets the validation point to the built-in ruleset of its year." },
-            "ruleset": { "type": "object", "description": "A new ruleset, created with the draft.", "properties": {
-                "name": { "type": "string" },
-                "points": { "type": "array", "items": { "type": "integer" } },
-                "sprint_points": { "type": "array", "items": { "type": "integer" } },
-                "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
-                "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" }
-            }, "required": ["name"] },
+            "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",
                 "properties": { "id": { "type": "string" }, "key": { "type": "string" }, "name": { "type": "string" }, "color": { "type": "string" } }

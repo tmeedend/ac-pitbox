@@ -198,6 +198,11 @@ montre : pas de second format à maintenir.
   l'utilisateur est celui-là — une réécriture qui les nomme à nouveau ne
   remplit pas la bibliothèque. La même écurie deux fois dans une proposition
   est refusée. Un règlement livré ne se modifie pas (`CHAMP§9.1`).
+  **Un règlement neuf porte tout ce qu'un règlement de l'écran porte** :
+  barèmes, réglages conseillés, règles arbitrées et leurs paramètres
+  (`DISC§6`) ; un conseil qui nomme un week-end ou une grille inconnus est
+  refusé plutôt que lu comme un Grand Prix ordinaire. Ses prérequis, eux,
+  n'existent pas encore (`DISC§2`).
 - **La météo** : une météo simple, un plan de la bibliothèque (Pure compris)
   ou la météo réelle d'une date. Pit Box tire la graine de chaque manche
   (`CHAMP§13.1`) ; une manche que la proposition reprend d'un brouillon garde

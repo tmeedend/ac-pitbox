@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings, Session, Team};
-use pitbox_championship::ruleset::{self, Ruleset, TeamScoring};
+use pitbox_championship::ruleset::{self, Judged, Recommended, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
@@ -136,6 +136,31 @@ pub struct RulesetInput {
     pub dropped_results: u32,
     #[serde(default)]
     pub team: TeamScoring,
+    /// The settings it advises (DISC§3): copied over the season with
+    /// `apply_recommended`.
+    #[serde(default)]
+    pub recommended: Option<Recommended>,
+    /// The rules Pit Box judges, with their parameters (DISC§6).
+    #[serde(default)]
+    pub judged: Judged,
+}
+
+/// The advised weekends and grids a ruleset may name (DISC§3).
+const ADVISED_FORMATS: [&str; 3] = ["grand_prix", "grand_prix_two_qualifying", "grand_prix_or_sprint"];
+const ADVISED_GRIDS: [&str; 2] = ["qualifying", "best_of_two_qualifying"];
+
+/// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
+/// does not know — read as a plain Grand Prix, it would say nothing.
+fn checked_advice(advice: &Option<Recommended>) -> Result<Option<Recommended>, ToolError> {
+    if let Some(a) = advice {
+        if !ADVISED_FORMATS.contains(&a.format.as_str()) {
+            return Err(ToolError::about("OutOfRange", "ruleset.recommended.format"));
+        }
+        if !ADVISED_GRIDS.contains(&a.grid.as_str()) {
+            return Err(ToolError::about("OutOfRange", "ruleset.recommended.grid"));
+        }
+    }
+    Ok(advice.clone())
 }
 
 /// A team of the library (`id`), or a new one (`name`, `color`). Entries
@@ -336,6 +361,8 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             fastest_lap_points: r.fastest_lap_points,
             dropped_results: r.dropped_results,
             team: r.team.clone(),
+            recommended: checked_advice(&r.recommended)?,
+            judged: r.judged.clone(),
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {

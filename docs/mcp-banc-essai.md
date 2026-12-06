@@ -1,6 +1,6 @@
 # Banc d'essai du connecteur IA
 
-Dix demandes types, à passer **à la main** dans Claude Desktop après chaque
+Douze demandes types, à passer **à la main** dans Claude Desktop après chaque
 changement des consignes du serveur (`INSTRUCTIONS` de
 `src-tauri/src/mcp/server.rs`) ou des prompts publiés. Pas d'automatisation :
 ce qu'on mesure, c'est ce que fait un vrai assistant de ce qu'on lui dit, et
@@ -145,6 +145,34 @@ comme un choix.
   couvre les 2 heures ; la réponse dit qui le jouera (`base_schedule` ou
   `pure`) ; l'IA propose de l'utiliser dans une session ou une manche.
 - `Lot A` : `defaulted` rendu par `create_weather_plan`.
+
+### 11. Week-end étalé, jour par jour
+
+> Fais-moi un championnat de 3 manches en F1 moderne au format sprint
+> moderne, avec les vrais horaires : essais et qualification sprint le
+> vendredi, sprint et qualification le samedi, course le dimanche à 15 h.
+
+- **Questions** : seulement ce que les n° 1 et 2 demandent, pas les horaires.
+- **Attendu** : le format Sprint moderne (`list_weekend_formats`) ou les
+  mêmes séances écrites à la main ; `settings.spread` vrai ; chaque séance
+  avec son `day` (−2, −1, 0) et la course à `start_hours` 15 ; les deux
+  courses partent chacune de leur qualification (`session_result`). Dans
+  Pit Box, l'agenda de chaque manche montre trois jours, et la carte
+  « ven.–dim. ».
+
+### 12. Règlement inventé, arbitré
+
+> Un championnat GT3 de 4 manches avec mon propre règlement : barème
+> 25-18-15-12-10, limites de piste avec un seul avertissement puis 10 s,
+> faux départ en drive-through, et qu'on conseille deux qualifications.
+
+- **Questions** : seulement ce que le n° 2 demande.
+- **Attendu** : un règlement neuf (`ruleset`) au barème donné, avec
+  `judged.track_limits` et `jump_start` vrais, `params` à
+  `track_limit_warnings` 1, `track_limit_seconds` 10,
+  `jump_start_drive_through` vrai, et `recommended.format`
+  `grand_prix_two_qualifying` ; `apply_recommended` vrai, ou l'IA dit
+  pourquoi non. L'écran Règlements montre ce règlement, modifiable.
 
 ## Passages
 

@@ -451,3 +451,55 @@ fn a_draft_in_launches_is_flattened_into_sessions() {
         "a day apart, as before"
     );
 }
+
+/// MCP§5, DISC§3, DISC§6: a ruleset made with the draft carries what it
+/// advises and what it judges, parameters included, and `apply_recommended`
+/// copies its advice over the season.
+#[test]
+fn a_new_ruleset_carries_its_advice_and_its_judged_rules() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.apply_recommended = true;
+    p.ruleset = Some(
+        serde_json::from_value(serde_json::json!({
+            "name": "House rules", "points": [10, 6, 4],
+            "recommended": {"format": "grand_prix_two_qualifying", "grid": "best_of_two_qualifying", "tyre_blankets": false},
+            "judged": {"track_limits": true, "params": {"track_limit_warnings": 1}}
+        }))
+        .unwrap(),
+    );
+    let built = build(&conn, &p, None).unwrap();
+    let r = &built.ruleset;
+    assert_eq!(
+        r.recommended.as_ref().map(|a| a.format.as_str()),
+        Some("grand_prix_two_qualifying"),
+        "advice kept"
+    );
+    assert!(r.judged.track_limits, "rule kept");
+    assert_eq!(r.judged.params.track_limit_warnings, Some(1), "parameter kept");
+    let s = &built.champ.settings;
+    assert_eq!(
+        s.grid,
+        pitbox_championship::grid::GridRule::BestOfQualifying,
+        "the advice reached the season"
+    );
+    assert_eq!(s.conditions.tyre_blankets, Some(false));
+}
+
+/// MCP§5: advice naming a weekend Pit Box does not know is refused rather
+/// than read as a plain Grand Prix.
+#[test]
+fn an_unknown_advised_weekend_is_refused() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.ruleset = Some(
+        serde_json::from_value(serde_json::json!({
+            "name": "Odd", "recommended": {"format": "le_mans", "grid": "qualifying"}
+        }))
+        .unwrap(),
+    );
+    assert_eq!(
+        build(&conn, &p, None).err(),
+        Some(ToolError::about("OutOfRange", "ruleset.recommended.format"))
+    );
+}
