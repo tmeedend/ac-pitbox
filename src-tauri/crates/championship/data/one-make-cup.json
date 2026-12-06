@@ -1,0 +1,123 @@
+{
+  "$comment": [
+    "One-make cup formats, one shipped ruleset each, current season only, no eras (docs/SPEC-disciplines.md, DISC§10). Not loaded yet: the model additions of DISC§10.2 come first, and this file takes the shape they settle.",
+    "Shipped names are i18n keys (disciplines.oneMakeCup.<id>): no real cup or manufacturer name reaches the screen. They appear only in the sources below.",
+    "Open points, to settle against the sources before shipping: the second race of the drawn-reverse-grid format is assumed to use the single-race scale; its qualifying bonus is 1 or 2 points depending on the source; how the points-for-all scale goes on past 27th; which infraction of the mandatory stop takes which of the four time penalties."
+  ],
+  "sources": {
+    "support_race": [
+      "https://en.wikipedia.org/wiki/2026_Porsche_Supercup",
+      "https://racing.porsche.com/en-GB/mobil-1-supercup/pmsc-playbook-event-schedule-information-systems"
+    ],
+    "double_sprint": [
+      "https://newsroom.porsche.com/en/2026/motorsports/porsche-sixt-carrera-cup-deutschland-preview-hockenheimring-43415.html",
+      "https://res.cloudinary.com/dmwcbhehi/image/upload/v1742554526/PSCCD_2025_Regulations_250305_l0cbyh.pdf"
+    ],
+    "drawn_reverse_grid": [
+      "https://racing.porsche.com/en-GB/porsche-carrera-cup-gb/race-format"
+    ],
+    "points_for_all": [
+      "https://mx-5cup.com/about",
+      "https://en.wikipedia.org/wiki/2024_Mazda_MX-5_Cup"
+    ],
+    "mandatory_stop": [
+      "https://www.lamborghini.com/original/DAM/lamborghini/Squadra%20Corse/super%20trofeo/europa/pdf/2025/LST%20EU%20SPORTING%20REG.%202025_FINAL%20DRAFT.pdf"
+    ]
+  },
+  "set_aside": [
+    "The Ferrari one-make cup: its current scale could not be sourced (it changed several times since 2016).",
+    "The Pro, Pro-Am and Am classes, present in every cup: they wait for multiclass."
+  ],
+  "formats": [
+    {
+      "id": "support_race",
+      "inspired_by": "Porsche Mobil 1 Supercup (Grand Prix support race)",
+      "weekend": [
+        { "kind": "practice", "minutes": 45, "note": "30 to 45 minutes" },
+        { "kind": "qualifying", "minutes": 30 },
+        { "kind": "race", "minutes": 30, "km": 70 }
+      ],
+      "points": [25, 20, 17, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "dropped": "all",
+      "start": "standing"
+    },
+    {
+      "id": "double_sprint",
+      "inspired_by": "Porsche Carrera Cup Deutschland, 2025 regulations art. 8.1 and 12",
+      "weekend": [
+        { "kind": "practice" },
+        { "kind": "qualifying", "minutes": 12 },
+        { "kind": "qualifying", "minutes": 12 },
+        { "kind": "race", "minutes": 30, "plus_laps": 1, "grid": "qualifying 1" },
+        { "kind": "race", "minutes": 30, "plus_laps": 1, "grid": "qualifying 2" }
+      ],
+      "points": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "dropped": "all",
+      "start": "standing"
+    },
+    {
+      "id": "drawn_reverse_grid",
+      "inspired_by": "Porsche Carrera Cup Great Britain",
+      "weekend": [
+        { "kind": "qualifying" },
+        { "kind": "race", "grid": "qualifying" },
+        { "kind": "race", "grid": "race 1, top N reversed" }
+      ],
+      "weekend_alternative": "two qualifying sessions, one per race",
+      "points_single_race": [10, 8, 6, 5, 4, 3, 2, 1],
+      "points_by_race": [
+        [12, 10, 8, 6, 4, 3, 2, 1],
+        [10, 8, 6, 5, 4, 3, 2, 1]
+      ],
+      "qualifying_best_time_points": { "min": 1, "max": 2 },
+      "round_fastest_lap_points": 1,
+      "reverse_grid": { "min": 4, "max": 6, "drawn": true },
+      "dropped": "all",
+      "start": "standing"
+    },
+    {
+      "id": "points_for_all",
+      "inspired_by": "Mazda MX-5 Cup (United States)",
+      "weekend": [
+        { "kind": "practice" },
+        { "kind": "practice" },
+        { "kind": "qualifying" },
+        { "kind": "race", "minutes": 45 },
+        { "kind": "race", "minutes": 45 }
+      ],
+      "points": {
+        "first": [350, 320, 300, 280, 260, 250, 240, 230, 220, 210],
+        "then_minus_per_place": 10,
+        "down_to": 40,
+        "at_place": 27
+      },
+      "pole_points": 10,
+      "most_laps_led_points": 10,
+      "fastest_lap_points": 10,
+      "dropped": "all",
+      "start": "standing"
+    },
+    {
+      "id": "mandatory_stop",
+      "inspired_by": "Lamborghini Super Trofeo Europe, 2025 sporting regulations",
+      "weekend": [
+        { "kind": "practice" },
+        { "kind": "practice" },
+        { "kind": "qualifying", "minutes": 20 },
+        { "kind": "qualifying", "minutes": 20 },
+        { "kind": "race", "minutes": 50, "grid": "qualifying 1" },
+        { "kind": "race", "minutes": 50, "grid": "qualifying 2" }
+      ],
+      "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
+      "pole_points": 1,
+      "mandatory_stop": {
+        "window_from_minute": 20,
+        "window_to_minute": 30,
+        "min_seconds": 60,
+        "time_penalties_seconds": [1, 5, 10, 20]
+      },
+      "dropped": "all",
+      "start": "rolling"
+    }
+  ]
+}

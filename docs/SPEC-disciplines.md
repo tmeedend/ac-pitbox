@@ -5,21 +5,24 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Une seule discipline pour l'instant : Grand Prix** (§9). Les autres viendront
-une à une, sur son modèle ; drift et rallye restent hors du cadre.
+**Deux disciplines : Grand Prix** (§9) **et Coupe de marque** (§10). Les
+autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+cadre.
 
-Les faits de chaque saison (barème, résultats retenus, nombre de courses,
+Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
 réglages conseillés, règles arbitrées) ne sont pas dans cette spec : ils sont
-dans le fichier de données embarqué
+dans un fichier de données embarqué par discipline, à côté de
 `src-tauri/crates/championship/data/grand-prix.json`, avec leurs sources. En
 cas d'écart entre un chiffre écrit ici et ce fichier, le fichier fait foi.
 
 ## 1. Le principe
 
-**Un règlement par saison, groupé par ère.** Chaque saison réelle est un
-règlement exact ; l'ère regroupe les saisons où le barème ne change pas, et
-porte la fiche d'explication commune. Le joueur choisit « Grand Prix 1988 »,
-pas « l'ère 1981–1990 ».
+**Un règlement reproduit une compétition réelle**, et la discipline dit
+comment les découper. Grand Prix : un règlement par saison, groupé par ère —
+chaque saison réelle est un règlement exact ; l'ère regroupe les saisons où le
+barème ne change pas, et porte la fiche d'explication commune. Le joueur
+choisit « Grand Prix 1988 », pas « l'ère 1981–1990 ». Coupe de marque : un
+règlement par format de coupe, saison actuelle seulement (§10).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -43,14 +46,16 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 | Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
 | Prérequis | apps ou mods nécessaires, familles de voitures conseillées | dits avant le lancement, jamais bloquants (§7.4) |
-| Identité | discipline, saison, ère | affichée dans la liste |
+| Identité | discipline, puis saison et ère, ou format | affichée dans la liste |
 
 **Les règlements livrés sont relus depuis l'embarqué à chaque chargement** et
 ne se modifient pas : on les copie (« Copier pour modifier »). Une copie est un
 règlement de l'utilisateur, qui garde sa discipline et sa saison d'origine.
 
-**Les noms sont neutres** : « Grand Prix 1988 ». Aucune marque déposée, aucun
-nom de mod, aucun logo. Les barèmes, eux, sont exacts.
+**Les noms sont neutres** : « Grand Prix 1988 », « Coupe de marque — deux
+sprints ». Aucune marque déposée, aucun nom de compétition ni de constructeur,
+aucun nom de mod, aucun logo ; ces noms ne vivent que dans les sources du
+fichier de données. Les barèmes, eux, sont exacts.
 
 **Les quatre anciens règlements livrés** (*F1 moderne*, *Historique*,
 *Points de participation*, *Sans points*) sont retirés, sans migration :
@@ -331,9 +336,71 @@ propre lancement, après celui de la qualification (`CHAMP§6`). Les saisons à
 107 % conseillent le Grand Prix « course à part » (`CHAMP§6.1`), qui le dit
 d'avance ; un autre format y est découpé de même, jamais refusé.
 
-## 10. Hors v1
+## 10. La discipline Coupe de marque
+
+Les coupes monomarques : une même voiture pour tous, des courses courtes, deux
+par manche le plus souvent. Elles n'ont pas d'ères : chaque coupe réelle a son
+propre format, et ces formats bougent peu. **Un règlement par format de coupe
+réel, saison actuelle seulement**, nommé par ce qui le distingue :
+
+| Règlement | Ce qui le distingue |
+| --- | --- |
+| Coupe de marque — lever de rideau | une qualification, une seule course |
+| Coupe de marque — deux sprints | deux qualifications, une par course |
+| Coupe de marque — grille inversée tirée au sort | deux courses, la seconde sur l'arrivée de la première, tête inversée |
+| Coupe de marque — tout le monde marque | un barème qui descend jusqu'au fond de la grille, bonus de pole, de tours menés et de meilleur tour |
+| Coupe de marque — arrêt obligatoire | deux courses longues, un arrêt au stand dans une fenêtre |
+
+**Les voitures conseillées le sont par famille** de la taxonomie
+(`TAXO§`), pas par modèle : la famille *cup* couvre les voitures de coupe
+livrées par AC et celles des mods qui en portent le tag.
+
+### 10.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Barème, résultats retenus | tous | réglage Pit Box (§4) |
+| Une qualification par course de la manche | deux sprints, arrêt obligatoire | réglage Pit Box : format et règle de grille « résultat de la séance » (`CHAMP§8.3`) |
+| Seconde course sur l'arrivée de la première, les N premiers inversés | grille inversée | réglage Pit Box : N tiré entre deux bornes (§10.2) |
+| Un barème par course de la manche | grille inversée | réglage Pit Box (§10.2) |
+| Points au meilleur temps de chaque qualification | grille inversée, arrêt obligatoire | réglage Pit Box (§10.2) |
+| Point au meilleur tour de la manche | grille inversée | réglage Pit Box (§10.2) |
+| Pole, meilleur tour de chaque course | tout le monde marque | réglage Pit Box (§4) |
+| Points au plus de tours menés | tout le monde marque | app Pit Box (§10.2) |
+| Arrêt obligatoire dans une fenêtre, durée minimale | arrêt obligatoire | app Pit Box, avec les sanctions en temps du règlement réel (§10.2) |
+| Départ lancé | arrêt obligatoire | ignoré : départ arrêté, et la fiche le dit |
+| Classes Pro, Pro-Am, Am | toutes les coupes réelles | ignoré : elles attendent le multiclasse |
+
+Les limites de piste, le faux départ et la vitesse dans la voie des stands
+sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
+
+### 10.2 Ce que le modèle ajoute
+
+- **Un barème par course** : la première et la seconde course d'une manche
+  peuvent avoir chacune le leur ; une manche d'une seule course prend le
+  barème de course seule.
+- **Les points de qualification** : au meilleur temps de *chaque*
+  qualification, quand la pole (§4) n'en récompense qu'une par manche.
+- **Le meilleur tour de la manche** : un seul point pour le meilleur tour de
+  toutes les courses de la manche, quand le meilleur tour habituel marque à
+  chaque course.
+- **La grille inversée tirée au sort** : comme « inverse des N premiers »
+  (`CHAMP§8.3`), mais N tiré entre deux bornes sur la graine de la manche
+  (`CHAMP§13.1`) ; le même lancement retire le même N, et l'écran de la
+  manche le dit avant le départ de la course.
+- **Les tours menés** : l'app Pit Box relève à chaque tour qui mène, et les
+  points vont au pilote qui a mené le plus de tours de la course ; à égalité,
+  au mieux classé à l'arrivée.
+- **L'arrêt obligatoire** : l'app Pit Box relève l'arrêt au stand, son moment
+  et sa durée à l'arrêt ; un arrêt hors de la fenêtre, trop court ou absent
+  reçoit la sanction en temps que le règlement réel prévoit, ajoutée au
+  retour. Le joueur comme les IA y sont tenus ; une IA qui ne s'arrête pas
+  d'elle-même est appelée au stand dans la fenêtre.
+
+## 11. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
+départ lancé ; classes d'une même course (Pro, Pro-Am, Am) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.
