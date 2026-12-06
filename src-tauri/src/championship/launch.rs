@@ -395,6 +395,7 @@ mod tests {
             hand_edited: Vec::new(),
             car_class: None,
             category: None,
+            crew: Vec::new(),
         }
     }
 

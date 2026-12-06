@@ -4208,7 +4208,8 @@
       "resultWithoutSession": "Results were kept for a session the weekend no longer has.",
       "startBeforePreviousEnds": "This start is set before the previous session of the day ends.",
       "classUnknown": "Class « {subject} » is not declared by the ruleset: this driver scores in no class.",
-      "categoryMissing": "A driver has no category: they score in no category."
+      "categoryMissing": "A driver has no category: they score in no category.",
+      "crewSize": "A car's crew is not the ruleset's size ({subject} drivers)."
     },
     "missing": {
       "title": "Missing content",
@@ -4314,7 +4315,22 @@
       "seconds": "Time added",
       "secondsPlusMissing": "Time added plus the time missing",
       "stopAndGo": "Stop-and-go",
-      "stopAndGoOfMissing": "Stop-and-go of the time missing"
+      "stopAndGoOfMissing": "Stop-and-go of the time missing",
+      "driverChange": "Driver change"
+    },
+    "crew": {
+      "title": "Crew",
+      "name": "Teammate's name",
+      "human": "A player",
+      "add": "Add a teammate",
+      "drivers": "{count} drivers",
+      "crews": "Crews",
+      "min": "Drivers at least",
+      "max": "Drivers at most",
+      "maxStint": "Longest stint (min)",
+      "maxContinuous": "Longest at the wheel (min)",
+      "minDriver": "Each driver at least (min)",
+      "maxDriver": "Each driver at most (min)"
     }
   },
   "linkList": {
@@ -4441,7 +4457,8 @@
       "twoDryCompounds": "Two dry compounds in the race",
       "drsOneSecond": "DRS within one second",
       "pitLaneSpeed": "Pit lane speed limit",
-      "mandatoryStop": "Mandatory stop"
+      "mandatoryStop": "Mandatory stop",
+      "drivingTimes": "Relays and driving times"
     },
     "unjudged": {
       "safetyCar": "Safety car",

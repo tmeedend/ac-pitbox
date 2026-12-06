@@ -20,6 +20,7 @@
   import GeneratorDialog from "./GeneratorDialog.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
   import BalanceDialog from "./BalanceDialog.svelte";
+  import CrewDialog from "./CrewDialog.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
@@ -27,6 +28,9 @@
 
   let cars = $state<ModCard[]>([]);
   let dialog = $state<"teams" | "hierarchy" | "generator" | "balance" | null>(null);
+  /** The entry whose crew is open (CHAMP§7.4). */
+  let crewOf = $state<string | null>(null);
+  const crews = $derived(view.ruleset.crew != null || c.entries.some((e) => e.crew.length > 0));
 
   /** `Auto` in the AI cells: the season's band decides (SETUP§2.9). */
   const AUTO = -1;
@@ -114,6 +118,11 @@
                   onchange={(ev) => void change(e.id, (x) => (x.nationality = ev.currentTarget.value.trim() || null))}
                 />
               </span>
+            {/if}
+            {#if crews}
+              <button class="link crew" type="button" onclick={() => (crewOf = e.id)}>
+                {t("championship.crew.drivers", { count: 1 + e.crew.length })}
+              </button>
             {/if}
           </td>
           <td>
@@ -267,6 +276,9 @@
   </table>
 </div>
 
+{#if crewOf}
+  <CrewDialog {view} entryId={crewOf} onclose={() => (crewOf = null)} />
+{/if}
 {#if dialog === "teams"}
   <TeamsDialog {view} onclose={() => (dialog = null)} />
 {:else if dialog === "hierarchy"}
@@ -374,6 +386,10 @@
     white-space: nowrap;
     text-align: right;
     width: 1%;
+  }
+  .crew {
+    display: block;
+    padding: 2px 0 0;
   }
   .link {
     background: none;

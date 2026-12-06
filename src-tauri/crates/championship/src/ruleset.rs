@@ -65,6 +65,13 @@ pub struct Recommended {
     pub tyre_blankets: bool,
 }
 
+/// The size of a crew (CHAMP§7.4), its own driver included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrewSize {
+    pub min: u32,
+    pub max: u32,
+}
+
 /// What the Pit Box app judges during the race, or Pit Box on the way back
 /// (DISC§5, DISC§6).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,6 +86,8 @@ pub struct Judged {
     pub pit_lane_speed: bool,
     /// Stops in a window of the race, of a minimum length (DISC§6.1).
     pub mandatory_stop: bool,
+    /// The relays of a crew and its drivers' times at the wheel (DISC§6.2).
+    pub driving_times: bool,
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
     pub params: JudgedParams,
@@ -114,6 +123,15 @@ pub struct JudgedParams {
     /// Mandatory stop: the sanctions of the real regulations; the one-make
     /// cup's when unset (DISC§10.2).
     pub stop_sanctions: Option<crate::stewarding::StopSanctions>,
+    /// Mandatory stop: a crew changes driver at it (DISC§6.1).
+    pub stop_driver_change: Option<bool>,
+    /// Driving times (DISC§6.2): the longest stint, the longest at the wheel
+    /// without a break of a stint, and each driver's least and most in the
+    /// race, in minutes.
+    pub max_stint_minutes: Option<u32>,
+    pub max_continuous_minutes: Option<u32>,
+    pub min_driver_minutes: Option<u32>,
+    pub max_driver_minutes: Option<u32>,
 }
 
 fn one() -> u32 {
@@ -196,6 +214,10 @@ pub struct Ruleset {
     /// chooses (DISC§4.5): an endurance season scores its 24 h unlike its 3 h.
     #[serde(default)]
     pub events: Vec<EventScale>,
+    /// How many drivers a car has, at least and at most (CHAMP§7.4); a
+    /// driver each when unset.
+    #[serde(default)]
+    pub crew: Option<CrewSize>,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -249,6 +271,7 @@ impl Default for Ruleset {
             categories: Vec::new(),
             overall_classification: true,
             events: Vec::new(),
+            crew: None,
             season: None,
             era: None,
             has_note: false,

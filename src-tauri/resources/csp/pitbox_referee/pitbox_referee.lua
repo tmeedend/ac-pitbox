@@ -9,7 +9,8 @@
 -- outside one second, fuel added put back when refuelling is banned, a
 -- drive-through called for speeding in the pit lane or a jump start, an AI
 -- called in and held at its mandatory stops, a stop-and-go called for a stop
--- the rules sanction that way (served in the race, DISC§6.1). What
+-- the rules sanction that way (served in the race, DISC§6.1), the relays of a
+-- crew (DISC§6.2). What
 -- needs the whole race (the excursions counted, a drive-through never served,
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
@@ -146,6 +147,15 @@ local function stateOf(i, car)
       judgedOutside = 0,
       joker = true,
       stopAndGo = {},
+      changed = false,
+      seat = 1,
+      stintStart = nil,
+      driven = {},
+      ownName = ac.getDriverName(i),
+      ownLevel = car.aiLevel,
+      offered = false,
+      relayCalled = false,
+      finished = false,
     }
     was[i] = s
   end
@@ -292,7 +302,7 @@ local function watchStop(i, car, s)
     end
   end
   if car.isInPitlane and not s.inPitlane then
-    s.laneEnteredAt, s.laneClock, s.stationary = t, sim.currentSessionTime, nil
+    s.laneEnteredAt, s.laneClock, s.stationary, s.changed = t, sim.currentSessionTime, nil, false
   end
   if car.isInPit and not s.inPit then
     s.boxSince = sim.currentSessionTime
@@ -318,6 +328,7 @@ local function watchStop(i, car, s)
       stationary_ms = math.floor(s.stationary),
       lane_ms = math.floor(sim.currentSessionTime - (s.laneClock or sim.currentSessionTime)),
       serving = false,
+      driver_changed = s.changed,
     }
     s.stationary = nil
     if s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
@@ -342,6 +353,112 @@ local function watchStop(i, car, s)
         s.outside[#s.outside + 1] = made
       end
     end
+  end
+end
+
+-- The relays of a crew (DISC§6.2). AC changes no driver offline: at each
+-- stop an AI takes the level of the teammate with the most driving time to
+-- make up (its name stays the car's: CSP renames the player only). The
+-- player is offered to hand over at the stop: the car goes on under the
+-- teammate's name on autopilot, and the player takes the wheel back at a
+-- later stop. Each stint is noted at the stop that ends it, and at the
+-- finish: Pit Box judges the driving times on the way back.
+local handOver = ac.ControlButton('Pit Box/Hand over', { keyboard = { key = ui.KeyIndex.H, ctrl = true } })
+local driving = rules.driving
+-- A lap and a half before a limit, the car is called in.
+local CALL_LAPS = 1.5
+
+local function crewOf(i)
+  local c = rules.crews and rules.crews[i + 1]
+  return c and #c > 1 and c or nil
+end
+
+local function endStint(car, s)
+  local ms = math.floor(sim.currentSessionTime - s.stintStart)
+  s.driven[s.seat] = (s.driven[s.seat] or 0) + ms
+  note(car, 'stint', { driver = s.seat - 1, ms = ms })
+  s.stintStart = sim.currentSessionTime
+end
+
+-- The teammate with the most driving time to make up: the least driven.
+local function nextSeat(crew, s)
+  local best = nil
+  for k = 1, #crew do
+    if k ~= s.seat and (not best or (s.driven[k] or 0) < (s.driven[best] or 0)) then best = k end
+  end
+  return best
+end
+
+local function seatName(crew, s, k)
+  return crew[k].name ~= '' and crew[k].name or s.ownName
+end
+
+local function takeSeat(i, car, s, crew, k)
+  s.seat, s.changed = k, true
+  if i == 0 then
+    local own = k == 1
+    physics.setCarAutopilot(not own, true)
+    physics.setDriverName(seatName(crew, s, k))
+    tell(car, own and 'You have the wheel' or ('Handed over to ' .. seatName(crew, s, k)))
+  else
+    local level = crew[k].ai_level and crew[k].ai_level / 100 or s.ownLevel
+    if level and level >= 0 then physics.setAILevel(i, level) end
+  end
+end
+
+-- How long the current stint may still run, in milliseconds; nil: no limit.
+local function stintLeft(s)
+  if not driving then return nil end
+  local elapsed = sim.currentSessionTime - s.stintStart
+  local left = nil
+  local function cap(limit, used)
+    if limit then
+      local l = limit - used
+      left = left and math.min(left, l) or l
+    end
+  end
+  cap(driving.max_stint_ms, elapsed)
+  cap(driving.max_driver_ms, (s.driven[s.seat] or 0) + elapsed)
+  return left
+end
+
+local function watchRelay(i, car, s, crew)
+  if not s.stintStart then
+    if sim.isSessionStarted then s.stintStart = sim.currentSessionTime end
+    return
+  end
+  if car.isRaceFinished then
+    if not s.finished then
+      s.finished = true
+      endStint(car, s)
+    end
+    return
+  end
+  -- Before a limit: an AI or the autopilot called in, the player warned.
+  local left = stintLeft(s)
+  local lap = car.previousLapTimeMs > 0 and car.previousLapTimeMs or 120000
+  if left and left < CALL_LAPS * lap and not s.relayCalled then
+    s.relayCalled = true
+    if i == 0 and s.seat == 1 then
+      tell(car, 'Driving time: box within two laps')
+    elseif canAct then
+      physics.setAIPitStopRequest(i, true)
+      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap') end
+    end
+  end
+  if car.isInPit and not s.inPit then
+    endStint(car, s)
+    s.relayCalled, s.offered = false, false
+    if i ~= 0 and canAct then takeSeat(i, car, s, crew, nextSeat(crew, s)) end
+  end
+  -- The player's car at its stop: hand over, or take the wheel back.
+  if i == 0 and car.isInPit and canAct then
+    local target = s.seat == 1 and nextSeat(crew, s) or 1
+    if not s.offered then
+      s.offered = true
+      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, s, target)) or 'Ctrl+H: take the wheel')
+    end
+    if handOver:pressed() then takeSeat(i, car, s, crew, target) end
   end
 end
 
@@ -402,6 +519,8 @@ local function watch(i)
   end
   s.collided = car.collidedWith
 
+  local crew = race and crewOf(i)
+  if crew then watchRelay(i, car, s, crew) end
   if race and rules.mandatory_stop then watchStop(i, car, s) end
 
   -- A pit stop: what the car had when it stopped, and when it left. Fuel

@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use pitbox_championship::format::SessionKind;
-use pitbox_championship::model::{Penalty, PenaltySource};
-use pitbox_championship::ruleset::Judged;
-use pitbox_championship::stewarding::{self, Event, Fact, Sanctions};
+use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource};
+use pitbox_championship::ruleset::{Judged, Ruleset};
+use pitbox_championship::stewarding::{self, Event, Fact, Sanctions, Seat};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -109,29 +109,64 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
         return;
     };
-    let mut sanctions = stewarding::sanctions(&ruleset.judged, ruleset.season);
-    if let (Some(stop), Some(only)) = (
-        sanctions.mandatory_stop.as_mut(),
-        ruleset.judged.params.stop_min_category.as_deref(),
-    ) {
-        let categories: Vec<Option<&str>> = detail
-            .entries
-            .iter()
-            .map(|id| champ.entries.iter().find(|e| &e.id == id)?.category.as_deref())
-            .collect();
-        stop.only_for(only, &categories);
-    }
     let job = Job {
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
         first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
-        sanctions,
+        sanctions: sanctions_of(&ruleset, &champ, &detail.entries),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
     }
+}
+
+/// The sanctions of a launch, with what depends on its cars: the category
+/// the stop minimum holds for (DISC§6.1), the crews (CHAMP§7.4). `entries`:
+/// the entry ids by the game's car index.
+fn sanctions_of(ruleset: &Ruleset, champ: &Championship, entries: &[String]) -> Sanctions {
+    let mut sanctions = stewarding::sanctions(&ruleset.judged, ruleset.season);
+    let by_car: Vec<Option<&Entry>> = entries
+        .iter()
+        .map(|id| champ.entries.iter().find(|e| &e.id == id))
+        .collect();
+    if let (Some(stop), Some(only)) = (
+        sanctions.mandatory_stop.as_mut(),
+        ruleset.judged.params.stop_min_category.as_deref(),
+    ) {
+        let categories: Vec<Option<&str>> = by_car.iter().map(|e| (*e)?.category.as_deref()).collect();
+        stop.only_for(only, &categories);
+    }
+    sanctions.crews = crews_of(&by_car);
+    sanctions
+}
+
+/// Each car's crew, its own driver first, as the app relays them; none when
+/// no car has teammates.
+fn crews_of(by_car: &[Option<&Entry>]) -> Vec<Vec<Seat>> {
+    if by_car.iter().flatten().all(|e| e.crew.is_empty()) {
+        return Vec::new();
+    }
+    by_car
+        .iter()
+        .map(|e| {
+            let Some(e) = e else { return Vec::new() };
+            // The car's own name and level, read by the app at the start.
+            let own = Seat {
+                name: String::new(),
+                ai_level: None,
+                human: e.is_player,
+            };
+            std::iter::once(own)
+                .chain(e.crew.iter().map(|m| Seat {
+                    name: m.name.clone(),
+                    ai_level: m.ai_level,
+                    human: m.human,
+                }))
+                .collect()
+        })
+        .collect()
 }
 
 /// The game has closed (or Pit Box starts): the journal is filed away, the
@@ -433,6 +468,29 @@ mod tests {
     }
 
     /// A ruleset that judges nothing does not need the app.
+    /// CHAMP§7.4: the app is sent each car's crew, its own driver first;
+    /// nothing when every car has a driver alone.
+    #[test]
+    fn the_app_is_sent_each_cars_crew() {
+        let entry = |v| serde_json::from_value::<Entry>(v).unwrap();
+        let player = entry(serde_json::json!({"id": "p", "car_id": "c", "is_player": true,
+            "crew": [{"name": "A Teammate", "ai_level": 84}]}));
+        let alone = entry(serde_json::json!({"id": "a", "car_id": "c"}));
+        let crews = crews_of(&[Some(&player), Some(&alone), None]);
+        assert_eq!(crews.len(), 3, "one per car");
+        assert_eq!(crews[0].len(), 2);
+        assert!(
+            crews[0][0].human && crews[0][0].name.is_empty(),
+            "the player, under the car's own name"
+        );
+        assert_eq!(
+            (crews[0][1].name.as_str(), crews[0][1].ai_level),
+            ("A Teammate", Some(84))
+        );
+        assert_eq!(crews[1].len(), 1, "a driver alone");
+        assert!(crews_of(&[Some(&alone)]).is_empty(), "no crew, nothing sent");
+    }
+
     #[test]
     fn nothing_judged_needs_no_app() {
         assert!(!needed(&Judged::default()));

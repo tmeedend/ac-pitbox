@@ -186,6 +186,11 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // (DISC§4.5); none for the rows written before.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN event TEXT", []);
     let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN lap_ends TEXT", []);
+    // An entry's teammates (CHAMP§7.4); a driver alone for the rows before.
+    let _ = conn.execute(
+        "ALTER TABLE championship_entry ADD COLUMN crew TEXT NOT NULL DEFAULT '[]'",
+        [],
+    );
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

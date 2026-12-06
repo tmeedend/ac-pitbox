@@ -10,6 +10,7 @@
   import type { ModCard } from "$lib/library/library";
   import { dealCategories } from "$lib/championship/classes";
   import { generateEntries, type ChampionshipView, type Generator, type PoolMode } from "$lib/championship/championship";
+  import { fillCrews } from "$lib/championship/edit";
   import { generatorOf } from "$lib/championship/generator";
   import { edit } from "$lib/championship/open.svelte";
   import { POOL_KEYS } from "$lib/championship/labels";
@@ -54,6 +55,7 @@
         x.entries = player ? [{ ...$state.snapshot(player), car_id: playerCar }, ...entries.slice(1)] : entries;
         x.generator = generator;
         dealCategories(x.entries, view.ruleset.categories);
+        fillCrews(x.entries, view.ruleset.crew);
       });
       onclose();
     } catch (e) {

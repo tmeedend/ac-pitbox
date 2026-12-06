@@ -272,6 +272,7 @@ fn draft_schema() -> Value {
         "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
         "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
         "pit_lane_speed": { "type": "boolean" },
+        "driving_times": { "type": "boolean", "description": "A crew's relays and driving times (params max_stint_minutes…)." },
         "mandatory_stop": { "type": "boolean", "description": "Pit stops in a window of the race, of a minimum length, sanctioned as params.stop_sanctions say (usual: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window); disqualified without one." },
         "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
             "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
@@ -285,7 +286,10 @@ fn draft_schema() -> Value {
             "stop_count": { "type": "integer", "description": "How many mandatory stops. Usual: 1." },
             "stop_measure": { "enum": ["stationary", "pit_lane"], "description": "What the minimum measures: the time at the stop (usual) or from pit-lane entry to exit." },
             "stop_min_category": { "type": "string", "description": "The minimum holds for this driver category only (GT: Bronze)." },
-            "stop_sanctions": stop_sanctions
+            "stop_sanctions": stop_sanctions,
+            "stop_driver_change": { "type": "boolean", "description": "A crew changes driver at the mandatory stop." },
+            "max_stint_minutes": { "type": "integer" }, "max_continuous_minutes": { "type": "integer" },
+            "min_driver_minutes": { "type": "integer" }, "max_driver_minutes": { "type": "integer" }
         }}
     }});
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.
@@ -299,6 +303,8 @@ fn draft_schema() -> Value {
         "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "ai_level": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
         "required": ["id", "ai_level"]
     }});
+    let crew = json!({ "type": "array", "maxItems": 3, "description": "Teammates after the entry's own driver, for a ruleset with crews.", "items": { "type": "object", "properties": { "name": { "type": "string" }, "ai_level": { "type": "integer" }, "human": { "type": "boolean", "description": "Driven by a player." } }, "required": ["name"] } });
+    let crew_size = json!({ "type": "object", "description": "Crews: drivers per car, its own included, at least and at most.", "properties": { "min": { "type": "integer" }, "max": { "type": "integer" } }, "required": ["min", "max"] });
     let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
         "name": { "type": "string" },
         "points": { "type": "array", "items": { "type": "integer" } },
@@ -313,7 +319,8 @@ fn draft_schema() -> Value {
         "judged": judged,
         "car_classes": car_classes,
         "categories": categories,
-        "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." }
+        "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." },
+        "crew": crew_size
     }, "required": ["name"] });
     let mut schema = object(
         json!({
@@ -364,7 +371,8 @@ fn draft_schema() -> Value {
                     "restrictor": { "type": "integer", "description": "%" },
                     "ai_level": { "type": "integer" }, "aggression": { "type": "integer" },
                     "car_class": { "type": "string", "description": "A car class id of the ruleset; deduced from the car when absent." },
-                    "category": { "type": "string", "description": "A driver category id of the ruleset." }
+                    "category": { "type": "string", "description": "A driver category id of the ruleset." },
+                    "crew": crew
                 },
                 "required": ["car_id"]
             }},

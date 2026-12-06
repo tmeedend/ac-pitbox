@@ -326,6 +326,7 @@ export function emptyRuleset(name: string): Ruleset {
       drs_one_second: false,
       pit_lane_speed: false,
       mandatory_stop: false,
+      driving_times: false,
       params: {},
     },
     unjudged: [],
@@ -374,9 +375,19 @@ export function addEntry(c: Championship, carId: string): Entry {
     hand_edited: [],
     car_class: null,
     category: null,
+    crew: [],
   };
   c.entries.push(e);
   return e;
+}
+
+/** Completes each crew to the ruleset's least (CHAMP§7.4): unnamed teammates
+ * at the car's level, to name by hand — Pit Box has no names of its own. */
+export function fillCrews(entries: Pick<Entry, "crew">[], size: Ruleset["crew"]): void {
+  if (!size) return;
+  for (const e of entries) {
+    while (e.crew.length + 1 < size.min) e.crew.push({ name: "", ai_level: null, human: false });
+  }
 }
 
 /** The player's line: only one. */

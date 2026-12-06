@@ -582,7 +582,9 @@ catégorie de l'engagé. L'équipage est celui de toute la saison ; le joueur es
 le premier pilote de sa voiture, et chaque coéquipier est humain ou IA.
 Comment ils se relaient en course est au `DISC§6.2`, comment ils se
 partagent la qualification au `DISC§11.3`. **Tous les pilotes d'un équipage
-marquent les points de la voiture**, comme en réalité.
+marquent les points de la voiture**, comme en réalité. Le générateur
+complète chaque équipage jusqu'au minimum du règlement avec des coéquipiers
+sans nom, au niveau de la voiture : Pit Box n'a pas de noms à lui.
 
 ## 8. La grille de départ
 

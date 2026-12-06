@@ -41,6 +41,9 @@ pub enum IssueCode {
     /// The ruleset declares categories and the entry has none: it scores in
     /// no category table.
     CategoryMissing,
+    /// A car's crew, its own driver included, outside the ruleset's size
+    /// (CHAMP§7.4); the bounds in `subject`.
+    CrewSize,
     RoundOrderUndetermined,
     /// Results of the round that no session of the same kind stands at any
     /// more: the weekend was rearranged after it ran (CHAMP§3). Nothing is
@@ -260,6 +263,19 @@ fn class_issues(e: &Entry, ruleset: &Ruleset, out: &mut Vec<ChampionshipIssue>) 
     }
     if !ruleset.categories.is_empty() && e.category.is_none() {
         out.push(ChampionshipIssue::new(IssueCode::CategoryMissing, Severity::Warning).entry(&e.id));
+    }
+    let drivers = 1 + e.crew.len() as u32;
+    if let Some(size) = ruleset.crew.filter(|s| !(s.min..=s.max).contains(&drivers)) {
+        let bounds = if size.min == size.max {
+            size.min.to_string()
+        } else {
+            format!("{}–{}", size.min, size.max)
+        };
+        out.push(
+            ChampionshipIssue::new(IssueCode::CrewSize, Severity::Warning)
+                .entry(&e.id)
+                .subject(&bounds),
+        );
     }
 }
 
@@ -526,6 +542,29 @@ mod tests {
         assert!(
             !issues.iter().any(|i| i.entry_id.as_deref() == Some("me")),
             "a declared category is clean"
+        );
+    }
+
+    /// CHAMP§7.4: a car whose crew is not the ruleset's size is warned of.
+    #[test]
+    fn a_crew_outside_the_rulesets_size_is_warned() {
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        c.entries[0].crew = vec![crate::model::CrewMember {
+            name: "A Teammate".into(),
+            ai_level: None,
+            human: false,
+        }];
+        let mut r = f1();
+        r.crew = Some(crate::ruleset::CrewSize { min: 2, max: 2 });
+        let crews: Vec<_> = validate(&c, &Lib, &r, &[])
+            .into_iter()
+            .filter(|i| i.code == IssueCode::CrewSize)
+            .map(|i| (i.entry_id, i.subject))
+            .collect();
+        assert_eq!(
+            crews,
+            [(Some("b".into()), Some("2".into()))],
+            "a driver alone, two wanted"
         );
     }
 

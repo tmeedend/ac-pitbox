@@ -392,6 +392,7 @@ fn entry_of(i: usize, o: &Opponent, id: String, lib: &dyn ImportLibrary, report:
         hand_edited: Vec::new(),
         car_class: None,
         category: None,
+        crew: Vec::new(),
     }
 }
 

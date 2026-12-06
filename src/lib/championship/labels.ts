@@ -139,6 +139,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   team_without_entries: "championship.issue.teamWithoutEntries",
   class_unknown: "championship.issue.classUnknown",
   category_missing: "championship.issue.categoryMissing",
+  crew_size: "championship.issue.crewSize",
   round_order_undetermined: "championship.issue.roundOrderUndetermined",
   result_without_session: "championship.issue.resultWithoutSession",
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
@@ -216,6 +217,7 @@ export const JUDGED_KEYS: Record<JudgedRule, string> = {
   drs_one_second: "disciplines.judged.drsOneSecond",
   pit_lane_speed: "disciplines.judged.pitLaneSpeed",
   mandatory_stop: "disciplines.judged.mandatoryStop",
+  driving_times: "disciplines.judged.drivingTimes",
 };
 
 /** The rule an automatic penalty was given for (DISC§6), by the id the
@@ -228,6 +230,7 @@ const RULE_KEYS: Record<string, string> = {
   tyre_change: JUDGED_KEYS.tyre_change_banned,
   two_dry_compounds: JUDGED_KEYS.two_dry_compounds,
   mandatory_stop: JUDGED_KEYS.mandatory_stop,
+  driving_times: JUDGED_KEYS.driving_times,
 };
 
 /** A penalty's reason as shown: the rule's name for an automatic one, the

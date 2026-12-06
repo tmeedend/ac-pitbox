@@ -5,6 +5,7 @@ import {
   addDays,
   addSession,
   applySeasonFormat,
+  fillCrews,
   movableDays,
   moveDay,
   moveToSlot,
@@ -334,5 +335,17 @@ describe("templateOf", () => {
     const own = structuredClone(gp);
     own[0].duration = 45;
     expect(templateOf(own, templates)).toBeNull();
+  });
+});
+
+describe("crews (CHAMP§7.4)", () => {
+  it("completes each crew to the ruleset's least, and leaves a larger one", () => {
+    const mate = { name: "Mate", ai_level: 84, human: false };
+    const entries: Parameters<typeof fillCrews>[0] = [{ crew: [] }, { crew: [mate, mate] }];
+    fillCrews(entries, { min: 2, max: 3 });
+    expect(entries.map((e) => e.crew.length)).toEqual([1, 2]);
+    expect(entries[0].crew[0]).toEqual({ name: "", ai_level: null, human: false });
+    fillCrews(entries, null);
+    expect(entries[0].crew).toHaveLength(1);
   });
 });

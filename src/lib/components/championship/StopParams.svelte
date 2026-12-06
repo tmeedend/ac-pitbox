@@ -12,6 +12,7 @@
   } from "$lib/championship/championship";
   import { categoryName } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
 
   let {
     ruleset,
@@ -72,6 +73,14 @@
       <option value="pit_lane">{t("championship.stop.pitLane")}</option>
     </select>
   </label>
+  <span class="num change">
+    <span class="lbl">{t("championship.stop.driverChange")}</span>
+    <Switch
+      on={params.stop_driver_change ?? false}
+      label={t("championship.stop.driverChange")}
+      onclick={() => setParam("stop_driver_change", !(params.stop_driver_change ?? false))}
+    />
+  </span>
   {#if ruleset.categories.length}
     <label class="num">
       <span class="lbl">{t("championship.stop.minFor")}</span>

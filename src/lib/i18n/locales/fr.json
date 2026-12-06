@@ -4208,7 +4208,8 @@
       "resultWithoutSession": "Des résultats sont gardés pour une séance que le week-end n'a plus.",
       "startBeforePreviousEnds": "Ce départ est fixé avant la fin de la séance précédente du même jour.",
       "classUnknown": "La classe « {subject} » n'est pas déclarée par le règlement : ce pilote ne marque dans aucune classe.",
-      "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie."
+      "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie.",
+      "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes)."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4314,7 +4315,22 @@
       "seconds": "Temps ajouté",
       "secondsPlusMissing": "Temps ajouté plus le temps manquant",
       "stopAndGo": "Stop-and-go",
-      "stopAndGoOfMissing": "Stop-and-go du temps manquant"
+      "stopAndGoOfMissing": "Stop-and-go du temps manquant",
+      "driverChange": "Changement de pilote"
+    },
+    "crew": {
+      "title": "Équipage",
+      "name": "Nom du coéquipier",
+      "human": "Un joueur",
+      "add": "Ajouter un coéquipier",
+      "drivers": "{count} pilotes",
+      "crews": "Équipages",
+      "min": "Pilotes au moins",
+      "max": "Pilotes au plus",
+      "maxStint": "Relais le plus long (min)",
+      "maxContinuous": "Au volant d'affilée au plus (min)",
+      "minDriver": "Chaque pilote au moins (min)",
+      "maxDriver": "Chaque pilote au plus (min)"
     }
   },
   "linkList": {
@@ -4441,7 +4457,8 @@
       "twoDryCompounds": "Deux gommes sèches en course",
       "drsOneSecond": "DRS à moins d'une seconde",
       "pitLaneSpeed": "Vitesse dans la voie des stands",
-      "mandatoryStop": "Arrêt obligatoire"
+      "mandatoryStop": "Arrêt obligatoire",
+      "drivingTimes": "Relais et temps de conduite"
     },
     "unjudged": {
       "safetyCar": "Voiture de sécurité",

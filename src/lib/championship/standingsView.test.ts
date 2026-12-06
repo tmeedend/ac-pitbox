@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Standings } from "./championship";
-import { moves, penaltyValue, playerTable } from "./standingsView";
+import type { Entry, Standings } from "./championship";
+import { driverName, moves, penaltyValue, playerTable } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -58,5 +58,31 @@ describe("a penalty's value", () => {
     expect(penaltyValue({ type: "time_added", seconds: 5 })).toBe(" +5 s");
     expect(penaltyValue({ type: "points_deducted", points: 3 })).toBe(" −3");
     expect(penaltyValue({ type: "disqualified" })).toBe("");
+  });
+});
+
+describe("a driver's name", () => {
+  // CHAMP§9.3: a crew is one line, its drivers named together.
+  it("names a crew's drivers together", () => {
+    const entry = (id: string, is_player: boolean, crew: string[]): Entry => ({
+      id,
+      is_player,
+      driver_name: is_player ? "" : "Own",
+      nationality: null,
+      car_id: "car",
+      skin: null,
+      team_id: null,
+      ballast: 0,
+      restrictor: 0,
+      ai_level: null,
+      aggression: null,
+      hand_edited: [],
+      car_class: null,
+      category: null,
+      crew: crew.map((name) => ({ name, ai_level: null, human: false })),
+    });
+    const c = { entries: [entry("p", true, ["Mate", " "]), entry("a", false, [])] };
+    expect(driverName(c, "p", "You", (x) => x)).toBe("You / Mate");
+    expect(driverName(c, "a", "You", (x) => x)).toBe("Own");
   });
 });

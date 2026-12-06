@@ -278,19 +278,25 @@ minimale, comme le pilote seul du règlement réel.
 ### 6.2 Les équipages et les relais
 
 **AC ne change pas de pilote hors ligne ; l'app le simule.** À chaque arrêt,
-une IA prend le nom et le niveau du pilote suivant de son équipage : un relais
-Bronze roule plus lentement qu'un relais Pro. Le pilote suivant est celui qui a
-le plus de temps de conduite à rattraper.
+une IA prend le niveau du pilote suivant de son équipage : un relais Bronze
+roule plus lentement qu'un relais Pro. Son nom à l'écran reste celui de la
+voiture (CSP ne renomme que le joueur) ; le journal sait qui conduit. Le
+pilote suivant est celui qui a le moins conduit jusque-là.
 
-**Le joueur** se voit proposer « Passer le relais » à un arrêt : sa voiture
-repart sous le nom d'un coéquipier, conduite par l'IA (pilote automatique), et
-il reprend le volant à un arrêt suivant. Avant la fin d'un relais, l'app
-annonce l'arrêt (« Au stand dans 2 tours »).
+**Le joueur** se voit proposer « Passer le relais » à un arrêt, par une touche
+(Ctrl+H, réglable dans les commandes de CSP) : sa voiture repart sous le nom
+d'un coéquipier, conduite par l'IA (pilote automatique), et il reprend le
+volant, par la même touche, à un arrêt suivant. Avant la fin d'un relais,
+l'app annonce l'arrêt ; une IA ou le pilote automatique est appelé au stand
+un tour et demi avant la limite.
 
-**Les temps de conduite** du règlement — relais le plus long, temps total
-minimal et maximal par pilote — suivent la part de la course jouée. L'app
-appelle une IA au stand avant qu'elle les dépasse. Au retour, un dépassement
-ou un minimum manqué reçoit la sanction du règlement réel, en temps ajouté.
+**Les temps de conduite** du règlement — relais le plus long (d'un arrêt à
+l'autre), temps au volant d'affilée (arrêts sans changement compris), temps
+total minimal et maximal par pilote — suivent la part de la course jouée. Au
+retour, un dépassement reçoit la sanction du règlement réel en temps ajouté :
+le temps d'un drive-through (20 s) jusqu'à cinq minutes de trop, celui d'un
+stop-and-go de 10 s au-delà ; un pilote sous le minimum, le temps qui lui
+manque. Un pilote seul n'a pas de temps de conduite.
 
 À vérifier au premier essai : la conduite de l'IA à la place du joueur, et
 l'effet du pilote automatique sur les temps au tour (il invalide le tour en

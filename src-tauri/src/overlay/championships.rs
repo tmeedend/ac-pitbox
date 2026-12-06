@@ -363,7 +363,7 @@ pub(super) fn migrate_session_ranks(conn: &Connection) -> rusqlite::Result<()> {
 fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Entry>> {
     let mut stmt = conn.prepare(
         "SELECT id, is_player, driver_name, nationality, car_id, skin, team_id, ballast, restrictor,
-                ai_level, aggression, hand_edited, car_class, category
+                ai_level, aggression, hand_edited, car_class, category, crew
          FROM championship_entry WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -382,6 +382,7 @@ fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<E
             hand_edited: parse(&r.get::<_, String>(11)?, "hand-edited fields"),
             car_class: r.get(12)?,
             category: r.get(13)?,
+            crew: parse(&r.get::<_, String>(14)?, "crew"),
         })
     })?;
     rows.collect()
@@ -444,8 +445,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
         for (rank, e) in c.entries.iter().enumerate() {
             conn.execute(
                 "INSERT INTO championship_entry (id, championship_id, rank, is_player, driver_name, nationality,
-                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited, car_class, category)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited, car_class, category, crew)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
                 params![
                     e.id,
                     c.id,
@@ -463,6 +464,7 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
                     json(&e.hand_edited),
                     e.car_class,
                     e.category,
+                    json(&e.crew),
                 ],
             )?;
         }
@@ -822,7 +824,7 @@ mod tests {
     use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
     use pitbox_championship::format::{SessionKind, Template};
     use pitbox_championship::grid::GridRule;
-    use pitbox_championship::model::HandField;
+    use pitbox_championship::model::{CrewMember, HandField};
 
     fn season() -> Championship {
         let mut sessions = Template::Sprint.sessions();
@@ -879,6 +881,11 @@ mod tests {
                 hand_edited: vec![HandField::Ballast],
                 car_class: Some("gt3".into()),
                 category: Some("bronze".into()),
+                crew: vec![CrewMember {
+                    name: "A Teammate".into(),
+                    ai_level: Some(84),
+                    human: false,
+                }],
             }],
         }
     }
@@ -966,6 +973,18 @@ mod tests {
             .unwrap();
         let e = &load_championship(&conn, "c1").unwrap().unwrap().entries[0];
         assert_eq!((&e.car_class, &e.category), (&None, &None), "nothing invented");
+    }
+
+    /// CHAMP§7.4: an entry written before crews existed is a driver alone.
+    #[test]
+    fn an_older_entry_has_no_crew() {
+        let base = crate::testutil::temp_dir("champ-crew");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        save_championship(&conn, &season(), "t1").unwrap();
+        // What the column's default gives a row written before it.
+        conn.execute("UPDATE championship_entry SET crew = '[]'", []).unwrap();
+        let e = &load_championship(&conn, "c1").unwrap().unwrap().entries[0];
+        assert!(e.crew.is_empty(), "no teammate invented");
     }
 
     /// CHAMP§5.5: the real weather read for a round is kept with it, and a

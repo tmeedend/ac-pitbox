@@ -72,6 +72,7 @@ pub fn generate(g: &Generator, cars: &[(String, CarLabel)], new_id: &mut dyn FnM
         hand_edited: Vec::new(),
         car_class: None,
         category: None,
+        crew: Vec::new(),
     };
     let mut out = vec![blank(new_id(), &g.player_car, g.player_skin.clone(), true)];
     let pool = pool(g, cars);

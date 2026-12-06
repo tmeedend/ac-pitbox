@@ -168,6 +168,15 @@ export interface Entry {
   /** Set by hand; else deduced from the car (CHAMP§7.3). */
   car_class: string | null;
   category: string | null;
+  /** Its teammates, after its own driver (CHAMP§7.4). */
+  crew: CrewMember[];
+}
+
+/** A teammate of a crew (CHAMP§7.4); `ai_level` null: the entry's own. */
+export interface CrewMember {
+  name: string;
+  ai_level: number | null;
+  human: boolean;
 }
 
 /** A car class a ruleset declares (CHAMP§7.3). */
@@ -258,6 +267,7 @@ export interface Judged {
   drs_one_second: boolean;
   pit_lane_speed: boolean;
   mandatory_stop: boolean;
+  driving_times: boolean;
   params: JudgedParams;
 }
 
@@ -277,6 +287,11 @@ export interface JudgedParams {
   /** The minimum holds for this driver category only (GT: Bronze). */
   stop_min_category?: string | null;
   stop_sanctions?: StopSanctions | null;
+  stop_driver_change?: boolean | null;
+  max_stint_minutes?: number | null;
+  max_continuous_minutes?: number | null;
+  min_driver_minutes?: number | null;
+  max_driver_minutes?: number | null;
 }
 
 /** What the minimum of a mandatory stop measures (DISC§6.1). */
@@ -334,6 +349,8 @@ export interface Ruleset {
   overall_classification: boolean;
   /** Scales of their own for some events, chosen by the round (DISC§4.5). */
   events: EventScale[];
+  /** How many drivers a car has, its own included (CHAMP§7.4). */
+  crew?: { min: number; max: number } | null;
   season: number | null;
   era: string | null;
   has_note: boolean;
@@ -458,6 +475,7 @@ export type IssueCode =
   | "team_without_entries"
   | "class_unknown"
   | "category_missing"
+  | "crew_size"
   | "round_order_undetermined"
   | "result_without_session"
   | "start_before_previous_ends"

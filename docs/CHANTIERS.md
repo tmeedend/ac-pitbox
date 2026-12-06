@@ -107,7 +107,17 @@ de reprendre. En cas d'écart, la spec fait foi.
       pénalité stop-and-go : le joueur est averti et reçoit un passage
       obligatoire au stand, l'IA est appelée et retenue. Pas encore : les
       fenêtres et durées à la part de la course jouée (lot 6, quand la durée
-      de course sera connue). **Reste** le code des lots suivants. À vérifier
+      de course sera connue). Lot 4 fait : les équipages (un à quatre
+      pilotes par voiture, colonne `crew` de `championship_entry`), les
+      relais dans l'app (niveau de l'IA changé à chaque arrêt ; le joueur
+      passe le relais par Ctrl+H, pilote automatique et nom du coéquipier),
+      les temps de conduite jugés au retour, le changement de pilote à
+      l'arrêt obligatoire, l'équipage en une ligne du classement. Choisis
+      sans source : le stop-and-go d'un temps de conduite dépassé de plus de
+      cinq minutes vaut 10 s, un minimum manqué coûte le temps manquant.
+      À vérifier en jeu : `setAIPitStopRequest` sur la voiture du joueur
+      sous pilote automatique, et l'IA retenue assez longtemps pour presser
+      Ctrl+H. **Reste** le code des lots suivants. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon

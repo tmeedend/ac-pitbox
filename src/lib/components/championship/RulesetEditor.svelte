@@ -44,6 +44,13 @@
   }
 
   const RULES = Object.keys(JUDGED_KEYS) as JudgedRule[];
+  /** The driving times (DISC§6.2), in minutes; 0: no limit. */
+  const DRIVING = [
+    { k: "max_stint_minutes", l: "championship.crew.maxStint" },
+    { k: "max_continuous_minutes", l: "championship.crew.maxContinuous" },
+    { k: "min_driver_minutes", l: "championship.crew.minDriver" },
+    { k: "max_driver_minutes", l: "championship.crew.maxDriver" },
+  ] as const;
   /** The usual sanction of a jump start for the ruleset's season (DISC§6). */
   const usualDriveThrough = $derived(ruleset.season != null && ruleset.season < 2020);
   const params = $derived(ruleset.judged.params ?? {});
@@ -127,6 +134,28 @@
   <EventsEditor {ruleset} {update} {scale} />
 
   <ClassesEditor {ruleset} {update} />
+
+  <div class="blk-sub sub">
+    <Switch
+      on={ruleset.crew != null}
+      label={t("championship.crew.crews")}
+      onclick={() => update((r) => (r.crew = r.crew ? null : { min: 2, max: 3 }))}
+    />
+    {t("championship.crew.crews")}
+  </div>
+  {#if ruleset.crew}
+    {@const size = ruleset.crew}
+    <div class="nums">
+      <div class="num">
+        <span class="lbl">{t("championship.crew.min")}</span>
+        <NumberStepper value={size.min} min={1} max={size.max} onchange={(n: number) => update((r) => (r.crew!.min = n))} />
+      </div>
+      <div class="num">
+        <span class="lbl">{t("championship.crew.max")}</span>
+        <NumberStepper value={size.max} min={size.min} max={4} onchange={(n: number) => update((r) => (r.crew!.max = n))} />
+      </div>
+    </div>
+  {/if}
 
   <div class="blk-sub sub">
     <Switch
@@ -257,6 +286,21 @@
           </div>
         {:else if ruleset.judged[k] && k === "mandatory_stop"}
           <div class="stop"><StopParams {ruleset} {params} {setParam} /></div>
+        {:else if ruleset.judged[k] && k === "driving_times"}
+          <div class="params">
+            {#each DRIVING as f (f.k)}
+              <div class="num">
+                <span class="lbl">{t(f.l)}</span>
+                <NumberStepper
+                  value={params[f.k] ?? 0}
+                  min={0}
+                  max={1440}
+                  emptyValue={0}
+                  onchange={(n: number) => setParam(f.k, n || null)}
+                />
+              </div>
+            {/each}
+          </div>
         {/if}
       </div>
     {/each}

@@ -407,6 +407,24 @@ pub struct Entry {
     /// Its driver category, chosen.
     #[serde(default)]
     pub category: Option<String>,
+    /// Its teammates, after its own driver (CHAMP§7.4): the whole season's
+    /// crew. Empty: a driver alone.
+    #[serde(default)]
+    pub crew: Vec<CrewMember>,
+}
+
+/// A teammate of a crew (CHAMP§7.4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrewMember {
+    pub name: String,
+    /// `None`: the entry's own level.
+    #[serde(default)]
+    pub ai_level: Option<u32>,
+    /// Driven by a player: in qualifying, they drive their own session
+    /// (DISC§11.3); in the race, AC cannot change driver at the wheel, so the
+    /// car is driven on autopilot under their name (DISC§6.2).
+    #[serde(default)]
+    pub human: bool,
 }
 
 /// One car's line in one session run (CHAMP§3, `championship_result`).

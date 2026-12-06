@@ -15,8 +15,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use pitbox_championship::classes::{CarClass, DriverCategory};
 use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
-use pitbox_championship::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings, Session, Team};
-use pitbox_championship::ruleset::{self, Judged, Recommended, Ruleset, TeamScoring};
+use pitbox_championship::model::{
+    Championship, ChampionshipState, CrewMember, Entry, Round, SeasonSettings, Session, Team,
+};
+use pitbox_championship::ruleset::{self, CrewSize, Judged, Recommended, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
@@ -95,6 +97,7 @@ fn with_grid(ctx: &Context, input: &DraftInput) -> Result<DraftInput, ToolError>
                     aggression: o.aggression,
                     car_class: None,
                     category: None,
+                    crew: Vec::new(),
                 }),
         );
     }
@@ -161,6 +164,9 @@ pub struct RulesetInput {
     pub categories: Vec<DriverCategory>,
     #[serde(default)]
     pub overall_classification: Option<bool>,
+    /// How many drivers a car has (CHAMP§7.4).
+    #[serde(default)]
+    pub crew: Option<CrewSize>,
 }
 
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
@@ -264,6 +270,9 @@ pub struct EntryInput {
     /// A driver category of the ruleset.
     #[serde(default)]
     pub category: Option<String>,
+    /// Its teammates (CHAMP§7.4).
+    #[serde(default)]
+    pub crew: Vec<CrewMember>,
 }
 
 // --- Building a season from it ------------------------------------------------------
@@ -390,6 +399,7 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             car_classes: r.car_classes.clone(),
             categories: r.categories.clone(),
             overall_classification: r.overall_classification.unwrap_or(true),
+            crew: r.crew,
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {
@@ -447,6 +457,14 @@ fn build_entries(input: &[EntryInput], teams: &HashMap<String, String>) -> Resul
                 hand_edited: Vec::new(),
                 car_class: e.car_class.as_deref().map(short),
                 category: e.category.as_deref().map(short),
+                crew: e
+                    .crew
+                    .iter()
+                    .map(|m| CrewMember {
+                        name: short(&m.name),
+                        ..m.clone()
+                    })
+                    .collect(),
             })
         })
         .collect()

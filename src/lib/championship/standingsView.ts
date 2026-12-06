@@ -57,10 +57,11 @@ export function playerTable(s: Standings, player: string | null): number {
 export const tableOf = (s: Standings, i: number): Standings => (i < 0 ? s : { ...s, ...s.classes[i] });
 
 /** A driver's name as the screens show it: the player is "you", an `Auto`
- * name falls back on the car. */
-export function driverName(c: Championship, entryId: string, you: string, carName: (id: string) => string): string {
+ * name falls back on the car; a crew is one line, its drivers' names
+ * together (CHAMP§9.3). */
+export function driverName(c: Pick<Championship, "entries">, entryId: string, you: string, carName: (id: string) => string): string {
   const e = c.entries.find((x) => x.id === entryId);
   if (!e) return entryId;
-  if (e.is_player) return you;
-  return e.driver_name.trim() || carName(e.car_id);
+  const own = e.is_player ? you : e.driver_name.trim() || carName(e.car_id);
+  return [own, ...e.crew.map((m) => m.name.trim()).filter(Boolean)].join(" / ");
 }

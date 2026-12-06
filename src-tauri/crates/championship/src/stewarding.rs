@@ -62,6 +62,10 @@ pub struct MandatoryStop {
     pub min_ms_by_car: Vec<u64>,
     #[serde(default)]
     pub sanctions: StopSanctions,
+    /// A crew changes driver at it: a car of several drivers that does not
+    /// has not made a mandatory stop (DISC§6.1).
+    #[serde(default)]
+    pub driver_change: bool,
 }
 
 fn one() -> u32 {
@@ -161,7 +165,51 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mandatory_stop: Option<MandatoryStop>,
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub driving: Option<Driving>,
+    /// Each car's crew by its index in the game, its own driver first
+    /// (CHAMP§7.4); empty when no car has teammates.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub crews: Vec<Vec<Seat>>,
 }
+
+impl Sanctions {
+    /// How many drivers car `car` has.
+    pub fn crew_size(&self, car: usize) -> usize {
+        self.crews.get(car).map_or(1, |c| c.len().max(1))
+    }
+}
+
+/// One driver of a crew, as the app relays them (DISC§6.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Seat {
+    /// Empty: the name the car starts the race with.
+    pub name: String,
+    /// `None`: the level the car starts the race with.
+    #[serde(default)]
+    pub ai_level: Option<u32>,
+    #[serde(default)]
+    pub human: bool,
+}
+
+/// The driving times of a crew (DISC§6.2), in milliseconds; `None`: no limit.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Driving {
+    /// Between two stops.
+    pub max_stint_ms: Option<u64>,
+    /// At the wheel without a break, stops without a driver change included.
+    pub max_continuous_ms: Option<u64>,
+    /// Each driver's in the race.
+    pub min_driver_ms: Option<u64>,
+    pub max_driver_ms: Option<u64>,
+}
+
+/// Over a driving time by this much or less: a drive-through; beyond, a
+/// stop-and-go (DISC§6.2), here of `STINT_STOP_AND_GO_SECONDS`.
+const STINT_GRACE_MS: u64 = 5 * 60_000;
+const STINT_STOP_AND_GO_SECONDS: u32 = 10;
 
 /// The sanctions of a ruleset, by its season (`None`: today's).
 pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
@@ -197,8 +245,19 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
                 measure: p.stop_measure.unwrap_or_default(),
                 min_ms_by_car: Vec::new(),
                 sanctions: p.stop_sanctions.unwrap_or_default(),
+                driver_change: p.stop_driver_change.unwrap_or(false),
             }
         }),
+        driving: judged.driving_times.then(|| {
+            let ms = |m: Option<u32>| m.map(|m| u64::from(m) * 60_000);
+            Driving {
+                max_stint_ms: ms(p.max_stint_minutes),
+                max_continuous_ms: ms(p.max_continuous_minutes),
+                min_driver_ms: ms(p.min_driver_minutes),
+                max_driver_ms: ms(p.max_driver_minutes),
+            }
+        }),
+        crews: Vec::new(),
     }
 }
 
@@ -282,6 +341,17 @@ pub enum Fact {
         lane_ms: u64,
         #[serde(default)]
         serving: bool,
+        /// Another driver of the crew took the wheel at it.
+        #[serde(default)]
+        driver_changed: bool,
+    },
+    /// A stint ended, at a stop or the finish: which driver of the crew
+    /// (0, the entry's own) drove it, and how long (DISC§6.2).
+    Stint {
+        #[serde(default)]
+        driver: usize,
+        #[serde(default)]
+        ms: u64,
     },
     /// A stop-and-go called in the race (DISC§6.1).
     StopAndGo {
@@ -307,6 +377,7 @@ pub enum Rule {
     TyreChange,
     TwoDryCompounds,
     MandatoryStop,
+    DrivingTimes,
 }
 
 /// A sanction decided on the way back, before it becomes a penalty of the
@@ -356,6 +427,8 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         /// The stops under the mandatory-stop rule, in order.
         stops: Vec<StopMade>,
         stop_and_go_served: u32,
+        /// The stints, in order: driver and length.
+        stints: Vec<(usize, u64)>,
     }
     let closed: BTreeSet<usize> = events
         .iter()
@@ -397,12 +470,20 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 stationary_ms,
                 lane_ms,
                 serving: false,
-            } => t.stops.push(StopMade {
-                from_ms: *from_start_ms,
-                stationary_ms: *stationary_ms,
-                lane_ms: *lane_ms,
-            }),
+                driver_changed,
+            } => {
+                let change_needed = sanctions.mandatory_stop.as_ref().is_some_and(|r| r.driver_change)
+                    && sanctions.crew_size(e.car) > 1;
+                if *driver_changed || !change_needed {
+                    t.stops.push(StopMade {
+                        from_ms: *from_start_ms,
+                        stationary_ms: *stationary_ms,
+                        lane_ms: *lane_ms,
+                    });
+                }
+            }
             Fact::StopAndGoServed => t.stop_and_go_served += 1,
+            Fact::Stint { driver, ms } => t.stints.push((*driver, *ms)),
             _ => {}
         }
     }
@@ -483,6 +564,65 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                     Rule::MandatoryStop,
                 );
             }
+        }
+        if let Some(rule) = sanctions.driving.filter(|_| t.started) {
+            for kind in judge_driving(&rule, sanctions.crew_size(car), &t.stints) {
+                verdict(kind, Rule::DrivingTimes);
+            }
+        }
+    }
+    out
+}
+
+/// The sanctions of one crew's driving times (DISC§6.2), from its stints in
+/// order. Over a limit, one sanction each time: a drive-through's time up to
+/// five minutes over, a stop-and-go's beyond, as the real regulations call
+/// them in the race; a driver short of the minimum, the time missing. A car
+/// driven alone has no driving times.
+pub fn judge_driving(rule: &Driving, crew_size: usize, stints: &[(usize, u64)]) -> Vec<PenaltyKind> {
+    let mut out = Vec::new();
+    if crew_size < 2 {
+        return out;
+    }
+    let over = |limit: Option<u64>, ms: u64, out: &mut Vec<PenaltyKind>| {
+        let Some(limit) = limit.filter(|l| ms > *l) else {
+            return;
+        };
+        let seconds = if ms - limit <= STINT_GRACE_MS {
+            DRIVE_THROUGH_SECONDS
+        } else {
+            DRIVE_THROUGH_SECONDS + STINT_STOP_AND_GO_SECONDS
+        };
+        out.push(PenaltyKind::TimeAdded { seconds });
+    };
+    let mut totals = vec![0u64; crew_size];
+    // A run at the wheel: consecutive stints of one driver.
+    let mut run: Option<(usize, u64)> = None;
+    for &(driver, ms) in stints {
+        over(rule.max_stint_ms, ms, &mut out);
+        if let Some(total) = totals.get_mut(driver) {
+            *total += ms;
+        }
+        run = match run {
+            Some((d, total)) if d == driver => Some((d, total + ms)),
+            Some((_, total)) => {
+                over(rule.max_continuous_ms, total, &mut out);
+                Some((driver, ms))
+            }
+            None => Some((driver, ms)),
+        };
+    }
+    if let Some((_, total)) = run {
+        over(rule.max_continuous_ms, total, &mut out);
+    }
+    for total in &totals {
+        over(rule.max_driver_ms, *total, &mut out);
+    }
+    if let Some(min) = rule.min_driver_ms {
+        for total in totals.iter().filter(|t| **t < min) {
+            out.push(PenaltyKind::TimeAdded {
+                seconds: (min - total).div_ceil(1000) as u32,
+            });
         }
     }
     out
@@ -585,6 +725,7 @@ mod tests {
                 pit_lane_speed: true,
                 mandatory_stop: false,
                 params: Default::default(),
+                driving_times: false,
             },
             Some(2024),
         )
@@ -797,6 +938,7 @@ mod tests {
                     stationary_ms: seconds * 1000,
                     lane_ms: 0,
                     serving: false,
+                    driver_changed: false,
                 },
             )
         };
@@ -865,6 +1007,7 @@ mod tests {
                     stationary_ms: 30_000,
                     lane_ms: (lane_s * 1000.0) as u64,
                     serving: false,
+                    driver_changed: false,
                 },
             )
         };
@@ -917,6 +1060,98 @@ mod tests {
         );
     }
 
+    /// DISC§6.2: a crew's driving times — a stint or a run at the wheel
+    /// over its limit costs a drive-through's time up to five minutes over,
+    /// a stop-and-go's beyond; a driver short of the minimum, the time
+    /// missing. A driver alone is held to none.
+    #[test]
+    fn a_crews_driving_times_are_judged_on_the_way_back() {
+        let min = 60_000;
+        let rule = Driving {
+            max_stint_ms: Some(65 * min),
+            max_continuous_ms: Some(100 * min),
+            min_driver_ms: Some(30 * min),
+            max_driver_ms: Some(150 * min),
+        };
+        let fine = [(0, 60 * min), (1, 60 * min), (2, 60 * min)];
+        assert!(judge_driving(&rule, 3, &fine).is_empty(), "every limit kept");
+        assert!(judge_driving(&rule, 1, &[(0, 300 * min)]).is_empty(), "alone, no limit");
+
+        let long_stint = [(0, 68 * min), (1, 60 * min), (2, 60 * min)];
+        assert_eq!(
+            judge_driving(&rule, 3, &long_stint),
+            [PenaltyKind::TimeAdded { seconds: 20 }]
+        );
+        let longer = [(0, 75 * min), (1, 60 * min), (2, 60 * min)];
+        assert_eq!(
+            judge_driving(&rule, 3, &longer),
+            [PenaltyKind::TimeAdded { seconds: 30 }]
+        );
+
+        // Two stints of one driver without a change: one run of 120 min.
+        let run = [(0, 60 * min), (0, 60 * min), (1, 40 * min), (2, 40 * min)];
+        assert_eq!(judge_driving(&rule, 3, &run), [PenaltyKind::TimeAdded { seconds: 30 }]);
+
+        let short = [(0, 64 * min), (1, 64 * min), (0, 40 * min), (2, 29 * min)];
+        assert_eq!(
+            judge_driving(&rule, 3, &short),
+            [PenaltyKind::TimeAdded { seconds: 60 }],
+            "a minute short of the minimum"
+        );
+    }
+
+    /// DISC§6.1: with a driver change, a crew's stop where the same driver
+    /// goes on is not its mandatory stop; a driver alone makes it anyway.
+    #[test]
+    fn a_crew_changes_driver_at_its_mandatory_stop() {
+        let mut s = sanctions(
+            &Judged {
+                mandatory_stop: true,
+                params: crate::ruleset::JudgedParams {
+                    stop_driver_change: Some(true),
+                    ..Default::default()
+                },
+                ..Judged::default()
+            },
+            None,
+        );
+        let seat = |name: &str| Seat {
+            name: name.into(),
+            ai_level: None,
+            human: false,
+        };
+        s.crews = vec![vec![seat("a"), seat("b")], vec![seat("c")], vec![seat("d"), seat("e")]];
+        let stop = |car, changed| {
+            at(
+                car,
+                2,
+                Fact::Stop {
+                    from_start_ms: 25 * 60_000,
+                    stationary_ms: 70_000,
+                    lane_ms: 0,
+                    serving: false,
+                    driver_changed: changed,
+                },
+            )
+        };
+        let mut events: Vec<Event> = (0..3).map(|c| at(c, 2, Fact::RaceStart { compound: 1 })).collect();
+        events.extend([
+            stop(0, false),
+            stop(1, false),
+            stop(2, true),
+            at(0, 2, Fact::StopWindowClosed),
+        ]);
+        let v = judge(&s, &WEEKEND, &events);
+        let of = |car| v.iter().filter(|x| x.car == car).map(|x| x.kind).collect::<Vec<_>>();
+        assert_eq!(
+            of(0),
+            [PenaltyKind::Disqualified],
+            "no driver change, no mandatory stop"
+        );
+        assert!(of(1).is_empty(), "a driver alone");
+        assert!(of(2).is_empty(), "changed driver");
+    }
+
     /// A job and a stop written before DISC§6.1 read back as the cup's rule:
     /// one stop, measured at the stop, the cup's sanctions.
     #[test]
@@ -935,7 +1170,8 @@ mod tests {
                 from_start_ms: 5,
                 stationary_ms: 7,
                 lane_ms: 0,
-                serving: false
+                serving: false,
+                driver_changed: false,
             }
         );
     }

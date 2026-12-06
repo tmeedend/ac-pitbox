@@ -24,6 +24,7 @@ const entry = (id: string, is_player = false): Entry => ({
   hand_edited: [],
   car_class: null,
   category: null,
+  crew: [],
 });
 
 describe("driver categories (CHAMP§7.3)", () => {
