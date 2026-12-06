@@ -3898,7 +3898,8 @@
       "copyName": "{name} (copie)",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque.",
-      "rule107": "Règle des 107 %"
+      "rule107": "Règle des 107 %",
+      "spread": "Étaler sur le week-end"
     },
     "chip": {
       "pole": "Pole +{n}",

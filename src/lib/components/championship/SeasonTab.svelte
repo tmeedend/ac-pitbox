@@ -164,6 +164,14 @@
             </select>
             <AdviceOrigin {view} setting="format" />
           </label>
+          <div class="cell switch">
+            <Switch
+              on={c.settings.spread}
+              label={t("championship.season.spread")}
+              onclick={() => void edit((x) => (x.settings.spread = !x.settings.spread))}
+            />
+            <span>{t("championship.season.spread")}</span>
+          </div>
           <div class="cell">
             <span class="lbl">{t("championship.season.grid")}</span>
             <GridRulePicker

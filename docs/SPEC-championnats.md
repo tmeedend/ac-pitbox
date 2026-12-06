@@ -489,7 +489,8 @@ essais, samedi la qualification, dimanche la course.
 **Étaler le week-end est un réglage de saison**, dans la carte « Week-end par
 défaut » : éteint, les jours et heures du modèle sont ignorés et tout
 s'enchaîne le jour de la course ; allumé, ils s'appliquent aux manches qui ne
-les surchargent pas. Une manche qui a son propre week-end porte ses jours et
+les surchargent pas. Il est éteint pour une saison neuve ou importée, et
+appliquer les réglages conseillés d'un règlement n'y touche pas. Une manche qui a son propre week-end porte ses jours et
 heures elle-même. Une saison d'une version antérieure dont le week-end avait
 plusieurs lancements se relit étalée : elle court comme elle courait.
 
@@ -907,7 +908,7 @@ championnat — *Championnat* (nom, auteur, description, et les notes quand il y
 (règlement et son écart, `DISC§7.2` ; report des pénalités de grille) — et celles dont
 une manche hérite tant qu'elle n'a pas posé la sienne : *Calendrier* (date de
 la première manche, cadence, « Régénérer les dates », §5.6), *Week-end par défaut*
-(format, règle de grille, inversion de la seule seconde course), *Météo par
+(format, « Étaler sur le week-end » du §6.3, règle de grille, inversion de la seule seconde course), *Météo par
 défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
 chacun « centre ± écart », le même composant que l'écran de session) sont ceux
 de la saison ; un engagé hérite d'eux tant que l'onglet Engagés ne lui en donne

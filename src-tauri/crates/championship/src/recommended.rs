@@ -72,10 +72,9 @@ pub fn apply(settings: &mut SeasonSettings, r: &Recommended) {
 /// Puts one setting back to what the ruleset recommends.
 pub fn reset(settings: &mut SeasonSettings, r: &Recommended, setting: Setting) {
     match setting {
-        Setting::Format => {
-            let t = r.template();
-            settings.format = if settings.spread { t.sessions() } else { t.chained() };
-        }
+        // The season keeps the template's days and times whether it spreads
+        // its weekend or not: its switch decides whether they apply (CHAMP§6.3).
+        Setting::Format => settings.format = r.template().sessions(),
         Setting::Grid => settings.grid = r.grid(),
         Setting::Rule107 => settings.rule_107 = r.rule_107,
         Setting::TyreBlankets => settings.conditions.tyre_blankets = Some(r.tyre_blankets),
@@ -140,5 +139,16 @@ mod tests {
         s.format = Template::Sprint.sessions();
         assert!(drift(&s, &advice(2022)).is_empty(), "sprints from 2021");
         assert!(drift(&s, &advice(2019)).contains(&Setting::Format), "no sprint in 2019");
+    }
+
+    /// CHAMP§6.3: the advice gives the season its template with its days and
+    /// times, and leaves the season's switch alone — a chained season stays
+    /// chained, and spreading it later finds the days there.
+    #[test]
+    fn the_advice_keeps_the_days_and_leaves_the_spread_alone() {
+        let mut s = SeasonSettings::default();
+        apply(&mut s, &advice(2022));
+        assert!(!s.spread, "a new season is not spread, and the advice does not spread it");
+        assert!(s.format.iter().any(|x| x.day.is_some()), "the template keeps its days");
     }
 }

@@ -3898,7 +3898,8 @@
       "copyName": "{name} (copy)",
       "delete": "Delete",
       "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library.",
-      "rule107": "107 % rule"
+      "rule107": "107 % rule",
+      "spread": "Spread over the weekend"
     },
     "chip": {
       "pole": "Pole +{n}",
