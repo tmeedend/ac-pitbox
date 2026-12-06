@@ -312,7 +312,10 @@ fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
     let mut led = vec![0; cars];
     let most = elapsed.iter().map(Vec::len).max().unwrap_or(0);
     for n in 0..most {
-        if let Some(car) = (0..cars).filter(|&c| elapsed[c].len() > n).min_by_key(|&c| elapsed[c][n]) {
+        if let Some(car) = (0..cars)
+            .filter(|&c| elapsed[c].len() > n)
+            .min_by_key(|&c| elapsed[c][n])
+        {
             led[car] += 1;
         }
     }

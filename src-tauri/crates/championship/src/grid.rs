@@ -60,9 +60,7 @@ impl GridRule {
     fn is_reversed(&self) -> bool {
         matches!(
             self,
-            Self::ReverseStandings
-                | Self::ReverseTopOfPreviousRace { .. }
-                | Self::ReverseDrawnTopOfPreviousRace { .. }
+            Self::ReverseStandings | Self::ReverseTopOfPreviousRace { .. } | Self::ReverseDrawnTopOfPreviousRace { .. }
         )
     }
 }
@@ -456,9 +454,16 @@ mod tests {
                 drawn_reversed(&x, 3, 4, 6)
             })
             .collect();
-        assert!(drawn.iter().all(|n| (4..=6).contains(n)), "within the bounds: {drawn:?}");
+        assert!(
+            drawn.iter().all(|n| (4..=6).contains(n)),
+            "within the bounds: {drawn:?}"
+        );
         assert!((4..=6).all(|n| drawn.contains(&n)), "every number can come: {drawn:?}");
-        assert_eq!(drawn_reversed(&r, 3, 6, 4), drawn_reversed(&r, 3, 4, 6), "bounds either way");
+        assert_eq!(
+            drawn_reversed(&r, 3, 6, 4),
+            drawn_reversed(&r, 3, 4, 6),
+            "bounds either way"
+        );
         let c = champ(ids.iter().map(|id| entry(id, None)).collect(), vec![r]);
         let n = drawn_reversed(&c.rounds[0], 3, 4, 6) as usize;
         match race_grid(&c, &race("r1", &ids), &[], &f1(), (0, 3)) {

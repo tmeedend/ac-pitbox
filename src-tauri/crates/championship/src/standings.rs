@@ -954,7 +954,11 @@ pub(crate) mod tests {
     fn a_cup_round_scores_each_race_on_its_scale() {
         let (c, mut results) = cup_round();
         // c sets the fastest lap of race 2, quicker than anything in race 1.
-        results.iter_mut().find(|l| l.session == 3 && l.entry_id == "c").unwrap().best_lap_ms = Some(70_000);
+        results
+            .iter_mut()
+            .find(|l| l.session == 3 && l.entry_id == "c")
+            .unwrap()
+            .best_lap_ms = Some(70_000);
         let r = Ruleset {
             points: vec![10, 8, 6],
             points_by_race: vec![vec![12, 10, 8], vec![]],
@@ -963,10 +967,21 @@ pub(crate) mod tests {
             ..Ruleset::default()
         };
         let s = standings(&c, &results, &[], &r, false);
-        assert_eq!(points_of(&s, "a"), 12 + 8, "race 1 on its own scale, race 2 on the usual");
+        assert_eq!(
+            points_of(&s, "a"),
+            12 + 8,
+            "race 1 on its own scale, race 2 on the usual"
+        );
         assert_eq!(points_of(&s, "b"), 10 + 10);
-        assert_eq!(points_of(&s, "c"), 8 + 6 + 2 + 1, "qualifying first and the round's fastest lap");
-        let single = Ruleset { points_by_race: vec![vec![99, 99, 99]], ..r };
+        assert_eq!(
+            points_of(&s, "c"),
+            8 + 6 + 2 + 1,
+            "qualifying first and the round's fastest lap"
+        );
+        let single = Ruleset {
+            points_by_race: vec![vec![99, 99, 99]],
+            ..r
+        };
         let mut one = round("r2");
         one.sessions = crate::format::Template::GrandPrix.sessions();
         let c1 = champ(vec![entry("a", None), entry("b", None)], vec![one]);
@@ -984,13 +999,25 @@ pub(crate) mod tests {
             most_laps_led_points: 10,
             ..Ruleset::default()
         };
-        assert_eq!(points_of(&standings(&c, &results, &[], &r, false), "c"), 0, "no lap counted");
+        assert_eq!(
+            points_of(&standings(&c, &results, &[], &r, false), "c"),
+            0,
+            "no lap counted"
+        );
         for (session, id, led) in [(2, "b", 6), (2, "c", 4), (3, "a", 5), (3, "c", 5)] {
-            results.iter_mut().find(|l| l.session == session && l.entry_id == id).unwrap().laps_led = led;
+            results
+                .iter_mut()
+                .find(|l| l.session == session && l.entry_id == id)
+                .unwrap()
+                .laps_led = led;
         }
         let s = standings(&c, &results, &[], &r, false);
         assert_eq!(points_of(&s, "b"), 10 + 1, "most laps in race 1, winner of race 2");
-        assert_eq!(points_of(&s, "a"), 1 + 10, "winner of race 1, tie in race 2 won by placing");
+        assert_eq!(
+            points_of(&s, "a"),
+            1 + 10,
+            "winner of race 1, tie in race 2 won by placing"
+        );
         assert_eq!(points_of(&s, "c"), 0);
     }
 }

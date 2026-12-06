@@ -261,22 +261,22 @@ fn draft_schema() -> Value {
             "tyre_blankets": { "type": "boolean" }
         }, "required": ["format", "grid"] });
     let judged = json!({ "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
-            "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
-            "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
-            "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
-            "pit_lane_speed": { "type": "boolean" },
-            "mandatory_stop": { "type": "boolean", "description": "One pit stop in a window of the race, of a minimum length: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window, disqualified without one." },
-            "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
-                "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
-                "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
-                "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
-                "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
-                "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
-                "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
-                "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
-                "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." }
-            }}
-        }});
+        "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
+        "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
+        "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
+        "pit_lane_speed": { "type": "boolean" },
+        "mandatory_stop": { "type": "boolean", "description": "One pit stop in a window of the race, of a minimum length: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window, disqualified without one." },
+        "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
+            "track_limit_warnings": { "type": "integer", "description": "Warnings before the first sanction. Usual: 3." },
+            "track_limit_seconds": { "type": "integer", "description": "Seconds added per excursion beyond them. Usual: 5." },
+            "jump_start_drive_through": { "type": "boolean", "description": "A drive-through rather than 5 s / 10 s. Usual: true before 2020." },
+            "drs_gap_ms": { "type": "integer", "description": "Gap to the car ahead. Usual: 1000." },
+            "drs_from_lap": { "type": "integer", "description": "First lap it may open. Usual: 3." },
+            "stop_from_minute": { "type": "integer", "description": "Mandatory stop window opens, minutes from the start. Usual: 20." },
+            "stop_to_minute": { "type": "integer", "description": "It closes. Usual: 30." },
+            "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." }
+        }}
+    }});
     let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
         "name": { "type": "string" },
         "points": { "type": "array", "items": { "type": "integer" } },

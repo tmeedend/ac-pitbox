@@ -212,17 +212,29 @@ mod tests {
             .filter(|r| r.discipline.as_deref() == Some(ONE_MAKE_CUP))
             .collect();
         assert_eq!(cups.len(), 5, "one per format");
-        assert!(cups.iter().all(|r| !r.sources.is_empty() && r.season.is_none()), "sourced, no season");
+        assert!(
+            cups.iter().all(|r| !r.sources.is_empty() && r.season.is_none()),
+            "sourced, no season"
+        );
         let c = |v: &str| builtin_by_id(&format!("builtin-cup-{v}")).unwrap();
-        assert_eq!(c("drawn_reverse_grid").points_by_race[0][0], 12, "race 1 of a double header");
+        assert_eq!(
+            c("drawn_reverse_grid").points_by_race[0][0],
+            12,
+            "race 1 of a double header"
+        );
         assert_eq!(c("drawn_reverse_grid").round_fastest_lap_points, 1);
         assert_eq!(c("points_for_all").most_laps_led_points, 10);
         assert!(c("mandatory_stop").judged.mandatory_stop);
-        assert_eq!(c("mandatory_stop").car_families, ["cup", "gt"], "the shipped Huracán ST is a GT");
+        assert_eq!(
+            c("mandatory_stop").car_families,
+            ["cup", "gt"],
+            "the shipped Huracán ST is a GT"
+        );
         assert!(
-            cups.iter().all(|r| r.recommended.as_ref().is_some_and(|a| {
-                crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str())
-            })),
+            cups.iter().all(|r| r
+                .recommended
+                .as_ref()
+                .is_some_and(|a| { crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str()) })),
             "every advised weekend is one the season knows"
         );
     }
