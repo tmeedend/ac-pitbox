@@ -42,7 +42,7 @@ mod weigh;
 /// The container's format. Bumped only when an older Pit Box could no longer
 /// read the zip itself; what the base holds is versioned by `app_version`.
 pub const FORMAT: u32 = 1;
-const MANIFEST_ENTRY: &str = "pitbox-export.json";
+pub(crate) const MANIFEST_ENTRY: &str = "pitbox-export.json";
 const DATABASE_ENTRY: &str = "bibliotheque/overlay.sqlite";
 
 /// What an export is cut into, each checked or not (EXPORT§3, R5).

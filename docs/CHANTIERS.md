@@ -195,6 +195,13 @@ de reprendre. En cas d'écart, la spec fait foi.
         les journaux d'arbitrage écrits avant se nomment par lancement et ne
         sont plus retrouvés par le bloc Incidents. **Reste** : tout regarder à
         l'écran (agenda, manette comprise), et une vraie manche sur deux jours ;
+      - **le `.pitbox` d'éléments** (PITBOX§, 2026-12-06) : exporter une
+        saison (avec ou sans ses résultats) ou un règlement, importer par
+        glisser-déposer ou bouton ; conteneur générique (`share/`), conflits en
+        copie numérotée. Testé côté Rust (aller-retour, copie, refus). **Reste** :
+        tout regarder à l'écran, l'essai d'un fichier entre deux machines, puis
+        les types suivants (mods embarqués, profil, grille, vignettes, et la
+        bibliothèque elle-même, PITBOX§8) ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son

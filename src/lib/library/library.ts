@@ -415,10 +415,16 @@ export function cancelImport(): Promise<void> {
 /** Tri d'un glisser-déposer : archives d'un côté, dossiers de l'autre (§4.2).
  * Seul le backend peut le faire — un chemin sans extension peut être un
  * dossier de mod comme un fichier quelconque. */
-export function splitDroppedPaths(
-  paths: string[],
-): Promise<{ archives: string[]; folders: string[]; lists: string[] }> {
-  return invoke<{ archives: string[]; folders: string[]; lists: string[] }>("split_dropped_paths", { paths });
+export interface DroppedPaths {
+  archives: string[];
+  folders: string[];
+  lists: string[];
+  /** `.pitbox` files (PITBOX§7). */
+  pitboxes: string[];
+}
+
+export function splitDroppedPaths(paths: string[]): Promise<DroppedPaths> {
+  return invoke<DroppedPaths>("split_dropped_paths", { paths });
 }
 
 export function importArchives(

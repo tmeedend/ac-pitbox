@@ -447,6 +447,8 @@ src-tauri/src/          Backend Rust — un module par domaine
   online/               Serveurs multijoueur : lobby Kunos, détail d'un
                         serveur, rejoindre via CM (SPEC-play-online.md)
   rules.rs harmonize.rs                Moteur de tags
+  share/                Le fichier `.pitbox` d'éléments : manifeste, écriture,
+                        lecture et refus (PITBOX§) ; chaque type chez son domaine
   maintenance.rs export.rs             Outils
   gamestate/            L'écran Dossier du jeu : scan du disque croisé avec la
                         base, en lecture seule (DOSSIER§9)
@@ -829,7 +831,7 @@ ne relit en entier ne protège plus rien : c'est la lisibilité qui la garde vra
 `gridthumbs.rs` et `SPEC.md` dans `importer.rs`. Donc : **`§4.5` nu = `SPEC.md`**
 (le défaut, inchangé), et une **étiquette** pour les autres — `SESSION§3.2`,
 `GRILLE§5.3`, `WIKI§4.2`, `PILOTE§6.3`, `PREVIEW§8.1`, `FMOD§2bis`,
-`MUSIQUE§3.4`, `IMPORT§`, `REFONTE§`, `TEXTURE§`, `INDEX§`, `TAXO§`, `REGLES§`, `DOSSIER§`, `RESULTAT§`, `METEO§`, `CHAMP§`, `MCP§`, `DISC§`. La liste fait foi dans
+`MUSIQUE§3.4`, `IMPORT§`, `REFONTE§`, `TEXTURE§`, `INDEX§`, `TAXO§`, `REGLES§`, `DOSSIER§`, `RESULTAT§`, `METEO§`, `CHAMP§`, `MCP§`, `DISC§`, `PITBOX§`. La liste fait foi dans
 `scripts/check-refs.mjs`.
 
 **`npm run check` affiche aussi le poids de la documentation** — nombre de

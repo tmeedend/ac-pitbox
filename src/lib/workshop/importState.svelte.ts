@@ -11,6 +11,7 @@ import { bumpLibraryVersion } from "$lib/library/libraryVersion.svelte";
 import { listPendingFolders } from "./pending";
 import { errorText } from "$lib/errors";
 import { requestSection } from "$lib/shell/nav.svelte";
+import { importPitboxFile } from "$lib/share/pending.svelte";
 import {
   cancelImport,
   executeBulkImport,
@@ -648,7 +649,9 @@ export function initGlobalDragDrop(): () => void {
     // strictement rien — pas d'import, et aucun retour non plus.
     const dropped = event.payload.paths;
     splitDroppedPaths(dropped)
-      .then(({ archives, folders, lists }) => {
+      .then(({ archives, folders, lists, pitboxes }) => {
+        // A `.pitbox` (PITBOX§7) opens its own dialog, whatever else came with it.
+        if (pitboxes.length) importPitboxFile(pitboxes[0]);
         // A list of links (§4.8) opens the import screen with it, whatever
         // else came with it. Imported lazily: the list module imports this one.
         if (lists.length) void openDroppedList(lists[0]);

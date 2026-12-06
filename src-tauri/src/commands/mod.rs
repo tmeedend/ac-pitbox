@@ -41,6 +41,7 @@ pub mod session;
 pub mod session_state;
 pub mod sessionlog;
 pub mod sessionpreset;
+pub mod share;
 pub mod showcase;
 pub mod story;
 pub mod techsheet;

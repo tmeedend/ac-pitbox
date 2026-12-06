@@ -6,6 +6,8 @@
 
 > **Étiquette de renvoi : `EXPORT§`.** Repose entièrement sur la vitrine (`ESPACE§`) : **un export est une bibliothèque dont tous les mods sont en vitrine**, apps et autres mods compris (ESPACE§5.6).
 >
+> **L'autre `.pitbox`** : un fichier d'éléments (un championnat, un règlement…) a son propre manifeste et sa propre spec (`PITBOX§`) ; l'import distingue les deux au manifeste.
+>
 > **Livré en 0.11.0** (`FEATURE_LIBRARY_TRANSFER`, `src/lib/features.ts`, allumé), avant l'essai sur deux vraies bibliothèques que `CHANTIERS.md` garde à faire. Code : `src-tauri/src/transfer/`, `ExportDialog`, `ImportDialog`, l'étape de l'assistant.
 
 ---

@@ -142,6 +142,9 @@ pub struct DroppedPaths {
     pub folders: Vec<String>,
     /// `.txt` files: lists of links (§4.8), read by the import screen.
     pub lists: Vec<String>,
+    /// `.pitbox` files (PITBOX§7): the library archive or items, told apart
+    /// by their manifest.
+    pub pitboxes: Vec<String>,
 }
 
 #[tauri::command]
@@ -149,6 +152,7 @@ pub fn split_dropped_paths(paths: Vec<String>) -> DroppedPaths {
     let mut archives = Vec::new();
     let mut folders = Vec::new();
     let mut lists = Vec::new();
+    let mut pitboxes = Vec::new();
     for p in paths {
         let path = std::path::Path::new(&p);
         if path.is_dir() {
@@ -167,6 +171,8 @@ pub fn split_dropped_paths(paths: Vec<String>) -> DroppedPaths {
             folders.push(p);
         } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("txt")) {
             lists.push(p);
+        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pitbox")) {
+            pitboxes.push(p);
         }
         // Everything else is ignored: the one case where doing nothing is the
         // right answer.
@@ -175,6 +181,7 @@ pub fn split_dropped_paths(paths: Vec<String>) -> DroppedPaths {
         archives,
         folders,
         lists,
+        pitboxes,
     }
 }
 

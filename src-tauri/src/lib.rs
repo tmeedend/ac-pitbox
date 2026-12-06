@@ -87,6 +87,7 @@ mod session_state;
 mod sessionlog;
 mod sessionpreset;
 mod shadowdir;
+mod share;
 mod showcase;
 mod showroom;
 mod skeleton;
@@ -414,6 +415,10 @@ pub fn run() {
             commands::transfer::transfer_export,
             commands::transfer::transfer_inspect,
             commands::transfer::transfer_import,
+            commands::share::share_open,
+            commands::share::share_export_championship,
+            commands::share::share_export_ruleset,
+            commands::share::share_import,
             commands::bulk_ops::bulk_export,
             commands::addons::index_stock_content,
             commands::addons::list_sub_mods,

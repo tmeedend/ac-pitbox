@@ -34,6 +34,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | `DOSSIER§` | `SPEC-etat-dossier.md` |
 | `ESPACE§` | `SPEC-sans-fichiers.md` |
 | `EXPORT§` | `SPEC-export-bibliotheque.md` |
+| `PITBOX§` | `SPEC-pitbox.md` |
 | `FICHE§` | `SPEC-fiche-technique.md` |
 | `RESULTAT§` | `SPEC-resultats.md` |
 | `SETUP§` | `LOT-session-setup.md` |
@@ -199,6 +200,12 @@ fait — en cas d'écart, la spec fait foi.
   tous les mods en vitrine, apps et autres mods compris. Repose sur
   `ESPACE§`. **Construit, derrière un interrupteur** (visible sous `tauri
   dev` seulement) ; ses écarts assumés et ses pièges sont à son §10.
+- **`SPEC-pitbox.md`** (`PITBOX§`) — **le fichier `.pitbox` d'éléments** :
+  un manifeste qui dit ce qu'il contient, un dossier par élément
+  (championnat, règlement, plan météo aujourd'hui), des refus francs pour un
+  fichier d'une version plus récente, et un import qui ne remplace jamais
+  rien (copie numérotée en cas de conflit). L'archive de bibliothèque
+  (`EXPORT§`) en est distinguée au manifeste. **Premier lot livré.**
 - **`SPEC-fiche-technique.md`** (`FICHE§`) — la **fiche technique** d'une
   voiture passe en base, une source par valeur (modifié par vous › physique du
   mod › `ui_car.json` › tags), lit la physique déchiffrée au lieu de deviner
