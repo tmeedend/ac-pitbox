@@ -33,20 +33,45 @@ pub struct ArchiveHour {
     pub wind_direction_deg: f32,
 }
 
-/// The hours of a past day at a track: `hours[0]` is midnight of `date`, local
-/// time of the track, and the hours run on into the next day when the archive
-/// had it — a launch that starts late or runs long does not end at midnight.
+/// The hours of a past day at a track: `hours[0]` is midnight of the day
+/// `days_before` days before `date`, local time of the track, and the hours
+/// run on into the day after `date` when the archive had it — a launch that
+/// starts late or runs long does not end at midnight. A championship round
+/// reads its whole weekend, the launches before the race included
+/// (CHAMP§5.5); a free session reads its one day.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WeatherArchive {
     pub track_id: String,
     #[serde(default)]
     pub track_layout: Option<String>,
-    /// `YYYY-MM-DD`.
+    /// `YYYY-MM-DD`: the race's day for a round.
     pub date: String,
+    /// The days read before `date`. Absent in a reading kept before
+    /// weekends were read whole: it starts on `date`.
+    #[serde(default)]
+    pub days_before: u32,
     pub hours: Vec<ArchiveHour>,
 }
 
 impl WeatherArchive {
+    /// The reading seen from the day `back` days before `date`, which is
+    /// `day` (`YYYY-MM-DD`, the caller's calendar): its hours from that
+    /// day's midnight, as if it had been read alone. `None` when the reading
+    /// does not go back that far.
+    // shortcut: a day is taken as 24 hours, as everywhere the hours are
+    // indexed — a change of clocks shifts the later days by an hour.
+    pub fn day_before(&self, back: u32, day: String) -> Option<WeatherArchive> {
+        let skip = self.days_before.checked_sub(back)? as usize * 24;
+        let hours = self.hours.get(skip..).filter(|h| !h.is_empty())?.to_vec();
+        Some(WeatherArchive {
+            track_id: self.track_id.clone(),
+            track_layout: self.track_layout.clone(),
+            date: day,
+            days_before: 0,
+            hours,
+        })
+    }
+
     /// Whether this reading is the one of this track and this date: a round
     /// moved to another track or another day needs a new one.
     pub fn is_for(&self, track_id: &str, layout: Option<&str>, date: Option<&str>) -> bool {
@@ -249,8 +274,33 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: "1998-08-30".into(),
+            days_before: 0,
             hours,
         }
+    }
+
+    /// CHAMP§5.5: a weekend read whole gives each launch its own day, from
+    /// its midnight; a reading that does not go back that far gives none.
+    #[test]
+    fn a_weekend_reading_gives_each_day_from_its_midnight() {
+        let mut weekend = day();
+        weekend.days_before = 2;
+        weekend.hours = (0..72).map(|h| hour(h / 24)).collect();
+        let friday = weekend.day_before(2, "1998-08-28".into()).expect("friday is read");
+        assert_eq!(friday.date, "1998-08-28", "the day's own date");
+        assert_eq!(friday.hours.len(), 72, "the hours run on to the end of the reading");
+        assert_eq!(friday.hours[0].code, Some(0), "friday's midnight");
+        let sunday = weekend.day_before(0, "1998-08-30".into()).expect("sunday is read");
+        assert_eq!(sunday.hours[0].code, Some(2), "sunday's midnight");
+        assert_eq!(sunday.days_before, 0);
+        assert!(
+            weekend.day_before(3, "1998-08-27".into()).is_none(),
+            "thursday was not read"
+        );
+        assert!(
+            day().day_before(1, "1998-08-29".into()).is_none(),
+            "an old reading has its day alone"
+        );
     }
 
     fn span(kind: SessionKind, start_min: f32, duration_min: f32, estimated: bool) -> SessionSpan {

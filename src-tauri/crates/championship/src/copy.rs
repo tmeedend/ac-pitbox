@@ -94,6 +94,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: "1991-03-10".into(),
+            days_before: 0,
             hours: Vec::new(),
         });
         c.rounds[1].launches[0].sessions[2].grid = Some(GridRule::Fixed {

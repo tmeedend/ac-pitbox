@@ -114,7 +114,7 @@ pub fn build_setup(
         let day = calendar::launch_day(date, launch, r.launches.len());
         setup.insert("season_date".into(), json!(calendar::format(day)));
     }
-    for (k, v) in weather_fields(r, &cond, launch_seed(r.weather_seed, launch))? {
+    for (k, v) in weather_fields(r, launch, &cond, launch_seed(r.weather_seed, launch))? {
         setup.insert(k.to_string(), v);
     }
     let season = setup
@@ -263,7 +263,12 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
 /// fresh draw in a season (CHAMP§13.1) —, or the round's real weather. A plan
 /// and real weather leave `weather` to the base: the launch replaces it with
 /// what it compiles.
-fn weather_fields(round: &Round, cond: &Resolved, seed: u64) -> Result<Vec<(&'static str, Value)>, String> {
+fn weather_fields(
+    round: &Round,
+    launch: usize,
+    cond: &Resolved,
+    seed: u64,
+) -> Result<Vec<(&'static str, Value)>, String> {
     Ok(match &cond.weather.value {
         WeatherChoice::Simple { weather } => vec![
             ("weather", json!(weather)),
@@ -284,7 +289,7 @@ fn weather_fields(round: &Round, cond: &Resolved, seed: u64) -> Result<Vec<(&'st
                 ("weather_archive", Value::Null),
             ]
         }
-        WeatherChoice::Real => real_weather_fields(round, cond)?,
+        WeatherChoice::Real => real_weather_fields(round, launch, cond)?,
     })
 }
 
@@ -316,14 +321,14 @@ fn suggested_fields(
     ]
 }
 
-/// The round's real weather (CHAMP§5.5): the hours it read, which the launch
-/// makes into slots, and what goes with them at the start hour — the air and
+/// The round's real weather (CHAMP§5.5): the hours it read from the launch's
+/// own day (CHAMP§6.3), which the launch makes into slots, and what goes with them at the start hour — the air and
 /// the wind, over any air the championship fixes (an imported `.champ` fixes
 /// 18 °C everywhere) — on the day it was, so the sun stands where it stood.
 /// Refused without a reading of this track and date: nothing is invented.
-fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static str, Value)>, String> {
+fn real_weather_fields(round: &Round, launch: usize, cond: &Resolved) -> Result<Vec<(&'static str, Value)>, String> {
     let archive = round
-        .current_real_weather()
+        .launch_real_weather(launch)
         .ok_or(crate::errors::REAL_WEATHER_MISSING)?;
     let start = archive
         .hour_at(cond.time_hours.value)
@@ -332,7 +337,7 @@ fn real_weather_fields(round: &Round, cond: &Resolved) -> Result<Vec<(&'static s
         ("weather_plan", Value::Null),
         (
             "weather_archive",
-            serde_json::to_value(archive).map_err(|e| e.to_string())?,
+            serde_json::to_value(&archive).map_err(|e| e.to_string())?,
         ),
         ("wind_speed_kmh", json!(start.wind_kmh.round().max(0.0) as u32)),
         (
@@ -587,9 +592,10 @@ mod tests {
         assert_ne!(seed(&first), seed(&second), "sprint and race draw apart");
     }
 
-    /// CHAMP§5.5: real weather sends the round's hours, with the air and the
-    /// wind of the start hour and the day it was; the air the championship
-    /// fixes stays. Without a reading of this date, the launch is refused.
+    /// CHAMP§5.5: real weather sends the hours of the launch's own day
+    /// (CHAMP§6.3), with the air and the wind of the start hour and the day it
+    /// was; the air the championship fixes stays. Without a reading of this
+    /// date going back to the first launch's day, the launch is refused.
     #[test]
     fn real_weather_sends_the_hours_and_their_start() {
         use pitbox_weather::archive::{ArchiveHour, WeatherArchive};
@@ -607,12 +613,28 @@ mod tests {
             wind_kmh: 17.6,
             wind_direction_deg: 365.0,
         };
-        c.rounds[0].real_weather = Some(WeatherArchive {
+        let mut sunday_alone = WeatherArchive {
             track_id: "spa".into(),
             track_layout: Some("gp".into()),
             date: "1998-08-30".into(),
+            days_before: 0,
             hours: (0..24).map(|h| hour(h as f32)).collect(),
-        });
+        };
+        c.rounds[0].real_weather = Some(sunday_alone.clone());
+        assert_eq!(
+            build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap_err(),
+            crate::errors::REAL_WEATHER_MISSING,
+            "the Sprint's Saturday was not read"
+        );
+        sunday_alone.days_before = 1;
+        sunday_alone.hours = (0..48).map(|h| hour(h as f32)).collect();
+        c.rounds[0].real_weather = Some(sunday_alone);
+        let (sunday, _) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
+        assert_eq!(
+            sunday["weather_archive"]["date"], "1998-08-30",
+            "the race plays its own day"
+        );
+        assert_eq!(sunday["ambient_c"], 37, "Sunday's 13:00");
         let (setup, _) = build_setup(
             &c,
             &[],
@@ -624,12 +646,15 @@ mod tests {
             &no_plans,
         )
         .unwrap();
-        assert_eq!(setup["weather_archive"]["date"], "1998-08-30");
+        assert_eq!(
+            setup["weather_archive"]["date"], "1998-08-29",
+            "the first launch plays Saturday"
+        );
         assert_eq!(setup["weather_plan"], Value::Null, "no plan of the base kept");
-        assert_eq!(setup["ambient_c"], 13, "the air at the 13:00 start");
+        assert_eq!(setup["ambient_c"], 13, "the air at Saturday's 13:00 start");
         assert_eq!(setup["wind_speed_kmh"], 18);
         assert_eq!(setup["wind_direction_deg"], 5, "degrees on the compass");
-        assert_eq!(setup["season_date"], "1998-08-30", "the sun of that day");
+        assert_eq!(setup["season_date"], "1998-08-29", "the sun of that day");
         c.settings.conditions.ambient_c = Some(25);
         let (fixed, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
         assert_eq!(fixed["ambient_c"], 13, "the real air wins over the championship's");

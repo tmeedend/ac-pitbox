@@ -14,8 +14,9 @@
   import { onMount, untrack } from "svelte";
   import { installedTracks, readRealWeather, type Round } from "$lib/championship/championship";
   import type { ModCard } from "$lib/library/library";
-  import { currentReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
+  import { launchReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
   import {
+    daysBeforeRace,
     originLabelKey,
     readCondition,
     roundTag,
@@ -130,7 +131,6 @@
   // round, never read again. `reading` is the attempt for one track and date.
   const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round) : null);
   const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round) : false);
-  const realKept = $derived(round ? currentReading(round) : null);
   let reading = $state<{ key: string; error: string | null; nowhere?: boolean } | null>(null);
   $effect(() => {
     const key = realNeeded;
@@ -145,7 +145,7 @@
     const { track_id, track_layout, date } = round;
     reading = { key, error: null };
     try {
-      const archive = await readRealWeather(track_id, track_layout, date ?? "");
+      const archive = await readRealWeather(track_id, track_layout, date ?? "", daysBeforeRace(round, 0));
       if (reading?.key !== key) return;
       await change((r) => (r.real_weather = archive));
     } catch (e) {
@@ -162,6 +162,9 @@
   function pick(launch: number | null) {
     picked = launch === null ? null : { round: roundId, launch };
   }
+  /** The kept reading, seen from the edited launch's day — the race's for
+   * the whole round (CHAMP§6.3). */
+  const realKept = $derived(round ? launchReading(round, launchLevel ?? round.launches.length - 1) : null);
   const launchEdited = $derived(round && launchLevel !== null ? (round.launches[launchLevel] ?? null) : null);
   const level = $derived(launchLevel === null ? "round" : "launch");
   const scopeLabel = $derived(

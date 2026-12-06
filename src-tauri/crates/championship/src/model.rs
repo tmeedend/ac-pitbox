@@ -305,11 +305,30 @@ pub struct Team {
 
 impl Round {
     /// The real-weather reading, if it is still the one of this round's
-    /// track and date: a round moved elsewhere or to another day has none.
+    /// track and date and goes back to its first launch's day (CHAMP§5.5): a
+    /// round moved elsewhere or to another day has none, and a weekend that
+    /// gained a launch reads again.
     pub fn current_real_weather(&self) -> Option<&WeatherArchive> {
-        self.real_weather
-            .as_ref()
-            .filter(|a| a.is_for(&self.track_id, self.track_layout.as_deref(), self.date.as_deref()))
+        self.real_weather.as_ref().filter(|a| {
+            a.is_for(&self.track_id, self.track_layout.as_deref(), self.date.as_deref())
+                && a.days_before as usize >= self.days_before_race(0)
+        })
+    }
+
+    /// How many days launch `launch` runs before the race (CHAMP§6.3): the
+    /// last launch on the round's date, each one before on the day before.
+    pub fn days_before_race(&self, launch: usize) -> usize {
+        self.launches.len().saturating_sub(1).saturating_sub(launch)
+    }
+
+    /// The real weather launch `launch` plays: the kept reading, seen from
+    /// its own day (CHAMP§5.5, CHAMP§6.3).
+    pub fn launch_real_weather(&self, launch: usize) -> Option<WeatherArchive> {
+        let archive = self.current_real_weather()?;
+        let date = crate::calendar::parse(archive.date.as_str())?;
+        let back = self.days_before_race(launch);
+        let day = crate::calendar::launch_day(date, launch, self.launches.len());
+        archive.day_before(back as u32, crate::calendar::format(day))
     }
 }
 

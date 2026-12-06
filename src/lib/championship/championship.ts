@@ -560,8 +560,8 @@ export const launchSetup = (championshipId: string, roundId: string, launch: num
     launch,
     base,
   });
-export const readRealWeather = (trackId: string, layout: string | null, date: string) =>
-  invoke<WeatherArchive>("championship_real_weather", { trackId, layout, date });
+export const readRealWeather = (trackId: string, layout: string | null, date: string, daysBefore: number) =>
+  invoke<WeatherArchive>("championship_real_weather", { trackId, layout, date, daysBefore });
 export const championshipReturn = (launchId: number) =>
   invoke<ReturnView | null>("championship_return", { launchId });
 export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });

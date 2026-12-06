@@ -145,7 +145,7 @@ pub async fn weather_past_day(
             .ac_install_path
             .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
         let today = chrono::Utc::now().date_naive();
-        crate::weather::archive::read(&ac, &track_id, layout.as_deref(), &date, today)
+        crate::weather::archive::read(&ac, &track_id, layout.as_deref(), &date, 0, today)
     })
     .await
 }

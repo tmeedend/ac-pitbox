@@ -20,17 +20,20 @@ const TIMEOUT_MS: i32 = 20_000;
 /// The archive's first day.
 const FIRST_DAY: (i32, u32, u32) = (1940, 1, 1);
 
-/// The days to ask for: the round's, and the next one when it is over too —
-/// a launch that starts late or runs long goes past midnight. Fails with an
-/// error key for a date that is not one, or a day the archive cannot have.
-fn days_to_read(date: &str, today: NaiveDate) -> Result<(NaiveDate, NaiveDate), &'static str> {
+/// The days to ask for: from `days_before` days before the date — a round's
+/// launches before its race (CHAMP§6.3) — to the date, and the next one when
+/// it is over too: a launch that starts late or runs long goes past midnight.
+/// Fails with an error key for a date that is not one, or a day the archive
+/// cannot have.
+fn days_to_read(date: &str, days_before: u32, today: NaiveDate) -> Result<(NaiveDate, NaiveDate), &'static str> {
     let day = NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d").map_err(|_| crate::errors::REAL_WEATHER_NO_DATE)?;
+    let start = day - chrono::Duration::days(i64::from(days_before));
     let first = NaiveDate::from_ymd_opt(FIRST_DAY.0, FIRST_DAY.1, FIRST_DAY.2).expect("a valid date");
-    if day < first || day >= today {
+    if start < first || day >= today {
         return Err(crate::errors::REAL_WEATHER_OUT_OF_RANGE);
     }
     let next = day.succ_opt().filter(|d| *d < today).unwrap_or(day);
-    Ok((day, next))
+    Ok((start, next))
 }
 
 /// The hours of Open-Meteo's answer, from the first: an hour without a
@@ -64,17 +67,19 @@ fn parse_hours(body: &[u8]) -> Option<Vec<ArchiveHour>> {
     (!hours.is_empty()).then_some(hours)
 }
 
-/// The weather of `date` at the track, hour by hour from midnight, local time
-/// of the track (Open-Meteo's `timezone=auto`). Fails with an error key.
+/// The weather of `date` at the track, and of the `days_before` days before
+/// it, hour by hour from the first one's midnight, local time of the track
+/// (Open-Meteo's `timezone=auto`). Fails with an error key.
 /// Blocking: call it off the window thread.
 pub fn read(
     ac_root: &Path,
     track_id: &str,
     layout: Option<&str>,
     date: &str,
+    days_before: u32,
     today: NaiveDate,
 ) -> Result<WeatherArchive, String> {
-    let (first, last) = days_to_read(date, today)?;
+    let (first, last) = days_to_read(date, days_before, today)?;
     let location =
         crate::sun::track_location(ac_root, track_id, layout).ok_or(crate::errors::REAL_WEATHER_NO_POSITION)?;
     let path = format!(
@@ -101,7 +106,8 @@ pub fn read(
     Ok(WeatherArchive {
         track_id: track_id.to_string(),
         track_layout: layout.filter(|l| !l.is_empty()).map(str::to_string),
-        date: first.to_string(),
+        date: (first + chrono::Duration::days(i64::from(days_before))).to_string(),
+        days_before,
         hours,
     })
 }
@@ -121,25 +127,35 @@ mod tests {
     fn only_a_past_day_is_read() {
         let today = day("2026-11-28");
         assert_eq!(
-            days_to_read("1998-08-30", today),
+            days_to_read("1998-08-30", 0, today),
             Ok((day("1998-08-30"), day("1998-08-31"))),
             "the day and the next"
         );
         assert_eq!(
-            days_to_read(" 2026-11-27 ", today),
+            days_to_read(" 2026-11-27 ", 0, today),
             Ok((day("2026-11-27"), day("2026-11-27"))),
             "yesterday alone: today is not over"
         );
         assert_eq!(
-            days_to_read("2026-11-28", today),
+            days_to_read("2026-11-28", 0, today),
             Err(crate::errors::REAL_WEATHER_OUT_OF_RANGE)
         );
         assert_eq!(
-            days_to_read("1939-12-31", today),
+            days_to_read("1998-08-30", 2, today),
+            Ok((day("1998-08-28"), day("1998-08-31"))),
+            "a weekend from its Friday"
+        );
+        assert_eq!(
+            days_to_read("1940-01-01", 1, today),
+            Err(crate::errors::REAL_WEATHER_OUT_OF_RANGE),
+            "its Friday before the archive's first day"
+        );
+        assert_eq!(
+            days_to_read("1939-12-31", 0, today),
             Err(crate::errors::REAL_WEATHER_OUT_OF_RANGE)
         );
         assert_eq!(
-            days_to_read("30 août 1998", today),
+            days_to_read("30 août 1998", 0, today),
             Err(crate::errors::REAL_WEATHER_NO_DATE)
         );
     }

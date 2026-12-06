@@ -575,6 +575,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: "1998-08-29".into(),
+            days_before: 0,
             hours: Vec::new(),
         });
         assert!(missing(&c), "read for another day");

@@ -863,6 +863,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: Some("gp".into()),
             date: "2026-05-01".into(),
+            days_before: 0,
             hours: vec![ArchiveHour {
                 code: Some(61),
                 temperature_c: 14.5,

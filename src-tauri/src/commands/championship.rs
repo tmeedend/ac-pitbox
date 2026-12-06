@@ -258,8 +258,9 @@ pub struct LaunchSetup {
     detail: launch::LaunchDetail,
 }
 
-/// The real weather of a past day at a round's track (CHAMP§5.5), read from
-/// Open-Meteo's archive for the round to keep. Off the window thread: it
+/// The real weather of a past day at a round's track (CHAMP§5.5), and of the
+/// `days_before` days of the launches before its race, read from Open-Meteo's
+/// archive for the round to keep. Off the window thread: it
 /// asks a web service.
 #[tauri::command]
 pub async fn championship_real_weather(
@@ -267,13 +268,14 @@ pub async fn championship_real_weather(
     track_id: String,
     layout: Option<String>,
     date: String,
+    days_before: u32,
 ) -> Result<pitbox_weather::archive::WeatherArchive, String> {
     off_window(app, move |app| {
         let ac = crate::config::load(app)
             .ac_install_path
             .ok_or(crate::errors::AC_NOT_CONFIGURED)?;
         let today = chrono::Utc::now().date_naive();
-        crate::weather::archive::read(&ac, &track_id, layout.as_deref(), &date, today)
+        crate::weather::archive::read(&ac, &track_id, layout.as_deref(), &date, days_before, today)
     })
     .await
 }

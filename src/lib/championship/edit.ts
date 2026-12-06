@@ -104,6 +104,17 @@ export function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** How many days launch `launch` runs before the race (CHAMP§6.3): the last
+ * launch on the round's date, each one before on the day before. */
+export function daysBeforeRace(r: Round, launch: number): number {
+  return Math.max(0, r.launches.length - 1 - launch);
+}
+
+/** The day launch `launch` runs, `YYYY-MM-DD`; `null` for an undated round. */
+export function launchDay(r: Round, launch: number): string | null {
+  return r.date ? addDays(r.date.trim(), -daysBeforeRace(r, launch)) : null;
+}
+
 /** A round moved in the calendar (CHAMP§5.7). The dates belong to the slots,
  * not to the rounds: the dates stay where they are and the rounds take them
  * in their new order — moved from R5 to R2, a round takes R2's date and R2 to

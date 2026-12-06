@@ -594,6 +594,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: "1998-08-30".into(),
+            days_before: 0,
             hours: Vec::new(),
         });
         assert!(compiles_weather(&past), "a past day's weather");
@@ -622,6 +623,7 @@ mod tests {
             track_id: "spa".into(),
             track_layout: None,
             date: "1998-08-30".into(),
+            days_before: 0,
             hours: (0..24).map(|h| hour(if h < 14 { 0 } else { 63 })).collect(),
         };
 

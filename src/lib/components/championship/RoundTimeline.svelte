@@ -7,7 +7,8 @@
   //
   // The banners also pick what the blocks below edit (CHAMP§14.3): one launch,
   // the others dimmed, or the whole round, all of them marked.
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
+  import { launchDay } from "$lib/championship/edit";
   import type { ChampionshipView, Round, RoundView, WeatherChoice } from "$lib/championship/championship";
   import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
@@ -122,6 +123,17 @@
     });
   }
 
+  /** The weekday a launch runs (CHAMP§6.3), when the weekend has several. */
+  function dayLabel(li: number): string | null {
+    const day = round.launches.length > 1 ? launchDay(round, li) : null;
+    if (!day) return null;
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString(i18n.locale, {
+      weekday: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  }
+
   /** Each launch takes room after its length, an unknown race an hour. */
   function weight(li: number): number {
     const tl = status?.launches[li]?.timeline ?? [];
@@ -144,7 +156,7 @@
       <WeatherAmbience scenes={scenesOf(li)} />
       <div class="tag mono">
         <button class="pick" type="button" aria-pressed={selected === li} onclick={() => onselect(li)}
-          >{t("championship.round.launchN", { n: li + 1 })}{#if lv?.run} · {t("championship.round.run")}{/if}</button
+          >{t("championship.round.launchN", { n: li + 1 })}{#if dayLabel(li)} · {dayLabel(li)}{/if}{#if lv?.run} · {t("championship.round.run")}{/if}</button
         >
         <span class="wx"><WeatherBadge weather={w} size={16} band={false} /></span>
       </div>

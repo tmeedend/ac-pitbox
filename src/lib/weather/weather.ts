@@ -227,11 +227,15 @@ export interface ArchiveHour {
   wind_direction_deg: number;
 }
 
-/** A past day's real weather at a track: `hours[0]` is midnight of `date`. */
+/** A past day's real weather at a track: `hours[0]` is midnight of the day
+ * `days_before` days before `date` — a championship round reads its whole
+ * weekend (CHAMP§5.5). */
 export interface WeatherArchive {
   track_id: string;
   track_layout: string | null;
   date: string;
+  /** Absent in a reading kept before weekends were read whole. */
+  days_before?: number;
   hours: ArchiveHour[];
 }
 
