@@ -301,12 +301,7 @@ fn laps_led(laps: &[RawLap], cars: usize) -> Vec<u32> {
     let mut elapsed: Vec<Vec<u64>> = vec![Vec::new(); cars];
     let mut stopped = vec![false; cars];
     for l in laps.iter().filter(|l| l.car < cars) {
-        let time = if l.time > 0 {
-            Some(l.time as u64)
-        } else {
-            (!l.sectors.is_empty() && l.sectors.iter().all(|&s| s > 0)).then(|| l.sectors.iter().sum::<i64>() as u64)
-        };
-        match time {
+        match l.driven().and_then(|d| d.time_ms).map(u64::from) {
             Some(t) if !stopped[l.car] => {
                 let before = elapsed[l.car].last().copied().unwrap_or(0);
                 elapsed[l.car].push(before + t);
