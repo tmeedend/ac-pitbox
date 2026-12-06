@@ -68,6 +68,11 @@ de reprendre. En cas d'écart, la spec fait foi.
       sortie des stands, le faux départ (AC immobilise-t-il les voitures
       avant le feu ?), l'écart DRS mesuré à l'ouverture plutôt qu'au point de
       détection, que l'API ne donne pas, et `physics.allowCarDRS` (déprécié).
+      Règlements de l'utilisateur (2026-12-06) : « Nouveau règlement » (vide
+      ou depuis une saison livrée), éditeur complet (points, réglages
+      conseillés, règles arbitrées et leurs paramètres, DISC§6) ; pas regardé
+      à l'écran. **Les prérequis n'existent pas dans le modèle** (ils viennent
+      avec l'app CSP) : l'éditeur n'a donc pas de partie Prérequis.
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :
@@ -175,10 +180,21 @@ de reprendre. En cas d'écart, la spec fait foi.
         lecture et chaque enregistrement, le rang stocké n'est plus qu'un
         cache de cet ordre ; glisser une manche, onglet Saison (première
         manche, cadence, régénérer), jour de chaque lancement envoyé au jeu.
-        Pas regardé à l'écran, ni le glisser sous WebView2. **Reste** : la
-        météo réelle d'un lancement de la veille (un Sprint du samedi) joue
-        la journée de la manche, faute d'une lecture par jour ; et le jour
-        d'un lancement ne se règle pas, il suit son rang ;
+        Pas regardé à l'écran, ni le glisser sous WebView2 ;
+      - **le week-end en séances** (CHAMP§2, CHAMP§6, CHAMP§14.3, 2026-12-06) :
+        une manche porte des séances ordonnées (jour et heure facultatifs), les
+        lancements s'en déduisent dans la crate (`weekend.rs`, un seul
+        exemplaire), les surcharges passent au jour, la météo réelle se lit
+        par jour ; l'écran de manche devient un agenda (une colonne par jour,
+        un bouton Démarrer par départ), la carte Week-end par défaut gagne
+        « Étaler sur le week-end », la carte d'une manche montre son format et
+        ses jours. Ancienne base relue à l'identique (test
+        `an_older_base_reads_as_the_same_weekend`), brouillon MCP en lancements
+        aplati. **Écarts assumés** : deux départs d'un même jour ne
+        s'enchaînent pas en une seule sortie du jeu (un bouton par départ) ;
+        les journaux d'arbitrage écrits avant se nomment par lancement et ne
+        sont plus retrouvés par le bloc Incidents. **Reste** : tout regarder à
+        l'écran (agenda, manette comprise), et une vraie manche sur deux jours ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son
