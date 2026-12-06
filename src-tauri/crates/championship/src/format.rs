@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Launch, Session};
+use crate::model::Session;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -50,6 +50,9 @@ pub enum Determines {
 #[serde(rename_all = "snake_case")]
 pub enum Template {
     GrandPrix,
+    /// FP1 and FP2 on Friday, FP3 and the qualifying on Saturday, the race on
+    /// Sunday.
+    GrandPrixThreePractices,
     /// Two qualifying sessions, each in its own launch, then the race on a
     /// grid Pit Box builds from the better of the two (DISC§9.2).
     GrandPrixTwoQualifying,
@@ -57,101 +60,144 @@ pub enum Template {
     /// builds the grid and can apply the 107 % rule (DISC§9.3).
     GrandPrixRaceApart,
     Sprint,
+    /// FP1 and the sprint qualifying on Friday, the sprint and the qualifying
+    /// on Saturday, the race on Sunday.
+    ModernSprint,
     RaceOnly,
     Endurance,
     Oval,
 }
 
-/// A launch of a template: its sessions, durations left to the season.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct LaunchSpec {
-    pub sessions: Vec<Session>,
+fn session(kind: SessionKind, duration: Option<u32>) -> Session {
+    Session::new(kind, duration)
 }
 
-fn session(kind: SessionKind, duration: Option<u32>) -> Session {
+/// A session of a template on its day, at its start: what a spread weekend
+/// gives it (CHAMP§6.1). The times are those of a plausible modern weekend,
+/// never a season's own: no historical timetable without a source.
+fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
     Session {
-        kind,
-        duration,
-        grid: None,
+        day: Some(day),
+        start_hours,
+        ..Session::new(kind, None)
     }
 }
 
 impl Template {
-    pub const ALL: [Template; 7] = [
+    pub const ALL: [Template; 9] = [
         Template::GrandPrix,
+        Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
         Template::GrandPrixRaceApart,
         Template::Sprint,
+        Template::ModernSprint,
         Template::RaceOnly,
         Template::Endurance,
         Template::Oval,
     ];
 
-    pub fn launches(self) -> Vec<LaunchSpec> {
+    /// The template's sessions, with the days and start times a spread
+    /// weekend gives them (CHAMP§6.1, CHAMP§14.2). Lengths are left to the
+    /// season, but for the endurance's longer practice and qualifying.
+    pub fn sessions(self) -> Vec<Session> {
         use SessionKind::*;
-        let one = |sessions| vec![LaunchSpec { sessions }];
         match self {
-            Template::GrandPrix => one(vec![
-                session(Practice, None),
-                session(Qualifying, None),
-                session(Race, None),
-            ]),
+            Template::GrandPrix => vec![session(Practice, None), session(Qualifying, None), session(Race, None)],
+            Template::GrandPrixThreePractices => vec![
+                on(Practice, -2, Some(11.5)),
+                on(Practice, -2, Some(15.0)),
+                on(Practice, -1, Some(11.5)),
+                on(Qualifying, -1, Some(15.0)),
+                on(Race, 0, Some(15.0)),
+            ],
             // Friday, Saturday, Sunday (CHAMP§6.3).
             Template::GrandPrixTwoQualifying => vec![
-                LaunchSpec {
-                    sessions: vec![session(Practice, None), session(Qualifying, None)],
-                },
-                LaunchSpec {
-                    sessions: vec![session(Qualifying, None)],
-                },
-                LaunchSpec {
-                    sessions: vec![session(Race, None)],
-                },
+                on(Practice, -2, Some(10.0)),
+                session(Qualifying, None),
+                on(Qualifying, -1, Some(13.0)),
+                on(Race, 0, Some(14.0)),
             ],
             Template::GrandPrixRaceApart => vec![
-                LaunchSpec {
-                    sessions: vec![session(Practice, None), session(Qualifying, None)],
-                },
-                LaunchSpec {
-                    sessions: vec![session(Race, None)],
-                },
+                on(Practice, -1, Some(11.0)),
+                session(Qualifying, None),
+                on(Race, 0, Some(14.0)),
             ],
             Template::Sprint => vec![
-                LaunchSpec {
-                    sessions: vec![
-                        session(Practice, None),
-                        session(Qualifying, None),
-                        session(SprintRace, None),
-                    ],
-                },
-                LaunchSpec {
-                    sessions: vec![session(Race, None)],
-                },
+                on(Practice, -1, Some(11.0)),
+                session(Qualifying, None),
+                session(SprintRace, None),
+                on(Race, 0, Some(14.0)),
             ],
-            Template::RaceOnly => one(vec![session(Race, None)]),
+            // The sprint starts from the sprint qualifying, the race from the
+            // qualifying: each the latest one run before it (CHAMP§8.2).
+            Template::ModernSprint => vec![
+                on(Practice, -2, Some(12.5)),
+                on(Qualifying, -2, Some(16.5)),
+                on(SprintRace, -1, Some(11.0)),
+                on(Qualifying, -1, Some(15.0)),
+                on(Race, 0, Some(14.0)),
+            ],
+            Template::RaceOnly => vec![session(Race, None)],
             // Longer practice and qualifying than a Grand Prix; the race takes
             // the round's laps like every other, set long by the author.
-            Template::Endurance => one(vec![
+            Template::Endurance => vec![
                 session(Practice, Some(60)),
                 session(Qualifying, Some(20)),
                 session(Race, None),
-            ]),
-            Template::Oval => one(vec![
+            ],
+            Template::Oval => vec![
                 session(Practice, None),
                 session(QualifyingByExit, None),
                 session(Race, None),
-            ]),
+            ],
+        }
+    }
+
+    /// The same sessions, everything on the race's day: the weekend when the
+    /// season does not spread it (CHAMP§14.2).
+    pub fn chained(self) -> Vec<Session> {
+        self.sessions()
+            .into_iter()
+            .map(|s| Session {
+                day: None,
+                start_hours: None,
+                ..s
+            })
+            .collect()
+    }
+
+    /// The launches the seven earlier templates were, as earlier versions
+    /// stored them: what a converted season must still run.
+    #[cfg(test)]
+    pub fn legacy_launches(self) -> Vec<Vec<Session>> {
+        use SessionKind::*;
+        let s = |k| session(k, None);
+        match self {
+            Template::GrandPrix => vec![vec![s(Practice), s(Qualifying), s(Race)]],
+            Template::GrandPrixTwoQualifying => {
+                vec![vec![s(Practice), s(Qualifying)], vec![s(Qualifying)], vec![s(Race)]]
+            }
+            Template::GrandPrixRaceApart => vec![vec![s(Practice), s(Qualifying)], vec![s(Race)]],
+            Template::Sprint => vec![vec![s(Practice), s(Qualifying), s(SprintRace)], vec![s(Race)]],
+            Template::RaceOnly => vec![vec![s(Race)]],
+            Template::Endurance => vec![vec![
+                session(Practice, Some(60)),
+                session(Qualifying, Some(20)),
+                s(Race),
+            ]],
+            Template::Oval => vec![vec![s(Practice), s(QualifyingByExit), s(Race)]],
+            Template::GrandPrixThreePractices | Template::ModernSprint => Vec::new(),
         }
     }
 }
 
-impl LaunchSpec {
-    pub fn to_launch(&self) -> Launch {
-        Launch {
-            overrides: Default::default(),
-            sessions: self.sessions.clone(),
-        }
-    }
+/// Whether two weekends are the same sessions, the same lengths and grids —
+/// their days and start times aside, which the season's spread decides.
+pub fn same_weekend(a: &[Session], b: &[Session]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| x.kind == y.kind && x.duration == y.duration && x.grid == y.grid)
 }
 
 /// What one launch asks Quick Drive for: a Weekend (practice, qualifying, race),
@@ -170,7 +216,7 @@ pub struct QuickDriveShape {
 /// CHAMP§6.2: AC does not chain two races in one start, nor a race after
 /// another session out of the practice → qualifying → race order. `None` when
 /// the launch is not one Quick Drive can start.
-pub fn quick_drive_shape(launch: &Launch) -> Option<QuickDriveShape> {
+pub fn quick_drive_shape(kinds: &[SessionKind]) -> Option<QuickDriveShape> {
     let mut shape = QuickDriveShape {
         practice: None,
         qualifying: None,
@@ -178,8 +224,8 @@ pub fn quick_drive_shape(launch: &Launch) -> Option<QuickDriveShape> {
     };
     // 0 practice, 1 qualifying, 2 race: each at most once, in that order.
     let mut stage = 0;
-    for (i, s) in launch.sessions.iter().enumerate() {
-        let (slot, at) = match s.kind {
+    for (i, kind) in kinds.iter().enumerate() {
+        let (slot, at) = match kind {
             SessionKind::Practice => (&mut shape.practice, 0),
             SessionKind::Qualifying | SessionKind::QualifyingByExit => (&mut shape.qualifying, 1),
             SessionKind::Race | SessionKind::SprintRace => (&mut shape.race, 2),
@@ -203,23 +249,39 @@ pub fn quick_drive_shape(launch: &Launch) -> Option<QuickDriveShape> {
 mod tests {
     use super::*;
 
-    fn launch(kinds: &[SessionKind]) -> Launch {
-        Launch {
-            overrides: Default::default(),
-            sessions: kinds.iter().map(|k| session(*k, None)).collect(),
-        }
+    fn launch(kinds: &[SessionKind]) -> Vec<SessionKind> {
+        kinds.to_vec()
     }
 
-    /// CHAMP§6.1: every shipped template is made of launches Quick Drive can start.
+    /// CHAMP§6.1: every shipped template, spread or chained, makes launches
+    /// Quick Drive can start.
     #[test]
     fn every_template_runs_in_quick_drive() {
         for t in Template::ALL {
-            for l in t.launches() {
-                assert!(
-                    quick_drive_shape(&l.to_launch()).is_some(),
-                    "{t:?} has a launch Quick Drive cannot start"
-                );
+            for sessions in [t.sessions(), t.chained()] {
+                for l in crate::weekend::launches(&sessions, &|_| false) {
+                    let kinds: Vec<SessionKind> = l.sessions.iter().map(|r| sessions[*r].kind).collect();
+                    assert!(
+                        quick_drive_shape(&kinds).is_some(),
+                        "{t:?} has a launch Quick Drive cannot start"
+                    );
+                }
             }
+        }
+    }
+
+    /// CHAMP§6.1: spread, the earlier templates keep the launches they had.
+    #[test]
+    fn spread_templates_keep_their_former_launches() {
+        for t in Template::ALL {
+            let legacy = t.legacy_launches();
+            if legacy.is_empty() {
+                continue;
+            }
+            let got = crate::weekend::launches(&t.sessions(), &|_| false);
+            let sizes: Vec<usize> = got.iter().map(|l| l.sessions.len()).collect();
+            let want: Vec<usize> = legacy.iter().map(Vec::len).collect();
+            assert_eq!(sizes, want, "{t:?}");
         }
     }
 

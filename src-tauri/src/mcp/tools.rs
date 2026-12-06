@@ -210,7 +210,7 @@ fn draft_schema() -> Value {
     });
     let conditions = json!({
         "type": "object",
-        "description": "Absent fields are inherited (season, then round, then launch).",
+        "description": "Absent fields are inherited (season, then round, then day of the weekend).",
         "properties": {
             "practice_min": { "type": "integer" }, "qualifying_min": { "type": "integer" },
             "race_laps": { "type": "integer" }, "weather": weather,
@@ -229,27 +229,23 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
-            "n": { "type": "integer", "description": "For reverse_top_of_previous_race." }
+            "type": { "enum": ["qualifying", "best_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "previous_race_order", "random"] },
+            "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
+            "session": { "type": "integer", "description": "For session_result: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint)." }
         },
         "required": ["type"]
     });
-    let launch = json!({
+    let session = json!({
         "type": "object",
-        "description": "One start of the game. Sessions: practice, qualifying, race, at most once each and in this order, the race last; or practice alone.",
+        "description": "One session of the weekend, in order. Any number of each kind. Pit Box cuts them into starts of the game itself: a new start at each own start_hours, each change of day, and wherever the game cannot chain (a second practice, qualifying after qualifying, anything after a race).",
         "properties": {
-            "overrides": conditions,
-            "sessions": { "type": "array", "items": {
-                "type": "object",
-                "properties": {
-                    "kind": { "enum": ["practice", "qualifying", "qualifying_by_exit", "race", "sprint_race"] },
-                    "duration": { "type": "integer", "description": "Minutes, or laps for a race." },
-                    "grid": grid
-                },
-                "required": ["kind"]
-            }}
+            "kind": { "enum": ["practice", "qualifying", "qualifying_by_exit", "race", "sprint_race"] },
+            "duration": { "type": "integer", "description": "Minutes, or laps for a race." },
+            "grid": grid,
+            "day": { "type": "integer", "maximum": 0, "description": "Offset in days from the round's date: 0 race day, -1 the day before. Absent: the previous session's day. Never earlier than the previous session's." },
+            "start_hours": { "type": "number", "description": "Its own start, decimal hours: the game restarts there. Absent: chained after the previous session of the day, or the day's time_hours for the first." }
         },
-        "required": ["sessions"]
+        "required": ["kind"]
     });
     let mut schema = object(
         json!({
@@ -271,7 +267,8 @@ fn draft_schema() -> Value {
                 "properties": { "id": { "type": "string" }, "key": { "type": "string" }, "name": { "type": "string" }, "color": { "type": "string" } }
             }},
             "settings": { "type": "object", "description": "Season defaults.", "properties": {
-                "format": { "type": "array", "items": launch, "description": "The weekend of every round without its own (list_weekend_formats)." },
+                "format": { "type": "array", "items": session, "description": "The weekend of every round without its own (list_weekend_formats)." },
+                "spread": { "type": "boolean", "description": "Spread the weekend over its days: the format's day and start_hours apply. Default false: everything chained on race day." },
                 "conditions": conditions,
                 "grid": grid,
                 "ai_level": { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -287,7 +284,8 @@ fn draft_schema() -> Value {
                     "date": { "type": "string", "description": "YYYY-MM-DD; a past day for the real weather." },
                     "name": { "type": "string" },
                     "overrides": conditions,
-                    "launches": { "type": "array", "items": launch, "description": "The round's own weekend; the season's when absent." }
+                    "sessions": { "type": "array", "items": session, "description": "The round's own weekend; the season's when absent." },
+                    "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions }
                 },
                 "required": ["track_id"]
             }},
@@ -446,7 +444,7 @@ pub fn tools() -> Vec<ToolSpec> {
             ),
             read_only: true,
         },
-        simple_read("list_weekend_formats", "Weekend formats", "The shipped weekend models as launches and sessions; each launch is one start of the game, on its own day: the last on the round's date (the race day), each one before on the day before. Grand Prix (practice, qualifying, race in one start); Grand Prix with two qualifying sessions (1950–1995: one start per qualifying, then the race on the best time of either: the season's grid best_of_qualifying, which apply_recommended sets for those seasons); Grand Prix with the race apart (the race in its own start, so Pit Box builds the grid and can apply the 107 % rule); Sprint; Race only; Endurance; Oval. A season's format may also be any list of launches of your own."),
+        simple_read("list_weekend_formats", "Weekend formats", "The shipped weekend models as sessions, each with a default day (offset from the round's date) and start time, which apply when the season spreads its weekend (settings.spread). Grand Prix (practice, qualifying, race); Grand Prix with three practices (FP1 and FP2 Friday, FP3 and qualifying Saturday, race Sunday); Grand Prix with two qualifying sessions (1950–1995: the race on the best time of either: the season's grid best_of_qualifying, which apply_recommended sets for those seasons); Grand Prix with the race apart (Pit Box builds the grid and can apply the 107 % rule); Sprint; Modern sprint (FP1 and sprint qualifying Friday, sprint and qualifying Saturday, race Sunday: each race starts from its own qualifying); Race only; Endurance; Oval. A season's format may also be any list of sessions of your own."),
         simple_read("list_weather", "Weather", "The simple weathers available and the weather plans of the library, with those this connector proposed. The real weather of a past date needs no plan."),
         simple_read("list_saved_grids", "Saved grids", "The opponent grids the user saved, with their cars and liveries."),
         simple_read("list_saved_sessions", "Saved sessions", "The sessions the user saved: track, car, session type."),

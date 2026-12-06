@@ -17,7 +17,7 @@ de session au `RESULTAT§` ; l'export au `EXPORT§`.
   sur les sites de mods sont lus (§11) ; rien n'est jamais réécrit vers ce
   format. L'interopérabilité est à sens unique, parce que Pit Box remplace CM.
 - **Une manche est un événement**, un lieu et une date, pas un démarrage du jeu.
-  Elle contient un ou plusieurs lancements. C'est la règle qui tient tout le
+  Elle contient des sessions, sur un ou plusieurs jours. C'est la règle qui tient tout le
   reste : un week-end sprint est **une** manche, sinon le calendrier ment.
 - **Chaque possibilité existe, repliée derrière un défaut sensé.** Le reproche
   fait à CM n'est pas d'offrir trop d'options, c'est de les offrir toutes au
@@ -26,32 +26,36 @@ de session au `RESULTAT§` ; l'export au `EXPORT§`.
 ## 2. Les quatre niveaux
 
 ```
-saison ─┬─ manche ─┬─ lancement ─┬─ session
-        │          │             └─ session
-        │          └─ lancement ─── session
-        └─ manche ─── lancement ─┬─ session …
+saison ─┬─ manche ─┬─ jour ─┬─ session
+        │          │        └─ session
+        │          └─ jour ─── session
+        └─ manche ─── jour ─── session …
 ```
 
 | Niveau | Porte | Visible |
 | --- | --- | --- |
 | **Saison** | le règlement, les engagés, les écuries, les défauts | l'écran du championnat |
 | **Manche** | un circuit, une date, les surcharges | une carte du calendrier |
-| **Lancement** | un démarrage du jeu, donc **un** plan météo (`METEO§1`) | un séparateur sur la frise |
-| **Session** | essais, qualification, course ; durée, points | un segment de la frise |
+| **Jour** | sa météo et ses conditions, quand il les surcharge | une colonne de l'agenda |
+| **Session** | essais, qualification, course ; durée, jour, heure | une ligne de la colonne |
 
-Le lancement n'a pas d'écran à lui. Il se voit uniquement comme une rupture dans
-la frise de la manche, à l'endroit où le jeu redémarre.
+**La session est l'objet.** Une manche porte une liste ordonnée de sessions ;
+chacune peut porter son jour et son heure de départ (§6). Le **lancement** — un
+démarrage du jeu, donc **un** contrôleur météo (`METEO§1`) — n'est plus
+stocké : il se **déduit** des sessions (§6), et l'écran ne le nomme pas. Il se
+voit seulement comme une marque discrète entre deux sessions d'un même jour, là
+où le jeu redémarre.
 
-**Pourquoi ce niveau existe.** AC exécute les sessions d'un même `race.ini` dans
-un seul processus, sous un seul contrôleur météo (`METEO§1`). Tout ce qui
+**Pourquoi le lancement existe quand même.** AC exécute les sessions d'un même
+`race.ini` dans un seul processus, sous un seul contrôleur météo. Tout ce qui
 demande deux contrôleurs — deux courses dans un week-end, une séance d'essais un
-autre jour, samedi sec et dimanche pluvieux — demande deux démarrages. Le modèle
-nomme donc cette unité au lieu de la subir.
+autre jour, samedi sec et dimanche pluvieux — demande deux démarrages.
 
-**Découper est une option, jamais le défaut.** Un lancement unique laisse AC
-construire la grille de la course depuis les qualifications et faire évoluer le
-grip en continu. Dès qu'on découpe, Pit Box reprend les deux en main (§8.3). Au
-moment du découpage, l'écran dit ce qu'on gagne et ce qu'on perd.
+**Découper est une conséquence, jamais le défaut.** Un lancement unique laisse
+AC construire la grille de la course depuis les qualifications et faire évoluer
+le grip en continu. Dès qu'on découpe, Pit Box reprend les deux en main (§8.3).
+Le seul geste qui découpe une journée est « donner son heure à une session »,
+et l'écran en dit le coût à ce moment-là (§14.3).
 
 ## 3. Les entités
 
@@ -62,8 +66,8 @@ leur création (§12).
 | --- | --- |
 | `championship` | nom, description, notes (d'où vient la saison, `MCP§5`), auteur, image, état, règlement, défauts de saison — dont la date de la première manche et la cadence (§5.6) |
 | `championship_round` | circuit + layout, date, surcharges, graine météo ; son rang se déduit de sa date (§5.6) |
-| `championship_launch` | rang dans la manche, jour dans le week-end (§6.3), référence de plan météo, conditions de départ |
-| `championship_session` | rang dans le lancement, type, durée, ce qu'elle détermine |
+| `championship_session` | rang dans la manche, type, durée, règle de grille, jour et heure de départ quand elle les porte (§6) ; les surcharges par jour vivent avec la manche |
+| `championship_launch` | **plus écrite** : les lancements d'une version antérieure, relus une fois en sessions (ci-dessous) |
 | `championship_entry` | pilote, voiture, livrée, écurie, ballast, restrictor, niveau d'IA |
 | `championship_result` | une session courue : position, tours, meilleur tour, abandon |
 | `championship_penalty` | pilote, session, type, valeur, motif, source |
@@ -72,6 +76,22 @@ leur création (§12).
 
 Les tables existent dans toute base, vides, créées à l'ouverture comme les
 autres : un build qui allume la fonctionnalité plus tard les y trouve.
+
+**Une base d'une version antérieure se relit à l'identique.** Elle rangeait les
+sessions lancement par lancement : une manche ainsi rangée se lit en sessions
+qui redonnent **les mêmes lancements, aux mêmes jours et aux mêmes heures** —
+chaque lancement devient un jour, son heure propre devient l'heure de sa
+première session, le reste de ses surcharges celles de son jour. Les
+résultats, pénalités et journaux de lancement, qui nommaient une session par
+son lancement et sa place dedans, la nomment désormais **par son rang dans la
+manche** ; la conversion a lieu une fois, à l'ouverture. Rien n'est effacé : les
+anciennes lignes de `championship_launch` partent avec le prochain
+enregistrement de leur manche, et seule cette relecture les lit encore.
+
+**Une session se nomme par son rang dans la manche** ; un lancement, par sa
+première session. Insérer une session devant d'autres décale les rangs : un
+résultat qui ne tombe plus sur une session de son type est signalé par la
+validation (`ResultWithoutSession`), jamais effacé.
 
 **Passage d'état.** Un brouillon devient actif par son bouton ou à son premier
 lancement ; un championnat est terminé dès que chaque lancement de chaque manche
@@ -216,8 +236,10 @@ toutes le disent.
 Les réglages communs — durées de session, règle de grille, plan météo, heure,
 températures, état de piste, multiplicateur de temps, usure et carburant qui
 le suivent (`SESSION§3.3`) — vivent au niveau de la saison, dans l'onglet
-Saison (§14.2). Une manche les hérite et peut les surcharger, et un lancement
-de même.
+Saison (§14.2). Une manche les hérite et peut les surcharger, et **un jour du
+week-end** de même : la météo et les conditions d'un lancement sont celles de
+son jour, et l'heure de départ, celle de sa première session quand elle en a
+une (§6).
 
 **Dégâts, consommation, usure et chauffe-pneus sont des règles du
 championnat**, sur les curseurs de l'écran de session (`SESSION§3.3`) : un
@@ -276,7 +298,7 @@ modèle « saison + surcharge », et des motifs prêts à poser (`soirée`,
 Une manche peut courir sous la météo qu'il a réellement fait à son circuit, à
 sa date et à son heure, au lieu d'une météo choisie : « Météo réelle de la
 date », dans la liste des météos, à n'importe quel niveau (saison, manche,
-lancement).
+jour).
 
 - **La source est l'archive d'Open-Meteo**, comme le mode Live de l'écran de
   session (`METEO§9.1`) : sans clé, et ses archives remontent à 1940. L'écran
@@ -285,16 +307,16 @@ lancement).
   doit être antérieure à aujourd'hui (UTC). L'archive répond pourtant jusqu'au
   jour même, mais les heures à venir y sont une prévision.
 - **La lecture se fait une fois et se garde avec la manche** : tout le
-  week-end, du jour de son premier lancement (§6.3) au jour de la manche, de
+  week-end, du premier jour qui court (§6.3) au jour de la manche, de
   minuit, à l'heure locale du circuit, et le lendemain quand il est fini aussi.
-  **Chaque lancement joue son propre jour** : les essais du vendredi la météo
-  du vendredi, la course celle du dimanche. Elle a lieu d'elle-même dès qu'un
+  **Chaque jour joue sa propre journée** : les essais du vendredi la météo
+  du vendredi, la course celle du dimanche, et deux départs d'un même jour
+  lisent les mêmes heures, chacun depuis son heure de départ. Elle a lieu d'elle-même dès qu'un
   lancement de la manche court sous météo réelle et que la manche n'en a pas
   pour son circuit et sa date ; jamais au lancement. Une manche se rejoue donc
   à l'identique (§13.1). Changer de circuit, de layout ou de date relit, et un
-  week-end qui gagne un lancement aussi ; une lecture gardée d'avant, qui ne
-  couvre que le jour de la course, se relit pour un week-end de plusieurs
-  lancements.
+  week-end qui gagne un jour plus tôt aussi ; une lecture gardée d'avant, qui ne
+  couvre que le jour de la course, se relit pour un week-end étalé.
 - **La date se change au calendrier**, et la changer déplace la manche
   (§5.6). Une date écrite en texte libre par une version antérieure ou dans un
   brouillon proposé (« Mai 1966 ») reste affichée à côté de la date générée
@@ -311,8 +333,7 @@ lancement).
   `base-schedule` (`METEO§11`) — et chaque créneau prend la météo de l'heure
   où tombe son milieu, au rythme de l'horloge du lancement. Un ciel qui ne
   change pas est une météo fixe. Une course d'une durée inconnue compte pour
-  une heure, ou pour la « durée de la météo » que la manche ou le lancement
-  lui donne (`METEO§2.2`), demandée dans le bloc Météo dans ce cas seulement. **Avec Pure**, les heures de même condition
+  une heure, ou pour la « durée de la météo » que la manche ou le jour lui donne (`METEO§2.2`), demandée dans le bloc Météo dans ce cas seulement. **Avec Pure**, les heures de même condition
   fusionnent en créneaux inégaux qui couvrent tout le lancement (`METEO§14`).
 - **Sans Pure, au-delà de 2 h 30 de temps réel, le plan ne couvre pas tout** :
   `base-schedule` ne sait pas faire plus long et reboucle (`METEO§2.3`), ce
@@ -379,36 +400,72 @@ carte glisse à sa nouvelle place, et une ligne dit ce qui a changé
 
 ## 6. Les formats de week-end
 
-Une manche contient des lancements ; un lancement contient des sessions
-ordonnées. Chaque session porte :
+Une manche contient une liste ordonnée de sessions, sans maximum par type.
+Chaque session porte :
 
 | Champ | Valeurs |
 | --- | --- |
 | type | essais, qualification, qualification par sortie, course, course sprint |
 | durée | minutes, ou tours pour une course |
-| détermine | la grille de la session suivante, des points, rien |
+| grille | pour une course : sa règle (§8), celle de la saison sinon |
+| jour | facultatif : décalage en jours par rapport à la date de la manche, 0 ou moins |
+| heure | facultative : son heure de départ à elle |
 
 Ce que détermine une session découle de son type : une qualification fait la
 grille, une course marque des points, des essais rien.
 
-**Ce qu'un lancement peut contenir** : des essais, une qualification, une course,
-chacun au plus une fois et dans cet ordre, la course fermant le lancement ; ou
-des essais seuls. C'est ce que le Quick Drive de CM sait démarrer ; un autre
-lancement est refusé (`LaunchShapeUnsupported`). La **qualification par
-sortie** n'existe pas dans le Quick Drive : elle se court comme une
-qualification normale, et la validation le dit (`QualifyingByExitAsQualifying`).
+**Le jour effectif** d'une session est le sien, sinon celui que le week-end par
+défaut lui donne (§6.3), sinon celui de la session précédente — le jour de la
+course pour la première. **Les jours ne reculent jamais** : un jour plus tôt
+que celui de la session précédente se lit comme celui-ci. Deux départs peuvent
+partager un jour.
+
+**Les lancements se déduisent.** Un nouveau lancement commence devant une
+session quand :
+
+1. elle a sa propre heure de départ (saisie, ou donnée par le week-end par
+   défaut) ;
+2. son jour effectif diffère de celui de la session précédente ;
+3. le jeu ne peut pas l'enchaîner : le lancement a déjà une session de même
+   rang ou d'un rang plus haut (essais < qualification < course), ou une
+   course — sprint compris —, ou c'est une course dont Pit Box construit la
+   grille (§8.3) après une qualification.
+
+C'est ce que le Quick Drive de CM sait démarrer : rien n'est donc plus refusé
+pour sa forme, tout est découpé là où il faut. La **qualification par sortie**
+n'existe pas dans le Quick Drive : elle se court comme une qualification
+normale, et la validation le dit (`QualifyingByExitAsQualifying`).
+
+**L'heure effective.** La première session d'un lancement part à sa propre
+heure, sinon à l'heure du jour (conditions, §5.3). Une session enchaînée a une
+heure **calculée** : le départ de la précédente plus sa durée jouée, multipliée
+par l'accélération du temps ; une course en tours prend son estimation
+(`METEO§2.2`) ; une durée inconnue donne une heure inconnue. Une heure propre
+posée avant la fin calculée du lancement précédent du même jour est signalée
+(`StartBeforePreviousEnds`, une note, jamais un refus).
 
 ### 6.1 Les modèles livrés
 
-| Modèle | Lancements | Sessions |
-| --- | --- | --- |
-| Grand Prix | 1 | essais, qualification, course |
-| Grand Prix à deux qualifications | 3 | essais + qualification ; qualification ; course, grille au meilleur temps des deux (`DISC§9.2`) |
-| Grand Prix, course à part | 2 | essais + qualification ; course, grille construite par Pit Box (`DISC§9.3`) |
-| Sprint | 2 | essais + qualification + sprint ; puis course |
-| Course seule | 1 | course |
-| Endurance | 1 | essais, qualification, course longue |
-| Oval | 1 | essais, qualification par sortie, course |
+| Modèle | Sessions, avec leur jour et leur heure par défaut |
+| --- | --- |
+| Grand Prix | essais, qualification, course, enchaînés |
+| Grand Prix, trois essais | EL1 ven. 11 h 30, EL2 ven. 15 h, EL3 sam. 11 h 30, qualification sam. 15 h, course dim. 15 h |
+| Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
+| Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
+| Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
+| Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
+| Course seule | course |
+| Endurance | essais (60 min), qualification (20 min), course longue, enchaînés |
+| Oval | essais, qualification par sortie, course, enchaînés |
+
+Les jours et heures d'un modèle ne servent que **quand la saison étale son
+week-end** (§6.3) ; sinon tout s'enchaîne le jour de la course, et seuls les
+découpages imposés par le jeu demeurent. Les heures sont plausibles, pas
+historiques : aucun horaire n'est donné sans source.
+
+**Une grille peut nommer une séance précise** : « résultat de la séance X »
+(`GridRule::SessionResult`), pour un week-end qui a deux qualifications et
+deux courses. C'est ce que fait le Sprint moderne.
 
 On applique un modèle à toute la saison, puis on surcharge la manche qui diffère.
 Endurance diffère du Grand Prix par ses durées d'essais (60 min) et de
@@ -418,27 +475,30 @@ elle ; un changement du week-end de saison atteint toutes les autres.
 
 ### 6.2 Deux courses dans un week-end
 
-AC ne sait pas enchaîner deux courses dans un même démarrage. Un format à deux
-courses est donc une manche à deux lancements, et chaque lancement est un
-passage par le jeu, avec son écran de chargement et son retour au bureau. C'est
-une limite du moteur, pas un choix de Pit Box, et l'écran le dit en toutes
-lettres au moment où l'on ajoute la seconde course.
+AC ne sait pas enchaîner deux courses dans un même démarrage. Une seconde
+course commence donc d'elle-même un nouveau lancement (§6), un passage de plus
+par le jeu, avec son écran de chargement et son retour au bureau. C'est une
+limite du moteur, pas un choix de Pit Box.
 
-### 6.3 Le jour de chaque lancement
+### 6.3 Le jour de chaque session
 
-Une manche est un week-end. **Un lancement porte son jour**, en décalage par
+Une manche est un week-end. **Une session porte son jour**, en décalage par
 rapport à la date de la manche, qui est celle de la course : vendredi les
-essais, samedi la qualification, dimanche la course. Le dernier lancement
-court le jour de la manche, et chacun des précédents la veille du suivant :
-un Sprint fait son premier lancement le samedi, sa course le dimanche. Le jour
-suit le rang du lancement ; il ne se règle pas. La frise de la manche le dit
-à côté de chaque lancement quand il y en a plusieurs.
+essais, samedi la qualification, dimanche la course.
+
+**Étaler le week-end est un réglage de saison**, dans la carte « Week-end par
+défaut » : éteint, les jours et heures du modèle sont ignorés et tout
+s'enchaîne le jour de la course ; allumé, ils s'appliquent aux manches qui ne
+les surchargent pas. Une manche qui a son propre week-end porte ses jours et
+heures elle-même. Une saison d'une version antérieure dont le week-end avait
+plusieurs lancements se relit étalée : elle court comme elle courait.
 
 C'est ce qui rend littéral le « samedi sec, dimanche pluie » du modèle météo
-(`METEO§1`) : chaque lancement a sa journée. **La date complète part au jeu**
+(`METEO§1`) : chaque jour a sa journée. **La date complète part au jeu**
 avec le lancement : le soleil se place pour ce jour-là, et pas seulement
-l'habillage de l'écran. La météo réelle aussi suit le jour du lancement
-(§5.5).
+l'habillage de l'écran. La météo réelle aussi suit le jour (§5.5), et le
+tirage d'un plan est celui du jour (§13.1) : deux départs d'un même jour ont
+le même ciel.
 
 ## 7. Les engagés
 
@@ -480,8 +540,9 @@ garde ses noms tels quels (§11.5).
 
 Par session de course, une règle au choix :
 
-- résultat de la qualification du même lancement ;
+- résultat de la qualification qui la précède ;
 - meilleur temps des deux qualifications de la manche (`DISC§9.2`) ;
+- résultat d'une séance précise de la manche (« résultat de la séance X ») ;
 - classement du championnat ;
 - inverse du classement ;
 - inverse des N premiers de la course précédente — le format sprint ;
@@ -495,9 +556,10 @@ week-end, reporter les pénalités de grille (§10.2), et la règle des 107 %
 
 Ce que Pit Box fait quand il construit une grille :
 
-- **Une grille construite ne peut pas suivre une qualification du même
-  lancement** : le jeu partirait de la qualification. C'est une anomalie
-  bloquante (`GridAfterQualifying`).
+- **Une grille construite ne suit jamais une qualification dans le même
+  lancement** : le jeu partirait de la qualification. La course commence donc
+  un lancement à elle (§6) — de même sous la règle des 107 %, où c'est Pit
+  Box qui construit toute grille.
 - « Résultat de la qualification » sans qualification dans le lancement prend la
   dernière qualification de la manche (le sprint, puis la course du dimanche).
 - Une règle qui lit un résultat qui n'existe pas encore retombe sur le
@@ -792,8 +854,8 @@ Anomalies, par niveau :
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
 | `RoundOrderUndetermined` | avertissement | une règle de grille référence un résultat qui n'existe pas |
 | `NoRounds` | bloquant | aucune manche |
-| `LaunchShapeUnsupported` | bloquant | un lancement que le Quick Drive ne sait pas démarrer (§6) |
-| `GridAfterQualifying` | bloquant | une grille construite après une qualification du même lancement (§8.1) |
+| `ResultWithoutSession` | avertissement | un résultat ou une pénalité ne tombe plus sur une session de son type, après une réorganisation du week-end (§3) ; rien n'est effacé |
+| `StartBeforePreviousEnds` | information | une heure de départ posée avant la fin calculée du départ précédent du même jour (§6) |
 | `QualifyingByExitAsQualifying` | information | la qualification par sortie se court en qualification normale (§6) |
 | `PrerequisiteMissing` | avertissement | une app ou un mod que le règlement demande manque ; la règle qui en dépend n'est pas arbitrée (`DISC§7.4`) |
 | `CspTooOld` | avertissement | CSP absent ou trop ancien pour l'app Pit Box ; aucune règle de l'app n'est arbitrée (`DISC§6`) |
@@ -801,7 +863,7 @@ Anomalies, par niveau :
 | `HandmadeRulesetForPeriod` | information | un règlement fait à la main alors qu'un règlement livré correspond à la discipline et à l'année (`DISC§8`) |
 
 Les anomalies météo viennent de `validate_weather_plan` (`METEO§10`), appelée
-**une fois par lancement** et jamais une fois pour la saison : `WeatherContext`
+**une fois par lancement**, et rattachées à sa première session, et jamais une fois pour la saison : `WeatherContext`
 dépend du circuit et la frise du nombre de tours. Un plan posé au niveau de la
 saison est donc revalidé sur chaque lancement de chaque manche —
 `PlanShorterThanLaunch` change de réponse entre trois tours au Nürburgring et
@@ -810,7 +872,10 @@ vingt à Roskilde.
 ### 13.1 La graine météo
 
 Une manche qui référence un plan météo généré **stocke une graine**, et chaque
-lancement en dérive la sienne par `derive_launch_seed` (`METEO§5.5`). Sans la
+jour du week-end en dérive la sienne par `derive_launch_seed` (`METEO§5.5`),
+depuis son rang parmi les jours qui courent : deux départs d'un même jour ont
+le même ciel, et une manche convertie d'une version antérieure, où chaque
+lancement avait son jour, garde les graines qu'elle avait. Sans la
 graine, deux pilotes de la même manche ne courent pas sous la même météo ; sans
 la dérivation, le sprint et la course du même week-end tirent exactement la
 même. La validation refuse le premier cas (`UnseededGeneratedPlan`, bloquant en

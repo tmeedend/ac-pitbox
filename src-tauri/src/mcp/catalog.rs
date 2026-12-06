@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use pitbox_championship::format::{LaunchSpec, Template};
+use pitbox_championship::format::Template;
 use pitbox_championship::model::{Championship, ChampionshipState};
 use pitbox_championship::ruleset::Ruleset;
 use pitbox_championship::validate::Library;
@@ -461,7 +461,9 @@ pub fn list_rulesets(ctx: &Context, query: &RulesetQuery) -> Result<Vec<Ruleset>
 #[derive(Debug, Clone, Serialize)]
 pub struct WeekendFormat {
     pub id: Template,
-    pub launches: Vec<LaunchSpec>,
+    /// The sessions with their default day and start time, applied when the
+    /// season spreads its weekend (CHAMP§6.3).
+    pub sessions: Vec<pitbox_championship::model::Session>,
 }
 
 pub fn list_weekend_formats() -> Vec<WeekendFormat> {
@@ -469,7 +471,7 @@ pub fn list_weekend_formats() -> Vec<WeekendFormat> {
         .iter()
         .map(|t| WeekendFormat {
             id: *t,
-            launches: t.launches(),
+            sessions: t.sessions(),
         })
         .collect()
 }

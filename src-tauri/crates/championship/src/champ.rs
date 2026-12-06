@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::conditions::{ConditionOverrides, SeasonConditions, WeatherChoice};
-use crate::format::{LaunchSpec, SessionKind, Template};
-use crate::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings};
+use crate::format::{SessionKind, Template};
+use crate::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings, Session};
 
 #[derive(Debug, Deserialize)]
 struct ChampFile {
@@ -310,8 +310,9 @@ fn season_conditions(read: &[ReadRound], rules: &Rules, side: &Sidecar) -> Seaso
     }
 }
 
-/// CM's rules: no practice or no qualifying minutes, no such session.
-fn format_of(rules: &Rules) -> Vec<LaunchSpec> {
+/// CM's rules: no practice or no qualifying minutes, no such session — all
+/// chained on the race's day, one launch (CHAMP§11).
+fn format_of(rules: &Rules) -> Vec<Session> {
     let mut sessions = Vec::new();
     if rules.practice > 0 {
         sessions.push(SessionKind::Practice);
@@ -321,18 +322,9 @@ fn format_of(rules: &Rules) -> Vec<LaunchSpec> {
     }
     sessions.push(SessionKind::Race);
     if sessions.len() == 3 {
-        return Template::GrandPrix.launches();
+        return Template::GrandPrix.chained();
     }
-    vec![LaunchSpec {
-        sessions: sessions
-            .into_iter()
-            .map(|kind| crate::model::Session {
-                kind,
-                duration: None,
-                grid: None,
-            })
-            .collect(),
-    }]
+    sessions.into_iter().map(|kind| Session::new(kind, None)).collect()
 }
 
 /// What a round says beyond the season's.
@@ -350,7 +342,7 @@ fn overrides_of(r: &ReadRound, season: &SeasonConditions) -> ConditionOverrides 
 fn rounds_of(
     read: &[ReadRound],
     season: &SeasonConditions,
-    format: &[LaunchSpec],
+    format: &[Session],
     new_id: &mut dyn FnMut() -> String,
     new_seed: &mut dyn FnMut() -> u64,
 ) -> Vec<Round> {
@@ -366,7 +358,8 @@ fn rounds_of(
             weather_seed: new_seed(),
             real_weather: None,
             format_overridden: false,
-            launches: format.iter().map(|l| l.to_launch()).collect(),
+            days: Default::default(),
+            sessions: format.to_vec(),
         })
         .collect()
 }
@@ -665,11 +658,7 @@ mod tests {
             i.championship.name, "Season of a test",
             "the name inside, not the file's"
         );
-        let kinds: Vec<SessionKind> = i.championship.settings.format[0]
-            .sessions
-            .iter()
-            .map(|s| s.kind)
-            .collect();
+        let kinds: Vec<SessionKind> = i.championship.settings.format.iter().map(|s| s.kind).collect();
         assert_eq!(
             kinds,
             [SessionKind::Practice, SessionKind::Qualifying, SessionKind::Race]

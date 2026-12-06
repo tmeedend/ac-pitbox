@@ -162,7 +162,7 @@ mod tests {
         assert_eq!(c.name, "A season");
         assert_eq!(c.state, pitbox_championship::model::ChampionshipState::Draft);
         assert_eq!(c.rounds.len(), 1);
-        let kinds: Vec<_> = c.settings.format[0].sessions.iter().map(|s| s.kind).collect();
+        let kinds: Vec<_> = c.settings.format.iter().map(|s| s.kind).collect();
         assert_eq!(kinds.len(), 2, "no practice minutes, no practice: {kinds:?}");
         let r = super::super::ruleset_of(&conn, &c.ruleset_id);
         assert_eq!(r.points, vec![9, 6, 4, 3, 2, 1, 0], "kept with its trailing zero");

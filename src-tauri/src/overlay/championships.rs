@@ -7,10 +7,10 @@
 
 use chrono::Datelike;
 use pitbox_championship::model::{
-    Championship, ChampionshipState, Entry, Launch, Penalty, PenaltyKind, PenaltySource, ResultLine, Round, Session,
-    Team,
+    Championship, ChampionshipState, Entry, Penalty, PenaltyKind, PenaltySource, ResultLine, Round, Session, Team,
 };
 use pitbox_championship::ruleset::Ruleset;
+use pitbox_championship::weekend::LegacyLaunch;
 use rusqlite::OptionalExtension;
 
 use super::*;
@@ -217,7 +217,7 @@ pub fn load_championship(conn: &Connection, id: &str) -> rusqlite::Result<Option
 fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Round>> {
     let mut stmt = conn.prepare(
         "SELECT id, track_id, track_layout, date, name, overrides, weather_seed, format_overridden,
-                real_weather, date_note
+                real_weather, date_note, days
          FROM championship_round WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -234,46 +234,129 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             real_weather: r
                 .get::<_, Option<String>>(8)?
                 .and_then(|raw| parse::<Option<_>>(&raw, "round real weather")),
-            launches: Vec::new(),
+            days: parse(&r.get::<_, String>(10)?, "round day overrides"),
+            sessions: Vec::new(),
         })
     })?;
     let mut rounds: Vec<Round> = rows.collect::<rusqlite::Result<_>>()?;
     for round in &mut rounds {
-        round.launches = load_launches(conn, &round.id)?;
+        if has_legacy_sessions(conn, &round.id)? {
+            let (sessions, days) = pitbox_championship::weekend::flatten(&load_legacy_launches(conn, &round.id)?);
+            round.sessions = sessions;
+            round.days = days;
+        } else {
+            round.sessions = load_sessions(conn, &round.id)?;
+        }
     }
     Ok(rounds)
 }
 
-fn load_launches(conn: &Connection, round: &str) -> rusqlite::Result<Vec<Launch>> {
+/// A session row: kind, length, grid, then day and start when they exist.
+fn session_row(r: &rusqlite::Row) -> rusqlite::Result<Session> {
+    let kind: String = r.get(0)?;
+    Ok(Session {
+        kind: serde_json::from_value(serde_json::Value::String(kind)).map_err(sql_err)?,
+        duration: r.get::<_, Option<i64>>(1)?.map(|d| d.max(0) as u32),
+        grid: r
+            .get::<_, Option<String>>(2)?
+            .and_then(|g| serde_json::from_str(&g).ok()),
+        day: r
+            .get::<_, Option<i64>>(3)?
+            .map(|d| d.clamp(i64::from(i32::MIN), 0) as i32),
+        start_hours: r.get::<_, Option<f64>>(4)?.map(|h| h as f32),
+    })
+}
+
+fn load_sessions(conn: &Connection, round: &str) -> rusqlite::Result<Vec<Session>> {
+    let mut stmt = conn.prepare(
+        "SELECT kind, duration, grid, day, start_hours FROM championship_session
+         WHERE round_id = ?1 ORDER BY round_rank",
+    )?;
+    let rows = stmt.query_map([round], session_row)?;
+    rows.collect()
+}
+
+/// Whether the round is still stored launch by launch, by an earlier version.
+fn has_legacy_sessions(conn: &Connection, round: &str) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM championship_session WHERE round_id = ?1 AND round_rank IS NULL)",
+        [round],
+        |r| r.get(0),
+    )
+}
+
+/// The launches of a round as an earlier version stored them (CHAMP§3).
+fn load_legacy_launches(conn: &Connection, round: &str) -> rusqlite::Result<Vec<LegacyLaunch>> {
     let mut stmt = conn.prepare("SELECT rank, overrides FROM championship_launch WHERE round_id = ?1 ORDER BY rank")?;
     let heads: Vec<(i64, String)> = stmt
         .query_map([round], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     let mut sessions = conn.prepare(
-        "SELECT kind, duration, grid FROM championship_session
+        "SELECT kind, duration, grid, NULL, NULL FROM championship_session
          WHERE round_id = ?1 AND launch_rank = ?2 ORDER BY rank",
     )?;
     heads
         .into_iter()
         .map(|(rank, overrides)| {
             let list = sessions
-                .query_map(params![round, rank], |r| {
-                    let kind: String = r.get(0)?;
-                    Ok(Session {
-                        kind: serde_json::from_value(serde_json::Value::String(kind)).map_err(sql_err)?,
-                        duration: r.get::<_, Option<i64>>(1)?.map(|d| d.max(0) as u32),
-                        grid: r
-                            .get::<_, Option<String>>(2)?
-                            .and_then(|g| serde_json::from_str(&g).ok()),
-                    })
-                })?
+                .query_map(params![round, rank], session_row)?
                 .collect::<rusqlite::Result<_>>()?;
-            Ok(Launch {
+            Ok(LegacyLaunch {
                 overrides: parse(&overrides, "launch overrides"),
                 sessions: list,
             })
         })
         .collect()
+}
+
+/// Results, penalties and launch journals of an earlier version named a
+/// session by its launch and its place in it; they now name it by its rank in
+/// the round (CHAMP§3). Converted once, while the rounds are still stored
+/// launch by launch: a round is only stored otherwise once saved, which
+/// cannot come before this runs at startup.
+pub(super) fn migrate_session_ranks(conn: &Connection) -> rusqlite::Result<()> {
+    for table in ["championship_result", "championship_penalty"] {
+        conn.execute(
+            &format!(
+                "UPDATE {table} SET round_session = session_rank + (
+                     SELECT count(*) FROM championship_session s
+                     WHERE s.round_id = {table}.round_id AND s.launch_rank < {table}.launch_rank
+                       AND s.round_rank IS NULL)
+                 WHERE round_session IS NULL"
+            ),
+            [],
+        )?;
+    }
+    let mut stmt =
+        conn.prepare("SELECT id, detail FROM launch_log WHERE detail LIKE '%\"championship_id\"%' AND detail NOT LIKE '%\"in_round\"%'")?;
+    let old: Vec<(i64, String)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (id, raw) in old {
+        let Ok(mut detail) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let round = detail["round_id"].as_str().unwrap_or_default().to_string();
+        let launch = detail["launch"].as_u64().unwrap_or(0) as i64;
+        let before: i64 = conn.query_row(
+            "SELECT count(*) FROM championship_session WHERE round_id = ?1 AND launch_rank < ?2 AND round_rank IS NULL",
+            params![round, launch],
+            |r| r.get(0),
+        )?;
+        if let Some(list) = detail["sessions"].as_array_mut() {
+            for pair in list.iter_mut() {
+                if let Some(rank) = pair.get(1).and_then(serde_json::Value::as_i64) {
+                    pair[1] = serde_json::json!(rank + before);
+                }
+            }
+        }
+        detail["in_round"] = serde_json::json!(true);
+        conn.execute(
+            "UPDATE launch_log SET detail = ?2 WHERE id = ?1",
+            params![id, detail.to_string()],
+        )?;
+    }
+    Ok(())
 }
 
 fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Entry>> {
@@ -385,8 +468,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
 fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO championship_round (id, championship_id, rank, track_id, track_layout, date, name,
-             overrides, weather_seed, format_overridden, real_weather, date_note)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+             overrides, weather_seed, format_overridden, real_weather, date_note, days)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             r.id,
             championship,
@@ -400,28 +483,30 @@ fn save_round(conn: &Connection, championship: &str, rank: usize, r: &Round) -> 
             r.format_overridden,
             r.real_weather.as_ref().map(json),
             r.date_note,
+            json(&r.days),
         ],
     )?;
-    for (li, l) in r.launches.iter().enumerate() {
+    // The weekend as sessions (CHAMP§3): `launch_rank` stays 0 and `rank` is
+    // the rank in the round, the launches being deduced. What an earlier
+    // version stored launch by launch goes with the round's former rows.
+    conn.execute("DELETE FROM championship_launch WHERE round_id = ?1", [&r.id])?;
+    conn.execute("DELETE FROM championship_session WHERE round_id = ?1", [&r.id])?;
+    for (rank, s) in r.sessions.iter().enumerate() {
+        let kind = serde_json::to_value(s.kind).map_err(sql_err)?;
         conn.execute(
-            "INSERT INTO championship_launch (round_id, rank, overrides) VALUES (?1, ?2, ?3)",
-            params![r.id, li as i64, json(&l.overrides)],
+            "INSERT INTO championship_session (round_id, launch_rank, rank, round_rank, kind, duration, grid,
+                 day, start_hours)
+             VALUES (?1, 0, ?2, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                r.id,
+                rank as i64,
+                kind.as_str().unwrap_or_default(),
+                s.duration,
+                s.grid.as_ref().map(json),
+                s.day,
+                s.start_hours.map(f64::from),
+            ],
         )?;
-        for (si, s) in l.sessions.iter().enumerate() {
-            let kind = serde_json::to_value(s.kind).map_err(sql_err)?;
-            conn.execute(
-                "INSERT INTO championship_session (round_id, launch_rank, rank, kind, duration, grid)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![
-                    r.id,
-                    li as i64,
-                    si as i64,
-                    kind.as_str().unwrap_or_default(),
-                    s.duration,
-                    s.grid.as_ref().map(json),
-                ],
-            )?;
-        }
     }
     Ok(())
 }
@@ -480,49 +565,50 @@ pub struct StoredResult {
 
 pub fn list_championship_results(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<StoredResult>> {
     let mut stmt = conn.prepare(
-        "SELECT id, round_id, launch_rank, session_rank, kind, entry_id, position, laps, best_lap_ms,
+        "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
                 total_ms, dnf, session_id, launch_seed, recorded_at
          FROM championship_result WHERE championship_id = ?1
-         ORDER BY round_id, launch_rank, session_rank, position",
+         ORDER BY round_id, round_session, position",
     )?;
     let rows = stmt.query_map([championship], |r| {
-        let kind: String = r.get(4)?;
+        let kind: String = r.get(3)?;
         Ok(StoredResult {
             id: r.get(0)?,
             line: ResultLine {
                 round_id: r.get(1)?,
-                launch: r.get::<_, i64>(2)? as usize,
-                session: r.get::<_, i64>(3)? as usize,
+                session: r.get::<_, i64>(2)? as usize,
                 kind: serde_json::from_value(serde_json::Value::String(kind)).map_err(sql_err)?,
-                entry_id: r.get(5)?,
-                position: r.get::<_, i64>(6)? as u32,
-                laps: r.get::<_, i64>(7)? as u32,
-                best_lap_ms: r.get::<_, Option<i64>>(8)?.map(|v| v as u32),
-                total_ms: r.get::<_, i64>(9)?.max(0) as u64,
-                dnf: r.get(10)?,
+                entry_id: r.get(4)?,
+                position: r.get::<_, i64>(5)? as u32,
+                laps: r.get::<_, i64>(6)? as u32,
+                best_lap_ms: r.get::<_, Option<i64>>(7)?.map(|v| v as u32),
+                total_ms: r.get::<_, i64>(8)?.max(0) as u64,
+                dnf: r.get(9)?,
             },
-            session_id: r.get(11)?,
-            launch_seed: r.get(12)?,
-            recorded_at: r.get(13)?,
+            session_id: r.get(10)?,
+            launch_seed: r.get(11)?,
+            recorded_at: r.get(12)?,
         })
     })?;
     rows.collect()
 }
 
 /// Records the sessions of one launch, replacing what a previous run of the
-/// same launch left: a launch run again is its new result, not a second one.
+/// same sessions left: a launch run again is its new result, not a second one.
 pub fn replace_launch_results(
     conn: &Connection,
     championship: &str,
     round_id: &str,
-    launch: usize,
+    sessions: &[usize],
     results: &[StoredResult],
 ) -> rusqlite::Result<()> {
     in_savepoint(conn, || {
-        conn.execute(
-            "DELETE FROM championship_result WHERE championship_id = ?1 AND round_id = ?2 AND launch_rank = ?3",
-            params![championship, round_id, launch as i64],
-        )?;
+        for rank in sessions {
+            conn.execute(
+                "DELETE FROM championship_result WHERE championship_id = ?1 AND round_id = ?2 AND round_session = ?3",
+                params![championship, round_id, *rank as i64],
+            )?;
+        }
         for s in results {
             insert_result(conn, championship, s)?;
         }
@@ -533,14 +619,14 @@ pub fn replace_launch_results(
 fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rusqlite::Result<()> {
     let kind = serde_json::to_value(s.line.kind).map_err(sql_err)?;
     conn.execute(
-        "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank, kind,
-             entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed, recorded_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+        "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
+             round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
+             recorded_at)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             s.id,
             championship,
             s.line.round_id,
-            s.line.launch as i64,
             s.line.session as i64,
             kind.as_str().unwrap_or_default(),
             s.line.entry_id,
@@ -573,20 +659,19 @@ pub fn insert_championship_results(
 
 pub fn list_championship_penalties(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Penalty>> {
     let mut stmt = conn.prepare(
-        "SELECT id, entry_id, round_id, launch_rank, session_rank, kind, reason, source
+        "SELECT id, entry_id, round_id, round_session, kind, reason, source
          FROM championship_penalty WHERE championship_id = ?1 ORDER BY created_at",
     )?;
     let rows = stmt.query_map([championship], |r| {
-        let kind: String = r.get(5)?;
-        let source: String = r.get(7)?;
+        let kind: String = r.get(4)?;
+        let source: String = r.get(6)?;
         Ok(Penalty {
             id: r.get(0)?,
             entry_id: r.get(1)?,
             round_id: r.get(2)?,
-            launch: r.get::<_, i64>(3)? as usize,
-            session: r.get::<_, i64>(4)? as usize,
+            session: r.get::<_, i64>(3)? as usize,
             kind: serde_json::from_str::<PenaltyKind>(&kind).map_err(sql_err)?,
-            reason: r.get(6)?,
+            reason: r.get(5)?,
             source: if source == "auto" {
                 PenaltySource::Auto
             } else {
@@ -609,14 +694,13 @@ pub fn insert_championship_penalty(
     };
     conn.execute(
         "INSERT OR REPLACE INTO championship_penalty (id, championship_id, entry_id, round_id, launch_rank,
-             session_rank, kind, reason, source, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+             session_rank, round_session, kind, reason, source, created_at)
+         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5, ?6, ?7, ?8, ?9)",
         params![
             p.id,
             championship,
             p.entry_id,
             p.round_id,
-            p.launch as i64,
             p.session as i64,
             json(&p.kind),
             p.reason,
@@ -728,12 +812,15 @@ mod tests {
     use pitbox_championship::model::HandField;
 
     fn season() -> Championship {
-        let mut launches: Vec<Launch> = Template::Sprint.launches().iter().map(|l| l.to_launch()).collect();
-        launches[1].sessions[0].grid = Some(GridRule::ReverseTopOfPreviousRace { n: 8 });
-        launches[1].overrides.weather = Some(WeatherChoice::Plan {
-            id: "wp-1".into(),
-            name: "Rain".into(),
-        });
+        let mut sessions = Template::Sprint.sessions();
+        sessions[3].grid = Some(GridRule::ReverseTopOfPreviousRace { n: 8 });
+        let rain = ConditionOverrides {
+            weather: Some(WeatherChoice::Plan {
+                id: "wp-1".into(),
+                name: "Rain".into(),
+            }),
+            ..Default::default()
+        };
         Championship {
             id: "c1".into(),
             name: "Season".into(),
@@ -760,7 +847,8 @@ mod tests {
                 weather_seed: u64::MAX - 3,
                 real_weather: None,
                 format_overridden: true,
-                launches,
+                days: [(0, rain)].into(),
+                sessions,
             }],
             entries: vec![Entry {
                 id: "e1".into(),
@@ -795,7 +883,7 @@ mod tests {
         save_championship(&conn, &c, "t2").unwrap();
         let back = load_championship(&conn, "c1").unwrap().unwrap();
         assert_eq!(back.rounds.len(), 1, "replaced, not added");
-        assert_eq!(back.rounds[0].launches[0].sessions.len(), 3);
+        assert_eq!(back.rounds[0].sessions.len(), 4);
         let list = list_championships(&conn).unwrap();
         assert_eq!((list[0].rounds, list[0].entries), (1, 1));
         delete_championship(&conn, "c1").unwrap();
@@ -890,7 +978,6 @@ mod tests {
             id: format!("res{pos}"),
             line: ResultLine {
                 round_id: "r1".into(),
-                launch: 0,
                 session: 2,
                 kind: SessionKind::SprintRace,
                 entry_id: "e1".into(),
@@ -904,8 +991,8 @@ mod tests {
             launch_seed: Some("18446744073709551000".into()),
             recorded_at: "t".into(),
         };
-        replace_launch_results(&conn, "c1", "r1", 0, &[line(2)]).unwrap();
-        replace_launch_results(&conn, "c1", "r1", 0, &[line(1)]).unwrap();
+        replace_launch_results(&conn, "c1", "r1", &[0, 1, 2], &[line(2)]).unwrap();
+        replace_launch_results(&conn, "c1", "r1", &[0, 1, 2], &[line(1)]).unwrap();
         let got = list_championship_results(&conn, "c1").unwrap();
         assert_eq!(got.len(), 1, "the second run replaced the first");
         assert_eq!(got[0], line(1));
@@ -913,7 +1000,6 @@ mod tests {
             id: "p1".into(),
             entry_id: "e1".into(),
             round_id: "r1".into(),
-            launch: 0,
             session: 2,
             kind: PenaltyKind::TimeAdded { seconds: 5 },
             reason: "track limits".into(),
@@ -921,5 +1007,103 @@ mod tests {
         };
         insert_championship_penalty(&conn, "c1", &p, "t").unwrap();
         assert_eq!(list_championship_penalties(&conn, "c1").unwrap(), vec![p]);
+    }
+    /// CHAMP§3: a base an earlier version wrote — rounds stored launch by
+    /// launch, results, penalties and launch journals naming a session by its
+    /// launch and its place in it — reads as sessions that deduce the same
+    /// launches, on the same days and at the same hours, with the day's
+    /// weather where the launch had its own, every result, penalty and
+    /// journal on the same session; opened again, nothing moves twice.
+    #[test]
+    fn an_older_base_reads_as_the_same_weekend() {
+        let base = crate::testutil::temp_dir("champ-legacy");
+        let path = base.join("overlay.sqlite");
+        let conn = open(&path).unwrap();
+        let mut c = season();
+        c.rounds[0].sessions = Template::Sprint.chained();
+        c.rounds[0].days.clear();
+        save_championship(&conn, &c, "t").unwrap();
+        // As an earlier version stored it: a Sprint weekend in two launches,
+        // the race's with its own start and weather; a result, a penalty and
+        // a journal on the race, session 0 of launch 1.
+        conn.execute_batch(
+            r#"DELETE FROM championship_session;
+               INSERT INTO championship_launch (round_id, rank, overrides) VALUES
+                 ('r1', 0, '{}'),
+                 ('r1', 1, '{"time_hours":15.5,"weather":{"type":"plan","id":"wp-1","name":"Rain"}}');
+               INSERT INTO championship_session (round_id, launch_rank, rank, kind, duration, grid) VALUES
+                 ('r1', 0, 0, 'practice', NULL, NULL),
+                 ('r1', 0, 1, 'qualifying', NULL, NULL),
+                 ('r1', 0, 2, 'sprint_race', 8, NULL),
+                 ('r1', 1, 0, 'race', NULL, '{"type":"reverse_standings"}');
+               INSERT INTO championship_result (id, championship_id, round_id, launch_rank, session_rank, kind,
+                 entry_id, position, recorded_at)
+                 VALUES ('res1', 'c1', 'r1', 1, 0, 'race', 'e1', 1, 't');
+               INSERT INTO championship_penalty (id, championship_id, entry_id, round_id, launch_rank, session_rank,
+                 kind, created_at)
+                 VALUES ('pen1', 'c1', 'e1', 'r1', 1, 0, '{"type":"disqualified"}', 't');
+               INSERT INTO launch_log (kind, started_at, detail) VALUES ('championship', 1,
+                 '{"championship_id":"c1","round_id":"r1","launch":1,"entries":["e1"],"sessions":[["race",0]]}');
+               UPDATE championship_result SET round_session = NULL;
+               UPDATE championship_penalty SET round_session = NULL;"#,
+        )
+        .unwrap();
+        drop(conn);
+        for pass in ["first opening", "second opening"] {
+            let conn = open(&path).unwrap();
+            let back = load_championship(&conn, "c1").unwrap().unwrap();
+            let round = &back.rounds[0];
+            let launches = round.launches(&back.settings);
+            let shape: Vec<(Vec<usize>, i32, Option<f32>)> = launches
+                .iter()
+                .map(|l| (l.sessions.clone(), l.day, l.start_hours))
+                .collect();
+            assert_eq!(
+                shape,
+                vec![(vec![0, 1, 2], -1, None), (vec![3], 0, Some(15.5))],
+                "{pass}: the same two launches, a day apart, the race at its own hour"
+            );
+            assert_eq!(
+                round.conditions_of(&back.settings, &launches[1]).weather.value,
+                WeatherChoice::Plan {
+                    id: "wp-1".into(),
+                    name: "Rain".into()
+                },
+                "{pass}: the launch's weather is its day's"
+            );
+            assert_eq!(
+                round.conditions_of(&back.settings, &launches[0]).time_hours.value,
+                back.settings.conditions.time_hours,
+                "{pass}: the first launch at the season's hour, as before"
+            );
+            assert_eq!(round.sessions[2].duration, Some(8), "{pass}: lengths kept");
+            assert_eq!(
+                round.sessions[3].grid,
+                Some(GridRule::ReverseStandings),
+                "{pass}: grids kept"
+            );
+            let results = list_championship_results(&conn, "c1").unwrap();
+            assert_eq!(results[0].line.session, 3, "{pass}: the result on the race");
+            let penalties = list_championship_penalties(&conn, "c1").unwrap();
+            assert_eq!(penalties[0].session, 3, "{pass}: the penalty on the race");
+            let detail: String = conn
+                .query_row("SELECT detail FROM launch_log", [], |r| r.get(0))
+                .unwrap();
+            let detail: crate::championship::launch::LaunchDetail = serde_json::from_str(&detail).unwrap();
+            assert_eq!(
+                (detail.sessions, detail.in_round),
+                (vec![(SessionKind::Race, 3)], true),
+                "{pass}: the journal names the race by its rank in the round"
+            );
+        }
+        // Saved, the round is stored as sessions and reads the same.
+        let conn = open(&path).unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        save_championship(&conn, &back, "t2").unwrap();
+        assert_eq!(load_championship(&conn, "c1").unwrap().unwrap(), back, "saved as read");
+        let legacy: i64 = conn
+            .query_row("SELECT COUNT(*) FROM championship_launch", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(legacy, 0, "the former launch rows go with the round's next save");
     }
 }

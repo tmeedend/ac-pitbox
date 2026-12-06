@@ -4,9 +4,11 @@
 
 use super::prelude::*;
 use crate::championship::{self, generator, import, launch, library::AppLibrary, ChampionshipView, ListItem};
-use pitbox_championship::format::{LaunchSpec, Template};
+use pitbox_championship::format::Template;
 use pitbox_championship::hierarchy::{self, Gap};
-use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, ResultLine, SeasonSettings, Team};
+use pitbox_championship::model::{
+    Championship, ChampionshipState, Entry, Penalty, ResultLine, SeasonSettings, Session, Team,
+};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::Ruleset;
 
@@ -281,13 +283,14 @@ pub async fn championship_real_weather(
 }
 
 /// The session one launch of a round sends to the game, laid on the session
-/// screen's own settings (`base`). Refused while validation blocks the round.
+/// screen's own settings (`base`). The launch is named by its first session,
+/// its rank in the round (CHAMP§6). Refused while validation blocks the round.
 #[tauri::command]
 pub async fn championship_launch_setup(
     app: AppHandle,
     championship_id: String,
     round_id: String,
-    launch: usize,
+    first: usize,
     base: serde_json::Value,
 ) -> Result<LaunchSetup, String> {
     let config_dir = super::weather::config_dir(&app)?;
@@ -309,11 +312,10 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        let (setup, detail) =
-            launch::build_setup(&champ, &results, &penalties, &ruleset, round, launch, base, &|id| {
-                let ac = cfg.ac_install_path.as_deref()?;
-                crate::weather::plans::find_plan(&config_dir, ac, id)
-            })?;
+        let (setup, detail) = launch::build_setup(&champ, &results, &penalties, &ruleset, round, first, base, &|id| {
+            let ac = cfg.ac_install_path.as_deref()?;
+            crate::weather::plans::find_plan(&config_dir, ac, id)
+        })?;
         if champ.state == ChampionshipState::Draft {
             crate::overlay::set_championship_state(conn, &champ.id, ChampionshipState::Active, &championship::now())
                 .map_err(db_err)?;
@@ -366,10 +368,16 @@ pub fn championship_spread(championship: Championship, gap: Gap) -> Spread {
     Spread { entries, overwritten }
 }
 
-/// The launches of a shipped weekend model (CHAMP§6.1).
+/// The sessions of a shipped weekend model (CHAMP§6.1): with its days and
+/// times when the season spreads its weekend, all chained on race day when
+/// it does not (CHAMP§6.3).
 #[tauri::command]
-pub fn championship_template(template: Template) -> Vec<LaunchSpec> {
-    template.launches()
+pub fn championship_template(template: Template, spread: bool) -> Vec<Session> {
+    if spread {
+        template.sessions()
+    } else {
+        template.chained()
+    }
 }
 
 /// The game has closed, or Pit Box starts: the referee's journal is filed

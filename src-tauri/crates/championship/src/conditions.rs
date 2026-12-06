@@ -1,5 +1,5 @@
 //! Season settings and round overrides (CHAMP§5.3): a round inherits every
-//! condition of the season and may override it; a launch may override its
+//! condition of the season and may override it; a day of its weekend may override its
 //! round's. Every value read says where it came from — that line under each
 //! field is what makes the screen readable.
 
@@ -100,7 +100,7 @@ impl SeasonConditions {
     }
 }
 
-/// What a round or a launch changes. Absent = inherited.
+/// What a round or a day of its weekend changes. Absent = inherited.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConditionOverrides {
@@ -148,7 +148,7 @@ impl ConditionOverrides {
 pub enum Origin {
     Season,
     Round,
-    Launch,
+    Day,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -157,7 +157,7 @@ pub struct Sourced<T> {
     pub from: Origin,
 }
 
-/// Every condition of one launch, resolved.
+/// Every condition of one day of a weekend, resolved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Resolved {
     pub practice_min: Sourced<u32>,
@@ -177,11 +177,11 @@ pub struct Resolved {
     pub tyre_blankets: Sourced<Option<bool>>,
 }
 
-fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T> {
-    match (launch, round) {
+fn pick<T: Clone>(season: T, round: Option<&T>, day: Option<&T>) -> Sourced<T> {
+    match (day, round) {
         (Some(v), _) => Sourced {
             value: v.clone(),
-            from: Origin::Launch,
+            from: Origin::Day,
         },
         (None, Some(v)) => Sourced {
             value: v.clone(),
@@ -194,42 +194,42 @@ fn pick<T: Clone>(season: T, round: Option<&T>, launch: Option<&T>) -> Sourced<T
     }
 }
 
-/// Season, then round, then launch: the nearest override wins.
-pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, launch: &ConditionOverrides) -> Resolved {
+/// Season, then round, then day: the nearest override wins (CHAMP§5.3).
+pub fn resolve(season: &SeasonConditions, round: &ConditionOverrides, day: &ConditionOverrides) -> Resolved {
     // An optional season value overridden below becomes `Some`.
-    fn opt<T: Clone>(season: &Option<T>, round: &Option<T>, launch: &Option<T>) -> Sourced<Option<T>> {
+    fn opt<T: Clone>(season: &Option<T>, round: &Option<T>, day: &Option<T>) -> Sourced<Option<T>> {
         let r = round.as_ref().map(|v| Some(v.clone()));
-        let l = launch.as_ref().map(|v| Some(v.clone()));
+        let l = day.as_ref().map(|v| Some(v.clone()));
         pick(season.clone(), r.as_ref(), l.as_ref())
     }
     Resolved {
         practice_min: pick(
             season.practice_min,
             round.practice_min.as_ref(),
-            launch.practice_min.as_ref(),
+            day.practice_min.as_ref(),
         ),
         qualifying_min: pick(
             season.qualifying_min,
             round.qualifying_min.as_ref(),
-            launch.qualifying_min.as_ref(),
+            day.qualifying_min.as_ref(),
         ),
-        race_laps: pick(season.race_laps, round.race_laps.as_ref(), launch.race_laps.as_ref()),
-        weather: pick(season.weather.clone(), round.weather.as_ref(), launch.weather.as_ref()),
-        time_hours: pick(season.time_hours, round.time_hours.as_ref(), launch.time_hours.as_ref()),
-        ambient_c: opt(&season.ambient_c, &round.ambient_c, &launch.ambient_c),
-        road_c: opt(&season.road_c, &round.road_c, &launch.road_c),
-        track_state: opt(&season.track_state, &round.track_state, &launch.track_state),
-        time_multiplier: opt(&season.time_multiplier, &round.time_multiplier, &launch.time_multiplier),
-        weather_minutes: opt(&season.weather_minutes, &round.weather_minutes, &launch.weather_minutes),
+        race_laps: pick(season.race_laps, round.race_laps.as_ref(), day.race_laps.as_ref()),
+        weather: pick(season.weather.clone(), round.weather.as_ref(), day.weather.as_ref()),
+        time_hours: pick(season.time_hours, round.time_hours.as_ref(), day.time_hours.as_ref()),
+        ambient_c: opt(&season.ambient_c, &round.ambient_c, &day.ambient_c),
+        road_c: opt(&season.road_c, &round.road_c, &day.road_c),
+        track_state: opt(&season.track_state, &round.track_state, &day.track_state),
+        time_multiplier: opt(&season.time_multiplier, &round.time_multiplier, &day.time_multiplier),
+        weather_minutes: opt(&season.weather_minutes, &round.weather_minutes, &day.weather_minutes),
         wear_follows_time: opt(
             &season.wear_follows_time,
             &round.wear_follows_time,
-            &launch.wear_follows_time,
+            &day.wear_follows_time,
         ),
-        damage: opt(&season.damage, &round.damage, &launch.damage),
-        fuel_rate: opt(&season.fuel_rate, &round.fuel_rate, &launch.fuel_rate),
-        tyre_wear: opt(&season.tyre_wear, &round.tyre_wear, &launch.tyre_wear),
-        tyre_blankets: opt(&season.tyre_blankets, &round.tyre_blankets, &launch.tyre_blankets),
+        damage: opt(&season.damage, &round.damage, &day.damage),
+        fuel_rate: opt(&season.fuel_rate, &round.fuel_rate, &day.fuel_rate),
+        tyre_wear: opt(&season.tyre_wear, &round.tyre_wear, &day.tyre_wear),
+        tyre_blankets: opt(&season.tyre_blankets, &round.tyre_blankets, &day.tyre_blankets),
     }
 }
 
@@ -290,7 +290,7 @@ mod tests {
         };
         let r = resolve(&season, &round, &launch);
         assert_eq!(r.time_hours.value, 9.0, "the launch's");
-        assert_eq!(r.time_hours.from, Origin::Launch);
+        assert_eq!(r.time_hours.from, Origin::Day);
         assert_eq!(r.race_laps.value, 20, "the round's");
         assert_eq!(r.race_laps.from, Origin::Round);
         assert_eq!(r.qualifying_min.from, Origin::Season, "inherited");
@@ -338,7 +338,7 @@ mod tests {
         let l = resolve(&season, &round, &launch);
         assert_eq!(
             (l.weather_minutes.value, l.weather_minutes.from),
-            (Some(25), Origin::Launch)
+            (Some(25), Origin::Day)
         );
         assert!(
             !serde_json::to_string(&ConditionOverrides::default())
@@ -371,7 +371,7 @@ mod tests {
         let l = resolve(&season, &round, &launch);
         assert_eq!(
             (l.wear_follows_time.value, l.wear_follows_time.from),
-            (Some(false), Origin::Launch)
+            (Some(false), Origin::Day)
         );
     }
 
@@ -403,7 +403,7 @@ mod tests {
         );
         assert_eq!(
             (r.tyre_blankets.value, r.tyre_blankets.from),
-            (Some(false), Origin::Launch),
+            (Some(false), Origin::Day),
             "the launch's"
         );
         assert_eq!(

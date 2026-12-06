@@ -79,7 +79,6 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
             };
             out.push(ResultLine {
                 round_id: detail.round_id.clone(),
-                launch: detail.launch,
                 session,
                 kind,
                 entry_id: entry_id.clone(),
@@ -97,10 +96,13 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
 /// Every launch of every round has a result: the season is over.
 pub fn season_complete(champ: &Championship, results: &[ResultLine]) -> bool {
     !champ.rounds.is_empty()
-        && champ
-            .rounds
-            .iter()
-            .all(|r| (0..r.launches.len()).all(|l| results.iter().any(|x| x.round_id == r.id && x.launch == l)))
+        && champ.rounds.iter().all(|r| {
+            r.launches(&champ.settings).iter().all(|l| {
+                results
+                    .iter()
+                    .any(|x| x.round_id == r.id && l.position_of(x.session).is_some())
+            })
+        })
 }
 
 /// The seed the launch's weather was drawn from, as the journal kept it
@@ -144,7 +146,7 @@ pub fn record(
         log::warn!("championship: launch {} brought no line back", launch.id);
         return Ok(());
     }
-    overlay::replace_launch_results(conn, &champ.id, &detail.round_id, detail.launch, &stored)
+    overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
         .map_err(|e| e.to_string())?;
     let all: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
         .map_err(|e| e.to_string())?
@@ -232,9 +234,9 @@ mod tests {
         let detail = LaunchDetail {
             championship_id: "c".into(),
             round_id: "r1".into(),
-            launch: 0,
             entries: vec!["me".into(), "x".into(), "y".into()],
             sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
+            in_round: true,
         };
         // The game wrote Ana first among the AI, under her own name.
         let game = |name: &str, car: &str, skin: &str| GameEntry {

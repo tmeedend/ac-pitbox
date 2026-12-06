@@ -44,14 +44,25 @@ pub fn championship(raw: &Value) -> Vec<&'static str> {
     for r in rounds {
         note(&mut set, &r["overrides"]);
     }
-    let launches = settings["format"]
+    // Sessions, and the former shape's launches of sessions; the overrides of
+    // a day, and those of a former launch.
+    let lists = settings["format"]
         .as_array()
         .into_iter()
+        .chain(rounds.iter().filter_map(|r| r["sessions"].as_array()))
         .chain(rounds.iter().filter_map(|r| r["launches"].as_array()))
         .flatten();
-    for l in launches {
-        note(&mut set, &l["overrides"]);
-        for s in l["sessions"].as_array().into_iter().flatten() {
+    for r in rounds {
+        for day in r["days"].as_object().into_iter().flatten() {
+            note(&mut set, day.1);
+        }
+    }
+    for item in lists {
+        note(&mut set, &item["overrides"]);
+        let sessions = item["sessions"]
+            .as_array()
+            .map_or_else(|| std::slice::from_ref(item), Vec::as_slice);
+        for s in sessions {
             if !s["duration"].is_null() {
                 set.insert(match s["kind"].as_str() {
                     Some("practice") => "practice_min",

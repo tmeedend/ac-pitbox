@@ -160,6 +160,21 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // A date written as free text, kept beside the date every round now has
     // (CHAMP§5.5, CHAMP§5.6). NULL for a round that never had one.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN date_note TEXT", []);
+    // The weekend as sessions (CHAMP§3, CHAMP§6): each session's rank in its
+    // round, its day and its own start; the overrides by day. NULL ranks mark
+    // the rows of an earlier version, stored launch by launch, read as such
+    // until the round is next saved. Results and penalties name a session by
+    // its rank in the round, converted once below.
+    let _ = conn.execute(
+        "ALTER TABLE championship_round ADD COLUMN days TEXT NOT NULL DEFAULT '{}'",
+        [],
+    );
+    let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN round_rank INTEGER", []);
+    let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN day INTEGER", []);
+    let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN start_hours REAL", []);
+    let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN round_session INTEGER", []);
+    let _ = conn.execute("ALTER TABLE championship_penalty ADD COLUMN round_session INTEGER", []);
+    super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }
 

@@ -4,11 +4,14 @@
 //! from one machine and imported on another keeps its ids, and nothing in it
 //! collides with what is already there (CHAMP§12).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::conditions::{ConditionOverrides, SeasonConditions};
-use crate::format::{LaunchSpec, SessionKind};
+use crate::format::SessionKind;
 use crate::grid::GridRule;
+use crate::weekend::{flatten, LegacyLaunch};
 use pitbox_weather::archive::WeatherArchive;
 
 /// CHAMP§3: a draft is prepared (or proposed by an importer) and not run yet;
@@ -44,10 +47,15 @@ impl ChampionshipState {
 /// object: every field has a default, so a setting added later reads from an
 /// older row.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, from = "SettingsIn")]
 pub struct SeasonSettings {
-    /// The weekend applied to every round that does not have its own (CHAMP§6.1).
-    pub format: Vec<LaunchSpec>,
+    /// The weekend applied to every round that does not have its own
+    /// (CHAMP§6.1): its sessions, with the days and start times of its model.
+    pub format: Vec<Session>,
+    /// The weekend spread over its days (CHAMP§14.2): the days and start times
+    /// of `format` apply to the rounds that follow it. Off, everything runs on
+    /// the race's day, chained.
+    pub spread: bool,
     pub conditions: SeasonConditions,
     /// The grid rule of a race that does not name its own (CHAMP§8.2).
     pub grid: GridRule,
@@ -77,7 +85,8 @@ pub struct SeasonSettings {
 impl Default for SeasonSettings {
     fn default() -> Self {
         Self {
-            format: crate::format::Template::GrandPrix.launches(),
+            format: crate::format::Template::GrandPrix.sessions(),
+            spread: false,
             conditions: SeasonConditions::default(),
             grid: GridRule::Qualifying,
             reverse_second_race_only: false,
@@ -90,6 +99,92 @@ impl Default for SeasonSettings {
             music: None,
             first_date: None,
             cadence_days: crate::calendar::DEFAULT_CADENCE_DAYS,
+        }
+    }
+}
+
+/// A season's weekend as stored: sessions, or the launches of an earlier
+/// version (CHAMP§3).
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum FormatIn {
+    Sessions(Vec<Session>),
+    Launches(Vec<LegacyLaunch>),
+}
+
+/// The settings as read: an earlier version's format is flattened, and a
+/// season whose weekend had several launches keeps them spread — it runs as
+/// it ran.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SettingsIn {
+    format: Option<FormatIn>,
+    spread: Option<bool>,
+    #[serde(flatten)]
+    rest: SettingsRest,
+}
+
+/// Every setting but the weekend, read as it is.
+#[derive(Deserialize)]
+#[serde(default)]
+struct SettingsRest {
+    conditions: SeasonConditions,
+    grid: GridRule,
+    reverse_second_race_only: bool,
+    carry_grid_penalties: bool,
+    rule_107: bool,
+    ai_level: u32,
+    ai_spread: u32,
+    aggression: u32,
+    aggression_spread: u32,
+    music: Option<serde_json::Value>,
+    first_date: Option<String>,
+    cadence_days: u32,
+}
+
+impl Default for SettingsRest {
+    fn default() -> Self {
+        let d = SeasonSettings::default();
+        Self {
+            conditions: d.conditions,
+            grid: d.grid,
+            reverse_second_race_only: d.reverse_second_race_only,
+            carry_grid_penalties: d.carry_grid_penalties,
+            rule_107: d.rule_107,
+            ai_level: d.ai_level,
+            ai_spread: d.ai_spread,
+            aggression: d.aggression,
+            aggression_spread: d.aggression_spread,
+            music: d.music,
+            first_date: d.first_date,
+            cadence_days: d.cadence_days,
+        }
+    }
+}
+
+impl From<SettingsIn> for SeasonSettings {
+    fn from(i: SettingsIn) -> Self {
+        let (format, was_spread) = match i.format {
+            None => (crate::format::Template::GrandPrix.sessions(), false),
+            Some(FormatIn::Sessions(s)) => (s, false),
+            Some(FormatIn::Launches(l)) => (flatten(&l).0, l.len() > 1),
+        };
+        let r = i.rest;
+        Self {
+            format,
+            spread: i.spread.unwrap_or(was_spread),
+            conditions: r.conditions,
+            grid: r.grid,
+            reverse_second_race_only: r.reverse_second_race_only,
+            carry_grid_penalties: r.carry_grid_penalties,
+            rule_107: r.rule_107,
+            ai_level: r.ai_level,
+            ai_spread: r.ai_spread,
+            aggression: r.aggression,
+            aggression_spread: r.aggression_spread,
+            music: r.music,
+            first_date: r.first_date,
+            cadence_days: r.cadence_days,
         }
     }
 }
@@ -131,6 +226,7 @@ pub struct Championship {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "RoundIn")]
 pub struct Round {
     pub id: String,
     pub track_id: String,
@@ -160,18 +256,69 @@ pub struct Round {
     /// does not change after the fact, and a round replays as it ran.
     #[serde(default)]
     pub real_weather: Option<WeatherArchive>,
-    /// The round has its own weekend; otherwise `launches` follows the
+    /// The round has its own weekend; otherwise `sessions` follows the
     /// season's format and is rewritten when it changes.
     #[serde(default)]
     pub format_overridden: bool,
-    pub launches: Vec<Launch>,
+    /// What each day of the weekend overrides, by its offset from the
+    /// round's date (CHAMP§5.3): the launches of one day share it.
+    #[serde(default)]
+    pub days: BTreeMap<i32, ConditionOverrides>,
+    /// The weekend's sessions, in order (CHAMP§6); the launches follow.
+    pub sessions: Vec<Session>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Launch {
+/// A round as read: an earlier version's launches are flattened (CHAMP§3).
+#[derive(Deserialize)]
+struct RoundIn {
+    id: String,
+    track_id: String,
     #[serde(default)]
-    pub overrides: ConditionOverrides,
-    pub sessions: Vec<Session>,
+    track_layout: Option<String>,
+    #[serde(default)]
+    date: Option<String>,
+    #[serde(default)]
+    date_note: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    overrides: ConditionOverrides,
+    #[serde(with = "pitbox_weather::plan::seed_string")]
+    weather_seed: u64,
+    #[serde(default)]
+    real_weather: Option<WeatherArchive>,
+    #[serde(default)]
+    format_overridden: bool,
+    #[serde(default)]
+    days: BTreeMap<i32, ConditionOverrides>,
+    #[serde(default)]
+    sessions: Option<Vec<Session>>,
+    #[serde(default)]
+    launches: Option<Vec<LegacyLaunch>>,
+}
+
+impl From<RoundIn> for Round {
+    fn from(r: RoundIn) -> Self {
+        let (sessions, days) = match (r.sessions, r.launches) {
+            (Some(s), _) => (s, r.days),
+            (None, Some(l)) => flatten(&l),
+            (None, None) => (Vec::new(), r.days),
+        };
+        Self {
+            id: r.id,
+            track_id: r.track_id,
+            track_layout: r.track_layout,
+            date: r.date,
+            date_note: r.date_note,
+            name: r.name,
+            overrides: r.overrides,
+            weather_seed: r.weather_seed,
+            real_weather: r.real_weather,
+            format_overridden: r.format_overridden,
+            days,
+            sessions,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -184,6 +331,28 @@ pub struct Session {
     /// The race's own grid rule; `None` takes the season's.
     #[serde(default)]
     pub grid: Option<GridRule>,
+    /// Days from the round's date, never after it: 0 the race's day, -1 the
+    /// day before (CHAMP§6.3). `None`: the weekend's default, else the
+    /// previous session's day.
+    #[serde(default)]
+    pub day: Option<i32>,
+    /// A start of its own, clock hours: the session then opens a launch
+    /// (CHAMP§6). `None`: chained to the previous session, or the day's time
+    /// when it opens one anyway.
+    #[serde(default)]
+    pub start_hours: Option<f32>,
+}
+
+impl Session {
+    pub fn new(kind: SessionKind, duration: Option<u32>) -> Self {
+        Self {
+            kind,
+            duration,
+            grid: None,
+            day: None,
+            start_hours: None,
+        }
+    }
 }
 
 /// A field of an entry the user typed by hand, which a new spread or a new
@@ -232,7 +401,7 @@ pub struct Entry {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResultLine {
     pub round_id: String,
-    pub launch: usize,
+    /// The session's rank in its round (CHAMP§3).
     pub session: usize,
     pub kind: SessionKind,
     pub entry_id: String,
@@ -282,7 +451,7 @@ pub struct Penalty {
     pub id: String,
     pub entry_id: String,
     pub round_id: String,
-    pub launch: usize,
+    /// The session's rank in its round (CHAMP§3).
     pub session: usize,
     pub kind: PenaltyKind,
     #[serde(default)]
@@ -305,30 +474,25 @@ pub struct Team {
 
 impl Round {
     /// The real-weather reading, if it is still the one of this round's
-    /// track and date and goes back to its first launch's day (CHAMP§5.5): a
-    /// round moved elsewhere or to another day has none, and a weekend that
-    /// gained a launch reads again.
-    pub fn current_real_weather(&self) -> Option<&WeatherArchive> {
+    /// track and date and goes back to its first day (CHAMP§5.5): a round
+    /// moved elsewhere or to another day has none, and a weekend that gained
+    /// an earlier day reads again.
+    pub fn current_real_weather(&self, settings: &SeasonSettings) -> Option<&WeatherArchive> {
+        let first = self.days_run(settings).first().copied().unwrap_or(0);
         self.real_weather.as_ref().filter(|a| {
             a.is_for(&self.track_id, self.track_layout.as_deref(), self.date.as_deref())
-                && a.days_before as usize >= self.days_before_race(0)
+                && i64::from(a.days_before) >= -i64::from(first)
         })
     }
 
-    /// How many days launch `launch` runs before the race (CHAMP§6.3): the
-    /// last launch on the round's date, each one before on the day before.
-    pub fn days_before_race(&self, launch: usize) -> usize {
-        self.launches.len().saturating_sub(1).saturating_sub(launch)
-    }
-
-    /// The real weather launch `launch` plays: the kept reading, seen from
-    /// its own day (CHAMP§5.5, CHAMP§6.3).
-    pub fn launch_real_weather(&self, launch: usize) -> Option<WeatherArchive> {
-        let archive = self.current_real_weather()?;
+    /// The real weather of day \`day\` of the weekend: the kept reading, seen
+    /// from that day (CHAMP§5.5).
+    pub fn day_real_weather(&self, settings: &SeasonSettings, day: i32) -> Option<WeatherArchive> {
+        let archive = self.current_real_weather(settings)?;
         let date = crate::calendar::parse(archive.date.as_str())?;
-        let back = self.days_before_race(launch);
-        let day = crate::calendar::launch_day(date, launch, self.launches.len());
-        archive.day_before(back as u32, crate::calendar::format(day))
+        let back = u32::try_from(-day).ok()?;
+        let on = date - chrono::Duration::days(i64::from(back));
+        archive.day_before(back, crate::calendar::format(on))
     }
 }
 

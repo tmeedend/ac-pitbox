@@ -11,12 +11,13 @@
 //! issue refuses the write, the state is always `draft`, and a draft the user
 //! has touched is no longer the connector's to rewrite.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use pitbox_championship::conditions::{resolve, ConditionOverrides, WeatherChoice};
-use pitbox_championship::model::{Championship, ChampionshipState, Entry, Launch, Round, SeasonSettings, Team};
+use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
+use pitbox_championship::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings, Session, Team};
 use pitbox_championship::ruleset::{self, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
+use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -166,9 +167,33 @@ pub struct RoundInput {
     pub name: Option<String>,
     #[serde(default)]
     pub overrides: ConditionOverrides,
-    /// The round's own weekend; the season's when absent.
+    /// The round's own weekend, as sessions with their day and start time;
+    /// the season's when absent (CHAMP§6).
     #[serde(default)]
-    pub launches: Option<Vec<Launch>>,
+    pub sessions: Option<Vec<Session>>,
+    /// What one day of the weekend overrides, by its offset from the date.
+    #[serde(default)]
+    pub days: BTreeMap<i32, ConditionOverrides>,
+    /// The former shape, launches of sessions: still read, flattened into
+    /// sessions and days (CHAMP§3).
+    #[serde(default)]
+    pub launches: Option<Vec<LegacyLaunch>>,
+}
+
+impl RoundInput {
+    /// The round's own sessions and day overrides, from either shape.
+    fn weekend(&self) -> (Option<Vec<Session>>, BTreeMap<i32, ConditionOverrides>) {
+        match (&self.sessions, &self.launches) {
+            (None, Some(launches)) => {
+                let (sessions, mut days) = flatten(launches);
+                for (day, o) in &self.days {
+                    days.insert(*day, o.clone());
+                }
+                (Some(sessions), days)
+            }
+            (sessions, _) => (sessions.clone(), self.days.clone()),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -378,10 +403,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
         .iter()
         .map(|r| {
             let kept = previous.and_then(|p| p.rounds.iter().find(|o| Some(&o.id) == r.id.as_ref()));
-            let launches = r
-                .launches
-                .clone()
-                .unwrap_or_else(|| settings.format.iter().map(|l| l.to_launch()).collect());
+            let (own, days) = r.weekend();
             Round {
                 id: kept.map_or_else(|| champ::new_id("rd"), |k| k.id.clone()),
                 track_id: r.track_id.clone(),
@@ -392,8 +414,9 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 overrides: r.overrides.clone(),
                 weather_seed: kept.map_or_else(champ::new_seed, |k| k.weather_seed),
                 real_weather: kept.and_then(|k| k.real_weather.clone()),
-                format_overridden: r.launches.is_some(),
-                launches,
+                format_overridden: own.is_some(),
+                sessions: own.unwrap_or_else(|| settings.format.clone()),
+                days,
             }
         })
         .collect()
@@ -460,11 +483,8 @@ fn pre_checks(ctx: &Context, c: &Championship) -> Result<(), ToolError> {
 
 fn weather_checks(c: &Championship, plans: &[String], today: chrono::NaiveDate) -> Result<(), ToolError> {
     for r in &c.rounds {
-        for l in &r.launches {
-            match resolve(&c.settings.conditions, &r.overrides, &l.overrides)
-                .weather
-                .value
-            {
+        for l in r.launches(&c.settings) {
+            match r.conditions_of(&c.settings, &l).weather.value {
                 WeatherChoice::Plan { id, .. } if !plans.contains(&id) => {
                     return Err(ToolError::about("WeatherPlanMissing", id));
                 }

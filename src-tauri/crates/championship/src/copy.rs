@@ -48,12 +48,7 @@ pub fn duplicate(
         }
     };
     remap(&mut c.settings.grid);
-    for s in c
-        .rounds
-        .iter_mut()
-        .flat_map(|r| r.launches.iter_mut())
-        .flat_map(|l| l.sessions.iter_mut())
-    {
+    for s in c.rounds.iter_mut().flat_map(|r| r.sessions.iter_mut()) {
         if let Some(rule) = s.grid.as_mut() {
             remap(rule);
         }
@@ -97,7 +92,7 @@ mod tests {
             days_before: 0,
             hours: Vec::new(),
         });
-        c.rounds[1].launches[0].sessions[2].grid = Some(GridRule::Fixed {
+        c.rounds[1].sessions[2].grid = Some(GridRule::Fixed {
             entry_ids: vec!["a".into()],
         });
         c
@@ -121,7 +116,7 @@ mod tests {
         assert_eq!(copy.rounds.len(), 2);
         assert_eq!(copy.rounds[0].track_id, src.rounds[0].track_id);
         assert_eq!(copy.rounds[0].date, src.rounds[0].date);
-        assert_eq!(copy.rounds[0].launches, src.rounds[0].launches, "the weekend comes");
+        assert_eq!(copy.rounds[0].sessions, src.rounds[0].sessions, "the weekend comes");
         assert_eq!(copy.rounds[0].overrides, src.rounds[0].overrides, "the overrides come");
         assert_eq!(copy.entries.len(), 2);
         assert_eq!(copy.entries[0].car_id, src.entries[0].car_id);
@@ -149,7 +144,7 @@ mod tests {
             "the season's fixed grid names the copy's entries, the unknown id dropped"
         );
         assert_eq!(
-            copy.rounds[1].launches[0].sessions[2].grid,
+            copy.rounds[1].sessions[2].grid,
             Some(GridRule::Fixed { entry_ids: vec![a] }),
             "a session's fixed grid too"
         );
@@ -167,7 +162,7 @@ mod tests {
             "the reading stays"
         );
         assert!(
-            copy.rounds[0].current_real_weather().is_some(),
+            copy.rounds[0].current_real_weather(&copy.settings).is_some(),
             "and is still the round's: same track, same date"
         );
     }

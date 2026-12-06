@@ -10,7 +10,7 @@
 //! lap burns is not (`CONSUMPTION` of `car.ini` is a rate, not litres).
 
 use chrono::NaiveDate;
-use pitbox_championship::conditions::{resolve, WeatherChoice};
+use pitbox_championship::conditions::WeatherChoice;
 use pitbox_championship::model::Championship;
 use pitbox_weather::plan::{PlanContent, SessionSpan, WeatherIntent, WeatherPlanId};
 use serde::Serialize;
@@ -58,7 +58,7 @@ pub fn summary(
             .as_deref()
             .and_then(|ac| crate::sun::track_sun(ac, &round.track_id, layout, round.date.as_deref(), today));
         let (mut dark, mut wet, mut unknown) = (false, false, false);
-        for (li, launch) in round.launches.iter().enumerate() {
+        for (li, launch) in round.launches(&champ.settings).iter().enumerate() {
             let spans = timelines
                 .get(ri)
                 .and_then(|t| t.get(li))
@@ -69,7 +69,7 @@ pub fn summary(
             if spans.is_empty() || spans.iter().any(|s| s.estimated && s.duration_min == 0.0) {
                 out.play_minutes_complete = false;
             }
-            let c = resolve(&champ.settings.conditions, &round.overrides, &launch.overrides);
+            let c = round.conditions_of(&champ.settings, launch);
             let start = f64::from(c.time_hours.value);
             let end = start + f64::from(length) * f64::from(c.time_multiplier.value.unwrap_or(1)) / 60.0;
             dark |= sun

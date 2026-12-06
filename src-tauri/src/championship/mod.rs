@@ -27,12 +27,12 @@ pub mod transfer;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use pitbox_championship::conditions::{resolve, WeatherChoice};
+use pitbox_championship::conditions::WeatherChoice;
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
 use pitbox_championship::standings::{standings, Standings};
-use pitbox_championship::validate::{validate, ChampionshipIssue, Severity};
+use pitbox_championship::validate::{validate, ChampionshipIssue, IssueCode, Severity};
 use pitbox_weather::plan::{SessionSpan, WeatherSlot};
 use pitbox_weather::validate::PlanUsage;
 use rusqlite::Connection;
@@ -143,6 +143,14 @@ pub enum RoundState {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct LaunchView {
+    /// The launch's sessions, by rank in the round: the first names it (CHAMP§6).
+    pub sessions: Vec<usize>,
+    /// Its day, an offset from the round's date (CHAMP§6.3).
+    pub day: i32,
+    /// The game clock at its start, in hours, and how fast the clock runs:
+    /// with the timeline, the hour of each session (CHAMP§6).
+    pub start_hours: f32,
+    pub time_multiplier: u32,
     /// Practice, qualifying and race on the minutes axis (METEO§2.2).
     pub timeline: Vec<SessionSpan>,
     /// The plan the launch names is in the library.
@@ -203,6 +211,9 @@ pub struct Places<'a> {
 
 /// A launch's timeline, and whether the plan it names is in the library.
 struct LaunchWeather {
+    launch: pitbox_championship::weekend::Launch,
+    start_hours: f32,
+    time_multiplier: u32,
     timeline: Vec<SessionSpan>,
     found: bool,
     slots: Option<Vec<WeatherSlot>>,
@@ -226,15 +237,17 @@ fn weather_issues(
         crate::weather::plans::find_plan(places.config_dir, ac, id)
     };
     for (ri, round) in champ.rounds.iter().enumerate() {
-        let mut per_launch = Vec::new();
-        for (li, l) in round.launches.iter().enumerate() {
+        let mut per_launch: Vec<LaunchWeather> = Vec::new();
+        for l in round.launches(&champ.settings) {
+            let cond = round.conditions_of(&champ.settings, &l);
+            let (start_hours, time_multiplier) = (cond.time_hours.value, cond.time_multiplier.value.unwrap_or(1));
             let setup = launch::build_setup(
                 champ,
                 lines,
                 penalties,
                 ruleset,
                 ri,
-                li,
+                l.first(),
                 serde_json::json!({}),
                 &plan_of,
             )
@@ -242,6 +255,9 @@ fn weather_issues(
             .and_then(|(v, _)| serde_json::from_value::<crate::launch::RaceSetup>(v).ok());
             let (Some(setup), Some(ac)) = (setup, places.cfg.ac_install_path.as_deref()) else {
                 per_launch.push(LaunchWeather {
+                    launch: l,
+                    start_hours,
+                    time_multiplier,
                     timeline: Vec::new(),
                     found: true,
                     slots: None,
@@ -251,19 +267,28 @@ fn weather_issues(
             };
             let preview =
                 crate::weather::plans::preview_for(conn, ac, places.config_dir, &setup, PlanUsage::Championship);
-            let is_plan = matches!(
-                resolve(&champ.settings.conditions, &round.overrides, &l.overrides)
-                    .weather
-                    .value,
-                WeatherChoice::Plan { .. }
-            );
+            let is_plan = matches!(cond.weather.value, WeatherChoice::Plan { .. });
             issues.extend(
                 preview
                     .issues
                     .into_iter()
-                    .map(|i| ChampionshipIssue::weather(&round.id, li, i)),
+                    .map(|i| ChampionshipIssue::weather(&round.id, l.first(), i)),
             );
+            // CHAMP§6: a start of its own set before the previous launch of
+            // the day is over is said, not refused — the game simply restarts.
+            if let Some(prev) = per_launch.last().filter(|p| p.launch.day == l.day) {
+                if l.start_hours.is_some() && start_hours < launch_end(prev) {
+                    issues.push(
+                        ChampionshipIssue::new(IssueCode::StartBeforePreviousEnds, Severity::Info)
+                            .round(&round.id)
+                            .at_session(l.first()),
+                    );
+                }
+            }
             per_launch.push(LaunchWeather {
+                launch: l,
+                start_hours,
+                time_multiplier,
                 timeline: preview.timeline,
                 found: preview.found || !is_plan,
                 slots: preview.slots,
@@ -273,6 +298,13 @@ fn weather_issues(
         timelines.push(per_launch);
     }
     (issues, timelines)
+}
+
+/// The game clock, in hours, at which a launch ends; never past what is
+/// known — an unknown length counts as none.
+fn launch_end(l: &LaunchWeather) -> f32 {
+    let minutes = l.timeline.iter().map(SessionSpan::end_min).fold(0.0, f32::max);
+    l.start_hours + minutes * l.time_multiplier as f32 / 60.0
 }
 
 fn round_views(
@@ -294,13 +326,18 @@ fn round_views(
         .map(|(r, timelines)| {
             let launches: Vec<LaunchView> = timelines
                 .into_iter()
-                .enumerate()
-                .map(|(li, w)| LaunchView {
+                .map(|w| LaunchView {
+                    run: lines
+                        .iter()
+                        .any(|x| x.round_id == r.id && w.launch.position_of(x.session).is_some()),
+                    sessions: w.launch.sessions,
+                    day: w.launch.day,
+                    start_hours: w.start_hours,
+                    time_multiplier: w.time_multiplier,
                     timeline: w.timeline,
                     weather_found: w.found,
                     weather_slots: w.slots,
                     open_length: w.open_length,
-                    run: lines.iter().any(|x| x.round_id == r.id && x.launch == li),
                 })
                 .collect();
             let run = !launches.is_empty() && launches.iter().all(|l| l.run);
@@ -477,7 +514,8 @@ pub struct ReturnView {
     pub name: String,
     pub round_id: String,
     pub round_index: usize,
-    pub launch: usize,
+    /// The sessions of the launch, by rank in the round (CHAMP§6).
+    pub sessions: Vec<usize>,
     pub before: Standings,
     pub after: Standings,
     /// Entry id → driver shown, for the lines of the two standings.
@@ -517,9 +555,10 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         .map(|s| s.line)
         .collect();
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+    let ran = detail.session_ranks();
     let earlier: Vec<ResultLine> = lines
         .iter()
-        .filter(|l| !(l.round_id == detail.round_id && l.launch == detail.launch))
+        .filter(|l| !(l.round_id == detail.round_id && ran.contains(&l.session)))
         .cloned()
         .collect();
     let over = champ.state == ChampionshipState::Finished;
@@ -544,17 +583,17 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         name: champ.name.clone(),
         round_index: champ.rounds.iter().position(|r| r.id == detail.round_id).unwrap_or(0),
         round_id: detail.round_id.clone(),
-        launch: detail.launch,
+        sessions: ran.clone(),
         before: standings(&champ, &earlier, &penalties, &ruleset, false),
         after: standings(&champ, &lines, &penalties, &ruleset, over),
         drivers,
         player_id: champ.player().map(|p| p.id.clone()),
         finished: over,
         music: champ.settings.music.clone(),
-        incidents: referee::incidents(data_dir, &champ.id, &detail.round_id, detail.launch),
+        incidents: referee::incidents(data_dir, &champ.id, &detail.round_id, ran.first().copied().unwrap_or(0)),
         penalties: penalties
             .into_iter()
-            .filter(|p| p.round_id == detail.round_id && p.launch == detail.launch)
+            .filter(|p| p.round_id == detail.round_id && ran.contains(&p.session))
             .collect(),
     }))
 }
@@ -602,17 +641,13 @@ mod tests {
             weather_seed: 1,
             real_weather: None,
             format_overridden: false,
-            launches: pitbox_championship::format::Template::GrandPrix
-                .launches()
-                .iter()
-                .map(|l| l.to_launch())
-                .collect(),
+            days: Default::default(),
+            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
         }];
         overlay::save_championship(&conn, &src, "t").unwrap();
         overlay::set_championship_image(&conn, &src.id, Some(b"jpeg")).unwrap();
         let line = ResultLine {
             round_id: "rd-1".into(),
-            launch: 0,
             session: 2,
             kind: SessionKind::Race,
             entry_id: "me".into(),
@@ -638,7 +673,6 @@ mod tests {
             id: "pen-1".into(),
             entry_id: "ai".into(),
             round_id: "rd-1".into(),
-            launch: 0,
             session: 2,
             kind: PenaltyKind::Disqualified,
             reason: String::new(),

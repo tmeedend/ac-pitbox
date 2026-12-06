@@ -1,12 +1,13 @@
 //! Championships of Pit Box (docs/SPEC-championnats.md, CHAMP§).
 //!
 //! A season is run round by round; a round is an event (a place and a date),
-//! made of one or more launches of the game, each made of ordered sessions
-//! (CHAMP§2). This crate holds everything that can be decided without the
+//! made of ordered sessions over the days of a weekend, which make one or more
+//! launches of the game (CHAMP§2). This crate holds everything that can be decided without the
 //! disk or the base:
 //!
 //! - `model`: the entities, as the application stores them.
 //! - `format`: the weekend templates and what a launch can be in Quick Drive.
+//! - `weekend`: a round's sessions, and the launches of the game they make.
 //! - `conditions`: season settings, round overrides, and where a value comes from.
 //! - `ruleset`: the points scales and what a ruleset advises and judges.
 //! - `discipline`: the built-in rulesets, one per real season (DISC§).
@@ -34,3 +35,4 @@ pub mod ruleset;
 pub mod standings;
 pub mod stewarding;
 pub mod validate;
+pub mod weekend;

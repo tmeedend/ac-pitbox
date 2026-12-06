@@ -6,7 +6,7 @@
 //! launch goes ahead without the app, and every failure here is logged.
 //!
 //! The journals are kept as the app wrote them, under
-//! `<data>/referee/journals/<championship>/<round>-<launch>-<time>.json`.
+//! `<data>/referee/journals/<championship>/<round>-s<first session>-<time>.json`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -49,10 +49,13 @@ const SAME_CONTACT_MS: u64 = 1000;
 pub struct Job {
     pub championship_id: String,
     pub round_id: String,
-    pub launch: usize,
+    /// The launch's first session, its rank in the round: what names the
+    /// launch (CHAMP§6).
+    pub first: usize,
     /// Entry ids by the game's car index: the player first.
     pub entries: Vec<String>,
-    /// The championship session each of the game's sessions stands for.
+    /// The championship session — its rank in the round — each of the
+    /// game's sessions stands for.
     pub sessions: Vec<(SessionKind, usize)>,
     pub sanctions: Sanctions,
 }
@@ -104,7 +107,7 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
     let job = Job {
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
-        launch: detail.launch,
+        first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
         sanctions: stewarding::sanctions(&ruleset.judged, ruleset.season),
@@ -132,8 +135,8 @@ fn read_journal(path: &Path) -> Result<Journal, String> {
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
-/// The sanctions of a journal, as automatic penalties of its launch. They
-/// replace the automatic ones of an earlier run of the launch; the ones the
+/// The sanctions of a journal, as automatic penalties of its sessions. They
+/// replace the automatic ones of an earlier run of the same sessions; the ones the
 /// player added by hand stay.
 fn judge_journal(conn: &Connection, path: &Path) -> Result<(), String> {
     let journal = read_journal(path)?;
@@ -142,10 +145,11 @@ fn judge_journal(conn: &Connection, path: &Path) -> Result<(), String> {
     let earlier = overlay::list_championship_penalties(conn, &job.championship_id).map_err(|e| e.to_string())?;
     let now = super::now();
     overlay::in_savepoint(conn, || {
-        for p in earlier
-            .iter()
-            .filter(|p| p.source == PenaltySource::Auto && p.round_id == job.round_id && p.launch == job.launch)
-        {
+        for p in earlier.iter().filter(|p| {
+            p.source == PenaltySource::Auto
+                && p.round_id == job.round_id
+                && job.sessions.iter().any(|(_, rank)| *rank == p.session)
+        }) {
             overlay::delete_championship_penalty(conn, &p.id)?;
         }
         for v in &verdicts {
@@ -157,7 +161,6 @@ fn judge_journal(conn: &Connection, path: &Path) -> Result<(), String> {
                 id: super::new_id("pen"),
                 entry_id: entry_id.clone(),
                 round_id: job.round_id.clone(),
-                launch: job.launch,
                 session: v.session,
                 kind: v.kind,
                 // The rule's id: the screens say it in words.
@@ -191,10 +194,12 @@ pub struct Incident {
     pub speed_kmh: f64,
 }
 
-/// The incidents of a launch's latest journal, if it has one.
-pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, launch: usize) -> Vec<Incident> {
+/// The incidents of a launch's latest journal, if it has one. The launch is
+/// named by its first session; a journal an earlier version filed under the
+/// launch's index is not found.
+pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: usize) -> Vec<Incident> {
     let dir = data_dir.join("referee").join("journals").join(championship_id);
-    let prefix = format!("{round_id}-{launch}-");
+    let prefix = format!("{round_id}-s{first}-");
     let latest = std::fs::read_dir(&dir)
         .into_iter()
         .flatten()
@@ -255,7 +260,7 @@ fn contacts(job: &Job, events: &[Event]) -> Vec<Incident> {
 static FILING: Mutex<()> = Mutex::new(());
 
 /// Moves the app's journal, if any, to Pit Box's data, named after its
-/// championship, round and launch.
+/// championship, round and launch's first session.
 fn file_journal(ac_documents: &Path, data_dir: &Path) -> Option<PathBuf> {
     let _one = FILING.lock().unwrap_or_else(|e| e.into_inner());
     let from = APP.work(ac_documents).join("journal.json");
@@ -268,9 +273,9 @@ fn file_journal(ac_documents: &Path, data_dir: &Path) -> Option<PathBuf> {
     };
     let dir = data_dir.join("referee").join("journals").join(field("championship_id"));
     let to = dir.join(format!(
-        "{}-{}-{}.json",
+        "{}-s{}-{}.json",
         field("round_id"),
-        field("launch"),
+        field("first"),
         chrono::Local::now().format("%Y%m%d-%H%M%S")
     ));
     let moved = std::fs::create_dir_all(&dir)
@@ -294,7 +299,7 @@ mod tests {
         Job {
             championship_id: "ch1".into(),
             round_id: "r1".into(),
-            launch: 0,
+            first: 1,
             entries: vec!["me".into(), "ai1".into(), "ai2".into()],
             sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
             sanctions: stewarding::sanctions(
@@ -323,7 +328,6 @@ mod tests {
             id: "pen-manual".into(),
             entry_id: "ai1".into(),
             round_id: "r1".into(),
-            launch: 0,
             session: 2,
             kind: PenaltyKind::TimeAdded { seconds: 3 },
             reason: "by hand".into(),
@@ -364,7 +368,10 @@ mod tests {
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
         assert_eq!(filed.len(), 1, "one journal filed: {filed:?}");
-        assert!(filed[0].starts_with("r1-0-"), "named after round and launch: {filed:?}");
+        assert!(
+            filed[0].starts_with("r1-s1-"),
+            "named after round and the launch's first session: {filed:?}"
+        );
         let penalties = overlay::list_championship_penalties(&conn, "ch1").unwrap();
         let auto: Vec<_> = penalties.iter().filter(|p| p.source == PenaltySource::Auto).collect();
         assert_eq!(auto.len(), 1, "one over the warnings: {penalties:?}");

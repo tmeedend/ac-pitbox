@@ -160,9 +160,12 @@ Au lot 1, trois outils d'écriture, et seulement trois (les lots suivants en ajo
 | `update_championship_draft` | remplace un championnat encore en brouillon, qu'il vienne du connecteur ou de l'utilisateur |
 
 **Le format du brouillon est celui du modèle** (`CHAMP§3`) : saison, manches,
-lancements, sessions, engagés, écuries, règlement, plans météo. Son schéma est
-servi par le connecteur, et un exemple vivant et testé le montre : pas de
-second format à maintenir.
+sessions — chacune avec son jour et son heure facultatifs —, surcharges par
+jour, engagés, écuries, règlement, plans météo. Les lancements ne s'écrivent
+pas : Pit Box les déduit (`CHAMP§6`). Un brouillon à l'ancienne forme, en
+lancements de sessions, est encore accepté et aplati en sessions et en jours.
+Son schéma est servi par le connecteur, et un exemple vivant et testé le
+montre : pas de second format à maintenir.
 
 **Règles d'écriture :**
 
@@ -222,7 +225,7 @@ second format à maintenir.
   laisse aux défauts de Pit Box, et l'IA doit le signaler à l'utilisateur :
   un défaut ne passe jamais pour un choix.
   - un **championnat** : une condition réglée nulle part (saison, manche,
-    lancement, ni durée propre d'une séance), le niveau des IA, le règlement
+    jour, ni durée propre d'une séance), le niveau des IA, le règlement
     par défaut, un adversaire sans livrée ;
   - une **session** : la livrée du joueur, l'heure et la météo ; pour une
     course, sa longueur, les essais et la qualification (aucune quand ils

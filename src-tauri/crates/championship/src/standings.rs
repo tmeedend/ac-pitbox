@@ -113,14 +113,14 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScoredSession {
     pub round_id: String,
-    pub launch: usize,
+    /// The session's rank in its round.
     pub session: usize,
     pub kind: SessionKind,
     pub cars: Vec<Classified>,
 }
 
-fn session_key(l: &ResultLine) -> (String, usize, usize) {
-    (l.round_id.clone(), l.launch, l.session)
+fn session_key(l: &ResultLine) -> (String, usize) {
+    (l.round_id.clone(), l.session)
 }
 
 /// Every session run, in the season's order, with its points (CHAMP§9.1):
@@ -139,21 +139,21 @@ pub fn score_sessions(
         .enumerate()
         .map(|(i, r)| (r.id.as_str(), i))
         .collect();
-    let mut keys: Vec<(String, usize, usize)> = results.iter().map(session_key).collect();
-    keys.sort_by_key(|(r, l, s)| (round_rank.get(r.as_str()).copied().unwrap_or(usize::MAX), *l, *s));
+    let mut keys: Vec<(String, usize)> = results.iter().map(session_key).collect();
+    keys.sort_by_key(|(r, s)| (round_rank.get(r.as_str()).copied().unwrap_or(usize::MAX), *s));
     keys.dedup();
 
     let mut sessions: Vec<ScoredSession> = keys
         .into_iter()
-        .filter(|(r, _, _)| round_rank.contains_key(r.as_str()))
-        .map(|(round_id, launch, session)| {
+        .filter(|(r, _)| round_rank.contains_key(r.as_str()))
+        .map(|(round_id, session)| {
             let lines: Vec<&ResultLine> = results
                 .iter()
-                .filter(|l| l.round_id == round_id && l.launch == launch && l.session == session)
+                .filter(|l| l.round_id == round_id && l.session == session)
                 .collect();
             let pens: Vec<&Penalty> = penalties
                 .iter()
-                .filter(|p| p.round_id == round_id && p.launch == launch && p.session == session)
+                .filter(|p| p.round_id == round_id && p.session == session)
                 .collect();
             let kind = lines[0].kind;
             let mut cars = classify(&lines, &pens);
@@ -181,7 +181,6 @@ pub fn score_sessions(
             }
             ScoredSession {
                 round_id,
-                launch,
                 session,
                 kind,
                 cars,
@@ -542,11 +541,8 @@ pub(crate) mod tests {
             weather_seed: 1,
             real_weather: None,
             format_overridden: false,
-            launches: crate::format::Template::GrandPrix
-                .launches()
-                .iter()
-                .map(|l| l.to_launch())
-                .collect(),
+            days: Default::default(),
+            sessions: crate::format::Template::GrandPrix.sessions(),
         }
     }
 
@@ -576,7 +572,6 @@ pub(crate) mod tests {
             .enumerate()
             .map(|(i, id)| ResultLine {
                 round_id: round.into(),
-                launch: 0,
                 session: 2,
                 kind: SessionKind::Race,
                 entry_id: (*id).into(),
@@ -594,7 +589,6 @@ pub(crate) mod tests {
             id: format!("p-{entry}"),
             entry_id: entry.into(),
             round_id: round.into(),
-            launch: 0,
             session: 2,
             kind,
             reason: "contact".into(),
@@ -859,7 +853,6 @@ pub(crate) mod tests {
         for (i, id) in ["b", "a"].iter().enumerate() {
             results.push(ResultLine {
                 round_id: "r1".into(),
-                launch: 0,
                 session: 1,
                 kind: SessionKind::Qualifying,
                 entry_id: (*id).into(),

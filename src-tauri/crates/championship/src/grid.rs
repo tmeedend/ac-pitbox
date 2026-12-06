@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::format::SessionKind;
-use crate::model::{Championship, Penalty, PenaltyKind, ResultLine};
+use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round, SeasonSettings};
 use crate::ruleset::Ruleset;
 use crate::standings::{classify, standings};
 
@@ -35,6 +35,12 @@ pub enum GridRule {
     /// Typed by hand. Entries missing from it start behind, in entry order.
     Fixed {
         entry_ids: Vec<String>,
+    },
+    /// The classification of one session of the round, by its rank
+    /// (CHAMP§8.2): a sprint from the sprint qualifying when another
+    /// qualifying runs between them.
+    SessionResult {
+        session: usize,
     },
 }
 
@@ -73,36 +79,54 @@ pub enum RaceGrid {
     },
 }
 
-/// A session's place in the season: round, launch, session.
-type Key = (usize, usize, usize);
+/// A session's place in the season: the round, the session's rank in it.
+type Key = (usize, usize);
 
 /// The rule a race really follows: its own, else the season's; a reversed rule
 /// in the first race of a round becomes the qualifying when the season says
 /// to reverse only the second.
-pub fn effective_rule(champ: &Championship, round: usize, launch: usize, session: usize) -> GridRule {
-    let r = &champ.rounds[round];
-    let own = r.launches[launch].sessions[session].grid.clone();
-    let rule = own.unwrap_or_else(|| champ.settings.grid.clone());
-    if champ.settings.reverse_second_race_only && rule.is_reversed() {
-        let first_race = r
-            .launches
-            .iter()
-            .enumerate()
-            .flat_map(|(l, la)| la.sessions.iter().enumerate().map(move |(s, se)| (l, s, se.kind)))
-            .find(|(_, _, k)| k.is_race())
-            .map(|(l, s, _)| (l, s));
-        if first_race == Some((launch, session)) {
+pub fn effective_rule(settings: &SeasonSettings, round: &Round, rank: usize) -> GridRule {
+    let own = round.sessions.get(rank).and_then(|s| s.grid.clone());
+    let rule = own.unwrap_or_else(|| settings.grid.clone());
+    if settings.reverse_second_race_only && rule.is_reversed() {
+        let first_race = round.sessions.iter().position(|s| s.kind.is_race());
+        if first_race == Some(rank) {
             return GridRule::Qualifying;
         }
     }
     rule
 }
 
-/// Does the race at `session` of `launch` follow a qualifying of its own launch?
-pub fn qualifies_in_launch(champ: &Championship, round: usize, launch: usize, session: usize) -> bool {
-    champ.rounds[round].launches[launch].sessions[..session]
-        .iter()
-        .any(|s| s.kind.is_qualifying())
+/// Whether the game itself can start this race from the qualifying run just
+/// before it, in the same launch: the qualifying rule, or the best of the
+/// round's qualifying sessions when there is only one (CHAMP§8.3) — never
+/// under the 107 % rule, which only a grid Pit Box builds can apply (DISC§9.3).
+pub fn game_builds(settings: &SeasonSettings, round: &Round, rank: usize) -> bool {
+    if settings.rule_107 {
+        return false;
+    }
+    match effective_rule(settings, round, rank) {
+        GridRule::Qualifying => true,
+        GridRule::BestOfQualifying => {
+            round.sessions[..rank.min(round.sessions.len())]
+                .iter()
+                .filter(|s| s.kind.is_qualifying())
+                .count()
+                <= 1
+        }
+        _ => false,
+    }
+}
+
+/// Does the race of rank `rank` follow a qualifying of its own launch?
+pub fn qualifies_in_launch(champ: &Championship, round: usize, rank: usize) -> bool {
+    let r = &champ.rounds[round];
+    r.launch_of(&champ.settings, rank).is_some_and(|(_, l)| {
+        l.sessions
+            .iter()
+            .take_while(|s| **s != rank)
+            .any(|s| r.sessions[*s].kind.is_qualifying())
+    })
 }
 
 fn mix(mut z: u64) -> u64 {
@@ -120,9 +144,9 @@ pub fn race_grid(
     ruleset: &Ruleset,
     at: Key,
 ) -> RaceGrid {
-    let (round, launch, session) = at;
-    let rule = effective_rule(champ, round, launch, session);
-    if rule.reads_qualifying() && qualifies_in_launch(champ, round, launch, session) {
+    let (round, rank) = at;
+    let rule = effective_rule(&champ.settings, &champ.rounds[round], rank);
+    if game_builds(&champ.settings, &champ.rounds[round], rank) && qualifies_in_launch(champ, round, rank) {
         return RaceGrid::FromQualifying;
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
@@ -153,7 +177,7 @@ pub fn race_grid(
 
 /// The order a rule gives, and whether it had to fall back on the standings.
 fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Option<GridFallback>) {
-    let (round, launch, session) = at;
+    let (round, rank) = at;
     let or_standings = |found: Option<Vec<String>>| match found {
         Some(order) => (order, None),
         None => (earlier.standings(), Some(GridFallback::NoEarlierResult)),
@@ -181,7 +205,13 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         GridRule::Random => {
             let champ = earlier.champ;
             let mut o: Vec<String> = champ.entries.iter().map(|e| e.id.clone()).collect();
-            let mut state = mix(champ.rounds[round].weather_seed ^ (launch as u64) << 8 ^ session as u64);
+            // Mixed from the launch and the place in it, as before sessions
+            // were edited: a random grid drawn then is drawn again the same.
+            let (launch, place) = champ.rounds[round]
+                .launch_of(&champ.settings, rank)
+                .and_then(|(i, l)| Some((i, l.position_of(rank)?)))
+                .unwrap_or((0, rank));
+            let mut state = mix(champ.rounds[round].weather_seed ^ (launch as u64) << 8 ^ place as u64);
             for i in (1..o.len()).rev() {
                 state = mix(state);
                 o.swap(i, (state % (i as u64 + 1)) as usize);
@@ -189,6 +219,7 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
             (o, None)
         }
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
+        GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
     }
 }
 
@@ -216,11 +247,7 @@ impl<'a> Earlier<'a> {
             .collect();
         let before = results
             .iter()
-            .filter_map(|l| {
-                round_rank
-                    .get(l.round_id.as_str())
-                    .map(|r| ((*r, l.launch, l.session), l))
-            })
+            .filter_map(|l| round_rank.get(l.round_id.as_str()).map(|r| ((*r, l.session), l)))
             .filter(|(k, _)| *k < at)
             .collect();
         Self {
@@ -235,8 +262,20 @@ impl<'a> Earlier<'a> {
         let round_id = &self.champ.rounds[key.0].id;
         self.penalties
             .iter()
-            .filter(|p| &p.round_id == round_id && p.launch == key.1 && p.session == key.2)
+            .filter(|p| &p.round_id == round_id && p.session == key.1)
             .collect()
+    }
+
+    /// One earlier session, classified with its penalties; `None` when it
+    /// has not run, or runs later.
+    fn at(&self, key: Key) -> Option<Vec<String>> {
+        let lines: Vec<&ResultLine> = self.before.iter().filter(|(k, _)| *k == key).map(|(_, l)| *l).collect();
+        (!lines.is_empty()).then(|| {
+            classify(&lines, &self.penalties_of(key))
+                .into_iter()
+                .map(|c| c.entry_id)
+                .collect()
+        })
     }
 
     /// The latest earlier session matching `want` (its kind, its round),
@@ -323,7 +362,6 @@ impl<'a> Earlier<'a> {
 mod tests {
     use super::*;
     use crate::format::{SessionKind, Template};
-    use crate::model::Launch;
     use crate::ruleset::builtin_by_id;
     use crate::standings::tests::{champ, entry, race, round};
 
@@ -333,7 +371,7 @@ mod tests {
 
     fn sprint_round(id: &str) -> crate::model::Round {
         let mut r = round(id);
-        r.launches = Template::Sprint.launches().iter().map(|l| l.to_launch()).collect();
+        r.sessions = Template::Sprint.sessions();
         r
     }
 
@@ -352,7 +390,7 @@ mod tests {
     #[test]
     fn a_race_after_its_qualifying_lets_the_game_build_the_grid() {
         let c = champ(vec![entry("a", None), entry("b", None)], vec![round("r1")]);
-        assert_eq!(race_grid(&c, &[], &[], &f1(), (0, 0, 2)), RaceGrid::FromQualifying);
+        assert_eq!(race_grid(&c, &[], &[], &f1(), (0, 2)), RaceGrid::FromQualifying);
     }
 
     /// CHAMP§8.1: the sprint format — the first N of the previous race, reversed.
@@ -362,9 +400,9 @@ mod tests {
             vec![entry("a", None), entry("b", None), entry("c", None), entry("d", None)],
             vec![sprint_round("r1")],
         );
-        c.rounds[0].launches[1].sessions[0].grid = Some(GridRule::ReverseTopOfPreviousRace { n: 3 });
+        c.rounds[0].sessions[3].grid = Some(GridRule::ReverseTopOfPreviousRace { n: 3 });
         let results = sprint("r1", &["a", "b", "c", "d"]);
-        match race_grid(&c, &results, &[], &f1(), (0, 1, 0)) {
+        match race_grid(&c, &results, &[], &f1(), (0, 3)) {
             RaceGrid::Ordered { order, fallback, .. } => {
                 assert_eq!(order, ["c", "b", "a", "d"]);
                 assert_eq!(fallback, None);
@@ -378,15 +416,11 @@ mod tests {
     #[test]
     fn a_missing_result_falls_back_on_the_standings() {
         let mut c = champ(vec![entry("a", None), entry("b", None)], vec![round("r1")]);
-        c.rounds[0].launches = vec![Launch {
-            overrides: Default::default(),
-            sessions: vec![crate::model::Session {
-                kind: SessionKind::Race,
-                duration: None,
-                grid: Some(GridRule::PreviousRaceOrder),
-            }],
+        c.rounds[0].sessions = vec![crate::model::Session {
+            grid: Some(GridRule::PreviousRaceOrder),
+            ..crate::model::Session::new(SessionKind::Race, None)
         }];
-        match race_grid(&c, &[], &[], &f1(), (0, 0, 0)) {
+        match race_grid(&c, &[], &[], &f1(), (0, 0)) {
             RaceGrid::Ordered { order, fallback, .. } => {
                 assert_eq!(order, ["a", "b"], "entry order before any result");
                 assert_eq!(fallback, Some(GridFallback::NoEarlierResult));
@@ -406,8 +440,8 @@ mod tests {
         c.settings.reverse_second_race_only = true;
         let results = race("r1", &["a", "b", "c"]);
         // R2's sprint is its first race: the qualifying of its launch.
-        assert_eq!(race_grid(&c, &results, &[], &f1(), (1, 0, 2)), RaceGrid::FromQualifying);
-        match race_grid(&c, &results, &[], &f1(), (1, 1, 0)) {
+        assert_eq!(race_grid(&c, &results, &[], &f1(), (1, 2)), RaceGrid::FromQualifying);
+        match race_grid(&c, &results, &[], &f1(), (1, 3)) {
             RaceGrid::Ordered { order, .. } => assert_eq!(order, ["c", "b", "a"], "standings reversed"),
             other => panic!("{other:?}"),
         }
@@ -421,19 +455,18 @@ mod tests {
             vec![sprint_round("r1")],
         );
         c.settings.carry_grid_penalties = true;
-        c.rounds[0].launches[1].sessions[0].grid = Some(GridRule::PreviousRaceOrder);
+        c.rounds[0].sessions[3].grid = Some(GridRule::PreviousRaceOrder);
         let results = sprint("r1", &["a", "b", "c"]);
         let p = Penalty {
             id: "p".into(),
             entry_id: "a".into(),
             round_id: "r1".into(),
-            launch: 0,
             session: 2,
             kind: PenaltyKind::GridPlaces { places: 2 },
             reason: String::new(),
             source: Default::default(),
         };
-        match race_grid(&c, &results, &[p], &f1(), (0, 1, 0)) {
+        match race_grid(&c, &results, &[p], &f1(), (0, 3)) {
             RaceGrid::Ordered { order, .. } => assert_eq!(order, ["b", "c", "a"]),
             other => panic!("{other:?}"),
         }
@@ -446,9 +479,9 @@ mod tests {
             (0..8).map(|i| entry(&format!("e{i}"), None)).collect(),
             vec![round("r1")],
         );
-        c.rounds[0].launches[0].sessions[2].grid = Some(GridRule::Random);
-        let a = race_grid(&c, &[], &[], &f1(), (0, 0, 2));
-        let b = race_grid(&c, &[], &[], &f1(), (0, 0, 2));
+        c.rounds[0].sessions[2].grid = Some(GridRule::Random);
+        let a = race_grid(&c, &[], &[], &f1(), (0, 2));
+        let b = race_grid(&c, &[], &[], &f1(), (0, 2));
         assert_eq!(a, b, "same seed, same grid");
         let RaceGrid::Ordered { order, .. } = a else { panic!() };
         assert_eq!(order.len(), 8, "every entry starts");
@@ -456,22 +489,17 @@ mod tests {
 
     fn two_qualifying_round(id: &str) -> crate::model::Round {
         let mut r = round(id);
-        r.launches = Template::GrandPrixTwoQualifying
-            .launches()
-            .iter()
-            .map(|l| l.to_launch())
-            .collect();
+        r.sessions = Template::GrandPrixTwoQualifying.sessions();
         r
     }
 
-    /// A qualifying session's lines: (entry, best lap) at (launch, session).
-    fn quali(launch: usize, session: usize, times: &[(&str, Option<u32>)]) -> Vec<ResultLine> {
+    /// A qualifying session's lines: (entry, best lap) at session `session`.
+    fn quali(session: usize, times: &[(&str, Option<u32>)]) -> Vec<ResultLine> {
         times
             .iter()
             .enumerate()
             .map(|(i, (id, ms))| ResultLine {
                 round_id: "r1".into(),
-                launch,
                 session,
                 kind: SessionKind::Qualifying,
                 entry_id: (*id).into(),
@@ -493,9 +521,9 @@ mod tests {
             vec![two_qualifying_round("r1")],
         );
         c.settings.grid = GridRule::BestOfQualifying;
-        let mut results = quali(0, 1, &[("a", Some(80_000)), ("b", Some(79_000)), ("d", None)]);
-        results.extend(quali(1, 0, &[("a", Some(78_500)), ("c", Some(79_500))]));
-        match race_grid(&c, &results, &[], &f1(), (0, 2, 0)) {
+        let mut results = quali(1, &[("a", Some(80_000)), ("b", Some(79_000)), ("d", None)]);
+        results.extend(quali(2, &[("a", Some(78_500)), ("c", Some(79_500))]));
+        match race_grid(&c, &results, &[], &f1(), (0, 3)) {
             RaceGrid::Ordered { order, fallback, .. } => {
                 assert_eq!(order, ["a", "b", "c", "d"], "a on its Saturday time, d untimed behind");
                 assert_eq!(fallback, None);
@@ -515,11 +543,10 @@ mod tests {
         c.entries[0].is_player = true;
         c.settings.grid = GridRule::BestOfQualifying;
         let results = quali(
-            0,
             1,
             &[("b", Some(100_000)), ("me", Some(120_000)), ("slow", Some(107_001))],
         );
-        let grid = |c: &Championship| match race_grid(c, &results, &[], &f1(), (0, 2, 0)) {
+        let grid = |c: &Championship| match race_grid(c, &results, &[], &f1(), (0, 3)) {
             RaceGrid::Ordered {
                 order, not_qualified, ..
             } => (order, not_qualified),
@@ -532,5 +559,40 @@ mod tests {
         let (order, out) = grid(&c);
         assert_eq!(out, ["slow"], "107.001 % is out");
         assert_eq!(order, ["b", "me"], "the player starts, last, even beyond 107 %");
+    }
+
+    /// CHAMP§6.1: the modern sprint weekend — the sprint starts from the
+    /// sprint qualifying, the race from the qualifying run after the sprint.
+    #[test]
+    fn the_modern_sprint_starts_each_race_from_its_own_qualifying() {
+        let mut r = round("r1");
+        r.sessions = Template::ModernSprint.sessions();
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let mut results = quali(1, &[("b", Some(79_000)), ("a", Some(80_000))]);
+        let order = |results: &[ResultLine], rank| match race_grid(&c, results, &[], &f1(), (0, rank)) {
+            RaceGrid::Ordered { order, .. } => order,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(order(&results, 2), ["b", "a"], "the sprint from the sprint qualifying");
+        results.extend(quali(3, &[("a", Some(78_000)), ("b", Some(78_500))]));
+        assert_eq!(order(&results, 4), ["a", "b"], "the race from the qualifying");
+    }
+
+    /// CHAMP§8.2: a grid may name one session of the round by its rank.
+    #[test]
+    fn a_grid_may_name_one_session() {
+        let mut r = round("r1");
+        r.sessions = Template::ModernSprint.sessions();
+        r.sessions[4].grid = Some(GridRule::SessionResult { session: 1 });
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let mut results = quali(1, &[("b", Some(79_000)), ("a", Some(80_000))]);
+        results.extend(quali(3, &[("a", Some(78_000)), ("b", Some(78_500))]));
+        match race_grid(&c, &results, &[], &f1(), (0, 4)) {
+            RaceGrid::Ordered { order, fallback, .. } => {
+                assert_eq!(order, ["b", "a"], "Friday's classification, not Saturday's");
+                assert_eq!(fallback, None);
+            }
+            other => panic!("{other:?}"),
+        }
     }
 }

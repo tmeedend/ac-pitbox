@@ -110,8 +110,8 @@ fn plan_ids(c: &Championship) -> BTreeSet<String> {
     take(&Some(c.settings.conditions.weather.clone()));
     for r in &c.rounds {
         take(&r.overrides.weather);
-        for l in &r.launches {
-            take(&l.overrides.weather);
+        for day in r.days.values() {
+            take(&day.weather);
         }
     }
     ids

@@ -105,12 +105,10 @@ pub fn next_slot(c: &Championship, year: i32) -> NaiveDate {
         .map_or_else(|| start(&c.settings, year), |last| last + cadence(&c.settings))
 }
 
-/// The day a launch runs (CHAMP§6.3): the round's date is the race's, the last
-/// launch runs on it and each one before the day before the next — a Sprint's
-/// first launch on Saturday, its race on Sunday.
-pub fn launch_day(round_date: NaiveDate, launch: usize, launches: usize) -> NaiveDate {
-    let before_last = launches.saturating_sub(1).saturating_sub(launch);
-    round_date - Duration::days(before_last as i64)
+/// The date of day `day` of a weekend (CHAMP§6.3): days from the round's
+/// date, which is the race's — -1 the day before.
+pub fn weekend_day(round_date: NaiveDate, day: i32) -> NaiveDate {
+    round_date + Duration::days(i64::from(day))
 }
 
 /// Whether a date falls on a Sunday — the day a race is set on by default.
@@ -121,7 +119,7 @@ pub fn is_sunday(date: NaiveDate) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Launch, Round};
+    use crate::model::Round;
 
     fn round(id: &str, date: Option<&str>) -> Round {
         Round {
@@ -135,10 +133,8 @@ mod tests {
             weather_seed: 0,
             real_weather: None,
             format_overridden: false,
-            launches: vec![Launch {
-                overrides: Default::default(),
-                sessions: Vec::new(),
-            }],
+            days: Default::default(),
+            sessions: Vec::new(),
         }
     }
 
@@ -233,15 +229,12 @@ mod tests {
         assert_eq!(default_year(None, None, 2026), 2026);
     }
 
-    /// CHAMP§6.3: the race runs on the round's date, each launch before it the
-    /// day before.
+    /// CHAMP§6.3: a day of the weekend counts from the round's date.
     #[test]
-    fn each_launch_runs_on_its_day() {
+    fn a_weekend_day_counts_from_the_race() {
         let sunday = parse("1991-04-28").unwrap();
-        assert_eq!(launch_day(sunday, 0, 1), sunday, "a single launch: race day");
-        assert_eq!(format(launch_day(sunday, 0, 2)), "1991-04-27", "a sprint on Saturday");
-        assert_eq!(launch_day(sunday, 1, 2), sunday, "the race on Sunday");
-        assert_eq!(format(launch_day(sunday, 0, 3)), "1991-04-26", "Friday");
+        assert_eq!(weekend_day(sunday, 0), sunday, "race day");
+        assert_eq!(format(weekend_day(sunday, -2)), "1991-04-26", "Friday");
     }
 
     #[test]

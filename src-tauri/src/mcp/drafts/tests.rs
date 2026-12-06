@@ -69,7 +69,11 @@ fn a_proposal_becomes_a_marked_draft() {
         overlay::list_teams(&conn).unwrap().iter().any(|t| t.id == team),
         "team created"
     );
-    assert_eq!(c.rounds[0].launches.len(), 1, "the season's Grand Prix weekend");
+    assert_eq!(
+        c.rounds[0].launches(&c.settings).len(),
+        1,
+        "the season's Grand Prix weekend"
+    );
     let proposal = overlay::championship_proposal(&conn, &id).unwrap().unwrap();
     assert_eq!(proposal.client, "Claude", "the client is recorded");
     assert!(connector_may_edit(&c), "untouched: still the connector's");
@@ -395,4 +399,55 @@ fn a_handmade_ruleset_for_a_shipped_season_is_pointed_out() {
         .find(|i| i.issue.code == IssueCode::HandmadeRulesetForPeriod)
         .expect("the built-in season is pointed to");
     assert_eq!(hint.issue.subject.as_deref(), Some("builtin-gp-1988"));
+}
+
+/// MCP§5, CHAMP§3: a draft in the former shape — launches of sessions, at the
+/// season and in a round — is still accepted, flattened into sessions with
+/// their days, a launch's own start becoming its first session's and the
+/// rest of its overrides its day's; the launches deduced are the same.
+#[test]
+fn a_draft_in_launches_is_flattened_into_sessions() {
+    let (_base, conn) = library();
+    let input: DraftInput = serde_json::from_value(serde_json::json!({
+        "name": "Old shape",
+        "settings": {"format": [
+            {"sessions": [{"kind": "practice"}, {"kind": "qualifying"}]},
+            {"sessions": [{"kind": "race"}]}
+        ]},
+        "rounds": [
+            {"track_id": "ks_monza"},
+            {"track_id": "ks_monza", "launches": [
+                {"sessions": [{"kind": "qualifying", "duration": 15}]},
+                {"overrides": {"time_hours": 16.0, "ambient_c": 30}, "sessions": [{"kind": "race", "duration": 12}]}
+            ]}
+        ],
+        "entries": [{"is_player": true, "car_id": "ks_ferrari_488_gt3"}]
+    }))
+    .unwrap();
+    let built = build(&conn, &input, None).unwrap();
+    let c = &built.champ;
+    assert!(c.settings.spread, "a season of several launches keeps them spread");
+    let kinds = |r: &Round| r.sessions.iter().map(|s| s.kind).collect::<Vec<_>>();
+    use pitbox_championship::format::SessionKind::*;
+    assert_eq!(
+        kinds(&c.rounds[0]),
+        [Practice, Qualifying, Race],
+        "the season's weekend"
+    );
+    assert_eq!(c.rounds[0].launches(&c.settings).len(), 2, "the same two launches");
+    let own = &c.rounds[1];
+    assert!(own.format_overridden, "the round's own weekend");
+    assert_eq!(kinds(own), [Qualifying, Race]);
+    assert_eq!(
+        (own.sessions[1].day, own.sessions[1].start_hours),
+        (Some(0), Some(16.0)),
+        "the race on race day, at its launch's hour"
+    );
+    assert_eq!(own.days[&0].ambient_c, Some(30), "the rest of its overrides: its day's");
+    let launches = own.launches(&c.settings);
+    assert_eq!(
+        launches.iter().map(|l| l.day).collect::<Vec<_>>(),
+        [-1, 0],
+        "a day apart, as before"
+    );
 }

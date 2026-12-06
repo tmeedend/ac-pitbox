@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 pub use pitbox_weather::validate::Severity;
 use pitbox_weather::validate::WeatherPlanIssue;
 
-use crate::conditions::{resolve, WeatherChoice};
-use crate::format::{quick_drive_shape, SessionKind};
+use crate::conditions::WeatherChoice;
+use crate::format::SessionKind;
 use crate::grid::{effective_rule, qualifies_in_launch, GridRule};
 use crate::model::{Championship, ResultLine, Round};
 use crate::ruleset::Ruleset;
@@ -36,11 +36,13 @@ pub enum IssueCode {
     PointsShorterThanGrid,
     TeamWithoutEntries,
     RoundOrderUndetermined,
-    /// A launch Quick Drive cannot start: two races, or sessions out of order.
-    LaunchShapeUnsupported,
-    /// A grid Pit Box builds, after a qualifying of the same launch: the game
-    /// would start the race from that qualifying instead.
-    GridAfterQualifying,
+    /// Results of the round that no session of the same kind stands at any
+    /// more: the weekend was rearranged after it ran (CHAMP§3). Nothing is
+    /// erased; they count where they are until the sessions are put back.
+    ResultWithoutSession,
+    /// A session's own start comes before the previous launch of the same day
+    /// is over (CHAMP§6): said, not refused — the game does not care.
+    StartBeforePreviousEnds,
     /// Quick Drive has no one-car-at-a-time qualifying: a normal one runs.
     QualifyingByExitAsQualifying,
     /// The launch runs the real weather of its round (CHAMP§5.5), and the round
@@ -52,9 +54,6 @@ pub enum IssueCode {
     /// A season setting away from what its ruleset recommends (DISC§3); the
     /// setting in `subject`. Information only: the season stays the player's.
     SettingAwayFromRuleset,
-    /// The 107 % rule on a race whose grid the game builds from the
-    /// qualifying of its own launch (DISC§9.3): Pit Box cannot apply it there.
-    Rule107OnGameGrid,
     /// The connector only (MCP§9): a ruleset made by hand where a built-in
     /// season matches the discipline and the year; that one in `subject`.
     HandmadeRulesetForPeriod,
@@ -71,8 +70,9 @@ pub struct ChampionshipIssue {
     pub severity: Severity,
     #[serde(default)]
     pub round_id: Option<String>,
+    /// The session the issue is about; for a launch, its first one.
     #[serde(default)]
-    pub launch: Option<usize>,
+    pub session: Option<usize>,
     #[serde(default)]
     pub entry_id: Option<String>,
     /// The id the issue is about: the missing track, car or skin.
@@ -88,30 +88,31 @@ impl ChampionshipIssue {
             code,
             severity,
             round_id: None,
-            launch: None,
+            session: None,
             entry_id: None,
             subject: None,
             weather: None,
         }
     }
 
-    pub fn weather(round_id: &str, launch: usize, issue: WeatherPlanIssue) -> Self {
+    /// A weather issue of the launch whose first session is `session`.
+    pub fn weather(round_id: &str, session: usize, issue: WeatherPlanIssue) -> Self {
         Self {
             round_id: Some(round_id.into()),
-            launch: Some(launch),
+            session: Some(session),
             severity: issue.severity,
             weather: Some(issue),
             ..Self::new(IssueCode::Weather, Severity::Info)
         }
     }
 
-    fn round(mut self, id: &str) -> Self {
+    pub fn round(mut self, id: &str) -> Self {
         self.round_id = Some(id.into());
         self
     }
 
-    fn launch(mut self, i: usize) -> Self {
-        self.launch = Some(i);
+    pub fn at_session(mut self, rank: usize) -> Self {
+        self.session = Some(rank);
         self
     }
 
@@ -280,68 +281,79 @@ fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out:
     }
 }
 
-/// A round's launches: each one Quick Drive can start, each race's grid rule
-/// one that can be honoured.
+/// A round's launches (CHAMP§6): each runs its day's weather, and each race's
+/// grid rule is one that can be honoured. Every launch Quick Drive can start:
+/// the sessions are cut where the game cannot chain them.
 fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &mut Vec<ChampionshipIssue>) {
     use IssueCode::*;
     use Severity::*;
     let round = &champ.rounds[ri];
-    for (li, launch) in round.launches.iter().enumerate() {
-        let at = |code, severity| ChampionshipIssue::new(code, severity).round(&round.id).launch(li);
-        if quick_drive_shape(launch).is_none() {
-            out.push(at(LaunchShapeUnsupported, Blocking));
-            continue;
-        }
-        let weather = resolve(&champ.settings.conditions, &round.overrides, &launch.overrides).weather;
-        if weather.value == WeatherChoice::Real && round.current_real_weather().is_none() {
+    for launch in round.launches(&champ.settings) {
+        let at = |code, severity| {
+            ChampionshipIssue::new(code, severity)
+                .round(&round.id)
+                .at_session(launch.first())
+        };
+        let weather = round.conditions_of(&champ.settings, &launch).weather;
+        if weather.value == WeatherChoice::Real && round.day_real_weather(&champ.settings, launch.day).is_none() {
             out.push(at(RealWeatherMissing, Blocking));
         }
-        if launch.sessions.iter().any(|s| s.kind == SessionKind::QualifyingByExit) {
+        let kinds = launch.sessions.iter().map(|r| round.sessions[*r].kind);
+        if kinds.clone().any(|k| k == SessionKind::QualifyingByExit) {
             out.push(at(QualifyingByExitAsQualifying, Info));
         }
-        for (si, _) in launch.sessions.iter().enumerate().filter(|(_, s)| s.kind.is_race()) {
-            let rule = effective_rule(champ, ri, li, si);
-            let own_quali = qualifies_in_launch(champ, ri, li, si);
-            if !rule.reads_qualifying() && own_quali {
-                out.push(at(GridAfterQualifying, Blocking));
-            }
-            if rule.reads_qualifying() && own_quali && champ.settings.rule_107 {
-                out.push(at(Rule107OnGameGrid, Info));
-            }
-            if needs_earlier_result(&rule, own_quali) && !earlier_result_exists(champ, results, &rule, (ri, li, si)) {
+        for rank in launch
+            .sessions
+            .iter()
+            .copied()
+            .filter(|r| round.sessions[*r].kind.is_race())
+        {
+            let rule = effective_rule(&champ.settings, round, rank);
+            let own_quali = qualifies_in_launch(champ, ri, rank);
+            if needs_earlier_result(&rule, own_quali) && !earlier_result_exists(champ, results, &rule, (ri, rank)) {
                 out.push(at(RoundOrderUndetermined, Warning));
             }
         }
     }
+    let astray = results
+        .iter()
+        .filter(|l| l.round_id == round.id)
+        .find(|l| round.sessions.get(l.session).is_none_or(|s| s.kind != l.kind));
+    if let Some(l) = astray {
+        out.push(
+            ChampionshipIssue::new(ResultWithoutSession, Warning)
+                .round(&round.id)
+                .at_session(l.session),
+        );
+    }
 }
+
 fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
     match rule {
         GridRule::Qualifying | GridRule::BestOfQualifying => !own_quali,
-        GridRule::PreviousRaceOrder | GridRule::ReverseTopOfPreviousRace { .. } => true,
+        GridRule::PreviousRaceOrder | GridRule::ReverseTopOfPreviousRace { .. } | GridRule::SessionResult { .. } => {
+            true
+        }
         _ => false,
     }
 }
 
 /// Whether the result a rule reads can exist when the race comes: run already,
 /// or scheduled earlier in the season.
-fn earlier_result_exists(
-    champ: &Championship,
-    results: &[ResultLine],
-    rule: &GridRule,
-    at: (usize, usize, usize),
-) -> bool {
+fn earlier_result_exists(champ: &Championship, results: &[ResultLine], rule: &GridRule, at: (usize, usize)) -> bool {
+    if let GridRule::SessionResult { session } = rule {
+        return *session < at.1;
+    }
     let want_race = !rule.reads_qualifying();
     let round = at.0;
     let scheduled = champ.rounds.iter().enumerate().any(|(ri, r)| {
-        r.launches.iter().enumerate().any(|(li, l)| {
-            l.sessions.iter().enumerate().any(|(si, s)| {
-                (ri, li, si) < at
-                    && if want_race {
-                        s.kind.is_race()
-                    } else {
-                        s.kind.is_qualifying() && ri == round
-                    }
-            })
+        r.sessions.iter().enumerate().any(|(si, s)| {
+            (ri, si) < at
+                && if want_race {
+                    s.kind.is_race()
+                } else {
+                    s.kind.is_qualifying() && ri == round
+                }
         })
     });
     scheduled
@@ -364,7 +376,7 @@ pub fn blocks_round(issues: &[ChampionshipIssue], round_id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Launch, Session};
+    use crate::model::Session;
     use crate::ruleset::builtin_by_id;
     use crate::standings::tests::{champ, entry, round};
 
@@ -398,7 +410,7 @@ mod tests {
     fn advised(mut c: Championship) -> Championship {
         crate::recommended::apply(&mut c.settings, f1().recommended.as_ref().unwrap());
         for r in &mut c.rounds {
-            r.launches = c.settings.format.iter().map(|l| l.to_launch()).collect();
+            r.sessions = c.settings.format.clone();
         }
         c
     }
@@ -527,38 +539,46 @@ mod tests {
         }
     }
 
-    /// CHAMP§6.2, CHAMP§8.3: a launch Quick Drive cannot start, a built grid after a
-    /// qualifying, a rule with nothing to read.
+    /// CHAMP§8.2: a rule with nothing to read before it is said.
     #[test]
-    fn launches_and_grid_rules_are_checked() {
+    fn a_grid_rule_with_nothing_to_read_is_said() {
         let mut c = champ(vec![entry("me", None)], vec![round("r1")]);
-        c.rounds[0].launches.push(Launch {
-            overrides: Default::default(),
-            sessions: vec![
-                Session {
-                    kind: SessionKind::Race,
-                    duration: None,
-                    grid: None,
-                },
-                Session {
-                    kind: SessionKind::Race,
-                    duration: None,
-                    grid: None,
-                },
-            ],
-        });
-        c.rounds[0].launches[0].sessions[2].grid = Some(GridRule::Standings);
-        let got = codes(&validate(&c, &Lib, &f1(), &[]));
-        assert!(got.contains(&IssueCode::LaunchShapeUnsupported), "{got:?}");
-        assert!(got.contains(&IssueCode::GridAfterQualifying), "{got:?}");
-
-        let mut c = champ(vec![entry("me", None)], vec![round("r1")]);
-        c.rounds[0].launches[0].sessions = vec![Session {
-            kind: SessionKind::Race,
-            duration: None,
+        c.rounds[0].sessions = vec![Session {
             grid: Some(GridRule::PreviousRaceOrder),
+            ..Session::new(SessionKind::Race, None)
         }];
         assert!(codes(&validate(&c, &Lib, &f1(), &[])).contains(&IssueCode::RoundOrderUndetermined));
+    }
+
+    /// CHAMP§6, CHAMP§8.3: a built grid after a qualifying, two races in a
+    /// row — cut into launches the game can start, never refused.
+    #[test]
+    fn what_the_game_cannot_chain_is_cut_not_refused() {
+        let mut c = champ(vec![entry("me", None)], vec![round("r1")]);
+        c.rounds[0].sessions.push(Session::new(SessionKind::Race, None));
+        c.rounds[0].sessions[2].grid = Some(GridRule::Standings);
+        let ranks: Vec<Vec<usize>> = c.rounds[0]
+            .launches(&c.settings)
+            .into_iter()
+            .map(|l| l.sessions)
+            .collect();
+        assert_eq!(ranks, vec![vec![0, 1], vec![2], vec![3]]);
+        let issues = validate(&c, &Lib, &f1(), &[]);
+        assert!(!blocks_round(&issues, "r1"), "{issues:?}");
+    }
+
+    /// CHAMP§3: results that no session of their kind stands at any more are
+    /// said, and kept.
+    #[test]
+    fn results_left_without_their_session_are_said() {
+        let mut c = champ(vec![entry("me", None)], vec![round("r1")]);
+        let results = crate::standings::tests::race("r1", &["me"]);
+        assert!(!codes(&validate(&c, &Lib, &f1(), &results)).contains(&IssueCode::ResultWithoutSession));
+        c.rounds[0].sessions.remove(0);
+        assert!(
+            codes(&validate(&c, &Lib, &f1(), &results)).contains(&IssueCode::ResultWithoutSession),
+            "the race's results now stand on nothing"
+        );
     }
 
     /// CHAMP§5.5: a round under real weather needs the reading of its own
@@ -576,7 +596,15 @@ mod tests {
             track_layout: None,
             date: "1998-08-29".into(),
             days_before: 0,
-            hours: Vec::new(),
+            hours: vec![
+                pitbox_weather::archive::ArchiveHour {
+                    code: Some(0),
+                    temperature_c: 20.0,
+                    wind_kmh: 5.0,
+                    wind_direction_deg: 0.0,
+                };
+                24
+            ],
         });
         assert!(missing(&c), "read for another day");
         c.rounds[0].date = Some("1998-08-29".into());

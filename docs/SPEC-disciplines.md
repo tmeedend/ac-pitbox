@@ -39,7 +39,7 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 | Partie | Contenu | Lien avec la saison |
 | --- | --- | --- |
 | Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier | lu à chaque calcul : changer de règlement change le classement |
-| Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence | copiés à l'application, jamais liés (§3) |
+| Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence ; l'étalement du week-end et ses horaires réels seulement quand une source les donne — aucun règlement livré n'en porte aujourd'hui | copiés à l'application, jamais liés (§3) |
 | Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
 | Prérequis | apps ou mods nécessaires, familles de voitures conseillées | dits avant le lancement, jamais bloquants (§7.4) |
@@ -70,6 +70,12 @@ valeur : *selon le règlement 1988*, ou *changé · 1988 : valeur*, avec
 « rétablir ». L'en-tête de la carte compte les réglages changés et offre de
 tout rétablir. L'écart ne se juge qu'au niveau de la saison : une manche qui
 surcharge un réglage garde sa ligne de surcharge habituelle.
+
+**Le format conseillé s'applique tel que la saison le court** : ses sessions,
+enchaînées le jour de la course tant que la saison n'étale pas son week-end
+(`CHAMP§6.3`), avec les jours et heures du modèle sinon. L'écart compare les
+sessions — type, durée, grille —, pas les jours ni les heures : étaler un
+week-end ne s'écarte pas du règlement.
 
 **La longueur de course.** Le règlement porte la longueur de référence quand
 le règlement réel la fixe (une distance, une durée maximale) ; quand c'est
@@ -286,8 +292,9 @@ départ imposés aux qualifiés de la dernière partie.
 ### 9.2 Le format à deux qualifications
 
 Un modèle de week-end livré de plus (`CHAMP§6.1`) : la première
-qualification le vendredi, la seconde le samedi, la course le dimanche, chacune
-dans son lancement. La grille de la course est construite (`CHAMP§8.3`) selon
+qualification le vendredi, la seconde le samedi, la course le dimanche quand la
+saison étale son week-end ; enchaînées sinon, chacune démarrant tout de même
+son lancement, puisque le jeu n'enchaîne pas deux qualifications (`CHAMP§6`). La grille de la course est construite (`CHAMP§8.3`) selon
 une règle de grille nouvelle, **le meilleur temps des deux qualifications** ;
 un pilote qui n'a de temps que dans l'une prend celui-là, un pilote sans temps
 part derrière.
@@ -308,11 +315,11 @@ dès 2011) ne part pas. C'est un réglage de la saison, éteint par défaut et
 allumé par les réglages conseillés des saisons qui l'avaient. Le joueur part
 toujours, même au-delà, et un pilote sans temps part derrière.
 
-Elle ne vaut que pour une grille que Pit Box construit : la course part alors
-dans son propre lancement, après celui de la qualification. Les saisons à 107 %
-conseillent donc le Grand Prix « course à part » (`CHAMP§6.1`). Sur une
-course dont le jeu fait la grille, la validation dit que la règle ne s'applique
-pas.
+Elle ne vaut que pour une grille que Pit Box construit : sous elle, c'est donc
+Pit Box qui construit toute grille, et la course part d'elle-même dans son
+propre lancement, après celui de la qualification (`CHAMP§6`). Les saisons à
+107 % conseillent le Grand Prix « course à part » (`CHAMP§6.1`), qui le dit
+d'avance ; un autre format y est découpé de même, jamais refusé.
 
 ## 10. Hors v1
 

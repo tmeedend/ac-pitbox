@@ -72,7 +72,10 @@ pub fn apply(settings: &mut SeasonSettings, r: &Recommended) {
 /// Puts one setting back to what the ruleset recommends.
 pub fn reset(settings: &mut SeasonSettings, r: &Recommended, setting: Setting) {
     match setting {
-        Setting::Format => settings.format = r.template().launches(),
+        Setting::Format => {
+            let t = r.template();
+            settings.format = if settings.spread { t.sessions() } else { t.chained() };
+        }
         Setting::Grid => settings.grid = r.grid(),
         Setting::Rule107 => settings.rule_107 = r.rule_107,
         Setting::TyreBlankets => settings.conditions.tyre_blankets = Some(r.tyre_blankets),
@@ -84,7 +87,10 @@ pub fn drift(settings: &SeasonSettings, r: &Recommended) -> Vec<Setting> {
     Setting::ALL
         .into_iter()
         .filter(|s| match s {
-            Setting::Format => !r.templates().iter().any(|t| settings.format == t.launches()),
+            Setting::Format => !r
+                .templates()
+                .iter()
+                .any(|t| crate::format::same_weekend(&settings.format, &t.sessions())),
             Setting::Grid => settings.grid != r.grid(),
             Setting::Rule107 => settings.rule_107 != r.rule_107,
             Setting::TyreBlankets => settings.conditions.tyre_blankets != Some(r.tyre_blankets),
@@ -109,7 +115,7 @@ mod tests {
     #[test]
     fn applied_settings_drift_only_when_changed() {
         let mut s = SeasonSettings {
-            format: Template::Endurance.launches(),
+            format: Template::Endurance.sessions(),
             ..SeasonSettings::default()
         };
         let r = advice(1988);
@@ -131,7 +137,7 @@ mod tests {
     fn a_sprint_weekend_follows_only_the_sprint_era() {
         let mut s = SeasonSettings::default();
         apply(&mut s, &advice(2022));
-        s.format = Template::Sprint.launches();
+        s.format = Template::Sprint.sessions();
         assert!(drift(&s, &advice(2022)).is_empty(), "sprints from 2021");
         assert!(drift(&s, &advice(2019)).contains(&Setting::Format), "no sprint in 2019");
     }

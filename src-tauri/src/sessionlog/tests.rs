@@ -518,9 +518,9 @@ fn a_championship_launch_brings_its_result_to_the_round() {
     let detail = crate::championship::launch::LaunchDetail {
         championship_id: champ.id.clone(),
         round_id: "r1".into(),
-        launch: 0,
         entries: vec!["me".into()],
         sessions: vec![(SessionKind::Practice, 0)],
+        in_round: true,
     };
     conn.execute(
         "UPDATE launch_log SET detail = ?2 WHERE id = ?1",
