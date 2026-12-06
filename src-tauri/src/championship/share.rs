@@ -542,7 +542,9 @@ mod tests {
             },
         )
         .unwrap();
-        let mut ruleset = pitbox_championship::ruleset::builtins().remove(0);
+        // A cup format, so that what the one-make cup added travels too (DISC§10).
+        let mut ruleset = pitbox_championship::ruleset::builtin_by_id("builtin-cup-mandatory_stop").unwrap();
+        ruleset.points_by_race = vec![vec![12, 10], vec![10, 8]];
         ruleset.id = "rs-mine".into();
         ruleset.name = "Mine".into();
         ruleset.builtin = false;
@@ -562,6 +564,7 @@ mod tests {
         c.team_ids = vec!["team-1".into()];
         c.entries = vec![entry("me", "car_a", Some("team-1")), entry("ai", "car_b", None)];
         c.rounds = vec![round("rd-1", "spa"), round("rd-2", "monza")];
+        c.rounds[1].sessions = pitbox_championship::format::Template::OneMakeReverseGrid.sessions();
         c.settings.conditions.weather = WeatherChoice::Plan {
             id: plan.id.0.clone(),
             name: "Shower".into(),
@@ -578,7 +581,7 @@ mod tests {
             best_lap_ms: Some(90_000),
             total_ms: 900_000,
             dnf: false,
-            laps_led: 0,
+            laps_led: 4,
         };
         let result = StoredResult {
             id: "res-1".into(),
@@ -661,7 +664,16 @@ mod tests {
             overlay::championship_image(&there, &c.id).unwrap().as_deref(),
             Some(&b"jpeg"[..])
         );
-        assert_eq!(super::super::ruleset_of(&there, "rs-mine").name, "Mine");
+        assert_eq!(
+            overlay::list_championship_results(&there, &c.id).unwrap()[0].line.laps_led,
+            4,
+            "laps led travel with the results"
+        );
+        assert_eq!(
+            super::super::ruleset_of(&there, "rs-mine"),
+            super::super::ruleset_of(&here, "rs-mine"),
+            "the ruleset comes back whole, cup fields included"
+        );
         assert_eq!(crate::weather::plans::list(&b).len(), 1, "the plan came with it");
 
         let again = import_from(&there, &b, &path);
