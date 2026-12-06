@@ -578,6 +578,7 @@ mod tests {
             best_lap_ms: Some(90_000),
             total_ms: 900_000,
             dnf: false,
+            laps_led: 0,
         };
         let result = StoredResult {
             id: "res-1".into(),
