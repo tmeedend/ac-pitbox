@@ -13,6 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use pitbox_championship::classes::{CarClass, DriverCategory};
 use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, Round, SeasonSettings, Session, Team};
 use pitbox_championship::ruleset::{self, Judged, Recommended, Ruleset, TeamScoring};
@@ -92,6 +93,8 @@ fn with_grid(ctx: &Context, input: &DraftInput) -> Result<DraftInput, ToolError>
                     restrictor: o.restrictor,
                     ai_level: o.ai_level,
                     aggression: o.aggression,
+                    car_class: None,
+                    category: None,
                 }),
         );
     }
@@ -151,6 +154,13 @@ pub struct RulesetInput {
     /// The rules Pit Box judges, with their parameters (DISC§6).
     #[serde(default)]
     pub judged: Judged,
+    /// Multiclass (DISC§4.4).
+    #[serde(default)]
+    pub car_classes: Vec<CarClass>,
+    #[serde(default)]
+    pub categories: Vec<DriverCategory>,
+    #[serde(default)]
+    pub overall_classification: Option<bool>,
 }
 
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
@@ -248,6 +258,12 @@ pub struct EntryInput {
     pub ai_level: Option<u32>,
     #[serde(default)]
     pub aggression: Option<u32>,
+    /// A car class of the ruleset; deduced from the car when absent (CHAMP§7.3).
+    #[serde(default)]
+    pub car_class: Option<String>,
+    /// A driver category of the ruleset.
+    #[serde(default)]
+    pub category: Option<String>,
 }
 
 // --- Building a season from it ------------------------------------------------------
@@ -371,6 +387,9 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             team: r.team.clone(),
             recommended: checked_advice(&r.recommended)?,
             judged: r.judged.clone(),
+            car_classes: r.car_classes.clone(),
+            categories: r.categories.clone(),
+            overall_classification: r.overall_classification.unwrap_or(true),
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {
@@ -426,6 +445,8 @@ fn build_entries(input: &[EntryInput], teams: &HashMap<String, String>) -> Resul
                 ai_level: e.ai_level,
                 aggression: e.aggression,
                 hand_edited: Vec::new(),
+                car_class: e.car_class.as_deref().map(short),
+                category: e.category.as_deref().map(short),
             })
         })
         .collect()

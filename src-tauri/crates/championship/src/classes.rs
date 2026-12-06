@@ -1,0 +1,125 @@
+//! Classes of a multiclass season (CHAMP§7.3, DISC§4.4): the car classes a
+//! ruleset declares, deduced from a car's tags and family, and the driver
+//! categories, each advising a band of AI level.
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::Entry;
+
+/// A car class (GT3, GT4…): the tags, then the families, that put a car in it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarClass {
+    pub id: String,
+    /// Shown as written; `None` for a built-in class, named in the player's
+    /// language from its id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub families: Vec<String>,
+}
+
+/// A driver category (Pro, Gold, Silver, Bronze), and the AI levels it
+/// advises: from `ai_level[0]` included to `ai_level[1]`, which belongs to the
+/// category above.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DriverCategory {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub ai_level: [u32; 2],
+}
+
+/// The class a car falls in: the first whose tags it carries, else the first
+/// of its family. Tags first, since one family can hold several classes (GT3
+/// and GT4 are both `gt`).
+pub fn deduce_car_class<'a>(classes: &'a [CarClass], family: Option<&str>, tags: &[String]) -> Option<&'a str> {
+    let has_tag = |c: &CarClass| c.tags.iter().any(|t| tags.iter().any(|x| x.eq_ignore_ascii_case(t)));
+    let in_family = |c: &CarClass| family.is_some_and(|f| c.families.iter().any(|x| x.eq_ignore_ascii_case(f)));
+    classes
+        .iter()
+        .find(|c| has_tag(c))
+        .or_else(|| classes.iter().find(|c| in_family(c)))
+        .map(|c| c.id.as_str())
+}
+
+/// One table of a multiclass season: a car class, a category, or both.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct ClassKey {
+    pub car_class: Option<String>,
+    pub category: Option<String>,
+}
+
+impl ClassKey {
+    pub fn holds(&self, e: &Entry) -> bool {
+        self.car_class.as_ref().is_none_or(|c| e.car_class.as_ref() == Some(c))
+            && self.category.as_ref().is_none_or(|c| e.category.as_ref() == Some(c))
+    }
+}
+
+/// The class tables of a season (CHAMP§9.3), coarsest first: each car class,
+/// then each category within it. A single car class has no table of its own —
+/// it would repeat its categories' sum, or the overall table. Only the classes
+/// some entry is in.
+pub fn tables(car_classes: &[CarClass], categories: &[DriverCategory], entries: &[Entry]) -> Vec<ClassKey> {
+    let used = |k: &ClassKey| entries.iter().any(|e| k.holds(e));
+    let cars: Vec<Option<String>> = match car_classes.len() {
+        0 => vec![None],
+        _ => car_classes.iter().map(|c| Some(c.id.clone())).collect(),
+    };
+    let mut out = Vec::new();
+    for car in &cars {
+        if car_classes.len() > 1 {
+            out.push(ClassKey {
+                car_class: car.clone(),
+                category: None,
+            });
+        }
+        for cat in categories {
+            out.push(ClassKey {
+                car_class: car.clone(),
+                category: Some(cat.id.clone()),
+            });
+        }
+    }
+    out.retain(used);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn class(id: &str, tags: &[&str], families: &[&str]) -> CarClass {
+        CarClass {
+            id: id.into(),
+            name: None,
+            tags: tags.iter().map(|s| s.to_string()).collect(),
+            families: families.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    /// CHAMP§7.3: tags first, since GT3 and GT4 share the family gt; the
+    /// family only when no tag says.
+    #[test]
+    fn a_car_class_is_deduced_from_tags_then_family() {
+        let classes = [class("gt3", &["gt3"], &["gt"]), class("gt4", &["gt4"], &["gt"])];
+        let tags = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            deduce_car_class(&classes, Some("gt"), &tags(&["GT4"])),
+            Some("gt4"),
+            "the tag wins"
+        );
+        assert_eq!(
+            deduce_car_class(&classes, Some("gt"), &[]),
+            Some("gt3"),
+            "the family alone: the first"
+        );
+        assert_eq!(
+            deduce_car_class(&classes, Some("cup"), &[]),
+            None,
+            "outside every class"
+        );
+    }
+}

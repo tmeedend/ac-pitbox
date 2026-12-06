@@ -1,16 +1,30 @@
 <script lang="ts">
   // The standings (CHAMP§9.3): drivers and teams, computed from the results
   // and the penalties, never stored. A penalty keeps its reason, read under
-  // the driver's line (CHAMP§10.2); a dropped round is shown struck out.
+  // the driver's line (CHAMP§10.2); a dropped round is shown struck out. A
+  // multiclass season has a table per class, and the overall one only when
+  // its ruleset keeps it.
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
-  import { PENALTY_KEYS, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, classTitle, penaltyReason } from "$lib/championship/labels";
+  import { categoryOf } from "$lib/championship/classes";
+  import Seg from "$lib/components/ui/Seg.svelte";
+  import CategoryBadge from "./CategoryBadge.svelte";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
-  const s = $derived(view.standings);
+  const all = $derived(view.standings);
+  const tables = $derived([
+    ...(all.classes.length === 0 || view.ruleset.overall_classification
+      ? [{ value: "overall", label: t("championship.standings.overall") }]
+      : []),
+    ...all.classes.map((k, i) => ({ value: String(i), label: classTitle(view.ruleset, k.key) })),
+  ]);
+  let picked = $state("overall");
+  const shown = $derived(tables.some((x) => x.value === picked) ? picked : tables[0].value);
+  const s = $derived(shown === "overall" ? all : { ...all, ...all.classes[Number(shown)] });
 
   const name = (id: string) => driverName(c, id, t("championship.entries.you"), (car) => view.cars[car]?.name ?? car);
   const teamOf = (entryId: string) => view.teams.find((tm) => tm.id === c.entries.find((e) => e.id === entryId)?.team_id);
@@ -19,6 +33,9 @@
 
 {#if s.rounds_run === 0}
   <p class="quiet">{t("championship.standings.none")}</p>
+{/if}
+{#if tables.length > 1}
+  <Seg items={tables} value={shown} onselect={(v) => (picked = v)} tone="neutral" />
 {/if}
 
 <div class="cols">
@@ -40,12 +57,14 @@
         </thead>
         <tbody>
           {#each s.drivers as d (d.entry_id)}
-            {@const me = c.entries.find((e) => e.id === d.entry_id)?.is_player}
+            {@const entry = c.entries.find((e) => e.id === d.entry_id)}
+            {@const me = entry?.is_player}
             {@const team = teamOf(d.entry_id)}
             <tr class:me>
               <td class="num mono">{d.position}</td>
               <td>
-                {name(d.entry_id)}{#if team}<span class="sub"> {team.name}</span>{/if}
+                {name(d.entry_id)}
+                {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}{#if team}<span class="sub"> {team.name}</span>{/if}
                 {#each d.penalties as p (p.id)}
                   <div class="pen mono">
                     {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if} · {roundTag(

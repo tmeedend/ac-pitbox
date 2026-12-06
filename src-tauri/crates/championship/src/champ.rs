@@ -389,6 +389,8 @@ fn entry_of(i: usize, o: &Opponent, id: String, lib: &dyn ImportLibrary, report:
         ai_level: num(o.ai_level),
         aggression: num(o.ai_aggression),
         hand_edited: Vec::new(),
+        car_class: None,
+        category: None,
     }
 }
 

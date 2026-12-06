@@ -362,7 +362,7 @@ pub(super) fn migrate_session_ranks(conn: &Connection) -> rusqlite::Result<()> {
 fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Entry>> {
     let mut stmt = conn.prepare(
         "SELECT id, is_player, driver_name, nationality, car_id, skin, team_id, ballast, restrictor,
-                ai_level, aggression, hand_edited
+                ai_level, aggression, hand_edited, car_class, category
          FROM championship_entry WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -379,6 +379,8 @@ fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<E
             ai_level: r.get::<_, Option<i64>>(9)?.map(|v| v.max(0) as u32),
             aggression: r.get::<_, Option<i64>>(10)?.map(|v| v.max(0) as u32),
             hand_edited: parse(&r.get::<_, String>(11)?, "hand-edited fields"),
+            car_class: r.get(12)?,
+            category: r.get(13)?,
         })
     })?;
     rows.collect()
@@ -441,8 +443,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
         for (rank, e) in c.entries.iter().enumerate() {
             conn.execute(
                 "INSERT INTO championship_entry (id, championship_id, rank, is_player, driver_name, nationality,
-                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited, car_class, category)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
                 params![
                     e.id,
                     c.id,
@@ -458,6 +460,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
                     e.ai_level,
                     e.aggression,
                     json(&e.hand_edited),
+                    e.car_class,
+                    e.category,
                 ],
             )?;
         }
@@ -865,6 +869,8 @@ mod tests {
                 ai_level: Some(90),
                 aggression: None,
                 hand_edited: vec![HandField::Ballast],
+                car_class: Some("gt3".into()),
+                category: Some("bronze".into()),
             }],
         }
     }
@@ -939,6 +945,19 @@ mod tests {
         assert_eq!(back.rounds[2].date_note.as_deref(), Some("Août 1991"), "the text kept");
         save_championship(&conn, &back, "t2").unwrap();
         assert_eq!(load_championship(&conn, "c1").unwrap().unwrap(), back, "saved as read");
+    }
+
+    /// CHAMP§7.3: an entry saved before classes existed (NULL in both
+    /// columns) reads with no class and no category.
+    #[test]
+    fn an_older_entry_has_no_class() {
+        let base = crate::testutil::temp_dir("champ-classes");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        save_championship(&conn, &season(), "t1").unwrap();
+        conn.execute("UPDATE championship_entry SET car_class = NULL, category = NULL", [])
+            .unwrap();
+        let e = &load_championship(&conn, "c1").unwrap().unwrap().entries[0];
+        assert_eq!((&e.car_class, &e.category), (&None, &None), "nothing invented");
     }
 
     /// CHAMP§5.5: the real weather read for a round is kept with it, and a

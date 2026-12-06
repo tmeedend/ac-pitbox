@@ -4036,7 +4036,8 @@
       "best": "Meilleur",
       "points": "Pts",
       "dnf": "Abandon",
-      "dsq": "Disq."
+      "dsq": "Disq.",
+      "classPosition": "Place dans la classe"
     },
     "penalty": {
       "title": "Pénalité : {driver}",
@@ -4072,7 +4073,13 @@
       "add": "Engagé",
       "hierarchy": "Hiérarchie des écuries…",
       "generate": "Remplir depuis la bibliothèque…",
-      "teams": "Écuries…"
+      "teams": "Écuries…",
+      "class": "Classe",
+      "classByHand": "Classe choisie à la main",
+      "classDeduced": "Classe déduite de la voiture",
+      "classAuto": "Auto ({name})",
+      "levelOutsideBand": "Ce niveau sort de la plage de sa catégorie",
+      "balance": "Équilibrer les classes"
     },
     "teams": {
       "title": "Écuries",
@@ -4151,7 +4158,8 @@
       "teams": "Écuries",
       "after": "manches courues : {count}",
       "wins": "Victoires",
-      "none": "Aucune manche courue pour l'instant."
+      "none": "Aucune manche courue pour l'instant.",
+      "overall": "Général"
     },
     "return": {
       "you": "vous : P{n} · {points} pts (+{gained})",
@@ -4198,7 +4206,9 @@
       "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement.",
       "refereeWithoutCsp": "Le règlement est contrôlé pendant la course par l'app Pit Box, qui demande Custom Shaders Patch : sans lui, la course se court sans contrôle.",
       "resultWithoutSession": "Des résultats sont gardés pour une séance que le week-end n'a plus.",
-      "startBeforePreviousEnds": "Ce départ est fixé avant la fin de la séance précédente du même jour."
+      "startBeforePreviousEnds": "Ce départ est fixé avant la fin de la séance précédente du même jour.",
+      "classUnknown": "La classe « {subject} » n'est pas déclarée par le règlement : ce pilote ne marque dans aucune classe.",
+      "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4249,6 +4259,34 @@
       "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
       "reading": "Lecture du week-end…",
       "drawnReversed": "{n} inversés, tirés au sort"
+    },
+    "category": {
+      "pro": "Pro",
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze"
+    },
+    "categoryHint": {
+      "pro": "Un pilote professionnel : pilote d'usine, parmi les plus rapides du plateau.",
+      "gold": "Un jeune pilote ou un semi-professionnel, proche des pros.",
+      "silver": "Un amateur rapide ou un jeune pilote prometteur.",
+      "bronze": "Un gentleman driver : un amateur, la catégorie la plus lente."
+    },
+    "categoryBand": "Niveau d'IA conseillé : {min} à {max}",
+    "balance": {
+      "title": "Équilibrage par classe"
+    },
+    "classes": {
+      "title": "Classes",
+      "carClasses": "Classes de voiture",
+      "id": "Identifiant",
+      "tags": "Tags",
+      "families": "Familles",
+      "addCarClass": "Classe de voiture",
+      "categories": "Catégories de pilote",
+      "band": "Niveau d'IA conseillé",
+      "addCategory": "Catégorie",
+      "overall": "Classement général"
     }
   },
   "linkList": {

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::classes::{tables, ClassKey};
 use crate::format::{Determines, SessionKind};
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine};
 use crate::ruleset::{RetainedRounds, Ruleset};
@@ -24,6 +25,12 @@ pub struct Classified {
     pub disqualified: bool,
     /// Laps led in a race (DISC§10.2).
     pub laps_led: u32,
+    /// Its place and points in its class, the finest it is in (CHAMP§9.3);
+    /// `None` in a season without classes.
+    #[serde(default)]
+    pub class_position: Option<u32>,
+    #[serde(default)]
+    pub class_points: u32,
     /// Points this session gave, pole and fastest lap included.
     pub points: u32,
 }
@@ -107,6 +114,8 @@ pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified
             dnf: l.dnf,
             disqualified: disqualified(&l.entry_id),
             laps_led: l.laps_led,
+            class_position: None,
+            class_points: 0,
             points: 0,
         })
         .collect()
@@ -310,6 +319,18 @@ pub struct Standings {
     pub sessions: Vec<ScoredSession>,
     /// Rounds with at least one points session run.
     pub rounds_run: usize,
+    /// One table per class of a multiclass season, coarsest first
+    /// (CHAMP§9.3); empty without classes.
+    #[serde(default)]
+    pub classes: Vec<ClassStandings>,
+}
+
+/// The standings of one class: its cars alone, placed among themselves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClassStandings {
+    pub key: ClassKey,
+    pub drivers: Vec<DriverStanding>,
+    pub teams: Vec<TeamStanding>,
 }
 
 fn deducted(penalties: &[Penalty], entry: &str) -> u32 {
@@ -370,12 +391,81 @@ pub fn standings(
                 .any(|s| s.round_id == r.id && s.kind.determines() == Determines::Points)
         })
         .count();
-    Standings {
+    let mut table = Standings {
         drivers,
         teams,
         sessions,
         rounds_run,
+        classes: Vec::new(),
+    };
+    if !ruleset.car_classes.is_empty() || !ruleset.categories.is_empty() {
+        add_classes(&mut table, champ, results, penalties, ruleset, season_over);
     }
+    table
+}
+
+/// The class tables (CHAMP§9.3): each class scored alone, its cars placed
+/// among themselves in the overall result, with the same ruleset. Each car's
+/// place and points in the finest class it is in are copied onto its overall
+/// lines.
+fn add_classes(
+    table: &mut Standings,
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    season_over: bool,
+) {
+    let plain = Ruleset {
+        car_classes: Vec::new(),
+        categories: Vec::new(),
+        ..ruleset.clone()
+    };
+    for key in tables(&ruleset.car_classes, &ruleset.categories, &champ.entries) {
+        let sub = Championship {
+            entries: champ.entries.iter().filter(|e| key.holds(e)).cloned().collect(),
+            ..champ.clone()
+        };
+        let s = standings(&sub, &within_class(results, &sub), penalties, &plain, season_over);
+        for scored in &s.sessions {
+            let Some(overall) = table
+                .sessions
+                .iter_mut()
+                .find(|o| o.round_id == scored.round_id && o.session == scored.session)
+            else {
+                continue;
+            };
+            for c in &scored.cars {
+                if let Some(o) = overall.cars.iter_mut().find(|o| o.entry_id == c.entry_id) {
+                    o.class_position = Some(c.position);
+                    o.class_points = c.points;
+                }
+            }
+        }
+        table.classes.push(ClassStandings {
+            key,
+            drivers: s.drivers,
+            teams: s.teams,
+        });
+    }
+}
+
+/// The lines of a class's cars, placed among themselves session by session,
+/// in the order of the overall result.
+fn within_class(results: &[ResultLine], class: &Championship) -> Vec<ResultLine> {
+    let mut lines: Vec<ResultLine> = results
+        .iter()
+        .filter(|l| class.entries.iter().any(|e| e.id == l.entry_id))
+        .cloned()
+        .collect();
+    lines.sort_by(|a, b| (&a.round_id, a.session, a.position).cmp(&(&b.round_id, b.session, b.position)));
+    let mut place = 0;
+    for i in 0..lines.len() {
+        let first = i == 0 || (&lines[i - 1].round_id, lines[i - 1].session) != (&lines[i].round_id, lines[i].session);
+        place = if first { 1 } else { place + 1 };
+        lines[i].position = place;
+    }
+    lines
 }
 
 /// A driver's points and best finish in one round.
@@ -575,6 +665,8 @@ pub(crate) mod tests {
             ai_level: None,
             aggression: None,
             hand_edited: Vec::new(),
+            car_class: None,
+            category: None,
         }
     }
 
@@ -1019,5 +1111,49 @@ pub(crate) mod tests {
             "winner of race 1, tie in race 2 won by placing"
         );
         assert_eq!(points_of(&s, "c"), 0);
+    }
+
+    /// CHAMP§9.3: each category scored alone, its cars placed among
+    /// themselves with the same scale; the overall table stays, and each
+    /// overall line carries its place and points in its class.
+    #[test]
+    fn each_class_has_its_own_standings() {
+        let mut entries: Vec<Entry> = ["a", "b", "c", "d"].iter().map(|id| entry(id, None)).collect();
+        for (e, cat) in entries.iter_mut().zip(["pro", "bronze", "pro", "bronze"]) {
+            e.category = Some(cat.into());
+        }
+        let c = champ(entries, vec![round("r1")]);
+        let r = Ruleset {
+            points: vec![10, 8, 6, 4],
+            categories: ["pro", "gold", "bronze"]
+                .map(|id| crate::classes::DriverCategory {
+                    id: id.into(),
+                    name: None,
+                    ai_level: [0, 100],
+                })
+                .to_vec(),
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &race("r1", &["a", "b", "c", "d"]), &[], &r, false);
+        assert_eq!(points_of(&s, "b"), 8, "overall untouched");
+        let keys: Vec<Option<&str>> = s.classes.iter().map(|t| t.key.category.as_deref()).collect();
+        assert_eq!(
+            keys,
+            [Some("pro"), Some("bronze")],
+            "the categories some car is in, in the ruleset's order"
+        );
+        let bronze = &s.classes[1].drivers;
+        assert_eq!(
+            (bronze[0].entry_id.as_str(), bronze[0].points),
+            ("b", 10),
+            "first of its class"
+        );
+        assert_eq!((bronze[1].entry_id.as_str(), bronze[1].points), ("d", 8));
+        let line = s.sessions[0].cars.iter().find(|x| x.entry_id == "d").unwrap();
+        assert_eq!(
+            (line.class_position, line.class_points),
+            (Some(2), 8),
+            "the class on the overall line"
+        );
     }
 }

@@ -15,6 +15,7 @@
 //! - `sources`: where to find what a season lacks, as proposed (MCP§8).
 //! - `referee`: the Pit Box app in the game, and its journal (DISC§6).
 
+pub mod classes;
 pub mod generator;
 pub mod import;
 pub mod launch;
@@ -188,6 +189,9 @@ pub struct ChampionshipView {
     pub championship: Championship,
     pub ruleset: Ruleset,
     pub standings: Standings,
+    /// The car class of each entry that does not set one, deduced from its
+    /// car (CHAMP§7.3).
+    pub deduced_classes: BTreeMap<String, String>,
     pub results: Vec<StoredResult>,
     pub penalties: Vec<Penalty>,
     pub issues: Vec<ChampionshipIssue>,
@@ -432,8 +436,9 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     if let Some(ac) = places.cfg.ac_install_path.as_deref() {
         issues.extend(referee::csp_issue(ac, &ruleset.judged));
     }
+    let deduced_classes = classes::deduced(conn, &champ, &ruleset);
     let table = standings(
-        &champ,
+        &classes::classed(&champ, &deduced_classes),
         &lines,
         &penalties,
         &ruleset,
@@ -472,6 +477,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         championship: champ,
         ruleset,
         standings: table,
+        deduced_classes,
         results,
         penalties,
         issues,
@@ -511,7 +517,7 @@ pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String>
             .collect();
         let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
         let table = standings(
-            &champ,
+            &classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset)),
             &lines,
             &penalties,
             &ruleset,
@@ -559,6 +565,10 @@ pub struct ReturnView {
     pub incidents: Vec<referee::Incident>,
     /// The penalties of this launch, automatic or not.
     pub penalties: Vec<Penalty>,
+    /// The season's ruleset: its classes name the class tables (CHAMP§7.3).
+    pub ruleset: Ruleset,
+    /// Entry id → driver category, for the badges (CHAMP§7.3).
+    pub categories: BTreeMap<String, String>,
 }
 
 pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result<Option<ReturnView>, String> {
@@ -579,6 +589,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         return Ok(None);
     };
     let ruleset = ruleset_of(conn, &champ.ruleset_id);
+    let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
     let lines: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
         .map_err(|e| e.to_string())?
         .into_iter()
@@ -614,8 +625,8 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         round_index: champ.rounds.iter().position(|r| r.id == detail.round_id).unwrap_or(0),
         round_id: detail.round_id.clone(),
         sessions: ran.clone(),
-        before: standings(&champ, &earlier, &penalties, &ruleset, false),
-        after: standings(&champ, &lines, &penalties, &ruleset, over),
+        before: standings(&classed, &earlier, &penalties, &ruleset, false),
+        after: standings(&classed, &lines, &penalties, &ruleset, over),
         drivers,
         player_id: champ.player().map(|p| p.id.clone()),
         finished: over,
@@ -625,6 +636,12 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
             .into_iter()
             .filter(|p| p.round_id == detail.round_id && ran.contains(&p.session))
             .collect(),
+        categories: champ
+            .entries
+            .iter()
+            .filter_map(|e| Some((e.id.clone(), e.category.clone()?)))
+            .collect(),
+        ruleset,
     }))
 }
 
@@ -648,6 +665,8 @@ mod tests {
             ai_level: None,
             aggression: None,
             hand_edited: Vec::new(),
+            car_class: None,
+            category: None,
         }
     }
 

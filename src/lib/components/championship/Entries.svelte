@@ -10,18 +10,23 @@
   import { listLibrary, type ModCard } from "$lib/library/library";
   import type { ChampionshipView, Entry } from "$lib/championship/championship";
   import { addEntry, markHand, setPlayer } from "$lib/championship/edit";
+  import { categoryOf, isMulticlass, levelOutsideBand, setCategory } from "$lib/championship/classes";
+  import { carClassName, categoryName } from "$lib/championship/labels";
   import { edit } from "$lib/championship/open.svelte";
   import { AGGRESSION_MAX, AGGRESSION_MIN } from "$lib/launch/opponent";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import TeamsDialog from "./TeamsDialog.svelte";
   import HierarchyDialog from "./HierarchyDialog.svelte";
   import GeneratorDialog from "./GeneratorDialog.svelte";
+  import CategoryBadge from "./CategoryBadge.svelte";
+  import BalanceDialog from "./BalanceDialog.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
+  const multiclass = $derived(isMulticlass(view.ruleset));
 
   let cars = $state<ModCard[]>([]);
-  let dialog = $state<"teams" | "hierarchy" | "generator" | null>(null);
+  let dialog = $state<"teams" | "hierarchy" | "generator" | "balance" | null>(null);
 
   /** `Auto` in the AI cells: the season's band decides (SETUP§2.9). */
   const AUTO = -1;
@@ -50,6 +55,9 @@
 
 <div class="tools">
   <button class="btn" type="button" onclick={() => (dialog = "hierarchy")}>{t("championship.entries.hierarchy")}</button>
+  {#if view.ruleset.car_classes.length}
+    <button class="btn" type="button" onclick={() => (dialog = "balance")}>{t("championship.entries.balance")}</button>
+  {/if}
   <button class="btn" type="button" onclick={() => (dialog = "generator")}>{t("championship.entries.generate")}</button>
   <button class="btn" type="button" onclick={() => (dialog = "teams")}>{t("championship.entries.teams")}</button>
   <button
@@ -69,6 +77,7 @@
         <th>{t("championship.entries.driver")}</th>
         <th>{t("championship.entries.team")}</th>
         <th>{t("championship.entries.car")}</th>
+        {#if multiclass}<th>{t("championship.entries.class")}</th>{/if}
         <th class="num">{t("championship.entries.ballast")}</th>
         <th class="num">{t("championship.entries.restrictor")}</th>
         <th class="num">{t("championship.entries.ai")}</th>
@@ -146,6 +155,40 @@
               {#each view.cars[e.car_id]?.skins ?? [] as s (s)}<option value={s}>{s}</option>{/each}
             </select>
           </td>
+          {#if multiclass}
+            {@const deduced = view.ruleset.car_classes.find((k) => k.id === view.deduced_classes[e.id])}
+            <td>
+              {#if view.ruleset.car_classes.length}
+                <select
+                  class="input cell-input"
+                  value={e.car_class ?? ""}
+                  title={e.car_class ? t("championship.entries.classByHand") : t("championship.entries.classDeduced")}
+                  onchange={(ev) => void change(e.id, (x) => (x.car_class = ev.currentTarget.value || null))}
+                >
+                  <option value="">
+                    {deduced ? t("championship.entries.classAuto", { name: carClassName(deduced) }) : "—"}
+                  </option>
+                  {#each view.ruleset.car_classes as cc (cc.id)}<option value={cc.id}>{carClassName(cc)}</option>{/each}
+                </select>
+              {/if}
+              {#if view.ruleset.categories.length}
+                <span class="cat-line">
+                  <CategoryBadge category={categoryOf(view.ruleset, e)} />
+                  <select
+                    class="input cell-input sub-select mono"
+                    value={e.category ?? ""}
+                    onchange={(ev) => {
+                      const cat = view.ruleset.categories.find((k) => k.id === ev.currentTarget.value);
+                      void change(e.id, (x) => setCategory(x, cat));
+                    }}
+                  >
+                    <option value="">—</option>
+                    {#each view.ruleset.categories as k (k.id)}<option value={k.id}>{categoryName(k)}</option>{/each}
+                  </select>
+                </span>
+              {/if}
+            </td>
+          {/if}
           <td class="num">
             <NumberStepper
               value={e.ballast}
@@ -188,6 +231,7 @@
                 emptyStart={c.settings.ai_level}
                 onchange={(n: number) => void change(e.id, (x) => (x.ai_level = n === AUTO ? null : n))}
               />
+              {#if levelOutsideBand(view.ruleset, e)}<span class="hand" title={t("championship.entries.levelOutsideBand")}>!</span>{/if}
             {/if}
           </td>
           <td class="num">
@@ -227,6 +271,8 @@
   <TeamsDialog {view} onclose={() => (dialog = null)} />
 {:else if dialog === "hierarchy"}
   <HierarchyDialog {view} onclose={() => (dialog = null)} />
+{:else if dialog === "balance"}
+  <BalanceDialog {view} onclose={() => (dialog = null)} />
 {:else if dialog === "generator"}
   <GeneratorDialog {view} {cars} onclose={() => (dialog = null)} />
 {/if}
@@ -318,6 +364,11 @@
   .hand {
     color: var(--yellow);
     margin-left: 3px;
+  }
+  .cat-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .act {
     white-space: nowrap;

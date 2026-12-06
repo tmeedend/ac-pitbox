@@ -44,6 +44,18 @@ export function moves(before: Standings, after: Standings): Move[] {
   });
 }
 
+/** The table the result screen follows (CHAMP§14.4): in a multiclass season,
+ * the finest class the player runs in, else the overall one (`-1`). */
+export function playerTable(s: Standings, player: string | null): number {
+  for (let i = s.classes.length - 1; i >= 0; i--) {
+    if (s.classes[i].drivers.some((d) => d.entry_id === player)) return i;
+  }
+  return -1;
+}
+
+/** One table of the standings: the overall one (`-1`) or a class's. */
+export const tableOf = (s: Standings, i: number): Standings => (i < 0 ? s : { ...s, ...s.classes[i] });
+
 /** A driver's name as the screens show it: the player is "you", an `Auto`
  * name falls back on the car. */
 export function driverName(c: Championship, entryId: string, you: string, carName: (id: string) => string): string {

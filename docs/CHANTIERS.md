@@ -89,7 +89,13 @@ de reprendre. En cas d'écart, la spec fait foi.
       Multiclasse et GT (2026-12-06) : spécifiés (`CHAMP§7.3`, `CHAMP§7.4` et
       `CHAMP§9.3` pour les classes, catégories et équipages ; DISC§4.4,
       DISC§4.5, DISC§6.1, DISC§6.2 et DISC§11), faits sourcés dans `data/gt.json` (règlement sportif
-      2026, pas encore chargé). **Reste** tout le code, par lots. À vérifier
+      2026, pas encore chargé). Lot 1 fait : le multiclasse (classe de
+      voiture déduite à la lecture, jamais enregistrée ; catégorie par
+      engagé, pastille et infobulle ; un tableau par classe, le général selon
+      le règlement ; équilibrage par classe ; classes dans l'éditeur de
+      règlement et le connecteur). Pas de pastille « sur la grille » : aucun
+      écran de Pit Box ne montre la grille d'une manche. **Reste** le code
+      des lots suivants. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon

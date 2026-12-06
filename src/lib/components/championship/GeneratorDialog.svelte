@@ -8,6 +8,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type { ModCard } from "$lib/library/library";
+  import { dealCategories } from "$lib/championship/classes";
   import { generateEntries, type ChampionshipView, type Generator, type PoolMode } from "$lib/championship/championship";
   import { generatorOf } from "$lib/championship/generator";
   import { edit } from "$lib/championship/open.svelte";
@@ -52,6 +53,7 @@
       await edit((x) => {
         x.entries = player ? [{ ...$state.snapshot(player), car_id: playerCar }, ...entries.slice(1)] : entries;
         x.generator = generator;
+        dealCategories(x.entries, view.ruleset.categories);
       });
       onclose();
     } catch (e) {

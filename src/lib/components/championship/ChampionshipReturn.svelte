@@ -11,7 +11,9 @@
   import { fmtDuration } from "$lib/format";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import { roundTag } from "$lib/championship/edit";
-  import { moves } from "$lib/championship/standingsView";
+  import { moves, playerTable, tableOf } from "$lib/championship/standingsView";
+  import { classTitle } from "$lib/championship/labels";
+  import CategoryBadge from "./CategoryBadge.svelte";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
 
@@ -45,8 +47,12 @@
     return afterShell(() => reachView({ kind: "championship_result", music: sourcesOf(v.music), final: v.finished }));
   });
 
-  const lines = $derived(view ? moves(view.before, view.after).slice(0, 10) : []);
-  const me = $derived(view ? moves(view.before, view.after).find((m) => m.entry_id === view?.player_id) : undefined);
+  // A multiclass season follows the player's class (CHAMP§14.4).
+  const shown = $derived(view ? playerTable(view.after, view.player_id) : -1);
+  const all = $derived(view ? moves(tableOf(view.before, shown), tableOf(view.after, shown)) : []);
+  const lines = $derived(all.slice(0, 10));
+  const me = $derived(all.find((m) => m.entry_id === view?.player_id));
+  const categoryOf = (entryId: string) => view?.ruleset.categories.find((k) => k.id === view?.categories[entryId]);
 
   function name(entryId: string): string {
     if (!view) return entryId;
@@ -85,7 +91,9 @@
 {#if view}
   <section class="blk">
     <div class="blk-h">
-      <span class="blk-t">{view.name} · {roundTag(view.round_index)}</span>
+      <span class="blk-t"
+        >{view.name} · {roundTag(view.round_index)}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
+      >
       {#if me}
         <span class="blk-n">
           {t("championship.return.you", { n: me.position, points: me.points, gained: me.gained })}
@@ -101,7 +109,7 @@
               <td class="mv mono" class:up={m.moved > 0} class:down={m.moved < 0}>
                 {m.moved > 0 ? `▲${m.moved}` : m.moved < 0 ? `▼${-m.moved}` : ""}
               </td>
-              <td>{name(m.entry_id)}</td>
+              <td>{name(m.entry_id)} <CategoryBadge category={categoryOf(m.entry_id)} /></td>
               <td class="num mono gained">{m.gained > 0 ? `+${m.gained}` : ""}</td>
               <td class="num mono">{m.points}</td>
             </tr>

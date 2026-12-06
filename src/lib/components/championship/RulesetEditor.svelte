@@ -9,6 +9,7 @@
   import { ADVISED_FORMAT_KEYS, ADVISED_GRID_KEYS, JUDGED_KEYS, type JudgedRule } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
+  import ClassesEditor from "./ClassesEditor.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
 
@@ -120,6 +121,8 @@
       />
     </div>
   </div>
+
+  <ClassesEditor {ruleset} {update} />
 
   <div class="blk-sub sub">
     <Switch

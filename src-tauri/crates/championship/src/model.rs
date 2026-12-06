@@ -395,6 +395,13 @@ pub struct Entry {
     pub aggression: Option<u32>,
     #[serde(default)]
     pub hand_edited: Vec<HandField>,
+    /// Its car class when the ruleset has several (CHAMP§7.3): set by hand,
+    /// else deduced from the car when the season is read.
+    #[serde(default)]
+    pub car_class: Option<String>,
+    /// Its driver category, chosen.
+    #[serde(default)]
+    pub category: Option<String>,
 }
 
 /// One car's line in one session run (CHAMP§3, `championship_result`).

@@ -665,7 +665,9 @@ mod tests {
             Some(&b"jpeg"[..])
         );
         assert_eq!(
-            overlay::list_championship_results(&there, &c.id).unwrap()[0].line.laps_led,
+            overlay::list_championship_results(&there, &c.id).unwrap()[0]
+                .line
+                .laps_led,
             4,
             "laps led travel with the results"
         );

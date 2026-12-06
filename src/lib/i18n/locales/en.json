@@ -4036,7 +4036,8 @@
       "best": "Best",
       "points": "Pts",
       "dnf": "DNF",
-      "dsq": "DSQ"
+      "dsq": "DSQ",
+      "classPosition": "Place in class"
     },
     "penalty": {
       "title": "Penalty: {driver}",
@@ -4072,7 +4073,13 @@
       "add": "Entry",
       "hierarchy": "Team hierarchy…",
       "generate": "Fill from the library…",
-      "teams": "Teams…"
+      "teams": "Teams…",
+      "class": "Class",
+      "classByHand": "Class chosen by hand",
+      "classDeduced": "Class deduced from the car",
+      "classAuto": "Auto ({name})",
+      "levelOutsideBand": "This level is outside its category's band",
+      "balance": "Balance classes"
     },
     "teams": {
       "title": "Teams",
@@ -4151,7 +4158,8 @@
       "teams": "Teams",
       "after": "rounds run: {count}",
       "wins": "Wins",
-      "none": "No round run yet."
+      "none": "No round run yet.",
+      "overall": "Overall"
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",
@@ -4198,7 +4206,9 @@
       "settingAwayFromRuleset": "A season setting differs from what its ruleset advises.",
       "refereeWithoutCsp": "The ruleset is checked during the race by the Pit Box app, which needs Custom Shaders Patch: without it, the race runs unchecked.",
       "resultWithoutSession": "Results were kept for a session the weekend no longer has.",
-      "startBeforePreviousEnds": "This start is set before the previous session of the day ends."
+      "startBeforePreviousEnds": "This start is set before the previous session of the day ends.",
+      "classUnknown": "Class « {subject} » is not declared by the ruleset: this driver scores in no class.",
+      "categoryMissing": "A driver has no category: they score in no category."
     },
     "missing": {
       "title": "Missing content",
@@ -4249,6 +4259,34 @@
       "notRaceDay": "The weekend ends before the round's date.",
       "reading": "Reading the weekend…",
       "drawnReversed": "{n} reversed, drawn"
+    },
+    "category": {
+      "pro": "Pro",
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze"
+    },
+    "categoryHint": {
+      "pro": "A professional driver: a factory driver, among the fastest of the field.",
+      "gold": "A young or semi-professional driver, close to the pros.",
+      "silver": "A fast amateur or a promising young driver.",
+      "bronze": "A gentleman driver: an amateur, the slowest category."
+    },
+    "categoryBand": "Advised AI level: {min} to {max}",
+    "balance": {
+      "title": "Balance per class"
+    },
+    "classes": {
+      "title": "Classes",
+      "carClasses": "Car classes",
+      "id": "Id",
+      "tags": "Tags",
+      "families": "Families",
+      "addCarClass": "Car class",
+      "categories": "Driver categories",
+      "band": "Advised AI level",
+      "addCategory": "Category",
+      "overall": "Overall standings"
     }
   },
   "linkList": {

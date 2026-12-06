@@ -1,7 +1,7 @@
 <script lang="ts">
   // What a round's sessions gave (CHAMP§9.3, CHAMP§10.2): each session run, in its
   // final order — penalties applied — with its points, and the way to add a
-  // penalty to a line.
+  // penalty to a line. A multiclass line adds its place and points in its class.
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { fmtLap } from "$lib/results/returnView";
@@ -9,12 +9,15 @@
   import { reload } from "$lib/championship/open.svelte";
   import { PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
+  import { categoryOf, isMulticlass } from "$lib/championship/classes";
   import PenaltyDialog from "./PenaltyDialog.svelte";
+  import CategoryBadge from "./CategoryBadge.svelte";
 
   let { view, round }: { view: ChampionshipView; round: Round } = $props();
 
   const sessions = $derived(view.standings.sessions.filter((s) => s.round_id === round.id));
   const c = $derived(view.championship);
+  const multiclass = $derived(isMulticlass(view.ruleset));
 
   let penalizing = $state<{ s: ScoredSession; entry: string } | null>(null);
   let error = $state<string | null>(null);
@@ -62,13 +65,18 @@
       </thead>
       <tbody>
         {#each s.cars as car (car.entry_id)}
-          {@const me = c.entries.find((e) => e.id === car.entry_id)?.is_player}
+          {@const entry = c.entries.find((e) => e.id === car.entry_id)}
+          {@const me = entry?.is_player}
           <tr class:me>
             <td class="num mono">
               {car.disqualified ? t("championship.results.dsq") : car.dnf ? t("championship.results.dnf") : car.position}
+              {#if car.class_position !== null && !car.dnf && !car.disqualified}
+                <span class="sub" title={t("championship.results.classPosition")}>{car.class_position}</span>
+              {/if}
             </td>
             <td>
               {driverOf(car.entry_id)}
+              {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}
               {#each penaltiesOf(s, car.entry_id) as p (p.id)}
                 <div class="pen mono">
                   {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if}
@@ -80,7 +88,14 @@
             </td>
             <td class="num mono">{car.laps}</td>
             <td class="num mono">{fmtLap(car.best_lap_ms)}</td>
-            <td class="num mono">{car.points || ""}</td>
+            <td class="num mono">
+              {#if multiclass}
+                {car.class_points || ""}
+                {#if view.ruleset.overall_classification && car.points}<span class="sub" title={t("championship.standings.overall")}>{car.points}</span>{/if}
+              {:else}
+                {car.points || ""}
+              {/if}
+            </td>
             <td class="act">
               <button class="link" type="button" onclick={() => (penalizing = { s, entry: car.entry_id })}>
                 {t("championship.penalty.add")}
@@ -140,6 +155,11 @@
   }
   tr.me td {
     background: var(--rosso-dim);
+  }
+  .sub {
+    display: block;
+    font-size: 9px;
+    color: var(--muted);
   }
   .pen {
     font-size: 9.5px;

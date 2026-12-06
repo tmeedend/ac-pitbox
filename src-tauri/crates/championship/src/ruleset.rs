@@ -173,6 +173,15 @@ pub struct Ruleset {
     /// The car families the ruleset advises, taxonomy ids (DISC§2, DISC§10).
     #[serde(default)]
     pub car_families: Vec<String>,
+    /// The car classes of a multiclass season (CHAMP§7.3, DISC§4.4).
+    #[serde(default)]
+    pub car_classes: Vec<crate::classes::CarClass>,
+    /// The driver categories, each with its band of AI level.
+    #[serde(default)]
+    pub categories: Vec<crate::classes::DriverCategory>,
+    /// Whether a multiclass season also has an overall table (DISC§4.4).
+    #[serde(default = "overall_by_default")]
+    pub overall_classification: bool,
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
@@ -193,6 +202,10 @@ pub struct Ruleset {
     /// Where the season's facts come from, shown on the sheet (DISC§2).
     #[serde(default)]
     pub sources: Vec<String>,
+}
+
+fn overall_by_default() -> bool {
+    true
 }
 
 impl Default for Ruleset {
@@ -218,6 +231,9 @@ impl Default for Ruleset {
             discipline: None,
             variant: None,
             car_families: Vec::new(),
+            car_classes: Vec::new(),
+            categories: Vec::new(),
+            overall_classification: true,
             season: None,
             era: None,
             has_note: false,

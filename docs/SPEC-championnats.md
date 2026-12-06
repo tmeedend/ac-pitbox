@@ -557,7 +557,8 @@ suit ne s'affiche. Deux sortes de classes, qui se combinent :
 
 **Une catégorie conseille une plage de niveau d'IA.** Choisir la catégorie d'un
 adversaire place son niveau au milieu de la plage ; le générateur (§7.1)
-donne à chaque adversaire la catégorie de son niveau. Le niveau reste
+distribue les catégories du règlement tour à tour entre les adversaires, chacun
+au milieu de sa plage, et le joueur garde la sienne. Le niveau reste
 modifiable : un niveau hors de la plage de sa catégorie est signalé, jamais
 corrigé. Les plages sont celles du règlement, et à défaut : Pro de 95 à 100,
 Gold de 90 à 95, Silver de 85 à 90, Bronze de 80 à 85, la borne commune allant

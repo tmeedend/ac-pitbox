@@ -179,6 +179,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "ALTER TABLE championship_result ADD COLUMN laps_led INTEGER NOT NULL DEFAULT 0",
         [],
     );
+    // Car class and driver category of a multiclass season (CHAMP§7.3).
+    let _ = conn.execute("ALTER TABLE championship_entry ADD COLUMN car_class TEXT", []);
+    let _ = conn.execute("ALTER TABLE championship_entry ADD COLUMN category TEXT", []);
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

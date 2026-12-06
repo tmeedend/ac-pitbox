@@ -393,6 +393,8 @@ mod tests {
             ai_level: None,
             aggression: None,
             hand_edited: Vec::new(),
+            car_class: None,
+            category: None,
         }
     }
 

@@ -22,6 +22,7 @@
     JUDGED_KEYS,
     type JudgedRule,
     UNJUDGED_KEYS,
+    carClassName,
     eraTextKey,
     retainedText,
     rulesetName,
@@ -31,6 +32,8 @@
   import { emptyRuleset } from "$lib/championship/edit";
   import Modal from "$lib/components/ui/Modal.svelte";
   import RulesetEditor from "./RulesetEditor.svelte";
+  import CategoryBadge from "./CategoryBadge.svelte";
+  import { isMulticlass } from "$lib/championship/classes";
 
   const view = $derived(opened.view);
   const c = $derived(view?.championship ?? null);
@@ -350,6 +353,22 @@
                 {/if}
               </dl>
 
+              {#if isMulticlass(chosen)}
+                <div class="blk-sub">{t("championship.classes.title")}</div>
+                <dl>
+                  {#if chosen.car_classes.length}
+                    <dt>{t("championship.classes.carClasses")}</dt>
+                    <dd>{chosen.car_classes.map(carClassName).join(" · ")}</dd>
+                  {/if}
+                  {#if chosen.categories.length}
+                    <dt>{t("championship.classes.categories")}</dt>
+                    <dd class="cats">{#each chosen.categories as k (k.id)}<CategoryBadge category={k} />{/each}</dd>
+                  {/if}
+                  <dt>{t("championship.classes.overall")}</dt>
+                  <dd>{t(chosen.overall_classification ? "championship.cond.on" : "championship.cond.off")}</dd>
+                </dl>
+              {/if}
+
               {#if chosen.recommended}
                 {@const r = chosen.recommended}
                 <div class="blk-sub">{t("disciplines.sheet.recommended")}</div>
@@ -538,6 +557,11 @@
   }
   dt {
     color: var(--muted);
+  }
+  .cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
   dd {
     margin: 0;

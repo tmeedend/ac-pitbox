@@ -5,7 +5,10 @@ import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
 import { i18n, t } from "$lib/i18n/index.svelte";
 import { weekendDay } from "./edit";
 import type {
+  CarClass,
   ChampionshipIssue,
+  ClassKey,
+  DriverCategory,
   ChampionshipView,
   ChampionshipState,
   GridRule,
@@ -133,6 +136,8 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   grid_exceeds_track: "championship.issue.gridExceedsTrack",
   points_shorter_than_grid: "championship.issue.pointsShorterThanGrid",
   team_without_entries: "championship.issue.teamWithoutEntries",
+  class_unknown: "championship.issue.classUnknown",
+  category_missing: "championship.issue.categoryMissing",
   round_order_undetermined: "championship.issue.roundOrderUndetermined",
   result_without_session: "championship.issue.resultWithoutSession",
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
@@ -308,4 +313,34 @@ export function sessionLabel(view: ChampionshipView, round: Round, rank: number,
   const several = new Set(launches.map((l) => l.day)).size > 1;
   const weekday = several && day !== undefined ? weekdayLabel(round, day) : null;
   return weekday ? `${weekday} · ${t(SESSION_KEYS[kind])}` : t(SESSION_KEYS[kind]);
+}
+
+/** The built-in driver categories (CHAMP§7.3): name and meaning. */
+const CATEGORY_KEYS: Record<string, [string, string]> = {
+  pro: ["championship.category.pro", "championship.categoryHint.pro"],
+  gold: ["championship.category.gold", "championship.categoryHint.gold"],
+  silver: ["championship.category.silver", "championship.categoryHint.silver"],
+  bronze: ["championship.category.bronze", "championship.categoryHint.bronze"],
+};
+
+/** A category's name: the user's own, else the built-in one's in the player's language. */
+export function categoryName(c: DriverCategory): string {
+  const keys = CATEGORY_KEYS[c.id];
+  return c.name ?? (keys ? t(keys[0]) : c.id);
+}
+
+/** What a category means, for the badge's tooltip. */
+export function categoryHint(c: DriverCategory): string {
+  const keys = CATEGORY_KEYS[c.id];
+  const band = t("championship.categoryBand", { min: c.ai_level[0], max: c.ai_level[1] });
+  return !c.name && keys ? `${t(keys[1])}\n${band}` : band;
+}
+
+export const carClassName = (c: CarClass): string => c.name ?? c.id.toUpperCase();
+
+/** A class table's title: its car class, its category, or both. */
+export function classTitle(r: Ruleset, k: ClassKey): string {
+  const car = r.car_classes.find((c) => c.id === k.car_class);
+  const cat = r.categories.find((c) => c.id === k.category);
+  return [car && carClassName(car), cat && categoryName(cat)].filter(Boolean).join(" · ");
 }

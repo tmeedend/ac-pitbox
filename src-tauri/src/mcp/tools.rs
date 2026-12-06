@@ -277,6 +277,17 @@ fn draft_schema() -> Value {
             "stop_min_seconds": { "type": "integer", "description": "Seconds at the stop, at least. Usual: 60." }
         }}
     }});
+    // Apart: one json! more and the ruleset's literal passes the macro recursion limit.
+    let car_classes = json!({ "type": "array", "description": "Multiclass: the car classes, each found by the car's tags first, then its family (get_car).", "items": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }, "families": { "type": "array", "items": { "type": "string" } } },
+        "required": ["id"]
+    }});
+    let categories = json!({ "type": "array", "description": "Driver categories (Pro, Gold, Silver, Bronze), each with the AI level band it advises; the upper bound belongs to the category above.", "items": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "ai_level": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
+        "required": ["id", "ai_level"]
+    }});
     let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
         "name": { "type": "string" },
         "points": { "type": "array", "items": { "type": "integer" } },
@@ -288,7 +299,10 @@ fn draft_schema() -> Value {
         "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
         "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
         "recommended": advice,
-        "judged": judged
+        "judged": judged,
+        "car_classes": car_classes,
+        "categories": categories,
+        "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." }
     }, "required": ["name"] });
     let mut schema = object(
         json!({
@@ -337,7 +351,9 @@ fn draft_schema() -> Value {
                     "team": { "type": "string", "description": "A team's id or key from `teams`." },
                     "ballast": { "type": "integer", "description": "kg" },
                     "restrictor": { "type": "integer", "description": "%" },
-                    "ai_level": { "type": "integer" }, "aggression": { "type": "integer" }
+                    "ai_level": { "type": "integer" }, "aggression": { "type": "integer" },
+                    "car_class": { "type": "string", "description": "A car class id of the ruleset; deduced from the car when absent." },
+                    "category": { "type": "string", "description": "A driver category id of the ruleset." }
                 },
                 "required": ["car_id"]
             }},

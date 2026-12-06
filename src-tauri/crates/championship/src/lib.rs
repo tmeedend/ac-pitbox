@@ -17,12 +17,14 @@
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
 //! - `validate`: what keeps a round from running, as data rather than sentences.
+//! - `classes`: car classes and driver categories of a multiclass season.
 //! - `champ`: reading a Content Manager `.champ` and its sidecar.
 //! - `copy`: a season duplicated into a new draft.
 //! - `calendar`: every round dated, the rounds in the order of their dates.
 
 pub mod calendar;
 pub mod champ;
+pub mod classes;
 pub mod conditions;
 pub mod copy;
 pub mod discipline;

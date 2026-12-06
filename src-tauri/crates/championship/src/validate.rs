@@ -15,7 +15,7 @@ use pitbox_weather::validate::WeatherPlanIssue;
 use crate::conditions::WeatherChoice;
 use crate::format::SessionKind;
 use crate::grid::{effective_rule, qualifies_in_launch, GridRule};
-use crate::model::{Championship, ResultLine, Round};
+use crate::model::{Championship, Entry, ResultLine, Round};
 use crate::ruleset::Ruleset;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,6 +35,12 @@ pub enum IssueCode {
     GridExceedsTrack,
     PointsShorterThanGrid,
     TeamWithoutEntries,
+    /// An entry names a car class or a category its ruleset does not declare
+    /// (CHAMP§7.3), the id in `subject`: it scores in no class table.
+    ClassUnknown,
+    /// The ruleset declares categories and the entry has none: it scores in
+    /// no category table.
+    CategoryMissing,
     RoundOrderUndetermined,
     /// Results of the round that no session of the same kind stands at any
     /// more: the weekend was rearranged after it ran (CHAMP§3). Nothing is
@@ -222,6 +228,7 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
                 out.push(ChampionshipIssue::new(SkinMissing, Warning).entry(&e.id).subject(skin));
             }
         }
+        class_issues(e, ruleset, out);
     }
     let uses_points = !ruleset.points.is_empty() && ruleset.participation_points == 0;
     if uses_points && ruleset.scoring_positions() < champ.entries.len() {
@@ -231,6 +238,28 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
         if !champ.entries.iter().any(|e| e.team_id.as_ref() == Some(t)) {
             out.push(ChampionshipIssue::new(TeamWithoutEntries, Info).subject(t));
         }
+    }
+}
+
+/// An entry's classes against those its ruleset declares (CHAMP§7.3).
+fn class_issues(e: &Entry, ruleset: &Ruleset, out: &mut Vec<ChampionshipIssue>) {
+    let unknown_class = e
+        .car_class
+        .as_ref()
+        .filter(|c| !ruleset.car_classes.iter().any(|k| &k.id == *c));
+    let unknown_category = e
+        .category
+        .as_ref()
+        .filter(|c| !ruleset.categories.iter().any(|k| &k.id == *c));
+    for id in unknown_class.into_iter().chain(unknown_category) {
+        out.push(
+            ChampionshipIssue::new(IssueCode::ClassUnknown, Severity::Warning)
+                .entry(&e.id)
+                .subject(id),
+        );
+    }
+    if !ruleset.categories.is_empty() && e.category.is_none() {
+        out.push(ChampionshipIssue::new(IssueCode::CategoryMissing, Severity::Warning).entry(&e.id));
     }
 }
 
@@ -464,6 +493,39 @@ mod tests {
         assert!(
             !codes(&issues).contains(&IssueCode::CarMissing),
             "not reported as missing"
+        );
+    }
+
+    /// CHAMP§7.3: a class or category the ruleset does not declare, or no
+    /// category where it declares some, leaves the driver out of a table.
+    #[test]
+    fn an_entry_outside_the_rulesets_classes_is_warned() {
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        c.entries[0].category = Some("pro".into());
+        c.entries[1].car_class = Some("gt4".into());
+        let mut r = f1();
+        r.categories = vec![crate::classes::DriverCategory {
+            id: "pro".into(),
+            name: None,
+            ai_level: [95, 100],
+        }];
+        let issues = validate(&c, &Lib, &r, &[]);
+        let about_b: Vec<_> = issues
+            .iter()
+            .filter(|i| i.entry_id.as_deref() == Some("b"))
+            .map(|i| (i.code, i.subject.clone()))
+            .collect();
+        assert_eq!(
+            about_b,
+            [
+                (IssueCode::ClassUnknown, Some("gt4".into())),
+                (IssueCode::CategoryMissing, None)
+            ],
+            "an unknown car class, and no category"
+        );
+        assert!(
+            !issues.iter().any(|i| i.entry_id.as_deref() == Some("me")),
+            "a declared category is clean"
         );
     }
 

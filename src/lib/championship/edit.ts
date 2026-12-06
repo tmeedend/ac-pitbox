@@ -309,6 +309,9 @@ export function emptyRuleset(name: string): Ruleset {
     discipline: null,
     variant: null,
     car_families: [],
+    car_classes: [],
+    categories: [],
+    overall_classification: true,
     season: null,
     era: null,
     has_note: false,
@@ -368,6 +371,8 @@ export function addEntry(c: Championship, carId: string): Entry {
     ai_level: null,
     aggression: null,
     hand_edited: [],
+    car_class: null,
+    category: null,
   };
   c.entries.push(e);
   return e;

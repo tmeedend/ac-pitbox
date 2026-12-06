@@ -163,6 +163,37 @@ export interface Entry {
   ai_level: number | null;
   aggression: number | null;
   hand_edited: HandField[];
+  /** Set by hand; else deduced from the car (CHAMP§7.3). */
+  car_class: string | null;
+  category: string | null;
+}
+
+/** A car class a ruleset declares (CHAMP§7.3). */
+export interface CarClass {
+  id: string;
+  name?: string;
+  tags: string[];
+  families: string[];
+}
+
+/** A driver category and the AI levels it advises, the upper bound to the
+ * category above. */
+export interface DriverCategory {
+  id: string;
+  name?: string;
+  ai_level: [number, number];
+}
+
+/** One table of a multiclass season. */
+export interface ClassKey {
+  car_class: string | null;
+  category: string | null;
+}
+
+export interface ClassStandings {
+  key: ClassKey;
+  drivers: DriverStanding[];
+  teams: TeamStanding[];
 }
 
 export interface Championship {
@@ -256,6 +287,10 @@ export interface Ruleset {
   variant: string | null;
   /** Advised car families, taxonomy ids. */
   car_families: string[];
+  /** Multiclass (DISC§4.4). */
+  car_classes: CarClass[];
+  categories: DriverCategory[];
+  overall_classification: boolean;
   season: number | null;
   era: string | null;
   has_note: boolean;
@@ -323,6 +358,8 @@ export interface Classified {
   disqualified: boolean;
   laps_led: number;
   points: number;
+  class_position: number | null;
+  class_points: number;
 }
 
 export interface ScoredSession {
@@ -360,6 +397,7 @@ export interface Standings {
   teams: TeamStanding[];
   sessions: ScoredSession[];
   rounds_run: number;
+  classes: ClassStandings[];
 }
 
 export type IssueCode =
@@ -375,6 +413,8 @@ export type IssueCode =
   | "grid_exceeds_track"
   | "points_shorter_than_grid"
   | "team_without_entries"
+  | "class_unknown"
+  | "category_missing"
   | "round_order_undetermined"
   | "result_without_session"
   | "start_before_previous_ends"
@@ -447,6 +487,7 @@ export interface ChampionshipView {
   championship: Championship;
   ruleset: Ruleset;
   standings: Standings;
+  deduced_classes: Record<string, string>;
   results: StoredResult[];
   penalties: Penalty[];
   issues: ChampionshipIssue[];
@@ -531,6 +572,10 @@ export interface ReturnView {
   /** This launch ends the season: the Title music plays (CHAMP§14.6). */
   finished: boolean;
   music: unknown | null;
+  /** The season's ruleset: its classes name the class tables (CHAMP§7.3). */
+  ruleset: Ruleset;
+  /** Entry id → driver category (CHAMP§7.3). */
+  categories: Record<string, string>;
   /** The contacts the Pit Box app noted (DISC§7.3). */
   incidents: Incident[];
   /** This launch's penalties, automatic or not. */
