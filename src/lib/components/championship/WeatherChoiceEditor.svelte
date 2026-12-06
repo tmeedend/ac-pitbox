@@ -34,18 +34,22 @@
   const valueKey = $derived(JSON.stringify(value));
   const mode = $derived<Mode>(picked && picked.for === valueKey ? picked.mode : value.type);
 
-  /** The simple weather left when switching away, given back on return. */
-  let lastSimple = $state<string | null>(null);
+  /** The weather of each mode left when switching away, given back on return
+   * — a plan only while the library still has it. A copy: the value is a
+   * proxy of the caller's state. */
+  let left = $state<Partial<Record<Mode, WeatherChoice>>>({});
 
   function select(next: string) {
     const m = next as Mode;
     if (m === mode) return;
-    if (value.type === "simple") lastSimple = value.weather;
+    left[value.type] = $state.snapshot(value);
+    const back = left[m];
     if (m === "real") {
       onchange({ type: "real" });
+    } else if (back && (back.type !== "plan" || weathers.plans.some((p) => p.id === back.id))) {
+      onchange(back);
     } else if (m === "simple") {
       const folder =
-        lastSimple ??
         weathers.options.find((o) => o.id === "few_clouds")?.weather ??
         weathers.options[0]?.weather ??
         null;
