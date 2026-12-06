@@ -63,13 +63,12 @@ pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
 pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
 pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";
 // A `.pitbox` of items (PITBOX§4): not one at all, or written by a newer Pit
-// Box (its format, an item kind or an item version unknown here); a ruleset
-// asked for export that is built in or gone.
+// Box (its format, an item kind or an item version unknown here).
 pub const SHARE_NOT_A_PITBOX: &str = "errors.shareNotAPitbox";
 pub const SHARE_TOO_NEW: &str = "errors.shareTooNew";
-pub const SHARE_RULESET_NOT_EXPORTABLE: &str = "errors.shareRulesetNotExportable";
-/// Not an item this machine can hand over: a Pure plan, a preset of Content
-/// Manager's, a mod protected or without its files (PITBOX§5).
+/// Not an item this machine can hand over: a built-in ruleset, a Pure plan, a
+/// preset of Content Manager's, a mod protected or without its files
+/// (PITBOX§5).
 pub const SHARE_NOT_EXPORTABLE: &str = "errors.shareNotExportable";
 // The real weather of a past day (CHAMP§5.5): the round has no reading of it
 // (or one with no condition at all); its date is not a date (`YYYY-MM-DD`);

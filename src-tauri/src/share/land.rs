@@ -65,9 +65,10 @@ fn items_of(ctx: &Context, req: &Request) -> Result<Vec<Outgoing>, String> {
     })
 }
 
-/// The mods the items of `req` need: what the export dialog offers to carry
-/// (PITBOX§5.9), each with whether it can.
-pub fn candidates(ctx: &Context, req: &Request) -> Result<Vec<mods::Candidate>, String> {
+/// The mods the items of `req` need, as the base places them: what the
+/// export dialog offers to carry (PITBOX§5.9). `mods::candidates` looks at
+/// their files once the base is let go.
+pub fn needs(ctx: &Context, req: &Request) -> Result<Vec<mods::Located>, String> {
     let mut ids: Vec<String> = Vec::new();
     for o in items_of(ctx, req)? {
         let r = &o.item.requires;
@@ -80,14 +81,31 @@ pub fn candidates(ctx: &Context, req: &Request) -> Result<Vec<mods::Candidate>, 
     }
     let mut seen = std::collections::HashSet::new();
     ids.retain(|id| seen.insert(id.clone()));
-    mods::candidates(ctx.conn, ctx.library, &ids)
+    mods::locate(ctx.conn, ctx.library, &ids)
 }
 
-/// Writes `req` and the mods `carried` into a new `.pitbox` at `path`.
-pub fn export(ctx: &Context, req: &Request, carried: &[String], path: &Path, app_version: &str) -> Result<(), String> {
-    let mut items = items_of(ctx, req)?;
-    items.extend(mods::export_items(ctx.conn, ctx.library, carried)?);
-    super::write(path, app_version, items)
+/// An export read from the base, to write once the base is let go: the mods
+/// it carries weigh gigabytes.
+pub struct Prepared {
+    items: Vec<Outgoing>,
+    carried: Vec<mods::Located>,
+}
+
+/// `req` and the mods `carried`, read from the base.
+pub fn prepare(ctx: &Context, req: &Request, carried: &[String]) -> Result<Prepared, String> {
+    Ok(Prepared {
+        items: items_of(ctx, req)?,
+        carried: mods::locate(ctx.conn, ctx.library, carried)?,
+    })
+}
+
+impl Prepared {
+    /// Writes the export into a new `.pitbox` at `path`.
+    pub fn write(self, path: &Path, app_version: &str) -> Result<(), String> {
+        let mut items = self.items;
+        items.extend(mods::export_items(&self.carried)?);
+        super::write(path, app_version, items)
+    }
 }
 
 /// What an import did, and what is left to the frontend.
@@ -100,10 +118,11 @@ pub struct Imported {
     pub thumb_presets: Vec<Value>,
 }
 
-/// Brings in every item of `pkg`. A library or an unknown kind has no
-/// business here: `open` sends the first to its own dialog, `read` refuses
-/// the second.
-pub fn import(ctx: &Context, pkg: &mut Package) -> Result<Imported, String> {
+/// Brings in every item of `pkg` but the mods the library lacks, which are
+/// returned for [`extract_mods`] once the base is let go. A library or an
+/// unknown kind has no business here: `open` sends the first to its own
+/// dialog, `read` refuses the second.
+pub fn import(ctx: &Context, pkg: &mut Package) -> Result<(Imported, Vec<mods::Pending>), String> {
     let items = pkg.manifest.items.clone();
     let of =
         |kinds: &[Kind]| -> Vec<super::Item> { items.iter().filter(|i| kinds.contains(&i.kind)).cloned().collect() };
@@ -131,10 +150,7 @@ pub fn import(ctx: &Context, pkg: &mut Package) -> Result<Imported, String> {
         rules.push(pkg.body::<crate::rules_share::RulesExport>(&i)?);
     }
 
-    // The mods first: extracted aside, they change nothing here yet.
-    let waiting = ctx.config_dir.join(mods::WAITING_DIR);
-    let (mut landed, folders) = mods::land(ctx.conn, pkg, &of(&[Kind::Car, Kind::Track]), &waiting)?;
-    landed.extend(crate::championship::share::import(ctx.conn, ctx.config_dir, pkg)?);
+    let mut landed = crate::championship::share::import(ctx.conn, ctx.config_dir, pkg)?;
     for r in rules {
         crate::rules_share::merge(ctx.config_dir, ctx.catalog, r)?;
         landed.push(Landed {
@@ -149,9 +165,135 @@ pub fn import(ctx: &Context, pkg: &mut Package) -> Result<Imported, String> {
     landed.extend(crate::profiles::land(ctx.conn, profiles)?);
     let (thumb_landed, thumb_presets) = crate::thumb_presets::land(ctx.config_dir, thumbs);
     landed.extend(thumb_landed);
-    Ok(Imported {
+    // The mods last: nothing is extracted for an import that failed before.
+    let (here, pending) = mods::decide(ctx.conn, pkg, &of(&[Kind::Car, Kind::Track]))?;
+    landed.extend(here);
+    let imported = Imported {
         landed,
-        mod_folders: folders.iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+        mod_folders: Vec::new(),
         thumb_presets,
-    })
+    };
+    Ok((imported, pending))
+}
+
+/// Extracts the mods the library lacks into the waiting folder of
+/// `config_dir`, for the frontend to import (PITBOX§5.9).
+pub fn extract_mods(
+    pkg: &mut Package,
+    pending: &[mods::Pending],
+    config_dir: &Path,
+    imported: &mut Imported,
+) -> Result<(), String> {
+    let (landed, folders) = mods::extract_all(pkg, pending, &config_dir.join(mods::WAITING_DIR))?;
+    imported.landed.extend(landed);
+    imported.mod_folders = folders.iter().map(|f| f.to_string_lossy().into_owned()).collect();
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::overlay;
+    use crate::share::Outcome;
+
+    fn grid(cars: &[&str]) -> Value {
+        let opponents: Vec<Value> = cars.iter().map(|c| serde_json::json!({ "car_id": c })).collect();
+        serde_json::json!({ "name": "G", "opponents": opponents })
+    }
+
+    /// PITBOX§6 and PITBOX§5.9: a file of several kinds lands each item where it
+    /// belongs, and the car it carries waits for the import.
+    #[test]
+    fn a_mixed_file_lands_every_item() {
+        let base = crate::testutil::temp_dir("share-land-mixed");
+        let (here, there) = (base.join("here"), base.join("there"));
+        let library = here.join("library");
+        std::fs::create_dir_all(&library).unwrap();
+        std::fs::create_dir_all(&there).unwrap();
+        let a = overlay::open(&here.join("a.sqlite")).unwrap();
+        mods::tests::car(&a, &library, "x", b"sc6969 model");
+        crate::saved_grids::save_to(
+            &crate::saved_grids::file_in(&here),
+            &serde_json::json!({ "G": grid(&["x"]) }),
+        )
+        .unwrap();
+        let catalog = crate::rules::Rules::default();
+        let ctx = Context {
+            conn: &a,
+            config_dir: &here,
+            library: Some(&library),
+            sessions_dir: &here.join("sessions"),
+            catalog: &catalog,
+        };
+        let req = Request::Grid { name: "G".into() };
+        let needs = needs(&ctx, &req).unwrap();
+        assert_eq!(mods::candidates(&needs).len(), 1, "the grid's car is offered");
+        let file = base.join("g.pitbox");
+        prepare(&ctx, &req, &["x".into()]).unwrap().write(&file, "1").unwrap();
+
+        let b = overlay::open(&there.join("b.sqlite")).unwrap();
+        let ctx = Context {
+            conn: &b,
+            config_dir: &there,
+            library: None,
+            sessions_dir: &there.join("sessions"),
+            catalog: &catalog,
+        };
+        let mut pkg = super::super::read(&file).unwrap();
+        let (mut imported, pending) = import(&ctx, &mut pkg).unwrap();
+        extract_mods(&mut pkg, &pending, &there, &mut imported).unwrap();
+        let outcomes: Vec<(Kind, Outcome)> = imported.landed.iter().map(|l| (l.kind, l.outcome)).collect();
+        assert_eq!(
+            outcomes,
+            vec![(Kind::Grid, Outcome::Added), (Kind::Car, Outcome::Added)]
+        );
+        assert_eq!(imported.mod_folders.len(), 1, "the car waits for the import");
+        assert!(crate::saved_grids::load_from(&crate::saved_grids::file_in(&there))
+            .get("G")
+            .is_some());
+    }
+
+    /// PITBOX§6: an item refused stops the import before any mod is extracted.
+    #[test]
+    fn no_mod_is_extracted_for_a_failed_import() {
+        use std::io::Write;
+        let base = crate::testutil::temp_dir("share-land-failed");
+        let file = base.join("bad.pitbox");
+        let manifest = serde_json::json!({
+            "format": 1, "app_version": "1", "exported_at": "",
+            "items": [
+                { "kind": "grid", "id": "G", "name": "G", "version": 1, "path": "items/grid-G/" },
+                { "kind": "car", "id": "x", "name": "X", "version": 1, "path": "items/car-x/" }
+            ]
+        });
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&file).unwrap());
+        let opts = zip::write::SimpleFileOptions::default();
+        for (name, bytes) in [
+            (super::super::MANIFEST, manifest.to_string().into_bytes()),
+            ("items/grid-G/item.json", b"[]".to_vec()),
+            ("items/car-x/item.json", br#"{"id":"x"}"#.to_vec()),
+            ("items/car-x/x/data/car.ini", b"[INFO]".to_vec()),
+        ] {
+            zip.start_file(name, opts).unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let conn = overlay::open(&base.join("b.sqlite")).unwrap();
+        let catalog = crate::rules::Rules::default();
+        let ctx = Context {
+            conn: &conn,
+            config_dir: &base,
+            library: None,
+            sessions_dir: &base.join("sessions"),
+            catalog: &catalog,
+        };
+        let mut pkg = super::super::read(&file).unwrap();
+        assert_eq!(
+            import(&ctx, &mut pkg).err().as_deref(),
+            Some(crate::errors::SHARE_NOT_A_PITBOX),
+            "a grid that is not an object was not written by Pit Box"
+        );
+        assert!(!base.join(mods::WAITING_DIR).exists(), "nothing extracted");
+    }
 }

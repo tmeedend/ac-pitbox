@@ -105,6 +105,10 @@ pub fn land(config_dir: &Path, grids: Vec<serde_json::Value>) -> Result<Vec<Land
     let map = all.as_object_mut().ok_or("saved_grids.json is not an object")?;
     let mut landed = Vec::new();
     for grid in grids {
+        // A grid is an object; anything else was not written by Pit Box.
+        if !grid.is_object() {
+            return Err(crate::errors::SHARE_NOT_A_PITBOX.into());
+        }
         let mut grid = without_proposal(grid);
         let name = grid
             .get("name")

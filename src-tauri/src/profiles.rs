@@ -229,10 +229,12 @@ pub fn export_item(conn: &Connection, id: &str) -> Result<crate::share::Outgoing
                 id: m.clone(),
                 layout: None,
             }),
-            _ => o.item.requires.cars.push(CarNeed {
+            Some(_) => o.item.requires.cars.push(CarNeed {
                 id: m.clone(),
                 skins: Vec::new(),
             }),
+            // Gone from the library: what it was is no longer known.
+            None => {}
         }
     }
     Ok(o)

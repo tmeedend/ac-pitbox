@@ -218,7 +218,8 @@ machine : elles se fusionnent (§5.4).
 - **Tout est lu et vérifié avant la première écriture.** Les championnats,
   règlements et plans arrivent ensemble ou pas du tout : la base dans une
   transaction, et les plans météo écrits avant elle sont retirés si elle
-  échoue.
+  échoue. Les mods s'extraient **en dernier** : un import qui échoue avant
+  n'en laisse aucun en attente.
 
 ---
 

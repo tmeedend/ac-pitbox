@@ -81,76 +81,96 @@ fn files_of(folder: &Path) -> impl Iterator<Item = (PathBuf, PathBuf)> + '_ {
         })
 }
 
-/// The mod's kind as an item, its name, and its folder with its files.
-fn locate(
-    conn: &Connection,
-    library: Option<&Path>,
-    id: &str,
-) -> Result<Option<(Kind, String, Option<PathBuf>)>, String> {
-    let Some(m) = overlay::get_mod(conn, id).map_err(db)? else {
-        return Ok(None);
-    };
-    let kind = match ModKind::from_column(&m.kind) {
-        ModKind::Track => Kind::Track,
-        _ => Kind::Car,
-    };
-    let folder = overlay::active_library_path(conn, id)
-        .map_err(db)?
-        .and_then(|stored| crate::libpath::resolve(library, &stored))
-        .filter(|dir| dir.is_dir() && crate::skeleton::read_manifest(dir).is_none());
-    let name = m.display_name_user.or(m.display_name).unwrap_or_else(|| id.to_string());
-    Ok(Some((kind, name, folder)))
+/// A mod as the base places it: read under the lock, its files looked at
+/// after it is released — a mod weighs gigabytes, and the base must not wait
+/// for them.
+pub struct Located {
+    id: String,
+    /// Its kind as an item, its name, and its folder when it has its files;
+    /// `None` for a mod the library does not hold.
+    found: Option<(Kind, String, Option<PathBuf>)>,
 }
 
-/// What each of `ids` would be, carried.
-pub fn candidates(conn: &Connection, library: Option<&Path>, ids: &[String]) -> Result<Vec<Candidate>, String> {
+/// Where each of `ids` is.
+pub fn locate(conn: &Connection, library: Option<&Path>, ids: &[String]) -> Result<Vec<Located>, String> {
     let mut out = Vec::new();
     for id in ids {
-        let c = match locate(conn, library, id)? {
+        let found = match overlay::get_mod(conn, id).map_err(db)? {
+            None => None,
+            Some(m) => {
+                let kind = match ModKind::from_column(&m.kind) {
+                    ModKind::Track => Kind::Track,
+                    _ => Kind::Car,
+                };
+                let folder = overlay::active_library_path(conn, id)
+                    .map_err(db)?
+                    .and_then(|stored| crate::libpath::resolve(library, &stored));
+                let name = m.display_name_user.or(m.display_name).unwrap_or_else(|| id.to_string());
+                Some((kind, name, folder))
+            }
+        };
+        out.push(Located { id: id.clone(), found });
+    }
+    Ok(out)
+}
+
+/// The folder of a located mod, if its files are there: not in the showcase.
+fn files_here(folder: &Option<PathBuf>) -> Option<&Path> {
+    folder
+        .as_deref()
+        .filter(|dir| dir.is_dir() && crate::skeleton::read_manifest(dir).is_none())
+}
+
+/// What each mod would be, carried.
+pub fn candidates(located: &[Located]) -> Vec<Candidate> {
+    located
+        .iter()
+        .map(|l| match &l.found {
             None => Candidate {
                 kind: Kind::Car,
-                id: id.clone(),
-                name: id.clone(),
+                id: l.id.clone(),
+                name: l.id.clone(),
                 carry: Carry::NotHere,
                 bytes: 0,
             },
             Some((kind, name, folder)) => {
-                let (carry, bytes) = match folder {
+                let (carry, bytes) = match files_here(folder) {
                     None => (Carry::NoFiles, 0),
-                    Some(dir) if is_protected(&dir) => (Carry::Protected, 0),
+                    Some(dir) if is_protected(dir) => (Carry::Protected, 0),
                     Some(dir) => (
                         Carry::Yes,
-                        files_of(&dir)
+                        files_of(dir)
                             .filter_map(|(p, _)| p.metadata().ok())
                             .map(|m| m.len())
                             .sum(),
                     ),
                 };
                 Candidate {
-                    kind,
-                    id: id.clone(),
-                    name,
+                    kind: *kind,
+                    id: l.id.clone(),
+                    name: name.clone(),
                     carry,
                     bytes,
                 }
             }
-        };
-        out.push(c);
-    }
-    Ok(out)
+        })
+        .collect()
 }
 
-/// The mods `ids` as items, their files read from the disk as the zip is
+/// The located mods as items, their files read from the disk as the zip is
 /// written. One that cannot travel refuses the whole export: the dialog only
 /// offers those that can.
-pub fn export_items(conn: &Connection, library: Option<&Path>, ids: &[String]) -> Result<Vec<Outgoing>, String> {
+pub fn export_items(located: &[Located]) -> Result<Vec<Outgoing>, String> {
     let refused = || crate::errors::SHARE_NOT_EXPORTABLE.to_string();
     let mut out = Vec::new();
-    for id in ids {
-        let (kind, name, folder) = locate(conn, library, id)?.ok_or_else(refused)?;
-        let folder = folder.filter(|dir| !is_protected(dir)).ok_or_else(refused)?;
-        let mut o = Outgoing::new(kind, id, &name, &ModItem { id: id.clone() })?;
-        for (path, rel) in files_of(&folder) {
+    for l in located {
+        let (kind, name, folder) = l.found.as_ref().ok_or_else(refused)?;
+        let folder = files_here(folder)
+            .filter(|dir| !is_protected(dir))
+            .ok_or_else(refused)?;
+        let id = &l.id;
+        let mut o = Outgoing::new(*kind, id, name, &ModItem { id: id.clone() })?;
+        for (path, rel) in files_of(folder) {
             let rel = rel.to_string_lossy().replace('\\', "/");
             o.files.push((format!("{id}/{rel}"), Body::Disk(path)));
         }
@@ -164,35 +184,56 @@ fn plain_id(id: &str) -> bool {
     !id.is_empty() && id != "." && id != ".." && !id.contains(['/', '\\', ':'])
 }
 
-/// Brings the file's mods in (PITBOX§6, §5.9): those already in the library
-/// stay as they are; the others are extracted under `waiting` and returned,
-/// for the import to take.
-pub fn land(
-    conn: &Connection,
-    pkg: &mut Package,
-    items: &[Item],
-    waiting: &Path,
-) -> Result<(Vec<Landed>, Vec<PathBuf>), String> {
+/// A mod of the file the library lacks, to extract once the base is let go.
+pub struct Pending {
+    item: Item,
+    id: String,
+}
+
+/// Decides the file's mods (PITBOX§6, PITBOX§5.9): those already in the
+/// library stay as they are, the others are left to [`extract_all`].
+pub fn decide(conn: &Connection, pkg: &mut Package, items: &[Item]) -> Result<(Vec<Landed>, Vec<Pending>), String> {
     let mut landed = Vec::new();
-    let mut folders = Vec::new();
+    let mut pending = Vec::new();
     for item in items {
         let body: ModItem = pkg.body(item)?;
         if !plain_id(&body.id) {
             return Err(crate::errors::SHARE_NOT_A_PITBOX.into());
         }
-        let outcome = if overlay::get_mod(conn, &body.id).map_err(db)?.is_some() {
-            Outcome::AlreadyHere
+        if overlay::get_mod(conn, &body.id).map_err(db)?.is_some() {
+            landed.push(Landed {
+                kind: item.kind,
+                id: body.id,
+                name: item.name.clone(),
+                outcome: Outcome::AlreadyHere,
+            });
         } else {
-            let dest = waiting.join(uuid::Uuid::new_v4().simple().to_string()).join(&body.id);
-            extract(pkg, &format!("{}{}/", item.path, body.id), &dest)?;
-            folders.push(dest);
-            Outcome::Added
-        };
+            pending.push(Pending {
+                item: item.clone(),
+                id: body.id,
+            });
+        }
+    }
+    Ok((landed, pending))
+}
+
+/// Extracts the `pending` mods under `waiting`, for the import to take.
+pub fn extract_all(
+    pkg: &mut Package,
+    pending: &[Pending],
+    waiting: &Path,
+) -> Result<(Vec<Landed>, Vec<PathBuf>), String> {
+    let mut landed = Vec::new();
+    let mut folders = Vec::new();
+    for p in pending {
+        let dest = waiting.join(uuid::Uuid::new_v4().simple().to_string()).join(&p.id);
+        extract(pkg, &format!("{}{}/", p.item.path, p.id), &dest)?;
+        folders.push(dest);
         landed.push(Landed {
-            kind: item.kind,
-            id: body.id,
-            name: item.name.clone(),
-            outcome,
+            kind: p.item.kind,
+            id: p.id.clone(),
+            name: p.item.name.clone(),
+            outcome: Outcome::Added,
         });
     }
     Ok((landed, folders))
@@ -233,10 +274,10 @@ pub fn clear_waiting(waiting: &Path) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
-    fn car(conn: &Connection, library: &Path, id: &str, magic: &[u8]) {
+    pub(in crate::share) fn car(conn: &Connection, library: &Path, id: &str, magic: &[u8]) {
         let dir = library.join("cars").join(id).join("v1");
         std::fs::create_dir_all(dir.join("data")).unwrap();
         std::fs::write(dir.join("data").join("car.ini"), b"[INFO]").unwrap();
@@ -276,31 +317,34 @@ mod tests {
         car(&a, &library, "locked_car", b"\x00\x01encrypted");
 
         let ids = ["open_car".to_string(), "locked_car".to_string(), "ghost".to_string()];
-        let found = candidates(&a, Some(&library), &ids).unwrap();
+        let found = candidates(&locate(&a, Some(&library), &ids).unwrap());
         let carry: Vec<Carry> = found.iter().map(|c| c.carry).collect();
         assert_eq!(carry, [Carry::Yes, Carry::Protected, Carry::NotHere]);
         assert!(found[0].bytes > 0, "its weight is told");
         assert!(
-            export_items(&a, Some(&library), &ids[1..2]).is_err(),
+            export_items(&locate(&a, Some(&library), &ids[1..2]).unwrap()).is_err(),
             "never a protected mod"
         );
 
         let file = base.join("car.pitbox");
-        super::super::write(&file, "1.0.0", export_items(&a, Some(&library), &ids[..1]).unwrap()).unwrap();
+        let open = export_items(&locate(&a, Some(&library), &ids[..1]).unwrap()).unwrap();
+        super::super::write(&file, "1.0.0", open).unwrap();
         let mut pkg = super::super::read(&file).unwrap();
         let items = pkg.manifest.items.clone();
         assert_eq!(items[0].kind, Kind::Car);
 
         let waiting = base.join(WAITING_DIR);
-        let (landed, folders) = land(&a, &mut pkg, &items, &waiting).unwrap();
+        let (landed, pending) = decide(&a, &mut pkg, &items).unwrap();
         assert_eq!(
-            (landed[0].outcome, folders.len()),
+            (landed[0].outcome, pending.len()),
             (Outcome::AlreadyHere, 0),
             "the library keeps its own"
         );
 
         let b = overlay::open(&base.join("b.sqlite")).unwrap();
-        let (landed, folders) = land(&b, &mut pkg, &items, &waiting).unwrap();
+        let (here, pending) = decide(&b, &mut pkg, &items).unwrap();
+        assert!(here.is_empty());
+        let (landed, folders) = extract_all(&mut pkg, &pending, &waiting).unwrap();
         assert_eq!(landed[0].outcome, Outcome::Added);
         assert!(folders[0].ends_with("open_car"), "the mod's own folder, for the import");
         assert!(folders[0].join("data").join("car.ini").is_file(), "{:?}", folders[0]);
@@ -308,5 +352,43 @@ mod tests {
 
         clear_waiting(&waiting);
         assert!(!waiting.exists(), "the waiting folder is emptied");
+    }
+
+    /// PITBOX§4: an entry that would climb out of its mod's folder refuses
+    /// the extraction, and nothing lands outside the waiting folder.
+    #[test]
+    fn an_entry_climbing_out_of_its_mod_is_refused() {
+        use std::io::Write;
+        let base = crate::testutil::temp_dir("share-mods-climb");
+        let file = base.join("evil.pitbox");
+        let manifest = serde_json::json!({
+            "format": 1, "app_version": "1", "exported_at": "",
+            "items": [{ "kind": "car", "id": "x", "name": "X", "version": 1, "path": "items/car-x/" }]
+        });
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&file).unwrap());
+        let opts = zip::write::SimpleFileOptions::default();
+        for (name, bytes) in [
+            (super::super::MANIFEST, manifest.to_string().into_bytes()),
+            ("items/car-x/item.json", br#"{"id":"x"}"#.to_vec()),
+            ("items/car-x/x/../../evil.txt", b"evil".to_vec()),
+        ] {
+            zip.start_file(name, opts).unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let conn = overlay::open(&base.join("b.sqlite")).unwrap();
+        let mut pkg = super::super::read(&file).unwrap();
+        let items = pkg.manifest.items.clone();
+        let (_, pending) = decide(&conn, &mut pkg, &items).unwrap();
+        let waiting = base.join(WAITING_DIR);
+        assert_eq!(
+            extract_all(&mut pkg, &pending, &waiting).err().as_deref(),
+            Some(crate::errors::SHARE_NOT_A_PITBOX)
+        );
+        assert!(
+            !base.join("evil.txt").exists() && !waiting.join("evil.txt").exists(),
+            "nothing climbed out"
+        );
     }
 }

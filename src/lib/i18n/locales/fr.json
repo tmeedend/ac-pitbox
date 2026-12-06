@@ -2027,7 +2027,6 @@
     "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box.",
     "shareNotAPitbox": "Ce fichier n’est pas un fichier Pit Box.",
     "shareTooNew": "Ce fichier vient d’une version plus récente de Pit Box. Mets Pit Box à jour pour l’importer.",
-    "shareRulesetNotExportable": "Seuls tes propres règlements s’exportent.",
     "shareNotExportable": "Cet élément ne peut pas s’exporter."
   },
   "pack": {

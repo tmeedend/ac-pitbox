@@ -347,7 +347,7 @@ pub(crate) fn read_manifest(zip: &mut Archive) -> Option<Manifest> {
 }
 
 /// Why a manifest cannot be imported here (PITBOX§4), as an error key.
-pub(crate) fn refusal(m: &Manifest) -> Option<&'static str> {
+fn refusal(m: &Manifest) -> Option<&'static str> {
     let unreadable = m.items.iter().any(|i| i.kind.version().is_none_or(|v| i.version > v));
     if m.format > FORMAT || unreadable {
         return Some(crate::errors::SHARE_TOO_NEW);

@@ -2027,7 +2027,6 @@
     "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log.",
     "shareNotAPitbox": "This file is not a Pit Box file.",
     "shareTooNew": "This file comes from a newer Pit Box. Update Pit Box to import it.",
-    "shareRulesetNotExportable": "Only your own rulesets can be exported.",
     "shareNotExportable": "This can’t be exported."
   },
   "pack": {

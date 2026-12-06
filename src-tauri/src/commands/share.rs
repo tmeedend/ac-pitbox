@@ -1,5 +1,7 @@
 //! The `.pitbox` file (PITBOX§): open one, say what an export could carry,
-//! export, import. Off the window: a file is read or written, mods included.
+//! export, import. Off the window: a file is read or written, mods included —
+//! and the base is held only while it is read or written, never while a mod's
+//! gigabytes are.
 
 use std::path::Path;
 
@@ -9,9 +11,14 @@ use crate::share::mods::Candidate;
 use crate::share::{self, Kind, Opened};
 use tauri::Manager;
 
-/// Runs `f` with the context of this machine, the base locked.
+fn config_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_config_dir().map_err(|e| e.to_string())
+}
+
+/// Runs `f` with the context of this machine, the base locked until it
+/// returns.
 fn with_context<T>(app: &AppHandle, f: impl FnOnce(&Context) -> Result<T, String>) -> Result<T, String> {
-    let config_dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = config_dir(app)?;
     let cfg = crate::config::load(app);
     let catalog = crate::rules::default_rules();
     let db = app.state::<Db>();
@@ -36,35 +43,40 @@ pub async fn share_open(app: AppHandle, path: String) -> Result<Opened, String> 
 /// (PITBOX§5.9).
 #[tauri::command]
 pub async fn share_candidates(app: AppHandle, request: Request) -> Result<Vec<Candidate>, String> {
-    off_window(app, move |app| with_context(app, |ctx| land::candidates(ctx, &request))).await
+    off_window(app, move |app| {
+        let located = with_context(app, |ctx| land::needs(ctx, &request))?;
+        Ok(crate::share::mods::candidates(&located))
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn share_export(app: AppHandle, request: Request, mods: Vec<String>, path: String) -> Result<(), String> {
     off_window(app, move |app| {
-        let version = app.package_info().version.to_string();
-        with_context(app, |ctx| {
-            land::export(ctx, &request, &mods, Path::new(&path), &version)
-        })
+        let prepared = with_context(app, |ctx| land::prepare(ctx, &request, &mods))?;
+        prepared.write(Path::new(&path), &app.package_info().version.to_string())
     })
     .await
 }
 
 /// Imports a `.pitbox` of items; the rules it merged are applied to the
-/// library at once, as their own import does (REGLES§9).
+/// library at once, as their own import does (REGLES§9). The mods the library
+/// lacks are extracted after, the base let go.
 #[tauri::command]
 pub async fn share_import(app: AppHandle, path: String) -> Result<Imported, String> {
     off_window(app, move |app| {
         let mut pkg = share::read(Path::new(&path))?;
-        with_context(app, |ctx| {
-            let imported = land::import(ctx, &mut pkg)?;
+        let (mut imported, pending) = with_context(app, |ctx| {
+            let (imported, pending) = land::import(ctx, &mut pkg)?;
             if imported.landed.iter().any(|l| l.kind == Kind::Rules) {
                 let rules = crate::rules::load(app);
                 let cfg = crate::config::load(app);
                 crate::harmonize::harmonize_all(ctx.conn, &cfg, &rules).map_err(|e| e.to_string())?;
             }
-            Ok(imported)
-        })
+            Ok((imported, pending))
+        })?;
+        land::extract_mods(&mut pkg, &pending, &config_dir(app)?, &mut imported)?;
+        Ok(imported)
     })
     .await
 }

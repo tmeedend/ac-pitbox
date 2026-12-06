@@ -159,7 +159,7 @@ pub fn export_championship(
 /// One of the user's rulesets, alone. A built-in one is never exported: every
 /// Pit Box has it already.
 pub fn export_ruleset(conn: &Connection, id: &str) -> Result<Vec<Outgoing>, String> {
-    let r = user_ruleset(conn, id)?.ok_or_else(|| crate::errors::SHARE_RULESET_NOT_EXPORTABLE.to_string())?;
+    let r = user_ruleset(conn, id)?.ok_or_else(|| crate::errors::SHARE_NOT_EXPORTABLE.to_string())?;
     Ok(vec![ruleset_item(&r)?])
 }
 
@@ -757,7 +757,7 @@ mod tests {
         let builtin = pitbox_championship::ruleset::default_id();
         assert_eq!(
             export_ruleset(&here, &builtin).err().as_deref(),
-            Some(crate::errors::SHARE_RULESET_NOT_EXPORTABLE)
+            Some(crate::errors::SHARE_NOT_EXPORTABLE)
         );
     }
 }

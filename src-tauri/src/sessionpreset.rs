@@ -367,7 +367,12 @@ pub fn land(dir: &Path, sessions: Vec<SessionItem>) -> Result<Vec<crate::share::
     let mut landed = Vec::new();
     for mut s in sessions {
         let here = preset_path(dir, &s.name);
-        let outcome = match read_preset(&here) {
+        // Compared as it would leave: the file has lost this machine's paths.
+        let found = read_preset(&here).map(|mut h| {
+            crate::transfer::scrub_paths(&mut h);
+            h
+        });
+        let outcome = match found {
             Some(h) if h == s.preset => Outcome::AlreadyHere,
             Some(_) => Outcome::Copied,
             None if here.exists() => Outcome::Copied,
