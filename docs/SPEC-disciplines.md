@@ -151,7 +151,7 @@ classes est à classe unique, comme aujourd'hui.
 - **Plusieurs barèmes nommés par la durée de l'épreuve** (3 h, 6 h, 24 h) :
   chaque manche choisit le sien parmi ceux du règlement, et propose celui de
   sa durée de course. Un barème d'épreuve peut aussi porter des points de
-  qualification par place (24 h : 3-2-1 aux trois premiers, au général).
+  Superpole par place (24 h : 3-2-1, au général, §11.3).
 - **Les points intermédiaires** : un barème d'épreuve peut donner des points
   en cours de course, à une part de la course (24 h : après 6 h et après
   12 h, soit au quart et à la moitié). Ils tombent **à la même part de la
@@ -252,9 +252,14 @@ Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
   sortie de la voie des stands ; **le temps minimal**, pour toutes les voitures
   ou pour une catégorie seulement (GT : Bronze) ;
 - **le changement de pilote**, pour un équipage (`CHAMP§7.4`) ;
-- **les sanctions** : en temps ajouté, propres au règlement. Un stop-and-go
-  du règlement réel devient le temps d'un drive-through (20 s) plus sa durée.
-  **Aucun arrêt disqualifie**, partout : c'est la seule sanction qui ne laisse
+- **les sanctions** : celles du règlement réel, servies comme lui les sert.
+  **Un stop-and-go se sert en course** : le joueur en est averti et doit
+  s'arrêter à son stand au moins sa durée au passage suivant ; une IA est
+  appelée au stand et retenue le temps voulu. Il ne devient du temps ajouté
+  que s'il n'est pas servi avant la fin : le temps d'un drive-through non
+  servi (20 s) plus sa durée. Une sanction que le règlement réel donne en
+  temps ajouté reste du temps ajouté. **Aucun arrêt disqualifie**, partout :
+  le règlement réel ne le dit pas, et c'est la seule sanction qui ne laisse
   aucun avantage.
 
 Les fenêtres et durées suivent **la part de la course jouée**, comme les
@@ -505,7 +510,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Catégories, classement général et par catégorie | les deux | réglage Pit Box (`CHAMP§9.3`) |
 | Un point au meilleur temps de chaque qualification, au général et par catégorie | les deux | réglage Pit Box (§10.2) |
 | Barème selon la durée de l'épreuve, points intermédiaires des 24 h | endurance | réglage Pit Box (§4.5) |
-| Points de Superpole des 24 h (3-2-1) | endurance | réglage Pit Box : aux trois premiers de la qualification, AC n'ayant pas de Superpole |
+| Superpole des 24 h et ses points (3-2-1) | endurance | app Pit Box, à étudier (§11.3) ; d'ici là, ni séance ni points, et la fiche le dit |
 | Demi-points | sprint | réglage Pit Box (§4.5) |
 | Arrêt obligatoire dans une fenêtre, avec changement de pilote ; arrêt minimal des Bronze | sprint | app Pit Box (§6.1) |
 | Deux arrêts obligatoires avec changement de pilote (3 h), arrêt technique de 5 min (24 h) | endurance | app Pit Box (§6.1) |
@@ -513,7 +518,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Tous les pilotes d'un équipage marquent | les deux | réglage Pit Box (`CHAMP§7.4`) |
 | Équilibrage des performances | les deux | réglage Pit Box : ballast et restrictor par classe (`CHAMP§7.3`) |
 | Course au temps | endurance | réglage Pit Box : la course se court en tours, estimés depuis sa durée et le temps au tour de référence du circuit |
-| Qualification à la moyenne des pilotes d'un équipage | endurance | ignoré : une qualification par voiture, celle de son premier pilote |
+| Qualification en trois séances, une par pilote, grille à la moyenne | endurance | réglage Pit Box et app Pit Box (§11.3) |
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |
 | Départ lancé | les deux | ignoré : départ arrêté, et la fiche le dit |
@@ -523,14 +528,40 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 Tout ce que le GT demande est commun : les classes et les équipages
 (`CHAMP§7.3`, `CHAMP§7.4`), les barèmes par épreuve, les points
 intermédiaires et les demi-points (§4.5), l'arrêt obligatoire à plusieurs
-arrêts et à temps minimal par catégorie (§6.1), les relais (§6.2). Rien n'est
-propre au GT, pour que les prototypes d'endurance le reprennent.
+arrêts et à temps minimal par catégorie (§6.1), les relais (§6.2), la
+qualification par pilote et la Superpole (§11.3). Rien n'est propre au GT,
+pour que les prototypes d'endurance le reprennent.
+
+### 11.3 La qualification d'endurance
+
+**Comme en réalité, trois séances, une par pilote**, et la grille au temps
+moyen des pilotes de la voiture ; le point de qualification va au meilleur
+temps moyen, au général et par catégorie. Dans chaque séance, une IA prend le
+nom et le niveau du pilote de son équipage qui la roule. Une voiture de quatre
+pilotes fait rouler les trois premiers.
+
+**Dans la voiture du joueur**, chaque séance revient au pilote qui la roule :
+
+- **un pilote humain** la roule lui-même. Plusieurs joueurs d'un même
+  équipage se partagent ainsi les séances, chacun la sienne ;
+- **un coéquipier IA**, au choix du joueur, une fois pour la saison et
+  modifiable à chaque manche : **simulé**, son temps est celui de l'IA de la
+  séance au niveau le plus proche du sien, sur une voiture de sa classe ; ou
+  **roulé**, la voiture tourne sous son nom au pilote automatique.
+
+**La Superpole des 24 h** suit la qualification : les 20 premiers au temps
+moyen y prennent part, **une voiture à la fois, un seul tour lancé**, et ce
+tour fixe l'ordre des 20 premières places de la grille. Ses trois premiers
+marquent 3, 2 et 1 points au général. AC ne sait pas courir une voiture à la
+fois : la solution reste à étudier, dans un lot à part (`CHANTIERS.md`).
+D'ici là, la grille des 24 h est celle du temps moyen, sans points de
+Superpole, et la fiche le dit.
 
 ## 12. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
-départ lancé ; changement réel de pilote humain (plusieurs joueurs au même
-volant) ;
+départ lancé ; changement réel de pilote humain en course (plusieurs
+joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.

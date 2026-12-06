@@ -578,8 +578,9 @@ voiture.
 **Un engagé peut être un équipage** : une voiture et de un à quatre pilotes,
 chacun avec son nom et son niveau d'IA, pris par défaut dans la plage de la
 catégorie de l'engagé. L'équipage est celui de toute la saison ; le joueur est
-le premier pilote de sa voiture, ses coéquipiers sont des IA. Comment ils se
-relaient en course est au `DISC§6.2`. **Tous les pilotes d'un équipage
+le premier pilote de sa voiture, et chaque coéquipier est humain ou IA.
+Comment ils se relaient en course est au `DISC§6.2`, comment ils se
+partagent la qualification au `DISC§11.3`. **Tous les pilotes d'un équipage
 marquent les points de la voiture**, comme en réalité.
 
 ## 8. La grille de départ

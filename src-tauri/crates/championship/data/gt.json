@@ -4,10 +4,10 @@
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
     "Half points are written as decimals; the scales stay exact.",
-    "The 24 h Superpole points go to the first three of qualifying overall: AC has no Superpole session.",
-    "Qualifying in endurance is one per car, its first driver's: the real one is the average of three drivers' sessions.",
+    "The 24 h Superpole (top 20 on average time, one car at a time, one flying lap, 3-2-1 points) waits for its own lot: until then no Superpole points (DISC§11.3).",
+    "Qualifying in endurance is three sessions, one per driver, the grid on the average time (art. 106.1, 306.1).",
     "The sprint pit window is the single one (art. 418.1); the split window by category groups is decided event by event and left out. The Bronze minimum stop is that of the one bulletin found (Misano 2025, 80 s pit-in to pit-out), scaled by nothing: it is a time in the pit lane, not a share of the race.",
-    "A stop-and-go of the real regulations becomes a drive-through's time (20 s) plus its length (DISC§6.1). A car that never makes its mandatory stop is disqualified: Pit Box's choice, as for the one-make cup."
+    "A stop-and-go is served in the race as the real regulations serve it; only one left unserved at the finish becomes a drive-through's time (20 s) plus its length (DISC§6.1). A car that never makes its mandatory stop is disqualified: Pit Box's choice, as for the one-make cup."
   ],
   "sources": {
     "regulations": [
@@ -74,6 +74,7 @@
       "inspired_by": "GT World Challenge Europe Endurance Cup, 2026 sporting regulations, cases A, B and C (art. 106, 112, 118, 206, 218, 306, 318): three-hour, six-hour and 24-hour races, three drivers per car (four allowed at the 24 h)",
       "qualifying_points": 1,
       "crew": { "min": 3, "max": 4 },
+      "qualifying": { "sessions_per_driver": 1, "drivers": 3, "grid": "average" },
       "events": [
         {
           "id": "3h",
@@ -96,7 +97,7 @@
           "id": "24h",
           "race_minutes": 1440,
           "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-          "qualifying_points_by_place": [3, 2, 1],
+          "superpole": { "cars": 20, "points": [3, 2, 1] },
           "intermediate": [
             { "at_share": 0.25, "points": [12, 9, 7, 6, 5, 4, 3, 2, 1] },
             { "at_share": 0.5, "points": [12, 9, 7, 6, 5, 4, 3, 2, 1] }
