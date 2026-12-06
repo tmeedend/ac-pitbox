@@ -2,9 +2,11 @@
 // mapped to its i18n key here once — written in full so the conventions check
 // can verify each key exists.
 import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
-import { t } from "$lib/i18n/index.svelte";
+import { i18n, t } from "$lib/i18n/index.svelte";
+import { weekendDay } from "./edit";
 import type {
   ChampionshipIssue,
+  ChampionshipView,
   ChampionshipState,
   GridRule,
   IssueCode,
@@ -16,6 +18,7 @@ import type {
   RecommendedSetting,
   Retained,
   RetainedRounds,
+  Round,
   RoundState,
   Ruleset,
   SessionKind,
@@ -45,18 +48,22 @@ export const SESSION_KEYS: Record<SessionKind, string> = {
 
 export const TEMPLATE_KEYS: Record<Template, string> = {
   grand_prix: "championship.template.grandPrix",
+  grand_prix_three_practices: "championship.template.grandPrixThreePractices",
   grand_prix_two_qualifying: "championship.template.grandPrixTwoQualifying",
   grand_prix_race_apart: "championship.template.grandPrixRaceApart",
   sprint: "championship.template.sprint",
+  modern_sprint: "championship.template.modernSprint",
   race_only: "championship.template.raceOnly",
   endurance: "championship.template.endurance",
   oval: "championship.template.oval",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
+  "grand_prix_three_practices",
   "grand_prix_two_qualifying",
   "grand_prix_race_apart",
   "sprint",
+  "modern_sprint",
   "race_only",
   "endurance",
   "oval",
@@ -65,6 +72,7 @@ export const TEMPLATES: Template[] = [
 export const GRID_KEYS: Record<GridRule["type"], string> = {
   qualifying: "championship.grid.qualifying",
   best_of_qualifying: "championship.grid.bestOfQualifying",
+  session_result: "championship.grid.sessionResult",
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
   reverse_top_of_previous_race: "championship.grid.reverseTop",
@@ -118,13 +126,12 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   points_shorter_than_grid: "championship.issue.pointsShorterThanGrid",
   team_without_entries: "championship.issue.teamWithoutEntries",
   round_order_undetermined: "championship.issue.roundOrderUndetermined",
-  launch_shape_unsupported: "championship.issue.launchShapeUnsupported",
-  grid_after_qualifying: "championship.issue.gridAfterQualifying",
+  result_without_session: "championship.issue.resultWithoutSession",
+  start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
-  rule_107_on_game_grid: "championship.issue.rule107OnGameGrid",
   referee_without_csp: "championship.issue.refereeWithoutCsp",
 };
 
@@ -256,4 +263,25 @@ export function transposedText(ruleset: Ruleset, on: RetainedRounds, rounds: num
   }
   if (on.kind === "all" && on.dropped > 0) return t("championship.chip.dropped", { n: on.dropped });
   return null;
+}
+
+/** Day `day` of a round's weekend as a weekday (« Sat », or « Saturday 27
+ * April » with `long`); `null` for an undated round (CHAMP§6.3). */
+export function weekdayLabel(round: Round, day: number, long = false): string | null {
+  const iso = weekendDay(round, day);
+  if (!iso) return null;
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(
+    i18n.locale,
+    long ? { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" } : { weekday: "short", timeZone: "UTC" },
+  );
+}
+
+/** A session of a round as the results name it: its kind, after its weekday
+ * when the weekend runs on several days. */
+export function sessionLabel(view: ChampionshipView, round: Round, rank: number, kind: SessionKind): string {
+  const launches = view.rounds.find((r) => r.round_id === round.id)?.launches ?? [];
+  const day = launches.find((l) => l.sessions.includes(rank))?.day;
+  const several = new Set(launches.map((l) => l.day)).size > 1;
+  const weekday = several && day !== undefined ? weekdayLabel(round, day) : null;
+  return weekday ? `${weekday} · ${t(SESSION_KEYS[kind])}` : t(SESSION_KEYS[kind]);
 }

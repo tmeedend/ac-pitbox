@@ -1,9 +1,9 @@
 <script lang="ts">
-  // A round (CHAMP§14.3): its timeline and the launch button of each launch,
-  // what keeps it from running, its weather, its weekend, its overrides of the
-  // season — each one saying so — and what its sessions gave. The banners of
-  // the timeline pick what the weather and conditions edit: one launch, or the
-  // whole round.
+  // A round (CHAMP§14.3): what it is — track, layout, date, weekend format —,
+  // its weekend as an agenda, one column per day with a start button for each
+  // start of the game, what keeps it from running, the weather and conditions
+  // of the day picked — or of the whole weekend —, each value saying where it
+  // comes from, and what its sessions gave.
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -12,17 +12,27 @@
   import { LaunchSequence } from "$lib/launch/launchSequence.svelte";
   import { canStartSession } from "$lib/launch/gameSession.svelte";
   import { onMount, untrack } from "svelte";
-  import { installedTracks, readRealWeather, type Round } from "$lib/championship/championship";
-  import type { ModCard } from "$lib/library/library";
-  import { launchReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
   import {
-    daysBeforeRace,
+    allTemplateSessions,
+    installedTracks,
+    readRealWeather,
+    templateSessions,
+    type Round,
+    type Session,
+    type Template,
+  } from "$lib/championship/championship";
+  import type { ModCard } from "$lib/library/library";
+  import { dayReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
+  import {
     originLabelKey,
     readCondition,
+    resetRoundFormat,
     roundTag,
     setOverride,
     setRoundDate,
+    setRoundFormat,
     setRoundTrack,
+    templateOf,
   } from "$lib/championship/edit";
   import type { ConditionKey } from "$lib/championship/edit";
   import type { ConditionOverrides, WeatherChoice } from "$lib/championship/championship";
@@ -30,7 +40,6 @@
   import { weatherTrackPlace } from "$lib/weather/weather";
   import { isNoPosition } from "$lib/detail/trackPosition";
   import { placeTrack } from "$lib/detail/positionRequest.svelte";
-  import Seg from "$lib/components/ui/Seg.svelte";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import SuggestInput from "$lib/components/ui/SuggestInput.svelte";
   import { trackChoices } from "$lib/championship/trackChoice";
@@ -39,7 +48,7 @@
   import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
-  import { issueKey } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, TEMPLATES, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { startLaunch } from "$lib/championship/run";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
@@ -47,9 +56,9 @@
   import { loadWeathers, weathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
-  import RoundTimeline from "./RoundTimeline.svelte";
-  import RoundFormat from "./RoundFormat.svelte";
+  import RoundAgenda from "./RoundAgenda.svelte";
   import RoundResults from "./RoundResults.svelte";
+  import PlanBand from "$lib/components/weather/PlanBand.svelte";
 
   let { roundId }: { roundId: string } = $props();
 
@@ -126,11 +135,19 @@
     return afterShell(() => void reachRound(music, trackMusic, trackId, version));
   });
 
-  // The round's real weather (CHAMP§5.5), read as soon as a launch runs it
-  // and the round has no reading of its track and date — then kept with the
+  /** The days the round runs on, as the backend deduced its starts
+   * (CHAMP§6); race day alone until it has answered. */
+  const runDays = $derived.by(() => {
+    const days = [...new Set((status?.launches ?? []).map((l) => l.day))];
+    return days.length ? days : [0];
+  });
+  const firstDay = $derived(Math.min(0, ...runDays));
+
+  // The round's real weather (CHAMP§5.5), read as soon as a day runs it and
+  // the round has no reading of its track and date — then kept with the
   // round, never read again. `reading` is the attempt for one track and date.
-  const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round) : null);
-  const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round) : false);
+  const realNeeded = $derived(c && round ? readingNeeded(c.settings.conditions.weather, round, runDays) : null);
+  const realRuns = $derived(c && round ? runsRealWeather(c.settings.conditions.weather, round, runDays) : false);
   let reading = $state<{ key: string; error: string | null; nowhere?: boolean } | null>(null);
   $effect(() => {
     const key = realNeeded;
@@ -145,7 +162,7 @@
     const { track_id, track_layout, date } = round;
     reading = { key, error: null };
     try {
-      const archive = await readRealWeather(track_id, track_layout, date ?? "", daysBeforeRace(round, 0));
+      const archive = await readRealWeather(track_id, track_layout, date ?? "", -firstDay);
       if (reading?.key !== key) return;
       await change((r) => (r.real_weather = archive));
     } catch (e) {
@@ -153,34 +170,41 @@
     }
   }
 
-  /** The launch the weather and conditions blocks edit; `null` for the whole
-   * round. Forgotten on another round, or when the launch is removed. */
-  let picked = $state<{ round: string; launch: number } | null>(null);
-  const launchLevel = $derived(
-    picked && round && picked.round === roundId && picked.launch < round.launches.length ? picked.launch : null,
-  );
-  function pick(launch: number | null) {
-    picked = launch === null ? null : { round: roundId, launch };
+  /** The day the weather and conditions blocks edit; `null` for the whole
+   * weekend. Forgotten on another round, or when the day no longer runs. */
+  let picked = $state<{ round: string; day: number } | null>(null);
+  const dayLevel = $derived(picked && picked.round === roundId && runDays.includes(picked.day) ? picked.day : null);
+  function pick(day: number | null) {
+    picked = day === null ? null : { round: roundId, day };
   }
-  /** The kept reading, seen from the edited launch's day — the race's for
-   * the whole round (CHAMP§6.3). */
-  const realKept = $derived(round ? launchReading(round, launchLevel ?? round.launches.length - 1) : null);
-  const launchEdited = $derived(round && launchLevel !== null ? (round.launches[launchLevel] ?? null) : null);
-  const level = $derived(launchLevel === null ? "round" : "launch");
+  /** The starts the detail concerns: the day's, or all of them. */
+  const scoped = $derived((status?.launches ?? []).filter((l) => dayLevel === null || l.day === dayLevel));
+  /** The kept reading, seen from the edited day — race day's for the whole
+   * weekend (CHAMP§6.3). */
+  const realKept = $derived(round ? dayReading(round, firstDay, dayLevel ?? 0) : null);
+  const dayEdited = $derived(round && dayLevel !== null ? (round.days[String(dayLevel)] ?? {}) : null);
+  const level = $derived(dayLevel === null ? "round" : "day");
   const scopeLabel = $derived(
-    launchLevel === null ? t("championship.round.wholeRound") : t("championship.round.launchN", { n: launchLevel + 1 }),
+    !round || dayLevel === null
+      ? t("championship.round.wholeRound")
+      : (weekdayLabel(round, dayLevel, true) ?? t("championship.agenda.dayOffset", { n: dayLevel })),
   );
 
   function setCondition<K extends ConditionKey>(key: K, value: ConditionOverrides[K] | undefined) {
+    const day = dayLevel;
     void change((r) => {
-      const target = launchLevel === null ? r.overrides : r.launches[launchLevel].overrides;
-      setOverride(target, key, value);
+      if (day === null) return setOverride(r.overrides, key, value);
+      const own = (r.days[String(day)] ??= {});
+      setOverride(own, key, value);
+      if (Object.keys(own).length === 0) delete r.days[String(day)];
     });
   }
 
-  const weather = $derived(c && round ? readCondition(c.settings.conditions, round, launchEdited, "weather") : null);
+  const weather = $derived(c && round ? readCondition(c.settings.conditions, round, dayEdited, "weather") : null);
+  /** The edited day's first start — race day's for the whole weekend. */
   const startHours = $derived(
-    c && round ? ((readCondition(c.settings.conditions, round, launchEdited, "time_hours").value as number | null) ?? 12) : 12,
+    (status?.launches ?? []).find((l) => l.day === (dayLevel ?? 0))?.start_hours ??
+      (c && round ? ((readCondition(c.settings.conditions, round, dayEdited, "time_hours").value as number | null) ?? 12) : 12),
   );
   /** The hour the edited launch starts in, from the kept reading. */
   const startHour = $derived(realKept ? archiveHourAt(realKept, startHours) : null);
@@ -214,23 +238,16 @@
     const drawn =
       w.type === "real" ||
       (w.type === "plan" && !!weathers.plans.find((p) => p.id === w.id && "generated" in p.content));
-    return (
-      drawn &&
-      (status?.launches ?? []).some((l, li) => (launchLevel === null || launchLevel === li) && l.open_length)
-    );
+    return drawn && scoped.some((l) => l.open_length);
   });
   const weatherMinutes = $derived(
-    c && round ? (readCondition(c.settings.conditions, round, launchEdited, "weather_minutes").value as number | null) : null,
+    c && round ? (readCondition(c.settings.conditions, round, dayEdited, "weather_minutes").value as number | null) : null,
   );
 
   /** The plans the real weather makes stay folded: the round keeps its
    * surprise, and the driver can still look (CHAMP§5.5). */
   let planShown = $state(false);
-  const realSlots = $derived(
-    (status?.launches ?? []).some(
-      (l, li) => (launchLevel === null || launchLevel === li) && (l.weather_slots?.length ?? 0) > 0,
-    ),
-  );
+  const realSlots = $derived(scoped.some((l) => (l.weather_slots?.length ?? 0) > 0));
 
   /** Every round has a date (CHAMP§5.6); one written as free text before is
    * kept and shown beside it, never cleared behind the driver's back. */
@@ -271,10 +288,29 @@
     },
   });
 
-  function start(launch: number) {
-    pending = launch;
+  /** Starts the launch whose first session is `first`. */
+  function start(first: number) {
+    pending = first;
     void sequence.launch();
   }
+
+  // The weekend format (CHAMP§6.1): the season's until the round takes one of
+  // its own, with the days and times the season's spread gives it.
+  let templates = $state<Partial<Record<Template, Session[]>>>({});
+  $effect(() => {
+    allTemplateSessions(TEMPLATES)
+      .then((t) => (templates = t))
+      .catch((e) => console.warn("weekend templates not read", e));
+  });
+  const currentTemplate = $derived(round ? templateOf(round.sessions, templates) : null);
+  async function applyTemplate(template: Template) {
+    if (!c) return;
+    const sessions = await templateSessions(template, c.settings.spread);
+    await change((r) => setRoundFormat(r, sessions));
+  }
+
+  /** The date with its weekday: the race's (CHAMP§6.3). */
+  const raceDay = $derived(round ? weekdayLabel(round, 0, true) : null);
 
   function close() {
     void goBackOr(() => (nav.openPack = null));
@@ -332,34 +368,86 @@
 
     <section class="blk">
       <div class="blk-h">
-        <span class="blk-t">{t("championship.round.timeline")}</span>
-        <span class="blk-n">{t("championship.card.launches", { count: round.launches.length })}</span>
+        <span class="blk-t">{t("championship.round.event")}</span>
+      </div>
+      <div class="blk-b row">
+        <label class="cell">
+          <span class="lbl">{t("championship.round.name")}</span>
+          <input
+            class="input"
+            value={round.name ?? ""}
+            placeholder={track?.name ?? round.track_id}
+            onchange={(e) => void change((r) => (r.name = e.currentTarget.value.trim() || null))}
+          />
+        </label>
+        <label class="cell">
+          <span class="lbl">{t("championship.round.date")}</span>
+          <DateInput
+            value={isoDate}
+            min={realRuns ? "1940-01-01" : undefined}
+            max={realRuns ? yesterday : undefined}
+            onchange={changeDate}
+          />
+          {#if raceDay}<span class="raw">{raceDay}</span>{/if}
+          {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
+          {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
+        </label>
+        <div class="cell" onfocusout={leaveTrack}>
+          <span class="lbl">{t("championship.calendar.track")}</span>
+          <!-- A round already run keeps the track its results were set on. -->
+          <SuggestInput
+            bind:value={() => trackQuery ?? roundTrackLabel, typeTrack}
+            suggestions={trackOptions.map((o) => o.label)}
+            ariaLabel={t("championship.calendar.track")}
+            disabled={status?.state === "run"}
+          />
+        </div>
+        {#if track && track.layouts.filter((l) => l.id).length > 1}
+          <label class="cell">
+            <span class="lbl">{t("championship.calendar.layout")}</span>
+            <select
+              class="input"
+              value={round.track_layout ?? ""}
+              onchange={(e) => void change((r) => (r.track_layout = e.currentTarget.value || null))}
+            >
+              {#each track.layouts as l (l.id)}<option value={l.id}>{l.name || l.id}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        <label class="cell">
+          <span class="lbl">{t("championship.format.title")}</span>
+          <select
+            class="input"
+            value={currentTemplate ?? ""}
+            onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}
+          >
+            <option value="" disabled>{t("championship.season.applyTemplate")}</option>
+            {#each TEMPLATES as tpl (tpl)}<option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>{/each}
+          </select>
+          {#if round.format_overridden}
+            <button class="link back" type="button" onclick={() => void change((r) => resetRoundFormat(c, r))}>
+              {t("championship.format.backToSeason")}
+            </button>
+          {/if}
+        </label>
+      </div>
+    </section>
+
+
+    <section class="blk">
+      <div class="blk-h">
+        <span class="blk-t">{t("championship.agenda.title")}</span>
       </div>
       <div class="blk-b">
-        {#if round.launches.length > 1}
-          <div class="scope">
-            <Seg
-              items={[
-                { value: "", label: t("championship.round.wholeRound") },
-                ...round.launches.map((_, li) => ({
-                  value: String(li),
-                  label: t("championship.round.launchN", { n: li + 1 }),
-                })),
-              ]}
-              value={launchLevel === null ? "" : String(launchLevel)}
-              onselect={(v) => pick(v === "" ? null : Number(v))}
-            />
-          </div>
-        {/if}
-        <RoundTimeline
+        <RoundAgenda
           {view}
           {round}
-          status={status}
+          {status}
           launching={sequence.launching}
           {blocked}
+          selected={dayLevel}
+          onselect={pick}
           onstart={start}
-          selected={round.launches.length > 1 ? launchLevel : null}
-          onselect={(li) => pick(launchLevel === li ? null : li)}
           {planShown}
         />
         {#if missingCount > 0}
@@ -371,11 +459,11 @@
           </p>
         {/if}
         {#each shown as i, k (k)}
+          {@const at = i.session != null ? round.sessions[i.session] : undefined}
           <p class={i.severity === "info" ? "note" : "warnbox"}>
-            {#if i.launch != null && round.launches.length > 1}{t("championship.round.launchN", { n: i.launch + 1 })} · {/if}{t(
-              issueKey(i),
-              { subject: i.subject ?? "" },
-            )}
+            {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)} · {/if}{t(issueKey(i), {
+              subject: i.subject ?? "",
+            })}
           </p>
         {/each}
       </div>
@@ -385,7 +473,7 @@
       <section class="blk">
         <div class="blk-h">
           <span class="blk-t">{t("championship.cond.weather")}</span>
-          {#if round.launches.length > 1}<span class="blk-n">{scopeLabel}</span>{/if}
+          <span class="blk-n">{scopeLabel}</span>
         </div>
         <div class="blk-b">
           <WeatherChoiceEditor
@@ -408,6 +496,11 @@
                 {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
                 {#if realSlots}
                   <PlanReveal bind:shown={planShown} />
+                  {#if planShown}
+                    {#each scoped as l (l.sessions[0])}
+                      <PlanBand slots={l.weather_slots} timeline={l.timeline} />
+                    {/each}
+                  {/if}
                 {/if}
               {:else if reading?.error}
                 <p class="warnbox">
@@ -438,67 +531,17 @@
       </section>
     {/if}
 
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.round.event")}</span>
-      </div>
-      <div class="blk-b row">
-        <label class="cell">
-          <span class="lbl">{t("championship.round.name")}</span>
-          <input
-            class="input"
-            value={round.name ?? ""}
-            placeholder={track?.name ?? round.track_id}
-            onchange={(e) => void change((r) => (r.name = e.currentTarget.value.trim() || null))}
-          />
-        </label>
-        <label class="cell">
-          <span class="lbl">{t("championship.round.date")}</span>
-          <DateInput
-            value={isoDate}
-            min={realRuns ? "1940-01-01" : undefined}
-            max={realRuns ? yesterday : undefined}
-            onchange={changeDate}
-          />
-          {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
-          {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
-        </label>
-        <div class="cell" onfocusout={leaveTrack}>
-          <span class="lbl">{t("championship.calendar.track")}</span>
-          <!-- A round already run keeps the track its results were set on. -->
-          <SuggestInput
-            bind:value={() => trackQuery ?? roundTrackLabel, typeTrack}
-            suggestions={trackOptions.map((o) => o.label)}
-            ariaLabel={t("championship.calendar.track")}
-            disabled={status?.state === "run"}
-          />
-        </div>
-        {#if track && track.layouts.filter((l) => l.id).length > 1}
-          <label class="cell">
-            <span class="lbl">{t("championship.calendar.layout")}</span>
-            <select
-              class="input"
-              value={round.track_layout ?? ""}
-              onchange={(e) => void change((r) => (r.track_layout = e.currentTarget.value || null))}
-            >
-              {#each track.layouts as l (l.id)}<option value={l.id}>{l.name || l.id}</option>{/each}
-            </select>
-          </label>
-        {/if}
-      </div>
-    </section>
 
     <section class="blk">
       <div class="blk-h">
         <span class="blk-t">{t("championship.round.conditions")}</span>
-        {#if round.launches.length > 1}<span class="blk-n">{scopeLabel}</span>{/if}
+        <span class="blk-n">{scopeLabel}</span>
       </div>
       <div class="blk-b">
-        <ConditionsEditor season={c.settings.conditions} {round} launch={launchEdited} onchange={setCondition} />
+        <ConditionsEditor season={c.settings.conditions} {round} day={dayEdited} onchange={setCondition} />
       </div>
     </section>
 
-    <RoundFormat {view} {round} />
     <RoundResults {view} {round} />
   </div>
   <SteamPrompt {sequence} />
@@ -549,8 +592,10 @@
   .length {
     margin-top: 10px;
   }
-  .scope {
-    margin-bottom: 10px;
+  .back {
+    margin-top: 4px;
+    align-self: flex-start;
+    padding: 0;
   }
   .now {
     margin: 0;

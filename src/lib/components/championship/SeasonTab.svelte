@@ -12,7 +12,7 @@
   // without looking empty.
   import { i18n, t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView, Template } from "$lib/championship/championship";
-  import { allTemplateLaunches, templateLaunches, type LaunchSpec } from "$lib/championship/championship";
+  import { allTemplateSessions, templateSessions, type Session } from "$lib/championship/championship";
   import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -48,9 +48,9 @@
     );
   }
 
-  let templates = $state<Partial<Record<Template, LaunchSpec[]>>>({});
+  let templates = $state<Partial<Record<Template, Session[]>>>({});
   $effect(() => {
-    allTemplateLaunches(TEMPLATES)
+    allTemplateSessions(TEMPLATES)
       .then((t) => (templates = t))
       .catch((e) => console.warn("weekend templates not read", e));
   });
@@ -58,8 +58,10 @@
   const currentTemplate = $derived(templateOf(view.championship.settings.format, templates));
 
   async function applyTemplate(template: Template) {
-    const specs = await templateLaunches(template);
-    await edit((x) => applySeasonFormat(x, specs));
+    // The season keeps the template's days and times: its spread decides
+    // whether they apply (CHAMP§6.3).
+    const sessions = await templateSessions(template, true);
+    await edit((x) => applySeasonFormat(x, sessions));
   }
 </script>
 

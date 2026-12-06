@@ -37,7 +37,8 @@
   );
   const cond = $derived(view.championship.settings.conditions);
   const laps = $derived(round.overrides.race_laps ?? cond.race_laps);
-  const weather = $derived(round.launches[0]?.overrides.weather ?? round.overrides.weather ?? cond.weather);
+  /** Race day's weather (CHAMP§6.3): the round's date is the race's. */
+  const weather = $derived(round.days["0"]?.weather ?? round.overrides.weather ?? cond.weather);
   /** What keeps the round from running — the season's own blockers count:
    * a car missing blocks every round (CHAMP§5.2). */
   const problem = $derived(status?.state === "blocked" ? cardProblem(view.issues, round.id) : null);
@@ -92,8 +93,6 @@
     <span class="pos">
       {#if status?.state === "run" && status.player_position != null}
         {t("championship.card.result", { n: status.player_position, points: status.player_points })}
-      {:else if round.launches.length > 1}
-        {t("championship.card.launches", { count: round.launches.length })}
       {:else if warned}
         <span class="warn">{t("championship.card.warning")}</span>
       {/if}

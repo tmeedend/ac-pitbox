@@ -3786,8 +3786,6 @@
       "layoutMissing": "Layout mancante",
       "carMissing": "Auto mancanti",
       "gridExceedsTrack": "Troppe auto",
-      "launchUnsupported": "Lancio impossibile",
-      "gridConflict": "Griglia da sistemare",
       "weather": "Meteo da sistemare",
       "trackAndCarsMissing": "Circuito e auto mancanti",
       "entries": "Iscritti da sistemare"
@@ -3959,8 +3957,6 @@
       "pointsShorterThanGrid": "La tabella dei punti non copre tutta la griglia.",
       "teamWithoutEntries": "Un team iscritto non ha piloti.",
       "roundOrderUndetermined": "La regola della griglia legge un risultato che non esiste ancora: la classifica determinerà la griglia.",
-      "launchShapeUnsupported": "Content Manager non può avviare questo lancio: una gara, dopo le sue prove libere e qualifiche.",
-      "gridAfterQualifying": "Una griglia costruita da Pit Box non può seguire le qualifiche nello stesso lancio: il gioco partirebbe dalle qualifiche.",
       "qualifyingByExit": "Content Manager non ha qualifiche a vettura singola: verranno corse qualifiche normali.",
       "unknown": "Qualcosa impedisce di correre questo round."
     },

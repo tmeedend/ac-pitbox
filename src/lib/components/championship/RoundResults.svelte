@@ -7,7 +7,7 @@
   import { fmtLap } from "$lib/results/returnView";
   import { deletePenalty, type ChampionshipView, type Round, type ScoredSession } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
-  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason } from "$lib/championship/labels";
+  import { PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
   import { driverName, penaltyValue } from "$lib/championship/standingsView";
   import PenaltyDialog from "./PenaltyDialog.svelte";
 
@@ -23,12 +23,12 @@
     driverName(c, entryId, t("championship.entries.you"), (car) => view.cars[car]?.name ?? car);
 
   function label(s: ScoredSession): string {
-    return `${t("championship.round.launchN", { n: s.launch + 1 })} · ${t(SESSION_KEYS[s.kind])}`;
+    return sessionLabel(view, round, s.session, s.kind);
   }
 
   function penaltiesOf(s: ScoredSession, entry: string) {
     return view.penalties.filter(
-      (p) => p.round_id === s.round_id && p.launch === s.launch && p.session === s.session && p.entry_id === entry,
+      (p) => p.round_id === s.round_id && p.session === s.session && p.entry_id === entry,
     );
   }
 
@@ -43,7 +43,7 @@
 </script>
 
 {#if error}<p class="errbox">{error}</p>{/if}
-{#each sessions as s (`${s.launch}:${s.session}`)}
+{#each sessions as s (s.session)}
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t">{label(s)}</span>
@@ -100,7 +100,6 @@
     entryId={p.entry}
     driver={driverOf(p.entry)}
     roundId={p.s.round_id}
-    launch={p.s.launch}
     session={p.s.session}
     sessionLabel={label(p.s)}
     onclose={() => (penalizing = null)}

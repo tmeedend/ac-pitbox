@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { Championship, LaunchSpec, Ruleset } from "./championship";
+import type { Championship, Ruleset, Session } from "./championship";
 import {
-  addRaceLaunch,
   addRound,
   addDays,
+  addSession,
   applySeasonFormat,
+  movableDays,
+  moveDay,
   moveToSlot,
   newSeed,
-  nextKinds,
   originLabelKey,
+  ownWeekend,
+  removeSession,
   originOf,
   readCondition,
   regenerateDates,
@@ -21,16 +24,12 @@ import {
   templateOf,
 } from "./edit";
 
-const gp: LaunchSpec[] = [
-  {
-    sessions: [
-      { kind: "practice", duration: null, grid: null },
-      { kind: "qualifying", duration: null, grid: null },
-      { kind: "race", duration: null, grid: null },
-    ],
-  },
+const gp: Session[] = [
+  { kind: "practice", duration: null, grid: null },
+  { kind: "qualifying", duration: null, grid: null },
+  { kind: "race", duration: null, grid: null },
 ];
-const raceOnly: LaunchSpec[] = [{ sessions: [{ kind: "race", duration: null, grid: null }] }];
+const raceOnly: Session[] = [{ kind: "race", duration: null, grid: null }];
 
 function season(): Championship {
   return {
@@ -44,6 +43,7 @@ function season(): Championship {
     team_ids: [],
     settings: {
       format: gp,
+      spread: false,
       conditions: {
         practice_min: 20,
         qualifying_min: 10,
@@ -107,27 +107,73 @@ describe("the season's weekend", () => {
     const b = addRound(c, "monza", null);
     setRoundFormat(b, gp);
     applySeasonFormat(c, raceOnly);
-    expect(a.launches[0].sessions.map((s) => s.kind)).toEqual(["race"]);
-    expect(b.launches[0].sessions).toHaveLength(3);
+    expect(a.sessions.map((s) => s.kind)).toEqual(["race"]);
+    expect(b.sessions).toHaveLength(3);
     resetRoundFormat(c, b);
     expect(b.format_overridden).toBe(false);
-    expect(b.launches[0].sessions.map((s) => s.kind)).toEqual(["race"]);
+    expect(b.sessions.map((s) => s.kind)).toEqual(["race"]);
   });
 
-  // CHAMP§6.2: a second race is a second launch, and the round has its own weekend.
-  it("takes a second race as a second launch", () => {
+  // CHAMP§6.3: a round that follows the season carries no day of its own —
+  // the season's spread decides — and takes them as its own before an edit.
+  it("leaves the days to the season until the round edits its weekend", () => {
+    const c = season();
+    applySeasonFormat(c, [
+      { kind: "practice", duration: null, grid: null, day: -1, start_hours: 11 },
+      { kind: "race", duration: null, grid: null, day: 0, start_hours: 14 },
+    ]);
+    const r = addRound(c, "spa", null);
+    expect(r.sessions.map((s) => [s.day, s.start_hours])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    ownWeekend(c, r);
+    expect(r.sessions.map((s) => [s.day, s.start_hours])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    c.settings.spread = true;
+    const s = addRound(c, "monza", null);
+    ownWeekend(c, s);
+    expect(s.format_overridden).toBe(true);
+    expect(s.sessions.map((x) => [x.day, x.start_hours])).toEqual([
+      [-1, 11],
+      [0, 14],
+    ]);
+  });
+});
+
+describe("the days of a weekend", () => {
+  const days = (...d: number[]) => new Map(d.map((x, rank) => [rank, x] as const));
+
+  // CHAMP§6.3: a day moves between its neighbours, never past race day.
+  it("offers only the days between its neighbours", () => {
+    expect(movableDays([-2, -1, 0], -1)).toEqual([-1]);
+    expect(movableDays([-2, 0], -2)).toEqual([-5, -4, -3, -2, -1]);
+    expect(movableDays([-2, 0], 0)).toEqual([-1, 0]);
+  });
+
+  it("moves a day with its sessions and what it overrides", () => {
     const c = season();
     const r = addRound(c, "spa", null);
-    addRaceLaunch(r);
-    expect(r.launches).toHaveLength(2);
-    expect(r.format_overridden).toBe(true);
-    expect(nextKinds(r.launches[0])).toEqual([]);
-    expect(nextKinds({ overrides: {}, sessions: [] })).toEqual([
-      "practice",
-      "qualifying",
-      "qualifying_by_exit",
-      "race",
-      "sprint_race",
+    r.days["-1"] = { ambient_c: 30 };
+    moveDay(r, days(-1, -1, 0), -1, -2);
+    expect(r.sessions.map((s) => s.day)).toEqual([-2, -2, 0]);
+    expect(r.days).toEqual({ "-2": { ambient_c: 30 } });
+  });
+
+  // A session added to a day goes after that day's last one; removed, the
+  // next keeps the day it had.
+  it("adds a session at the end of its day and removes one without moving the next", () => {
+    const c = season();
+    const r = addRound(c, "spa", null);
+    expect(addSession(r, days(-1, -1, 0), -1, "practice")).toBe(2);
+    expect(r.sessions.map((s) => s.kind)).toEqual(["practice", "qualifying", "practice", "race"]);
+    removeSession(r, days(-1, -1, -1, 0), 2);
+    expect(r.sessions.map((s) => [s.kind, s.day ?? null])).toEqual([
+      ["practice", null],
+      ["qualifying", null],
+      ["race", 0],
     ]);
   });
 });
@@ -182,19 +228,19 @@ describe("the calendar", () => {
 });
 
 describe("where a value comes from", () => {
-  // CHAMP§5.3: launch, then round, then season; clearing goes back up.
+  // CHAMP§5.3: day, then round, then season; clearing goes back up.
   it("names the nearest override", () => {
     const c = season();
     const r = addRound(c, "spa", null);
-    const l = r.launches[0];
+    const l = {};
     expect(originOf(r, l, "time_hours")).toBe("season");
     setOverride(r.overrides, "time_hours", 18);
     expect(originOf(r, l, "time_hours")).toBe("round");
-    setOverride(l.overrides, "time_hours", 9);
-    expect(originOf(r, l, "time_hours")).toBe("launch");
-    setOverride(l.overrides, "time_hours", undefined);
+    setOverride(l, "time_hours", 9);
+    expect(originOf(r, l, "time_hours")).toBe("day");
+    setOverride(l, "time_hours", undefined);
     expect(originOf(r, l, "time_hours")).toBe("round");
-    expect("time_hours" in l.overrides).toBe(false);
+    expect("time_hours" in l).toBe(false);
   });
 });
 
@@ -208,34 +254,33 @@ describe("the scale", () => {
 });
 
 describe("reading a condition", () => {
-  // CHAMP§5.3: a launch reads its own override, else the round's, else the
+  // CHAMP§5.3: a day reads its own override, else the round's, else the
   // season's — and the line under the field says which.
   it("takes the nearest override and says where it came from", () => {
     const c = season();
     const r = addRound(c, "spa", null);
-    const l = r.launches[0];
+    const l = {};
     const cond = c.settings.conditions;
     expect(readCondition(cond, null, null, "time_hours")).toEqual({ value: cond.time_hours, from: "season" });
     setOverride(r.overrides, "time_hours", 18);
     expect(readCondition(cond, r, l, "time_hours")).toEqual({ value: 18, from: "round" });
-    setOverride(l.overrides, "time_hours", 9);
-    expect(readCondition(cond, r, l, "time_hours")).toEqual({ value: 9, from: "launch" });
+    setOverride(l, "time_hours", 9);
+    expect(readCondition(cond, r, l, "time_hours")).toEqual({ value: 9, from: "day" });
     expect(readCondition(cond, r, null, "time_hours")).toEqual({ value: 18, from: "round" });
   });
 
   it("calls a value set at the level being edited an override", () => {
     expect(originLabelKey("round", "round")).toBe("championship.origin.override");
-    expect(originLabelKey("season", "launch")).toBe("championship.origin.season");
-    expect(originLabelKey("round", "launch")).toBe("championship.origin.round");
+    expect(originLabelKey("season", "day")).toBe("championship.origin.season");
+    expect(originLabelKey("round", "day")).toBe("championship.origin.round");
   });
 });
 
 describe("templateOf", () => {
-  const gp: LaunchSpec[] = [
-    { sessions: [{ kind: "practice", duration: null, grid: null }, { kind: "qualifying", duration: null, grid: null }, { kind: "race", duration: null, grid: null }] },
-  ];
-  const endurance: LaunchSpec[] = [
-    { sessions: [{ kind: "practice", duration: 60, grid: null }, { kind: "qualifying", duration: 20, grid: null }, { kind: "race", duration: null, grid: null }] },
+  const endurance: Session[] = [
+    { kind: "practice", duration: 60, grid: null },
+    { kind: "qualifying", duration: 20, grid: null },
+    { kind: "race", duration: null, grid: null },
   ];
   const templates = { grand_prix: gp, endurance };
 
@@ -246,13 +291,18 @@ describe("templateOf", () => {
 
   it("ignores a grid rule the ruleset's advice set on the race", () => {
     const advised = structuredClone(gp);
-    advised[0].sessions[2].grid = { type: "best_of_qualifying" };
+    advised[2].grid = { type: "best_of_qualifying" };
     expect(templateOf(advised, templates)).toBe("grand_prix");
+  });
+
+  it("ignores the days and times a spread season gives", () => {
+    const spread = gp.map((s, i) => ({ ...s, day: i - 2, start_hours: 10 + i }));
+    expect(templateOf(spread, templates)).toBe("grand_prix");
   });
 
   it("finds none for a weekend of the user's making", () => {
     const own = structuredClone(gp);
-    own[0].sessions[0].duration = 45;
+    own[0].duration = 45;
     expect(templateOf(own, templates)).toBeNull();
   });
 });

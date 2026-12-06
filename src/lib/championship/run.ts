@@ -11,14 +11,14 @@ import { defaultSetup } from "$lib/launch/setupRules";
 import { readPreset } from "$lib/launch/typePresets";
 import { intentOf, loadWeathers, weathers } from "./weatherNames.svelte";
 
-export async function startLaunch(championshipId: string, roundId: string, launch: number): Promise<void> {
+export async function startLaunch(championshipId: string, roundId: string, first: number): Promise<void> {
   const { presets } = await loadLaunchState();
   let base = defaultSetup();
   if (presets.race) {
     const p = readPreset(presets.race);
     base = { ...base, ...p.setup, abs: p.abs, traction_control: p.tractionControl };
   }
-  const { setup, detail } = await launchSetup(championshipId, roundId, launch, base);
+  const { setup, detail } = await launchSetup(championshipId, roundId, first, base);
   // No temperature set: the weather's, as on the session screen (SESSION§3.3).
   if (setup.ambient_c == null && !setup.weather_plan) {
     if (!weathers.loaded) await loadWeathers();

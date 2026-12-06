@@ -3912,7 +3912,9 @@
       "endurance": "Endurance",
       "oval": "Oval",
       "grandPrixTwoQualifying": "Grand Prix, deux qualifications",
-      "grandPrixRaceApart": "Grand Prix, course lancée à part"
+      "grandPrixRaceApart": "Grand Prix, course lancée à part",
+      "grandPrixThreePractices": "Grand Prix, trois essais",
+      "modernSprint": "Sprint moderne"
     },
     "session": {
       "practice": "Essais",
@@ -3929,7 +3931,8 @@
       "previousRace": "Arrivée de la course précédente",
       "random": "Aléatoire",
       "fixed": "Grille fixe",
-      "bestOfQualifying": "Meilleur temps des qualifications"
+      "bestOfQualifying": "Meilleur temps des qualifications",
+      "sessionResult": "Résultat d'une séance"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -3975,8 +3978,6 @@
       "layoutMissing": "Layout absent",
       "carMissing": "Voitures absentes",
       "gridExceedsTrack": "Trop de voitures",
-      "launchUnsupported": "Lancement impossible",
-      "gridConflict": "Grille à régler",
       "weather": "Météo à régler",
       "trackAndCarsMissing": "Circuit et voitures absents",
       "entries": "Engagés à régler",
@@ -4165,14 +4166,13 @@
       "pointsShorterThanGrid": "Le barème ne couvre pas toute la grille.",
       "teamWithoutEntries": "Une écurie engagée n'a aucun pilote.",
       "roundOrderUndetermined": "La règle de grille lit un résultat qui n'existe pas encore : le classement fera la grille.",
-      "launchShapeUnsupported": "Content Manager ne sait pas démarrer ce lancement : une course, après ses essais et sa qualification.",
-      "gridAfterQualifying": "Une grille construite par Pit Box ne peut pas suivre une qualification du même lancement : le jeu partirait de la qualification.",
       "qualifyingByExit": "Content Manager n'a pas de qualification par sortie : une qualification normale sera courue.",
       "realWeatherMissing": "La météo réelle de la date de cette manche n'a pas été lue.",
       "unknown": "Quelque chose empêche de courir cette manche.",
       "settingAwayFromRuleset": "Un réglage de la saison s'écarte de ce que conseille son règlement.",
-      "rule107OnGameGrid": "La règle des 107 % ne peut pas s'appliquer ici : le jeu construit la grille de cette course à partir de la qualification qui la précède. Lancez la course à part pour l'appliquer.",
-      "refereeWithoutCsp": "Le règlement est contrôlé pendant la course par l'app Pit Box, qui demande Custom Shaders Patch : sans lui, la course se court sans contrôle."
+      "refereeWithoutCsp": "Le règlement est contrôlé pendant la course par l'app Pit Box, qui demande Custom Shaders Patch : sans lui, la course se court sans contrôle.",
+      "resultWithoutSession": "Des résultats sont gardés pour une séance que le week-end n'a plus.",
+      "startBeforePreviousEnds": "Ce départ est fixé avant la fin de la séance précédente du même jour."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4204,6 +4204,24 @@
       "best": "Les {n} meilleurs résultats sur {rounds}",
       "transposed": "Les {n} meilleurs résultats sur {rounds}, transposé des {real} sur {of} de {season}",
       "halvesTransposed": "{text}, transposé de {season}"
+    },
+    "agenda": {
+      "title": "Week-end",
+      "dayOffset": "Jour {n}",
+      "pickDay": "Météo et conditions de ce jour",
+      "moveDay": "Déplacer ce jour",
+      "restart": "Le jeu redémarre ici",
+      "time": "Heure de départ",
+      "computed": "Suit la séance précédente",
+      "ownTime": "Lui donner son heure",
+      "ownTimeCost": "Cette séance sera lancée à part : le jeu se ferme après la précédente et redémarre pour elle.",
+      "ownTimeGridCost": "Cette séance sera lancée à part : le jeu redémarre pour elle, et sa grille est faite par Pit Box d'après les résultats précédents, plus par le jeu.",
+      "chain": "Enchaîner à la précédente",
+      "finish": "arrivée ≈ {time}",
+      "startSession": "Démarrer · {session}",
+      "addSession": "Séance",
+      "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
+      "reading": "Lecture du week-end…"
     }
   },
   "linkList": {

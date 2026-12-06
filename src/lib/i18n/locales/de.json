@@ -3786,8 +3786,6 @@
       "layoutMissing": "Layout fehlt",
       "carMissing": "Fahrzeuge fehlen",
       "gridExceedsTrack": "Zu viele Fahrzeuge",
-      "launchUnsupported": "Start unmöglich",
-      "gridConflict": "Startaufstellung zu beheben",
       "weather": "Wetter zu beheben",
       "trackAndCarsMissing": "Strecke und Fahrzeuge fehlen",
       "entries": "Teilnehmer zu beheben"
@@ -3959,8 +3957,6 @@
       "pointsShorterThanGrid": "Die Punkteskala deckt nicht das ganze Feld ab.",
       "teamWithoutEntries": "Ein gemeldetes Team hat keinen Fahrer.",
       "roundOrderUndetermined": "Die Startaufstellungsregel liest ein Ergebnis, das es noch nicht gibt: die Wertung bestimmt die Startaufstellung.",
-      "launchShapeUnsupported": "Content Manager kann diesen Start nicht ausführen: ein Rennen, nach Training und Qualifying.",
-      "gridAfterQualifying": "Eine von Pit Box gebaute Startaufstellung kann nicht auf ein Qualifying im selben Start folgen: das Spiel würde vom Qualifying aus starten.",
       "qualifyingByExit": "Content Manager kennt kein Einzelzeitfahren: es läuft ein normales Qualifying.",
       "unknown": "Etwas verhindert, dass dieser Lauf gefahren werden kann."
     },

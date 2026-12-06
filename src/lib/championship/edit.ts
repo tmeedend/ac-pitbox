@@ -7,8 +7,7 @@ import type {
   ConditionOverrides,
   Entry,
   GridRule,
-  Launch,
-  LaunchSpec,
+  LaunchView,
   Round,
   Ruleset,
   SeasonConditions,
@@ -28,8 +27,11 @@ export function newSeed(): string {
   return n.toString();
 }
 
-export function launchesOf(specs: LaunchSpec[]): Launch[] {
-  return specs.map((s) => ({ overrides: {}, sessions: s.sessions.map((x) => ({ ...x })) }));
+/** The season's weekend as a round that follows it carries it: its days and
+ * times stay the season's, read from its format while it spreads its
+ * weekend (CHAMP§6.3). */
+export function following(format: Session[]): Session[] {
+  return format.map((s) => ({ ...s, day: null, start_hours: null }));
 }
 
 /** A new round at the end of the calendar, on the season's weekend. */
@@ -44,7 +46,8 @@ export function addRound(c: Championship, trackId: string, layout: string | null
     weather_seed: newSeed(),
     real_weather: null,
     format_overridden: false,
-    launches: launchesOf(c.settings.format),
+    days: {},
+    sessions: following(c.settings.format),
   };
   c.rounds.push(round);
   return round;
@@ -64,37 +67,104 @@ export function setRoundTrack(r: Round, trackId: string, layouts: string[]): voi
 
 /** The season's weekend changes: every round that does not have its own
  * follows (CHAMP§6.1 — applied to the season, then the round that differs). */
-export function applySeasonFormat(c: Championship, specs: LaunchSpec[]): void {
-  c.settings.format = specs.map((s) => ({ sessions: s.sessions.map((x) => ({ ...x })) }));
+export function applySeasonFormat(c: Championship, sessions: Session[]): void {
+  c.settings.format = sessions.map((s) => ({ ...s }));
   for (const r of c.rounds) {
-    if (!r.format_overridden) r.launches = launchesOf(specs);
+    if (!r.format_overridden) r.sessions = following(sessions);
   }
 }
 
-/** The template a weekend is, by its sessions' kinds and lengths — the grid
- * rule aside, which the advice of a ruleset may set on a template's race.
- * `null` for a weekend of the user's own making. */
-export function templateOf(
-  launches: { sessions: Session[] }[],
-  templates: Partial<Record<Template, LaunchSpec[]>>,
-): Template | null {
-  const shape = (ls: { sessions: Session[] }[]) =>
-    JSON.stringify(ls.map((l) => l.sessions.map((s) => [s.kind, s.duration])));
-  const mine = shape(launches);
-  const found = Object.entries(templates).find(([, specs]) => specs && shape(specs) === mine);
+/** The template a weekend is, by its sessions' kinds and lengths — days,
+ * times and the grid rule aside, which the advice of a ruleset may set on a
+ * template's race. `null` for a weekend of the user's own making. */
+export function templateOf(sessions: Session[], templates: Partial<Record<Template, Session[]>>): Template | null {
+  const shape = (ls: Session[]) => JSON.stringify(ls.map((s) => [s.kind, s.duration]));
+  const mine = shape(sessions);
+  const found = Object.entries(templates).find(([, list]) => list && shape(list) === mine);
   return found ? (found[0] as Template) : null;
 }
 
-/** A round takes a weekend of its own. */
-export function setRoundFormat(r: Round, specs: LaunchSpec[]): void {
-  r.launches = launchesOf(specs);
+/** A round takes a weekend of its own: a template's sessions, with the days
+ * and times the season's spread gives them (CHAMP§6.3). */
+export function setRoundFormat(r: Round, sessions: Session[]): void {
+  r.sessions = sessions.map((s) => ({ ...s }));
   r.format_overridden = true;
 }
 
-/** A round goes back to the season's weekend. */
+/** A round goes back to the season's weekend; its days keep what they
+ * override. */
 export function resetRoundFormat(c: Championship, r: Round): void {
-  r.launches = launchesOf(c.settings.format);
+  r.sessions = following(c.settings.format);
   r.format_overridden = false;
+}
+
+/** Before a round's own sessions are edited: a round that followed the season
+ * takes its weekend as its own, the days and times it ran on included, so
+ * that nothing moves under the edit (CHAMP§6.3). */
+export function ownWeekend(c: Championship, r: Round): void {
+  if (r.format_overridden) return;
+  const defaults = c.settings.spread ? c.settings.format : [];
+  r.sessions = r.sessions.map((s, i) => ({
+    ...s,
+    day: s.day ?? defaults[i]?.day ?? null,
+    start_hours: s.start_hours ?? defaults[i]?.start_hours ?? null,
+  }));
+  r.format_overridden = true;
+}
+
+/** Each session's day, by its rank in the round, as the launches deduced by
+ * the backend run it (CHAMP§6). */
+export function sessionDays(launches: LaunchView[]): Map<number, number> {
+  return new Map(launches.flatMap((l) => l.sessions.map((rank) => [rank, l.day] as const)));
+}
+
+/** The days a session or a whole day may move to (CHAMP§6.3): never before
+ * the day before it, never after the day after it, never after race day. */
+export function movableDays(days: number[], day: number, span = 3): number[] {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  const at = sorted.indexOf(day);
+  const low = at > 0 ? sorted[at - 1] + 1 : day - span;
+  const high = at >= 0 && at < sorted.length - 1 ? sorted[at + 1] - 1 : 0;
+  const out: number[] = [];
+  for (let d = Math.min(low, day); d <= Math.min(high, 0); d++) out.push(d);
+  return out;
+}
+
+/** Moves a whole day of the weekend: its sessions and what it overrides. */
+export function moveDay(r: Round, days: Map<number, number>, from: number, to: number): void {
+  if (from === to) return;
+  // Every day pinned: a session after the moved day must not follow it.
+  r.sessions.forEach((s, rank) => {
+    const d = days.get(rank) ?? 0;
+    s.day = d === from ? to : d;
+  });
+  const own = r.days[String(from)];
+  if (own) {
+    r.days[String(to)] = own;
+    delete r.days[String(from)];
+  }
+}
+
+/** A session added at the end of day `day`; its rank. */
+export function addSession(r: Round, days: Map<number, number>, day: number, kind: SessionKind): number {
+  let at = r.sessions.length;
+  for (let rank = r.sessions.length - 1; rank >= 0; rank--) {
+    const d = days.get(rank) ?? 0;
+    if (d <= day) {
+      at = rank + 1;
+      break;
+    }
+    at = rank;
+  }
+  r.sessions.splice(at, 0, { kind, duration: null, grid: null, day });
+  return at;
+}
+
+/** A session removed; the next one keeps its day. */
+export function removeSession(r: Round, days: Map<number, number>, rank: number): void {
+  const next = r.sessions[rank + 1];
+  if (next && next.day == null) next.day = days.get(rank + 1) ?? null;
+  r.sessions.splice(rank, 1);
 }
 
 /** `YYYY-MM-DD` plus `days`, on the calendar (no time zone to shift it). */
@@ -104,15 +174,9 @@ export function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** How many days launch `launch` runs before the race (CHAMP§6.3): the last
- * launch on the round's date, each one before on the day before. */
-export function daysBeforeRace(r: Round, launch: number): number {
-  return Math.max(0, r.launches.length - 1 - launch);
-}
-
-/** The day launch `launch` runs, `YYYY-MM-DD`; `null` for an undated round. */
-export function launchDay(r: Round, launch: number): string | null {
-  return r.date ? addDays(r.date.trim(), -daysBeforeRace(r, launch)) : null;
+/** Day `day` of a round's weekend, `YYYY-MM-DD`; `null` for an undated round. */
+export function weekendDay(r: Round, day: number): string | null {
+  return r.date ? addDays(r.date.trim(), day) : null;
 }
 
 /** A round moved in the calendar (CHAMP§5.7). The dates belong to the slots,
@@ -157,18 +221,18 @@ export function setSeasonCondition(c: SeasonConditions, key: ConditionKey, value
   Object.assign(c, { [key]: value ?? null });
 }
 
-export type ConditionLevel = "season" | "round" | "launch";
+export type ConditionLevel = "season" | "round" | "day";
 
-/** A condition as a level sees it (CHAMP§5.3): the launch's override, else
+/** A condition as a level sees it (CHAMP§5.3): the day's override, else
  * the round's, else the season's — and where it came from. Without a round,
  * the season's own value. */
 export function readCondition<K extends ConditionKey>(
   season: SeasonConditions,
   round: Round | null,
-  launch: Launch | null,
+  day: ConditionOverrides | null,
   key: K,
 ): { value: ConditionOverrides[K] | SeasonConditions[K] | null; from: ConditionLevel } {
-  if (launch && launch.overrides[key] !== undefined) return { value: launch.overrides[key], from: "launch" };
+  if (day && day[key] !== undefined) return { value: day[key], from: "day" };
   if (round && round.overrides[key] !== undefined) return { value: round.overrides[key], from: "round" };
   return { value: season[key] ?? null, from: "season" };
 }
@@ -180,10 +244,10 @@ export function originLabelKey(from: ConditionLevel, level: ConditionLevel): str
   return from === "season" ? "championship.origin.season" : "championship.origin.round";
 }
 
-/** Where a launch's condition comes from (CHAMP§5.3): the line under every
+/** Where a day's condition comes from (CHAMP§5.3): the line under every
  * field says it. */
-export function originOf(r: Round, l: Launch | null, key: ConditionKey): ConditionLevel {
-  if (l && l.overrides[key] !== undefined) return "launch";
+export function originOf(r: Round, day: ConditionOverrides | null, key: ConditionKey): ConditionLevel {
+  if (day && day[key] !== undefined) return "day";
   if (r.overrides[key] !== undefined) return "round";
   return "season";
 }
@@ -196,25 +260,6 @@ export function setOverride<K extends ConditionKey>(
 ): void {
   if (value === undefined) delete o[key];
   else o[key] = value;
-}
-
-/** A second race in a weekend is a second launch (CHAMP§6.2): the game
- * cannot chain two races in one start. */
-export function addRaceLaunch(r: Round): void {
-  r.launches.push({ overrides: {}, sessions: [{ kind: "race", duration: null, grid: null }] });
-  r.format_overridden = true;
-}
-
-/** The session kinds a launch can take next, in Quick Drive's order
- * (CHAMP§6.2): practice, then qualifying, then one race, which ends it. */
-export function nextKinds(l: Launch): SessionKind[] {
-  const has = (k: (s: SessionKind) => boolean) => l.sessions.some((s) => k(s.kind));
-  if (has((k) => k === "race" || k === "sprint_race")) return [];
-  const out: SessionKind[] = [];
-  if (!l.sessions.length) out.push("practice");
-  if (!has((k) => k === "qualifying" || k === "qualifying_by_exit")) out.push("qualifying", "qualifying_by_exit");
-  out.push("race", "sprint_race");
-  return out;
 }
 
 export const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";

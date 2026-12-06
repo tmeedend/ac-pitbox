@@ -3786,8 +3786,6 @@
       "layoutMissing": "Falta el layout",
       "carMissing": "Faltan coches",
       "gridExceedsTrack": "Demasiados coches",
-      "launchUnsupported": "Lanzamiento imposible",
-      "gridConflict": "Parrilla por corregir",
       "weather": "Meteorología por corregir",
       "trackAndCarsMissing": "Faltan el circuito y coches",
       "entries": "Inscritos por corregir"
@@ -3959,8 +3957,6 @@
       "pointsShorterThanGrid": "El baremo de puntos no cubre toda la parrilla.",
       "teamWithoutEntries": "Un equipo inscrito no tiene ningún piloto.",
       "roundOrderUndetermined": "La regla de parrilla lee un resultado que aún no existe: la clasificación fijará la parrilla.",
-      "launchShapeUnsupported": "Content Manager no puede iniciar este lanzamiento: una carrera, tras sus libres y su clasificación.",
-      "gridAfterQualifying": "Una parrilla construida por Pit Box no puede seguir a una clasificación en el mismo lanzamiento: el juego saldría según la clasificación.",
       "qualifyingByExit": "Content Manager no tiene clasificación coche a coche: se disputará una clasificación normal.",
       "unknown": "Algo impide disputar esta ronda."
     },

@@ -16,9 +16,11 @@ export type ChampionshipState = "draft" | "active" | "finished";
 export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";
 export type Template =
   | "grand_prix"
+  | "grand_prix_three_practices"
   | "grand_prix_two_qualifying"
   | "grand_prix_race_apart"
   | "sprint"
+  | "modern_sprint"
   | "race_only"
   | "endurance"
   | "oval";
@@ -26,6 +28,8 @@ export type Template =
 export type GridRule =
   | { type: "qualifying" }
   | { type: "best_of_qualifying" }
+  /** The classification of one earlier session of the round, by its rank. */
+  | { type: "session_result"; session: number }
   | { type: "standings" }
   | { type: "reverse_standings" }
   | { type: "reverse_top_of_previous_race"; n: number }
@@ -61,7 +65,8 @@ export interface SeasonConditions {
   tyre_blankets?: boolean | null;
 }
 
-/** What a round or a launch overrides; an absent field is inherited. */
+/** What a round or a day of its weekend overrides; an absent field is
+ * inherited. */
 export type ConditionOverrides = Partial<{
   practice_min: number;
   qualifying_min: number;
@@ -85,19 +90,18 @@ export interface Session {
   /** Minutes, or laps for a race; `null` inherits. */
   duration: number | null;
   grid: GridRule | null;
-}
-
-export interface LaunchSpec {
-  sessions: Session[];
-}
-
-export interface Launch {
-  overrides: ConditionOverrides;
-  sessions: Session[];
+  /** Days from the round's date, 0 or less (CHAMP§6.3); `null`: the
+   * weekend's default, else the previous session's. */
+  day?: number | null;
+  /** A start of its own, clock hours: the game restarts there (CHAMP§6). */
+  start_hours?: number | null;
 }
 
 export interface SeasonSettings {
-  format: LaunchSpec[];
+  format: Session[];
+  /** The format's days and times apply (CHAMP§6.3); off, everything is
+   * chained on race day. */
+  spread: boolean;
   conditions: SeasonConditions;
   grid: GridRule;
   reverse_second_race_only: boolean;
@@ -134,7 +138,9 @@ export interface Round {
   /** The real weather read for the round's track and date, kept (CHAMP§5.5). */
   real_weather: WeatherArchive | null;
   format_overridden: boolean;
-  launches: Launch[];
+  /** What a day of the weekend overrides, by its offset from the date. */
+  days: Record<string, ConditionOverrides>;
+  sessions: Session[];
 }
 
 export type HandField = "ballast" | "restrictor" | "car" | "skin" | "name";
@@ -238,7 +244,7 @@ export interface Team {
 
 export interface ResultLine {
   round_id: string;
-  launch: number;
+  /** The session's rank in the round (CHAMP§3). */
   session: number;
   kind: SessionKind;
   entry_id: string;
@@ -268,7 +274,6 @@ export interface Penalty {
   id: string;
   entry_id: string;
   round_id: string;
-  launch: number;
   session: number;
   kind: PenaltyKind;
   reason: string;
@@ -289,7 +294,6 @@ export interface Classified {
 
 export interface ScoredSession {
   round_id: string;
-  launch: number;
   session: number;
   kind: SessionKind;
   cars: Classified[];
@@ -339,13 +343,12 @@ export type IssueCode =
   | "points_shorter_than_grid"
   | "team_without_entries"
   | "round_order_undetermined"
-  | "launch_shape_unsupported"
-  | "grid_after_qualifying"
+  | "result_without_session"
+  | "start_before_previous_ends"
   | "qualifying_by_exit_as_qualifying"
   | "real_weather_missing"
   | "no_ai_line"
   | "setting_away_from_ruleset"
-  | "rule_107_on_game_grid"
   | "referee_without_csp"
   | "weather";
 
@@ -353,7 +356,8 @@ export interface ChampionshipIssue {
   code: IssueCode;
   severity: "blocking" | "warning" | "info";
   round_id: string | null;
-  launch: number | null;
+  /** The first session of the launch it concerns, by rank in the round. */
+  session: number | null;
   entry_id: string | null;
   subject: string | null;
   weather: WeatherPlanIssue | null;
@@ -361,7 +365,15 @@ export interface ChampionshipIssue {
 
 export type RoundState = "run" | "next" | "upcoming" | "blocked";
 
+/** A start of the game, deduced from the round's sessions (CHAMP§6). */
 export interface LaunchView {
+  /** Its sessions, by rank in the round: the first names it. */
+  sessions: number[];
+  /** Days from the round's date. */
+  day: number;
+  /** The game clock at its start, and how fast it runs. */
+  start_hours: number;
+  time_multiplier: number;
   timeline: SessionSpan[];
   weather_found: boolean;
   /** The slots made from the round's real weather. */
@@ -462,9 +474,10 @@ export interface Imported {
 export interface LaunchDetail {
   championship_id: string;
   round_id: string;
-  launch: number;
   entries: string[];
+  /** Each game session's championship session, by rank in the round. */
   sessions: [SessionKind, number][];
+  in_round: boolean;
 }
 
 export interface ReturnView {
@@ -472,7 +485,8 @@ export interface ReturnView {
   name: string;
   round_id: string;
   round_index: number;
-  launch: number;
+  /** The sessions of the launch, by rank in the round. */
+  sessions: number[];
   before: Standings;
   after: Standings;
   drivers: Record<string, string>;
@@ -553,11 +567,12 @@ export const setTeamLogo = (id: string, path: string | null) =>
 export const addPenalty = (championshipId: string, penalty: Penalty) =>
   invoke<void>("championship_add_penalty", { championshipId, penalty });
 export const deletePenalty = (id: string) => invoke<void>("championship_delete_penalty", { id });
-export const launchSetup = (championshipId: string, roundId: string, launch: number, base: unknown) =>
+/** The setup of the launch that starts with session `first` of the round. */
+export const launchSetup = (championshipId: string, roundId: string, first: number, base: unknown) =>
   invoke<{ setup: RaceSetup; detail: LaunchDetail }>("championship_launch_setup", {
     championshipId,
     roundId,
-    launch,
+    first,
     base,
   });
 export const readRealWeather = (trackId: string, layout: string | null, date: string, daysBefore: number) =>
@@ -567,13 +582,18 @@ export const championshipReturn = (launchId: number) =>
 export const generateEntries = (generator: Generator) => invoke<Entry[]>("championship_generate", { generator });
 export const spreadHierarchy = (championship: Championship, gap: { ballast: number; restrictor: number }) =>
   invoke<{ entries: Entry[]; overwritten: string[] }>("championship_spread", { championship, gap });
-export const templateLaunches = (template: Template) => invoke<LaunchSpec[]>("championship_template", { template });
+/** A shipped weekend's sessions: with their days and times when the season
+ * spreads its weekend, chained on race day when it does not (CHAMP§6.3). */
+export const templateSessions = (template: Template, spread: boolean) =>
+  invoke<Session[]>("championship_template", { template, spread });
 
-let everyTemplate: Promise<Partial<Record<Template, LaunchSpec[]>>> | null = null;
-/** Every shipped template's launches, read once: the weekend pickers show
- * which one a weekend is. */
-export function allTemplateLaunches(templates: readonly Template[]): Promise<Partial<Record<Template, LaunchSpec[]>>> {
-  everyTemplate ??= Promise.all(templates.map(async (t) => [t, await templateLaunches(t)] as const)).then(Object.fromEntries);
+let everyTemplate: Promise<Partial<Record<Template, Session[]>>> | null = null;
+/** Every shipped template's sessions, read once: the weekend pickers show
+ * which one a weekend is — by kinds and lengths, days and times aside. */
+export function allTemplateSessions(templates: readonly Template[]): Promise<Partial<Record<Template, Session[]>>> {
+  everyTemplate ??= Promise.all(templates.map(async (t) => [t, await templateSessions(t, false)] as const)).then(
+    Object.fromEntries,
+  );
   // A failed read is tried again at the next opening, not cached.
   everyTemplate.catch(() => (everyTemplate = null));
   return everyTemplate;

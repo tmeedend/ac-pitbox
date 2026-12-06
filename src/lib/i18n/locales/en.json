@@ -3912,7 +3912,9 @@
       "endurance": "Endurance",
       "oval": "Oval",
       "grandPrixTwoQualifying": "Grand Prix, two qualifying sessions",
-      "grandPrixRaceApart": "Grand Prix, race launched apart"
+      "grandPrixRaceApart": "Grand Prix, race launched apart",
+      "grandPrixThreePractices": "Grand Prix, three practices",
+      "modernSprint": "Modern sprint"
     },
     "session": {
       "practice": "Practice",
@@ -3929,7 +3931,8 @@
       "previousRace": "Previous race's finish",
       "random": "Random",
       "fixed": "Fixed grid",
-      "bestOfQualifying": "Best time of the qualifying sessions"
+      "bestOfQualifying": "Best time of the qualifying sessions",
+      "sessionResult": "Result of a session"
     },
     "origin": {
       "season": "inherited from the season",
@@ -3975,8 +3978,6 @@
       "layoutMissing": "Layout missing",
       "carMissing": "Cars missing",
       "gridExceedsTrack": "Too many cars",
-      "launchUnsupported": "Launch impossible",
-      "gridConflict": "Grid to fix",
       "weather": "Weather to fix",
       "trackAndCarsMissing": "Track and cars missing",
       "entries": "Entries to fix",
@@ -4165,14 +4166,13 @@
       "pointsShorterThanGrid": "The points scale does not cover the whole grid.",
       "teamWithoutEntries": "An entered team has no driver.",
       "roundOrderUndetermined": "The grid rule reads a result that does not exist yet: the standings will set the grid.",
-      "launchShapeUnsupported": "Content Manager cannot start this launch: one race, after its practice and qualifying.",
-      "gridAfterQualifying": "A grid built by Pit Box cannot follow a qualifying in the same launch: the game would start from the qualifying.",
       "qualifyingByExit": "Content Manager has no single-car qualifying: a normal qualifying will run.",
       "realWeatherMissing": "The real weather of this round's date has not been read.",
       "unknown": "Something keeps this round from running.",
       "settingAwayFromRuleset": "A season setting differs from what its ruleset advises.",
-      "rule107OnGameGrid": "The 107 % rule cannot apply here: the game builds this race's grid from the qualifying just before it. Launch the race apart to apply it.",
-      "refereeWithoutCsp": "The ruleset is checked during the race by the Pit Box app, which needs Custom Shaders Patch: without it, the race runs unchecked."
+      "refereeWithoutCsp": "The ruleset is checked during the race by the Pit Box app, which needs Custom Shaders Patch: without it, the race runs unchecked.",
+      "resultWithoutSession": "Results were kept for a session the weekend no longer has.",
+      "startBeforePreviousEnds": "This start is set before the previous session of the day ends."
     },
     "missing": {
       "title": "Missing content",
@@ -4204,6 +4204,24 @@
       "best": "Best {n} results of {rounds}",
       "transposed": "Best {n} results of {rounds}, transposed from {real} of {of} in {season}",
       "halvesTransposed": "{text}, transposed from {season}"
+    },
+    "agenda": {
+      "title": "Weekend",
+      "dayOffset": "Day {n}",
+      "pickDay": "Weather and conditions of this day",
+      "moveDay": "Move this day",
+      "restart": "The game restarts here",
+      "time": "Start time",
+      "computed": "Follows the previous session",
+      "ownTime": "Set its own time",
+      "ownTimeCost": "This session will be started on its own: the game closes after the previous one and restarts for it.",
+      "ownTimeGridCost": "This session will be started on its own: the game restarts for it, and its grid is built by Pit Box from the earlier results instead of by the game.",
+      "chain": "Chain to previous",
+      "finish": "finish ≈ {time}",
+      "startSession": "Start · {session}",
+      "addSession": "Session",
+      "notRaceDay": "The weekend ends before the round's date.",
+      "reading": "Reading the weekend…"
     }
   },
   "linkList": {

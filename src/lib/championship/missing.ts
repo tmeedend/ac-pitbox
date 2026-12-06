@@ -69,10 +69,6 @@ export function cardProblem(issues: ChampionshipIssue[], roundId: string): strin
       return "championship.card.inShowcase";
     case "grid_exceeds_track":
       return "championship.card.gridExceedsTrack";
-    case "launch_shape_unsupported":
-      return "championship.card.launchUnsupported";
-    case "grid_after_qualifying":
-      return "championship.card.gridConflict";
     case "weather":
     case "real_weather_missing":
       return "championship.card.weather";

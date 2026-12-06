@@ -3,7 +3,7 @@ import type { ChampionshipIssue, IssueCode } from "./championship";
 import { cardProblem, missingContent } from "./missing";
 
 function issue(code: IssueCode, subject: string | null, round_id: string | null, severity: ChampionshipIssue["severity"] = "blocking"): ChampionshipIssue {
-  return { code, severity, round_id, launch: null, entry_id: null, subject, weather: null };
+  return { code, severity, round_id, session: null, entry_id: null, subject, weather: null };
 }
 
 describe("missing content, for the whole championship", () => {

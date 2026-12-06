@@ -1,7 +1,8 @@
 <script lang="ts">
   // A race's grid rule (CHAMP§8.1): the qualifying (the default, and the
   // game's own grid), the standings, reversed, the previous race's order or
-  // its first N reversed, a draw.
+  // its first N reversed, a draw — and, in a round, the result of one given
+  // earlier session.
   import { t } from "$lib/i18n/index.svelte";
   import type { GridRule } from "$lib/championship/championship";
   import { GRID_KEYS, GRID_TYPES } from "$lib/championship/labels";
@@ -10,12 +11,16 @@
   let {
     rule,
     inheritLabel = null,
+    sessions = [],
     onchange,
   }: {
     /** `null`: the season's rule, inherited. */
     rule: GridRule | null;
     /** Offered as the first choice when the rule can be inherited. */
     inheritLabel?: string | null;
+    /** The earlier sessions of the round a grid may be the result of, by
+     * rank; none at the season's level. */
+    sessions?: { rank: number; label: string }[];
     onchange: (rule: GridRule | null) => void;
   } = $props();
 
@@ -24,6 +29,7 @@
     const type = raw as GridRule["type"];
     if (type === "reverse_top_of_previous_race") onchange({ type, n: 8 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
+    else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
     else onchange({ type } as GridRule);
   }
 </script>
@@ -34,7 +40,19 @@
     {#each GRID_TYPES as type (type)}
       <option value={type}>{t(GRID_KEYS[type])}</option>
     {/each}
+    {#if sessions.length || rule?.type === "session_result"}
+      <option value="session_result">{t(GRID_KEYS.session_result)}</option>
+    {/if}
   </select>
+  {#if rule?.type === "session_result"}
+    <select
+      class="input"
+      value={String(rule.session)}
+      onchange={(e) => onchange({ type: "session_result", session: Number(e.currentTarget.value) })}
+    >
+      {#each sessions as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}
+    </select>
+  {/if}
   {#if rule?.type === "reverse_top_of_previous_race"}
     <NumberStepper
       value={rule.n}

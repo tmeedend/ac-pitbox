@@ -14,7 +14,6 @@
     entryId,
     driver,
     roundId,
-    launch,
     session,
     sessionLabel,
     onclose,
@@ -24,7 +23,7 @@
     entryId: string;
     driver: string;
     roundId: string;
-    launch: number;
+    /** The session's rank in the round. */
     session: number;
     sessionLabel: string;
     onclose: () => void;
@@ -56,7 +55,6 @@
         id: "",
         entry_id: entryId,
         round_id: roundId,
-        launch,
         session,
         kind: kind(),
         reason: reason.trim(),

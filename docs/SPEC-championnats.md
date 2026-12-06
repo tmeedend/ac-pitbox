@@ -922,27 +922,51 @@ Les flèches de l'en-tête mènent à la manche précédente ou suivante. L'ordr
 calendrier ne se change pas ici : il suit les dates, et une manche se déplace
 en la faisant glisser dans le calendrier ou en changeant sa date (§5.7).
 
-La frise du §2, la météo et les surcharges du §5.3, et le bouton de
-lancement. La frise superpose les créneaux météo et les sessions à la même
-échelle, comme au `METEO§2` ; les ruptures de lancement y sont marquées.
+**En tête, ce qu'est la manche** : son nom, sa date avec le jour de la
+semaine, son circuit et son layout, et son format de week-end — la liste des
+formats, et « Revenir au format de la saison » quand elle en a pris un à elle
+(§6.1).
 
-**Les bannières choisissent ce qu'on règle.** Avec plusieurs lancements, une
-rangée « Toute la manche / Lancement 1 / … » au-dessus d'eux, et le nom de
-chaque lancement dans sa bannière, disent ce que règlent les blocs Météo et
-Conditions : la manche entière, toutes les bannières marquées, ou un seul
-lancement, les autres estompés. Un lancement seul est la manche.
+**Puis le week-end en agenda**, une colonne par jour. Le mot « lancement »
+n'apparaît pas à l'écran : on y voit des séances, et le §6 en déduit les
+démarrages du jeu. Chaque jour porte :
 
-**Chaque lancement a son ciel**, la bannière d'ambiance de l'écran de session
-(`SESSION§3.3`), mêmes règles : sa météo (un plan à créneaux fixes en
-colonnes), à son heure, sur la course du soleil du circuit à la date de la
-manche — une journée générique quand elle est inconnue. Ni vent ni saison :
-une manche n'en porte pas. Les contrôles du lancement y sont translucides,
-comme dans le bloc Conditions.
+- son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) et
+  un choix qui déplace le jour entier, ses séances et ce qu'il surcharge,
+  sans jamais passer un jour voisin ni dépasser le jour de course ;
+- son ciel, la bannière d'ambiance de l'écran de session (`SESSION§3.3`),
+  mêmes règles : la météo du jour, à l'heure de son premier départ, sur la
+  course du soleil du circuit à la date du jour — une journée générique quand
+  elle est inconnue. Ni vent ni saison : une manche n'en porte pas. Une météo
+  réelle se nomme par le ciel de son départ ;
+- ses séances dans l'ordre : leur sorte, leur durée modifiable sur place,
+  leur heure. La première d'un départ a son heure, modifiable ; une séance
+  enchaînée affiche « ≈ hh:mm », calculée, et propose « Lui donner son
+  heure », qui dit d'abord ce que ça coûte — le jeu redémarre, et pour une
+  course dont la grille venait du jeu, c'est Pit Box qui la fait. C'est le
+  seul geste qui sépare deux séances. À l'inverse, « Enchaîner à la
+  précédente » rend une séance qui a son heure à la séance d'avant du même
+  jour. Une course affiche son « arrivée ≈ » ;
+- entre deux départs du même jour, une marque de redémarrage ;
+- un bouton Démarrer par départ, nommé d'après sa première séance quand le
+  jour en a plusieurs (« Rejouer » une fois couru) ;
+- « + Séance » en fin de jour, et chaque séance se retire sur place.
+
+Modifier une séance d'une manche qui suit la saison lui fait prendre le
+week-end comme le sien, jours et heures compris, pour que rien ne bouge sous
+le geste (§6.3).
+
+**Cliquer un jour choisit ce que règlent les blocs Météo et Conditions** :
+ce jour, les autres estompés, ou le week-end entier quand aucun n'est
+choisi. Chaque valeur dit d'où elle vient (saison, manche, jour). Une météo
+réelle se déplie en « Voir le plan », la frise de ses créneaux pour chaque
+départ concerné. Viennent enfin les résultats de la manche.
 
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
-poids/puissance, ce qui arrive à l'import, la frise affiche une course
-indéterminée (`RaceDurationUnknown`). Cet état n'est
+poids/puissance, ce qui arrive à l'import, la course est indéterminée
+(`RaceDurationUnknown`) : l'agenda laisse sans heure son arrivée et les
+séances enchaînées après elle. Cet état n'est
 pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 
 ### 14.4 L'écran de résultat
@@ -968,7 +992,7 @@ température non fixée suit la météo, comme sur l'écran de session.
 ### 14.5 Maquette
 
 `maquettes/pitbox-championnats.html` — calendrier, frise d'une manche à deux
-lancements, grille des engagés avec ballast et restrictor, les deux classements
+lancements (remplacée depuis par l'agenda du §14.3), grille des engagés avec ballast et restrictor, les deux classements
 avec une pénalité.
 
 ### 14.6 La musique

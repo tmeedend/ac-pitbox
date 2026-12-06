@@ -29,7 +29,7 @@
       championshipReturn(id)
         .then((v) => {
           view = v;
-          const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && s.launch === v.launch));
+          const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && v.sessions.includes(s.session)));
           if (v && empty && tries++ < 5) timer = setTimeout(read, 2000);
         })
         .catch((e) => console.warn("championship return not read", e));
@@ -152,7 +152,6 @@
     entryId={p.entry}
     driver={name(p.entry)}
     roundId={view.round_id}
-    launch={view.launch}
     session={p.incident.session}
     sessionLabel={moment(p.incident)}
     onclose={() => (penalizing = null)}

@@ -1,13 +1,13 @@
 <script lang="ts">
-  // The conditions of a season, a round or a launch (CHAMP§5.3): session
+  // The conditions of a season, a round or a day of its weekend (CHAMP§5.3): session
   // lengths, hour, temperatures, track state, time multiplier, and the
   // simulation's rates. The weather has its own block (`WeatherChoiceEditor`).
   //
   // Session lengths are the season's to set: a round sets its own in its
   // weekend, session by session (CHAMP§6), so they show here below the season
-  // only to undo an override an older version let a round or a launch set.
+  // only to undo an override an older version let a round or a day set.
   //
-  // On a round or a launch, every value says where it comes from — a mono
+  // On a round or a day, every value says where it comes from — a mono
   // line under it, "inherited from the season" or "override", with the way
   // back. Without it nobody knows where the value they read comes from, which
   // is precisely what makes Content Manager's screen unreadable.
@@ -22,7 +22,6 @@
   } from "$lib/launch/launch";
   import type {
     ConditionOverrides,
-    Launch,
     Round,
     SeasonConditions,
     WeatherChoice,
@@ -36,14 +35,15 @@
   let {
     season,
     round = null,
-    launch = null,
+    day = null,
     onchange,
     blanketsOrigin,
   }: {
     season: SeasonConditions;
     /** Absent: the season's own conditions are edited. */
     round?: Round | null;
-    launch?: Launch | null;
+    /** What the day edited overrides; absent: the whole round. */
+    day?: ConditionOverrides | null;
     /** `undefined` clears an override (back to what is inherited). */
     onchange: (key: ConditionKey, value: ConditionOverrides[ConditionKey] | undefined) => void;
     /** Where the season's tyre blankets come from, when its ruleset advises
@@ -63,12 +63,12 @@
   const IMPLIED = -999;
 
   function read<K extends ConditionKey>(key: K): { value: unknown; from: ConditionLevel } {
-    return readCondition(season, round, launch, key);
+    return readCondition(season, round, day, key);
   }
 
   /** The level being edited: an override set here is "override", a value
    * read from above is inherited. */
-  const level: ConditionLevel = $derived(launch ? "launch" : round ? "round" : "season");
+  const level: ConditionLevel = $derived(day ? "day" : round ? "round" : "season");
 
   function originKey(from: ConditionLevel): string {
     return originLabelKey(from, level);

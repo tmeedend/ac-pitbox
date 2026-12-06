@@ -3786,8 +3786,6 @@
       "layoutMissing": "Layout ausente",
       "carMissing": "Carros ausentes",
       "gridExceedsTrack": "Carros demais",
-      "launchUnsupported": "Lançamento impossível",
-      "gridConflict": "Grid a corrigir",
       "weather": "Clima a corrigir",
       "trackAndCarsMissing": "Pista e carros ausentes",
       "entries": "Inscritos a corrigir"
@@ -3959,8 +3957,6 @@
       "pointsShorterThanGrid": "A tabela de pontos não cobre o grid inteiro.",
       "teamWithoutEntries": "Uma equipe inscrita não tem piloto.",
       "roundOrderUndetermined": "A regra do grid lê um resultado que ainda não existe: a classificação definirá o grid.",
-      "launchShapeUnsupported": "O Content Manager não consegue iniciar este lançamento: uma corrida, depois do seu treino e da sua classificação.",
-      "gridAfterQualifying": "Um grid montado pelo Pit Box não pode seguir uma classificação no mesmo lançamento: o jogo largaria pela classificação.",
       "qualifyingByExit": "O Content Manager não tem classificação com um carro por vez: será disputada uma classificação normal.",
       "unknown": "Algo impede esta etapa de ser disputada."
     },
