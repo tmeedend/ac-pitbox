@@ -1,4 +1,6 @@
-//! Export and import of the user's decisions on the rules (REGLES§9).
+//! Export and import of the user's decisions on the rules (REGLES§9): an
+//! item of a `.pitbox` (PITBOX§5.4). A library survey carries the same
+//! decisions in its own `.json`, and imports the same way.
 //!
 //! **The export holds the overlays only** - list rules (`rules-overlay.json`)
 //! and taxonomy tables (`taxonomy.json`) - never the catalogue: exporting it
@@ -21,6 +23,7 @@ use pitbox_catalog::taxonomy::TaxonomyOverlay;
 use serde::{Deserialize, Serialize};
 
 use crate::rules::Rules;
+use crate::share::{Kind, Outgoing};
 
 /// Version of the export format, and the key that tells an export from any
 /// other JSON file.
@@ -68,15 +71,16 @@ pub fn export(dir: &Path, catalog: &Rules) -> RulesExport {
     }
 }
 
-pub fn write_export(dir: &Path, catalog: &Rules, path: &Path) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(&export(dir, catalog)).map_err(|e| e.to_string())?;
-    std::fs::write(path, json).map_err(|e| format!("{}: {e}", path.display()))
+/// The id of the one rules item of a file: there is one set of decisions per
+/// machine.
+pub const ITEM_ID: &str = "rules";
+
+/// The decisions as an item of a `.pitbox`.
+pub fn item(dir: &Path, catalog: &Rules) -> Result<Outgoing, String> {
+    Outgoing::new(Kind::Rules, ITEM_ID, "", &export(dir, catalog))
 }
 
-/// Merges an export into the overlays of `dir` and writes them. The files as
-/// they were are kept beside them (`*.before-import.json`): an import is one
-/// click, and the way back should not depend on the startup backup's timing.
-/// The decisions a file carries: a rules export, or a library survey
+/// The decisions a `.json` file carries: a rules export, or a library survey
 /// (`survey.rs`), whose `decisions` section IS an export - so one file is
 /// enough, for the developer bringing back his other machine's survey as for
 /// a contributor who only sends his.
@@ -88,12 +92,38 @@ fn read_decisions(text: &str) -> Result<RulesExport, serde_json::Error> {
     }
 }
 
+/// The rules item of a `.pitbox`.
+fn from_pitbox(path: &Path) -> Result<RulesExport, String> {
+    let mut pkg = crate::share::read(path)?;
+    let item = pkg
+        .manifest
+        .items
+        .iter()
+        .find(|i| i.kind == Kind::Rules)
+        .cloned()
+        .ok_or_else(|| crate::errors::NOT_A_RULES_EXPORT.to_string())?;
+    pkg.body(&item)
+}
+
+/// Merges the decisions of `path` — a `.pitbox` or a survey — into the
+/// overlays of `dir`.
 pub fn import(dir: &Path, catalog: &Rules, path: &Path) -> Result<ImportReport, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file = read_decisions(&text).map_err(|e| {
-        log::warn!("{} is neither a rules export nor a survey: {e}", path.display());
-        crate::errors::NOT_A_RULES_EXPORT.to_string()
-    })?;
+    let file = if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("pitbox")) {
+        from_pitbox(path)?
+    } else {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        read_decisions(&text).map_err(|e| {
+            log::warn!("{} is neither a rules export nor a survey: {e}", path.display());
+            crate::errors::NOT_A_RULES_EXPORT.to_string()
+        })?
+    };
+    merge(dir, catalog, file)
+}
+
+/// Merges decisions into the overlays of `dir` and writes them. The files as
+/// they were are kept beside them (`*.before-import.json`): an import is one
+/// click, and the way back should not depend on the startup backup's timing.
+pub fn merge(dir: &Path, catalog: &Rules, file: RulesExport) -> Result<ImportReport, String> {
     if file.pitbox_rules_export > FORMAT {
         log::warn!(
             "rules export format {} is newer than this version reads",
@@ -165,9 +195,9 @@ mod tests {
         o.catalog_off = true;
         crate::rule_overlay::save(&a.join("rules-overlay.json"), &o).unwrap();
 
-        let file = base.join("mine.json");
-        write_export(&a, &catalog, &file).unwrap();
-        let exported: RulesExport = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        let file = base.join("mine.pitbox");
+        crate::share::write(&file, "1.0.0", vec![item(&a, &catalog).unwrap()]).unwrap();
+        let exported = from_pitbox(&file).unwrap();
         assert!(!exported.rules.catalog_off, "a preference of the machine, not exported");
 
         let first = import(&b, &catalog, &file).unwrap();

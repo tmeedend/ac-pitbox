@@ -34,6 +34,7 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 | `DOSSIER§` | `SPEC-etat-dossier.md` |
 | `ESPACE§` | `SPEC-sans-fichiers.md` |
 | `EXPORT§` | `SPEC-export-bibliotheque.md` |
+| `PITBOX§` | `SPEC-pitbox.md` |
 | `FICHE§` | `SPEC-fiche-technique.md` |
 | `RESULTAT§` | `SPEC-resultats.md` |
 | `SETUP§` | `LOT-session-setup.md` |
@@ -193,12 +194,19 @@ fait — en cas d'écart, la spec fait foi.
   des archives (`Zone.Identifier`). **Livré** ; ses écarts assumés et ses
   pièges sont à son §10.
 - **`SPEC-export-bibliotheque.md`** (`EXPORT§`) — **exporter et importer une
-  bibliothèque** dans un fichier `.pitbox` de quelques Mo : base, squelettes,
+  bibliothèque** dans un fichier `.pitbox` (`PITBOX§`) de quelques Mo : base, squelettes,
   classement, sessions, profils, préférences ; aucun fichier jouable, aucun
   chemin de la machine d'origine. Import dans une installation vide seulement,
   tous les mods en vitrine, apps et autres mods compris. Repose sur
   `ESPACE§`. **Construit, derrière un interrupteur** (visible sous `tauri
   dev` seulement) ; ses écarts assumés et ses pièges sont à son §10.
+- **`SPEC-pitbox.md`** (`PITBOX§`) — **le fichier `.pitbox`** : un
+  manifeste qui dit ce qu'il contient, un dossier par élément (championnat,
+  règlement, plan météo, règles, grille, session, profil, preset de vignettes,
+  mods joints avec l'accord de qui partage, et la bibliothèque, seule dans son
+  fichier), des refus francs pour un fichier d'une version plus récente, et un
+  import qui ne remplace jamais rien (copie numérotée en cas de conflit).
+  **Livré.**
 - **`SPEC-fiche-technique.md`** (`FICHE§`) — la **fiche technique** d'une
   voiture passe en base, une source par valeur (modifié par vous › physique du
   mod › `ui_car.json` › tags), lit la physique déchiffrée au lieu de deviner

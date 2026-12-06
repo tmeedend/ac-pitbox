@@ -64,6 +64,7 @@ mod mcp;
 mod media;
 mod modscan;
 mod music;
+mod naming;
 mod nationalities;
 mod online;
 mod others;
@@ -86,6 +87,7 @@ mod session_state;
 mod sessionlog;
 mod sessionpreset;
 mod shadowdir;
+mod share;
 mod showcase;
 mod showroom;
 mod skeleton;
@@ -100,6 +102,7 @@ mod taxonomy;
 mod techsheet;
 #[cfg(test)]
 mod testutil;
+mod thumb_presets;
 mod thumbnails;
 mod timing;
 mod track_position;
@@ -413,6 +416,10 @@ pub fn run() {
             commands::transfer::transfer_export,
             commands::transfer::transfer_inspect,
             commands::transfer::transfer_import,
+            commands::share::share_open,
+            commands::share::share_candidates,
+            commands::share::share_export,
+            commands::share::share_import,
             commands::bulk_ops::bulk_export,
             commands::addons::index_stock_content,
             commands::addons::list_sub_mods,

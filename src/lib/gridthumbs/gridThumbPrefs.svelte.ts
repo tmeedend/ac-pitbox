@@ -824,6 +824,18 @@ export function duplicatePreset(id: string, name: string): string | null {
   return copy.id;
 }
 
+/** Presets arrived in a `.pitbox` (PITBOX§5.8), already decided by the
+ * backend (ids and names of their own): added to the saved list at once, and
+ * to the one on screen, so that a later « Cancel » keeps them. */
+export async function adoptPresets(arrived: unknown[]): Promise<void> {
+  await ensureLoaded();
+  const parsed = parsePresets(JSON.stringify(arrived));
+  if (!parsed.length) return;
+  stored.user = [...stored.user, ...parsed];
+  values.user = [...values.user, ...parsed];
+  await setUiPrefs({ [KEYS.presets]: JSON.stringify($state.snapshot(stored.user)) });
+}
+
 /** Supprime un preset de l'utilisateur. Les emplacements qui le montraient
  * retombent sur leur embarqué — jamais sur rien. */
 export function deletePreset(id: string): void {

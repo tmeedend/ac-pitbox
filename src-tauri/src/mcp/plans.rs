@@ -151,14 +151,7 @@ fn played_by(plan: &WeatherPlan, weather: &WeatherContext) -> Option<&'static st
 /// A name no other plan of the library carries (METEO§4: unique at
 /// creation), suffixed with a number as a grid's is.
 fn free_name(asked: &str, others: &[WeatherPlan]) -> String {
-    let taken = |n: &str| others.iter().any(|p| p.name.eq_ignore_ascii_case(n));
-    let mut name = asked.to_string();
-    let mut n = 2;
-    while taken(&name) {
-        name = format!("{asked} ({n})");
-        n += 1;
-    }
-    name
+    crate::naming::numbered(asked, |n| others.iter().any(|p| p.name.eq_ignore_ascii_case(n)))
 }
 
 /// Builds, validates and — unless a blocking issue refuses it — stores the

@@ -256,6 +256,8 @@ L'export porte la version de catalogue sous laquelle il a été produit. À l'im
 
 Ce comportement découle de §4 : c'est la stabilité des identifiants qui rend le partage possible entre versions.
 
+Le fichier est un `.pitbox` (`PITBOX§5.4`) : l'écran Règles exporte et importe ce format, et importe aussi le relevé anonyme de la bibliothèque, un `.json` qui porte les mêmes décisions. Un `.pitbox` de règles déposé n'importe où suit le même chemin et réapplique la bibliothèque de même.
+
 ---
 
 # 10. Première installation

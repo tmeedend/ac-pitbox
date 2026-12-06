@@ -2024,7 +2024,10 @@
     "linkTooLarge": "Téléchargement arrêté : plus de 16 Go.",
     "downloadsFolderNotFound": "Dossier Téléchargements introuvable.",
     "mcpBridgeMissing": "Le pont du connecteur IA (pitbox-mcp.exe) manque à côté de Pit Box : réinstallez Pit Box pour connecter un assistant.",
-    "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box."
+    "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box.",
+    "shareNotAPitbox": "Ce fichier n’est pas un fichier Pit Box.",
+    "shareTooNew": "Ce fichier vient d’une version plus récente de Pit Box. Mets Pit Box à jour pour l’importer.",
+    "shareNotExportable": "Cet élément ne peut pas s’exporter."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -3841,9 +3844,9 @@
       "title": "Championnats",
       "new": "Nouveau championnat",
       "create": "Créer",
-      "import": "Importer un .champ",
+      "import": "Importer…",
       "importing": "Lecture…",
-      "importTitle": "Un championnat de Content Manager",
+      "importTitle": "Importer un championnat",
       "empty": "Aucun championnat pour l'instant. Crée-en un, ou importe un .champ de Content Manager.",
       "seasons": "Saisons",
       "drafts": "Brouillons",
@@ -3851,7 +3854,8 @@
       "progress": "{run} / {count} manches",
       "position": "P{n} · {points} pts",
       "blocked": "Manche à régler",
-      "proposedBy": "Proposé par {client}"
+      "proposedBy": "Proposé par {client}",
+      "importFilter": "Championnat (.pitbox, .champ)"
     },
     "state": {
       "draft": "Brouillon",
@@ -4397,5 +4401,46 @@
         "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie. La vraie coupe part lancée ; Pit Box part arrêté."
       }
     }
+  },
+  "share": {
+    "export": "Exporter…",
+    "exportTitle": "Exporter en .pitbox",
+    "withResults": "Avec les résultats",
+    "import": "Importer…",
+    "importing": "Import…",
+    "importTitle": "Importer un .pitbox",
+    "requires": "Demande {cars} voiture(s) et {tracks} circuit(s) de la bibliothèque.",
+    "unavailable": "Ce fichier contient des championnats, que cette version de Pit Box ne propose pas encore.",
+    "kind": {
+      "championship": "Championnat",
+      "ruleset": "Règlement",
+      "weatherPlan": "Plan météo",
+      "unknown": "Inconnu",
+      "library": "Bibliothèque",
+      "rules": "Règles de classement",
+      "grid": "Grille enregistrée",
+      "session": "Session enregistrée",
+      "profile": "Profil",
+      "thumbPreset": "Preset de vignettes",
+      "car": "Voiture",
+      "track": "Circuit"
+    },
+    "outcome": {
+      "added": "ajouté",
+      "alreadyHere": "déjà là",
+      "copied": "ajouté en copie",
+      "merged": "fusionnées avec les tiennes"
+    },
+    "carries": "Porte {count} mod(s), importé(s) si la bibliothèque ne les a pas.",
+    "modsWaiting": "Un autre import était en cours : les mods de ce fichier n’ont pas été importés. Réimporte le fichier une fois qu’il est fini.",
+    "carryTitle": "Mods qui peuvent partir avec",
+    "carry": {
+      "protected": "protégé",
+      "noFiles": "sans fichiers",
+      "notHere": "pas dans la bibliothèque"
+    },
+    "rights": "J’ai le droit de partager ces mods : leurs auteurs le permettent.",
+    "exporting": "Export…",
+    "saveFirst": "Enregistre d’abord les modifications"
   }
 }

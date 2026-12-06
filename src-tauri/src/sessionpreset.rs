@@ -107,6 +107,11 @@ pub fn root_in(config_dir: &Path) -> PathBuf {
     cm_quick_drive().unwrap_or_else(|| config_dir.join("Quick Drive"))
 }
 
+/// [`own_dir`], from `app_config_dir` rather than the application handle.
+pub fn own_dir_in(config_dir: &Path) -> PathBuf {
+    root_in(config_dir).join(SUBFOLDER)
+}
+
 /// Our own subfolder. `pub` because the startup backup copies it: saved
 /// sessions no longer live in `app_config_dir`, and the safety net has to
 /// follow them (see `backup.rs`).
@@ -297,6 +302,107 @@ pub fn list(app: &AppHandle) -> Vec<SessionPresetEntry> {
         }
     }
     out
+}
+
+// --- A session in a `.pitbox` (PITBOX§5.6) -----------------------------------
+
+/// `item.json` of a session: the preset whole, our block included, without a
+/// path of this machine.
+#[derive(Debug, Clone, serde::Deserialize, Serialize)]
+pub struct SessionItem {
+    pub name: String,
+    pub preset: Value,
+}
+
+/// One of **our** presets as an item; the car, track and opponents its
+/// session names are its requirements. A preset Content Manager wrote is
+/// CM's: it is not handed over from here.
+pub fn export_item(path: &Path) -> Result<crate::share::Outgoing, String> {
+    use crate::share::{car_needs, Kind, Outgoing, TrackNeed};
+    let not_ours = || crate::errors::SHARE_NOT_EXPORTABLE.to_string();
+    if !path.extension().is_some_and(|x| x.eq_ignore_ascii_case("cmpreset")) {
+        return Err(not_ours());
+    }
+    let mut preset = read_preset(path).ok_or_else(not_ours)?;
+    let setup = pitbox_block(&preset).ok_or_else(not_ours)?.get("setup").cloned();
+    crate::transfer::scrub_paths(&mut preset);
+    let name = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let mut o = Outgoing::new(
+        Kind::Session,
+        &name,
+        &name,
+        &SessionItem {
+            name: name.clone(),
+            preset,
+        },
+    )?;
+    if let Some(setup) = setup {
+        let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
+        let mut cars = vec![(text(&setup, "car_id"), text(&setup, "car_skin"))];
+        for o in setup.get("opponents").and_then(Value::as_array).into_iter().flatten() {
+            cars.push((text(o, "car_id"), text(o, "car_skin")));
+        }
+        o.item.requires.cars = car_needs(
+            cars.iter()
+                .filter_map(|(car, skin)| Some((car.as_deref()?, skin.as_deref()))),
+        );
+        if let Some(id) = text(&setup, "track_id") {
+            o.item.requires.tracks = vec![TrackNeed {
+                id,
+                layout: text(&setup, "track_layout"),
+            }];
+        }
+    }
+    Ok(o)
+}
+
+/// Brings sessions into our folder `dir`, never replacing one (PITBOX§6): a
+/// session is known by its name, and one that differs from the file of that
+/// name arrives under a numbered name.
+pub fn land(dir: &Path, sessions: Vec<SessionItem>) -> Result<Vec<crate::share::Landed>, String> {
+    use crate::share::{Kind, Landed, Outcome};
+    let mut landed = Vec::new();
+    for mut s in sessions {
+        let here = preset_path(dir, &s.name);
+        // Compared as it would leave: the file has lost this machine's paths.
+        let found = read_preset(&here).map(|mut h| {
+            crate::transfer::scrub_paths(&mut h);
+            h
+        });
+        let outcome = match found {
+            Some(h) if h == s.preset => Outcome::AlreadyHere,
+            Some(_) => Outcome::Copied,
+            None if here.exists() => Outcome::Copied,
+            None => Outcome::Added,
+        };
+        if outcome == Outcome::Copied {
+            s.name = crate::naming::numbered(&s.name, |n| preset_path(dir, n).exists());
+            if let Some(session) = s
+                .preset
+                .get_mut(PITBOX_KEY)
+                .and_then(|b| b.get_mut("session"))
+                .and_then(Value::as_object_mut)
+            {
+                session.insert("name".into(), Value::String(s.name.clone()));
+            }
+        }
+        if outcome != Outcome::AlreadyHere {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            let path = preset_path(dir, &s.name);
+            let text = serde_json::to_string(&s.preset).map_err(|e| e.to_string())?;
+            std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+        landed.push(Landed {
+            kind: Kind::Session,
+            id: s.name.clone(),
+            name: s.name,
+            outcome,
+        });
+    }
+    Ok(landed)
 }
 
 /// All `.cmpreset` files under a folder, recursively — CM files its presets in
@@ -940,5 +1046,49 @@ mod tests {
             "no block, no deletion"
         );
         assert!(theirs.is_file(), "the file is still there");
+    }
+
+    /// PITBOX§5.6 and §6: one of our sessions leaves with its car, opponents
+    /// and track declared, comes back already here, arrives as a numbered
+    /// copy when the file of that name differs; a CM preset never leaves.
+    #[test]
+    fn a_session_travels_and_never_replaces_one() {
+        let base = crate::testutil::temp_dir("share-session");
+        let (here, there) = (base.join("here"), base.join("there"));
+        let setup_json = json!({
+            "car_id": "ks_praga_r1", "car_skin": "red",
+            "track_id": "spa", "track_layout": "layout_gp", "session_type": "race",
+            "opponents": [{ "car_id": "ks_audi_r8" }],
+        });
+        let setup: RaceSetup = serde_json::from_value(setup_json.clone()).unwrap();
+        let path = save_in(&here, "Spa", &setup, &json!({ "name": "Spa", "setup": setup_json })).unwrap();
+
+        let out = export_item(Path::new(&path)).unwrap();
+        let cars: Vec<&str> = out.item.requires.cars.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(cars, ["ks_audi_r8", "ks_praga_r1"], "the player's car and the grid's");
+        assert_eq!(out.item.requires.tracks[0].layout.as_deref(), Some("layout_gp"));
+        let item: SessionItem = out.body();
+
+        assert_eq!(
+            land(&there, vec![item.clone()]).unwrap()[0].outcome,
+            crate::share::Outcome::Added
+        );
+        assert_eq!(
+            land(&there, vec![item.clone()]).unwrap()[0].outcome,
+            crate::share::Outcome::AlreadyHere
+        );
+        let mut other = item;
+        other.preset["PitBox"]["session"]["intent"] = json!("rain");
+        let copied = land(&there, vec![other]).unwrap();
+        assert_eq!(copied[0].name, "Spa (2)");
+        let back = read_preset(&preset_path(&there, "Spa (2)")).unwrap();
+        assert_eq!(pitbox_block(&back).unwrap()["name"], "Spa (2)", "the copy names itself");
+
+        let theirs = base.join("theirs.cmpreset");
+        std::fs::write(&theirs, CM_RACE).unwrap();
+        assert_eq!(
+            export_item(&theirs).err().as_deref(),
+            Some(crate::errors::SHARE_NOT_EXPORTABLE)
+        );
     }
 }

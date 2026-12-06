@@ -29,7 +29,7 @@ fn is_absolute_path(s: &str) -> bool {
 /// unseen in a first export of the real library; Content Manager's presets
 /// name their sibling presets by path the same way. A string that holds no
 /// path is left byte for byte as it was. Returns whether anything changed.
-fn scrub_paths(value: &mut serde_json::Value) -> bool {
+pub(crate) fn scrub_paths(value: &mut serde_json::Value) -> bool {
     use serde_json::Value;
     match value {
         Value::String(s) if is_absolute_path(s) => {

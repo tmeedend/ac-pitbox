@@ -12,7 +12,7 @@ de session au `RESULTAT§` ; l'export au `EXPORT§`.
 
 - **Un championnat est une entité de la bibliothèque**, pas un fichier. Il vit
   en base avec le reste, son classement se recalcule après chaque manche, et il
-  s'exporte par l'archive `.pitbox` (§12).
+  s'exporte dans un fichier `.pitbox` (§12).
 - **Pit Box étend le format de CM au lieu de le recopier.** Les `.champ` publiés
   sur les sites de mods sont lus (§11) ; rien n'est jamais réécrit vers ce
   format. L'interopérabilité est à sens unique, parce que Pit Box remplace CM.
@@ -809,11 +809,12 @@ brouillon en actif quand il a réglé ce qu'il veut régler.
 Un championnat vit en base. Un fichier séparé obligerait à tout relire et tout
 réécrire à chaque résultat, et c'est le classement qui en souffrirait.
 
-L'export passe par l'archive `.pitbox` à parties cochables (`EXPORT§`) : les
-championnats y deviennent **une partie de plus**, à côté de la bibliothèque, du
-classement, des sessions et grilles, des profils et des préférences. Exporter un
-seul championnat, c'est la même archive avec une seule case cochée. Pas de
-second format de fichier à maintenir.
+Deux chemins, une seule extension. L'archive de bibliothèque (`EXPORT§`) porte
+**tous** les championnats comme une partie de plus, à côté de la bibliothèque,
+du classement, des sessions et grilles, des profils et des préférences. **Un
+seul championnat**, pour le partager, part dans un `.pitbox` d'éléments
+(`PITBOX§5.1`) avec son règlement et ses plans météo ; un règlement peut aussi
+partir seul (`PITBOX§5.2`).
 
 Ce qui part, ce sont des **références** : une manche désigne un circuit par son
 identifiant, un engagé une voiture et une livrée par les leurs. À l'import chez

@@ -1277,7 +1277,7 @@ fn an_unchecked_part_takes_nothing_of_it() {
     assert!(
         names
             .iter()
-            .all(|n| n == MANIFEST_ENTRY || n.starts_with("preferences/")),
+            .all(|n| n == crate::share::MANIFEST || n == MANIFEST_ENTRY || n.starts_with(files::PREFERENCES_PREFIX)),
         "{names:?}"
     );
     let manifest = read_manifest(&mut open_archive(&file).unwrap()).unwrap();
@@ -1438,7 +1438,9 @@ fn championships_travel_in_a_part_of_their_own() {
     let names: Vec<String> = entries(&file).into_iter().map(|(n, _)| n).collect();
     assert!(!names.iter().any(|n| n == DATABASE_ENTRY), "no base in this archive");
     assert!(
-        names.iter().any(|n| n == "championnats/championships.json"),
+        names
+            .iter()
+            .any(|n| *n == format!("{}championships.json", files::CHAMPIONSHIPS_PREFIX)),
         "{names:?}"
     );
 
@@ -1474,4 +1476,22 @@ fn championships_travel_in_a_part_of_their_own() {
         (0, 1),
         "never twice"
     );
+}
+
+/// PITBOX§1: the library is the one item of its `.pitbox`, and every entry of
+/// the archive lives in that item's folder — the one the container names.
+#[test]
+fn the_library_lives_in_its_item_folder() {
+    assert_eq!(crate::share::item_folder(crate::share::Kind::Library, LIBRARY_ID), ROOT);
+    for prefix in [
+        MANIFEST_ENTRY,
+        DATABASE_ENTRY,
+        files::LIBRARY_PREFIX,
+        files::CLASSIFICATION_PREFIX,
+        files::SESSIONS_PREFIX,
+        files::PREFERENCES_PREFIX,
+        files::CHAMPIONSHIPS_PREFIX,
+    ] {
+        assert!(prefix.starts_with(ROOT), "{prefix} outside the item folder");
+    }
 }

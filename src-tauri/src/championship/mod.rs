@@ -11,6 +11,7 @@
 //! - `import`: a Content Manager `.champ` read into a draft.
 //! - `generator`: an entry list drawn from the library (CHAMP§7.1).
 //! - `transfer`: the Championships part of a `.pitbox` archive (CHAMP§12).
+//! - `share`: a championship and a ruleset as items of a `.pitbox` (PITBOX§5).
 //! - `sources`: where to find what a season lacks, as proposed (MCP§8).
 //! - `referee`: the Pit Box app in the game, and its journal (DISC§6).
 
@@ -20,6 +21,7 @@ pub mod launch;
 pub mod library;
 pub mod referee;
 pub mod results;
+pub mod share;
 pub mod sources;
 pub mod summary;
 pub mod transfer;

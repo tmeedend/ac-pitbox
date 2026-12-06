@@ -2,7 +2,8 @@
   // The list of championships (CHAMP§14.1): a card per season — picture,
   // name, author, rounds, progress, position — drafts grouped apart. A new
   // season starts empty; a Content Manager `.champ` comes in as a draft with
-  // its report (CHAMP§11.8).
+  // its report (CHAMP§11.8); a `.pitbox` goes to the shell's dialog
+  // (PITBOX§7).
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
@@ -22,6 +23,7 @@
   import { afterShell } from "$lib/championship/music";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import ImportReport from "./ImportReport.svelte";
+  import { importPitboxFile } from "$lib/share/pending.svelte";
 
   let error = $state<string | null>(null);
   let creating = $state(false);
@@ -75,9 +77,17 @@
     const picked = await open({
       multiple: false,
       title: t("championship.list.importTitle"),
-      filters: [{ name: "Content Manager", extensions: ["champ"] }],
+      filters: [
+        { name: t("championship.list.importFilter"), extensions: ["pitbox", "champ"] },
+        { name: "Pit Box", extensions: ["pitbox"] },
+        { name: "Content Manager", extensions: ["champ"] },
+      ],
     });
     if (!picked || typeof picked !== "string") return;
+    if (picked.toLowerCase().endsWith(".pitbox")) {
+      importPitboxFile(picked);
+      return;
+    }
     importing = true;
     error = null;
     try {

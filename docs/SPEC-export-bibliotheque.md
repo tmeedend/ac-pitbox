@@ -6,6 +6,8 @@
 
 > **Étiquette de renvoi : `EXPORT§`.** Repose entièrement sur la vitrine (`ESPACE§`) : **un export est une bibliothèque dont tous les mods sont en vitrine**, apps et autres mods compris (ESPACE§5.6).
 >
+> **Un `.pitbox` comme les autres** : la bibliothèque est un élément du format `.pitbox` (`PITBOX§`), seul dans son fichier ; tout ce qui suit vit dans son dossier, `items/library-main/`. L'import la reconnaît au manifeste et lui ouvre ce dialogue.
+>
 > **Livré en 0.11.0** (`FEATURE_LIBRARY_TRANSFER`, `src/lib/features.ts`, allumé), avant l'essai sur deux vraies bibliothèques que `CHANTIERS.md` garde à faire. Code : `src-tauri/src/transfer/`, `ExportDialog`, `ImportDialog`, l'étape de l'assistant.
 
 ---
@@ -133,30 +135,32 @@ Une vignette retrouve son preset **par son identifiant**, jamais par son nom. Le
 
 ```
 bibliotheque.pitbox
-├── pitbox-export.json              manifeste (§6)
-├── bibliotheque/
-│   ├── overlay.sqlite              §4
-│   └── fichiers/                   les squelettes, aux chemins relatifs de la bibliothèque
-│       ├── cars/rss_gtm_lanzo_v10/v4/ui/ui_car.json
-│       ├── cars/rss_gtm_lanzo_v10/v4/ui/badge.png
-│       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine.png
-│       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine-thumb.vitrine.3fa9c2d1.png   §4.3
-│       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine.json
-│       └── …
-├── classement/
-│   ├── taxonomy.json
-│   ├── rules-overlay.json
-│   ├── tag-rules.json              tant qu'il n'est pas migré
-│   ├── brand_logos.json
-│   └── logos/                      les logos à soi
-├── sessions/
-│   ├── saved_grids.json
-│   └── presets/*.cmpreset
-└── preferences/
-    ├── prefs.json                  les préférences de config.json, sans les chemins (§5.2)
-    ├── ui_prefs.json
-    ├── library_columns.json
-    └── music.json                  sans les chemins de fichiers (§5.2)
+├── pitbox.json                     manifeste du conteneur (PITBOX§2) : un élément « library »
+└── items/library-main/
+    ├── item.json                       manifeste de la bibliothèque (§6)
+    ├── bibliotheque/
+    │   ├── overlay.sqlite              §4
+    │   └── fichiers/                   les squelettes, aux chemins relatifs de la bibliothèque
+    │       ├── cars/rss_gtm_lanzo_v10/v4/ui/ui_car.json
+    │       ├── cars/rss_gtm_lanzo_v10/v4/ui/badge.png
+    │       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine.png
+    │       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine-thumb.vitrine.3fa9c2d1.png   §4.3
+    │       ├── cars/rss_gtm_lanzo_v10/v4/.pitbox-vitrine.json
+    │       └── …
+    ├── classement/
+    │   ├── taxonomy.json
+    │   ├── rules-overlay.json
+    │   ├── tag-rules.json              tant qu'il n'est pas migré
+    │   ├── brand_logos.json
+    │   └── logos/                      les logos à soi
+    ├── sessions/
+    │   ├── saved_grids.json
+    │   └── presets/*.cmpreset
+    └── preferences/
+        ├── prefs.json                  les préférences de config.json, sans les chemins (§5.2)
+        ├── ui_prefs.json
+        ├── library_columns.json
+        └── music.json                  sans les chemins de fichiers (§5.2)
 ```
 
 **Le manifeste de vitrine est écrit par l'export** pour chaque version, y compris d'un mod complet : la liste `removed` est calculée sur les vrais fichiers au moment de l'export. À l'arrivée, chaque mod sait exactement ce qui lui manque et combien ça pèse, et la réhydratation vérifie comme pour un mod mis en vitrine sur place (`ESPACE§7.4`).
@@ -181,7 +185,7 @@ Repris de la liste de la sauvegarde de démarrage (`backup.rs`), fichier par fic
 
 # 6. Le manifeste
 
-`pitbox-export.json`, à la racine :
+`item.json` de l'élément bibliothèque :
 
 ```json
 {

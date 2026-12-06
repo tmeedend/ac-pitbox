@@ -60,3 +60,127 @@ pub fn save(app: &AppHandle, all: &serde_json::Value) -> Result<(), String> {
     let path = file(app).ok_or("config folder unavailable")?;
     save_to(&path, all)
 }
+
+// --- A grid in a `.pitbox` (PITBOX§5.5) ---------------------------------------
+
+use crate::share::{car_needs, Kind, Landed, Outcome, Outgoing};
+
+/// Who proposed a grid is this machine's affair (MCP§9), not the grid's.
+fn without_proposal(mut grid: serde_json::Value) -> serde_json::Value {
+    if let Some(map) = grid.as_object_mut() {
+        map.remove("proposedBy");
+        map.remove("proposedDigest");
+    }
+    grid
+}
+
+/// The cars a grid fields, with their liveries.
+fn cars_of(grid: &serde_json::Value) -> Vec<crate::share::CarNeed> {
+    let opponents = grid.get("opponents").and_then(|o| o.as_array());
+    car_needs(opponents.into_iter().flatten().filter_map(|o| {
+        let car = o.get("car_id")?.as_str()?;
+        Some((car, o.get("car_skin").and_then(|s| s.as_str())))
+    }))
+}
+
+/// The grid saved under `name`, as an item; its cars are its requirements.
+pub fn export_item(config_dir: &Path, name: &str) -> Result<Outgoing, String> {
+    let all = load_from(&file_in(config_dir));
+    let grid = all
+        .get(name)
+        .cloned()
+        .ok_or_else(|| crate::errors::SHARE_NOT_EXPORTABLE.to_string())?;
+    let grid = without_proposal(grid);
+    let mut o = Outgoing::new(Kind::Grid, name, name, &grid)?;
+    o.item.requires.cars = cars_of(&grid);
+    Ok(o)
+}
+
+/// Brings grids in, never replacing one (PITBOX§6): a grid is known by its
+/// name, and one that differs from the grid of that name here arrives under
+/// a numbered name.
+pub fn land(config_dir: &Path, grids: Vec<serde_json::Value>) -> Result<Vec<Landed>, String> {
+    let path = file_in(config_dir);
+    let mut all = load_from(&path);
+    let map = all.as_object_mut().ok_or("saved_grids.json is not an object")?;
+    let mut landed = Vec::new();
+    for grid in grids {
+        // A grid is an object; anything else was not written by Pit Box.
+        if !grid.is_object() {
+            return Err(crate::errors::SHARE_NOT_A_PITBOX.into());
+        }
+        let mut grid = without_proposal(grid);
+        let name = grid
+            .get("name")
+            .and_then(|n| n.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let outcome = match map.get(&name) {
+            Some(here) if without_proposal(here.clone()) == grid => Outcome::AlreadyHere,
+            Some(_) => Outcome::Copied,
+            None if name.is_empty() => Outcome::Copied,
+            None => Outcome::Added,
+        };
+        let name = if outcome == Outcome::Copied {
+            crate::naming::numbered(&name, |n| map.contains_key(n))
+        } else {
+            name
+        };
+        if outcome != Outcome::AlreadyHere {
+            grid["name"] = serde_json::Value::String(name.clone());
+            map.insert(name.clone(), grid);
+        }
+        landed.push(Landed {
+            kind: Kind::Grid,
+            id: name.clone(),
+            name,
+            outcome,
+        });
+    }
+    if landed.iter().any(|l| l.outcome != Outcome::AlreadyHere) {
+        save_to(&path, &all)?;
+    }
+    Ok(landed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PITBOX§5.5 and §6: a grid leaves with its cars declared, comes back
+    /// already here, and one that differs under the same name arrives as a
+    /// numbered copy.
+    #[test]
+    fn a_grid_travels_and_never_replaces_one() {
+        let dir = crate::testutil::temp_dir("share-grid");
+        let grid = serde_json::json!({
+            "name": "GT3", "savedAt": "2026-01-01T00:00:00Z",
+            "opponents": [
+                { "car_id": "ks_audi_r8", "car_skin": "red" },
+                { "car_id": "ks_audi_r8", "car_skin": null },
+            ],
+            "proposedBy": "an assistant",
+        });
+        save_to(&file_in(&dir), &serde_json::json!({ "GT3": grid })).unwrap();
+
+        let out = export_item(&dir, "GT3").unwrap();
+        assert_eq!(out.item.requires.cars.len(), 1, "one need per car");
+        assert_eq!(out.item.requires.cars[0].skins, vec!["red".to_string()]);
+        let body: serde_json::Value = out.body();
+        assert!(body.get("proposedBy").is_none(), "the proposal stays here");
+
+        let again = land(&dir, vec![body.clone()]).unwrap();
+        assert_eq!(again[0].outcome, Outcome::AlreadyHere);
+
+        let mut other = body;
+        other["aggression"] = serde_json::json!(80);
+        let copied = land(&dir, vec![other]).unwrap();
+        assert_eq!(
+            (copied[0].outcome, copied[0].name.as_str()),
+            (Outcome::Copied, "GT3 (2)")
+        );
+        let all = load_from(&file_in(&dir));
+        assert_eq!(all["GT3 (2)"]["name"], "GT3 (2)", "the copy names itself");
+        assert!(all.get("GT3").is_some(), "the grid here is untouched");
+    }
+}

@@ -2024,7 +2024,10 @@
     "linkTooLarge": "Download stopped: over 16 GB.",
     "downloadsFolderNotFound": "Downloads folder not found.",
     "mcpBridgeMissing": "The AI connector's bridge (pitbox-mcp.exe) is missing beside Pit Box: reinstall Pit Box to connect an assistant.",
-    "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log."
+    "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log.",
+    "shareNotAPitbox": "This file is not a Pit Box file.",
+    "shareTooNew": "This file comes from a newer Pit Box. Update Pit Box to import it.",
+    "shareNotExportable": "This can’t be exported."
   },
   "pack": {
     "tabMembers": "Mods",
@@ -3841,9 +3844,9 @@
       "title": "Championships",
       "new": "New championship",
       "create": "Create",
-      "import": "Import a .champ",
+      "import": "Import…",
       "importing": "Reading…",
-      "importTitle": "A Content Manager championship",
+      "importTitle": "Import a championship",
       "empty": "No championship yet. Create one, or import a Content Manager .champ.",
       "seasons": "Seasons",
       "drafts": "Drafts",
@@ -3851,7 +3854,8 @@
       "progress": "{run} / {count} rounds",
       "position": "P{n} · {points} pts",
       "blocked": "Round to fix",
-      "proposedBy": "Proposed by {client}"
+      "proposedBy": "Proposed by {client}",
+      "importFilter": "Championship (.pitbox, .champ)"
     },
     "state": {
       "draft": "Draft",
@@ -4397,5 +4401,46 @@
         "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies. The real cup starts rolling; Pit Box starts standing."
       }
     }
+  },
+  "share": {
+    "export": "Export…",
+    "exportTitle": "Export as .pitbox",
+    "withResults": "With the results",
+    "import": "Import…",
+    "importing": "Importing…",
+    "importTitle": "Import a .pitbox",
+    "requires": "Needs {cars} car(s) and {tracks} track(s) from the library.",
+    "unavailable": "This file holds championships, which this version of Pit Box does not offer yet.",
+    "kind": {
+      "championship": "Championship",
+      "ruleset": "Ruleset",
+      "weatherPlan": "Weather plan",
+      "unknown": "Unknown",
+      "library": "Library",
+      "rules": "Classification rules",
+      "grid": "Saved grid",
+      "session": "Saved session",
+      "profile": "Profile",
+      "thumbPreset": "Thumbnail preset",
+      "car": "Car",
+      "track": "Track"
+    },
+    "outcome": {
+      "added": "added",
+      "alreadyHere": "already here",
+      "copied": "added as a copy",
+      "merged": "merged with yours"
+    },
+    "carries": "Carries {count} mod(s), imported if the library lacks them.",
+    "modsWaiting": "Another import was running: the mods of this file were not imported. Import the file again once it is over.",
+    "carryTitle": "Mods that can travel with it",
+    "carry": {
+      "protected": "protected",
+      "noFiles": "no files",
+      "notHere": "not in the library"
+    },
+    "rights": "I may share these mods: their authors allow it.",
+    "exporting": "Exporting…",
+    "saveFirst": "Save the changes first"
   }
 }

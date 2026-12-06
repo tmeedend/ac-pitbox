@@ -17,6 +17,7 @@
   import ImportOverlay from "$lib/components/workshop/ImportOverlay.svelte";
   import PendingDialog from "$lib/components/workshop/PendingDialog.svelte";
   import DeleteDialog from "$lib/components/library/DeleteDialog.svelte";
+  import ShareImport from "$lib/components/share/ShareImport.svelte";
   import ShellToasts from "$lib/components/toasts/ShellToasts.svelte";
   import ControllerSetup from "$lib/components/settings/ControllerSetup.svelte";
   import { nav, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
@@ -234,6 +235,7 @@
 <ImportOverlay />
 <PendingDialog />
 <DeleteDialog />
+<ShareImport />
 
 <ShellToasts />
 {#if controllers.setupOpen}

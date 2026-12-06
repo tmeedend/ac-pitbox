@@ -4,6 +4,8 @@
   // Standings (not on a draft). A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
@@ -126,6 +128,11 @@
     }
   }
 
+  // Export as a `.pitbox` (PITBOX§5.1): a draft has no results to take, so
+  // only a season under way asks whether they go too.
+  let exporting = $state(false);
+  let withResults = $state(false);
+
   async function remove() {
     if (!c) return;
     const ok = await confirm(t("championship.season.deleteConfirm", { name: c.name }), {
@@ -170,6 +177,7 @@
           <button class="btn" type="button" onclick={() => void duplicate()}>
             {t("championship.season.duplicate")}
           </button>
+          <button class="btn" type="button" onclick={() => (exporting = true)}>{t("share.export")}</button>
           <button class="btn btn-ghost" type="button" onclick={() => void remove()}>
             {t("championship.season.delete")}
           </button>
@@ -239,7 +247,28 @@
   </div>
 {/if}
 
+{#snippet resultsOption()}
+  <label class="with-results">
+    <Switch on={withResults} labelledby="share-with-results" onclick={() => (withResults = !withResults)} />
+    <span id="share-with-results">{t("share.withResults")}</span>
+  </label>
+{/snippet}
+
+{#if exporting && c}
+  <ExportDialog
+    request={{ kind: "championship", id, with_results: withResults }}
+    name={c.name}
+    options={c.state === "draft" ? undefined : resultsOption}
+    onclose={() => (exporting = false)}
+  />
+{/if}
+
 <style>
+  .with-results {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
   .screen {
     display: flex;
     flex-direction: column;

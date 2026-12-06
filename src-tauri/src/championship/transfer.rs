@@ -29,13 +29,13 @@ const VERSION: u32 = 1;
 /// Files of the part: `(name inside the part, bytes)`.
 pub type PartFiles = Vec<(String, Vec<u8>)>;
 
-#[derive(Debug, Serialize, Deserialize)]
-struct Season {
-    championship: Championship,
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub(super) struct Season {
+    pub(super) championship: Championship,
     #[serde(default)]
-    results: Vec<StoredResult>,
+    pub(super) results: Vec<StoredResult>,
     #[serde(default)]
-    penalties: Vec<Penalty>,
+    pub(super) penalties: Vec<Penalty>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -54,7 +54,7 @@ struct Bundle {
 
 /// What a season's music becomes on its way out (CHAMP§14.6, §16.10): its
 /// sources, paths of this machine, are replaced by their hints.
-struct MusicSides {
+pub(super) struct MusicSides {
     links: std::collections::BTreeMap<std::path::PathBuf, String>,
     /// Read at the first source met: most seasons have none, and listing the
     /// Steam libraries reads the disk.
@@ -65,7 +65,7 @@ struct MusicSides {
 const MUSIC_SLOTS: [&str; 4] = ["season", "race_day", "result", "title"];
 
 impl MusicSides {
-    fn read(config_dir: &Path) -> Self {
+    pub(super) fn read(config_dir: &Path) -> Self {
         let links = std::fs::read_to_string(config_dir.join("music.json"))
             .map(|raw| crate::music::config::parse_with_migration(&raw).links)
             .unwrap_or_default();
@@ -75,7 +75,7 @@ impl MusicSides {
         }
     }
 
-    fn to_hints(&self, c: &mut Championship) {
+    pub(super) fn to_hints(&self, c: &mut Championship) {
         let Some(serde_json::Value::Object(music)) = c.settings.music.as_mut() else {
             return;
         };
@@ -100,21 +100,32 @@ impl MusicSides {
 }
 
 /// The plans a season names, at any level.
-fn plan_ids(c: &Championship) -> BTreeSet<String> {
+pub(super) fn plan_ids(c: &Championship) -> BTreeSet<String> {
     let mut ids = BTreeSet::new();
-    let mut take = |w: &Option<WeatherChoice>| {
-        if let Some(WeatherChoice::Plan { id, .. }) = w {
-            ids.insert(id.clone());
+    plans_mut(&mut c.clone(), |id, _| {
+        ids.insert(id.clone());
+    });
+    ids
+}
+
+/// Every plan a season names, at any level, as `(id, name)` to rewrite.
+pub(super) fn plans_mut(c: &mut Championship, mut f: impl FnMut(&mut String, &mut String)) {
+    let mut visit = |w: &mut WeatherChoice| {
+        if let WeatherChoice::Plan { id, name } = w {
+            f(id, name);
         }
     };
-    take(&Some(c.settings.conditions.weather.clone()));
-    for r in &c.rounds {
-        take(&r.overrides.weather);
-        for day in r.days.values() {
-            take(&day.weather);
+    visit(&mut c.settings.conditions.weather);
+    for r in &mut c.rounds {
+        if let Some(w) = r.overrides.weather.as_mut() {
+            visit(w);
+        }
+        for day in r.days.values_mut() {
+            if let Some(w) = day.weather.as_mut() {
+                visit(w);
+            }
         }
     }
-    ids
 }
 
 /// The part's files: `(name inside the part, bytes)`, and how many seasons.

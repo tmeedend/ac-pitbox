@@ -110,6 +110,12 @@ pub(crate) fn safety_nets(app: &App, conn: &Connection) {
     // cache exprès.
     timing::step("setup.release_scratch", || preview::release_scratch(app.handle()));
 
+    // Safety net (PITBOX§5.9): the mods of a `.pitbox` wait in a folder of
+    // ours for the import, which moves them out; what one refused stays there.
+    if let Ok(dir) = app.path().app_config_dir() {
+        crate::share::mods::clear_waiting(&dir.join(crate::share::mods::WAITING_DIR));
+    }
+
     // Filet de sécurité : restaure video.ini si une
     // sauvegarde laissée par l'ancien aperçu 3D intégré traîne encore
     // (il forçait le mode fenêtré ; Pit Box n'y touche plus).

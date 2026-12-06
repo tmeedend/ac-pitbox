@@ -180,12 +180,7 @@ pub fn create_saved_grid(ctx: &Context, client: &str, input: &GridInput) -> Resu
         return Err(ToolError::new("NameMissing"));
     }
     let (path, mut all) = load(ctx);
-    let mut name = asked.clone();
-    let mut n = 2;
-    while all.contains_key(&name) {
-        name = format!("{asked} ({n})");
-        n += 1;
-    }
+    let name = crate::naming::numbered(&asked, |n| all.contains_key(n));
     let (e, warnings) = entry(ctx, client, &name, input)?;
     all.insert(name.clone(), e);
     crate::saved_grids::save_to(&path, &Value::Object(all)).map_err(ToolError::internal)?;

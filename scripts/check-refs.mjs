@@ -58,6 +58,8 @@ const DOCS = {
   ESPACE: "SPEC-sans-fichiers.md",
   // Exporter et importer une bibliothèque entière, mods en vitrine.
   EXPORT: "SPEC-export-bibliotheque.md",
+  // Le fichier .pitbox d'éléments : manifeste, types, import sans remplacement.
+  PITBOX: "SPEC-pitbox.md",
   // La fiche technique d'une voiture : sources, physique, électronique, édition.
   FICHE: "SPEC-fiche-technique.md",
   // Les sessions roulées : journal des lancements, historique, écran de retour.

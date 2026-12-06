@@ -20,6 +20,7 @@
   import GridTemplateStudio from "./GridTemplateStudio.svelte";
   import TuningFrame from "./TuningFrame.svelte";
   import ConfirmBar from "./ConfirmBar.svelte";
+  import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import { errorText } from "$lib/errors";
   import { i18n, t } from "$lib/i18n/index.svelte";
@@ -200,6 +201,10 @@
     if (id) selectedId = id;
   }
 
+  /** A preset of the user's in a `.pitbox` (PITBOX§5.8), as saved: the
+   * export reads the file, so a preset with unsaved changes waits for them. */
+  let exporting = $state(false);
+
   function remove() {
     if (!selected || selected.builtin) return;
     deletePreset(selected.id);
@@ -272,6 +277,9 @@
           <button class="btn" type="button" onclick={duplicate}>{t("settings.gridPresetDuplicate")}</button>
           <button class="btn" type="button" onclick={remove} disabled={!editable}>
             {t("settings.gridPresetDelete")}
+          </button>
+          <button class="btn" type="button" onclick={() => (exporting = true)} disabled={!editable || dirty} title={dirty ? t("share.saveFirst") : undefined}>
+            {t("share.export")}
           </button>
         </div>
         {#if editable && selected}
@@ -560,6 +568,14 @@
 >
   {#if bill}{bill}{/if}
 </ConfirmBar>
+
+{#if exporting && selected}
+  <ExportDialog
+    request={{ kind: "thumb_preset", id: selected.id }}
+    name={presetName(selected)}
+    onclose={() => (exporting = false)}
+  />
+{/if}
 
 <style>
   .row {
