@@ -39,6 +39,17 @@ pub struct DriverCategory {
     pub ai_level: [u32; 2],
 }
 
+/// The category whose band holds AI level `level`; the top band holds its
+/// own upper bound (100). The Rust twin of `categoryOfLevel` in
+/// `src/lib/championship/classes.ts`.
+pub fn category_of_level(categories: &[DriverCategory], level: u32) -> Option<&str> {
+    let top = categories.iter().map(|c| c.ai_level[1]).max()?;
+    categories
+        .iter()
+        .find(|c| (level >= c.ai_level[0] && level < c.ai_level[1]) || (c.ai_level[1] == top && level == top))
+        .map(|c| c.id.as_str())
+}
+
 /// The class a car falls in: the first whose tags it carries, else the first
 /// of its family. Tags first, since one family can hold several classes (GT3
 /// and GT4 are both `gt`).

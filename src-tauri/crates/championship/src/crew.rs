@@ -1,11 +1,14 @@
 //! Crews in qualifying (DISC§11.3): under a ruleset that qualifies by driver,
 //! each qualifying session of a round is driven by one driver of each crew,
 //! and an AI teammate of the player's car is driven on autopilot or has its
-//! time simulated.
+//! time simulated. Under a class that imposes its qualifier (DISC§12.2),
+//! one driver of the crew, of that category, qualifies the car.
 
 use serde::{Deserialize, Serialize};
 
+use crate::classes::category_of_level;
 use crate::model::{Championship, Entry, ResultLine, Round};
+use crate::ruleset::Ruleset;
 
 /// How an AI teammate of the player's car qualifies (DISC§11.3).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +36,38 @@ pub fn driver_in(entry: &Entry, index: usize) -> usize {
     index % (1 + entry.crew.len())
 }
 
+/// The driver the class of `entry` imposes in qualifying (DISC§12.2): the
+/// first of the crew in the category it names — its own driver by the
+/// entry's category, a teammate by the band of its AI level —, else the one
+/// of lowest level. `None`: the class imposes nobody.
+pub fn imposed_driver(ruleset: &Ruleset, entry: &Entry, season: u32) -> Option<usize> {
+    let class = ruleset
+        .car_classes
+        .iter()
+        .find(|c| entry.car_class.as_ref() == Some(&c.id))?;
+    let wanted = class.qualifying_category.as_deref()?;
+    let category = |driver: usize| match (driver, entry.category.as_deref()) {
+        (0, Some(own)) => Some(own),
+        _ => category_of_level(&ruleset.categories, level_of(entry, driver, season)),
+    };
+    let drivers = 0..=entry.crew.len();
+    drivers
+        .clone()
+        .find(|&d| category(d) == Some(wanted))
+        .or_else(|| drivers.min_by_key(|&d| (level_of(entry, d, season), d)))
+}
+
+/// Who drives `entry` in the round's qualifying of index `index`: the
+/// driver its class imposes, else the one of that rank (`driver_in`).
+pub fn qualifying_driver(ruleset: &Ruleset, entry: &Entry, index: usize, season: u32) -> usize {
+    imposed_driver(ruleset, entry, season).unwrap_or_else(|| driver_in(entry, index))
+}
+
+/// Whether some class of the ruleset imposes its qualifier (DISC§12.2).
+pub fn imposes_qualifier(ruleset: &Ruleset) -> bool {
+    ruleset.car_classes.iter().any(|c| c.qualifying_category.is_some())
+}
+
 /// The AI level of driver `driver` of `entry`; `season` when neither the
 /// teammate nor the entry sets one.
 pub fn level_of(entry: &Entry, driver: usize, season: u32) -> u32 {
@@ -48,7 +83,13 @@ pub fn level_of(entry: &Entry, driver: usize, season: u32) -> u32 {
 /// teammate's level, in a car of the same class; the session placed again
 /// by time. `lines`: the session's lines; `champ`: its entries in their
 /// class. Nothing changes when the player drives, or no AI has a time.
-pub fn simulate_teammate(lines: &mut [ResultLine], champ: &Championship, round: &Round, rank: usize) {
+pub fn simulate_teammate(
+    lines: &mut [ResultLine],
+    champ: &Championship,
+    ruleset: &Ruleset,
+    round: &Round,
+    rank: usize,
+) {
     let Some(index) = qualifying_index(round, rank) else {
         return;
     };
@@ -56,11 +97,11 @@ pub fn simulate_teammate(lines: &mut [ResultLine], champ: &Championship, round: 
     let Some(player) = champ.entries.iter().find(|e| e.is_player) else {
         return;
     };
-    let driver = driver_in(player, index);
+    let season = champ.settings.ai_level;
+    let driver = qualifying_driver(ruleset, player, index, season);
     if teammate != TeammateQualifying::Simulated || driver == 0 || player.crew[driver - 1].human {
         return;
     }
-    let season = champ.settings.ai_level;
     let level = level_of(player, driver, season);
     let nearest = lines
         .iter()
@@ -69,7 +110,10 @@ pub fn simulate_teammate(lines: &mut [ResultLine], champ: &Championship, round: 
                 .entry(&l.entry_id)
                 .filter(|e| !e.is_player && e.car_class == player.car_class)?;
             let ms = l.best_lap_ms?;
-            Some((level_of(e, driver_in(e, index), season).abs_diff(level), ms))
+            Some((
+                level_of(e, qualifying_driver(ruleset, e, index, season), season).abs_diff(level),
+                ms,
+            ))
         })
         .min();
     let Some((_, ms)) = nearest else {
@@ -194,11 +238,11 @@ mod tests {
             ]
         };
         let mut own = session(0);
-        simulate_teammate(&mut own, &champ, &round, 0);
+        simulate_teammate(&mut own, &champ, &Ruleset::default(), &round, 0);
         assert_eq!(own[0].best_lap_ms, Some(200_000), "the player's own session");
 
         let mut second = session(1);
-        simulate_teammate(&mut second, &champ, &round, 1);
+        simulate_teammate(&mut second, &champ, &Ruleset::default(), &round, 1);
         assert_eq!(second[0].best_lap_ms, Some(120_000), "86 is nearest to 84, not 80");
         assert_eq!(
             second.iter().map(|l| l.position).collect::<Vec<_>>(),
@@ -207,12 +251,45 @@ mod tests {
         );
 
         let mut third = session(2);
-        simulate_teammate(&mut third, &champ, &round, 2);
+        simulate_teammate(&mut third, &champ, &Ruleset::default(), &round, 2);
         assert_eq!(third[0].best_lap_ms, Some(200_000), "a human teammate drives");
 
         round.teammate_qualifying = Some(TeammateQualifying::Driven);
         let mut driven = session(1);
-        simulate_teammate(&mut driven, &champ, &round, 1);
+        simulate_teammate(&mut driven, &champ, &Ruleset::default(), &round, 1);
         assert_eq!(driven[0].best_lap_ms, Some(200_000), "driven on autopilot");
+    }
+
+    /// DISC§12.2: a class that imposes its qualifier gives the session to
+    /// the crew's driver of that category — by the entry's category for its
+    /// own driver, by the band of the level for a teammate —, else to the
+    /// slowest; a class that imposes nobody keeps the driver of the rank.
+    #[test]
+    fn the_class_imposes_its_qualifier() {
+        let ruleset = crate::ruleset::builtin_by_id("builtin-proto-european").unwrap();
+        let mut gt = crewed("gt", false, Some(97), &[(Some(82), false), (Some(91), false)]);
+        gt.car_class = Some("gt3".into());
+        assert_eq!(
+            imposed_driver(&ruleset, &gt, 90),
+            Some(1),
+            "the teammate at 82 is the Bronze"
+        );
+        gt.category = Some("bronze".into());
+        assert_eq!(
+            imposed_driver(&ruleset, &gt, 90),
+            Some(0),
+            "its own driver, Bronze by its category"
+        );
+        let mut no_bronze = crewed("n", false, Some(97), &[(Some(93), false), (Some(88), false)]);
+        no_bronze.car_class = Some("gt3".into());
+        assert_eq!(
+            imposed_driver(&ruleset, &no_bronze, 90),
+            Some(2),
+            "no Bronze: the slowest"
+        );
+        let mut lmp2 = crewed("p", false, Some(97), &[(Some(82), false)]);
+        lmp2.car_class = Some("lmp2".into());
+        assert_eq!(imposed_driver(&ruleset, &lmp2, 90), None, "LMP2 imposes nobody");
+        assert_eq!(qualifying_driver(&ruleset, &lmp2, 0, 90), 0, "the driver of the rank");
     }
 }

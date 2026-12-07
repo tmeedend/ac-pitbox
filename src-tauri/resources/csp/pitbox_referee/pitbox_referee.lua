@@ -476,13 +476,16 @@ end
 -- of that rank in each crew drives — an AI at its level; in the player's car
 -- the player, under a human teammate's name, or an AI teammate on autopilot,
 -- or nobody when its time is simulated (Pit Box sets it on the way back).
--- Every other session starts with each car's own driver.
+-- A class may impose its qualifier (DISC§12.2): `drivers` names it by car,
+-- 0-based, -1 when the rank decides. Every other session starts with each
+-- car's own driver.
 local function seatForSession(i, car, s)
   local crew = crewOf(i)
   if not crew or not canAct then return end
   local q = rules.qualifying
   local index = q and q.index_by_session[sim.currentSessionIndex + 1]
-  local seat = index and (index % #crew) + 1 or 1
+  local imposed = index and q.drivers and q.drivers[i + 1]
+  local seat = (imposed and imposed >= 0) and imposed + 1 or index and (index % #crew) + 1 or 1
   s.seat = seat
   local name = seatName(crew, i, seat)
   if i ~= 0 then

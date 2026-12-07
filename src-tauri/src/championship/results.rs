@@ -4,6 +4,7 @@
 
 use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultLine};
+use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
 
 use super::launch::LaunchDetail;
@@ -98,13 +99,13 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
 /// The player's times in the qualifying sessions an AI teammate of theirs
 /// drove in simulation (DISC§11.3), session by session. `champ`: its
 /// entries in their class.
-fn simulate_teammates(lines: &mut [ResultLine], champ: &Championship, detail: &LaunchDetail) {
+fn simulate_teammates(lines: &mut [ResultLine], champ: &Championship, ruleset: &Ruleset, detail: &LaunchDetail) {
     let Some(round) = champ.rounds.iter().find(|r| r.id == detail.round_id) else {
         return;
     };
     for &(_, rank) in &detail.sessions {
         let mut session: Vec<ResultLine> = lines.iter().filter(|l| l.session == rank).cloned().collect();
-        pitbox_championship::crew::simulate_teammate(&mut session, champ, round, rank);
+        pitbox_championship::crew::simulate_teammate(&mut session, champ, ruleset, round, rank);
         for (l, s) in lines.iter_mut().filter(|l| l.session == rank).zip(session) {
             *l = s;
         }
@@ -152,10 +153,11 @@ pub fn record(
     let seed = seed_of(launch);
     let mut lines = lines_of(&champ, &detail, result);
     let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
-    if ruleset.qualifying_by_driver {
+    if ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(&ruleset) {
         simulate_teammates(
             &mut lines,
             &super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset)),
+            &ruleset,
             &detail,
         );
     }

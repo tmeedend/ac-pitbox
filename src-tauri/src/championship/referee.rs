@@ -141,7 +141,8 @@ pub fn before_launch(
 /// The sanctions of a launch, with what depends on its round, cars and
 /// sessions: the event's rules at the race's length (DISC§4.5, DISC§6.1),
 /// the category the stop minimum holds for, the crews (CHAMP§7.4), the
-/// qualifying by driver (DISC§11.3).
+/// qualifying by driver (DISC§11.3) and the qualifier a class imposes
+/// (DISC§12.2).
 fn sanctions_of(
     ruleset: &Ruleset,
     champ: &Championship,
@@ -170,8 +171,17 @@ fn sanctions_of(
         stop.only_for(only, &categories);
     }
     sanctions.crews = crews_of(&by_car);
-    if let Some(round) = round.filter(|_| ruleset.qualifying_by_driver && !sanctions.crews.is_empty()) {
+    let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
+    if let Some(round) = round.filter(|_| by_driver && !sanctions.crews.is_empty()) {
+        let season = champ.settings.ai_level;
         sanctions.qualifying = Some(ByDriver {
+            drivers: by_car
+                .iter()
+                .map(|e| {
+                    e.and_then(|e| pitbox_championship::crew::imposed_driver(ruleset, e, season))
+                        .map_or(-1, |d| d as i32)
+                })
+                .collect(),
             index_by_session: detail
                 .sessions
                 .iter()
@@ -530,6 +540,42 @@ mod tests {
         );
         assert_eq!(crews[1].len(), 1, "a driver alone");
         assert!(crews_of(&[Some(&alone)]).is_empty(), "no crew, nothing sent");
+    }
+
+    /// DISC§12.2: a class that imposes its qualifier sends, by car, the
+    /// driver it imposes; -1 for a car whose class imposes nobody.
+    #[test]
+    fn the_app_is_sent_the_qualifier_each_class_imposes() {
+        let base = crate::testutil::temp_dir("referee-imposed");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.rounds = vec![serde_json::from_value(serde_json::json!({"id": "r1", "track_id": "t",
+            "weather_seed": "1", "sessions": [{"kind": "qualifying"}, {"kind": "race"}]}))
+        .unwrap()];
+        let entry = |v| serde_json::from_value::<Entry>(v).unwrap();
+        champ.entries = vec![
+            entry(
+                serde_json::json!({"id": "gt", "car_id": "c", "car_class": "gt3", "ai_level": 97,
+                "crew": [{"name": "A", "ai_level": 82}]}),
+            ),
+            entry(
+                serde_json::json!({"id": "p", "car_id": "c", "car_class": "lmp2", "ai_level": 97,
+                "crew": [{"name": "B", "ai_level": 82}]}),
+            ),
+        ];
+        let ruleset = pitbox_championship::ruleset::builtin_by_id("builtin-proto-european").unwrap();
+        assert!(!ruleset.qualifying_by_driver, "the class alone asks for it");
+        let detail = super::super::launch::LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "r1".into(),
+            entries: vec!["gt".into(), "p".into()],
+            sessions: vec![(SessionKind::Qualifying, 0), (SessionKind::Race, 1)],
+            in_round: true,
+        };
+        let sanctions = sanctions_of(&ruleset, &champ, &detail, None);
+        let q = sanctions.qualifying.expect("the qualifier is sent");
+        assert_eq!(q.drivers, vec![1, -1], "the GT3's Bronze teammate, nobody for the LMP2");
+        assert_eq!(q.index_by_session, vec![Some(0), None]);
     }
 
     #[test]
