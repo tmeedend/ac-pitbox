@@ -114,22 +114,6 @@ pub fn simulate_race(
 ) -> Vec<ResultLine> {
     let r = &champ.rounds[round];
     let laps = race_laps(champ, round, rank);
-    let kind = r.weekend(&champ.settings)[rank].kind;
-    let mut ran: Vec<&ResultLine> = results
-        .iter()
-        .filter(|l| l.round_id == r.id && l.session == rank)
-        .collect();
-    // Lines of zero laps tell nothing: such a race starts from its grid.
-    if ran.iter().all(|l| l.laps == 0) {
-        ran.clear();
-    }
-    ran.sort_by_key(|l| l.position);
-    let others: Vec<ResultLine> = results
-        .iter()
-        .filter(|l| !(l.round_id == r.id && l.session == rank))
-        .cloned()
-        .collect();
-
     let qualifying = qualifying_times(champ, results, round, rank);
     let best = qualifying.values().min().map_or(DEFAULT_LAP_MS, |ms| f64::from(*ms));
     let season = champ.settings.ai_level;
@@ -144,60 +128,19 @@ pub fn simulate_race(
         )
     };
 
-    // Where each car starts the drawn part: its laps and time so far, in order.
-    let start: Vec<(String, u32, u64, Option<u32>, u32)> = if ran.is_empty() {
-        grid_order(champ, &others, penalties, ruleset, round, rank)
-            .into_iter()
-            .map(|id| (id, 0, 0, None, 0))
-            .collect()
-    } else {
-        ran.iter()
-            .map(|l| (l.entry_id.clone(), l.laps, l.total_ms, l.best_lap_ms, l.laps_led))
-            .collect()
-    };
-
     let mut draw = Draw(mix(r.weather_seed ^ 0x5349_4D55_4C41_5445 ^ rank as u64), 0);
     let rate = retirement_rate(ruleset);
-    let mut out: Vec<ResultLine> = start
+    let mut out: Vec<ResultLine> = starting_lines(champ, ruleset, results, penalties, round, rank)
         .into_iter()
         .enumerate()
-        .map(|(slot, (id, done, total, best_lap, led))| {
-            let is_player = champ.entry(&id).is_some_and(|e| e.is_player);
-            let pace = best * RACE_PACE * (1.0 + gap_of(&id) + PACE_SPREAD * draw.normal());
-            let retire_draw = draw.unit();
-            let lap_draw = draw.unit();
-            let left = laps.saturating_sub(done);
-            let (covered, total, best_lap) = if is_player {
-                (done, total, best_lap)
-            } else {
-                let share = f64::from(left) / f64::from(laps);
-                let to = if retire_draw < rate * share {
-                    done + (lap_draw * f64::from(left)) as u32
-                } else {
-                    laps
-                };
-                let start_cost = if done == 0 {
-                    slot as f64 * GRID_SLOT_LAPS * pace
-                } else {
-                    0.0
-                };
-                let driven = f64::from(to - done) * pace + start_cost;
-                let own_best = (to > done).then_some((pace / RACE_PACE * 1.005) as u32);
-                (to, total + driven as u64, min_some(best_lap, own_best))
-            };
-            ResultLine {
-                round_id: r.id.clone(),
-                session: rank,
-                kind,
-                entry_id: id,
-                position: 0,
-                laps: covered,
-                best_lap_ms: best_lap,
-                total_ms: total,
-                dnf: covered * 10 < laps * CLASSIFIED_TENTHS,
-                laps_led: led,
-                lap_ends_ms: Vec::new(),
+        .map(|(slot, mut line)| {
+            let pace = best * RACE_PACE * (1.0 + gap_of(&line.entry_id) + PACE_SPREAD * draw.normal());
+            let (retire, at) = (draw.unit(), draw.unit());
+            if !champ.entry(&line.entry_id).is_some_and(|e| e.is_player) {
+                drive_on(&mut line, laps, slot, pace, rate, retire, at);
             }
+            line.dnf = line.laps * 10 < laps * CLASSIFIED_TENTHS;
+            line
         })
         .collect();
     // Further is better, then sooner; the full distance is the flag.
@@ -206,6 +149,68 @@ pub fn simulate_race(
         l.position = i as u32 + 1;
     }
     out
+}
+
+/// Where each car starts the drawn part, in order: the race's own lines when
+/// it stopped with laps run, else its grid with nothing run.
+fn starting_lines(
+    champ: &Championship,
+    ruleset: &Ruleset,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    round: usize,
+    rank: usize,
+) -> Vec<ResultLine> {
+    let r = &champ.rounds[round];
+    let this = |l: &ResultLine| l.round_id == r.id && l.session == rank;
+    let mut ran: Vec<ResultLine> = results.iter().filter(|l| this(l)).cloned().collect();
+    // Lines of zero laps tell nothing: such a race starts from its grid.
+    if ran.iter().any(|l| l.laps > 0) {
+        ran.sort_by_key(|l| l.position);
+        return ran;
+    }
+    let others: Vec<ResultLine> = results.iter().filter(|l| !this(l)).cloned().collect();
+    let kind = r.weekend(&champ.settings)[rank].kind;
+    grid_order(champ, &others, penalties, ruleset, round, rank)
+        .into_iter()
+        .map(|entry_id| ResultLine {
+            round_id: r.id.clone(),
+            session: rank,
+            kind,
+            entry_id,
+            position: 0,
+            laps: 0,
+            best_lap_ms: None,
+            total_ms: 0,
+            dnf: false,
+            laps_led: 0,
+            lap_ends_ms: Vec::new(),
+        })
+        .collect()
+}
+
+/// One AI car driven from where it stands to the flag, or to a retirement
+/// (`retire` under the rate for the share left) at a lap drawn by `at`. A
+/// car starting from the grid pays its slot.
+fn drive_on(line: &mut ResultLine, laps: u32, slot: usize, pace: f64, rate: f64, retire: f64, at: f64) {
+    let done = line.laps;
+    let left = laps.saturating_sub(done);
+    let to = if retire < rate * f64::from(left) / f64::from(laps) {
+        done + (at * f64::from(left)) as u32
+    } else {
+        laps
+    };
+    let start_cost = if done == 0 {
+        slot as f64 * GRID_SLOT_LAPS * pace
+    } else {
+        0.0
+    };
+    line.total_ms += (f64::from(to - done) * pace + start_cost) as u64;
+    if to > done {
+        line.best_lap_ms = min_some(line.best_lap_ms, Some((pace / RACE_PACE * 1.005) as u32));
+    }
+    line.laps = to;
+    line.lap_ends_ms.clear();
 }
 
 fn min_some(a: Option<u32>, b: Option<u32>) -> Option<u32> {
