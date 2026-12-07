@@ -119,6 +119,8 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
                 });
         });
         if let Some(c) = closed.filter(|c| LaunchKind::is_recorded(&c.launch.kind)) {
+            // Content Manager stuck once its windows are closed (SESSION§2.7).
+            std::thread::spawn(crate::cmwatch::release_owned_after_session);
             bring_back(&app);
             if let Err(e) = app.emit("session://ended", SessionEnded { launch_id: c.launch.id }) {
                 log::warn!("results: session://ended not delivered ({e})");

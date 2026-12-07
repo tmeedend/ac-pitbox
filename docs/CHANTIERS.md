@@ -2387,7 +2387,15 @@ de reprendre. En cas d'écart, la spec fait foi.
          nouvelle demande (relevé le 2026-11-11 ; son code est censé la fermer,
          la cause n'est pas trouvée). Contourné : Pit Box demande la fermeture
          du CM qu'il a lui-même démarré, douze secondes après la fin du jeu
-         (SESSION§2.7, `cmwatch.rs`).
+         (SESSION§2.7, `cmwatch.rs`). **Même blocage après une course de
+         championnat** (relevé le 2026-12-07) : CM reste sur « Waiting for
+         extra windows to close… », sans plus aucune fenêtre une fois sa boîte
+         fermée par l'utilisateur, et le lancement suivant se perd (les
+         lancements de la soirée allaient par deux, à une minute d'écart).
+         Contourné : après une session de l'utilisateur, le CM de Pit Box qui
+         ne montre plus aucune fenêtre depuis douze secondes est arrêté. Reste
+         à voir en vrai qu'il n'est jamais arrêté pendant qu'on lit ses
+         résultats.
 
 - [ ] **Sessions au format `.cmpreset` — une seule vérification reste.**
       Livré (SESSION§3.6) : une session enregistrée est un preset Quick Drive

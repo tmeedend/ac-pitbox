@@ -274,19 +274,22 @@ le jeu. Après une journée piste, une course ou une session online, il peut
 garder sa boîte d'attente ouverte, même avec « Skip results » coché, et **ignore
 alors toute nouvelle demande** : la session suivante ne démarre pas.
 
-- **Seulement après une session de prise de vue** (GRILLE§7.1), où il n'y a
-  aucun résultat à lire. Après une session de l'utilisateur, Content Manager
-  garde son comportement : sa fenêtre de résultats suit son réglage « Skip
-  results », qu'aucun lancement ne peut demander de passer (RESULTAT§4.6).
 - **Seulement le Content Manager que Pit Box a lui-même démarré**, c'est-à-dire
   quand aucun ne tournait. Celui que l'utilisateur avait ouvert, ou qu'il a
   ouvert par le bouton « Ouvrir Content Manager » de Pit Box, n'est jamais
-  touché.
-- Le jeu fermé, ce Content Manager a **douze secondes** pour se fermer seul ;
-  au-delà, Pit Box lui demande de se fermer — l'équivalent de sa croix, jamais
-  un arrêt forcé. Pas s'il montre sa fenêtre principale : quelqu'un l'utilise.
-- Un Content Manager qui ne se ferme pas malgré la demande est laissé tel quel,
-  et le journal le dit.
+  touché ; ni celui qui montre sa fenêtre principale : quelqu'un l'utilise.
+- **Après une session de prise de vue** (GRILLE§7.1), où il n'y a aucun
+  résultat à lire : le jeu fermé, ce Content Manager a **douze secondes** pour
+  se fermer seul ; au-delà, Pit Box lui demande de se fermer — l'équivalent de
+  sa croix. Un Content Manager qui ne se ferme pas malgré la demande est laissé
+  tel quel, et le journal le dit.
+- **Après une session de l'utilisateur** (session, championnat, online) : ses
+  fenêtres — résultats, boîte d'attente — sont à l'utilisateur, et suivent son
+  réglage « Skip results » (RESULTAT§4.6) ; Pit Box n'en ferme aucune. Mais
+  une fois qu'il n'en montre plus aucune pendant **douze secondes** et qu'il
+  tourne encore, plus personne ne peut l'atteindre et il avalerait le
+  lancement suivant : Pit Box l'arrête. La surveillance dure trente minutes
+  après la fin du jeu, et cesse dès qu'une nouvelle session démarre.
 
 ## 3. Écran de réglages
 

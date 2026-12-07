@@ -7,14 +7,17 @@
 //! new request — the next session simply never starts. Measured on
 //! 2026-11-11 (`docs/csp-shot-research.md`).
 //!
-//! The remedy is limited to what is Pit Box's own: the sessions where there is
-//! nothing to read (the in-game thumbnails, GRILLE§7.1), and a Content Manager
-//! that was **not running** when Pit Box started it. That one is asked to
-//! close — a window message, the cross of its window, never a kill — once the
-//! game has gone and it has had its usual time to close by itself. A Content
-//! Manager the user had open, or opened from Pit Box's own "Open Content
-//! Manager" button, is never touched; nor is one whose main window shows,
-//! which means someone is using it.
+//! The remedy is limited to a Content Manager that was **not running** when
+//! Pit Box started it. After a session where there is nothing to read (the
+//! in-game thumbnails, GRILLE§7.1), it is asked to close — a window message,
+//! the cross of its window — once the game has gone and it has had its usual
+//! time to close by itself. After a session of the user its windows (results,
+//! waiting box) are the user's to close; once none is left and it still runs,
+//! nobody can reach it any more and it would swallow the next launch: it is
+//! ended (measured 2026-12-07: still running, windowless, minutes after the
+//! user closed its box). A Content Manager the user had open, or opened from
+//! Pit Box's own "Open Content Manager" button, is never touched; nor is one
+//! whose main window shows, which means someone is using it.
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -28,6 +31,9 @@ static OWNED: Mutex<Option<u32>> = Mutex::new(None);
 pub const SETTLE: Duration = Duration::from_secs(12);
 /// How long it gets to obey the close request.
 const CLOSE_WAIT: Duration = Duration::from_secs(10);
+/// How long Pit Box keeps an eye on it after a session of the user: as long
+/// as its results may reasonably stay open (CM's own keep-alive is 30 min).
+const WATCH_FOR: Duration = Duration::from_secs(30 * 60);
 
 /// The running processes of this Content Manager executable.
 fn running(cm: &Path) -> Vec<u32> {
@@ -113,6 +119,60 @@ pub fn release_owned() {
     }
     log::warn!("cmwatch: Content Manager {pid} still running after the close request, left alone");
     forget(pid);
+}
+
+/// Once the game of a session of the user has gone (SESSION§2.7): leaves Pit
+/// Box's own Content Manager its windows for as long as one shows, and ends it
+/// once it has run windowless for `SETTLE` — it then waits for nothing the
+/// user can see, and would ignore the next launch. Blocking: run off the
+/// window thread.
+pub fn release_owned_after_session() {
+    let Some(pid) = *OWNED.lock().unwrap_or_else(|e| e.into_inner()) else {
+        return;
+    };
+    let until = Instant::now() + WATCH_FOR;
+    let mut windowless_since = None;
+    while Instant::now() < until {
+        std::thread::sleep(Duration::from_secs(1));
+        if *OWNED.lock().unwrap_or_else(|e| e.into_inner()) != Some(pid) {
+            return; // Released elsewhere, or a new session started its own.
+        }
+        if !alive(pid) {
+            forget(pid);
+            return;
+        }
+        if crate::launch::game_running() {
+            return; // A new session: its own end watches it again.
+        }
+        let now = Instant::now();
+        windowless_since = windowless_from(windowless_since, has_windows(pid), now);
+        if windowless_since.is_some_and(|since| now - since >= SETTLE) {
+            if end(pid) {
+                log::info!("cmwatch: Content Manager {pid} left windowless after the session, ended");
+            } else {
+                log::warn!("cmwatch: Content Manager {pid} left windowless after the session, not ended");
+            }
+            forget(pid);
+            return;
+        }
+    }
+    forget(pid);
+}
+
+/// Since when Content Manager has shown no window: reset by any window.
+fn windowless_from(since: Option<Instant>, has_windows: bool, now: Instant) -> Option<Instant> {
+    if has_windows {
+        None
+    } else {
+        Some(since.unwrap_or(now))
+    }
+}
+
+fn end(pid: u32) -> bool {
+    let mut sys = sysinfo::System::new();
+    let pid = sysinfo::Pid::from_u32(pid);
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
+    sys.process(pid).is_some_and(|p| p.kill())
 }
 
 fn forget(pid: u32) {
@@ -201,9 +261,20 @@ fn close_windows(pid: u32) -> CloseOutcome {
     CloseOutcome::Asked(own.len())
 }
 
+#[cfg(windows)]
+fn has_windows(pid: u32) -> bool {
+    !visible_windows(pid).is_empty()
+}
+
 #[cfg(not(windows))]
 fn close_windows(_pid: u32) -> CloseOutcome {
     CloseOutcome::Nothing
+}
+
+/// Never ended where windows cannot be listed.
+#[cfg(not(windows))]
+fn has_windows(_pid: u32) -> bool {
+    true
 }
 
 #[cfg(test)]
@@ -221,6 +292,31 @@ mod tests {
             owned_after_spawn(Some(7), true, 42),
             Some(7),
             "a second request to our own instance keeps it ours"
+        );
+    }
+
+    // Rule (SESSION§2.7): after a session of the user, Content Manager is ended
+    // only once it has shown no window for the whole delay; any window — its
+    // results, its box, its main window — starts the count again.
+    #[test]
+    fn content_manager_is_windowless_only_without_a_window_since() {
+        let t0 = Instant::now();
+        let t1 = t0 + Duration::from_secs(5);
+        assert_eq!(windowless_from(None, true, t0), None, "a window: not windowless");
+        assert_eq!(
+            windowless_from(None, false, t0),
+            Some(t0),
+            "no window: counting from now"
+        );
+        assert_eq!(
+            windowless_from(Some(t0), false, t1),
+            Some(t0),
+            "still none: the count goes on"
+        );
+        assert_eq!(
+            windowless_from(Some(t0), true, t1),
+            None,
+            "a window again: the count starts over"
         );
     }
 
