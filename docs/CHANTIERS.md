@@ -169,13 +169,18 @@ de reprendre. En cas d'écart, la spec fait foi.
       partagée du sprint.
       Prototypes d'endurance (2026-12-07) : spécifiés (DISC§12), faits dans
       `data/prototypes.json` (pas encore chargé) — trois règlements actuels et
-      onze saisons Groupe C. **Le Groupe C n'est sourcé qu'à moitié** : les
-      pages lues n'ont souvent livré qu'un résumé, et chaque saison dit ce
-      qui est lu mot pour mot (`verified`) et ce qui reste à confirmer
-      (`to_verify`) ; l'allocation de carburant n'est connue que de 1982 à
-      1985, et l'écart 510 L / 530 L pour 1 000 km en 1985 reste à trancher.
-      Manquent aussi, pour les actuels : les temps de conduite du championnat
-      du monde, qui qualifie en LMP2 et GTD au nord-américain.
+      onze saisons Groupe C. Lot 1 (sources) fait : chaque saison dit d'où
+      viennent ses faits, lus dans les pages Wikipédia anglaises et
+      allemandes (saisons et 24 h du Mans), les règlements officiels n'étant
+      pas joignables. Ce que la lecture a corrigé : pas de points de bonus
+      pour une C2 (le « 22-17-14… » de 1989 n'était dans aucun texte), la
+      C2 a sa coupe, classée à part ; 510 L pour 1 000 km en 1985 (la même
+      baisse de 15 % qu'au Mans) ; plus de formule de consommation dès 1989.
+      **Introuvable**, et donc non arbitré : l'allocation pour 1 000 km de
+      1986 à 1988 (seules les 24 h ont la leur) ; les temps de conduite des
+      trois actuels sauf le minimum de 40 min de la série européenne ; qui
+      qualifie en LMP2 et GTD au nord-américain. Déduit sans être écrit : les
+      2 550 L de la C1 au Mans en 1987 et 1988, les 1 650 L de la C2 en 1987.
       **À ne pas oublier : la Superpole des 24 h** (DISC§11.3) — les 20
       premiers, une voiture à la fois, un tour lancé, 3-2-1 points. AC ne
       court pas une voiture à la fois : solution à étudier dans un lot à

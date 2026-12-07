@@ -614,9 +614,9 @@ règlement comme Grand Prix**, parce qu'AC en livre des voitures.
 
 **Chaque classe est classée à part, sans classement général** pour les trois
 règlements actuels : points, pole et meilleur tour se jugent dans la classe
-(§4.4). **Le Groupe C classe au général**, avec les points de bonus d'une C2
-qui finit dans les dix premiers quand la saison en donne, et un classement
-C2 à part dès qu'elle en a un (§12.2).
+(§4.4). **Le Groupe C classe au général**, comme à l'époque ; la C2 a aussi
+son classement, au même barème, les saisons où elle avait sa coupe
+(1985–1989, 1992), et la C1 n'en a jamais (§12.2).
 
 **Les catégories de pilote sont celles de la FIA** : Platine, Or, Argent,
 Bronze. Une classe peut exiger une catégorie dans l'équipage (un Bronze en
@@ -646,7 +646,7 @@ Groupe C ; les prototypes actuels, les LMP2 et les LMP3 viennent de mods.
 | Course au temps | tous | réglage Pit Box : la course se court en tours, comme en GT (§11.1) |
 | Allocation de carburant pour la course | Groupe C | app Pit Box (§12.3) |
 | Nombre de ravitaillements limité | Groupe C 1982, 1983 | app Pit Box (§12.3) |
-| Points de bonus d'une C2 au général, barème C2 à part | Groupe C, selon la saison | réglage Pit Box (§12.2) |
+| Coupe de la C2, classée à part | Groupe C, selon la saison | réglage Pit Box (§12.2), au barème du général |
 | Barème selon la longueur de la course | Groupe C 1988 | réglage Pit Box (§4.5) |
 | Qualification éliminatoire (Hyperpole) et ses pilotes imposés | championnat du monde | hors v1 : une seule qualification |
 | Points de la coupe des courses d'endurance (à des heures fixes de la course) | nord-américain | ignoré : un championnat à part |
@@ -674,16 +674,19 @@ sont arbitrés comme ailleurs (§6).
   joueur elle revient à ce pilote — le joueur s'il l'est, sinon un
   coéquipier IA simulé ou roulé. Un équipage sans pilote de cette catégorie
   qualifie avec son pilote le moins bien classé, et la validation le dit.
-- **Les points de bonus par classe au général** (Groupe C) : une voiture
-  d'une classe désignée reçoit, en plus de ses points au général, un bonus
-  fixe quand elle finit dans les N premiers du général. Une saison peut aussi
-  donner à cette classe son propre classement, avec son propre barème.
+- **Un classement pour certaines classes seulement** : un règlement qui a
+  un classement général peut ne classer à part que les classes qu'il nomme
+  (Groupe C : la C2 de la coupe, pas la C1). Sans cette liste, chaque classe
+  a le sien, comme aujourd'hui.
 
 ### 12.3 L'allocation de carburant
 
 Le Groupe C limite la consommation plutôt que la cylindrée : chaque voiture
 dispose d'une quantité d'essence pour toute la course, fixée par la saison et
-la classe (pour 1 000 km, et à part pour les 24 h). **L'app Pit Box compte
+la classe (pour 1 000 km, et à part pour les 24 h). Le championnat
+l'abandonne en 1989 ; les moteurs atmosphériques de 3,5 litres n'y ont jamais
+été tenus, et aux 24 h de 1991 seules les voitures d'avant 1991 le sont.
+**L'app Pit Box compte
 l'essence ajoutée à chaque arrêt et refuse tout ajout au-delà de
 l'allocation**, sans pénalité, comme en réalité où l'équipe n'avait plus
 d'essence à mettre : une voiture à sec s'arrête en piste. L'essence du
@@ -704,8 +707,8 @@ départ compte dans l'allocation.
   moins un). Un ravitaillement au-delà est refusé comme un ajout au-delà de
   l'allocation.
 
-Une saison dont l'allocation n'est pas sourcée ne l'arbitre pas, et la fiche
-le dit.
+Une course dont l'allocation n'est pas sourcée ne l'arbitre pas, et la
+fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.
 
 ## 13. Hors v1
 
