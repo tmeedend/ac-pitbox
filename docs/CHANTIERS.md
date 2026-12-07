@@ -168,8 +168,22 @@ de reprendre. En cas d'écart, la spec fait foi.
       règlement par ère ; la catégorie Pro-Am des 24 h ; la fenêtre d'arrêt
       partagée du sprint.
       Prototypes d'endurance (2026-12-07) : spécifiés (DISC§12), faits dans
-      `data/prototypes.json` (pas encore chargé) — trois règlements actuels et
-      onze saisons Groupe C. Lot 1 (sources) fait : chaque saison dit d'où
+      `data/prototypes.json` — trois règlements actuels et onze saisons
+      Groupe C —, et implémentés : lot 2 (règlements chargés, grille par
+      classe, barème de qualification, classement de certaines classes,
+      fiche avec le Groupe C replié), lot 3 (qualifieur imposé par la
+      classe, envoyé à l'app par voiture), lot 4 (allocation de carburant
+      tenue par l'app : départ compris, ravitaillements comptés en 1982-1983,
+      IA tenues par `physics.overrideAIRequestedFuel`, épreuve « 24 h »
+      ajoutée aux saisons qui ont une allocation pour elle), lot 5
+      (validation de la catégorie exigée, connecteur). **Restent** : l'essai
+      en jeu — surtout l'allocation : `overrideAIRequestedFuel` dit
+      « combien l'IA demande », l'app y passe un niveau visé (essence à bord
+      plus le reste), l'essence retirée à la sortie du stand rattrapant
+      l'autre lecture ; le barème de qualification et la table de carburant
+      ne s'éditent pas encore dans un règlement à soi ; une course au temps
+      ne tient pas l'allocation par km (les manches de championnat se
+      courent en tours). Lot 1 (sources) fait : chaque saison dit d'où
       viennent ses faits, lus dans les pages Wikipédia anglaises et
       allemandes (saisons et 24 h du Mans), les règlements officiels n'étant
       pas joignables. Ce que la lecture a corrigé : pas de points de bonus
