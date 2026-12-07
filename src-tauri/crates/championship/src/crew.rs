@@ -62,9 +62,16 @@ pub fn imposed_driver(ruleset: &Ruleset, entry: &Entry, season: u32) -> Option<u
 }
 
 /// Who drives `entry` in the round's qualifying of index `index`: the
-/// driver its class imposes, else the one of that rank (`driver_in`).
+/// driver its class imposes, else the one of that rank (`driver_in`) under
+/// qualifying by driver, else its own.
 pub fn qualifying_driver(ruleset: &Ruleset, entry: &Entry, index: usize, season: u32) -> usize {
-    imposed_driver(ruleset, entry, season).unwrap_or_else(|| driver_in(entry, index))
+    imposed_driver(ruleset, entry, season).unwrap_or_else(|| {
+        if ruleset.qualifying_by_driver {
+            driver_in(entry, index)
+        } else {
+            0
+        }
+    })
 }
 
 /// Whether some class of the ruleset imposes its qualifier (DISC§12.2).
@@ -242,11 +249,11 @@ mod tests {
             ]
         };
         let mut own = session(0);
-        simulate_teammate(&mut own, &champ, &Ruleset::default(), &round, 0);
+        simulate_teammate(&mut own, &champ, &by_driver(), &round, 0);
         assert_eq!(own[0].best_lap_ms, Some(200_000), "the player's own session");
 
         let mut second = session(1);
-        simulate_teammate(&mut second, &champ, &Ruleset::default(), &round, 1);
+        simulate_teammate(&mut second, &champ, &by_driver(), &round, 1);
         assert_eq!(second[0].best_lap_ms, Some(120_000), "86 is nearest to 84, not 80");
         assert_eq!(
             second.iter().map(|l| l.position).collect::<Vec<_>>(),
@@ -255,13 +262,21 @@ mod tests {
         );
 
         let mut third = session(2);
-        simulate_teammate(&mut third, &champ, &Ruleset::default(), &round, 2);
+        simulate_teammate(&mut third, &champ, &by_driver(), &round, 2);
         assert_eq!(third[0].best_lap_ms, Some(200_000), "a human teammate drives");
 
         round.teammate_qualifying = Some(TeammateQualifying::Driven);
         let mut driven = session(1);
-        simulate_teammate(&mut driven, &champ, &Ruleset::default(), &round, 1);
+        simulate_teammate(&mut driven, &champ, &by_driver(), &round, 1);
         assert_eq!(driven[0].best_lap_ms, Some(200_000), "driven on autopilot");
+    }
+
+    /// The ruleset these simulations run under: qualifying by driver.
+    fn by_driver() -> Ruleset {
+        Ruleset {
+            qualifying_by_driver: true,
+            ..Ruleset::default()
+        }
     }
 
     /// DISC§12.2: a class that imposes its qualifier gives the session to
@@ -294,6 +309,10 @@ mod tests {
         let mut lmp2 = crewed("p", false, Some(97), &[(Some(82), false)]);
         lmp2.car_class = Some("lmp2".into());
         assert_eq!(imposed_driver(&ruleset, &lmp2, 90), None, "LMP2 imposes nobody");
-        assert_eq!(qualifying_driver(&ruleset, &lmp2, 0, 90), 0, "the driver of the rank");
+        assert_eq!(
+            qualifying_driver(&ruleset, &lmp2, 1, 90),
+            0,
+            "its own driver, not the second's"
+        );
     }
 }

@@ -191,10 +191,13 @@ fn sanctions_of(
         sanctions.qualifying = Some(ByDriver {
             drivers: by_car
                 .iter()
-                .map(|e| {
-                    e.and_then(|e| pitbox_championship::crew::imposed_driver(ruleset, e, season))
-                        .map_or(-1, |d| d as i32)
-                })
+                .map(
+                    |e| match e.and_then(|e| pitbox_championship::crew::imposed_driver(ruleset, e, season)) {
+                        Some(d) => d as i32,
+                        None if ruleset.qualifying_by_driver => -1,
+                        None => 0,
+                    },
+                )
                 .collect(),
             index_by_session: detail
                 .sessions
@@ -588,7 +591,11 @@ mod tests {
         };
         let sanctions = sanctions_of(&ruleset, &champ, &detail, None);
         let q = sanctions.qualifying.expect("the qualifier is sent");
-        assert_eq!(q.drivers, vec![1, -1], "the GT3's Bronze teammate, nobody for the LMP2");
+        assert_eq!(
+            q.drivers,
+            vec![1, 0],
+            "the GT3's Bronze teammate, the LMP2's own driver"
+        );
         assert_eq!(q.index_by_session, vec![Some(0), None]);
     }
 

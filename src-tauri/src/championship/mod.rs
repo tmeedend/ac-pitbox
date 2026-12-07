@@ -431,16 +431,16 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let lines: Vec<ResultLine> = results.iter().map(|s| s.line.clone()).collect();
     let lib = AppLibrary::new(conn, places.cfg);
     // Each entry in its class: a class's requirements hold for a deduced one.
-    let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
+    let deduced_classes = classes::deduced(conn, &champ, &ruleset);
+    let classed = classes::classed(&champ, &deduced_classes);
     let mut issues = validate(&classed, &lib, &ruleset, &lines);
     let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
     issues.extend(weather);
     if let Some(ac) = places.cfg.ac_install_path.as_deref() {
         issues.extend(referee::csp_issue(ac, referee::app_needed(&ruleset, &champ)));
     }
-    let deduced_classes = classes::deduced(conn, &champ, &ruleset);
     let table = standings(
-        &classes::classed(&champ, &deduced_classes),
+        &classed,
         &lines,
         &penalties,
         &ruleset,

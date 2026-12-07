@@ -493,8 +493,9 @@ end
 -- the fuel it has plus what is left, nothing once the refuels are spent.
 local function holdAI(i, a, fuel)
   if i == 0 or not canAct or not physics.overrideAIRequestedFuel then return end
+  -- 0 once spent: nothing to ask, whether the value is an amount or a level.
   local spent = a.left <= REFUEL_L or (a.refuels and a.refuels <= 0)
-  physics.overrideAIRequestedFuel(i, spent and fuel or fuel + a.left)
+  physics.overrideAIRequestedFuel(i, spent and 0 or fuel + a.left)
 end
 
 local function tellFuel(car, a)
@@ -544,7 +545,7 @@ end
 -- of that rank in each crew drives — an AI at its level; in the player's car
 -- the player, under a human teammate's name, or an AI teammate on autopilot,
 -- or nobody when its time is simulated (Pit Box sets it on the way back).
--- A class may impose its qualifier (DISC§12.2): `drivers` names it by car,
+-- A class may impose its qualifier (DISC§12.2): `drivers` names each car's,
 -- 0-based, -1 when the rank decides. Every other session starts with each
 -- car's own driver.
 local function seatForSession(i, car, s)

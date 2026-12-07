@@ -312,10 +312,13 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        let (setup, detail) = launch::build_setup(&champ, &results, &penalties, &ruleset, round, first, base, &|id| {
-            let ac = cfg.ac_install_path.as_deref()?;
-            crate::weather::plans::find_plan(&config_dir, ac, id)
-        })?;
+        // Each entry in its class: the grid by class groups deduced ones too.
+        let classed = championship::classes::classed(&champ, &championship::classes::deduced(conn, &champ, &ruleset));
+        let (setup, detail) =
+            launch::build_setup(&classed, &results, &penalties, &ruleset, round, first, base, &|id| {
+                let ac = cfg.ac_install_path.as_deref()?;
+                crate::weather::plans::find_plan(&config_dir, ac, id)
+            })?;
         if champ.state == ChampionshipState::Draft {
             crate::overlay::set_championship_state(conn, &champ.id, ChampionshipState::Active, &championship::now())
                 .map_err(db_err)?;

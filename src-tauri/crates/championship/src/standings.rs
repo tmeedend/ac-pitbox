@@ -220,7 +220,7 @@ fn score_session(
     races: usize,
 ) {
     // DISC§12.2: a full scale scores every place of the qualifying.
-    if kind.is_qualifying() && !ruleset.qualifying_scale.is_empty() {
+    if kind.is_qualifying() && !ruleset.qualifying_scale.is_empty() && !ruleset.qualifying_by_driver {
         for c in cars.iter_mut().filter(|c| !c.disqualified) {
             let place = c
                 .position

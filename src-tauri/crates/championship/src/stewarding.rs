@@ -225,8 +225,9 @@ pub struct ByDriver {
     /// By the game's session index; `None`: not a qualifying.
     pub index_by_session: Vec<Option<usize>>,
     pub teammate: crate::crew::TeammateQualifying,
-    /// By car, the driver its class imposes in every qualifying (DISC§12.2),
-    /// 0 its own; -1 when it imposes nobody, the driver of the rank then.
+    /// By car, the driver of every qualifying: the one its class imposes
+    /// (DISC§12.2), its own (0) outside qualifying by driver; -1: the driver
+    /// of the rank.
     #[serde(default)]
     pub drivers: Vec<i32>,
 }
