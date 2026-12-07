@@ -350,9 +350,24 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
         })
         .collect();
     let has_fuel = fuel.iter().any(|f| f.per_1000_km.is_some() || f.per_24h.is_some());
+    // The 24 h allocation holds in a round of 24 h (DISC§12.3): a season
+    // that has one gets the event, at its own scale, for a round to run it.
+    let mut events = s.events;
+    if fuel.iter().any(|f| f.per_24h.is_some()) && !events.iter().any(|e| e.race_minutes == Some(24 * 60)) {
+        events.push(crate::ruleset::EventScale {
+            id: "24h".into(),
+            name: None,
+            race_minutes: Some(24 * 60),
+            race_km: None,
+            points: Vec::new(),
+            intermediate: Vec::new(),
+            mandatory_stop: None,
+            params: Default::default(),
+        });
+    }
     Ruleset {
         points: s.points,
-        events: s.events,
+        events,
         retained: s
             .dropped
             .map_or(Retained::All, |d| Retained::Best { n: d.best, of: s.races }),
@@ -615,6 +630,11 @@ mod tests {
             "the C2 cup"
         );
         assert!(!y(1990).judged.fuel_allocation, "no fuel formula from 1989");
+        assert!(
+            y(1986).event(Some("24h")).is_some_and(|e| e.points.is_empty()),
+            "a 24 h to run its allocation, at the season's scale"
+        );
+        assert!(y(1990).events.is_empty(), "no allocation, no event added");
         assert_eq!(y(1990).points, [9.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
         assert_eq!(
             y(1988).event(Some("24h")).unwrap().points[0],

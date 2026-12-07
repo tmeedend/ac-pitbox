@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::format::SessionKind;
 use crate::model::PenaltyKind;
-use crate::ruleset::Judged;
+use crate::ruleset::{EventScale, Judged, Ruleset};
 
 /// What a drive-through not served costs, added to the race time.
 pub const DRIVE_THROUGH_SECONDS: u32 = 20;
@@ -145,7 +145,7 @@ impl Default for StopSanctions {
 const STOP_TOLERANCE_MS: u64 = 1000;
 
 /// What the app enforces, with the season's numbers.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
@@ -175,6 +175,45 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub qualifying: Option<ByDriver>,
+    /// Each car's fuel by its index in the game (DISC§12.3); `None` in the
+    /// list: a car not held to one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuel: Option<Vec<Option<CarFuel>>>,
+}
+
+/// One car's fuel for the race played (DISC§12.3), as the app holds it: a
+/// whole amount (a 24 h, brought to its share played), or an amount by km
+/// that the app brings to the race's distance, which it alone knows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CarFuel {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub litres: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_km: Option<f64>,
+    /// Refuels at most by km of race: rounded to the nearest, at least one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refuels_per_km: Option<f64>,
+}
+
+impl CarFuel {
+    /// The fuel of class `class` in a race of `event`: the 24 h allocation
+    /// in a race of 24 h, at the share `played` of it (unknown: nothing
+    /// held), else the one for 1000 km. `None`: nothing known to hold.
+    pub fn of(ruleset: &Ruleset, class: Option<&str>, event: Option<&EventScale>, played: Option<f64>) -> Option<Self> {
+        let f = ruleset.fuel.iter().find(|f| Some(f.class.as_str()) == class)?;
+        if event.is_some_and(|e| e.race_minutes.is_some_and(|m| m >= 24 * 60)) {
+            return Some(Self {
+                litres: Some(f64::from(f.per_24h?) * played?),
+                per_km: None,
+                refuels_per_km: None,
+            });
+        }
+        Some(Self {
+            litres: None,
+            per_km: Some(f64::from(f.per_1000_km?) / 1000.0),
+            refuels_per_km: f.max_refuels_per_1000_km.map(|n| f64::from(n) / 1000.0),
+        })
+    }
 }
 
 /// Qualifying by driver (DISC§11.3), as the app applies it: which of the
@@ -298,6 +337,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         }),
         crews: Vec::new(),
         qualifying: None,
+        fuel: None,
     }
 }
 
@@ -752,6 +792,32 @@ fn first_drive_through_rule(events: &[Event], car: usize, session: usize) -> Rul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// DISC§12.3: the 24 h allocation at the share of it played, else the
+    /// one for 1000 km by km, with its refuels; a class without one, or a
+    /// 24 h of unknown length, holds nothing.
+    #[test]
+    fn a_car_is_held_to_its_class_allocation() {
+        let y = |year| crate::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
+        let s1983 = y(1983);
+        let km = CarFuel::of(&s1983, Some("c1"), None, None).expect("the 1000 km allocation");
+        assert_eq!(
+            (km.litres, km.per_km, km.refuels_per_km),
+            (None, Some(0.6), Some(0.005))
+        );
+        let le_mans = s1983.event(Some("24h"));
+        let quarter = CarFuel::of(&s1983, Some("c2"), le_mans, Some(0.25));
+        assert_eq!(quarter, None, "no C2 allocation for the 24 h in 1983");
+        let c1 = CarFuel::of(&s1983, Some("c1"), le_mans, Some(0.25)).unwrap();
+        assert_eq!(c1.litres, Some(650.0), "2600 L, a quarter of it");
+        assert_eq!(CarFuel::of(&s1983, Some("c1"), le_mans, None), None, "length unknown");
+        assert_eq!(
+            CarFuel::of(&y(1986), Some("c1"), None, None),
+            None,
+            "1986: the 24 h only"
+        );
+        assert_eq!(CarFuel::of(&s1983, None, None, None), None, "no class");
+    }
 
     fn all() -> Sanctions {
         sanctions(

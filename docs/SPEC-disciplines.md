@@ -699,15 +699,17 @@ d'essence à mettre : une voiture à sec s'arrête en piste. L'essence du
 départ compte dans l'allocation.
 
 - **L'allocation suit la course jouée** : la quantité pour 1 000 km se
-  ramène à la distance de la course (estimée, pour une course au temps, comme
-  au §6.1), puis à la fraction jouée, comme les fenêtres d'arrêt. Une course
-  de 24 h prend l'allocation des 24 h de la saison, ramenée de même à sa
-  part jouée.
+  ramène à la distance jouée (ses tours fois la longueur du circuit). Une
+  manche courue comme l'épreuve « 24 h » de la saison — ajoutée à toute
+  saison qui a une allocation pour les 24 h — prend celle-ci, ramenée à sa
+  part jouée comme les fenêtres d'arrêt (§6.1) ; sans estimation de la
+  durée de la course, elle n'est pas tenue.
 - **Le joueur voit l'allocation restante** à l'écran, comme le compteur que
   les équipes avaient dès 1984.
 - **Les IA y sont tenues aussi** : l'app leur fixe l'essence demandée à
-  chaque arrêt (`physics.overrideAIRequestedFuel`), jamais au-delà de ce qui
-  leur reste.
+  leur prochain arrêt (`physics.overrideAIRequestedFuel`), jamais au-delà de
+  ce qui leur reste, et retire comme au joueur ce qu'elles auraient pris
+  en trop.
 - **Le nombre de ravitaillements** : en 1982 et 1983, cinq au plus pour
   1 000 km, ramenés de même à la course jouée (arrondis au plus proche, au
   moins un). Un ravitaillement au-delà est refusé comme un ajout au-delà de

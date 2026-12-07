@@ -14,7 +14,7 @@ use std::sync::Mutex;
 use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource};
 use pitbox_championship::ruleset::{Judged, Ruleset};
-use pitbox_championship::stewarding::{self, ByDriver, Event, Fact, Sanctions, Seat};
+use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -121,6 +121,8 @@ pub fn before_launch(
     if !app_needed(&ruleset, &champ) {
         return;
     }
+    // Each entry in its class: the qualifier and the fuel depend on it.
+    let champ = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
     let Some(docs) = crate::media::documents_ac_dir() else {
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
         return;
@@ -141,8 +143,9 @@ pub fn before_launch(
 /// The sanctions of a launch, with what depends on its round, cars and
 /// sessions: the event's rules at the race's length (DISC§4.5, DISC§6.1),
 /// the category the stop minimum holds for, the crews (CHAMP§7.4), the
-/// qualifying by driver (DISC§11.3) and the qualifier a class imposes
-/// (DISC§12.2).
+/// qualifying by driver (DISC§11.3), the qualifier a class imposes
+/// (DISC§12.2) and each car's fuel (DISC§12.3). `champ`: its entries in
+/// their class.
 fn sanctions_of(
     ruleset: &Ruleset,
     champ: &Championship,
@@ -153,10 +156,13 @@ fn sanctions_of(
     let event = round.and_then(|r| r.event.as_deref());
     let judged = ruleset.judged_for(event);
     let mut sanctions = stewarding::sanctions(&judged, ruleset.season);
-    if let (Some(real), Some(written)) = (race_minutes, ruleset.reference_minutes(event)) {
-        if real > 0.0 && written > 0 {
-            sanctions.fit(f64::from(real) / f64::from(written));
-        }
+    // The share of the written race that is played.
+    let played = match (race_minutes, ruleset.reference_minutes(event)) {
+        (Some(real), Some(written)) if real > 0.0 && written > 0 => Some(f64::from(real) / f64::from(written)),
+        _ => None,
+    };
+    if let Some(share) = played {
+        sanctions.fit(share);
     }
     let by_car: Vec<Option<&Entry>> = detail
         .entries
@@ -169,6 +175,14 @@ fn sanctions_of(
     ) {
         let categories: Vec<Option<&str>> = by_car.iter().map(|e| (*e)?.category.as_deref()).collect();
         stop.only_for(only, &categories);
+    }
+    if judged.fuel_allocation {
+        let scale = ruleset.event(event);
+        let fuel: Vec<_> = by_car
+            .iter()
+            .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played))
+            .collect();
+        sanctions.fuel = fuel.iter().any(Option::is_some).then_some(fuel);
     }
     sanctions.crews = crews_of(&by_car);
     let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
@@ -576,6 +590,40 @@ mod tests {
         let q = sanctions.qualifying.expect("the qualifier is sent");
         assert_eq!(q.drivers, vec![1, -1], "the GT3's Bronze teammate, nobody for the LMP2");
         assert_eq!(q.index_by_session, vec![Some(0), None]);
+    }
+
+    /// DISC§12.3: each car is sent its class's allocation, nothing for a
+    /// class without one; nothing at all where no car has one.
+    #[test]
+    fn the_app_is_sent_each_cars_fuel() {
+        let base = crate::testutil::temp_dir("referee-fuel");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.rounds = vec![serde_json::from_value(serde_json::json!({"id": "r1", "track_id": "t",
+            "weather_seed": "1", "sessions": [{"kind": "race"}]}))
+        .unwrap()];
+        let entry = |id: &str, class: &str| {
+            serde_json::from_value::<Entry>(serde_json::json!({"id": id, "car_id": "c", "car_class": class})).unwrap()
+        };
+        champ.entries = vec![entry("a", "c1"), entry("b", "c2")];
+        let detail = super::super::launch::LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "r1".into(),
+            entries: vec!["a".into(), "b".into()],
+            sessions: vec![(SessionKind::Race, 0)],
+            in_round: true,
+        };
+        let y = |year| pitbox_championship::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
+        let fuel = sanctions_of(&y(1982), &champ, &detail, None)
+            .fuel
+            .expect("the C1 is held");
+        assert_eq!(fuel[0].as_ref().and_then(|f| f.per_km), Some(0.6));
+        assert_eq!(fuel[1], None, "no C2 in 1982");
+        assert_eq!(
+            sanctions_of(&y(1990), &champ, &detail, None).fuel,
+            None,
+            "no allocation from 1989"
+        );
     }
 
     #[test]
