@@ -22,6 +22,7 @@
     JUDGED_KEYS,
     type JudgedRule,
     UNJUDGED_KEYS,
+    FORMAT_DISCIPLINES,
     carClassName,
     eraTextKey,
     eventName,
@@ -96,7 +97,14 @@
     }
     return out;
   });
-  const cups = $derived(rulesets.filter((r) => r.builtin && r.discipline === "one_make_cup"));
+  /** The built-in formats, by discipline (DISC§10). */
+  const formats = $derived(
+    Object.entries(FORMAT_DISCIPLINES).map(([discipline, root]) => ({
+      discipline,
+      name: t(`${root}name`),
+      rulesets: rulesets.filter((r) => r.builtin && r.discipline === discipline),
+    })),
+  );
   const own = $derived(rulesets.filter((r) => !r.builtin));
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
   const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
@@ -203,9 +211,11 @@
             {#each e.seasons as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
           </optgroup>
         {/each}
-        <optgroup label={t("disciplines.oneMakeCup.name")}>
-          {#each cups as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
-        </optgroup>
+        {#each formats as f (f.discipline)}
+          <optgroup label={f.name}>
+            {#each f.rulesets as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
+          </optgroup>
+        {/each}
       </select>
     </label>
     {#snippet footer()}
@@ -254,18 +264,20 @@
             {/if}
           {/each}
         </div>
-        <div class="blk-h"><span class="blk-t">{t("disciplines.oneMakeCup.name")}</span></div>
-        <div class="blk-b">
-          {#each cups as r (r.id)}
-            <button
-              class="item"
-              class:on={r.id === selected}
-              class:used={r.id === c.ruleset_id}
-              type="button"
-              onclick={() => pick(r.id)}>{rulesetName(r)}</button
-            >
-          {/each}
-        </div>
+        {#each formats as f (f.discipline)}
+          <div class="blk-h"><span class="blk-t">{f.name}</span></div>
+          <div class="blk-b">
+            {#each f.rulesets as r (r.id)}
+              <button
+                class="item"
+                class:on={r.id === selected}
+                class:used={r.id === c.ruleset_id}
+                type="button"
+                onclick={() => pick(r.id)}>{rulesetName(r)}</button
+              >
+            {/each}
+          </div>
+        {/each}
         <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
         <div class="blk-b">
           <button class="item own add" type="button" onclick={openNew}>+ {t("championship.ruleset.new")}</button>

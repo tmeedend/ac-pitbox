@@ -157,24 +157,27 @@ export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
   grand_prix: "disciplines.grandPrix.season",
 };
 
-/** A ruleset's name on screen: a built-in season or cup format is named in
- * the player's language, a copy or the user's own keeps its name. */
+/** The disciplines cut by format rather than by season (DISC§10), with the
+ * root of their texts: `name`, `variant.<id>` and `sheet.<id>` under it. */
+export const FORMAT_DISCIPLINES: Record<string, string> = {
+  one_make_cup: "disciplines.oneMakeCup.",
+};
+
+/** A ruleset's name on screen: a built-in season or format is named in the
+ * player's language, a copy or the user's own keeps its name. */
 export function rulesetName(r: Ruleset): string {
-  if (r.builtin && r.discipline === "one_make_cup" && r.variant) return t(cupVariantKey(r.variant));
+  const root = r.builtin && r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
+  if (root && r.variant) return t(`${root}variant.${r.variant}`);
   const key = r.builtin && r.discipline ? DISCIPLINE_SEASON_KEYS[r.discipline] : undefined;
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
 
-/** The name of a cup format (DISC§10). */
-export function cupVariantKey(variant: string): string {
-  return `disciplines.oneMakeCup.variant.${variant}`;
-}
-
 /** The explanation of a built-in ruleset (DISC§2): a Grand Prix season's era,
- * its text under the era's first year, or a cup format's own. `null` for a
+ * its text under the era's first year, or a format's own. `null` for a
  * ruleset of no discipline. */
 export function eraTextKey(r: Ruleset): string | null {
-  if (r.discipline === "one_make_cup" && r.variant) return `disciplines.oneMakeCup.sheet.${r.variant}`;
+  const root = r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
+  if (root && r.variant) return `${root}sheet.${r.variant}`;
   if (r.discipline !== "grand_prix" || !r.era) return null;
   return `disciplines.grandPrix.era.y${r.era.slice(0, 4)}`;
 }
