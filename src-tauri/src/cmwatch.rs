@@ -139,11 +139,15 @@ fn main_window_shown(titles: &[String]) -> bool {
 }
 
 #[cfg(windows)]
-fn close_windows(pid: u32) -> CloseOutcome {
+use windows::Win32::Foundation::HWND;
+
+/// The visible windows of a process, with their titles.
+#[cfg(windows)]
+fn visible_windows(pid: u32) -> Vec<(HWND, String)> {
     use windows::core::BOOL;
-    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::Foundation::LPARAM;
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE,
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
     };
 
     unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -157,7 +161,7 @@ fn close_windows(pid: u32) -> CloseOutcome {
     // SAFETY: the callback only pushes into the vector, which outlives the call.
     if let Err(e) = unsafe { EnumWindows(Some(collect), LPARAM(&mut all as *mut Vec<HWND> as isize)) } {
         log::warn!("cmwatch: windows not listed ({e})");
-        return CloseOutcome::Nothing;
+        return Vec::new();
     }
     let mut own: Vec<(HWND, String)> = Vec::new();
     for hwnd in all {
@@ -171,6 +175,15 @@ fn close_windows(pid: u32) -> CloseOutcome {
         let len = unsafe { GetWindowTextW(hwnd, &mut buf) };
         own.push((hwnd, String::from_utf16_lossy(&buf[..len.max(0) as usize])));
     }
+    own
+}
+
+#[cfg(windows)]
+fn close_windows(pid: u32) -> CloseOutcome {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+
+    let own = visible_windows(pid);
     let titles: Vec<String> = own.iter().map(|(_, t)| t.clone()).collect();
     if main_window_shown(&titles) {
         return CloseOutcome::InUse;
