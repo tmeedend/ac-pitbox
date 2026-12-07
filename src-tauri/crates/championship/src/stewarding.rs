@@ -762,6 +762,7 @@ mod tests {
                 mandatory_stop: false,
                 params: Default::default(),
                 driving_times: false,
+                fuel_allocation: false,
             },
             Some(2024),
         )

@@ -1,7 +1,8 @@
 //! The disciplines and their built-in rulesets (DISC§1), read from the
 //! embedded data (`data/*.json`, sources at its head): Grand Prix, one per
 //! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
-//! per championship format (DISC§11).
+//! per championship format (DISC§11); endurance prototypes, one per current
+//! championship and one per Group C season (DISC§12).
 
 use std::sync::OnceLock;
 
@@ -12,10 +13,14 @@ use crate::ruleset::{Half, Judged, Recommended, Retained, Ruleset, TeamScoring, 
 pub const GRAND_PRIX: &str = "grand_prix";
 pub const ONE_MAKE_CUP: &str = "one_make_cup";
 pub const GT: &str = "gt";
+pub const PROTOTYPES: &str = "prototypes";
+/// The variant of a Group C season, beside the current formats' ids.
+pub const GROUP_C: &str = "group_c";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
 const GT_DATA: &str = include_str!("../data/gt.json");
+const PROTOTYPES_DATA: &str = include_str!("../data/prototypes.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -223,8 +228,173 @@ fn gt_ruleset(f: GtFormat, data: &GtData) -> Ruleset {
     }
 }
 
+/// One current endurance prototype championship (DISC§12).
+#[derive(Deserialize)]
+struct ProtoFormat {
+    id: String,
+    car_classes: Vec<crate::classes::CarClass>,
+    overall_classification: bool,
+    points: Vec<f64>,
+    #[serde(default)]
+    qualifying_points: u32,
+    #[serde(default)]
+    qualifying_scale: Vec<f64>,
+    crew: crate::ruleset::CrewSize,
+    #[serde(default)]
+    events: Vec<crate::ruleset::EventScale>,
+    recommended: Recommended,
+    judged: Judged,
+    unjudged: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct FuelOfClass {
+    #[serde(default)]
+    per_1000_km: Option<u32>,
+    #[serde(default)]
+    per_24h: Option<u32>,
+    #[serde(default)]
+    max_refuels_per_1000_km: Option<u32>,
+}
+
+/// One Group C season (DISC§12): its classes are some of the data's.
+#[derive(Deserialize)]
+struct GroupCSeason {
+    year: u16,
+    race_km: u32,
+    races: u32,
+    points: Vec<f64>,
+    #[serde(default)]
+    events: Vec<crate::ruleset::EventScale>,
+    dropped: Option<Best>,
+    classes: Vec<String>,
+    class_classifications: Vec<String>,
+    fuel: Option<std::collections::BTreeMap<String, FuelOfClass>>,
+}
+
+#[derive(Deserialize)]
+struct Best {
+    best: u32,
+}
+
+#[derive(Deserialize)]
+struct GroupC {
+    car_classes: Vec<crate::classes::CarClass>,
+    seasons: Vec<GroupCSeason>,
+}
+
+#[derive(Deserialize)]
+struct ProtoData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    categories: Vec<crate::classes::DriverCategory>,
+    current: Vec<ProtoFormat>,
+    group_c: GroupC,
+}
+
+/// What every endurance prototype ruleset has (DISC§12): crews that share
+/// the car, a weekend of one qualifying and a race.
+fn proto_base(id: String, name: String, sources: Vec<String>) -> Ruleset {
+    Ruleset {
+        id,
+        name,
+        sources,
+        builtin: true,
+        discipline: Some(PROTOTYPES.into()),
+        ..Ruleset::default()
+    }
+}
+
+fn proto_ruleset(f: ProtoFormat, data: &ProtoData) -> Ruleset {
+    // Named on screen from its variant, as a cup format.
+    let base = proto_base(
+        format!("{BUILTIN_PREFIX}proto-{}", f.id),
+        format!("Prototypes — {}", f.id.replace('_', " ")),
+        data.sources.get(&f.id).cloned().unwrap_or_default(),
+    );
+    Ruleset {
+        points: f.points,
+        qualifying_points: f.qualifying_points,
+        qualifying_scale: f.qualifying_scale,
+        crew: Some(f.crew),
+        events: f.events,
+        categories: data.categories.clone(),
+        // A table per car class, none per category: each class runs its
+        // own race (DISC§12).
+        class_tables: Some(f.car_classes.iter().map(|c| c.id.clone()).collect()),
+        car_families: vec!["prototype".into(), "gt".into()],
+        car_classes: f.car_classes,
+        overall_classification: f.overall_classification,
+        variant: Some(f.id),
+        recommended: Some(f.recommended),
+        judged: f.judged,
+        unjudged: f.unjudged,
+        ..base
+    }
+}
+
+fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
+    let base = proto_base(
+        format!("{BUILTIN_PREFIX}group-c-{}", s.year),
+        format!("Group C {}", s.year),
+        data.sources.get(GROUP_C).cloned().unwrap_or_default(),
+    );
+    let fuel: Vec<crate::ruleset::FuelAllocation> = s
+        .fuel
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(class, f)| crate::ruleset::FuelAllocation {
+            class,
+            per_1000_km: f.per_1000_km,
+            per_24h: f.per_24h,
+            max_refuels_per_1000_km: f.max_refuels_per_1000_km,
+        })
+        .collect();
+    let has_fuel = fuel.iter().any(|f| f.per_1000_km.is_some() || f.per_24h.is_some());
+    Ruleset {
+        points: s.points,
+        events: s.events,
+        retained: s
+            .dropped
+            .map_or(Retained::All, |d| Retained::Best { n: d.best, of: s.races }),
+        // Only the best-placed car of a team scored (the 90 % rule aside).
+        team: TeamScoring {
+            best_per_session: Some(1),
+            no_standings: false,
+        },
+        // Pit Box's choice: one to three drivers share a car, as in period;
+        // the sources give no driving time.
+        crew: Some(crate::ruleset::CrewSize { min: 1, max: 3 }),
+        car_classes: data
+            .group_c
+            .car_classes
+            .iter()
+            .filter(|c| s.classes.contains(&c.id))
+            .cloned()
+            .collect(),
+        class_tables: Some(s.class_classifications),
+        fuel,
+        car_families: vec!["prototype".into()],
+        variant: Some(GROUP_C.into()),
+        season: Some(s.year),
+        recommended: Some(Recommended {
+            format: "endurance".into(),
+            grid: "qualifying".into(),
+            race_km: Some(s.race_km),
+            ..Recommended::default()
+        }),
+        judged: Judged {
+            track_limits: true,
+            jump_start: true,
+            fuel_allocation: has_fuel,
+            ..Judged::default()
+        },
+        unjudged: vec!["other_classes".into(), "rolling_start".into()],
+        ..base
+    }
+}
+
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
-/// formats, then the GT ones.
+/// formats, then the GT ones, then the endurance prototypes.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -236,11 +406,16 @@ pub fn rulesets() -> &'static [Ruleset] {
         let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
         let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
         let gt_formats = std::mem::take(&mut gt.formats);
+        let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
+        let proto_formats = std::mem::take(&mut proto.current);
+        let group_c = std::mem::take(&mut proto.group_c.seasons);
         data.seasons
             .into_iter()
             .map(|s| ruleset(s, &sources))
             .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
             .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
+            .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
+            .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
             .collect()
     })
 }
@@ -253,7 +428,11 @@ mod tests {
     /// DISC§9: every season from 1950 to 2027, one ruleset each, in order.
     #[test]
     fn every_grand_prix_season_is_shipped() {
-        let years: Vec<u16> = rulesets().iter().filter_map(|r| r.season).collect();
+        let years: Vec<u16> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(GRAND_PRIX))
+            .filter_map(|r| r.season)
+            .collect();
         assert_eq!(years.first(), Some(&1950));
         assert_eq!(years.last(), Some(&2027));
         assert_eq!(years.len(), 78, "one per season, none missing");
@@ -372,5 +551,75 @@ mod tests {
             "two qualifying sessions until 1995"
         );
         assert_eq!(s(2027).retained, Retained::All, "a season of unknown length keeps all");
+    }
+
+    /// DISC§12: the three current championships, classed by car class with
+    /// no category table and a grid by class; the North American one scores
+    /// every place of qualifying.
+    #[test]
+    fn the_prototype_championships_are_shipped() {
+        let world = builtin_by_id("builtin-proto-world").expect("shipped");
+        assert_eq!(world.discipline.as_deref(), Some(PROTOTYPES));
+        assert!(!world.overall_classification, "each class alone");
+        assert_eq!(
+            world.class_tables.as_deref(),
+            Some(&["hypercar".to_string(), "gt3".to_string()][..])
+        );
+        assert_eq!(
+            world.recommended.as_ref().unwrap().grid(),
+            crate::grid::GridRule::ByClass
+        );
+        let le_mans = world.event(Some("24h")).expect("the 24 h");
+        assert_eq!(le_mans.points.first(), Some(&50.0));
+        let gt3 = world.car_classes.iter().find(|c| c.id == "gt3").unwrap();
+        assert_eq!(
+            gt3.qualifying_category.as_deref(),
+            Some("bronze"),
+            "the Bronze qualifies a GT3"
+        );
+        let na = builtin_by_id("builtin-proto-north_american").unwrap();
+        assert_eq!(na.qualifying_scale.len(), 30, "a point at every place to the 30th");
+        assert_eq!((na.points[0], na.points[29]), (350.0, 10.0));
+        let eu = builtin_by_id("builtin-proto-european").unwrap();
+        assert_eq!(
+            eu.judged.params.min_driver_minutes,
+            Some(40),
+            "each driver 40 min at least"
+        );
+    }
+
+    /// DISC§12: a Group C season each from 1982 to 1992, classed overall
+    /// with its C2 cup apart, and the fuel the sources give.
+    #[test]
+    fn every_group_c_season_is_shipped() {
+        let years: Vec<u16> = rulesets()
+            .iter()
+            .filter(|r| r.variant.as_deref() == Some(GROUP_C))
+            .filter_map(|r| r.season)
+            .collect();
+        assert_eq!(years, (1982..=1992).collect::<Vec<_>>(), "one per season, in order");
+        let y = |year| builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
+        let s1982 = y(1982);
+        assert!(s1982.overall_classification);
+        assert_eq!(s1982.retained, Retained::Best { n: 6, of: 8 });
+        let c1 = &s1982.fuel[0];
+        assert_eq!(
+            (c1.per_1000_km, c1.per_24h, c1.max_refuels_per_1000_km),
+            (Some(600), Some(2600), Some(5)),
+            "the 100 L tank and five refuels"
+        );
+        assert!(s1982.judged.fuel_allocation);
+        assert_eq!(
+            y(1985).class_tables.as_deref(),
+            Some(&["c2".to_string()][..]),
+            "the C2 cup"
+        );
+        assert!(!y(1990).judged.fuel_allocation, "no fuel formula from 1989");
+        assert_eq!(y(1990).points, [9.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
+        assert_eq!(
+            y(1988).event(Some("24h")).unwrap().points[0],
+            60.0,
+            "the 24 h three times the sprint"
+        );
     }
 }

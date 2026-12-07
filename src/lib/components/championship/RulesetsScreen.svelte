@@ -1,6 +1,7 @@
 <script lang="ts">
   // The rulesets (DISC§7.1), stacked on top of the championship: on the left
-  // the disciplines — Grand Prix by era and season, One-make Cup by format —,
+  // the disciplines — Grand Prix by era and season, the others by format, and
+  // the seasons of a format discipline (Group C) folded under it —,
   // then the user's own rulesets; on
   // the right the sheet of the one picked. A built-in season is read as it
   // is — copied, never changed, so a correction of the shipped data still
@@ -81,8 +82,9 @@
 
   function pick(id: string) {
     selected = id;
-    const era = rulesets.find((r) => r.id === id)?.era;
-    if (era && !unfolded.includes(era)) unfolded = [...unfolded, era];
+    const r = rulesets.find((r) => r.id === id);
+    const fold = r?.era ?? (r?.builtin && r.season && r.discipline ? r.discipline : null);
+    if (fold && !unfolded.includes(fold)) unfolded = [...unfolded, fold];
   }
 
   /** The built-in seasons by era, in the data's order (Grand Prix only for
@@ -97,13 +99,19 @@
     }
     return out;
   });
-  /** The built-in formats, by discipline (DISC§10). */
+  /** The built-in formats, by discipline (DISC§10), and the seasons some
+   * have beside them (Group C, DISC§12), folded under the formats. */
   const formats = $derived(
-    Object.entries(FORMAT_DISCIPLINES).map(([discipline, root]) => ({
-      discipline,
-      name: t(`${root}name`),
-      rulesets: rulesets.filter((r) => r.builtin && r.discipline === discipline),
-    })),
+    Object.entries(FORMAT_DISCIPLINES).map(([discipline, root]) => {
+      const all = rulesets.filter((r) => r.builtin && r.discipline === discipline);
+      return {
+        discipline,
+        root,
+        name: t(`${root}name`),
+        rulesets: all.filter((r) => !r.season),
+        seasons: all.filter((r) => r.season),
+      };
+    }),
   );
   const own = $derived(rulesets.filter((r) => !r.builtin));
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
@@ -213,7 +221,7 @@
         {/each}
         {#each formats as f (f.discipline)}
           <optgroup label={f.name}>
-            {#each f.rulesets as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
+            {#each [...f.rulesets, ...f.seasons] as r (r.id)}<option value={r.id}>{rulesetName(r)}</option>{/each}
           </optgroup>
         {/each}
       </select>
@@ -276,6 +284,25 @@
                 onclick={() => pick(r.id)}>{rulesetName(r)}</button
               >
             {/each}
+            {#if f.seasons.length}
+              <button class="era" type="button" onclick={() => toggle(f.discipline)}>
+                <span class="mono">{unfolded.includes(f.discipline) ? "▾" : "▸"}</span>
+                {t(`${f.root}seasons`)}
+              </button>
+              {#if unfolded.includes(f.discipline)}
+                <div class="seasons">
+                  {#each f.seasons as r (r.id)}
+                    <button
+                      class="item mono"
+                      class:on={r.id === selected}
+                      class:used={r.id === c.ruleset_id}
+                      type="button"
+                      onclick={() => pick(r.id)}>{r.season}</button
+                    >
+                  {/each}
+                </div>
+              {/if}
+            {/if}
           </div>
         {/each}
         <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
@@ -326,6 +353,10 @@
                 {#if chosen.sprint_points.length}
                   <dt>{t("championship.ruleset.sprintPoints")}</dt>
                   <dd class="mono">{chosen.sprint_points.join(" · ")}</dd>
+                {/if}
+                {#if chosen.qualifying_scale?.length}
+                  <dt>{t("championship.ruleset.qualifyingScale")}</dt>
+                  <dd class="mono">{chosen.qualifying_scale.join(" · ")}</dd>
                 {/if}
                 {#each chosen.points_by_race as scale, i (i)}
                   {#if scale.length}
@@ -450,6 +481,23 @@
                             seconds: p.stop_min_seconds ?? 60,
                           })}
                         </span>
+                      {/if}
+                      {#if k === "fuel_allocation"}
+                        {#each chosen.fuel ?? [] as f (f.class)}
+                          {@const car = chosen.car_classes.find((x) => x.id === f.class)}
+                          <span class="detail fuel mono">
+                            {[
+                              car ? carClassName(car) : f.class,
+                              f.per_1000_km != null ? t("disciplines.sheet.fuelPer1000", { n: f.per_1000_km }) : null,
+                              f.per_24h != null ? t("disciplines.sheet.fuelPer24h", { n: f.per_24h }) : null,
+                              f.max_refuels_per_1000_km != null
+                                ? t("disciplines.sheet.refuels", { n: f.max_refuels_per_1000_km })
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        {/each}
                       {/if}
                     </li>
                   {/each}
@@ -603,6 +651,9 @@
   }
   .detail {
     color: var(--muted);
+  }
+  .fuel {
+    display: block;
   }
   .link {
     background: none;

@@ -618,6 +618,10 @@ règlements actuels : points, pole et meilleur tour se jugent dans la classe
 son classement, au même barème, les saisons où elle avait sa coupe
 (1985–1989, 1992), et la C1 n'en a jamais (§12.2).
 
+**Les équipages** : deux ou trois pilotes au championnat du monde et dans
+la série européenne, deux à quatre au nord-américain, un à trois en
+Groupe C, où les sources ne donnent aucun temps de conduite.
+
 **Les catégories de pilote sont celles de la FIA** : Platine, Or, Argent,
 Bronze. Une classe peut exiger une catégorie dans l'équipage (un Bronze en
 LMP2 Pro/Am et en GT3) : la saison le signale à la validation, sans
@@ -662,7 +666,9 @@ sont arbitrés comme ailleurs (§6).
 - **La grille par classe** : une règle de grille nouvelle (`CHAMP§8.3`).
   Les classes partent dans l'ordre du règlement (la plus rapide devant), et
   chacune dans l'ordre de sa qualification ; un pilote sans temps part en
-  queue de sa classe.
+  queue de sa classe, une voiture sans classe derrière toutes. Pit Box
+  construit cette grille : la course part donc dans son propre lancement,
+  après celui de la qualification, comme sous la règle des 107 % (§9.3).
 - **Le barème de qualification complet** : la qualification marque à chaque
   place, comme une course (35-32-30…), dans chaque classe. Il étend les
   points de qualification de la coupe de marque (§10.2), qui n'en donnaient

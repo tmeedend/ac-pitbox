@@ -583,6 +583,7 @@ mod tests {
             id: "24h".into(),
             name: None,
             race_minutes: Some(1440),
+            race_km: None,
             points: Vec::new(),
             intermediate: Vec::new(),
             mandatory_stop: Some(true),

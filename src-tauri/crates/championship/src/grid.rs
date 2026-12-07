@@ -27,6 +27,10 @@ pub enum GridRule {
     /// (DISC§11.3): one session per driver of a crew. A car timed in fewer
     /// sessions starts behind those timed in all.
     AverageOfQualifying,
+    /// The latest qualifying of the round, each car class grouped behind the
+    /// one before it in the ruleset's order (DISC§12.2); a car without a time
+    /// starts at the back of its class, a car of no class behind them all.
+    ByClass,
     Standings,
     ReverseStandings,
     /// The first `n` of the previous race, reversed; the others behind them in
@@ -60,7 +64,7 @@ impl GridRule {
     pub fn reads_qualifying(&self) -> bool {
         matches!(
             self,
-            Self::Qualifying | Self::BestOfQualifying | Self::AverageOfQualifying
+            Self::Qualifying | Self::BestOfQualifying | Self::AverageOfQualifying | Self::ByClass
         )
     }
 
@@ -195,6 +199,9 @@ pub fn race_grid(
     if champ.settings.carry_grid_penalties {
         earlier.apply_grid_penalties(&mut order);
     }
+    if rule == GridRule::ByClass {
+        group_by_class(&mut order, champ, ruleset);
+    }
     RaceGrid::Ordered {
         order,
         fallback,
@@ -210,7 +217,9 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         None => (earlier.standings(), Some(GridFallback::NoEarlierResult)),
     };
     match rule {
-        GridRule::Qualifying => or_standings(earlier.latest(|k, r| k.is_qualifying() && r == round)),
+        GridRule::Qualifying | GridRule::ByClass => {
+            or_standings(earlier.latest(|k, r| k.is_qualifying() && r == round))
+        }
         GridRule::BestOfQualifying => {
             let times = earlier.qualifying_times(round, false);
             let mut timed: Vec<(&String, &u32)> = times.iter().collect();
@@ -265,6 +274,19 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
         GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
     }
+}
+
+/// Each car class behind the one before it, in the ruleset's order; the
+/// order within a class kept (a stable sort).
+fn group_by_class(order: &mut [String], champ: &Championship, ruleset: &Ruleset) {
+    let rank = |id: &String| {
+        champ
+            .entry(id)
+            .and_then(|e| e.car_class.as_ref())
+            .and_then(|c| ruleset.car_classes.iter().position(|k| &k.id == c))
+            .unwrap_or(usize::MAX)
+    };
+    order.sort_by_key(rank);
 }
 
 /// The results run before a race, and what a grid reads from them.
@@ -629,6 +651,54 @@ mod tests {
         results.extend(quali(2, &[("a", Some(83_000)), ("b", Some(80_000))]));
         match race_grid(&c, &results, &[], &f1(), (0, 3)) {
             RaceGrid::Ordered { order, .. } => assert_eq!(order, ["b", "a", "c"], "80 s before 80.5 s, c behind"),
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        }
+    }
+
+    /// DISC§12.2: the grid by class — each class behind the one before it in
+    /// the ruleset's order, in qualifying order within it; an untimed car at
+    /// the back of its class, a car of no class behind everyone.
+    #[test]
+    fn the_grid_by_class_groups_each_class_behind_the_one_before() {
+        let class = |id: &str| crate::classes::CarClass {
+            id: id.into(),
+            name: None,
+            tags: Vec::new(),
+            families: Vec::new(),
+            qualifying_category: None,
+            crew_requires: None,
+        };
+        let ruleset = Ruleset {
+            car_classes: vec![class("proto"), class("gt3")],
+            ..f1()
+        };
+        let mut entries = vec![
+            entry("gt_fast", None),
+            entry("proto_slow", None),
+            entry("proto_fast", None),
+            entry("proto_untimed", None),
+            entry("nobody", None),
+        ];
+        for (e, c) in entries.iter_mut().zip(["gt3", "proto", "proto", "proto"]) {
+            e.car_class = Some(c.into());
+        }
+        let mut c = champ(entries, vec![two_qualifying_round("r1")]);
+        c.settings.grid = GridRule::ByClass;
+        let results = quali(
+            1,
+            &[
+                ("gt_fast", Some(70_000)),
+                ("proto_fast", Some(75_000)),
+                ("proto_slow", Some(76_000)),
+                ("nobody", Some(60_000)),
+            ],
+        );
+        match race_grid(&c, &results, &[], &ruleset, (0, 3)) {
+            RaceGrid::Ordered { order, .. } => assert_eq!(
+                order,
+                ["proto_fast", "proto_slow", "proto_untimed", "gt_fast", "nobody"],
+                "prototypes first, then GT3, then the classless car"
+            ),
             other => panic!("Pit Box builds this grid: {other:?}"),
         }
     }

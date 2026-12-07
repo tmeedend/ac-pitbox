@@ -219,8 +219,18 @@ fn score_session(
     race: usize,
     races: usize,
 ) {
+    // DISC§12.2: a full scale scores every place of the qualifying.
+    if kind.is_qualifying() && !ruleset.qualifying_scale.is_empty() {
+        for c in cars.iter_mut().filter(|c| !c.disqualified) {
+            let place = c
+                .position
+                .checked_sub(1)
+                .and_then(|i| ruleset.qualifying_scale.get(i as usize));
+            c.points += place.copied().unwrap_or(0.0);
+        }
+    }
     // By driver, the point goes to the round's best average instead.
-    if kind.is_qualifying() && ruleset.qualifying_points > 0 && !ruleset.qualifying_by_driver {
+    else if kind.is_qualifying() && ruleset.qualifying_points > 0 && !ruleset.qualifying_by_driver {
         if let Some(c) = cars.iter_mut().find(|c| c.position == 1 && !c.disqualified) {
             c.points += f64::from(ruleset.qualifying_points);
         }
@@ -494,9 +504,21 @@ fn add_classes(
     let plain = Ruleset {
         car_classes: Vec::new(),
         categories: Vec::new(),
+        class_tables: None,
         ..ruleset.clone()
     };
-    for key in tables(&ruleset.car_classes, &ruleset.categories, &champ.entries) {
+    let keys = match &ruleset.class_tables {
+        Some(ids) => ids
+            .iter()
+            .map(|id| ClassKey {
+                car_class: Some(id.clone()),
+                category: None,
+            })
+            .filter(|k| champ.entries.iter().any(|e| k.holds(e)))
+            .collect(),
+        None => tables(&ruleset.car_classes, &ruleset.categories, &champ.entries),
+    };
+    for key in keys {
         let sub = Championship {
             entries: champ.entries.iter().filter(|e| key.holds(e)).cloned().collect(),
             ..champ.clone()
@@ -1253,6 +1275,7 @@ pub(crate) mod tests {
                 id: "24h".into(),
                 name: None,
                 race_minutes: Some(1440),
+                race_km: None,
                 points: vec![25.0, 18.0, 15.0],
                 intermediate: vec![crate::ruleset::Intermediate {
                     at_share: 0.5,
@@ -1313,5 +1336,67 @@ pub(crate) mod tests {
             (Some(2), 8.0),
             "the class on the overall line"
         );
+    }
+
+    /// DISC§12.2: a full qualifying scale scores every place, not only the
+    /// fastest.
+    #[test]
+    fn a_full_qualifying_scale_scores_every_place() {
+        let (c, results) = cup_round();
+        let r = Ruleset {
+            points: vec![0.0],
+            qualifying_points: 9,
+            qualifying_scale: vec![35.0, 32.0],
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            (points_of(&s, "c"), points_of(&s, "a"), points_of(&s, "b")),
+            (35.0, 32.0, 0.0),
+            "each place its points, past the scale nothing, the single point unused"
+        );
+    }
+
+    /// DISC§12.2: a ruleset may class only the car classes it names, without
+    /// category tables (Group C: the C2 cup, never a C1 table).
+    #[test]
+    fn only_the_named_classes_get_a_table() {
+        let mut entries: Vec<Entry> = ["a", "b", "c"].iter().map(|id| entry(id, None)).collect();
+        for (e, class) in entries.iter_mut().zip(["c1", "c2", "c2"]) {
+            e.car_class = Some(class.into());
+            e.category = Some("bronze".into());
+        }
+        let c = champ(entries, vec![round("r1")]);
+        let class = |id: &str| crate::classes::CarClass {
+            id: id.into(),
+            name: None,
+            tags: Vec::new(),
+            families: Vec::new(),
+            qualifying_category: None,
+            crew_requires: None,
+        };
+        let r = Ruleset {
+            points: vec![10.0, 8.0, 6.0],
+            car_classes: vec![class("c1"), class("c2")],
+            categories: vec![crate::classes::DriverCategory {
+                id: "bronze".into(),
+                name: None,
+                ai_level: [0, 100],
+            }],
+            class_tables: Some(vec!["c2".into()]),
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &race("r1", &["a", "b", "c"]), &[], &r, false);
+        let keys: Vec<_> = s.classes.iter().map(|t| t.key.clone()).collect();
+        assert_eq!(
+            keys,
+            [ClassKey {
+                car_class: Some("c2".into()),
+                category: None
+            }],
+            "the C2 table alone"
+        );
+        assert_eq!(s.classes[0].drivers[0].points, 10.0, "b wins its class");
+        assert_eq!(points_of(&s, "b"), 8.0, "and is second overall");
     }
 }

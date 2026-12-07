@@ -88,6 +88,8 @@ pub struct Judged {
     pub mandatory_stop: bool,
     /// The relays of a crew and its drivers' times at the wheel (DISC§6.2).
     pub driving_times: bool,
+    /// The fuel a car may take for the race, `Ruleset::fuel` (DISC§12.3).
+    pub fuel_allocation: bool,
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
     pub params: JudgedParams,
@@ -189,6 +191,10 @@ pub struct Ruleset {
     /// one per round.
     #[serde(default)]
     pub qualifying_points: u32,
+    /// Points at every place of each qualifying, as a race scale (DISC§12.2);
+    /// when set, in place of `qualifying_points`.
+    #[serde(default)]
+    pub qualifying_scale: Vec<f64>,
     /// To the fastest lap of all the races of a round (DISC§10.2).
     #[serde(default)]
     pub round_fastest_lap_points: u32,
@@ -240,6 +246,14 @@ pub struct Ruleset {
     /// Whether a multiclass season also has an overall table (DISC§4.4).
     #[serde(default = "overall_by_default")]
     pub overall_classification: bool,
+    /// The car classes that get a table of their own, and no category table
+    /// (DISC§12.2: Group C classes only its C2 cup); `None`: every class and
+    /// category, as `classes::tables` deduces them.
+    #[serde(default)]
+    pub class_tables: Option<Vec<String>>,
+    /// The fuel each car class may take for the whole race (DISC§12.3).
+    #[serde(default)]
+    pub fuel: Vec<FuelAllocation>,
     /// Scales of their own for some events of the season, which a round
     /// chooses (DISC§4.5): an endurance season scores its 24 h unlike its 3 h.
     #[serde(default)]
@@ -288,6 +302,7 @@ impl Default for Ruleset {
             sprint_points: Vec::new(),
             points_by_race: Vec::new(),
             qualifying_points: 0,
+            qualifying_scale: Vec::new(),
             round_fastest_lap_points: 0,
             most_laps_led_points: 0,
             participation_points: 0,
@@ -305,6 +320,8 @@ impl Default for Ruleset {
             car_classes: Vec::new(),
             categories: Vec::new(),
             overall_classification: true,
+            class_tables: None,
+            fuel: Vec::new(),
             events: Vec::new(),
             crew: None,
             qualifying_by_driver: false,
@@ -351,6 +368,9 @@ pub struct EventScale {
     /// The race length the event is (DISC§11): its name when it has none.
     #[serde(default)]
     pub race_minutes: Option<u32>,
+    /// The same, for an event run over a distance (1812 km, DISC§12).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub race_km: Option<u32>,
     /// Empty: the ruleset's own scale.
     #[serde(default)]
     pub points: Vec<f64>,
@@ -363,6 +383,21 @@ pub struct EventScale {
     /// times), over the season's.
     #[serde(default)]
     pub params: JudgedParams,
+}
+
+/// The fuel of one car class for a whole race (DISC§12.3), in litres: for
+/// 1000 km, brought to the race's length, and for a 24 h. `None` is not
+/// known, and judges nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FuelAllocation {
+    pub class: String,
+    #[serde(default)]
+    pub per_1000_km: Option<u32>,
+    #[serde(default)]
+    pub per_24h: Option<u32>,
+    /// Refuels at most for 1000 km (Group C 1982–1983).
+    #[serde(default)]
+    pub max_refuels_per_1000_km: Option<u32>,
 }
 
 /// Points given to the order of the race at a share of it (24 h: at a
@@ -618,6 +653,23 @@ mod tests {
         assert_eq!(r.retained_rounds(10), RetainedRounds::All { dropped: 2 });
         assert_eq!(r.last_round_factor, 1, "no factor: the last round counts once");
         assert!(r.discipline.is_none());
+    }
+
+    /// DISC§12: a ruleset saved before the prototypes reads with no full
+    /// qualifying scale, every class and category tabled, no fuel to judge.
+    #[test]
+    fn a_ruleset_saved_before_the_prototypes_reads_as_before() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6], "qualifying_points": 1,
+            "car_classes": [{ "id": "gt3", "tags": ["gt3"] }],
+            "events": [{ "id": "6h", "race_minutes": 360 }]
+        }))
+        .expect("reads");
+        assert!(r.qualifying_scale.is_empty() && r.qualifying_points == 1);
+        assert_eq!(r.class_tables, None, "tables as the classes deduce them");
+        assert!(r.fuel.is_empty() && !r.judged.fuel_allocation);
+        assert_eq!(r.car_classes[0].qualifying_category, None);
+        assert_eq!(r.events[0].race_km, None);
     }
 
     /// DISC§6: a user's ruleset saved before the rules had parameters reads

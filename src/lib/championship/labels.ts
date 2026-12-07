@@ -85,6 +85,7 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   qualifying: "championship.grid.qualifying",
   best_of_qualifying: "championship.grid.bestOfQualifying",
   average_of_qualifying: "championship.grid.averageOfQualifying",
+  by_class: "championship.grid.byClass",
   session_result: "championship.grid.sessionResult",
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
@@ -98,6 +99,7 @@ export const GRID_TYPES: GridRule["type"][] = [
   "qualifying",
   "best_of_qualifying",
   "average_of_qualifying",
+  "by_class",
   "standings",
   "reverse_standings",
   "reverse_top_of_previous_race",
@@ -157,6 +159,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
 /** A season of a discipline, by its discipline (DISC§2). */
 export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
   grand_prix: "disciplines.grandPrix.season",
+  prototypes: "disciplines.prototypes.season",
 };
 
 /** The disciplines cut by format rather than by season (DISC§10), with the
@@ -164,13 +167,15 @@ export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
 export const FORMAT_DISCIPLINES: Record<string, string> = {
   one_make_cup: "disciplines.oneMakeCup.",
   gt: "disciplines.gt.",
+  prototypes: "disciplines.prototypes.",
 };
 
 /** A ruleset's name on screen: a built-in season or format is named in the
  * player's language, a copy or the user's own keeps its name. */
 export function rulesetName(r: Ruleset): string {
   const root = r.builtin && r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
-  if (root && r.variant) return t(`${root}variant.${r.variant}`);
+  // A Group C season is named by its year, not by its shared variant.
+  if (root && r.variant && !r.season) return t(`${root}variant.${r.variant}`);
   const key = r.builtin && r.discipline ? DISCIPLINE_SEASON_KEYS[r.discipline] : undefined;
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
@@ -207,6 +212,7 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   one_make_double_two_practices: "disciplines.format.oneMakeDoubleTwoPractices",
   one_make_reverse_grid: "disciplines.format.oneMakeReverseGrid",
   endurance_by_driver: "disciplines.format.endurance",
+  endurance: "disciplines.format.enduranceSingle",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -214,6 +220,7 @@ export const ADVISED_GRID_KEYS: Record<string, string> = {
   qualifying: "disciplines.grid.qualifying",
   best_of_two_qualifying: "disciplines.grid.bestOfTwoQualifying",
   average_qualifying: "disciplines.grid.averageQualifying",
+  by_class: "disciplines.grid.byClass",
 };
 
 /** What Pit Box judges of a season (DISC§5), in the data's order. */
@@ -228,6 +235,7 @@ export const JUDGED_KEYS: Record<JudgedRule, string> = {
   pit_lane_speed: "disciplines.judged.pitLaneSpeed",
   mandatory_stop: "disciplines.judged.mandatoryStop",
   driving_times: "disciplines.judged.drivingTimes",
+  fuel_allocation: "disciplines.judged.fuelAllocation",
 };
 
 /** The rule an automatic penalty was given for (DISC§6), by the id the
@@ -241,6 +249,7 @@ const RULE_KEYS: Record<string, string> = {
   two_dry_compounds: JUDGED_KEYS.two_dry_compounds,
   mandatory_stop: JUDGED_KEYS.mandatory_stop,
   driving_times: JUDGED_KEYS.driving_times,
+  fuel_allocation: JUDGED_KEYS.fuel_allocation,
 };
 
 /** A penalty's reason as shown: the rule's name for an automatic one, the
@@ -260,6 +269,9 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   split_pit_window: "disciplines.unjudged.splitPitWindow",
   pro_am: "disciplines.unjudged.proAm",
   superpole: "disciplines.unjudged.superpole",
+  one_qualifying_per_class: "disciplines.unjudged.oneQualifyingPerClass",
+  endurance_cup: "disciplines.unjudged.enduranceCup",
+  other_classes: "disciplines.unjudged.otherClasses",
 };
 
 /** The advised value of one season setting, in words. */
@@ -338,6 +350,7 @@ const CATEGORY_KEYS: Record<string, [string, string]> = {
   gold: ["championship.category.gold", "championship.categoryHint.gold"],
   silver: ["championship.category.silver", "championship.categoryHint.silver"],
   bronze: ["championship.category.bronze", "championship.categoryHint.bronze"],
+  platinum: ["championship.category.platinum", "championship.categoryHint.platinum"],
 };
 
 /** A category's name: the user's own, else the built-in one's in the player's language. */
@@ -365,6 +378,7 @@ export function classTitle(r: Ruleset, k: ClassKey): string {
 /** An event's name: the user's own, else its length (DISC§4.5). */
 export function eventName(e: EventScale): string {
   if (e.name) return e.name;
+  if (e.race_km) return t("championship.event.km", { n: e.race_km });
   const m = e.race_minutes;
   if (!m) return e.id;
   return m % 60 === 0 ? t("championship.event.hours", { n: m / 60 }) : t("championship.event.minutes", { n: m });

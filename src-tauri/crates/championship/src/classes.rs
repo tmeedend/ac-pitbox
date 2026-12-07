@@ -18,6 +18,14 @@ pub struct CarClass {
     pub tags: Vec<String>,
     #[serde(default)]
     pub families: Vec<String>,
+    /// The category of the driver who qualifies the car (DISC§12.2: the
+    /// Bronze of the crew); any driver when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qualifying_category: Option<String>,
+    /// A category the crew must hold (DISC§12: a Bronze in Pro/Am), said by
+    /// the validation, never blocking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crew_requires: Option<String>,
 }
 
 /// A driver category (Pro, Gold, Silver, Bronze), and the AI levels it
@@ -97,6 +105,8 @@ mod tests {
             name: None,
             tags: tags.iter().map(|s| s.to_string()).collect(),
             families: families.iter().map(|s| s.to_string()).collect(),
+            qualifying_category: None,
+            crew_requires: None,
         }
     }
 

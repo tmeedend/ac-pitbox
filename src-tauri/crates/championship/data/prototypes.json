@@ -86,12 +86,12 @@
       "id": "world",
       "inspired_by": "FIA World Endurance Championship, 2025 season: Hypercar and LMGT3, races of 6 h, 8 h, 10 h or 1812 km, and the 24 Hours of Le Mans",
       "car_classes": [
-        { "id": "hypercar", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp"] },
+        { "id": "hypercar", "name": "Hypercar", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp"] },
         { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze" }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-      "qualifying_points": [1],
+      "qualifying_points": 1,
       "crew": { "min": 2, "max": 3 },
       "events": [
         { "id": "6h", "race_minutes": 360, "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] },
@@ -100,7 +100,7 @@
         { "id": "1812km", "race_km": 1812, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
         { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
       ],
-      "recommended": { "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
+      "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
       "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
       "unjudged": ["knockout_qualifying", "rolling_start"],
       "not_found": [
@@ -114,15 +114,15 @@
       "inspired_by": "European Le Mans Series, 2025 season (2026 regulations for qualifying and driving time): LMP2, LMP2 Pro/Am, LMP3 and LMGT3, four-hour races, one 15-minute qualifying per class",
       "car_classes": [
         { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
-        { "id": "lmp2_pro_am", "families": ["prototype"], "tags": ["lmp2"], "qualifying_category": "bronze", "crew_requires": "bronze" },
+        { "id": "lmp2_pro_am", "name": "LMP2 Pro/Am", "families": ["prototype"], "tags": ["lmp2"], "qualifying_category": "bronze", "crew_requires": "bronze" },
         { "id": "lmp3", "families": ["prototype"], "tags": ["lmp3"] },
         { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze", "crew_requires": "bronze" }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-      "qualifying_points": [1],
+      "qualifying_points": 1,
       "crew": { "min": 2, "max": 3 },
-      "recommended": { "grid": "by_class", "race_minutes": 240, "tyre_blankets": false },
+      "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 240, "tyre_blankets": false },
       "judged": {
         "track_limits": true,
         "jump_start": true,
@@ -143,15 +143,13 @@
       "car_classes": [
         { "id": "gtp", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp", "gtp"] },
         { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
-        { "id": "gtd_pro", "families": ["gt"], "tags": ["gt3"] },
+        { "id": "gtd_pro", "name": "GTD Pro", "families": ["gt"], "tags": ["gt3"] },
         { "id": "gtd", "families": ["gt"], "tags": ["gt3"] }
       ],
       "overall_classification": false,
-      "$points": "350, 320, 300, 280, 260, then 10 less per place down to 10 from the 30th; qualifying a tenth of it (35, 32, 30, 28, 26, then 1 less down to 1 from the 30th). Both match the two sources and each other.",
+      "$points": "350, 320, 300, 280, 260, then 10 less per place down to 10 from the 30th; qualifying a tenth of it (35, 32, 30, 28, 26, then 1 less down to 1 from the 30th). Both match the two sources and each other. Past the 30th of its class a car scores nothing here, where it would score the last value: shortcut, a class of more than 30 cars is out of reach of an AC grid.",
       "points": [350, 320, 300, 280, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10],
-      "points_floor": 10,
-      "qualifying_points": [35, 32, 30, 28, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
-      "qualifying_points_floor": 1,
+      "qualifying_scale": [35, 32, 30, 28, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
       "crew": { "min": 2, "max": 4 },
       "events": [
         { "id": "1h40", "race_minutes": 100 },
@@ -161,7 +159,7 @@
         { "id": "12h", "race_minutes": 720 },
         { "id": "24h", "race_minutes": 1440 }
       ],
-      "recommended": { "grid": "by_class", "race_minutes": 160, "tyre_blankets": false },
+      "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 160, "tyre_blankets": false },
       "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
       "unjudged": ["endurance_cup", "rolling_start"],
       "not_found": [
@@ -177,89 +175,96 @@
       { "id": "c2", "families": ["prototype"], "tags": ["group c"] }
     ],
     "$classified": "Overall, as in period. `class_classifications` lists the classes that also get a table of their own, at the overall scale: the C2 cup of the season. The cup's own scale is never stated; the 1988 cup's round scores (20, 30, 40, 60) match the overall scale, so Pit Box uses it every year.",
-    "$fuel": "Litres for the whole race, per class: `per_1000_km`, and `24h` for Le Mans. `max_refuels_per_1000_km` only where the season had it. The start fuel counts. A null figure judges nothing for that race. 600 L for 1000 km was the 100 L tank plus five refuels; 1985 cut 15 % (600 to 510, 2600 to 2210 at Le Mans: the same 15 %). The championship dropped the fuel formula in 1989; 3.5 L normally aspirated engines were never fuel-limited.",
+    "$fuel": "Litres for the whole race, per class: `per_1000_km`, and `per_24h` for Le Mans. `max_refuels_per_1000_km` only where the season had it. The start fuel counts. A null figure judges nothing for that race. 600 L for 1000 km was the 100 L tank plus five refuels; 1985 cut 15 % (600 to 510, 2600 to 2210 at Le Mans: the same 15 %). The championship dropped the fuel formula in 1989; 3.5 L normally aspirated engines were never fuel-limited.",
     "seasons": [
       {
         "year": 1982,
+        "race_km": 1000,
         "races": 8,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": { "best": 6 },
         "classes": ["c1"],
         "class_classifications": [],
-        "fuel": { "c1": { "per_1000_km": 600, "24h": 2600, "max_refuels_per_1000_km": 5 } },
+        "fuel": { "c1": { "per_1000_km": 600, "per_24h": 2600, "max_refuels_per_1000_km": 5 } },
         "sources": "en season page (scale, best six, calendar: five 1000 km, two 6 h, the 24 h); Group C article (100 L tank, five refuels per 1000 km, 600 L); 1982 Le Mans page (2600 L)."
       },
       {
         "year": 1983,
+        "race_km": 1000,
         "races": 7,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": null,
         "classes": ["c1", "c2"],
         "class_classifications": [],
         "fuel": {
-          "c1": { "per_1000_km": 600, "24h": 2600, "max_refuels_per_1000_km": 5 },
-          "c2": { "per_1000_km": 330, "24h": null, "max_refuels_per_1000_km": 5 }
+          "c1": { "per_1000_km": 600, "per_24h": 2600, "max_refuels_per_1000_km": 5 },
+          "c2": { "per_1000_km": 330, "per_24h": null, "max_refuels_per_1000_km": 5 }
         },
         "sources": "de season page (scale; the printed totals count every result, against a French summary saying five best); C Junior has a constructors' table only, no drivers' cup; Group C article and de Gruppe C (C Junior 55 L tank, 33 L per 100 km)."
       },
       {
         "year": 1984,
+        "race_km": 1000,
         "races": 11,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": { "best": 8 },
         "classes": ["c1", "c2"],
         "class_classifications": [],
         "fuel": {
-          "c1": { "per_1000_km": 600, "24h": 2600 },
-          "c2": { "per_1000_km": 330, "24h": 1430 }
+          "c1": { "per_1000_km": 600, "per_24h": 2600 },
+          "c2": { "per_1000_km": 330, "per_24h": 1430 }
         },
         "sources": "de season page (scale; the drivers' table brackets discarded results; the cut from 600 to 510 L decided, applied in 1985); best eight from a summary of the en page, consistent with the bracketed results; 1984 Le Mans page (2600 L, the fuel counter replaces the stop limit, C2 tank 100 L with its reduced allowance); 1985 Le Mans page (C2 1430 L, unchanged)."
       },
       {
         "year": 1985,
+        "race_km": 1000,
         "races": 10,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": null,
         "classes": ["c1", "c2"],
         "class_classifications": ["c2"],
         "fuel": {
-          "c1": { "per_1000_km": 510, "24h": 2210 },
-          "c2": { "per_1000_km": 330, "24h": 1430 }
+          "c1": { "per_1000_km": 510, "per_24h": 2210 },
+          "c2": { "per_1000_km": 330, "per_24h": 1430 }
         },
         "sources": "de season page (scale, C2 drivers' and teams' cups, no discards in the tables); de 1984 page (510 L); 1985 Le Mans page (2210 L after a 15 % cut, C2 1430 L)."
       },
       {
         "year": 1986,
+        "race_km": 1000,
         "races": 9,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": null,
         "classes": ["c1", "c2"],
         "class_classifications": ["c2"],
         "fuel": {
-          "c1": { "per_1000_km": null, "24h": 2550 },
-          "c2": { "per_1000_km": null, "24h": 1650 }
+          "c1": { "per_1000_km": null, "per_24h": 2550 },
+          "c2": { "per_1000_km": null, "per_24h": 1650 }
         },
         "sources": "en and de season pages (scale, C2 cups); 1986 Le Mans page (C1 2550 L, C2 1650 L). Allowance for 1000 km not found."
       },
       {
         "year": 1987,
+        "race_km": 1000,
         "races": 10,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": { "best": 7 },
         "classes": ["c1", "c2"],
         "class_classifications": ["c2"],
         "fuel": {
-          "c1": { "per_1000_km": null, "24h": 2550 },
-          "c2": { "per_1000_km": null, "24h": 1650 }
+          "c1": { "per_1000_km": null, "per_24h": 2550 },
+          "c2": { "per_1000_km": null, "per_24h": 1650 }
         },
         "sources": "de season page (scale for drivers and teams, best seven, C2 cups). Le Mans allowance inferred: 2550 L for C1 from 1986 to 1990 (the 1990 page: still 2550), C2 1650 L until the 1988 increase."
       },
       {
         "year": 1988,
+        "race_km": 1000,
         "races": 11,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "events": [
-          { "id": "sprint", "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1] },
+          { "id": "sprint", "race_km": 360, "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1] },
           { "id": "1000km", "race_km": 1000, "points": [40, 30, 24, 20, 16, 12, 8, 6, 4, 2] },
           { "id": "24h", "race_minutes": 1440, "points": [60, 45, 36, 30, 24, 18, 12, 9, 6, 3] }
         ],
@@ -267,13 +272,14 @@
         "classes": ["c1", "c2"],
         "class_classifications": ["c2"],
         "fuel": {
-          "c1": { "per_1000_km": null, "24h": 2550 },
-          "c2": { "per_1000_km": null, "24h": 1815 }
+          "c1": { "per_1000_km": null, "per_24h": 2550 },
+          "c2": { "per_1000_km": null, "per_24h": 1815 }
         },
         "sources": "de season page: 20-15-12-10-8-6-4-3-2-1, doubled for the 800 and 1000 km races, half as much again at Le Mans (the round scores confirm 20, 40, 60). Best seven from two summaries (de, en) that agree. 1988 Le Mans page (C2 raised to 1815 L); C1 inferred as in 1987."
       },
       {
         "year": 1989,
+        "race_km": 480,
         "races": 8,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": { "best": 6 },
@@ -284,6 +290,7 @@
       },
       {
         "year": 1990,
+        "race_km": 480,
         "races": 9,
         "points": [9, 6, 4, 3, 2, 1],
         "dropped": null,
@@ -294,17 +301,19 @@
       },
       {
         "year": 1991,
+        "race_km": 430,
         "races": 8,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": null,
         "$classes": "C1: the new 3.5 L cars; C2: the turbo cars of the earlier rules. Scored together, with no championship of their own.",
         "classes": ["c1", "c2"],
         "class_classifications": [],
-        "fuel": { "c2": { "per_1000_km": null, "24h": 2550 } },
+        "fuel": { "c2": { "per_1000_km": null, "per_24h": 2550 } },
         "sources": "de season page (scale, both classes scored together, totals count every result); 1991 Le Mans page (the pre-1991 cars keep 2550 L)."
       },
       {
         "year": 1992,
+        "race_km": 500,
         "races": 6,
         "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
         "dropped": null,

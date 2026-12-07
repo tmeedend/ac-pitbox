@@ -37,6 +37,8 @@ export type GridRule =
   | { type: "best_of_qualifying" }
   /** The average of the round's qualifying sessions, one per driver (DISC§11.3). */
   | { type: "average_of_qualifying" }
+  /** The latest qualifying, each car class behind the one before (DISC§12.2). */
+  | { type: "by_class" }
   /** The classification of one earlier session of the round, by its rank. */
   | { type: "session_result"; session: number }
   | { type: "standings" }
@@ -195,6 +197,10 @@ export interface CarClass {
   name?: string;
   tags: string[];
   families: string[];
+  /** The category of the driver who qualifies the car (DISC§12.2). */
+  qualifying_category?: string | null;
+  /** A category the crew must hold, said by the validation (DISC§12). */
+  crew_requires?: string | null;
 }
 
 /** A driver category and the AI levels it advises, the upper bound to the
@@ -210,6 +216,8 @@ export interface EventScale {
   id: string;
   name?: string;
   race_minutes: number | null;
+  /** An event run over a distance (1812 km, DISC§12). */
+  race_km?: number | null;
   /** Empty: the ruleset's own scale. */
   points: number[];
   intermediate: { at_share: number; points: number[] }[];
@@ -282,6 +290,8 @@ export interface Judged {
   pit_lane_speed: boolean;
   mandatory_stop: boolean;
   driving_times: boolean;
+  /** The fuel a car may take for the race (DISC§12.3). */
+  fuel_allocation: boolean;
   params: JudgedParams;
 }
 
@@ -332,6 +342,14 @@ export const CUP_STOP_SANCTIONS: StopSanctions = {
   short: { type: "seconds", seconds: 20 },
 };
 
+/** The fuel of one car class for a whole race, in litres (DISC§12.3). */
+export interface FuelAllocation {
+  class: string;
+  per_1000_km: number | null;
+  per_24h: number | null;
+  max_refuels_per_1000_km: number | null;
+}
+
 export interface Ruleset {
   id: string;
   /** The user's own name; a built-in one is labelled by `rulesetName`. */
@@ -341,6 +359,9 @@ export interface Ruleset {
   /** The scale of each race of a round of several (DISC§10.2). */
   points_by_race: number[][];
   qualifying_points: number;
+  /** Points at every place of each qualifying (DISC§12.2); in place of
+   * `qualifying_points` when not empty. */
+  qualifying_scale?: number[];
   round_fastest_lap_points: number;
   most_laps_led_points: number;
   participation_points: number;
@@ -361,6 +382,10 @@ export interface Ruleset {
   car_classes: CarClass[];
   categories: DriverCategory[];
   overall_classification: boolean;
+  /** The car classes tabled alone, no category table; absent: all (DISC§12.2). */
+  class_tables?: string[] | null;
+  /** The fuel of each car class for the race (DISC§12.3). */
+  fuel?: FuelAllocation[];
   /** Scales of their own for some events, chosen by the round (DISC§4.5). */
   events: EventScale[];
   /** How many drivers a car has, its own included (CHAMP§7.4). */

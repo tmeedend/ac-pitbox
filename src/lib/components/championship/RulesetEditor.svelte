@@ -43,7 +43,11 @@
       .filter((n) => Number.isFinite(n));
   }
 
-  const RULES = Object.keys(JUDGED_KEYS) as JudgedRule[];
+  // The fuel allowance needs a table of litres no editor writes yet: only a
+  // copy of a season that has one shows the switch (DISC§12.3).
+  const RULES = $derived(
+    (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => k !== "fuel_allocation" || ruleset.fuel?.length),
+  );
   /** The driving times (DISC§6.2), in minutes; 0: no limit. */
   const DRIVING = [
     { k: "max_stint_minutes", l: "championship.crew.maxStint" },

@@ -327,6 +327,7 @@ export function emptyRuleset(name: string): Ruleset {
       pit_lane_speed: false,
       mandatory_stop: false,
       driving_times: false,
+      fuel_allocation: false,
       params: {},
     },
     unjudged: [],

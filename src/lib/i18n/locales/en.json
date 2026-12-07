@@ -3943,7 +3943,8 @@
       "bestOfQualifying": "Best time of the qualifying sessions",
       "sessionResult": "Result of a session",
       "reverseDrawnTop": "First N of the previous race, reversed, N drawn",
-      "averageOfQualifying": "Average of the qualifying sessions"
+      "averageOfQualifying": "Average of the qualifying sessions",
+      "byClass": "By class, each behind the one before"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4153,7 +4154,8 @@
       "raceMinutes": "Race length (min)",
       "stopFrom": "Window from (min)",
       "stopTo": "Window to (min)",
-      "stopMinSeconds": "At the stop at least (s)"
+      "stopMinSeconds": "At the stop at least (s)",
+      "qualifyingScale": "Qualifying, every place"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4267,13 +4269,15 @@
       "pro": "Pro",
       "gold": "Gold",
       "silver": "Silver",
-      "bronze": "Bronze"
+      "bronze": "Bronze",
+      "platinum": "Platinum"
     },
     "categoryHint": {
       "pro": "A professional driver: a factory driver, among the fastest of the field.",
       "gold": "A young or semi-professional driver, close to the pros.",
       "silver": "A fast amateur or a promising young driver.",
-      "bronze": "A gentleman driver: an amateur, the slowest category."
+      "bronze": "A gentleman driver: an amateur, the slowest category.",
+      "platinum": "A top professional: a factory driver, often from Formula 1 or the top endurance class."
     },
     "categoryBand": "Advised AI level: {min} to {max}",
     "balance": {
@@ -4301,7 +4305,8 @@
       "add": "Event",
       "onTheWay": "At {share} %:",
       "hours": "{n} h",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "km": "{n} km"
     },
     "stop": {
       "count": "Stops",
@@ -4441,7 +4446,10 @@
       "sources": "Sources",
       "cars": "Recommended cars",
       "minutes": "{n} min",
-      "stopWindow": "between minute {from} and {to}, {seconds} s at least"
+      "stopWindow": "between minute {from} and {to}, {seconds} s at least",
+      "fuelPer1000": "{n} L / 1000 km",
+      "fuelPer24h": "{n} L / 24 h",
+      "refuels": "{n} refuels / 1000 km at most"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4451,12 +4459,14 @@
       "oneMakeDouble": "One-make weekend, two races, a qualifying each",
       "oneMakeDoubleTwoPractices": "One-make weekend, two practices, two races, a qualifying each",
       "oneMakeReverseGrid": "One-make weekend, two races, the second reversed",
-      "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day"
+      "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day",
+      "enduranceSingle": "Endurance weekend: one practice, one qualifying, the race"
     },
     "grid": {
       "qualifying": "Qualifying",
       "bestOfTwoQualifying": "Best of two qualifying sessions",
-      "averageQualifying": "Average of the qualifying sessions, one per driver"
+      "averageQualifying": "Average of the qualifying sessions, one per driver",
+      "byClass": "By class: each class behind the one before, in qualifying order"
     },
     "judged": {
       "trackLimits": "Track limits",
@@ -4467,7 +4477,8 @@
       "drsOneSecond": "DRS within one second",
       "pitLaneSpeed": "Pit lane speed limit",
       "mandatoryStop": "Mandatory stop",
-      "drivingTimes": "Relays and driving times"
+      "drivingTimes": "Relays and driving times",
+      "fuelAllocation": "Fuel allowance for the race"
     },
     "unjudged": {
       "safetyCar": "Safety car",
@@ -4477,7 +4488,10 @@
       "rollingStart": "Rolling start (standing start instead)",
       "splitPitWindow": "Pit window split by category groups",
       "proAm": "Pro-Am category",
-      "superpole": "24 Hours Superpole"
+      "superpole": "24 Hours Superpole",
+      "oneQualifyingPerClass": "One qualifying per class (a single session, classified class by class)",
+      "enduranceCup": "Endurance cup points at set hours of the race",
+      "otherClasses": "Classes other than C1 and C2 (Group B, IMSA, Group 6…)"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -4506,6 +4520,22 @@
         "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
         "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race."
       }
+    },
+    "prototypes": {
+      "name": "Endurance prototypes",
+      "season": "Group C {year}",
+      "variant": {
+        "world": "Prototypes — World championship",
+        "european": "Prototypes — European 4 hours",
+        "north_american": "Prototypes — North American"
+      },
+      "sheet": {
+        "world": "Hypercars and GT3s on the same track, each class its own race and its own points; no overall table. Each round chooses its event: 6 h, 8 h, 10 h or 1812 km (the longer ones score more), or the 24 h, which scores twice a 6 h. One point for the pole of each class. In GT3, the Bronze of the crew qualifies the car. The real knockout qualifying is run as a single session, classified class by class, and the grid groups each class behind the faster one.",
+        "european": "Four classes — LMP2, LMP2 Pro/Am, LMP3 and GT3 — in four-hour races, each class scored alone, one point for its pole. Two or three drivers per car, each at the wheel 40 minutes at least. In LMP2 Pro/Am and GT3, the crew must hold a Bronze, who qualifies the car. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
+        "north_american": "GTP, LMP2, GTD Pro and GTD, from races of 1 h 40 to 24 h. Every place scores, in the race (350, 320, 300… down to 10) and in qualifying (35, 32, 30… down to 1), class by class. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
+        "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there."
+      },
+      "seasons": "Group C"
     }
   },
   "share": {
