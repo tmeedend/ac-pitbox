@@ -1177,8 +1177,8 @@ premier test a d'ailleurs trouvé une table d'alias inatteignable).
 fait tourner `pitbox_referee.lua` hors du jeu, contre un simulacre de l'API
 CSP, et vérifie ce qu'il décide (carburant laissé, pilote assis). Lancé par
 `npm run test:lua`, donc par `npm run verify`, avec le LuaJIT de la variable
-d'environnement `LUAJIT` (ou du PATH) ; sans LuaJIT — la CI — il est sauté
-et le dit. Il ne prouve pas ce que le jeu fait de ces décisions : ça reste
+d'environnement `LUAJIT` (ou du PATH) ; sans LuaJIT il est sauté et le dit,
+sauf en CI, qui installe LuaJIT (job `frontend`) et y échoue sans lui. Il ne prouve pas ce que le jeu fait de ces décisions : ça reste
 l'essai en jeu.
 
 Les tests actuels passent tous — ne pas en casser un sans le dire.

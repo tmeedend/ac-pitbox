@@ -36,6 +36,15 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      # Le banc de l'app Pit Box (scripts/referee-bench.lua) : LuaJIT 2.1,
+      # la branche que CSP embarque. Sans LuaJIT, test-lua.mjs échoue en CI
+      # au lieu de sauter le banc.
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+
+      - name: Bench of the Pit Box app (Lua)
+        run: npm run test:lua
+
   backend:
     name: Backend (clippy + tests)
     # Windows obligatoire : les tests créent de vraies junctions et hardlinks
