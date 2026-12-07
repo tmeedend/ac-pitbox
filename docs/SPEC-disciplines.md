@@ -588,7 +588,8 @@ dans toutes.
 moyen y prennent part, **une voiture à la fois, un seul tour lancé**, et ce
 tour fixe l'ordre des 20 premières places de la grille. Ses trois premiers
 marquent 3, 2 et 1 points au général. AC ne sait pas courir une voiture à la
-fois : la solution reste à étudier, dans un lot à part (`CHANTIERS.md`).
+fois : la solution retenue (l'app tient les voitures au stand et les relâche
+une à une) attend un essai en jeu (`CHANTIERS.md`).
 D'ici là, la grille des 24 h est celle du temps moyen, sans points de
 Superpole, et la fiche le dit.
 

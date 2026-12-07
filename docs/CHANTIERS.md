@@ -135,7 +135,31 @@ de reprendre. En cas d'écart, la spec fait foi.
       sa durée n'est connue qu'au lancement) ; les règles propres d'une
       épreuve ne s'éditent pas dans l'éditeur de règlement (une copie les
       garde) ; pas de cas GT au banc d'essai du connecteur.
-      **Reste** le lot 7 (Superpole). À vérifier
+      Lot 7 (Superpole) étudié, pas codé (2026-12-07) : tout repose sur des
+      appels CSP jamais essayés, et le Lua ne s'exécute pas ici. Solution
+      retenue, à coder après un essai des appels en jeu :
+      - **une séance de qualification de plus**, la quatrième du week-end
+        des 24 h, marquée Superpole ; tout le plateau y est (AC ne sait pas
+        faire autrement), mais seuls les 20 premiers au temps moyen roulent ;
+      - **l'app tient les voitures au stand** et les relâche **une à une,
+        du 20e au 1er** : la suivante part quand la précédente a fini son
+        tour lancé. Une voiture fait un tour de lancement, un tour lancé, puis
+        est rappelée au stand ; seul ce tour compte. Le joueur est averti de
+        son tour et renvoyé au stand hors de son tour ;
+      - **au retour**, un fait `SuperpoleLap` par voiture : les 20 premières
+        places de la grille de la course à ce tour, les autres au temps
+        moyen (une règle de grille de plus), et 3-2-1 points au général,
+        déjà décrits par `superpole` dans `data/gt.json` ;
+      - **appels à essayer d'abord**, dans une course hors ligne :
+        `physics.setAIPitStopRequest` et `physics.setAIStopCounter` pour
+        tenir une IA au stand (déjà employés par l'arrêt obligatoire, jamais
+        vus en jeu), `physics.teleportCarTo(i, ac.SpawnSet.Pits)` ou
+        `physics.setGentleStop` pour rappeler une voiture, et le même geste
+        sur la voiture du joueur. Si une IA ne se laisse pas tenir, repli :
+        une IA qui part hors de son tour voit son tour ignoré, et l'ordre de
+        passage n'est plus garanti.
+      Taille : une session (modèle et grille quelques heures, le Lua le
+      reste). **Reste** la Superpole, et l'essai en jeu de tout le GT. À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon
