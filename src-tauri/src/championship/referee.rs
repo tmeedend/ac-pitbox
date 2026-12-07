@@ -77,10 +77,12 @@ pub fn needed(judged: &Judged) -> bool {
     rules != Judged::default()
 }
 
-/// Whether a season needs the app: something judged, or crews to relay and
-/// qualify (DISC§6.2).
+/// Whether a season needs the app: something judged, in the season or one
+/// of its events (DISC§4.5), or crews to relay and qualify (DISC§6.2).
 pub fn app_needed(ruleset: &Ruleset, champ: &Championship) -> bool {
-    needed(&ruleset.judged) || champ.entries.iter().any(|e| !e.crew.is_empty())
+    needed(&ruleset.judged)
+        || ruleset.events.iter().any(|e| needed(&ruleset.judged_for(Some(&e.id))))
+        || champ.entries.iter().any(|e| !e.crew.is_empty())
 }
 
 /// The warning of a season that needs the app (`app_needed`), on a game
@@ -566,5 +568,24 @@ mod tests {
         )
         .unwrap();
         assert!(csp_issue(&ac, needed(&judged)).is_none(), "CSP installed");
+    }
+
+    /// DISC§4.5: an event that turns on a mandatory stop the season lacks
+    /// needs the app as much as the season would.
+    #[test]
+    fn an_events_own_stop_needs_the_app() {
+        let champ = Championship::default();
+        let mut ruleset = Ruleset::default();
+        assert!(!app_needed(&ruleset, &champ), "nothing judged");
+        ruleset.events.push(pitbox_championship::ruleset::EventScale {
+            id: "24h".into(),
+            name: None,
+            race_minutes: Some(1440),
+            points: Vec::new(),
+            intermediate: Vec::new(),
+            mandatory_stop: Some(true),
+            params: Default::default(),
+        });
+        assert!(app_needed(&ruleset, &champ), "the event's stop is judged");
     }
 }
