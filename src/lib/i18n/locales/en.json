@@ -4344,6 +4344,13 @@
       "driven": "Driven on autopilot",
       "seasons": "The season's",
       "byDriver": "One qualifying session per driver"
+    },
+    "left": {
+      "run": "Run",
+      "missing": "No result",
+      "interrupted": "Stopped before the finish",
+      "simulate": "Forfeit and simulate",
+      "simulated": "Simulated"
     }
   },
   "linkList": {

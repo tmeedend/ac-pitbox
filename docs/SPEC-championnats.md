@@ -1073,7 +1073,8 @@ simule jamais sans ce choix.
 
 Elle se pose à l'écran de résultat, au retour du jeu, et sur la carte de la
 course dans l'écran de la manche tant qu'elle n'est pas tranchée. Deux voies :
-**Recourir** (le relancement du §14.4) ou **Déclarer forfait et simuler**.
+**Recourir** (le relancement du §14.4 : depuis l'écran de résultat, il mène à
+la manche, d'où une course se relance) ou **Déclarer forfait et simuler**.
 Une course jamais lancée se simule aussi : c'est ainsi qu'on saute une manche.
 
 **Le tirage.** Une fonction pure de la crate, rejouable à l'identique :

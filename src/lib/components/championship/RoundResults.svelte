@@ -12,12 +12,42 @@
   import { categoryOf, isMulticlass } from "$lib/championship/classes";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
+  import LeftRaces from "./LeftRaces.svelte";
 
-  let { view, round }: { view: ChampionshipView; round: Round } = $props();
+  let {
+    view,
+    round,
+    disabled,
+    onstart,
+  }: {
+    view: ChampionshipView;
+    round: Round;
+    /** A launch can't start now: one is running, or the round is blocked. */
+    disabled: boolean;
+    /** Starts the launch whose first session is `first`. */
+    onstart: (first: number) => void;
+  } = $props();
 
   const sessions = $derived(view.standings.sessions.filter((s) => s.round_id === round.id));
   const c = $derived(view.championship);
   const multiclass = $derived(isMulticlass(view.ruleset));
+  const status = $derived(view.rounds.find((r) => r.round_id === round.id));
+  const lines = $derived(view.results.filter((r) => r.line.round_id === round.id));
+  /** A session drawn on the player's choice (CHAMP§14.4ter). */
+  const simulated = (session: number) => lines.some((r) => r.line.session === session && r.simulated);
+  const left = $derived(
+    (status?.left_races ?? []).map((rank) => ({
+      rank,
+      label: sessionLabel(view, round, rank, round.sessions[rank].kind),
+      interrupted: lines.some((r) => r.line.session === rank && r.line.laps > 0),
+    })),
+  );
+
+  /** Runs a race again: its launch, from its first session. */
+  function rerun(rank: number) {
+    const launch = status?.launches.find((l) => l.sessions.includes(rank));
+    if (launch) onstart(launch.sessions[0]);
+  }
 
   let penalizing = $state<{ s: ScoredSession; entry: string } | null>(null);
   let error = $state<string | null>(null);
@@ -46,11 +76,15 @@
 </script>
 
 {#if error}<p class="errbox">{error}</p>{/if}
+<LeftRaces championshipId={c.id} roundId={round.id} races={left} {disabled} onrerun={rerun} ondone={() => void reload()} />
 {#each sessions as s (s.session)}
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t">{label(s)}</span>
-      <span class="blk-n">{t("championship.results.cars", { count: s.cars.length })}</span>
+      <span class="blk-n">
+        {#if simulated(s.session)}<span class="pill">{t("championship.left.simulated")}</span>{/if}
+        {t("championship.results.cars", { count: s.cars.length })}
+      </span>
     </div>
     <table class="board">
       <thead>

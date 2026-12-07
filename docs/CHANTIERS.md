@@ -335,6 +335,16 @@ de reprendre. En cas d'écart, la spec fait foi.
         commun (`share/land.rs`). Testé côté Rust, type par type (aller-retour,
         déjà là, copie, refus). **Reste** : tout regarder à l'écran, l'essai
         d'un fichier entre deux machines, et d'un mod joint de plusieurs Go ;
+      - **une course quittée, recourue ou simulée** (CHAMP§14.4ter,
+        2026-12-07) : le tirage pur (`simulate.rs` de la crate : rythme des
+        qualifications, grille partie, abandons selon la saison, graine de la
+        manche, 90 % pour être classé), la colonne `simulated` de
+        `championship_result`, le choix sur la manche et à l'écran de retour.
+        Choix de l'utilisateur : simulation offerte pour toute course sans
+        résultat, même jamais lancée. **Écart assumé** : pas de voiture
+        doublée dans un tirage, toutes les voitures à l'arrivée sont dans le
+        même tour. **Reste** : regarder les deux écrans, et le cas réel de la
+        F1 1991 à Phoenix ;
       - la musique des championnats et les suggestions, vues à l'écran : rien
         n'a été regardé (accès à l'écran refusé) ;
       - le pictogramme d'une bande-son Steam suggérée n'est retrouvé que si son

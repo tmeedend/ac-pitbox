@@ -4344,6 +4344,13 @@
       "driven": "Roulé au pilote automatique",
       "seasons": "Celui de la saison",
       "byDriver": "Une séance de qualification par pilote"
+    },
+    "left": {
+      "run": "Courir",
+      "missing": "Pas de résultat",
+      "interrupted": "Arrêtée avant l'arrivée",
+      "simulate": "Déclarer forfait et simuler",
+      "simulated": "Simulé"
     }
   },
   "linkList": {

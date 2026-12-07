@@ -429,6 +429,8 @@ export interface StoredResult {
   session_id: number | null;
   launch_seed: string | null;
   recorded_at: string;
+  /** Drawn on the player's choice, not run (CHAMP§14.4ter). */
+  simulated: boolean;
 }
 
 export type PenaltyKind =
@@ -570,6 +572,8 @@ export interface RoundView {
   player_points: number;
   /** Races whose grid reverses a drawn number: [rank, number] (DISC§10.2). */
   drawn_reversals: [number, number][];
+  /** Its races not run to the end, by rank: to run again or to simulate (CHAMP§14.4ter). */
+  left_races: number[];
 }
 
 export interface TrackLabel {
@@ -679,6 +683,8 @@ export interface ReturnView {
   ruleset: Ruleset;
   /** Entry id → driver category (CHAMP§7.3). */
   categories: Record<string, string>;
+  /** The launch's races not run to the end, by rank (CHAMP§14.4ter). */
+  left_races: number[];
   /** The contacts the Pit Box app noted (DISC§7.3). */
   incidents: Incident[];
   /** This launch's penalties, automatic or not. */
@@ -752,6 +758,9 @@ export const setTeamLogo = (id: string, path: string | null) =>
 export const addPenalty = (championshipId: string, penalty: Penalty) =>
   invoke<void>("championship_add_penalty", { championshipId, penalty });
 export const deletePenalty = (id: string) => invoke<void>("championship_delete_penalty", { id });
+/** Completes a race the player left by a draw, on their choice (CHAMP§14.4ter). */
+export const simulateRace = (championshipId: string, roundId: string, rank: number) =>
+  invoke<void>("championship_simulate_race", { championshipId, roundId, rank });
 /** The setup of the launch that starts with session `first` of the round. */
 export const launchSetup = (championshipId: string, roundId: string, first: number, base: unknown) =>
   invoke<{ setup: RaceSetup; detail: LaunchDetail }>("championship_launch_setup", {
