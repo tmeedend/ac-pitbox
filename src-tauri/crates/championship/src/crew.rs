@@ -36,24 +36,28 @@ pub fn driver_in(entry: &Entry, index: usize) -> usize {
     index % (1 + entry.crew.len())
 }
 
+/// The category of driver `driver` of `entry`: its own driver's is the
+/// entry's, else every driver's is the band of its AI level.
+pub fn driver_category<'a>(ruleset: &'a Ruleset, entry: &'a Entry, driver: usize, season: u32) -> Option<&'a str> {
+    match (driver, entry.category.as_deref()) {
+        (0, Some(own)) => Some(own),
+        _ => category_of_level(&ruleset.categories, level_of(entry, driver, season)),
+    }
+}
+
 /// The driver the class of `entry` imposes in qualifying (DISC§12.2): the
-/// first of the crew in the category it names — its own driver by the
-/// entry's category, a teammate by the band of its AI level —, else the one
-/// of lowest level. `None`: the class imposes nobody.
+/// first of the crew in the category it names (`driver_category`), else
+/// the one of lowest level. `None`: the class imposes nobody.
 pub fn imposed_driver(ruleset: &Ruleset, entry: &Entry, season: u32) -> Option<usize> {
     let class = ruleset
         .car_classes
         .iter()
         .find(|c| entry.car_class.as_ref() == Some(&c.id))?;
     let wanted = class.qualifying_category.as_deref()?;
-    let category = |driver: usize| match (driver, entry.category.as_deref()) {
-        (0, Some(own)) => Some(own),
-        _ => category_of_level(&ruleset.categories, level_of(entry, driver, season)),
-    };
     let drivers = 0..=entry.crew.len();
     drivers
         .clone()
-        .find(|&d| category(d) == Some(wanted))
+        .find(|&d| driver_category(ruleset, entry, d, season) == Some(wanted))
         .or_else(|| drivers.min_by_key(|&d| (level_of(entry, d, season), d)))
 }
 
