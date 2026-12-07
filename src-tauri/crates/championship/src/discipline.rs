@@ -247,16 +247,6 @@ struct ProtoFormat {
     unjudged: Vec<String>,
 }
 
-#[derive(Deserialize)]
-struct FuelOfClass {
-    #[serde(default)]
-    per_1000_km: Option<u32>,
-    #[serde(default)]
-    per_24h: Option<u32>,
-    #[serde(default)]
-    max_refuels_per_1000_km: Option<u32>,
-}
-
 /// One Group C season (DISC§12): its classes are some of the data's.
 #[derive(Deserialize)]
 struct GroupCSeason {
@@ -269,7 +259,7 @@ struct GroupCSeason {
     dropped: Option<Best>,
     classes: Vec<String>,
     class_classifications: Vec<String>,
-    fuel: Option<std::collections::BTreeMap<String, FuelOfClass>>,
+    fuel: Option<std::collections::BTreeMap<String, crate::ruleset::FuelAllocation>>,
 }
 
 #[derive(Deserialize)]
@@ -342,12 +332,7 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
         .fuel
         .unwrap_or_default()
         .into_iter()
-        .map(|(class, f)| crate::ruleset::FuelAllocation {
-            class,
-            per_1000_km: f.per_1000_km,
-            per_24h: f.per_24h,
-            max_refuels_per_1000_km: f.max_refuels_per_1000_km,
-        })
+        .map(|(class, f)| crate::ruleset::FuelAllocation { class, ..f })
         .collect();
     let has_fuel = fuel.iter().any(|f| f.per_1000_km.is_some() || f.per_24h.is_some());
     // The 24 h allocation holds in a round of 24 h (DISC§12.3): a season
@@ -356,13 +341,8 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
     if fuel.iter().any(|f| f.per_24h.is_some()) && !events.iter().any(|e| e.race_minutes == Some(24 * 60)) {
         events.push(crate::ruleset::EventScale {
             id: "24h".into(),
-            name: None,
             race_minutes: Some(24 * 60),
-            race_km: None,
-            points: Vec::new(),
-            intermediate: Vec::new(),
-            mandatory_stop: None,
-            params: Default::default(),
+            ..Default::default()
         });
     }
     Ruleset {

@@ -359,7 +359,7 @@ pub enum RetainedRounds {
 
 /// The points of one kind of event (DISC§4.5): its own finish scale, and the
 /// points given on the way at a share of the race.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct EventScale {
     pub id: String,
     /// Shown as written; `None` for a built-in event, named from its length.
@@ -390,6 +390,8 @@ pub struct EventScale {
 /// known, and judges nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FuelAllocation {
+    // Empty in the shipped data, keyed by class there.
+    #[serde(default)]
     pub class: String,
     #[serde(default)]
     pub per_1000_km: Option<u32>,
