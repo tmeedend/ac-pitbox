@@ -189,6 +189,27 @@ pub struct ByDriver {
 }
 
 impl Sanctions {
+    /// The minutes of the regulation brought to a race `factor` times its
+    /// length (DISC§6.1): the stop window and the driving times keep their
+    /// share of the race. The stop minimum, a time in the pit lane, stays.
+    pub fn fit(&mut self, factor: f64) {
+        let scale = |ms: u64| (ms as f64 * factor).round() as u64;
+        if let Some(stop) = self.mandatory_stop.as_mut() {
+            stop.from_ms = scale(stop.from_ms);
+            stop.to_ms = scale(stop.to_ms);
+        }
+        if let Some(d) = self.driving.as_mut() {
+            for ms in [
+                &mut d.max_stint_ms,
+                &mut d.max_continuous_ms,
+                &mut d.min_driver_ms,
+                &mut d.max_driver_ms,
+            ] {
+                *ms = ms.map(scale);
+            }
+        }
+    }
+
     /// How many drivers car `car` has.
     pub fn crew_size(&self, car: usize) -> usize {
         self.crews.get(car).map_or(1, |c| c.len().max(1))

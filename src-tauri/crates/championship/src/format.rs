@@ -65,6 +65,9 @@ pub enum Template {
     ModernSprint,
     RaceOnly,
     Endurance,
+    /// Practice, then a qualifying per driver of a crew of three, the grid on
+    /// their average, the race the next day (DISC§11.3).
+    EnduranceByDriver,
     Oval,
     /// Two races, each after its own qualifying, on two days (DISC§10).
     OneMakeDouble,
@@ -91,7 +94,7 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
 }
 
 impl Template {
-    pub const ALL: [Template; 12] = [
+    pub const ALL: [Template; 13] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -100,6 +103,7 @@ impl Template {
         Template::ModernSprint,
         Template::RaceOnly,
         Template::Endurance,
+        Template::EnduranceByDriver,
         Template::Oval,
         Template::OneMakeDouble,
         Template::OneMakeDoubleTwoPractices,
@@ -154,6 +158,27 @@ impl Template {
                 session(Practice, Some(60)),
                 session(Qualifying, Some(20)),
                 session(Race, None),
+            ],
+            // Three qualifying sessions of 15 min, ten minutes apart, as the
+            // real endurance cup runs them; each its own launch (CHAMP§6.2).
+            Template::EnduranceByDriver => vec![
+                Session {
+                    duration: Some(60),
+                    ..on(Practice, -1, Some(11.0))
+                },
+                Session {
+                    duration: Some(15),
+                    ..on(Qualifying, -1, Some(15.0))
+                },
+                Session {
+                    duration: Some(15),
+                    ..on(Qualifying, -1, Some(15.0 + 25.0 / 60.0))
+                },
+                Session {
+                    duration: Some(15),
+                    ..on(Qualifying, -1, Some(15.0 + 50.0 / 60.0))
+                },
+                on(Race, 0, Some(14.0)),
             ],
             Template::Oval => vec![
                 session(Practice, None),
@@ -226,7 +251,8 @@ impl Template {
             | Template::ModernSprint
             | Template::OneMakeDouble
             | Template::OneMakeDoubleTwoPractices
-            | Template::OneMakeReverseGrid => Vec::new(),
+            | Template::OneMakeReverseGrid
+            | Template::EnduranceByDriver => Vec::new(),
         }
     }
 }

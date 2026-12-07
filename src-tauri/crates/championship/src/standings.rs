@@ -1258,6 +1258,8 @@ pub(crate) mod tests {
                     at_share: 0.5,
                     points: vec![12.0, 9.0, 7.0],
                 }],
+                mandatory_stop: None,
+                params: Default::default(),
             }],
             ..Ruleset::default()
         };

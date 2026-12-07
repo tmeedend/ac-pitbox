@@ -149,9 +149,13 @@ classes est à classe unique, comme aujourd'hui.
 ### 4.5 Le barème selon l'épreuve
 
 - **Plusieurs barèmes nommés par la durée de l'épreuve** (3 h, 6 h, 24 h) :
-  chaque manche choisit le sien parmi ceux du règlement, et propose celui de
-  sa durée de course. Un barème d'épreuve peut aussi porter des points de
-  Superpole par place (24 h : 3-2-1, au général, §11.3).
+  chaque manche choisit le sien parmi ceux du règlement ; sans choix, elle
+  prend le barème du règlement. Un barème d'épreuve peut aussi porter des
+  points de Superpole par place (24 h : 3-2-1, au général, §11.3).
+- **Une épreuve a aussi ses règles** : ses paramètres d'arrêt obligatoire et
+  de temps de conduite (§6.1, §6.2) passent devant ceux du règlement, et elle
+  peut n'avoir aucun arrêt obligatoire. Une manche sans épreuve suit le
+  règlement.
 - **Les points intermédiaires** : un barème d'épreuve peut donner des points
   en cours de course, à une part de la course (24 h : après 6 h et après
   12 h, soit au quart et à la moitié). Ils tombent **à la même part de la
@@ -269,7 +273,14 @@ cet ordre, et la sanction d'un arrêt court d'une seconde au plus ne sert
 qu'une fois par course — les suivants prennent celle d'un arrêt court.
 
 Les fenêtres et durées suivent **la part de la course jouée**, comme les
-points intermédiaires. Une IA est appelée au stand pour chaque arrêt à sa part de la
+points intermédiaires : les minutes d'un règlement sont celles d'une course de
+la durée de son épreuve (ou de celle qu'il conseille), et une course plus
+courte en garde la proportion — la fenêtre des 24 h, de la 11e à la 22e
+heure, s'ouvre à la 27e minute et demie d'une course d'une heure. La durée
+de la course est estimée au lancement, depuis ses tours et le temps au tour
+(`METEO§2.2`) ; quand elle ne peut pas l'être, les minutes restent celles du
+règlement. Les temps de conduite (§6.2) suivent la même règle ; le temps
+minimal d'un arrêt, un temps passé au stand, ne change pas. Une IA est appelée au stand pour chaque arrêt à sa part de la
 fenêtre (le premier à son ouverture) et retenue le temps minimal ; le joueur
 est averti. Un équipage d'un
 seul pilote fait, à la place du changement de pilote, un arrêt d'une durée
@@ -509,7 +520,12 @@ l'historique viendra ensuite (`CHANTIERS.md`).
 | Règlement | Ce qui le distingue |
 | --- | --- |
 | GT — sprint | deux courses d'une heure par manche, une qualification chacune, des demi-points, un arrêt obligatoire avec changement de pilote |
-| GT — endurance | une course de 3 h, 6 h ou 24 h par manche, un barème par durée, des points intermédiaires aux 24 h, des relais réglés par des temps de conduite |
+| GT — endurance | une course de 3 h, 6 h ou 24 h par manche, chacune avec son barème et ses règles, des points intermédiaires aux 24 h, des relais réglés par des temps de conduite, trois qualifications |
+
+Le 3 h a deux arrêts avec changement de pilote, à faire quand on veut ; le
+6 h n'a pas d'arrêt obligatoire à lui, ses relais limités font les arrêts ; le
+24 h a un arrêt de 5 min entre la 11e et la 22e heure. Hors de ces épreuves,
+une manche d'endurance se juge comme un 3 h.
 
 **Les deux se courent en catégories** : Pro, Gold, Silver, Bronze (`CHAMP§7.3`),
 une seule classe de voiture, GT3, et un classement général. Les points, la
@@ -530,7 +546,8 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Relais et temps de conduite par pilote | les deux | app Pit Box (§6.2) |
 | Tous les pilotes d'un équipage marquent | les deux | réglage Pit Box (`CHAMP§7.4`) |
 | Équilibrage des performances | les deux | réglage Pit Box : ballast et restrictor par classe (`CHAMP§7.3`) |
-| Course au temps | endurance | réglage Pit Box : la course se court en tours, estimés depuis sa durée et le temps au tour de référence du circuit |
+| Course au temps | les deux | réglage Pit Box : la course se court en tours ; ses fenêtres et ses temps de conduite suivent sa durée estimée (§6.1) |
+| Stop-and-go sans durée dans le règlement | les deux | choix Pit Box : 10 s à l'arrêt |
 | Qualification en trois séances, une par pilote, grille à la moyenne | endurance | réglage Pit Box et app Pit Box (§11.3) |
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |

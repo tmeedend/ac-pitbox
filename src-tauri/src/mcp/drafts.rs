@@ -18,7 +18,7 @@ use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{
     Championship, ChampionshipState, CrewMember, Entry, Round, SeasonSettings, Session, Team,
 };
-use pitbox_championship::ruleset::{self, CrewSize, Judged, Recommended, Ruleset, TeamScoring};
+use pitbox_championship::ruleset::{self, CrewSize, EventScale, Judged, Recommended, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
@@ -169,6 +169,9 @@ pub struct RulesetInput {
     pub crew: Option<CrewSize>,
     #[serde(default)]
     pub qualifying_by_driver: bool,
+    /// Events with a scale of their own (DISC§4.5).
+    #[serde(default)]
+    pub events: Vec<EventScale>,
 }
 
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
@@ -225,6 +228,9 @@ pub struct RoundInput {
     /// sessions and days (CHAMP§3).
     #[serde(default)]
     pub launches: Option<Vec<LegacyLaunch>>,
+    /// The ruleset's event the round runs (DISC§4.5).
+    #[serde(default)]
+    pub event: Option<String>,
 }
 
 impl RoundInput {
@@ -403,6 +409,7 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             overall_classification: r.overall_classification.unwrap_or(true),
             crew: r.crew,
             qualifying_by_driver: r.qualifying_by_driver,
+            events: r.events.clone(),
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {
@@ -494,7 +501,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 format_overridden: own.is_some(),
                 sessions: own.unwrap_or_else(|| settings.format.clone()),
                 days,
-                event: None,
+                event: r.event.clone(),
                 teammate_qualifying: None,
             }
         })

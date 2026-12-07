@@ -459,6 +459,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |
 | Endurance | essais (60 min), qualification (20 min), course longue, enchaînés |
+| Endurance, une qualification par pilote | essais sam. 11 h (60 min), trois qualifications de 15 min à 15 h, 15 h 25 et 15 h 50, chacune la sienne ; course dim. 14 h (`DISC§11.3`) |
 | Oval | essais, qualification par sortie, course, enchaînés |
 | Coupe, deux courses | essais sam. 10 h, qualification, course ; qualification dim. 10 h, course (`DISC§10`) |
 | Coupe, deux courses et deux essais | essais sam. 9 h et 11 h 30, qualification, course ; qualification dim. 10 h, course |

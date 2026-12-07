@@ -134,6 +134,36 @@ pub struct JudgedParams {
     pub max_driver_minutes: Option<u32>,
 }
 
+impl JudgedParams {
+    /// These parameters where set, `base`'s elsewhere: an event's over its
+    /// season's (DISC§4.5).
+    pub fn over(&self, base: &Self) -> Self {
+        // A struct literal, so that a new parameter cannot be forgotten here.
+        macro_rules! over {
+            ($($f:ident),*) => { Self { $($f: self.$f.clone().or_else(|| base.$f.clone())),* } };
+        }
+        over!(
+            track_limit_warnings,
+            track_limit_seconds,
+            jump_start_drive_through,
+            drs_gap_ms,
+            drs_from_lap,
+            stop_from_minute,
+            stop_to_minute,
+            stop_min_seconds,
+            stop_count,
+            stop_measure,
+            stop_min_category,
+            stop_sanctions,
+            stop_driver_change,
+            max_stint_minutes,
+            max_continuous_minutes,
+            min_driver_minutes,
+            max_driver_minutes
+        )
+    }
+}
+
 fn one() -> u32 {
     1
 }
@@ -326,6 +356,13 @@ pub struct EventScale {
     pub points: Vec<f64>,
     #[serde(default)]
     pub intermediate: Vec<Intermediate>,
+    /// Whether the event has a mandatory stop; `None`: as the season.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mandatory_stop: Option<bool>,
+    /// The judged parameters of its own (a 24 h's stop window, its driving
+    /// times), over the season's.
+    #[serde(default)]
+    pub params: JudgedParams,
 }
 
 /// Points given to the order of the race at a share of it (24 h: at a
@@ -340,6 +377,25 @@ impl Ruleset {
     /// The event a round runs, if the ruleset knows it.
     pub fn event(&self, id: Option<&str>) -> Option<&EventScale> {
         id.and_then(|id| self.events.iter().find(|e| e.id == id))
+    }
+
+    /// What is judged in a round running `event`: the season's rules, the
+    /// event's own parameters over them (DISC§4.5).
+    pub fn judged_for(&self, event: Option<&str>) -> Judged {
+        let mut judged = self.judged.clone();
+        if let Some(e) = self.event(event) {
+            judged.mandatory_stop = e.mandatory_stop.unwrap_or(judged.mandatory_stop);
+            judged.params = e.params.over(&self.judged.params);
+        }
+        judged
+    }
+
+    /// The race length, in minutes, the judged minutes are written for: the
+    /// event's, else the one the ruleset advises (DISC§6.1).
+    pub fn reference_minutes(&self, event: Option<&str>) -> Option<u32> {
+        self.event(event)
+            .and_then(|e| e.race_minutes)
+            .or_else(|| self.recommended.as_ref()?.race_minutes)
     }
 
     /// The points of a race finish: the race `race` (0-based) of a round of

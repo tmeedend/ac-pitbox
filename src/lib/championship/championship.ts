@@ -23,6 +23,7 @@ export type Template =
   | "modern_sprint"
   | "race_only"
   | "endurance"
+  | "endurance_by_driver"
   | "oval"
   | "one_make_double"
   | "one_make_double_two_practices"
@@ -212,6 +213,10 @@ export interface EventScale {
   /** Empty: the ruleset's own scale. */
   points: number[];
   intermediate: { at_share: number; points: number[] }[];
+  /** Whether the event has a mandatory stop; absent: as the season. */
+  mandatory_stop?: boolean | null;
+  /** Its own judged parameters, over the season's. */
+  params?: JudgedParams;
 }
 
 /** One table of a multiclass season. */

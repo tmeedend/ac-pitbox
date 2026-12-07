@@ -1,6 +1,7 @@
 //! The disciplines and their built-in rulesets (DISC§1), read from the
 //! embedded data (`data/*.json`, sources at its head): Grand Prix, one per
-//! real season (DISC§9); One-make Cup, one per cup format (DISC§10).
+//! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
+//! per championship format (DISC§11).
 
 use std::sync::OnceLock;
 
@@ -10,9 +11,11 @@ use crate::ruleset::{Half, Judged, Recommended, Retained, Ruleset, TeamScoring, 
 
 pub const GRAND_PRIX: &str = "grand_prix";
 pub const ONE_MAKE_CUP: &str = "one_make_cup";
+pub const GT: &str = "gt";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
+const GT_DATA: &str = include_str!("../data/gt.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -169,8 +172,59 @@ fn cup_ruleset(f: CupFormat, sources: &std::collections::BTreeMap<String, Vec<St
     }
 }
 
+/// One GT format (DISC§11), written in the ruleset's own vocabulary.
+#[derive(Deserialize)]
+struct GtFormat {
+    id: String,
+    points: Vec<f64>,
+    #[serde(default)]
+    qualifying_points: u32,
+    crew: crate::ruleset::CrewSize,
+    #[serde(default)]
+    qualifying_by_driver: bool,
+    #[serde(default)]
+    events: Vec<crate::ruleset::EventScale>,
+    recommended: Recommended,
+    judged: Judged,
+    unjudged: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct GtData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    categories: Vec<crate::classes::DriverCategory>,
+    car_classes: Vec<crate::classes::CarClass>,
+    overall_classification: bool,
+    formats: Vec<GtFormat>,
+}
+
+fn gt_ruleset(f: GtFormat, data: &GtData) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}gt-{}", f.id),
+        // Named on screen from its variant, as a cup format.
+        name: format!("GT — {}", f.id),
+        sources: data.sources.values().flatten().cloned().collect(),
+        points: f.points,
+        qualifying_points: f.qualifying_points,
+        crew: Some(f.crew),
+        qualifying_by_driver: f.qualifying_by_driver,
+        events: f.events,
+        categories: data.categories.clone(),
+        car_classes: data.car_classes.clone(),
+        overall_classification: data.overall_classification,
+        car_families: vec!["gt".into()],
+        builtin: true,
+        discipline: Some(GT.into()),
+        variant: Some(f.id),
+        recommended: Some(f.recommended),
+        judged: f.judged,
+        unjudged: f.unjudged,
+        ..Ruleset::default()
+    }
+}
+
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
-/// formats.
+/// formats, then the GT ones.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -180,10 +234,13 @@ pub fn rulesets() -> &'static [Ruleset] {
         let mut seen = std::collections::HashSet::new();
         sources.retain(|s| seen.insert(s.clone()));
         let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
+        let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
+        let gt_formats = std::mem::take(&mut gt.formats);
         data.seasons
             .into_iter()
             .map(|s| ruleset(s, &sources))
             .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
+            .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
             .collect()
     })
 }
@@ -235,6 +292,61 @@ mod tests {
                 .recommended
                 .as_ref()
                 .is_some_and(|a| { crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str()) })),
+            "every advised weekend is one the season knows"
+        );
+    }
+
+    /// DISC§11: the two GT formats, their classes and categories, and the
+    /// rules each event of the endurance season sets apart — judged at the
+    /// share of the race the player runs.
+    #[test]
+    fn the_gt_formats_are_shipped_with_their_events() {
+        let g = |v: &str| builtin_by_id(&format!("builtin-gt-{v}")).unwrap();
+        let sprint = g("sprint");
+        assert_eq!(sprint.points[0], 16.5, "half points kept");
+        assert_eq!(sprint.crew.map(|c| (c.min, c.max)), Some((2, 2)));
+        assert_eq!(sprint.categories.len(), 4, "Pro to Bronze");
+        assert_eq!(sprint.car_classes[0].id, "gt3");
+        assert_eq!(sprint.judged.params.stop_min_category.as_deref(), Some("bronze"));
+        let endurance = g("endurance");
+        assert!(endurance.qualifying_by_driver, "one qualifying per driver");
+        assert_eq!(
+            endurance.recommended.as_ref().unwrap().grid(),
+            crate::grid::GridRule::AverageOfQualifying
+        );
+        let h24 = endurance.judged_for(Some("24h"));
+        assert_eq!(h24.params.stop_from_minute, Some(660), "the 24 h window");
+        assert_eq!(h24.params.max_stint_minutes, Some(60), "its own stint");
+        assert!(
+            !endurance.judged_for(Some("6h")).mandatory_stop,
+            "the 6 h has no stop of its own"
+        );
+        assert_eq!(
+            endurance.judged_for(None).params.stop_count,
+            Some(2),
+            "outside its events, as a 3 h"
+        );
+        assert_eq!(endurance.reference_minutes(Some("24h")), Some(1440));
+        assert_eq!(endurance.reference_minutes(None), Some(180), "the advised race");
+        let mut s = crate::stewarding::sanctions(&h24, None);
+        s.fit(60.0 / 1440.0);
+        let stop = s.mandatory_stop.unwrap();
+        assert_eq!(
+            (stop.from_ms, stop.to_ms),
+            (1_650_000, 3_300_000),
+            "minutes 27.5 to 55 of an hour"
+        );
+        assert_eq!(stop.min_ms, 300_000, "a time in the pit lane does not shrink");
+        assert_eq!(
+            s.driving.unwrap().max_stint_ms,
+            Some(150_000),
+            "60 min of 24 h is 2.5 min of 1 h"
+        );
+        assert!(
+            rulesets()
+                .iter()
+                .filter(|r| r.discipline.as_deref() == Some(GT))
+                .all(|r| crate::recommended::ADVISED_FORMATS.contains(&r.recommended.as_ref().unwrap().format.as_str())),
             "every advised weekend is one the season knows"
         );
     }

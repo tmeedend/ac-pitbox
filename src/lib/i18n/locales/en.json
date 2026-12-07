@@ -3915,6 +3915,7 @@
       "sprint": "Sprint",
       "raceOnly": "Race only",
       "endurance": "Endurance",
+      "enduranceByDriver": "Endurance, one qualifying per driver",
       "oval": "Oval",
       "grandPrixTwoQualifying": "Grand Prix, two qualifying sessions",
       "grandPrixRaceApart": "Grand Prix, race launched apart",
@@ -4449,7 +4450,8 @@
       "oneMakeSingle": "One-make weekend, one race",
       "oneMakeDouble": "One-make weekend, two races, a qualifying each",
       "oneMakeDoubleTwoPractices": "One-make weekend, two practices, two races, a qualifying each",
-      "oneMakeReverseGrid": "One-make weekend, two races, the second reversed"
+      "oneMakeReverseGrid": "One-make weekend, two races, the second reversed",
+      "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4472,7 +4474,10 @@
       "virtualSafetyCar": "Virtual safety car",
       "singleLapQualifying": "Single-lap qualifying",
       "knockoutQualifying": "Knockout qualifying",
-      "rollingStart": "Rolling start (standing start instead)"
+      "rollingStart": "Rolling start (standing start instead)",
+      "splitPitWindow": "Pit window split by category groups",
+      "proAm": "Pro-Am category",
+      "superpole": "24 Hours Superpole"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -4489,6 +4494,17 @@
         "drawn_reverse_grid": "One qualifying sets the first race; the second starts from the first's finish, with a number of the first — four to six, drawn — reversed. Race 1 has a richer scale, the fastest in qualifying and the fastest lap of the round score on top.",
         "points_for_all": "A long scale where the whole field scores, and ten points each for the pole, the most laps led and the fastest lap of every race. Each race has its own qualifying.",
         "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies. The real cup starts rolling; Pit Box starts standing."
+      }
+    },
+    "gt": {
+      "name": "GT",
+      "variant": {
+        "sprint": "GT — sprint",
+        "endurance": "GT — endurance"
+      },
+      "sheet": {
+        "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
+        "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race."
       }
     }
   },

@@ -103,7 +103,15 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
 
 /// Before a round's launch: the app linked when its ruleset judges something.
 /// Best-effort, logged: the race runs without it.
-pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &super::launch::LaunchDetail) {
+/// `race_minutes`: the race's estimated length, to which the regulation's
+/// minutes are brought (DISC§6.1); `None` keeps them as written.
+pub fn before_launch(
+    conn: &Connection,
+    ac: &Path,
+    data_dir: &Path,
+    detail: &super::launch::LaunchDetail,
+    race_minutes: Option<f32>,
+) {
     let Ok(champ) = super::load(conn, &detail.championship_id) else {
         return;
     };
@@ -121,18 +129,32 @@ pub fn before_launch(conn: &Connection, ac: &Path, data_dir: &Path, detail: &sup
         first: detail.sessions.first().map_or(0, |(_, rank)| *rank),
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
-        sanctions: sanctions_of(&ruleset, &champ, detail),
+        sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
     }
 }
 
-/// The sanctions of a launch, with what depends on its cars and sessions:
-/// the category the stop minimum holds for (DISC§6.1), the crews
-/// (CHAMP§7.4), the qualifying by driver (DISC§11.3).
-fn sanctions_of(ruleset: &Ruleset, champ: &Championship, detail: &super::launch::LaunchDetail) -> Sanctions {
-    let mut sanctions = stewarding::sanctions(&ruleset.judged, ruleset.season);
+/// The sanctions of a launch, with what depends on its round, cars and
+/// sessions: the event's rules at the race's length (DISC§4.5, DISC§6.1),
+/// the category the stop minimum holds for, the crews (CHAMP§7.4), the
+/// qualifying by driver (DISC§11.3).
+fn sanctions_of(
+    ruleset: &Ruleset,
+    champ: &Championship,
+    detail: &super::launch::LaunchDetail,
+    race_minutes: Option<f32>,
+) -> Sanctions {
+    let round = champ.rounds.iter().find(|r| r.id == detail.round_id);
+    let event = round.and_then(|r| r.event.as_deref());
+    let judged = ruleset.judged_for(event);
+    let mut sanctions = stewarding::sanctions(&judged, ruleset.season);
+    if let (Some(real), Some(written)) = (race_minutes, ruleset.reference_minutes(event)) {
+        if real > 0.0 && written > 0 {
+            sanctions.fit(f64::from(real) / f64::from(written));
+        }
+    }
     let by_car: Vec<Option<&Entry>> = detail
         .entries
         .iter()
@@ -140,13 +162,12 @@ fn sanctions_of(ruleset: &Ruleset, champ: &Championship, detail: &super::launch:
         .collect();
     if let (Some(stop), Some(only)) = (
         sanctions.mandatory_stop.as_mut(),
-        ruleset.judged.params.stop_min_category.as_deref(),
+        judged.params.stop_min_category.as_deref(),
     ) {
         let categories: Vec<Option<&str>> = by_car.iter().map(|e| (*e)?.category.as_deref()).collect();
         stop.only_for(only, &categories);
     }
     sanctions.crews = crews_of(&by_car);
-    let round = champ.rounds.iter().find(|r| r.id == detail.round_id);
     if let Some(round) = round.filter(|_| ruleset.qualifying_by_driver && !sanctions.crews.is_empty()) {
         sanctions.qualifying = Some(ByDriver {
             index_by_session: detail

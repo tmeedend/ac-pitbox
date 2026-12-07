@@ -3915,6 +3915,7 @@
       "sprint": "Sprint",
       "raceOnly": "Course seule",
       "endurance": "Endurance",
+      "enduranceByDriver": "Endurance, une qualification par pilote",
       "oval": "Oval",
       "grandPrixTwoQualifying": "Grand Prix, deux qualifications",
       "grandPrixRaceApart": "Grand Prix, course lancée à part",
@@ -4449,7 +4450,8 @@
       "oneMakeSingle": "Week-end de coupe, une course",
       "oneMakeDouble": "Week-end de coupe, deux courses, une qualification chacune",
       "oneMakeDoubleTwoPractices": "Week-end de coupe, deux essais, deux courses, une qualification chacune",
-      "oneMakeReverseGrid": "Week-end de coupe, deux courses, la seconde inversée"
+      "oneMakeReverseGrid": "Week-end de coupe, deux courses, la seconde inversée",
+      "endurance": "Week-end d'endurance : trois qualifications, une par pilote, puis la course le lendemain"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4472,7 +4474,10 @@
       "virtualSafetyCar": "Voiture de sécurité virtuelle",
       "singleLapQualifying": "Qualification sur un tour",
       "knockoutQualifying": "Qualification à élimination",
-      "rollingStart": "Départ lancé (départ arrêté à la place)"
+      "rollingStart": "Départ lancé (départ arrêté à la place)",
+      "splitPitWindow": "Fenêtre d'arrêt divisée par groupes de catégories",
+      "proAm": "Catégorie Pro-Am",
+      "superpole": "Superpole des 24 Heures"
     },
     "oneMakeCup": {
       "name": "Coupe de marque",
@@ -4489,6 +4494,17 @@
         "drawn_reverse_grid": "Une qualification fait la grille de la première course ; la seconde part de l'arrivée de la première, un nombre de premiers — de quatre à six, tiré au sort — inversés. La course 1 a un barème plus riche ; le plus rapide en qualification et le meilleur tour de la manche marquent en plus.",
         "points_for_all": "Un long barème où tout le plateau marque, et dix points chacun pour la pole, le plus de tours menés et le meilleur tour de chaque course. Chaque course a sa qualification.",
         "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie. La vraie coupe part lancée ; Pit Box part arrêté."
+      }
+    },
+    "gt": {
+      "name": "GT",
+      "variant": {
+        "sprint": "GT — sprint",
+        "endurance": "GT — endurance"
+      },
+      "sheet": {
+        "sprint": "Deux courses d'une heure par manche, deux pilotes par voiture, chaque course depuis sa qualification. Un arrêt obligatoire avec changement de pilote, entrée au stand entre la 25e et la 35e minute ; les Bronze passent au moins 80 s dans la voie des stands. Hors de la fenêtre : un stop-and-go ; un arrêt court coûte 10 s plus le temps manquant, sauf une première fois à moins d'une seconde. Barème à demi-points, un point au plus rapide de chaque qualification. Sur une course plus courte, la fenêtre garde sa part de la course.",
+        "endurance": "Trois ou quatre pilotes par voiture, une séance de qualification par pilote, la grille à la moyenne de leurs temps et le point de qualification au meilleur temps moyen. Chaque manche choisit son épreuve : le 3 h (deux arrêts avec changement de pilote, relais de 64 min au plus), le 6 h (son barème, relais de 60 min, 140 min au plus par pilote) ou le 24 h (son barème, des points à six et douze heures, un arrêt de 5 min entre la 11e et la 22e heure, relais de 60 min, 3 h d'affilée au plus, de 2 h à 11 h par pilote). Sur une course plus courte, les fenêtres et les temps de conduite gardent leur part de la course."
       }
     }
   },

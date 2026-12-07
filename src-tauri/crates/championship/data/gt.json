@@ -1,13 +1,14 @@
 {
   "$comment": [
-    "GT rulesets, one per current real championship (sprint, endurance), no eras (docs/SPEC-disciplines.md, DISC§11). Not loaded yet: the model it needs (classes, crews, scales per event, intermediate points, half points, the shared mandatory stop) comes first.",
+    "GT rulesets, one per current real championship (sprint, endurance), no eras (docs/SPEC-disciplines.md, DISC§11). Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
     "Half points are written as decimals; the scales stay exact.",
     "The 24 h Superpole (top 20 on average time, one car at a time, one flying lap, 3-2-1 points) waits for its own lot: until then no Superpole points (DISC§11.3).",
-    "Qualifying in endurance is three sessions, one per driver, the grid on the average time (art. 106.1, 306.1).",
+    "Qualifying in endurance is three sessions, one per driver, the grid on the average time (art. 106.1, 306.1): `qualifying_by_driver`, grid `average_qualifying`.",
     "The sprint pit window is the single one (art. 418.1); the split window by category groups is decided event by event and left out. The Bronze minimum stop is that of the one bulletin found (Misano 2025, 80 s pit-in to pit-out), scaled by nothing: it is a time in the pit lane, not a share of the race.",
-    "A stop-and-go is served in the race as the real regulations serve it; only one left unserved at the finish becomes a drive-through's time (20 s) plus its length (DISC§6.1). A car that never makes its mandatory stop is disqualified: Pit Box's choice, as for the one-make cup."
+    "A stop-and-go is served in the race as the real regulations serve it; only one left unserved at the finish becomes a drive-through's time (20 s) plus its length (DISC§6.1). A car that never makes its mandatory stop is disqualified: Pit Box's choice, as for the one-make cup.",
+    "Stop and driving minutes are those of a race of the event's length (`race_minutes`); a shorter race keeps their share of it (DISC§6.1). A stop-and-go the regulation does not time is 10 s stationary, Pit Box's choice. The 3 h has no window: its two stops may be made at any time. The 6 h has no mandatory stop of its own: its stint limit makes the stops. The endurance season, outside its events, judges as a 3 h."
   ],
   "sources": {
     "regulations": [
@@ -31,99 +32,277 @@
     "Historical GT (FIA GT 1997-2009, GT1 World 2010-2012, BPR 1994-1996): to source, then a ruleset per era."
   ],
   "categories": [
-    { "id": "pro", "ai_level": [95, 100] },
-    { "id": "gold", "ai_level": [90, 95] },
-    { "id": "silver", "ai_level": [85, 90] },
-    { "id": "bronze", "ai_level": [80, 85] }
+    {
+      "id": "pro",
+      "ai_level": [
+        95,
+        100
+      ]
+    },
+    {
+      "id": "gold",
+      "ai_level": [
+        90,
+        95
+      ]
+    },
+    {
+      "id": "silver",
+      "ai_level": [
+        85,
+        90
+      ]
+    },
+    {
+      "id": "bronze",
+      "ai_level": [
+        80,
+        85
+      ]
+    }
   ],
   "car_classes": [
-    { "id": "gt3", "families": ["gt"], "tags": ["gt3", "gte-gt3"] }
+    {
+      "id": "gt3",
+      "families": [
+        "gt"
+      ],
+      "tags": [
+        "gt3",
+        "gte-gt3"
+      ]
+    }
   ],
   "overall_classification": true,
   "formats": [
     {
       "id": "sprint",
       "inspired_by": "GT World Challenge Europe Sprint Cup, 2026 sporting regulations, case D (art. 406, 412, 418): two races of one hour per round, two drivers per car",
-      "points": [16.5, 12, 9.5, 7.5, 6, 4.5, 3, 2, 1, 0.5],
+      "points": [
+        16.5,
+        12,
+        9.5,
+        7.5,
+        6,
+        4.5,
+        3,
+        2,
+        1,
+        0.5
+      ],
       "qualifying_points": 1,
-      "crew": { "min": 2, "max": 2 },
+      "crew": {
+        "min": 2,
+        "max": 2
+      },
       "recommended": {
         "format": "one_make_double",
         "grid": "qualifying",
         "race_minutes": 60,
         "tyre_blankets": false
       },
-      "mandatory_stop": {
-        "stops": 1,
-        "from_minute": 25,
-        "to_minute": 35,
-        "driver_change": true,
-        "measure": "pit_lane",
-        "min_seconds": { "bronze": 80 },
-        "sanctions": {
-          "outside_window": "stop_and_go",
-          "short_once_under_one_second": "none",
-          "short": "ten_seconds_plus_missing"
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "pit_lane_speed": true,
+        "mandatory_stop": true,
+        "params": {
+          "stop_count": 1,
+          "stop_from_minute": 25,
+          "stop_to_minute": 35,
+          "stop_driver_change": true,
+          "stop_measure": "pit_lane",
+          "stop_min_seconds": 80,
+          "stop_min_category": "bronze",
+          "stop_sanctions": {
+            "outside": {
+              "type": "stop_and_go",
+              "seconds": 10
+            },
+            "short_within_second": {
+              "type": "none"
+            },
+            "short": {
+              "type": "seconds_plus_missing",
+              "seconds": 10
+            }
+          }
         }
       },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true },
-      "unjudged": ["rolling_start", "split_pit_window"]
+      "unjudged": [
+        "rolling_start",
+        "split_pit_window"
+      ]
     },
     {
       "id": "endurance",
       "inspired_by": "GT World Challenge Europe Endurance Cup, 2026 sporting regulations, cases A, B and C (art. 106, 112, 118, 206, 218, 306, 318): three-hour, six-hour and 24-hour races, three drivers per car (four allowed at the 24 h)",
       "qualifying_points": 1,
-      "crew": { "min": 3, "max": 4 },
-      "qualifying": { "sessions_per_driver": 1, "drivers": 3, "grid": "average" },
+      "crew": {
+        "min": 3,
+        "max": 4
+      },
+      "qualifying_by_driver": true,
+      "points": [
+        25,
+        18,
+        15,
+        12,
+        10,
+        8,
+        6,
+        4,
+        2,
+        1
+      ],
       "events": [
         {
           "id": "3h",
           "race_minutes": 180,
-          "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-          "mandatory_stop": { "stops": 2, "driver_change": true },
-          "max_stint_minutes": 64,
-          "max_driver_minutes": 64,
-          "stint_penalty": { "up_to_five_minutes": "drive_through", "beyond": "stop_and_go" }
+          "points": [
+            25,
+            18,
+            15,
+            12,
+            10,
+            8,
+            6,
+            4,
+            2,
+            1
+          ],
+          "params": {
+            "max_stint_minutes": 64,
+            "max_driver_minutes": 64
+          }
         },
         {
           "id": "6h",
           "race_minutes": 360,
-          "points": [33, 24, 19, 15, 12, 9, 6, 4, 2, 1],
-          "max_stint_minutes": 60,
-          "max_driver_minutes": 140,
-          "stint_penalty": { "up_to_five_minutes": "drive_through", "beyond": "stop_and_go" }
+          "points": [
+            33,
+            24,
+            19,
+            15,
+            12,
+            9,
+            6,
+            4,
+            2,
+            1
+          ],
+          "mandatory_stop": false,
+          "params": {
+            "max_stint_minutes": 60,
+            "max_driver_minutes": 140
+          }
         },
         {
           "id": "24h",
           "race_minutes": 1440,
-          "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
-          "superpole": { "cars": 20, "points": [3, 2, 1] },
-          "intermediate": [
-            { "at_share": 0.25, "points": [12, 9, 7, 6, 5, 4, 3, 2, 1] },
-            { "at_share": 0.5, "points": [12, 9, 7, 6, 5, 4, 3, 2, 1] }
+          "points": [
+            25,
+            18,
+            15,
+            12,
+            10,
+            8,
+            6,
+            4,
+            2,
+            1
           ],
-          "mandatory_stop": {
-            "stops": 1,
-            "from_minute": 660,
-            "to_minute": 1320,
-            "measure": "pit_lane",
-            "min_seconds": { "all": 300 },
-            "sanctions": { "outside_window": "stop_and_go_of_the_stop", "short": "stop_and_go_of_missing" }
+          "superpole": {
+            "cars": 20,
+            "points": [
+              3,
+              2,
+              1
+            ]
           },
-          "max_stint_minutes": 60,
-          "max_continuous_minutes": 180,
-          "min_driver_minutes": 120,
-          "max_driver_minutes": 660,
-          "stint_penalty": { "up_to_five_minutes": "drive_through", "beyond": "stop_and_go" }
+          "intermediate": [
+            {
+              "at_share": 0.25,
+              "points": [
+                12,
+                9,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1
+              ]
+            },
+            {
+              "at_share": 0.5,
+              "points": [
+                12,
+                9,
+                7,
+                6,
+                5,
+                4,
+                3,
+                2,
+                1
+              ]
+            }
+          ],
+          "params": {
+            "stop_count": 1,
+            "stop_from_minute": 660,
+            "stop_to_minute": 1320,
+            "stop_driver_change": false,
+            "stop_measure": "pit_lane",
+            "stop_min_seconds": 300,
+            "stop_sanctions": {
+              "outside": {
+                "type": "stop_and_go",
+                "seconds": 300
+              },
+              "short_within_second": {
+                "type": "stop_and_go_of_missing"
+              },
+              "short": {
+                "type": "stop_and_go_of_missing"
+              }
+            },
+            "max_stint_minutes": 60,
+            "max_driver_minutes": 660,
+            "max_continuous_minutes": 180,
+            "min_driver_minutes": 120
+          }
         }
       ],
       "recommended": {
-        "format": "endurance",
-        "grid": "qualifying",
+        "format": "endurance_by_driver",
+        "grid": "average_qualifying",
+        "race_minutes": 180,
         "tyre_blankets": false
       },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true, "driving_times": true },
-      "unjudged": ["rolling_start", "average_qualifying", "pro_am"]
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "pit_lane_speed": true,
+        "mandatory_stop": true,
+        "driving_times": true,
+        "params": {
+          "stop_count": 2,
+          "stop_from_minute": 0,
+          "stop_to_minute": 180,
+          "stop_driver_change": true,
+          "stop_min_seconds": 0,
+          "max_stint_minutes": 64,
+          "max_driver_minutes": 64
+        }
+      },
+      "unjudged": [
+        "rolling_start",
+        "pro_am",
+        "superpole"
+      ]
     }
   ]
 }

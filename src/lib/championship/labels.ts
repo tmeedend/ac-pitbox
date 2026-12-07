@@ -59,6 +59,7 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   modern_sprint: "championship.template.modernSprint",
   race_only: "championship.template.raceOnly",
   endurance: "championship.template.endurance",
+  endurance_by_driver: "championship.template.enduranceByDriver",
   oval: "championship.template.oval",
   one_make_double: "championship.template.oneMakeDouble",
   one_make_double_two_practices: "championship.template.oneMakeDoubleTwoPractices",
@@ -73,6 +74,7 @@ export const TEMPLATES: Template[] = [
   "modern_sprint",
   "race_only",
   "endurance",
+  "endurance_by_driver",
   "oval",
   "one_make_double",
   "one_make_double_two_practices",
@@ -161,6 +163,7 @@ export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
  * root of their texts: `name`, `variant.<id>` and `sheet.<id>` under it. */
 export const FORMAT_DISCIPLINES: Record<string, string> = {
   one_make_cup: "disciplines.oneMakeCup.",
+  gt: "disciplines.gt.",
 };
 
 /** A ruleset's name on screen: a built-in season or format is named in the
@@ -203,6 +206,7 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   one_make_double: "disciplines.format.oneMakeDouble",
   one_make_double_two_practices: "disciplines.format.oneMakeDoubleTwoPractices",
   one_make_reverse_grid: "disciplines.format.oneMakeReverseGrid",
+  endurance_by_driver: "disciplines.format.endurance",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -253,6 +257,9 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   single_lap_qualifying: "disciplines.unjudged.singleLapQualifying",
   knockout_qualifying: "disciplines.unjudged.knockoutQualifying",
   rolling_start: "disciplines.unjudged.rollingStart",
+  split_pit_window: "disciplines.unjudged.splitPitWindow",
+  pro_am: "disciplines.unjudged.proAm",
+  superpole: "disciplines.unjudged.superpole",
 };
 
 /** The advised value of one season setting, in words. */

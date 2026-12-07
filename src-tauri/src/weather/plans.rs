@@ -200,6 +200,16 @@ fn raw_timeline(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<Ses
     session_timeline(&shape, lap)
 }
 
+/// The race of this setup, in minutes, as [`raw_timeline`] estimates it;
+/// `None` when it cannot be (DISC§6.1 brings a regulation's minutes to it).
+pub fn race_minutes(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Option<f32> {
+    raw_timeline(conn, ac_root, setup)
+        .iter()
+        .rfind(|s| s.kind == pitbox_weather::plan::SessionKind::Race)
+        .map(|s| s.duration_min)
+        .filter(|m| *m > 0.0)
+}
+
 /// [`raw_timeline`] with the length the driver gave a launch whose end is
 /// unknown (METEO§2.2).
 fn timeline_of(conn: &Connection, ac_root: &Path, setup: &RaceSetup) -> Vec<SessionSpan> {

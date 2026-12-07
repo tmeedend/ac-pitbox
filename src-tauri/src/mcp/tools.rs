@@ -305,6 +305,16 @@ fn draft_schema() -> Value {
     }});
     let crew = json!({ "type": "array", "maxItems": 3, "description": "Teammates after the entry's own driver, for a ruleset with crews.", "items": { "type": "object", "properties": { "name": { "type": "string" }, "ai_level": { "type": "integer" }, "human": { "type": "boolean", "description": "Driven by a player." } }, "required": ["name"] } });
     let crew_size = json!({ "type": "object", "description": "Crews: drivers per car, its own included, at least and at most.", "properties": { "min": { "type": "integer" }, "max": { "type": "integer" } }, "required": ["min", "max"] });
+    let events = json!({ "type": "array", "description": "Events with a scale of their own, which a round chooses (endurance: the 24 h scores unlike the 3 h).", "items": {
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" }, "name": { "type": "string" },
+            "race_minutes": { "type": "integer", "description": "The real race length: its stop window and driving times keep their share of a shorter race." },
+            "points": { "type": "array", "items": { "type": "number" }, "description": "Empty: the ruleset's points." },
+            "intermediate": { "type": "array", "description": "Points to the order of the race at a share of it.", "items": { "type": "object", "properties": { "at_share": { "type": "number" }, "points": { "type": "array", "items": { "type": "number" } } }, "required": ["at_share", "points"] } }
+        },
+        "required": ["id"]
+    }});
     let ruleset = json!({ "type": "object", "description": "A new ruleset, created with the draft. For a real season, prefer its built-in ruleset (ruleset_id), which already carries all of this.", "properties": {
         "name": { "type": "string" },
         "points": { "type": "array", "items": { "type": "integer" } },
@@ -321,6 +331,7 @@ fn draft_schema() -> Value {
         "categories": categories,
         "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." },
         "crew": crew_size,
+        "events": events,
         "qualifying_by_driver": { "type": "boolean", "description": "Endurance: one qualifying session per driver of each crew, the grid at the average (grid average_of_qualifying), the qualifying points to the best average." }
     }, "required": ["name"] });
     let mut schema = object(
@@ -330,7 +341,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",
@@ -355,7 +366,8 @@ fn draft_schema() -> Value {
                     "name": { "type": "string" },
                     "overrides": conditions,
                     "sessions": { "type": "array", "items": session, "description": "The round's own weekend; the season's when absent." },
-                    "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions }
+                    "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions },
+                    "event": { "type": "string", "description": "The ruleset's event this round runs (its scale, points on the way and rules: a 24 h, a 3 h…), by id." }
                 },
                 "required": ["track_id"]
             }},

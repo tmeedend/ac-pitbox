@@ -89,7 +89,7 @@ de reprendre. En cas d'écart, la spec fait foi.
       Multiclasse et GT (2026-12-06) : spécifiés (`CHAMP§7.3`, `CHAMP§7.4` et
       `CHAMP§9.3` pour les classes, catégories et équipages ; DISC§4.4,
       DISC§4.5, DISC§6.1, DISC§6.2 et DISC§11), faits sourcés dans `data/gt.json` (règlement sportif
-      2026, pas encore chargé). Lot 1 fait : le multiclasse (classe de
+      2026, chargés au lot 6). Lot 1 fait : le multiclasse (classe de
       voiture déduite à la lecture, jamais enregistrée ; catégorie par
       engagé, pastille et infobulle ; un tableau par classe, le général selon
       le règlement ; équilibrage par classe ; classes dans l'éditeur de
@@ -105,9 +105,7 @@ de reprendre. En cas d'écart, la spec fait foi.
       le même jugement en course pour appeler le stop-and-go, dans le même
       ordre (le joker d'une seconde dépend de cet ordre). CSP n'a pas de
       pénalité stop-and-go : le joueur est averti et reçoit un passage
-      obligatoire au stand, l'IA est appelée et retenue. Pas encore : les
-      fenêtres et durées à la part de la course jouée (lot 6, quand la durée
-      de course sera connue). Lot 4 fait : les équipages (un à quatre
+      obligatoire au stand, l'IA est appelée et retenue. Lot 4 fait : les équipages (un à quatre
       pilotes par voiture, colonne `crew` de `championship_entry`), les
       relais dans l'app (niveau de l'IA changé à chaque arrêt ; le joueur
       passe le relais par Ctrl+H, pilote automatique et nom du coéquipier),
@@ -124,7 +122,20 @@ de reprendre. En cas d'écart, la spec fait foi.
       `teammate_qualifying` de `championship_round`), et dans l'app chaque
       séance donnée au pilote qui la roule. À vérifier en jeu : le pilote
       automatique en qualification, et le nom du joueur rendu à la course.
-      **Reste** le code des lots suivants. À vérifier
+      Lot 6 fait (2026-12-07) : `data/gt.json` chargé, deux règlements GT
+      (sprint, endurance) dans l'écran Règlements ; une épreuve porte ses
+      propres règles d'arrêt et de relais (`EventScale.params`) ; fenêtres
+      et temps de conduite ramenés à la durée de la course, estimée au
+      lancement comme pour la météo (`plans::race_minutes`), et laissés tels
+      quels quand elle ne peut pas l'être ; un week-end « endurance, une
+      qualification par pilote » ; l'épreuve d'une manche et les épreuves
+      d'un règlement dans le connecteur. Choisi sans source : 10 s pour un
+      stop-and-go que le règlement ne chronomètre pas. Pas faits : la manche
+      qui propose son épreuve d'après sa durée (la course se court en tours,
+      sa durée n'est connue qu'au lancement) ; les règles propres d'une
+      épreuve ne s'éditent pas dans l'éditeur de règlement (une copie les
+      garde) ; pas de cas GT au banc d'essai du connecteur.
+      **Reste** le lot 7 (Superpole). À vérifier
       au premier essai : la conduite de l'IA à la place du joueur, l'effet du
       pilote automatique sur les temps au tour, et si CSP sait courir une
       course au temps hors ligne (`isTimedRace` existe dans le SDK) ; sinon
