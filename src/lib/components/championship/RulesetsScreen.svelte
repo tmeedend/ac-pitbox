@@ -622,6 +622,11 @@
     flex-direction: column;
     gap: 10px;
   }
+  /* The body already spaces its parts: a subtitle sits away from what comes
+     before it and close to what it titles. */
+  .body .blk-sub {
+    margin: 12px 0 0;
+  }
   .text {
     margin: 0;
     font-size: 12px;
