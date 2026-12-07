@@ -651,15 +651,17 @@ local function watch(i)
     s.fuel, s.compound = car.fuel, car.compoundIndex
   elseif s.inPit and not car.isInPit then
     local reverted = false
-    local after = car.fuel
-    if race and rules.refuelling_banned and canAct and car.fuel - s.fuel > REFUEL_L then
+    -- Read before any correction: the game may show the fuel set at once.
+    local taken = car.fuel
+    local after = taken
+    if race and rules.refuelling_banned and canAct and taken - s.fuel > REFUEL_L then
       physics.setCarFuel(i, s.fuel)
       reverted = true
       tell(car, 'Refuelling is banned: fuel put back')
     elseif race and s.allocation then
       -- What the car keeps: a refuel cut short still refuelled.
       after = holdFuel(i, car, s)
-      reverted = after - s.fuel <= REFUEL_L and car.fuel - s.fuel > REFUEL_L
+      reverted = after - s.fuel <= REFUEL_L and taken - s.fuel > REFUEL_L
     end
     note(car, 'pit_stop', {
       fuel_before = s.fuel,
