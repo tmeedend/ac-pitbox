@@ -42,6 +42,10 @@
   function select(next: string) {
     const m = next as Mode;
     if (m === mode) return;
+    // Back to the mode of the value itself: forget the mode only picked. The
+    // value does not move, so nothing else would make the screen follow.
+    picked = null;
+    if (m === value.type) return;
     left[value.type] = $state.snapshot(value);
     const back = left[m];
     if (m === "real") {
