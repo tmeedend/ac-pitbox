@@ -178,18 +178,24 @@ pub fn record(
     }
     overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
         .map_err(|e| e.to_string())?;
+    follow_state(conn, &champ, &now)
+}
+
+/// The season's state after new results: active once a launch has run,
+/// finished once every one has.
+fn follow_state(conn: &Connection, champ: &Championship, now: &str) -> Result<(), String> {
     let all: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
         .map_err(|e| e.to_string())?
         .into_iter()
         .map(|s| s.line)
         .collect();
-    let state = if season_complete(&champ, &all) {
+    let state = if season_complete(champ, &all) {
         ChampionshipState::Finished
     } else {
         ChampionshipState::Active
     };
     if state != champ.state {
-        overlay::set_championship_state(conn, &champ.id, state, &now).map_err(|e| e.to_string())?;
+        overlay::set_championship_state(conn, &champ.id, state, now).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
