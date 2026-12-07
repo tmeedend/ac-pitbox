@@ -176,7 +176,10 @@ de reprendre. En cas d'écart, la spec fait foi.
       tenue par l'app : départ compris, ravitaillements comptés en 1982-1983,
       IA tenues par `physics.overrideAIRequestedFuel`, épreuve « 24 h »
       ajoutée aux saisons qui ont une allocation pour elle), lot 5
-      (validation de la catégorie exigée, connecteur). **Restent** : l'essai
+      (validation de la catégorie exigée, connecteur). Le banc de l'app
+      (`npm run test:lua`, 2026-12-07) vérifie hors du jeu le carburant
+      laissé et les sièges en qualification ; il a trouvé l'arrêt « retiré »
+      calculé après la correction de l'essence. **Restent** : l'essai
       en jeu — surtout l'allocation : `overrideAIRequestedFuel` dit
       « combien l'IA demande », l'app y passe un niveau visé (essence à bord
       plus le reste), l'essence retirée à la sortie du stand rattrapant

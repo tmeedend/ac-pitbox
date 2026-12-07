@@ -1,0 +1,302 @@
+-- Bench of the Pit Box app (src-tauri/resources/csp/pitbox_referee): runs
+-- the app's script outside the game, against a stand-in for the parts of the
+-- CSP API it calls, to check what it decides — the fuel it lets a car take,
+-- who it seats in qualifying (DISC§11.3, DISC§12.2, DISC§12.3).
+--
+-- What it cannot say is what the game does with those decisions: whether
+-- `physics.overrideAIRequestedFuel` takes an amount or a level, whether a
+-- fuel set at the pit exit holds. That is for the trial in the game.
+--
+-- Run by `npm run test:lua` (scripts/test-lua.mjs), with LuaJIT 2.1, the
+-- version CSP runs: luajit scripts/referee-bench.lua <pitbox_referee.lua>
+
+local SCRIPT = arg[1] or 'src-tauri/resources/csp/pitbox_referee/pitbox_referee.lua'
+
+local SessionType = { Practice = 1, Qualify = 2, Race = 3 }
+
+-- A stand-in game: its session, its cars, and what the script asked of it.
+-- `cars` are 0-based by index, as the game's.
+local function game(job, opts)
+  local w = {
+    sessions = opts.sessions,
+    cars = {},
+    calls = {},
+    messages = {},
+    journal = nil,
+    sim = {
+      carsCount = #opts.cars,
+      currentSessionIndex = opts.session or 0,
+      currentSessionTime = 0,
+      raceSessionType = SessionType.Practice,
+      isSessionStarted = false,
+      isReplayActive = false,
+      rainWetness = 0,
+      trackLengthM = opts.trackLengthM or 5000,
+      speedLimitKmh = 80,
+    },
+  }
+  for i, c in ipairs(opts.cars) do
+    w.cars[i - 1] = {
+      index = i - 1,
+      isConnected = true,
+      fuel = c.fuel or 50,
+      aiLevel = c.aiLevel or 0.9,
+      name = c.name or ('Car ' .. (i - 1)),
+      compoundIndex = 0,
+      splinePosition = 0,
+      wheelsOutside = 0,
+      lapCutsCount = 0,
+      physicsAvailable = true,
+      collidedWith = -1,
+      collisionDepth = 0,
+      isInPit = false,
+      isInPitlane = false,
+      lapCount = 0,
+      drsActive = false,
+      racePosition = i,
+      speedKmh = 0,
+      previousLapTimeMs = 0,
+      isRaceFinished = false,
+    }
+  end
+  local function session()
+    return w.sessions[w.sim.currentSessionIndex + 1]
+  end
+  w.sim.raceSessionType = session().type
+
+  local function record(name, ...)
+    w.calls[#w.calls + 1] = { name = name, args = { ... } }
+  end
+  physics = setmetatable({
+    allowed = function() return opts.physics ~= false end,
+    -- The game's effect, for the frames after.
+    setCarFuel = function(i, litres)
+      record('setCarFuel', i, litres)
+      w.cars[i].fuel = litres
+    end,
+  }, { __index = function(_, name) return function(...) record(name, ...) end end })
+  ac = {
+    FolderID = { ACDocuments = 1 },
+    SessionType = SessionType,
+    PenaltyType = { MandatoryPits = 1 },
+    getFolder = function() return 'documents' end,
+    getSim = function() return w.sim end,
+    getCar = function(i) return w.cars[i] end,
+    getSession = function(i) return w.sessions[i + 1] end,
+    getDriverName = function(i) return w.cars[i].name end,
+    getPatchVersionCode = function() return 3000 end,
+    setMessage = function(_, text) w.messages[#w.messages + 1] = text end,
+    warn = function(text) error('the app warned: ' .. text) end,
+    onRelease = function() end,
+    ControlButton = function() return { pressed = function() return false end } end,
+  }
+  ui = { KeyIndex = { H = 72 }, text = function() end }
+  -- The job is handed over as it is: the bench reads no JSON.
+  JSON = {
+    parse = function() return job end,
+    stringify = function(t) return t end,
+  }
+  io.load = function() return 'job' end
+  io.save = function(_, data)
+    w.journal = data
+    return true
+  end
+  script = {}
+  dofile(SCRIPT)
+
+  -- One frame of the game, after `change` set what moved in it.
+  function w.frame(change)
+    if change then change(w) end
+    script.update(0.016)
+    w.sim.currentSessionTime = w.sim.currentSessionTime + 16
+  end
+  -- The race started: one frame on the grid, one off it.
+  function w.start()
+    w.frame()
+    w.frame(function() w.sim.isSessionStarted = true end)
+  end
+  -- A stop of car `i` that takes it from `from` to `to` litres.
+  function w.stop(i, from, to)
+    local car = w.cars[i]
+    w.frame(function() car.isInPitlane = true end)
+    w.frame(function() car.isInPit, car.fuel = true, from end)
+    w.frame(function() car.fuel = to end)
+    w.frame(function() car.isInPit = false end)
+    w.frame(function() car.isInPitlane = false end)
+  end
+  function w.calledWith(name, i)
+    local found = {}
+    for _, c in ipairs(w.calls) do
+      if c.name == name and c.args[1] == i then found[#found + 1] = c.args[2] end
+    end
+    return found
+  end
+  function w.said(pattern)
+    for _, m in ipairs(w.messages) do
+      if m:find(pattern) then return true end
+    end
+    return false
+  end
+  function w.events(kind, i)
+    local found = {}
+    for _, e in ipairs(w.journal and w.journal.events or {}) do
+      if e.kind == kind and e.car == i then found[#found + 1] = e end
+    end
+    return found
+  end
+  return w
+end
+
+-- The bench's own assertions: each says what was expected.
+local failures, passed = 0, 0
+local current = '?'
+local function check(ok, what)
+  if ok then
+    passed = passed + 1
+  else
+    failures = failures + 1
+    print(('FAIL %s: %s'):format(current, what))
+  end
+end
+local function same(list, expected, what)
+  local ok = #list == #expected
+  for k = 1, #expected do ok = ok and math.abs(list[k] - expected[k]) < 1e-6 end
+  local shown = {}
+  for k, v in ipairs(list) do shown[k] = tostring(v) end
+  check(ok, ('%s (got {%s})'):format(what, table.concat(shown, ', ')))
+end
+local function case(name, body)
+  current = name
+  local ok, err = pcall(body)
+  if not ok then
+    failures = failures + 1
+    print(('FAIL %s: %s'):format(name, err))
+  end
+end
+
+local race = { { type = SessionType.Race, laps = 10 } }
+
+-- DISC§12.3: 0.6 L/km over 10 laps of 5 km is 30 L for the race, start
+-- fuel included, and 0.005 refuels/km is one refuel (rounded, at least one).
+case('the allocation counts the start fuel and the refuels', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6, refuels_per_km = 0.005 } } } },
+    { sessions = race, cars = { { fuel = 20 } } })
+  w.start()
+  check(w.said('10 L left, 1 refuel'), 'the player told 10 L and one refuel left')
+  same(w.calledWith('setCarFuel', 0), {}, 'a start fuel within the allocation is kept')
+  w.stop(0, 5, 12)
+  same(w.calledWith('setCarFuel', 0), {}, 'a refuel within the allocation is kept')
+  check(w.said('3 L left, 0 refuel'), 'what is left after the refuel')
+  w.stop(0, 3, 8)
+  same(w.calledWith('setCarFuel', 0), { 3 }, 'no refuel left: the fuel put back')
+  check(w.said('no refuel left'), 'the player told why')
+  local stops = w.events('pit_stop', 0)
+  check(#stops == 2 and stops[2].fuel_after == 3 and stops[2].reverted, 'the journal keeps what the car left with')
+end)
+
+case('fuel beyond the allocation is put back, the rest kept', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 } } } }, { sessions = race, cars = { { fuel = 20 } } })
+  w.start()
+  w.stop(0, 4, 20)
+  same(w.calledWith('setCarFuel', 0), { 14 }, '10 L were left: 4 + 10')
+  local stop = w.events('pit_stop', 0)[1]
+  check(stop.fuel_after == 14 and not stop.reverted, 'a refuel cut short still refuelled')
+  w.stop(0, 2, 10)
+  same(w.calledWith('setCarFuel', 0), { 14, 2 }, 'nothing left: all of it put back')
+end)
+
+case('a start fuel above the allocation is cut', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 } } } }, { sessions = race, cars = { { fuel = 45 } } })
+  w.start()
+  same(w.calledWith('setCarFuel', 0), { 30 }, 'cut to the 30 L of the race')
+  check(w.said('start fuel cut'), 'the player told')
+end)
+
+-- An AI asks for its fuel plus what is left; nothing once it is spent.
+case('an AI asks for no more than its allocation', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 }, { per_km = 0.6 } } } },
+    { sessions = race, cars = { { fuel = 10 }, { fuel = 20 } } })
+  w.start()
+  same(w.calledWith('overrideAIRequestedFuel', 1), { 30 }, 'its 20 L plus the 10 L left')
+  same(w.calledWith('overrideAIRequestedFuel', 0), {}, 'the player is never asked for')
+  w.stop(1, 5, 25)
+  same(w.calledWith('setCarFuel', 1), { 15 }, 'the AI took 20 L, 10 were left')
+  same(w.calledWith('overrideAIRequestedFuel', 1), { 30, 0 }, 'spent: it asks for nothing')
+end)
+
+-- A 24 h's allocation is a whole amount: it holds in a race on time too.
+case('a whole allocation needs no distance', function()
+  local w = game({ sanctions = { fuel = { { litres = 100 } } } },
+    { sessions = { { type = SessionType.Race, laps = 0 } }, cars = { { fuel = 60 } } })
+  w.start()
+  check(w.said('40 L left'), 'the 100 L less the 60 L of the start')
+end)
+
+case('an allocation by km holds nothing in a race on time', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 } } } },
+    { sessions = { { type = SessionType.Race, laps = 0 } }, cars = { { fuel = 60 } } })
+  w.start()
+  w.stop(0, 5, 60)
+  check(#w.calls == 0 and #w.messages == 0, 'no distance: nothing held, nothing said')
+end)
+
+case('a car without an allocation is not held', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 } } } },
+    { sessions = race, cars = { { fuel = 20 }, { fuel = 90 } } })
+  w.start()
+  w.stop(1, 5, 90)
+  same(w.calledWith('setCarFuel', 1), {}, 'the second car has none')
+end)
+
+case('without physics the allocation is noted, never applied', function()
+  local w = game({ sanctions = { fuel = { { per_km = 0.6 } } } },
+    { sessions = race, cars = { { fuel = 45 } }, physics = false })
+  w.start()
+  w.stop(0, 5, 40)
+  same(w.calledWith('setCarFuel', 0), {}, 'nothing set')
+  check(#w.events('fuel_allocation', 0) == 1, 'the allocation noted')
+end)
+
+-- DISC§11.3, DISC§12.2: in a qualifying, `drivers` names the driver a class
+-- imposes (0-based), -1 leaves it to the session's rank in the crew.
+local crews = {
+  { { name = '', human = true }, { name = 'Teammate', ai_level = 82 } },
+  { { name = '' }, { name = 'B', ai_level = 80 } },
+  { { name = '' }, { name = 'C', ai_level = 85 } },
+}
+local qualifyings = { { type = SessionType.Qualify }, { type = SessionType.Qualify } }
+local function qualifying(teammate, session)
+  return game({
+    sanctions = {
+      crews = crews,
+      qualifying = { index_by_session = { 0, 1 }, teammate = teammate, drivers = { 1, 0, -1 } },
+    },
+  }, { sessions = qualifyings, session = session, cars = { {}, { aiLevel = 0.93 }, { aiLevel = 0.91 } } })
+end
+
+case('the imposed teammate qualifies the player car', function()
+  local w = qualifying('driven', 0)
+  w.frame()
+  local autopilot = {}
+  for _, c in ipairs(w.calls) do
+    if c.name == 'setCarAutopilot' then autopilot[#autopilot + 1] = c.args[1] end
+  end
+  check(#autopilot == 1 and autopilot[1] == true, 'the AI teammate on autopilot')
+  check(w.said('Teammate qualifies on autopilot'), 'the player told who drives')
+end)
+
+case('a simulated teammate leaves the car to nobody', function()
+  local w = qualifying('simulated', 0)
+  w.frame()
+  check(w.said('time simulated'), 'the player told the time is simulated')
+end)
+
+case('each AI gets the level of the driver who qualifies it', function()
+  local w = qualifying('driven', 1)
+  w.frame()
+  same(w.calledWith('setAILevel', 1), { 0.93 }, 'its own driver, the class imposes it')
+  same(w.calledWith('setAILevel', 2), { 0.85 }, 'the second qualifying, the second driver')
+end)
+
+print(('referee bench: %d passed, %d failed'):format(passed, failures))
+os.exit(failures == 0 and 0 or 1)

@@ -1173,4 +1173,12 @@ premier test a d'ailleurs trouvé une table d'alias inatteignable).
   `%TEMP%`. Le guard déréférence vers `Path` (`base.join(…)` marche tel quel) ;
   pour un `PathBuf` possédé, `base.to_path_buf()`.
 
+**L'app CSP de Pit Box (Lua) a son banc** : `scripts/referee-bench.lua`
+fait tourner `pitbox_referee.lua` hors du jeu, contre un simulacre de l'API
+CSP, et vérifie ce qu'il décide (carburant laissé, pilote assis). Lancé par
+`npm run test:lua`, donc par `npm run verify`, avec le LuaJIT de la variable
+d'environnement `LUAJIT` (ou du PATH) ; sans LuaJIT — la CI — il est sauté
+et le dit. Il ne prouve pas ce que le jeu fait de ces décisions : ça reste
+l'essai en jeu.
+
 Les tests actuels passent tous — ne pas en casser un sans le dire.
