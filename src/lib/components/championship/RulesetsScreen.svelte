@@ -50,8 +50,12 @@
   onMount(async () => {
     await load();
     // DISC§7.1: the season of the first round's year, else the one in use.
+    // Of the discipline in use: Grand Prix and Group C share the years 1982–1992.
     const year = c?.rounds.find((r) => r.date)?.date?.slice(0, 4);
-    const ofYear = year ? rulesets.find((r) => r.builtin && r.season === Number(year)) : undefined;
+    const discipline = rulesets.find((r) => r.id === c?.ruleset_id)?.discipline ?? "grand_prix";
+    const ofYear = year
+      ? rulesets.find((r) => r.builtin && r.discipline === discipline && r.season === Number(year))
+      : undefined;
     pick(ofYear?.id ?? c?.ruleset_id ?? "");
   });
 

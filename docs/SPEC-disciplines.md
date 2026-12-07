@@ -325,7 +325,8 @@ Elle remplace la boîte de choix des règlements.
 
 À gauche, les disciplines, leurs ères dépliables et leurs saisons, plus les
 règlements de l'utilisateur ; **la saison de l'année de la première manche est
-présélectionnée**. À droite, la fiche : le texte de l'ère, la ligne de la
+présélectionnée**, dans la discipline du règlement en usage (Grand Prix à
+défaut). À droite, la fiche : le texte de l'ère, la ligne de la
 saison, le barème et les résultats retenus, les réglages conseillés, les règles
 arbitrées et celles qui ne le sont pas, les prérequis, les sources.
 
