@@ -181,6 +181,9 @@ pub struct RoundView {
     /// The races whose grid reverses a number drawn (DISC§10.2): their rank
     /// and the number, said before the start.
     pub drawn_reversals: Vec<(usize, u32)>,
+    /// Its races not run to the end, by rank: to run again or to simulate
+    /// (CHAMP§14.4ter).
+    pub left_races: Vec<usize>,
 }
 
 /// Everything the championship screen shows (CHAMP§14.2).
@@ -335,7 +338,8 @@ fn round_views(
         .rounds
         .iter()
         .zip(timelines)
-        .map(|(r, timelines)| {
+        .enumerate()
+        .map(|(i, (r, timelines))| {
             let launches: Vec<LaunchView> = timelines
                 .into_iter()
                 .map(|w| LaunchView {
@@ -382,6 +386,7 @@ fn round_views(
                 player_position: score.and_then(|s| s.best_position),
                 player_points: score.map_or(0.0, |s| s.points),
                 drawn_reversals: drawn_reversals(champ, r),
+                left_races: pitbox_championship::simulate::left_races(champ, lines, i),
             }
         })
         .collect()
@@ -571,6 +576,9 @@ pub struct ReturnView {
     pub ruleset: Ruleset,
     /// Entry id → driver category, for the badges (CHAMP§7.3).
     pub categories: BTreeMap<String, String>,
+    /// The launch's races not run to the end, by rank: the player chooses to
+    /// run them again or to simulate them (CHAMP§14.4ter).
+    pub left_races: Vec<usize>,
 }
 
 pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result<Option<ReturnView>, String> {
@@ -605,6 +613,13 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         .cloned()
         .collect();
     let over = champ.state == ChampionshipState::Finished;
+    let round_index = champ.rounds.iter().position(|r| r.id == detail.round_id);
+    let left_races: Vec<usize> = round_index
+        .map(|i| pitbox_championship::simulate::left_races(&classed, &lines, i))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|k| ran.contains(k))
+        .collect();
     // An `Auto` name is the livery's driver, which only the game knows: the
     // car's name stands in.
     let drivers = champ
@@ -624,7 +639,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
     Ok(Some(ReturnView {
         championship_id: champ.id.clone(),
         name: champ.name.clone(),
-        round_index: champ.rounds.iter().position(|r| r.id == detail.round_id).unwrap_or(0),
+        round_index: round_index.unwrap_or(0),
         round_id: detail.round_id.clone(),
         sessions: ran.clone(),
         before: standings(&classed, &earlier, &penalties, &ruleset, false),
@@ -643,6 +658,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
             .iter()
             .filter_map(|e| Some((e.id.clone(), e.category.clone()?)))
             .collect(),
+        left_races,
         ruleset,
     }))
 }

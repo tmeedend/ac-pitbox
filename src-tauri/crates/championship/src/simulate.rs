@@ -48,6 +48,15 @@ pub fn race_run(champ: &Championship, results: &[ResultLine], round: usize, rank
     }
 }
 
+/// The races of a round not run to the end, by rank: the ones the player is
+/// offered to run again or to simulate.
+pub fn left_races(champ: &Championship, results: &[ResultLine], round: usize) -> Vec<usize> {
+    let sessions = champ.rounds[round].weekend(&champ.settings);
+    (0..sessions.len())
+        .filter(|&k| sessions[k].kind.is_race() && race_run(champ, results, round, k) != RaceRun::Complete)
+        .collect()
+}
+
 /// The distance of the race at (`round`, `rank`), in laps.
 pub fn race_laps(champ: &Championship, round: usize, rank: usize) -> u32 {
     let r = &champ.rounds[round];
