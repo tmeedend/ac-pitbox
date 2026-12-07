@@ -44,6 +44,9 @@ pub enum IssueCode {
     /// A car's crew, its own driver included, outside the ruleset's size
     /// (CHAMP§7.4); the bounds in `subject`.
     CrewSize,
+    /// No driver of a car's crew is in the category its class requires
+    /// (DISC§12: a Bronze in Pro/Am), the category in `subject`.
+    CrewCategoryMissing,
     RoundOrderUndetermined,
     /// Results of the round that no session of the same kind stands at any
     /// more: the weekend was rearranged after it ran (CHAMP§3). Nothing is
@@ -231,7 +234,7 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
                 out.push(ChampionshipIssue::new(SkinMissing, Warning).entry(&e.id).subject(skin));
             }
         }
-        class_issues(e, ruleset, out);
+        class_issues(e, ruleset, champ.settings.ai_level, out);
     }
     let uses_points = !ruleset.points.is_empty() && ruleset.participation_points == 0;
     if uses_points && ruleset.scoring_positions() < champ.entries.len() {
@@ -245,7 +248,7 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
 }
 
 /// An entry's classes against those its ruleset declares (CHAMP§7.3).
-fn class_issues(e: &Entry, ruleset: &Ruleset, out: &mut Vec<ChampionshipIssue>) {
+fn class_issues(e: &Entry, ruleset: &Ruleset, season: u32, out: &mut Vec<ChampionshipIssue>) {
     let unknown_class = e
         .car_class
         .as_ref()
@@ -275,6 +278,20 @@ fn class_issues(e: &Entry, ruleset: &Ruleset, out: &mut Vec<ChampionshipIssue>) 
             ChampionshipIssue::new(IssueCode::CrewSize, Severity::Warning)
                 .entry(&e.id)
                 .subject(&bounds),
+        );
+    }
+    let required = ruleset
+        .car_classes
+        .iter()
+        .find(|c| e.car_class.as_ref() == Some(&c.id))
+        .and_then(|c| c.crew_requires.as_deref());
+    if let Some(wanted) = required
+        .filter(|w| !(0..=e.crew.len()).any(|d| crate::crew::driver_category(ruleset, e, d, season) == Some(*w)))
+    {
+        out.push(
+            ChampionshipIssue::new(IssueCode::CrewCategoryMissing, Severity::Warning)
+                .entry(&e.id)
+                .subject(wanted),
         );
     }
 }
@@ -542,6 +559,38 @@ mod tests {
         assert!(
             !issues.iter().any(|i| i.entry_id.as_deref() == Some("me")),
             "a declared category is clean"
+        );
+    }
+
+    /// DISC§12: a car whose crew has no driver in the category its class
+    /// requires is warned of; a teammate counts by the band of its level.
+    #[test]
+    fn a_crew_without_its_required_category_is_warned() {
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        let r = crate::ruleset::builtin_by_id("builtin-proto-european").unwrap();
+        let am = r
+            .car_classes
+            .iter()
+            .find(|k| k.crew_requires.is_some())
+            .expect("a class needs a Bronze");
+        for e in &mut c.entries {
+            e.car_class = Some(am.id.clone());
+            e.ai_level = Some(97);
+        }
+        c.entries[1].crew = vec![crate::model::CrewMember {
+            name: "A Teammate".into(),
+            ai_level: Some(82),
+            human: false,
+        }];
+        let missing: Vec<_> = validate(&c, &Lib, &r, &[])
+            .into_iter()
+            .filter(|i| i.code == IssueCode::CrewCategoryMissing)
+            .map(|i| (i.entry_id, i.subject))
+            .collect();
+        assert_eq!(
+            missing,
+            [(Some("me".into()), am.crew_requires.clone())],
+            "the crew with a teammate at 82 has its Bronze"
         );
     }
 

@@ -4213,7 +4213,8 @@
       "startBeforePreviousEnds": "Ce départ est fixé avant la fin de la séance précédente du même jour.",
       "classUnknown": "La classe « {subject} » n'est pas déclarée par le règlement : ce pilote ne marque dans aucune classe.",
       "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie.",
-      "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes)."
+      "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes).",
+      "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject})."
     },
     "missing": {
       "title": "Contenu manquant",

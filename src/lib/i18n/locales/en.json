@@ -4213,7 +4213,8 @@
       "startBeforePreviousEnds": "This start is set before the previous session of the day ends.",
       "classUnknown": "Class « {subject} » is not declared by the ruleset: this driver scores in no class.",
       "categoryMissing": "A driver has no category: they score in no category.",
-      "crewSize": "A car's crew is not the ruleset's size ({subject} drivers)."
+      "crewSize": "A car's crew is not the ruleset's size ({subject} drivers).",
+      "crewCategoryMissing": "No driver of a car's crew is in the category its class requires ({subject})."
     },
     "missing": {
       "title": "Missing content",

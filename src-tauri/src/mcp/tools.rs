@@ -229,7 +229,7 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random", "by_class"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
@@ -295,7 +295,9 @@ fn draft_schema() -> Value {
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.
     let car_classes = json!({ "type": "array", "description": "Multiclass: the car classes, each found by the car's tags first, then its family (get_car).", "items": {
         "type": "object",
-        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }, "families": { "type": "array", "items": { "type": "string" } } },
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }, "families": { "type": "array", "items": { "type": "string" } },
+            "qualifying_category": { "type": "string", "description": "The category whose driver qualifies the car (endurance Pro/Am: bronze)." },
+            "crew_requires": { "type": "string", "description": "A category each crew of the class must hold, warned of when missing." } },
         "required": ["id"]
     }});
     let categories = json!({ "type": "array", "description": "Driver categories (Pro, Gold, Silver, Bronze), each with the AI level band it advises; the upper bound belongs to the category above.", "items": {
@@ -310,6 +312,7 @@ fn draft_schema() -> Value {
         "properties": {
             "id": { "type": "string" }, "name": { "type": "string" },
             "race_minutes": { "type": "integer", "description": "The real race length: its stop window and driving times keep their share of a shorter race." },
+            "race_km": { "type": "integer", "description": "The same, for an event run over a distance (1000 km)." },
             "points": { "type": "array", "items": { "type": "number" }, "description": "Empty: the ruleset's points." },
             "intermediate": { "type": "array", "description": "Points to the order of the race at a share of it.", "items": { "type": "object", "properties": { "at_share": { "type": "number" }, "points": { "type": "array", "items": { "type": "number" } } }, "required": ["at_share", "points"] } }
         },
@@ -321,6 +324,8 @@ fn draft_schema() -> Value {
         "sprint_points": { "type": "array", "items": { "type": "integer" } },
         "points_by_race": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } }, "description": "The scale of each race of a round of several, in order; a round of one race, or an empty scale, takes points." },
         "qualifying_points": { "type": "integer", "description": "To the fastest of each qualifying session (pole_points rewards one per round)." },
+        "qualifying_scale": { "type": "array", "items": { "type": "number" }, "description": "Points at every place of each qualifying, in place of qualifying_points." },
+        "class_tables": { "type": "array", "items": { "type": "string" }, "description": "Multiclass: only these car classes get a table of their own, and no category does. Absent: every class and category." },
         "round_fastest_lap_points": { "type": "integer", "description": "To the fastest lap of all the races of a round, once." },
         "most_laps_led_points": { "type": "integer", "description": "To the driver who led the most laps of each race." },
         "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },

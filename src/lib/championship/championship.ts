@@ -517,6 +517,7 @@ export type IssueCode =
   | "class_unknown"
   | "category_missing"
   | "crew_size"
+  | "crew_category_missing"
   | "round_order_undetermined"
   | "result_without_session"
   | "start_before_previous_ends"

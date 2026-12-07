@@ -146,6 +146,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   class_unknown: "championship.issue.classUnknown",
   category_missing: "championship.issue.categoryMissing",
   crew_size: "championship.issue.crewSize",
+  crew_category_missing: "championship.issue.crewCategoryMissing",
   round_order_undetermined: "championship.issue.roundOrderUndetermined",
   result_without_session: "championship.issue.resultWithoutSession",
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",

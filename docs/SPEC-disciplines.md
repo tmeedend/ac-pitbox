@@ -680,6 +680,8 @@ sont arbitrés comme ailleurs (§6).
   joueur elle revient à ce pilote — le joueur s'il l'est, sinon un
   coéquipier IA simulé ou roulé. Un équipage sans pilote de cette catégorie
   qualifie avec son pilote le moins bien classé, et la validation le dit.
+  La catégorie du pilote de la voiture est celle de l'engagé ; celle d'un
+  coéquipier, la bande où tombe son niveau d'IA.
 - **Un classement pour certaines classes seulement** : un règlement qui a
   un classement général peut ne classer à part que les classes qu'il nomme
   (Groupe C : la C2 de la coupe, pas la C1). Sans cette liste, chaque classe

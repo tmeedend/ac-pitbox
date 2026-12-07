@@ -137,6 +137,10 @@ pub struct RulesetInput {
     #[serde(default)]
     pub qualifying_points: u32,
     #[serde(default)]
+    pub qualifying_scale: Vec<f64>,
+    #[serde(default)]
+    pub class_tables: Option<Vec<String>>,
+    #[serde(default)]
     pub round_fastest_lap_points: u32,
     #[serde(default)]
     pub most_laps_led_points: u32,
@@ -395,6 +399,8 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             sprint_points: r.sprint_points.clone(),
             points_by_race: r.points_by_race.clone(),
             qualifying_points: r.qualifying_points,
+            qualifying_scale: r.qualifying_scale.clone(),
+            class_tables: r.class_tables.clone(),
             round_fastest_lap_points: r.round_fastest_lap_points,
             most_laps_led_points: r.most_laps_led_points,
             participation_points: r.participation_points,
@@ -708,7 +714,10 @@ fn handmade_for_period(built: &Built) -> Option<ChampionshipIssue> {
         .rounds
         .iter()
         .find_map(|r| r.date.as_deref()?.get(..4)?.parse().ok())?;
-    let shipped = discipline::rulesets().iter().find(|r| r.season == Some(year))?;
+    // The Group C seasons share the years of the Grand Prix ones.
+    let shipped = discipline::rulesets()
+        .iter()
+        .find(|r| r.discipline.as_deref() == Some(discipline::GRAND_PRIX) && r.season == Some(year))?;
     Some(ChampionshipIssue::new(IssueCode::HandmadeRulesetForPeriod, Severity::Info).subject(&shipped.id))
 }
 

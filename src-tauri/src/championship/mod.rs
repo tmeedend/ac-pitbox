@@ -430,7 +430,9 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     let penalties = overlay::list_championship_penalties(conn, id).map_err(|e| e.to_string())?;
     let lines: Vec<ResultLine> = results.iter().map(|s| s.line.clone()).collect();
     let lib = AppLibrary::new(conn, places.cfg);
-    let mut issues = validate(&champ, &lib, &ruleset, &lines);
+    // Each entry in its class: a class's requirements hold for a deduced one.
+    let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
+    let mut issues = validate(&classed, &lib, &ruleset, &lines);
     let (weather, timelines) = weather_issues(conn, places, &champ, &lines, &penalties, &ruleset);
     issues.extend(weather);
     if let Some(ac) = places.cfg.ac_install_path.as_deref() {
