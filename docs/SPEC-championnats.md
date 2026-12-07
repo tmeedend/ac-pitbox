@@ -1099,7 +1099,7 @@ chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
 **Ce que l'arbitrage laisse hors v1** : voiture de sécurité, qualifications
-éliminatoire et sur un tour (`DISC§12`).
+éliminatoire et sur un tour (`DISC§13`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —
 « la saison 1982 se court, finis dans les trois premiers » — au lieu de

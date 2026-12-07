@@ -167,6 +167,15 @@ de reprendre. En cas d'écart, la spec fait foi.
       (FIA GT 1997–2009, GT1 2010–2012, BPR 1994–1996), à sourcer puis un
       règlement par ère ; la catégorie Pro-Am des 24 h ; la fenêtre d'arrêt
       partagée du sprint.
+      Prototypes d'endurance (2026-12-07) : spécifiés (DISC§12), faits dans
+      `data/prototypes.json` (pas encore chargé) — trois règlements actuels et
+      onze saisons Groupe C. **Le Groupe C n'est sourcé qu'à moitié** : les
+      pages lues n'ont souvent livré qu'un résumé, et chaque saison dit ce
+      qui est lu mot pour mot (`verified`) et ce qui reste à confirmer
+      (`to_verify`) ; l'allocation de carburant n'est connue que de 1982 à
+      1985, et l'écart 510 L / 530 L pour 1 000 km en 1985 reste à trancher.
+      Manquent aussi, pour les actuels : les temps de conduite du championnat
+      du monde, qui qualifie en LMP2 et GTD au nord-américain.
       **À ne pas oublier : la Superpole des 24 h** (DISC§11.3) — les 20
       premiers, une voiture à la fois, un tour lancé, 3-2-1 points. AC ne
       court pas une voiture à la fois : solution à étudier dans un lot à

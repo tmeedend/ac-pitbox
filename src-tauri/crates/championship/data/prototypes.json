@@ -1,0 +1,297 @@
+{
+  "$comment": [
+    "Endurance prototype rulesets (docs/SPEC-disciplines.md, DISC§12): one per current real championship (2025 season), plus Group C, one ruleset per season (1982-1992) as for Grand Prix. Not loaded yet: written in the GT vocabulary (gt.json) where it exists; the new keys are `grid: by_class`, a `qualifying_points` scale, a class's `qualifying_category`, a season's `class_bonus` and `class_points`, and `fuel` (DISC§12.2, DISC§12.3).",
+    "Shipped names are i18n keys (disciplines.prototypes.variant.<id>, disciplines.prototypes.season.y<year>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
+    "Classes are listed from fastest to slowest: that is the order of the by-class grid.",
+    "Hypercar is matched by the prototype tags (lmh, lmdh, lmgtp), never by the `hypercar` tag, which belongs to the supercar family (road cars).",
+    "Driver categories are the FIA's (Platinum, Gold, Silver, Bronze). Their AI levels are Pit Box's choice, the same steps as the GT's.",
+    "`verified` lists what was read verbatim in a source; `to_verify` what only a summary of a source gave. A season is not shipped until its `to_verify` is empty or set aside (lot 1). A season whose `fuel` is null does not judge the fuel allocation, and its sheet says so."
+  ],
+  "sources": {
+    "world": [
+      "https://www.fiawec.com/en/news/points-system/8261",
+      "https://www.fiawec.com/fr/page/regulations",
+      "https://www.fiawec.com/en/news/the-hypercar-category/8252",
+      "https://www.fiawec.com/en/news/the-lmgt3-category-1/8255",
+      "https://competition.totalenergies.com/en/auto/endurance/wec/wec-regulations",
+      "https://en.wikipedia.org/wiki/2025_FIA_World_Endurance_Championship"
+    ],
+    "european": [
+      "https://www.europeanlemansseries.com/rules",
+      "https://www.europeanlemansseries.com/en/page/classes",
+      "https://www.silverstone.co.uk/news/what-elms-beginners-guide-endurance-racing-silverstone",
+      "https://en.wikipedia.org/wiki/2025_European_Le_Mans_Series"
+    ],
+    "north_american": [
+      "https://www.dailysportscar.com/?p=453996",
+      "https://www.imsa.com/news/2025/10/08/championship-tale-of-the-tape-2025-motul-petit-le-mans/",
+      "https://en.wikipedia.org/wiki/2025_IMSA_SportsCar_Championship"
+    ],
+    "group_c": [
+      "https://en.wikipedia.org/wiki/Group_C",
+      "https://newsroom.porsche.com/en_AU/2022/history/porsche-956-962-race-car-40-years-group-c-reunion-leipzig-early-days-30140",
+      "https://newsroom.porsche.com/pdf/562c1b98-8215-4b14-bf75-5248902c26e5",
+      "https://www.motorsportmagazine.com/archive/article/october-1990/30/controversy-in-east-midlands/",
+      "https://en.wikipedia.org/wiki/1982_24_Hours_of_Le_Mans",
+      "https://en.wikipedia.org/wiki/1984_24_Hours_of_Le_Mans",
+      "https://en.wikipedia.org/wiki/1985_24_Hours_of_Le_Mans",
+      "https://en.wikipedia.org/wiki/1982_World_Sportscar_Championship",
+      "https://en.wikipedia.org/wiki/1983_World_Endurance_Championship",
+      "https://en.wikipedia.org/wiki/1984_World_Sportscar_Championship",
+      "https://en.wikipedia.org/wiki/1985_World_Sportscar_Championship",
+      "https://en.wikipedia.org/wiki/1986_World_Sports_Prototype_Championship",
+      "https://en.wikipedia.org/wiki/1987_World_Sports_Prototype_Championship",
+      "https://en.wikipedia.org/wiki/1988_World_Sportscar_Championship",
+      "https://en.wikipedia.org/wiki/1989_World_Sportscar_Championship",
+      "https://en.wikipedia.org/wiki/1990_World_Sports_Prototype_Championship",
+      "https://en.wikipedia.org/wiki/1991_Sportscar_World_Championship",
+      "https://en.wikipedia.org/wiki/1992_World_Sportscar_Championship"
+    ]
+  },
+  "set_aside": [
+    "Knockout qualifying (Hyperpole) and its imposed drivers: one qualifying in v1, classified class by class.",
+    "One qualifying session per class: one session, classified class by class.",
+    "The North American endurance cup (5-4-3-2 points at set hours of its long races): a championship of its own.",
+    "Group C classes other than C1 and C2 (Group B, Group 6, IMSA GTP/GTX/GTO/GTU): they scored, but AC ships none.",
+    "Races stopped early and their half points (Group C 1985, 1990).",
+    "Rolling start."
+  ],
+  "categories": [
+    { "id": "platinum", "ai_level": [95, 100] },
+    { "id": "gold", "ai_level": [90, 95] },
+    { "id": "silver", "ai_level": [85, 90] },
+    { "id": "bronze", "ai_level": [80, 85] }
+  ],
+  "current": [
+    {
+      "id": "world",
+      "inspired_by": "FIA World Endurance Championship, 2025 season: Hypercar and LMGT3, races of 6 h, 8 h, 10 h or 1812 km, and the 24 Hours of Le Mans",
+      "car_classes": [
+        { "id": "hypercar", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp"] },
+        { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze" }
+      ],
+      "overall_classification": false,
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "qualifying_points": [1],
+      "crew": { "min": 2, "max": 3 },
+      "events": [
+        { "id": "6h", "race_minutes": 360, "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] },
+        { "id": "8h", "race_minutes": 480, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
+        { "id": "10h", "race_minutes": 600, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
+        { "id": "1812km", "race_km": 1812, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
+        { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
+      ],
+      "recommended": { "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "unjudged": ["knockout_qualifying", "rolling_start"],
+      "to_verify": [
+        "Crew size per class (2 to 3 here) and the category rules of a Hypercar crew.",
+        "Driving times (Bronze minimum in LMGT3, per-driver maximum at the 24 h): none found, so `driving_times` stays off.",
+        "Tyre blankets: allowed in Hypercar, LMGT3 to check."
+      ]
+    },
+    {
+      "id": "european",
+      "inspired_by": "European Le Mans Series, 2025 season (2026 regulations for qualifying and driving time): LMP2, LMP2 Pro/Am, LMP3 and LMGT3, four-hour races, one 15-minute qualifying per class",
+      "car_classes": [
+        { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
+        { "id": "lmp2_pro_am", "families": ["prototype"], "tags": ["lmp2"], "qualifying_category": "bronze", "crew_requires": "bronze" },
+        { "id": "lmp3", "families": ["prototype"], "tags": ["lmp3"] },
+        { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze", "crew_requires": "bronze" }
+      ],
+      "overall_classification": false,
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "qualifying_points": [1],
+      "crew": { "min": 2, "max": 3 },
+      "recommended": { "grid": "by_class", "race_minutes": 240, "tyre_blankets": false },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "pit_lane_speed": true,
+        "mandatory_stop": false,
+        "driving_times": true,
+        "params": { "min_driver_minutes": 40 }
+      },
+      "unjudged": ["one_qualifying_per_class", "rolling_start"],
+      "to_verify": [
+        "Maximum driving time per driver and a Bronze minimum: none found.",
+        "Tyre blankets."
+      ]
+    },
+    {
+      "id": "north_american",
+      "inspired_by": "IMSA WeatherTech SportsCar Championship, 2025 season: GTP, LMP2, GTD Pro and GTD, races from 1 h 40 to 24 h, points at every place of the race and of qualifying",
+      "car_classes": [
+        { "id": "gtp", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp", "gtp"] },
+        { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
+        { "id": "gtd_pro", "families": ["gt"], "tags": ["gt3"] },
+        { "id": "gtd", "families": ["gt"], "tags": ["gt3"] }
+      ],
+      "overall_classification": false,
+      "$points": "350, 320, 300, 280, 260, then 10 less per place down to 10 from the 30th; qualifying a tenth of it (35, 32, 30, 28, 26, then 1 less down to 1 from the 30th). Both match the two sources and each other.",
+      "points": [350, 320, 300, 280, 260, 250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10],
+      "points_floor": 10,
+      "qualifying_points": [35, 32, 30, 28, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "qualifying_points_floor": 1,
+      "crew": { "min": 2, "max": 4 },
+      "events": [
+        { "id": "1h40", "race_minutes": 100 },
+        { "id": "2h40", "race_minutes": 160 },
+        { "id": "6h", "race_minutes": 360 },
+        { "id": "10h", "race_minutes": 600 },
+        { "id": "12h", "race_minutes": 720 },
+        { "id": "24h", "race_minutes": 1440 }
+      ],
+      "recommended": { "grid": "by_class", "race_minutes": 160, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "unjudged": ["endurance_cup", "rolling_start"],
+      "to_verify": [
+        "Who qualifies the car in LMP2 and GTD (a Bronze or Silver driver?).",
+        "Minimum drive times per driver category.",
+        "Crew size (2 for the short races, up to 4 at the 24 h here)."
+      ]
+    }
+  ],
+  "group_c": {
+    "car_classes": [
+      { "id": "c1", "families": ["prototype"], "tags": ["group c"] },
+      { "id": "c2", "families": ["prototype"], "tags": ["group c"] }
+    ],
+    "$fuel": "Litres for the whole race, per class: `per_1000_km`, and `24h` for Le Mans. `max_refuels_per_1000_km` only where the season had it. The start fuel counts.",
+    "seasons": [
+      {
+        "year": 1982,
+        "races": 8,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": { "best": 6 },
+        "classes": ["c1"],
+        "fuel": { "c1": { "per_1000_km": 600, "24h": 2600, "max_refuels_per_1000_km": 5 } },
+        "verified": ["calendar: five 1000 km, two 6 h, the 24 h", "scale, overall, top ten", "best six", "C1: 100 L tank, 600 L per 1000 km, five refuels per 1000 km (Group C)", "Le Mans: 2600 L, 25 stops at most"],
+        "to_verify": []
+      },
+      {
+        "year": 1983,
+        "races": 7,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "classes": ["c1", "c2"],
+        "class_bonus": { "class": "c2", "top": 10, "points": 2 },
+        "fuel": {
+          "c1": { "per_1000_km": 600, "24h": 2600, "max_refuels_per_1000_km": 5 },
+          "c2": { "per_1000_km": 330, "max_refuels_per_1000_km": 5 }
+        },
+        "verified": ["calendar: six 1000 km and the 24 h", "C Junior (C2): 55 L tank, 330 L per 1000 km (Group C)"],
+        "to_verify": ["scale", "dropped results", "the C Junior bonus of 2", "C Junior at Le Mans"]
+      },
+      {
+        "year": 1984,
+        "races": 11,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": { "best": 8 },
+        "classes": ["c1", "c2"],
+        "fuel": {
+          "c1": { "per_1000_km": 600, "24h": 2600 },
+          "c2": { "per_1000_km": 330, "24h": 1430 }
+        },
+        "verified": ["calendar: ten 1000 km and the 24 h", "Le Mans: 2600 L, no stop limit thanks to the fuel counter", "C2: 100 L tank, reduced allowance kept", "C2 at Le Mans 1430 L (the 1985 page says it remained)"],
+        "to_verify": ["scale", "best eight", "whether the five-refuel limit still held outside Le Mans", "C1 per 1000 km (600 before the cut)"]
+      },
+      {
+        "year": 1985,
+        "races": 10,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "classes": ["c1", "c2"],
+        "class_bonus": { "class": "c2", "top": 10, "points": 2 },
+        "class_points": { "c2": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1] },
+        "fuel": {
+          "c1": { "per_1000_km": null, "24h": 2210 },
+          "c2": { "per_1000_km": 330, "24h": 1430 }
+        },
+        "verified": ["calendar: eight 1000 km, an 800 km, the 24 h", "Le Mans: C1 2210 L (15 % less), C2 1430 L"],
+        "to_verify": ["scale", "dropped results", "the C2 bonus of 2", "the C2 title scale", "C1 per 1000 km: 510 L (draft) or 530 L (FISA, July 1984)"]
+      },
+      {
+        "year": 1986,
+        "races": 9,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "classes": ["c1", "c2"],
+        "fuel": null,
+        "verified": ["calendar: two 360 km, a 180 km, five 1000 km, the 24 h", "scale, top ten"],
+        "to_verify": ["dropped results", "C2 bonus and title scale", "fuel allocation"]
+      },
+      {
+        "year": 1987,
+        "races": 10,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": { "best": 7 },
+        "classes": ["c1", "c2"],
+        "fuel": null,
+        "verified": ["calendar: a 360 km, seven 1000 km, a 200 miles, the 24 h"],
+        "to_verify": ["scale", "best seven", "C2 bonus and title scale", "fuel allocation"]
+      },
+      {
+        "year": 1988,
+        "races": 11,
+        "$points": "By race length: 360 km 20..1 (C2 bonus 2), 800 to 1000 km 40..2 (bonus 4), 24 h 60..3 (bonus 6).",
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "events": [
+          { "id": "360km", "race_km": 360, "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1], "class_bonus_points": 2 },
+          { "id": "1000km", "race_km": 1000, "points": [40, 30, 24, 20, 16, 12, 8, 6, 4, 2], "class_bonus_points": 4 },
+          { "id": "24h", "race_minutes": 1440, "points": [60, 45, 36, 30, 24, 18, 12, 9, 6, 3], "class_bonus_points": 6 }
+        ],
+        "dropped": { "best": 7 },
+        "classes": ["c1", "c2"],
+        "class_bonus": { "class": "c2", "top": 10, "points": 2 },
+        "fuel": null,
+        "verified": ["calendar: a 360 km, an 800 km, six 1000 km, the 24 h, two of other length"],
+        "to_verify": ["the three scales (only their ends were read; the middle places are the 360 km scale doubled and tripled)", "best seven", "fuel allocation"]
+      },
+      {
+        "year": 1989,
+        "races": 8,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": { "best": 6 },
+        "classes": ["c1", "c2"],
+        "class_points": { "c2": [22, 17, 14, 12, 10, 8, 6, 5, 4, 3] },
+        "class_bonus": { "class": "c2", "top": 10, "points": 2 },
+        "fuel": null,
+        "verified": ["calendar: eight 480 km, no Le Mans"],
+        "to_verify": ["both scales", "best six", "whether C2 scored overall or in its class", "fuel allocation"]
+      },
+      {
+        "year": 1990,
+        "races": 9,
+        "points": [9, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "classes": ["c1", "c2"],
+        "fuel": null,
+        "verified": ["calendar: nine 480 km, no Le Mans"],
+        "to_verify": ["scale", "dropped results", "classes", "fuel allocation"]
+      },
+      {
+        "year": 1991,
+        "races": 8,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "$classes": "Category 1: the new 3.5 L cars; Category 2: cars to the pre-1991 rules. Pit Box calls them C1 and C2.",
+        "classes": ["c1", "c2"],
+        "fuel": null,
+        "verified": ["calendar: seven 430 km and the 24 h", "two categories, new 3.5 L and pre-1991 cars"],
+        "to_verify": ["scale", "whether category 2 scored", "fuel allocation of the pre-1991 cars"]
+      },
+      {
+        "year": 1992,
+        "races": 6,
+        "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+        "dropped": null,
+        "$classes": "C1: works 3.5 L cars; C2: the privateers' cup (700 kg instead of 750, rev limit, no carbon brakes).",
+        "classes": ["c1", "c2"],
+        "fuel": null,
+        "verified": ["calendar: four 500 km, a 1000 km, the 24 h", "C1 and the privateers' cup, 700 kg vs 750 kg"],
+        "to_verify": ["scale", "the cup's scale", "whether the 3.5 L cars had a fuel limit"]
+      }
+    ]
+  }
+}

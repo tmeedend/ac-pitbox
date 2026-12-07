@@ -5,8 +5,8 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Trois disciplines : Grand Prix** (§9), **Coupe de marque** (§10) **et GT**
-(§11). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+**Quatre disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+(§11) **et Prototypes d'endurance** (§12). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
 cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -24,6 +24,8 @@ barème ne change pas, et porte la fiche d'explication commune. Le joueur
 choisit « Grand Prix 1988 », pas « l'ère 1981–1990 ». Coupe de marque : un
 règlement par format de coupe, saison actuelle seulement (§10). GT : un
 règlement par championnat réel actuel, sprint et endurance (§11).
+Prototypes d'endurance : un règlement par championnat réel actuel, et une
+saison par règlement pour le Groupe C, comme Grand Prix (§12).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -371,7 +373,8 @@ lisent avec leur fiche ; un brouillon choisit un règlement et dit s'il en
 applique les réglages conseillés ; la validation signale ce qui s'écarte du
 conseillé, les prérequis manquants, et **un règlement fait à la main là où un
 règlement livré correspond** à la discipline et à l'année — en Grand Prix
-seulement, puisque les coupes et le GT n'ont pas d'année. Un brouillon peut
+et en Groupe C seulement, puisque les coupes, le GT et les prototypes actuels
+n'ont pas d'année. Un brouillon peut
 donner leur classe, leur catégorie et leur équipage aux engagés, et son
 barème d'épreuve à chaque manche. Ce dernier n'est
 qu'une information : un joueur peut vouloir son propre règlement.
@@ -593,7 +596,118 @@ une à une) attend un essai en jeu (`CHANTIERS.md`).
 D'ici là, la grille des 24 h est celle du temps moyen, sans points de
 Superpole, et la fiche le dit.
 
-## 12. Hors v1
+## 12. La discipline Prototypes d'endurance
+
+Des prototypes et des GT sur la même piste, chaque classe courant sa propre
+course, des équipages qui se relaient. Elle reprend tout ce que le GT a
+apporté (§11.2) : classes, catégories de pilote, équipages et relais, barème
+selon l'épreuve, arrêt obligatoire. **Un règlement par championnat réel
+actuel**, comme le GT, **plus le Groupe C (1982–1992), une saison par
+règlement comme Grand Prix**, parce qu'AC en livre des voitures.
+
+| Règlement | Ce qui le distingue |
+| --- | --- |
+| Prototypes — championnat du monde | Hypercar et GT3 ; des courses de 6 h, de 8 h, de 10 h ou de 1 812 km et une de 24 h, chacune avec son barème |
+| Prototypes — série européenne de 4 h | LMP2, LMP2 Pro/Am, LMP3 et GT3 ; une course de 4 h ; en LMP2 Pro/Am et en GT3, le Bronze de l'équipage qualifie la voiture |
+| Prototypes — nord-américain | GTP, LMP2, GTD Pro et GTD ; des courses de 1 h 40 à 24 h, un barème qui descend jusqu'au fond de la grille, et des points à chaque place de qualification |
+| Prototypes — Groupe C 1982 … 1992 | une saison par année : barème, résultats retenus, classes C1 et C2, et l'allocation de carburant de la saison |
+
+**Chaque classe est classée à part, sans classement général** pour les trois
+règlements actuels : points, pole et meilleur tour se jugent dans la classe
+(§4.4). **Le Groupe C classe au général**, avec les points de bonus d'une C2
+qui finit dans les dix premiers quand la saison en donne, et un classement
+C2 à part dès qu'elle en a un (§12.2).
+
+**Les catégories de pilote sont celles de la FIA** : Platine, Or, Argent,
+Bronze. Une classe peut exiger une catégorie dans l'équipage (un Bronze en
+LMP2 Pro/Am et en GT3) : la saison le signale à la validation, sans
+bloquer.
+
+**Les voitures conseillées le sont par famille** (`TAXO§`), sans nom de mod :
+la famille *prototype* et ses tags pour les classes de prototypes (les tags
+d'une Hypercar sont ceux des prototypes, pas le tag *hypercar*, qui désigne
+aussi des voitures de route), *gt* et *gt3* pour les GT3. AC livre des
+Groupe C ; les prototypes actuels, les LMP2 et les LMP3 viennent de mods.
+
+### 12.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Classes, catégories, classement par classe | tous | réglage Pit Box (`CHAMP§9.3`) |
+| Barème selon la durée de l'épreuve | championnat du monde | réglage Pit Box (§4.5) |
+| Un point de pole par classe | championnat du monde, série européenne | réglage Pit Box (§4) |
+| Des points à chaque place de qualification | nord-américain | réglage Pit Box : barème de qualification complet (§12.2) |
+| Grille par classe, chaque classe derrière la précédente | tous les actuels | réglage Pit Box : règle de grille « par classe » (§12.2) |
+| Une qualification par classe | tous les actuels | approximation : une seule qualification, classée classe par classe |
+| Le Bronze de l'équipage qualifie la voiture | série européenne (LMP2 Pro/Am, GT3), championnat du monde (GT3) | app Pit Box, avec les équipages du GT (§12.2) |
+| Relais et temps de conduite par pilote | tous les actuels | app Pit Box (§6.2), avec les temps que les sources donnent |
+| Tous les pilotes d'un équipage marquent | tous | réglage Pit Box (`CHAMP§7.4`) |
+| Équilibrage des performances | tous les actuels | réglage Pit Box : ballast et restrictor par classe (`CHAMP§7.3`) |
+| Course au temps | tous | réglage Pit Box : la course se court en tours, comme en GT (§11.1) |
+| Allocation de carburant pour la course | Groupe C | app Pit Box (§12.3) |
+| Nombre de ravitaillements limité | Groupe C 1982, 1983 | app Pit Box (§12.3) |
+| Points de bonus d'une C2 au général, barème C2 à part | Groupe C, selon la saison | réglage Pit Box (§12.2) |
+| Barème selon la longueur de la course | Groupe C 1988 | réglage Pit Box (§4.5) |
+| Qualification éliminatoire (Hyperpole) et ses pilotes imposés | championnat du monde | hors v1 : une seule qualification |
+| Points de la coupe des courses d'endurance (à des heures fixes de la course) | nord-américain | ignoré : un championnat à part |
+| Course arrêtée tôt, demi-points | Groupe C, ponctuel | ignoré (§4.2) |
+| Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…) | Groupe C | ignoré : elles marquaient, mais AC n'en livre pas, et la fiche le dit |
+| Départ lancé | tous | ignoré : départ arrêté, et la fiche le dit |
+
+Les limites de piste, le faux départ et la vitesse dans la voie des stands
+sont arbitrés comme ailleurs (§6).
+
+### 12.2 Ce que le modèle ajoute
+
+- **La grille par classe** : une règle de grille nouvelle (`CHAMP§8.3`).
+  Les classes partent dans l'ordre du règlement (la plus rapide devant), et
+  chacune dans l'ordre de sa qualification ; un pilote sans temps part en
+  queue de sa classe.
+- **Le barème de qualification complet** : la qualification marque à chaque
+  place, comme une course (35-32-30…), dans chaque classe. Il étend les
+  points de qualification de la coupe de marque (§10.2), qui n'en donnaient
+  qu'au premier.
+- **Le pilote imposé en qualification** : une classe peut exiger que sa
+  qualification soit roulée par un pilote d'une catégorie donnée de
+  l'équipage. C'est la qualification par pilote du GT (§11.3) réduite à une
+  séance : une IA y prend le niveau de ce pilote, et dans la voiture du
+  joueur elle revient à ce pilote — le joueur s'il l'est, sinon un
+  coéquipier IA simulé ou roulé. Un équipage sans pilote de cette catégorie
+  qualifie avec son pilote le moins bien classé, et la validation le dit.
+- **Les points de bonus par classe au général** (Groupe C) : une voiture
+  d'une classe désignée reçoit, en plus de ses points au général, un bonus
+  fixe quand elle finit dans les N premiers du général. Une saison peut aussi
+  donner à cette classe son propre classement, avec son propre barème.
+
+### 12.3 L'allocation de carburant
+
+Le Groupe C limite la consommation plutôt que la cylindrée : chaque voiture
+dispose d'une quantité d'essence pour toute la course, fixée par la saison et
+la classe (pour 1 000 km, et à part pour les 24 h). **L'app Pit Box compte
+l'essence ajoutée à chaque arrêt et refuse tout ajout au-delà de
+l'allocation**, sans pénalité, comme en réalité où l'équipe n'avait plus
+d'essence à mettre : une voiture à sec s'arrête en piste. L'essence du
+départ compte dans l'allocation.
+
+- **L'allocation suit la course jouée** : la quantité pour 1 000 km se
+  ramène à la distance de la course (estimée, pour une course au temps, comme
+  au §6.1), puis à la fraction jouée, comme les fenêtres d'arrêt. Une course
+  de 24 h prend l'allocation des 24 h de la saison, ramenée de même à sa
+  part jouée.
+- **Le joueur voit l'allocation restante** à l'écran, comme le compteur que
+  les équipes avaient dès 1984.
+- **Les IA y sont tenues aussi** : l'app leur fixe l'essence demandée à
+  chaque arrêt (`physics.overrideAIRequestedFuel`), jamais au-delà de ce qui
+  leur reste.
+- **Le nombre de ravitaillements** : en 1982 et 1983, cinq au plus pour
+  1 000 km, ramenés de même à la course jouée (arrondis au plus proche, au
+  moins un). Un ravitaillement au-delà est refusé comme un ajout au-delà de
+  l'allocation.
+
+Une saison dont l'allocation n'est pas sourcée ne l'arbitre pas, et la fiche
+le dit.
+
+## 13. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
