@@ -574,7 +574,9 @@ mod tests {
     /// needs the app as much as the season would.
     #[test]
     fn an_events_own_stop_needs_the_app() {
-        let champ = Championship::default();
+        let base = crate::testutil::temp_dir("referee-event-stop");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let champ = super::super::create(&conn, "Season").unwrap();
         let mut ruleset = Ruleset::default();
         assert!(!app_needed(&ruleset, &champ), "nothing judged");
         ruleset.events.push(pitbox_championship::ruleset::EventScale {
