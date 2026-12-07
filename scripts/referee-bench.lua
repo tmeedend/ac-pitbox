@@ -298,5 +298,23 @@ case('each AI gets the level of the driver who qualifies it', function()
   same(w.calledWith('setAILevel', 2), { 0.85 }, 'the second qualifying, the second driver')
 end)
 
+-- DISC§6.1: a stop made before the window counts once it closes — the list
+-- of those stops is not the excursion flag of the same car.
+case('a stop before a window in time is judged when it closes', function()
+  local w = game({
+    sanctions = {
+      mandatory_stop = {
+        from_ms = 60000, to_ms = 120000, min_ms = 0, count = 1,
+        sanctions = { outside = { type = 'seconds', seconds = 30 } },
+      },
+    },
+  }, { sessions = race, cars = { {} } })
+  w.start()
+  w.stop(0, 10, 10)
+  w.frame(function() w.sim.currentSessionTime = 130000 end)
+  w.frame()
+  check(w.said('Mandatory stop: %+30 s at the finish'), 'the stop before the window: outside it')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

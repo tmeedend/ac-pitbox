@@ -144,7 +144,7 @@ local function stateOf(i, car)
       stationary = nil,
       called = 0,
       inside = 0,
-      outside = {},
+      stopsOutside = {},
       judgedOutside = 0,
       joker = true,
       stopAndGo = {},
@@ -276,9 +276,9 @@ end
 
 -- The window closed: the stops begun outside it make up for the ones missing.
 local function judgeOutside(car, s)
-  local made = math.max(0, math.min((rules.mandatory_stop.count or 1) - s.inside, #s.outside))
+  local made = math.max(0, math.min((rules.mandatory_stop.count or 1) - s.inside, #s.stopsOutside))
   for k = 1, made do
-    judgeStop(car, s, s.outside[k], false)
+    judgeStop(car, s, s.stopsOutside[k], false)
   end
   s.judgedOutside = made
 end
@@ -349,7 +349,7 @@ local function watchStop(i, car, s)
           judgeStop(car, s, made, false)
         end
       else
-        s.outside[#s.outside + 1] = made
+        s.stopsOutside[#s.stopsOutside + 1] = made
       end
     end
   end
