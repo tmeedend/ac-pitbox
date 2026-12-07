@@ -592,6 +592,7 @@ mod tests {
             session_id: Some(42),
             launch_seed: None,
             recorded_at: "t".into(),
+            simulated: false,
         };
         overlay::insert_championship_results(conn, &c.id, &[result]).unwrap();
         let penalty = Penalty {

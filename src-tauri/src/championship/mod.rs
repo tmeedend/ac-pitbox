@@ -722,6 +722,7 @@ mod tests {
                 session_id: None,
                 launch_seed: None,
                 recorded_at: "t".into(),
+                simulated: false,
             }],
         )
         .unwrap();

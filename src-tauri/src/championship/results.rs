@@ -169,6 +169,7 @@ pub fn record(
             session_id,
             launch_seed: seed.clone(),
             recorded_at: now.clone(),
+            simulated: false,
         })
         .collect();
     if stored.is_empty() {
