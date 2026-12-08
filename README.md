@@ -214,9 +214,10 @@ copied into a README is the first thing to go stale.
 - **[docs/README.md](docs/README.md)** — index of everything under `docs/`,
   including the import walkthrough, the 3D-preview spec and the research notes
   on the hard parts (CM launching, the KN5 format).
-- **[CLAUDE.md](CLAUDE.md)** — working conventions: the non-negotiable rules,
-  the pitfalls that do not show up as compile errors, and what to run before
-  committing.
+- **[CLAUDE.md](CLAUDE.md)** — working conventions: the non-negotiable rules
+  and what to run before committing. The conventions of one part of the code
+  (front end, back end, docs, tooling) are in [.claude/rules/](.claude/rules/),
+  and the real bugs behind them in [docs/PIEGES.md](docs/PIEGES.md).
 
 ## License
 
