@@ -297,6 +297,7 @@ export function emptyRuleset(name: string): Ruleset {
     qualifying_points: 0,
     round_fastest_lap_points: 0,
     most_laps_led_points: 0,
+    lap_led_points: 0,
     participation_points: 0,
     pole_points: 0,
     fastest_lap_points: 0,
@@ -332,6 +333,7 @@ export function emptyRuleset(name: string): Ruleset {
     },
     unjudged: [],
     sources: [],
+    suggested_cars: [],
   };
 }
 

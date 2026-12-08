@@ -3923,14 +3923,17 @@
       "modernSprint": "Modern sprint",
       "oneMakeDouble": "One-make, two races",
       "oneMakeDoubleTwoPractices": "One-make, two practices, two races",
-      "oneMakeReverseGrid": "One-make, second race reversed"
+      "oneMakeReverseGrid": "One-make, second race reversed",
+      "touringTwoRaces": "Touring, two races, the second on the first's finish",
+      "touringSprintFeature": "Touring, sprint and feature race"
     },
     "session": {
       "practice": "Practice",
       "qualifying": "Qualifying",
       "qualifyingByExit": "Single-car qualifying",
       "race": "Race",
-      "sprintRace": "Sprint race"
+      "sprintRace": "Sprint race",
+      "oneLapQualifying": "One-lap qualifying"
     },
     "grid": {
       "qualifying": "Qualifying result",
@@ -4155,7 +4158,8 @@
       "stopFrom": "Window from (min)",
       "stopTo": "Window to (min)",
       "stopMinSeconds": "At the stop at least (s)",
-      "qualifyingScale": "Qualifying, every place"
+      "qualifyingScale": "Qualifying, every place",
+      "lapLed": "A lap led"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4214,7 +4218,8 @@
       "classUnknown": "Class « {subject} » is not declared by the ruleset: this driver scores in no class.",
       "categoryMissing": "A driver has no category: they score in no category.",
       "crewSize": "A car's crew is not the ruleset's size ({subject} drivers).",
-      "crewCategoryMissing": "No driver of a car's crew is in the category its class requires ({subject})."
+      "crewCategoryMissing": "No driver of a car's crew is in the category its class requires ({subject}).",
+      "oneLapQualifying": "The one-lap qualifying is not run by Pit Box yet: an ordinary qualifying will be run."
     },
     "missing": {
       "title": "Missing content",
@@ -4271,14 +4276,18 @@
       "gold": "Gold",
       "silver": "Silver",
       "bronze": "Bronze",
-      "platinum": "Platinum"
+      "platinum": "Platinum",
+      "works": "Works",
+      "independent": "Independent"
     },
     "categoryHint": {
       "pro": "A professional driver: a factory driver, among the fastest of the field.",
       "gold": "A young or semi-professional driver, close to the pros.",
       "silver": "A fast amateur or a promising young driver.",
       "bronze": "A gentleman driver: an amateur, the slowest category.",
-      "platinum": "A top professional: a factory driver, often from Formula 1 or the top endurance class."
+      "platinum": "A top professional: a factory driver, often from Formula 1 or the top endurance class.",
+      "works": "A works driver: a manufacturer's team, among the fastest of the field.",
+      "independent": "An independent: a private team, with its own table."
     },
     "categoryBand": "Advised AI level: {min} to {max}",
     "balance": {
@@ -4324,7 +4333,13 @@
       "secondsPlusMissing": "Time added plus the time missing",
       "stopAndGo": "Stop-and-go",
       "stopAndGoOfMissing": "Stop-and-go of the time missing",
-      "driverChange": "Driver change"
+      "driverChange": "Driver change",
+      "window": "Window",
+      "byTime": "In minutes of race",
+      "byDistance": "In % of the distance",
+      "fromPercent": "Window from (%)",
+      "toPercent": "Window to (%)",
+      "minTyres": "Tyres to change at least"
     },
     "crew": {
       "title": "Crew",
@@ -4450,7 +4465,10 @@
       "stopWindow": "between minute {from} and {to}, {seconds} s at least",
       "fuelPer1000": "{n} L / 1000 km",
       "fuelPer24h": "{n} L / 24 h",
-      "refuels": "{n} refuels / 1000 km at most"
+      "refuels": "{n} refuels / 1000 km at most",
+      "teamsBestN": "The {n} best cars of each team score",
+      "stopWindowPercent": "between {from} and {to} % of the distance",
+      "stopTyres": ", {n} tyres changed at least"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4461,7 +4479,9 @@
       "oneMakeDoubleTwoPractices": "One-make weekend, two practices, two races, a qualifying each",
       "oneMakeReverseGrid": "One-make weekend, two races, the second reversed",
       "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day",
-      "enduranceSingle": "Endurance weekend: one practice, one qualifying, the race"
+      "enduranceSingle": "Endurance weekend: one practice, one qualifying, the race",
+      "touringTwoRaces": "Touring weekend, two races, the second starting on the first's finish",
+      "touringSprintFeature": "Touring weekend: a one-lap qualifying for the sprint, a qualifying for the feature race"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4537,6 +4557,25 @@
         "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there."
       },
       "seasons": "Group C"
+    },
+    "touring": {
+      "name": "Touring",
+      "season": "Super Touring {year}",
+      "seasons": "Super Touring",
+      "variant": {
+        "super_touring": "Super Touring"
+      },
+      "sheet": {
+        "super_touring": "Two-litre saloons, the British championship of 1994 to 1999: two races per round, works teams and independents on the same grid, the independents with their own table. A pole point in each race from 1996. From 1998 a short sprint, its grid set by a one-lap qualifying, then a longer feature race with one mandatory stop to change at least two tyres, between 15 and 75 % of the distance, and a point for leading a lap. Where the real season dropped races, Pit Box drops the same share of rounds."
+      },
+      "note": {
+        "y1994": "Race 2 starts on race 1's finish. A win is worth 24 points.",
+        "y1995": "Two races per round, each from its own qualifying — how the real grids were set is not sourced.",
+        "y1996": "15 points for a win, one for each pole. The sources do not say which results were kept: all count.",
+        "y1997": "The best 10 rounds of 12 count (the real season: 20 races of 24).",
+        "y1998": "Sprint and feature race; mandatory tyre stop; a point for a lap led. The sources do not say which results were kept: all count.",
+        "y1999": "The best 11 rounds of 13 count. Only the two best cars of a team score for it."
+      }
     }
   },
   "share": {

@@ -3923,14 +3923,17 @@
       "modernSprint": "Sprint moderne",
       "oneMakeDouble": "Coupe, deux courses",
       "oneMakeDoubleTwoPractices": "Coupe, deux essais, deux courses",
-      "oneMakeReverseGrid": "Coupe, seconde course inversée"
+      "oneMakeReverseGrid": "Coupe, seconde course inversée",
+      "touringTwoRaces": "Tourisme, deux courses, la seconde sur l'arrivée de la première",
+      "touringSprintFeature": "Tourisme, sprint et course principale"
     },
     "session": {
       "practice": "Essais",
       "qualifying": "Qualification",
       "qualifyingByExit": "Qualification par sortie",
       "race": "Course",
-      "sprintRace": "Course sprint"
+      "sprintRace": "Course sprint",
+      "oneLapQualifying": "Qualification sur un tour"
     },
     "grid": {
       "qualifying": "Résultat de la qualification",
@@ -4155,7 +4158,8 @@
       "stopFrom": "Fenêtre dès (min)",
       "stopTo": "Fenêtre jusqu'à (min)",
       "stopMinSeconds": "À l'arrêt au moins (s)",
-      "qualifyingScale": "Qualification, à chaque place"
+      "qualifyingScale": "Qualification, à chaque place",
+      "lapLed": "Un tour mené"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4214,7 +4218,8 @@
       "classUnknown": "La classe « {subject} » n'est pas déclarée par le règlement : ce pilote ne marque dans aucune classe.",
       "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie.",
       "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes).",
-      "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject})."
+      "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject}).",
+      "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4271,14 +4276,18 @@
       "gold": "Gold",
       "silver": "Silver",
       "bronze": "Bronze",
-      "platinum": "Platine"
+      "platinum": "Platine",
+      "works": "Usine",
+      "independent": "Indépendant"
     },
     "categoryHint": {
       "pro": "Un pilote professionnel : pilote d'usine, parmi les plus rapides du plateau.",
       "gold": "Un jeune pilote ou un semi-professionnel, proche des pros.",
       "silver": "Un amateur rapide ou un jeune pilote prometteur.",
       "bronze": "Un gentleman driver : un amateur, la catégorie la plus lente.",
-      "platinum": "Un professionnel de premier plan : pilote d'usine, souvent venu de la Formule 1 ou de la catégorie reine de l'endurance."
+      "platinum": "Un professionnel de premier plan : pilote d'usine, souvent venu de la Formule 1 ou de la catégorie reine de l'endurance.",
+      "works": "Un pilote d'usine : l'équipe d'un constructeur, parmi les plus rapides du plateau.",
+      "independent": "Un indépendant : une équipe privée, avec son propre classement."
     },
     "categoryBand": "Niveau d'IA conseillé : {min} à {max}",
     "balance": {
@@ -4324,7 +4333,13 @@
       "secondsPlusMissing": "Temps ajouté plus le temps manquant",
       "stopAndGo": "Stop-and-go",
       "stopAndGoOfMissing": "Stop-and-go du temps manquant",
-      "driverChange": "Changement de pilote"
+      "driverChange": "Changement de pilote",
+      "window": "Fenêtre",
+      "byTime": "En minutes de course",
+      "byDistance": "En % de la distance",
+      "fromPercent": "Fenêtre à partir de (%)",
+      "toPercent": "Fenêtre jusqu'à (%)",
+      "minTyres": "Pneus à changer au moins"
     },
     "crew": {
       "title": "Équipage",
@@ -4450,7 +4465,10 @@
       "stopWindow": "entre la {from}e et la {to}e minute, {seconds} s au moins",
       "fuelPer1000": "{n} L / 1 000 km",
       "fuelPer24h": "{n} L / 24 h",
-      "refuels": "{n} ravitaillements / 1 000 km au plus"
+      "refuels": "{n} ravitaillements / 1 000 km au plus",
+      "teamsBestN": "Les {n} meilleures voitures de chaque écurie marquent",
+      "stopWindowPercent": "entre {from} et {to} % de la distance",
+      "stopTyres": ", {n} pneus changés au moins"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
@@ -4461,7 +4479,9 @@
       "oneMakeDoubleTwoPractices": "Week-end de coupe, deux essais, deux courses, une qualification chacune",
       "oneMakeReverseGrid": "Week-end de coupe, deux courses, la seconde inversée",
       "endurance": "Week-end d'endurance : trois qualifications, une par pilote, puis la course le lendemain",
-      "enduranceSingle": "Week-end d'endurance : un essai, une qualification, la course"
+      "enduranceSingle": "Week-end d'endurance : un essai, une qualification, la course",
+      "touringTwoRaces": "Week-end de tourisme, deux courses, la seconde partant sur l'arrivée de la première",
+      "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4537,6 +4557,25 @@
         "group_c": "Les prototypes de 1982 à 1992, limités par leur essence plutôt que par leur moteur : chaque voiture dispose d'une quantité d'essence pour la course, selon sa classe, et pas un litre de plus — une voiture à sec s'arrête en piste. Classement au général, la coupe C2 à part les saisons qui en avaient une. Dès 1989 le championnat abandonne la formule de consommation, et les 3,5 litres de 1991 et 1992 n'en ont jamais eu. Là où les sources ne donnent pas de quantité pour une course, Pit Box n'arbitre pas l'essence."
       },
       "seasons": "Groupe C"
+    },
+    "touring": {
+      "name": "Tourisme",
+      "season": "Super Tourisme {year}",
+      "seasons": "Super Tourisme",
+      "variant": {
+        "super_touring": "Super Tourisme"
+      },
+      "sheet": {
+        "super_touring": "Des berlines de deux litres, le championnat britannique de 1994 à 1999 : deux courses par manche, équipes d'usine et indépendants sur la même grille, les indépendants avec leur propre classement. Un point de pole à chaque course dès 1996. Dès 1998, un sprint court, dont la grille vient d'une qualification sur un tour, puis une course principale plus longue avec un arrêt obligatoire pour changer au moins deux pneus, entre 15 et 75 % de la distance, et un point pour avoir mené un tour. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches."
+      },
+      "note": {
+        "y1994": "La course 2 part sur l'arrivée de la course 1. Une victoire vaut 24 points.",
+        "y1995": "Deux courses par manche, chacune sur sa qualification — la façon dont se faisaient les grilles réelles n'est pas sourcée.",
+        "y1996": "15 points pour une victoire, un par pole. Les sources ne disent pas quels résultats étaient retenus : tous comptent.",
+        "y1997": "Les 10 meilleures manches sur 12 comptent (la saison réelle : 20 courses sur 24).",
+        "y1998": "Sprint et course principale ; arrêt obligatoire pour les pneus ; un point pour un tour mené. Les sources ne disent pas quels résultats étaient retenus : tous comptent.",
+        "y1999": "Les 11 meilleures manches sur 13 comptent. Seules les deux meilleures voitures d'une écurie marquent pour elle."
+      }
     }
   },
   "share": {

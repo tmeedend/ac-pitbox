@@ -164,6 +164,10 @@ fn sanctions_of(
     if let Some(share) = played {
         sanctions.fit(share);
     }
+    // The mandatory stop is the main race's: a sprint has none (DISC§13).
+    if !detail.sessions.iter().any(|(k, _)| *k == SessionKind::Race) {
+        sanctions.mandatory_stop = None;
+    }
     let by_car: Vec<Option<&Entry>> = detail
         .entries
         .iter()
@@ -630,6 +634,38 @@ mod tests {
             sanctions_of(&y(1990), &champ, &detail, None).fuel,
             None,
             "no allocation from 1989"
+        );
+    }
+
+    /// DISC§13: the mandatory stop of a season holds in its main race, never
+    /// in a sprint race.
+    #[test]
+    fn a_sprint_race_has_no_mandatory_stop() {
+        let base = crate::testutil::temp_dir("referee-sprint-stop");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.rounds = vec![serde_json::from_value(serde_json::json!({"id": "r1", "track_id": "t",
+            "weather_seed": "1", "sessions": [{"kind": "sprint_race"}, {"kind": "race"}]}))
+        .unwrap()];
+        let launch = |kind, rank| super::super::launch::LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "r1".into(),
+            entries: vec![],
+            sessions: vec![(kind, rank)],
+            in_round: true,
+        };
+        let touring = pitbox_championship::ruleset::builtin_by_id("builtin-touring-1998").unwrap();
+        assert!(
+            sanctions_of(&touring, &champ, &launch(SessionKind::SprintRace, 0), None)
+                .mandatory_stop
+                .is_none()
+        );
+        let stop = sanctions_of(&touring, &champ, &launch(SessionKind::Race, 1), None)
+            .mandatory_stop
+            .expect("the feature race's");
+        assert_eq!(
+            (stop.from_percent, stop.to_percent, stop.min_tyres),
+            (Some(15), Some(75), 2)
         );
     }
 

@@ -1,0 +1,53 @@
+{
+  "$comment": [
+    "Touring seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§13). First the British Super Touring seasons 1994-1999; the classic German series comes later. Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
+    "Shipped names are i18n keys (disciplines.touring.season, disciplines.touring.sheet.super_touring, disciplines.touring.note.y<year>): no real championship, manufacturer or mod name reaches a ruleset's name. A mod maker's period cars are named only in `suggested_cars`, by their own names, with a link to its shop.",
+    "Scales, pole points and the lap led point are those of the season pages. The pole point is per race: each race has its own qualifying.",
+    "Retained results: the real seasons count races (1997: the 20 best of 24; 1999: the 22 best of 26, the four worst dropped). Pit Box retains rounds, at the same share: 10 of 12, 11 of 13. 1996 and 1998 are not sourced: every result counts.",
+    "1994: race 2 starts on race 1's finish (sourced). 1995 and 1996: two races per round, each from its own qualifying, as 1997 - the pages do not say how their grids were set: Pit Box's choice.",
+    "1998: the feature race has one mandatory stop changing two tyres, begun between 15 and 75 % of the distance (season page, background). The 1999 page does not describe it: the same rule is kept, unsourced. No minimum time at the stop; the sanctions are the shared ones (DISC§6.1).",
+    "1998: the sprint grid is a one-lap shoot-out, each driver alone, in the order of feature qualifying, fastest first (season page). 1999: the page does not describe the grids; the same weekend is kept.",
+    "Manufacturers: only 1999 says that the two best cars of a make score for it. The other seasons count every car, unsourced.",
+    "Independents: every season had a table of its own. Pit Box classes them by driver category, works or independent; the AI bands are Pit Box's choice.",
+    "Tyre blankets: no source; off, as in the one-make cups.",
+    "A season suggests the cars of its year and of the `suggested_years_back` before it."
+  ],
+  "sources": {
+    "1994": ["https://en.wikipedia.org/wiki/1994_British_Touring_Car_Championship"],
+    "1995": ["https://en.wikipedia.org/wiki/1995_British_Touring_Car_Championship"],
+    "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship"],
+    "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship"],
+    "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship"],
+    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship"]
+  },
+  "set_aside": [
+    "Ballast imposed on a make during a season: a one-off decision of the time, not a rule.",
+    "The 1995 round run as a single race before the Grand Prix: a round chooses its own weekend.",
+    "The German (STW) and French Supertouring of the same years: to source.",
+    "The classic German series (1984-1996): its own draft, next."
+  ],
+  "categories": [
+    { "id": "works", "ai_level": [90, 100] },
+    { "id": "independent", "ai_level": [80, 90] }
+  ],
+  "suggested_years_back": 2,
+  "suggested_cars": [
+    { "year": 1994, "name": "VRC ERC - Vokker 85", "ids": ["vrc_erc_1994_vokker", "vrc_erc_1994_vokker_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1997, "name": "VRC ERC - Beamer 320", "ids": ["vrc_erc_1997_beamer", "vrc_erc_1997_beamer_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1998, "name": "VRC ERC - Alfio Romani 56", "ids": ["vrc_erc_1998_alfio", "vrc_erc_1998_alfio_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1998, "name": "VRC ERC - Auriel 4", "ids": ["vrc_erc_1998_auriel", "vrc_erc_1998_auriel_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1998, "name": "VRC ERC - Pageau 46", "ids": ["vrc_erc_1998_pageau", "vrc_erc_1998_pageau_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1999, "name": "VRC ERC - Fortix Mando", "ids": ["vrc_erc_1999_fortix", "vrc_erc_1999_fortix_csp"], "url": "https://www.virtual-racing-cars.com/p/ac-vrc-fortix-mando/" },
+    { "year": 1999, "name": "VRC ERC - Gojira Ascent", "ids": ["vrc_erc_1999_gojira", "vrc_erc_1999_gojira_csp"], "url": "https://www.virtual-racing-cars.com/p/ac-vrc-gojira-ascent/" },
+    { "year": 1999, "name": "VRC ERC - Renoir Lagoon", "ids": ["vrc_erc_1999_renoir", "vrc_erc_1999_renoir_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
+    { "year": 1999, "name": "VRC ERC - Vorax Vector", "ids": ["vrc_erc_1999_vorax", "vrc_erc_1999_vorax_csp"], "url": "https://www.virtual-racing-cars.com/p/ac-vrc-vorax-vector/" }
+  ],
+  "seasons": [
+    { "year": 1994, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "touring_two_races" },
+    { "year": 1995, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "one_make_double" },
+    { "year": 1996, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "format": "one_make_double" },
+    { "year": 1997, "rounds": 12, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "best": 10, "format": "one_make_double" },
+    { "year": 1998, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "format": "touring_sprint_feature", "tyre_stop": true },
+    { "year": 1999, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "best": 11, "format": "touring_sprint_feature", "tyre_stop": true, "best_two_per_team": true }
+  ]
+}

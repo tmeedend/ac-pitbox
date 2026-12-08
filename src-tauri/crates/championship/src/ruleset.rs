@@ -127,6 +127,12 @@ pub struct JudgedParams {
     pub stop_sanctions: Option<crate::stewarding::StopSanctions>,
     /// Mandatory stop: a crew changes driver at it (DISC§6.1).
     pub stop_driver_change: Option<bool>,
+    /// Mandatory stop: a window in percent of the race distance, in place
+    /// of the minutes (DISC§6.1, Touring: 15 to 75).
+    pub stop_from_percent: Option<u32>,
+    pub stop_to_percent: Option<u32>,
+    /// Mandatory stop: the tyres it changes, at least (Touring: two).
+    pub stop_min_tyres: Option<u32>,
     /// Driving times (DISC§6.2): the longest stint, the longest at the wheel
     /// without a break of a stint, and each driver's least and most in the
     /// race, in minutes.
@@ -158,6 +164,9 @@ impl JudgedParams {
             stop_min_category,
             stop_sanctions,
             stop_driver_change,
+            stop_from_percent,
+            stop_to_percent,
+            stop_min_tyres,
             max_stint_minutes,
             max_continuous_minutes,
             min_driver_minutes,
@@ -201,6 +210,10 @@ pub struct Ruleset {
     /// To the driver who led the most laps of a race (DISC§10.2).
     #[serde(default)]
     pub most_laps_led_points: u32,
+    /// To every driver who led at least one lap of a race; a sprint race
+    /// gives none (DISC§4.2, Touring 1998–1999).
+    #[serde(default)]
+    pub lap_led_points: u32,
     /// To every car that took part in a race and was not disqualified.
     #[serde(default)]
     pub participation_points: u32,
@@ -237,6 +250,10 @@ pub struct Ruleset {
     /// The car families the ruleset advises, taxonomy ids (DISC§2, DISC§10).
     #[serde(default)]
     pub car_families: Vec<String>,
+    /// Cars advised by name, with where to get them (DISC§13): the period
+    /// cars of a mod maker, never in the ruleset's name.
+    #[serde(default)]
+    pub suggested_cars: Vec<SuggestedCar>,
     /// The car classes of a multiclass season (CHAMP§7.3, DISC§4.4).
     #[serde(default)]
     pub car_classes: Vec<crate::classes::CarClass>,
@@ -289,6 +306,16 @@ pub struct Ruleset {
     pub sources: Vec<String>,
 }
 
+/// A car a ruleset advises by name (DISC§13): its name as its maker gives
+/// it, the folders it installs as, and its maker's page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SuggestedCar {
+    pub name: String,
+    pub ids: Vec<String>,
+    pub url: String,
+}
+
 fn overall_by_default() -> bool {
     true
 }
@@ -305,6 +332,7 @@ impl Default for Ruleset {
             qualifying_scale: Vec::new(),
             round_fastest_lap_points: 0,
             most_laps_led_points: 0,
+            lap_led_points: 0,
             participation_points: 0,
             pole_points: 0,
             fastest_lap_points: 0,
@@ -317,6 +345,7 @@ impl Default for Ruleset {
             discipline: None,
             variant: None,
             car_families: Vec::new(),
+            suggested_cars: Vec::new(),
             car_classes: Vec::new(),
             categories: Vec::new(),
             overall_classification: true,

@@ -368,7 +368,7 @@
                     <dd class="mono">{scale.join(" · ")}</dd>
                   {/if}
                 {/each}
-                {#each [{ v: chosen.pole_points, k: "championship.ruleset.pole" }, { v: chosen.qualifying_points, k: "championship.ruleset.qualifyingPoints" }, { v: chosen.round_fastest_lap_points, k: "championship.ruleset.roundFastestLap" }, { v: chosen.most_laps_led_points, k: "championship.ruleset.mostLapsLed" }].filter((b) => b.v) as b (b.k)}
+                {#each [{ v: chosen.pole_points, k: "championship.ruleset.pole" }, { v: chosen.qualifying_points, k: "championship.ruleset.qualifyingPoints" }, { v: chosen.round_fastest_lap_points, k: "championship.ruleset.roundFastestLap" }, { v: chosen.most_laps_led_points, k: "championship.ruleset.mostLapsLed" }, { v: chosen.lap_led_points, k: "championship.ruleset.lapLed" }].filter((b) => b.v) as b (b.k)}
                   <dt>{t(b.k)}</dt>
                   <dd class="mono">{b.v}</dd>
                 {/each}
@@ -387,13 +387,13 @@
                 <dd>{retainedText(chosen.retained)}</dd>
                 <dt>{t("disciplines.sheet.teams")}</dt>
                 <dd>
-                  {t(
-                    chosen.team.no_standings
-                      ? "disciplines.sheet.teamsNone"
+                  {chosen.team.no_standings
+                    ? t("disciplines.sheet.teamsNone")
+                    : chosen.team.best_per_session === 1
+                      ? t("disciplines.sheet.teamsBest")
                       : chosen.team.best_per_session
-                        ? "disciplines.sheet.teamsBest"
-                        : "disciplines.sheet.teamsAll",
-                  )}
+                        ? t("disciplines.sheet.teamsBestN", { n: chosen.team.best_per_session })
+                        : t("disciplines.sheet.teamsAll")}
                 </dd>
                 {#if chosen.last_round_factor > 1}
                   <dt>{t("disciplines.sheet.lastRound")}</dt>
@@ -465,9 +465,22 @@
                 </dl>
               {/if}
 
-              {#if chosen.car_families.length}
+              {#if chosen.car_families.length || chosen.suggested_cars.length}
                 <div class="blk-sub">{t("disciplines.sheet.cars")}</div>
-                <p class="text">{chosen.car_families.map((f) => t(`families.${f}`)).join(" · ")}</p>
+                {#if chosen.car_families.length}
+                  <p class="text">{chosen.car_families.map((f) => t(`families.${f}`)).join(" · ")}</p>
+                {/if}
+                {#if chosen.suggested_cars.length}
+                  <ul class="sources">
+                    {#each chosen.suggested_cars as car (car.name)}
+                      <li>
+                        <button class="link" type="button" onclick={() => openUrl(car.url).catch((e) => console.warn("openUrl", e))}
+                          >{car.name}</button
+                        >
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
               {/if}
 
               {#if judged.length}
@@ -479,11 +492,14 @@
                       {#if k === "mandatory_stop"}
                         {@const p = chosen.judged.params}
                         <span class="detail">
-                          {t("disciplines.sheet.stopWindow", {
-                            from: p.stop_from_minute ?? 20,
-                            to: p.stop_to_minute ?? 30,
-                            seconds: p.stop_min_seconds ?? 60,
-                          })}
+                          {p.stop_from_percent != null && p.stop_to_percent != null
+                            ? t("disciplines.sheet.stopWindowPercent", { from: p.stop_from_percent, to: p.stop_to_percent })
+                            : t("disciplines.sheet.stopWindow", {
+                                from: p.stop_from_minute ?? 20,
+                                to: p.stop_to_minute ?? 30,
+                                seconds: p.stop_min_seconds ?? 60,
+                              })}
+                          {#if p.stop_min_tyres}{t("disciplines.sheet.stopTyres", { n: p.stop_min_tyres })}{/if}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}

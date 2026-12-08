@@ -49,7 +49,7 @@ impl Launch {
 fn stage(kind: SessionKind) -> u8 {
     match kind {
         SessionKind::Practice => 0,
-        SessionKind::Qualifying | SessionKind::QualifyingByExit => 1,
+        SessionKind::Qualifying | SessionKind::QualifyingByExit | SessionKind::OneLapQualifying => 1,
         SessionKind::Race | SessionKind::SprintRace => 2,
     }
 }

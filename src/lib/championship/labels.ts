@@ -46,6 +46,7 @@ export const SESSION_KEYS: Record<SessionKind, string> = {
   practice: "championship.session.practice",
   qualifying: "championship.session.qualifying",
   qualifying_by_exit: "championship.session.qualifyingByExit",
+  one_lap_qualifying: "championship.session.oneLapQualifying",
   race: "championship.session.race",
   sprint_race: "championship.session.sprintRace",
 };
@@ -64,6 +65,8 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   one_make_double: "championship.template.oneMakeDouble",
   one_make_double_two_practices: "championship.template.oneMakeDoubleTwoPractices",
   one_make_reverse_grid: "championship.template.oneMakeReverseGrid",
+  touring_two_races: "championship.template.touringTwoRaces",
+  touring_sprint_feature: "championship.template.touringSprintFeature",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -79,6 +82,8 @@ export const TEMPLATES: Template[] = [
   "one_make_double",
   "one_make_double_two_practices",
   "one_make_reverse_grid",
+  "touring_two_races",
+  "touring_sprint_feature",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -151,6 +156,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   result_without_session: "championship.issue.resultWithoutSession",
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
+  one_lap_qualifying_as_qualifying: "championship.issue.oneLapQualifying",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
@@ -161,6 +167,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
 export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
   grand_prix: "disciplines.grandPrix.season",
   prototypes: "disciplines.prototypes.season",
+  touring: "disciplines.touring.season",
 };
 
 /** The disciplines cut by format rather than by season (DISC§10), with the
@@ -169,6 +176,7 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   one_make_cup: "disciplines.oneMakeCup.",
   gt: "disciplines.gt.",
   prototypes: "disciplines.prototypes.",
+  touring: "disciplines.touring.",
 };
 
 /** A ruleset's name on screen: a built-in season or format is named in the
@@ -191,10 +199,17 @@ export function eraTextKey(r: Ruleset): string | null {
   return `disciplines.grandPrix.era.y${r.era.slice(0, 4)}`;
 }
 
+/** The disciplines whose seasons add a line to their explanation. */
+const NOTE_ROOTS: Record<string, string> = {
+  grand_prix: "disciplines.grandPrix.note.",
+  touring: "disciplines.touring.note.",
+};
+
 /** The line a season adds to its era's explanation, when it has one. */
 export function seasonNoteKey(r: Ruleset): string | null {
-  if (r.discipline !== "grand_prix" || !r.has_note || !r.season) return null;
-  return `disciplines.grandPrix.note.y${r.season}`;
+  const root = r.discipline ? NOTE_ROOTS[r.discipline] : undefined;
+  if (!root || !r.has_note || !r.season) return null;
+  return `${root}y${r.season}`;
 }
 
 /** The key of an issue, the weather's own when it comes from the plan. */
@@ -214,6 +229,8 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   one_make_reverse_grid: "disciplines.format.oneMakeReverseGrid",
   endurance_by_driver: "disciplines.format.endurance",
   endurance: "disciplines.format.enduranceSingle",
+  touring_two_races: "disciplines.format.touringTwoRaces",
+  touring_sprint_feature: "disciplines.format.touringSprintFeature",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -260,7 +277,7 @@ export function penaltyReason(p: Penalty): string {
   return key ? t(key) : p.reason;
 }
 
-/** What a season had that Pit Box does not judge (DISC§13). */
+/** What a season had that Pit Box does not judge (DISC§14). */
 export const UNJUDGED_KEYS: Record<string, string> = {
   safety_car: "disciplines.unjudged.safetyCar",
   virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",
@@ -352,6 +369,8 @@ const CATEGORY_KEYS: Record<string, [string, string]> = {
   silver: ["championship.category.silver", "championship.categoryHint.silver"],
   bronze: ["championship.category.bronze", "championship.categoryHint.bronze"],
   platinum: ["championship.category.platinum", "championship.categoryHint.platinum"],
+  works: ["championship.category.works", "championship.categoryHint.works"],
+  independent: ["championship.category.independent", "championship.categoryHint.independent"],
 };
 
 /** A category's name: the user's own, else the built-in one's in the player's language. */

@@ -63,6 +63,10 @@
     update((r) => (r.judged.params = { ...r.judged.params, [key]: value }));
   }
 
+  function setParams(patch: Partial<JudgedParams>) {
+    update((r) => (r.judged.params = { ...r.judged.params, ...patch }));
+  }
+
   function update(change: (r: Ruleset) => void) {
     const r = structuredClone($state.snapshot(ruleset));
     change(r);
@@ -104,13 +108,14 @@
     </label>
   {/each}
   <div class="nums">
-    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }] as f (f.k)}
+    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "lap_led_points", l: t("championship.ruleset.lapLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }] as f (f.k)}
       {@const key = f.k as
         | "pole_points"
         | "qualifying_points"
         | "fastest_lap_points"
         | "round_fastest_lap_points"
         | "most_laps_led_points"
+        | "lap_led_points"
         | "participation_points"
         | "dropped_results"}
       <div class="num">
@@ -297,7 +302,7 @@
             </div>
           </div>
         {:else if ruleset.judged[k] && k === "mandatory_stop"}
-          <div class="stop"><StopParams {ruleset} {params} {setParam} /></div>
+          <div class="stop"><StopParams {ruleset} {params} {setParam} {setParams} /></div>
         {:else if ruleset.judged[k] && k === "driving_times"}
           <div class="params">
             {#each DRIVING as f (f.k)}

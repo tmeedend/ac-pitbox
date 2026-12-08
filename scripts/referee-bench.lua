@@ -57,6 +57,7 @@ local function game(job, opts)
       speedKmh = 0,
       previousLapTimeMs = 0,
       isRaceFinished = false,
+      wheels = { [0] = { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 } },
     }
   end
   local function session()
@@ -121,6 +122,18 @@ local function game(job, opts)
     w.frame(function() car.isInPitlane = true end)
     w.frame(function() car.isInPit, car.fuel = true, from end)
     w.frame(function() car.fuel = to end)
+    w.frame(function() car.isInPit = false end)
+    w.frame(function() car.isInPitlane = false end)
+  end
+  -- A stop of car `i` at lap `lap` that changes its first `tyres` tyres.
+  function w.tyreStop(i, lap, tyres)
+    local car = w.cars[i]
+    car.lapCount = lap
+    w.frame(function() car.isInPitlane = true end)
+    w.frame(function() car.isInPit = true end)
+    w.frame(function()
+      for k = 0, tyres - 1 do car.wheels[k].tyreVirtualKM = 0 end
+    end)
     w.frame(function() car.isInPit = false end)
     w.frame(function() car.isInPitlane = false end)
   end
@@ -314,6 +327,61 @@ case('a stop before a window in time is judged when it closes', function()
   w.frame(function() w.sim.currentSessionTime = 130000 end)
   w.frame()
   check(w.said('Mandatory stop: %+30 s at the finish'), 'the stop before the window: outside it')
+end)
+
+-- DISC§6.1, DISC§13.1: a window in percent of the distance, the car's laps
+-- over the race's, and a stop that changes fewer tyres than asked is none.
+local function touringStop(cars)
+  return game({
+    sanctions = {
+      mandatory_stop = {
+        from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 75, min_tyres = 2,
+        sanctions = { outside = { type = 'seconds', seconds = 30 } },
+      },
+    },
+  }, { sessions = race, cars = cars })
+end
+
+case('a stop by distance is noted with its distance and its tyres', function()
+  local w = touringStop({ {} })
+  w.start()
+  w.tyreStop(0, 4, 2)
+  local stop = w.events('stop', 0)[1]
+  check(stop and stop.distance_permille == 400 and stop.tyres_changed == 2, 'lap 4 of 10, two tyres')
+  w.frame(function() w.cars[0].lapCount = 8 end)
+  check(#w.events('stop_window_closed', 0) == 1, 'the leader past 75 %: the window closed')
+  check(not w.said('at the finish'), 'a stop in the window: no sanction')
+end)
+
+case('a stop with too few tyres or out of the window does not count', function()
+  local w = touringStop({ {} })
+  w.start()
+  w.tyreStop(0, 1, 4)
+  w.tyreStop(0, 4, 1)
+  check(w.said('2 tyres to change, not counted'), 'one tyre: the player told it does not count')
+  w.frame(function() w.cars[0].lapCount = 8 end)
+  check(w.said('Mandatory stop: %+30 s at the finish'), 'only the stop before 15 % left: outside the window')
+end)
+
+case('an AI is called in at its share of the distance', function()
+  local w = touringStop({ {}, {} })
+  w.start()
+  w.frame(function() w.cars[1].lapCount = 1 end)
+  check(#w.calledWith('setAIPitStopRequest', 1) == 0, 'lap 1 of 10: before the window')
+  w.frame(function() w.cars[1].lapCount = 2 end)
+  check(w.calledWith('setAIPitStopRequest', 1)[1] == true, 'lap 2: in the window, called in')
+end)
+
+case('a game without tyre kilometres gives the stop the benefit of the doubt', function()
+  local w = touringStop({ {} })
+  w.cars[0].wheels = nil
+  w.start()
+  w.cars[0].lapCount = 4
+  w.stop(0, 10, 10)
+  local stop = w.events('stop', 0)[1]
+  check(stop and stop.tyres_changed == nil, 'tyres not counted')
+  w.frame(function() w.cars[0].lapCount = 8 end)
+  check(not w.said('at the finish'), 'the stop counts')
 end)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))

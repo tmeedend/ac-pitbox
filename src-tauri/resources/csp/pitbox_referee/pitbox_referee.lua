@@ -232,6 +232,60 @@ local function minOf(i)
   return (by and by[i + 1]) or stop.min_ms
 end
 
+-- A car's progress in the race, in permille of its laps (DISC§6.1); nil in
+-- a race run on time.
+local function permilleOf(car)
+  local laps = ac.getSession(sim.currentSessionIndex).laps
+  if not laps or laps <= 0 then return nil end
+  return math.floor(1000 * car.lapCount / laps)
+end
+
+local function byDistance(stop)
+  return stop.from_percent and stop.to_percent
+end
+
+-- Where a car stands against the window, and the window, in one unit: race
+-- time, or permille of the distance.
+local function windowAt(stop, car)
+  if byDistance(stop) then return permilleOf(car), stop.from_percent * 10, stop.to_percent * 10 end
+  return sinceStart(), stop.from_ms, stop.to_ms
+end
+
+-- The window closes on the leader: by time for all at once, by distance
+-- when the car furthest on passes its end.
+local function windowOver(stop)
+  if not byDistance(stop) then return (sinceStart() or 0) >= stop.to_ms end
+  local lead = 0
+  for i = 0, sim.carsCount - 1 do
+    lead = math.max(lead, permilleOf(ac.getCar(i)) or 0)
+  end
+  return lead >= stop.to_percent * 10
+end
+
+-- The kilometres of each tyre, to count those changed at a stop: a new tyre
+-- starts again from nothing. Nil when the game does not say.
+local function tyreKms(car)
+  local wheels = car.wheels
+  if not wheels then return nil end
+  local kms = {}
+  for k = 0, 3 do
+    local km = wheels[k] and wheels[k].tyreVirtualKM
+    if not km then return nil end
+    kms[k] = km
+  end
+  return kms
+end
+
+local function tyresChanged(before, car)
+  local after = before and tyreKms(car)
+  if not after then return nil end
+  local n = 0
+  for k = 0, 3 do
+    if after[k] < before[k] then n = n + 1 end
+  end
+  return n
+end
+
 local function stopAndGo(car, seconds)
   local s = was[car.index]
   s.stopAndGo[#s.stopAndGo + 1] = seconds
@@ -290,7 +344,8 @@ local function watchStop(i, car, s)
   if not t then return end
   -- Stop k is called at its share of the window: the player told, an AI
   -- called in if it has not made it yet.
-  if s.called < count and t >= stop.from_ms + s.called * (stop.to_ms - stop.from_ms) / count then
+  local at, from, to = windowAt(stop, car)
+  if at and s.called < count and at >= from + s.called * (to - from) / count then
     s.called = s.called + 1
     if car.index == 0 then
       if s.called == 1 then
@@ -302,6 +357,7 @@ local function watchStop(i, car, s)
   end
   if car.isInPitlane and not s.inPitlane then
     s.laneEnteredAt, s.laneClock, s.stationary, s.changed = t, sim.currentSessionTime, nil, false
+    s.laneDistance, s.laneTyres = permilleOf(car), tyreKms(car)
   end
   if car.isInPit and not s.inPit then
     s.boxSince = sim.currentSessionTime
@@ -328,6 +384,8 @@ local function watchStop(i, car, s)
       lane_ms = math.floor(sim.currentSessionTime - (s.laneClock or sim.currentSessionTime)),
       serving = false,
       driver_changed = s.changed,
+      distance_permille = s.laneDistance,
+      tyres_changed = tyresChanged(s.laneTyres, car),
     }
     s.stationary = nil
     if s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
@@ -338,7 +396,17 @@ local function watchStop(i, car, s)
       return
     end
     note(car, 'stop', made)
-    local inside = made.from_start_ms >= stop.from_ms and made.from_start_ms < stop.to_ms
+    -- Too few tyres changed: not a mandatory stop. Uncounted, it counts.
+    if made.tyres_changed and made.tyres_changed < (stop.min_tyres or 0) then
+      tell(car, string.format('Mandatory stop: %d tyres to change, not counted', stop.min_tyres))
+      return
+    end
+    local inside
+    if byDistance(stop) then
+      inside = made.distance_permille ~= nil and made.distance_permille >= from and made.distance_permille < to
+    else
+      inside = made.from_start_ms >= stop.from_ms and made.from_start_ms < stop.to_ms
+    end
     if inside and s.inside < count then
       s.inside = s.inside + 1
       judgeStop(car, s, made, true)
@@ -703,7 +771,7 @@ function script.update(dt)
   end
   if isRace() and sim.isSessionStarted and not raceStart then raceStart = sim.currentSessionTime end
   local stop = isRace() and rules.mandatory_stop
-  if stop and not windowClosed and (sinceStart() or 0) >= stop.to_ms then
+  if stop and not windowClosed and sinceStart() and windowOver(stop) then
     note(ac.getCar(0), 'stop_window_closed', {})
     windowClosed = true
     for i, s in pairs(was) do

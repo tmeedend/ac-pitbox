@@ -73,7 +73,7 @@
   const dayOf = $derived(sessionDays(launches));
   const several = $derived(days.length > 1);
 
-  const KINDS: SessionKind[] = ["practice", "qualifying", "qualifying_by_exit", "race", "sprint_race"];
+  const KINDS: SessionKind[] = ["practice", "qualifying", "qualifying_by_exit", "one_lap_qualifying", "race", "sprint_race"];
 
   /** Changes this round's own weekend: a round that followed the season's
    * takes it first, its days and times included (CHAMP§6.3). */
@@ -88,7 +88,7 @@
 
   function inherited(kind: SessionKind): number {
     if (kind === "practice") return round.overrides.practice_min ?? season.practice_min;
-    if (kind === "qualifying" || kind === "qualifying_by_exit") return round.overrides.qualifying_min ?? season.qualifying_min;
+    if (kind === "qualifying" || kind === "qualifying_by_exit" || kind === "one_lap_qualifying") return round.overrides.qualifying_min ?? season.qualifying_min;
     return round.overrides.race_laps ?? season.race_laps;
   }
 

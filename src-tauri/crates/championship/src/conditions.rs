@@ -239,7 +239,9 @@ impl Resolved {
     pub fn duration_of(&self, kind: SessionKind, own: Option<u32>) -> u32 {
         own.unwrap_or(match kind {
             SessionKind::Practice => self.practice_min.value,
-            SessionKind::Qualifying | SessionKind::QualifyingByExit => self.qualifying_min.value,
+            SessionKind::Qualifying | SessionKind::QualifyingByExit | SessionKind::OneLapQualifying => {
+                self.qualifying_min.value
+            }
             SessionKind::Race | SessionKind::SprintRace => self.race_laps.value,
         })
     }

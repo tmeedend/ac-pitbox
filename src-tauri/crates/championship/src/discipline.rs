@@ -2,7 +2,8 @@
 //! embedded data (`data/*.json`, sources at its head): Grand Prix, one per
 //! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
 //! per championship format (DISC§11); endurance prototypes, one per current
-//! championship and one per Group C season (DISC§12).
+//! championship and one per Group C season (DISC§12); Touring, one per real
+//! season (DISC§13).
 
 use std::sync::OnceLock;
 
@@ -16,11 +17,15 @@ pub const GT: &str = "gt";
 pub const PROTOTYPES: &str = "prototypes";
 /// The variant of a Group C season, beside the current formats' ids.
 pub const GROUP_C: &str = "group_c";
+pub const TOURING: &str = "touring";
+/// The variant of a British Super Touring season (DISC§13).
+pub const SUPER_TOURING: &str = "super_touring";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
 const GT_DATA: &str = include_str!("../data/gt.json");
 const PROTOTYPES_DATA: &str = include_str!("../data/prototypes.json");
+const TOURING_DATA: &str = include_str!("../data/touring.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -388,8 +393,98 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
     }
 }
 
+/// A car the Touring data suggests, from its model year (DISC§13).
+#[derive(Deserialize)]
+struct DatedCar {
+    year: u16,
+    #[serde(flatten)]
+    car: crate::ruleset::SuggestedCar,
+}
+
+/// One Touring season (DISC§13).
+#[derive(Deserialize)]
+struct TouringSeason {
+    year: u16,
+    rounds: u32,
+    points: Vec<f64>,
+    #[serde(default)]
+    qualifying_points: u32,
+    #[serde(default)]
+    lap_led_points: u32,
+    /// The best rounds retained; every round when absent.
+    #[serde(default)]
+    best: Option<u32>,
+    format: String,
+    /// One mandatory stop in the feature race, two tyres, 15 to 75 %.
+    #[serde(default)]
+    tyre_stop: bool,
+    #[serde(default)]
+    best_two_per_team: bool,
+}
+
+#[derive(Deserialize)]
+struct TouringData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    categories: Vec<crate::classes::DriverCategory>,
+    suggested_years_back: u16,
+    suggested_cars: Vec<DatedCar>,
+    seasons: Vec<TouringSeason>,
+}
+
+fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
+    let stop = crate::ruleset::JudgedParams {
+        stop_count: Some(1),
+        stop_from_percent: Some(15),
+        stop_to_percent: Some(75),
+        stop_min_tyres: Some(2),
+        stop_min_seconds: Some(0),
+        ..Default::default()
+    };
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}touring-{}", s.year),
+        // Named on screen from its season, as a Grand Prix one.
+        name: format!("Super Touring {}", s.year),
+        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        points: s.points,
+        qualifying_points: s.qualifying_points,
+        lap_led_points: s.lap_led_points,
+        retained: s.best.map_or(Retained::All, |n| Retained::Best { n, of: s.rounds }),
+        team: TeamScoring {
+            best_per_session: s.best_two_per_team.then_some(2),
+            no_standings: false,
+        },
+        categories: data.categories.clone(),
+        car_families: vec!["touring".into()],
+        suggested_cars: data
+            .suggested_cars
+            .iter()
+            .filter(|c| (s.year.saturating_sub(data.suggested_years_back)..=s.year).contains(&c.year))
+            .map(|c| c.car.clone())
+            .collect(),
+        builtin: true,
+        discipline: Some(TOURING.into()),
+        variant: Some(SUPER_TOURING.into()),
+        season: Some(s.year),
+        has_note: true,
+        recommended: Some(Recommended {
+            format: s.format,
+            grid: "qualifying".into(),
+            ..Recommended::default()
+        }),
+        judged: Judged {
+            track_limits: true,
+            jump_start: true,
+            pit_lane_speed: true,
+            mandatory_stop: s.tyre_stop,
+            params: if s.tyre_stop { stop } else { Default::default() },
+            ..Judged::default()
+        },
+        ..Ruleset::default()
+    }
+}
+
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
-/// formats, then the GT ones, then the endurance prototypes.
+/// formats, then the GT ones, then the endurance prototypes, then Touring.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -404,6 +499,8 @@ pub fn rulesets() -> &'static [Ruleset] {
         let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
         let proto_formats = std::mem::take(&mut proto.current);
         let group_c = std::mem::take(&mut proto.group_c.seasons);
+        let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
+        let touring_seasons = std::mem::take(&mut touring.seasons);
         data.seasons
             .into_iter()
             .map(|s| ruleset(s, &sources))
@@ -411,6 +508,7 @@ pub fn rulesets() -> &'static [Ruleset] {
             .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
             .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
             .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
+            .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
             .collect()
     })
 }
@@ -620,6 +718,65 @@ mod tests {
             y(1988).event(Some("24h")).unwrap().points[0],
             60.0,
             "the 24 h three times the sprint"
+        );
+    }
+
+    /// DISC§13: a Super Touring season each from 1994 to 1999, with the
+    /// rules that set them apart.
+    #[test]
+    fn every_super_touring_season_is_shipped() {
+        let years: Vec<u16> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(TOURING))
+            .filter_map(|r| r.season)
+            .collect();
+        assert_eq!(years, (1994..=1999).collect::<Vec<_>>(), "one per season, in order");
+        let y = |year| builtin_by_id(&format!("builtin-touring-{year}")).unwrap();
+        assert_eq!(y(1994).points[0], 24.0);
+        assert_eq!(y(1994).qualifying_points, 0, "no pole point before 1996");
+        assert_eq!(y(1996).qualifying_points, 1, "a pole point per race");
+        assert_eq!(
+            y(1997).retained,
+            Retained::Best { n: 10, of: 12 },
+            "20 races of 24, as rounds"
+        );
+        assert_eq!(y(1998).retained, Retained::All, "not sourced: every result");
+        assert_eq!(y(1998).lap_led_points, 1);
+        let stop = y(1998).judged;
+        assert!(
+            stop.mandatory_stop && !y(1997).judged.mandatory_stop,
+            "a stop from 1998"
+        );
+        assert_eq!(
+            (
+                stop.params.stop_from_percent,
+                stop.params.stop_to_percent,
+                stop.params.stop_min_tyres
+            ),
+            (Some(15), Some(75), Some(2)),
+            "two tyres between 15 and 75 %"
+        );
+        assert_eq!(y(1999).team.best_per_session, Some(2), "two best cars per make in 1999");
+        assert_eq!(y(1998).team.best_per_session, None);
+        assert_eq!(y(1999).categories.len(), 2, "works and independents");
+        assert_eq!(
+            y(1994).recommended.unwrap().template(),
+            crate::format::Template::TouringTwoRaces
+        );
+        assert_eq!(
+            y(1999).recommended.unwrap().template(),
+            crate::format::Template::TouringSprintFeature
+        );
+        let names = |r: Ruleset| r.suggested_cars.into_iter().map(|c| c.name).collect::<Vec<_>>();
+        assert_eq!(names(y(1994)), ["VRC ERC - Vokker 85"], "the cars of its year");
+        assert_eq!(names(y(1996)), ["VRC ERC - Vokker 85"], "and of the two before");
+        assert_eq!(names(y(1999)).len(), 8, "1997 to 1999");
+        assert!(
+            rulesets()
+                .iter()
+                .filter(|r| r.discipline.as_deref() == Some(TOURING))
+                .all(|r| !r.name.contains("VRC") && !r.sources.is_empty()),
+            "a neutral name, sourced"
         );
     }
 }

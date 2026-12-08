@@ -13,7 +13,14 @@ export async function installedTracks(): Promise<ModCard[]> {
 }
 
 export type ChampionshipState = "draft" | "active" | "finished";
-export type SessionKind = "practice" | "qualifying" | "qualifying_by_exit" | "race" | "sprint_race";
+export type SessionKind =
+  | "practice"
+  | "qualifying"
+  | "qualifying_by_exit"
+  /** One lap alone, one car after the other (DISC§13.2). */
+  | "one_lap_qualifying"
+  | "race"
+  | "sprint_race";
 export type Template =
   | "grand_prix"
   | "grand_prix_three_practices"
@@ -27,7 +34,9 @@ export type Template =
   | "oval"
   | "one_make_double"
   | "one_make_double_two_practices"
-  | "one_make_reverse_grid";
+  | "one_make_reverse_grid"
+  | "touring_two_races"
+  | "touring_sprint_feature";
 
 /** How an AI teammate of the player's car qualifies (DISC§11.3). */
 export type TeammateQualifying = "simulated" | "driven";
@@ -306,6 +315,11 @@ export interface JudgedParams {
   stop_from_minute?: number | null;
   stop_to_minute?: number | null;
   stop_min_seconds?: number | null;
+  /** The window in percent of the distance, in place of minutes (DISC§6.1). */
+  stop_from_percent?: number | null;
+  stop_to_percent?: number | null;
+  /** A stop that changes fewer tyres is none. */
+  stop_min_tyres?: number | null;
   stop_count?: number | null;
   stop_measure?: StopMeasure | null;
   /** The minimum holds for this driver category only (GT: Bronze). */
@@ -364,6 +378,8 @@ export interface Ruleset {
   qualifying_scale?: number[];
   round_fastest_lap_points: number;
   most_laps_led_points: number;
+  /** Points for leading a lap of a race, once per race (DISC§4.2). */
+  lap_led_points: number;
   participation_points: number;
   pole_points: number;
   fastest_lap_points: number;
@@ -400,6 +416,15 @@ export interface Ruleset {
   unjudged: string[];
   /** Where the season's facts come from (DISC§9). */
   sources: string[];
+  /** Cars to race it with, by name, with where to find them (DISC§13). */
+  suggested_cars: SuggestedCar[];
+}
+
+export interface SuggestedCar {
+  name: string;
+  /** Its folder ids, to say whether the library has it. */
+  ids: string[];
+  url: string;
 }
 
 export interface Team {
@@ -522,6 +547,7 @@ export type IssueCode =
   | "result_without_session"
   | "start_before_previous_ends"
   | "qualifying_by_exit_as_qualifying"
+  | "one_lap_qualifying_as_qualifying"
   | "real_weather_missing"
   | "no_ai_line"
   | "setting_away_from_ruleset"

@@ -66,6 +66,15 @@ pub struct MandatoryStop {
     /// has not made a mandatory stop (DISC§6.1).
     #[serde(default)]
     pub driver_change: bool,
+    /// The window in percent of the race distance, in place of `from_ms` and
+    /// `to_ms` (DISC§6.1): the car's laps over the race's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_percent: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_percent: Option<u32>,
+    /// A stop that changes fewer tyres has not made a mandatory stop.
+    #[serde(default)]
+    pub min_tyres: u32,
 }
 
 fn one() -> u32 {
@@ -73,6 +82,15 @@ fn one() -> u32 {
 }
 
 impl MandatoryStop {
+    /// Whether a stop begun there is in the window: by distance when the
+    /// window is in percent, else by time.
+    pub fn holds(&self, s: &StopMade) -> bool {
+        match (self.from_percent, self.to_percent) {
+            (Some(from), Some(to)) => s.distance_permille.is_some_and(|d| (from * 10..to * 10).contains(&d)),
+            _ => (self.from_ms..self.to_ms).contains(&s.from_ms),
+        }
+    }
+
     /// The least time car `car` takes at a mandatory stop.
     pub fn min_of(&self, car: usize) -> u64 {
         self.min_ms_by_car.get(car).copied().unwrap_or(self.min_ms)
@@ -325,6 +343,9 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
                 min_ms_by_car: Vec::new(),
                 sanctions: p.stop_sanctions.unwrap_or_default(),
                 driver_change: p.stop_driver_change.unwrap_or(false),
+                from_percent: p.stop_from_percent.filter(|_| p.stop_to_percent.is_some()),
+                to_percent: p.stop_to_percent.filter(|_| p.stop_from_percent.is_some()),
+                min_tyres: p.stop_min_tyres.unwrap_or(0),
             }
         }),
         driving: judged.driving_times.then(|| {
@@ -425,6 +446,13 @@ pub enum Fact {
         /// Another driver of the crew took the wheel at it.
         #[serde(default)]
         driver_changed: bool,
+        /// The car's laps over the race's when it entered, in thousandths:
+        /// for a window by distance.
+        #[serde(default)]
+        distance_permille: Option<u32>,
+        /// The tyres changed at it; `None`: not counted (an older app).
+        #[serde(default)]
+        tyres_changed: Option<u32>,
     },
     /// A stint ended, at a stop or the finish: which driver of the crew
     /// (0, the entry's own) drove it, and how long (DISC§6.2).
@@ -552,14 +580,19 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 lane_ms,
                 serving: false,
                 driver_changed,
+                distance_permille,
+                tyres_changed,
             } => {
-                let change_needed = sanctions.mandatory_stop.as_ref().is_some_and(|r| r.driver_change)
-                    && sanctions.crew_size(e.car) > 1;
-                if *driver_changed || !change_needed {
+                let rule = sanctions.mandatory_stop.as_ref();
+                let change_needed = rule.is_some_and(|r| r.driver_change) && sanctions.crew_size(e.car) > 1;
+                // Tyres not counted are given the benefit of the doubt.
+                let tyres_short = rule.is_some_and(|r| tyres_changed.is_some_and(|n| n < r.min_tyres));
+                if (*driver_changed || !change_needed) && !tyres_short {
                     t.stops.push(StopMade {
                         from_ms: *from_start_ms,
                         stationary_ms: *stationary_ms,
                         lane_ms: *lane_ms,
+                        distance_permille: *distance_permille,
                     });
                 }
             }
@@ -715,6 +748,7 @@ pub struct StopMade {
     pub from_ms: u64,
     pub stationary_ms: u64,
     pub lane_ms: u64,
+    pub distance_permille: Option<u32>,
 }
 
 /// What one car's race owes under the mandatory stop.
@@ -732,7 +766,7 @@ pub struct JudgedStops {
 /// of that, the earliest others, judged in that order. A stop missing once
 /// the window has closed disqualifies, once.
 pub fn judge_stops(rule: &MandatoryStop, min_ms: u64, stops: &[StopMade], window_closed: bool) -> JudgedStops {
-    let inside = |s: &StopMade| (rule.from_ms..rule.to_ms).contains(&s.from_ms);
+    let inside = |s: &StopMade| rule.holds(s);
     let count = rule.count as usize;
     let mut counted: Vec<&StopMade> = stops.iter().filter(|s| inside(s)).take(count).collect();
     let missing = count - counted.len();
@@ -1025,6 +1059,64 @@ mod tests {
     /// DISC§10.2: the mandatory stop — in the window and long enough costs
     /// nothing; a second short costs 1 s, more 20 s; begun outside the window
     /// 5 s; none at all, once the window has closed, disqualifies.
+    /// DISC§6.1: a window in percent of the distance judges a stop by the
+    /// car's laps over the race's; a stop that changes fewer tyres than the
+    /// rule asks does not count, one whose tyres were not counted does.
+    #[test]
+    fn a_window_by_distance_and_the_tyres_changed() {
+        let judged = Judged {
+            mandatory_stop: true,
+            params: crate::ruleset::JudgedParams {
+                stop_from_percent: Some(15),
+                stop_to_percent: Some(75),
+                stop_min_tyres: Some(2),
+                stop_min_seconds: Some(0),
+                ..crate::ruleset::JudgedParams::default()
+            },
+            ..Judged::default()
+        };
+        let s = sanctions(&judged, None);
+        let rule = s.mandatory_stop.clone().expect("judged");
+        let at = |d| StopMade {
+            from_ms: 0,
+            stationary_ms: 0,
+            lane_ms: 0,
+            distance_permille: d,
+        };
+        assert!(rule.holds(&at(Some(150))), "15 % opens it");
+        assert!(!rule.holds(&at(Some(149))), "before 15 %");
+        assert!(!rule.holds(&at(Some(750))), "75 % has closed it");
+        assert!(!rule.holds(&at(None)), "no distance noted: outside");
+        let event = |car, fact| Event {
+            car,
+            lap: 3,
+            session: 0,
+            time_ms: 0,
+            fact,
+        };
+        let stop = |tyres| Fact::Stop {
+            from_start_ms: 0,
+            stationary_ms: 20_000,
+            lane_ms: 0,
+            serving: false,
+            driver_changed: false,
+            distance_permille: Some(400),
+            tyres_changed: tyres,
+        };
+        let mut events = Vec::new();
+        for (car, tyres) in [(0, Some(1)), (1, Some(2)), (2, None)] {
+            events.push(event(car, Fact::RaceStart { compound: 0 }));
+            events.push(event(car, stop(tyres)));
+        }
+        events.push(event(0, Fact::StopWindowClosed));
+        let verdicts = judge(&s, &[(SessionKind::Race, 0)], &events);
+        assert_eq!(
+            verdicts.iter().map(|v| (v.car, v.kind.clone())).collect::<Vec<_>>(),
+            [(0, PenaltyKind::Disqualified)],
+            "one tyre is no mandatory stop; two, or tyres not counted, are"
+        );
+    }
+
     #[test]
     fn the_mandatory_stop_is_judged_by_its_window_and_length() {
         let s = sanctions(
@@ -1047,6 +1139,8 @@ mod tests {
                     lane_ms: 0,
                     serving: false,
                     driver_changed: false,
+                    distance_permille: None,
+                    tyres_changed: None,
                 },
             )
         };
@@ -1116,6 +1210,8 @@ mod tests {
                     lane_ms: (lane_s * 1000.0) as u64,
                     serving: false,
                     driver_changed: false,
+                    distance_permille: None,
+                    tyres_changed: None,
                 },
             )
         };
@@ -1158,6 +1254,7 @@ mod tests {
             from_ms: 26 * 60_000,
             stationary_ms: 0,
             lane_ms: 50_000,
+            distance_permille: None,
         }];
         let judged = judge_stops(&missing, 80_000, &made, true);
         assert_eq!(judged.stop_and_go, [30], "a stop-and-go of the 30 s missing");
@@ -1239,6 +1336,8 @@ mod tests {
                     lane_ms: 0,
                     serving: false,
                     driver_changed: changed,
+                    distance_permille: None,
+                    tyres_changed: None,
                 },
             )
         };
@@ -1280,6 +1379,8 @@ mod tests {
                 lane_ms: 0,
                 serving: false,
                 driver_changed: false,
+                distance_permille: None,
+                tyres_changed: None,
             }
         );
     }

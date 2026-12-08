@@ -57,6 +57,9 @@ pub enum IssueCode {
     StartBeforePreviousEnds,
     /// Quick Drive has no one-car-at-a-time qualifying: a normal one runs.
     QualifyingByExitAsQualifying,
+    /// The Pit Box app does not run a one-lap qualifying yet: a normal one
+    /// runs (DISC§13.2).
+    OneLapQualifyingAsQualifying,
     /// The launch runs the real weather of its round (CHAMP§5.5), and the round
     /// has no reading of it for its track and date: nothing is invented.
     RealWeatherMissing,
@@ -364,6 +367,9 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
         if kinds.clone().any(|k| k == SessionKind::QualifyingByExit) {
             out.push(at(QualifyingByExitAsQualifying, Info));
         }
+        if kinds.clone().any(|k| k == SessionKind::OneLapQualifying) {
+            out.push(at(OneLapQualifyingAsQualifying, Info));
+        }
         for rank in launch
             .sessions
             .iter()
@@ -483,6 +489,23 @@ mod tests {
     fn a_runnable_season_is_clean() {
         let c = advised(champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]));
         assert_eq!(codes(&validate(&c, &Lib, &f1(), &[])), Vec::<IssueCode>::new());
+    }
+
+    /// DISC§13.2: a one-lap qualifying runs as an ordinary one until the
+    /// Pit Box app runs it, and the season says so, without blocking.
+    #[test]
+    fn a_one_lap_qualifying_is_said_to_run_as_an_ordinary_one() {
+        let touring = builtin_by_id("builtin-touring-1998").unwrap();
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        crate::recommended::apply(&mut c.settings, touring.recommended.as_ref().unwrap());
+        c.rounds[0].sessions = c.settings.format.clone();
+        let issues = validate(&c, &Lib, &touring, &[]);
+        let said: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code == IssueCode::OneLapQualifyingAsQualifying)
+            .collect();
+        assert_eq!(said.len(), 1, "{issues:?}");
+        assert_eq!(said[0].severity, Severity::Info, "never blocks");
     }
 
     /// DISC§3: a setting away from the advice is said, as information, with

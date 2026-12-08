@@ -13,6 +13,10 @@ pub enum SessionKind {
     /// One car at a time on track (ovals). Quick Drive has no such mode: it
     /// runs as a qualifying, and validation says so (`QualifyingByExitAsQualifying`).
     QualifyingByExit,
+    /// One flying lap each, alone on track (DISC§13.2). The Pit Box app does
+    /// not run it yet: it runs as a qualifying, and validation says so
+    /// (`OneLapQualifyingAsQualifying`).
+    OneLapQualifying,
     Race,
     SprintRace,
 }
@@ -23,7 +27,7 @@ impl SessionKind {
     }
 
     pub fn is_qualifying(self) -> bool {
-        matches!(self, Self::Qualifying | Self::QualifyingByExit)
+        matches!(self, Self::Qualifying | Self::QualifyingByExit | Self::OneLapQualifying)
     }
 
     /// What the session determines (CHAMP§6): a qualifying the grid of the
@@ -31,7 +35,7 @@ impl SessionKind {
     pub fn determines(self) -> Determines {
         match self {
             Self::Practice => Determines::Nothing,
-            Self::Qualifying | Self::QualifyingByExit => Determines::Grid,
+            Self::Qualifying | Self::QualifyingByExit | Self::OneLapQualifying => Determines::Grid,
             Self::Race | Self::SprintRace => Determines::Points,
         }
     }
@@ -76,6 +80,13 @@ pub enum Template {
     /// One qualifying, then two races, the second on the first's finish with
     /// its first 4 to 6 reversed, drawn (DISC§10.2).
     OneMakeReverseGrid,
+    /// One qualifying, then two races, the second on the first's finish
+    /// (DISC§13: Touring 1994).
+    TouringTwoRaces,
+    /// A qualifying for the feature race, a one-lap qualifying for the
+    /// sprint, the sprint, then the feature race on the first qualifying
+    /// (DISC§13: Touring 1998–1999).
+    TouringSprintFeature,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -94,7 +105,7 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
 }
 
 impl Template {
-    pub const ALL: [Template; 13] = [
+    pub const ALL: [Template; 15] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -108,6 +119,8 @@ impl Template {
         Template::OneMakeDouble,
         Template::OneMakeDoubleTwoPractices,
         Template::OneMakeReverseGrid,
+        Template::TouringTwoRaces,
+        Template::TouringSprintFeature,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -211,6 +224,27 @@ impl Template {
                     ..on(Race, 0, Some(11.0))
                 },
             ],
+            Template::TouringTwoRaces => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                on(Race, 0, Some(11.0)),
+                Session {
+                    grid: Some(crate::grid::GridRule::PreviousRaceOrder),
+                    ..on(Race, 0, Some(15.0))
+                },
+            ],
+            // The sprint starts from the one-lap qualifying run just before
+            // it; the feature race from the first qualifying, two sessions back.
+            Template::TouringSprintFeature => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                on(OneLapQualifying, 0, Some(9.5)),
+                on(SprintRace, 0, Some(11.0)),
+                Session {
+                    grid: Some(crate::grid::GridRule::SessionResult { session: 1 }),
+                    ..on(Race, 0, Some(15.0))
+                },
+            ],
         }
     }
 
@@ -252,6 +286,8 @@ impl Template {
             | Template::OneMakeDouble
             | Template::OneMakeDoubleTwoPractices
             | Template::OneMakeReverseGrid
+            | Template::TouringTwoRaces
+            | Template::TouringSprintFeature
             | Template::EnduranceByDriver => Vec::new(),
         }
     }
@@ -293,7 +329,9 @@ pub fn quick_drive_shape(kinds: &[SessionKind]) -> Option<QuickDriveShape> {
     for (i, kind) in kinds.iter().enumerate() {
         let (slot, at) = match kind {
             SessionKind::Practice => (&mut shape.practice, 0),
-            SessionKind::Qualifying | SessionKind::QualifyingByExit => (&mut shape.qualifying, 1),
+            SessionKind::Qualifying | SessionKind::QualifyingByExit | SessionKind::OneLapQualifying => {
+                (&mut shape.qualifying, 1)
+            }
             SessionKind::Race | SessionKind::SprintRace => (&mut shape.race, 2),
         };
         if slot.is_some() || at < stage {

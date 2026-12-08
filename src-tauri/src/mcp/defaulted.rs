@@ -66,7 +66,7 @@ pub fn championship(raw: &Value) -> Vec<&'static str> {
             if !s["duration"].is_null() {
                 set.insert(match s["kind"].as_str() {
                     Some("practice") => "practice_min",
-                    Some("qualifying" | "qualifying_by_exit") => "qualifying_min",
+                    Some("qualifying" | "qualifying_by_exit" | "one_lap_qualifying") => "qualifying_min",
                     _ => "race_laps",
                 });
             }

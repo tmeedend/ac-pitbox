@@ -256,6 +256,12 @@ fn score_session(
             c.points += f64::from(ruleset.most_laps_led_points);
         }
     }
+    // DISC§4.2: a lap led scores once per race; the sprint gives none.
+    if kind == SessionKind::Race && ruleset.lap_led_points > 0 {
+        for c in cars.iter_mut().filter(|c| !c.disqualified && c.laps_led > 0) {
+            c.points += f64::from(ruleset.lap_led_points);
+        }
+    }
     if kind == SessionKind::Race && ruleset.fastest_lap_points > 0 {
         let fastest = cars
             .iter_mut()
@@ -1254,6 +1260,42 @@ pub(crate) mod tests {
             "winner of race 1, tie in race 2 won by placing"
         );
         assert_eq!(points_of(&s, "c"), 0.0);
+    }
+
+    /// DISC§4.2: every car that led a lap of a race scores the point once,
+    /// whatever the laps; a sprint race gives none.
+    #[test]
+    fn a_lap_led_scores_once_and_never_in_a_sprint() {
+        let (c, mut results) = cup_round();
+        let r = Ruleset {
+            points: vec![1.0],
+            lap_led_points: 1,
+            ..Ruleset::default()
+        };
+        for (session, id, led) in [(2, "a", 3), (2, "b", 1), (3, "b", 5)] {
+            results
+                .iter_mut()
+                .find(|l| l.session == session && l.entry_id == id)
+                .unwrap()
+                .laps_led = led;
+        }
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            points_of(&s, "a"),
+            1.0 + 1.0,
+            "winner of race 1, one lap point however many laps"
+        );
+        assert_eq!(
+            points_of(&s, "b"),
+            1.0 + 1.0 + 1.0,
+            "a lap point in each race, winner of race 2"
+        );
+        assert_eq!(points_of(&s, "c"), 0.0, "never led");
+        for l in results.iter_mut().filter(|l| l.session == 3) {
+            l.kind = SessionKind::SprintRace;
+        }
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(points_of(&s, "b"), 1.0 + 1.0, "the sprint's lap led gives nothing");
     }
 
     /// DISC§4.5: the round's event chooses the scale, and its points on the

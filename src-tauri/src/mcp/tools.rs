@@ -241,7 +241,7 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "One session of the weekend, in order. Any number of each kind. Pit Box cuts them into starts of the game itself: a new start at each own start_hours, each change of day, and wherever the game cannot chain (a second practice, qualifying after qualifying, anything after a race).",
         "properties": {
-            "kind": { "enum": ["practice", "qualifying", "qualifying_by_exit", "race", "sprint_race"] },
+            "kind": { "enum": ["practice", "qualifying", "qualifying_by_exit", "one_lap_qualifying", "race", "sprint_race"] },
             "duration": { "type": "integer", "description": "Minutes, or laps for a race." },
             "grid": grid,
             "day": { "type": "integer", "maximum": 0, "description": "Offset in days from the round's date: 0 race day, -1 the day before. Absent: the previous session's day. Never earlier than the previous session's." },
@@ -346,7 +346,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",

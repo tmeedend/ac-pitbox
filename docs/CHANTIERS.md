@@ -202,6 +202,57 @@ de reprendre. En cas d'écart, la spec fait foi.
       premiers, une voiture à la fois, un tour lancé, 3-2-1 points. AC ne
       court pas une voiture à la fois : solution à étudier dans un lot à
       part (pistes : une qualification par voiture, les autres au garage).
+      Tourisme (2026-12-08) : le Super Tourisme britannique, six saisons
+      1994–1999 dans `data/touring.json` (DISC§13), sur la branche
+      `claude/discipline-tourisme`. Faits : le point du tour mené, les
+      écuries sur leurs deux meilleures voitures (1999), les indépendants par
+      les catégories « usine » et « indépendant », l'arrêt obligatoire à
+      fenêtre en part de la distance et aux pneus comptés (app et jugement au
+      retour), les deux week-ends de tourisme, la qualification sur un tour
+      comme type de session et les voitures VRC conseillées par leur nom, avec
+      un lien. Choix et doutes, tous dans les commentaires de `touring.json` :
+      - **non sourcé** : les résultats retenus de 1996 et 1998 (« tous ») ;
+        la règle d'arrêt de 1999 (celle de 1998 reprise : la page de 1999 ne
+        la décrit pas) ; les grilles de 1995 et 1996 (une qualification par
+        course, comme 1997) ; les écuries avant 1999 (toutes les voitures) ;
+        les plages d'IA des deux catégories ;
+      - **1998, l'arrêt** : le brouillon hésitait entre « deux arrêts pour
+        pneus » et « un arrêt pour deux pneus ». La page de la saison dit un
+        arrêt où l'on change deux pneus, entre 15 et 75 % de la distance :
+        c'est ce qui est codé, sans temps minimum à l'arrêt ;
+      - **l'ordre de passage de la qualification sur un tour** : le
+        brouillon disait « ordre inverse des temps », la page de 1998 dit
+        l'ordre de la qualification de la course principale, **le plus rapide
+        d'abord**. La spec suit la source ; à trancher si l'ordre inverse
+        était voulu pour le spectacle ;
+      - les résultats retenus se comptent en manches (20 courses sur 24
+        deviennent 10 manches sur 12) ;
+      - les pneus que le jeu ne compte pas (`tyreVirtualKM` absent) laissent
+        l'arrêt compter : le bénéfice du doute plutôt qu'une sanction fausse.
+      Le banc a trouvé en passant un vrai bug de l'app : la liste des arrêts
+      hors fenêtre portait le nom du drapeau des sorties de piste, qui
+      l'écrasait à chaque image — un arrêt hors fenêtre faisait planter l'app
+      (corrigé dans son propre commit).
+      **Restent** :
+      - **la qualification sur un tour conduite par l'app** (DISC§13.2) :
+        d'ici là elle se court comme une qualification ordinaire et la
+        validation le dit. Outils CSP : `physics.teleportCarTo` vers
+        `ac.SpawnSet.HotlapStart`, `physics.disableCarCollisions`,
+        `physics.setAINoInput`, `physics.setAIPitStopRequest`. **Essais en
+        jeu à faire d'abord** : que la plupart des circuits ont un point
+        hotlap, et qu'une IA téléportée là fait un vrai tour rapide (pas un
+        tour de sortie des stands). AC n'accélère pas le temps d'une séance :
+        les IA tournent ensemble, en fantômes, et leurs temps se révèlent un
+        par un ;
+      - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
+        zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
+        IA appelée change-t-elle ses quatre pneus ;
+      - plus tard dans la discipline : le DTM classique (1984–1996, voitures
+        livrées par AC), le championnat allemand (STW) et le Supertourisme
+        français de la même époque, à sourcer ; le championnat britannique
+        actuel et le TCR. Repérées pour d'autres disciplines : les prototypes
+        VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance, les
+        Trans-Am TA2 (`vrc_arc_ta2_*`) pour une discipline à part.
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :
@@ -269,6 +320,22 @@ de reprendre. En cas d'écart, la spec fait foi.
       - règles repérées pour plus tard : drapeaux jaunes et bleus, drapeau
         rouge, parc fermé, poids minimal et lest de performance, départ
         lancé, points pour un tour mené.
+
+- [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
+      après la v1. Elle dépend de familles et de catégories justes dans la
+      bibliothèque : les mods mal classés seront corrigés d'abord, en
+      commençant par les plus répandus (VRC, RSS), avec les lots de
+      corrections du connecteur IA (lot 5 du MCP). À l'application d'un
+      règlement, Pit Box propose « Composer la grille avec tes voitures ? ».
+      Il cherche dans la bibliothèque les voitures qui correspondent à la
+      discipline, aux classes et aux années du règlement (familles et
+      catégories de la taxonomie), répartit les engagés par classe, choisit
+      des livrées différentes en préférant celles de la saison, puis montre
+      le résultat et ce qui manque (« 18 voitures, 3 modèles, une voiture
+      d'usine non installée »). Le joueur accepte, modifie ou refuse. À
+      vérifier dans le code avant de commencer : ce que le générateur
+      d'engagés des championnats sait déjà faire, et la logique que le
+      connecteur IA utilise pour composer une grille.
 
 - [ ] **Championnats (2026-11-24).** Spec : `docs/SPEC-championnats.md`
       (CHAMP§), branche `championnats`, caché dans les builds livrés

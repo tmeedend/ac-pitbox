@@ -18,17 +18,34 @@
     ruleset,
     params,
     setParam,
+    setParams,
   }: {
     ruleset: Ruleset;
     params: JudgedParams;
     setParam: <K extends keyof JudgedParams>(key: K, value: JudgedParams[K]) => void;
+    /** Several at once: the window's two bounds change together. */
+    setParams: (patch: Partial<JudgedParams>) => void;
   } = $props();
 
-  const NUMBERS = [
+  /** The window in minutes of race, or in percent of its distance (DISC§6.1):
+   * the percent needs both bounds. */
+  const byDistance = $derived(params.stop_from_percent != null && params.stop_to_percent != null);
+  function setWindow(distance: boolean) {
+    setParams(distance ? { stop_from_percent: 15, stop_to_percent: 75 } : { stop_from_percent: null, stop_to_percent: null });
+  }
+
+  const BY_TIME = [
     { k: "stop_from_minute", l: "championship.ruleset.stopFrom", v: 20, min: 0, max: 600 },
     { k: "stop_to_minute", l: "championship.ruleset.stopTo", v: 30, min: 0, max: 600 },
+  ] as const;
+  const BY_DISTANCE = [
+    { k: "stop_from_percent", l: "championship.stop.fromPercent", v: 15, min: 0, max: 100 },
+    { k: "stop_to_percent", l: "championship.stop.toPercent", v: 75, min: 0, max: 100 },
+  ] as const;
+  const NUMBERS = [
     { k: "stop_min_seconds", l: "championship.ruleset.stopMinSeconds", v: 60, min: 0, max: 600 },
     { k: "stop_count", l: "championship.stop.count", v: 1, min: 1, max: 3 },
+    { k: "stop_min_tyres", l: "championship.stop.minTyres", v: 0, min: 0, max: 4 },
   ] as const;
   const SLOTS = [
     { k: "outside", l: "championship.stop.outside" },
@@ -56,7 +73,18 @@
 </script>
 
 <div class="params">
-  {#each NUMBERS as f (f.k)}
+  <label class="num">
+    <span class="lbl">{t("championship.stop.window")}</span>
+    <select
+      class="input"
+      value={byDistance ? "distance" : "time"}
+      onchange={(e) => setWindow(e.currentTarget.value === "distance")}
+    >
+      <option value="time">{t("championship.stop.byTime")}</option>
+      <option value="distance">{t("championship.stop.byDistance")}</option>
+    </select>
+  </label>
+  {#each [...(byDistance ? BY_DISTANCE : BY_TIME), ...NUMBERS] as f (f.k)}
     <div class="num">
       <span class="lbl">{t(f.l)}</span>
       <NumberStepper value={params[f.k] ?? f.v} min={f.min} max={f.max} onchange={(n: number) => setParam(f.k, n)} />

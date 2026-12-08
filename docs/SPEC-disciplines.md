@@ -5,8 +5,8 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Quatre disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
-(§11) **et Prototypes d'endurance** (§12). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+**Cinq disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+(§11), **Prototypes d'endurance** (§12) **et Tourisme** (§13). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
 cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -25,7 +25,8 @@ choisit « Grand Prix 1988 », pas « l'ère 1981–1990 ». Coupe de marque : u
 règlement par format de coupe, saison actuelle seulement (§10). GT : un
 règlement par championnat réel actuel, sprint et endurance (§11).
 Prototypes d'endurance : un règlement par championnat réel actuel, et une
-saison par règlement pour le Groupe C, comme Grand Prix (§12).
+saison par règlement pour le Groupe C, comme Grand Prix (§12). Tourisme : une
+saison par règlement, comme Grand Prix (§13).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -120,6 +121,12 @@ retient tout.
   d'une écurie marque à chaque course (Grand Prix 1958–1978). Une saison sans
   titre des écuries (avant 1958) n'a pas de classement des écuries. Le point
   du meilleur tour compte pour l'écurie de son auteur, comme en 2019–2024.
+- **Les écuries « deux meilleures voitures »** : la même règle, avec les deux
+  mieux placées (Tourisme 1999, §13).
+- **Le point du tour mené** : un point à chaque voiture qui a mené au moins
+  un tour d'une course, au plus un par course ; le sprint d'un week-end qui
+  en a un n'en donne pas (Tourisme 1998–1999, §13). Il se lit dans le
+  fichier de résultat du jeu, comme les tours menés (§10.2).
 - **Le coefficient de la dernière manche** multiplie les points de ses
   sessions (Grand Prix 2014 : 2). Il appartient au règlement et suit le
   calendrier : c'est toujours la dernière manche qui compte double, quelle
@@ -252,8 +259,11 @@ place à l'instant de l'incident.
 Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
 §11) ; ses paramètres viennent du règlement :
 
-- **combien d'arrêts** (un à trois), **dans quelle fenêtre** (en minutes depuis
-  le départ ; un arrêt compte s'il commence dedans) ;
+- **combien d'arrêts** (un à trois), **dans quelle fenêtre** : en minutes
+  depuis le départ, ou en part de la distance (Tourisme : entre 15 et 75 %) ;
+  un arrêt compte s'il commence dedans ;
+- **les pneus changés** : un arrêt ne compte que s'il change au moins le
+  nombre de pneus voulu (Tourisme : deux) ;
 - **ce qui se mesure** : le temps à l'arrêt, ou le temps de l'entrée à la
   sortie de la voie des stands ; **le temps minimal**, pour toutes les voitures
   ou pour une catégorie seulement (GT : Bronze) ;
@@ -274,7 +284,12 @@ puis, s'il en manque, les plus tôt commencés hors d'elle ; ils se jugent dans
 cet ordre, et la sanction d'un arrêt court d'une seconde au plus ne sert
 qu'une fois par course — les suivants prennent celle d'un arrêt court.
 
-Les fenêtres et durées suivent **la part de la course jouée**, comme les
+Une fenêtre en part de la distance se mesure aux tours que la voiture a
+bouclés sur ceux de la course, et se ferme quand la voiture de tête passe sa
+fin ; elle n'a rien à ramener à la course jouée. Les pneus changés se
+comptent à la sortie du stand, roue par roue.
+
+Les fenêtres en minutes et les durées suivent **la part de la course jouée**, comme les
 points intermédiaires : les minutes d'un règlement sont celles d'une course de
 la durée de son épreuve (ou de celle qu'il conseille), et une course plus
 courte en garde la proportion — la fenêtre des 24 h, de la 11e à la 22e
@@ -721,10 +736,93 @@ départ compte dans l'allocation.
 Une course dont l'allocation n'est pas sourcée ne l'arbitre pas, et la
 fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.
 
-## 13. Hors v1
+## 13. La discipline Tourisme
+
+Des voitures dérivées de berlines et de compactes de série, un championnat par
+pays, chacun avec ses règles. **Un règlement par saison**, comme Grand Prix :
+d'abord le Super Tourisme britannique de 1994 à 1999, une saison par
+règlement ; le DTM classique viendra ensuite. Le DTM depuis 2021 court en GT3 :
+il relève du GT (§11).
+
+| Saison | Barème | En plus | Week-end conseillé | Résultats retenus |
+| --- | --- | --- | --- | --- |
+| 1994 | 24-18-12-10-8-6-4-3-2-1 | — | deux courses, la seconde sur l'arrivée de la première | tous |
+| 1995 | 24-18-12-10-8-6-4-3-2-1 | — | deux courses, une qualification chacune | tous |
+| 1996 | 15-12-10-8-6-5-4-3-2-1 | pole | deux courses, une qualification chacune | tous (non sourcé) |
+| 1997 | 15-12-10-8-6-5-4-3-2-1 | pole | deux courses, une qualification chacune | les 10 meilleures manches sur 12 |
+| 1998 | 15-12-10-8-6-5-4-3-2-1 | pole ; tour mené | sprint et course principale | tous (non sourcé) |
+| 1999 | 15-12-10-8-6-5-4-3-2-1 | pole ; tour mené | sprint et course principale | les 11 meilleures manches sur 13 |
+
+**Le point de pole se donne à chaque course** : au plus rapide de chaque
+qualification, puisque chaque course a la sienne. **Les résultats retenus se
+comptent en manches** : la saison réelle retenait des courses (20 sur 24 en
+1997, 22 sur 26 en 1999), et Pit Box garde la même part en manches de deux
+courses.
+
+**Le sprint et la course principale** (1998–1999) : une qualification fait
+la grille de la course principale ; une qualification sur un tour fait celle
+du sprint (§13.2) ; le sprint court d'abord, puis la course principale, plus
+longue, avec un **arrêt obligatoire pour changer au moins deux pneus entre 15
+et 75 % de la distance** (§6.1). Le point du tour mené ne vaut que dans la
+course principale.
+
+**Les classements** : les écuries, et à part les **indépendants**, par les
+catégories (§4.4) : chaque engagé est d'une équipe d'usine ou indépendant,
+avec sa plage de niveau d'IA. En 1999, seules les deux meilleures voitures
+d'une écurie marquent pour elle (§4.2).
+
+**Les voitures conseillées** : la famille *touring* (`TAXO§`), et par leur
+nom les voitures de VRC de l'époque, avec un lien vers leur boutique : une
+saison conseille celles de son année et des deux précédentes. Le nom du
+règlement n'en cite aucune.
+
+### 13.1 Les règles et leurs solutions
+
+| Règle | Saisons | Solution |
+| --- | --- | --- |
+| Grille de la course 2 sur l'arrivée de la course 1 | 1994 | réglage Pit Box : « ordre d'arrivée de la course précédente » (`CHAMP§8.2`) |
+| Une qualification par course | 1995–1997 | réglage Pit Box : le week-end à deux courses de la coupe de marque (§10) |
+| Point de pole à chaque course | 1996–1999 | réglage Pit Box (§10.2) |
+| Point pour avoir mené un tour | 1998–1999 | réglage Pit Box (§4.2) |
+| Qualification sur un tour pour la grille du sprint | 1998–1999 | app Pit Box (§13.2) ; d'ici là, une qualification ordinaire, et la validation le dit |
+| Arrêt obligatoire pour changer des pneus | 1998–1999 | app Pit Box (§6.1) |
+| Classement des indépendants | toutes | réglage Pit Box : les catégories (§4.4) |
+| Écuries sur leurs deux meilleures voitures | 1999 | réglage Pit Box (§4.2) |
+| Résultats retenus en courses | 1997, 1999 | approximation : la même part en manches |
+| Lest imposé à une marque en cours de saison | — | ignoré : une décision ponctuelle, pas une règle |
+| Course en lever de rideau du Grand Prix, à une seule course | 1995 | ignoré : la manche choisit son week-end |
+
+Les limites de piste, le faux départ et la vitesse dans la voie des stands
+sont arbitrés comme ailleurs (§6).
+
+### 13.2 La qualification sur un tour
+
+Une séance de qualification où **chaque voiture n'a qu'un tour chronométré**,
+lancé, seule en piste. Elle a son type de session : elle fait la grille de la
+course qui la suit, comme une qualification. **Tant que l'app Pit Box ne la
+conduit pas, elle se court comme une qualification ordinaire**, et la
+validation de la saison le dit.
+
+Quand l'app la conduit :
+
+1. toutes les voitures attendent au stand ;
+2. les IA partent du point de départ du hotlap, juste avant la ligne, sans
+   tour de lancement, espacées et sans collisions entre elles ; chacune fait
+   un seul tour chronométré puis rentre ;
+3. leurs temps s'affichent un par un, dans l'ordre de passage : l'ordre de la
+   qualification de la course principale, le plus rapide d'abord, comme en
+   1998 ;
+4. le tour du joueur vient à sa place dans cet ordre, seul en piste, depuis le
+   même point : un seul tour, sans seconde chance ;
+5. Pit Box fait la grille du sprint sur ces temps.
+
+AC ne sait pas accélérer le temps d'une séance : la séance dure le temps des
+tours, deux à trois minutes pour une grille entière.
+
+## 14. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
-éliminatoire ; qualification sur un tour ; pneus de départ des qualifiés ;
+éliminatoire ; pneus de départ des qualifiés ;
 départ lancé ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
