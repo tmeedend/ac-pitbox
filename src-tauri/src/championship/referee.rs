@@ -164,9 +164,11 @@ fn sanctions_of(
     if let Some(share) = played {
         sanctions.fit(share);
     }
-    // The mandatory stop is the main race's: a sprint has none (DISC§13).
+    // The mandatory stop and the two compounds are the main race's: a
+    // sprint has neither (DISC§13, DISC§14).
     if !detail.sessions.iter().any(|(k, _)| *k == SessionKind::Race) {
         sanctions.mandatory_stop = None;
+        sanctions.two_dry_compounds = false;
     }
     let by_car: Vec<Option<&Entry>> = detail
         .entries
@@ -639,10 +641,10 @@ mod tests {
         );
     }
 
-    /// DISC§13: the mandatory stop of a season holds in its main race, never
-    /// in a sprint race.
+    /// DISC§13, DISC§14: the mandatory stop and the two dry compounds of a
+    /// season hold in its main race, never in a sprint race.
     #[test]
-    fn a_sprint_race_has_no_mandatory_stop() {
+    fn a_sprint_race_has_no_mandatory_stop_nor_two_compounds() {
         let base = crate::testutil::temp_dir("referee-sprint-stop");
         let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
         let mut champ = super::super::create(&conn, "Season").unwrap();
@@ -670,6 +672,10 @@ mod tests {
             (stop.from_percent, stop.to_percent, stop.min_tyres),
             (Some(15), Some(75), 2)
         );
+        // DISC§14: the two dry compounds of the feature race, not the sprint's.
+        let f2 = pitbox_championship::ruleset::builtin_by_id("builtin-formula-f2").unwrap();
+        assert!(!sanctions_of(&f2, &champ, &launch(SessionKind::SprintRace, 0), None).two_dry_compounds);
+        assert!(sanctions_of(&f2, &champ, &launch(SessionKind::Race, 1), None).two_dry_compounds);
     }
 
     #[test]
