@@ -16,6 +16,7 @@
 //! - `stewarding`: what the Pit Box app enforces, and the sanctions judged on return.
 //! - `classify`: a session's order once its penalties are applied.
 //! - `standings`: drivers' and teams' standings, computed, never stored.
+//! - `playoffs`: the final phase of a season, applied to the standings.
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
 //! - `validate`: what keeps a round from running, as data rather than sentences.
@@ -38,6 +39,7 @@ pub mod format;
 pub mod grid;
 pub mod hierarchy;
 pub mod model;
+pub mod playoffs;
 pub mod recommended;
 pub mod ruleset;
 pub mod simulate;

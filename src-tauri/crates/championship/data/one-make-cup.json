@@ -94,7 +94,7 @@
         "race_minutes": 45,
         "tyre_blankets": false
       },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true },
       "unjudged": [],
       "car_families": ["cup"]
     },
@@ -112,10 +112,11 @@
       "judged": {
         "track_limits": true,
         "jump_start": true,
+        "rolling_start": true,
         "pit_lane_speed": true,
         "mandatory_stop": true
       },
-      "unjudged": ["rolling_start"],
+      "unjudged": [],
       "car_families": ["cup", "gt"]
     }
   ]

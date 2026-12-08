@@ -11,7 +11,8 @@
 -- drive-through called for speeding in the pit lane or a jump start, an AI
 -- called in and held at its mandatory stops, a stop-and-go called for a stop
 -- the rules sanction that way (served in the race, DISC§6.1), the relays of a
--- crew (DISC§6.2). What
+-- crew (DISC§6.2), the formation lap of a rolling start and the caution at
+-- the end of each stage (DISC§6.3, DISC§4.8). What
 -- needs the whole race (the excursions counted, a drive-through never served,
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
@@ -643,6 +644,127 @@ local function seatForSession(i, car, s)
   end
 end
 
+-- A jump start (DISC§6): its sanction called, or the player told the time
+-- it will cost at the finish.
+local function jumped(car, distance)
+  note(car, 'jump_start', { distance_m = distance })
+  if rules.jump_start == 'drive_through' then
+    driveThrough(car, 'jump_start')
+  else
+    tell(car, 'Jump start: time added at the finish')
+  end
+end
+
+-- Rolling start and cautions (DISC§6.3, DISC§4.8): the AI held at one pace,
+-- each car keeping its gap to the one it follows, then released together
+-- when the leader crosses the line. The player is told, not held: past the
+-- car they follow before the green is a jump start.
+
+-- The pace, km/h, and the gap each car keeps to the one it follows, metres.
+local PACE_KMH = 90
+local PACE_GAP_M = 15
+-- As `stewarding::FORMATION_LAPS`: the game counts the formation lap.
+local FORMATION_LAPS = 1
+local CAUTION_LAPS = 2
+local NO_LIMIT_KMH = 1000
+
+-- { order = car indices, files = 1 or 2, green = the leader's lap count that
+-- ends it }; nil while racing.
+local paced = nil
+local formationDone = false
+local stagesDone = 0
+
+local function progress(car)
+  return car.lapCount + car.splinePosition
+end
+
+local function setPace(i, kmh)
+  if i ~= 0 and canAct and physics.setAITopSpeed then physics.setAITopSpeed(i, kmh) end
+end
+
+-- One file, or two side by side: -0.5 to the left of the line, 0.5 right.
+local function setFile(i, offset)
+  if i ~= 0 and canAct and physics.setAISplineOffset then physics.setAISplineOffset(i, offset, offset ~= 0) end
+end
+
+-- The lap a stage ends on, as `standings::stage_lap` counts it.
+local function stageLap(share, laps)
+  local formation = rules.rolling_start and FORMATION_LAPS or 0
+  return formation + math.max(1, math.floor((laps - formation) * share + 0.5))
+end
+
+local function runningOrder()
+  local order = {}
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and car.isConnected then order[#order + 1] = i end
+  end
+  table.sort(order, function(a, b) return ac.getCar(a).racePosition < ac.getCar(b).racePosition end)
+  return order
+end
+
+local function startPacing(kind, green, files)
+  paced = { order = runningOrder(), files = files, green = green }
+  for k, i in ipairs(paced.order) do
+    setFile(i, files == 2 and (k % 2 == 1 and -0.5 or 0.5) or 0)
+  end
+  note(ac.getCar(0), kind, { green_lap = green })
+  tell(ac.getCar(0), kind == 'formation' and 'Formation lap: hold your place, green on the line'
+    or 'Caution: stage over, hold your place')
+end
+
+-- Each car at the pace, faster when it lags the car it follows, slower when
+-- it closes on it.
+local function holdPace()
+  for k, i in ipairs(paced.order) do
+    local car = ac.getCar(i)
+    local followed = paced.order[k - paced.files]
+    local kmh = PACE_KMH
+    if followed then
+      local gap = (progress(ac.getCar(followed)) - progress(car)) * sim.trackLengthM
+      kmh = PACE_KMH + math.max(-30, math.min(40, (gap - PACE_GAP_M) * 0.5))
+    end
+    setPace(i, kmh)
+  end
+end
+
+local function green()
+  for k, i in ipairs(paced.order) do
+    local car = ac.getCar(i)
+    local followed = paced.order[k - paced.files]
+    local past = followed and (progress(car) - progress(ac.getCar(followed))) * sim.trackLengthM
+    if rules.jump_start and past and past > JUMP_M then jumped(car, past) end
+    setPace(i, NO_LIMIT_KMH)
+    setFile(i, 0)
+  end
+  note(ac.getCar(0), 'green', {})
+  tell(ac.getCar(0), 'Green flag')
+  paced = nil
+end
+
+-- Once a frame of a race under way: pace, release, or start pacing.
+local function pace()
+  if paced then
+    if ac.getCar(paced.order[1]).lapCount >= paced.green then green() else holdPace() end
+    return
+  end
+  if rules.rolling_start and not formationDone then
+    formationDone = true
+    startPacing('formation', FORMATION_LAPS, 2)
+    return
+  end
+  local share = rules.stages and rules.stages[stagesDone + 1]
+  local session = ac.getSession(sim.currentSessionIndex)
+  local laps = session and session.laps or 0
+  if not share or laps <= 0 then return end
+  local lap = stageLap(share, laps)
+  local leader = ac.getCar(runningOrder()[1])
+  if leader and leader.lapCount >= lap then
+    stagesDone = stagesDone + 1
+    if lap + CAUTION_LAPS < laps then startPacing('caution', lap + CAUTION_LAPS, 1) end
+  end
+end
+
 local function watch(i)
   local car = ac.getCar(i)
   if not car or not car.isConnected then return end
@@ -654,20 +776,14 @@ local function watch(i)
     seatForSession(i, car, s)
   end
 
-  -- The start: a car that left its slot before it, and its compound.
+  -- The start: a car that left its slot before it, and its compound. A
+  -- rolling start judges the jump on the line instead (`green`).
   if race and not sim.isSessionStarted then
     s.jump = math.max(s.jump, math.min(ahead(s.grid, car.splinePosition), ahead(car.splinePosition, s.grid)))
   elseif race and sim.isSessionStarted and not started then
     note(car, 'race_start', { compound = car.compoundIndex })
     if rules.fuel then startFuel(i, car, s) end
-    if rules.jump_start and s.jump > JUMP_M then
-      note(car, 'jump_start', { distance_m = s.jump })
-      if rules.jump_start == 'drive_through' then
-        driveThrough(car, 'jump_start')
-      else
-        tell(car, 'Jump start: time added at the finish')
-      end
-    end
+    if rules.jump_start and not rules.rolling_start and s.jump > JUMP_M then jumped(car, s.jump) end
   end
 
   -- Four wheels out: one excursion from the moment they leave to the moment
@@ -768,6 +884,7 @@ function script.update(dt)
   if sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
     raceStart, windowClosed = nil, false
+    paced, formationDone, stagesDone = nil, false, 0
   end
   if isRace() and sim.isSessionStarted and not raceStart then raceStart = sim.currentSessionTime end
   local stop = isRace() and rules.mandatory_stop
@@ -785,6 +902,7 @@ function script.update(dt)
   for i = 0, sim.carsCount - 1 do
     watch(i)
   end
+  if isRace() and sim.isSessionStarted then pace() end
   if sim.isSessionStarted then started = true end
   saveTimer = saveTimer - dt
   if dirty and saveTimer <= 0 then

@@ -10,7 +10,7 @@ use crate::model::SeasonSettings;
 use crate::ruleset::Recommended;
 
 /// The weekends a ruleset may advise (`Recommended::format`).
-pub const ADVISED_FORMATS: [&str; 21] = [
+pub const ADVISED_FORMATS: [&str; 23] = [
     "grand_prix",
     "grand_prix_two_qualifying",
     "grand_prix_or_sprint",
@@ -32,6 +32,8 @@ pub const ADVISED_FORMATS: [&str; 21] = [
     "heats_and_final",
     "touring_single",
     "touring_two_stage",
+    "oval",
+    "oval_heats_and_final",
 ];
 /// The grids a ruleset may advise (`Recommended::grid`).
 pub const ADVISED_GRIDS: [&str; 4] = ["qualifying", "best_of_two_qualifying", "average_qualifying", "by_class"];
@@ -81,6 +83,8 @@ impl Recommended {
             "formula_four_three_races" => Template::FormulaFourThreeRaces,
             "heats_and_final" => Template::HeatsAndFinal,
             "touring_two_stage" => Template::TouringTwoStage,
+            "oval" => Template::Oval,
+            "oval_heats_and_final" => Template::OvalHeatsAndFinal,
             _ if self.rule_107 => Template::GrandPrixRaceApart,
             _ => Template::GrandPrix,
         }

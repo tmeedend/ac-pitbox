@@ -1,0 +1,401 @@
+{
+  "sources": {
+    "legends": [
+      "https://legendsracinguk.com/?p=5",
+      "https://www.barc.net/wp-content/uploads/2021/03/2021-Legends-Championship-Regs-Published_17Mar21-Clean.pdf",
+      "https://d2ipamgw7obzgz.cloudfront.net/uploads/uploaded_files/2f805591-dbca-4576-a8ab-a2695d75325b/2025_Scottish_Legends_Cars_Championship_Regulations_-_PUBLISHED_COPY.pdf"
+    ],
+    "all": [
+      "https://en.wikipedia.org/wiki/List_of_NASCAR_points_scoring_systems",
+      "https://promo.espn.com/news/pages/story/_/page/NASCAR-Points-System",
+      "https://en.wikipedia.org/wiki/NASCAR_playoffs"
+    ],
+    "y2004_2006": [
+      "https://en.wikipedia.org/wiki/2004_Chase_for_the_Nextel_Cup",
+      "https://www.espn.com/rpm/wc/2004/0120/1713379.html"
+    ],
+    "y2017_2025": [
+      "https://www.nascar.com/news-media/2017/02/08/nascar-driver-points-awarded-per-race/"
+    ],
+    "y2026": [
+      "https://www.nbcsports.com/nascar/news/nascar-resurrects-the-chase-as-the-10-race-championship-format-returns-for-2026-season"
+    ]
+  },
+  "rulesets": [
+    {
+      "id": "legends",
+      "name": "Stock car — Legends",
+      "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
+      "categories": [
+        {
+          "id": "rookie",
+          "ai_level": [75, 85]
+        }
+      ],
+      "back_of_grid": "rookie",
+      "car_families": [
+        "stockcar"
+      ],
+      "suggested_cars": [
+        {
+          "name": "Legends Car 2026",
+          "ids": [
+            "legends_cars_2026"
+          ],
+          "url": ""
+        }
+      ],
+      "recommended": {
+        "format": "oval_heats_and_final",
+        "grid": "qualifying",
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": []
+    },
+    {
+      "id": "y1975_2003",
+      "name": "Stock car — 1975–2003",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
+      "reach": "repeat_last",
+      "lap_led_points": 5,
+      "most_laps_led_points": 5
+    },
+    {
+      "id": "y2004_2006",
+      "name": "Stock car — 2004–2006",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
+      "reach": "repeat_last",
+      "win_points": 5,
+      "lap_led_points": 5,
+      "most_laps_led_points": 5,
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 10,
+        "within_points": 400,
+        "reset": {
+          "base": 5000,
+          "by_place": [50, 45, 40, 35, 30, 25, 20, 15, 10, 5]
+        }
+      }
+    },
+    {
+      "id": "y2007_2010",
+      "name": "Stock car — 2007–2010",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "points": [175, 170, 165, 160, 155, 150, 146, 142, 138, 134, 130, 127, 124, 121, 118, 115, 112, 109, 106, 103, 100, 97, 94, 91, 88, 85, 82, 79, 76, 73, 70, 67, 64, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34],
+      "reach": "repeat_last",
+      "win_points": 10,
+      "lap_led_points": 5,
+      "most_laps_led_points": 5,
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 12,
+        "reset": {
+          "base": 5000,
+          "per_win": 10
+        }
+      }
+    },
+    {
+      "id": "y2011_2013",
+      "name": "Stock car — 2011–2013",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "reach": "field_size",
+      "win_points": 3,
+      "lap_led_points": 1,
+      "most_laps_led_points": 1,
+      "suggested_cars": [
+        {
+          "name": "Hyperion 2020",
+          "ids": [
+            "rss_hyperion_2020"
+          ],
+          "url": "https://racesimstudio.com/"
+        }
+      ],
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 10,
+        "wildcards": {
+          "count": 2,
+          "from": 11,
+          "to": 20
+        },
+        "reset": {
+          "base": 2000,
+          "per_win": 3
+        }
+      }
+    },
+    {
+      "id": "y2014_2016",
+      "name": "Stock car — 2014–2016",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "reach": "field_size",
+      "win_points": 3,
+      "lap_led_points": 1,
+      "most_laps_led_points": 1,
+      "suggested_cars": [
+        {
+          "name": "Hyperion 2020",
+          "ids": [
+            "rss_hyperion_2020"
+          ],
+          "url": "https://racesimstudio.com/"
+        }
+      ],
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 16,
+        "winners_first": true,
+        "reset": {
+          "base": 2000,
+          "per_win": 3
+        },
+        "cuts": [
+          {
+            "races": 3,
+            "keep": 12,
+            "reset": {
+              "base": 3000
+            }
+          },
+          {
+            "races": 3,
+            "keep": 8,
+            "reset": {
+              "base": 4000
+            }
+          },
+          {
+            "races": 3,
+            "keep": 4,
+            "reset": {
+              "base": 5000
+            }
+          }
+        ],
+        "final_race": true,
+        "win_advances": true
+      }
+    },
+    {
+      "id": "y2017_2025",
+      "name": "Stock car — 2017–2025",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "points": [40, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "reach": "repeat_last",
+      "stages": [
+        {
+          "at_share": 0.3,
+          "points": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        },
+        {
+          "at_share": 0.6,
+          "points": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        }
+      ],
+      "suggested_cars": [
+        {
+          "name": "Hyperion 2020",
+          "ids": [
+            "rss_hyperion_2020"
+          ],
+          "url": "https://racesimstudio.com/"
+        }
+      ],
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 16,
+        "winners_first": true,
+        "reset": {
+          "base": 2000,
+          "per_win": 5,
+          "per_stage_win": 1,
+          "by_place": [15, 10, 8, 7, 6, 5, 4, 3, 2, 1]
+        },
+        "cuts": [
+          {
+            "races": 3,
+            "keep": 12,
+            "reset": {
+              "base": 3000,
+              "per_win": 5,
+              "per_stage_win": 1,
+              "by_place": [15, 10, 8, 7, 6, 5, 4, 3, 2, 1]
+            }
+          },
+          {
+            "races": 3,
+            "keep": 8,
+            "reset": {
+              "base": 4000,
+              "per_win": 5,
+              "per_stage_win": 1,
+              "by_place": [15, 10, 8, 7, 6, 5, 4, 3, 2, 1]
+            }
+          },
+          {
+            "races": 3,
+            "keep": 4,
+            "reset": {
+              "base": 5000
+            }
+          }
+        ],
+        "final_race": true,
+        "win_advances": true
+      }
+    },
+    {
+      "id": "y2026",
+      "name": "Stock car — 2026",
+      "car_families": [
+        "stockcar"
+      ],
+      "recommended": {
+        "format": "oval",
+        "grid": "qualifying",
+        "race_km": 640,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [
+        "safety_car"
+      ],
+      "points": [55, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "reach": "repeat_last",
+      "stages": [
+        {
+          "at_share": 0.3,
+          "points": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        },
+        {
+          "at_share": 0.6,
+          "points": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        }
+      ],
+      "playoffs": {
+        "rounds": 36,
+        "regular_rounds": 26,
+        "qualified": 16,
+        "reset": {
+          "base": 2000,
+          "by_place": [100, 75, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5]
+        }
+      }
+    }
+  ]
+}

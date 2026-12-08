@@ -89,6 +89,14 @@ pub enum GridRule {
     QualifyingAfterTop {
         top: u32,
     },
+    /// The fewest points of the round's earlier races first (DISC§16.1: the
+    /// final of Legends); at equal points, the standings' tie-break reversed.
+    ReverseRoundPoints,
+    /// The grid of an earlier race of the round, by its rank, reversed
+    /// (DISC§16.1: the second heat of Legends).
+    ReverseGridOf {
+        session: usize,
+    },
 }
 
 impl GridRule {
@@ -239,7 +247,13 @@ pub fn race_grid(
 ) -> RaceGrid {
     let (round, rank) = at;
     let rule = effective_rule(&champ.settings, &champ.rounds[round], rank);
-    if game_builds(&champ.settings, &champ.rounds[round], rank) && qualifies_in_launch(champ, round, rank) {
+    // shortcut: a category at the back (DISC§16.1) makes Pit Box build every
+    // grid, which `game_builds` cannot know: the round's screen still says the
+    // game builds a qualifying grid then; teach it the ruleset if one needs both.
+    if game_builds(&champ.settings, &champ.rounds[round], rank)
+        && qualifies_in_launch(champ, round, rank)
+        && ruleset.back_of_grid.is_none()
+    {
         return RaceGrid::FromQualifying;
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
@@ -288,6 +302,10 @@ pub fn race_grid(
     }
     if rule == GridRule::ByClass {
         group_by_class(&mut order, champ, ruleset);
+    }
+    // DISC§16.1: a category starts from the back, in its order (a stable sort).
+    if let Some(category) = &ruleset.back_of_grid {
+        order.sort_by_key(|id| champ.entry(id).and_then(|e| e.category.as_ref()) == Some(category));
     }
     RaceGrid::Ordered {
         order,
@@ -396,6 +414,14 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         GridRule::Heat { .. } => (earlier.split_order(at), None),
         GridRule::HeatsFinal { .. } => or_standings(earlier.heats_merged(at)),
         GridRule::TwoStageQualifying { top } => or_standings(two_stages(earlier, round, *top as usize)),
+        GridRule::ReverseGridOf { session } => or_standings(earlier.grid_of((round, *session), rank).map(|mut o| {
+            o.reverse();
+            o
+        })),
+        GridRule::ReverseRoundPoints => or_standings(earlier.round_points(round).map(|mut o| {
+            o.reverse();
+            o
+        })),
         GridRule::QualifyingAfterTop { top } => or_standings(
             earlier
                 .latest_qualifying(round)
@@ -654,6 +680,40 @@ impl<'a> Earlier<'a> {
 
     fn standings(&self) -> Vec<String> {
         self.standings_until((usize::MAX, 0))
+    }
+
+    /// The grid an earlier race of the round started on, as Pit Box built
+    /// it, or its qualifying when the game built it; `None` for a session
+    /// that is not an earlier race.
+    fn grid_of(&self, key: Key, rank: usize) -> Option<Vec<String>> {
+        let race = self.champ.rounds[key.0]
+            .sessions
+            .get(key.1)
+            .is_some_and(|s| s.kind.is_race());
+        if key.1 >= rank || !race {
+            return None;
+        }
+        let lines: Vec<ResultLine> = self.before.iter().map(|(_, l)| (*l).clone()).collect();
+        match race_grid(self.champ, &lines, self.penalties, self.ruleset, key) {
+            RaceGrid::Ordered { order, .. } => Some(order),
+            RaceGrid::FromQualifying => self.latest_qualifying(key.0),
+        }
+    }
+
+    /// The order of the points the round's earlier races gave, the most
+    /// first, as the standings break a tie; `None` before its first race.
+    fn round_points(&self, round: usize) -> Option<Vec<String>> {
+        let lines: Vec<ResultLine> = self
+            .before
+            .iter()
+            .filter(|(k, l)| k.0 == round && l.kind.is_race())
+            .map(|(_, l)| (*l).clone())
+            .collect();
+        if lines.is_empty() {
+            return None;
+        }
+        let order = standings(self.champ, &lines, self.penalties, self.ruleset, false).drivers;
+        Some(order.into_iter().map(|d| d.entry_id).collect())
     }
 
     /// The standings from the sessions run before `key`.
@@ -1262,5 +1322,53 @@ mod tests {
             "two winners, the best second; the player at the back"
         );
         assert_eq!(out, ["b", "d"]);
+    }
+
+    /// DISC§16.1: Legends — a drawn heat, then its grid reversed, then a final on the fewest points of the two first; at equal points,
+    /// the better finish starts behind. The rookies start at the back.
+    #[test]
+    fn the_final_of_legends_starts_on_the_fewest_points() {
+        let mut r = round("r1");
+        r.sessions = Template::OvalHeatsAndFinal.sessions();
+        let mut rookie = entry("d", None);
+        rookie.category = Some("rookie".into());
+        let c = champ(
+            vec![entry("a", None), entry("b", None), entry("c", None), rookie],
+            vec![r],
+        );
+        let rules = Ruleset {
+            points: vec![10.0, 8.0, 6.0, 4.0],
+            back_of_grid: Some("rookie".into()),
+            ..Ruleset::default()
+        };
+        let heat = |session, ids: &[&str]| -> Vec<ResultLine> {
+            race("r1", ids)
+                .into_iter()
+                .map(|mut l| {
+                    l.session = session;
+                    l.kind = SessionKind::SprintRace;
+                    l
+                })
+                .collect()
+        };
+        let (first, _) = ordered(race_grid(&c, &[], &[], &rules, (0, 1)));
+        assert_eq!(
+            first.last().map(String::as_str),
+            Some("d"),
+            "a drawn grid, the rookie at the back"
+        );
+        let mut results = heat(1, &["a", "b", "c", "d"]);
+        let (second, _) = ordered(race_grid(&c, &results, &[], &rules, (0, 2)));
+        let mut reversed = first.clone();
+        reversed.reverse();
+        reversed.rotate_left(1);
+        assert_eq!(
+            second, reversed,
+            "the first heat's grid reversed, the rookie still behind"
+        );
+        results.extend(heat(2, &["c", "b", "d", "a"]));
+        // a 14, b 16, c 16, d 10: b and c level, c won a heat and starts behind.
+        let (fin, _) = ordered(race_grid(&c, &results, &[], &rules, (0, 3)));
+        assert_eq!(fin, ["a", "b", "c", "d"], "fewest points first, the rookie behind");
     }
 }

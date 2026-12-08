@@ -1,0 +1,62 @@
+{
+  "sources": {
+    "indycar": [
+      "https://indycar.com/Fan-Info/INDYCAR-101/On-Track-Competition",
+      "https://www.mclaren.com/racing/indycar/2025/explained-indycar-points-system/",
+      "https://www.planetf1.com/features/indycar-points-system-explained",
+      "https://motorsport.com/indycar/news/indycar-ditches-double-points-for-indy-500/10427476/"
+    ],
+    "indianapolis": [
+      "https://www.planetf1.com/features/indycar-points-system-explained",
+      "https://www.indycar.com/news/2023/04/04-28-500-quals",
+      "https://en.wikipedia.org/wiki/List_of_American_Championship_car_racing_point_scoring_systems"
+    ]
+  },
+  "rulesets": [
+    {
+      "id": "indycar",
+      "name": "American open-wheel — IndyCar",
+      "points": [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
+      "reach": "repeat_last",
+      "pole_points": 1,
+      "lap_led_points": 1,
+      "most_laps_led_points": 2,
+      "events": [
+        {
+          "id": "indianapolis",
+          "race_km": 805,
+          "qualifying_scale": [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+        }
+      ],
+      "car_families": ["openwheel"],
+      "suggested_cars": [
+        { "name": "Formula Americas 2020", "ids": ["rss_formula_americas_2020", "rss_formula_americas_2020_oval"], "url": "https://racesimstudio.com/" }
+      ],
+      "recommended": { "format": "grand_prix", "grid": "qualifying", "race_km": 322, "tyre_blankets": false },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "rolling_start": true,
+        "two_dry_compounds": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": ["safety_car", "push_to_pass"]
+    },
+    {
+      "id": "indianapolis",
+      "name": "American open-wheel — Indianapolis",
+      "points": [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
+      "reach": "repeat_last",
+      "qualifying_scale": [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "lap_led_points": 1,
+      "most_laps_led_points": 2,
+      "car_families": ["openwheel"],
+      "suggested_cars": [
+        { "name": "Formula Americas 2020 Oval", "ids": ["rss_formula_americas_2020_oval"], "url": "https://racesimstudio.com/" }
+      ],
+      "recommended": { "format": "oval", "grid": "qualifying", "race_km": 805, "tyre_blankets": false },
+      "judged": { "jump_start": true, "rolling_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car", "four_lap_qualifying"]
+    }
+  ]
+}

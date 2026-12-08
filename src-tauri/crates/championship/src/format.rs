@@ -112,6 +112,10 @@ pub enum Template {
     /// A qualifying, a short qualifying race, a one-lap qualifying, then two
     /// races, the first on a grid of two stages (DISC§13: Touring 1989–1990).
     TouringTwoStage,
+    /// No qualifying: a heat on a drawn grid, a heat on the same grid
+    /// reversed, then the final on the fewest points of the two first
+    /// (DISC§16.1: Legends).
+    OvalHeatsAndFinal,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -154,7 +158,7 @@ fn sprint_feature(n: u32) -> Vec<Session> {
 }
 
 impl Template {
-    pub const ALL: [Template; 24] = [
+    pub const ALL: [Template; 25] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -179,6 +183,7 @@ impl Template {
         Template::FormulaFourThreeRaces,
         Template::HeatsAndFinal,
         Template::TouringTwoStage,
+        Template::OvalHeatsAndFinal,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -349,6 +354,12 @@ impl Template {
                 with_grid(on(SprintRace, 0, Some(10.5)), GridRule::Heat { heat: 2, of: 2 }),
                 with_grid(on(Race, 0, Some(14.0)), GridRule::HeatsFinal { qualified: 20 }),
             ],
+            Template::OvalHeatsAndFinal => vec![
+                on(Practice, 0, Some(10.0)),
+                with_grid(on(SprintRace, 0, Some(13.0)), GridRule::Random),
+                with_grid(on(SprintRace, 0, Some(14.0)), GridRule::ReverseGridOf { session: 1 }),
+                with_grid(on(Race, 0, Some(15.5)), GridRule::ReverseRoundPoints),
+            ],
             // The sprint starts from the one-lap qualifying run just before
             // it; the feature race from the first qualifying, two sessions back.
             Template::TouringSprintFeature => vec![
@@ -432,6 +443,7 @@ impl Template {
             | Template::FormulaFourThreeRaces
             | Template::HeatsAndFinal
             | Template::TouringTwoStage
+            | Template::OvalHeatsAndFinal
             | Template::EnduranceByDriver => Vec::new(),
         }
     }

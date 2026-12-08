@@ -138,6 +138,16 @@ pub fn build_setup(
     for (k, v) in fields {
         setup.insert(k.to_string(), v);
     }
+    // DISC§6.3: the formation lap of a rolling start is the game's first;
+    // one more keeps the race its length in racing laps.
+    if ruleset.judged.rolling_start && shape.race.is_some() {
+        if let Some(laps) = setup.get("laps").and_then(Value::as_u64) {
+            setup.insert(
+                "laps".into(),
+                json!(laps + u64::from(pitbox_championship::stewarding::FORMATION_LAPS)),
+            );
+        }
+    }
     for (key, value) in set_only_fields(&cond) {
         setup.insert(key.into(), value);
     }

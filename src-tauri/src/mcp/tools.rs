@@ -229,7 +229,7 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_top_of_session", "reverse_drawn_top_of_previous_race", "previous_race_order", "two_stage_qualifying", "qualifying_after_top", "random", "by_class", "second_best_qualifying_lap", "heat", "heats_final"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_top_of_session", "reverse_drawn_top_of_previous_race", "previous_race_order", "two_stage_qualifying", "qualifying_after_top", "random", "by_class", "second_best_qualifying_lap", "heat", "heats_final", "reverse_grid_of", "reverse_round_points"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race and reverse_top_of_session: how many of the first are reversed." },
             "heat": { "type": "integer", "description": "For heat: which heat, from 1. Its cars are those whose place in the last qualifying (else the standings) falls in it, one heat after the other." },
             "of": { "type": "integer", "description": "For heat: how many heats the round runs." },
@@ -237,7 +237,7 @@ fn draft_schema() -> Value {
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
             "top": { "type": "integer", "description": "For two_stage_qualifying: the places set by the one-lap qualifying, the rest by the qualifying race. For qualifying_after_top: the first of the qualifying, who sit the race out (the player always runs)." },
-            "session": { "type": "integer", "description": "For session_result and reverse_top_of_session: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint), or whose first n are reversed." }
+            "session": { "type": "integer", "description": "For session_result and reverse_top_of_session: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint), or whose first n are reversed. For reverse_grid_of: the rank of an earlier race of the round whose grid, reversed, is this one. reverse_round_points takes none: the fewest points of the round's earlier races start first." }
         },
         "required": ["type"]
     });
@@ -353,7 +353,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring", "formula"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring", "formula", "american_openwheel", "stock_car"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",

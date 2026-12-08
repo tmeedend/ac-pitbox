@@ -614,12 +614,19 @@ Par session de course, une règle au choix :
   joueur la court toujours, derrière — la course qualificative (`DISC§13.3`) ;
 - deuxième meilleur tour de la dernière qualification (`DISC§14.3`) ;
 - manche qualificative et finale des manches (`DISC§14.4`) ;
+- la grille d'une séance précise de la manche, inversée (`DISC§16.1`) ;
+- l'inverse des points marqués dans les courses précédentes de la manche,
+  à égalité l'ordre du classement inversé (`DISC§16.1`) ;
 - aléatoire ;
 - grille fixe, saisie à la main.
 
 Plus trois options transverses : n'inverser que pour la seconde course du
 week-end, reporter les pénalités de grille (§10.2), et la règle des 107 %
 (`DISC§9.3`).
+
+Un règlement peut aussi renvoyer **une catégorie de pilote en fond de
+grille**, quelle que soit la règle, dans l'ordre qu'elle lui donne
+(`DISC§16.1`).
 
 **Avec des classes (§7.3), une seule grille**, toutes classes mêlées, comme
 en réalité : chaque règle s'applique au résultat général.

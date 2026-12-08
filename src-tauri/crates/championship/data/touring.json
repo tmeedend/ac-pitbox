@@ -15,7 +15,8 @@
     "German, unsourced, the most likely value taken: the 1986 scale (as 1985); the 1990 scale (a forum post); retained results of 1986 and 1990-1996 (all); race 2 on race 1's finish before 1996; the best car alone scoring for its make in 1994-1996 (sourced for 1992-1993).",
     "German ballast: 1995-1996, 3 kg a place among the first six, added up, deduced from a 1996 reading (42, 30, 15, 12 and 3 kg). 1988-1990, the form is sourced, the kilos are estimates. 1984-1987 it was set by make, by the stewards: not a rule. 1991-1994: nothing found.",
     "German 1989-1990: the 16 first times run one lap each for the 16 first places (20 at Zolder in 1989: not kept), the others a short race, here the weekend's sprint, scored at nothing. 1996: two qualifying groups mix by time, as one session does.",
-    "German cars: the shipped AC cars, their years read from their own sheets. The 190 EVO II stops at 1992: from 1993 the series ran Class 1 cars."
+    "German cars: the shipped AC cars, their years read from their own sheets. The 190 EVO II stops at 1992: from 1993 the series ran Class 1 cars.",
+    "Trans-Am TA2 (`ta2`, DISC§13.4), a ruleset as written. Sourced: the scale of 30 to 2 to the 24th, 3-2-1 to the first three of the qualifying (season pages), the Pro/Am table on the same scale over its 9 best results (2024 announcement, 2026 standings). Not found, the most likely value taken: the lap-led bonus (1 point to every driver who led), the season's 12 rounds the 9 best are a share of, and the 103-point maximum of a win, which the sourced bonuses do not reach (30 + 3 + 1). Rolling start, as every Trans-Am race. The Pro/Am AI band is Pit Box's choice."
   ],
   "sources": {
     "1994": ["https://en.wikipedia.org/wiki/1994_British_Touring_Car_Championship"],
@@ -23,7 +24,12 @@
     "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship"],
     "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship"],
     "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/"],
-    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/"]
+    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/"],
+    "ta2": [
+      "https://en.wikipedia.org/wiki/Trans-Am_Series",
+      "https://speedsport.com/sports-cars/other-sports-cars/trans-am-unveils-new-ta2-pro-am-point-system-pick-six-challenge",
+      "https://www.gotransam.com/assets/2026%20Driver%20Championship%20points%20Rd.%20Atlanta%20Rd.%202.pdf"
+    ]
   },
   "set_aside": [
     "Ballast imposed on a make during a season: a one-off decision of the time, not a rule.",
@@ -55,6 +61,24 @@
     { "year": 1998, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "format": "touring_sprint_feature", "tyre_stop": true },
     { "year": 1999, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "best": 11, "format": "touring_sprint_feature", "tyre_stop": true, "best_two_per_team": true }
   ],
+  "ta2": {
+    "id": "ta2",
+    "name": "Touring — Trans-Am TA2",
+    "points": [30, 27, 25, 23, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2],
+    "qualifying_scale": [3, 2, 1],
+    "lap_led_points": 1,
+    "categories": [{ "id": "pro_am", "ai_level": [80, 88] }],
+    "retained_by_table": { "pro_am": { "kind": "best", "n": 9, "of": 12 } },
+    "car_families": ["muscle"],
+    "suggested_cars": [
+      { "name": "VRC ARC - TA2 Chevrette Gen6", "ids": ["vrc_arc_ta2_chevrette_csp"], "url": "https://www.virtual-racing-cars.com/" },
+      { "name": "VRC ARC - TA2 Dagger", "ids": ["vrc_arc_ta2_dagger_csp"], "url": "https://www.virtual-racing-cars.com/" },
+      { "name": "VRC ARC - TA2 Mare", "ids": ["vrc_arc_ta2_mare", "vrc_arc_ta2_mare_csp"], "url": "https://www.virtual-racing-cars.com/" }
+    ],
+    "recommended": { "format": "grand_prix", "grid": "qualifying", "race_minutes": 75, "tyre_blankets": false },
+    "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true },
+    "unjudged": ["two_group_qualifying", "safety_car"]
+  },
   "german": {
     "sources": {
       "1984": ["https://de.wikipedia.org/wiki/Deutsche_Produktionswagen-Meisterschaft_1984", "https://forums.autosport.com/topic/63735-points-format-dtm-1984-1996"],

@@ -5,9 +5,9 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Six disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
-(§11), **Prototypes d'endurance** (§12), **Tourisme** (§13) **et Formules de
-promotion** (§14). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+**Huit disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+(§11), **Prototypes d'endurance** (§12), **Tourisme** (§13), **Formules de
+promotion** (§14), **Monoplaces américaines** (§15) **et Stock-car** (§16). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
 cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -27,8 +27,12 @@ règlement par format de coupe, saison actuelle seulement (§10). GT : un
 règlement par championnat réel actuel, sprint et endurance (§11).
 Prototypes d'endurance : un règlement par championnat réel actuel, et une
 saison par règlement pour le Groupe C, comme Grand Prix (§12). Tourisme : une
-saison par règlement, comme Grand Prix (§13). Formules de promotion : un règlement
+saison par règlement, comme Grand Prix, plus le Trans-Am TA2 actuel (§13).
+Formules de promotion : un règlement
 par échelon actuel, et un par période de règlement pour l'historique (§14).
+Monoplaces américaines : la saison actuelle et les 500 miles d'Indianapolis
+seuls (§15). Stock-car : les Legends, puis un règlement par période du
+championnat américain, de 1975 à 2026 (§16).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -47,9 +51,9 @@ quand Pit Box ne sait pas faire la même chose dans sa propre app.
 
 | Partie | Contenu | Lien avec la saison |
 | --- | --- | --- |
-| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier ; classes et classement général (§4.4), barèmes par épreuve et points intermédiaires (§4.5) | lu à chaque calcul : changer de règlement change le classement |
+| Fait foi | barème par position et de sprint, pole, meilleur tour, participation, résultats retenus, écuries, coefficient de la dernière manche du calendrier ; classes et classement général (§4.4), barèmes par épreuve et points intermédiaires (§4.5), bonus de victoire et barème au-delà de ses places (§4.2), étapes (§4.8), phase finale (§4.9) | lu à chaque calcul : changer de règlement change le classement |
 | Réglages conseillés | format de week-end, règle de grille, règle des 107 %, couvertures, longueur de course de référence ; l'étalement du week-end et ses horaires réels seulement quand une source les donne — aucun règlement livré n'en porte aujourd'hui | copiés à l'application, jamais liés (§3) |
-| Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5) | lues au lancement et au retour |
+| Règles arbitrées | ce que l'app Pit Box juge pendant la course, ou Pit Box au retour (§5), et le type de départ, arrêté ou lancé (§6.3) | lues au lancement et au retour |
 | Fiche d'explication | le texte de l'ère, la ligne propre à la saison, ce qui n'est pas arbitré, les sources | affichée au choix, au jugement d'un incident, renvoyée au connecteur |
 | Prérequis | apps ou mods nécessaires, familles de voitures conseillées | dits avant le lancement, jamais bloquants (§7.4) |
 | Identité | discipline, puis saison et ère, ou format | affichée dans la liste |
@@ -113,7 +117,9 @@ points, parce qu'elle change quand le calendrier change. La valeur se modifie
 après application, comme tout réglage conseillé.
 
 Les résultats retenus portent sur les **pilotes** ; le classement des écuries
-retient tout.
+retient tout. **Un classement par catégorie peut retenir autrement** que le
+général (Trans-Am TA2 : les 9 meilleurs sur 12 au classement Pro/Am, tous au
+général) ; la transposition s'y applique de même.
 
 ### 4.2 Ce que le modèle ajoute
 
@@ -129,6 +135,15 @@ retient tout.
   un tour d'une course, au plus un par course ; le sprint d'un week-end qui
   en a un n'en donne pas (Tourisme 1998–1999, §13). Il se lit dans le
   fichier de résultat du jeu, comme les tours menés (§10.2).
+- **Le bonus de victoire** : des points au vainqueur d'une course principale,
+  en plus du barème (Stock-car 2004–2016, §16) ; un sprint ou une manche
+  qualificative n'en donne pas.
+- **Le barème au-delà de ses places** : par défaut, une place au-delà de la
+  liste ne marque rien. Un règlement peut aussi **répéter le dernier palier**
+  — chaque place suivante marque comme la dernière listée (IndyCar : 5 à
+  partir du 25e) — ou **suivre la taille du plateau** : le premier marque
+  autant que de partants, puis un de moins par place, le dernier 1
+  (Stock-car 2011–2016). Un abandonné marque sa place, comme dans le barème.
 - **Le coefficient de la dernière manche** multiplie les points de ses
   sessions (Grand Prix 2014 : 2). Il appartient au règlement et suit le
   calendrier : c'est toujours la dernière manche qui compte double, quelle
@@ -176,6 +191,11 @@ classes est à classe unique, comme aujourd'hui.
   première fois que le premier passe la ligne après cette part du temps de
   course, par tours bouclés puis par temps. Une voiture n'a pas besoin de
   finir pour les garder.
+- **Les points de qualification d'une épreuve** : un barème d'épreuve peut
+  donner des points à chaque place de sa qualification (Indianapolis : 12 au
+  premier, un de moins par place jusqu'au 12e). Ils remplacent alors la pole
+  du règlement pour cette manche, et un règlement sans barème de
+  qualification ne marque la sienne qu'à ces manches-là (§15).
 - **Les demi-points** : un barème peut donner des demis (16,5 ; 9,5 ; 0,5),
   et le classement les affiche tels quels.
 
@@ -205,6 +225,55 @@ compte sur la grille et à l'arrivée, mais ne marque rien — ni points de plac
 ni points de bonus. Les points, les victoires et le lest passent aux voitures
 suivantes, comme s'il n'était pas là. Il ne marque pas pour son écurie, et ferme le classement, sans
 rang.
+
+### 4.8 Les étapes
+
+**Une course peut se couper en étapes** (Stock-car depuis 2017, §16) : à une
+part de la course, l'ordre du moment marque son propre barème (10 au premier,
+un de moins par place jusqu'au 10e), puis la course est neutralisée (§6.3) et
+repart. La fin d'une étape se compte en tours : le premier tour que le
+premier boucle après cette part des tours de la course, le tour de
+formation d'un départ lancé mis à part ; une étape qui tomberait sur le
+dernier tour ou au-delà n'a pas lieu. L'ordre se lit dans le fichier de
+résultat du jeu, comme les points intermédiaires (§4.5) : une voiture n'a pas
+besoin de finir pour garder ses points d'étape. Seule la course principale a
+des étapes ; le vainqueur d'une étape est compté pour la phase finale (§4.9).
+
+**Pit Box place les étapes à une part de la course**, 30 % et 60 % : la série
+réelle les fixe tour par tour, circuit par circuit, et une part suit une
+course raccourcie.
+
+### 4.9 La phase finale
+
+**Après une saison régulière, une phase finale décide du titre** (Stock-car
+depuis 2004, §16). Elle est écrite pour le calendrier réel (36 manches, dont
+26 de saison régulière) ; **un calendrier d'une autre longueur en garde la
+même part**, arrondie, au moins une manche par partie et la finale à une
+manche. Un calendrier trop court pour la tenir se classe sans phase finale.
+
+- **Qui se qualifie**, au terme de la saison régulière, classée par points
+  puis par victoires : les N premiers ; si le règlement le dit, les
+  vainqueurs d'une course d'abord, dans la limite des N places ; ceux à moins
+  d'un écart de points du premier (l'écart réel ramené à la part de saison
+  régulière jouée) ; des **jokers**, les plus victorieux d'une bande du
+  classement (11e à 20e).
+- **Le recalage** : chaque qualifié repart d'une base, plus un bonus par
+  victoire, par étape gagnée et selon sa place en saison régulière. Un
+  joker ne prend que la base.
+- **Les tours éliminatoires** : après chaque partie, seuls les premiers
+  continuent, recalés à nouveau ; les autres sont éliminés. Si le règlement
+  le dit, une victoire dans une partie qualifie d'office pour la suivante.
+- **La finale** : à la dernière course, chaque finaliste repart de la
+  dernière base, sans bonus, et marque sa seule place parmi les finalistes ;
+  le premier d'entre eux à l'arrivée est champion.
+
+Le classement range les qualifiés en tête (les finalistes dans l'ordre de
+la finale), puis les éliminés, les plus tard sortis d'abord, puis les
+autres, qui gardent leurs points ordinaires. Une pénalité de points compte
+partout. La phase commence dès que la saison régulière est courue, ou dès
+qu'une de ses manches l'est ; d'ici là, le classement est ordinaire. Le
+classement des pilotes dit, sur la ligne de chacun, s'il est en phase
+finale, éliminé (et à quelle partie) ou finaliste.
 
 ## 5. L'arbitrage
 
@@ -259,6 +328,8 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; une seule gomme, sur piste restée sèche, disqualifie | au retour |
 | Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
+| Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |
+| Neutralisation d'étape | tient les IA en file deux tours après chaque fin d'étape (§6.3) | pendant |
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
 
 **Un règlement de l'utilisateur règle les paramètres de ses règles** : les
@@ -361,6 +432,31 @@ manque. Un pilote seul n'a pas de temps de conduite.
 l'effet du pilote automatique sur les temps au tour (il invalide le tour en
 cours).
 
+### 6.3 Le départ lancé et les neutralisations
+
+**Chaque règlement dit son type de départ**, arrêté ou lancé, fidèle à la
+série : lancé en GT, en prototypes (Groupe C compris), en coupe « tout le
+monde marque » et « arrêt obligatoire », en Trans-Am, en monoplaces
+américaines et en stock-car ; arrêté ailleurs. Un règlement de
+l'utilisateur le choisit. Pit Box écrit lui-même le départ lancé, sans
+dépendre d'une app ou d'un mod.
+
+**Le départ lancé** : le jeu donne son départ habituel, puis le premier tour
+est un tour de formation. L'app tient les IA à vitesse limitée (90 km/h),
+en deux files dans l'ordre de la grille, chacune à distance de la voiture
+qu'elle suit, et les relâche ensemble quand le premier repasse la ligne :
+c'est le feu vert. **Le joueur est averti, pas tenu** : une voiture passée
+devant celle qu'elle suit au feu vert prend la sanction du faux départ du
+règlement, et le faux départ arrêté ne se juge plus. Pit Box ajoute ce tour
+à la course ; il ne compte ni comme tour mené ni pour les étapes (§4.8).
+
+**La neutralisation** : à chaque fin d'étape, l'app tient les IA en une
+file derrière le premier pendant deux tours, puis les relâche de même. Une
+étape trop proche de l'arrivée n'est pas neutralisée.
+
+Ce que le jeu fait de ces consignes reste à essayer en jeu (`CHANTIERS.md`) ;
+la voiture de sécurité qui suit un incident reste hors v1 (§17).
+
 ## 7. Les écrans
 
 ### 7.1 Règlements
@@ -372,9 +468,11 @@ Elle remplace la boîte de choix des règlements.
 À gauche, les disciplines, leurs ères dépliables et leurs saisons, plus les
 règlements de l'utilisateur ; **la saison de l'année de la première manche est
 présélectionnée**, dans la discipline du règlement en usage (Grand Prix à
-défaut). À droite, la fiche : le texte de l'ère, la ligne de la
-saison, le barème et les résultats retenus, les réglages conseillés, les règles
-arbitrées et celles qui ne le sont pas, les prérequis, les sources.
+défaut). À droite, la fiche : ce qu'est la discipline quand le nom peut tromper
+(§16), le texte de l'ère, la ligne de la saison, le barème et ses bonus, les
+étapes, les résultats retenus, la phase finale, les réglages conseillés, le
+type de départ, les règles arbitrées et celles qui ne le sont pas, les
+prérequis, les sources.
 
 Le règlement du championnat reste repérable dans la liste, quelle que soit la
 sélection. Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer
@@ -527,7 +625,7 @@ livrées par AC et celles des mods qui en portent le tag.
 | Pole, meilleur tour de chaque course | tout le monde marque | réglage Pit Box (§4) |
 | Points au plus de tours menés | tout le monde marque | réglage Pit Box, lu dans le fichier de résultat du jeu (§10.2) |
 | Arrêt obligatoire dans une fenêtre, durée minimale | arrêt obligatoire | app Pit Box, avec les sanctions en temps du règlement réel (§10.2) |
-| Départ lancé | arrêt obligatoire | ignoré : départ arrêté, et la fiche le dit |
+| Départ lancé | tout le monde marque, arrêt obligatoire | app Pit Box (§6.3) |
 | Classes Pro, Pro-Am, Am | toutes les coupes réelles | ignoré : le multiclasse le permet (`CHAMP§7.3`), les coupes livrées ne déclarent pas encore leurs catégories |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
@@ -606,7 +704,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Qualification en trois séances, une par pilote, grille à la moyenne | endurance | réglage Pit Box et app Pit Box (§11.3) |
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |
-| Départ lancé | les deux | ignoré : départ arrêté, et la fiche le dit |
+| Départ lancé | les deux | app Pit Box (§6.3) |
 
 ### 11.2 Ce que le modèle ajoute
 
@@ -708,7 +806,7 @@ Groupe C ; les prototypes actuels, les LMP2 et les LMP3 viennent de mods.
 | Points de la coupe des courses d'endurance (à des heures fixes de la course) | nord-américain | ignoré : un championnat à part |
 | Course arrêtée tôt, demi-points | Groupe C, ponctuel | ignoré (§4.2) |
 | Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…) | Groupe C | ignoré : elles marquaient, mais AC n'en livre pas, et la fiche le dit |
-| Départ lancé | tous | ignoré : départ arrêté, et la fiche le dit |
+| Départ lancé | tous | app Pit Box (§6.3) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6).
@@ -777,7 +875,7 @@ fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.
 Des voitures dérivées de berlines et de compactes de série, un championnat par
 pays, chacun avec ses règles. **Un règlement par saison**, comme Grand Prix :
 le Super Tourisme britannique de 1994 à 1999, et le championnat allemand de
-1984 à 1996 (§13.3). Le championnat allemand depuis 2021 court en GT3 : il
+1984 à 1996 (§13.3). À part, le Trans-Am TA2 actuel, un seul règlement (§13.4). Le championnat allemand depuis 2021 court en GT3 : il
 relève du GT (§11).
 
 | Saison | Barème | En plus | Week-end conseillé | Résultats retenus |
@@ -900,6 +998,28 @@ La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
 **Les voitures conseillées** sont des voitures de base du jeu ou des mods
 nommés, sans lien : une saison sans voiture conseillée se court avec des mods.
 
+### 13.4 Le Trans-Am TA2
+
+Des muscle cars américaines à châssis tubulaire, toutes au même V8, sur
+circuits routiers ; **un seul règlement, saison actuelle**, rangé en
+Tourisme parce que la série court sur les mêmes circuits que les berlines.
+
+| Règle | Solution |
+| --- | --- |
+| Barème jusqu'au 24e (30-27-25-23-21-20, puis un de moins par place) | réglage Pit Box (§4) |
+| Points aux trois premiers de la qualification (3-2-1) | réglage Pit Box : barème de qualification (§12.2) |
+| Un point pour avoir mené un tour | réglage Pit Box (§4.2) |
+| Classement Pro/Am sur les 9 meilleurs résultats de 12 | réglage Pit Box : catégorie et résultats retenus par classement (§4.1) |
+| Départ lancé | app Pit Box (§6.3) |
+| Qualification en deux groupes | ignoré : une seule séance |
+| Voiture de sécurité | ignoré (§17) |
+
+**Valeurs non sourcées, gardées les plus probables, et la fiche le dit** :
+le point du tour mené, les 12 manches sur lesquelles se comptent les 9
+meilleurs résultats, et le bas du barème. Les voitures conseillées : la
+famille *muscle*, qui porte le tag *trans am* (`TAXO§`), et par leur nom les
+TA2 de VRC, avec un lien vers leur boutique.
+
 ## 14. La discipline Formules de promotion
 
 Les monoplaces des échelons sous le Grand Prix. **Un règlement par format** :
@@ -960,7 +1080,7 @@ les championnats hors d'Europe.
 | Manches qualificatives et finale, pour un plateau trop nombreux | F4 | réglage Pit Box (§14.4) |
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
-| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§15) |
+| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§17) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -1022,11 +1142,121 @@ qui n'est pas la sienne, ou dans une finale qu'il n'a pas atteinte, il part en
 dernière position et sa course ne compte pas : son résultat n'est pas gardé,
 et les voitures derrière lui remontent d'une place.
 
-## 15. Hors v1
+## 15. La discipline Monoplaces américaines
+
+Les monoplaces du championnat américain : circuits routiers, circuits
+urbains et ovales sur un même calendrier, départ lancé. **Deux règlements**,
+saison actuelle :
+
+| Règlement | Ce qui le distingue |
+| --- | --- |
+| IndyCar — saison | une course par manche ; tous les partants marquent ; pole, tour mené et plus de tours menés ; l'épreuve « Indianapolis » au choix d'une manche |
+| Indianapolis 500 | la seule course de 805 km, sa qualification qui marque à chaque place jusqu'au 12e |
+
+**Tous les partants marquent** : 50-40-35-32-30-28-26-24-22-20, puis un de
+moins par place jusqu'à 5 au 25e, et chaque place suivante marque encore 5
+(§4.2). Personne ne repart sans rien : chaque place se défend jusqu'au bout.
+En plus : 1 point pour la pole, 1 à chaque pilote qui a mené un tour, 2 de
+plus à celui qui en a mené le plus.
+
+**Les voitures conseillées** : la famille *openwheel* (`TAXO§`), et par leur
+nom les monoplaces américaines de Race Sim Studio (version routière, et
+version ovale pour Indianapolis), avec un lien vers leur boutique.
+
+### 15.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Tous les partants marquent, le dernier palier répété | les deux | réglage Pit Box (§4.2) |
+| Pole, tour mené, plus de tours menés | saison (pole), les deux (tours menés) | réglage Pit Box (§4, §10.2) |
+| Points de qualification d'Indianapolis, 12 à 1 | les deux | réglage Pit Box : barème de qualification, de l'épreuve ou du règlement (§4.5, §15.2) |
+| Départ lancé | les deux | app Pit Box (§6.3) |
+| Deux gommes sèches en course | saison | app Pit Box, comme en Grand Prix (§6) |
+| Qualification d'Indianapolis sur la moyenne de quatre tours | Indianapolis | ignoré : une qualification ordinaire, et la fiche le dit |
+| Push-to-pass | saison | ignoré, et la fiche le dit |
+| Voiture de sécurité | les deux | ignoré (§17) |
+
+Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
+ailleurs (§6), les limites de piste en saison seulement : un ovale n'en a
+pas.
+
+### 15.2 Indianapolis
+
+**Les 500 miles comptent double au calendrier réel par leur qualification,
+pas par leur course** : la course marque le barème ordinaire, et la
+qualification donne 12 points au plus rapide, un de moins par place jusqu'au
+12e, sans point de pole ce jour-là. Dans la saison, c'est l'épreuve
+« Indianapolis » d'une manche (§4.5) ; seule, c'est le barème de
+qualification du règlement.
+
+## 16. La discipline Stock-car
+
+**Les courses américaines sur ovale**, pas le stock-car français où l'on se
+percute : des voitures à l'allure de berlines de série, des pelotons de 40,
+des courses longues, un départ lancé ; le contact s'y paie. **Les Legends,
+puis un règlement par période** du championnat américain de 1975 à 2026 : le
+barème et la phase finale changent d'une période à l'autre, pas d'une saison
+à l'autre. Les noms sont neutres (« Stock-car — 2017–2025 ») : aucune marque.
+
+| Règlement | Barème | En plus | Phase finale (§4.9) |
+| --- | --- | --- | --- |
+| Legends | 20-15-12-10-8-6-4-3-2-1 à chaque course (non sourcé) | débutants en fond de grille | — |
+| 1975–2003 | 175 au premier, puis -5, -4, -3 par place jusqu'à 34 au 43e, répété | tour mené 5, plus de tours menés 5 | — |
+| 2004–2006 | celui de 1975–2003 | victoire 5 | 10 qualifiés et ceux à moins de 400 points, sur 10 courses ; recalés à 5 000 plus 50, 45… 5 selon la place (2005 et 2006 supposés comme 2004) |
+| 2007–2010 | le même | victoire 10 | 12 qualifiés, recalés à 5 000 plus 10 par victoire |
+| 2011–2013 | la taille du plateau : 43 au premier sur un plateau plein, un de moins par place | victoire 3, tour mené 1, plus de tours menés 1 | 10 qualifiés et 2 jokers (11e à 20e), recalés à 2 000 plus 3 par victoire |
+| 2014–2016 | le même | les mêmes | 16 qualifiés, vainqueurs d'abord ; éliminations toutes les trois courses à 12, 8, 4 (recalés à 3 000, 4 000, 5 000), une victoire qualifie pour la partie suivante ; finale |
+| 2017–2025 | 40-35-34… jusqu'à 1 au 36e, répété | étapes à 30 % et 60 %, 10 à 1 (§4.8) | comme 2014–2016, recalage à 2 000 plus 5 par victoire, 1 par étape gagnée et 15-10-8…1 selon la place, repris à chaque partie sauf la finale |
+| 2026 | 55 au premier, puis 35-34… | étapes | 16 qualifiés aux points, sans élimination, recalés à 2 000 plus 100-75-65-60-55…5 selon la place (source de presse, à confirmer) |
+
+**Une saison réelle compte 36 manches**, dont 26 de saison régulière ; un
+calendrier plus court garde la même part (§4.9). Les longueurs de course
+conseillées sont une référence (640 km), pas celles de chaque épreuve.
+
+**Les voitures conseillées** : la famille *stockcar* (`TAXO§`), et par leur
+nom la voiture de stock-car de Race Sim Studio pour les périodes de 2011 à 2025,
+et la Legends Car pour les Legends. Une période sans voiture dans la
+bibliothèque reste un règlement normal.
+
+### 16.1 Les Legends
+
+Des petites voitures aux formes des coupés américains des années 1930 et
+1940, à moteur de moto, sur ovale court. **Chaque manifestation : deux
+manches puis une finale**, toutes trois des courses qui marquent le même
+barème. La première manche part sur une **grille tirée au sort**, la seconde
+sur **la grille de la première, inversée**, et la finale dans **l'ordre
+inverse des points marqués dans les manches** — le mieux placé part
+derrière, pour que les plus rapides aient à remonter ; à égalité, l'ordre
+du classement est lui aussi inversé.
+
+**Les débutants partent en fond de grille**, quelle que soit la règle de
+grille, dans l'ordre que celle-ci leur donne. La vraie règle ne les y tient
+que leurs six premières courses ; Pit Box les y tient tant qu'ils sont
+débutants, et le joueur change la catégorie quand il le veut. Le barème et le
+niveau des IA débutantes ne sont pas sourcés : valeurs les plus probables,
+et la fiche le dit.
+
+### 16.2 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Tous les partants marquent : barème long répété, ou taille du plateau | périodes | réglage Pit Box (§4.2) |
+| Bonus de victoire | 2004–2016 | réglage Pit Box (§4.2) |
+| Tour mené, plus de tours menés | 1975–2016 | réglage Pit Box (§4.2, §10.2) |
+| Étapes et leur neutralisation | 2017–2026 | réglage Pit Box (§4.8) et app Pit Box (§6.3) |
+| Phase finale : qualification, recalage, éliminations, finale | 2004–2026 | réglage Pit Box (§4.9) |
+| Grille tirée au sort, grille d'une manche inversée, inverse des points | Legends | réglage Pit Box (`CHAMP§8.1`, §16.1) |
+| Débutants en fond de grille | Legends | réglage Pit Box (§16.1) |
+| Départ lancé | tous | app Pit Box (§6.3) |
+| Voiture de sécurité après un incident | périodes | ignoré (§17) |
+
+Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
+ailleurs (§6) ; les limites de piste ne le sont pas, un ovale n'en a pas.
+
+## 17. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
-éliminatoire ; pneus de départ des qualifiés ;
-départ lancé ; changement réel de pilote humain en course (plusieurs
+éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.

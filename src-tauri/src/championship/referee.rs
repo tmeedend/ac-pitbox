@@ -78,9 +78,11 @@ pub fn needed(judged: &Judged) -> bool {
 }
 
 /// Whether a season needs the app: something judged, in the season or one
-/// of its events (DISC§4.5), or crews to relay and qualify (DISC§6.2).
+/// of its events (DISC§4.5), stages to neutralise (DISC§4.8), or crews to
+/// relay and qualify (DISC§6.2).
 pub fn app_needed(ruleset: &Ruleset, champ: &Championship) -> bool {
     needed(&ruleset.judged)
+        || !ruleset.stages.is_empty()
         || ruleset.events.iter().any(|e| needed(&ruleset.judged_for(Some(&e.id))))
         || champ.entries.iter().any(|e| !e.crew.is_empty())
 }
@@ -189,6 +191,10 @@ fn sanctions_of(
             .map(|e| CarFuel::of(ruleset, (*e)?.car_class.as_deref(), scale, played))
             .collect();
         sanctions.fuel = fuel.iter().any(Option::is_some).then_some(fuel);
+    }
+    // DISC§4.8: the app neutralises the race at the end of each stage.
+    if detail.sessions.iter().any(|(k, _)| *k == SessionKind::Race) {
+        sanctions.stages = ruleset.stages.iter().map(|s| s.at_share).collect();
     }
     sanctions.crews = crews_of(&by_car);
     let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
@@ -732,6 +738,7 @@ mod tests {
             race_km: None,
             points: Vec::new(),
             intermediate: Vec::new(),
+            qualifying_scale: Vec::new(),
             mandatory_stop: Some(true),
             params: Default::default(),
         });

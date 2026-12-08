@@ -96,6 +96,9 @@ pub struct CrewSize {
 pub struct Judged {
     pub track_limits: bool,
     pub jump_start: bool,
+    /// A rolling start rather than AC's standing one (DISC§6.3): a formation
+    /// lap the app paces, the green on the line.
+    pub rolling_start: bool,
     pub refuelling_banned: bool,
     pub tyre_change_banned: bool,
     pub two_dry_compounds: bool,
@@ -205,6 +208,17 @@ pub struct Ruleset {
     /// has no effect.
     #[serde(default)]
     pub points: Vec<f64>,
+    /// How far the scales reach (DISC§4.2): as written, or every starter
+    /// scoring, its place included when it retired.
+    #[serde(default)]
+    pub reach: ScaleReach,
+    /// To the winner of a race, on top of the scale (DISC§4.2, stock car).
+    #[serde(default)]
+    pub win_points: u32,
+    /// The stages of a race (DISC§4.8): at each share of its racing laps the
+    /// order scores, and the app neutralises the race.
+    #[serde(default)]
+    pub stages: Vec<Intermediate>,
     /// The scale of a sprint race; empty uses `points`.
     #[serde(default)]
     pub sprint_points: Vec<f64>,
@@ -257,6 +271,10 @@ pub struct Ruleset {
     pub dropped_results: u32,
     #[serde(default)]
     pub retained: Retained,
+    /// The retained results of one class table, by its class or category id
+    /// (DISC§4.1, Trans-Am Pro/Am: its 9 best); the others as `retained`.
+    #[serde(default)]
+    pub retained_by_table: std::collections::BTreeMap<String, Retained>,
     /// The points of the calendar's last round are multiplied by this (Grand
     /// Prix 2014: 2).
     #[serde(default = "one")]
@@ -289,6 +307,10 @@ pub struct Ruleset {
     /// The driver categories, each with its band of AI level.
     #[serde(default)]
     pub categories: Vec<crate::classes::DriverCategory>,
+    /// The cars of this driver category start every race from the back, in
+    /// their order (DISC§16.1: the rookies of Legends).
+    #[serde(default)]
+    pub back_of_grid: Option<String>,
     /// Whether a multiclass season also has an overall table (DISC§4.4).
     #[serde(default = "overall_by_default")]
     pub overall_classification: bool,
@@ -333,6 +355,25 @@ pub struct Ruleset {
     /// Where the season's facts come from, shown on the sheet (DISC§2).
     #[serde(default)]
     pub sources: Vec<String>,
+    /// The title decided by a final phase (DISC§4.9).
+    #[serde(default)]
+    pub playoffs: Option<crate::playoffs::Playoffs>,
+}
+
+/// How far a scale reaches (DISC§4.2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleReach {
+    /// As written: a place past the scale scores nothing, a car that retired
+    /// only its participation.
+    #[default]
+    Listed,
+    /// Every starter scores: a place past the scale takes its last value, and
+    /// a car that retired its place (IndyCar: 5 from the 25th).
+    RepeatLast,
+    /// Every starter scores one point more than the cars it beat: the field's
+    /// size to the winner (stock car 2011–2016: 43 to 1). The scale is unused.
+    FieldSize,
 }
 
 /// What one race of a round gives on top of its scale (DISC§14.2): to the
@@ -364,6 +405,9 @@ impl Default for Ruleset {
             id: String::new(),
             name: String::new(),
             points: Vec::new(),
+            reach: ScaleReach::Listed,
+            win_points: 0,
+            stages: Vec::new(),
             sprint_points: Vec::new(),
             points_by_race: Vec::new(),
             qualifying_points: 0,
@@ -379,6 +423,7 @@ impl Default for Ruleset {
             race_bonuses: Vec::new(),
             dropped_results: 0,
             retained: Retained::All,
+            retained_by_table: Default::default(),
             last_round_factor: 1,
             team: TeamScoring::default(),
             success_ballast: None,
@@ -389,6 +434,7 @@ impl Default for Ruleset {
             suggested_cars: Vec::new(),
             car_classes: Vec::new(),
             categories: Vec::new(),
+            back_of_grid: None,
             overall_classification: true,
             class_tables: None,
             fuel: Vec::new(),
@@ -402,6 +448,7 @@ impl Default for Ruleset {
             judged: Judged::default(),
             unjudged: Vec::new(),
             sources: Vec::new(),
+            playoffs: None,
         }
     }
 }
@@ -446,6 +493,10 @@ pub struct EventScale {
     pub points: Vec<f64>,
     #[serde(default)]
     pub intermediate: Vec<Intermediate>,
+    /// Points at every place of its qualifying, in place of the season's pole
+    /// and qualifying points (DISC§15.2: Indianapolis, 12 to the first).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub qualifying_scale: Vec<f64>,
     /// Whether the event has a mandatory stop; `None`: as the season.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mandatory_stop: Option<bool>,
@@ -506,7 +557,8 @@ impl Ruleset {
     }
 
     /// The points of a race finish: the race `race` (0-based) of a round of
-    /// `races` races. A position the scale does not reach scores nothing;
+    /// `races` races, in a field of `field` cars. A position the scale does
+    /// not reach scores nothing, unless the ruleset's reach says otherwise;
     /// participation comes on top.
     pub fn finish_points(
         &self,
@@ -515,6 +567,7 @@ impl Ruleset {
         race: usize,
         races: usize,
         position: u32,
+        field: u32,
     ) -> f64 {
         let own = (races > 1)
             .then(|| self.points_by_race.get(race))
@@ -526,17 +579,22 @@ impl Ruleset {
         } else {
             event.or(own).unwrap_or(&self.points)
         };
-        let placed = position
-            .checked_sub(1)
-            .and_then(|i| scale.get(i as usize))
-            .copied()
-            .unwrap_or(0.0);
+        let listed = position.checked_sub(1).and_then(|i| scale.get(i as usize)).copied();
+        let placed = match self.reach {
+            _ if position == 0 => 0.0,
+            ScaleReach::Listed => listed.unwrap_or(0.0),
+            ScaleReach::RepeatLast => listed.or_else(|| scale.last().copied()).unwrap_or(0.0),
+            ScaleReach::FieldSize => f64::from((field + 1).saturating_sub(position)),
+        };
         placed + f64::from(self.participation_points)
     }
 
     /// The positions that score, for display: the scale up to its last
     /// non-zero value (CHAMP§9.2 — the screen stops there).
     pub fn scoring_positions(&self) -> usize {
+        if self.reach != ScaleReach::Listed {
+            return usize::MAX;
+        }
         self.points.iter().rposition(|p| *p > 0.0).map_or(0, |i| i + 1)
     }
 
@@ -615,14 +673,18 @@ mod tests {
     #[test]
     fn a_short_scale_gives_nothing_after_it() {
         let r = scale(&[9.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
-        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 1), 9.0);
-        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 6), 1.0);
+        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 1, 20), 9.0);
+        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 6, 20), 1.0);
         assert_eq!(
-            r.finish_points(SessionKind::Race, None, 0, 1, 7),
+            r.finish_points(SessionKind::Race, None, 0, 1, 7, 20),
             0.0,
             "beyond the scale"
         );
-        assert_eq!(r.finish_points(SessionKind::Race, None, 0, 1, 0), 0.0, "no position 0");
+        assert_eq!(
+            r.finish_points(SessionKind::Race, None, 0, 1, 0, 20),
+            0.0,
+            "no position 0"
+        );
         let padded = scale(&[9.0, 6.0, 0.0, 0.0, 0.0]);
         assert_eq!(padded.points.len(), 5, "trailing zeros are kept");
         assert_eq!(
@@ -639,7 +701,7 @@ mod tests {
         let old: Ruleset = serde_json::from_str(r#"{"id":"x","name":"x","points":[10,8,6]}"#).expect("old body");
         assert_eq!(old.points, [10.0, 8.0, 6.0]);
         assert_eq!(
-            scale(&[16.5, 12.0]).finish_points(SessionKind::Race, None, 0, 1, 1),
+            scale(&[16.5, 12.0]).finish_points(SessionKind::Race, None, 0, 1, 1, 20),
             16.5
         );
     }
@@ -648,11 +710,11 @@ mod tests {
     #[test]
     fn a_sprint_uses_its_own_scale() {
         let gp = builtin_by_id("builtin-gp-2025").expect("built in");
-        assert_eq!(gp.finish_points(SessionKind::SprintRace, None, 0, 1, 1), 8.0);
-        assert_eq!(gp.finish_points(SessionKind::Race, None, 0, 1, 1), 25.0);
+        assert_eq!(gp.finish_points(SessionKind::SprintRace, None, 0, 1, 1, 20), 8.0);
+        assert_eq!(gp.finish_points(SessionKind::Race, None, 0, 1, 1, 20), 25.0);
         let old = builtin_by_id("builtin-gp-1988").unwrap();
         assert_eq!(
-            old.finish_points(SessionKind::SprintRace, None, 0, 1, 1),
+            old.finish_points(SessionKind::SprintRace, None, 0, 1, 1, 20),
             9.0,
             "no sprint scale: the race's"
         );
@@ -755,5 +817,28 @@ mod tests {
         .unwrap();
         assert!(r.judged.track_limits);
         assert_eq!(r.judged.params, JudgedParams::default(), "nothing set");
+    }
+
+    /// DISC§4.2, DISC§4.8, DISC§4.9, DISC§6.3: a user's ruleset saved before
+    /// the American disciplines reads as before: its scale as written, a
+    /// standing start, no stage, no final phase.
+    #[test]
+    fn a_ruleset_saved_before_the_american_disciplines_reads_as_before() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6],
+            "judged": { "jump_start": true },
+            "events": [{ "id": "6h", "race_minutes": 360 }]
+        }))
+        .unwrap();
+        assert_eq!(r.reach, ScaleReach::Listed);
+        assert_eq!(
+            r.finish_points(SessionKind::Race, None, 0, 1, 3, 20),
+            0.0,
+            "past the scale: nothing"
+        );
+        assert!(!r.judged.rolling_start, "a standing start");
+        assert!(r.stages.is_empty() && r.playoffs.is_none() && r.win_points == 0);
+        assert!(r.retained_by_table.is_empty() && r.back_of_grid.is_none());
+        assert!(r.events[0].qualifying_scale.is_empty());
     }
 }

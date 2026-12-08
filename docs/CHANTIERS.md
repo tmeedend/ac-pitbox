@@ -54,7 +54,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
-| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour attend l'app) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
+| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour attend l'app) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -302,8 +302,7 @@ et le détail plus bas) dès qu'elle est faite.
       - plus tard dans la discipline : le championnat allemand STW et le
         Supertourisme français, à sourcer ; le championnat britannique
         actuel et le TCR. Repérées pour d'autres disciplines : les prototypes
-        VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance, les
-        Trans-Am TA2 (`vrc_arc_ta2_*`) pour une discipline à part.
+        VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance.
       Formules de promotion (2026-12-08) : quatre échelons actuels et six
       périodes historiques dans `data/formula.json` (DISC§14), sur la
       branche `claude/formules-promotion-integration-4a1d6d`. Faits : les N
@@ -338,6 +337,53 @@ et le détail plus bas) dès qu'elle est faite.
       la courir, si AC le permet ; plus tard, la Formule 3000 (1985–2004), les
       Formule 3 d'avant 2016, le championnat féminin et les championnats hors
       d'Europe (dont la Super Formula, `rss_formula_rss_supreme_25`).
+      Monoplaces américaines, Stock-car et Trans-Am TA2 (2026-12-08) :
+      `data/american-openwheel.json` (IndyCar, Indianapolis 500, DISC§15),
+      `data/stock-car.json` (Legends et sept périodes de 1975 à 2026,
+      DISC§16), le TA2 dans `data/touring.json` (DISC§13.4), sur la branche
+      `claude/american-disciplines-integration-92d6f1`. Faits : barème au
+      dernier palier répété ou à la taille du plateau, bonus de victoire,
+      points de qualification d'une épreuve, résultats retenus par
+      classement, étapes et leur neutralisation, phase finale (qualification,
+      recalage, éliminations, finale ; `playoffs.rs`), grille tirée au sort,
+      grille d'une séance inversée, inverse des points de la manche,
+      débutants en fond de grille ; le **type de départ** sur chaque
+      règlement, et le départ lancé écrit dans l'app Pit Box (tour de
+      formation, IA en deux files à 90 km/h, feu vert sur la ligne). Choix
+      et doutes :
+      - **non sourcé** : le barème des Legends et le niveau de leurs IA
+        débutantes ; le point du tour mené du TA2, ses 12 manches et le bas de
+        son barème ; le recalage de 2005 et 2006, supposé celui de 2004 ;
+      - **2026** : les bonus de place viennent d'un article de presse
+        (2 100, 2 075, 2 065, 2 060…), pas de l'écart de 25 points du
+        brouillon ; le 2 065 est peut-être une coquille de la source ;
+      - **les étapes** sont à 30 % et 60 % de la course (la vraie série les
+        fixe circuit par circuit) ; la neutralisation dure deux tours ;
+      - **la deuxième manche des Legends** part sur la grille de la
+        première, inversée (« grille inverse » du brouillon) ; la finale, à
+        égalité de points, inverse aussi l'ordre du classement ;
+      - **les débutants** restent en fond de grille tant qu'ils sont
+        débutants (la vraie règle : six courses) ;
+      - **les longueurs conseillées** : 640 km en stock-car, 322 km en
+        IndyCar ; deux gommes sèches imposées en IndyCar ;
+      - **les voitures** : la Hyperion 2020 de RSS pour 2011–2025, la
+        Formula Americas 2020 (et sa version ovale) pour l'IndyCar, la
+        Legends Car 2026, trois TA2 de VRC ; aucune pour 1975–2010 ni 2026.
+      **Restent** :
+      - **l'essai en jeu du départ lancé et des neutralisations** : des IA
+        tenues en file à vitesse égale (`physics.setAITopSpeed`,
+        `setAISplineOffset`), puis relâchées ensemble ; le faux départ au
+        feu vert ; le banc Lua (`npm run test:lua`) n'a pas tourné sur la
+        machine de dev, faute de LuaJIT — la CI le fait tourner ;
+      - **l'éditeur** ne sait pas encore régler une phase finale, des étapes,
+        le barème au-delà de ses places, les résultats retenus par
+        classement ni la catégorie en fond de grille : un règlement copié les
+        garde, sans pouvoir les changer ;
+      - **le connecteur IA** connaît les deux disciplines et les deux grilles
+        nouvelles, pas encore ces réglages dans un brouillon de règlement ;
+      - **une manche de l'éliminatoire** qui change de nombre de courses
+        avec le calendrier : la part transposée est arrondie, à vérifier sur
+        de vrais calendriers courts.
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :

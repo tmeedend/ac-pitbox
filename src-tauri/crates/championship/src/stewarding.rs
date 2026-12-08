@@ -17,6 +17,9 @@ use crate::ruleset::{EventScale, Judged, Ruleset};
 
 /// What a drive-through not served costs, added to the race time.
 pub const DRIVE_THROUGH_SECONDS: u32 = 20;
+/// The laps the app paces before the green of a rolling start (DISC§6.3):
+/// the game counts them, so a launch adds them to the race, and nobody leads them.
+pub const FORMATION_LAPS: u32 = 1;
 /// Fuel added at a stop below this is the gauge's noise, not refuelling.
 const REFUEL_LITRES: f64 = 0.5;
 
@@ -172,6 +175,12 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub jump_start: Option<JumpStart>,
+    /// A formation lap the app paces before the green (DISC§6.3).
+    pub rolling_start: bool,
+    /// Where each stage of a race ends, as a share of its racing laps
+    /// (DISC§4.8): the app neutralises the race there.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stages: Vec<f64>,
     /// Over the session's pit-lane limit: a drive-through.
     pub pit_lane_speed: bool,
     pub refuelling_banned: bool,
@@ -324,6 +333,8 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             } else {
                 JumpStart::Graduated
             }),
+        rolling_start: judged.rolling_start,
+        stages: Vec::new(),
         pit_lane_speed: judged.pit_lane_speed,
         refuelling_banned: judged.refuelling_banned,
         tyre_change_banned: judged.tyre_change_banned,
@@ -859,6 +870,7 @@ mod tests {
             &Judged {
                 track_limits: true,
                 jump_start: true,
+                rolling_start: false,
                 refuelling_banned: true,
                 tyre_change_banned: true,
                 two_dry_compounds: true,

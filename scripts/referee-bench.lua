@@ -384,5 +384,74 @@ case('a game without tyre kilometres gives the stop the benefit of the doubt', f
   check(not w.said('at the finish'), 'the stop counts')
 end)
 
+-- DISC§6.3: a rolling start holds the AI at one pace in two files, then
+-- releases them on the line; the player past the car they follow is judged.
+local function rolling(cars)
+  local w = game({ sanctions = { rolling_start = true, jump_start = 'seconds' } }, { sessions = race, cars = cars })
+  -- Grid order on the formation lap: the pole first, 20 m between rows.
+  for i = 0, #cars - 1 do w.cars[i].splinePosition = 0.5 - i * 0.004 end
+  return w
+end
+
+case('a rolling start paces the AI in two files and releases them on the line', function()
+  local w = rolling({ {}, {}, {}, {} })
+  w.start()
+  check(#w.events('formation', 0) == 1, 'the formation lap noted')
+  check(w.said('Formation lap'), 'the player told')
+  same(w.calledWith('setAISplineOffset', 1), { 0.5 }, 'the second car on the right file')
+  same(w.calledWith('setAISplineOffset', 2), { -0.5 }, 'the third behind the pole, on the left')
+  w.frame()
+  local outside = w.calledWith('setAITopSpeed', 1)
+  check(outside[#outside] == 90, 'the outside pole at the pace: nobody ahead in its file')
+  local third = w.calledWith('setAITopSpeed', 2)
+  check(third[#third] > 90, 'the third, 40 m behind the pole it follows, faster to close the gap')
+  w.frame(function() w.cars[0].lapCount = 1 end)
+  check(#w.events('green', 0) == 1, 'green when the leader crosses the line')
+  local released = w.calledWith('setAITopSpeed', 3)
+  check(released[#released] == 1000, 'the AI released')
+  check(#w.events('jump_start', 0) == 0, 'nobody jumped')
+  check(#w.events('jump_start', 1) == 0 and #w.events('jump_start', 3) == 0, 'the AI did not jump')
+end)
+
+case('the player past the car they follow before the green jumped the start', function()
+  local w = rolling({ {}, {}, {} })
+  -- The player starts third, behind the pole (car 1) in the left file.
+  w.cars[0].racePosition, w.cars[1].racePosition, w.cars[2].racePosition = 3, 1, 2
+  -- Just short of the line, which is at 0 on the spline.
+  w.cars[0].splinePosition, w.cars[1].splinePosition, w.cars[2].splinePosition = 0.995, 0.999, 0.997
+  w.start()
+  w.frame(function()
+    w.cars[1].lapCount, w.cars[1].splinePosition = 1, 0.0005
+    w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.001
+  end)
+  local jump = w.events('jump_start', 0)[1]
+  check(jump and jump.distance_m > 2, 'past the pole by 2.5 m as it took the green')
+  check(w.said('Jump start'), 'the player told')
+end)
+
+case('a stage ends under caution, in one file, then restarts', function()
+  local w = game({ sanctions = { stages = { 0.3 } } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  check(#w.events('formation', 0) == 0, 'a standing start: no formation lap')
+  w.frame(function() w.cars[0].lapCount = 2 end)
+  check(#w.events('caution', 0) == 0, 'lap 2 of 10: before the stage')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  check(#w.events('caution', 0) == 1, '30 % of 10 laps: caution on lap 3')
+  same(w.calledWith('setAISplineOffset', 1), { 0 }, 'one file')
+  w.frame(function() w.cars[0].lapCount = 5 end)
+  check(#w.events('green', 0) == 1, 'green two laps later')
+end)
+
+case('a rolling start counts its formation lap before the stages', function()
+  local w = game({ sanctions = { rolling_start = true, stages = { 0.3 } } },
+    { sessions = { { type = SessionType.Race, laps = 11 } }, cars = { {} } })
+  w.start()
+  w.frame(function() w.cars[0].lapCount = 1 end)
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  check(#w.events('caution', 0) == 0, 'lap 3 is only the second racing lap')
+  w.frame(function() w.cars[0].lapCount = 4 end)
+  check(#w.events('caution', 0) == 1, 'formation + 30 % of 10: lap 4')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

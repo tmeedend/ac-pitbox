@@ -101,8 +101,8 @@
         { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
-      "unjudged": ["knockout_qualifying", "rolling_start"],
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "unjudged": ["knockout_qualifying"],
       "not_found": [
         "Crew size per class: 2 to 3, Pit Box's choice.",
         "Driving times (Bronze minimum in LMGT3, per-driver maximum at the 24 h): `driving_times` stays off.",
@@ -126,12 +126,13 @@
       "judged": {
         "track_limits": true,
         "jump_start": true,
+        "rolling_start": true,
         "pit_lane_speed": true,
         "mandatory_stop": false,
         "driving_times": true,
         "params": { "min_driver_minutes": 40 }
       },
-      "unjudged": ["one_qualifying_per_class", "rolling_start"],
+      "unjudged": ["one_qualifying_per_class"],
       "not_found": [
         "Maximum driving time per driver and a Bronze minimum.",
         "Tyre blankets."
@@ -160,8 +161,8 @@
         { "id": "24h", "race_minutes": 1440 }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 160, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": false },
-      "unjudged": ["endurance_cup", "rolling_start"],
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "unjudged": ["endurance_cup"],
       "not_found": [
         "Who qualifies the car in LMP2 and GTD: no driver imposed.",
         "Minimum drive times per driver category: `driving_times` stays off.",

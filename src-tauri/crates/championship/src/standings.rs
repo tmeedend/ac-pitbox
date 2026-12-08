@@ -10,7 +10,7 @@ use crate::classes::{tables, ClassKey};
 use crate::classify::{classify, Classified};
 use crate::format::{Determines, SessionKind};
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round};
-use crate::ruleset::{EventScale, RetainedRounds, Ruleset};
+use crate::ruleset::{EventScale, RetainedRounds, Ruleset, ScaleReach};
 
 /// One session of the season, classified and scored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,6 +20,9 @@ pub struct ScoredSession {
     pub session: usize,
     pub kind: SessionKind,
     pub cars: Vec<Classified>,
+    /// The first of each stage of the race, in their order (DISC§4.8).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stage_winners: Vec<String>,
 }
 
 fn session_key(l: &ResultLine) -> (String, usize) {
@@ -110,15 +113,24 @@ fn score_all(
             let event = ruleset.event(round.event.as_deref());
             let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();
             let race = round.sessions.iter().take(session).filter(|s| s.kind.is_race()).count();
+            if ruleset.judged.rolling_start && kind.is_race() {
+                discount_formation_lap(&mut cars, &lines);
+            }
             score_session(&mut cars, kind, ruleset, event, race, races);
             if let Some(e) = event.filter(|_| kind.determines() == Determines::Points) {
                 award_intermediate(&mut cars, &lines, e);
             }
+            let stage_winners = if kind == SessionKind::Race {
+                award_stages(&mut cars, &lines, ruleset)
+            } else {
+                Vec::new()
+            };
             ScoredSession {
                 round_id,
                 session,
                 kind,
                 cars,
+                stage_winners,
             }
         })
         .collect();
@@ -158,13 +170,15 @@ fn score_session(
     race: usize,
     races: usize,
 ) {
-    // DISC§12.2: a full scale scores every place of the qualifying.
-    if kind.is_qualifying() && !ruleset.qualifying_scale.is_empty() && !ruleset.qualifying_by_driver {
+    // DISC§12.2: a full scale scores every place of the qualifying; an
+    // event's own replaces the season's (DISC§15.2).
+    let quali_scale = event
+        .map(|e| &e.qualifying_scale)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&ruleset.qualifying_scale);
+    if kind.is_qualifying() && !quali_scale.is_empty() && !ruleset.qualifying_by_driver {
         for c in cars.iter_mut().filter(|c| !c.disqualified) {
-            let place = c
-                .position
-                .checked_sub(1)
-                .and_then(|i| ruleset.qualifying_scale.get(i as usize));
+            let place = c.position.checked_sub(1).and_then(|i| quali_scale.get(i as usize));
             c.points += place.copied().unwrap_or(0.0);
         }
     }
@@ -177,12 +191,18 @@ fn score_session(
     if kind.determines() != Determines::Points {
         return;
     }
+    // DISC§4.2: when every starter scores, a car that retired scores its place.
+    let field = cars.len() as u32;
+    let all_score = ruleset.reach != ScaleReach::Listed;
     for c in cars.iter_mut().filter(|c| !c.disqualified) {
-        c.points = if c.dnf {
+        c.points = if c.dnf && !all_score {
             f64::from(ruleset.participation_points)
         } else {
-            ruleset.finish_points(kind, event, race, races, c.position)
+            ruleset.finish_points(kind, event, race, races, c.position, field)
         };
+        if kind == SessionKind::Race && c.position == 1 && !c.dnf {
+            c.points += f64::from(ruleset.win_points);
+        }
     }
     // The first of the most laps led: at equal laps, the better placed
     // (`cars` is in finishing order).
@@ -271,6 +291,52 @@ fn order_at(cars: &[Classified], lines: &[&ResultLine], moment: u64) -> Vec<Stri
     order.into_iter().map(|(id, ..)| id.to_string()).collect()
 }
 
+/// The lap a stage ends on, counted as the game counts (DISC§4.8): the
+/// formation lap of a rolling start first, then `share` of the racing laps,
+/// at least one. The app neutralises the race on the same lap.
+pub fn stage_lap(share: f64, laps: u32, rolling: bool) -> u32 {
+    let formation = if rolling { crate::stewarding::FORMATION_LAPS } else { 0 };
+    let racing = laps.saturating_sub(formation);
+    formation + ((f64::from(racing) * share).round() as u32).max(1)
+}
+
+/// The points of each stage of a race (DISC§4.8): the order as the leader
+/// completes the stage's lap, scored on the stage's scale. Returns the first
+/// of each stage run; a stage the race did not reach gives nothing.
+fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Ruleset) -> Vec<String> {
+    let Some(leader) = lines.iter().min_by_key(|l| l.position) else {
+        return Vec::new();
+    };
+    let laps = leader.lap_ends_ms.len() as u32;
+    let mut winners = Vec::new();
+    for stage in &ruleset.stages {
+        let lap = stage_lap(stage.at_share, laps, ruleset.judged.rolling_start);
+        if lap >= laps {
+            continue;
+        }
+        let order = order_at(cars, lines, leader.lap_ends_ms[lap as usize - 1]);
+        for (entry, points) in order.iter().zip(&stage.points) {
+            if let Some(c) = cars.iter_mut().find(|c| c.entry_id == *entry) {
+                c.points += points;
+            }
+        }
+        winners.extend(order.into_iter().next());
+    }
+    winners
+}
+
+/// Nobody leads a formation lap (DISC§6.3): the first car across the line
+/// at its end loses the lap the game counted as led.
+fn discount_formation_lap(cars: &mut [Classified], lines: &[&ResultLine]) {
+    let first = lines
+        .iter()
+        .filter_map(|l| l.lap_ends_ms.first().map(|t| (*t, &l.entry_id)))
+        .min();
+    if let Some(c) = first.and_then(|(_, id)| cars.iter_mut().find(|c| &c.entry_id == id)) {
+        c.laps_led = c.laps_led.saturating_sub(1);
+    }
+}
+
 /// What a round awards across its sessions: the pole, carried by its first
 /// points session — worth nothing in a round that awards none —, and the
 /// fastest lap of all its races (DISC§10.2).
@@ -307,7 +373,12 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &
     // qualifying before it.
     if !ruleset.race_bonuses.is_empty() {
         award_race_poles(sessions, round, ruleset);
-    } else if ruleset.pole_points > 0 {
+    } else if ruleset.pole_points > 0
+        // DISC§15.2: an event that scores its whole qualifying has no pole point.
+        && ruleset
+            .event(round.event.as_deref())
+            .is_none_or(|e| e.qualifying_scale.is_empty())
+    {
         let last_quali = sessions
             .iter()
             .rposition(|s| s.round_id == round_id && s.kind.is_qualifying());
@@ -392,6 +463,9 @@ pub struct DriverStanding {
     pub rounds: Vec<RoundScore>,
     /// The penalties of this driver, for the line under its name (CHAMP§10.2).
     pub penalties: Vec<Penalty>,
+    /// Where it stands in the final phase, once it has begun (DISC§4.9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playoff: Option<crate::playoffs::PlayoffMark>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -468,10 +542,15 @@ pub fn standings(
                 wins: finishes(&counted, &e.id, 1),
                 rounds,
                 penalties: penalties.iter().filter(|p| p.entry_id == e.id).cloned().collect(),
+                playoff: None,
             }
         })
         .collect();
     rank_drivers(champ, &counted, &mut drivers);
+    if let Some(p) = &ruleset.playoffs {
+        let deducted = |id: &str| f64::from(deducted(penalties, id));
+        crate::playoffs::apply(p, ruleset, champ, &counted, deducted, &mut drivers);
+    }
     let teams = team_standings(champ, &counted, penalties, ruleset);
     let rounds_run = champ
         .rounds
@@ -511,6 +590,8 @@ fn add_classes(
         car_classes: Vec::new(),
         categories: Vec::new(),
         class_tables: None,
+        // The final phase decides the overall title only.
+        playoffs: None,
         ..ruleset.clone()
     };
     let keys = match &ruleset.class_tables {
@@ -525,6 +606,15 @@ fn add_classes(
         None => tables(&ruleset.car_classes, &ruleset.categories, &champ.entries),
     };
     for key in keys {
+        // DISC§4.1: a table may retain its own results (Trans-Am Pro/Am).
+        let id = key.category.as_ref().or(key.car_class.as_ref());
+        let plain = Ruleset {
+            retained: id
+                .and_then(|id| ruleset.retained_by_table.get(id))
+                .copied()
+                .unwrap_or(ruleset.retained),
+            ..plain.clone()
+        };
         let sub = Championship {
             entries: champ.entries.iter().filter(|e| key.holds(e)).cloned().collect(),
             ..champ.clone()
@@ -1345,6 +1435,7 @@ pub(crate) mod tests {
                     points: vec![12.0, 9.0, 7.0],
                 }],
                 mandatory_stop: None,
+                qualifying_scale: Vec::new(),
                 params: Default::default(),
             }],
             ..Ruleset::default()
@@ -1580,5 +1671,171 @@ pub(crate) mod tests {
             75.0,
             "2 × 25, then 25: the round's own 1 beats the double last"
         );
+    }
+
+    fn scored(lines: &[ResultLine], r: &Ruleset) -> Standings {
+        let c = champ(
+            lines.iter().map(|l| entry(&l.entry_id, None)).collect(),
+            vec![round("r1")],
+        );
+        standings(&c, lines, &[], r, false)
+    }
+
+    /// DISC§4.2: when every starter scores, a place past the scale takes its
+    /// last value, and a car that retired scores the place it was classified.
+    #[test]
+    fn every_starter_scores_its_place_when_the_scale_says_so() {
+        let mut lines = race("r1", &["a", "b", "c", "d", "e"]);
+        lines[4].dnf = true;
+        let repeat = Ruleset {
+            points: vec![50.0, 40.0, 35.0],
+            reach: ScaleReach::RepeatLast,
+            ..Ruleset::default()
+        };
+        let s = scored(&lines, &repeat);
+        assert_eq!(points_of(&s, "d"), 35.0, "past the scale: its last value");
+        assert_eq!(points_of(&s, "e"), 35.0, "retired, it still scores its place");
+        let field = Ruleset {
+            reach: ScaleReach::FieldSize,
+            ..Ruleset::default()
+        };
+        let s = scored(&lines, &field);
+        assert_eq!(points_of(&s, "a"), 5.0, "five cars: five to the winner");
+        assert_eq!(points_of(&s, "e"), 1.0, "one to the last");
+        let listed = Ruleset {
+            points: vec![50.0, 40.0, 35.0, 30.0, 25.0],
+            ..Ruleset::default()
+        };
+        assert_eq!(
+            points_of(&scored(&lines, &listed), "e"),
+            0.0,
+            "as written, a retirement scores nothing"
+        );
+    }
+
+    /// DISC§4.2: the winner of a race scores its bonus; a sprint's does not.
+    #[test]
+    fn a_win_scores_its_bonus_in_a_race_only() {
+        let r = Ruleset {
+            points: vec![10.0, 5.0],
+            win_points: 3,
+            ..Ruleset::default()
+        };
+        let lines = race("r1", &["a", "b"]);
+        assert_eq!(points_of(&scored(&lines, &r), "a"), 13.0);
+        let sprint: Vec<ResultLine> = lines
+            .into_iter()
+            .map(|l| ResultLine {
+                kind: SessionKind::SprintRace,
+                ..l
+            })
+            .collect();
+        assert_eq!(points_of(&scored(&sprint, &r), "a"), 10.0, "no bonus in a sprint");
+    }
+
+    /// DISC§4.8: a stage scores the order as the leader completes its lap,
+    /// and its first is named for the final phase.
+    #[test]
+    fn a_stage_scores_the_order_on_its_lap() {
+        let mut lines = race("r1", &["a", "b", "c"]);
+        // Four laps: at the end of the second, b was ahead on its own times.
+        lines[0].lap_ends_ms = vec![100_000, 200_000, 300_000, 400_000];
+        lines[1].lap_ends_ms = vec![90_000, 180_000, 330_000, 480_000];
+        lines[2].lap_ends_ms = vec![150_000, 300_000, 450_000];
+        let r = Ruleset {
+            points: vec![1.0, 1.0, 1.0],
+            stages: vec![crate::ruleset::Intermediate {
+                at_share: 0.5,
+                points: vec![10.0, 9.0, 8.0],
+            }],
+            ..Ruleset::default()
+        };
+        let s = scored(&lines, &r);
+        assert_eq!(points_of(&s, "b"), 11.0, "first at the end of lap 2");
+        assert_eq!(points_of(&s, "a"), 10.0);
+        assert_eq!(points_of(&s, "c"), 9.0, "a lap down, third");
+        assert_eq!(s.sessions[0].stage_winners, ["b"], "the stage's first named");
+        assert_eq!(
+            stage_lap(0.5, 5, true),
+            3,
+            "a rolling start counts its formation lap first"
+        );
+    }
+
+    /// DISC§6.3: nobody leads a formation lap: the first across the line at
+    /// its end loses the lap the game counted.
+    #[test]
+    fn a_rolling_start_gives_nobody_the_formation_lap() {
+        let mut lines = race("r1", &["a", "b"]);
+        lines[0].lap_ends_ms = vec![100_000, 200_000];
+        lines[1].lap_ends_ms = vec![99_000, 201_000];
+        lines[0].laps_led = 1;
+        lines[1].laps_led = 1;
+        let mut r = Ruleset {
+            points: vec![0.0],
+            lap_led_points: 1,
+            ..Ruleset::default()
+        };
+        assert_eq!(
+            points_of(&scored(&lines, &r), "b"),
+            1.0,
+            "a standing start: the lap counts"
+        );
+        r.judged.rolling_start = true;
+        let s = scored(&lines, &r);
+        assert_eq!(points_of(&s, "b"), 0.0, "b led the formation lap only");
+        assert_eq!(points_of(&s, "a"), 1.0, "a led a racing lap");
+    }
+
+    /// DISC§15.2: an event that scores every place of its qualifying gives no
+    /// pole point on top; another round keeps it.
+    #[test]
+    fn an_event_scores_its_qualifying_in_place_of_the_pole() {
+        let mut indy = round("r1");
+        indy.event = Some("500".into());
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![indy, round("r2")]);
+        let mut lines = Vec::new();
+        for r in ["r1", "r2"] {
+            for (kind, session) in [(SessionKind::Qualifying, 1), (SessionKind::Race, 2)] {
+                lines.extend(
+                    race(r, &["a", "b"])
+                        .into_iter()
+                        .map(|l| ResultLine { kind, session, ..l }),
+                );
+            }
+        }
+        let r = Ruleset {
+            points: vec![0.0],
+            pole_points: 1,
+            events: vec![EventScale {
+                id: "500".into(),
+                qualifying_scale: vec![12.0, 11.0],
+                ..EventScale::default()
+            }],
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &lines, &[], &r, false);
+        assert_eq!(s.drivers[0].rounds[0].points, 12.0, "its qualifying, no pole point");
+        assert_eq!(s.drivers[0].rounds[1].points, 1.0, "another round: the pole");
+        assert_eq!(points_of(&s, "b"), 11.0);
+    }
+
+    /// DISC§4.1: a class table retains its own best results, the overall
+    /// table all of them.
+    #[test]
+    fn a_class_table_retains_its_own_results() {
+        let mut a = entry("a", None);
+        a.category = Some("pro_am".into());
+        let c = champ(vec![a, entry("b", None)], vec![round("r1"), round("r2")]);
+        let lines = [race("r1", &["a", "b"]), race("r2", &["b", "a"])].concat();
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "x", "name": "x", "points": [10, 5],
+            "categories": [{ "id": "pro_am", "ai_level": [80, 90] }],
+            "retained_by_table": { "pro_am": { "kind": "best", "n": 1, "of": 2 } }
+        }))
+        .expect("reads");
+        let s = standings(&c, &lines, &[], &r, true);
+        assert_eq!(points_of(&s, "a"), 15.0, "overall: every round");
+        assert_eq!(s.classes[0].drivers[0].points, 10.0, "Pro/Am: its best round alone");
     }
 }

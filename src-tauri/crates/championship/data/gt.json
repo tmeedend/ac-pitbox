@@ -53,6 +53,7 @@
       "judged": {
         "track_limits": true,
         "jump_start": true,
+        "rolling_start": true,
         "pit_lane_speed": true,
         "mandatory_stop": true,
         "params": {
@@ -71,7 +72,6 @@
         }
       },
       "unjudged": [
-        "rolling_start",
         "split_pit_window"
       ]
     },
@@ -133,6 +133,7 @@
       "judged": {
         "track_limits": true,
         "jump_start": true,
+        "rolling_start": true,
         "pit_lane_speed": true,
         "mandatory_stop": true,
         "driving_times": true,
@@ -147,7 +148,6 @@
         }
       },
       "unjudged": [
-        "rolling_start",
         "pro_am",
         "superpole"
       ]

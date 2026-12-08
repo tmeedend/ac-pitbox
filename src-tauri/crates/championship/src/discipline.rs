@@ -3,8 +3,9 @@
 //! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
 //! per championship format (DISC§11); endurance prototypes, one per current
 //! championship and one per Group C season (DISC§12); Touring, one per real
-//! season (DISC§13); Formula feeder series, one per tier and per historic
-//! period of regulations (DISC§14).
+//! season and the Trans-Am TA2 (DISC§13); Formula feeder series, one per tier
+//! and per historic period of regulations (DISC§14); American open-wheel
+//! (DISC§15); stock car, Legends and one per period (DISC§16).
 
 use std::sync::OnceLock;
 
@@ -24,6 +25,8 @@ pub const SUPER_TOURING: &str = "super_touring";
 pub const FORMULA: &str = "formula";
 /// What the variants of the German seasons start with: one per era (DISC§13).
 pub const GERMAN: &str = "german_";
+pub const AMERICAN_OPENWHEEL: &str = "american_openwheel";
+pub const STOCK_CAR: &str = "stock_car";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
@@ -31,6 +34,8 @@ const GT_DATA: &str = include_str!("../data/gt.json");
 const PROTOTYPES_DATA: &str = include_str!("../data/prototypes.json");
 const TOURING_DATA: &str = include_str!("../data/touring.json");
 const FORMULA_DATA: &str = include_str!("../data/formula.json");
+const AMERICAN_OPENWHEEL_DATA: &str = include_str!("../data/american-openwheel.json");
+const STOCK_CAR_DATA: &str = include_str!("../data/stock-car.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -390,10 +395,12 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
         judged: Judged {
             track_limits: true,
             jump_start: true,
+            // Group C started rolling, as endurance racing still does (DISC§6.3).
+            rolling_start: true,
             fuel_allocation: has_fuel,
             ..Judged::default()
         },
-        unjudged: vec!["other_classes".into(), "rolling_start".into()],
+        unjudged: vec!["other_classes".into()],
         ..base
     }
 }
@@ -435,6 +442,8 @@ struct TouringData {
     suggested_cars: Vec<DatedCar>,
     seasons: Vec<TouringSeason>,
     german: GermanData,
+    /// The Trans-Am TA2 (DISC§13.4), a ruleset as written.
+    ta2: Ruleset,
 }
 
 /// A car suggested to the German seasons it names.
@@ -641,9 +650,44 @@ fn formula_ruleset(f: FormulaFormat, data: &FormulaData) -> Ruleset {
     }
 }
 
+/// A discipline whose data are rulesets as written (DISC§15, DISC§16): each
+/// cites the sources of its own id and those under `all`.
+#[derive(Deserialize)]
+struct PlainData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    rulesets: Vec<Ruleset>,
+}
+
+fn plain_rulesets(data: &str, discipline: &str, prefix: &str) -> Vec<Ruleset> {
+    let data: PlainData = serde_json::from_str(data).expect("the discipline's data is valid");
+    let cited = |id: &str| -> Vec<String> {
+        [id, "all"]
+            .iter()
+            .flat_map(|k| data.sources.get(*k).cloned().unwrap_or_default())
+            .collect()
+    };
+    data.rulesets
+        .iter()
+        .map(|r| plain(r.clone(), discipline, prefix, cited(&r.id)))
+        .collect()
+}
+
+/// A ruleset of the data, built in: named on screen from its variant, its id.
+fn plain(r: Ruleset, discipline: &str, prefix: &str, sources: Vec<String>) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}{prefix}-{}", r.id),
+        variant: Some(r.id.clone()),
+        builtin: true,
+        discipline: Some(discipline.into()),
+        sources,
+        ..r
+    }
+}
+
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
 /// formats, then the GT ones, then the endurance prototypes, then Touring,
-/// then the Formula feeder series.
+/// then the Formula feeder series, the German seasons and the Trans-Am,
+/// then American open-wheel and stock car.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -678,6 +722,12 @@ pub fn rulesets() -> &'static [Ruleset] {
                     .iter()
                     .map(|s| german_ruleset(s, &touring.german)),
             )
+            .chain(std::iter::once({
+                let sources = touring.sources.get("ta2").cloned().unwrap_or_default();
+                plain(touring.ta2.clone(), TOURING, "touring", sources)
+            }))
+            .chain(plain_rulesets(AMERICAN_OPENWHEEL_DATA, AMERICAN_OPENWHEEL, "american"))
+            .chain(plain_rulesets(STOCK_CAR_DATA, STOCK_CAR, "stock-car"))
             .collect()
     })
 }
@@ -1009,13 +1059,13 @@ mod tests {
         assert_eq!((y(1984).points[0], y(1984).points.len()), (20.0, 18));
         assert_eq!(y(1984).points_by_race[1][0], 10.0, "half points in a round of two");
         assert_eq!(
-            y(1984).finish_points(crate::format::SessionKind::Race, None, 0, 1, 1),
+            y(1984).finish_points(crate::format::SessionKind::Race, None, 0, 1, 1, 20),
             20.0,
             "whole in a round of one"
         );
         assert_eq!(y(1988).retained, Retained::Best { n: 10, of: 12 });
         assert_eq!(
-            y(1989).finish_points(crate::format::SessionKind::SprintRace, None, 0, 1, 1),
+            y(1989).finish_points(crate::format::SessionKind::SprintRace, None, 0, 1, 1, 20),
             0.0,
             "the qualifying race scores nothing"
         );
@@ -1036,5 +1086,102 @@ mod tests {
         assert_eq!(names(y(1988)), ["BMW M3 E30 Group A"]);
         assert_eq!(names(y(1993)), ["Alfa Romeo 155 TI V6"]);
         assert!(names(y(1985)).is_empty(), "no shipped car: mods");
+    }
+
+    /// DISC§6.3: every ruleset says how its races start, as its series does:
+    /// rolling for endurance, prototypes, GT, the American series and two
+    /// cups; standing for Grand Prix, the feeder series, touring in Europe.
+    #[test]
+    fn every_ruleset_starts_as_its_series() {
+        let rolling = |r: &Ruleset| r.judged.rolling_start;
+        let of = |d: &'static str| rulesets().iter().filter(move |r| r.discipline.as_deref() == Some(d));
+        for d in [GT, PROTOTYPES, AMERICAN_OPENWHEEL, STOCK_CAR] {
+            assert!(of(d).all(rolling), "{d}: rolling");
+        }
+        for d in [GRAND_PRIX, FORMULA] {
+            assert!(!of(d).any(rolling), "{d}: standing");
+        }
+        assert!(
+            of(TOURING).all(|r| rolling(r) == (r.variant.as_deref() == Some("ta2"))),
+            "only the TA2 rolls"
+        );
+        let cup = |v: &str| rolling(&builtin_by_id(&format!("builtin-cup-{v}")).unwrap());
+        assert!(
+            cup("points_for_all") && cup("mandatory_stop"),
+            "the American cup and the Super Trofeo"
+        );
+        assert!(!cup("support_race") && !cup("double_sprint") && !cup("drawn_reverse_grid"));
+        assert!(
+            rulesets()
+                .iter()
+                .all(|r| !r.unjudged.iter().any(|u| u == "rolling_start")),
+            "no shipped ruleset starts standing in place of a rolling start any more"
+        );
+    }
+
+    /// DISC§15, DISC§16: the American series, sourced, named without a
+    /// trademark nor the draft's working title.
+    #[test]
+    fn the_american_series_are_shipped_without_a_trademark() {
+        let ours: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
+            .collect();
+        assert_eq!(ours.len(), 2 + 8, "IndyCar, Indianapolis; Legends and seven periods");
+        for r in ours
+            .iter()
+            .copied()
+            .chain(builtin_by_id("builtin-touring-ta2").as_ref())
+        {
+            assert!(!r.sources.is_empty(), "{}: sourced", r.id);
+            let name = r.name.to_lowercase();
+            assert!(
+                !name.contains("nascar") && !name.contains("américaines"),
+                "{}: {}",
+                r.id,
+                r.name
+            );
+        }
+    }
+
+    /// DISC§15: IndyCar scores every starter, 5 from the 25th; Indianapolis
+    /// scores the twelve first of its qualifying, with no pole point.
+    #[test]
+    fn indycar_scores_every_starter() {
+        use crate::format::SessionKind::Race;
+        let indy = builtin_by_id("builtin-american-indycar").unwrap();
+        assert_eq!(indy.finish_points(Race, None, 0, 1, 33, 33), 5.0, "the 33rd scores");
+        assert_eq!(indy.event(Some("indianapolis")).unwrap().qualifying_scale[0], 12.0);
+        let five = builtin_by_id("builtin-american-indianapolis").unwrap();
+        assert_eq!((five.pole_points, five.qualifying_scale.len()), (0, 12));
+        assert_eq!(five.recommended.unwrap().template(), crate::format::Template::Oval);
+    }
+
+    /// DISC§16: the scale of each period, and its final phase.
+    #[test]
+    fn each_stock_car_period_has_its_scale_and_its_final_phase() {
+        use crate::format::SessionKind::Race;
+        let p = |id: &str| builtin_by_id(&format!("builtin-stock-car-{id}")).unwrap();
+        let old = p("y1975_2003");
+        assert_eq!(
+            (old.points[0], old.points[42]),
+            (175.0, 34.0),
+            "175 to the winner, 34 to the 43rd"
+        );
+        assert!(old.playoffs.is_none(), "the whole season decides");
+        assert_eq!(p("y2004_2006").win_points, 5, "180 to the winner");
+        assert_eq!(p("y2011_2013").finish_points(Race, None, 0, 1, 1, 43), 43.0, "43 to 1");
+        let modern = p("y2017_2025");
+        assert_eq!(modern.stages.len(), 2);
+        let phase = modern.playoffs.unwrap();
+        assert_eq!((phase.qualified, phase.cuts.len(), phase.final_race), (16, 3, true));
+        assert_eq!(p("y2026").points[0], 55.0);
+        assert!(p("y2026").playoffs.unwrap().cuts.is_empty(), "2026: no elimination");
+        let legends = p("legends");
+        assert_eq!(legends.back_of_grid.as_deref(), Some("rookie"));
+        assert_eq!(
+            legends.recommended.unwrap().template(),
+            crate::format::Template::OvalHeatsAndFinal
+        );
     }
 }

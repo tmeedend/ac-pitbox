@@ -31,9 +31,10 @@ pub fn success_ballast(
     let scoring = ruleset.scoring_positions() as u32;
     let mut kg: BTreeMap<String, f64> = BTreeMap::new();
     // A race that pays nothing for a win takes no part: the qualifying race
-    // of a two-stage weekend (DISC§13.3). A scoring sprint counts.
+    // of a two-stage weekend (DISC§13.3). A scoring sprint counts. The field
+    // only matters to a scale that follows it (DISC§4.2): any full one will do.
     let counts = |kind: SessionKind| {
-        kind.is_race() && ruleset.finish_points(kind, None, 0, 1, 1) > f64::from(ruleset.participation_points)
+        kind.is_race() && ruleset.finish_points(kind, None, 0, 1, 1, 20) > f64::from(ruleset.participation_points)
     };
     for s in counted_sessions(champ, &results, penalties, ruleset)
         .iter()
