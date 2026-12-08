@@ -378,13 +378,12 @@ et le détail plus bas) dès qu'elle est faite.
       - **l'essai en jeu du départ lancé et des neutralisations** : des IA
         tenues en file à vitesse égale (`physics.setAITopSpeed`,
         `setAISplineOffset`), puis relâchées ensemble ; le faux départ au
-        feu vert ; le banc Lua (`npm run test:lua`) n'a pas tourné sur la
-        machine de dev, faute de LuaJIT — la CI le fait tourner. À vérifier
+        feu vert ; le banc Lua (`npm run test:lua`) ne prouve que les
+        décisions de l'app, pas ce que le jeu en fait. À vérifier
         d'abord : que `lapCount` du premier reste à 0 quand il franchit la
         ligne juste après le départ arrêté du jeu (sinon le feu vert tombe
         aussitôt) ; les temps de conduite (DISC§6.2) comptent encore le tour
-        de formation, les fenêtres d'arrêt non — et le banc n'a pas encore de
-        cas pour ces deux règles ;
+        de formation, les fenêtres d'arrêt non ;
       - **le départ lancé sans l'app arbitre** (pas de CSP, pas de dossier
         Documents) : la course garde son tour de plus et le classement retire
         quand même un tour mené au premier en tête, alors que le départ a été

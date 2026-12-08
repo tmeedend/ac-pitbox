@@ -483,5 +483,44 @@ case('a rolling start counts its formation lap before the stages', function()
   check(#w.events('caution', 0) == 1, 'formation + 30 % of 10: lap 4')
 end)
 
+-- DISC§6.3: the formation lap is not part of the race the stop windows read.
+case('a rolling start opens a window in time at the green', function()
+  local w = game({
+    sanctions = {
+      rolling_start = true,
+      mandatory_stop = {
+        from_ms = 60000, to_ms = 120000, min_ms = 0, count = 1,
+        sanctions = { outside = { type = 'seconds', seconds = 30 } },
+      },
+    },
+  }, { sessions = race, cars = { {} } })
+  w.start()
+  w.frame(function() w.sim.currentSessionTime, w.cars[0].lapCount = 50000, 1 end)
+  check(#w.events('green', 0) == 1, 'the green after a 50 s formation lap')
+  -- 100 s into the session, 50 s after the green: before the window.
+  w.sim.currentSessionTime = 100000
+  w.stop(0, 10, 10)
+  w.frame(function() w.sim.currentSessionTime = 180000 end)
+  w.frame()
+  check(w.said('Mandatory stop: %+30 s at the finish'), 'the stop 50 s after the green: outside the window')
+end)
+
+case('a rolling start leaves its formation lap out of the distance', function()
+  local w = game({
+    sanctions = {
+      rolling_start = true,
+      mandatory_stop = {
+        from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 70, min_tyres = 2,
+        sanctions = { outside = { type = 'seconds', seconds = 30 } },
+      },
+    },
+  }, { sessions = { { type = SessionType.Race, laps = 11 } }, cars = { {} } })
+  w.start()
+  w.frame(function() w.cars[0].lapCount = 1 end)
+  w.tyreStop(0, 5, 2)
+  local stop = w.events('stop', 0)[1]
+  check(stop and stop.distance_permille == 400, 'lap 5 of 11 with the formation lap: 4 of 10 racing laps')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)
