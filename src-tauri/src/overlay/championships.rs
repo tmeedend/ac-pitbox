@@ -573,12 +573,15 @@ pub struct StoredResult {
     /// Decimal, like every seed that reaches the frontend (METEO§5.5).
     pub launch_seed: Option<String>,
     pub recorded_at: String,
+    /// Drawn on the player's choice, not run (CHAMP§14.4ter).
+    #[serde(default)]
+    pub simulated: bool,
 }
 
 pub fn list_championship_results(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<StoredResult>> {
     let mut stmt = conn.prepare(
         "SELECT id, round_id, round_session, kind, entry_id, position, laps, best_lap_ms,
-                total_ms, dnf, session_id, launch_seed, recorded_at, laps_led, lap_ends
+                total_ms, dnf, session_id, launch_seed, recorded_at, laps_led, lap_ends, simulated
          FROM championship_result WHERE championship_id = ?1
          ORDER BY round_id, round_session, position",
     )?;
@@ -605,6 +608,7 @@ pub fn list_championship_results(conn: &Connection, championship: &str) -> rusql
             session_id: r.get(10)?,
             launch_seed: r.get(11)?,
             recorded_at: r.get(12)?,
+            simulated: r.get(15)?,
         })
     })?;
     rows.collect()
@@ -638,8 +642,8 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
     conn.execute(
         "INSERT OR REPLACE INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
              round_session, kind, entry_id, position, laps, best_lap_ms, total_ms, dnf, session_id, launch_seed,
-             recorded_at, laps_led, lap_ends)
-         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+             recorded_at, laps_led, lap_ends, simulated)
+         VALUES (?1, ?2, ?3, 0, ?4, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
         params![
             s.id,
             championship,
@@ -657,6 +661,7 @@ fn insert_result(conn: &Connection, championship: &str, s: &StoredResult) -> rus
             s.recorded_at,
             s.line.laps_led,
             (!s.line.lap_ends_ms.is_empty()).then(|| json(&s.line.lap_ends_ms)),
+            s.simulated,
         ],
     )?;
     Ok(())
@@ -1005,6 +1010,24 @@ mod tests {
         assert!(e.crew.is_empty(), "no teammate invented");
     }
 
+    /// CHAMP§14.4ter: a result written before simulation existed was run.
+    #[test]
+    fn an_older_result_reads_as_run() {
+        let base = crate::testutil::temp_dir("champ-simulated");
+        let conn = open(&base.join("overlay.sqlite")).unwrap();
+        save_championship(&conn, &season(), "t1").unwrap();
+        // A row as an earlier version wrote it: no `simulated` given.
+        conn.execute(
+            "INSERT INTO championship_result (id, championship_id, round_id, launch_rank, session_rank,
+               round_session, kind, entry_id, position, recorded_at)
+             VALUES ('res1', 'c1', 'r1', 0, 2, 2, 'race', 'e1', 1, 't')",
+            [],
+        )
+        .unwrap();
+        let got = list_championship_results(&conn, "c1").unwrap();
+        assert!(!got[0].simulated, "an older result is a race run");
+    }
+
     /// CHAMP§5.5: the real weather read for a round is kept with it, and a
     /// round saved before the column existed (NULL) reads without one.
     #[test]
@@ -1059,6 +1082,8 @@ mod tests {
             session_id: Some(4),
             launch_seed: Some("18446744073709551000".into()),
             recorded_at: "t".into(),
+            // Read back as written (CHAMP§14.4ter).
+            simulated: true,
         };
         replace_launch_results(&conn, "c1", "r1", &[0, 1, 2], &[line(2)]).unwrap();
         replace_launch_results(&conn, "c1", "r1", &[0, 1, 2], &[line(1)]).unwrap();

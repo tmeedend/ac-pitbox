@@ -248,6 +248,18 @@ pub fn championship_add_penalty(db: State<Db>, championship_id: String, mut pena
     crate::overlay::insert_championship_penalty(&conn, &championship_id, &penalty, &championship::now()).map_err(db_err)
 }
 
+/// Completes a race the player left by a draw, on their choice (CHAMP§14.4ter).
+#[tauri::command]
+pub fn championship_simulate_race(
+    db: State<Db>,
+    championship_id: String,
+    round_id: String,
+    rank: usize,
+) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::results::simulate(&conn, &championship_id, &round_id, rank)
+}
+
 #[tauri::command]
 pub fn championship_delete_penalty(db: State<Db>, id: String) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

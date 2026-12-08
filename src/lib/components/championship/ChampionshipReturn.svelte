@@ -16,10 +16,15 @@
   import CategoryBadge from "./CategoryBadge.svelte";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
+  import LeftRaces from "./LeftRaces.svelte";
 
   let { launchId }: { launchId: number } = $props();
 
   let view = $state<ReturnView | null>(null);
+  /** No result is still on its way: the left races can be asked about. */
+  let settled = $state(false);
+  /** Races drawn from this screen, said as such (CHAMP§14.4ter). */
+  let simulated = $state(false);
 
   $effect(() => {
     const id = launchId;
@@ -33,6 +38,7 @@
           view = v;
           const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && v.sessions.includes(s.session)));
           if (v && empty && tries++ < 5) timer = setTimeout(read, 2000);
+          else settled = true;
         })
         .catch((e) => console.warn("championship return not read", e));
     };
@@ -86,14 +92,36 @@
   function openRound() {
     if (view) void openInSection("championships", view.championship_id, view.round_id);
   }
+
+  // The race left: run again from the round (CHAMP§14.4), or simulated here.
+  const left = $derived(
+    view && settled
+      ? view.left_races.map((rank) => {
+          const ran = view!.after.sessions.find((s) => s.round_id === view!.round_id && s.session === rank);
+          // shortcut: a race with no line has no kind here, so a sprint reads "Race".
+          return { rank, label: t(SESSION_KEYS[ran?.kind ?? "race"]), interrupted: ran !== undefined };
+        })
+      : [],
+  );
 </script>
 
 {#if view}
+  <LeftRaces
+    championshipId={view.championship_id}
+    roundId={view.round_id}
+    races={left}
+    onrerun={openRound}
+    ondone={() => {
+      simulated = true;
+      void reload();
+    }}
+  />
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t"
         >{view.name} · {roundTag(view.round_index)}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
       >
+      {#if simulated}<span class="pill">{t("championship.left.simulated")}</span>{/if}
       {#if me}
         <span class="blk-n">
           {t("championship.return.you", { n: me.position, points: me.points, gained: me.gained })}

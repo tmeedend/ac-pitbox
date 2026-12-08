@@ -169,6 +169,7 @@ pub fn record(
             session_id,
             launch_seed: seed.clone(),
             recorded_at: now.clone(),
+            simulated: false,
         })
         .collect();
     if stored.is_empty() {
@@ -177,18 +178,71 @@ pub fn record(
     }
     overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
         .map_err(|e| e.to_string())?;
+    follow_state(conn, &champ, &now)
+}
+
+/// Completes the race at (`round_id`, `rank`) by a draw, on the player's
+/// choice (CHAMP§14.4ter): its lines replace what the race left, marked as
+/// simulated, and the season follows. Refused for a race run to the end.
+pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: usize) -> Result<(), String> {
+    use pitbox_championship::simulate::{race_run, simulate_race, RaceRun};
+    let champ = overlay::load_championship(conn, championship_id)
+        .map_err(|e| e.to_string())?
+        .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
+    let round = champ
+        .rounds
+        .iter()
+        .position(|r| r.id == round_id)
+        .ok_or_else(|| format!("championship {championship_id}: no round {round_id}"))?;
+    let is_race = champ.rounds[round]
+        .weekend(&champ.settings)
+        .get(rank)
+        .is_some_and(|s| s.kind.is_race());
+    if !is_race {
+        return Err(format!("round {round_id}: session {rank} is not a race"));
+    }
+    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let classed = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
+    let results: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.line)
+        .collect();
+    if race_run(&classed, &results, round, rank) == RaceRun::Complete {
+        return Err(format!("round {round_id}: race {rank} already run to the end"));
+    }
+    let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+    let now = super::now();
+    let stored: Vec<StoredResult> = simulate_race(&classed, &ruleset, &results, &penalties, round, rank)
+        .into_iter()
+        .map(|line| StoredResult {
+            id: super::new_id("res"),
+            line,
+            session_id: None,
+            launch_seed: None,
+            recorded_at: now.clone(),
+            simulated: true,
+        })
+        .collect();
+    overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &stored).map_err(|e| e.to_string())?;
+    follow_state(conn, &champ, &now)
+}
+
+/// The season's state after new results: active once a launch has run,
+/// finished once every one has.
+fn follow_state(conn: &Connection, champ: &Championship, now: &str) -> Result<(), String> {
     let all: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
         .map_err(|e| e.to_string())?
         .into_iter()
         .map(|s| s.line)
         .collect();
-    let state = if season_complete(&champ, &all) {
+    let state = if season_complete(champ, &all) {
         ChampionshipState::Finished
     } else {
         ChampionshipState::Active
     };
     if state != champ.state {
-        overlay::set_championship_state(conn, &champ.id, state, &now).map_err(|e| e.to_string())?;
+        overlay::set_championship_state(conn, &champ.id, state, now).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -302,5 +356,66 @@ mod tests {
             .iter()
             .filter(|l| l.session == 1)
             .all(|l| l.kind == SessionKind::Qualifying));
+    }
+
+    /// CHAMP§14.4ter: a race left without a lap, simulated on the player's
+    /// choice, gets every car's line marked as simulated and the season goes
+    /// on; a race run to the end is not simulated over.
+    #[test]
+    fn a_left_race_is_simulated_once_chosen_and_a_run_one_is_not() {
+        let dir = crate::testutil::temp_dir("champ-simulate");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car", "1"),
+            entry("a", false, "A", "car", "2"),
+            entry("b", false, "B", "car", "3"),
+        ];
+        let mut round = pitbox_championship::model::Round {
+            id: "rd".into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 7,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
+            event: None,
+            teammate_qualifying: None,
+        };
+        round.overrides.race_laps = Some(10);
+        champ.rounds = vec![round];
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+
+        simulate(&conn, &champ.id, "rd", 2).unwrap();
+        let race: Vec<StoredResult> = overlay::list_championship_results(&conn, &champ.id)
+            .unwrap()
+            .into_iter()
+            .filter(|s| s.line.session == 2)
+            .collect();
+        assert_eq!(race.len(), 3, "every car classified");
+        assert!(
+            race.iter().all(|s| s.simulated && s.session_id.is_none()),
+            "marked, never in the history"
+        );
+        let after = overlay::load_championship(&conn, &champ.id).unwrap().unwrap();
+        assert_eq!(
+            after.state,
+            ChampionshipState::Active,
+            "a draft becomes active, like after a race run"
+        );
+
+        assert!(
+            simulate(&conn, &champ.id, "rd", 2).is_err(),
+            "a complete race is not drawn again"
+        );
+        assert!(
+            simulate(&conn, &champ.id, "rd", 1).is_err(),
+            "a qualifying is never simulated"
+        );
     }
 }

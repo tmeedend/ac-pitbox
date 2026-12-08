@@ -21,6 +21,7 @@
 //! - `champ`: reading a Content Manager `.champ` and its sidecar.
 //! - `copy`: a season duplicated into a new draft.
 //! - `calendar`: every round dated, the rounds in the order of their dates.
+//! - `simulate`: a race the player left, completed by a draw on their choice.
 
 pub mod calendar;
 pub mod champ;
@@ -35,6 +36,7 @@ pub mod hierarchy;
 pub mod model;
 pub mod recommended;
 pub mod ruleset;
+pub mod simulate;
 pub mod standings;
 pub mod stewarding;
 pub mod validate;

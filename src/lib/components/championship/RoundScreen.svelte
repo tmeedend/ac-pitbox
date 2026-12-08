@@ -563,7 +563,7 @@
       </div>
     </section>
 
-    <RoundResults {view} {round} />
+    <RoundResults {view} {round} disabled={sequence.launching || blocked} onstart={start} />
   </div>
   <SteamPrompt {sequence} />
 {/if}

@@ -1058,6 +1058,60 @@ et son résultat va aussi à la manche, y compris quand il n'arrive que par la
 copie de CM. Une manche dont la validation bloque ne se lance pas. Une
 température non fixée suit la météo, comme sur l'écran de session.
 
+### 14.4ter Une course quittée : recourir ou simuler
+
+Un joueur quitte une course pour bien des raisons — abandon, plantage, coup de
+fil, mauvais réglage. Pit Box ne devine pas laquelle : **il demande**, et ne
+simule jamais sans ce choix.
+
+**Quand la question se pose.** Pour une course, quand :
+
+- elle n'a **aucun résultat** — jamais lancée, ou aucune voiture n'a bouclé
+  un tour et rien n'a été enregistré (`RESULTAT§3.4`) ;
+- ou son résultat est **interrompu** — le premier n'a pas couvert la distance
+  prévue : le jeu a été quitté avant le drapeau.
+
+Elle se pose à l'écran de résultat, au retour du jeu, et sur la carte de la
+course dans l'écran de la manche tant qu'elle n'est pas tranchée. Deux voies :
+**Recourir** (le relancement du §14.4 : depuis l'écran de résultat, il mène à
+la manche, d'où une course se relance) ou **Déclarer forfait et simuler**.
+Une course jamais lancée se simule aussi : c'est ainsi qu'on saute une manche.
+
+**Le tirage.** Une fonction pure de la crate, rejouable à l'identique :
+
+- **le rythme** de chaque voiture est son meilleur tour de la qualification
+  enregistrée de la manche — il porte déjà la voiture, le niveau d'IA, le
+  ballast et le restrictor ; sans temps, son niveau d'IA (§5.3) le remplace,
+  converti en écart au meilleur ;
+- **le départ** est la grille réellement partie (§8), ou, pour une course
+  interrompue, l'ordre et les tours au moment de l'arrêt ;
+- **une dispersion** tirée par voiture, plus large pour la part de course
+  qui reste à courir ;
+- **une probabilité d'abandon** par voiture sur une course entière, selon la
+  saison du règlement — les saisons anciennes en avaient beaucoup : 40 %
+  avant 1980, 45 % dans les années 1980, 30 % dans les années 1990, 18 %
+  dans les années 2000, 10 % dans les années 2010, 7 % depuis 2020, 10 %
+  sans saison connue —, réduite à la part de course qui reste ; un abandon
+  tombe à un tour tiré au hasard ;
+- **la graine** dérive de celle de la manche (§13.1) et du rang de la course :
+  simuler deux fois donne le même classement.
+
+**Le joueur** s'arrête aux tours qu'il a couverts : il est classé à
+l'abandon. Comme dans les règlements réels, toute voiture qui a couvert au
+moins **90 %** de la distance est pourtant classée à sa place — derrière tous
+ceux qui ont couvert plus de tours — et marque les points de cette place ; le
+joueur comme une IA qui abandonne dans le dernier dixième.
+
+**Un résultat simulé le dit.** Ses lignes portent la marque « simulé », visible
+sur la manche, dans l'écran de résultat et dans le classement de la manche ;
+elles comptent pour le championnat comme une course courue. Aucune session
+n'entre dans l'historique des sessions (`RESULTAT§`) : rien n'a roulé, et un
+temps simulé ne doit jamais devenir un record.
+
+**Une vraie course la remplace.** Recourir une course simulée remplace son
+résultat, comme pour tout lancement (§14.4). La simulation se refait aussi tant
+que la course n'est pas recourue : même graine, même classement.
+
 ### 14.5 Maquette
 
 `maquettes/pitbox-championnats.html` — calendrier, frise d'une manche à deux
