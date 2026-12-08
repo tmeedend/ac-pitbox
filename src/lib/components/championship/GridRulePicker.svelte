@@ -1,6 +1,3 @@
-    {#each ROUND_GRID_TYPES as type (type)}
-      {#if sessions.length || rule?.type === type}<option value={type}>{t(GRID_KEYS[type])}</option>{/if}
-    {/each}
 <script lang="ts">
   // A race's grid rule (CHAMP§8.1): the qualifying (the default, and the
   // game's own grid), the standings, reversed, the previous race's order or
@@ -49,9 +46,9 @@
     {#each GRID_TYPES as type (type)}
       <option value={type}>{t(GRID_KEYS[type])}</option>
     {/each}
-    {#if sessions.length || rule?.type === "session_result"}
-      <option value="session_result">{t(GRID_KEYS.session_result)}</option>
-    {/if}
+    {#each ROUND_GRID_TYPES as type (type)}
+      {#if sessions.length || rule?.type === type}<option value={type}>{t(GRID_KEYS[type])}</option>{/if}
+    {/each}
   </select>
   {#if rule?.type === "session_result" || rule?.type === "reverse_top_of_session"}
     {@const r = rule}
