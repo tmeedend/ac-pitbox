@@ -327,7 +327,7 @@ fn lap_ends(laps: &[RawLap], cars: usize) -> Vec<Vec<u64>> {
 /// no time for (begun, not driven) ends the car's count there. The laps the
 /// game extrapolates after the player leaves count like the others: their
 /// totals stay consistent with the order (see the head of this file).
-fn laps_led(elapsed: &[Vec<u64>]) -> Vec<u32> {
+pub(crate) fn laps_led(elapsed: &[Vec<u64>]) -> Vec<u32> {
     let cars = elapsed.len();
     let mut led = vec![0; cars];
     let most = elapsed.iter().map(Vec::len).max().unwrap_or(0);

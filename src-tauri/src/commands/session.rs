@@ -113,6 +113,7 @@ pub fn launch_session(
         _ => pitbox_weather::validate::PlanUsage::FreeSession,
     };
     let mut setup = setup;
+    let mut championship = championship;
     let mut parsed: crate::launch::RaceSetup = serde_json::from_value(setup.clone()).map_err(|e| e.to_string())?;
     let started_at = crate::sessionlog::now_ms();
     {
@@ -131,13 +132,19 @@ pub fn launch_session(
             crate::weather::plans::record_compiled(&mut setup, &parsed);
         }
         // The Pit Box app is linked before the game starts (DISC§6).
-        if let (Some(detail), Some(ac)) = (&championship, cfg.ac_install_path.as_deref()) {
-            match crate::rules::config_dir(&app) {
+        if let (Some(detail), Some(ac)) = (championship.as_mut(), cfg.ac_install_path.as_deref()) {
+            let runs = match crate::rules::config_dir(&app) {
                 Ok(dir) => {
                     let race = crate::weather::plans::race_minutes(&conn, ac, &parsed);
                     crate::championship::referee::before_launch(&conn, ac, &dir, detail, race)
                 }
-                Err(e) => log::warn!("referee: no data folder ({e})"),
+                Err(e) => {
+                    log::warn!("referee: no data folder ({e})");
+                    false
+                }
+            };
+            if !runs {
+                crate::championship::launch::keep_standing_start(detail, &mut parsed, &mut setup);
             }
         }
         crate::launch::launch(&conn, &cfg, &parsed)?;

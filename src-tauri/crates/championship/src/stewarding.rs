@@ -18,7 +18,8 @@ use crate::ruleset::{EventScale, Judged, Ruleset};
 /// What a drive-through not served costs, added to the race time.
 pub const DRIVE_THROUGH_SECONDS: u32 = 20;
 /// The laps the app paces before the green of a rolling start (DISC§6.3):
-/// the game counts them, so a launch adds them to the race, and nobody leads them.
+/// the game counts them, so a launch adds them to the race and its result
+/// drops them: nobody leads them.
 pub const FORMATION_LAPS: u32 = 1;
 /// Fuel added at a stop below this is the gauge's noise, not refuelling.
 const REFUEL_LITRES: f64 = 0.5;

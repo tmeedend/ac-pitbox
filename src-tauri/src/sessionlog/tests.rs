@@ -522,6 +522,7 @@ fn a_championship_launch_brings_its_result_to_the_round() {
         sessions: vec![(SessionKind::Practice, 0)],
         in_round: true,
         player_not_starting: false,
+        formation_laps: 0,
     };
     conn.execute(
         "UPDATE launch_log SET detail = ?2 WHERE id = ?1",

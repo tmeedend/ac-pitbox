@@ -43,6 +43,25 @@ pub struct LaunchDetail {
     /// their line of that race is no result.
     #[serde(default)]
     pub player_not_starting: bool,
+    /// The formation laps of a rolling start the race was lengthened by
+    /// (DISC§6.3): its result drops them. Zero when the start stays standing,
+    /// the Pit Box app not linked.
+    #[serde(default)]
+    pub formation_laps: u32,
+}
+
+/// The start stays standing when the Pit Box app will not run (DISC§6.3):
+/// the race loses the formation laps it was given, and its result drops none.
+/// `setup`: the launch as the game gets it; `sent`: as the journal keeps it.
+pub fn keep_standing_start(detail: &mut LaunchDetail, setup: &mut crate::launch::RaceSetup, sent: &mut Value) {
+    if detail.formation_laps == 0 {
+        return;
+    }
+    setup.laps = setup.laps.saturating_sub(detail.formation_laps);
+    if let Some(laps) = sent.get("laps").and_then(Value::as_u64) {
+        sent["laps"] = json!(laps.saturating_sub(u64::from(detail.formation_laps)));
+    }
+    detail.formation_laps = 0;
 }
 
 impl LaunchDetail {
@@ -140,12 +159,11 @@ pub fn build_setup(
     }
     // DISC§6.3: the formation lap of a rolling start is the game's first;
     // one more keeps the race its length in racing laps.
+    let mut formation_laps = 0;
     if ruleset.judged.rolling_start && shape.race.is_some() {
         if let Some(laps) = setup.get("laps").and_then(Value::as_u64) {
-            setup.insert(
-                "laps".into(),
-                json!(laps + u64::from(pitbox_championship::stewarding::FORMATION_LAPS)),
-            );
+            formation_laps = pitbox_championship::stewarding::FORMATION_LAPS;
+            setup.insert("laps".into(), json!(laps + u64::from(formation_laps)));
         }
     }
     for (key, value) in set_only_fields(&cond) {
@@ -190,6 +208,7 @@ pub fn build_setup(
             sessions,
             in_round: true,
             player_not_starting,
+            formation_laps,
         },
     ))
 }
@@ -575,6 +594,24 @@ mod tests {
         assert_eq!(setup["opponents"][0]["driver_name"], "Driver a");
         assert_eq!(detail.entries, ["me", "a", "b"], "player first");
         assert_eq!(detail.sessions.len(), 3);
+    }
+
+    /// DISC§6.3: a rolling start lengthens the race by its formation lap,
+    /// which its result will drop; when the Pit Box app will not run, the start
+    /// stays standing and the race keeps its length.
+    #[test]
+    fn a_rolling_start_adds_its_formation_lap_only_with_the_app() {
+        let mut rolling = f1();
+        rolling.judged.rolling_start = true;
+        let c = champ(Template::GrandPrix);
+        let (mut sent, mut detail) = build_setup(&c, &[], &[], &rolling, 0, 0, json!({}), &no_plans).unwrap();
+        assert_eq!(sent["laps"], 11, "ten racing laps after the formation lap");
+        assert_eq!(detail.formation_laps, 1, "the result will drop it");
+        let mut setup: crate::launch::RaceSetup = serde_json::from_value(sent.clone()).unwrap();
+        keep_standing_start(&mut detail, &mut setup, &mut sent);
+        assert_eq!(setup.laps, 10, "the game runs the race at its length");
+        assert_eq!(sent["laps"], 10, "and the journal says so");
+        assert_eq!(detail.formation_laps, 0, "the result keeps every lap");
     }
 
     /// DISC§4.6: the ballast won in the round before goes on top of the

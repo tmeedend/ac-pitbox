@@ -384,11 +384,6 @@ et le détail plus bas) dès qu'elle est faite.
         ligne juste après le départ arrêté du jeu (sinon le feu vert tombe
         aussitôt) ; les temps de conduite (DISC§6.2) comptent encore le tour
         de formation, les fenêtres d'arrêt non ;
-      - **le départ lancé sans l'app arbitre** (pas de CSP, pas de dossier
-        Documents) : la course garde son tour de plus et le classement retire
-        quand même un tour mené au premier en tête, alors que le départ a été
-        arrêté. La validation prévient déjà ; le corriger demande de garder
-        avec le résultat si l'app a mené le départ ;
       - **l'éditeur** ne sait pas encore régler une phase finale, des étapes,
         le barème au-delà de ses places, les résultats retenus par
         classement ni la catégorie en fond de grille : un règlement copié les

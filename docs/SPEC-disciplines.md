@@ -451,8 +451,11 @@ règlement, de même que le joueur en tête de sa file qui s'est échappé loin
 devant la voiture qui le suit ; le faux départ arrêté ne se juge plus. Pit
 Box ajoute ce tour à la course ; il ne compte ni comme tour mené, ni pour
 les étapes (§4.8), ni dans les fenêtres d'arrêt (§6.1), qui partent du feu
-vert. Sans accès à la physique, personne n'est tenu ni jugé : le tour de
-formation se court comme un tour de course.
+vert : le résultat le retire, et le temps de course part du feu vert. Sans
+accès à la physique, personne n'est tenu ni jugé : le tour de formation se
+court comme un tour de course. Quand l'app ne peut pas tourner (pas de CSP,
+ou elle n'a pas pu être posée), le départ reste arrêté et la course garde sa
+longueur.
 
 **La neutralisation** : à chaque fin d'étape, l'app tient les IA en une
 file derrière le premier pendant deux tours, puis les relâche de même. Une

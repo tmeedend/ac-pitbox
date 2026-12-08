@@ -106,7 +106,8 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
 }
 
 /// Before a round's launch: the app linked when its ruleset judges something.
-/// Best-effort, logged: the race runs without it.
+/// Best-effort, logged: the race runs without it. Whether the app will run —
+/// linked, on a game with CSP: without it nobody paces a rolling start.
 /// `race_minutes`: the race's estimated length, to which the regulation's
 /// minutes are brought (DISC§6.1); `None` keeps them as written.
 pub fn before_launch(
@@ -115,19 +116,19 @@ pub fn before_launch(
     data_dir: &Path,
     detail: &super::launch::LaunchDetail,
     race_minutes: Option<f32>,
-) {
+) -> bool {
     let Ok(champ) = super::load(conn, &detail.championship_id) else {
-        return;
+        return false;
     };
     let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
     if !app_needed(&ruleset, &champ) {
-        return;
+        return false;
     }
     // Each entry in its class: the qualifier and the fuel depend on it.
     let champ = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
     let Some(docs) = crate::media::documents_ac_dir() else {
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
-        return;
+        return false;
     };
     let job = Job {
         championship_id: detail.championship_id.clone(),
@@ -139,7 +140,9 @@ pub fn before_launch(
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
+        return false;
     }
+    crate::online::readiness::csp_build(ac).is_some()
 }
 
 /// The sanctions of a launch, with what depends on its round, cars and
@@ -601,6 +604,7 @@ mod tests {
             sessions: vec![(SessionKind::Qualifying, 0), (SessionKind::Race, 1)],
             in_round: true,
             player_not_starting: false,
+            formation_laps: 0,
         };
         let sanctions = sanctions_of(&ruleset, &champ, &detail, None);
         let q = sanctions.qualifying.expect("the qualifier is sent");
@@ -633,6 +637,7 @@ mod tests {
             sessions: vec![(SessionKind::Race, 0)],
             in_round: true,
             player_not_starting: false,
+            formation_laps: 0,
         };
         let y = |year| pitbox_championship::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
         let fuel = sanctions_of(&y(1982), &champ, &detail, None)
@@ -664,6 +669,7 @@ mod tests {
             sessions: vec![(kind, rank)],
             in_round: true,
             player_not_starting: false,
+            formation_laps: 0,
         };
         let touring = pitbox_championship::ruleset::builtin_by_id("builtin-touring-1998").unwrap();
         assert!(

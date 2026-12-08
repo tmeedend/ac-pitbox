@@ -113,9 +113,6 @@ fn score_all(
             let event = ruleset.event(round.event.as_deref());
             let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();
             let race = round.sessions.iter().take(session).filter(|s| s.kind.is_race()).count();
-            if ruleset.judged.rolling_start && kind.is_race() {
-                discount_formation_lap(&mut cars, &lines);
-            }
             score_session(&mut cars, kind, ruleset, event, race, races);
             if let Some(e) = event.filter(|_| kind.determines() == Determines::Points) {
                 award_intermediate(&mut cars, &lines, e);
@@ -291,13 +288,10 @@ fn order_at(cars: &[Classified], lines: &[&ResultLine], moment: u64) -> Vec<Stri
     order.into_iter().map(|(id, ..)| id.to_string()).collect()
 }
 
-/// The lap a stage ends on, counted as the game counts (DISC§4.8): the
-/// formation lap of a rolling start first, then `share` of the racing laps,
-/// at least one. The app neutralises the race on the same lap.
-pub fn stage_lap(share: f64, laps: u32, rolling: bool) -> u32 {
-    let formation = if rolling { crate::stewarding::FORMATION_LAPS } else { 0 };
-    let racing = laps.saturating_sub(formation);
-    formation + ((f64::from(racing) * share).round() as u32).max(1)
+/// The racing lap a stage ends on (DISC§4.8): `share` of the race, at least
+/// one. The app neutralises the race on the same lap.
+fn stage_lap(share: f64, laps: u32) -> u32 {
+    ((f64::from(laps) * share).round() as u32).max(1)
 }
 
 /// The points of each stage of a race (DISC§4.8): the order as the leader
@@ -310,7 +304,7 @@ fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Rulese
     let laps = leader.lap_ends_ms.len() as u32;
     let mut winners = Vec::new();
     for stage in &ruleset.stages {
-        let lap = stage_lap(stage.at_share, laps, ruleset.judged.rolling_start);
+        let lap = stage_lap(stage.at_share, laps);
         if lap >= laps {
             continue;
         }
@@ -323,18 +317,6 @@ fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Rulese
         winners.extend(order.into_iter().next());
     }
     winners
-}
-
-/// Nobody leads a formation lap (DISC§6.3): the first car across the line
-/// at its end loses the lap the game counted as led.
-fn discount_formation_lap(cars: &mut [Classified], lines: &[&ResultLine]) {
-    let first = lines
-        .iter()
-        .filter_map(|l| l.lap_ends_ms.first().map(|t| (*t, &l.entry_id)))
-        .min();
-    if let Some(c) = first.and_then(|(_, id)| cars.iter_mut().find(|c| &c.entry_id == id)) {
-        c.laps_led = c.laps_led.saturating_sub(1);
-    }
 }
 
 /// What a round awards across its sessions: the pole, carried by its first

@@ -415,7 +415,6 @@ pub(crate) mod tests {
     use super::*;
     use crate::model::{Entry, PenaltySource, Round, SeasonSettings};
     use crate::ruleset::{builtin_by_id, EventScale, ScaleReach};
-    use crate::scoring::stage_lap;
 
     pub(crate) fn entry(id: &str, team: Option<&str>) -> Entry {
         Entry {
@@ -1326,36 +1325,6 @@ pub(crate) mod tests {
         assert_eq!(points_of(&s, "a"), 10.0);
         assert_eq!(points_of(&s, "c"), 9.0, "a lap down, third");
         assert_eq!(s.sessions[0].stage_winners, ["b"], "the stage's first named");
-        assert_eq!(
-            stage_lap(0.5, 5, true),
-            3,
-            "a rolling start counts its formation lap first"
-        );
-    }
-
-    /// DISC§6.3: nobody leads a formation lap: the first across the line at
-    /// its end loses the lap the game counted.
-    #[test]
-    fn a_rolling_start_gives_nobody_the_formation_lap() {
-        let mut lines = race("r1", &["a", "b"]);
-        lines[0].lap_ends_ms = vec![100_000, 200_000];
-        lines[1].lap_ends_ms = vec![99_000, 201_000];
-        lines[0].laps_led = 1;
-        lines[1].laps_led = 1;
-        let mut r = Ruleset {
-            points: vec![0.0],
-            lap_led_points: 1,
-            ..Ruleset::default()
-        };
-        assert_eq!(
-            points_of(&scored(&lines, &r), "b"),
-            1.0,
-            "a standing start: the lap counts"
-        );
-        r.judged.rolling_start = true;
-        let s = scored(&lines, &r);
-        assert_eq!(points_of(&s, "b"), 0.0, "b led the formation lap only");
-        assert_eq!(points_of(&s, "a"), 1.0, "a led a racing lap");
     }
 
     /// DISC§15.2: an event that scores every place of its qualifying gives no

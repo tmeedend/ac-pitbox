@@ -107,7 +107,36 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
             });
         }
     }
+    if detail.formation_laps > 0 {
+        drop_formation_laps(&mut out, detail.formation_laps as usize);
+    }
     out
+}
+
+/// A rolling start's formation laps are no racing laps (DISC§6.3): each race
+/// line loses them, its lap ends count from the green — the first car across
+/// the line after them — and the laps led are counted again without them.
+fn drop_formation_laps(lines: &mut [ResultLine], formation: usize) {
+    let races: std::collections::BTreeSet<usize> =
+        lines.iter().filter(|l| l.kind.is_race()).map(|l| l.session).collect();
+    for session in races {
+        let mut race: Vec<&mut ResultLine> = lines.iter_mut().filter(|l| l.session == session).collect();
+        let green = race
+            .iter()
+            .filter_map(|l| l.lap_ends_ms.get(formation - 1))
+            .min()
+            .copied()
+            .unwrap_or(0);
+        for l in race.iter_mut() {
+            l.laps = l.laps.saturating_sub(formation as u32);
+            let racing = l.lap_ends_ms.split_off(formation.min(l.lap_ends_ms.len()));
+            l.lap_ends_ms = racing.into_iter().map(|t| t.saturating_sub(green)).collect();
+        }
+        let ends: Vec<Vec<u64>> = race.iter().map(|l| l.lap_ends_ms.clone()).collect();
+        for (l, led) in race.iter_mut().zip(crate::raceresult::laps_led(&ends)) {
+            l.laps_led = led;
+        }
+    }
 }
 
 /// The player's times in the qualifying sessions an AI teammate of theirs
@@ -342,6 +371,7 @@ mod tests {
             sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
             in_round: true,
             player_not_starting: false,
+            formation_laps: 0,
         };
         // The game wrote Ana first among the AI, under her own name.
         let game = |name: &str, car: &str, skin: &str| GameEntry {
@@ -375,6 +405,39 @@ mod tests {
             .all(|l| l.kind == SessionKind::Qualifying));
     }
 
+    /// DISC§6.3: the formation lap of a rolling start is no racing lap: the
+    /// race lines lose it, count their time from the green and their laps
+    /// led again; a qualifying of the same launch is left as it was.
+    #[test]
+    fn a_rolling_start_result_drops_its_formation_lap() {
+        let line = |session, kind, entry: &str, ends: Vec<u64>| ResultLine {
+            round_id: "r1".into(),
+            session,
+            kind,
+            entry_id: entry.into(),
+            position: 1,
+            laps: ends.len() as u32,
+            best_lap_ms: None,
+            total_ms: 0,
+            dnf: false,
+            laps_led: 0,
+            lap_ends_ms: ends,
+            second_best_lap_ms: None,
+        };
+        let mut lines = vec![
+            line(1, SessionKind::Qualifying, "a", vec![90_000, 180_000]),
+            // a crossed the line first at the end of the formation lap only.
+            line(2, SessionKind::Race, "a", vec![99_000, 201_000, 301_000]),
+            line(2, SessionKind::Race, "b", vec![100_000, 200_000, 300_000]),
+        ];
+        drop_formation_laps(&mut lines, 1);
+        assert_eq!(lines[0].lap_ends_ms, [90_000, 180_000], "the qualifying untouched");
+        assert_eq!(lines[1].laps, 2, "two racing laps");
+        assert_eq!(lines[1].lap_ends_ms, [102_000, 202_000], "from the green");
+        assert_eq!(lines[2].lap_ends_ms, [101_000, 201_000]);
+        assert_eq!((lines[1].laps_led, lines[2].laps_led), (0, 2), "b led every racing lap");
+    }
+
     /// DISC§14.4: in a heat of another group, the player's car runs because
     /// the game needs it, but their line is no result — the cars behind move
     /// up — while their qualifying of the same launch counts.
@@ -397,6 +460,7 @@ mod tests {
             sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::SprintRace, 3)],
             in_round: true,
             player_not_starting: true,
+            formation_laps: 0,
         };
         let game = |name: &str, car: &str, skin: &str| GameEntry {
             driver_name: name.into(),
