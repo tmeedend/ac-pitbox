@@ -401,6 +401,32 @@ mod tests {
         assert_eq!(back, r, "written in the new shape, read back the same");
     }
 
+    /// DISC§4.5, DISC§11.3: a round keeps its event and how the player's
+    /// teammate qualifies through a save from the screen, which reads it
+    /// back from JSON — both were dropped there.
+    #[test]
+    fn a_round_keeps_its_event_and_teammate_qualifying_once_read() {
+        let json = r#"{"id":"r","track_id":"spa","weather_seed":"1","sessions":[{"kind":"race"}],
+            "event":"24h","teammate_qualifying":"driven","points_factor":2}"#;
+        let r: Round = serde_json::from_str(json).unwrap();
+        assert_eq!(r.event.as_deref(), Some("24h"), "the event kept");
+        assert_eq!(
+            r.teammate_qualifying,
+            Some(crate::crew::TeammateQualifying::Driven),
+            "the teammate's qualifying kept"
+        );
+        assert_eq!(r.points_factor, Some(2));
+        let back: Round = serde_json::from_str(&serde_json::to_string(&r).unwrap()).unwrap();
+        assert_eq!(back, r, "read back the same");
+        let older: Round =
+            serde_json::from_str(r#"{"id":"r","track_id":"spa","weather_seed":"1","sessions":[]}"#).unwrap();
+        assert_eq!(
+            (older.event, older.teammate_qualifying),
+            (None, None),
+            "none written: the season's"
+        );
+    }
+
     /// CHAMP§14.2: a spread season gives its days and times to the rounds
     /// that follow its weekend; off, they run chained on the race's day.
     #[test]

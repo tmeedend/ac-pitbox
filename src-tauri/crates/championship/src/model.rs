@@ -310,6 +310,10 @@ struct RoundIn {
     #[serde(default)]
     days: BTreeMap<i32, ConditionOverrides>,
     #[serde(default)]
+    event: Option<String>,
+    #[serde(default)]
+    teammate_qualifying: Option<crate::crew::TeammateQualifying>,
+    #[serde(default)]
     points_factor: Option<u32>,
     #[serde(default)]
     sessions: Option<Vec<Session>>,
@@ -337,8 +341,8 @@ impl From<RoundIn> for Round {
             format_overridden: r.format_overridden,
             days,
             sessions,
-            event: None,
-            teammate_qualifying: None,
+            event: r.event,
+            teammate_qualifying: r.teammate_qualifying,
             points_factor: r.points_factor,
         }
     }
