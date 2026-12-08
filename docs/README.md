@@ -49,6 +49,56 @@ désigne `SPEC.md`** et les autres documents portent une étiquette :
 renuméroter une section casse le contrôle**, et c'est voulu — c'est la seule
 chose qui rendait jusqu'ici une renumérotation invisible au code.
 
+### L'histoire du contrôle, et ce qu'il ne voit pas
+
+*Sorti de `CLAUDE.md`, où il était relu à chaque session sans y servir de consigne.*
+
+`npm run check` vérifie que chaque renvoi **du code** tombe sur un titre qui
+existe, et **tous y tombent** : le socle (`scripts/refs-baseline.json`) est
+vide. Le contrôle est donc strict — le moindre renvoi sans cible fait échouer
+`npm run check`. Il a démarré avec 348 renvois cassés hérités de
+renumérotations successives ; ils ont tous été repris.
+
+**Les renvois de `docs/` sont un rapport, pas une porte — et leur règle n'est pas
+celle du code.** Le contrôle n'a longtemps regardé que `src/` et `src-tauri/` :
+les documents qui *définissent* les sections n'avaient jamais eu leurs propres
+renvois vérifiés. Dans un document, **un `§` nu vaut d'abord le document
+lui-même** — une spec qui écrit « voir §7.2 » parle de son §7.2, et c'est le cas
+le plus courant de loin (401 des 679). Appliquer la règle du code les
+condamnerait tous. L'ordre est : le document, puis l'étiquette, et un défaut
+seulement quand ni l'un ni l'autre ne répond.
+
+**Les 76 renvois sans cible ont été repris, et cette moitié est donc devenue une
+porte** — un renvoi mort dans `docs/` fait désormais échouer `npm run check`, au
+même titre qu'un renvoi mort dans le code. Trois familles y étaient : des
+sections déplacées (le §9 de `SPEC.md` est parti dans `SPEC-session.md` et a été
+renuméroté, d'où onze renvois morts dans le seul `LOT1`), des renvois vers une
+autre spec écrits sans étiquette, et sept sous-sections de `REFONTE§14` écrites
+**en gras au lieu de titres** — elles existaient, aucun outil ne les voyait.
+
+**Les 137 `§` nus qui sortaient de leur document ont été relus un par un**
+(2026-09-16) : **75 visaient une autre spec** et portent désormais leur
+étiquette — un document compagnon (`kn5-format.md`, le plan de refonte) renvoie
+à la spec qu'il accompagne, et une entrée de `CHANTIERS.md` renvoie à la spec de
+son chantier. Les **62 restants sont corrects** : un `§` nu vaut `SPEC.md`,
+c'est la convention.
+
+Ce second compteur **n'a donc pas vocation à tomber à zéro** — il est un
+**fil-piège** : s'il bondit, quelqu'un a écrit des renvois sans se demander vers
+quel document ils pointaient. Aucune règle mécanique ne sépare les deux cas, il
+faut lire la phrase. `node scripts/check-refs.mjs --docs` liste le détail.
+
+**Deux angles morts découverts en le vidant.** Une section peut exister sans
+qu'aucun outil la voie : `REFONTE§14.1` à `14.7` étaient en **gras**, pas en
+titres. Et un `§` nu peut être **avalé comme auto-renvoi** — le `§4` du plan de
+refonte se résolvait sur son propre « 4. Les lots » alors qu'il visait
+`REFONTE§4`, donc il paraissait juste tout en étant faux.
+
+Le mécanisme du socle reste, pour le jour où une refonte en casse trente d'un
+coup : `node scripts/check-refs.mjs --update` les gèle et on les reprend par
+lots. **Mais on ne grossit pas le socle pour faire taire une erreur** — il est
+là pour se vider, et il est vide.
+
 ## Référence principale
 
 - **`SPEC.md`** — spécification de référence, organisée par domaine
