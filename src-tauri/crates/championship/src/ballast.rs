@@ -30,11 +30,14 @@ pub fn success_ballast(
     let max = rule.max_kg.map_or(f64::MAX, f64::from);
     let scoring = ruleset.scoring_positions() as u32;
     let mut kg: BTreeMap<String, f64> = BTreeMap::new();
-    // A sprint race takes no part: under these rules it is the qualifying
-    // race of a weekend (DISC§13).
+    // A race that pays nothing for a win takes no part: the qualifying race
+    // of a two-stage weekend (DISC§13.3). A scoring sprint counts.
+    let counts = |kind: SessionKind| {
+        kind.is_race() && ruleset.finish_points(kind, None, 0, 1, 1) > f64::from(ruleset.participation_points)
+    };
     for s in classified(champ, &results, penalties, ruleset)
         .iter()
-        .filter(|s| s.kind == SessionKind::Race)
+        .filter(|s| counts(s.kind))
     {
         for c in s.cars.iter().filter(|c| !c.dnf && !c.disqualified) {
             let place = (c.position as usize).checked_sub(1).and_then(|i| rule.by_place.get(i));
@@ -103,6 +106,32 @@ mod tests {
         let kg = success_ballast(&c, &results, &[], &rules, 1);
         assert_eq!((kg["a"], kg["b"], kg["f"]), (36, 30, 6), "18, 15 and 3 kg, twice");
         assert!(!kg.contains_key("g"), "seventh carries nothing");
+    }
+
+    /// DISC§4.6: a sprint that scores counts, as any race; the qualifying
+    /// race of a two-stage weekend, which scores nothing, does not.
+    #[test]
+    fn only_a_race_that_scores_adds_ballast() {
+        let ids = ["a", "b"];
+        let c = champ(
+            ids.iter().map(|i| entry(i, None)).collect(),
+            vec![round("r1"), round("r2")],
+        );
+        let sprint: Vec<ResultLine> = race("r1", &ids)
+            .into_iter()
+            .map(|mut l| {
+                l.kind = SessionKind::SprintRace;
+                l
+            })
+            .collect();
+        let mut scoring = builtin_by_id("builtin-german-touring-1996").unwrap();
+        assert!(scoring.sprint_points.is_empty(), "the sprint on the race's scale");
+        assert_eq!(success_ballast(&c, &sprint, &[], &scoring, 1)["a"], 18, "a scoring sprint");
+        scoring.sprint_points = vec![0.0];
+        assert!(
+            success_ballast(&c, &sprint, &[], &scoring, 1).is_empty(),
+            "a qualifying race scores nothing, weighs nothing"
+        );
     }
 
     /// DISC§13: 1988–1990, the podium gains, a finish out of the points sheds,

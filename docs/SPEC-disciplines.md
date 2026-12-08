@@ -186,8 +186,9 @@ pose à chaque voiture au lancement, en plus du ballast de son engagé.
 
 - Il vaut **pour la manche suivante**, jamais entre deux courses d'une même
   manche.
-- Seules les courses comptent (pas le sprint), et seules les voitures classées
-  à l'arrivée : un abandon ne change rien.
+- Seules les courses qui rapportent des points comptent — un sprint aussi,
+  mais pas la course qualificative d'un week-end à deux étages (§13.3) — et
+  seules les voitures classées à l'arrivée : un abandon ne change rien.
 - Il ne descend jamais sous zéro ; un nouvel engagé part à zéro.
 - Si le règlement le dit, un invité (§4.7) porte le lest du mieux classé de son
   écurie.
