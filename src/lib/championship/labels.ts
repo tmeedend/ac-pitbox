@@ -17,6 +17,8 @@ import type {
   Judged,
   Penalty,
   PenaltyKind,
+  PlayoffReset,
+  Playoffs,
   PoolMode,
   Recommended,
   RecommendedSetting,
@@ -76,6 +78,7 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   formula_four_three_races: "championship.template.formulaFourThreeRaces",
   heats_and_final: "championship.template.heatsAndFinal",
   touring_two_stage: "championship.template.touringTwoStage",
+  oval_heats_and_final: "championship.template.ovalHeatsAndFinal",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -102,6 +105,7 @@ export const TEMPLATES: Template[] = [
   "formula_four_three_races",
   "heats_and_final",
   "touring_two_stage",
+  "oval_heats_and_final",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -123,6 +127,8 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   qualifying_after_top: "championship.grid.qualifyingAfterTop",
   random: "championship.grid.random",
   fixed: "championship.grid.fixed",
+  reverse_round_points: "championship.grid.reverseRoundPoints",
+  reverse_grid_of: "championship.grid.reverseGridOf",
 };
 export const GRID_TYPES: GridRule["type"][] = [
   "qualifying",
@@ -140,7 +146,14 @@ export const GRID_TYPES: GridRule["type"][] = [
   "second_best_qualifying_lap",
 ];
 /** The rules that read the round's own sessions: offered in a round only. */
-export const ROUND_GRID_TYPES: GridRule["type"][] = ["session_result", "reverse_top_of_session", "heat", "heats_final"];
+export const ROUND_GRID_TYPES: GridRule["type"][] = [
+  "session_result",
+  "reverse_top_of_session",
+  "heat",
+  "heats_final",
+  "reverse_grid_of",
+  "reverse_round_points",
+];
 
 export const PENALTY_KEYS: Record<PenaltyKind["type"], string> = {
   time_added: "championship.penalty.timeAdded",
@@ -208,6 +221,8 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   prototypes: "disciplines.prototypes.",
   touring: "disciplines.touring.",
   formula: "disciplines.formula.",
+  american_openwheel: "disciplines.americanOpenwheel.",
+  stock_car: "disciplines.stockCar.",
 };
 
 /** The German touring seasons (DISC§13): three eras as variants, years that
@@ -241,6 +256,13 @@ export function eraTextKey(r: Ruleset): string | null {
   if (r.discipline !== "grand_prix" || !r.era) return null;
   return `disciplines.grandPrix.era.y${r.era.slice(0, 4)}`;
 }
+
+/** The disciplines whose sheets open on what the discipline itself is, for
+ * series a European reader may take for something else (DISC§15, DISC§16). */
+export const DISCIPLINE_ABOUT_KEYS: Record<string, string> = {
+  american_openwheel: "disciplines.americanOpenwheel.about",
+  stock_car: "disciplines.stockCar.about",
+};
 
 /** The disciplines whose seasons add a line to their explanation. */
 const NOTE_ROOTS: Record<string, string> = {
@@ -284,6 +306,8 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   heats_and_final: "disciplines.format.heatsAndFinal",
   touring_single: "disciplines.format.touringSingle",
   touring_two_stage: "disciplines.format.touringTwoStage",
+  oval: "disciplines.format.oval",
+  oval_heats_and_final: "disciplines.format.ovalHeatsAndFinal",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -299,6 +323,7 @@ export type JudgedRule = Exclude<keyof Judged, "params">;
 export const JUDGED_KEYS: Record<JudgedRule, string> = {
   track_limits: "disciplines.judged.trackLimits",
   jump_start: "disciplines.judged.jumpStart",
+  rolling_start: "disciplines.judged.rollingStart",
   refuelling_banned: "disciplines.judged.refuellingBanned",
   tyre_change_banned: "disciplines.judged.tyreChangeBanned",
   two_dry_compounds: "disciplines.judged.twoDryCompounds",
@@ -330,7 +355,7 @@ export function penaltyReason(p: Penalty): string {
   return key ? t(key) : p.reason;
 }
 
-/** What a season had that Pit Box does not judge (DISC§15). */
+/** What a season had that Pit Box does not judge (DISC§17). */
 export const UNJUDGED_KEYS: Record<string, string> = {
   make_ballast: "disciplines.unjudged.makeBallast",
   two_group_qualifying: "disciplines.unjudged.twoGroupQualifying",
@@ -345,6 +370,8 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   one_qualifying_per_class: "disciplines.unjudged.oneQualifyingPerClass",
   endurance_cup: "disciplines.unjudged.enduranceCup",
   other_classes: "disciplines.unjudged.otherClasses",
+  push_to_pass: "disciplines.unjudged.pushToPass",
+  four_lap_qualifying: "disciplines.unjudged.fourLapQualifying",
 };
 
 /** The advised value of one season setting, in words. */
@@ -366,6 +393,36 @@ export function retainedText(r: Retained): string {
       r2: r.second.rounds,
     });
   return t("disciplines.sheet.retainedAll");
+}
+
+/** What a qualified driver restarts from (DISC§4.9), in one line. */
+export function resetText(r: PlayoffReset): string {
+  return [
+    t("disciplines.playoffs.reset", { n: r.base }),
+    r.per_win ? t("disciplines.playoffs.perWin", { n: r.per_win }) : null,
+    r.per_stage_win ? t("disciplines.playoffs.perStageWin", { n: r.per_stage_win }) : null,
+    r.by_place.length ? t("disciplines.playoffs.byPlace", { list: r.by_place.join(" · ") }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A season's final phase (DISC§4.9), one line per step, for its sheet. */
+export function playoffLines(p: Playoffs): string[] {
+  const who = [
+    t("disciplines.playoffs.qualified", { n: p.qualified, of: p.regular_rounds }),
+    p.winners_first ? t("disciplines.playoffs.winnersFirst") : null,
+    p.within_points != null ? t("disciplines.playoffs.within", { n: p.within_points }) : null,
+    p.wildcards ? t("disciplines.playoffs.wildcards", { ...p.wildcards }) : null,
+  ];
+  return [
+    t("disciplines.playoffs.phase", { n: p.rounds - p.regular_rounds, of: p.rounds }),
+    who.filter(Boolean).join(" · "),
+    resetText(p.reset),
+    ...p.cuts.map((c) => t("disciplines.playoffs.cut", { races: c.races, keep: c.keep }) + " " + resetText(c.reset)),
+    p.win_advances ? t("disciplines.playoffs.winAdvances") : null,
+    p.final_race ? t("disciplines.playoffs.final") : null,
+  ].filter((l): l is string => !!l);
 }
 
 /** Which round scores count on this calendar, and where it was transposed
@@ -426,6 +483,9 @@ const CATEGORY_KEYS: Record<string, [string, string]> = {
   platinum: ["championship.category.platinum", "championship.categoryHint.platinum"],
   works: ["championship.category.works", "championship.categoryHint.works"],
   independent: ["championship.category.independent", "championship.categoryHint.independent"],
+  rookie: ["championship.category.rookie", "championship.categoryHint.rookie"],
+  regular: ["championship.category.regular", "championship.categoryHint.regular"],
+  pro_am: ["championship.category.proAm", "championship.categoryHint.proAm"],
 };
 
 /** A category's name: the user's own, else the built-in one's in the player's language. */

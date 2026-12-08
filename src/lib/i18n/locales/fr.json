@@ -3934,7 +3934,8 @@
       "regionalTwoRaces": "Deux qualifications en groupes, deux courses",
       "regionalThreeRaces": "Deux qualifications en groupes, trois courses",
       "formulaFourThreeRaces": "Trois courses, la troisième sur le deuxième meilleur tour",
-      "heatsAndFinal": "Manches qualificatives et finale"
+      "heatsAndFinal": "Manches qualificatives et finale",
+      "ovalHeatsAndFinal": "Ovale : manches et finale"
     },
     "session": {
       "practice": "Essais",
@@ -3963,7 +3964,9 @@
       "secondBestQualifyingLap": "Deuxième meilleur tour de qualification",
       "heat": "Manche qualificative",
       "heatsFinal": "Finale des manches",
-      "heatOf": "sur"
+      "heatOf": "sur",
+      "reverseRoundPoints": "Inverse des points de la manche",
+      "reverseGridOf": "Grille d'une séance, inversée"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4190,7 +4193,8 @@
       "raceBonuses": "Pole et meilleur tour, course par course",
       "raceN": "Course {n}",
       "addRaceBonus": "Course",
-      "fastestLapMinLaps": "Meilleur tour : part des tours couverts, %"
+      "fastestLapMinLaps": "Meilleur tour : part des tours couverts, %",
+      "winPoints": "Victoire"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4199,7 +4203,10 @@
       "wins": "Victoires",
       "none": "Aucune manche courue pour l'instant.",
       "overall": "Général",
-      "ballast": "Lest (kg)"
+      "ballast": "Lest (kg)",
+      "playoffQualified": "en phase finale",
+      "playoffEliminated": "éliminé à la partie {n}",
+      "playoffFinalist": "finaliste"
     },
     "return": {
       "you": "vous : P{n} · {points} pts (+{gained})",
@@ -4315,7 +4322,8 @@
       "works": "Usine",
       "independent": "Indépendant",
       "rookie": "Débutant",
-      "regular": "Confirmé"
+      "regular": "Confirmé",
+      "proAm": "Pro/Am"
     },
     "categoryHint": {
       "pro": "Un pilote professionnel : pilote d'usine, parmi les plus rapides du plateau.",
@@ -4326,7 +4334,8 @@
       "works": "Un pilote d'usine : l'équipe d'un constructeur, parmi les plus rapides du plateau.",
       "independent": "Un indépendant : une équipe privée, avec son propre classement.",
       "rookie": "Un débutant : dans sa première saison à ce niveau, avec son propre classement.",
-      "regular": "Un pilote au-delà de sa première saison à ce niveau."
+      "regular": "Un pilote au-delà de sa première saison à ce niveau.",
+      "proAm": "Un pilote amateur, avec son propre classement."
     },
     "categoryBand": "Niveau d'IA conseillé : {min} à {max}",
     "balance": {
@@ -4521,7 +4530,17 @@
       "ballastGuest": "un invité porte le lest du meilleur de sa marque",
       "raceBonus": "pole {pole}, meilleur tour {fastestLap}",
       "fastestLapTop": "si classé dans les {within} premiers",
-      "fastestLapLaps": "seulement après {percent} % des tours du vainqueur"
+      "fastestLapLaps": "seulement après {percent} % des tours du vainqueur",
+      "start": "Départ",
+      "startRolling": "Lancé : un tour de formation à vitesse limitée, le peloton aligné en files, le feu vert sur la ligne ; partir avant est sanctionné.",
+      "startStanding": "Arrêté, sur la grille.",
+      "reach": "Au-delà du barème",
+      "reachRepeatLast": "chaque place suivante marque le dernier palier",
+      "reachFieldSize": "le premier marque autant que de partants, puis un de moins par place",
+      "stage": "Étape {n} ({share} %)",
+      "retainedOf": "Résultats retenus —",
+      "backOfGrid": "En fond de grille",
+      "playoffs": "Phase finale"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
@@ -4544,7 +4563,9 @@
       "regionalTwoRaces": "Deux qualifications en deux groupes, une course sur chacune",
       "regionalThreeRaces": "Deux qualifications en deux groupes, trois courses : la première et la troisième sur elles, la deuxième sur les douze premiers de la première qualification inversés",
       "formulaFourThreeRaces": "Trois courses : sur la qualification, sur les dix premiers de la course 1 inversés, sur le deuxième meilleur tour de qualification de chaque voiture",
-      "heatsAndFinal": "Manches qualificatives et finale : deux manches sur la qualification, puis une finale pour les meilleurs de chacune"
+      "heatsAndFinal": "Manches qualificatives et finale : deux manches sur la qualification, puis une finale pour les meilleurs de chacune",
+      "oval": "Week-end ovale : essais, qualification, course",
+      "ovalHeatsAndFinal": "Essais, deux manches puis une finale : la première sur une grille tirée au sort, la seconde sur la grille de la première inversée, la finale dans l'ordre inverse des points des manches"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4562,7 +4583,8 @@
       "pitLaneSpeed": "Vitesse dans la voie des stands",
       "mandatoryStop": "Arrêt obligatoire",
       "drivingTimes": "Relais et temps de conduite",
-      "fuelAllocation": "Allocation de carburant pour la course"
+      "fuelAllocation": "Allocation de carburant pour la course",
+      "rollingStart": "Départ lancé"
     },
     "unjudged": {
       "safetyCar": "Voiture de sécurité",
@@ -4577,7 +4599,9 @@
       "enduranceCup": "Points de la coupe d'endurance à des heures fixes de la course",
       "otherClasses": "Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…)",
       "makeBallast": "Lest par marque fixé par les commissaires",
-      "twoGroupQualifying": "Qualification en deux groupes (une seule séance)"
+      "twoGroupQualifying": "Qualification en deux groupes (une seule séance)",
+      "pushToPass": "Push-to-pass (surcroît de puissance à la demande)",
+      "fourLapQualifying": "Qualification sur la moyenne de quatre tours"
     },
     "oneMakeCup": {
       "name": "Coupe de marque",
@@ -4593,7 +4617,7 @@
         "double_sprint": "Une coupe nationale à deux sprints : chaque course part de sa propre qualification, courue juste avant elle. Le même barème pour les deux courses, tous les résultats comptent.",
         "drawn_reverse_grid": "Une qualification fait la grille de la première course ; la seconde part de l'arrivée de la première, un nombre de premiers — de quatre à six, tiré au sort — inversés. La course 1 a un barème plus riche ; le plus rapide en qualification et le meilleur tour de la manche marquent en plus.",
         "points_for_all": "Un long barème où tout le plateau marque, et dix points chacun pour la pole, le plus de tours menés et le meilleur tour de chaque course. Chaque course a sa qualification.",
-        "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie. La vraie coupe part lancée ; Pit Box part arrêté."
+        "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie."
       }
     },
     "gt": {
@@ -4630,13 +4654,15 @@
         "super_touring": "Super Tourisme",
         "german_group_a": "Allemand, Groupe A 1984–1989",
         "german_naturally_aspirated": "Allemand, atmosphériques 1990–1992",
-        "german_class_1": "Allemand, Classe 1 1993–1996"
+        "german_class_1": "Allemand, Classe 1 1993–1996",
+        "ta2": "Trans-Am TA2"
       },
       "sheet": {
         "super_touring": "Des berlines de deux litres, le championnat britannique de 1994 à 1999 : deux courses par manche, équipes d'usine et indépendants sur la même grille, les indépendants avec leur propre classement. Un point de pole à chaque course dès 1996. Dès 1998, un sprint court, dont la grille vient d'une qualification sur un tour, puis une course principale plus longue avec un arrêt obligatoire pour changer au moins deux pneus, entre 15 et 70 % de la distance, et un point pour avoir mené un tour. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches.",
         "german_group_a": "Le championnat allemand de tourisme, avec des voitures de série préparées au Groupe A modifié. Une course d'environ 100 km par manche jusqu'en 1987, puis deux courses à plein barème. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches. Les courses d'invitation ne comptent pas.",
         "german_naturally_aspirated": "Les turbos sont interdits dès 1990 : des moteurs atmosphériques, deux courses par manche, des points jusqu'à la dixième place. La course 2 part sur l'arrivée de la course 1 (sourcé pour 1996 seulement). Là où la saison réelle retirait des courses, Pit Box retire la même part de manches.",
-        "german_class_1": "La Classe 1 arrive en 1993 : des prototypes à silhouette de berline, deux courses par manche. La course 2 part sur l'arrivée de la course 1 (sourcé pour 1996 seulement). Le classement des constructeurs s'obtient en mettant la marque comme écurie."
+        "german_class_1": "La Classe 1 arrive en 1993 : des prototypes à silhouette de berline, deux courses par manche. La course 2 part sur l'arrivée de la course 1 (sourcé pour 1996 seulement). Le classement des constructeurs s'obtient en mettant la marque comme écurie.",
+        "ta2": "Des muscle cars américaines à châssis tubulaire, toutes avec le même V8, sur circuits routiers : une course d'environ 75 minutes par manche, départ lancé. Points jusqu'au 24e : 30, 27, 25, 23, 21, 20, puis un de moins par place. La qualification rapporte 3, 2 et 1 points aux trois premiers, et chaque pilote qui a mené un tour prend 1 point. Les pilotes Pro/Am ont leur propre classement, où seuls comptent leurs 9 meilleurs résultats sur 12. À sourcer : le point du tour mené, les 12 manches dont les 9 meilleures sont retenues et le bas du barème — valeurs les plus probables."
       },
       "note": {
         "y1994": "La course 2 part sur l'arrivée de la course 1. Une victoire vaut 24 points.",
@@ -4688,6 +4714,56 @@
         "f2_2017": "Le deuxième échelon sous son nom actuel, avec les règles de 2012 à 2016 : 25 points pour la victoire de la course principale, 15 pour celle du sprint, quatre pour la pole, deux pour le meilleur tour de chaque course dans les dix premiers, les deux gommes sèches dans la course principale. À confirmer : les sources consultées ne donnent aucun changement par rapport à la période précédente, et Pit Box n'en prend aucun. La voiture V8 de 2017, puis la V6 de 2018.",
         "f3_2016": "Le troisième échelon de 2016 à 2018, en deux courses : la course 1 sur la qualification, la course 2 sur les huit premiers de la course 1 inversés. 25 points pour la victoire de la course 1, 15 pour celle de la course 2. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Sa voiture est la plus proche : la V6 du troisième échelon de 2019.",
         "f3_2021": "L'année des trois courses : la course 1 sur les douze premiers de la qualification inversés, la course 2 sur les douze premiers de la course 1 inversés, la course 3 sur la qualification. Les courses 1 et 2 donnent 15 points au vainqueur, la course 3 en donne 25. Deux points pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Non sourcé : la pole, prise à quatre points, donnés dans la course 3."
+      }
+    },
+    "playoffs": {
+      "phase": "Les {n} dernières manches sur {of}",
+      "qualified": "{n} qualifiés après {of} manches",
+      "winnersFirst": "une victoire qualifie en priorité",
+      "within": "plus tous ceux à moins de {n} points du premier",
+      "wildcards": "{count} places pour les plus victorieux classés de {from} à {to}",
+      "reset": "points remis à {n}",
+      "perWin": "+{n} par victoire",
+      "perStageWin": "+{n} par étape gagnée",
+      "byPlace": "+{list} selon la place en saison régulière",
+      "cut": "Après {races} courses, les {keep} premiers continuent :",
+      "winAdvances": "Une victoire dans une partie qualifie pour la suivante.",
+      "final": "Dernière course : seul compte l'ordre d'arrivée entre finalistes, sans bonus."
+    },
+    "americanOpenwheel": {
+      "name": "Monoplaces américaines",
+      "about": "Les monoplaces du championnat américain : circuits routiers, circuits urbains et ovales sur un même calendrier, les 500 miles d'Indianapolis pour sommet. Le départ est lancé.",
+      "variant": {
+        "indycar": "IndyCar — saison",
+        "indianapolis": "Indianapolis 500"
+      },
+      "sheet": {
+        "indycar": "Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. Personne ne repart les mains vides, alors chaque place se défend jusqu'au bout. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Une manche peut choisir l'épreuve « Indianapolis » : 805 km, et la qualification elle-même rapporte des points — 12 au plus rapide, un de moins par place jusqu'au 12e — à la place du point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit.",
+        "indianapolis": "Les 500 miles d'Indianapolis comme une course à part : 805 km sur l'ovale. Le barème de la saison, où tous les partants marquent, plus des points de qualification : 12 au plus rapide, 11 au deuxième… 1 au douzième. 1 point à chaque pilote qui a mené un tour, 2 de plus à celui qui en a mené le plus. La vraie qualification se joue sur la moyenne de quatre tours : Pit Box garde une séance de qualification ordinaire."
+      }
+    },
+    "stockCar": {
+      "name": "Stock-car",
+      "about": "Les courses américaines sur ovale, pas le stock-car français où l'on se percute : ici, le contact se paie. Des voitures à l'allure de berlines de série, des pelotons de 40 et des courses longues, avec un départ lancé.",
+      "variant": {
+        "legends": "Legends",
+        "y1975_2003": "Stock-car — 1975–2003",
+        "y2004_2006": "Stock-car — 2004–2006",
+        "y2007_2010": "Stock-car — 2007–2010",
+        "y2011_2013": "Stock-car — 2011–2013",
+        "y2014_2016": "Stock-car — 2014–2016",
+        "y2017_2025": "Stock-car — 2017–2025",
+        "y2026": "Stock-car — 2026"
+      },
+      "sheet": {
+        "legends": "Petites voitures aux formes des coupés américains des années 1930 et 1940, à moteur de moto, sur ovale court. Chaque manifestation : deux manches puis une finale. La première manche part sur une grille tirée au sort, la seconde sur la grille de la première, inversée, et la finale dans l'ordre inverse des points marqués en manches — le mieux placé part derrière, pour que les plus rapides aient à remonter. Chaque course marque 20, 15, 12, 10, 8, 6, 4, 3, 2, 1. Les débutants partent en fond de grille (la vraie règle : leurs six premières courses). Barème et niveau des IA débutantes : valeurs les plus probables, à sourcer.",
+        "y1975_2003": "La saison classique : 43 partants, et tous marquent. 175 points au vainqueur, puis de 5 en 5 jusqu'au 6e, de 4 en 4 jusqu'au 11e, de 3 en 3 ensuite, jusqu'à 34 au 43e. 5 points à chaque pilote qui a mené au moins un tour, 5 de plus à celui qui en a mené le plus : gagner en menant le plus de tours rapporte 185. Pas de phase finale : le titre récompense la régularité sur toute la saison.",
+        "y2004_2006": "Le barème de 1975–2003, et 5 points de plus au vainqueur. Après 26 manches, les 10 premiers et tous ceux à moins de 400 points du leader entrent en phase finale pour les 10 dernières courses. Leurs points sont remis à 5 000, plus un écart selon leur place — 50 au premier, 45 au deuxième… 5 au dixième — : la saison régulière compte encore un peu, sans décider seule. Les autres continuent de marquer, classés derrière eux. Le recalage de 2005 et 2006 est supposé celui de 2004 (valeur la plus probable).",
+        "y2007_2010": "Le vainqueur marque 10 points de plus (185). Après 26 manches, les 12 premiers entrent en phase finale, remis à 5 000 points plus 10 par victoire de la saison régulière : gagner paie jusqu'au bout.",
+        "y2011_2013": "Barème simplifié : le vainqueur marque autant de points qu'il y a de partants (43 sur un plateau complet), puis un de moins par place, jusqu'à 1 pour le dernier ; sur un plateau plus court, le barème suit. 3 points de plus au vainqueur, 1 à chaque pilote qui a mené un tour, 1 de plus à celui qui en a mené le plus. Après 26 manches, les 10 premiers entrent en phase finale avec deux « jokers » : les deux pilotes classés de la 11e à la 20e place qui ont le plus de victoires. Les 10 repartent de 2 000 points plus 3 par victoire ; les jokers de 2 000, sans bonus.",
+        "y2014_2016": "Même barème qu'en 2011–2013. La phase finale élimine : une victoire en saison régulière qualifie en priorité, les places restantes des 16 vont aux points, et les 16 repartent de 2 000 plus 3 par victoire. Toutes les trois courses, les derniers sortent : 12 continuent remis à 3 000, puis 8 à 4 000, puis 4 à 5 000 pour la dernière course. Gagner une course d'une partie qualifie pour la suivante. À la dernière course, le premier des quatre finalistes à l'arrivée est champion, sans bonus.",
+        "y2017_2025": "Chaque course en trois étapes : à 30 % et à 60 % de la distance, les 10 premiers marquent 10, 9… 1, puis la course est neutralisée deux tours derrière la voiture de sécurité de Pit Box. À l'arrivée : 40 au vainqueur, 35 au deuxième, 34… jusqu'à 1 au 36e et au-delà. Après 26 manches, 16 qualifiés, les vainqueurs d'abord. Ils repartent de 2 000, plus 5 par victoire, 1 par étape gagnée et 15, 10, 8… 1 pour les dix premiers de la saison régulière ; ces bonus reviennent à chaque recalage, sauf pour la dernière course. Éliminations toutes les trois courses, à 12, 8 puis 4 ; à la dernière course, le premier des quatre à l'arrivée est champion. La vraie série place ses étapes à des tours fixés circuit par circuit : Pit Box les met à 30 % et 60 %.",
+        "y2026": "Une phase finale sans élimination. Le vainqueur marque 55 points, puis 35, 34… comme avant, et les étapes à 30 % et 60 % rapportent 10 à 1. Après 26 manches, les 16 premiers aux points — une victoire ne qualifie plus d'office — repartent de 2 000 plus un bonus selon leur place en saison régulière : 100 au premier, 75, 65, 60, 55… 5 au quinzième. Puis 10 courses où chacun marque normalement : le plus de points à la fin est champion. Bonus de place tirés d'une source de presse, à confirmer."
       }
     }
   },

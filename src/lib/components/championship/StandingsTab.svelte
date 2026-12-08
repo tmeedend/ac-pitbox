@@ -3,7 +3,8 @@
   // and the penalties, never stored. A penalty keeps its reason, read under
   // the driver's line (CHAMP§10.2); a dropped round is shown struck out. A
   // multiclass season has a table per class, and the overall one only when
-  // its ruleset keeps it.
+  // its ruleset keeps it. In a final phase, a driver's line says whether they
+  // are still in it, out of it, or in the final (DISC§4.9).
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
@@ -65,7 +66,11 @@
               <td class="num mono">{entry?.guest ? "–" : d.position}</td>
               <td>
                 {name(d.entry_id)}
-                {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}{#if team}<span class="sub"> {team.name}</span>{/if}
+                {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}{#if team}<span class="sub"> {team.name}</span>{/if}{#if d.playoff}<span class="sub">
+                    · {d.playoff.kind === "eliminated"
+                      ? t("championship.standings.playoffEliminated", { n: d.playoff.part })
+                      : t(d.playoff.kind === "finalist" ? "championship.standings.playoffFinalist" : "championship.standings.playoffQualified")}</span
+                  >{/if}
                 {#each d.penalties as p (p.id)}
                   <div class="pen mono">
                     {t(PENALTY_KEYS[p.kind.type])}{penaltyValue(p.kind)}{#if p.reason} · {penaltyReason(p)}{/if} · {roundTag(

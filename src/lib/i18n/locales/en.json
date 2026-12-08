@@ -3934,7 +3934,8 @@
       "regionalTwoRaces": "Two qualifying sessions in groups, two races",
       "regionalThreeRaces": "Two qualifying sessions in groups, three races",
       "formulaFourThreeRaces": "Three races, the third on the second best lap",
-      "heatsAndFinal": "Heats and final"
+      "heatsAndFinal": "Heats and final",
+      "ovalHeatsAndFinal": "Oval: heats and final"
     },
     "session": {
       "practice": "Practice",
@@ -3963,7 +3964,9 @@
       "secondBestQualifyingLap": "Second best qualifying lap",
       "heat": "Heat",
       "heatsFinal": "Final of the heats",
-      "heatOf": "of"
+      "heatOf": "of",
+      "reverseRoundPoints": "Round's points, reversed",
+      "reverseGridOf": "A session's grid, reversed"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4190,7 +4193,8 @@
       "raceBonuses": "Pole and fastest lap, race by race",
       "raceN": "Race {n}",
       "addRaceBonus": "Race",
-      "fastestLapMinLaps": "Fastest lap: share of the laps covered, %"
+      "fastestLapMinLaps": "Fastest lap: share of the laps covered, %",
+      "winPoints": "Win"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4199,7 +4203,10 @@
       "wins": "Wins",
       "none": "No round run yet.",
       "overall": "Overall",
-      "ballast": "Ballast (kg)"
+      "ballast": "Ballast (kg)",
+      "playoffQualified": "in the playoffs",
+      "playoffEliminated": "out after part {n}",
+      "playoffFinalist": "finalist"
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",
@@ -4315,7 +4322,8 @@
       "works": "Works",
       "independent": "Independent",
       "rookie": "Rookie",
-      "regular": "Regular"
+      "regular": "Regular",
+      "proAm": "Pro/Am"
     },
     "categoryHint": {
       "pro": "A professional driver: a factory driver, among the fastest of the field.",
@@ -4326,7 +4334,8 @@
       "works": "A works driver: a manufacturer's team, among the fastest of the field.",
       "independent": "An independent: a private team, with its own table.",
       "rookie": "A rookie: in their first season at this level, with their own table.",
-      "regular": "A driver past their first season at this level."
+      "regular": "A driver past their first season at this level.",
+      "proAm": "An amateur driver, with their own table."
     },
     "categoryBand": "Advised AI level: {min} to {max}",
     "balance": {
@@ -4521,7 +4530,17 @@
       "ballastGuest": "a guest carries the ballast of its make's leading driver",
       "raceBonus": "pole {pole}, fastest lap {fastestLap}",
       "fastestLapTop": "if classified in the top {within}",
-      "fastestLapLaps": "only after {percent} % of the winner's laps"
+      "fastestLapLaps": "only after {percent} % of the winner's laps",
+      "start": "Start",
+      "startRolling": "Rolling: a formation lap at limited speed, the field lined up in rows, the green on the line; going early is penalised.",
+      "startStanding": "Standing, from the grid.",
+      "reach": "Past the scale",
+      "reachRepeatLast": "every further place scores the last step",
+      "reachFieldSize": "the winner scores as many as there are starters, then one less per place",
+      "stage": "Stage {n} ({share}%)",
+      "retainedOf": "Results kept —",
+      "backOfGrid": "At the back of the grid",
+      "playoffs": "Playoffs"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4544,7 +4563,9 @@
       "regionalTwoRaces": "Two qualifying sessions in two groups, a race on each",
       "regionalThreeRaces": "Two qualifying sessions in two groups, three races: the first and the third on them, the second on the first twelve of the first qualifying reversed",
       "formulaFourThreeRaces": "Three races: from qualifying, from the first ten of race 1 reversed, from each car's second best qualifying lap",
-      "heatsAndFinal": "Heats and final: two heats from qualifying, then a final for the best of each"
+      "heatsAndFinal": "Heats and final: two heats from qualifying, then a final for the best of each",
+      "oval": "Oval weekend: practice, qualifying, race",
+      "ovalHeatsAndFinal": "Practice, two heats then a final: the first on a drawn grid, the second on the first's grid reversed, the final in the reverse order of the heats' points"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4562,7 +4583,8 @@
       "pitLaneSpeed": "Pit lane speed limit",
       "mandatoryStop": "Mandatory stop",
       "drivingTimes": "Relays and driving times",
-      "fuelAllocation": "Fuel allowance for the race"
+      "fuelAllocation": "Fuel allowance for the race",
+      "rollingStart": "Rolling start"
     },
     "unjudged": {
       "safetyCar": "Safety car",
@@ -4577,7 +4599,9 @@
       "enduranceCup": "Endurance cup points at set hours of the race",
       "otherClasses": "Classes other than C1 and C2 (Group B, IMSA, Group 6…)",
       "makeBallast": "Ballast by make set by the stewards",
-      "twoGroupQualifying": "Qualifying in two groups (one session)"
+      "twoGroupQualifying": "Qualifying in two groups (one session)",
+      "pushToPass": "Push-to-pass (extra power on demand)",
+      "fourLapQualifying": "Qualifying on a four-lap average"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -4593,7 +4617,7 @@
         "double_sprint": "A national cup of two sprints: each race starts from its own qualifying, run just before it. The same scale for both races, every result counts.",
         "drawn_reverse_grid": "One qualifying sets the first race; the second starts from the first's finish, with a number of the first — four to six, drawn — reversed. Race 1 has a richer scale, the fastest in qualifying and the fastest lap of the round score on top.",
         "points_for_all": "A long scale where the whole field scores, and ten points each for the pole, the most laps led and the fastest lap of every race. Each race has its own qualifying.",
-        "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies. The real cup starts rolling; Pit Box starts standing."
+        "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies."
       }
     },
     "gt": {
@@ -4630,13 +4654,15 @@
         "super_touring": "Super Touring",
         "german_group_a": "German, Group A 1984–1989",
         "german_naturally_aspirated": "German, naturally aspirated 1990–1992",
-        "german_class_1": "German, Class 1 1993–1996"
+        "german_class_1": "German, Class 1 1993–1996",
+        "ta2": "Trans-Am TA2"
       },
       "sheet": {
         "super_touring": "Two-litre saloons, the British championship of 1994 to 1999: two races per round, works teams and independents on the same grid, the independents with their own table. A pole point in each race from 1996. From 1998 a short sprint, its grid set by a one-lap qualifying, then a longer feature race with one mandatory stop to change at least two tyres, between 15 and 70 % of the distance, and a point for leading a lap. Where the real season dropped races, Pit Box drops the same share of rounds.",
         "german_group_a": "The German touring car championship, run with road cars prepared to a modified Group A. One race of about 100 km per round up to 1987, then two races each on the full scale. Where the real season dropped races, Pit Box drops the same share of rounds. Invitation races do not count.",
         "german_naturally_aspirated": "Turbos are banned from 1990: naturally aspirated engines, two races per round, points down to tenth. Race 2 starts on race 1's finish (sourced for 1996 only). Where the real season dropped races, Pit Box drops the same share of rounds.",
-        "german_class_1": "Class 1 arrives in 1993: prototypes wearing a saloon's shape, two races per round. Race 2 starts on race 1's finish (sourced for 1996 only). For the manufacturers' table, enter the make as the team."
+        "german_class_1": "Class 1 arrives in 1993: prototypes wearing a saloon's shape, two races per round. Race 2 starts on race 1's finish (sourced for 1996 only). For the manufacturers' table, enter the make as the team.",
+        "ta2": "American tube-frame muscle cars, all with the same V8, on road courses: one race of about 75 minutes per round, rolling start. Points down to 24th: 30, 27, 25, 23, 21, 20, then one less per place. Qualifying scores 3, 2 and 1 points to the top three, and each driver who led a lap takes 1 point. Pro/Am drivers have their own table, where only their best 9 results of 12 count. To be sourced: the lap-led point, the 12 rounds the best 9 are taken from and the bottom of the scale — most likely values."
       },
       "note": {
         "y1994": "Race 2 starts on race 1's finish. A win is worth 24 points.",
@@ -4688,6 +4714,56 @@
         "f2_2017": "The second tier under its current name, with the rules of 2012 to 2016: 25 points for the feature race win, 15 for the sprint's, four for the pole, two for the fastest lap of each race in the top ten, both dry compounds in the feature race. Not confirmed: the sources reviewed give no change from the period before, and Pit Box takes none. The V8 car of 2017, then the V6 of 2018.",
         "f3_2016": "The third tier of 2016 to 2018, in two races: race 1 from qualifying, race 2 from the first eight of race 1 reversed. 25 points for race 1's win, 15 for race 2's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. Its car is the closest one: the third tier's V6 of 2019.",
         "f3_2021": "The year of three races: race 1 from the first twelve of qualifying reversed, race 2 from the first twelve of race 1 reversed, race 3 from qualifying. Races 1 and 2 give 15 points to the winner, race 3 gives 25. Two points for the fastest lap of each race, if its driver is classified in the top ten. Not sourced: the pole, taken as four points, given in race 3."
+      }
+    },
+    "playoffs": {
+      "phase": "The last {n} rounds of {of}",
+      "qualified": "{n} qualify after {of} rounds",
+      "winnersFirst": "a win qualifies first",
+      "within": "plus everyone within {n} points of the leader",
+      "wildcards": "{count} places for the most race wins among those ranked {from} to {to}",
+      "reset": "points reset to {n}",
+      "perWin": "+{n} per win",
+      "perStageWin": "+{n} per stage won",
+      "byPlace": "+{list} by regular-season place",
+      "cut": "After {races} races, the top {keep} go on:",
+      "winAdvances": "A win in a part goes through to the next.",
+      "final": "Last race: only the finishing order among the finalists counts, no bonus."
+    },
+    "americanOpenwheel": {
+      "name": "American open-wheel",
+      "about": "The single-seaters of the American championship: road courses, street circuits and ovals on one calendar, the Indianapolis 500 at its peak. The start is rolling.",
+      "variant": {
+        "indycar": "IndyCar — season",
+        "indianapolis": "Indianapolis 500"
+      },
+      "sheet": {
+        "indycar": "Every starter scores: 50 to the winner, then 40, 35, 32, 30… down to 5 for 25th, and every further place still scores 5. Nobody leaves empty-handed, so every place is worth fighting for to the end. Bonuses: 1 point for pole, 1 to each driver who led at least one lap, 2 more to the one who led the most. A round can choose the \"Indianapolis\" event: 805 km, and qualifying itself scores — 12 to the fastest, one less per place down to 12th — in place of the pole point. Two dry compounds required in the race. Push-to-pass is not reproduced.",
+        "indianapolis": "The Indianapolis 500 as a race of its own: 805 km on the oval. The season's scale, where every starter scores, plus qualifying points: 12 to the fastest, 11 to the second… 1 to the twelfth. 1 point to each driver who led a lap, 2 more to the one who led the most. The real qualifying is decided on a four-lap average: Pit Box keeps an ordinary qualifying session."
+      }
+    },
+    "stockCar": {
+      "name": "Stock car",
+      "about": "American oval racing — not the contact stock car of French short tracks: here, contact costs you. Cars shaped like production saloons, fields of 40 and long races, with a rolling start.",
+      "variant": {
+        "legends": "Legends",
+        "y1975_2003": "Stock car — 1975–2003",
+        "y2004_2006": "Stock car — 2004–2006",
+        "y2007_2010": "Stock car — 2007–2010",
+        "y2011_2013": "Stock car — 2011–2013",
+        "y2014_2016": "Stock car — 2014–2016",
+        "y2017_2025": "Stock car — 2017–2025",
+        "y2026": "Stock car — 2026"
+      },
+      "sheet": {
+        "legends": "Small cars shaped like the American coupés of the 1930s and 1940s, with a motorcycle engine, on short ovals. Each meeting: two heats then a final. The first heat starts on a drawn grid, the second on the first's grid reversed, and the final in the reverse order of the points scored in the heats — the best placed starts behind, so the fastest have to come through. Each race scores 20, 15, 12, 10, 8, 6, 4, 3, 2, 1. Rookies start at the back (the real rule: their first six races). Scale and rookie AI level: most likely values, to be sourced.",
+        "y1975_2003": "The classic season: 43 starters, and all of them score. 175 points to the winner, then down by 5 to 6th, by 4 to 11th, by 3 after that, to 34 for 43rd. 5 points to each driver who led at least one lap, 5 more to the one who led the most: winning while leading the most laps pays 185. No playoffs: the title rewards consistency over the whole season.",
+        "y2004_2006": "The 1975–2003 scale, and 5 more points to the winner. After 26 rounds, the top 10 and everyone within 400 points of the leader enter the playoffs for the last 10 races. Their points are reset to 5,000, plus a gap by place — 50 to the first, 45 to the second… 5 to the tenth —: the regular season still counts a little, without deciding alone. The others keep scoring, ranked behind them. The 2005 and 2006 reset is taken to be 2004's (most likely value).",
+        "y2007_2010": "The winner scores 10 more points (185). After 26 rounds, the top 12 enter the playoffs, reset to 5,000 points plus 10 per regular-season win: winning pays to the end.",
+        "y2011_2013": "Simplified scale: the winner scores as many points as there are starters (43 on a full field), then one less per place, down to 1 for the last; on a shorter field, the scale follows. 3 more points to the winner, 1 to each driver who led a lap, 1 more to the one who led the most. After 26 rounds, the top 10 enter the playoffs with two wildcards: the two drivers ranked 11th to 20th with the most wins. The 10 restart from 2,000 points plus 3 per win; the wildcards from 2,000, without bonus.",
+        "y2014_2016": "Same scale as 2011–2013. The playoffs eliminate: a regular-season win qualifies first, the rest of the 16 places go on points, and the 16 restart from 2,000 plus 3 per win. Every three races, the last ones drop out: 12 go on reset to 3,000, then 8 to 4,000, then 4 to 5,000 for the last race. Winning a race in a part goes through to the next. In the last race, the first of the four finalists across the line is champion, no bonus.",
+        "y2017_2025": "Each race in three stages: at 30% and 60% of the distance, the top 10 score 10, 9… 1, then the race is neutralised for two laps behind Pit Box's safety car. At the finish: 40 to the winner, 35 to the second, 34… down to 1 for 36th and beyond. After 26 rounds, 16 qualify, winners first. They restart from 2,000, plus 5 per win, 1 per stage won and 15, 10, 8… 1 for the regular season's top ten; these bonuses come back at each reset, except for the last race. Eliminations every three races, to 12, 8 then 4; in the last race, the first of the four across the line is champion. The real series sets its stages at laps fixed track by track: Pit Box puts them at 30% and 60%.",
+        "y2026": "Playoffs without elimination. The winner scores 55 points, then 35, 34… as before, and the stages at 30% and 60% score 10 to 1. After 26 rounds, the top 16 on points — a win no longer qualifies by itself — restart from 2,000 plus a bonus by regular-season place: 100 to the first, 75, 65, 60, 55… 5 to the fifteenth. Then 10 races where everyone scores as usual: most points at the end is champion. Place bonuses taken from a press source, to be confirmed."
       }
     }
   },

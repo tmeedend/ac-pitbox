@@ -45,7 +45,8 @@ export type Template =
   | "regional_three_races"
   | "formula_four_three_races"
   | "heats_and_final"
-  | "touring_two_stage";
+  | "touring_two_stage"
+  | "oval_heats_and_final";
 
 /** How an AI teammate of the player's car qualifies (DISC§11.3). */
 export type TeammateQualifying = "simulated" | "driven";
@@ -81,7 +82,11 @@ export type GridRule =
    * player always runs, behind (DISC§13.3). */
   | { type: "qualifying_after_top"; top: number }
   | { type: "random" }
-  | { type: "fixed"; entry_ids: string[] };
+  | { type: "fixed"; entry_ids: string[] }
+  /** The fewest points of the round's earlier races first (DISC§16.1). */
+  | { type: "reverse_round_points" }
+  /** The grid of an earlier race of the round, reversed (DISC§16.1). */
+  | { type: "reverse_grid_of"; session: number };
 
 export type WeatherChoice =
   | { type: "simple"; weather: string }
@@ -260,12 +265,48 @@ export interface EventScale {
   race_km?: number | null;
   /** Empty: the ruleset's own scale. */
   points: number[];
-  intermediate: { at_share: number; points: number[] }[];
+  intermediate: Intermediate[];
+  /** Its whole qualifying scored, in place of the pole (DISC§15.2). */
+  qualifying_scale?: number[];
   /** Whether the event has a mandatory stop; absent: as the season. */
   mandatory_stop?: boolean | null;
   /** Its own judged parameters, over the season's. */
   params?: JudgedParams;
 }
+
+/** Points given to the race's order at a share of it (DISC§4.5, DISC§4.8). */
+export interface Intermediate {
+  at_share: number;
+  points: number[];
+}
+
+/** How far a scale reaches (DISC§4.2). */
+export type ScaleReach = "listed" | "repeat_last" | "field_size";
+
+/** Points a qualified driver restarts from (DISC§4.9). */
+export interface PlayoffReset {
+  base: number;
+  per_win: number;
+  per_stage_win: number;
+  by_place: number[];
+}
+
+/** The final phase of a season (DISC§4.9), written for the real calendar. */
+export interface Playoffs {
+  rounds: number;
+  regular_rounds: number;
+  qualified: number;
+  within_points: number | null;
+  winners_first: boolean;
+  wildcards: { count: number; from: number; to: number } | null;
+  reset: PlayoffReset;
+  cuts: { races: number; keep: number; reset: PlayoffReset }[];
+  final_race: boolean;
+  win_advances: boolean;
+}
+
+/** Where a driver stands in the final phase (DISC§4.9). */
+export type PlayoffMark = { kind: "qualified" } | { kind: "eliminated"; part: number } | { kind: "finalist" };
 
 /** One table of a multiclass season. */
 export interface ClassKey {
@@ -325,6 +366,8 @@ export interface Recommended {
 export interface Judged {
   track_limits: boolean;
   jump_start: boolean;
+  /** A formation lap the app paces, the green on the line (DISC§6.3). */
+  rolling_start: boolean;
   refuelling_banned: boolean;
   tyre_change_banned: boolean;
   two_dry_compounds: boolean;
@@ -411,6 +454,12 @@ export interface Ruleset {
   /** The user's own name; a built-in one is labelled by `rulesetName`. */
   name: string;
   points: number[];
+  /** Absent in a ruleset saved before it: as written. */
+  reach?: ScaleReach;
+  /** To the winner of a race, on top of the scale (DISC§4.2). */
+  win_points?: number;
+  /** The stages of a race, scored and neutralised (DISC§4.8). */
+  stages?: Intermediate[];
   sprint_points: number[];
   /** The scale of each race of a round of several (DISC§10.2). */
   points_by_race: number[][];
@@ -434,6 +483,8 @@ export interface Ruleset {
   race_bonuses?: RaceBonus[];
   dropped_results: number;
   retained: Retained;
+  /** A class table's own retained results, by class or category id (DISC§4.1). */
+  retained_by_table?: Record<string, Retained>;
   last_round_factor: number;
   team: { best_per_session: number | null; no_standings: boolean };
   builtin: boolean;
@@ -445,6 +496,8 @@ export interface Ruleset {
   /** Multiclass (DISC§4.4). */
   car_classes: CarClass[];
   categories: DriverCategory[];
+  /** The category that starts every race from the back (DISC§16.1). */
+  back_of_grid?: string | null;
   overall_classification: boolean;
   /** The car classes tabled alone, no category table; absent: all (DISC§12.2). */
   class_tables?: string[] | null;
@@ -466,6 +519,8 @@ export interface Ruleset {
   sources: string[];
   /** Cars to race it with, by name, with where to find them (DISC§13). */
   suggested_cars: SuggestedCar[];
+  /** The title decided by a final phase (DISC§4.9). */
+  playoffs?: Playoffs | null;
 }
 
 export interface SuggestedCar {
@@ -548,6 +603,8 @@ export interface ScoredSession {
   session: number;
   kind: SessionKind;
   cars: Classified[];
+  /** The first of each stage of the race (DISC§4.8). */
+  stage_winners?: string[];
 }
 
 export interface RoundScore {
@@ -564,6 +621,8 @@ export interface DriverStanding {
   wins: number;
   rounds: RoundScore[];
   penalties: Penalty[];
+  /** Once the final phase has begun (DISC§4.9). */
+  playoff?: PlayoffMark | null;
 }
 
 export interface TeamStanding {

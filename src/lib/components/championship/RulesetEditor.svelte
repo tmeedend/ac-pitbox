@@ -116,8 +116,9 @@
     </label>
   {/each}
   <div class="nums">
-    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "lap_led_points", l: t("championship.ruleset.lapLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }].filter((f) => !perRace.has(f.k)) as f (f.k)}
+    {#each [{ k: "win_points", l: t("championship.ruleset.winPoints") }, { k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "lap_led_points", l: t("championship.ruleset.lapLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }].filter((f) => !perRace.has(f.k)) as f (f.k)}
       {@const key = f.k as
+        | "win_points"
         | "pole_points"
         | "qualifying_points"
         | "fastest_lap_points"

@@ -214,6 +214,13 @@ describe("a grid naming a session", () => {
     removeSession(r, days(0, 0, 0, 0), 0);
     expect(r.sessions[1].grid).toEqual({ type: "reverse_top_of_session", session: 0, n: 10 });
   });
+
+  it("follows the heat whose grid it reverses (DISC§16.1)", () => {
+    const r = sprint();
+    r.sessions[3].grid = { type: "reverse_grid_of", session: 2 };
+    removeSession(r, days(0, 0, 0, 0), 0);
+    expect(r.sessions[2].grid, "the heat moved from rank 2 to 1").toEqual({ type: "reverse_grid_of", session: 1 });
+  });
 });
 
 describe("the calendar", () => {

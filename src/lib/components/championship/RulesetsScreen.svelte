@@ -25,8 +25,10 @@
     UNJUDGED_KEYS,
     FORMAT_DISCIPLINES,
     carClassName,
+    DISCIPLINE_ABOUT_KEYS,
     eraTextKey,
     eventName,
+    playoffLines,
     retainedText,
     rulesetName,
     seasonNoteKey,
@@ -125,7 +127,7 @@
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
   const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
   const judged = $derived(
-    chosen ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => chosen.judged[k]) : [],
+    chosen ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => k !== "rolling_start" && chosen.judged[k]) : [],
   );
 
   function eraLabel(era: string): string {
@@ -351,6 +353,8 @@
             {#if chosen.builtin}
               {@const era = eraTextKey(chosen)}
               {@const note = seasonNoteKey(chosen)}
+              {@const about = chosen.discipline ? DISCIPLINE_ABOUT_KEYS[chosen.discipline] : undefined}
+              {#if about}<p class="text">{t(about)}</p>{/if}
               {#if era}<p class="text">{t(era)}</p>{/if}
               {#if note}<p class="text">{t(note)}</p>{/if}
 
@@ -358,6 +362,15 @@
               <dl>
                 <dt>{t("championship.ruleset.points")}</dt>
                 <dd class="mono">{chosen.points.join(" · ")}</dd>
+                <!-- DISC§4.2: past the listed places, the last one again, or the field's size. -->
+                {#if chosen.reach === "repeat_last" || chosen.reach === "field_size"}
+                  <dt>{t("disciplines.sheet.reach")}</dt>
+                  <dd>{t(chosen.reach === "repeat_last" ? "disciplines.sheet.reachRepeatLast" : "disciplines.sheet.reachFieldSize")}</dd>
+                {/if}
+                {#each chosen.stages ?? [] as stage, i (i)}
+                  <dt>{t("disciplines.sheet.stage", { n: i + 1, share: Math.round(stage.at_share * 100) })}</dt>
+                  <dd class="mono">{stage.points.join(" · ")}</dd>
+                {/each}
                 {#if chosen.sprint_points.length}
                   <dt>{t("championship.ruleset.sprintPoints")}</dt>
                   <dd class="mono">{chosen.sprint_points.join(" · ")}</dd>
@@ -372,7 +385,7 @@
                     <dd class="mono">{scale.join(" · ")}</dd>
                   {/if}
                 {/each}
-                {#each [{ v: chosen.pole_points, k: "championship.ruleset.pole" }, { v: chosen.qualifying_points, k: "championship.ruleset.qualifyingPoints" }, { v: chosen.round_fastest_lap_points, k: "championship.ruleset.roundFastestLap" }, { v: chosen.most_laps_led_points, k: "championship.ruleset.mostLapsLed" }, { v: chosen.lap_led_points, k: "championship.ruleset.lapLed" }].filter((b) => b.v) as b (b.k)}
+                {#each [{ v: chosen.win_points, k: "championship.ruleset.winPoints" }, { v: chosen.pole_points, k: "championship.ruleset.pole" }, { v: chosen.qualifying_points, k: "championship.ruleset.qualifyingPoints" }, { v: chosen.round_fastest_lap_points, k: "championship.ruleset.roundFastestLap" }, { v: chosen.most_laps_led_points, k: "championship.ruleset.mostLapsLed" }, { v: chosen.lap_led_points, k: "championship.ruleset.lapLed" }].filter((b) => b.v) as b (b.k)}
                   <dt>{t(b.k)}</dt>
                   <dd class="mono">{b.v}</dd>
                 {/each}
@@ -402,6 +415,11 @@
                 {/if}
                 <dt>{t("disciplines.sheet.retained")}</dt>
                 <dd>{retainedText(chosen.retained)}</dd>
+                {#each Object.entries(chosen.retained_by_table ?? {}) as [table, r] (table)}
+                  {@const k = chosen.categories.find((x) => x.id === table)}
+                  <dt>{t("disciplines.sheet.retainedOf")} <CategoryBadge category={k} />{#if !k}{table}{/if}</dt>
+                  <dd>{retainedText(r)}</dd>
+                {/each}
                 <dt>{t("disciplines.sheet.teams")}</dt>
                 <dd>
                   {chosen.team.no_standings
@@ -422,11 +440,23 @@
                     {#if b.guest_takes_make_leader}· {t("disciplines.sheet.ballastGuest")}{/if}
                   </dd>
                 {/if}
+                {#if chosen.back_of_grid}
+                  {@const k = chosen.categories.find((x) => x.id === chosen.back_of_grid)}
+                  <dt>{t("disciplines.sheet.backOfGrid")}</dt>
+                  <dd><CategoryBadge category={k} />{#if !k}{chosen.back_of_grid}{/if}</dd>
+                {/if}
                 {#if chosen.last_round_factor > 1}
                   <dt>{t("disciplines.sheet.lastRound")}</dt>
                   <dd class="mono">×{chosen.last_round_factor}</dd>
                 {/if}
               </dl>
+
+              {#if chosen.playoffs}
+                <div class="blk-sub">{t("disciplines.sheet.playoffs")}</div>
+                <ul>
+                  {#each playoffLines(chosen.playoffs) as line, i (i)}<li>{line}</li>{/each}
+                </ul>
+              {/if}
 
               {#if chosen.events.length}
                 <div class="blk-sub">{t("championship.event.events")}</div>
@@ -435,6 +465,9 @@
                     <dt>{eventName(ev)}</dt>
                     <dd class="mono">
                       {(ev.points.length ? ev.points : chosen.points).join(" · ")}
+                      {#if ev.qualifying_scale?.length}
+                        <div>{t("championship.ruleset.qualifyingScale")} {ev.qualifying_scale.join(" · ")}</div>
+                      {/if}
                       {#each ev.intermediate as step, j (j)}
                         <div>{t("championship.event.onTheWay", { share: Math.round(step.at_share * 100) })} {step.points.join(" · ")}</div>
                       {/each}
@@ -511,6 +544,11 @@
                   </ul>
                 {/if}
               {/if}
+
+              <div class="blk-sub">{t("disciplines.sheet.start")}</div>
+              <p class="text">
+                {t(chosen.judged.rolling_start ? "disciplines.sheet.startRolling" : "disciplines.sheet.startStanding")}
+              </p>
 
               {#if judged.length}
                 <div class="blk-sub">{t("disciplines.sheet.judged")}</div>

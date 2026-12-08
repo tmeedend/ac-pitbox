@@ -4,7 +4,8 @@
   // its first N reversed, fixed or drawn between two bounds (DISC§10.2), a
   // draw, each car's second best qualifying lap (DISC§14.3) — and, in a
   // round, the result of one given earlier session, its first N reversed
-  // (DISC§14.2), a heat or the final of the heats (DISC§14.4).
+  // (DISC§14.2), a heat or the final of the heats (DISC§14.4), the grid of an
+  // earlier heat reversed or the round's points reversed (DISC§16.1).
   import { t } from "$lib/i18n/index.svelte";
   import type { GridRule } from "$lib/championship/championship";
   import { GRID_KEYS, GRID_TYPES, ROUND_GRID_TYPES } from "$lib/championship/labels";
@@ -34,6 +35,7 @@
     else if (type === "two_stage_qualifying" || type === "qualifying_after_top") onchange({ type, top: 16 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
+    else if (type === "reverse_grid_of") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
     else if (type === "reverse_top_of_session") onchange({ type, session: sessions.at(-1)?.rank ?? 0, n: 10 });
     else if (type === "heat") onchange({ type, heat: 1, of: 2 });
     else if (type === "heats_final") onchange({ type, qualified: 20 });
@@ -51,7 +53,7 @@
       {#if sessions.length || rule?.type === type}<option value={type}>{t(GRID_KEYS[type])}</option>{/if}
     {/each}
   </select>
-  {#if rule?.type === "session_result" || rule?.type === "reverse_top_of_session"}
+  {#if rule?.type === "session_result" || rule?.type === "reverse_top_of_session" || rule?.type === "reverse_grid_of"}
     {@const r = rule}
     <select class="input" value={String(r.session)} onchange={(e) => onchange({ ...r, session: Number(e.currentTarget.value) })}>
       {#each sessions as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}

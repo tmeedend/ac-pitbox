@@ -166,13 +166,14 @@ export function addSession(r: Round, days: Map<number, number>, day: number, kin
 }
 
 /** Keeps every grid that names a session — its result, or its first N
- * reversed (DISC§14.2) — on the same session once ranks move; one whose
+ * reversed (DISC§14.2), its own grid reversed (DISC§16.1) — on the same session once ranks move; one whose
  * session is gone falls back to the season's rule. */
 function renumberGrids(r: Round, to: (rank: number) => number | null): void {
   for (const s of r.sessions) {
-    if (s.grid?.type !== "session_result" && s.grid?.type !== "reverse_top_of_session") continue;
-    const rank = to(s.grid.session);
-    s.grid = rank === null ? null : { ...s.grid, session: rank };
+    const g = s.grid;
+    if (g?.type !== "session_result" && g?.type !== "reverse_top_of_session" && g?.type !== "reverse_grid_of") continue;
+    const rank = to(g.session);
+    s.grid = rank === null ? null : { ...g, session: rank };
   }
 }
 
@@ -322,6 +323,7 @@ export function emptyRuleset(name: string): Ruleset {
     judged: {
       track_limits: false,
       jump_start: false,
+      rolling_start: false,
       refuelling_banned: false,
       tyre_change_banned: false,
       two_dry_compounds: false,
