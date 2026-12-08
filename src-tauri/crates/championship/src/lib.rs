@@ -6,6 +6,7 @@
 //! disk or the base:
 //!
 //! - `model`: the entities, as the application stores them.
+//! - `ballast`: success ballast, computed from the results.
 //! - `format`: the weekend templates and what a launch can be in Quick Drive.
 //! - `weekend`: a round's sessions, and the launches of the game they make.
 //! - `conditions`: season settings, round overrides, and where a value comes from.
@@ -23,6 +24,7 @@
 //! - `calendar`: every round dated, the rounds in the order of their dates.
 //! - `simulate`: a race the player left, completed by a draw on their choice.
 
+pub mod ballast;
 pub mod calendar;
 pub mod champ;
 pub mod classes;

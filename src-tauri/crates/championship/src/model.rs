@@ -422,6 +422,10 @@ pub struct Entry {
     /// crew. Empty: a driver alone.
     #[serde(default)]
     pub crew: Vec<CrewMember>,
+    /// Outside the classification (DISC§4.7): it races and scores nothing,
+    /// its points going to the next car.
+    #[serde(default)]
+    pub guest: bool,
 }
 
 /// A teammate of a crew (CHAMP§7.4).

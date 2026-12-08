@@ -177,6 +177,32 @@ classes est à classe unique, comme aujourd'hui.
 - **Les demi-points** : un barème peut donner des demis (16,5 ; 9,5 ; 0,5),
   et le classement les affiche tels quels.
 
+### 4.6 Le lest au succès
+
+Un règlement peut ajouter du poids aux voitures selon leurs résultats : des
+kilos par place d'arrivée, des kilos retirés pour une course finie hors des
+points, un plafond. Pit Box le calcule depuis les résultats enregistrés et le
+pose à chaque voiture au lancement, en plus du ballast de son engagé.
+
+- Il vaut **pour la manche suivante**, jamais entre deux courses d'une même
+  manche.
+- Seules les courses comptent (pas le sprint), et seules les voitures classées
+  à l'arrivée : un abandon ne change rien.
+- Il ne descend jamais sous zéro ; un nouvel engagé part à zéro.
+- Si le règlement le dit, un invité (§4.7) porte le lest du mieux classé de son
+  écurie.
+- Il est arrondi au kilo, et le jeu ne donne pas plus de 100 kg à une IA.
+
+Le classement des pilotes montre les kilos de la prochaine manche.
+
+### 4.7 Les invités
+
+**Un engagé peut être « invité »**, dans toutes les disciplines : il court,
+compte sur la grille et à l'arrivée, mais ne marque rien — ni points de place
+ni points de bonus. Les points, les victoires et le lest passent aux voitures
+suivantes, comme s'il n'était pas là. Il ne marque pas pour son écurie, et ferme le classement, sans
+rang.
+
 ## 5. L'arbitrage
 
 Il suit la réalité : certaines infractions se sanctionnent pendant la course,
@@ -260,7 +286,7 @@ Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
 §11) ; ses paramètres viennent du règlement :
 
 - **combien d'arrêts** (un à trois), **dans quelle fenêtre** : en minutes
-  depuis le départ, ou en part de la distance (Tourisme : entre 15 et 75 %) ;
+  depuis le départ, ou en part de la distance (Tourisme : entre 15 et 70 %) ;
   un arrêt compte s'il commence dedans ;
 - **les pneus changés** : un arrêt ne compte que s'il change au moins le
   nombre de pneus voulu (Tourisme : deux) ;
@@ -451,7 +477,10 @@ sortie normale du jeu (`RESULTAT§3.1`).
 
 À la construction de la grille, un pilote dont le meilleur temps de
 qualification dépasse 107 % du meilleur temps (celui de la première partie,
-dès 2011) ne part pas. C'est un réglage de la saison, éteint par défaut et
+dès 2011) ne part pas. Un règlement peut dire une autre limite (105 % en
+Tourisme allemand 1996, §13.3) ; elle vaut alors aussi pour une course dont la
+grille vient de la course précédente. Un tour unique (§13.2) ne juge personne :
+la limite se lit sur la qualification ordinaire. C'est un réglage de la saison, éteint par défaut et
 allumé par les réglages conseillés des saisons qui l'avaient. Le joueur part
 toujours, même au-delà, et un pilote sans temps part derrière.
 
@@ -742,9 +771,9 @@ fiche de la saison le dit : de 1986 à 1988, seules les 24 h ont la leur.
 
 Des voitures dérivées de berlines et de compactes de série, un championnat par
 pays, chacun avec ses règles. **Un règlement par saison**, comme Grand Prix :
-d'abord le Super Tourisme britannique de 1994 à 1999, une saison par
-règlement ; le DTM classique viendra ensuite. Le DTM depuis 2021 court en GT3 :
-il relève du GT (§11).
+le Super Tourisme britannique de 1994 à 1999, et le championnat allemand de
+1984 à 1996 (§13.3). Le championnat allemand depuis 2021 court en GT3 : il
+relève du GT (§11).
 
 | Saison | Barème | En plus | Week-end conseillé | Résultats retenus |
 | --- | --- | --- | --- | --- |
@@ -765,7 +794,7 @@ courses.
 la grille de la course principale ; une qualification sur un tour fait celle
 du sprint (§13.2) ; le sprint court d'abord, puis la course principale, plus
 longue, avec un **arrêt obligatoire pour changer au moins deux pneus entre 15
-et 75 % de la distance** (§6.1). Le point du tour mené ne vaut que dans la
+et 70 % de la distance** (§6.1). Le point du tour mené ne vaut que dans la
 course principale.
 
 **Les classements** : les écuries, et à part les **indépendants**, par les
@@ -820,6 +849,51 @@ Quand l'app la conduit :
 
 AC ne sait pas accélérer le temps d'une séance : la séance dure le temps des
 tours, deux à trois minutes pour une grille entière.
+
+### 13.3 Le championnat allemand, 1984–1996
+
+Treize règlements, nommés « Tourisme allemand *année* » sans marque ni nom de
+série, en trois époques. Barème long : 20-18-16-15-14 puis un point de moins
+par place jusqu'à 1 au 18e. Barème court : 20-15-12-10-8-6-4-3-2-1.
+
+| Saison | Barème | Week-end conseillé | Résultats retenus (manches) | En plus |
+| --- | --- | --- | --- | --- |
+| **Groupe A modifié** | | | | |
+| 1984 | long | une course | 10 sur 12 | épreuves en deux manches à demi-points |
+| 1985 | long | une course | 8 sur 9 (à confirmer) | épreuves en deux manches à demi-points |
+| 1986 | long (à sourcer) | une course | tous (à sourcer) | — |
+| 1987 | long | une course | 9 sur 10 | — |
+| 1988 | long | deux courses | 10 sur 12 | lest estimé |
+| 1989 | long | deux étages | 9 sur 11 | lest estimé |
+| **Atmosphériques** | | | | |
+| 1990 | court | deux étages | tous (à sourcer) | lest estimé |
+| 1991 | court | deux courses | tous (à sourcer) | — |
+| 1992 | court | deux courses | tous (à sourcer) | constructeurs sur leur meilleure voiture |
+| **Classe 1** | | | | |
+| 1993–1994 | court | deux courses | tous (à sourcer) | constructeurs (non sourcé en 1994) |
+| 1995 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit |
+| 1996 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit ; 105 % |
+
+La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
+
+| Règle | Saisons | Solution |
+| --- | --- | --- |
+| Épreuve en deux manches, chacune à moitié | 1984–1985 | réglage Pit Box (§10.2) : deux courses données à la manche, chacune à demi-barème ; une manche à une course garde le barème plein |
+| Invités hors classement | 1984, 1987 et ailleurs | réglage Pit Box (§4.7) |
+| Qualification à deux étages | 1989–1990 | les 16 premiers de la qualification font un tour lancé chacun (§13.2) pour les places 1 à 16 ; les autres sont classés par une course qualificative courte, sans points. Tout le monde roule toutes les séances |
+| Constructeurs sur leur meilleure voiture | 1992–1996 | réglage Pit Box (§4.2) : la marque est l'écurie de l'engagé |
+| Lest au succès estimé : +20, +15, +7,5 kg au podium, −5 hors des points, 100 au plus | 1988–1990 | réglage Pit Box (§4.6), modifiable dans une copie |
+| Lest au succès déduit d'un relevé : 3 kg par place dans les six premiers (6e 3 … 1er 18) | 1995–1996 | réglage Pit Box (§4.6) |
+| Lest par marque fixé par les commissaires | 1984–1987 | non arbitré |
+| Course 2 sur l'arrivée de la course 1 | 1988–1996 | sourcé pour 1996 seulement, appliqué à toutes |
+| Qualification en deux groupes | 1996 | non arbitré : une seule séance |
+| Limite de 105 % | 1996 | réglage de la saison (§9.3) |
+| Classement des équipes | 1993– | ignoré |
+| Courses d'invitation et de coupe | — | ignorées |
+| 20 voitures au lieu de 16 au tour lancé de Zolder | 1989 | ignoré |
+
+**Les voitures conseillées** sont des voitures de base du jeu ou des mods
+nommés, sans lien : une saison sans voiture conseillée se court avec des mods.
 
 ## 14. Hors v1
 

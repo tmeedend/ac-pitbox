@@ -194,6 +194,11 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "ALTER TABLE championship_entry ADD COLUMN crew TEXT NOT NULL DEFAULT '[]'",
         [],
     );
+    // A guest outside the classification (DISC§4.7); no one was before.
+    let _ = conn.execute(
+        "ALTER TABLE championship_entry ADD COLUMN guest INTEGER NOT NULL DEFAULT 0",
+        [],
+    );
     // A race completed by a draw (CHAMP§14.4ter); run for the rows before.
     let _ = conn.execute(
         "ALTER TABLE championship_result ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0",

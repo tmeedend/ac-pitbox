@@ -3902,7 +3902,7 @@
       "copyName": "{name} (copy)",
       "delete": "Delete",
       "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library.",
-      "rule107": "107 % rule",
+      "rule107": "{percent} % rule",
       "spread": "Spread over the weekend"
     },
     "chip": {
@@ -3925,7 +3925,8 @@
       "oneMakeDoubleTwoPractices": "One-make, two practices, two races",
       "oneMakeReverseGrid": "One-make, second race reversed",
       "touringTwoRaces": "Touring, two races, the second on the first's finish",
-      "touringSprintFeature": "Touring, sprint and feature race"
+      "touringSprintFeature": "Touring, sprint and feature race",
+      "touringTwoStage": "Touring, two-stage qualifying"
     },
     "session": {
       "practice": "Practice",
@@ -3947,7 +3948,8 @@
       "sessionResult": "Result of a session",
       "reverseDrawnTop": "First N of the previous race, reversed, N drawn",
       "averageOfQualifying": "Average of the qualifying sessions",
-      "byClass": "By class, each behind the one before"
+      "byClass": "By class, each behind the one before",
+      "twoStage": "Top N by the one-lap qualifying, the rest by the qualifying race"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4085,7 +4087,11 @@
       "classDeduced": "Class deduced from the car",
       "classAuto": "Auto ({name})",
       "levelOutsideBand": "This level is outside its category's band",
-      "balance": "Balance classes"
+      "balance": "Balance classes",
+      "guest": "Guest · unclassified",
+      "makeGuest": "Guest",
+      "unguest": "Classify",
+      "guestHint": "A guest races without scoring: its points go to the next car"
     },
     "teams": {
       "title": "Teams",
@@ -4159,7 +4165,11 @@
       "stopTo": "Window to (min)",
       "stopMinSeconds": "At the stop at least (s)",
       "qualifyingScale": "Qualifying, every place",
-      "lapLed": "A lap led"
+      "lapLed": "A lap led",
+      "ballastByPlace": "Kilograms by place",
+      "ballastOutOfPoints": "Taken off out of the points",
+      "ballastMax": "Ballast at most (kg)",
+      "qualifyingPercent": "Limit (% of pole)"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4167,7 +4177,8 @@
       "after": "rounds run: {count}",
       "wins": "Wins",
       "none": "No round run yet.",
-      "overall": "Overall"
+      "overall": "Overall",
+      "ballast": "Ballast (kg)"
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",
@@ -4461,7 +4472,7 @@
       "teamsAll": "Every car scores",
       "lastRound": "Last round",
       "recommended": "Recommended settings",
-      "rule107": "107 % rule",
+      "rule107": "{percent} % rule",
       "raceLength": "Race length",
       "sprintLength": "Sprint length",
       "judged": "Judged by Pit Box",
@@ -4475,7 +4486,11 @@
       "refuels": "{n} refuels / 1000 km at most",
       "teamsBestN": "The {n} best cars of each team score",
       "stopWindowPercent": "between {from} and {to} % of the distance",
-      "stopTyres": ", {n} tyres changed at least"
+      "stopTyres": ", {n} tyres changed at least",
+      "successBallast": "Success ballast",
+      "ballastOutOfPoints": "−{n} kg for a race finished out of the points",
+      "ballastMax": "{n} kg at most",
+      "ballastGuest": "a guest carries the ballast of its make's leading driver"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4488,7 +4503,9 @@
       "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day",
       "enduranceSingle": "Endurance weekend: one practice, one qualifying, the race",
       "touringTwoRaces": "Touring weekend, two races, the second starting on the first's finish",
-      "touringSprintFeature": "Touring weekend: a one-lap qualifying for the sprint, a qualifying for the feature race"
+      "touringSprintFeature": "Touring weekend: a one-lap qualifying for the sprint, a qualifying for the feature race",
+      "touringSingle": "One qualifying, one race",
+      "touringTwoStage": "Two-stage qualifying: one flying lap for the first 16, a qualifying race for the rest, two races"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4519,7 +4536,9 @@
       "superpole": "24 Hours Superpole",
       "oneQualifyingPerClass": "One qualifying per class (a single session, classified class by class)",
       "enduranceCup": "Endurance cup points at set hours of the race",
-      "otherClasses": "Classes other than C1 and C2 (Group B, IMSA, Group 6…)"
+      "otherClasses": "Classes other than C1 and C2 (Group B, IMSA, Group 6…)",
+      "makeBallast": "Ballast by make set by the stewards",
+      "twoGroupQualifying": "Qualifying in two groups (one session)"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -4555,25 +4574,30 @@
       "variant": {
         "world": "Prototypes — World championship",
         "european": "Prototypes — European 4 hours",
-        "north_american": "Prototypes — North American"
+        "north_american": "Prototypes — North American",
+        "group_c": "Group C"
       },
       "sheet": {
         "world": "Hypercars and GT3s on the same track, each class its own race and its own points; no overall table. Each round chooses its event: 6 h, 8 h, 10 h or 1812 km (the longer ones score more), or the 24 h, which scores twice a 6 h. One point for the pole of each class. In GT3, the Bronze of the crew qualifies the car. The real knockout qualifying is run as a single session, classified class by class, and the grid groups each class behind the faster one.",
         "european": "Four classes — LMP2, LMP2 Pro/Am, LMP3 and GT3 — in four-hour races, each class scored alone, one point for its pole. Two or three drivers per car, each at the wheel 40 minutes at least. In LMP2 Pro/Am and GT3, the crew must hold a Bronze, who qualifies the car. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
         "north_american": "GTP, LMP2, GTD Pro and GTD, from races of 1 h 40 to 24 h. Every place scores, in the race (350, 320, 300… down to 10) and in qualifying (35, 32, 30… down to 1), class by class. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
         "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there."
-      },
-      "seasons": "Group C"
+      }
     },
     "touring": {
       "name": "Touring",
       "season": "Super Touring {year}",
-      "seasons": "Super Touring",
       "variant": {
-        "super_touring": "Super Touring"
+        "super_touring": "Super Touring",
+        "german_group_a": "German, Group A 1984–1989",
+        "german_naturally_aspirated": "German, naturally aspirated 1990–1992",
+        "german_class_1": "German, Class 1 1993–1996"
       },
       "sheet": {
-        "super_touring": "Two-litre saloons, the British championship of 1994 to 1999: two races per round, works teams and independents on the same grid, the independents with their own table. A pole point in each race from 1996. From 1998 a short sprint, its grid set by a one-lap qualifying, then a longer feature race with one mandatory stop to change at least two tyres, between 15 and 75 % of the distance, and a point for leading a lap. Where the real season dropped races, Pit Box drops the same share of rounds."
+        "super_touring": "Two-litre saloons, the British championship of 1994 to 1999: two races per round, works teams and independents on the same grid, the independents with their own table. A pole point in each race from 1996. From 1998 a short sprint, its grid set by a one-lap qualifying, then a longer feature race with one mandatory stop to change at least two tyres, between 15 and 70 % of the distance, and a point for leading a lap. Where the real season dropped races, Pit Box drops the same share of rounds.",
+        "german_group_a": "The German touring car championship, run with road cars prepared to a modified Group A. One race of about 100 km per round up to 1987, then two races each on the full scale. Where the real season dropped races, Pit Box drops the same share of rounds. Invitation races do not count.",
+        "german_naturally_aspirated": "Turbos are banned from 1990: naturally aspirated engines, two races per round, points down to tenth. Race 2 starts on race 1's finish (sourced for 1996 only). Where the real season dropped races, Pit Box drops the same share of rounds.",
+        "german_class_1": "Class 1 arrives in 1993: prototypes wearing a saloon's shape, two races per round. Race 2 starts on race 1's finish (sourced for 1996 only). For the manufacturers' table, enter the make as the team."
       },
       "note": {
         "y1994": "Race 2 starts on race 1's finish. A win is worth 24 points.",
@@ -4581,8 +4605,24 @@
         "y1996": "15 points for a win, one for each pole. The sources do not say which results were kept: all count.",
         "y1997": "The best 10 rounds of 12 count (the real season: 20 races of 24).",
         "y1998": "Sprint and feature race; mandatory tyre stop; a point for a lap led. The sources do not say which results were kept: all count.",
-        "y1999": "The best 11 rounds of 13 count. Only the two best cars of a team score for it."
-      }
+        "y1999": "The best 11 rounds of 13 count. Only the two best cars of a team score for it.",
+        "german": {
+          "y1984": "The best 10 rounds of 12 count. Three events were run in two heats, each paid half: give those rounds two races. Guests raced unclassified: mark them \"Guest\". The ballast by make, set by the stewards, is not reproduced.",
+          "y1985": "The best 8 rounds of 9 count (to be confirmed). Two events were run in two heats, each paid half: give those rounds two races. The ballast by make is not reproduced.",
+          "y1986": "Scale taken from the neighbouring seasons (to be sourced). Results kept to be sourced: all count. The ballast by make is not reproduced.",
+          "y1987": "The best 9 rounds of 10 count. Guests raced unclassified: mark them \"Guest\". The ballast by make is not reproduced.",
+          "y1988": "The best 10 rounds of 12 count. Success ballast: estimated values, the kilograms per place are not known — copy the ruleset to change them.",
+          "y1989": "The best 9 rounds of 11 count. The 16 fastest run one flying lap each for the first 16 places; a qualifying race, scoring nothing, orders the rest. Success ballast: estimated values.",
+          "y1990": "Results kept to be sourced: all count. Two-stage qualifying as in 1989. Success ballast: estimated values.",
+          "y1991": "Results kept to be sourced: all count.",
+          "y1992": "Only the best car of each make scores for it. Results kept to be sourced: all count.",
+          "y1993": "Only the best car of each make scores for it. The teams' table is not reproduced. Results kept to be sourced: all count.",
+          "y1994": "Only the best car of each make scores for it (to be sourced). Results kept to be sourced: all count.",
+          "y1995": "Success ballast of 3 kg per place in the first six, cumulated: deduced from a reading, not from a rulebook. Only one of the two series run in parallel. Results kept to be sourced: all count.",
+          "y1996": "No bonus points. Qualifying in two groups (one session here) and a 105 % limit. Success ballast of 3 kg per place in the first six: deduced from a reading."
+        }
+      },
+      "germanSeason": "German Touring {year}"
     }
   },
   "share": {

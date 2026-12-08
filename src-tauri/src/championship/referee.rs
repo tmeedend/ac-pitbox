@@ -665,7 +665,7 @@ mod tests {
             .expect("the feature race's");
         assert_eq!(
             (stop.from_percent, stop.to_percent, stop.min_tyres),
-            (Some(15), Some(75), 2)
+            (Some(15), Some(70), 2)
         );
     }
 

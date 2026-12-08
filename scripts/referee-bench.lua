@@ -335,7 +335,7 @@ local function touringStop(cars)
   return game({
     sanctions = {
       mandatory_stop = {
-        from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 75, min_tyres = 2,
+        from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 70, min_tyres = 2,
         sanctions = { outside = { type = 'seconds', seconds = 30 } },
       },
     },
@@ -349,7 +349,7 @@ case('a stop by distance is noted with its distance and its tyres', function()
   local stop = w.events('stop', 0)[1]
   check(stop and stop.distance_permille == 400 and stop.tyres_changed == 2, 'lap 4 of 10, two tyres')
   w.frame(function() w.cars[0].lapCount = 8 end)
-  check(#w.events('stop_window_closed', 0) == 1, 'the leader past 75 %: the window closed')
+  check(#w.events('stop_window_closed', 0) == 1, 'the leader past 70 %: the window closed')
   check(not w.said('at the finish'), 'a stop in the window: no sanction')
 end)
 

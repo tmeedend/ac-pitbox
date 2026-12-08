@@ -56,6 +56,12 @@ pub enum GridRule {
     SessionResult {
         session: usize,
     },
+    /// Two stages (DISC§13, Touring 1989–1990): the `top` first of the
+    /// round's qualifying in the order of its one-lap qualifying, the others
+    /// behind in the order they finished its qualifying race (the sprint).
+    TwoStageQualifying {
+        top: u32,
+    },
 }
 
 impl GridRule {
@@ -182,8 +188,11 @@ pub fn race_grid(
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
-    let not_qualified = if champ.settings.rule_107 && rule.reads_qualifying() {
-        earlier.beyond_107(round, rule == GridRule::Qualifying)
+    // A second race on the first's finish leaves out who did not qualify.
+    let limited = rule.reads_qualifying() || rule == GridRule::PreviousRaceOrder;
+    let not_qualified = if champ.settings.rule_107 && limited {
+        let latest_only = matches!(rule, GridRule::Qualifying | GridRule::PreviousRaceOrder);
+        earlier.beyond_limit(round, latest_only)
     } else {
         Vec::new()
     };
@@ -273,7 +282,25 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         }
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
         GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
+        GridRule::TwoStageQualifying { top } => or_standings(two_stages(earlier, round, *top as usize)),
     }
+}
+
+/// The grid of `GridRule::TwoStageQualifying`; `None` without a qualifying.
+/// A car the one-lap or the race did not place keeps its qualifying order.
+fn two_stages(earlier: &Earlier, round: usize, top: usize) -> Option<Vec<String>> {
+    let of = |kind| earlier.latest(|k, r| k == kind && r == round);
+    let mut head = of(SessionKind::Qualifying)?;
+    let mut tail = head.split_off(top.min(head.len()));
+    for (cars, kind) in [
+        (&mut head, SessionKind::OneLapQualifying),
+        (&mut tail, SessionKind::SprintRace),
+    ] {
+        let order = of(kind).unwrap_or_default();
+        cars.sort_by_key(|id| order.iter().position(|o| o == id).unwrap_or(usize::MAX));
+    }
+    head.append(&mut tail);
+    Some(head)
 }
 
 /// Each car class behind the one before it, in the ruleset's order; the
@@ -365,7 +392,9 @@ impl<'a> Earlier<'a> {
     /// Each driver's best lap in the round's qualifying sessions run before
     /// the race: the latest one only, or all of them.
     fn qualifying_times(&self, round: usize, latest_only: bool) -> HashMap<String, u32> {
-        let quali = |k: &Key, l: &ResultLine| k.0 == round && l.kind.is_qualifying();
+        // A single flying lap is no measure of who may start (DISC§9.3).
+        let quali =
+            |k: &Key, l: &ResultLine| k.0 == round && l.kind.is_qualifying() && l.kind != SessionKind::OneLapQualifying;
         let latest = self.before.iter().filter(|(k, l)| quali(k, l)).map(|(k, _)| *k).max();
         let mut out: HashMap<String, u32> = HashMap::new();
         for (k, l) in &self.before {
@@ -381,17 +410,21 @@ impl<'a> Earlier<'a> {
         out
     }
 
-    /// The drivers whose best qualifying time is beyond 107 % of the best one
-    /// (DISC§9.3). The player always starts: a season they cannot race in is
+    /// The drivers whose best qualifying time is beyond 107 % of the best
+    /// one, or the ruleset's own share (DISC§9.3). The player always starts: a season they cannot race in is
     /// no season. A driver without a time starts, behind.
-    fn beyond_107(&self, round: usize, latest_only: bool) -> Vec<String> {
+    fn beyond_limit(&self, round: usize, latest_only: bool) -> Vec<String> {
+        let advice = self.ruleset.recommended.as_ref();
+        let percent = u64::from(advice.and_then(|r| r.qualifying_percent).unwrap_or(107));
         let times = self.qualifying_times(round, latest_only);
         let Some(best) = times.values().min().map(|ms| u64::from(*ms)) else {
             return Vec::new();
         };
         let mut out: Vec<String> = times
             .into_iter()
-            .filter(|(id, ms)| u64::from(*ms) * 100 > best * 107 && !self.champ.entry(id).is_some_and(|e| e.is_player))
+            .filter(|(id, ms)| {
+                u64::from(*ms) * 100 > best * percent && !self.champ.entry(id).is_some_and(|e| e.is_player)
+            })
             .map(|(id, _)| id)
             .collect();
         out.sort();
@@ -430,6 +463,74 @@ mod tests {
     use crate::format::{SessionKind, Template};
     use crate::ruleset::builtin_by_id;
     use crate::standings::tests::{champ, entry, race, round};
+
+    fn session(rank: usize, kind: SessionKind, times: &[(&str, u32)]) -> Vec<ResultLine> {
+        let ids: Vec<&str> = times.iter().map(|t| t.0).collect();
+        race("r1", &ids)
+            .into_iter()
+            .zip(times)
+            .map(|(mut l, (_, ms))| {
+                l.session = rank;
+                l.kind = kind;
+                l.best_lap_ms = Some(*ms);
+                l
+            })
+            .collect()
+    }
+
+    /// DISC§13: the first of the qualifying take their places from the one
+    /// lap, the others from the qualifying race.
+    #[test]
+    fn a_grid_of_two_stages() {
+        use SessionKind::*;
+        let mut r = round("r1");
+        r.sessions = Template::TouringTwoStage.sessions();
+        r.sessions[4].grid = Some(GridRule::TwoStageQualifying { top: 2 });
+        let c = champ(["a", "b", "c", "d"].iter().map(|i| entry(i, None)).collect(), vec![r]);
+        let mut results = session(1, Qualifying, &[("a", 1), ("b", 2), ("c", 3), ("d", 4)]);
+        results.extend(session(2, SprintRace, &[("a", 1), ("d", 2), ("b", 3), ("c", 4)]));
+        results.extend(session(3, OneLapQualifying, &[("c", 1), ("b", 2), ("a", 3), ("d", 4)]));
+        let RaceGrid::Ordered { order, .. } = race_grid(&c, &results, &[], &f1(), (0, 4)) else {
+            panic!("Pit Box builds it");
+        };
+        assert_eq!(
+            order,
+            ["b", "a", "d", "c"],
+            "one lap among the top two, the race behind"
+        );
+
+        let mut c = c;
+        c.settings.rule_107 = true;
+        results.extend(session(4, Race, &[("a", 1), ("b", 2), ("c", 3), ("d", 4)]));
+        let RaceGrid::Ordered { not_qualified, .. } = race_grid(&c, &results, &[], &f1(), (0, 5)) else {
+            panic!("Pit Box builds it");
+        };
+        assert_eq!(
+            not_qualified,
+            ["b", "c", "d"],
+            "judged on the qualifying, not the one lap"
+        );
+    }
+
+    /// DISC§9.3: the ruleset's own share (105 % in Touring 1996), and a
+    /// second race on the first's finish leaves out the same cars.
+    #[test]
+    fn a_limit_of_105_percent_holds_for_both_races() {
+        use SessionKind::*;
+        let mut r = round("r1");
+        r.sessions = Template::TouringTwoRaces.sessions();
+        let mut c = champ(["a", "b", "c"].iter().map(|i| entry(i, None)).collect(), vec![r]);
+        c.settings.rule_107 = true;
+        let rules = builtin_by_id("builtin-german-touring-1996").unwrap();
+        let mut results = session(1, Qualifying, &[("a", 100_000), ("b", 105_000), ("c", 106_000)]);
+        results.extend(session(2, Race, &[("b", 1), ("a", 2)]));
+        for rank in [2, 3] {
+            let RaceGrid::Ordered { not_qualified, .. } = race_grid(&c, &results, &[], &rules, (0, rank)) else {
+                panic!("Pit Box builds it");
+            };
+            assert_eq!(not_qualified, ["c"], "race {rank}: 106 % does not start");
+        }
+    }
 
     fn f1() -> Ruleset {
         builtin_by_id("builtin-gp-2025").unwrap()
