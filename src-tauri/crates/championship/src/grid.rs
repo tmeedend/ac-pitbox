@@ -392,7 +392,9 @@ impl<'a> Earlier<'a> {
     /// Each driver's best lap in the round's qualifying sessions run before
     /// the race: the latest one only, or all of them.
     fn qualifying_times(&self, round: usize, latest_only: bool) -> HashMap<String, u32> {
-        let quali = |k: &Key, l: &ResultLine| k.0 == round && l.kind.is_qualifying();
+        // A single flying lap is no measure of who may start (DISC§9.3).
+        let quali =
+            |k: &Key, l: &ResultLine| k.0 == round && l.kind.is_qualifying() && l.kind != SessionKind::OneLapQualifying;
         let latest = self.before.iter().filter(|(k, l)| quali(k, l)).map(|(k, _)| *k).max();
         let mut out: HashMap<String, u32> = HashMap::new();
         for (k, l) in &self.before {
@@ -495,6 +497,18 @@ mod tests {
             order,
             ["b", "a", "d", "c"],
             "one lap among the top two, the race behind"
+        );
+
+        let mut c = c;
+        c.settings.rule_107 = true;
+        results.extend(session(4, Race, &[("a", 1), ("b", 2), ("c", 3), ("d", 4)]));
+        let RaceGrid::Ordered { not_qualified, .. } = race_grid(&c, &results, &[], &f1(), (0, 5)) else {
+            panic!("Pit Box builds it");
+        };
+        assert_eq!(
+            not_qualified,
+            ["b", "c", "d"],
+            "judged on the qualifying, not the one lap"
         );
     }
 

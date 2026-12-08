@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use crate::format::SessionKind;
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
-use crate::standings::{score_sessions, standings};
+use crate::standings::{classified, standings};
 
 /// The success ballast of each entry for round `round`, in whole kilos; only
 /// the cars that carry some. The two races of one weekend run at the same
@@ -32,7 +32,7 @@ pub fn success_ballast(
     let mut kg: BTreeMap<String, f64> = BTreeMap::new();
     // A sprint race takes no part: under these rules it is the qualifying
     // race of a weekend (DISC§13).
-    for s in score_sessions(champ, &results, penalties, ruleset)
+    for s in classified(champ, &results, penalties, ruleset)
         .iter()
         .filter(|s| s.kind == SessionKind::Race)
     {

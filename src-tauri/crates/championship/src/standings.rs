@@ -151,13 +151,8 @@ pub fn score_sessions(
 ) -> Vec<ScoredSession> {
     let mut sessions = score_all(champ, results, penalties, ruleset);
     if champ.entries.iter().any(|e| e.guest) {
-        // DISC§4.7: every point is given as if the guests had not run, so
-        // that each goes to the next car; their places stay as they were.
-        let ranked = Championship {
-            entries: champ.entries.iter().filter(|e| !e.guest).cloned().collect(),
-            ..champ.clone()
-        };
-        let scored = score_all(&ranked, &within_class(results, &ranked), penalties, ruleset);
+        // The places stay as they were run, the points are the classification's.
+        let scored = classified(champ, results, penalties, ruleset);
         for s in &mut sessions {
             let of = scored
                 .iter()
@@ -170,6 +165,24 @@ pub fn score_sessions(
         }
     }
     sessions
+}
+
+/// The sessions as the championship counts them (DISC§4.7): as if the guests
+/// had not run, so that every point, win and place goes to the next car.
+pub(crate) fn classified(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    if !champ.entries.iter().any(|e| e.guest) {
+        return score_all(champ, results, penalties, ruleset);
+    }
+    let ranked = Championship {
+        entries: champ.entries.iter().filter(|e| !e.guest).cloned().collect(),
+        ..champ.clone()
+    };
+    score_all(&ranked, &within_class(results, &ranked), penalties, ruleset)
 }
 
 /// `score_sessions`, every car of the results classified alike.
@@ -478,6 +491,7 @@ pub fn standings(
     season_over: bool,
 ) -> Standings {
     let sessions = score_sessions(champ, results, penalties, ruleset);
+    let counted = classified(champ, results, penalties, ruleset);
     let mut drivers: Vec<DriverStanding> = champ
         .entries
         .iter()
@@ -485,7 +499,7 @@ pub fn standings(
             let mut rounds: Vec<RoundScore> = champ
                 .rounds
                 .iter()
-                .map(|r| round_score(&sessions, &r.id, &e.id))
+                .map(|r| round_score(&counted, &r.id, &e.id))
                 .collect();
             if season_over {
                 retain(&mut rounds, ruleset.retained_rounds(champ.rounds.len() as u32));
@@ -495,14 +509,14 @@ pub fn standings(
                 entry_id: e.id.clone(),
                 position: 0,
                 points: kept - f64::from(deducted(penalties, &e.id)),
-                wins: finishes(&sessions, &e.id, 1),
+                wins: finishes(&counted, &e.id, 1),
                 rounds,
                 penalties: penalties.iter().filter(|p| p.entry_id == e.id).cloned().collect(),
             }
         })
         .collect();
-    rank_drivers(champ, &sessions, &mut drivers);
-    let teams = team_standings(champ, &sessions, penalties, ruleset);
+    rank_drivers(champ, &counted, &mut drivers);
+    let teams = team_standings(champ, &counted, penalties, ruleset);
     let rounds_run = champ
         .rounds
         .iter()
@@ -754,11 +768,7 @@ fn team_standings(
 
 /// A team's points over the season, and its race wins.
 fn team_totals(champ: &Championship, team: &str, sessions: &[ScoredSession], ruleset: &Ruleset) -> (f64, u32) {
-    let in_team = |entry: &str| {
-        champ
-            .entry(entry)
-            .is_some_and(|e| !e.guest && e.team_id.as_deref() == Some(team))
-    };
+    let in_team = |entry: &str| champ.entry(entry).and_then(|e| e.team_id.as_deref()) == Some(team);
     let mut points = 0.0;
     let mut wins = 0;
     for s in sessions {
@@ -905,6 +915,9 @@ pub(crate) mod tests {
             "the win's points to the second"
         );
         assert_eq!(s.sessions[0].cars[0].entry_id, "g", "it still finished first");
+        assert_eq!(s.drivers[0].wins, 1, "the win counts for the first classified car");
+        let theirs = s.teams.iter().find(|t| t.team_id == "y").unwrap();
+        assert_eq!(theirs.wins, 1, "and for its team");
         let team = s.teams.iter().find(|t| t.team_id == "x").unwrap();
         assert_eq!((team.points, team.wins), (0.0, 0));
     }

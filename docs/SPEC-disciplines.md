@@ -199,8 +199,8 @@ Le classement des pilotes montre les kilos de la prochaine manche.
 
 **Un engagé peut être « invité »**, dans toutes les disciplines : il court,
 compte sur la grille et à l'arrivée, mais ne marque rien — ni points de place
-ni points de bonus. Les points passent aux voitures suivantes, comme s'il
-n'était pas là. Il ne marque pas pour son écurie, et ferme le classement, sans
+ni points de bonus. Les points, les victoires et le lest passent aux voitures
+suivantes, comme s'il n'était pas là. Il ne marque pas pour son écurie, et ferme le classement, sans
 rang.
 
 ## 5. L'arbitrage
@@ -479,7 +479,8 @@ sortie normale du jeu (`RESULTAT§3.1`).
 qualification dépasse 107 % du meilleur temps (celui de la première partie,
 dès 2011) ne part pas. Un règlement peut dire une autre limite (105 % en
 Tourisme allemand 1996, §13.3) ; elle vaut alors aussi pour une course dont la
-grille vient de la course précédente. C'est un réglage de la saison, éteint par défaut et
+grille vient de la course précédente. Un tour unique (§13.2) ne juge personne :
+la limite se lit sur la qualification ordinaire. C'est un réglage de la saison, éteint par défaut et
 allumé par les réglages conseillés des saisons qui l'avaient. Le joueur part
 toujours, même au-delà, et un pilote sans temps part derrière.
 
