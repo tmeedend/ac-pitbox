@@ -56,7 +56,7 @@
       <button class="btn" type="button" disabled={disabled || busy} onclick={() => onrerun(r.rank)}>
         {t(r.interrupted ? "championship.round.runAgain" : "championship.left.run")}
       </button>
-      <button class="btn" type="button" disabled={busy} onclick={() => void simulate(r.rank)}>
+      <button class="btn" type="button" disabled={disabled || busy} onclick={() => void simulate(r.rank)}>
         {t("championship.left.simulate")}
       </button>
     </div>

@@ -28,6 +28,9 @@ const DEFAULT_LAP_MS: f64 = 90_000.0;
 const PACE_SPREAD: f64 = 0.004;
 /// What a grid slot costs at the start, in laps of the car's own pace.
 const GRID_SLOT_LAPS: f64 = 0.004;
+/// A car whose last lap is more than this many of its laps before the race
+/// stopped had retired already.
+const STOPPED_LAPS: f64 = 2.0;
 /// Race laps are slower than a qualifying lap (fuel, tyres, traffic).
 const RACE_PACE: f64 = 1.02;
 
@@ -130,13 +133,19 @@ pub fn simulate_race(
 
     let mut draw = Draw(mix(r.weather_seed ^ 0x5349_4D55_4C41_5445 ^ rank as u64), 0);
     let rate = retirement_rate(ruleset);
-    let mut out: Vec<ResultLine> = starting_lines(champ, ruleset, results, penalties, round, rank)
+    let start = starting_lines(champ, ruleset, results, penalties, round, rank);
+    // When the race stopped: the latest lap completed. A car running then
+    // crossed the line within a lap of it; one whose last lap is further back
+    // had already retired, though the game marks every car out once left.
+    let clock = start.iter().filter(|l| l.laps > 0).map(|l| l.total_ms).max();
+    let mut out: Vec<ResultLine> = start
         .into_iter()
         .enumerate()
         .map(|(slot, mut line)| {
             let pace = best * RACE_PACE * (1.0 + gap_of(&line.entry_id) + PACE_SPREAD * draw.normal());
             let (retire, at) = (draw.unit(), draw.unit());
-            if !champ.entry(&line.entry_id).is_some_and(|e| e.is_player) {
+            let out_already = clock.is_some_and(|c| c.saturating_sub(line.total_ms) as f64 > STOPPED_LAPS * pace);
+            if !out_already && !champ.entry(&line.entry_id).is_some_and(|e| e.is_player) {
                 drive_on(&mut line, laps, slot, pace, rate, retire, at);
             }
             line.dnf = line.laps * 10 < laps * CLASSIFIED_TENTHS;
@@ -423,6 +432,8 @@ mod tests {
             let mut v = q.clone();
             v.push(race_line("ai00", 1, laps - 1, 1_000_000));
             v.push(race_line("me", 2, me_laps, 990_000));
+            // Out on lap 3, long before the stop.
+            v.push(race_line("ai01", 3, 3, 270_000));
             v
         };
         let near = (laps * 9).div_ceil(10);
@@ -437,6 +448,8 @@ mod tests {
                 .all(|l| l.position < me.position),
             "behind every car that covered more"
         );
+        let out = lines.iter().find(|l| l.entry_id == "ai01").unwrap();
+        assert!(out.dnf && out.laps == 3, "a car out before the stop stays out");
         let early = simulate_race(&c, &modern(), &stopped(1), &[], 0, 2);
         assert!(
             early.iter().find(|l| l.entry_id == "me").unwrap().dnf,

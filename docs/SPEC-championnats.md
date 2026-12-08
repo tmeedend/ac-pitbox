@@ -1084,7 +1084,9 @@ Une course jamais lancée se simule aussi : c'est ainsi qu'on saute une manche.
   ballast et le restrictor ; sans temps, son niveau d'IA (§5.3) le remplace,
   converti en écart au meilleur ;
 - **le départ** est la grille réellement partie (§8), ou, pour une course
-  interrompue, l'ordre et les tours au moment de l'arrêt ;
+  interrompue, l'ordre et les tours au moment de l'arrêt — une voiture dont
+  le dernier tour bouclé date de plus de deux de ses tours avant l'arrêt
+  avait déjà abandonné, et le reste ;
 - **une dispersion** tirée par voiture, plus large pour la part de course
   qui reste à courir ;
 - **une probabilité d'abandon** par voiture sur une course entière, selon la
@@ -1109,8 +1111,9 @@ n'entre dans l'historique des sessions (`RESULTAT§`) : rien n'a roulé, et un
 temps simulé ne doit jamais devenir un record.
 
 **Une vraie course la remplace.** Recourir une course simulée remplace son
-résultat, comme pour tout lancement (§14.4). La simulation se refait aussi tant
-que la course n'est pas recourue : même graine, même classement.
+résultat, comme pour tout lancement (§14.4). Une course
+simulée ne se simule pas une seconde fois : la même graine donnerait le même
+classement.
 
 ### 14.5 Maquette
 
