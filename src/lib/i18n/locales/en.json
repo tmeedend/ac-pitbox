@@ -4194,7 +4194,10 @@
       "raceN": "Race {n}",
       "addRaceBonus": "Race",
       "fastestLapMinLaps": "Fastest lap: share of the laps covered, %",
-      "winPoints": "Win"
+      "winPoints": "Win",
+      "reachListed": "nothing past the listed places",
+      "stages": "Stages",
+      "addStage": "Stage"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4351,7 +4354,11 @@
       "categories": "Driver categories",
       "band": "Advised AI level",
       "addCategory": "Category",
-      "overall": "Overall standings"
+      "overall": "Overall standings",
+      "noCategory": "None",
+      "retained": "Retained results by table",
+      "retainedBest": "Best",
+      "retainedOf": "of"
     },
     "event": {
       "title": "Scale",
@@ -4414,6 +4421,27 @@
       "interrupted": "Stopped before the finish",
       "simulate": "Forfeit and simulate",
       "simulated": "Simulated"
+    },
+    "playoffs": {
+      "rounds": "Rounds of the season",
+      "regularRounds": "Regular season",
+      "qualified": "Qualified",
+      "within": "Also within (points)",
+      "wildcards": "Places for wins",
+      "wildcardsFrom": "Placed from",
+      "wildcardsTo": "to",
+      "winnersFirst": "A win qualifies first",
+      "reset": "Points the qualified restart from",
+      "base": "Base",
+      "perWin": "Per win",
+      "perStageWin": "Per stage won",
+      "byPlace": "By place in the regular season",
+      "part": "Part {n}",
+      "races": "Races",
+      "keep": "Go on",
+      "addPart": "Part",
+      "winAdvances": "A win qualifies for the next part",
+      "final": "Final: only the order among the finalists counts"
     }
   },
   "linkList": {

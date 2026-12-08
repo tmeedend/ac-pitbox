@@ -10,6 +10,22 @@
 
   let { ruleset, update }: { ruleset: Ruleset; update: (change: (r: Ruleset) => void) => void } = $props();
   const on = $derived(isMulticlass(ruleset));
+  /** The tables that may keep their own retained results (DISC§4.1). */
+  const tables = $derived([
+    ...ruleset.car_classes.filter((k) => k.id).map((k) => ({ id: k.id, name: k.id })),
+    ...ruleset.categories.map((k) => ({ id: k.id, name: categoryName(k) })),
+  ]);
+
+  /** A table's own retained results: its `n` best of a real season of
+   * `of` rounds; none, those of the season. */
+  function retain(id: string, n: number, of: number) {
+    update((r) => {
+      const all = { ...r.retained_by_table };
+      if (n > 0) all[id] = { kind: "best", n, of: Math.max(of, n) };
+      else delete all[id];
+      r.retained_by_table = all;
+    });
+  }
 </script>
 
 <div class="blk-sub sub">
@@ -106,6 +122,51 @@
     />
     {t("championship.classes.overall")}
   </div>
+
+  <label class="line">
+    <span class="lbl">{t("disciplines.sheet.backOfGrid")}</span>
+    <select
+      class="input"
+      value={ruleset.back_of_grid ?? ""}
+      onchange={(ev) => {
+        const id = ev.currentTarget.value;
+        update((r) => (r.back_of_grid = id || null));
+      }}
+    >
+      <option value="">{t("championship.classes.noCategory")}</option>
+      {#each ruleset.categories as k (k.id)}<option value={k.id}>{categoryName(k)}</option>{/each}
+    </select>
+  </label>
+
+  <div class="lbl">{t("championship.classes.retained")}</div>
+  {#each tables as table (table.id)}
+    {@const own = ruleset.retained_by_table?.[table.id]}
+    {@const best = own?.kind === "best" ? own : null}
+    <div class="line">
+      <span class="name">{table.name}</span>
+      <span class="lbl">{t("championship.classes.retainedBest")}</span>
+      <NumberStepper
+        value={best?.n ?? 0}
+        min={0}
+        max={50}
+        variant="compact"
+        width={64}
+        emptyValue={0}
+        onchange={(n: number) => retain(table.id, n, best?.of ?? n)}
+      />
+      {#if best}
+        <span class="lbl">{t("championship.classes.retainedOf")}</span>
+        <NumberStepper
+          value={best.of}
+          min={best.n}
+          max={50}
+          variant="compact"
+          width={64}
+          onchange={(n: number) => retain(table.id, best.n, n)}
+        />
+      {/if}
+    </div>
+  {/each}
 {/if}
 
 <style>
@@ -120,7 +181,8 @@
     align-items: center;
     gap: 8px;
   }
-  .id {
+  .id,
+  .name {
     width: 90px;
   }
   .band {

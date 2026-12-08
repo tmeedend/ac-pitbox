@@ -4194,7 +4194,10 @@
       "raceN": "Course {n}",
       "addRaceBonus": "Course",
       "fastestLapMinLaps": "Meilleur tour : part des tours couverts, %",
-      "winPoints": "Victoire"
+      "winPoints": "Victoire",
+      "reachListed": "rien au-delà des places écrites",
+      "stages": "Étapes",
+      "addStage": "Étape"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4351,7 +4354,11 @@
       "categories": "Catégories de pilote",
       "band": "Niveau d'IA conseillé",
       "addCategory": "Catégorie",
-      "overall": "Classement général"
+      "overall": "Classement général",
+      "noCategory": "Aucune",
+      "retained": "Résultats retenus par classement",
+      "retainedBest": "Meilleurs",
+      "retainedOf": "sur"
     },
     "event": {
       "title": "Barème",
@@ -4414,6 +4421,27 @@
       "interrupted": "Arrêtée avant l'arrivée",
       "simulate": "Déclarer forfait et simuler",
       "simulated": "Simulé"
+    },
+    "playoffs": {
+      "rounds": "Manches de la saison",
+      "regularRounds": "Saison régulière",
+      "qualified": "Qualifiés",
+      "within": "Aussi à moins de (points)",
+      "wildcards": "Places aux victoires",
+      "wildcardsFrom": "Classés de",
+      "wildcardsTo": "à",
+      "winnersFirst": "Une victoire qualifie en priorité",
+      "reset": "Points remis aux qualifiés",
+      "base": "Base",
+      "perWin": "Par victoire",
+      "perStageWin": "Par étape gagnée",
+      "byPlace": "Selon la place en saison régulière",
+      "part": "Partie {n}",
+      "races": "Courses",
+      "keep": "Continuent",
+      "addPart": "Partie",
+      "winAdvances": "Une victoire qualifie pour la partie suivante",
+      "final": "Finale : seul compte l'ordre entre finalistes"
     }
   },
   "linkList": {

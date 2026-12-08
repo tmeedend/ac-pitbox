@@ -4,14 +4,16 @@
   // what earns points on top, the settings it advises, and the rules Pit Box
   // judges with their parameters. A built-in season has its sheet instead.
   import { t } from "$lib/i18n/index.svelte";
-  import type { JudgedParams, Ruleset } from "$lib/championship/championship";
+  import type { JudgedParams, Ruleset, ScaleReach } from "$lib/championship/championship";
   import { NEW_ADVICE } from "$lib/championship/edit";
   import { ADVISED_FORMAT_KEYS, ADVISED_GRID_KEYS, JUDGED_KEYS, type JudgedRule } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ClassesEditor from "./ClassesEditor.svelte";
   import EventsEditor from "./EventsEditor.svelte";
+  import PlayoffsEditor from "./PlayoffsEditor.svelte";
   import RaceBonusesEditor from "./RaceBonusesEditor.svelte";
+  import SharesEditor from "./SharesEditor.svelte";
   import StopParams from "./StopParams.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
@@ -51,6 +53,12 @@
   const RULES = $derived(
     (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => k !== "fuel_allocation" || ruleset.fuel?.length),
   );
+  /** How far the scales reach (DISC§4.2). */
+  const REACH_KEYS: Record<ScaleReach, string> = {
+    listed: "championship.ruleset.reachListed",
+    repeat_last: "disciplines.sheet.reachRepeatLast",
+    field_size: "disciplines.sheet.reachFieldSize",
+  };
   /** The driving times (DISC§6.2), in minutes; 0: no limit. */
   const DRIVING = [
     { k: "max_stint_minutes", l: "championship.crew.maxStint" },
@@ -94,6 +102,16 @@
       bind:value={pointsText}
       onchange={() => update((r) => (r.points = scale(pointsText)))}
     />
+  </label>
+  <label class="row">
+    <span class="lbl">{t("disciplines.sheet.reach")}</span>
+    <select
+      class="input"
+      value={ruleset.reach ?? "listed"}
+      onchange={(e) => update((r) => (r.reach = e.currentTarget.value as ScaleReach))}
+    >
+      {#each Object.entries(REACH_KEYS) as [v, k] (v)}<option value={v}>{t(k)}</option>{/each}
+    </select>
   </label>
   <label class="row">
     <span class="lbl">{t("championship.ruleset.sprintPoints")}</span>
@@ -206,7 +224,17 @@
     </div>
   {/if}
 
+  <div class="blk-sub">{t("championship.ruleset.stages")}</div>
+  <SharesEditor
+    steps={ruleset.stages ?? []}
+    edit={(change) => update((r) => change((r.stages ??= [])))}
+    {scale}
+    addLabel={t("championship.ruleset.addStage")}
+  />
+
   <EventsEditor {ruleset} {update} {scale} />
+
+  <PlayoffsEditor {ruleset} {update} {scale} />
 
   <ClassesEditor {ruleset} {update} />
 

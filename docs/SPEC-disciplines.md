@@ -486,8 +486,10 @@ sélection. Gestes : « Utiliser pour ce championnat » (qui propose d'appliquer
 les réglages conseillés, §3), « Copier pour modifier » ; « Nouveau règlement »,
 en tête des règlements de l'utilisateur, demande d'où partir : un règlement
 vide ou une saison livrée — « Copier » en est le raccourci. Un règlement de
-l'utilisateur se modifie sur place, toutes ses parties (points, réglages
-conseillés, règles arbitrées et leurs paramètres), et se supprime, sauf celui
+l'utilisateur se modifie sur place, toutes ses parties (points et leur portée,
+bonus, étapes, épreuves, phase finale, classes avec la catégorie en fond de
+grille et les résultats retenus de chaque classement, réglages conseillés,
+type de départ, règles arbitrées et leurs paramètres), et se supprime, sauf celui
 en cours. Les règlements livrés restent en lecture seule. Depuis un incident, la fiche s'ouvre
 directement sur le règlement du championnat, sans le choix.
 

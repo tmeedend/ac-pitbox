@@ -8,6 +8,7 @@ import type {
   Entry,
   GridRule,
   LaunchView,
+  Playoffs,
   Round,
   Recommended,
   Ruleset,
@@ -342,6 +343,21 @@ export function emptyRuleset(name: string): Ruleset {
 
 /** What a ruleset advises once the user turns advice on: a plain Grand Prix
  * weekend. */
+/** The final phase the editor's switch starts from (DISC§4.9): the shape of
+ * the stock car seasons since 2014, a regular season of 26 rounds out of 36. */
+export const NEW_PLAYOFFS: Playoffs = {
+  rounds: 36,
+  regular_rounds: 26,
+  qualified: 16,
+  within_points: null,
+  winners_first: true,
+  wildcards: null,
+  reset: { base: 2000, per_win: 5, per_stage_win: 1, by_place: [] },
+  cuts: [],
+  final_race: false,
+  win_advances: false,
+};
+
 export const NEW_ADVICE: Recommended = {
   format: "grand_prix",
   grid: "qualifying",
