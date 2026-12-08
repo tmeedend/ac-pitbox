@@ -1111,7 +1111,7 @@ mod tests {
         events.push(event(0, Fact::StopWindowClosed));
         let verdicts = judge(&s, &[(SessionKind::Race, 0)], &events);
         assert_eq!(
-            verdicts.iter().map(|v| (v.car, v.kind.clone())).collect::<Vec<_>>(),
+            verdicts.iter().map(|v| (v.car, v.kind)).collect::<Vec<_>>(),
             [(0, PenaltyKind::Disqualified)],
             "one tyre is no mandatory stop; two, or tyres not counted, are"
         );
