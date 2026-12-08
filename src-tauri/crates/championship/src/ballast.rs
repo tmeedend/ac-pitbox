@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use crate::format::SessionKind;
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
-use crate::standings::{classified, standings};
+use crate::standings::{counted_sessions, standings};
 
 /// The success ballast of each entry for round `round`, in whole kilos; only
 /// the cars that carry some. The two races of one weekend run at the same
@@ -35,7 +35,7 @@ pub fn success_ballast(
     let counts = |kind: SessionKind| {
         kind.is_race() && ruleset.finish_points(kind, None, 0, 1, 1) > f64::from(ruleset.participation_points)
     };
-    for s in classified(champ, &results, penalties, ruleset)
+    for s in counted_sessions(champ, &results, penalties, ruleset)
         .iter()
         .filter(|s| counts(s.kind))
     {

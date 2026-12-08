@@ -42,7 +42,7 @@ pub fn score_sessions(
     let mut sessions = score_all(champ, results, penalties, ruleset);
     if champ.entries.iter().any(|e| e.guest) {
         // The places stay as they were run, the points are the classification's.
-        let scored = classified(champ, results, penalties, ruleset);
+        let scored = counted_sessions(champ, results, penalties, ruleset);
         for s in &mut sessions {
             let of = scored
                 .iter()
@@ -59,7 +59,7 @@ pub fn score_sessions(
 
 /// The sessions as the championship counts them (DISC§4.7): as if the guests
 /// had not run, so that every point, win and place goes to the next car.
-pub(crate) fn classified(
+pub(crate) fn counted_sessions(
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
@@ -381,7 +381,7 @@ pub fn standings(
     season_over: bool,
 ) -> Standings {
     let sessions = score_sessions(champ, results, penalties, ruleset);
-    let counted = classified(champ, results, penalties, ruleset);
+    let counted = counted_sessions(champ, results, penalties, ruleset);
     let mut drivers: Vec<DriverStanding> = champ
         .entries
         .iter()
