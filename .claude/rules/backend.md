@@ -8,8 +8,7 @@ paths:
 # Backend — structure, conventions, tests, CI
 
 Chargé à la demande dès qu'un fichier de `src-tauri/` est lu ou modifié.
-Complète `CLAUDE.md` (règles d'or, erreurs en clés i18n, `let _ =` +
-`log::warn!`), ne le remplace pas. Les récits des bugs qui ont fait naître ces
+Complète `CLAUDE.md` (règles d'or, compte rendu), ne le remplace pas. Les récits des bugs qui ont fait naître ces
 règles sont dans `docs/PIEGES.md`.
 
 ## Où vit quoi
@@ -70,6 +69,34 @@ commandes sont `pub` et partagent `commands::prelude`.
 
 ## Conventions qui ne se devinent pas
 
+- **Le garde-fou des suppressions dans `content/` (règle d'or n°2) n'est pas
+  au même endroit partout.** `activation.rs`, `apps.rs` et
+  `maintenance::remove_orphan` appellent
+  `remove_junction`/`deploy::remove_deployment`, qui refusent d'eux-mêmes ce
+  qu'ils ne reconnaissent pas ; `maintenance::delete_broken` est le seul à
+  supprimer directement (`std::fs::remove_dir`), protégé par le seul `if
+  is_junction(…) … else if is_deployed(…)` qui l'entoure : l'invariant vit
+  dans la condition, pas dans la fonction appelée. Le simplifier en
+  `remove_dir_all` est à un geste — aucun test d'`activation.rs` ne le
+  verrait, d'où `delete_broken_never_touches_an_unmanaged_folder_in_content`.
+- **Un réglage qui survit au redémarrage (règle d'or n°6)** : un fichier JSON
+  dans `app_config_dir`, écrit en `std::fs::write` synchrone (la commande ne
+  rend la main qu'une fois sur disque) — patron
+  `session_state.rs`/`saved_sessions.rs`/`library_columns.rs` : l'objet entier
+  chargé, modifié et réécrit à chaque sauvegarde, opaque côté Rust
+  (`serde_json::Value`), le schéma appartenant au frontend. Pas de fichier
+  Rust dédié pour un seul booléen : `ui_prefs.json` est là pour ça.
+- **Les erreurs destinées à l'utilisateur sont des clés, pas des phrases** :
+  `ok_or(crate::errors::AC_NOT_CONFIGURED)?` (constante =
+  `"errors.acNotConfigured"`), résolue côté front par `errorText(e)` de
+  `$lib/errors`. Toute nouvelle erreur user-facing ajoute sa constante dans
+  `errors.rs` **et** sa clé dans les deux locales. Les détails techniques (E/S,
+  SQLite, 7-Zip) gardent leur message brut : ce sont des diagnostics.
+- **Un `let _ = ...` sur une opération qui peut échouer s'accompagne d'un
+  `log::warn!`.** *Best-effort* ne veut pas dire « sans trace » : sur une
+  install packagée il n'y a pas de console, et le journal fichier
+  (`tauri-plugin-log`, niveau Warn, `%APPDATA%\com.pitbox.app\logs\`, configuré
+  dans `lib.rs`) est ce qui rend un bug rapporté diagnosticable.
 - **Une colonne lue par un `SELECT` mais oubliée dans `migrate()` échoue en
   silence** : le SELECT rate, les appelants *best-effort* avalent l'erreur, et
   le symptôme est loin (un mod qui s'importe mais ne s'active plus).

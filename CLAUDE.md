@@ -11,12 +11,12 @@ chemins concernés est lu ou modifié (`paths:` en tête de chaque règle) :
 
 | Fichier | Chargé avec | Contenu |
 | --- | --- | --- |
-| `.claude/rules/frontend.md` | `src/**` | réactivité `$effect`, zoom et `--vh`, défilement, `t()`, CSS scopé, `StorageKey`, `Map` sur `$state`, navigation, design system, Vitest, où va un fichier neuf |
+| `.claude/rules/frontend.md` | `src/**` | réactivité `$effect`, zoom et `--vh`, défilement, `t()` et locales, `uiPrefs` et écritures, CSS scopé, `StorageKey`, `Map` sur `$state`, navigation, design system, Vitest, où va un fichier neuf |
 | `.claude/rules/screens.md` | composants, coquille, routes | la carte des écrans |
-| `.claude/rules/backend.md` | `src-tauri/**`, `.github/**` | arbre des modules, façades, `migrate()`, `off_window`, `AppHandle`, tables livrées, `Prefs`, junctions, tests Rust, banc Lua, CI |
+| `.claude/rules/backend.md` | `src-tauri/**`, `.github/**` | arbre des modules, façades, garde-fou des suppressions, fichier de réglages, erreurs en clés, `let _` + `log::warn!`, `migrate()`, `off_window`, `AppHandle`, tables livrées, `Prefs`, junctions, tests Rust, banc Lua, CI |
 | `.claude/rules/long-chantier.md` | Story Mode et ses coutures, `features.ts` | chantiers longs derrière un drapeau |
 | `.claude/rules/docs.md` | `docs/**` | écrire une spec, les documents de `docs/` |
-| `.claude/rules/tooling.md` | `scripts/**`, hook, `package.json` | `check-conventions` et ses règles, rapports, scripts de dépannage |
+| `.claude/rules/tooling.md` | `scripts/**`, hook, `package.json` | `check-conventions` et ses règles, rapports, revue de refactoring, scripts de dépannage |
 
 Après une compaction, une règle à chemins n'est rechargée qu'à la prochaine
 lecture d'un fichier concerné. Le code cite encore « (CLAUDE.md, … ) » des
@@ -182,33 +182,12 @@ a été posée.
   PowerShell lance d'abord `npm run check` (~15 s) ; un échec **bloque** le
   commit. En cas de succès, les lignes `[code]` reviennent en contexte : c'est
   le moment d'écrire la rubrique Refactoring.
-- **`scripts/check-conventions.mjs`** vérifie onze conventions de ce fichier et
-  des règles (détail dans `.claude/rules/tooling.md`). Une exception légitime :
-  `// conventions: allow <règle>` sur la ligne ou juste au-dessus — rare, et
-  dite dans le compte rendu.
-
-### Revue de refactoring
-
-Cadencée par l'activité, pas par le calendrier : au-delà de 50 commits depuis
-la dernière, `npm run check` affiche `[code] refactoring review due`. Alors :
-finir la tâche en cours, puis **demander** en fin de compte rendu si on fait la
-revue maintenant — jamais d'office.
-
-- **Oui** : relire les fichiers les plus lourds et ceux qui ont le plus bougé
-  (`git log --stat refs/pitbox/refactoring-review..HEAD`), et rendre 3 à 5
-  refactorings classés par bénéfice sur risque, chacun avec sa taille, sans
-  rien modifier : l'utilisateur choisit, ce qu'il reporte va dans
-  `docs/CHANTIERS.md`. **La revue mesure aussi le démarrage** :
-  `npm run bench:startup`, Pit Box fermé (l'app de dev comprise) et laissé sur
-  Voitures ; le banc compare à la mesure précédente. Une régression nette — les
-  cartes à l'écran plus lentes d'au moins 10 % à nombre de cartes égal — entre
-  dans les points rendus, avec l'étape qui l'explique ; une bibliothèque qui a
-  grossi se dit à part.
-- **Non** : rien de plus.
-
-Dans les deux cas, `npm run review:done` remet le compteur à zéro (référence
-git locale `refs/pitbox/refactoring-review`, partagée par les worktrees,
-jamais poussée ; créée au premier appel sur un clone neuf).
+- **`scripts/check-conventions.mjs`** vérifie onze conventions (la liste :
+  `.claude/rules/tooling.md`).
+- **`[code] refactoring review due`** apparaît après 50 commits sans revue :
+  finir la tâche en cours, puis **demander** en fin de compte rendu si on fait
+  la revue maintenant — jamais d'office. La marche à suivre, oui ou non :
+  `.claude/rules/tooling.md`, « Revue de refactoring ».
 
 ## Langues — à ne pas confondre
 
@@ -226,12 +205,11 @@ réellement — pas de traduction spontanée de fichiers qu'on n'a pas besoin de
 modifier.
 
 Aucune chaîne visible en dur dans un composant : `t("clé")`, et la clé ajoutée
-**dans `fr.json` et `en.json`**, jamais une seule des deux. `en.json` définit
-les clés, `fr.json` le suit exactement. `it`, `de`, `es`, `pt` sont des
-traductions : une clé qui y manque retombe sur l'anglais, les traduire est un
-bonus. `scripts/check-locales.mjs` **échoue** sur une clé inconnue, une clé
-manquante en `fr`, ou une **variable d'interpolation perdue ou inventée**
-(`{count}`, `{name}`…).
+**dans `fr.json` et `en.json`**, jamais une seule des deux (les autres locales
+et `check-locales` : `frontend.md`). **Une erreur backend destinée à
+l'utilisateur est une clé, pas une phrase**, et **un `let _ =` sur une
+opération qui peut échouer s'accompagne d'un `log::warn!`** (le comment :
+`backend.md`).
 
 **Le jargon Assetto Corsa ne se traduit pas** : *skin*, *layout*, *pack*,
 *showroom*, *hardlink*, *junction*, *hotlap* restent en anglais partout.
@@ -241,19 +219,6 @@ manquante en `fr`, ou une **variable d'interpolation perdue ou inventée**
 elle-même (bouton, état visuel, tooltip), c'est ça qu'il faut corriger. Un
 décompte (`{n}`) ou un badge d'état restent bienvenus dans le complément d'un
 bandeau (`.blk-n`) ; un mode d'emploi, non.
-
-**Les erreurs backend destinées à l'utilisateur sont des clés, pas des
-phrases** : `ok_or(crate::errors::AC_NOT_CONFIGURED)?` (constante =
-`"errors.acNotConfigured"`), résolue côté front par `errorText(e)` de
-`$lib/errors`. Toute nouvelle erreur user-facing ajoute sa constante dans
-`errors.rs` **et** sa clé dans les deux locales. Les détails techniques (E/S,
-SQLite, 7-Zip) gardent leur message brut.
-
-**Un `let _ = ...` sur une opération qui peut échouer s'accompagne d'un
-`log::warn!`.** *Best-effort* ne veut pas dire « sans trace » : sur une
-install packagée il n'y a pas de console, et le journal fichier
-(`tauri-plugin-log`, niveau Warn, `%APPDATA%\com.pitbox.app\logs\`, configuré
-dans `lib.rs`) est ce qui rend un bug rapporté diagnosticable.
 
 ## Stack
 
@@ -274,14 +239,8 @@ utilisateur standard.
    (`app_config_dir/overlay.sqlite`).
 2. **Avant toute suppression dans `content/`, vérifier junction/hardlink vs
    vrai dossier.** Effacer un vrai dossier du jeu est irréversible. **Le
-   garde-fou n'est pas au même endroit partout** : `activation.rs`, `apps.rs`
-   et `maintenance::remove_orphan` appellent
-   `remove_junction`/`deploy::remove_deployment`, qui refusent d'eux-mêmes ce
-   qu'ils ne reconnaissent pas ; `maintenance::delete_broken` est le seul à
-   supprimer directement (`std::fs::remove_dir`), protégé par le seul `if
-   is_junction(…) … else if is_deployed(…)` qui l'entoure. Le simplifier en
-   `remove_dir_all` est à un geste — aucun test d'`activation.rs` ne le
-   verrait, d'où `delete_broken_never_touches_an_unmanaged_folder_in_content`.
+   garde-fou n'est pas au même endroit partout** — où il vit, et le piège de
+   `maintenance::delete_broken` : `backend.md`, en tête des conventions.
 3. **Jamais un fichier retiré de l'intérieur du dossier du mod** — le dossier
    que l'auteur a conçu pour être posé dans `content/` (`rss_gtm_lanzo_v8/`),
    pas l'archive qui l'entoure. Tout ce qui est **dedans**, à toute profondeur,
@@ -307,18 +266,13 @@ utilisateur standard.
 6. **Jamais `localStorage` pour un réglage qui doit survivre à un
    redémarrage** : WebView2 ne le garantit pas sur disque. Le remède : un petit
    fichier JSON dans `app_config_dir`, écrit côté Rust en `std::fs::write`
-   **synchrone** (la commande ne rend la main qu'une fois sur disque), jamais
-   dans SQLite — patron : `session_state.rs`/`saved_sessions.rs`/
-   `library_columns.rs` (objet entier réécrit, `serde_json::Value`, schéma au
-   frontend). Pour un réglage qui ne mérite pas son fichier,
-   `ui_prefs.json` via `src/lib/uiPrefs.svelte.ts` (`getUiPref`/`setUiPref`) ;
-   une lecture qui doit rester synchrone passe par `peekUiPref` (exemple :
-   `preferred.ts`). **Une écriture ne se rate jamais en silence** : `invokeSafe`
-   (délai puis valeur par défaut) est pour les *lectures* ; une écriture part
-   sans délai, son échec est réessayé puis journalisé, et la file d'écritures
-   a un `catch` (sinon une promesse rejetée gèle toutes les suivantes).
-   `localStorage` n'est acceptable que pour un état purement transitoire,
-   jamais relu après redémarrage — dans le doute, c'est un fichier Rust.
+   **synchrone**, jamais dans SQLite ; ou, pour un réglage qui ne mérite pas
+   son fichier, `ui_prefs.json` via `src/lib/uiPrefs.svelte.ts`. **Une
+   écriture ne se rate jamais en silence.** Le comment (patron du fichier,
+   lecture synchrone, `invokeSafe`, file d'écritures) : `backend.md` et
+   `frontend.md`. `localStorage` n'est acceptable que pour un état purement
+   transitoire, jamais relu après redémarrage — dans le doute, c'est un
+   fichier Rust.
 
 ## Le dépôt est public
 
@@ -401,14 +355,11 @@ documents — est dans `.claude/rules/docs.md`.
    **`docs/CHANTIERS.md` dans la foulée**, et son entrée se retire quand il est
    fini, du détail comme de l'index. Le SPEC dit ce que l'app fait, le journal
    ce qu'on a appris en le construisant.
-2. **Vérifier**, à la mesure du moment : en cours de branche, les tests du
-   module touché ; **avant un merge dans `main`**, après les revues,
-   `npm run verify` (types, locales, version, build front, `cargo fmt
-   --check`, clippy, tests — les portes de la CI, dans l'ordre qui les
-   satisfait). `npm run check` à 0 erreur **et 0 warning**, **clippy à 0
-   warning**. L'empaquetage de l'installateur n'a pas d'équivalent local : le
-   tag d'une release ne se pousse qu'après le vert de la CI (README,
-   « Releasing »).
+2. **Vérifier**, au moment que dit « Branches, vérification et revues ».
+   `npm run verify` enchaîne les portes de la CI ; `npm run check` à 0 erreur
+   **et 0 warning**, **clippy à 0 warning**. L'empaquetage de l'installateur
+   n'a pas d'équivalent local : le tag d'une release ne se pousse qu'après le
+   vert de la CI (README, « Releasing »).
 3. **Commiter** — message en français, court et descriptif, sans préfixe
    imposé. Le `push` n'est pas automatique : le demander.
 4. **Démarrer l'application** via la configuration `tauri (app desktop)` de

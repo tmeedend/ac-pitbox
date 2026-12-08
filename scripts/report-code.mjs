@@ -68,7 +68,7 @@ console.log(`[code] heaviest: ${heaviest.map(([f, n]) => `${short(f)} (${fmt(n)}
 // asks only when there is something new to look at. 50 commits ≈ one active
 // week at the measured pace. The marker is a plain ref — shared by every
 // worktree, never pushed — moved by `npm run review:done` once the user has
-// answered, yes or no (CLAUDE.md, « Revue de refactoring »). No marker (CI, a
+// answered, yes or no (.claude/rules/tooling.md, « Revue de refactoring »). No marker (CI, a
 // fresh clone): nothing to say.
 const reviewed = git("rev-parse", "--verify", "-q", REVIEW_REF);
 if (reviewed) {
@@ -76,7 +76,7 @@ if (reviewed) {
   const when = git("log", "-1", "--format=%as", REVIEW_REF);
   console.log(
     since >= REVIEW_EVERY
-      ? `[code] refactoring review due: ${since} commits since the last one (${when}) — ask the user (CLAUDE.md, « Revue de refactoring »: the review, and npm run bench:startup)`
+      ? `[code] refactoring review due: ${since} commits since the last one (${when}) — ask the user (.claude/rules/tooling.md, « Revue de refactoring »: the review, and npm run bench:startup)`
       : `[code] refactoring review: ${since}/${REVIEW_EVERY} commits since the last one (${when})`,
   );
 }

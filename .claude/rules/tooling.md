@@ -50,6 +50,29 @@ dans le compte rendu.
   Seulement `check`, pas `verify` — un hook de plusieurs minutes finirait
   désactivé.
 
+## Revue de refactoring
+
+Cadencée par l'activité, pas par le calendrier : au-delà de 50 commits depuis
+la dernière, `npm run check` affiche `[code] refactoring review due`. Alors :
+finir la tâche en cours, puis **demander** en fin de compte rendu si on fait la
+revue maintenant — jamais d'office.
+
+- **Oui** : relire les fichiers les plus lourds et ceux qui ont le plus bougé
+  (`git log --stat refs/pitbox/refactoring-review..HEAD`), et rendre 3 à 5
+  refactorings classés par bénéfice sur risque, chacun avec sa taille, sans
+  rien modifier : l'utilisateur choisit, ce qu'il reporte va dans
+  `docs/CHANTIERS.md`. **La revue mesure aussi le démarrage** :
+  `npm run bench:startup`, Pit Box fermé (l'app de dev comprise) et laissé sur
+  Voitures ; le banc compare à la mesure précédente. Une régression nette — les
+  cartes à l'écran plus lentes d'au moins 10 % à nombre de cartes égal — entre
+  dans les points rendus, avec l'étape qui l'explique ; une bibliothèque qui a
+  grossi se dit à part.
+- **Non** : rien de plus.
+
+Dans les deux cas, `npm run review:done` remet le compteur à zéro (référence
+git locale `refs/pitbox/refactoring-review`, partagée par les worktrees,
+jamais poussée ; créée au premier appel sur un clone neuf).
+
 ## Les scripts PowerShell de dépannage
 
 Des **outils de dépannage**, pas des fonctionnalités : sortie sèche par

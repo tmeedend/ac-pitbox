@@ -53,6 +53,22 @@ de `export let`, pas de stores `writable` pour l'état local, pas de `$:`.
 
 ## i18n, CSS, persistance
 
+- **Les locales** : `en.json` définit les clés, `fr.json` le suit exactement.
+  `it`, `de`, `es`, `pt` sont des traductions : une clé qui y manque retombe
+  sur l'anglais (`i18n/index.svelte.ts`), les traduire est un bonus.
+  `scripts/check-locales.mjs` **échoue** sur une clé inconnue, une clé
+  manquante en `fr`, ou une **variable d'interpolation perdue ou inventée**
+  (`{count}`, `{name}`…).
+- **Un réglage qui survit au redémarrage (règle d'or n°6)** passe par
+  `ui_prefs.json` (`getUiPref`/`setUiPref` de `uiPrefs.svelte.ts`) ou par un
+  fichier Rust dédié. Une lecture qui doit rester synchrone (une expression de
+  template appelée pour chaque carte) passe par `peekUiPref`, le cache réactif
+  (exemple : `preferred.ts`). **Une écriture ne se rate jamais en silence** :
+  `invokeSafe` (délai de 5 s puis valeur par défaut) est pour les *lectures* —
+  sur une écriture il rend « enregistré » ce qui n'a rien écrit. Une écriture
+  part sans délai, son échec est réessayé puis journalisé, et la file
+  d'écritures a un `catch` (sinon une promesse rejetée gèle toutes les
+  suivantes jusqu'au prochain démarrage).
 - **`t("clé")` renvoie la clé elle-même si elle manque**, en anglais aussi :
   elle s'affiche telle quelle. Une clé littérale est vérifiée par
   `check-conventions` (`i18n-missing-key`) ; une clé construite
