@@ -253,7 +253,7 @@ fn draft_schema() -> Value {
     let advice = json!({ "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
             "format": { "enum": pitbox_championship::recommended::ADVISED_FORMATS, "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
             "grid": { "enum": pitbox_championship::recommended::ADVISED_GRIDS },
-            "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying do not start." },
+            "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying (the ruleset's qualifying_percent when it has one) do not start." },
             "race_km": { "type": "integer", "description": "Reference race distance." },
             "race_max_hours": { "type": "integer", "description": "Longest race, in hours." },
             "race_minutes": { "type": "integer", "description": "A race run against the clock, its length. Shown on the sheet; championship races still run on laps." },

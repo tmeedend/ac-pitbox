@@ -464,6 +464,9 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Coupe, deux courses | essais sam. 10 h, qualification, course ; qualification dim. 10 h, course (`DISC§10`) |
 | Coupe, deux courses et deux essais | essais sam. 9 h et 11 h 30, qualification, course ; qualification dim. 10 h, course |
 | Coupe, grille inversée | essais sam. 10 h, qualification, course ; course dim. 11 h, sur l'arrivée de la première, tête inversée tirée au sort (`DISC§10.2`) |
+| Tourisme, deux courses | essais, qualification, deux courses, la seconde sur l'arrivée de la première (`DISC§13`) |
+| Tourisme, sprint et course principale | essais, qualification, qualification sur un tour, sprint, course principale (`DISC§13`) |
+| Tourisme, qualification à deux étages | essais, qualification, course qualificative de 5 tours, qualification sur un tour, deux courses (`DISC§13.3`) |
 
 Les jours et heures d'un modèle ne servent que **quand la saison étale son
 week-end** (§6.3) ; sinon tout s'enchaîne le jour de la course, et seuls les
@@ -512,6 +515,7 @@ le même ciel.
 
 Une ligne par pilote : nom, voiture, livrée, écurie, ballast, restrictor, niveau
 d'IA, agressivité, nationalité. Le joueur est une ligne comme les autres, marquée.
+Une ligne peut être « invité » : elle court sans marquer (`DISC§4.7`).
 
 ### 7.1 Générateur et liste coexistent
 
@@ -602,6 +606,8 @@ Par session de course, une règle au choix :
 - inverse des N premiers de la course précédente — le format sprint ;
 - la même, N tiré entre deux bornes sur la graine de la manche (`DISC§10.2`) ;
 - ordre d'arrivée de la course précédente ;
+- qualification à deux étages : les N premiers au tour lancé, la suite à la
+  course qualificative (`DISC§13.3`) ;
 - aléatoire ;
 - grille fixe, saisie à la main.
 

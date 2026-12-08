@@ -247,9 +247,18 @@ de reprendre. En cas d'écart, la spec fait foi.
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
         IA appelée change-t-elle ses quatre pneus ;
-      - plus tard dans la discipline : le DTM classique (1984–1996, voitures
-        livrées par AC), le championnat allemand (STW) et le Supertourisme
-        français de la même époque, à sourcer ; le championnat britannique
+      - le championnat allemand 1984–1996 (2026-12-08, DISC§13.3) : treize
+        saisons dans le bloc `german` de `touring.json`, avec les invités, le
+        lest au succès (posé par le preset de CM, `Ballasts` et
+        `PlayerBallast`, sans contournement), la qualification à deux étages
+        et la limite à 105 %. **Restent à sourcer** : le barème 1986, les
+        résultats retenus 1986 et 1990–1996, les kilos du lest 1988–1990, la
+        règle des constructeurs 1994–1996, la grille de la course 2 avant
+        1996. La 190 Evo II n'est pas conseillée en 1993 (ère Classe 1). Le
+        connecteur IA ne sait pas marquer un invité. **Restent à essayer en
+        jeu** : le lest d'une manche et le week-end à deux étages ;
+      - plus tard dans la discipline : le championnat allemand STW et le
+        Supertourisme français, à sourcer ; le championnat britannique
         actuel et le TCR. Repérées pour d'autres disciplines : les prototypes
         VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance, les
         Trans-Am TA2 (`vrc_arc_ta2_*`) pour une discipline à part.

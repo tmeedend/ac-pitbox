@@ -87,6 +87,9 @@ pub enum Template {
     /// sprint, the sprint, then the feature race on the first qualifying
     /// (DISC§13: Touring 1998–1999).
     TouringSprintFeature,
+    /// A qualifying, a short qualifying race, a one-lap qualifying, then two
+    /// races, the first on a grid of two stages (DISC§13: Touring 1989–1990).
+    TouringTwoStage,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -105,7 +108,7 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
 }
 
 impl Template {
-    pub const ALL: [Template; 15] = [
+    pub const ALL: [Template; 16] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -121,6 +124,7 @@ impl Template {
         Template::OneMakeReverseGrid,
         Template::TouringTwoRaces,
         Template::TouringSprintFeature,
+        Template::TouringTwoStage,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -245,6 +249,25 @@ impl Template {
                     ..on(Race, 0, Some(15.0))
                 },
             ],
+            // The qualifying race is a sprint the ruleset scores at nothing;
+            // the game builds its grid from the qualifying.
+            Template::TouringTwoStage => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                Session {
+                    grid: Some(crate::grid::GridRule::Qualifying),
+                    ..session(SprintRace, Some(5))
+                },
+                on(OneLapQualifying, 0, Some(9.5)),
+                Session {
+                    grid: Some(crate::grid::GridRule::TwoStageQualifying { top: 16 }),
+                    ..on(Race, 0, Some(11.0))
+                },
+                Session {
+                    grid: Some(crate::grid::GridRule::PreviousRaceOrder),
+                    ..on(Race, 0, Some(15.0))
+                },
+            ],
         }
     }
 
@@ -288,6 +311,7 @@ impl Template {
             | Template::OneMakeReverseGrid
             | Template::TouringTwoRaces
             | Template::TouringSprintFeature
+            | Template::TouringTwoStage
             | Template::EnduranceByDriver => Vec::new(),
         }
     }

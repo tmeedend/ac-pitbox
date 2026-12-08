@@ -366,7 +366,7 @@ pub(super) fn migrate_session_ranks(conn: &Connection) -> rusqlite::Result<()> {
 fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Entry>> {
     let mut stmt = conn.prepare(
         "SELECT id, is_player, driver_name, nationality, car_id, skin, team_id, ballast, restrictor,
-                ai_level, aggression, hand_edited, car_class, category, crew
+                ai_level, aggression, hand_edited, car_class, category, crew, guest
          FROM championship_entry WHERE championship_id = ?1 ORDER BY rank",
     )?;
     let rows = stmt.query_map([championship], |r| {
@@ -386,6 +386,7 @@ fn load_entries(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<E
             car_class: r.get(12)?,
             category: r.get(13)?,
             crew: parse(&r.get::<_, String>(14)?, "crew"),
+            guest: r.get(15)?,
         })
     })?;
     rows.collect()
@@ -448,8 +449,8 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
         for (rank, e) in c.entries.iter().enumerate() {
             conn.execute(
                 "INSERT INTO championship_entry (id, championship_id, rank, is_player, driver_name, nationality,
-                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited, car_class, category, crew)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                     car_id, skin, team_id, ballast, restrictor, ai_level, aggression, hand_edited, car_class, category, crew, guest)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 params![
                     e.id,
                     c.id,
@@ -468,6 +469,7 @@ pub fn save_championship(conn: &Connection, c: &Championship, now: &str) -> rusq
                     e.car_class,
                     e.category,
                     json(&e.crew),
+                    e.guest,
                 ],
             )?;
         }
@@ -897,6 +899,7 @@ mod tests {
                     ai_level: Some(84),
                     human: false,
                 }],
+                guest: true,
             }],
         }
     }
@@ -926,6 +929,21 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM championship_session", [], |r| r.get(0))
             .unwrap();
         assert_eq!(rounds, 0, "the children go with it");
+    }
+
+    /// DISC§4.7: an entry saved before the guests reads as classified.
+    #[test]
+    fn an_older_entry_reads_as_classified() {
+        let base = crate::testutil::temp_dir("champ-guest");
+        let path = base.join("overlay.sqlite");
+        let conn = open(&path).unwrap();
+        save_championship(&conn, &season(), "t1").unwrap();
+        conn.execute("ALTER TABLE championship_entry DROP COLUMN guest", [])
+            .unwrap();
+        drop(conn);
+        let conn = open(&path).unwrap();
+        let back = load_championship(&conn, "c1").unwrap().unwrap();
+        assert!(!back.entries[0].guest, "nobody was a guest");
     }
 
     /// CHAMP§5.6: a season saved by an older version — rounds in a rank

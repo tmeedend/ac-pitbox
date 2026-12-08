@@ -3902,7 +3902,7 @@
       "copyName": "{name} (copie)",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque.",
-      "rule107": "Règle des 107 %",
+      "rule107": "Règle des {percent} %",
       "spread": "Étaler sur le week-end"
     },
     "chip": {
@@ -3925,7 +3925,8 @@
       "oneMakeDoubleTwoPractices": "Coupe, deux essais, deux courses",
       "oneMakeReverseGrid": "Coupe, seconde course inversée",
       "touringTwoRaces": "Tourisme, deux courses, la seconde sur l'arrivée de la première",
-      "touringSprintFeature": "Tourisme, sprint et course principale"
+      "touringSprintFeature": "Tourisme, sprint et course principale",
+      "touringTwoStage": "Tourisme, qualification à deux étages"
     },
     "session": {
       "practice": "Essais",
@@ -3947,7 +3948,8 @@
       "sessionResult": "Résultat d'une séance",
       "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort",
       "averageOfQualifying": "Moyenne des séances de qualification",
-      "byClass": "Par classe, chacune derrière la précédente"
+      "byClass": "Par classe, chacune derrière la précédente",
+      "twoStage": "N premiers au tour lancé, la suite à la course qualificative"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4085,7 +4087,11 @@
       "classDeduced": "Classe déduite de la voiture",
       "classAuto": "Auto ({name})",
       "levelOutsideBand": "Ce niveau sort de la plage de sa catégorie",
-      "balance": "Équilibrer les classes"
+      "balance": "Équilibrer les classes",
+      "guest": "Invité · hors classement",
+      "makeGuest": "Invité",
+      "unguest": "Classer",
+      "guestHint": "Un invité court sans marquer : ses points vont au suivant"
     },
     "teams": {
       "title": "Écuries",
@@ -4159,7 +4165,11 @@
       "stopTo": "Fenêtre jusqu'à (min)",
       "stopMinSeconds": "À l'arrêt au moins (s)",
       "qualifyingScale": "Qualification, à chaque place",
-      "lapLed": "Un tour mené"
+      "lapLed": "Un tour mené",
+      "ballastByPlace": "Kilos par place",
+      "ballastOutOfPoints": "Retirés hors des points",
+      "ballastMax": "Lest au plus (kg)",
+      "qualifyingPercent": "Limite (% de la pole)"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4167,7 +4177,8 @@
       "after": "manches courues : {count}",
       "wins": "Victoires",
       "none": "Aucune manche courue pour l'instant.",
-      "overall": "Général"
+      "overall": "Général",
+      "ballast": "Lest (kg)"
     },
     "return": {
       "you": "vous : P{n} · {points} pts (+{gained})",
@@ -4461,7 +4472,7 @@
       "teamsAll": "Toutes les voitures marquent",
       "lastRound": "Dernière manche",
       "recommended": "Réglages conseillés",
-      "rule107": "Règle des 107 %",
+      "rule107": "Règle des {percent} %",
       "raceLength": "Longueur de course",
       "sprintLength": "Longueur du sprint",
       "judged": "Arbitré par Pit Box",
@@ -4475,7 +4486,11 @@
       "refuels": "{n} ravitaillements / 1 000 km au plus",
       "teamsBestN": "Les {n} meilleures voitures de chaque écurie marquent",
       "stopWindowPercent": "entre {from} et {to} % de la distance",
-      "stopTyres": ", {n} pneus changés au moins"
+      "stopTyres": ", {n} pneus changés au moins",
+      "successBallast": "Lest au succès",
+      "ballastOutOfPoints": "−{n} kg pour une course finie hors des points",
+      "ballastMax": "{n} kg au plus",
+      "ballastGuest": "un invité porte le lest du meilleur de sa marque"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
@@ -4488,7 +4503,9 @@
       "endurance": "Week-end d'endurance : trois qualifications, une par pilote, puis la course le lendemain",
       "enduranceSingle": "Week-end d'endurance : un essai, une qualification, la course",
       "touringTwoRaces": "Week-end de tourisme, deux courses, la seconde partant sur l'arrivée de la première",
-      "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale"
+      "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale",
+      "touringSingle": "Une qualification, une course",
+      "touringTwoStage": "Qualification à deux étages : tour lancé pour les 16 premiers, course qualificative pour les suivants, deux courses"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4519,7 +4536,9 @@
       "superpole": "Superpole des 24 Heures",
       "oneQualifyingPerClass": "Une qualification par classe (une seule séance, classée classe par classe)",
       "enduranceCup": "Points de la coupe d'endurance à des heures fixes de la course",
-      "otherClasses": "Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…)"
+      "otherClasses": "Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…)",
+      "makeBallast": "Lest par marque fixé par les commissaires",
+      "twoGroupQualifying": "Qualification en deux groupes (une seule séance)"
     },
     "oneMakeCup": {
       "name": "Coupe de marque",
@@ -4555,25 +4574,30 @@
       "variant": {
         "world": "Prototypes — championnat du monde",
         "european": "Prototypes — série européenne de 4 h",
-        "north_american": "Prototypes — nord-américain"
+        "north_american": "Prototypes — nord-américain",
+        "group_c": "Groupe C"
       },
       "sheet": {
         "world": "Des Hypercar et des GT3 sur la même piste, chaque classe sa course et ses points ; pas de classement général. Chaque manche choisit son épreuve : 6 h, 8 h, 10 h ou 1 812 km (les plus longues rapportent plus), ou les 24 h, qui valent deux 6 h. Un point pour la pole de chaque classe. En GT3, le Bronze de l'équipage qualifie la voiture. La qualification éliminatoire réelle se court en une séance, classée classe par classe, et la grille range chaque classe derrière la plus rapide.",
         "european": "Quatre classes — LMP2, LMP2 Pro/Am, LMP3 et GT3 — sur des courses de quatre heures, chaque classe classée à part, un point pour sa pole. Deux ou trois pilotes par voiture, chacun au volant 40 minutes au moins. En LMP2 Pro/Am et en GT3, l'équipage doit compter un Bronze, et c'est lui qui qualifie la voiture. Une qualification pour tous, classée classe par classe ; la grille range chaque classe derrière la plus rapide.",
         "north_american": "GTP, LMP2, GTD Pro et GTD, sur des courses de 1 h 40 à 24 h. Chaque place marque, en course (350, 320, 300… jusqu'à 10) comme en qualification (35, 32, 30… jusqu'à 1), classe par classe. Une qualification pour tous, classée classe par classe ; la grille range chaque classe derrière la plus rapide.",
         "group_c": "Les prototypes de 1982 à 1992, limités par leur essence plutôt que par leur moteur : chaque voiture dispose d'une quantité d'essence pour la course, selon sa classe, et pas un litre de plus — une voiture à sec s'arrête en piste. Classement au général, la coupe C2 à part les saisons qui en avaient une. Dès 1989 le championnat abandonne la formule de consommation, et les 3,5 litres de 1991 et 1992 n'en ont jamais eu. Là où les sources ne donnent pas de quantité pour une course, Pit Box n'arbitre pas l'essence."
-      },
-      "seasons": "Groupe C"
+      }
     },
     "touring": {
       "name": "Tourisme",
       "season": "Super Tourisme {year}",
-      "seasons": "Super Tourisme",
       "variant": {
-        "super_touring": "Super Tourisme"
+        "super_touring": "Super Tourisme",
+        "german_group_a": "Allemand, Groupe A 1984–1989",
+        "german_naturally_aspirated": "Allemand, atmosphériques 1990–1992",
+        "german_class_1": "Allemand, Classe 1 1993–1996"
       },
       "sheet": {
-        "super_touring": "Des berlines de deux litres, le championnat britannique de 1994 à 1999 : deux courses par manche, équipes d'usine et indépendants sur la même grille, les indépendants avec leur propre classement. Un point de pole à chaque course dès 1996. Dès 1998, un sprint court, dont la grille vient d'une qualification sur un tour, puis une course principale plus longue avec un arrêt obligatoire pour changer au moins deux pneus, entre 15 et 70 % de la distance, et un point pour avoir mené un tour. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches."
+        "super_touring": "Des berlines de deux litres, le championnat britannique de 1994 à 1999 : deux courses par manche, équipes d'usine et indépendants sur la même grille, les indépendants avec leur propre classement. Un point de pole à chaque course dès 1996. Dès 1998, un sprint court, dont la grille vient d'une qualification sur un tour, puis une course principale plus longue avec un arrêt obligatoire pour changer au moins deux pneus, entre 15 et 70 % de la distance, et un point pour avoir mené un tour. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches.",
+        "german_group_a": "Le championnat allemand de tourisme, avec des voitures de série préparées au Groupe A modifié. Une course d'environ 100 km par manche jusqu'en 1987, puis deux courses à plein barème. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches. Les courses d'invitation ne comptent pas.",
+        "german_naturally_aspirated": "Les turbos sont interdits dès 1990 : des moteurs atmosphériques, deux courses par manche, des points jusqu'à la dixième place. La course 2 part sur l'arrivée de la course 1 (sourcé pour 1996 seulement). Là où la saison réelle retirait des courses, Pit Box retire la même part de manches.",
+        "german_class_1": "La Classe 1 arrive en 1993 : des prototypes à silhouette de berline, deux courses par manche. La course 2 part sur l'arrivée de la course 1 (sourcé pour 1996 seulement). Le classement des constructeurs s'obtient en mettant la marque comme écurie."
       },
       "note": {
         "y1994": "La course 2 part sur l'arrivée de la course 1. Une victoire vaut 24 points.",
@@ -4581,8 +4605,24 @@
         "y1996": "15 points pour une victoire, un par pole. Les sources ne disent pas quels résultats étaient retenus : tous comptent.",
         "y1997": "Les 10 meilleures manches sur 12 comptent (la saison réelle : 20 courses sur 24).",
         "y1998": "Sprint et course principale ; arrêt obligatoire pour les pneus ; un point pour un tour mené. Les sources ne disent pas quels résultats étaient retenus : tous comptent.",
-        "y1999": "Les 11 meilleures manches sur 13 comptent. Seules les deux meilleures voitures d'une écurie marquent pour elle."
-      }
+        "y1999": "Les 11 meilleures manches sur 13 comptent. Seules les deux meilleures voitures d'une écurie marquent pour elle.",
+        "german": {
+          "y1984": "Les 10 meilleures manches sur 12 comptent. Trois épreuves se couraient en deux manches payées chacune moitié : donnez deux courses à ces manches. Des invités couraient hors classement : marquez-les « Invité ». Le lest par marque, fixé par les commissaires, n'est pas reproduit.",
+          "y1985": "Les 8 meilleures manches sur 9 comptent (à confirmer). Deux épreuves se couraient en deux manches payées chacune moitié : donnez deux courses à ces manches. Le lest par marque n'est pas reproduit.",
+          "y1986": "Barème repris des saisons voisines (à sourcer). Résultats retenus à sourcer : tous comptent. Le lest par marque n'est pas reproduit.",
+          "y1987": "Les 9 meilleures manches sur 10 comptent. Des invités couraient hors classement : marquez-les « Invité ». Le lest par marque n'est pas reproduit.",
+          "y1988": "Les 10 meilleures manches sur 12 comptent. Lest au succès : valeurs estimées, les kilos par place ne sont pas connus — copiez le règlement pour les changer.",
+          "y1989": "Les 9 meilleures manches sur 11 comptent. Les 16 plus rapides font un tour lancé chacun pour les 16 premières places ; une course qualificative, sans points, classe les suivants. Lest au succès : valeurs estimées.",
+          "y1990": "Résultats retenus à sourcer : tous comptent. Qualification à deux étages comme en 1989. Lest au succès : valeurs estimées.",
+          "y1991": "Résultats retenus à sourcer : tous comptent.",
+          "y1992": "Seule la meilleure voiture de chaque marque marque pour elle. Résultats retenus à sourcer : tous comptent.",
+          "y1993": "Seule la meilleure voiture de chaque marque marque pour elle. Le classement des équipes n'est pas reproduit. Résultats retenus à sourcer : tous comptent.",
+          "y1994": "Seule la meilleure voiture de chaque marque marque pour elle (à sourcer). Résultats retenus à sourcer : tous comptent.",
+          "y1995": "Lest au succès de 3 kg par place dans les six premiers, cumulé : déduit d'un relevé, pas d'un règlement. Une seule des deux séries menées en parallèle. Résultats retenus à sourcer : tous comptent.",
+          "y1996": "Aucun point de bonus. Qualification en deux groupes (une seule séance ici) et limite de 105 %. Lest au succès de 3 kg par place dans les six premiers : déduit d'un relevé."
+        }
+      },
+      "germanSeason": "Tourisme allemand {year}"
     }
   },
   "share": {

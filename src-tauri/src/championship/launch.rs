@@ -7,6 +7,9 @@
 //! fuel — come from the session screen's preset, handed in as `base`; what
 //! the championship decides is laid on top of it.
 
+use std::collections::BTreeMap;
+
+use pitbox_championship::ballast::success_ballast;
 use pitbox_championship::calendar;
 use pitbox_championship::conditions::{Resolved, WeatherChoice};
 use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
@@ -52,7 +55,7 @@ pub fn launch_seed(round_seed: u64, day_rank: usize) -> u64 {
 
 /// An opponent as the session screen's grid sends it (`launch::Opponent`).
 /// The nationality goes as the game's name when it resolves, else as written.
-fn opponent(e: &Entry) -> Value {
+fn opponent(e: &Entry, success_kg: u32) -> Value {
     let nationality = e
         .nationality
         .as_deref()
@@ -64,7 +67,7 @@ fn opponent(e: &Entry) -> Value {
         "aggression": e.aggression,
         "driver_name": (!e.driver_name.trim().is_empty()).then(|| e.driver_name.clone()),
         "nationality": nationality,
-        "ballast": e.ballast,
+        "ballast": e.ballast + success_kg,
         "restrictor": e.restrictor,
     })
 }
@@ -108,7 +111,10 @@ pub fn build_setup(
         Value::Object(map) => map,
         _ => serde_json::Map::new(),
     };
+    // DISC§4.6: from the rounds run before this one.
+    let success = success_ballast(champ, results, penalties, ruleset, round);
     let sent = Sent {
+        success: &success,
         champ,
         player,
         round: r,
@@ -190,6 +196,7 @@ fn grid_order<'a>(champ: &'a Championship, player: &Entry, grid: Option<RaceGrid
 /// What the championship decides in the setup: the player's car, the
 /// track, the opponents in grid order, the sessions and the conditions.
 struct Sent<'a> {
+    success: &'a BTreeMap<String, u32>,
     champ: &'a Championship,
     player: &'a Entry,
     round: &'a Round,
@@ -218,6 +225,7 @@ fn set_only_fields(cond: &Resolved) -> Vec<(&'static str, Value)> {
 
 fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
     let Sent {
+        success,
         champ,
         player,
         round: r,
@@ -228,11 +236,12 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         start_position,
     } = sent;
     let duration = |i: Option<usize>| i.map_or(0, |i| cond.duration_of(sessions[i].kind, sessions[i].duration));
+    let kg = |e: &Entry| success.get(&e.id).copied().unwrap_or(0);
 
     vec![
         ("car_id", json!(player.car_id)),
         ("car_skin", json!(player.skin)),
-        ("player_ballast", json!(player.ballast)),
+        ("player_ballast", json!(player.ballast + kg(player))),
         ("player_restrictor", json!(player.restrictor)),
         ("track_id", json!(r.track_id)),
         ("track_layout", json!(r.track_layout)),
@@ -249,7 +258,7 @@ fn session_fields(sent: &Sent) -> Vec<(&'static str, Value)> {
         ),
         (
             "opponents",
-            Value::Array(opponents.iter().map(|e| opponent(e)).collect()),
+            Value::Array(opponents.iter().map(|e| opponent(e, kg(e))).collect()),
         ),
         ("start_position", json!(start_position)),
         ("ai_level", json!(champ.settings.ai_level)),
@@ -396,6 +405,7 @@ mod tests {
             car_class: None,
             category: None,
             crew: Vec::new(),
+            guest: false,
         }
     }
 
@@ -544,6 +554,37 @@ mod tests {
         assert_eq!(setup["opponents"][0]["driver_name"], "Driver a");
         assert_eq!(detail.entries, ["me", "a", "b"], "player first");
         assert_eq!(detail.sessions.len(), 3);
+    }
+
+    /// DISC§4.6: the ballast won in the round before goes on top of the
+    /// car's own, for the player and the opponents.
+    #[test]
+    fn a_launch_carries_the_success_ballast() {
+        let mut c = champ(Template::GrandPrix);
+        let mut second = c.rounds[0].clone();
+        second.id = "next".into();
+        c.rounds.push(second);
+        let results: Vec<ResultLine> = ["a", "me", "b"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| ResultLine {
+                round_id: c.rounds[0].id.clone(),
+                session: 2,
+                kind: SessionKind::Race,
+                entry_id: (*id).into(),
+                position: i as u32 + 1,
+                laps: 10,
+                best_lap_ms: None,
+                total_ms: 1,
+                dnf: false,
+                laps_led: 0,
+                lap_ends_ms: Vec::new(),
+            })
+            .collect();
+        let rules = builtin_by_id("builtin-german-touring-1996").unwrap();
+        let (setup, _) = build_setup(&c, &results, &[], &rules, 1, 0, json!({}), &no_plans).unwrap();
+        assert_eq!(setup["player_ballast"], 5 + 15, "second: 15 kg on its own 5");
+        assert_eq!(setup["opponents"][0]["ballast"], 10 + 18, "the winner");
     }
 
     /// DISC§9.2: a qualifying without a race goes as a Weekend whose one-lap

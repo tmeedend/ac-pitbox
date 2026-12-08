@@ -269,6 +269,7 @@ mod tests {
             car_class: None,
             category: None,
             crew: Vec::new(),
+            guest: false,
         }
     }
 
