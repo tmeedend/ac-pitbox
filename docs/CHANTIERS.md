@@ -253,7 +253,8 @@ de reprendre. En cas d'écart, la spec fait foi.
         `PlayerBallast`, sans contournement), la qualification à deux étages
         et la limite à 105 %. **Restent à sourcer** : le barème 1986, les
         résultats retenus 1986 et 1990–1996, les kilos du lest 1988–1990, la
-        règle des constructeurs 1994–1996, la grille de la course 2 avant
+        règle des constructeurs 1994 (1996 : déduite des totaux des
+        marques ; 1992, 1993 et 1995 l'écrivent), la grille de la course 2 avant
         1996. La 190 Evo II n'est pas conseillée en 1993 (ère Classe 1). Le
         connecteur IA ne sait pas marquer un invité. **Restent à essayer en
         jeu** : le lest d'une manche et le week-end à deux étages ;
