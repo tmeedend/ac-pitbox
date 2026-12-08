@@ -20,7 +20,10 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<String>) {
 }
 
 fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("sample");
+    // Never an absolute path of this checkout, neither compiled into the script
+    // nor written in the list: a `target/` shared with a worktree reuses both,
+    // and the build then points into a folder that may be gone.
+    let root = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("sample");
     // A directory is scanned whole: a file added, changed or removed
     // anywhere under it builds the list again.
     println!("cargo:rerun-if-changed=sample");
@@ -33,14 +36,14 @@ fn main() {
     let (media, text): (Vec<_>, Vec<_>) = paths
         .iter()
         .partition(|p| p.starts_with("media/") || (p.starts_with("frames/skins/") && !p.ends_with(".yaml")));
-    let source = |p: &str| root.join(p).to_string_lossy().into_owned();
+    let source = |p: &str| format!("concat!(env!(\"CARGO_MANIFEST_DIR\"), {:?})", format!("/sample/{p}"));
     let mut code = String::from("const FILES: &[(&str, &str)] = &[\n");
     for p in text {
-        writeln!(code, "    ({p:?}, include_str!({:?})),", source(p)).unwrap();
+        writeln!(code, "    ({p:?}, include_str!({})),", source(p)).unwrap();
     }
     code.push_str("];\n\nconst MEDIA: &[(&str, &[u8])] = &[\n");
     for p in media {
-        writeln!(code, "    ({p:?}, include_bytes!({:?})),", source(p)).unwrap();
+        writeln!(code, "    ({p:?}, include_bytes!({})),", source(p)).unwrap();
     }
     code.push_str("];\n");
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("sample_files.rs");

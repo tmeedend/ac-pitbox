@@ -670,7 +670,7 @@ mod tests {
             .expect("the feature race's");
         assert_eq!(
             (stop.from_percent, stop.to_percent, stop.min_tyres),
-            (Some(15), Some(75), 2)
+            (Some(15), Some(70), 2)
         );
         // DISC§14: the two dry compounds of the feature race, not the sprint's.
         let f2 = pitbox_championship::ruleset::builtin_by_id("builtin-formula-f2").unwrap();

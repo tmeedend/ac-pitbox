@@ -60,6 +60,9 @@ pub enum IssueCode {
     /// The Pit Box app does not run a one-lap qualifying yet: a normal one
     /// runs (DISC§13.2).
     OneLapQualifyingAsQualifying,
+    /// A race the first of the qualifying sit out (DISC§13.3) with no AI
+    /// beyond them: the player would run it alone.
+    QualifyingRaceWithoutField,
     /// The launch runs the real weather of its round (CHAMP§5.5), and the round
     /// has no reading of it for its track and date: nothing is invented.
     RealWeatherMissing,
@@ -377,6 +380,11 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
             .filter(|r| round.sessions[*r].kind.is_race())
         {
             let rule = effective_rule(&champ.settings, round, rank);
+            if let GridRule::QualifyingAfterTop { top } = rule {
+                if champ.entries.iter().filter(|e| !e.is_player).count() <= top as usize {
+                    out.push(at(QualifyingRaceWithoutField, Warning));
+                }
+            }
             let own_quali = qualifies_in_launch(champ, ri, rank);
             if needs_earlier_result(&rule, own_quali) && !earlier_result_exists(champ, results, &rule, (ri, rank)) {
                 out.push(at(RoundOrderUndetermined, Warning));
@@ -403,7 +411,8 @@ fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
         | GridRule::ReverseTopOfPreviousRace { .. }
         | GridRule::ReverseDrawnTopOfPreviousRace { .. }
         | GridRule::SessionResult { .. }
-        | GridRule::ReverseTopOfSession { .. } => true,
+        | GridRule::ReverseTopOfSession { .. }
+        | GridRule::QualifyingAfterTop { .. } => true,
         _ => false,
     }
 }
@@ -414,7 +423,7 @@ fn earlier_result_exists(champ: &Championship, results: &[ResultLine], rule: &Gr
     if let GridRule::SessionResult { session } | GridRule::ReverseTopOfSession { session, .. } = rule {
         return *session < at.1;
     }
-    let want_race = !rule.reads_qualifying();
+    let want_race = !rule.reads_qualifying() && !matches!(rule, GridRule::QualifyingAfterTop { .. });
     let round = at.0;
     let scheduled = champ.rounds.iter().enumerate().any(|(ri, r)| {
         r.sessions.iter().enumerate().any(|(si, s)| {
@@ -507,6 +516,24 @@ mod tests {
             .collect();
         assert_eq!(said.len(), 1, "{issues:?}");
         assert_eq!(said[0].severity, Severity::Info, "never blocks");
+    }
+
+    /// DISC§13.3: a qualifying race the whole grid sits out is said before
+    /// the player runs it alone.
+    #[test]
+    fn a_qualifying_race_without_a_field_is_said() {
+        let mut c = champ(vec![entry("me", None), entry("b", None)], vec![round("r1")]);
+        c.rounds[0].sessions = crate::format::Template::TouringTwoStage.sessions();
+        let said = |c: &Championship| {
+            validate(c, &Lib, &f1(), &[])
+                .into_iter()
+                .filter(|i| i.code == IssueCode::QualifyingRaceWithoutField)
+                .map(|i| i.severity)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(said(&c), [Severity::Warning], "one AI, sixteen places: nobody to race");
+        c.rounds[0].sessions[2].grid = Some(GridRule::QualifyingAfterTop { top: 0 });
+        assert!(said(&c).is_empty(), "everyone runs it");
     }
 
     /// DISC§3: a setting away from the advice is said, as information, with

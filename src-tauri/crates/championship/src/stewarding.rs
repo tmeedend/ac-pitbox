@@ -1068,7 +1068,7 @@ mod tests {
             mandatory_stop: true,
             params: crate::ruleset::JudgedParams {
                 stop_from_percent: Some(15),
-                stop_to_percent: Some(75),
+                stop_to_percent: Some(70),
                 stop_min_tyres: Some(2),
                 stop_min_seconds: Some(0),
                 ..crate::ruleset::JudgedParams::default()
@@ -1085,7 +1085,7 @@ mod tests {
         };
         assert!(rule.holds(&at(Some(150))), "15 % opens it");
         assert!(!rule.holds(&at(Some(149))), "before 15 %");
-        assert!(!rule.holds(&at(Some(750))), "75 % has closed it");
+        assert!(!rule.holds(&at(Some(700))), "70 % has closed it");
         assert!(!rule.holds(&at(None)), "no distance noted: outside");
         let event = |car, fact| Event {
             car,

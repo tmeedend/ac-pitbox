@@ -109,6 +109,9 @@ pub enum Template {
     FormulaFourThreeRaces,
     /// A qualifying, two heats, then the final of their best (DISC§14.4).
     HeatsAndFinal,
+    /// A qualifying, a short qualifying race, a one-lap qualifying, then two
+    /// races, the first on a grid of two stages (DISC§13: Touring 1989–1990).
+    TouringTwoStage,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -151,7 +154,7 @@ fn sprint_feature(n: u32) -> Vec<Session> {
 }
 
 impl Template {
-    pub const ALL: [Template; 23] = [
+    pub const ALL: [Template; 24] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -175,6 +178,7 @@ impl Template {
         Template::RegionalThreeRaces,
         Template::FormulaFourThreeRaces,
         Template::HeatsAndFinal,
+        Template::TouringTwoStage,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -357,6 +361,25 @@ impl Template {
                     ..on(Race, 0, Some(15.0))
                 },
             ],
+            // The qualifying race is a sprint the ruleset scores at nothing,
+            // run by the cars the one lap does not place.
+            Template::TouringTwoStage => vec![
+                on(Practice, -1, Some(10.0)),
+                session(Qualifying, None),
+                Session {
+                    grid: Some(crate::grid::GridRule::QualifyingAfterTop { top: 16 }),
+                    ..session(SprintRace, Some(5))
+                },
+                on(OneLapQualifying, 0, Some(9.5)),
+                Session {
+                    grid: Some(crate::grid::GridRule::TwoStageQualifying { top: 16 }),
+                    ..on(Race, 0, Some(11.0))
+                },
+                Session {
+                    grid: Some(crate::grid::GridRule::PreviousRaceOrder),
+                    ..on(Race, 0, Some(15.0))
+                },
+            ],
         }
     }
 
@@ -408,6 +431,7 @@ impl Template {
             | Template::RegionalThreeRaces
             | Template::FormulaFourThreeRaces
             | Template::HeatsAndFinal
+            | Template::TouringTwoStage
             | Template::EnduranceByDriver => Vec::new(),
         }
     }

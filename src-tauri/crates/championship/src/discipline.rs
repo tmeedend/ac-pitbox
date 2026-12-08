@@ -22,6 +22,8 @@ pub const TOURING: &str = "touring";
 /// The variant of a British Super Touring season (DISC§13).
 pub const SUPER_TOURING: &str = "super_touring";
 pub const FORMULA: &str = "formula";
+/// What the variants of the German seasons start with: one per era (DISC§13).
+pub const GERMAN: &str = "german_";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
@@ -418,7 +420,7 @@ struct TouringSeason {
     #[serde(default)]
     best: Option<u32>,
     format: String,
-    /// One mandatory stop in the feature race, two tyres, 15 to 75 %.
+    /// One mandatory stop in the feature race, two tyres, 15 to 70 %.
     #[serde(default)]
     tyre_stop: bool,
     #[serde(default)]
@@ -432,13 +434,110 @@ struct TouringData {
     suggested_years_back: u16,
     suggested_cars: Vec<DatedCar>,
     seasons: Vec<TouringSeason>,
+    german: GermanData,
+}
+
+/// A car suggested to the German seasons it names.
+#[derive(Deserialize)]
+struct SeasonCar {
+    seasons: Vec<u16>,
+    #[serde(flatten)]
+    car: crate::ruleset::SuggestedCar,
+}
+
+/// One German touring season (DISC§13).
+#[derive(Deserialize)]
+struct GermanSeason {
+    year: u16,
+    era: String,
+    rounds: u32,
+    scale: String,
+    format: String,
+    /// The best rounds retained; every round when absent.
+    #[serde(default)]
+    best: Option<u32>,
+    #[serde(default)]
+    half_in_two_races: bool,
+    #[serde(default)]
+    best_car_per_team: bool,
+    #[serde(default)]
+    ballast: Option<String>,
+    #[serde(default)]
+    qualifying_percent: Option<u32>,
+    #[serde(default)]
+    unjudged: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct GermanData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    scales: std::collections::BTreeMap<String, Vec<f64>>,
+    ballasts: std::collections::BTreeMap<String, crate::ruleset::SuccessBallast>,
+    suggested_cars: Vec<SeasonCar>,
+    seasons: Vec<GermanSeason>,
+}
+
+fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
+    let points = data.scales[&s.scale].clone();
+    let half: Vec<f64> = points.iter().map(|p| p / 2.0).collect();
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}german-touring-{}", s.year),
+        // Named on screen from its season, as a Grand Prix one.
+        name: format!("German Touring {}", s.year),
+        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        points_by_race: if s.half_in_two_races {
+            vec![half.clone(), half]
+        } else {
+            Vec::new()
+        },
+        // The sprint of a two-stage weekend is its qualifying race.
+        sprint_points: if s.format == "touring_two_stage" {
+            vec![0.0]
+        } else {
+            Vec::new()
+        },
+        points,
+        retained: s.best.map_or(Retained::All, |n| Retained::Best { n, of: s.rounds }),
+        team: TeamScoring {
+            best_per_session: s.best_car_per_team.then_some(1),
+            no_standings: false,
+        },
+        success_ballast: s.ballast.as_ref().map(|b| data.ballasts[b].clone()),
+        car_families: vec!["touring".into()],
+        suggested_cars: data
+            .suggested_cars
+            .iter()
+            .filter(|c| c.seasons.contains(&s.year))
+            .map(|c| c.car.clone())
+            .collect(),
+        builtin: true,
+        discipline: Some(TOURING.into()),
+        variant: Some(s.era.clone()),
+        season: Some(s.year),
+        has_note: true,
+        recommended: Some(Recommended {
+            format: s.format.clone(),
+            grid: "qualifying".into(),
+            rule_107: s.qualifying_percent.is_some(),
+            qualifying_percent: s.qualifying_percent,
+            ..Recommended::default()
+        }),
+        judged: Judged {
+            track_limits: true,
+            jump_start: true,
+            pit_lane_speed: true,
+            ..Judged::default()
+        },
+        unjudged: s.unjudged.clone(),
+        ..Ruleset::default()
+    }
 }
 
 fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
     let stop = crate::ruleset::JudgedParams {
         stop_count: Some(1),
         stop_from_percent: Some(15),
-        stop_to_percent: Some(75),
+        stop_to_percent: Some(70),
         stop_min_tyres: Some(2),
         stop_min_seconds: Some(0),
         ..Default::default()
@@ -572,6 +671,13 @@ pub fn rulesets() -> &'static [Ruleset] {
             .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
             .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
             .chain(formula_formats.into_iter().map(|f| formula_ruleset(f, &formula)))
+            .chain(
+                touring
+                    .german
+                    .seasons
+                    .iter()
+                    .map(|s| german_ruleset(s, &touring.german)),
+            )
             .collect()
     })
 }
@@ -790,7 +896,7 @@ mod tests {
     fn every_super_touring_season_is_shipped() {
         let years: Vec<u16> = rulesets()
             .iter()
-            .filter(|r| r.discipline.as_deref() == Some(TOURING))
+            .filter(|r| r.variant.as_deref() == Some(SUPER_TOURING))
             .filter_map(|r| r.season)
             .collect();
         assert_eq!(years, (1994..=1999).collect::<Vec<_>>(), "one per season, in order");
@@ -816,8 +922,8 @@ mod tests {
                 stop.params.stop_to_percent,
                 stop.params.stop_min_tyres
             ),
-            (Some(15), Some(75), Some(2)),
-            "two tyres between 15 and 75 %"
+            (Some(15), Some(70), Some(2)),
+            "two tyres between 15 and 70 %"
         );
         assert_eq!(y(1999).team.best_per_session, Some(2), "two best cars per make in 1999");
         assert_eq!(y(1998).team.best_per_session, None);
@@ -880,5 +986,55 @@ mod tests {
         let cars = |v: &str| f(v).suggested_cars.into_iter().flat_map(|c| c.ids).collect::<Vec<_>>();
         assert_eq!(cars("f4"), ["rss_formula_rss_4_2024", "tatuusfa1"]);
         assert!(cars("regional").is_empty(), "no car of that tier yet");
+    }
+
+    /// DISC§13: a German season each from 1984 to 1996, in three eras, with
+    /// the rules that set them apart.
+    #[test]
+    fn every_german_touring_season_is_shipped() {
+        let german: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| r.variant.as_deref().is_some_and(|v| v.starts_with(GERMAN)))
+            .collect();
+        let years: Vec<u16> = german.iter().filter_map(|r| r.season).collect();
+        assert_eq!(years, (1984..=1996).collect::<Vec<_>>(), "one per season, in order");
+        assert!(
+            german.iter().all(|r| {
+                let advised = &r.recommended.as_ref().unwrap().format;
+                !r.sources.is_empty() && crate::recommended::ADVISED_FORMATS.contains(&advised.as_str())
+            }),
+            "sourced, on a weekend the season knows"
+        );
+        let y = |year| builtin_by_id(&format!("builtin-german-touring-{year}")).unwrap();
+        assert_eq!((y(1984).points[0], y(1984).points.len()), (20.0, 18));
+        assert_eq!(y(1984).points_by_race[1][0], 10.0, "half points in a round of two");
+        assert_eq!(
+            y(1984).finish_points(crate::format::SessionKind::Race, None, 0, 1, 1),
+            20.0,
+            "whole in a round of one"
+        );
+        assert_eq!(y(1988).retained, Retained::Best { n: 10, of: 12 });
+        assert_eq!(
+            y(1989).finish_points(crate::format::SessionKind::SprintRace, None, 0, 1, 1),
+            0.0,
+            "the qualifying race scores nothing"
+        );
+        assert_eq!(
+            y(1990).recommended.unwrap().template(),
+            crate::format::Template::TouringTwoStage
+        );
+        assert_eq!(y(1991).points, [20.0, 15.0, 12.0, 10.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
+        assert_eq!(
+            (y(1991).team.best_per_session, y(1992).team.best_per_session),
+            (None, Some(1))
+        );
+        assert!(y(1987).success_ballast.is_none() && y(1991).success_ballast.is_none());
+        assert_eq!(y(1990).success_ballast.unwrap().max_kg, Some(100));
+        let last = y(1996).recommended.unwrap();
+        assert_eq!((last.rule_107, last.qualifying_percent), (true, Some(105)));
+        let names = |r: Ruleset| r.suggested_cars.into_iter().map(|c| c.name).collect::<Vec<_>>();
+        assert_eq!(names(y(1988)), ["BMW M3 E30 Group A"]);
+        assert_eq!(names(y(1993)), ["Alfa Romeo 155 TI V6"]);
+        assert!(names(y(1985)).is_empty(), "no shipped car: mods");
     }
 }

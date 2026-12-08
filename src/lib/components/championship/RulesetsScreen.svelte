@@ -52,11 +52,11 @@
     // DISC§7.1: the season of the first round's year, else the one in use.
     // Of the discipline in use: Grand Prix and Group C share the years 1982–1992.
     const year = c?.rounds.find((r) => r.date)?.date?.slice(0, 4);
-    const discipline = rulesets.find((r) => r.id === c?.ruleset_id)?.discipline ?? "grand_prix";
-    const ofYear = year
-      ? rulesets.find((r) => r.builtin && r.discipline === discipline && r.season === Number(year))
-      : undefined;
-    pick(ofYear?.id ?? c?.ruleset_id ?? "");
+    // British and German touring seasons share years too: same variant first.
+    const used = rulesets.find((r) => r.id === c?.ruleset_id);
+    const discipline = used?.discipline ?? "grand_prix";
+    const ofYear = rulesets.filter((r) => r.builtin && r.discipline === discipline && r.season === Number(year));
+    pick((ofYear.find((r) => r.variant === used?.variant) ?? ofYear[0])?.id ?? c?.ruleset_id ?? "");
   });
 
   async function load() {
@@ -87,7 +87,7 @@
   function pick(id: string) {
     selected = id;
     const r = rulesets.find((r) => r.id === id);
-    const fold = r?.era ?? (r?.builtin && r.season && r.discipline ? r.discipline : null);
+    const fold = r?.era ?? (r?.builtin && r.season ? r.variant : null);
     if (fold && !unfolded.includes(fold)) unfolded = [...unfolded, fold];
   }
 
@@ -104,7 +104,7 @@
     return out;
   });
   /** The built-in formats, by discipline (DISC§10), and the seasons some
-   * have beside them (Group C, DISC§12), folded under the formats. */
+   * have beside them, folded under the formats, one fold per variant. */
   const formats = $derived(
     Object.entries(FORMAT_DISCIPLINES).map(([discipline, root]) => {
       const all = rulesets.filter((r) => r.builtin && r.discipline === discipline);
@@ -114,6 +114,10 @@
         name: t(`${root}name`),
         rulesets: all.filter((r) => !r.season),
         seasons: all.filter((r) => r.season),
+        folds: [...new Set(all.filter((r) => r.season).map((r) => r.variant))].map((variant) => ({
+          variant: variant ?? "",
+          seasons: all.filter((r) => r.season && r.variant === variant),
+        })),
       };
     }),
   );
@@ -288,14 +292,14 @@
                 onclick={() => pick(r.id)}>{rulesetName(r)}</button
               >
             {/each}
-            {#if f.seasons.length}
-              <button class="era" type="button" onclick={() => toggle(f.discipline)}>
-                <span class="mono">{unfolded.includes(f.discipline) ? "▾" : "▸"}</span>
-                {t(`${f.root}seasons`)}
+            {#each f.folds as fold (fold.variant)}
+              <button class="era" type="button" onclick={() => toggle(fold.variant)}>
+                <span class="mono">{unfolded.includes(fold.variant) ? "▾" : "▸"}</span>
+                {t(`${f.root}variant.${fold.variant}`)}
               </button>
-              {#if unfolded.includes(f.discipline)}
+              {#if unfolded.includes(fold.variant)}
                 <div class="seasons">
-                  {#each f.seasons as r (r.id)}
+                  {#each fold.seasons as r (r.id)}
                     <button
                       class="item mono"
                       class:on={r.id === selected}
@@ -306,7 +310,7 @@
                   {/each}
                 </div>
               {/if}
-            {/if}
+            {/each}
           </div>
         {/each}
         <div class="blk-h"><span class="blk-t">{t("disciplines.sheet.mine")}</span></div>
@@ -408,6 +412,16 @@
                         ? t("disciplines.sheet.teamsBestN", { n: chosen.team.best_per_session })
                         : t("disciplines.sheet.teamsAll")}
                 </dd>
+                {#if chosen.success_ballast}
+                  {@const b = chosen.success_ballast}
+                  <dt>{t("disciplines.sheet.successBallast")}</dt>
+                  <dd>
+                    <span class="mono">{b.by_place.join(" · ")} kg</span>
+                    {#if b.out_of_points_kg}· {t("disciplines.sheet.ballastOutOfPoints", { n: b.out_of_points_kg })}{/if}
+                    {#if b.max_kg}· {t("disciplines.sheet.ballastMax", { n: b.max_kg })}{/if}
+                    {#if b.guest_takes_make_leader}· {t("disciplines.sheet.ballastGuest")}{/if}
+                  </dd>
+                {/if}
                 {#if chosen.last_round_factor > 1}
                   <dt>{t("disciplines.sheet.lastRound")}</dt>
                   <dd class="mono">×{chosen.last_round_factor}</dd>
@@ -454,7 +468,7 @@
                   <dt>{t("championship.season.grid")}</dt>
                   <dd>{t(ADVISED_GRID_KEYS[r.grid] ?? r.grid)}</dd>
                   {#if r.rule_107}
-                    <dt>{t("disciplines.sheet.rule107")}</dt>
+                    <dt>{t("disciplines.sheet.rule107", { percent: r.qualifying_percent ?? 107 })}</dt>
                     <dd>{t("championship.cond.on")}</dd>
                   {/if}
                   {#if r.race_km || r.race_max_hours || r.race_minutes}
@@ -487,9 +501,11 @@
                   <ul class="sources">
                     {#each chosen.suggested_cars as car (car.name)}
                       <li>
-                        <button class="link" type="button" onclick={() => openUrl(car.url).catch((e) => console.warn("openUrl", e))}
-                          >{car.name}</button
-                        >
+                        {#if car.url}
+                          <button class="link" type="button" onclick={() => openUrl(car.url).catch((e) => console.warn("openUrl", e))}
+                            >{car.name}</button
+                          >
+                        {:else}{car.name}{/if}
                       </li>
                     {/each}
                   </ul>

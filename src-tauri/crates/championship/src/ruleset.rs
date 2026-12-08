@@ -24,6 +24,20 @@ pub struct TeamScoring {
     pub no_standings: bool,
 }
 
+/// Success ballast (DISC§4.6), applied from the following round.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SuccessBallast {
+    /// Kilos added for each place of a race finish, first first.
+    pub by_place: Vec<f64>,
+    /// Kilos shed by a race finished out of the points.
+    pub out_of_points_kg: f64,
+    /// The most a car carries; no limit of its own when unset.
+    pub max_kg: Option<u32>,
+    /// A guest carries what the leading driver of its team carries.
+    pub guest_takes_make_leader: bool,
+}
+
 /// One half of a season cut in two (DISC§4.1): `kept` best of its `rounds`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Half {
@@ -56,6 +70,9 @@ pub struct Recommended {
     /// `qualifying`, `best_of_two_qualifying`.
     pub grid: String,
     pub rule_107: bool,
+    /// The share of the pole time that rule allows, in percent; 107 when
+    /// unset (DISC§9.3, Touring 1996: 105).
+    pub qualifying_percent: Option<u32>,
     pub race_km: Option<u32>,
     pub race_max_hours: Option<u32>,
     /// A race run against the clock (DISC§10): its length, said on the sheet.
@@ -128,7 +145,7 @@ pub struct JudgedParams {
     /// Mandatory stop: a crew changes driver at it (DISC§6.1).
     pub stop_driver_change: Option<bool>,
     /// Mandatory stop: a window in percent of the race distance, in place
-    /// of the minutes (DISC§6.1, Touring: 15 to 75).
+    /// of the minutes (DISC§6.1, Touring: 15 to 70).
     pub stop_from_percent: Option<u32>,
     pub stop_to_percent: Option<u32>,
     /// Mandatory stop: the tyres it changes, at least (Touring: two).
@@ -246,6 +263,9 @@ pub struct Ruleset {
     pub last_round_factor: u32,
     #[serde(default)]
     pub team: TeamScoring,
+    /// Kilos a car gains or loses from its results (DISC§4.6).
+    #[serde(default)]
+    pub success_ballast: Option<SuccessBallast>,
     #[serde(default)]
     pub builtin: bool,
     /// `grand_prix`, `one_make_cup`; `None` for a ruleset that belongs to no
@@ -361,6 +381,7 @@ impl Default for Ruleset {
             retained: Retained::All,
             last_round_factor: 1,
             team: TeamScoring::default(),
+            success_ballast: None,
             builtin: false,
             discipline: None,
             variant: None,

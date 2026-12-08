@@ -491,6 +491,7 @@ fn build_entries(input: &[EntryInput], teams: &HashMap<String, String>) -> Resul
                         ..m.clone()
                     })
                     .collect(),
+                guest: false,
             })
         })
         .collect()

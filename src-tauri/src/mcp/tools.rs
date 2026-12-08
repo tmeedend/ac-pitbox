@@ -229,13 +229,14 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_top_of_session", "reverse_drawn_top_of_previous_race", "previous_race_order", "random", "by_class", "second_best_qualifying_lap", "heat", "heats_final"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_top_of_session", "reverse_drawn_top_of_previous_race", "previous_race_order", "two_stage_qualifying", "qualifying_after_top", "random", "by_class", "second_best_qualifying_lap", "heat", "heats_final"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race and reverse_top_of_session: how many of the first are reversed." },
             "heat": { "type": "integer", "description": "For heat: which heat, from 1. Its cars are those whose place in the last qualifying (else the standings) falls in it, one heat after the other." },
             "of": { "type": "integer", "description": "For heat: how many heats the round runs." },
             "qualified": { "type": "integer", "description": "For heats_final: how many go to the final, every heat's first, then every heat's second…" },
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
+            "top": { "type": "integer", "description": "For two_stage_qualifying: the places set by the one-lap qualifying, the rest by the qualifying race. For qualifying_after_top: the first of the qualifying, who sit the race out (the player always runs)." },
             "session": { "type": "integer", "description": "For session_result and reverse_top_of_session: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint), or whose first n are reversed." }
         },
         "required": ["type"]
@@ -257,7 +258,7 @@ fn draft_schema() -> Value {
     let advice = json!({ "type": "object", "description": "The settings it advises; apply_recommended copies them over settings.", "properties": {
             "format": { "enum": pitbox_championship::recommended::ADVISED_FORMATS, "description": "The advised weekend: grand_prix_two_qualifying runs the race on the best time of either qualifying." },
             "grid": { "enum": pitbox_championship::recommended::ADVISED_GRIDS },
-            "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying do not start." },
+            "rule_107": { "type": "boolean", "description": "Cars slower than 107 % of pole in qualifying (the ruleset's qualifying_percent when it has one) do not start." },
             "race_km": { "type": "integer", "description": "Reference race distance." },
             "race_max_hours": { "type": "integer", "description": "Longest race, in hours." },
             "race_minutes": { "type": "integer", "description": "A race run against the clock, its length. Shown on the sheet; championship races still run on laps." },

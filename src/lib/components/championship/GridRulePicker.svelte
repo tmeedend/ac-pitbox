@@ -31,6 +31,7 @@
     const type = raw as GridRule["type"];
     if (type === "reverse_top_of_previous_race") onchange({ type, n: 8 });
     else if (type === "reverse_drawn_top_of_previous_race") onchange({ type, min: 4, max: 6 });
+    else if (type === "two_stage_qualifying" || type === "qualifying_after_top") onchange({ type, top: 16 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
     else if (type === "reverse_top_of_session") onchange({ type, session: sessions.at(-1)?.rank ?? 0, n: 10 });
@@ -55,6 +56,17 @@
     <select class="input" value={String(r.session)} onchange={(e) => onchange({ ...r, session: Number(e.currentTarget.value) })}>
       {#each sessions as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}
     </select>
+  {/if}
+  {#if rule?.type === "two_stage_qualifying" || rule?.type === "qualifying_after_top"}
+    {@const type = rule.type}
+    <NumberStepper
+      value={rule.top}
+      min={1}
+      max={40}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ type, top: n })}
+    />
   {/if}
   {#if rule?.type === "reverse_top_of_previous_race"}
     <NumberStepper

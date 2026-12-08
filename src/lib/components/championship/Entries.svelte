@@ -119,6 +119,7 @@
                 />
               </span>
             {/if}
+            {#if e.guest}<span class="sub mono">{t("championship.entries.guest")}</span>{/if}
             {#if crews}
               <button class="link crew" type="button" onclick={() => (crewOf = e.id)}>
                 {t("championship.crew.drivers", { count: 1 + e.crew.length })}
@@ -263,6 +264,15 @@
                 {t("championship.entries.makePlayer")}
               </button>
             {/if}
+            <button
+              class="link"
+              type="button"
+              title={t("championship.entries.guestHint")}
+              aria-pressed={e.guest ?? false}
+              onclick={() => void change(e.id, (x) => (x.guest = !x.guest))}
+            >
+              {t(e.guest ? "championship.entries.unguest" : "championship.entries.makeGuest")}
+            </button>
             <button
               class="link"
               type="button"

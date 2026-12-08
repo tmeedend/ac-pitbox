@@ -31,7 +31,7 @@
    * the percent needs both bounds. */
   const byDistance = $derived(params.stop_from_percent != null && params.stop_to_percent != null);
   function setWindow(distance: boolean) {
-    setParams(distance ? { stop_from_percent: 15, stop_to_percent: 75 } : { stop_from_percent: null, stop_to_percent: null });
+    setParams(distance ? { stop_from_percent: 15, stop_to_percent: 70 } : { stop_from_percent: null, stop_to_percent: null });
   }
 
   const BY_TIME = [
@@ -40,7 +40,7 @@
   ] as const;
   const BY_DISTANCE = [
     { k: "stop_from_percent", l: "championship.stop.fromPercent", v: 15, min: 0, max: 100 },
-    { k: "stop_to_percent", l: "championship.stop.toPercent", v: 75, min: 0, max: 100 },
+    { k: "stop_to_percent", l: "championship.stop.toPercent", v: 70, min: 0, max: 100 },
   ] as const;
   const NUMBERS = [
     { k: "stop_min_seconds", l: "championship.ruleset.stopMinSeconds", v: 60, min: 0, max: 600 },

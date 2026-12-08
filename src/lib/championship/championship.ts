@@ -44,7 +44,8 @@ export type Template =
   | "regional_two_races"
   | "regional_three_races"
   | "formula_four_three_races"
-  | "heats_and_final";
+  | "heats_and_final"
+  | "touring_two_stage";
 
 /** How an AI teammate of the player's car qualifies (DISC§11.3). */
 export type TeammateQualifying = "simulated" | "driven";
@@ -73,6 +74,12 @@ export type GridRule =
   /** The same, the number drawn between the bounds (DISC§10.2). */
   | { type: "reverse_drawn_top_of_previous_race"; min: number; max: number }
   | { type: "previous_race_order" }
+  /** The first `top` places by the one-lap qualifying, the rest by the finish
+   * of the qualifying race (DISC§13). */
+  | { type: "two_stage_qualifying"; top: number }
+  /** The qualifying from place `top + 1`: the first sit the race out, the
+   * player always runs, behind (DISC§13.3). */
+  | { type: "qualifying_after_top"; top: number }
   | { type: "random" }
   | { type: "fixed"; entry_ids: string[] };
 
@@ -213,6 +220,8 @@ export interface Entry {
   category: string | null;
   /** Its teammates, after its own driver (CHAMP§7.4). */
   crew: CrewMember[];
+  /** Races, scores nothing, its points pass to the next car (DISC§4.7). */
+  guest?: boolean;
 }
 
 /** A teammate of a crew (CHAMP§7.4); `ai_level` null: the entry's own. */
@@ -302,6 +311,8 @@ export interface Recommended {
   format: string;
   grid: string;
   rule_107: boolean;
+  /** The limit of that rule, in percent of pole; absent: 107. */
+  qualifying_percent?: number | null;
   race_km: number | null;
   race_max_hours: number | null;
   sprint_km: number | null;
@@ -386,7 +397,16 @@ export interface FuelAllocation {
   max_refuels_per_1000_km: number | null;
 }
 
+/** Weight added by results, applied to the following weekend (DISC§4.6). */
+export interface SuccessBallast {
+  by_place: number[];
+  out_of_points_kg: number;
+  max_kg: number | null;
+  guest_takes_make_leader: boolean;
+}
+
 export interface Ruleset {
+  success_ballast?: SuccessBallast | null;
   id: string;
   /** The user's own name; a built-in one is labelled by `rulesetName`. */
   name: string;
@@ -583,6 +603,7 @@ export type IssueCode =
   | "start_before_previous_ends"
   | "qualifying_by_exit_as_qualifying"
   | "one_lap_qualifying_as_qualifying"
+  | "qualifying_race_without_field"
   | "real_weather_missing"
   | "no_ai_line"
   | "setting_away_from_ruleset"
@@ -664,6 +685,8 @@ export interface ChampionshipView {
   has_image: boolean;
   /** The retained results on this calendar (DISC§4.1). */
   retained: RetainedRounds;
+  /** Kilograms each entry carries in the next round to run (DISC§4.6). */
+  success_ballast: Record<string, number>;
   /** The season settings away from the ruleset's advice (DISC§3). */
   drift: RecommendedSetting[];
   /** Where the first round falls (CHAMP§5.6): what « Regenerate the

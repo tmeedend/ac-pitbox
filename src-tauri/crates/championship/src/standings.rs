@@ -7,120 +7,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::classes::{tables, ClassKey};
+use crate::classify::{classify, Classified};
 use crate::format::{Determines, SessionKind};
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round};
 use crate::ruleset::{EventScale, RetainedRounds, Ruleset};
-
-/// One car in a session once the penalties are applied (CHAMP§10.2).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Classified {
-    pub entry_id: String,
-    pub position: u32,
-    /// As the game classified, before penalties.
-    pub game_position: u32,
-    pub laps: u32,
-    pub best_lap_ms: Option<u32>,
-    pub total_ms: u64,
-    pub dnf: bool,
-    pub disqualified: bool,
-    /// Laps led in a race (DISC§10.2).
-    pub laps_led: u32,
-    /// Its place and points in its class, the finest it is in (CHAMP§9.3);
-    /// `None` in a season without classes.
-    #[serde(default)]
-    pub class_position: Option<u32>,
-    #[serde(default)]
-    pub class_points: f64,
-    /// Points this session gave, pole and fastest lap included; a half
-    /// point is possible (DISC§4.5).
-    pub points: f64,
-}
-
-/// The cars of one session, in their final order: time penalties among cars
-/// on the same lap, then places lost, then disqualified cars at the end.
-pub fn classify(lines: &[&ResultLine], penalties: &[&Penalty]) -> Vec<Classified> {
-    let mut cars: Vec<&ResultLine> = lines.to_vec();
-    cars.sort_by_key(|l| l.position);
-    let added = |entry: &str| -> u64 {
-        penalties
-            .iter()
-            .filter(|p| p.entry_id == entry)
-            .map(|p| match p.kind {
-                PenaltyKind::TimeAdded { seconds } => u64::from(seconds) * 1000,
-                _ => 0,
-            })
-            .sum()
-    };
-    let is_race = cars.first().is_some_and(|l| l.kind.is_race());
-    // Time penalties only reorder within a run of finishers on the same lap:
-    // a lapped car never gains a lap from someone else's penalty, and without
-    // any penalty the game's order is kept exactly.
-    if is_race
-        && penalties
-            .iter()
-            .any(|p| matches!(p.kind, PenaltyKind::TimeAdded { .. }))
-    {
-        let mut start = 0;
-        while start < cars.len() {
-            let (laps, dnf) = (cars[start].laps, cars[start].dnf);
-            let mut end = start + 1;
-            while end < cars.len() && cars[end].laps == laps && cars[end].dnf == dnf {
-                end += 1;
-            }
-            if !dnf {
-                cars[start..end].sort_by_key(|l| l.total_ms + added(&l.entry_id));
-            }
-            start = end;
-        }
-    }
-    let mut order: Vec<&ResultLine> = cars;
-    // Places lost, taken in the order of the finish.
-    let losers: Vec<(String, u32)> = order
-        .iter()
-        .filter_map(|l| {
-            let places: u32 = penalties
-                .iter()
-                .filter(|p| p.entry_id == l.entry_id)
-                .map(|p| match p.kind {
-                    PenaltyKind::PlacesAtFinish { places } => places,
-                    _ => 0,
-                })
-                .sum();
-            (places > 0).then(|| (l.entry_id.clone(), places))
-        })
-        .collect();
-    for (entry, places) in losers {
-        if let Some(i) = order.iter().position(|l| l.entry_id == entry) {
-            let car = order.remove(i);
-            let to = (i + places as usize).min(order.len());
-            order.insert(to, car);
-        }
-    }
-    let disqualified = |entry: &str| {
-        penalties
-            .iter()
-            .any(|p| p.entry_id == entry && p.kind == PenaltyKind::Disqualified)
-    };
-    let (kept, out): (Vec<&ResultLine>, Vec<&ResultLine>) = order.into_iter().partition(|l| !disqualified(&l.entry_id));
-    kept.into_iter()
-        .chain(out)
-        .enumerate()
-        .map(|(i, l)| Classified {
-            entry_id: l.entry_id.clone(),
-            position: i as u32 + 1,
-            game_position: l.position,
-            laps: l.laps,
-            best_lap_ms: l.best_lap_ms,
-            total_ms: l.total_ms + added(&l.entry_id),
-            dnf: l.dnf,
-            disqualified: disqualified(&l.entry_id),
-            laps_led: l.laps_led,
-            class_position: None,
-            class_points: 0.0,
-            points: 0.0,
-        })
-        .collect()
-}
 
 /// One session of the season, classified and scored.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -144,6 +34,49 @@ fn session_key(l: &ResultLine) -> (String, usize) {
 /// of the round's races. A car that did not finish scores participation
 /// only; a disqualified car nothing.
 pub fn score_sessions(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    let mut sessions = score_all(champ, results, penalties, ruleset);
+    if champ.entries.iter().any(|e| e.guest) {
+        // The places stay as they were run, the points are the classification's.
+        let scored = counted_sessions(champ, results, penalties, ruleset);
+        for s in &mut sessions {
+            let of = scored
+                .iter()
+                .find(|o| o.round_id == s.round_id && o.session == s.session);
+            for c in &mut s.cars {
+                c.points = of
+                    .and_then(|o| o.cars.iter().find(|x| x.entry_id == c.entry_id))
+                    .map_or(0.0, |x| x.points);
+            }
+        }
+    }
+    sessions
+}
+
+/// The sessions as the championship counts them (DISC§4.7): as if the guests
+/// had not run, so that every point, win and place goes to the next car.
+pub(crate) fn counted_sessions(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    if !champ.entries.iter().any(|e| e.guest) {
+        return score_all(champ, results, penalties, ruleset);
+    }
+    let ranked = Championship {
+        entries: champ.entries.iter().filter(|e| !e.guest).cloned().collect(),
+        ..champ.clone()
+    };
+    score_all(&ranked, &within_class(results, &ranked), penalties, ruleset)
+}
+
+/// `score_sessions`, every car of the results classified alike.
+fn score_all(
     champ: &Championship,
     results: &[ResultLine],
     penalties: &[Penalty],
@@ -506,6 +439,7 @@ pub fn standings(
     season_over: bool,
 ) -> Standings {
     let sessions = score_sessions(champ, results, penalties, ruleset);
+    let counted = counted_sessions(champ, results, penalties, ruleset);
     let mut drivers: Vec<DriverStanding> = champ
         .entries
         .iter()
@@ -513,7 +447,7 @@ pub fn standings(
             let mut rounds: Vec<RoundScore> = champ
                 .rounds
                 .iter()
-                .map(|r| round_score(&sessions, &r.id, &e.id))
+                .map(|r| round_score(&counted, &r.id, &e.id))
                 .collect();
             if season_over {
                 retain(&mut rounds, ruleset.retained_rounds(champ.rounds.len() as u32));
@@ -523,14 +457,14 @@ pub fn standings(
                 entry_id: e.id.clone(),
                 position: 0,
                 points: kept - f64::from(deducted(penalties, &e.id)),
-                wins: finishes(&sessions, &e.id, 1),
+                wins: finishes(&counted, &e.id, 1),
                 rounds,
                 penalties: penalties.iter().filter(|p| p.entry_id == e.id).cloned().collect(),
             }
         })
         .collect();
-    rank_drivers(champ, &sessions, &mut drivers);
-    let teams = team_standings(champ, &sessions, penalties, ruleset);
+    rank_drivers(champ, &counted, &mut drivers);
+    let teams = team_standings(champ, &counted, penalties, ruleset);
     let rounds_run = champ
         .rounds
         .iter()
@@ -695,9 +629,11 @@ fn rank_drivers(champ: &Championship, sessions: &[ScoredSession], drivers: &mut 
         .enumerate()
         .map(|(i, e)| (e.id.as_str(), i))
         .collect();
+    let guest = |id: &str| champ.entry(id).is_some_and(|e| e.guest);
     drivers.sort_by(|a, b| {
-        b.points
-            .total_cmp(&a.points)
+        guest(&a.entry_id)
+            .cmp(&guest(&b.entry_id))
+            .then_with(|| b.points.total_cmp(&a.points))
             .then_with(|| counts[&b.entry_id].cmp(&counts[&a.entry_id]))
             .then_with(|| recent_best(a, b))
             .then_with(|| entry_rank[a.entry_id.as_str()].cmp(&entry_rank[b.entry_id.as_str()]))
@@ -829,6 +765,7 @@ pub(crate) mod tests {
             car_class: None,
             category: None,
             crew: Vec::new(),
+            guest: false,
         }
     }
 
@@ -893,7 +830,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn penalty(entry: &str, round: &str, kind: PenaltyKind) -> Penalty {
+    pub(crate) fn penalty(entry: &str, round: &str, kind: PenaltyKind) -> Penalty {
         Penalty {
             id: format!("p-{entry}"),
             entry_id: entry.into(),
@@ -907,6 +844,32 @@ pub(crate) mod tests {
 
     fn f1() -> Ruleset {
         builtin_by_id("builtin-gp-2025").unwrap()
+    }
+
+    /// DISC§4.7: a guest races and scores nothing, for itself or its team;
+    /// every point it would have had goes to the next car.
+    #[test]
+    fn a_guest_s_points_go_to_the_next_car() {
+        let mut c = champ(
+            vec![entry("g", Some("x")), entry("a", Some("y")), entry("b", Some("y"))],
+            vec![round("r1")],
+        );
+        c.entries[0].guest = true;
+        let mut rules = f1();
+        rules.fastest_lap_points = 1;
+        let s = standings(&c, &race("r1", &["g", "a", "b"]), &[], &rules, false);
+        let points: Vec<(&str, f64)> = s.drivers.iter().map(|d| (d.entry_id.as_str(), d.points)).collect();
+        assert_eq!(
+            points,
+            [("a", 26.0), ("b", 18.0), ("g", 0.0)],
+            "the win's points to the second"
+        );
+        assert_eq!(s.sessions[0].cars[0].entry_id, "g", "it still finished first");
+        assert_eq!(s.drivers[0].wins, 1, "the win counts for the first classified car");
+        let theirs = s.teams.iter().find(|t| t.team_id == "y").unwrap();
+        assert_eq!(theirs.wins, 1, "and for its team");
+        let team = s.teams.iter().find(|t| t.team_id == "x").unwrap();
+        assert_eq!((team.points, team.wins), (0.0, 0));
     }
 
     /// CHAMP§9.3: points by position, summed over the rounds.
@@ -987,17 +950,6 @@ pub(crate) mod tests {
         let a = s.drivers.iter().find(|d| d.entry_id == "a").unwrap();
         assert_eq!(a.points, 15.0, "25 - 10");
         assert_eq!(a.penalties.len(), 1, "the reason travels with the line");
-    }
-
-    /// Places lost at the finish move the car down, never past the last.
-    #[test]
-    fn places_lost_are_bounded_by_the_grid() {
-        let lines = race("r1", &["a", "b", "c"]);
-        let refs: Vec<&ResultLine> = lines.iter().collect();
-        let p = penalty("a", "r1", PenaltyKind::PlacesAtFinish { places: 10 });
-        let out = classify(&refs, &[&p]);
-        assert_eq!(out.last().unwrap().entry_id, "a");
-        assert_eq!(out[0].game_position, 2, "b was second on the road");
     }
 
     /// Teams: the sum of their drivers, or of the N best per session.

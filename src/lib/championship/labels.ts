@@ -75,6 +75,7 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   regional_three_races: "championship.template.regionalThreeRaces",
   formula_four_three_races: "championship.template.formulaFourThreeRaces",
   heats_and_final: "championship.template.heatsAndFinal",
+  touring_two_stage: "championship.template.touringTwoStage",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -100,6 +101,7 @@ export const TEMPLATES: Template[] = [
   "regional_three_races",
   "formula_four_three_races",
   "heats_and_final",
+  "touring_two_stage",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -117,6 +119,8 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   heats_final: "championship.grid.heatsFinal",
   reverse_drawn_top_of_previous_race: "championship.grid.reverseDrawnTop",
   previous_race_order: "championship.grid.previousRace",
+  two_stage_qualifying: "championship.grid.twoStage",
+  qualifying_after_top: "championship.grid.qualifyingAfterTop",
   random: "championship.grid.random",
   fixed: "championship.grid.fixed",
 };
@@ -130,6 +134,8 @@ export const GRID_TYPES: GridRule["type"][] = [
   "reverse_top_of_previous_race",
   "reverse_drawn_top_of_previous_race",
   "previous_race_order",
+  "two_stage_qualifying",
+  "qualifying_after_top",
   "random",
   "second_best_qualifying_lap",
 ];
@@ -180,6 +186,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
   one_lap_qualifying_as_qualifying: "championship.issue.oneLapQualifying",
+  qualifying_race_without_field: "championship.issue.qualifyingRaceWithoutField",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",
@@ -203,9 +210,14 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   formula: "disciplines.formula.",
 };
 
+/** The German touring seasons (DISC§13): three eras as variants, years that
+ * overlap the British ones. */
+const isGerman = (r: Ruleset) => r.variant?.startsWith("german_") ?? false;
+
 /** A ruleset's name on screen: a built-in season or format is named in the
  * player's language, a copy or the user's own keeps its name. */
 export function rulesetName(r: Ruleset): string {
+  if (r.builtin && r.season && isGerman(r)) return t("disciplines.touring.germanSeason", { year: r.season });
   const root = r.builtin && r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
   // A Group C season is named by its year, not by its shared variant.
   if (root && r.variant && !r.season) return t(`${root}variant.${r.variant}`);
@@ -240,7 +252,7 @@ const NOTE_ROOTS: Record<string, string> = {
 export function seasonNoteKey(r: Ruleset): string | null {
   const root = r.discipline ? NOTE_ROOTS[r.discipline] : undefined;
   if (!root || !r.has_note || !r.season) return null;
-  return `${root}y${r.season}`;
+  return isGerman(r) ? `${root}german.y${r.season}` : `${root}y${r.season}`;
 }
 
 /** The key of an issue, the weather's own when it comes from the plan. */
@@ -270,6 +282,8 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   regional_three_races: "disciplines.format.regionalThreeRaces",
   formula_four_three_races: "disciplines.format.formulaFourThreeRaces",
   heats_and_final: "disciplines.format.heatsAndFinal",
+  touring_single: "disciplines.format.touringSingle",
+  touring_two_stage: "disciplines.format.touringTwoStage",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -318,6 +332,8 @@ export function penaltyReason(p: Penalty): string {
 
 /** What a season had that Pit Box does not judge (DISC§15). */
 export const UNJUDGED_KEYS: Record<string, string> = {
+  make_ballast: "disciplines.unjudged.makeBallast",
+  two_group_qualifying: "disciplines.unjudged.twoGroupQualifying",
   safety_car: "disciplines.unjudged.safetyCar",
   virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",
   single_lap_qualifying: "disciplines.unjudged.singleLapQualifying",

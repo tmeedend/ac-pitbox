@@ -201,10 +201,10 @@
             <div class="switch">
               <Switch
                 on={c.settings.rule_107}
-                label={t("championship.season.rule107")}
+                label={t("championship.season.rule107", { percent: view.ruleset.recommended?.qualifying_percent ?? 107 })}
                 onclick={() => void edit((x) => (x.settings.rule_107 = !x.settings.rule_107))}
               />
-              <span>{t("championship.season.rule107")}</span>
+              <span>{t("championship.season.rule107", { percent: view.ruleset.recommended?.qualifying_percent ?? 107 })}</span>
             </div>
             <AdviceOrigin {view} setting="rule_107" />
           </div>

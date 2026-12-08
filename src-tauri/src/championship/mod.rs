@@ -206,6 +206,8 @@ pub struct ChampionshipView {
     /// The retained results on this calendar (DISC§4.1), transposed when it
     /// is not the real season's length.
     pub retained: RetainedRounds,
+    /// The success ballast of each car for the next round to run (DISC§4.6).
+    pub success_ballast: BTreeMap<String, u32>,
     /// The season settings away from the ruleset's advice (DISC§3).
     pub drift: Vec<recommended::Setting>,
     /// Where the first round falls (CHAMP§5.6): the season's date, else the
@@ -452,6 +454,11 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         champ.state == ChampionshipState::Finished,
     );
     let rounds = round_views(&champ, &lines, &issues, &table, timelines);
+    let success_ballast = rounds
+        .iter()
+        .position(|r| r.state != RoundState::Run)
+        .map(|next| pitbox_championship::ballast::success_ballast(&classed, &lines, &penalties, &ruleset, next))
+        .unwrap_or_default();
     let tracks = champ
         .rounds
         .iter()
@@ -479,6 +486,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         .map(|r| recommended::drift(&champ.settings, r))
         .unwrap_or_default();
     Ok(ChampionshipView {
+        success_ballast,
         retained,
         drift,
         championship: champ,
@@ -686,6 +694,7 @@ mod tests {
             car_class: None,
             category: None,
             crew: Vec::new(),
+            guest: false,
         }
     }
 

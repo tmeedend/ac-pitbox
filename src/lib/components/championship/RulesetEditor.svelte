@@ -20,11 +20,13 @@
   let sprintText = $state("");
   /** The scales of race 1 and race 2 of a round of several (DISC§10.2). */
   let raceTexts = $state(["", ""]);
+  let ballastText = $state("");
 
   $effect(() => {
     pointsText = ruleset.points.join(", ");
     sprintText = ruleset.sprint_points.join(", ");
     raceTexts = [0, 1].map((i) => (ruleset.points_by_race?.[i] ?? []).join(", "));
+    ballastText = (ruleset.success_ballast?.by_place ?? []).join(", ");
   });
 
   /** The scales by race as typed, the trailing empty ones dropped. */
@@ -148,6 +150,61 @@
 
   <RaceBonusesEditor {ruleset} {update} />
 
+  <div class="blk-sub sub">
+    <Switch
+      on={ruleset.success_ballast != null}
+      label={t("disciplines.sheet.successBallast")}
+      onclick={() =>
+        update(
+          (r) =>
+            (r.success_ballast = r.success_ballast
+              ? null
+              : { by_place: [], out_of_points_kg: 0, max_kg: null, guest_takes_make_leader: false }),
+        )}
+    />
+    {t("disciplines.sheet.successBallast")}
+  </div>
+  {#if ruleset.success_ballast}
+    {@const b = ruleset.success_ballast}
+    <label class="row">
+      <span class="lbl">{t("championship.ruleset.ballastByPlace")}</span>
+      <input
+        class="input mono"
+        bind:value={ballastText}
+        onchange={() => update((r) => (r.success_ballast!.by_place = scale(ballastText)))}
+      />
+    </label>
+    <div class="nums">
+      <div class="num">
+        <span class="lbl">{t("championship.ruleset.ballastOutOfPoints")}</span>
+        <NumberStepper
+          value={b.out_of_points_kg}
+          min={0}
+          max={50}
+          onchange={(n: number) => update((r) => (r.success_ballast!.out_of_points_kg = n))}
+        />
+      </div>
+      <div class="num">
+        <span class="lbl">{t("championship.ruleset.ballastMax")}</span>
+        <NumberStepper
+          value={b.max_kg ?? 0}
+          min={0}
+          max={200}
+          emptyValue={0}
+          onchange={(n: number) => update((r) => (r.success_ballast!.max_kg = n > 0 ? n : null))}
+        />
+      </div>
+    </div>
+    <div class="sw">
+      <Switch
+        on={b.guest_takes_make_leader}
+        label={t("disciplines.sheet.ballastGuest")}
+        onclick={() => update((r) => (r.success_ballast!.guest_takes_make_leader = !b.guest_takes_make_leader))}
+      />
+      {t("disciplines.sheet.ballastGuest")}
+    </div>
+  {/if}
+
   <EventsEditor {ruleset} {update} {scale} />
 
   <ClassesEditor {ruleset} {update} />
@@ -222,15 +279,26 @@
           />
         </div>
       {/each}
+      {#if a.rule_107}
+        <div class="num">
+          <span class="lbl">{t("championship.ruleset.qualifyingPercent")}</span>
+          <NumberStepper
+            value={a.qualifying_percent ?? 107}
+            min={101}
+            max={130}
+            onchange={(n: number) => update((r) => (r.recommended!.qualifying_percent = n))}
+          />
+        </div>
+      {/if}
     </div>
     <div class="switches">
       <span class="sw">
         <Switch
           on={a.rule_107}
-          label={t("disciplines.sheet.rule107")}
+          label={t("disciplines.sheet.rule107", { percent: a.qualifying_percent ?? 107 })}
           onclick={() => update((r) => (r.recommended!.rule_107 = !r.recommended!.rule_107))}
         />
-        {t("disciplines.sheet.rule107")}
+        {t("disciplines.sheet.rule107", { percent: a.qualifying_percent ?? 107 })}
       </span>
       <span class="sw">
         <Switch

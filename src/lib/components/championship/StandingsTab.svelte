@@ -53,6 +53,7 @@
             {#each c.rounds as r, i (r.id)}<th class="num rd">{roundTag(i)}</th>{/each}
             <th class="num">{t("championship.standings.wins")}</th>
             <th class="num">{t("championship.results.points")}</th>
+            {#if view.ruleset.success_ballast}<th class="num">{t("championship.standings.ballast")}</th>{/if}
           </tr>
         </thead>
         <tbody>
@@ -61,7 +62,7 @@
             {@const me = entry?.is_player}
             {@const team = teamOf(d.entry_id)}
             <tr class:me>
-              <td class="num mono">{d.position}</td>
+              <td class="num mono">{entry?.guest ? "–" : d.position}</td>
               <td>
                 {name(d.entry_id)}
                 {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}{#if team}<span class="sub"> {team.name}</span>{/if}
@@ -78,6 +79,7 @@
               {/each}
               <td class="num mono">{d.wins || ""}</td>
               <td class="num mono pts">{d.points}</td>
+              {#if view.ruleset.success_ballast}<td class="num mono">{view.success_ballast[d.entry_id] ?? ""}</td>{/if}
             </tr>
           {/each}
         </tbody>

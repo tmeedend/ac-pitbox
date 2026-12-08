@@ -2,8 +2,9 @@
 
 **C'est ici que vit le travail non terminé.** Chaque entrée porte trois choses :
 ce qui est fait, **ce qui reste**, et les pièges déjà payés une fois. Une case
-`- [ ]` non cochée = un chantier ouvert. `CLAUDE.md` n'en garde qu'un tableau
-d'une ligne par chantier, pour savoir lequel existe sans lire tout ce fichier.
+`- [ ]` non cochée = un chantier ouvert. L'index ci-dessous en donne une ligne
+par chantier, pour savoir lequel existe sans lire tout ce fichier ; `CLAUDE.md`
+y renvoie.
 
 Le mot « journal » n'en dit que le tiers : on n'y écrit pas que ce qu'on a
 appris, on y écrit aussi ce qu'il reste à faire. C'est le document qu'on ouvre
@@ -22,6 +23,44 @@ Deux règles, et la seconde est la raison d'être du fichier :
 Quand un chantier a sa propre spec dans `docs/`, c'est **elle** qui décrit ce
 que l'app fait ; l'entrée d'ici dit où on en est et ce qu'il faut savoir avant
 de reprendre. En cas d'écart, la spec fait foi.
+
+## Index
+
+Une ligne par chantier. Une entrée se retire **des deux endroits** (cet index
+et le détail plus bas) dès qu'elle est faite.
+
+| Chantier | Où il en est | Où lire |
+| --- | --- | --- |
+| **Lancements qui échouent** | relevé le 2026-11-11 : `ModeData` solo refusé par CM (corrigé), Steam au numéro périmé (détecté), CM bloqué après une journée piste (contourné : Pit Box ferme le CM qu'il a lancé) ; restent AC parfois sur son menu vanilla et le jeu planté qui bloque CM | `docs/CHANTIERS.md` |
+| **Résultats de session** | lots 1 et 2 faits et fusionnés (2026-11-19) (journal, historique en sorties, écran de retour, record sous Start, « My times », résultat des replays, export) ; restent les essais en jeu | `docs/SPEC-resultats.md`, `docs/CHANTIERS.md` |
+| **Listes de liens** | livré (lecture du `.txt`, téléchargement, surveillance de Téléchargements) ; reste l'essai sur une vraie liste | `docs/SPEC.md` §4.8, `docs/CHANTIERS.md` |
+| **Mises à jour Overtake** | lot 0 (recherche) fait : seul le sitemap est lisible sans défi ; en attente de l'accord d'Overtake avant les lots 1 à 3 | `docs/overtake-updates-research.md`, `docs/CHANTIERS.md` |
+| **Sessions au format `.cmpreset`** | livré ; reste à vérifier dans CM qu'il ignore bien notre clé `PitBox` | `docs/SPEC-session.md` SESSION§3.6 |
+| **Texture updates** | rien d'implémenté ; la règle de détection est mesurée et nette | `docs/SPEC-texture-update.md` |
+| **Harmonisation des libellés** | libellés et barème du rouge faits ; restent le bleu, le vert et le jaune, sans barème | `docs/CHANTIERS.md` |
+| **Vignettes de la grille** | livré et allumé (2026-11) : les trois presets arrêtés, Officiel sur la recette de previews du SDK ; restent deux limites connues (peintures sombres, reflets des vitres) | `docs/SPEC-grille.md`, `docs/CHANTIERS.md` |
+| **Vignettes des voitures protégées** | lots 1 et 2 faits : le jeu rend la voiture (app Lua CSP), au clic droit ou en une fois, tous les presets (Catalogue, Vitrine, Officiel), douze voitures par session ; restent l'essai sur une grosse série et sur CSP 0.2.11, et le cadrage des véhicules protégés de plus de 7,5 m | `docs/SPEC-grille.md` GRILLE§7.1, `docs/csp-shot-research.md`, `docs/CHANTIERS.md` |
+| **Aperçu 3D natif** | lots 0 à 6 validés à l'écran, carbone et phares (CSP, additifs, éclairage avant) validés ; chrome du modèle additif vu sans régression sur la MX-5 ; reste la bande lumineuse à juger | `docs/SPEC-preview-3d-kn5.md`, `docs/CHANTIERS.md` |
+| **Enrichissement Wikipédia** | livré et nettoyé ; reste la seule mesure des seuils, sur tes corrections manuelles | `docs/SPEC-wikipedia-fiche-detail.md` |
+| **Signature Authenticode** | le workflow est prêt, il attend un certificat | `docs/windows-code-signing.md` |
+| **Refonte navigation et fiches** | livrée et fusionnée ; restent trois questions ouvertes, dont le markdown dans les notes | `docs/PLAN-refonte-navigation.md` |
+| **Taxonomies** | livré (familles lues aussi dans la classe, onglets Familles, Pays et Marques : fusions, logos, règles sur le nom, « pas une marque ») ; reste une liste livrée de marques connues, si la recherche dans le nom manque de vocabulaire | `docs/SPEC-taxonomies.md`, `docs/CHANTIERS.md` |
+| **Catalogue de règles** | livré, et enrichi par deux relevés réels promus (2026-09-25) ; restent les relevés de contributeurs, quand il y en aura | `docs/SPEC-regles.md`, `docs/CHANTIERS.md` |
+| **Corrections par mod** | reste la classe d'un mod précis (marque et année : livrées avec le crayon de l'en-tête ; catégorie : avec la puce de catégorie ; pays et fiche technique : avec la fiche) | `docs/CHANTIERS.md` |
+| **Règles de tags divergentes** | deux fichiers décrivent la même ontologie, un seul est chargé | `docs/CHANTIERS.md` |
+| **YouTube comme source de musique** | lot 1 fait sur la branche `musique-youtube` (source, mini-lecteur, fondus, compte) ; restent le partage comme source jouable et le regard à l'écran | `docs/SPEC.md` §16.11, `docs/youtube-music-research.md`, `docs/CHANTIERS.md` |
+| **Export / import de la bibliothèque** | allumé en 0.11.0 ; l'import fusionne dans une bibliothèque existante ; restent la fusion entrée par entrée du classement et l'essai sur de vraies bibliothèques | `docs/SPEC-export-bibliotheque.md`, `docs/CHANTIERS.md` |
+| **Dossier du jeu** | lot 1 livré (lecture seule) ; reste le lot 2, les tailles | `docs/SPEC-etat-dossier.md`, `docs/CHANTIERS.md` |
+| **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
+| **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
+| **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
+| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour attend l'app) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
+| **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
+| **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
+| **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
+| **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
+| **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | deux restent : la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), et deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`) | `docs/CHANTIERS.md` |
 
 ---
 
@@ -212,14 +251,14 @@ de reprendre. En cas d'écart, la spec fait foi.
       comme type de session et les voitures VRC conseillées par leur nom, avec
       un lien. Choix et doutes, tous dans les commentaires de `touring.json` :
       - **non sourcé** : les résultats retenus de 1996 et 1998 (« tous ») ;
-        la règle d'arrêt de 1999 (celle de 1998 reprise : la page de 1999 ne
-        la décrit pas) ; les grilles de 1995 et 1996 (une qualification par
+        les grilles de 1995 et 1996 (une qualification par
         course, comme 1997) ; les écuries avant 1999 (toutes les voitures) ;
         les plages d'IA des deux catégories ;
       - **1998, l'arrêt** : le brouillon hésitait entre « deux arrêts pour
         pneus » et « un arrêt pour deux pneus ». La page de la saison dit un
-        arrêt où l'on change deux pneus, entre 15 et 75 % de la distance :
-        c'est ce qui est codé, sans temps minimum à l'arrêt ;
+        arrêt où l'on change deux pneus ; la fenêtre est de 15 à **70 %**
+        (résumé du règlement sur 1990sbtcc.com, corrigé de 75 % le
+        2026-12-08), la même en 1999, sans temps minimum à l'arrêt ;
       - **l'ordre de passage de la qualification sur un tour** : le
         brouillon disait « ordre inverse des temps », la page de 1998 dit
         l'ordre de la qualification de la course principale, **le plus rapide
@@ -247,9 +286,21 @@ de reprendre. En cas d'écart, la spec fait foi.
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
         IA appelée change-t-elle ses quatre pneus ;
-      - plus tard dans la discipline : le DTM classique (1984–1996, voitures
-        livrées par AC), le championnat allemand (STW) et le Supertourisme
-        français de la même époque, à sourcer ; le championnat britannique
+      - le championnat allemand 1984–1996 (2026-12-08, DISC§13.3) : treize
+        saisons dans le bloc `german` de `touring.json`, avec les invités, le
+        lest au succès (posé par le preset de CM, `Ballasts` et
+        `PlayerBallast`, sans contournement), la qualification à deux étages
+        (les 16 premiers ne courent pas la course qualificative, qui part
+        donc dans son propre lancement ; tous font encore le tour lancé)
+        et la limite à 105 %. **Restent à sourcer** : le barème 1986, les
+        résultats retenus 1986 et 1990–1996, les kilos du lest 1988–1990, la
+        règle des constructeurs 1994 (1996 : déduite des totaux des
+        marques ; 1992, 1993 et 1995 l'écrivent), la grille de la course 2 avant
+        1996. La 190 Evo II n'est pas conseillée en 1993 (ère Classe 1). Le
+        connecteur IA ne sait pas marquer un invité. **Restent à essayer en
+        jeu** : le lest d'une manche et le week-end à deux étages ;
+      - plus tard dans la discipline : le championnat allemand STW et le
+        Supertourisme français, à sourcer ; le championnat britannique
         actuel et le TCR. Repérées pour d'autres disciplines : les prototypes
         VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance, les
         Trans-Am TA2 (`vrc_arc_ta2_*`) pour une discipline à part.
