@@ -3949,7 +3949,8 @@
       "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort",
       "averageOfQualifying": "Moyenne des séances de qualification",
       "byClass": "Par classe, chacune derrière la précédente",
-      "twoStage": "N premiers au tour lancé, la suite à la course qualificative"
+      "twoStage": "N premiers au tour lancé, la suite à la course qualificative",
+      "qualifyingAfterTop": "La qualification, sans ses N premiers"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4230,7 +4231,8 @@
       "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie.",
       "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes).",
       "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject}).",
-      "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue."
+      "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue.",
+      "qualifyingRaceWithoutField": "La course qualificative n'a pas d'adversaire : toute la grille y est déjà placée. Baissez le nombre de places de sa règle de grille, ou retirez la séance."
     },
     "missing": {
       "title": "Contenu manquant",

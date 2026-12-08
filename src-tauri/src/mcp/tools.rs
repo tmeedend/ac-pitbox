@@ -229,10 +229,11 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random", "by_class"] },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "two_stage_qualifying", "qualifying_after_top", "random", "by_class"] },
             "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
+            "top": { "type": "integer", "description": "For two_stage_qualifying: the places set by the one-lap qualifying, the rest by the qualifying race. For qualifying_after_top: the first of the qualifying, who sit the race out (the player always runs)." },
             "session": { "type": "integer", "description": "For session_result: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint)." }
         },
         "required": ["type"]

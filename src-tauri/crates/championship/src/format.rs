@@ -249,13 +249,13 @@ impl Template {
                     ..on(Race, 0, Some(15.0))
                 },
             ],
-            // The qualifying race is a sprint the ruleset scores at nothing;
-            // the game builds its grid from the qualifying.
+            // The qualifying race is a sprint the ruleset scores at nothing,
+            // run by the cars the one lap does not place.
             Template::TouringTwoStage => vec![
                 on(Practice, -1, Some(10.0)),
                 session(Qualifying, None),
                 Session {
-                    grid: Some(crate::grid::GridRule::Qualifying),
+                    grid: Some(crate::grid::GridRule::QualifyingAfterTop { top: 16 }),
                     ..session(SprintRace, Some(5))
                 },
                 on(OneLapQualifying, 0, Some(9.5)),

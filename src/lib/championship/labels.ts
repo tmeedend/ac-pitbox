@@ -100,6 +100,7 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   reverse_drawn_top_of_previous_race: "championship.grid.reverseDrawnTop",
   previous_race_order: "championship.grid.previousRace",
   two_stage_qualifying: "championship.grid.twoStage",
+  qualifying_after_top: "championship.grid.qualifyingAfterTop",
   random: "championship.grid.random",
   fixed: "championship.grid.fixed",
 };
@@ -114,6 +115,7 @@ export const GRID_TYPES: GridRule["type"][] = [
   "reverse_drawn_top_of_previous_race",
   "previous_race_order",
   "two_stage_qualifying",
+  "qualifying_after_top",
   "random",
 ];
 
@@ -161,6 +163,7 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
   one_lap_qualifying_as_qualifying: "championship.issue.oneLapQualifying",
+  qualifying_race_without_field: "championship.issue.qualifyingRaceWithoutField",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",
   setting_away_from_ruleset: "championship.issue.settingAwayFromRuleset",

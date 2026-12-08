@@ -63,6 +63,12 @@ pub enum GridRule {
     TwoStageQualifying {
         top: u32,
     },
+    /// The round's latest qualifying from place `top + 1` (DISC§13.3: the
+    /// qualifying race of a two-stage weekend). The `top` first sit the race
+    /// out; the player always runs, behind.
+    QualifyingAfterTop {
+        top: u32,
+    },
 }
 
 impl GridRule {
@@ -72,6 +78,16 @@ impl GridRule {
         matches!(
             self,
             Self::Qualifying | Self::BestOfQualifying | Self::AverageOfQualifying | Self::ByClass
+        )
+    }
+
+    /// A rule that places cars from what this round has run so far: the
+    /// 107 % limit leaves out of it who did not qualify, as from the
+    /// qualifying's own grid (DISC§9.3).
+    fn places_after_qualifying(&self) -> bool {
+        matches!(
+            self,
+            Self::PreviousRaceOrder | Self::TwoStageQualifying { .. } | Self::QualifyingAfterTop { .. }
         )
     }
 
@@ -114,6 +130,9 @@ pub enum RaceGrid {
         /// Beyond 107 % of the best qualifying time (DISC§9.3): not sent.
         #[serde(default)]
         not_qualified: Vec<String>,
+        /// Placed already, they sit the race out (DISC§13.3): not sent.
+        #[serde(default)]
+        sits_out: Vec<String>,
     },
 }
 
@@ -189,22 +208,26 @@ pub fn race_grid(
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
-    // A grid of two stages and a second race on the first's finish leave out
-    // who did not qualify, as the qualifying's own grid does.
-    let limited =
-        rule.reads_qualifying() || matches!(rule, GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. });
+    let limited = rule.reads_qualifying() || rule.places_after_qualifying();
     let not_qualified = if champ.settings.rule_107 && limited {
-        let latest_only = matches!(
-            rule,
-            GridRule::Qualifying | GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. }
-        );
+        let latest_only = rule == GridRule::Qualifying || rule.places_after_qualifying();
         earlier.beyond_limit(round, latest_only)
     } else {
         Vec::new()
     };
+    let sits_out: Vec<String> = match rule {
+        GridRule::QualifyingAfterTop { top } => earlier
+            .latest_qualifying(round)
+            .unwrap_or_default()
+            .into_iter()
+            .take(top as usize)
+            .filter(|id| !champ.entry(id).is_some_and(|e| e.is_player))
+            .collect(),
+        _ => Vec::new(),
+    };
     // Only entries of the championship, each once; the missing behind, in
     // entry order — a car added since that result still starts.
-    let mut seen: std::collections::HashSet<String> = not_qualified.iter().cloned().collect();
+    let mut seen: std::collections::HashSet<String> = not_qualified.iter().chain(&sits_out).cloned().collect();
     order.retain(|id| champ.entry(id).is_some() && seen.insert(id.clone()));
     for e in &champ.entries {
         if seen.insert(e.id.clone()) {
@@ -221,6 +244,7 @@ pub fn race_grid(
         order,
         fallback,
         not_qualified,
+        sits_out,
     }
 }
 
@@ -232,9 +256,7 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         None => (earlier.standings(), Some(GridFallback::NoEarlierResult)),
     };
     match rule {
-        GridRule::Qualifying | GridRule::ByClass => {
-            or_standings(earlier.latest(|k, r| k.is_qualifying() && r == round))
-        }
+        GridRule::Qualifying | GridRule::ByClass => or_standings(earlier.latest_qualifying(round)),
         GridRule::BestOfQualifying => {
             let times = earlier.qualifying_times(round, false);
             let mut timed: Vec<(&String, &u32)> = times.iter().collect();
@@ -289,6 +311,11 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
         GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
         GridRule::TwoStageQualifying { top } => or_standings(two_stages(earlier, round, *top as usize)),
+        GridRule::QualifyingAfterTop { top } => or_standings(
+            earlier
+                .latest_qualifying(round)
+                .map(|o| o.into_iter().skip(*top as usize).collect()),
+        ),
     }
 }
 
@@ -375,6 +402,11 @@ impl<'a> Earlier<'a> {
                 .map(|c| c.entry_id)
                 .collect()
         })
+    }
+
+    /// The round's latest qualifying, in its final order.
+    fn latest_qualifying(&self, round: usize) -> Option<Vec<String>> {
+        self.latest(|k, r| k.is_qualifying() && r == round)
     }
 
     /// The latest earlier session matching `want` (its kind, its round),
@@ -518,6 +550,32 @@ mod tests {
                 "race {rank}: judged on the qualifying, not the one lap"
             );
         }
+    }
+
+    /// DISC§13.3: the first of the qualifying sit out the qualifying race,
+    /// which runs in a launch of its own; the player always runs, behind.
+    #[test]
+    fn the_top_sit_out_the_qualifying_race() {
+        use SessionKind::*;
+        let mut r = round("r1");
+        r.sessions = Template::TouringTwoStage.sessions();
+        r.sessions[2].grid = Some(GridRule::QualifyingAfterTop { top: 2 });
+        let c = champ(["a", "b", "me", "d"].iter().map(|i| entry(i, None)).collect(), vec![r]);
+        let results = session(1, Qualifying, &[("a", 1), ("me", 2), ("b", 3), ("d", 4)]);
+        let RaceGrid::Ordered { order, sits_out, .. } = race_grid(&c, &results, &[], &f1(), (0, 2)) else {
+            panic!("Pit Box builds it");
+        };
+        assert_eq!(
+            order,
+            ["b", "d", "me"],
+            "the rest in qualifying order, the player behind"
+        );
+        assert_eq!(sits_out, ["a"], "the first sit it out");
+        assert_eq!(
+            c.rounds[0].launches(&c.settings)[1].sessions,
+            [2],
+            "the game cannot leave cars out of a race it chains to its qualifying"
+        );
     }
 
     /// DISC§9.3: the ruleset's own share (105 % in Touring 1996), and a

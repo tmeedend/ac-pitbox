@@ -608,6 +608,8 @@ Par session de course, une règle au choix :
 - ordre d'arrivée de la course précédente ;
 - qualification à deux étages : les N premiers au tour lancé, la suite à la
   course qualificative (`DISC§13.3`) ;
+- la qualification sans ses N premiers, qui ne courent pas la course ; le
+  joueur la court toujours, derrière — la course qualificative (`DISC§13.3`) ;
 - aléatoire ;
 - grille fixe, saisie à la main.
 

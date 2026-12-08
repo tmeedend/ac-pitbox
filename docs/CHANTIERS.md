@@ -251,6 +251,8 @@ de reprendre. En cas d'écart, la spec fait foi.
         saisons dans le bloc `german` de `touring.json`, avec les invités, le
         lest au succès (posé par le preset de CM, `Ballasts` et
         `PlayerBallast`, sans contournement), la qualification à deux étages
+        (les 16 premiers ne courent pas la course qualificative, qui part
+        donc dans son propre lancement ; tous font encore le tour lancé)
         et la limite à 105 %. **Restent à sourcer** : le barème 1986, les
         résultats retenus 1986 et 1990–1996, les kilos du lest 1988–1990, la
         règle des constructeurs 1994 (1996 : déduite des totaux des

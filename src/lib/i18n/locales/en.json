@@ -3949,7 +3949,8 @@
       "reverseDrawnTop": "First N of the previous race, reversed, N drawn",
       "averageOfQualifying": "Average of the qualifying sessions",
       "byClass": "By class, each behind the one before",
-      "twoStage": "Top N by the one-lap qualifying, the rest by the qualifying race"
+      "twoStage": "Top N by the one-lap qualifying, the rest by the qualifying race",
+      "qualifyingAfterTop": "Qualifying, without its top N"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4230,7 +4231,8 @@
       "categoryMissing": "A driver has no category: they score in no category.",
       "crewSize": "A car's crew is not the ruleset's size ({subject} drivers).",
       "crewCategoryMissing": "No driver of a car's crew is in the category its class requires ({subject}).",
-      "oneLapQualifying": "The one-lap qualifying is not run by Pit Box yet: an ordinary qualifying will be run."
+      "oneLapQualifying": "The one-lap qualifying is not run by Pit Box yet: an ordinary qualifying will be run.",
+      "qualifyingRaceWithoutField": "The qualifying race has no opponent: the whole grid is placed already. Lower the places of its grid rule, or remove the session."
     },
     "missing": {
       "title": "Missing content",
