@@ -383,6 +383,19 @@
                       : chosen.fastest_lap_points}
                   </dd>
                 {/if}
+                <!-- DISC§14.2: the bonuses of each race, and what the fastest lap asks. -->
+                {#each chosen.race_bonuses ?? [] as b, i (i)}
+                  <dt>{t("championship.ruleset.raceN", { n: i + 1 })}</dt>
+                  <dd>{t("disciplines.sheet.raceBonus", { pole: b.pole, fastestLap: b.fastest_lap })}</dd>
+                {/each}
+                {#if chosen.race_bonuses?.length && chosen.fastest_lap_within}
+                  <dt>{t("championship.ruleset.fastestLap")}</dt>
+                  <dd>{t("disciplines.sheet.fastestLapTop", { within: chosen.fastest_lap_within })}</dd>
+                {/if}
+                {#if chosen.fastest_lap_min_laps_percent}
+                  <dt>{t("championship.ruleset.fastestLap")}</dt>
+                  <dd>{t("disciplines.sheet.fastestLapLaps", { percent: chosen.fastest_lap_min_laps_percent })}</dd>
+                {/if}
                 <dt>{t("disciplines.sheet.retained")}</dt>
                 <dd>{retainedText(chosen.retained)}</dd>
                 <dt>{t("disciplines.sheet.teams")}</dt>

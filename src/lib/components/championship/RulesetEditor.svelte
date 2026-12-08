@@ -11,6 +11,7 @@
   import Switch from "$lib/components/ui/Switch.svelte";
   import ClassesEditor from "./ClassesEditor.svelte";
   import EventsEditor from "./EventsEditor.svelte";
+  import RaceBonusesEditor from "./RaceBonusesEditor.svelte";
   import StopParams from "./StopParams.svelte";
 
   let { ruleset, onchange }: { ruleset: Ruleset; onchange: (r: Ruleset) => void } = $props();
@@ -139,6 +140,8 @@
       />
     </div>
   </div>
+
+  <RaceBonusesEditor {ruleset} {update} />
 
   <EventsEditor {ruleset} {update} {scale} />
 

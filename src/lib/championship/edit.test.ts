@@ -207,6 +207,13 @@ describe("a grid naming a session", () => {
     addSession(r, days(-1, 0, 0, 0), -1, "practice");
     expect(r.sessions[3].grid).toEqual({ type: "session_result", session: 2 });
   });
+
+  it("keeps its reversed number when it follows its session (DISC§14.2)", () => {
+    const r = sprint();
+    r.sessions[2].grid = { type: "reverse_top_of_session", session: 1, n: 10 };
+    removeSession(r, days(0, 0, 0, 0), 0);
+    expect(r.sessions[1].grid).toEqual({ type: "reverse_top_of_session", session: 0, n: 10 });
+  });
 });
 
 describe("the calendar", () => {

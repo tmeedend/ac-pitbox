@@ -67,6 +67,14 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   one_make_reverse_grid: "championship.template.oneMakeReverseGrid",
   touring_two_races: "championship.template.touringTwoRaces",
   touring_sprint_feature: "championship.template.touringSprintFeature",
+  sprint_feature_top10: "championship.template.sprintFeatureTop10",
+  sprint_feature_top12: "championship.template.sprintFeatureTop12",
+  feature_sprint_top8: "championship.template.featureSprintTop8",
+  three_races_reversed: "championship.template.threeRacesReversed",
+  regional_two_races: "championship.template.regionalTwoRaces",
+  regional_three_races: "championship.template.regionalThreeRaces",
+  formula_four_three_races: "championship.template.formulaFourThreeRaces",
+  heats_and_final: "championship.template.heatsAndFinal",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -84,6 +92,14 @@ export const TEMPLATES: Template[] = [
   "one_make_reverse_grid",
   "touring_two_races",
   "touring_sprint_feature",
+  "sprint_feature_top10",
+  "sprint_feature_top12",
+  "feature_sprint_top8",
+  "three_races_reversed",
+  "regional_two_races",
+  "regional_three_races",
+  "formula_four_three_races",
+  "heats_and_final",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -95,6 +111,10 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   standings: "championship.grid.standings",
   reverse_standings: "championship.grid.reverseStandings",
   reverse_top_of_previous_race: "championship.grid.reverseTop",
+  reverse_top_of_session: "championship.grid.reverseTopOfSession",
+  second_best_qualifying_lap: "championship.grid.secondBestQualifyingLap",
+  heat: "championship.grid.heat",
+  heats_final: "championship.grid.heatsFinal",
   reverse_drawn_top_of_previous_race: "championship.grid.reverseDrawnTop",
   previous_race_order: "championship.grid.previousRace",
   random: "championship.grid.random",
@@ -111,7 +131,10 @@ export const GRID_TYPES: GridRule["type"][] = [
   "reverse_drawn_top_of_previous_race",
   "previous_race_order",
   "random",
+  "second_best_qualifying_lap",
 ];
+/** The rules that read the round's own sessions: offered in a round only. */
+export const ROUND_GRID_TYPES: GridRule["type"][] = ["session_result", "reverse_top_of_session", "heat", "heats_final"];
 
 export const PENALTY_KEYS: Record<PenaltyKind["type"], string> = {
   time_added: "championship.penalty.timeAdded",
@@ -177,6 +200,7 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   gt: "disciplines.gt.",
   prototypes: "disciplines.prototypes.",
   touring: "disciplines.touring.",
+  formula: "disciplines.formula.",
 };
 
 /** A ruleset's name on screen: a built-in season or format is named in the
@@ -231,6 +255,14 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   endurance: "disciplines.format.enduranceSingle",
   touring_two_races: "disciplines.format.touringTwoRaces",
   touring_sprint_feature: "disciplines.format.touringSprintFeature",
+  sprint_feature_top10: "disciplines.format.sprintFeatureTop10",
+  sprint_feature_top12: "disciplines.format.sprintFeatureTop12",
+  feature_sprint_top8: "disciplines.format.featureSprintTop8",
+  three_races_reversed: "disciplines.format.threeRacesReversed",
+  regional_two_races: "disciplines.format.regionalTwoRaces",
+  regional_three_races: "disciplines.format.regionalThreeRaces",
+  formula_four_three_races: "disciplines.format.formulaFourThreeRaces",
+  heats_and_final: "disciplines.format.heatsAndFinal",
 };
 
 /** The grid a season advises (DISC§3). */
@@ -277,7 +309,7 @@ export function penaltyReason(p: Penalty): string {
   return key ? t(key) : p.reason;
 }
 
-/** What a season had that Pit Box does not judge (DISC§14). */
+/** What a season had that Pit Box does not judge (DISC§15). */
 export const UNJUDGED_KEYS: Record<string, string> = {
   safety_car: "disciplines.unjudged.safetyCar",
   virtual_safety_car: "disciplines.unjudged.virtualSafetyCar",

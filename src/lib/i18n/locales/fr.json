@@ -3925,7 +3925,15 @@
       "oneMakeDoubleTwoPractices": "Coupe, deux essais, deux courses",
       "oneMakeReverseGrid": "Coupe, seconde course inversée",
       "touringTwoRaces": "Tourisme, deux courses, la seconde sur l'arrivée de la première",
-      "touringSprintFeature": "Tourisme, sprint et course principale"
+      "touringSprintFeature": "Tourisme, sprint et course principale",
+      "sprintFeatureTop10": "Sprint et course principale, dix premiers inversés",
+      "sprintFeatureTop12": "Sprint et course principale, douze premiers inversés",
+      "featureSprintTop8": "Course principale et sprint, huit premiers inversés",
+      "threeRacesReversed": "Trois courses, dont deux inversées",
+      "regionalTwoRaces": "Deux qualifications en groupes, deux courses",
+      "regionalThreeRaces": "Deux qualifications en groupes, trois courses",
+      "formulaFourThreeRaces": "Trois courses, la troisième sur le deuxième meilleur tour",
+      "heatsAndFinal": "Manches qualificatives et finale"
     },
     "session": {
       "practice": "Essais",
@@ -3947,7 +3955,12 @@
       "sessionResult": "Résultat d'une séance",
       "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort",
       "averageOfQualifying": "Moyenne des séances de qualification",
-      "byClass": "Par classe, chacune derrière la précédente"
+      "byClass": "Par classe, chacune derrière la précédente",
+      "reverseTopOfSession": "N premiers d'une séance, inversés",
+      "secondBestQualifyingLap": "Deuxième meilleur tour de qualification",
+      "heat": "Manche qualificative",
+      "heatsFinal": "Finale des manches",
+      "heatOf": "sur"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4024,7 +4037,10 @@
       "nextRound": "Manche suivante",
       "missingContent": "Contenu manquant pour cette manche : {count}",
       "seeMissing": "Voir la liste",
-      "quitAfterQualifying": "Quittez le jeu à la fin de la qualification : la course qui suit ne compte pas."
+      "quitAfterQualifying": "Quittez le jeu à la fin de la qualification : la course qui suit ne compte pas.",
+      "pointsFactor": "Points",
+      "pointsUsual": "Ceux du règlement",
+      "pointsTimes": "×{n}"
     },
     "format": {
       "title": "Week-end",
@@ -4159,7 +4175,11 @@
       "stopTo": "Fenêtre jusqu'à (min)",
       "stopMinSeconds": "À l'arrêt au moins (s)",
       "qualifyingScale": "Qualification, à chaque place",
-      "lapLed": "Un tour mené"
+      "lapLed": "Un tour mené",
+      "raceBonuses": "Pole et meilleur tour, course par course",
+      "raceN": "Course {n}",
+      "addRaceBonus": "Course",
+      "fastestLapMinLaps": "Meilleur tour : part des tours couverts, %"
     },
     "standings": {
       "drivers": "Pilotes",
@@ -4269,7 +4289,9 @@
       "addSession": "Séance",
       "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
       "reading": "Lecture du week-end…",
-      "drawnReversed": "{n} inversés, tirés au sort"
+      "drawnReversed": "{n} inversés, tirés au sort",
+      "groupsLabel": "Groupes de la qualification",
+      "groups": "{n} groupe(s)"
     },
     "category": {
       "pro": "Pro",
@@ -4278,7 +4300,9 @@
       "bronze": "Bronze",
       "platinum": "Platine",
       "works": "Usine",
-      "independent": "Indépendant"
+      "independent": "Indépendant",
+      "rookie": "Débutant",
+      "regular": "Confirmé"
     },
     "categoryHint": {
       "pro": "Un pilote professionnel : pilote d'usine, parmi les plus rapides du plateau.",
@@ -4287,7 +4311,9 @@
       "bronze": "Un gentleman driver : un amateur, la catégorie la plus lente.",
       "platinum": "Un professionnel de premier plan : pilote d'usine, souvent venu de la Formule 1 ou de la catégorie reine de l'endurance.",
       "works": "Un pilote d'usine : l'équipe d'un constructeur, parmi les plus rapides du plateau.",
-      "independent": "Un indépendant : une équipe privée, avec son propre classement."
+      "independent": "Un indépendant : une équipe privée, avec son propre classement.",
+      "rookie": "Un débutant : dans sa première saison à ce niveau, avec son propre classement.",
+      "regular": "Un pilote au-delà de sa première saison à ce niveau."
     },
     "categoryBand": "Niveau d'IA conseillé : {min} à {max}",
     "balance": {
@@ -4475,7 +4501,10 @@
       "refuels": "{n} ravitaillements / 1 000 km au plus",
       "teamsBestN": "Les {n} meilleures voitures de chaque écurie marquent",
       "stopWindowPercent": "entre {from} et {to} % de la distance",
-      "stopTyres": ", {n} pneus changés au moins"
+      "stopTyres": ", {n} pneus changés au moins",
+      "raceBonus": "pole {pole}, meilleur tour {fastestLap}",
+      "fastestLapTop": "si classé dans les {within} premiers",
+      "fastestLapLaps": "seulement après {percent} % des tours du vainqueur"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
@@ -4488,7 +4517,15 @@
       "endurance": "Week-end d'endurance : trois qualifications, une par pilote, puis la course le lendemain",
       "enduranceSingle": "Week-end d'endurance : un essai, une qualification, la course",
       "touringTwoRaces": "Week-end de tourisme, deux courses, la seconde partant sur l'arrivée de la première",
-      "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale"
+      "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale",
+      "sprintFeatureTop10": "Week-end sprint et course principale : le sprint sur les dix premiers de la qualification inversés, la course principale sur la qualification",
+      "sprintFeatureTop12": "Week-end sprint et course principale : le sprint sur les douze premiers de la qualification inversés, la course principale sur la qualification",
+      "featureSprintTop8": "Week-end course principale et sprint : la course principale sur la qualification, le sprint sur ses huit premiers inversés",
+      "threeRacesReversed": "Trois courses : sur les douze premiers de la qualification inversés, sur les douze premiers de la course 1 inversés, puis sur la qualification",
+      "regionalTwoRaces": "Deux qualifications en deux groupes, une course sur chacune",
+      "regionalThreeRaces": "Deux qualifications en deux groupes, trois courses : la première et la troisième sur elles, la deuxième sur les douze premiers de la première qualification inversés",
+      "formulaFourThreeRaces": "Trois courses : sur la qualification, sur les dix premiers de la course 1 inversés, sur le deuxième meilleur tour de qualification de chaque voiture",
+      "heatsAndFinal": "Manches qualificatives et finale : deux manches sur la qualification, puis une finale pour les meilleurs de chacune"
     },
     "grid": {
       "qualifying": "Qualification",
@@ -4582,6 +4619,33 @@
         "y1997": "Les 10 meilleures manches sur 12 comptent (la saison réelle : 20 courses sur 24).",
         "y1998": "Sprint et course principale ; arrêt obligatoire pour les pneus ; un point pour un tour mené. Les sources ne disent pas quels résultats étaient retenus : tous comptent.",
         "y1999": "Les 11 meilleures manches sur 13 comptent. Seules les deux meilleures voitures d'une écurie marquent pour elle."
+      }
+    },
+    "formula": {
+      "name": "Formules de promotion",
+      "variant": {
+        "f2": "Formule 2",
+        "f3": "Formule 3",
+        "regional": "Formule régionale",
+        "f4": "Formule 4",
+        "f2_2005": "Formule 2 — 2005",
+        "f2_2006": "Formule 2 — 2006–2011",
+        "f2_2012": "Formule 2 — 2012–2016",
+        "f2_2017": "Formule 2 — 2017–2020",
+        "f3_2016": "Formule 3 — 2016–2018",
+        "f3_2021": "Formule 3 — 2021, trois courses"
+      },
+      "sheet": {
+        "f2": "Le deuxième échelon sous le Grand Prix, aujourd'hui. Un sprint le samedi, sa grille sur les dix premiers de la qualification inversés ; la course principale le dimanche, sur la qualification. Deux points pour la pole, donnés dans la course principale ; un point pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Dans la course principale, les deux gommes sèches doivent être utilisées, comme en Grand Prix. Pas de couvertures chauffantes.",
+        "f3": "Le troisième échelon, aujourd'hui. Un sprint le samedi, sa grille sur les douze premiers de la qualification inversés ; la course principale le dimanche, sur la qualification. Deux points pour la pole, donnés dans la course principale ; un point pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Pas d'arrêt obligatoire, pas de couvertures chauffantes.",
+        "regional": "L'échelon régional : deux qualifications, chacune en deux groupes — Pit Box fait rouler toutes les voitures ensemble, classées groupe par groupe, et la grille prend chaque groupe à tour de rôle, le premier du groupe le plus rapide devant. La première qualification fait la course 1, la seconde la dernière course ; un week-end de trois courses en ajoute une entre les deux, sur les douze premiers de la première qualification inversés. Le même barème à chaque course, aucun bonus. Les débutants ont leur propre classement. Non sourcé : les bonus de 2026, pris comme nuls, comme en 2025.",
+        "f4": "Le premier échelon de la monoplace : trois courses de trente minutes plus un tour. Course 1 sur la qualification, course 3 sur le deuxième meilleur tour de qualification de chaque voiture. Les débutants ont leur propre classement. Non sourcés : le barème, pris comme le 25-18-15-12-10-8-6-4-2-1 habituel à chaque course sans bonus, et la grille de la course 2, prise sur les dix premiers de la course 1 inversés. Un plateau trop nombreux pour une grille passe au week-end en manches qualificatives et finale : deux manches sur la qualification, puis une finale pour les meilleurs de chacune ; toutes les courses marquent.",
+        "f2_2005": "La première saison du deuxième échelon. La course principale le samedi, sur la qualification, avec un arrêt obligatoire pour changer au moins deux pneus ; le sprint le dimanche, sa grille sur les huit premiers de la course principale inversés. Deux points pour la pole, deux pour le meilleur tour de chaque course — seulement pour un pilote qui a couvert 90 % des tours du vainqueur.",
+        "f2_2006": "La course principale le samedi, sur la qualification, avec un arrêt obligatoire pour changer au moins deux pneus ; le sprint le dimanche, sa grille sur les huit premiers de la course principale inversés. Deux points pour la pole, un pour le meilleur tour de chaque course, pour un pilote qui a couvert 90 % des tours du vainqueur. Dès 2008, le meilleur tour demandait aussi une arrivée dans les dix premiers : Pit Box ne garde que les 90 %, pour toute la période.",
+        "f2_2012": "Un barème plus large : 25 points pour la victoire de la course principale, 15 pour celle du sprint. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Dans la course principale, les deux gommes sèches doivent être utilisées, comme en Grand Prix. La grille du sprint est faite des huit premiers de la course principale inversés.",
+        "f2_2017": "Le deuxième échelon sous son nom actuel, avec les règles de 2012 à 2016 : 25 points pour la victoire de la course principale, 15 pour celle du sprint, quatre pour la pole, deux pour le meilleur tour de chaque course dans les dix premiers, les deux gommes sèches dans la course principale. À confirmer : les sources consultées ne donnent aucun changement par rapport à la période précédente, et Pit Box n'en prend aucun. La voiture V8 de 2017, puis la V6 de 2018.",
+        "f3_2016": "Le troisième échelon de 2016 à 2018, en deux courses : la course 1 sur la qualification, la course 2 sur les huit premiers de la course 1 inversés. 25 points pour la victoire de la course 1, 15 pour celle de la course 2. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Sa voiture est la plus proche : la V6 du troisième échelon de 2019.",
+        "f3_2021": "L'année des trois courses : la course 1 sur les douze premiers de la qualification inversés, la course 2 sur les douze premiers de la course 1 inversés, la course 3 sur la qualification. Les courses 1 et 2 donnent 15 points au vainqueur, la course 3 en donne 25. Deux points pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Non sourcé : la pole, prise à quatre points, donnés dans la course 3."
       }
     }
   },

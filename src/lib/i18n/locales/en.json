@@ -3925,7 +3925,15 @@
       "oneMakeDoubleTwoPractices": "One-make, two practices, two races",
       "oneMakeReverseGrid": "One-make, second race reversed",
       "touringTwoRaces": "Touring, two races, the second on the first's finish",
-      "touringSprintFeature": "Touring, sprint and feature race"
+      "touringSprintFeature": "Touring, sprint and feature race",
+      "sprintFeatureTop10": "Sprint and feature race, first ten reversed",
+      "sprintFeatureTop12": "Sprint and feature race, first twelve reversed",
+      "featureSprintTop8": "Feature race and sprint, first eight reversed",
+      "threeRacesReversed": "Three races, two reversed",
+      "regionalTwoRaces": "Two qualifying sessions in groups, two races",
+      "regionalThreeRaces": "Two qualifying sessions in groups, three races",
+      "formulaFourThreeRaces": "Three races, the third on the second best lap",
+      "heatsAndFinal": "Heats and final"
     },
     "session": {
       "practice": "Practice",
@@ -3947,7 +3955,12 @@
       "sessionResult": "Result of a session",
       "reverseDrawnTop": "First N of the previous race, reversed, N drawn",
       "averageOfQualifying": "Average of the qualifying sessions",
-      "byClass": "By class, each behind the one before"
+      "byClass": "By class, each behind the one before",
+      "reverseTopOfSession": "First N of a session, reversed",
+      "secondBestQualifyingLap": "Second best qualifying lap",
+      "heat": "Heat",
+      "heatsFinal": "Final of the heats",
+      "heatOf": "of"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4024,7 +4037,10 @@
       "nextRound": "Next round",
       "missingContent": "Content missing for this round: {count}",
       "seeMissing": "See the list",
-      "quitAfterQualifying": "Leave the game when the qualifying ends: the race after it does not count."
+      "quitAfterQualifying": "Leave the game when the qualifying ends: the race after it does not count.",
+      "pointsFactor": "Points",
+      "pointsUsual": "As the ruleset says",
+      "pointsTimes": "×{n}"
     },
     "format": {
       "title": "Weekend",
@@ -4159,7 +4175,11 @@
       "stopTo": "Window to (min)",
       "stopMinSeconds": "At the stop at least (s)",
       "qualifyingScale": "Qualifying, every place",
-      "lapLed": "A lap led"
+      "lapLed": "A lap led",
+      "raceBonuses": "Pole and fastest lap, race by race",
+      "raceN": "Race {n}",
+      "addRaceBonus": "Race",
+      "fastestLapMinLaps": "Fastest lap: share of the laps covered, %"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4269,7 +4289,9 @@
       "addSession": "Session",
       "notRaceDay": "The weekend ends before the round's date.",
       "reading": "Reading the weekend…",
-      "drawnReversed": "{n} reversed, drawn"
+      "drawnReversed": "{n} reversed, drawn",
+      "groupsLabel": "Groups of the qualifying",
+      "groups": "{n} group(s)"
     },
     "category": {
       "pro": "Pro",
@@ -4278,7 +4300,9 @@
       "bronze": "Bronze",
       "platinum": "Platinum",
       "works": "Works",
-      "independent": "Independent"
+      "independent": "Independent",
+      "rookie": "Rookie",
+      "regular": "Regular"
     },
     "categoryHint": {
       "pro": "A professional driver: a factory driver, among the fastest of the field.",
@@ -4287,7 +4311,9 @@
       "bronze": "A gentleman driver: an amateur, the slowest category.",
       "platinum": "A top professional: a factory driver, often from Formula 1 or the top endurance class.",
       "works": "A works driver: a manufacturer's team, among the fastest of the field.",
-      "independent": "An independent: a private team, with its own table."
+      "independent": "An independent: a private team, with its own table.",
+      "rookie": "A rookie: in their first season at this level, with their own table.",
+      "regular": "A driver past their first season at this level."
     },
     "categoryBand": "Advised AI level: {min} to {max}",
     "balance": {
@@ -4475,7 +4501,10 @@
       "refuels": "{n} refuels / 1000 km at most",
       "teamsBestN": "The {n} best cars of each team score",
       "stopWindowPercent": "between {from} and {to} % of the distance",
-      "stopTyres": ", {n} tyres changed at least"
+      "stopTyres": ", {n} tyres changed at least",
+      "raceBonus": "pole {pole}, fastest lap {fastestLap}",
+      "fastestLapTop": "if classified in the top {within}",
+      "fastestLapLaps": "only after {percent} % of the winner's laps"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4488,7 +4517,15 @@
       "endurance": "Endurance weekend: three qualifying sessions, one per driver, then the race the next day",
       "enduranceSingle": "Endurance weekend: one practice, one qualifying, the race",
       "touringTwoRaces": "Touring weekend, two races, the second starting on the first's finish",
-      "touringSprintFeature": "Touring weekend: a one-lap qualifying for the sprint, a qualifying for the feature race"
+      "touringSprintFeature": "Touring weekend: a one-lap qualifying for the sprint, a qualifying for the feature race",
+      "sprintFeatureTop10": "Sprint and feature weekend: the sprint from the first ten of qualifying reversed, the feature race from qualifying",
+      "sprintFeatureTop12": "Sprint and feature weekend: the sprint from the first twelve of qualifying reversed, the feature race from qualifying",
+      "featureSprintTop8": "Feature and sprint weekend: the feature race from qualifying, the sprint from its first eight reversed",
+      "threeRacesReversed": "Three races: from the first twelve of qualifying reversed, from the first twelve of race 1 reversed, then from qualifying",
+      "regionalTwoRaces": "Two qualifying sessions in two groups, a race on each",
+      "regionalThreeRaces": "Two qualifying sessions in two groups, three races: the first and the third on them, the second on the first twelve of the first qualifying reversed",
+      "formulaFourThreeRaces": "Three races: from qualifying, from the first ten of race 1 reversed, from each car's second best qualifying lap",
+      "heatsAndFinal": "Heats and final: two heats from qualifying, then a final for the best of each"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4582,6 +4619,33 @@
         "y1997": "The best 10 rounds of 12 count (the real season: 20 races of 24).",
         "y1998": "Sprint and feature race; mandatory tyre stop; a point for a lap led. The sources do not say which results were kept: all count.",
         "y1999": "The best 11 rounds of 13 count. Only the two best cars of a team score for it."
+      }
+    },
+    "formula": {
+      "name": "Feeder formulas",
+      "variant": {
+        "f2": "Formula 2",
+        "f3": "Formula 3",
+        "regional": "Regional formula",
+        "f4": "Formula 4",
+        "f2_2005": "Formula 2 — 2005",
+        "f2_2006": "Formula 2 — 2006–2011",
+        "f2_2012": "Formula 2 — 2012–2016",
+        "f2_2017": "Formula 2 — 2017–2020",
+        "f3_2016": "Formula 3 — 2016–2018",
+        "f3_2021": "Formula 3 — 2021, three races"
+      },
+      "sheet": {
+        "f2": "The second tier below Grand Prix, today. A sprint on Saturday, its grid the first ten of qualifying reversed; the feature race on Sunday, from qualifying. Two points for the pole, given in the feature race; one point for the fastest lap of each race, if its driver is classified in the top ten. In the feature race, both dry compounds must be used, as in Grand Prix. No tyre blankets.",
+        "f3": "The third tier, today. A sprint on Saturday, its grid the first twelve of qualifying reversed; the feature race on Sunday, from qualifying. Two points for the pole, given in the feature race; one point for the fastest lap of each race, if its driver is classified in the top ten. No mandatory stop, no tyre blankets.",
+        "regional": "The regional tier: two qualifying sessions, each run in two groups — Pit Box runs every car together, classified group by group, and the grid takes each group in turn, the fastest group's first in front. The first qualifying sets race 1, the second the last race; a three-race weekend adds a race between, on the first twelve of the first qualifying reversed. The same scale at every race, no bonus. Rookies have their own table. Not sourced: the bonuses of 2026, taken as none, as in 2025.",
+        "f4": "The first tier of single-seaters: three races of thirty minutes and one lap. Race 1 from qualifying, race 3 from each car's second best qualifying lap. Rookies have their own table. Not sourced: the scale, taken as the usual 25-18-15-12-10-8-6-4-2-1 at every race with no bonus, and race 2's grid, taken as the first ten of race 1 reversed. A field too big for one grid runs the heats and final weekend instead: two heats from qualifying, then a final for the best of each; every race scores.",
+        "f2_2005": "The second tier's first season. The feature race on Saturday, from qualifying, with one mandatory stop to change at least two tyres; the sprint on Sunday, its grid the first eight of the feature race reversed. Two points for the pole, two for the fastest lap of each race — only for a driver who covered 90 % of the winner's laps.",
+        "f2_2006": "The feature race on Saturday, from qualifying, with one mandatory stop to change at least two tyres; the sprint on Sunday, its grid the first eight of the feature race reversed. Two points for the pole, one for the fastest lap of each race, for a driver who covered 90 % of the winner's laps. From 2008 the fastest lap also asked for a top-ten finish: Pit Box keeps the 90 % only, for the whole period.",
+        "f2_2012": "A larger scale: 25 points for the feature race win, 15 for the sprint's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. In the feature race, both dry compounds must be used, as in Grand Prix. The sprint's grid is the first eight of the feature race reversed.",
+        "f2_2017": "The second tier under its current name, with the rules of 2012 to 2016: 25 points for the feature race win, 15 for the sprint's, four for the pole, two for the fastest lap of each race in the top ten, both dry compounds in the feature race. Not confirmed: the sources reviewed give no change from the period before, and Pit Box takes none. The V8 car of 2017, then the V6 of 2018.",
+        "f3_2016": "The third tier of 2016 to 2018, in two races: race 1 from qualifying, race 2 from the first eight of race 1 reversed. 25 points for race 1's win, 15 for race 2's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. Its car is the closest one: the third tier's V6 of 2019.",
+        "f3_2021": "The year of three races: race 1 from the first twelve of qualifying reversed, race 2 from the first twelve of race 1 reversed, race 3 from qualifying. Races 1 and 2 give 15 points to the winner, race 3 gives 25. Two points for the fastest lap of each race, if its driver is classified in the top ten. Not sourced: the pole, taken as four points, given in race 3."
       }
     }
   },

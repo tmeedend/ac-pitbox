@@ -1,11 +1,16 @@
+    {#each ROUND_GRID_TYPES as type (type)}
+      {#if sessions.length || rule?.type === type}<option value={type}>{t(GRID_KEYS[type])}</option>{/if}
+    {/each}
 <script lang="ts">
   // A race's grid rule (CHAMP§8.1): the qualifying (the default, and the
   // game's own grid), the standings, reversed, the previous race's order or
   // its first N reversed, fixed or drawn between two bounds (DISC§10.2), a
-  // draw — and, in a round, the result of one given earlier session.
+  // draw, each car's second best qualifying lap (DISC§14.3) — and, in a
+  // round, the result of one given earlier session, its first N reversed
+  // (DISC§14.2), a heat or the final of the heats (DISC§14.4).
   import { t } from "$lib/i18n/index.svelte";
   import type { GridRule } from "$lib/championship/championship";
-  import { GRID_KEYS, GRID_TYPES } from "$lib/championship/labels";
+  import { GRID_KEYS, GRID_TYPES, ROUND_GRID_TYPES } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
   let {
@@ -31,6 +36,9 @@
     else if (type === "reverse_drawn_top_of_previous_race") onchange({ type, min: 4, max: 6 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
+    else if (type === "reverse_top_of_session") onchange({ type, session: sessions.at(-1)?.rank ?? 0, n: 10 });
+    else if (type === "heat") onchange({ type, heat: 1, of: 2 });
+    else if (type === "heats_final") onchange({ type, qualified: 20 });
     else onchange({ type } as GridRule);
   }
 </script>
@@ -45,12 +53,9 @@
       <option value="session_result">{t(GRID_KEYS.session_result)}</option>
     {/if}
   </select>
-  {#if rule?.type === "session_result"}
-    <select
-      class="input"
-      value={String(rule.session)}
-      onchange={(e) => onchange({ type: "session_result", session: Number(e.currentTarget.value) })}
-    >
+  {#if rule?.type === "session_result" || rule?.type === "reverse_top_of_session"}
+    {@const r = rule}
+    <select class="input" value={String(r.session)} onchange={(e) => onchange({ ...r, session: Number(e.currentTarget.value) })}>
       {#each sessions as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}
     </select>
   {/if}
@@ -62,6 +67,41 @@
       variant="compact"
       width={60}
       onchange={(n: number) => onchange({ type: "reverse_top_of_previous_race", n })}
+    />
+  {/if}
+  {#if rule?.type === "reverse_top_of_session"}
+    {@const r = rule}
+    <NumberStepper value={r.n} min={1} max={40} variant="compact" width={60} onchange={(n: number) => onchange({ ...r, n })} />
+  {/if}
+  {#if rule?.type === "heat"}
+    {@const r = rule}
+    <NumberStepper
+      value={r.heat}
+      min={1}
+      max={r.of}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, heat: n })}
+    />
+    <span class="to">{t("championship.grid.heatOf")}</span>
+    <NumberStepper
+      value={r.of}
+      min={2}
+      max={6}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, of: n, heat: Math.min(r.heat, n) })}
+    />
+  {/if}
+  {#if rule?.type === "heats_final"}
+    {@const r = rule}
+    <NumberStepper
+      value={r.qualified}
+      min={2}
+      max={40}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, qualified: n })}
     />
   {/if}
   {#if rule?.type === "reverse_drawn_top_of_previous_race"}

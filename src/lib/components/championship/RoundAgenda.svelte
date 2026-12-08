@@ -264,6 +264,20 @@
                   onchange={(n: number) => void change((r) => (r.sessions[rank].duration = n))}
                 />
                 <span class="unit mono">{isRace(s.kind) ? t("championship.format.laps") : t("championship.format.minutes")}</span>
+                {#if s.kind === "qualifying"}
+                  <!-- DISC§14.3: one session, classified in groups. -->
+                  <select
+                    class="input"
+                    aria-label={t("championship.agenda.groupsLabel")}
+                    value={String(s.groups ?? 1)}
+                    onchange={(e) => {
+                      const n = Number(e.currentTarget.value);
+                      void change((r) => (r.sessions[rank].groups = n > 1 ? n : null));
+                    }}
+                  >
+                    {#each [1, 2, 3] as n (n)}<option value={String(n)}>{t("championship.agenda.groups", { n })}</option>{/each}
+                  </select>
+                {/if}
                 {#if at === 0}
                   <input
                     class="input time"

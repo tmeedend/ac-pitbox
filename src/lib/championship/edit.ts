@@ -165,13 +165,14 @@ export function addSession(r: Round, days: Map<number, number>, day: number, kin
   return at;
 }
 
-/** Keeps every « result of session X » grid on the same session once ranks
- * move; one whose session is gone falls back to the season's rule. */
+/** Keeps every grid that names a session — its result, or its first N
+ * reversed (DISC§14.2) — on the same session once ranks move; one whose
+ * session is gone falls back to the season's rule. */
 function renumberGrids(r: Round, to: (rank: number) => number | null): void {
   for (const s of r.sessions) {
-    if (s.grid?.type !== "session_result") continue;
+    if (s.grid?.type !== "session_result" && s.grid?.type !== "reverse_top_of_session") continue;
     const rank = to(s.grid.session);
-    s.grid = rank === null ? null : { type: "session_result", session: rank };
+    s.grid = rank === null ? null : { ...s.grid, session: rank };
   }
 }
 

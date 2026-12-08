@@ -36,7 +36,15 @@ export type Template =
   | "one_make_double_two_practices"
   | "one_make_reverse_grid"
   | "touring_two_races"
-  | "touring_sprint_feature";
+  | "touring_sprint_feature"
+  | "sprint_feature_top10"
+  | "sprint_feature_top12"
+  | "feature_sprint_top8"
+  | "three_races_reversed"
+  | "regional_two_races"
+  | "regional_three_races"
+  | "formula_four_three_races"
+  | "heats_and_final";
 
 /** How an AI teammate of the player's car qualifies (DISC§11.3). */
 export type TeammateQualifying = "simulated" | "driven";
@@ -53,6 +61,15 @@ export type GridRule =
   | { type: "standings" }
   | { type: "reverse_standings" }
   | { type: "reverse_top_of_previous_race"; n: number }
+  /** The first `n` of one earlier session of the round, by its rank,
+   * reversed: a qualifying or a race (DISC§14.2). */
+  | { type: "reverse_top_of_session"; session: number; n: number }
+  /** Each car's second best lap of the latest qualifying (DISC§14.3). */
+  | { type: "second_best_qualifying_lap" }
+  /** Heat `heat` of `of`: its group only, the others not sent (DISC§14.4). */
+  | { type: "heat"; heat: number; of: number }
+  /** The heats' first, then their second…, up to `qualified` (DISC§14.4). */
+  | { type: "heats_final"; qualified: number }
   /** The same, the number drawn between the bounds (DISC§10.2). */
   | { type: "reverse_drawn_top_of_previous_race"; min: number; max: number }
   | { type: "previous_race_order" }
@@ -117,6 +134,8 @@ export interface Session {
   day?: number | null;
   /** A start of its own, clock hours: the game restarts there (CHAMP§6). */
   start_hours?: number | null;
+  /** A qualifying classified in this many groups (DISC§14.3). */
+  groups?: number | null;
 }
 
 export interface SeasonSettings {
@@ -168,6 +187,9 @@ export interface Round {
   event?: string | null;
   /** The season's `teammate_qualifying` for this round; null: the season's. */
   teammate_qualifying?: TeammateQualifying | null;
+  /** How many times the round counts its points, in place of the
+   * ruleset's last-round factor (DISC§14.2); null: as usual. */
+  points_factor?: number | null;
   sessions: Session[];
 }
 
@@ -384,6 +406,12 @@ export interface Ruleset {
   pole_points: number;
   fastest_lap_points: number;
   fastest_lap_within: number | null;
+  /** The fastest lap scores only past this share of the winner's laps,
+   * percent (DISC§14.2). */
+  fastest_lap_min_laps_percent?: number | null;
+  /** The pole and fastest lap of each race of a round, in place of the two
+   * above (DISC§14.2). */
+  race_bonuses?: RaceBonus[];
   dropped_results: number;
   retained: Retained;
   last_round_factor: number;
@@ -432,6 +460,11 @@ export interface Team {
   name: string;
   color: string;
   has_logo: boolean;
+}
+
+export interface RaceBonus {
+  pole: number;
+  fastest_lap: number;
 }
 
 export interface ResultLine {
