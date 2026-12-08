@@ -188,10 +188,15 @@ pub fn race_grid(
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
-    // A second race on the first's finish leaves out who did not qualify.
-    let limited = rule.reads_qualifying() || rule == GridRule::PreviousRaceOrder;
+    // A grid of two stages and a second race on the first's finish leave out
+    // who did not qualify, as the qualifying's own grid does.
+    let limited = rule.reads_qualifying()
+        || matches!(rule, GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. });
     let not_qualified = if champ.settings.rule_107 && limited {
-        let latest_only = matches!(rule, GridRule::Qualifying | GridRule::PreviousRaceOrder);
+        let latest_only = matches!(
+            rule,
+            GridRule::Qualifying | GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. }
+        );
         earlier.beyond_limit(round, latest_only)
     } else {
         Vec::new()
@@ -502,14 +507,16 @@ mod tests {
         let mut c = c;
         c.settings.rule_107 = true;
         results.extend(session(4, Race, &[("a", 1), ("b", 2), ("c", 3), ("d", 4)]));
-        let RaceGrid::Ordered { not_qualified, .. } = race_grid(&c, &results, &[], &f1(), (0, 5)) else {
-            panic!("Pit Box builds it");
-        };
-        assert_eq!(
-            not_qualified,
-            ["b", "c", "d"],
-            "judged on the qualifying, not the one lap"
-        );
+        for rank in [4, 5] {
+            let RaceGrid::Ordered { not_qualified, .. } = race_grid(&c, &results, &[], &f1(), (0, rank)) else {
+                panic!("Pit Box builds it");
+            };
+            assert_eq!(
+                not_qualified,
+                ["b", "c", "d"],
+                "race {rank}: judged on the qualifying, not the one lap"
+            );
+        }
     }
 
     /// DISC§9.3: the ruleset's own share (105 % in Touring 1996), and a
