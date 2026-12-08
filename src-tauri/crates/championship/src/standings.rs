@@ -244,23 +244,31 @@ fn award_intermediate(cars: &mut [Classified], lines: &[&ResultLine], event: &Ev
         let Some(&moment) = leader.lap_ends_ms.iter().find(|&&t| t >= target) else {
             continue;
         };
-        let mut order: Vec<(&str, usize, u64)> = lines
-            .iter()
-            .filter(|l| cars.iter().any(|c| c.entry_id == l.entry_id && !c.disqualified))
-            .map(|l| {
-                let done = l.lap_ends_ms.iter().take_while(|&&t| t <= moment).count();
-                let at = done.checked_sub(1).map_or(0, |i| l.lap_ends_ms[i]);
-                (l.entry_id.as_str(), done, at)
-            })
-            .filter(|(_, done, _)| *done > 0)
-            .collect();
-        order.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)));
-        for ((entry, _, _), points) in order.iter().zip(&step.points) {
+        let order = order_at(cars, lines, moment);
+        for (entry, points) in order.iter().zip(&step.points) {
             if let Some(c) = cars.iter_mut().find(|c| c.entry_id == *entry) {
                 c.points += points;
             }
         }
     }
+}
+
+/// The order of the race at `moment` (race time, ms): by laps completed by
+/// then, then by the time the last one was completed. A disqualified car and
+/// a car that had completed no lap are left out.
+fn order_at(cars: &[Classified], lines: &[&ResultLine], moment: u64) -> Vec<String> {
+    let mut order: Vec<(&str, usize, u64)> = lines
+        .iter()
+        .filter(|l| cars.iter().any(|c| c.entry_id == l.entry_id && !c.disqualified))
+        .map(|l| {
+            let done = l.lap_ends_ms.iter().take_while(|&&t| t <= moment).count();
+            let at = done.checked_sub(1).map_or(0, |i| l.lap_ends_ms[i]);
+            (l.entry_id.as_str(), done, at)
+        })
+        .filter(|(_, done, _)| *done > 0)
+        .collect();
+    order.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)));
+    order.into_iter().map(|(id, ..)| id.to_string()).collect()
 }
 
 /// What a round awards across its sessions: the pole, carried by its first
