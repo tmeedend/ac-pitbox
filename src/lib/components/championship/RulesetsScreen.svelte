@@ -360,8 +360,11 @@
 
               <div class="blk-sub">{t("disciplines.sheet.points")}</div>
               <dl>
-                <dt>{t("championship.ruleset.points")}</dt>
-                <dd class="mono">{chosen.points.join(" · ")}</dd>
+                <!-- A scale relative to the field's size lists no points. -->
+                {#if chosen.points.length}
+                  <dt>{t("championship.ruleset.points")}</dt>
+                  <dd class="mono">{chosen.points.join(" · ")}</dd>
+                {/if}
                 <!-- DISC§4.2: past the listed places, the last one again, or the field's size. -->
                 {#if chosen.reach === "repeat_last" || chosen.reach === "field_size"}
                   <dt>{t("disciplines.sheet.reach")}</dt>
