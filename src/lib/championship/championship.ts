@@ -60,6 +60,9 @@ export type GridRule =
   /** The first `top` places by the one-lap qualifying, the rest by the finish
    * of the qualifying race (DISC§13). */
   | { type: "two_stage_qualifying"; top: number }
+  /** The qualifying from place `top + 1`: the first sit the race out, the
+   * player always runs, behind (DISC§13.3). */
+  | { type: "qualifying_after_top"; top: number }
   | { type: "random" }
   | { type: "fixed"; entry_ids: string[] };
 
@@ -567,6 +570,7 @@ export type IssueCode =
   | "start_before_previous_ends"
   | "qualifying_by_exit_as_qualifying"
   | "one_lap_qualifying_as_qualifying"
+  | "qualifying_race_without_field"
   | "real_weather_missing"
   | "no_ai_line"
   | "setting_away_from_ruleset"

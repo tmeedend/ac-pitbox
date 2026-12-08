@@ -3949,7 +3949,8 @@
       "reverseDrawnTop": "N premiers de la course précédente, inversés, N tiré au sort",
       "averageOfQualifying": "Moyenne des séances de qualification",
       "byClass": "Par classe, chacune derrière la précédente",
-      "twoStage": "N premiers au tour lancé, la suite à la course qualificative"
+      "twoStage": "N premiers au tour lancé, la suite à la course qualificative",
+      "qualifyingAfterTop": "La qualification, sans ses N premiers"
     },
     "origin": {
       "season": "hérité de la saison",
@@ -4230,7 +4231,8 @@
       "categoryMissing": "Un pilote n'a pas de catégorie : il ne marque dans aucune catégorie.",
       "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes).",
       "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject}).",
-      "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue."
+      "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue.",
+      "qualifyingRaceWithoutField": "La course qualificative n'a pas d'adversaire : toute la grille y est déjà placée. Baissez le nombre de places de sa règle de grille, ou retirez la séance."
     },
     "missing": {
       "title": "Contenu manquant",
@@ -4611,15 +4613,15 @@
           "y1985": "Les 8 meilleures manches sur 9 comptent (à confirmer). Deux épreuves se couraient en deux manches payées chacune moitié : donnez deux courses à ces manches. Le lest par marque n'est pas reproduit.",
           "y1986": "Barème repris des saisons voisines (à sourcer). Résultats retenus à sourcer : tous comptent. Le lest par marque n'est pas reproduit.",
           "y1987": "Les 9 meilleures manches sur 10 comptent. Des invités couraient hors classement : marquez-les « Invité ». Le lest par marque n'est pas reproduit.",
-          "y1988": "Les 10 meilleures manches sur 12 comptent. Lest au succès : valeurs estimées, les kilos par place ne sont pas connus — copiez le règlement pour les changer.",
-          "y1989": "Les 9 meilleures manches sur 11 comptent. Les 16 plus rapides font un tour lancé chacun pour les 16 premières places ; une course qualificative, sans points, classe les suivants. Lest au succès : valeurs estimées.",
-          "y1990": "Résultats retenus à sourcer : tous comptent. Qualification à deux étages comme en 1989. Lest au succès : valeurs estimées.",
+          "y1988": "Les 10 meilleures manches sur 12 comptent. Lest au succès : valeurs estimées, les kilos par place ne sont pas connus — copiez le règlement pour les changer. Un invité porte le lest du mieux classé de sa marque : saisissez la marque comme écurie.",
+          "y1989": "Les 9 meilleures manches sur 11 comptent. Les 16 plus rapides font un tour lancé chacun pour les 16 premières places ; une course qualificative, sans points, classe les suivants. Lest au succès : valeurs estimées. Un invité porte le lest du mieux classé de sa marque : saisissez la marque comme écurie.",
+          "y1990": "Résultats retenus à sourcer : tous comptent. Qualification à deux étages comme en 1989. Lest au succès : valeurs estimées. Un invité porte le lest du mieux classé de sa marque : saisissez la marque comme écurie.",
           "y1991": "Résultats retenus à sourcer : tous comptent.",
           "y1992": "Seule la meilleure voiture de chaque marque marque pour elle. Résultats retenus à sourcer : tous comptent.",
           "y1993": "Seule la meilleure voiture de chaque marque marque pour elle. Le classement des équipes n'est pas reproduit. Résultats retenus à sourcer : tous comptent.",
           "y1994": "Seule la meilleure voiture de chaque marque marque pour elle (à sourcer). Résultats retenus à sourcer : tous comptent.",
           "y1995": "Lest au succès de 3 kg par place dans les six premiers, cumulé : déduit d'un relevé, pas d'un règlement. Une seule des deux séries menées en parallèle. Résultats retenus à sourcer : tous comptent.",
-          "y1996": "Aucun point de bonus. Qualification en deux groupes (une seule séance ici) et limite de 105 %. Lest au succès de 3 kg par place dans les six premiers : déduit d'un relevé."
+          "y1996": "Aucun point de bonus. Qualification en deux groupes (une seule séance ici) et limite de 105 %. Lest au succès de 3 kg par place dans les six premiers : déduit d'un relevé. Seule la meilleure voiture de chaque marque marque pour elle : déduit des totaux des marques, non écrit."
         }
       },
       "germanSeason": "Tourisme allemand {year}"

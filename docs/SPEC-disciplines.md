@@ -186,8 +186,9 @@ pose à chaque voiture au lancement, en plus du ballast de son engagé.
 
 - Il vaut **pour la manche suivante**, jamais entre deux courses d'une même
   manche.
-- Seules les courses comptent (pas le sprint), et seules les voitures classées
-  à l'arrivée : un abandon ne change rien.
+- Seules les courses qui rapportent des points comptent — un sprint aussi,
+  mais pas la course qualificative d'un week-end à deux étages (§13.3) — et
+  seules les voitures classées à l'arrivée : un abandon ne change rien.
 - Il ne descend jamais sous zéro ; un nouvel engagé part à zéro.
 - Si le règlement le dit, un invité (§4.7) porte le lest du mieux classé de son
   écurie.
@@ -478,8 +479,10 @@ sortie normale du jeu (`RESULTAT§3.1`).
 À la construction de la grille, un pilote dont le meilleur temps de
 qualification dépasse 107 % du meilleur temps (celui de la première partie,
 dès 2011) ne part pas. Un règlement peut dire une autre limite (105 % en
-Tourisme allemand 1996, §13.3) ; elle vaut alors aussi pour une course dont la
-grille vient de la course précédente. Un tour unique (§13.2) ne juge personne :
+Tourisme allemand 1996, §13.3). La limite vaut aussi pour une course dont la
+grille vient de la course précédente, d'une qualification à deux étages ou
+de sa course qualificative (§13.3) : qui ne part pas de l'une ne part pas des
+autres. Un tour unique (§13.2) ne juge personne :
 la limite se lit sur la qualification ordinaire. C'est un réglage de la saison, éteint par défaut et
 allumé par les réglages conseillés des saisons qui l'avaient. Le joueur part
 toujours, même au-delà, et un pilote sans temps part derrière.
@@ -872,7 +875,7 @@ par place jusqu'à 1 au 18e. Barème court : 20-15-12-10-8-6-4-3-2-1.
 | **Classe 1** | | | | |
 | 1993–1994 | court | deux courses | tous (à sourcer) | constructeurs (non sourcé en 1994) |
 | 1995 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit |
-| 1996 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit ; 105 % |
+| 1996 | court | deux courses | tous (à sourcer) | constructeurs (déduit des totaux) ; lest déduit ; 105 % |
 
 La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
 
@@ -880,7 +883,7 @@ La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
 | --- | --- | --- |
 | Épreuve en deux manches, chacune à moitié | 1984–1985 | réglage Pit Box (§10.2) : deux courses données à la manche, chacune à demi-barème ; une manche à une course garde le barème plein |
 | Invités hors classement | 1984, 1987 et ailleurs | réglage Pit Box (§4.7) |
-| Qualification à deux étages | 1989–1990 | les 16 premiers de la qualification font un tour lancé chacun (§13.2) pour les places 1 à 16 ; les autres sont classés par une course qualificative courte, sans points. Tout le monde roule toutes les séances |
+| Qualification à deux étages | 1989–1990 | les 16 premiers de la qualification font un tour lancé chacun (§13.2) pour les places 1 à 16 ; les autres sont classés par une course qualificative courte, sans points, que les 16 premiers ne courent pas. Elle part donc dans son propre lancement ; le joueur la court toujours, derrière, même s'il est dans les 16, et son arrivée n'y compte pas. Tout le monde fait le tour lancé, qui ne compte que pour les 16 premiers. Une grille sans IA au-delà des 16 le signale avant la manche |
 | Constructeurs sur leur meilleure voiture | 1992–1996 | réglage Pit Box (§4.2) : la marque est l'écurie de l'engagé |
 | Lest au succès estimé : +20, +15, +7,5 kg au podium, −5 hors des points, 100 au plus | 1988–1990 | réglage Pit Box (§4.6), modifiable dans une copie |
 | Lest au succès déduit d'un relevé : 3 kg par place dans les six premiers (6e 3 … 1er 18) | 1995–1996 | réglage Pit Box (§4.6) |
