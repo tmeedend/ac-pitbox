@@ -874,7 +874,7 @@ par place jusqu'à 1 au 18e. Barème court : 20-15-12-10-8-6-4-3-2-1.
 | **Classe 1** | | | | |
 | 1993–1994 | court | deux courses | tous (à sourcer) | constructeurs (non sourcé en 1994) |
 | 1995 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit |
-| 1996 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit ; 105 % |
+| 1996 | court | deux courses | tous (à sourcer) | constructeurs (déduit des totaux) ; lest déduit ; 105 % |
 
 La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
 
