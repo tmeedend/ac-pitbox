@@ -6,6 +6,7 @@
   import { newId } from "$lib/championship/edit";
   import { eventName } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import SharesEditor from "./SharesEditor.svelte";
 
   let {
     ruleset,
@@ -47,37 +48,12 @@
         onchange={(e) => update((r) => (r.events[i].points = scale(e.currentTarget.value)))}
       />
     </label>
-    {#each ev.intermediate as step, j (j)}
-      <div class="line">
-        <span class="lbl">{t("championship.event.atShare")}</span>
-        <NumberStepper
-          value={Math.round(step.at_share * 100)}
-          min={1}
-          max={99}
-          variant="compact"
-          width={64}
-          onchange={(n: number) => update((r) => (r.events[i].intermediate[j].at_share = n / 100))}
-        />
-        <input
-          class="input mono grow"
-          value={step.points.join(", ")}
-          onchange={(e) => update((r) => (r.events[i].intermediate[j].points = scale(e.currentTarget.value)))}
-        />
-        <button
-          class="link"
-          type="button"
-          title={t("common.remove")}
-          onclick={() => update((r) => r.events[i].intermediate.splice(j, 1))}>✕</button
-        >
-      </div>
-    {/each}
-    <button
-      class="btn add"
-      type="button"
-      onclick={() => update((r) => r.events[i].intermediate.push({ at_share: 0.5, points: [] }))}
-    >
-      + {t("championship.event.addIntermediate")}
-    </button>
+    <SharesEditor
+      steps={ev.intermediate}
+      edit={(change) => update((r) => change(r.events[i].intermediate))}
+      {scale}
+      addLabel={t("championship.event.addIntermediate")}
+    />
   </div>
 {/each}
 <button
@@ -105,9 +81,6 @@
   .row {
     display: flex;
     flex-direction: column;
-  }
-  .grow {
-    flex: 1;
   }
   .add {
     align-self: flex-start;
