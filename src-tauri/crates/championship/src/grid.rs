@@ -56,6 +56,26 @@ pub enum GridRule {
     SessionResult {
         session: usize,
     },
+    /// The first `n` of one session of the round, by its rank, reversed; the
+    /// others behind in its order (DISC§14.2): a qualifying as well as a race.
+    ReverseTopOfSession {
+        session: usize,
+        n: u32,
+    },
+    /// The round's latest qualifying, by each car's second best lap
+    /// (DISC§14.3); a car without one behind, in the qualifying's order.
+    SecondBestQualifyingLap,
+    /// A heat (DISC§14.4): only the cars of group `heat` of `of` start, in
+    /// the order the groups are split on.
+    Heat {
+        heat: u32,
+        of: u32,
+    },
+    /// The final of the heats run before it (DISC§14.4): every heat's first,
+    /// then every heat's second, and so on; the first `qualified` start.
+    HeatsFinal {
+        qualified: u32,
+    },
 }
 
 impl GridRule {
@@ -64,14 +84,21 @@ impl GridRule {
     pub fn reads_qualifying(&self) -> bool {
         matches!(
             self,
-            Self::Qualifying | Self::BestOfQualifying | Self::AverageOfQualifying | Self::ByClass
+            Self::Qualifying
+                | Self::BestOfQualifying
+                | Self::AverageOfQualifying
+                | Self::ByClass
+                | Self::SecondBestQualifyingLap
         )
     }
 
     fn is_reversed(&self) -> bool {
         matches!(
             self,
-            Self::ReverseStandings | Self::ReverseTopOfPreviousRace { .. } | Self::ReverseDrawnTopOfPreviousRace { .. }
+            Self::ReverseStandings
+                | Self::ReverseTopOfPreviousRace { .. }
+                | Self::ReverseDrawnTopOfPreviousRace { .. }
+                | Self::ReverseTopOfSession { .. }
         )
     }
 }
@@ -136,6 +163,15 @@ pub fn game_builds(settings: &SeasonSettings, round: &Round, rank: usize) -> boo
     if settings.rule_107 {
         return false;
     }
+    // A qualifying in groups is classified in the game as one: only Pit Box
+    // takes its groups in turn (DISC§14.3).
+    let grouped = round.sessions[..rank.min(round.sessions.len())]
+        .iter()
+        .rfind(|s| s.kind.is_qualifying())
+        .is_some_and(|s| s.groups.is_some_and(|g| g > 1));
+    if grouped {
+        return false;
+    }
     match effective_rule(settings, round, rank) {
         GridRule::Qualifying => true,
         GridRule::BestOfQualifying | GridRule::AverageOfQualifying => {
@@ -182,11 +218,22 @@ pub fn race_grid(
     }
     let earlier = Earlier::new(champ, results, penalties, ruleset, at);
     let (mut order, fallback) = order_for(&rule, &earlier, at);
-    let not_qualified = if champ.settings.rule_107 && rule.reads_qualifying() {
+    let mut not_qualified = if champ.settings.rule_107 && rule.reads_qualifying() {
         earlier.beyond_107(round, rule == GridRule::Qualifying)
     } else {
         Vec::new()
     };
+    // A heat runs its group only, a final its qualified (DISC§14.4); the
+    // player always starts, as under the 107 % rule — the game needs a car.
+    if let Some(cars) = earlier.cars_of(&rule, at) {
+        order.retain(|id| cars.contains(id));
+        let player = champ.player().map(|p| p.id.as_str());
+        for e in &champ.entries {
+            if !cars.contains(&e.id) && Some(e.id.as_str()) != player && !not_qualified.contains(&e.id) {
+                not_qualified.push(e.id.clone());
+            }
+        }
+    }
     // Only entries of the championship, each once; the missing behind, in
     // entry order — a car added since that result still starts.
     let mut seen: std::collections::HashSet<String> = not_qualified.iter().cloned().collect();
@@ -207,6 +254,19 @@ pub fn race_grid(
         fallback,
         not_qualified,
     }
+}
+
+/// The cars that start the race at `at` when its rule does not let everyone
+/// (DISC§14.4): a heat's group, a final's qualified. `None`: every entry.
+pub fn starters(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    at: Key,
+) -> Option<Vec<String>> {
+    let rule = effective_rule(&champ.settings, &champ.rounds[at.0], at.1);
+    Earlier::new(champ, results, penalties, ruleset, at).cars_of(&rule, at)
 }
 
 /// The order a rule gives, and whether it had to fall back on the standings.
@@ -273,6 +333,29 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         }
         GridRule::Fixed { entry_ids } => (entry_ids.clone(), None),
         GridRule::SessionResult { session } => or_standings(earlier.at((round, *session))),
+        GridRule::ReverseTopOfSession { session, n } => or_standings(earlier.at((round, *session)).map(|mut o| {
+            let n = (*n as usize).min(o.len());
+            o[..n].reverse();
+            o
+        })),
+        GridRule::SecondBestQualifyingLap => {
+            or_standings(earlier.latest_key(|k, r| k.is_qualifying() && r == round).map(|key| {
+                let second = |id: &String| {
+                    earlier
+                        .before
+                        .iter()
+                        .find(|(k, l)| *k == key && &l.entry_id == id)
+                        .and_then(|(_, l)| l.second_best_lap_ms)
+                };
+                let mut o = earlier.at(key).unwrap_or_default();
+                // Stable: the untimed keep the qualifying's order, behind.
+                o.sort_by_key(|id| second(id).map_or((1, 0), |ms| (0, ms)));
+                o
+            }))
+        }
+        // The heat's cars come in the order the groups were split on.
+        GridRule::Heat { .. } => (earlier.split_order(at), None),
+        GridRule::HeatsFinal { .. } => or_standings(earlier.heats_merged(at)),
     }
 }
 
@@ -287,6 +370,28 @@ fn group_by_class(order: &mut [String], champ: &Championship, ruleset: &Ruleset)
             .unwrap_or(usize::MAX)
     };
     order.sort_by_key(rank);
+}
+
+/// A qualifying's order taken group by group in turn (DISC§14.3): each car's
+/// group is its place in `base`, alternately; the group of the fastest first.
+fn interleave(order: Vec<String>, base: &[String], n: usize) -> Vec<String> {
+    let group = |id: &String| base.iter().position(|b| b == id).map_or(0, |i| i % n);
+    let start = order.first().map_or(0, group);
+    let total = order.len();
+    let mut groups: Vec<std::collections::VecDeque<String>> = vec![Default::default(); n];
+    for id in order {
+        let g = group(&id);
+        groups[g].push_back(id);
+    }
+    let mut out = Vec::with_capacity(total);
+    let mut g = start;
+    while out.len() < total {
+        if let Some(id) = groups[g].pop_front() {
+            out.push(id);
+        }
+        g = (g + 1) % n;
+    }
+    out
 }
 
 /// The results run before a race, and what a grid reads from them.
@@ -333,31 +438,107 @@ impl<'a> Earlier<'a> {
     }
 
     /// One earlier session, classified with its penalties; `None` when it
-    /// has not run, or runs later.
+    /// has not run, or runs later. A qualifying in groups takes them in turn
+    /// (DISC§14.3).
     fn at(&self, key: Key) -> Option<Vec<String>> {
         let lines: Vec<&ResultLine> = self.before.iter().filter(|(k, _)| *k == key).map(|(_, l)| *l).collect();
-        (!lines.is_empty()).then(|| {
-            classify(&lines, &self.penalties_of(key))
-                .into_iter()
-                .map(|c| c.entry_id)
-                .collect()
+        if lines.is_empty() {
+            return None;
+        }
+        let order: Vec<String> = classify(&lines, &self.penalties_of(key))
+            .into_iter()
+            .map(|c| c.entry_id)
+            .collect();
+        let groups = self.champ.rounds[key.0].sessions.get(key.1).and_then(|s| s.groups);
+        Some(match groups.filter(|g| *g > 1) {
+            Some(n) => interleave(
+                order,
+                &self.with_every_entry(self.standings_until((key.0, 0))),
+                n as usize,
+            ),
+            None => order,
         })
     }
 
-    /// The latest earlier session matching `want` (its kind, its round),
-    /// classified with its penalties.
-    fn latest(&self, want: impl Fn(SessionKind, usize) -> bool) -> Option<Vec<String>> {
-        let key = self
-            .before
+    /// The latest earlier session matching `want` (its kind, its round).
+    fn latest_key(&self, want: impl Fn(SessionKind, usize) -> bool) -> Option<Key> {
+        self.before
             .iter()
             .filter(|(k, l)| want(l.kind, k.0))
             .map(|(k, _)| *k)
-            .max()?;
-        let lines: Vec<&ResultLine> = self.before.iter().filter(|(k, _)| *k == key).map(|(_, l)| *l).collect();
+            .max()
+    }
+
+    /// The latest earlier session matching `want`, classified with its
+    /// penalties.
+    fn latest(&self, want: impl Fn(SessionKind, usize) -> bool) -> Option<Vec<String>> {
+        self.at(self.latest_key(want)?)
+    }
+
+    /// What the heats of a round are split on, alternately (DISC§14.4): its
+    /// latest qualifying before them, else the standings before the round.
+    fn split_order(&self, key: Key) -> Vec<String> {
+        let quali = self
+            .before
+            .iter()
+            .filter(|(k, l)| k.0 == key.0 && *k < key && l.kind.is_qualifying())
+            .map(|(k, _)| *k)
+            .max();
+        let order = match quali {
+            Some(q) => self.at(q).unwrap_or_default(),
+            None => self.standings_until((key.0, 0)),
+        };
+        self.with_every_entry(order)
+    }
+
+    /// `order`, then every entry it lacks, in entry order. A grouped
+    /// qualifying splits on the standings before the round this way
+    /// (DISC§14.3): the same groups for every session of the weekend.
+    fn with_every_entry(&self, mut order: Vec<String>) -> Vec<String> {
+        for e in &self.champ.entries {
+            if !order.contains(&e.id) {
+                order.push(e.id.clone());
+            }
+        }
+        order
+    }
+
+    /// The cars a rule lets start, when it does not let everyone (DISC§14.4):
+    /// a heat its group, a final the first of the heats.
+    fn cars_of(&self, rule: &GridRule, at: Key) -> Option<Vec<String>> {
+        match rule {
+            GridRule::Heat { heat, of } => {
+                let of = (*of).max(1) as usize;
+                let heat = (*heat as usize).clamp(1, of) - 1;
+                let order = self.split_order(at);
+                Some(
+                    order
+                        .into_iter()
+                        .enumerate()
+                        .filter(|(i, _)| i % of == heat)
+                        .map(|(_, id)| id)
+                        .collect(),
+                )
+            }
+            GridRule::HeatsFinal { qualified } => self
+                .heats_merged(at)
+                .map(|o| o.into_iter().take(*qualified as usize).collect()),
+            _ => None,
+        }
+    }
+
+    /// The heats of the round run before `at`, by place: every heat's first,
+    /// then every heat's second, heat by heat.
+    fn heats_merged(&self, at: Key) -> Option<Vec<String>> {
+        let round = &self.champ.rounds[at.0];
+        let heats: Vec<Vec<String>> = (0..at.1.min(round.sessions.len()))
+            .filter(|&r| matches!(round.sessions[r].grid, Some(GridRule::Heat { .. })))
+            .filter_map(|r| self.at((at.0, r)))
+            .collect();
+        let longest = heats.iter().map(Vec::len).max()?;
         Some(
-            classify(&lines, &self.penalties_of(key))
-                .into_iter()
-                .map(|c| c.entry_id)
+            (0..longest)
+                .flat_map(|place| heats.iter().filter_map(move |h| h.get(place).cloned()))
                 .collect(),
         )
     }
@@ -399,7 +580,17 @@ impl<'a> Earlier<'a> {
     }
 
     fn standings(&self) -> Vec<String> {
-        let lines: Vec<ResultLine> = self.before.iter().map(|(_, l)| (*l).clone()).collect();
+        self.standings_until((usize::MAX, 0))
+    }
+
+    /// The standings from the sessions run before `key`.
+    fn standings_until(&self, key: Key) -> Vec<String> {
+        let lines: Vec<ResultLine> = self
+            .before
+            .iter()
+            .filter(|(k, _)| *k < key)
+            .map(|(_, l)| (*l).clone())
+            .collect();
         standings(self.champ, &lines, self.penalties, self.ruleset, false)
             .drivers
             .into_iter()
@@ -613,6 +804,7 @@ mod tests {
                 dnf: false,
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
             })
             .collect()
     }
@@ -765,5 +957,143 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    fn ordered(grid: RaceGrid) -> (Vec<String>, Vec<String>) {
+        match grid {
+            RaceGrid::Ordered {
+                order, not_qualified, ..
+            } => (order, not_qualified),
+            other => panic!("Pit Box builds this grid: {other:?}"),
+        }
+    }
+
+    /// DISC§14.2: the sprint reverses the first N of the qualifying, not of
+    /// a race, and the feature race starts on the qualifying itself.
+    #[test]
+    fn the_sprint_reverses_the_top_of_the_qualifying() {
+        let mut r = round("r1");
+        r.sessions = Template::SprintFeatureTop10.sessions();
+        r.sessions[2].grid = Some(GridRule::ReverseTopOfSession { session: 1, n: 3 });
+        let c = champ(["a", "b", "c", "d"].iter().map(|id| entry(id, None)).collect(), vec![r]);
+        let q = quali(
+            1,
+            &[
+                ("a", Some(80_000)),
+                ("b", Some(80_100)),
+                ("c", Some(80_200)),
+                ("d", Some(80_300)),
+            ],
+        );
+        assert_eq!(ordered(race_grid(&c, &q, &[], &f1(), (0, 2))).0, ["c", "b", "a", "d"]);
+        assert_eq!(ordered(race_grid(&c, &q, &[], &f1(), (0, 3))).0, ["a", "b", "c", "d"]);
+    }
+
+    /// DISC§14.3: a qualifying in two groups — split alternately on the
+    /// standings before the round — makes a grid that takes each group in
+    /// turn, the group of the fastest first; the game cannot build it.
+    #[test]
+    fn a_qualifying_in_two_groups_takes_each_group_in_turn() {
+        let mut r = round("r1");
+        r.sessions = Template::RegionalTwoRaces.sessions();
+        // a, c in group 1, b, d in group 2 (entry order: no standings yet).
+        let c = champ(["a", "b", "c", "d"].iter().map(|id| entry(id, None)).collect(), vec![r]);
+        assert!(
+            !game_builds(&c.settings, &c.rounds[0], 3),
+            "Pit Box takes the groups in turn"
+        );
+        let q = quali(
+            1,
+            &[
+                ("b", Some(79_000)),
+                ("d", Some(79_100)),
+                ("a", Some(80_000)),
+                ("c", Some(80_100)),
+            ],
+        );
+        assert_eq!(
+            ordered(race_grid(&c, &q, &[], &f1(), (0, 3))).0,
+            ["b", "a", "d", "c"],
+            "group 2 had the fastest: it fills the odd places"
+        );
+        let mut both = q.clone();
+        both.extend(quali(
+            2,
+            &[
+                ("a", Some(78_000)),
+                ("b", Some(78_100)),
+                ("c", Some(78_200)),
+                ("d", Some(78_300)),
+            ],
+        ));
+        assert_eq!(
+            ordered(race_grid(&c, &both, &[], &f1(), (0, 4))).0,
+            ["a", "b", "c", "d"],
+            "the second qualifying keeps the same groups, not the first one's order"
+        );
+    }
+
+    /// DISC§14.3: a grid on each car's second best qualifying lap; a car
+    /// without one starts behind.
+    #[test]
+    fn a_grid_on_the_second_best_qualifying_lap() {
+        let mut r = round("r1");
+        r.sessions = Template::FormulaFourThreeRaces.sessions();
+        let c = champ(["a", "b", "c"].iter().map(|id| entry(id, None)).collect(), vec![r]);
+        let mut q = quali(1, &[("a", Some(80_000)), ("b", Some(80_100)), ("c", Some(80_200))]);
+        q[0].second_best_lap_ms = Some(80_900);
+        q[1].second_best_lap_ms = Some(80_300);
+        assert_eq!(ordered(race_grid(&c, &q, &[], &f1(), (0, 4))).0, ["b", "a", "c"]);
+    }
+
+    /// DISC§14.4: each heat starts its group only, the others not sent; the
+    /// final takes every heat's first, then every heat's second, up to its
+    /// qualified — the player always starts, as the game needs a car.
+    #[test]
+    fn the_heats_run_their_group_and_the_final_their_best() {
+        let mut r = round("r1");
+        r.sessions = Template::HeatsAndFinal.sessions();
+        r.sessions[4].grid = Some(GridRule::HeatsFinal { qualified: 3 });
+        let ids = ["a", "b", "c", "d", "me", "f"];
+        let c = champ(ids.iter().map(|id| entry(id, None)).collect(), vec![r]);
+        let mut results = quali(
+            1,
+            &[
+                ("a", Some(1)),
+                ("b", Some(2)),
+                ("c", Some(3)),
+                ("d", Some(4)),
+                ("me", Some(5)),
+                ("f", Some(6)),
+            ],
+        );
+        let (heat1, out) = ordered(race_grid(&c, &results, &[], &f1(), (0, 2)));
+        assert_eq!(heat1, ["a", "c", "me"], "odd places of the qualifying");
+        assert_eq!(out, ["b", "d", "f"]);
+        let (heat2, out) = ordered(race_grid(&c, &results, &[], &f1(), (0, 3)));
+        assert_eq!(heat2, ["b", "d", "f", "me"], "the player behind, in a heat not theirs");
+        assert_eq!(out, ["a", "c"]);
+        assert_eq!(
+            starters(&c, &results, &[], &f1(), (0, 3)),
+            Some(vec!["b".to_string(), "d".to_string(), "f".to_string()])
+        );
+        let heat = |session, ids: &[&str]| -> Vec<ResultLine> {
+            race("r1", ids)
+                .into_iter()
+                .map(|mut l| {
+                    l.session = session;
+                    l
+                })
+                .collect()
+        };
+        results.extend(heat(2, &["c", "a", "me"]));
+        results.extend(heat(3, &["f", "b", "d"]));
+        let (fin, out) = ordered(race_grid(&c, &results, &[], &f1(), (0, 4)));
+        assert_eq!(
+            fin,
+            ["c", "f", "a", "me"],
+            "two winners, the best second; the player at the back"
+        );
+        assert_eq!(out, ["b", "d"]);
     }
 }

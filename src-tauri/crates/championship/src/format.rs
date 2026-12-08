@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::grid::GridRule;
 use crate::model::Session;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -87,6 +88,27 @@ pub enum Template {
     /// sprint, the sprint, then the feature race on the first qualifying
     /// (DISC§13: Touring 1998–1999).
     TouringSprintFeature,
+    /// The sprint on the qualifying's first ten reversed, then the feature
+    /// race on the qualifying (DISC§14: Formula 2).
+    SprintFeatureTop10,
+    /// The same with the first twelve reversed (DISC§14: Formula 3).
+    SprintFeatureTop12,
+    /// The feature race on the qualifying, then the sprint on its first
+    /// eight reversed (DISC§14: the second tier 2005–2020, the third 2016–2018).
+    FeatureSprintTop8,
+    /// Three races: the qualifying's first twelve reversed, the first race's
+    /// first twelve reversed, then the qualifying (DISC§14: Formula 3 2021).
+    ThreeRacesReversed,
+    /// Two qualifying sessions in two groups, one per race (DISC§14.3).
+    RegionalTwoRaces,
+    /// The same with a race between, on the first qualifying's first twelve
+    /// reversed (DISC§14.3).
+    RegionalThreeRaces,
+    /// Three races: on the best qualifying laps, on the first race's first ten
+    /// reversed, on the second best qualifying laps (DISC§14.3).
+    FormulaFourThreeRaces,
+    /// A qualifying, two heats, then the final of their best (DISC§14.4).
+    HeatsAndFinal,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -104,8 +126,32 @@ fn on(kind: SessionKind, day: i32, start_hours: Option<f32>) -> Session {
     }
 }
 
+fn with_grid(s: Session, grid: GridRule) -> Session {
+    Session { grid: Some(grid), ..s }
+}
+
+/// A qualifying classified in two groups (DISC§14.3).
+fn in_groups(s: Session) -> Session {
+    Session { groups: Some(2), ..s }
+}
+
+/// The sprint on the qualifying's first `n` reversed, then the feature race
+/// on the qualifying: a qualifying on Friday, the sprint on Saturday.
+fn sprint_feature(n: u32) -> Vec<Session> {
+    use SessionKind::*;
+    vec![
+        on(Practice, -2, Some(11.0)),
+        on(Qualifying, -2, Some(15.0)),
+        with_grid(
+            on(SprintRace, -1, Some(13.0)),
+            GridRule::ReverseTopOfSession { session: 1, n },
+        ),
+        with_grid(on(Race, 0, Some(10.0)), GridRule::SessionResult { session: 1 }),
+    ]
+}
+
 impl Template {
-    pub const ALL: [Template; 15] = [
+    pub const ALL: [Template; 23] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -121,6 +167,14 @@ impl Template {
         Template::OneMakeReverseGrid,
         Template::TouringTwoRaces,
         Template::TouringSprintFeature,
+        Template::SprintFeatureTop10,
+        Template::SprintFeatureTop12,
+        Template::FeatureSprintTop8,
+        Template::ThreeRacesReversed,
+        Template::RegionalTwoRaces,
+        Template::RegionalThreeRaces,
+        Template::FormulaFourThreeRaces,
+        Template::HeatsAndFinal,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -233,6 +287,64 @@ impl Template {
                     ..on(Race, 0, Some(15.0))
                 },
             ],
+            Template::SprintFeatureTop10 => sprint_feature(10),
+            Template::SprintFeatureTop12 => sprint_feature(12),
+            Template::FeatureSprintTop8 => vec![
+                on(Practice, -2, Some(11.0)),
+                on(Qualifying, -2, Some(15.0)),
+                on(Race, -1, Some(14.0)),
+                with_grid(
+                    on(SprintRace, 0, Some(10.0)),
+                    GridRule::ReverseTopOfPreviousRace { n: 8 },
+                ),
+            ],
+            Template::ThreeRacesReversed => vec![
+                on(Practice, -2, Some(11.0)),
+                on(Qualifying, -2, Some(15.0)),
+                with_grid(
+                    on(SprintRace, -1, Some(10.0)),
+                    GridRule::ReverseTopOfSession { session: 1, n: 12 },
+                ),
+                with_grid(
+                    on(SprintRace, -1, Some(16.0)),
+                    GridRule::ReverseTopOfPreviousRace { n: 12 },
+                ),
+                with_grid(on(Race, 0, Some(14.0)), GridRule::SessionResult { session: 1 }),
+            ],
+            // Each qualifying in its own launch, the game chaining none
+            // (CHAMP§6.2); the cars run together, classified in two groups.
+            Template::RegionalTwoRaces => vec![
+                on(Practice, -2, Some(14.0)),
+                in_groups(on(Qualifying, -1, Some(9.0))),
+                in_groups(on(Qualifying, -1, Some(9.75))),
+                with_grid(on(Race, -1, Some(15.0)), GridRule::SessionResult { session: 1 }),
+                with_grid(on(Race, 0, Some(11.0)), GridRule::SessionResult { session: 2 }),
+            ],
+            Template::RegionalThreeRaces => vec![
+                on(Practice, -2, Some(14.0)),
+                in_groups(on(Qualifying, -1, Some(9.0))),
+                in_groups(on(Qualifying, -1, Some(9.75))),
+                with_grid(on(Race, -1, Some(15.0)), GridRule::SessionResult { session: 1 }),
+                with_grid(
+                    on(Race, 0, Some(9.5)),
+                    GridRule::ReverseTopOfSession { session: 1, n: 12 },
+                ),
+                with_grid(on(Race, 0, Some(14.0)), GridRule::SessionResult { session: 2 }),
+            ],
+            Template::FormulaFourThreeRaces => vec![
+                on(Practice, -2, Some(11.0)),
+                on(Qualifying, -1, Some(9.5)),
+                with_grid(on(Race, -1, Some(14.0)), GridRule::SessionResult { session: 1 }),
+                with_grid(on(Race, 0, Some(9.5)), GridRule::ReverseTopOfPreviousRace { n: 10 }),
+                with_grid(on(Race, 0, Some(15.0)), GridRule::SecondBestQualifyingLap),
+            ],
+            Template::HeatsAndFinal => vec![
+                on(Practice, -1, Some(10.0)),
+                on(Qualifying, -1, Some(14.0)),
+                with_grid(on(SprintRace, 0, Some(9.0)), GridRule::Heat { heat: 1, of: 2 }),
+                with_grid(on(SprintRace, 0, Some(10.5)), GridRule::Heat { heat: 2, of: 2 }),
+                with_grid(on(Race, 0, Some(14.0)), GridRule::HeatsFinal { qualified: 20 }),
+            ],
             // The sprint starts from the one-lap qualifying run just before
             // it; the feature race from the first qualifying, two sessions back.
             Template::TouringSprintFeature => vec![
@@ -288,6 +400,14 @@ impl Template {
             | Template::OneMakeReverseGrid
             | Template::TouringTwoRaces
             | Template::TouringSprintFeature
+            | Template::SprintFeatureTop10
+            | Template::SprintFeatureTop12
+            | Template::FeatureSprintTop8
+            | Template::ThreeRacesReversed
+            | Template::RegionalTwoRaces
+            | Template::RegionalThreeRaces
+            | Template::FormulaFourThreeRaces
+            | Template::HeatsAndFinal
             | Template::EnduranceByDriver => Vec::new(),
         }
     }

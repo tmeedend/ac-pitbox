@@ -83,6 +83,9 @@ pub struct Standing {
     /// When it completed each lap of a race, from the start (DISC§4.5).
     #[serde(default)]
     pub lap_ends_ms: Vec<u64>,
+    /// The second best valid lap, in a qualifying (DISC§14.3).
+    #[serde(default)]
+    pub second_best_lap_ms: Option<u32>,
 }
 
 /// One lap the player drove, in the order driven.
@@ -261,6 +264,7 @@ fn classify(players: &[RawPlayer], s: &RawSession) -> SessionOutcome {
             dnf: false,
             laps_led: 0,
             lap_ends_ms: Vec::new(),
+            second_best_lap_ms: second_best(&s.laps, car),
         })
         .collect();
     if kind == SessionKind::Race {
@@ -396,6 +400,18 @@ fn is_permutation(order: &[usize], n: usize) -> bool {
 
 /// Practice, qualifying, hotlap: the fastest first, cars without a valid lap
 /// after them in entry order.
+/// The car's second best valid lap (DISC§14.3): a cut lap never counts,
+/// as in `bestLaps`.
+fn second_best(laps: &[RawLap], car: usize) -> Option<u32> {
+    let mut times: Vec<u32> = laps
+        .iter()
+        .filter(|l| l.car == car && l.time > 0 && l.cuts == 0)
+        .map(|l| l.time as u32)
+        .collect();
+    times.sort_unstable();
+    times.get(1).copied()
+}
+
 fn order_by_best_lap(lines: &[Standing]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..lines.len()).collect();
     order.sort_by_key(|&c| (lines[c].best_lap_ms.is_none(), lines[c].best_lap_ms, c));
@@ -521,6 +537,23 @@ mod tests {
         assert_eq!(player(race).best_lap_ms, None, "the player's lap had a cut");
         let ai = race.standings.iter().find(|l| l.car == 1).unwrap();
         assert_eq!(ai.best_lap_ms, Some(92_787), "bestLaps, as the game wrote it");
+    }
+
+    /// DISC§14.3: a qualifying keeps each car's second best valid lap; a cut
+    /// lap is no more a second best than a best.
+    #[test]
+    fn a_qualifying_keeps_the_second_best_valid_lap() {
+        let raw = br#"{"players": [{"name": "Me", "car": "a"}], "sessions": [{"type": 2, "lapstotal": [4],
+            "laps": [{"car": 0, "time": 91000, "cuts": 0}, {"car": 0, "time": 89000, "cuts": 2},
+                     {"car": 0, "time": 90000, "cuts": 0}, {"car": 0, "time": 90500, "cuts": 0}],
+            "bestLaps": [{"car": 0, "time": 90000}]}]}"#;
+        let q = &parse(raw).unwrap().sessions[0];
+        assert_eq!(q.standings[0].best_lap_ms, Some(90_000));
+        assert_eq!(
+            q.standings[0].second_best_lap_ms,
+            Some(90_500),
+            "the cut 89.0 does not count"
+        );
     }
 
     /// A weekend gives three sessions in the order they ran; practice and

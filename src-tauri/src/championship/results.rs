@@ -73,7 +73,20 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
         };
         used[slot] = true;
         let (kind, session) = detail.sessions[slot];
+        // DISC§14.4: a race the player drove only because the game needs
+        // their car is no result of theirs; the cars behind move up.
+        let is_player = |car: usize| who.get(car).and_then(Option::as_ref) == detail.entries.first();
+        let dropped = (detail.player_not_starting && kind.is_race())
+            .then(|| outcome.standings.iter().find(|s| is_player(s.car)).map(|s| s.position))
+            .flatten();
         for s in &outcome.standings {
+            if dropped.is_some() && is_player(s.car) {
+                continue;
+            }
+            let position = match dropped {
+                Some(p) if s.position > p => s.position - 1,
+                _ => s.position,
+            };
             let Some(Some(entry_id)) = who.get(s.car) else {
                 log::warn!("championship: car {} of the game's file matches no entry", s.car);
                 continue;
@@ -83,13 +96,14 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
                 session,
                 kind,
                 entry_id: entry_id.clone(),
-                position: s.position,
+                position,
                 laps: s.laps,
                 best_lap_ms: s.best_lap_ms,
                 total_ms: s.total_ms,
                 dnf: s.dnf,
                 laps_led: s.laps_led,
                 lap_ends_ms: s.lap_ends_ms.clone(),
+                second_best_lap_ms: s.second_best_lap_ms,
             });
         }
     }
@@ -285,6 +299,7 @@ mod tests {
             dnf: false,
             laps_led: 0,
             lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
         }
     }
 
@@ -325,6 +340,7 @@ mod tests {
             entries: vec!["me".into(), "x".into(), "y".into()],
             sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
             in_round: true,
+            player_not_starting: false,
         };
         // The game wrote Ana first among the AI, under her own name.
         let game = |name: &str, car: &str, skin: &str| GameEntry {
@@ -358,6 +374,60 @@ mod tests {
             .all(|l| l.kind == SessionKind::Qualifying));
     }
 
+    /// DISC§14.4: in a heat of another group, the player's car runs because
+    /// the game needs it, but their line is no result — the cars behind move
+    /// up — while their qualifying of the same launch counts.
+    #[test]
+    fn a_heat_not_the_players_keeps_no_line_of_theirs() {
+        let mut champ: Championship = serde_json::from_value(serde_json::json!({
+            "id": "c", "name": "c", "ruleset_id": "builtin-gp-2025",
+            "rounds": [], "entries": []
+        }))
+        .unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car_a", "1"),
+            entry("x", false, "X", "car_b", "blue"),
+            entry("y", false, "Y", "car_b", "red"),
+        ];
+        let detail = LaunchDetail {
+            championship_id: "c".into(),
+            round_id: "r1".into(),
+            entries: vec!["me".into(), "x".into(), "y".into()],
+            sessions: vec![(SessionKind::Qualifying, 1), (SessionKind::SprintRace, 3)],
+            in_round: true,
+            player_not_starting: true,
+        };
+        let game = |name: &str, car: &str, skin: &str| GameEntry {
+            driver_name: name.into(),
+            car_id: car.into(),
+            skin: skin.into(),
+        };
+        let result = SessionResult {
+            track: "spa".into(),
+            entries: vec![
+                game("Me", "car_a", "1"),
+                game("X", "car_b", "blue"),
+                game("Y", "car_b", "red"),
+            ],
+            sessions: vec![
+                outcome(GameKind::Qualifying, &[0, 1, 2]),
+                outcome(GameKind::Race, &[1, 0, 2]),
+            ],
+        };
+        let lines = lines_of(&champ, &detail, &result);
+        let race: Vec<(&str, u32)> = lines
+            .iter()
+            .filter(|l| l.session == 3)
+            .map(|l| (l.entry_id.as_str(), l.position))
+            .collect();
+        assert_eq!(race, [("x", 1), ("y", 2)], "the player left out, Y up to second");
+        assert_eq!(
+            lines.iter().filter(|l| l.session == 1).count(),
+            3,
+            "the qualifying counts"
+        );
+    }
+
     /// CHAMP§14.4ter: a race left without a lap, simulated on the player's
     /// choice, gets every car's line marked as simulated and the season goes
     /// on; a race run to the end is not simulated over.
@@ -386,6 +456,7 @@ mod tests {
             sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         };
         round.overrides.race_laps = Some(10);
         champ.rounds = vec![round];

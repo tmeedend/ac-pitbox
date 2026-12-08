@@ -209,13 +209,7 @@ mod tests {
     use crate::format::{SessionKind::*, Template};
 
     fn s(kind: SessionKind) -> Session {
-        Session {
-            kind,
-            duration: None,
-            grid: None,
-            day: None,
-            start_hours: None,
-        }
+        Session::new(kind, None)
     }
 
     fn ranks(sessions: &[Session]) -> Vec<Vec<usize>> {

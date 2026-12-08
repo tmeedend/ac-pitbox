@@ -10,7 +10,7 @@
 use pitbox_championship::calendar;
 use pitbox_championship::conditions::{Resolved, WeatherChoice};
 use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
-use pitbox_championship::grid::{race_grid, RaceGrid};
+use pitbox_championship::grid::{race_grid, starters, RaceGrid};
 use pitbox_championship::model::{Championship, Entry, Penalty, ResultLine, Round, Session};
 use pitbox_championship::ruleset::Ruleset;
 use pitbox_weather::plan::{WeatherPlan, WeatherPlanId, WeatherPlanRef, WeatherSeed};
@@ -35,6 +35,11 @@ pub struct LaunchDetail {
     /// counted them in their launch, converted by the overlay's migration.
     #[serde(default)]
     pub in_round: bool,
+    /// The race is a heat of another group, or a final the player did not
+    /// reach (DISC§14.4): the game needs their car, sent at the back, but
+    /// their line of that race is no result.
+    #[serde(default)]
+    pub player_not_starting: bool,
 }
 
 impl LaunchDetail {
@@ -103,6 +108,10 @@ pub fn build_setup(
     let grid = shape
         .race
         .map(|s| race_grid(champ, results, penalties, ruleset, (round, launch.sessions[s])));
+    let player_not_starting = shape
+        .race
+        .and_then(|s| starters(champ, results, penalties, ruleset, (round, launch.sessions[s])))
+        .is_some_and(|cars| !cars.contains(&player.id));
     let (opponents, start_position) = grid_order(champ, player, grid);
     let mut setup = match base {
         Value::Object(map) => map,
@@ -164,6 +173,7 @@ pub fn build_setup(
             entries,
             sessions,
             in_round: true,
+            player_not_starting,
         },
     ))
 }
@@ -431,6 +441,7 @@ mod tests {
                 sessions: template.sessions(),
                 event: None,
                 teammate_qualifying: None,
+                points_factor: None,
             }],
             entries: vec![entry("me", true), entry("a", false), entry("b", false)],
         }
@@ -587,6 +598,7 @@ mod tests {
                 dnf: false,
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
             })
             .collect();
         let (setup, detail) = build_setup(&c, &results, &[], &f1(), 0, 3, json!({}), &no_plans).unwrap();

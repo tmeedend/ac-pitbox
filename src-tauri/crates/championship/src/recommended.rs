@@ -10,7 +10,7 @@ use crate::model::SeasonSettings;
 use crate::ruleset::Recommended;
 
 /// The weekends a ruleset may advise (`Recommended::format`).
-pub const ADVISED_FORMATS: [&str; 11] = [
+pub const ADVISED_FORMATS: [&str; 19] = [
     "grand_prix",
     "grand_prix_two_qualifying",
     "grand_prix_or_sprint",
@@ -22,6 +22,14 @@ pub const ADVISED_FORMATS: [&str; 11] = [
     "endurance",
     "touring_two_races",
     "touring_sprint_feature",
+    "sprint_feature_top10",
+    "sprint_feature_top12",
+    "feature_sprint_top8",
+    "three_races_reversed",
+    "regional_two_races",
+    "regional_three_races",
+    "formula_four_three_races",
+    "heats_and_final",
 ];
 /// The grids a ruleset may advise (`Recommended::grid`).
 pub const ADVISED_GRIDS: [&str; 4] = ["qualifying", "best_of_two_qualifying", "average_qualifying", "by_class"];
@@ -62,6 +70,14 @@ impl Recommended {
             "endurance" => Template::Endurance,
             "touring_two_races" => Template::TouringTwoRaces,
             "touring_sprint_feature" => Template::TouringSprintFeature,
+            "sprint_feature_top10" => Template::SprintFeatureTop10,
+            "sprint_feature_top12" => Template::SprintFeatureTop12,
+            "feature_sprint_top8" => Template::FeatureSprintTop8,
+            "three_races_reversed" => Template::ThreeRacesReversed,
+            "regional_two_races" => Template::RegionalTwoRaces,
+            "regional_three_races" => Template::RegionalThreeRaces,
+            "formula_four_three_races" => Template::FormulaFourThreeRaces,
+            "heats_and_final" => Template::HeatsAndFinal,
             _ if self.rule_107 => Template::GrandPrixRaceApart,
             _ => Template::GrandPrix,
         }

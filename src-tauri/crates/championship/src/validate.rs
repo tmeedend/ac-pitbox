@@ -398,11 +398,12 @@ fn launch_issues(champ: &Championship, ri: usize, results: &[ResultLine], out: &
 
 fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
     match rule {
-        GridRule::Qualifying | GridRule::BestOfQualifying => !own_quali,
+        GridRule::Qualifying | GridRule::BestOfQualifying | GridRule::SecondBestQualifyingLap => !own_quali,
         GridRule::PreviousRaceOrder
         | GridRule::ReverseTopOfPreviousRace { .. }
         | GridRule::ReverseDrawnTopOfPreviousRace { .. }
-        | GridRule::SessionResult { .. } => true,
+        | GridRule::SessionResult { .. }
+        | GridRule::ReverseTopOfSession { .. } => true,
         _ => false,
     }
 }
@@ -410,7 +411,7 @@ fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
 /// Whether the result a rule reads can exist when the race comes: run already,
 /// or scheduled earlier in the season.
 fn earlier_result_exists(champ: &Championship, results: &[ResultLine], rule: &GridRule, at: (usize, usize)) -> bool {
-    if let GridRule::SessionResult { session } = rule {
+    if let GridRule::SessionResult { session } | GridRule::ReverseTopOfSession { session, .. } = rule {
         return *session < at.1;
     }
     let want_race = !rule.reads_qualifying();

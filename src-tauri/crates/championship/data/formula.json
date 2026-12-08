@@ -1,0 +1,162 @@
+{
+  "$comment": [
+    "Formula feeder series, one shipped ruleset per real format (docs/SPEC-disciplines.md, DISC§14): the four current tiers, then one per period of regulations of the historic ones - within a period only the calendar changes. Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
+    "Shipped names are i18n keys (disciplines.formula.variant.<id>, disciplines.formula.sheet.<id>): the tiers are named by their formula, never by a series, an organiser or a make. The real names live only in the sources below.",
+    "The facts come from the draft validated on 2026-12-08, itself read from formula1.com, feederseries.net, fia.com and the English Wikipedia; the pages below are where they are stated.",
+    "Not sourced, the most probable value kept and said on the sheet: the Formula 4 scale (the usual 25-18-15-12-10-8-6-4-2-1, no bonus) and its race 2 grid (the first ten of race 1 reversed); the 2017-2020 tier 2, taken as the 2012-2016 one; the 2021 tier 3 pole (4 points, as the tier 2 of its time); the regional tier's bonuses in 2026 (none, as in 2025).",
+    "Tier 2 2005-2011: the feature race stop changes at least two tyres, with no window (GP2 Series page). 2006-2011: the fastest lap also needed a top-ten finish from 2008; the period keeps the 90 % of the laps only, as the draft did, and the sheet says it.",
+    "Two qualifying groups: the cars run together in one session, classified in two groups, and the grid takes each group in turn (DISC§14.3). The groups are split alternately on the standings before the round.",
+    "Rookies: a driver category, as the independents of Super Touring; the AI bands are Pit Box's choice.",
+    "Tyre blankets: none in any of these tiers."
+  ],
+  "sources": {
+    "f2": ["https://en.wikipedia.org/wiki/2025_FIA_Formula_2_Championship"],
+    "f3": ["https://en.wikipedia.org/wiki/2025_FIA_Formula_3_Championship"],
+    "regional": [
+      "https://en.wikipedia.org/wiki/2025_Formula_Regional_European_Championship",
+      "https://www.fia.com/"
+    ],
+    "f4": ["https://en.wikipedia.org/wiki/2025_Italian_F4_Championship"],
+    "f2_2005": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2005_GP2_Series"],
+    "f2_2006": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2011_GP2_Series"],
+    "f2_2012": ["https://en.wikipedia.org/wiki/GP2_Series", "https://en.wikipedia.org/wiki/2012_GP2_Series"],
+    "f2_2017": ["https://en.wikipedia.org/wiki/2017_FIA_Formula_2_Championship"],
+    "f3_2016": [
+      "https://en.wikipedia.org/wiki/GP3_Series",
+      "https://en.wikipedia.org/wiki/2016_GP3_Series",
+      "https://en.wikipedia.org/wiki/2018_GP3_Series"
+    ],
+    "f3_2021": ["https://en.wikipedia.org/wiki/2021_FIA_Formula_3_Championship"]
+  },
+  "set_aside": [
+    "Formula 3000 (1985-2004), the national and European Formula 3 before 2016, the all-women series, the championships outside Europe: no car for them yet.",
+    "The safety car and the virtual safety car: not judged, as in Grand Prix."
+  ],
+  "categories": [
+    { "id": "rookie", "ai_level": [80, 90] },
+    { "id": "regular", "ai_level": [90, 100] }
+  ],
+  "cars": {
+    "tier2_v8": { "name": "Formula RSS 2 V8 2017", "ids": ["rss_formula_rss_2_v8_2017"], "url": "https://www.racesimstudio.com/" },
+    "tier2_v6": { "name": "Formula RSS 2 V6 2020", "ids": ["rss_formula_rss_2_v6_2020"], "url": "https://www.racesimstudio.com/" },
+    "tier2_v6_2024": { "name": "Formula RSS 2 V6 2024", "ids": ["rss_formula_rss_2_v6_2024"], "url": "https://www.racesimstudio.com/" },
+    "tier3_v6": { "name": "Formula RSS 3 V6", "ids": ["rss_formula_rss_3_v6"], "url": "https://www.racesimstudio.com/" },
+    "tier3_v6_2026": { "name": "Formula RSS 3 2026 V6", "ids": ["rss_formula_rss_3_v6_2026"], "url": "https://www.racesimstudio.com/" },
+    "tier4": { "name": "Formula RSS 4 2024", "ids": ["rss_formula_rss_4_2024"], "url": "https://www.racesimstudio.com/" },
+    "abarth": { "name": "Tatuus FA01", "ids": ["tatuusfa1"], "url": "" }
+  },
+  "formats": [
+    {
+      "id": "f2",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [10, 8, 6, 5, 4, 3, 2, 1],
+      "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "sprint_feature_top10", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier2_v6_2024", "tier2_v6"]
+    },
+    {
+      "id": "f3",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "sprint_feature_top12", "grid": "qualifying", "race_minutes": 45, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier3_v6_2026", "tier3_v6"]
+    },
+    {
+      "id": "regional",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "rookies": true,
+      "recommended": { "format": "regional_two_races", "grid": "qualifying", "race_minutes": 30, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car"],
+      "cars": []
+    },
+    {
+      "id": "f4",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "rookies": true,
+      "recommended": { "format": "formula_four_three_races", "grid": "qualifying", "race_minutes": 30, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car"],
+      "cars": ["tier4", "abarth"]
+    },
+    {
+      "id": "f2_2005",
+      "points": [10, 8, 6, 5, 4, 3, 2, 1],
+      "sprint_points": [6, 5, 4, 3, 2, 1],
+      "race_bonuses": [{ "pole": 2, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
+      "fastest_lap_min_laps_percent": 90,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 180, "sprint_km": 120, "tyre_blankets": false },
+      "judged": {
+        "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true,
+        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 }
+      },
+      "unjudged": ["safety_car"],
+      "cars": ["tier2_v8"]
+    },
+    {
+      "id": "f2_2006",
+      "points": [10, 8, 6, 5, 4, 3, 2, 1],
+      "sprint_points": [6, 5, 4, 3, 2, 1],
+      "race_bonuses": [{ "pole": 2, "fastest_lap": 1 }, { "pole": 0, "fastest_lap": 1 }],
+      "fastest_lap_min_laps_percent": 90,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 180, "sprint_km": 120, "tyre_blankets": false },
+      "judged": {
+        "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true,
+        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 }
+      },
+      "unjudged": ["safety_car"],
+      "cars": ["tier2_v8"]
+    },
+    {
+      "id": "f2_2012",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
+      "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier2_v8"]
+    },
+    {
+      "id": "f2_2017",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
+      "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier2_v8", "tier2_v6"]
+    },
+    {
+      "id": "f3_2016",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
+      "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier3_v6"]
+    },
+    {
+      "id": "f3_2021",
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
+      "race_bonuses": [{ "pole": 0, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }, { "pole": 4, "fastest_lap": 2 }],
+      "fastest_lap_within": 10,
+      "recommended": { "format": "three_races_reversed", "grid": "qualifying", "tyre_blankets": false },
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
+      "unjudged": ["safety_car", "virtual_safety_car"],
+      "cars": ["tier3_v6"]
+    }
+  ]
+}

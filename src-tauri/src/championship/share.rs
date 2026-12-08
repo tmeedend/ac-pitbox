@@ -521,6 +521,7 @@ mod tests {
             sessions: Template::GrandPrix.sessions(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         }
     }
 
@@ -585,6 +586,7 @@ mod tests {
             dnf: false,
             laps_led: 4,
             lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
         };
         let result = StoredResult {
             id: "res-1".into(),

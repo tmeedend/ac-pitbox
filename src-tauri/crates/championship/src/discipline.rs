@@ -3,7 +3,8 @@
 //! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
 //! per championship format (DISC§11); endurance prototypes, one per current
 //! championship and one per Group C season (DISC§12); Touring, one per real
-//! season (DISC§13).
+//! season (DISC§13); Formula feeder series, one per tier and per historic
+//! period of regulations (DISC§14).
 
 use std::sync::OnceLock;
 
@@ -20,12 +21,14 @@ pub const GROUP_C: &str = "group_c";
 pub const TOURING: &str = "touring";
 /// The variant of a British Super Touring season (DISC§13).
 pub const SUPER_TOURING: &str = "super_touring";
+pub const FORMULA: &str = "formula";
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
 const GT_DATA: &str = include_str!("../data/gt.json");
 const PROTOTYPES_DATA: &str = include_str!("../data/prototypes.json");
 const TOURING_DATA: &str = include_str!("../data/touring.json");
+const FORMULA_DATA: &str = include_str!("../data/formula.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -483,8 +486,65 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
     }
 }
 
+/// One Formula feeder format (DISC§14): a current tier, or a period of a
+/// historic one.
+#[derive(Deserialize)]
+struct FormulaFormat {
+    id: String,
+    points: Vec<f64>,
+    #[serde(default)]
+    sprint_points: Vec<f64>,
+    #[serde(default)]
+    race_bonuses: Vec<crate::ruleset::RaceBonus>,
+    #[serde(default)]
+    fastest_lap_within: Option<u32>,
+    #[serde(default)]
+    fastest_lap_min_laps_percent: Option<u32>,
+    /// Rookies get a table of their own, by driver category.
+    #[serde(default)]
+    rookies: bool,
+    recommended: Recommended,
+    judged: Judged,
+    unjudged: Vec<String>,
+    /// Keys of the data's `cars`.
+    cars: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct FormulaData {
+    sources: std::collections::BTreeMap<String, Vec<String>>,
+    categories: Vec<crate::classes::DriverCategory>,
+    cars: std::collections::BTreeMap<String, crate::ruleset::SuggestedCar>,
+    formats: Vec<FormulaFormat>,
+}
+
+fn formula_ruleset(f: FormulaFormat, data: &FormulaData) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}formula-{}", f.id),
+        // Named on screen from its variant, as a cup format.
+        name: format!("Formula — {}", f.id.replace('_', " ")),
+        sources: data.sources.get(&f.id).cloned().unwrap_or_default(),
+        points: f.points,
+        sprint_points: f.sprint_points,
+        race_bonuses: f.race_bonuses,
+        fastest_lap_within: f.fastest_lap_within,
+        fastest_lap_min_laps_percent: f.fastest_lap_min_laps_percent,
+        categories: if f.rookies { data.categories.clone() } else { Vec::new() },
+        car_families: vec!["openwheel".into()],
+        suggested_cars: f.cars.iter().filter_map(|k| data.cars.get(k)).cloned().collect(),
+        builtin: true,
+        discipline: Some(FORMULA.into()),
+        variant: Some(f.id),
+        recommended: Some(f.recommended),
+        judged: f.judged,
+        unjudged: f.unjudged,
+        ..Ruleset::default()
+    }
+}
+
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
-/// formats, then the GT ones, then the endurance prototypes, then Touring.
+/// formats, then the GT ones, then the endurance prototypes, then Touring,
+/// then the Formula feeder series.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -501,6 +561,8 @@ pub fn rulesets() -> &'static [Ruleset] {
         let group_c = std::mem::take(&mut proto.group_c.seasons);
         let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
         let touring_seasons = std::mem::take(&mut touring.seasons);
+        let mut formula: FormulaData = serde_json::from_str(FORMULA_DATA).expect("the Formula data is valid");
+        let formula_formats = std::mem::take(&mut formula.formats);
         data.seasons
             .into_iter()
             .map(|s| ruleset(s, &sources))
@@ -509,6 +571,7 @@ pub fn rulesets() -> &'static [Ruleset] {
             .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
             .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
             .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
+            .chain(formula_formats.into_iter().map(|f| formula_ruleset(f, &formula)))
             .collect()
     })
 }
@@ -778,5 +841,44 @@ mod tests {
                 .all(|r| !r.name.contains("VRC") && !r.sources.is_empty()),
             "a neutral name, sourced"
         );
+    }
+
+    /// DISC§14: the four current Formula tiers and the six historic periods,
+    /// neutral names, sourced, with their bonuses race by race.
+    #[test]
+    fn the_formula_formats_are_shipped() {
+        let all: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(FORMULA))
+            .collect();
+        let ids: Vec<&str> = all.iter().filter_map(|r| r.variant.as_deref()).collect();
+        assert_eq!(
+            ids,
+            ["f2", "f3", "regional", "f4", "f2_2005", "f2_2006", "f2_2012", "f2_2017", "f3_2016", "f3_2021"],
+            "four tiers, then one per period"
+        );
+        assert!(
+            all.iter().all(|r| !r.sources.is_empty() && r.season.is_none()),
+            "sourced, no season"
+        );
+        assert!(
+            all.iter().all(|r| r
+                .recommended
+                .as_ref()
+                .is_some_and(|a| crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str()))),
+            "every advised weekend is one the app knows"
+        );
+        let f = |v: &str| builtin_by_id(&format!("builtin-formula-{v}")).unwrap();
+        assert_eq!(f("f2").race_bonuses[1].pole, 2, "the pole scores in the feature race");
+        assert_eq!(f("f2").sprint_points[0], 10.0);
+        assert!(f("f2").judged.two_dry_compounds);
+        assert_eq!(f("f2_2006").fastest_lap_min_laps_percent, Some(90));
+        assert!(f("f2_2005").judged.mandatory_stop);
+        assert_eq!(f("f3_2021").race_bonuses.len(), 3, "three races");
+        assert_eq!(f("regional").categories.len(), 2, "rookies apart");
+        assert!(f("f2").categories.is_empty());
+        let cars = |v: &str| f(v).suggested_cars.into_iter().flat_map(|c| c.ids).collect::<Vec<_>>();
+        assert_eq!(cars("f4"), ["rss_formula_rss_4_2024", "tatuusfa1"]);
+        assert!(cars("regional").is_empty(), "no car of that tier yet");
     }
 }

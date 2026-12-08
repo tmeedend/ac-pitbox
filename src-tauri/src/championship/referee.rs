@@ -592,6 +592,7 @@ mod tests {
             entries: vec!["gt".into(), "p".into()],
             sessions: vec![(SessionKind::Qualifying, 0), (SessionKind::Race, 1)],
             in_round: true,
+            player_not_starting: false,
         };
         let sanctions = sanctions_of(&ruleset, &champ, &detail, None);
         let q = sanctions.qualifying.expect("the qualifier is sent");
@@ -623,6 +624,7 @@ mod tests {
             entries: vec!["a".into(), "b".into()],
             sessions: vec![(SessionKind::Race, 0)],
             in_round: true,
+            player_not_starting: false,
         };
         let y = |year| pitbox_championship::ruleset::builtin_by_id(&format!("builtin-group-c-{year}")).unwrap();
         let fuel = sanctions_of(&y(1982), &champ, &detail, None)
@@ -653,6 +655,7 @@ mod tests {
             entries: vec![],
             sessions: vec![(kind, rank)],
             in_round: true,
+            player_not_starting: false,
         };
         let touring = pitbox_championship::ruleset::builtin_by_id("builtin-touring-1998").unwrap();
         assert!(

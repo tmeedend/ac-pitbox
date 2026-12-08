@@ -229,11 +229,14 @@ fn draft_schema() -> Value {
         "type": "object",
         "description": "How a race's grid is built.",
         "properties": {
-            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_drawn_top_of_previous_race", "previous_race_order", "random", "by_class"] },
-            "n": { "type": "integer", "description": "For reverse_top_of_previous_race." },
+            "type": { "enum": ["qualifying", "best_of_qualifying", "average_of_qualifying", "session_result", "standings", "reverse_standings", "reverse_top_of_previous_race", "reverse_top_of_session", "reverse_drawn_top_of_previous_race", "previous_race_order", "random", "by_class", "second_best_qualifying_lap", "heat", "heats_final"] },
+            "n": { "type": "integer", "description": "For reverse_top_of_previous_race and reverse_top_of_session: how many of the first are reversed." },
+            "heat": { "type": "integer", "description": "For heat: which heat, from 1. Its cars are those whose place in the last qualifying (else the standings) falls in it, one heat after the other." },
+            "of": { "type": "integer", "description": "For heat: how many heats the round runs." },
+            "qualified": { "type": "integer", "description": "For heats_final: how many go to the final, every heat's first, then every heat's second…" },
             "min": { "type": "integer", "description": "For reverse_drawn_top_of_previous_race: how many are reversed is drawn between min and max, from the round's seed." },
             "max": { "type": "integer" },
-            "session": { "type": "integer", "description": "For session_result: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint)." }
+            "session": { "type": "integer", "description": "For session_result and reverse_top_of_session: the rank, from 0, of an earlier session of the same round whose classification is the grid (one given qualifying, a sprint), or whose first n are reversed." }
         },
         "required": ["type"]
     });
@@ -245,7 +248,8 @@ fn draft_schema() -> Value {
             "duration": { "type": "integer", "description": "Minutes, or laps for a race." },
             "grid": grid,
             "day": { "type": "integer", "maximum": 0, "description": "Offset in days from the round's date: 0 race day, -1 the day before. Absent: the previous session's day. Never earlier than the previous session's." },
-            "start_hours": { "type": "number", "description": "Its own start, decimal hours: the game restarts there. Absent: chained after the previous session of the day, or the day's time_hours for the first." }
+            "start_hours": { "type": "number", "description": "Its own start, decimal hours: the game restarts there. Absent: chained after the previous session of the day, or the day's time_hours for the first." },
+            "groups": { "type": "integer", "description": "A qualifying classified in this many groups (all cars run together): the grid takes each group in turn, the fastest's first. Groups split alternately on the standings." }
         },
         "required": ["kind"]
     });
@@ -330,6 +334,8 @@ fn draft_schema() -> Value {
         "most_laps_led_points": { "type": "integer", "description": "To the driver who led the most laps of each race." },
         "participation_points": { "type": "integer" }, "pole_points": { "type": "integer" },
         "fastest_lap_points": { "type": "integer" }, "dropped_results": { "type": "integer" },
+        "race_bonuses": { "type": "array", "description": "The pole and fastest lap of each race of a round, in order, in place of pole_points and fastest_lap_points; a race past the list gives neither.", "items": { "type": "object", "properties": { "pole": { "type": "integer" }, "fastest_lap": { "type": "integer" } } } },
+        "fastest_lap_min_laps_percent": { "type": "integer", "description": "The fastest lap scores only if its driver covered this share of the winner's laps, percent." },
         "recommended": advice,
         "judged": judged,
         "car_classes": car_classes,
@@ -346,7 +352,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring", "formula"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",
@@ -372,7 +378,8 @@ fn draft_schema() -> Value {
                     "overrides": conditions,
                     "sessions": { "type": "array", "items": session, "description": "The round's own weekend; the season's when absent." },
                     "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions },
-                    "event": { "type": "string", "description": "The ruleset's event this round runs (its scale, points on the way and rules: a 24 h, a 3 h…), by id." }
+                    "event": { "type": "string", "description": "The ruleset's event this round runs (its scale, points on the way and rules: a 24 h, a 3 h…), by id." },
+                    "points_factor": { "type": "integer", "description": "How many times the round counts its points (a double-points round: 2), in place of the ruleset's last-round factor." }
                 },
                 "required": ["track_id"]
             }},

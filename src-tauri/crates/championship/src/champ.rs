@@ -362,6 +362,7 @@ fn rounds_of(
             sessions: format.to_vec(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         })
         .collect()
 }

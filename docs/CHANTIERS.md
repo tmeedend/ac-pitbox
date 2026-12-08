@@ -253,6 +253,40 @@ de reprendre. En cas d'écart, la spec fait foi.
         actuel et le TCR. Repérées pour d'autres disciplines : les prototypes
         VRC (`vrc_pt_*`, 2019–2024) pour les prototypes d'endurance, les
         Trans-Am TA2 (`vrc_arc_ta2_*`) pour une discipline à part.
+      Formules de promotion (2026-12-08) : quatre échelons actuels et six
+      périodes historiques dans `data/formula.json` (DISC§14), sur la
+      branche `claude/formules-promotion-integration-4a1d6d`. Faits : les N
+      premiers d'une séance inversés (qualification ou course), la pole et
+      le meilleur tour course par course, le meilleur tour à 90 % des tours,
+      le multiplicateur de points d'une manche, la qualification en groupes
+      (une séance, classée groupe par groupe — la seule, le DTM 1996 la
+      reprendra), la grille au deuxième meilleur tour, les manches
+      qualificatives et la finale (le joueur toujours envoyé, sa course non
+      comptée hors de sa manche), les débutants par les catégories, huit
+      week-ends. Choix et doutes, dans les commentaires de `formula.json` :
+      - **non sourcé** : le barème de la Formule 4 (25-18-15… sans bonus) et
+        la grille de sa course 2 (les 10 premiers de la course 1 inversés) ;
+        2017–2020 repris de 2012–2016 ; la pole de 2021 (4 points, en course
+        3) ; les bonus de l'échelon régional en 2026 (aucun) ;
+      - **2008–2011** : le meilleur tour demandait aussi le top 10 ; la
+        période ne garde que les 90 %, et la fiche le dit ;
+      - **les groupes** se répartissent sur le classement avant la manche,
+        un sur deux, les mêmes pour toutes les séances du week-end ;
+      - **les voitures** : la monoplace V8 de 2017 couvre 2005–2017 ; la V6
+        de 2020 couvre 2018–2023 ; la V6 de 2024 l'actuelle ; la V6 du
+        troisième échelon (2019–2024) couvre aussi 2016–2018, faute de mieux ;
+        la Tatuus FA01 livrée avec le jeu (Formula Abarth, 2010–2013) est
+        conseillée en Formule 4 à côté de la RSS 4 ; aucune voiture de
+        l'échelon régional ;
+      - **les deux gommes sèches** ne valent plus que dans une course
+        principale : jusqu'ici elles s'appliquaient aussi au sprint du Grand
+        Prix moderne.
+      **Restent** : l'essai en jeu (un week-end F2 complet, une
+      qualification en groupes, des manches avec le joueur hors de la
+      sienne) ; un joueur hors de sa manche pourrait la regarder plutôt que
+      la courir, si AC le permet ; plus tard, la Formule 3000 (1985–2004), les
+      Formule 3 d'avant 2016, le championnat féminin et les championnats hors
+      d'Europe (dont la Super Formula, `rss_formula_rss_supreme_25`).
       Pas faits du lot 6 : « Revoir » (le replay placé sur l'incident),
       « Sans suite » (il faudrait garder la décision), le lien vers la fiche
       du règlement, et les pénalités de qualification (limites de piste :

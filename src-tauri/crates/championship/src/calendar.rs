@@ -137,6 +137,7 @@ mod tests {
             sessions: Vec::new(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         }
     }
 

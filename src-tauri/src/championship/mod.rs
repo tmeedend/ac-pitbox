@@ -713,6 +713,7 @@ mod tests {
             sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         }];
         overlay::save_championship(&conn, &src, "t").unwrap();
         overlay::set_championship_image(&conn, &src.id, Some(b"jpeg")).unwrap();
@@ -728,6 +729,7 @@ mod tests {
             dnf: false,
             laps_led: 0,
             lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
         };
         overlay::insert_championship_results(
             &conn,

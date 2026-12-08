@@ -278,6 +278,10 @@ pub struct Round {
     /// The season's `teammate_qualifying`, for this round (DISC§11.3).
     #[serde(default)]
     pub teammate_qualifying: Option<crate::crew::TeammateQualifying>,
+    /// The round counts this many times its points (DISC§14.2): over the
+    /// ruleset's `last_round_factor`. `None`: as the ruleset says.
+    #[serde(default)]
+    pub points_factor: Option<u32>,
     /// The weekend's sessions, in order (CHAMP§6); the launches follow.
     pub sessions: Vec<Session>,
 }
@@ -306,6 +310,8 @@ struct RoundIn {
     #[serde(default)]
     days: BTreeMap<i32, ConditionOverrides>,
     #[serde(default)]
+    points_factor: Option<u32>,
+    #[serde(default)]
     sessions: Option<Vec<Session>>,
     #[serde(default)]
     launches: Option<Vec<LegacyLaunch>>,
@@ -333,6 +339,7 @@ impl From<RoundIn> for Round {
             sessions,
             event: None,
             teammate_qualifying: None,
+            points_factor: r.points_factor,
         }
     }
 }
@@ -357,6 +364,10 @@ pub struct Session {
     /// when it opens one anyway.
     #[serde(default)]
     pub start_hours: Option<f32>,
+    /// A qualifying classified in this many groups (DISC§14.3): the cars
+    /// run together, and a grid read from it takes each group in turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<u32>,
 }
 
 impl Session {
@@ -367,6 +378,7 @@ impl Session {
             grid: None,
             day: None,
             start_hours: None,
+            groups: None,
         }
     }
 }
@@ -462,6 +474,10 @@ pub struct ResultLine {
     /// its order at a share of the race comes from it (DISC§4.5).
     #[serde(default)]
     pub lap_ends_ms: Vec<u64>,
+    /// The second best valid lap, in a qualifying (DISC§14.3): a grid may
+    /// be set on it.
+    #[serde(default)]
+    pub second_best_lap_ms: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

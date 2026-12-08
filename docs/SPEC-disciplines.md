@@ -5,8 +5,9 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Cinq disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
-(§11), **Prototypes d'endurance** (§12) **et Tourisme** (§13). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
+**Six disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+(§11), **Prototypes d'endurance** (§12), **Tourisme** (§13) **et Formules de
+promotion** (§14). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
 cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -26,7 +27,8 @@ règlement par format de coupe, saison actuelle seulement (§10). GT : un
 règlement par championnat réel actuel, sprint et endurance (§11).
 Prototypes d'endurance : un règlement par championnat réel actuel, et une
 saison par règlement pour le Groupe C, comme Grand Prix (§12). Tourisme : une
-saison par règlement, comme Grand Prix (§13).
+saison par règlement, comme Grand Prix (§13). Formules de promotion : un règlement
+par échelon actuel, et un par période de règlement pour l'historique (§14).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -391,8 +393,8 @@ lisent avec leur fiche ; un brouillon choisit un règlement et dit s'il en
 applique les réglages conseillés ; la validation signale ce qui s'écarte du
 conseillé, les prérequis manquants, et **un règlement fait à la main là où un
 règlement livré correspond** à la discipline et à l'année — en Grand Prix
-et en Groupe C seulement, puisque les coupes, le GT et les prototypes actuels
-n'ont pas d'année. Un brouillon peut
+et en Groupe C seulement, puisque les coupes, le GT, les prototypes actuels et
+les formules de promotion n'ont pas d'année. Un brouillon peut
 donner leur classe, leur catégorie et leur équipage aux engagés, et son
 barème d'épreuve à chaque manche. Ce dernier n'est
 qu'une information : un joueur peut vouloir son propre règlement.
@@ -821,7 +823,129 @@ Quand l'app la conduit :
 AC ne sait pas accélérer le temps d'une séance : la séance dure le temps des
 tours, deux à trois minutes pour une grille entière.
 
-## 14. Hors v1
+## 14. La discipline Formules de promotion
+
+Les monoplaces des échelons sous le Grand Prix. **Un règlement par format** :
+les quatre échelons actuels, puis l'historique, **un règlement par période
+de règlement** — à l'intérieur d'une période, seul le calendrier change. Les
+noms sont neutres : l'échelon et la période, jamais le nom d'une série ni
+d'une marque.
+
+| Règlement | Barème (course principale / sprint) | En plus | Week-end conseillé |
+| --- | --- | --- | --- |
+| Formule 2 | 25-18-15-12-10-8-6-4-2-1 / 10-8-6-5-4-3-2-1 | pole 2, en principale ; meilleur tour 1 par course, dans les 10 ; deux gommes sèches en principale | le sprint sur les 10 premiers de la qualification inversés, puis la principale sur la qualification |
+| Formule 3 | 25-18-15-12-10-8-6-4-2-1 / 10-9-8-7-6-5-4-3-2-1 | pole 2, en principale ; meilleur tour 1 par course, dans les 10 | le même, sur les 12 premiers |
+| Formule régionale | 25-18-15-12-10-8-6-4-2-1 à chaque course | débutants à part | deux qualifications en deux groupes, deux ou trois courses (§14.3) |
+| Formule 4 | 25-18-15-12-10-8-6-4-2-1 à chaque course (non sourcé) | débutants à part | trois courses : sur la qualification, sur les 10 premiers de la course 1 inversés (non sourcé), sur le deuxième meilleur tour (§14.3) |
+| Formule 2 — 2005 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 2 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | la principale sur la qualification, le sprint sur ses 8 premiers inversés |
+| Formule 2 — 2006–2011 | 10-8-6-5-4-3-2-1 / 6-5-4-3-2-1 | pole 2 ; meilleur tour 1 par course, à 90 % des tours ; arrêt obligatoire en principale, deux pneus | le même |
+| Formule 2 — 2012–2016 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 ; deux gommes sèches en principale | le même |
+| Formule 2 — 2017–2020 | celui de 2012–2016 (à confirmer) | celui de 2012–2016 | le même |
+| Formule 3 — 2016–2018 | 25-18-15-12-10-8-6-4-2-1 / 15-12-10-8-6-4-2-1 | pole 4 ; meilleur tour 2 par course, dans les 10 | course 1 sur la qualification, course 2 sur ses 8 premiers inversés |
+| Formule 3 — 2021 | courses 1 et 2 : 15-12-10-8-6-5-4-3-2-1 ; course 3 : 25-18-15-12-10-8-6-4-2-1 | pole 4 en course 3 (non sourcé) ; meilleur tour 2 par course, dans les 10 | course 1 sur les 12 premiers de la qualification inversés, course 2 sur les 12 premiers de la course 1 inversés, course 3 sur la qualification |
+
+**Une valeur non sourcée garde la plus probable, et la fiche le dit** : le
+barème et la grille de la course 2 de la Formule 4, les règles de 2017–2020
+reprises de 2012–2016, la pole de la Formule 3 de 2021, les bonus de la
+Formule régionale en 2026 (aucun, comme en 2025). De 2008 à 2011, le meilleur
+tour demandait aussi une arrivée dans les 10 : la période ne garde que les
+90 % des tours, et la fiche le dit.
+
+**Les débutants** ont leur propre classement en Formule régionale et en
+Formule 4 : une catégorie par engagé (§4.4), sur le modèle des indépendants du
+Super Tourisme, avec sa plage de niveau d'IA. Aucune couverture chauffante dans
+ces échelons.
+
+**Les voitures conseillées** : la famille *openwheel* (`TAXO§`), et par leur
+nom les monoplaces de Race Sim Studio de chaque échelon et de chaque époque,
+avec un lien vers leur boutique ; en Formule 4, aussi la Tatuus livrée avec le
+jeu, plus ancienne. Aucune voiture de l'échelon régional n'existe encore : le
+règlement n'en conseille aucune.
+
+Plus tard, sans voiture pour eux aujourd'hui : la Formule 3000 (1985–2004),
+les Formule 3 nationales et européennes d'avant 2016, le championnat féminin,
+les championnats hors d'Europe.
+
+### 14.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Grille sur les N premiers de la qualification, inversés | F2, F3, régionale à trois courses, F3 2021 | réglage Pit Box (§14.2) |
+| Grille sur les N premiers de la course précédente, inversés | historiques, F4, F3 2021 | réglage Pit Box (`CHAMP§8.1`) |
+| Pole et meilleur tour, course par course | tous sauf régionale et F4 | réglage Pit Box (§14.2) |
+| Meilleur tour dans les 10 | F2, F3, 2012–2021 | réglage Pit Box (§4.2) |
+| Meilleur tour à 90 % des tours du vainqueur | 2005–2011 | réglage Pit Box (§14.2) |
+| Deux gommes sèches dans la course principale | F2, 2012–2020 | app Pit Box, comme en Grand Prix (§6) |
+| Arrêt obligatoire pour changer deux pneus | 2005–2011 | app Pit Box (§6.1) |
+| Qualification en deux groupes | régionale | réglage Pit Box (§14.3) |
+| Une qualification par course | régionale | réglage Pit Box : « résultat de la séance X » (`CHAMP§8.1`) |
+| Grille au deuxième meilleur tour de qualification | F4 | réglage Pit Box (§14.3) |
+| Manches qualificatives et finale, pour un plateau trop nombreux | F4 | réglage Pit Box (§14.4) |
+| Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
+| Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
+| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§15) |
+
+Les limites de piste, le faux départ et la vitesse dans la voie des stands
+sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
+sèches ne valent que dans une course principale, jamais dans un sprint.
+
+### 14.2 Ce que le modèle ajoute
+
+**Les N premiers d'une séance, inversés** : la grille prend les N premiers
+d'une séance antérieure de la manche, nommée par son rang — une qualification
+comme une course —, inversés, le reste derrière dans l'ordre de cette séance.
+Ajouter, déplacer ou retirer une séance laisse la règle sur la sienne ; sa
+séance retirée, la course reprend la règle de la saison.
+
+**Les bonus course par course** : la pole et le meilleur tour de chaque course
+d'une manche, dans l'ordre des courses, à la place de la pole et du meilleur
+tour du règlement ; une course au-delà de la liste n'en donne aucun. La pole
+d'une course va au premier de la dernière qualification courue avant elle. Le
+meilleur tour se compte en sprint comme en course principale.
+
+**Le meilleur tour sous condition** : dans les N premiers (§4.2), ou après
+une part des tours du vainqueur (90 % de 2005 à 2011). Un pilote qui ne la
+remplit pas ne le prend pas, et personne ne le prend à sa place.
+
+**Le multiplicateur d'une manche** : une manche peut compter ses points
+plusieurs fois (×2 pour des points doublés). Il remplace, pour elle, le
+facteur de dernière manche du règlement (§4.2) ; sans lui, la manche suit le
+règlement.
+
+### 14.3 Les qualifications
+
+**Une qualification en groupes** : AC ne fait rouler qu'une séance pour tous.
+Toutes les voitures roulent donc ensemble, et Pit Box classe la séance en
+groupes : les engagés y sont répartis un sur deux d'après le classement avant
+la manche (à défaut, l'ordre des engagés), les mêmes groupes pour toutes les
+séances du week-end ; la grille prend chaque groupe à tour de rôle, le premier
+du groupe le plus rapide en pole. Cette grille-là, c'est toujours Pit Box qui
+la construit. C'est la seule qualification en groupes : le DTM de 1996 la
+reprendra.
+
+**Une qualification par course** : chaque course part sur « le résultat de la
+séance X » (`CHAMP§8.1`), en Formule régionale la première qualification pour
+la course 1, la seconde pour la dernière.
+
+**Le deuxième meilleur tour** : la grille suit le deuxième meilleur tour valide
+de chaque voiture dans la dernière qualification ; une voiture qui n'en a pas
+part derrière. La règle des 107 % s'y applique comme à une qualification.
+
+### 14.4 Les manches qualificatives et la finale
+
+Pour un plateau trop nombreux pour une seule grille. **Chaque manche fait
+rouler son groupe** : les engagés répartis un sur deux d'après la dernière
+qualification de la manche (à défaut, le classement), les autres ne sont pas
+envoyés au jeu. **La finale prend les meilleurs** : le premier de chaque
+manche, puis le deuxième de chaque manche, et ainsi de suite jusqu'au nombre
+de qualifiés. **Toutes les courses marquent.** Le karting s'en servira aussi.
+
+**Le joueur roule toujours** : le jeu a besoin de sa voiture. Dans une manche
+qui n'est pas la sienne, ou dans une finale qu'il n'a pas atteinte, il part en
+dernière position et sa course ne compte pas : son résultat n'est pas gardé,
+et les voitures derrière lui remontent d'une place.
+
+## 15. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; pneus de départ des qualifiés ;

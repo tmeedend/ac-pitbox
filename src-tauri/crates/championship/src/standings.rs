@@ -193,16 +193,22 @@ pub fn score_sessions(
     for round in &champ.rounds {
         award_round_bonuses(&mut sessions, &round.id, ruleset);
     }
-    // DISC§4.2: the calendar's last round can count more (Grand Prix 2014).
-    if ruleset.last_round_factor > 1 {
-        if let Some(last) = champ.rounds.last() {
-            for c in sessions
-                .iter_mut()
-                .filter(|s| s.round_id == last.id)
-                .flat_map(|s| s.cars.iter_mut())
-            {
-                c.points *= f64::from(ruleset.last_round_factor);
-            }
+    // DISC§4.2: the calendar's last round can count more (Grand Prix 2014),
+    // and any round that names its own factor (DISC§14.2).
+    let last = champ.rounds.len().checked_sub(1);
+    for (i, round) in champ.rounds.iter().enumerate() {
+        let factor = round
+            .points_factor
+            .unwrap_or(if Some(i) == last { ruleset.last_round_factor } else { 1 });
+        if factor == 1 {
+            continue;
+        }
+        for c in sessions
+            .iter_mut()
+            .filter(|s| s.round_id == round.id)
+            .flat_map(|s| s.cars.iter_mut())
+        {
+            c.points *= f64::from(factor);
         }
     }
     sessions
@@ -262,15 +268,29 @@ fn score_session(
             c.points += f64::from(ruleset.lap_led_points);
         }
     }
-    if kind == SessionKind::Race && ruleset.fastest_lap_points > 0 {
+    // DISC§14.2: race by race when the ruleset says, a sprint's included.
+    let fastest_lap_points = if ruleset.race_bonuses.is_empty() {
+        (kind == SessionKind::Race).then_some(ruleset.fastest_lap_points)
+    } else {
+        ruleset.race_bonuses.get(race).map(|b| b.fastest_lap)
+    };
+    if let Some(points) = fastest_lap_points.filter(|p| *p > 0) {
+        let leader_laps = cars.iter().map(|c| c.laps).max().unwrap_or(0);
         let fastest = cars
             .iter_mut()
             .filter(|c| !c.disqualified && c.best_lap_ms.is_some())
             .min_by_key(|c| c.best_lap_ms);
         // DISC§4.2: under a condition, the lap scores only if its driver is
-        // classified within it — and nobody else gets it.
-        if let Some(c) = fastest.filter(|c| ruleset.fastest_lap_within.is_none_or(|n| !c.dnf && c.position <= n)) {
-            c.points += f64::from(ruleset.fastest_lap_points);
+        // classified within it, or covered the share of the laps it asks —
+        // and nobody else gets it.
+        let within = |c: &Classified| ruleset.fastest_lap_within.is_none_or(|n| !c.dnf && c.position <= n);
+        let covered = |c: &Classified| {
+            ruleset
+                .fastest_lap_min_laps_percent
+                .is_none_or(|p| c.laps * 100 >= leader_laps * p)
+        };
+        if let Some(c) = fastest.filter(|c| within(c) && covered(c)) {
+            c.points += f64::from(points);
         }
     }
 }
@@ -341,7 +361,11 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: 
             }
         }
     }
-    if ruleset.pole_points > 0 {
+    // DISC§14.2: each race's own pole, to the first of the latest
+    // qualifying before it.
+    if !ruleset.race_bonuses.is_empty() {
+        award_race_poles(sessions, round_id, ruleset);
+    } else if ruleset.pole_points > 0 {
         let last_quali = sessions
             .iter()
             .rposition(|s| s.round_id == round_id && s.kind.is_qualifying());
@@ -368,6 +392,33 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: 
             .min();
         if let Some((_, i, j)) = fastest {
             sessions[i].cars[j].points += f64::from(ruleset.round_fastest_lap_points);
+        }
+    }
+}
+
+/// The pole of each race of a round that gives one (DISC§14.2): the first
+/// of the round's latest qualifying run before the race, carried by it.
+fn award_race_poles(sessions: &mut [ScoredSession], round_id: &str, ruleset: &Ruleset) {
+    let ranks: Vec<usize> = (0..sessions.len())
+        .filter(|&i| sessions[i].round_id == round_id)
+        .collect();
+    let mut races = 0;
+    for &i in &ranks {
+        if !sessions[i].kind.is_race() {
+            continue;
+        }
+        let pole = ruleset.race_bonuses.get(races).map_or(0, |b| b.pole);
+        races += 1;
+        let quali = ranks
+            .iter()
+            .copied()
+            .filter(|&q| sessions[q].kind.is_qualifying() && sessions[q].session < sessions[i].session)
+            .max_by_key(|&q| sessions[q].session);
+        let first = quali.and_then(|q| sessions[q].cars.iter().find(|c| c.position == 1 && !c.disqualified));
+        if let Some(id) = first.map(|c| c.entry_id.clone()).filter(|_| pole > 0) {
+            if let Some(c) = sessions[i].cars.iter_mut().find(|c| c.entry_id == id) {
+                c.points += f64::from(pole);
+            }
         }
     }
 }
@@ -790,6 +841,7 @@ pub(crate) mod tests {
             sessions: crate::format::Template::GrandPrix.sessions(),
             event: None,
             teammate_qualifying: None,
+            points_factor: None,
         }
     }
 
@@ -829,6 +881,7 @@ pub(crate) mod tests {
                 dnf: false,
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
             })
             .collect()
     }
@@ -1112,6 +1165,7 @@ pub(crate) mod tests {
                 dnf: false,
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
             });
         }
         let r = Ruleset {
@@ -1440,5 +1494,108 @@ pub(crate) mod tests {
         );
         assert_eq!(s.classes[0].drivers[0].points, 10.0, "b wins its class");
         assert_eq!(points_of(&s, "b"), 8.0, "and is second overall");
+    }
+
+    /// A round of three races (the 2021 tier 3): one qualifying (rank 1),
+    /// two sprints (ranks 2, 3) and the feature race (rank 4), each won by
+    /// `wins[k]`, the qualifying topped by `pole`.
+    fn three_races(pole: &str, wins: [&str; 3]) -> (Championship, Vec<ResultLine>) {
+        let mut r = round("r1");
+        r.sessions = crate::format::Template::ThreeRacesReversed.sessions();
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let other = |w: &str| if w == "a" { "b" } else { "a" };
+        let mut results: Vec<ResultLine> = race("r1", &[pole, other(pole)])
+            .into_iter()
+            .map(|mut l| {
+                l.session = 1;
+                l.kind = SessionKind::Qualifying;
+                l
+            })
+            .collect();
+        for (k, w) in wins.iter().enumerate() {
+            results.extend(race("r1", &[w, other(w)]).into_iter().map(|mut l| {
+                l.session = k + 2;
+                l.kind = if k < 2 {
+                    SessionKind::SprintRace
+                } else {
+                    SessionKind::Race
+                };
+                l
+            }));
+        }
+        (c, results)
+    }
+
+    /// DISC§14.2: race bonuses score race by race — the fastest lap of a
+    /// sprint too — and the pole only in the race the ruleset names.
+    #[test]
+    fn the_bonuses_score_race_by_race() {
+        let (c, mut results) = three_races("b", ["a", "a", "a"]);
+        // The winner sets the fastest lap of each race (`race` gives it the
+        // smallest best lap).
+        let r = builtin_by_id("builtin-formula-f3_2021").unwrap();
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            points_of(&s, "a"),
+            15.0 + 15.0 + 25.0 + 3.0 * 2.0,
+            "three wins, three fastest laps"
+        );
+        assert_eq!(
+            points_of(&s, "b"),
+            12.0 + 12.0 + 18.0 + 4.0,
+            "the pole, given in the feature race"
+        );
+        // b sets the fastest lap of race 1.
+        results
+            .iter_mut()
+            .find(|l| l.session == 2 && l.entry_id == "b")
+            .unwrap()
+            .best_lap_ms = Some(1);
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(points_of(&s, "b"), 12.0 + 12.0 + 18.0 + 4.0 + 2.0);
+    }
+
+    /// DISC§14.2: the fastest lap of the 2005-2011 tier 2 scores only for a
+    /// driver who covered 90 % of the winner's laps, and nobody gets it in
+    /// their place.
+    #[test]
+    fn the_fastest_lap_needs_ninety_percent_of_the_laps() {
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![round("r1")]);
+        let mut results = race("r1", &["a", "b"]);
+        results[1].best_lap_ms = Some(1);
+        results[1].laps = 8; // 80 % of the winner's 10
+        let r = Ruleset {
+            race_bonuses: vec![crate::ruleset::RaceBonus {
+                pole: 0,
+                fastest_lap: 2,
+            }],
+            fastest_lap_min_laps_percent: Some(90),
+            ..f1()
+        };
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(points_of(&s, "b"), 18.0, "no fastest lap at 80 %");
+        assert_eq!(points_of(&s, "a"), 25.0, "nor for anyone else");
+        results[1].laps = 9;
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(points_of(&s, "b"), 20.0, "90 % is enough");
+    }
+
+    /// DISC§14.2: a round may count its points several times, in place of
+    /// the ruleset's last-round factor.
+    #[test]
+    fn a_round_counts_its_points_by_its_own_factor() {
+        let mut double = round("r1");
+        double.points_factor = Some(2);
+        let mut single = round("r2");
+        single.points_factor = Some(1);
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![double, single]);
+        let mut results = race("r1", &["a", "b"]);
+        results.extend(race("r2", &["a", "b"]));
+        let s = standings(&c, &results, &[], &builtin_by_id("builtin-gp-2014").unwrap(), false);
+        assert_eq!(
+            points_of(&s, "a"),
+            75.0,
+            "2 × 25, then 25: the round's own 1 beats the double last"
+        );
     }
 }

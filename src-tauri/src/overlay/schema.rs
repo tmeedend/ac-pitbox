@@ -199,6 +199,15 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "ALTER TABLE championship_result ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0",
         [],
     );
+    // A qualifying classified in groups, a round counting several times its
+    // points, a qualifying's second best lap (DISC§14.2, DISC§14.3); none for
+    // the rows before.
+    let _ = conn.execute("ALTER TABLE championship_session ADD COLUMN groups INTEGER", []);
+    let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN points_factor INTEGER", []);
+    let _ = conn.execute(
+        "ALTER TABLE championship_result ADD COLUMN second_best_lap_ms INTEGER",
+        [],
+    );
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

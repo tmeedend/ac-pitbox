@@ -18,7 +18,7 @@ use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{
     Championship, ChampionshipState, CrewMember, Entry, Round, SeasonSettings, Session, Team,
 };
-use pitbox_championship::ruleset::{self, CrewSize, EventScale, Judged, Recommended, Ruleset, TeamScoring};
+use pitbox_championship::ruleset::{self, CrewSize, EventScale, Judged, RaceBonus, Recommended, Ruleset, TeamScoring};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
@@ -150,6 +150,11 @@ pub struct RulesetInput {
     pub pole_points: u32,
     #[serde(default)]
     pub fastest_lap_points: u32,
+    /// The pole and fastest lap of each race of a round (DISC§14.2).
+    #[serde(default)]
+    pub race_bonuses: Vec<RaceBonus>,
+    #[serde(default)]
+    pub fastest_lap_min_laps_percent: Option<u32>,
     #[serde(default)]
     pub dropped_results: u32,
     #[serde(default)]
@@ -235,6 +240,9 @@ pub struct RoundInput {
     /// The ruleset's event the round runs (DISC§4.5).
     #[serde(default)]
     pub event: Option<String>,
+    /// How many times the round counts its points (DISC§14.2).
+    #[serde(default)]
+    pub points_factor: Option<u32>,
 }
 
 impl RoundInput {
@@ -406,6 +414,8 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             participation_points: r.participation_points,
             pole_points: r.pole_points,
             fastest_lap_points: r.fastest_lap_points,
+            race_bonuses: r.race_bonuses.clone(),
+            fastest_lap_min_laps_percent: r.fastest_lap_min_laps_percent,
             dropped_results: r.dropped_results,
             team: r.team.clone(),
             recommended: checked_advice(&r.recommended)?,
@@ -509,6 +519,7 @@ fn build_rounds(input: &[RoundInput], settings: &SeasonSettings, previous: Optio
                 days,
                 event: r.event.clone(),
                 teammate_qualifying: None,
+                points_factor: r.points_factor,
             }
         })
         .collect()

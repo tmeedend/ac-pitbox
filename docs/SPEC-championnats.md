@@ -600,8 +600,12 @@ Par session de course, une règle au choix :
 - classement du championnat ;
 - inverse du classement ;
 - inverse des N premiers de la course précédente — le format sprint ;
+- inverse des N premiers d'une séance précise de la manche, qualification ou
+  course (`DISC§14.2`) ;
 - la même, N tiré entre deux bornes sur la graine de la manche (`DISC§10.2`) ;
 - ordre d'arrivée de la course précédente ;
+- deuxième meilleur tour de la dernière qualification (`DISC§14.3`) ;
+- manche qualificative et finale des manches (`DISC§14.4`) ;
 - aléatoire ;
 - grille fixe, saisie à la main.
 

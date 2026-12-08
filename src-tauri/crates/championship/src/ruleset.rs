@@ -225,6 +225,15 @@ pub struct Ruleset {
     /// first (Grand Prix 2019–2024: 10). `None`: whoever sets it.
     #[serde(default)]
     pub fastest_lap_within: Option<u32>,
+    /// The fastest lap scores only when its driver covered at least this
+    /// share of the winner's laps, in percent (GP2: 90). `None`: any.
+    #[serde(default)]
+    pub fastest_lap_min_laps_percent: Option<u32>,
+    /// The pole and fastest lap of each race of a round, in their order
+    /// (DISC§14.2): when set, in place of `pole_points` and
+    /// `fastest_lap_points`; a race past the list gives neither.
+    #[serde(default)]
+    pub race_bonuses: Vec<RaceBonus>,
     /// Worst round scores dropped once the season is over, when `retained`
     /// is `All`.
     #[serde(default)]
@@ -306,6 +315,15 @@ pub struct Ruleset {
     pub sources: Vec<String>,
 }
 
+/// What one race of a round gives on top of its scale (DISC§14.2): to the
+/// first of the latest qualifying run before it, and to its fastest lap.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RaceBonus {
+    pub pole: u32,
+    pub fastest_lap: u32,
+}
+
 /// A car a ruleset advises by name (DISC§13): its name as its maker gives
 /// it, the folders it installs as, and its maker's page.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -337,6 +355,8 @@ impl Default for Ruleset {
             pole_points: 0,
             fastest_lap_points: 0,
             fastest_lap_within: None,
+            fastest_lap_min_laps_percent: None,
+            race_bonuses: Vec::new(),
             dropped_results: 0,
             retained: Retained::All,
             last_round_factor: 1,
