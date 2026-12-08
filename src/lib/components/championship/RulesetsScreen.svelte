@@ -498,8 +498,7 @@
                                 from: p.stop_from_minute ?? 20,
                                 to: p.stop_to_minute ?? 30,
                                 seconds: p.stop_min_seconds ?? 60,
-                              })}
-                          {#if p.stop_min_tyres}{t("disciplines.sheet.stopTyres", { n: p.stop_min_tyres })}{/if}
+                              })}{#if p.stop_min_tyres}{t("disciplines.sheet.stopTyres", { n: p.stop_min_tyres })}{/if}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}

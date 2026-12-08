@@ -286,8 +286,10 @@ qu'une fois par course — les suivants prennent celle d'un arrêt court.
 
 Une fenêtre en part de la distance se mesure aux tours que la voiture a
 bouclés sur ceux de la course, et se ferme quand la voiture de tête passe sa
-fin ; elle n'a rien à ramener à la course jouée. Les pneus changés se
-comptent à la sortie du stand, roue par roue.
+fin ; elle n'a rien à ramener à la course jouée (une manche se court
+toujours en tours). Les pneus changés se comptent à la sortie du stand, roue
+par roue. **L'arrêt obligatoire est celui de la course principale** : une
+course sprint n'en a jamais, quel que soit le règlement.
 
 Les fenêtres en minutes et les durées suivent **la part de la course jouée**, comme les
 points intermédiaires : les minutes d'un règlement sont celles d'une course de
