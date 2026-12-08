@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::classes::{tables, ClassKey};
 use crate::format::{Determines, SessionKind};
-use crate::model::{Championship, Penalty, PenaltyKind, ResultLine};
+use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round};
 use crate::ruleset::{EventScale, RetainedRounds, Ruleset};
 
 /// One car in a session once the penalties are applied (CHAMP§10.2).
@@ -191,7 +191,7 @@ pub fn score_sessions(
         .collect();
 
     for round in &champ.rounds {
-        award_round_bonuses(&mut sessions, &round.id, ruleset);
+        award_round_bonuses(&mut sessions, round, ruleset);
     }
     // DISC§4.2: the calendar's last round can count more (Grand Prix 2014),
     // and any round that names its own factor (DISC§14.2).
@@ -333,7 +333,8 @@ fn award_intermediate(cars: &mut [Classified], lines: &[&ResultLine], event: &Ev
 /// What a round awards across its sessions: the pole, carried by its first
 /// points session — worth nothing in a round that awards none —, and the
 /// fastest lap of all its races (DISC§10.2).
-fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: &Ruleset) {
+fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &Ruleset) {
+    let round_id = round.id.as_str();
     // DISC§11.3: qualifying by driver, the best average of the round's
     // qualifying sessions, shown in the last of them.
     if ruleset.qualifying_by_driver && ruleset.qualifying_points > 0 {
@@ -364,7 +365,7 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: 
     // DISC§14.2: each race's own pole, to the first of the latest
     // qualifying before it.
     if !ruleset.race_bonuses.is_empty() {
-        award_race_poles(sessions, round_id, ruleset);
+        award_race_poles(sessions, round, ruleset);
     } else if ruleset.pole_points > 0 {
         let last_quali = sessions
             .iter()
@@ -397,18 +398,24 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round_id: &str, ruleset: 
 }
 
 /// The pole of each race of a round that gives one (DISC§14.2): the first
-/// of the round's latest qualifying run before the race, carried by it.
-fn award_race_poles(sessions: &mut [ScoredSession], round_id: &str, ruleset: &Ruleset) {
+/// of the round's latest qualifying run before the race, carried by it. A
+/// race is the k-th by its place in the round, as for its scale — a race
+/// left unrun before it moves nothing.
+fn award_race_poles(sessions: &mut [ScoredSession], round: &Round, ruleset: &Ruleset) {
     let ranks: Vec<usize> = (0..sessions.len())
-        .filter(|&i| sessions[i].round_id == round_id)
+        .filter(|&i| sessions[i].round_id == round.id)
         .collect();
-    let mut races = 0;
     for &i in &ranks {
         if !sessions[i].kind.is_race() {
             continue;
         }
-        let pole = ruleset.race_bonuses.get(races).map_or(0, |b| b.pole);
-        races += 1;
+        let race = round
+            .sessions
+            .iter()
+            .take(sessions[i].session)
+            .filter(|s| s.kind.is_race())
+            .count();
+        let pole = ruleset.race_bonuses.get(race).map_or(0, |b| b.pole);
         let quali = ranks
             .iter()
             .copied()
@@ -1553,6 +1560,22 @@ pub(crate) mod tests {
             .best_lap_ms = Some(1);
         let s = standings(&c, &results, &[], &r, false);
         assert_eq!(points_of(&s, "b"), 12.0 + 12.0 + 18.0 + 4.0 + 2.0);
+    }
+
+    /// DISC§14.2: a race's bonuses are its own by its place in the round,
+    /// not by how many races have run — a sprint left unrun leaves the
+    /// feature race its pole.
+    #[test]
+    fn a_race_keeps_its_bonuses_when_an_earlier_one_did_not_run() {
+        let (c, results) = three_races("b", ["a", "a", "a"]);
+        let without_race_1: Vec<ResultLine> = results.into_iter().filter(|l| l.session != 2).collect();
+        let r = builtin_by_id("builtin-formula-f3_2021").unwrap();
+        let s = standings(&c, &without_race_1, &[], &r, false);
+        assert_eq!(
+            points_of(&s, "b"),
+            12.0 + 18.0 + 4.0,
+            "race 2, then race 3 with the pole"
+        );
     }
 
     /// DISC§14.2: the fastest lap of the 2005-2011 tier 2 scores only for a

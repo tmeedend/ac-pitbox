@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::grid::{mix, race_grid, RaceGrid};
+use crate::grid::{mix, race_grid, starters, RaceGrid};
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
 
@@ -261,7 +261,7 @@ fn grid_order(
     let mut order = match race_grid(champ, results, penalties, ruleset, (round, rank)) {
         RaceGrid::Ordered {
             order, not_qualified, ..
-        } => return order.into_iter().filter(|id| !not_qualified.contains(id)).collect(),
+        } => order.into_iter().filter(|id| !not_qualified.contains(id)).collect(),
         RaceGrid::FromQualifying => {
             let id = &champ.rounds[round].id;
             let latest = results
@@ -274,13 +274,19 @@ fn grid_order(
                 .filter(|l| &l.round_id == id && Some(l.session) == latest)
                 .collect();
             q.sort_by_key(|l| l.position);
-            q.into_iter().map(|l| l.entry_id.clone()).collect::<Vec<_>>()
+            let mut order: Vec<String> = q.into_iter().map(|l| l.entry_id.clone()).collect();
+            for e in &champ.entries {
+                if !order.contains(&e.id) {
+                    order.push(e.id.clone());
+                }
+            }
+            order
         }
     };
-    for e in &champ.entries {
-        if !order.contains(&e.id) {
-            order.push(e.id.clone());
-        }
+    // DISC§14.4: a heat or a final runs its starters only; the player the
+    // game sends at the back of a race not theirs does not run it here.
+    if let Some(cars) = starters(champ, results, penalties, ruleset, (round, rank)) {
+        order.retain(|id| cars.contains(id));
     }
     order
 }
@@ -457,5 +463,21 @@ mod tests {
             early.iter().find(|l| l.entry_id == "me").unwrap().dnf,
             "one lap: retired"
         );
+    }
+
+    /// DISC§14.4: a heat simulated keeps to its group — the player, sent
+    /// only because the game needs a car, gets no line in a heat not theirs.
+    #[test]
+    fn a_simulated_heat_runs_its_group_only() {
+        let (mut c, q) = field();
+        c.rounds[0].sessions = crate::format::Template::HeatsAndFinal.sessions();
+        // "me" qualified sixth: the second heat, every other place.
+        let q: Vec<ResultLine> = q.into_iter().map(|l| ResultLine { session: 1, ..l }).collect();
+        let heat1 = simulate_race(&c, &modern(), &q, &[], 0, 2);
+        assert_eq!(heat1.len(), 10, "the odd places of the qualifying");
+        assert!(heat1.iter().all(|l| l.entry_id != "me"), "not the player's heat");
+        let heat2 = simulate_race(&c, &modern(), &q, &[], 0, 3);
+        assert!(heat2.iter().any(|l| l.entry_id == "me"), "the player's heat");
+        assert_eq!(heat2.len(), 10);
     }
 }
