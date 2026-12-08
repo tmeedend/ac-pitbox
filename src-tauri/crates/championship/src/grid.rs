@@ -9,10 +9,11 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::classify::classify;
 use crate::format::SessionKind;
 use crate::model::{Championship, Penalty, PenaltyKind, ResultLine, Round, SeasonSettings};
 use crate::ruleset::Ruleset;
-use crate::standings::{classify, standings};
+use crate::standings::standings;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
