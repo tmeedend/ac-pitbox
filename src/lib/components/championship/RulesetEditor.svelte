@@ -59,6 +59,11 @@
   /** The usual sanction of a jump start for the ruleset's season (DISC§6). */
   const usualDriveThrough = $derived(ruleset.season != null && ruleset.season < 2020);
   const params = $derived(ruleset.judged.params ?? {});
+  /** Once a race has its own pole and fastest lap (DISC§14.2), the ruleset's
+   * single ones count no more: not offered. */
+  const perRace = $derived(
+    new Set<string>(ruleset.race_bonuses?.length ? ["pole_points", "fastest_lap_points"] : []),
+  );
 
   function setParam<K extends keyof JudgedParams>(key: K, value: JudgedParams[K]) {
     update((r) => (r.judged.params = { ...r.judged.params, [key]: value }));
@@ -109,7 +114,7 @@
     </label>
   {/each}
   <div class="nums">
-    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "lap_led_points", l: t("championship.ruleset.lapLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }] as f (f.k)}
+    {#each [{ k: "pole_points", l: t("championship.ruleset.pole") }, { k: "qualifying_points", l: t("championship.ruleset.qualifyingPoints") }, { k: "fastest_lap_points", l: t("championship.ruleset.fastestLap") }, { k: "round_fastest_lap_points", l: t("championship.ruleset.roundFastestLap") }, { k: "most_laps_led_points", l: t("championship.ruleset.mostLapsLed") }, { k: "lap_led_points", l: t("championship.ruleset.lapLed") }, { k: "participation_points", l: t("championship.ruleset.participation") }, { k: "dropped_results", l: t("championship.ruleset.dropped") }].filter((f) => !perRace.has(f.k)) as f (f.k)}
       {@const key = f.k as
         | "pole_points"
         | "qualifying_points"

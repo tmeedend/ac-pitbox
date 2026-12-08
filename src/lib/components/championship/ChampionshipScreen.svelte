@@ -19,7 +19,7 @@
     setChampionshipImage,
     setChampionshipState,
   } from "$lib/championship/championship";
-  import { GRID_KEYS, STATE_KEYS, rulesetName } from "$lib/championship/labels";
+  import { GRID_KEYS, STATE_KEYS, bonusOf, rulesetName } from "$lib/championship/labels";
   import { scaleLabel } from "$lib/championship/edit";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
@@ -207,10 +207,11 @@
           <div class="chips">
             <button class="pill pick" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>{rulesetLabel}</button>
             {#if scaleLabel(view.ruleset)}<span class="pill mono">{scaleLabel(view.ruleset)}</span>{/if}
-            {#if view.ruleset.pole_points}<span class="pill">{t("championship.chip.pole", { n: view.ruleset.pole_points })}</span
+            {#if bonusOf(view.ruleset, "pole")}<span class="pill"
+                >{t("championship.chip.pole", { n: bonusOf(view.ruleset, "pole") })}</span
               >{/if}
-            {#if view.ruleset.fastest_lap_points}<span class="pill"
-                >{t("championship.chip.fastestLap", { n: view.ruleset.fastest_lap_points })}</span
+            {#if bonusOf(view.ruleset, "fastest_lap")}<span class="pill"
+                >{t("championship.chip.fastestLap", { n: bonusOf(view.ruleset, "fastest_lap") })}</span
               >{/if}
             {#if view.ruleset.dropped_results}<span class="pill"
                 >{t("championship.chip.dropped", { n: view.ruleset.dropped_results })}</span

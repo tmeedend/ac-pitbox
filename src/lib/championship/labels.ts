@@ -213,6 +213,13 @@ export function rulesetName(r: Ruleset): string {
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
 
+/** The pole or the fastest lap a ruleset gives: the most a race gives when
+ * each has its own (DISC§14.2). */
+export function bonusOf(r: Ruleset, k: "pole" | "fastest_lap"): number {
+  if (r.race_bonuses?.length) return Math.max(...r.race_bonuses.map((b) => b[k]));
+  return k === "pole" ? r.pole_points : r.fastest_lap_points;
+}
+
 /** The explanation of a built-in ruleset (DISC§2): a Grand Prix season's era,
  * its text under the era's first year, or a format's own. `null` for a
  * ruleset of no discipline. */
