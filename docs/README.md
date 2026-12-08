@@ -202,7 +202,8 @@ d'écart, `SPEC-session.md` fait foi.
 - **`CHANTIERS.md`** — le journal de bord : où en est chaque chantier, ce qui
   reste, et surtout **les pièges déjà payés une fois**. Il vivait dans
   `CLAUDE.md`, où il pesait 55 % du fichier relu à chaque session pour un
-  contenu qui n'est pas une consigne. `CLAUDE.md` n'en garde qu'un tableau.
+  contenu qui n'est pas une consigne. Son index en tête (une ligne par
+  chantier) a quitté `CLAUDE.md` à son tour ; celui-ci n'y garde qu'un renvoi.
   **Point d'entrée pour reprendre un chantier à froid.**
 
 Chacun porte en plus sa propre spec, et c'est elle qui décrit ce que l'app
@@ -446,6 +447,10 @@ dans un commentaire de code.
 
 ## Méthode de travail
 
+- **`PIEGES.md`** — les bugs réels qui ont fait naître les conventions de
+  `CLAUDE.md` et de `.claude/rules/` : le symptôme, la cause, pourquoi il ne se
+  voyait pas en développement. Sortis des consignes, qui n'en gardent que la
+  règle, pour alléger ce que chaque session relit.
 - Le SPEC décrit *ce que l'app est*. Les **bugs** se corrigent directement avec
   Claude Code (pas dans le SPEC). Les **consignes d'implémentation** ciblées se
   donnent par sujet, en pointant la section concernée — jamais tout le SPEC en
