@@ -1,0 +1,443 @@
+//! The scoring of each session (CHAMP§9.1, DISC§10.2): its points by place,
+//! its bonuses, the points on the way and the stages (DISC§4.8). The tables
+//! built from them are in `standings`.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::classify::{classify, Classified};
+use crate::format::{Determines, SessionKind};
+use crate::model::{Championship, Penalty, ResultLine, Round};
+use crate::ruleset::{EventScale, Ruleset, ScaleReach};
+use crate::standings::within_class;
+
+/// One session of the season, classified and scored.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ScoredSession {
+    pub round_id: String,
+    /// The session's rank in its round.
+    pub session: usize,
+    pub kind: SessionKind,
+    pub cars: Vec<Classified>,
+    /// The first of each stage of the race, in their order (DISC§4.8).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stage_winners: Vec<String>,
+}
+
+fn session_key(l: &ResultLine) -> (String, usize) {
+    (l.round_id.clone(), l.session)
+}
+
+/// Every session run, in the season's order, with its points (CHAMP§9.1):
+/// the scale by position in a race — the race's own in a round of several
+/// (DISC§10.2) —, the pole to the winner of a round's last qualifying, the
+/// fastest lap to the quickest car of a full race. On top (DISC§10.2): the
+/// fastest of each qualifying, the most laps led of a race, the fastest lap
+/// of the round's races. A car that did not finish scores participation
+/// only; a disqualified car nothing.
+pub fn score_sessions(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    let mut sessions = score_all(champ, results, penalties, ruleset);
+    if champ.entries.iter().any(|e| e.guest) {
+        // The places stay as they were run, the points are the classification's.
+        let scored = counted_sessions(champ, results, penalties, ruleset);
+        for s in &mut sessions {
+            let of = scored
+                .iter()
+                .find(|o| o.round_id == s.round_id && o.session == s.session);
+            for c in &mut s.cars {
+                c.points = of
+                    .and_then(|o| o.cars.iter().find(|x| x.entry_id == c.entry_id))
+                    .map_or(0.0, |x| x.points);
+            }
+        }
+    }
+    sessions
+}
+
+/// The sessions as the championship counts them (DISC§4.7): as if the guests
+/// had not run, so that every point, win and place goes to the next car.
+pub(crate) fn counted_sessions(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    if !champ.entries.iter().any(|e| e.guest) {
+        return score_all(champ, results, penalties, ruleset);
+    }
+    let ranked = Championship {
+        entries: champ.entries.iter().filter(|e| !e.guest).cloned().collect(),
+        ..champ.clone()
+    };
+    score_all(&ranked, &within_class(results, &ranked), penalties, ruleset)
+}
+
+/// `score_sessions`, every car of the results classified alike.
+fn score_all(
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+) -> Vec<ScoredSession> {
+    let round_rank: HashMap<&str, usize> = champ
+        .rounds
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (r.id.as_str(), i))
+        .collect();
+    let mut keys: Vec<(String, usize)> = results.iter().map(session_key).collect();
+    keys.sort_by_key(|(r, s)| (round_rank.get(r.as_str()).copied().unwrap_or(usize::MAX), *s));
+    keys.dedup();
+
+    let mut sessions: Vec<ScoredSession> = keys
+        .into_iter()
+        .filter(|(r, _)| round_rank.contains_key(r.as_str()))
+        .map(|(round_id, session)| {
+            let lines: Vec<&ResultLine> = results
+                .iter()
+                .filter(|l| l.round_id == round_id && l.session == session)
+                .collect();
+            let pens: Vec<&Penalty> = penalties
+                .iter()
+                .filter(|p| p.round_id == round_id && p.session == session)
+                .collect();
+            let kind = lines[0].kind;
+            let mut cars = classify(&lines, &pens);
+            let round = &champ.rounds[round_rank[round_id.as_str()]];
+            let event = ruleset.event(round.event.as_deref());
+            let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();
+            let race = round.sessions.iter().take(session).filter(|s| s.kind.is_race()).count();
+            if ruleset.judged.rolling_start && kind.is_race() {
+                discount_formation_lap(&mut cars, &lines);
+            }
+            score_session(&mut cars, kind, ruleset, event, race, races);
+            if let Some(e) = event.filter(|_| kind.determines() == Determines::Points) {
+                award_intermediate(&mut cars, &lines, e);
+            }
+            let stage_winners = if kind == SessionKind::Race {
+                award_stages(&mut cars, &lines, ruleset)
+            } else {
+                Vec::new()
+            };
+            ScoredSession {
+                round_id,
+                session,
+                kind,
+                cars,
+                stage_winners,
+            }
+        })
+        .collect();
+
+    for round in &champ.rounds {
+        award_round_bonuses(&mut sessions, round, ruleset);
+    }
+    // DISC§4.2: the calendar's last round can count more (Grand Prix 2014),
+    // and any round that names its own factor (DISC§14.2).
+    let last = champ.rounds.len().checked_sub(1);
+    for (i, round) in champ.rounds.iter().enumerate() {
+        let factor = round
+            .points_factor
+            .unwrap_or(if Some(i) == last { ruleset.last_round_factor } else { 1 });
+        if factor == 1 {
+            continue;
+        }
+        for c in sessions
+            .iter_mut()
+            .filter(|s| s.round_id == round.id)
+            .flat_map(|s| s.cars.iter_mut())
+        {
+            c.points *= f64::from(factor);
+        }
+    }
+    sessions
+}
+
+/// The points of one session, from its cars in their final order: the
+/// fastest of a qualifying (DISC§10.2); in a race the scale of race `race` of
+/// `races`, the most laps led and the fastest lap.
+fn score_session(
+    cars: &mut [Classified],
+    kind: SessionKind,
+    ruleset: &Ruleset,
+    event: Option<&EventScale>,
+    race: usize,
+    races: usize,
+) {
+    // DISC§12.2: a full scale scores every place of the qualifying; an
+    // event's own replaces the season's (DISC§15.2).
+    let quali_scale = event
+        .map(|e| &e.qualifying_scale)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&ruleset.qualifying_scale);
+    if kind.is_qualifying() && !quali_scale.is_empty() && !ruleset.qualifying_by_driver {
+        for c in cars.iter_mut().filter(|c| !c.disqualified) {
+            let place = c.position.checked_sub(1).and_then(|i| quali_scale.get(i as usize));
+            c.points += place.copied().unwrap_or(0.0);
+        }
+    }
+    // By driver, the point goes to the round's best average instead.
+    else if kind.is_qualifying() && ruleset.qualifying_points > 0 && !ruleset.qualifying_by_driver {
+        if let Some(c) = cars.iter_mut().find(|c| c.position == 1 && !c.disqualified) {
+            c.points += f64::from(ruleset.qualifying_points);
+        }
+    }
+    if kind.determines() != Determines::Points {
+        return;
+    }
+    // DISC§4.2: when every starter scores, a car that retired scores its place.
+    let field = cars.len() as u32;
+    let all_score = ruleset.reach != ScaleReach::Listed;
+    for c in cars.iter_mut().filter(|c| !c.disqualified) {
+        c.points = if c.dnf && !all_score {
+            f64::from(ruleset.participation_points)
+        } else {
+            ruleset.finish_points(kind, event, race, races, c.position, field)
+        };
+        if kind == SessionKind::Race && c.position == 1 && !c.dnf {
+            c.points += f64::from(ruleset.win_points);
+        }
+    }
+    // The first of the most laps led: at equal laps, the better placed
+    // (`cars` is in finishing order).
+    if ruleset.most_laps_led_points > 0 {
+        let most = cars.iter().filter(|c| !c.disqualified).map(|c| c.laps_led).max();
+        if let Some(c) = most
+            .filter(|n| *n > 0)
+            .and_then(|n| cars.iter_mut().find(|c| !c.disqualified && c.laps_led == n))
+        {
+            c.points += f64::from(ruleset.most_laps_led_points);
+        }
+    }
+    // DISC§4.2: a lap led scores once per race; the sprint gives none.
+    if kind == SessionKind::Race && ruleset.lap_led_points > 0 {
+        for c in cars.iter_mut().filter(|c| !c.disqualified && c.laps_led > 0) {
+            c.points += f64::from(ruleset.lap_led_points);
+        }
+    }
+    // DISC§14.2: race by race when the ruleset says, a sprint's included.
+    let fastest_lap_points = if ruleset.race_bonuses.is_empty() {
+        (kind == SessionKind::Race).then_some(ruleset.fastest_lap_points)
+    } else {
+        ruleset.race_bonuses.get(race).map(|b| b.fastest_lap)
+    };
+    if let Some(points) = fastest_lap_points.filter(|p| *p > 0) {
+        let leader_laps = cars.iter().map(|c| c.laps).max().unwrap_or(0);
+        let fastest = cars
+            .iter_mut()
+            .filter(|c| !c.disqualified && c.best_lap_ms.is_some())
+            .min_by_key(|c| c.best_lap_ms);
+        // DISC§4.2: under a condition, the lap scores only if its driver is
+        // classified within it, or covered the share of the laps it asks —
+        // and nobody else gets it.
+        let within = |c: &Classified| ruleset.fastest_lap_within.is_none_or(|n| !c.dnf && c.position <= n);
+        let covered = |c: &Classified| {
+            ruleset
+                .fastest_lap_min_laps_percent
+                .is_none_or(|p| c.laps * 100 >= leader_laps * p)
+        };
+        if let Some(c) = fastest.filter(|c| within(c) && covered(c)) {
+            c.points += f64::from(points);
+        }
+    }
+}
+
+/// The points given on the way (DISC§4.5): at each share of the race, the
+/// moment the leader first crosses the line past that share of its race time,
+/// the cars in order of laps completed by then, then of the time they
+/// completed the last one. A disqualified car scores nothing and gives way.
+fn award_intermediate(cars: &mut [Classified], lines: &[&ResultLine], event: &EventScale) {
+    let Some(leader) = lines.iter().min_by_key(|l| l.position) else {
+        return;
+    };
+    let Some(&finish) = leader.lap_ends_ms.last() else {
+        return;
+    };
+    for step in &event.intermediate {
+        let target = (finish as f64 * step.at_share).round() as u64;
+        let Some(&moment) = leader.lap_ends_ms.iter().find(|&&t| t >= target) else {
+            continue;
+        };
+        let order = order_at(cars, lines, moment);
+        for (entry, points) in order.iter().zip(&step.points) {
+            if let Some(c) = cars.iter_mut().find(|c| c.entry_id == *entry) {
+                c.points += points;
+            }
+        }
+    }
+}
+
+/// The order of the race at `moment` (race time, ms): by laps completed by
+/// then, then by the time the last one was completed. A disqualified car and
+/// a car that had completed no lap are left out.
+fn order_at(cars: &[Classified], lines: &[&ResultLine], moment: u64) -> Vec<String> {
+    let mut order: Vec<(&str, usize, u64)> = lines
+        .iter()
+        .filter(|l| cars.iter().any(|c| c.entry_id == l.entry_id && !c.disqualified))
+        .map(|l| {
+            let done = l.lap_ends_ms.iter().take_while(|&&t| t <= moment).count();
+            let at = done.checked_sub(1).map_or(0, |i| l.lap_ends_ms[i]);
+            (l.entry_id.as_str(), done, at)
+        })
+        .filter(|(_, done, _)| *done > 0)
+        .collect();
+    order.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.cmp(&b.2)));
+    order.into_iter().map(|(id, ..)| id.to_string()).collect()
+}
+
+/// The lap a stage ends on, counted as the game counts (DISC§4.8): the
+/// formation lap of a rolling start first, then `share` of the racing laps,
+/// at least one. The app neutralises the race on the same lap.
+pub fn stage_lap(share: f64, laps: u32, rolling: bool) -> u32 {
+    let formation = if rolling { crate::stewarding::FORMATION_LAPS } else { 0 };
+    let racing = laps.saturating_sub(formation);
+    formation + ((f64::from(racing) * share).round() as u32).max(1)
+}
+
+/// The points of each stage of a race (DISC§4.8): the order as the leader
+/// completes the stage's lap, scored on the stage's scale. Returns the first
+/// of each stage run; a stage the race did not reach gives nothing.
+fn award_stages(cars: &mut [Classified], lines: &[&ResultLine], ruleset: &Ruleset) -> Vec<String> {
+    let Some(leader) = lines.iter().min_by_key(|l| l.position) else {
+        return Vec::new();
+    };
+    let laps = leader.lap_ends_ms.len() as u32;
+    let mut winners = Vec::new();
+    for stage in &ruleset.stages {
+        let lap = stage_lap(stage.at_share, laps, ruleset.judged.rolling_start);
+        if lap >= laps {
+            continue;
+        }
+        let order = order_at(cars, lines, leader.lap_ends_ms[lap as usize - 1]);
+        for (entry, points) in order.iter().zip(&stage.points) {
+            if let Some(c) = cars.iter_mut().find(|c| c.entry_id == *entry) {
+                c.points += points;
+            }
+        }
+        winners.extend(order.into_iter().next());
+    }
+    winners
+}
+
+/// Nobody leads a formation lap (DISC§6.3): the first car across the line
+/// at its end loses the lap the game counted as led.
+fn discount_formation_lap(cars: &mut [Classified], lines: &[&ResultLine]) {
+    let first = lines
+        .iter()
+        .filter_map(|l| l.lap_ends_ms.first().map(|t| (*t, &l.entry_id)))
+        .min();
+    if let Some(c) = first.and_then(|(_, id)| cars.iter_mut().find(|c| &c.entry_id == id)) {
+        c.laps_led = c.laps_led.saturating_sub(1);
+    }
+}
+
+/// What a round awards across its sessions: the pole, carried by its first
+/// points session — worth nothing in a round that awards none —, and the
+/// fastest lap of all its races (DISC§10.2).
+fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &Ruleset) {
+    let round_id = round.id.as_str();
+    // DISC§11.3: qualifying by driver, the best average of the round's
+    // qualifying sessions, shown in the last of them.
+    if ruleset.qualifying_by_driver && ruleset.qualifying_points > 0 {
+        let qualis = || {
+            sessions
+                .iter()
+                .filter(|s| s.round_id == round_id && s.kind.is_qualifying())
+        };
+        let times = qualis().flat_map(|s| {
+            s.cars
+                .iter()
+                .filter(|c| !c.disqualified)
+                .map(move |c| (c.entry_id.as_str(), s.session, c.best_lap_ms))
+        });
+        let best = crate::crew::qualifying_averages(times)
+            .into_iter()
+            .next()
+            .map(|(id, ..)| id);
+        let last = sessions
+            .iter()
+            .rposition(|s| s.round_id == round_id && s.kind.is_qualifying());
+        if let (Some(id), Some(q)) = (best, last) {
+            if let Some(c) = sessions[q].cars.iter_mut().find(|c| c.entry_id == id) {
+                c.points += f64::from(ruleset.qualifying_points);
+            }
+        }
+    }
+    // DISC§14.2: each race's own pole, to the first of the latest
+    // qualifying before it.
+    if !ruleset.race_bonuses.is_empty() {
+        award_race_poles(sessions, round, ruleset);
+    } else if ruleset.pole_points > 0
+        // DISC§15.2: an event that scores its whole qualifying has no pole point.
+        && ruleset
+            .event(round.event.as_deref())
+            .is_none_or(|e| e.qualifying_scale.is_empty())
+    {
+        let last_quali = sessions
+            .iter()
+            .rposition(|s| s.round_id == round_id && s.kind.is_qualifying());
+        let race = sessions
+            .iter()
+            .position(|s| s.round_id == round_id && s.kind.determines() == Determines::Points);
+        if let (Some(q), Some(r)) = (last_quali, race) {
+            if let Some(pole) = sessions[q].cars.iter().find(|c| c.position == 1 && !c.disqualified) {
+                let pole = pole.entry_id.clone();
+                if let Some(c) = sessions[r].cars.iter_mut().find(|c| c.entry_id == pole) {
+                    c.points += f64::from(ruleset.pole_points);
+                }
+            }
+        }
+    }
+    if ruleset.round_fastest_lap_points > 0 {
+        let fastest = sessions
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.round_id == round_id && s.kind.is_race())
+            .flat_map(|(i, s)| s.cars.iter().enumerate().map(move |(j, c)| (i, j, c)))
+            .filter(|(_, _, c)| !c.disqualified)
+            .filter_map(|(i, j, c)| c.best_lap_ms.map(|ms| (ms, i, j)))
+            .min();
+        if let Some((_, i, j)) = fastest {
+            sessions[i].cars[j].points += f64::from(ruleset.round_fastest_lap_points);
+        }
+    }
+}
+
+/// The pole of each race of a round that gives one (DISC§14.2): the first
+/// of the round's latest qualifying run before the race, carried by it. A
+/// race is the k-th by its place in the round, as for its scale — a race
+/// left unrun before it moves nothing.
+fn award_race_poles(sessions: &mut [ScoredSession], round: &Round, ruleset: &Ruleset) {
+    let ranks: Vec<usize> = (0..sessions.len())
+        .filter(|&i| sessions[i].round_id == round.id)
+        .collect();
+    for &i in &ranks {
+        if !sessions[i].kind.is_race() {
+            continue;
+        }
+        let race = round
+            .sessions
+            .iter()
+            .take(sessions[i].session)
+            .filter(|s| s.kind.is_race())
+            .count();
+        let pole = ruleset.race_bonuses.get(race).map_or(0, |b| b.pole);
+        let quali = ranks
+            .iter()
+            .copied()
+            .filter(|&q| sessions[q].kind.is_qualifying() && sessions[q].session < sessions[i].session)
+            .max_by_key(|&q| sessions[q].session);
+        let first = quali.and_then(|q| sessions[q].cars.iter().find(|c| c.position == 1 && !c.disqualified));
+        if let Some(id) = first.map(|c| c.entry_id.clone()).filter(|_| pole > 0) {
+            if let Some(c) = sessions[i].cars.iter_mut().find(|c| c.entry_id == id) {
+                c.points += f64::from(pole);
+            }
+        }
+    }
+}

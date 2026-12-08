@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use crate::format::SessionKind;
 use crate::model::Championship;
 use crate::ruleset::Ruleset;
-use crate::standings::{DriverStanding, ScoredSession};
+use crate::scoring::ScoredSession;
+use crate::standings::DriverStanding;
 
 /// A final phase, written for the real season's calendar; a calendar of
 /// another length takes the same share of rounds (DISC§4.9).

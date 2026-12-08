@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, HashSet};
 use crate::format::SessionKind;
 use crate::model::{Championship, Penalty, ResultLine};
 use crate::ruleset::Ruleset;
-use crate::standings::{counted_sessions, standings};
+use crate::scoring::counted_sessions;
+use crate::standings::standings;
 
 /// The success ballast of each entry for round `round`, in whole kilos; only
 /// the cars that carry some. The two races of one weekend run at the same

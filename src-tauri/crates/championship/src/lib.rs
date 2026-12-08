@@ -42,6 +42,7 @@ pub mod model;
 pub mod playoffs;
 pub mod recommended;
 pub mod ruleset;
+pub mod scoring;
 pub mod simulate;
 pub mod standings;
 pub mod stewarding;
