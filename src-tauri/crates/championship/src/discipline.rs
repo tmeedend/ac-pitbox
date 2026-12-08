@@ -415,7 +415,7 @@ struct TouringSeason {
     #[serde(default)]
     best: Option<u32>,
     format: String,
-    /// One mandatory stop in the feature race, two tyres, 15 to 75 %.
+    /// One mandatory stop in the feature race, two tyres, 15 to 70 %.
     #[serde(default)]
     tyre_stop: bool,
     #[serde(default)]
@@ -435,7 +435,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
     let stop = crate::ruleset::JudgedParams {
         stop_count: Some(1),
         stop_from_percent: Some(15),
-        stop_to_percent: Some(75),
+        stop_to_percent: Some(70),
         stop_min_tyres: Some(2),
         stop_min_seconds: Some(0),
         ..Default::default()
@@ -753,8 +753,8 @@ mod tests {
                 stop.params.stop_to_percent,
                 stop.params.stop_min_tyres
             ),
-            (Some(15), Some(75), Some(2)),
-            "two tyres between 15 and 75 %"
+            (Some(15), Some(70), Some(2)),
+            "two tyres between 15 and 70 %"
         );
         assert_eq!(y(1999).team.best_per_session, Some(2), "two best cars per make in 1999");
         assert_eq!(y(1998).team.best_per_session, None);

@@ -5,7 +5,7 @@
     "Scales, pole points and the lap led point are those of the season pages. The pole point is per race: each race has its own qualifying.",
     "Retained results: the real seasons count races (1997: the 20 best of 24; 1999: the 22 best of 26, the four worst dropped). Pit Box retains rounds, at the same share: 10 of 12, 11 of 13. 1996 and 1998 are not sourced: every result counts.",
     "1994: race 2 starts on race 1's finish (sourced). 1995 and 1996: two races per round, each from its own qualifying, as 1997 - the pages do not say how their grids were set: Pit Box's choice.",
-    "1998: the feature race has one mandatory stop changing two tyres, begun between 15 and 75 % of the distance (season page, background). The 1999 page does not describe it: the same rule is kept, unsourced. No minimum time at the stop; the sanctions are the shared ones (DISC§6.1).",
+    "1998: the feature race has one mandatory stop changing two tyres, begun between 15 and 70 % of the distance (summary of the regulations on 1990sbtcc.com, BTCC Regulations). 1999 ran the same format. No minimum time at the stop; the sanctions are the shared ones (DISC§6.1).",
     "1998: the sprint grid is a one-lap shoot-out, each driver alone, in the order of feature qualifying, fastest first (season page). 1999: the page does not describe the grids; the same weekend is kept.",
     "Manufacturers: only 1999 says that the two best cars of a make score for it. The other seasons count every car, unsourced.",
     "Independents: every season had a table of its own. Pit Box classes them by driver category, works or independent; the AI bands are Pit Box's choice.",
@@ -17,8 +17,8 @@
     "1995": ["https://en.wikipedia.org/wiki/1995_British_Touring_Car_Championship"],
     "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship"],
     "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship"],
-    "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship"],
-    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship"]
+    "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/"],
+    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/"]
   },
   "set_aside": [
     "Ballast imposed on a make during a season: a one-off decision of the time, not a rule.",

@@ -260,7 +260,7 @@ Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT
 §11) ; ses paramètres viennent du règlement :
 
 - **combien d'arrêts** (un à trois), **dans quelle fenêtre** : en minutes
-  depuis le départ, ou en part de la distance (Tourisme : entre 15 et 75 %) ;
+  depuis le départ, ou en part de la distance (Tourisme : entre 15 et 70 %) ;
   un arrêt compte s'il commence dedans ;
 - **les pneus changés** : un arrêt ne compte que s'il change au moins le
   nombre de pneus voulu (Tourisme : deux) ;
@@ -765,7 +765,7 @@ courses.
 la grille de la course principale ; une qualification sur un tour fait celle
 du sprint (§13.2) ; le sprint court d'abord, puis la course principale, plus
 longue, avec un **arrêt obligatoire pour changer au moins deux pneus entre 15
-et 75 % de la distance** (§6.1). Le point du tour mené ne vaut que dans la
+et 70 % de la distance** (§6.1). Le point du tour mené ne vaut que dans la
 course principale.
 
 **Les classements** : les écuries, et à part les **indépendants**, par les

@@ -128,7 +128,7 @@ pub struct JudgedParams {
     /// Mandatory stop: a crew changes driver at it (DISC§6.1).
     pub stop_driver_change: Option<bool>,
     /// Mandatory stop: a window in percent of the race distance, in place
-    /// of the minutes (DISC§6.1, Touring: 15 to 75).
+    /// of the minutes (DISC§6.1, Touring: 15 to 70).
     pub stop_from_percent: Option<u32>,
     pub stop_to_percent: Option<u32>,
     /// Mandatory stop: the tyres it changes, at least (Touring: two).
