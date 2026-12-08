@@ -126,7 +126,11 @@ mod tests {
             .collect();
         let mut scoring = builtin_by_id("builtin-german-touring-1996").unwrap();
         assert!(scoring.sprint_points.is_empty(), "the sprint on the race's scale");
-        assert_eq!(success_ballast(&c, &sprint, &[], &scoring, 1)["a"], 18, "a scoring sprint");
+        assert_eq!(
+            success_ballast(&c, &sprint, &[], &scoring, 1)["a"],
+            18,
+            "a scoring sprint"
+        );
         scoring.sprint_points = vec![0.0];
         assert!(
             success_ballast(&c, &sprint, &[], &scoring, 1).is_empty(),

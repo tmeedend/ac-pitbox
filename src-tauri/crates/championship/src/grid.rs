@@ -190,8 +190,8 @@ pub fn race_grid(
     let (mut order, fallback) = order_for(&rule, &earlier, at);
     // A grid of two stages and a second race on the first's finish leave out
     // who did not qualify, as the qualifying's own grid does.
-    let limited = rule.reads_qualifying()
-        || matches!(rule, GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. });
+    let limited =
+        rule.reads_qualifying() || matches!(rule, GridRule::PreviousRaceOrder | GridRule::TwoStageQualifying { .. });
     let not_qualified = if champ.settings.rule_107 && limited {
         let latest_only = matches!(
             rule,
