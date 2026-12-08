@@ -386,8 +386,9 @@ end)
 
 -- DISC§6.3: a rolling start holds the AI at one pace in two files, then
 -- releases them on the line; the player past the car they follow is judged.
-local function rolling(cars)
-  local w = game({ sanctions = { rolling_start = true, jump_start = 'seconds' } }, { sessions = race, cars = cars })
+local function rolling(cars, physics)
+  local w = game({ sanctions = { rolling_start = true, jump_start = 'seconds' } },
+    { sessions = race, cars = cars, physics = physics })
   -- Grid order on the formation lap: the pole first, 20 m between rows.
   for i = 0, #cars - 1 do w.cars[i].splinePosition = 0.5 - i * 0.004 end
   return w
@@ -405,7 +406,10 @@ case('a rolling start paces the AI in two files and releases them on the line', 
   check(outside[#outside] == 90, 'the outside pole at the pace: nobody ahead in its file')
   local third = w.calledWith('setAITopSpeed', 2)
   check(third[#third] > 90, 'the third, 40 m behind the pole it follows, faster to close the gap')
-  w.frame(function() w.cars[0].lapCount = 1 end)
+  -- The whole field round once, the pole just across the line.
+  w.frame(function()
+    for i = 0, 3 do w.cars[i].lapCount = 1 end
+  end)
   check(#w.events('green', 0) == 1, 'green when the leader crosses the line')
   local released = w.calledWith('setAITopSpeed', 3)
   check(released[#released] == 1000, 'the AI released')
@@ -427,6 +431,32 @@ case('the player past the car they follow before the green jumped the start', fu
   local jump = w.events('jump_start', 0)[1]
   check(jump and jump.distance_m > 2, 'past the pole by 2.5 m as it took the green')
   check(w.said('Jump start'), 'the player told')
+end)
+
+case('the player on pole who ran away from the field jumped the start', function()
+  local w = rolling({ {}, {}, {} })
+  w.start()
+  -- The pole across the line, the car behind it in its file 500 m back.
+  w.frame(function()
+    w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.05
+    w.cars[2].splinePosition = 0.95
+  end)
+  local jump = w.events('jump_start', 0)[1]
+  check(jump and jump.distance_m > 400, 'away from the field beyond the gap and the margin')
+  check(#w.events('jump_start', 1) == 0, 'the outside pole, held, did not jump')
+end)
+
+case('without physics access a rolling start judges nobody', function()
+  local w = rolling({ {}, {}, {} }, false)
+  w.cars[0].racePosition, w.cars[1].racePosition, w.cars[2].racePosition = 3, 1, 2
+  w.cars[0].splinePosition, w.cars[1].splinePosition, w.cars[2].splinePosition = 0.995, 0.999, 0.997
+  w.start()
+  w.frame(function()
+    w.cars[1].lapCount, w.cars[1].splinePosition = 1, 0.0005
+    w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.001
+  end)
+  check(#w.events('green', 0) == 1, 'the green still given')
+  check(#w.events('jump_start', 0) == 0, 'the AI were not held: nobody judged')
 end)
 
 case('a stage ends under caution, in one file, then restarts', function()

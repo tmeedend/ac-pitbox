@@ -3,9 +3,9 @@
 //! real season (DISC§9); One-make Cup, one per cup format (DISC§10); GT, one
 //! per championship format (DISC§11); endurance prototypes, one per current
 //! championship and one per Group C season (DISC§12); Touring, one per real
-//! season and the Trans-Am TA2 (DISC§13); Formula feeder series, one per tier
+//! season and the American muscle cars (DISC§13); Formula feeder series, one per tier
 //! and per historic period of regulations (DISC§14); American open-wheel
-//! (DISC§15); stock car, Legends and one per period (DISC§16).
+//! (DISC§15); stock car, the short oval and one per period (DISC§16).
 
 use std::sync::OnceLock;
 
@@ -442,7 +442,7 @@ struct TouringData {
     suggested_cars: Vec<DatedCar>,
     seasons: Vec<TouringSeason>,
     german: GermanData,
-    /// The Trans-Am TA2 (DISC§13.4), a ruleset as written.
+    /// The American muscle cars (DISC§13.4), a ruleset as written.
     ta2: Ruleset,
 }
 
@@ -686,7 +686,7 @@ fn plain(r: Ruleset, discipline: &str, prefix: &str, sources: Vec<String>) -> Ru
 
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
 /// formats, then the GT ones, then the endurance prototypes, then Touring,
-/// then the Formula feeder series, the German seasons and the Trans-Am,
+/// then the Formula feeder series, the German seasons and the muscle cars,
 /// then American open-wheel and stock car.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
@@ -1108,7 +1108,7 @@ mod tests {
         let cup = |v: &str| rolling(&builtin_by_id(&format!("builtin-cup-{v}")).unwrap());
         assert!(
             cup("points_for_all") && cup("mandatory_stop"),
-            "the American cup and the Super Trofeo"
+            "the cups that score every place, and with a mandatory stop"
         );
         assert!(!cup("support_race") && !cup("double_sprint") && !cup("drawn_reverse_grid"));
         assert!(
@@ -1127,27 +1127,32 @@ mod tests {
             .iter()
             .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
             .collect();
-        assert_eq!(ours.len(), 2 + 8, "IndyCar, Indianapolis; Legends and seven periods");
+        assert_eq!(ours.len(), 2 + 8, "season, 500 miles; short oval and seven periods");
         for r in ours
             .iter()
             .copied()
             .chain(builtin_by_id("builtin-touring-ta2").as_ref())
         {
             assert!(!r.sources.is_empty(), "{}: sourced", r.id);
+            // DISC§2: no series, no mark — nor the draft's working title.
             let name = r.name.to_lowercase();
-            assert!(
-                !name.contains("nascar") && !name.contains("américaines"),
-                "{}: {}",
-                r.id,
-                r.name
-            );
+            for word in [
+                "nascar",
+                "indycar",
+                "indianapolis",
+                "trans-am",
+                "legends",
+                "american racing",
+            ] {
+                assert!(!name.contains(word), "{}: {}", r.id, r.name);
+            }
         }
     }
 
-    /// DISC§15: IndyCar scores every starter, 5 from the 25th; Indianapolis
+    /// DISC§15: the season scores every starter, 5 from the 25th; the 500 miles
     /// scores the twelve first of its qualifying, with no pole point.
     #[test]
-    fn indycar_scores_every_starter() {
+    fn american_open_wheel_scores_every_starter() {
         use crate::format::SessionKind::Race;
         let indy = builtin_by_id("builtin-american-indycar").unwrap();
         assert_eq!(indy.finish_points(Race, None, 0, 1, 33, 33), 5.0, "the 33rd scores");

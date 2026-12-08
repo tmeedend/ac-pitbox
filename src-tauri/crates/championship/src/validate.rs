@@ -412,6 +412,8 @@ fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
         | GridRule::ReverseDrawnTopOfPreviousRace { .. }
         | GridRule::SessionResult { .. }
         | GridRule::ReverseTopOfSession { .. }
+        | GridRule::ReverseGridOf { .. }
+        | GridRule::ReverseRoundPoints
         | GridRule::QualifyingAfterTop { .. } => true,
         _ => false,
     }
@@ -422,6 +424,14 @@ fn needs_earlier_result(rule: &GridRule, own_quali: bool) -> bool {
 fn earlier_result_exists(champ: &Championship, results: &[ResultLine], rule: &GridRule, at: (usize, usize)) -> bool {
     if let GridRule::SessionResult { session } | GridRule::ReverseTopOfSession { session, .. } = rule {
         return *session < at.1;
+    }
+    // DISC§16.1: an earlier race of the same round, the grid of one or the
+    // points of all.
+    let earlier_race = |s: usize| s < at.1 && champ.rounds[at.0].sessions.get(s).is_some_and(|x| x.kind.is_race());
+    match rule {
+        GridRule::ReverseGridOf { session } => return earlier_race(*session),
+        GridRule::ReverseRoundPoints => return (0..at.1).any(earlier_race),
+        _ => {}
     }
     let want_race = !rule.reads_qualifying() && !matches!(rule, GridRule::QualifyingAfterTop { .. });
     let round = at.0;
@@ -750,6 +760,31 @@ mod tests {
             ..Session::new(SessionKind::Race, None)
         }];
         assert!(codes(&validate(&c, &Lib, &f1(), &[])).contains(&IssueCode::RoundOrderUndetermined));
+    }
+
+    /// DISC§16.1: a heat's grid reversed reads an earlier race of the round,
+    /// and the round's points need one: a practice gives neither.
+    #[test]
+    fn a_reversed_grid_or_the_round_points_need_an_earlier_race() {
+        let mut c = champ(vec![entry("me", None)], vec![round("r1")]);
+        let race = |grid| Session {
+            grid: Some(grid),
+            ..Session::new(SessionKind::SprintRace, None)
+        };
+        for grid in [GridRule::ReverseGridOf { session: 0 }, GridRule::ReverseRoundPoints] {
+            c.rounds[0].sessions = vec![Session::new(SessionKind::Practice, None), race(grid.clone())];
+            let got = codes(&validate(&c, &Lib, &f1(), &[]));
+            assert!(
+                got.contains(&IssueCode::RoundOrderUndetermined),
+                "{grid:?} after a practice"
+            );
+            c.rounds[0].sessions = vec![race(GridRule::Random), race(grid.clone())];
+            let got = codes(&validate(&c, &Lib, &f1(), &[]));
+            assert!(
+                !got.contains(&IssueCode::RoundOrderUndetermined),
+                "{grid:?} after a heat"
+            );
+        }
     }
 
     /// CHAMP§6, CHAMP§8.3: a built grid after a qualifying, two races in a

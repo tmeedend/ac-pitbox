@@ -23,9 +23,13 @@
     inheritLabel?: string | null;
     /** The earlier sessions of the round a grid may be the result of, by
      * rank; none at the season's level. */
-    sessions?: { rank: number; label: string }[];
+    sessions?: { rank: number; label: string; race: boolean }[];
     onchange: (rule: GridRule | null) => void;
   } = $props();
+
+  /** A heat's grid reversed reads an earlier race only (DISC§16.1). */
+  const races = $derived(sessions.filter((s) => s.race));
+  const offered = $derived(rule?.type === "reverse_grid_of" ? races : sessions);
 
   function pick(raw: string) {
     if (raw === "") return onchange(null);
@@ -35,7 +39,7 @@
     else if (type === "two_stage_qualifying" || type === "qualifying_after_top") onchange({ type, top: 16 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
-    else if (type === "reverse_grid_of") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
+    else if (type === "reverse_grid_of") onchange({ type, session: races.at(-1)?.rank ?? 0 });
     else if (type === "reverse_top_of_session") onchange({ type, session: sessions.at(-1)?.rank ?? 0, n: 10 });
     else if (type === "heat") onchange({ type, heat: 1, of: 2 });
     else if (type === "heats_final") onchange({ type, qualified: 20 });
@@ -50,13 +54,16 @@
       <option value={type}>{t(GRID_KEYS[type])}</option>
     {/each}
     {#each ROUND_GRID_TYPES as type (type)}
-      {#if sessions.length || rule?.type === type}<option value={type}>{t(GRID_KEYS[type])}</option>{/if}
+      {@const readsRaces = type === "reverse_grid_of" || type === "reverse_round_points"}
+      {#if (readsRaces ? races.length : sessions.length) || rule?.type === type}<option value={type}
+          >{t(GRID_KEYS[type])}</option
+        >{/if}
     {/each}
   </select>
   {#if rule?.type === "session_result" || rule?.type === "reverse_top_of_session" || rule?.type === "reverse_grid_of"}
     {@const r = rule}
     <select class="input" value={String(r.session)} onchange={(e) => onchange({ ...r, session: Number(e.currentTarget.value) })}>
-      {#each sessions as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}
+      {#each offered as s (s.rank)}<option value={String(s.rank)}>{s.label}</option>{/each}
     </select>
   {/if}
   {#if rule?.type === "two_stage_qualifying" || rule?.type === "qualifying_after_top"}

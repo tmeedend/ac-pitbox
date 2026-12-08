@@ -295,6 +295,8 @@ pub fn apply(
         start = end;
     }
 
+    // The finalists in the order they finished the final: only their order
+    // between them counts.
     let final_order: Vec<String> = finalists
         .and_then(|r| {
             let id = &champ.rounds[r].id;
@@ -302,7 +304,13 @@ pub fn apply(
                 .iter()
                 .find(|s| &s.round_id == id && s.kind == SessionKind::Race)
         })
-        .map(|s| s.cars.iter().map(|c| c.entry_id.clone()).collect())
+        .map(|s| {
+            s.cars
+                .iter()
+                .filter(|c| alive.contains(&c.entry_id))
+                .map(|c| c.entry_id.clone())
+                .collect()
+        })
         .unwrap_or_default();
     let event = finalists.and_then(|r| ruleset.event(champ.rounds[r].event.as_deref()));
     for d in drivers.iter_mut() {
@@ -511,11 +519,11 @@ mod tests {
             t,
             [
                 ("c", 3010.0, Some(PlayoffMark::Finalist)),
-                ("b", 3003.0, Some(PlayoffMark::Finalist)),
+                ("b", 3005.0, Some(PlayoffMark::Finalist)),
                 ("a", 2009.0, Some(PlayoffMark::Eliminated { part: 1 })),
                 ("d", 8.0, None),
             ],
-            "c and b won in the part and go through; c ahead of b in the final"
+            "c and b won in the part and go through; c ahead of b in the final, b second of the finalists"
         );
     }
 

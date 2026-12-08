@@ -4655,7 +4655,7 @@
         "german_group_a": "German, Group A 1984–1989",
         "german_naturally_aspirated": "German, naturally aspirated 1990–1992",
         "german_class_1": "German, Class 1 1993–1996",
-        "ta2": "Trans-Am TA2"
+        "ta2": "American muscle cars"
       },
       "sheet": {
         "super_touring": "Two-litre saloons, the British championship of 1994 to 1999: two races per round, works teams and independents on the same grid, the independents with their own table. A pole point in each race from 1996. From 1998 a short sprint, its grid set by a one-lap qualifying, then a longer feature race with one mandatory stop to change at least two tyres, between 15 and 70 % of the distance, and a point for leading a lap. Where the real season dropped races, Pit Box drops the same share of rounds.",
@@ -4734,11 +4734,11 @@
       "name": "American open-wheel",
       "about": "The single-seaters of the American championship: road courses, street circuits and ovals on one calendar, the Indianapolis 500 at its peak. The start is rolling.",
       "variant": {
-        "indycar": "IndyCar — season",
-        "indianapolis": "Indianapolis 500"
+        "indycar": "American open-wheel — season",
+        "indianapolis": "American open-wheel — 500 miles"
       },
       "sheet": {
-        "indycar": "Every starter scores: 50 to the winner, then 40, 35, 32, 30… down to 5 for 25th, and every further place still scores 5. Nobody leaves empty-handed, so every place is worth fighting for to the end. Bonuses: 1 point for pole, 1 to each driver who led at least one lap, 2 more to the one who led the most. A round can choose the \"Indianapolis\" event: 805 km, and qualifying itself scores — 12 to the fastest, one less per place down to 12th — in place of the pole point. Two dry compounds required in the race. Push-to-pass is not reproduced.",
+        "indycar": "Every starter scores: 50 to the winner, then 40, 35, 32, 30… down to 5 for 25th, and every further place still scores 5. Nobody leaves empty-handed, so every place is worth fighting for to the end. Bonuses: 1 point for pole, 1 to each driver who led at least one lap, 2 more to the one who led the most. A round can choose the 805 km event, the Indianapolis 500, and qualifying itself scores — 12 to the fastest, one less per place down to 12th — in place of the pole point. Two dry compounds required in the race. Push-to-pass is not reproduced.",
         "indianapolis": "The Indianapolis 500 as a race of its own: 805 km on the oval. The season's scale, where every starter scores, plus qualifying points: 12 to the fastest, 11 to the second… 1 to the twelfth. 1 point to each driver who led a lap, 2 more to the one who led the most. The real qualifying is decided on a four-lap average: Pit Box keeps an ordinary qualifying session."
       }
     },
@@ -4746,7 +4746,7 @@
       "name": "Stock car",
       "about": "American oval racing — not the contact stock car of French short tracks: here, contact costs you. Cars shaped like production saloons, fields of 40 and long races, with a rolling start.",
       "variant": {
-        "legends": "Legends",
+        "legends": "Stock car — short oval",
         "y1975_2003": "Stock car — 1975–2003",
         "y2004_2006": "Stock car — 2004–2006",
         "y2007_2010": "Stock car — 2007–2010",

@@ -272,7 +272,7 @@ pub struct Ruleset {
     #[serde(default)]
     pub retained: Retained,
     /// The retained results of one class table, by its class or category id
-    /// (DISC§4.1, Trans-Am Pro/Am: its 9 best); the others as `retained`.
+    /// (DISC§4.1, the muscle cars' Pro/Am: its 9 best); the others as `retained`.
     #[serde(default)]
     pub retained_by_table: std::collections::BTreeMap<String, Retained>,
     /// The points of the calendar's last round are multiplied by this (Grand
@@ -308,7 +308,7 @@ pub struct Ruleset {
     #[serde(default)]
     pub categories: Vec<crate::classes::DriverCategory>,
     /// The cars of this driver category start every race from the back, in
-    /// their order (DISC§16.1: the rookies of Legends).
+    /// their order (DISC§16.1: the rookies on a short oval).
     #[serde(default)]
     pub back_of_grid: Option<String>,
     /// Whether a multiclass season also has an overall table (DISC§4.4).
@@ -369,7 +369,7 @@ pub enum ScaleReach {
     #[default]
     Listed,
     /// Every starter scores: a place past the scale takes its last value, and
-    /// a car that retired its place (IndyCar: 5 from the 25th).
+    /// a car that retired its place (American open-wheel: 5 from the 25th).
     RepeatLast,
     /// Every starter scores one point more than the cars it beat: the field's
     /// size to the winner (stock car 2011–2016: 43 to 1). The scale is unused.
@@ -494,7 +494,7 @@ pub struct EventScale {
     #[serde(default)]
     pub intermediate: Vec<Intermediate>,
     /// Points at every place of its qualifying, in place of the season's pole
-    /// and qualifying points (DISC§15.2: Indianapolis, 12 to the first).
+    /// and qualifying points (DISC§15.2: the 500 miles, 12 to the first).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub qualifying_scale: Vec<f64>,
     /// Whether the event has a mandatory stop; `None`: as the season.

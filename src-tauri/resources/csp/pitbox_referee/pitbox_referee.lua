@@ -108,8 +108,9 @@ local was = {}
 local session = -1
 local started = false
 local wetNoted = false
--- The race's start, in session time, and whether the mandatory-stop window
--- has been noted closed.
+-- The race's start, in session time — the green of a rolling start, so that
+-- windows and times leave its formation lap out —, and whether the
+-- mandatory-stop window has been noted closed.
 local raceStart = nil
 local windowClosed = false
 
@@ -233,12 +234,19 @@ local function minOf(i)
   return (by and by[i + 1]) or stop.min_ms
 end
 
--- A car's progress in the race, in permille of its laps (DISC§6.1); nil in
--- a race run on time.
+-- As `stewarding::FORMATION_LAPS`: the game counts the formation lap of a
+-- rolling start (DISC§6.3), which no share of the distance includes.
+local FORMATION_LAPS = 1
+local function formationLaps()
+  return rules.rolling_start and FORMATION_LAPS or 0
+end
+
+-- A car's progress in the race, in permille of its racing laps (DISC§6.1);
+-- nil in a race run on time.
 local function permilleOf(car)
-  local laps = ac.getSession(sim.currentSessionIndex).laps
-  if not laps or laps <= 0 then return nil end
-  return math.floor(1000 * car.lapCount / laps)
+  local laps = (ac.getSession(sim.currentSessionIndex).laps or 0) - formationLaps()
+  if laps <= 0 then return nil end
+  return math.floor(1000 * math.max(0, car.lapCount - formationLaps()) / laps)
 end
 
 local function byDistance(stop)
@@ -658,18 +666,21 @@ end
 -- Rolling start and cautions (DISC§6.3, DISC§4.8): the AI held at one pace,
 -- each car keeping its gap to the one it follows, then released together
 -- when the leader crosses the line. The player is told, not held: past the
--- car they follow before the green is a jump start.
+-- car they follow at the green is a jump start, and so is a leader that ran
+-- away from the car behind it. Without physics access nobody is held, and
+-- nobody is judged.
 
 -- The pace, km/h, and the gap each car keeps to the one it follows, metres.
 local PACE_KMH = 90
 local PACE_GAP_M = 15
--- As `stewarding::FORMATION_LAPS`: the game counts the formation lap.
-local FORMATION_LAPS = 1
+-- How far ahead of the car behind it a car with none to follow may be at
+-- the green, metres: further, it did not wait for the field.
+local LEAD_MARGIN_M = 50
 local CAUTION_LAPS = 2
 local NO_LIMIT_KMH = 1000
 
--- { order = car indices, files = 1 or 2, green = the leader's lap count that
--- ends it }; nil while racing.
+-- { kind = 'formation' or 'caution', order = car indices, files = 1 or 2,
+-- green = the leader's lap count that ends it }; nil while racing.
 local paced = nil
 local formationDone = false
 local stagesDone = 0
@@ -689,7 +700,7 @@ end
 
 -- The lap a stage ends on, as `standings::stage_lap` counts it.
 local function stageLap(share, laps)
-  local formation = rules.rolling_start and FORMATION_LAPS or 0
+  local formation = formationLaps()
   return formation + math.max(1, math.floor((laps - formation) * share + 0.5))
 end
 
@@ -704,7 +715,7 @@ local function runningOrder()
 end
 
 local function startPacing(kind, green, files)
-  paced = { order = runningOrder(), files = files, green = green }
+  paced = { kind = kind, order = runningOrder(), files = files, green = green }
   for k, i in ipairs(paced.order) do
     setFile(i, files == 2 and (k % 2 == 1 and -0.5 or 0.5) or 0)
   end
@@ -728,15 +739,31 @@ local function holdPace()
   end
 end
 
+-- How far a car jumped at the green, metres, 0 if it did not: ahead of the
+-- car it follows, or — the player only, the AI being held — leading its
+-- file, away from the car behind it beyond the gap and the margin.
+local function overshoot(k)
+  local car = ac.getCar(paced.order[k])
+  local followed = paced.order[k - paced.files]
+  if followed then
+    local past = (progress(car) - progress(ac.getCar(followed))) * sim.trackLengthM
+    return past > JUMP_M and past or 0
+  end
+  local behind = paced.order[k + paced.files]
+  if not behind or paced.order[k] ~= 0 then return 0 end
+  local away = (progress(car) - progress(ac.getCar(behind))) * sim.trackLengthM - PACE_GAP_M - LEAD_MARGIN_M
+  return math.max(0, away)
+end
+
 local function green()
   for k, i in ipairs(paced.order) do
     local car = ac.getCar(i)
-    local followed = paced.order[k - paced.files]
-    local past = followed and (progress(car) - progress(ac.getCar(followed))) * sim.trackLengthM
-    if rules.jump_start and past and past > JUMP_M then jumped(car, past) end
+    local over = overshoot(k)
+    if rules.jump_start and canAct and over > 0 then jumped(car, over) end
     setPace(i, NO_LIMIT_KMH)
     setFile(i, 0)
   end
+  if paced.kind == 'formation' then raceStart = sim.currentSessionTime end
   note(ac.getCar(0), 'green', {})
   tell(ac.getCar(0), 'Green flag')
   paced = nil

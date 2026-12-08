@@ -63,7 +63,7 @@
   ],
   "ta2": {
     "id": "ta2",
-    "name": "Touring — Trans-Am TA2",
+    "name": "Touring — American muscle cars",
     "points": [30, 27, 25, 23, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2],
     "qualifying_scale": [3, 2, 1],
     "lap_led_points": 1,

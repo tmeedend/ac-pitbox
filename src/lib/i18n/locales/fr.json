@@ -4655,7 +4655,7 @@
         "german_group_a": "Allemand, Groupe A 1984–1989",
         "german_naturally_aspirated": "Allemand, atmosphériques 1990–1992",
         "german_class_1": "Allemand, Classe 1 1993–1996",
-        "ta2": "Trans-Am TA2"
+        "ta2": "Muscle cars américaines"
       },
       "sheet": {
         "super_touring": "Des berlines de deux litres, le championnat britannique de 1994 à 1999 : deux courses par manche, équipes d'usine et indépendants sur la même grille, les indépendants avec leur propre classement. Un point de pole à chaque course dès 1996. Dès 1998, un sprint court, dont la grille vient d'une qualification sur un tour, puis une course principale plus longue avec un arrêt obligatoire pour changer au moins deux pneus, entre 15 et 70 % de la distance, et un point pour avoir mené un tour. Là où la saison réelle retirait des courses, Pit Box retire la même part de manches.",
@@ -4734,11 +4734,11 @@
       "name": "Monoplaces américaines",
       "about": "Les monoplaces du championnat américain : circuits routiers, circuits urbains et ovales sur un même calendrier, les 500 miles d'Indianapolis pour sommet. Le départ est lancé.",
       "variant": {
-        "indycar": "IndyCar — saison",
-        "indianapolis": "Indianapolis 500"
+        "indycar": "Monoplaces américaines — saison",
+        "indianapolis": "Monoplaces américaines — 500 miles"
       },
       "sheet": {
-        "indycar": "Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. Personne ne repart les mains vides, alors chaque place se défend jusqu'au bout. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Une manche peut choisir l'épreuve « Indianapolis » : 805 km, et la qualification elle-même rapporte des points — 12 au plus rapide, un de moins par place jusqu'au 12e — à la place du point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit.",
+        "indycar": "Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. Personne ne repart les mains vides, alors chaque place se défend jusqu'au bout. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Une manche peut choisir l'épreuve de 805 km, les 500 miles d'Indianapolis, et la qualification elle-même rapporte des points — 12 au plus rapide, un de moins par place jusqu'au 12e — à la place du point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit.",
         "indianapolis": "Les 500 miles d'Indianapolis comme une course à part : 805 km sur l'ovale. Le barème de la saison, où tous les partants marquent, plus des points de qualification : 12 au plus rapide, 11 au deuxième… 1 au douzième. 1 point à chaque pilote qui a mené un tour, 2 de plus à celui qui en a mené le plus. La vraie qualification se joue sur la moyenne de quatre tours : Pit Box garde une séance de qualification ordinaire."
       }
     },
@@ -4746,7 +4746,7 @@
       "name": "Stock-car",
       "about": "Les courses américaines sur ovale, pas le stock-car français où l'on se percute : ici, le contact se paie. Des voitures à l'allure de berlines de série, des pelotons de 40 et des courses longues, avec un départ lancé.",
       "variant": {
-        "legends": "Legends",
+        "legends": "Stock-car — ovale court",
         "y1975_2003": "Stock-car — 1975–2003",
         "y2004_2006": "Stock-car — 2004–2006",
         "y2007_2010": "Stock-car — 2007–2010",

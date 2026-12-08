@@ -606,7 +606,7 @@ fn add_classes(
         None => tables(&ruleset.car_classes, &ruleset.categories, &champ.entries),
     };
     for key in keys {
-        // DISC§4.1: a table may retain its own results (Trans-Am Pro/Am).
+        // DISC§4.1: a table may retain its own results (the muscle cars' Pro/Am).
         let id = key.category.as_ref().or(key.car_class.as_ref());
         let plain = Ruleset {
             retained: id

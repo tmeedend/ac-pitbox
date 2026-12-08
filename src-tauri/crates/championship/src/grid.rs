@@ -90,10 +90,10 @@ pub enum GridRule {
         top: u32,
     },
     /// The fewest points of the round's earlier races first (DISC§16.1: the
-    /// final of Legends); at equal points, the standings' tie-break reversed.
+    /// final on a short oval); at equal points, the standings' tie-break reversed.
     ReverseRoundPoints,
     /// The grid of an earlier race of the round, by its rank, reversed
-    /// (DISC§16.1: the second heat of Legends).
+    /// (DISC§16.1: the second heat on a short oval).
     ReverseGridOf {
         session: usize,
     },
@@ -702,7 +702,14 @@ impl<'a> Earlier<'a> {
 
     /// The order of the points the round's earlier races gave, the most
     /// first, as the standings break a tie; `None` before its first race.
+    /// Only this round counts: its own penalties, no final phase.
     fn round_points(&self, round: usize) -> Option<Vec<String>> {
+        let id = &self.champ.rounds[round].id;
+        let penalties: Vec<Penalty> = self.penalties.iter().filter(|p| &p.round_id == id).cloned().collect();
+        let plain = Ruleset {
+            playoffs: None,
+            ..self.ruleset.clone()
+        };
         let lines: Vec<ResultLine> = self
             .before
             .iter()
@@ -712,7 +719,7 @@ impl<'a> Earlier<'a> {
         if lines.is_empty() {
             return None;
         }
-        let order = standings(self.champ, &lines, self.penalties, self.ruleset, false).drivers;
+        let order = standings(self.champ, &lines, &penalties, &plain, false).drivers;
         Some(order.into_iter().map(|d| d.entry_id).collect())
     }
 
@@ -753,7 +760,7 @@ mod tests {
     use super::*;
     use crate::format::{SessionKind, Template};
     use crate::ruleset::builtin_by_id;
-    use crate::standings::tests::{champ, entry, race, round};
+    use crate::standings::tests::{champ, entry, penalty, race, round};
 
     fn session(rank: usize, kind: SessionKind, times: &[(&str, u32)]) -> Vec<ResultLine> {
         let ids: Vec<&str> = times.iter().map(|t| t.0).collect();
@@ -1324,10 +1331,10 @@ mod tests {
         assert_eq!(out, ["b", "d"]);
     }
 
-    /// DISC§16.1: Legends — a drawn heat, then its grid reversed, then a final on the fewest points of the two first; at equal points,
+    /// DISC§16.1: a short oval — a drawn heat, then its grid reversed, then a final on the fewest points of the two first; at equal points,
     /// the better finish starts behind. The rookies start at the back.
     #[test]
-    fn the_final_of_legends_starts_on_the_fewest_points() {
+    fn the_final_on_a_short_oval_starts_on_the_fewest_points() {
         let mut r = round("r1");
         r.sessions = Template::OvalHeatsAndFinal.sessions();
         let mut rookie = entry("d", None);
@@ -1370,5 +1377,8 @@ mod tests {
         // a 14, b 16, c 16, d 10: b and c level, c won a heat and starts behind.
         let (fin, _) = ordered(race_grid(&c, &results, &[], &rules, (0, 3)));
         assert_eq!(fin, ["a", "b", "c", "d"], "fewest points first, the rookie behind");
+        let elsewhere = [penalty("c", "r0", PenaltyKind::PointsDeducted { points: 10 })];
+        let (fin, _) = ordered(race_grid(&c, &results, &elsewhere, &rules, (0, 3)));
+        assert_eq!(fin, ["a", "b", "c", "d"], "a penalty of another round moves nobody");
     }
 }

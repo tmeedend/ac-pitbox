@@ -114,7 +114,7 @@ pub enum Template {
     TouringTwoStage,
     /// No qualifying: a heat on a drawn grid, a heat on the same grid
     /// reversed, then the final on the fewest points of the two first
-    /// (DISC§16.1: Legends).
+    /// (DISC§16.1: the short oval).
     OvalHeatsAndFinal,
 }
 

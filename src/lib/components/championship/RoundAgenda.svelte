@@ -147,7 +147,11 @@
     return round.sessions
       .map((s, r) => ({ s, r }))
       .filter(({ s, r }) => r < rank && s.kind !== "practice")
-      .map(({ s, r }) => ({ rank: r, label: sessionLabel(view, round, r, s.kind) }));
+      .map(({ s, r }) => ({
+        rank: r,
+        label: sessionLabel(view, round, r, s.kind),
+        race: s.kind === "race" || s.kind === "sprint_race",
+      }));
   }
 
   /** Gives a chained session a start of its own, at the hour it would have

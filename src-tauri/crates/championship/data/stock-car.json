@@ -24,7 +24,7 @@
   "rulesets": [
     {
       "id": "legends",
-      "name": "Stock car — Legends",
+      "name": "Stock car — short oval",
       "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
       "categories": [
         {

@@ -15,7 +15,7 @@
   "rulesets": [
     {
       "id": "indycar",
-      "name": "American open-wheel — IndyCar",
+      "name": "American open-wheel — season",
       "points": [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
       "reach": "repeat_last",
       "pole_points": 1,
@@ -44,7 +44,7 @@
     },
     {
       "id": "indianapolis",
-      "name": "American open-wheel — Indianapolis",
+      "name": "American open-wheel — 500 miles",
       "points": [50, 40, 35, 32, 30, 28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5],
       "reach": "repeat_last",
       "qualifying_scale": [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],

@@ -366,6 +366,11 @@ et le détail plus bas) dès qu'elle est faite.
         débutants (la vraie règle : six courses) ;
       - **les longueurs conseillées** : 640 km en stock-car, 322 km en
         IndyCar ; deux gommes sèches imposées en IndyCar ;
+      - **les noms**, neutres comme partout (DISC§2) : « Monoplaces
+        américaines — saison » et « — 500 miles », « Stock-car — ovale
+        court », « Muscle cars américaines » ; les identifiants internes
+        (`builtin-american-indycar`, `legends`, `ta2`) restent ceux du
+        brouillon ;
       - **les voitures** : la Hyperion 2020 de RSS pour 2011–2025, la
         Formula Americas 2020 (et sa version ovale) pour l'IndyCar, la
         Legends Car 2026, trois TA2 de VRC ; aucune pour 1975–2010 ni 2026.
@@ -374,7 +379,11 @@ et le détail plus bas) dès qu'elle est faite.
         tenues en file à vitesse égale (`physics.setAITopSpeed`,
         `setAISplineOffset`), puis relâchées ensemble ; le faux départ au
         feu vert ; le banc Lua (`npm run test:lua`) n'a pas tourné sur la
-        machine de dev, faute de LuaJIT — la CI le fait tourner ;
+        machine de dev, faute de LuaJIT — la CI le fait tourner. À vérifier
+        d'abord : que `lapCount` du premier reste à 0 quand il franchit la
+        ligne juste après le départ arrêté du jeu (sinon le feu vert tombe
+        aussitôt) ; les temps de conduite (DISC§6.2) comptent encore le tour
+        de formation, les fenêtres d'arrêt non ;
       - **l'éditeur** ne sait pas encore régler une phase finale, des étapes,
         le barème au-delà de ses places, les résultats retenus par
         classement ni la catégorie en fond de grille : un règlement copié les
