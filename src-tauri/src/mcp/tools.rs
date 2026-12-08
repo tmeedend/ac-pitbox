@@ -274,6 +274,7 @@ fn draft_schema() -> Value {
     }, "required": ["outside", "short_within_second", "short"] });
     let judged = json!({ "type": "object", "description": "The rules Pit Box judges in the race or on the way back (needs Custom Shaders Patch). Each one off when absent.", "properties": {
         "track_limits": { "type": "boolean" }, "jump_start": { "type": "boolean" },
+        "rolling_start": { "type": "boolean", "description": "A rolling start: a formation lap the app paces, the green on the line. Usual: endurance, current GT sprint, American open-wheel, stock car." },
         "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
         "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
         "pit_lane_speed": { "type": "boolean" },
@@ -312,6 +313,20 @@ fn draft_schema() -> Value {
     }});
     let crew = json!({ "type": "array", "maxItems": 3, "description": "Teammates after the entry's own driver, for a ruleset with crews.", "items": { "type": "object", "properties": { "name": { "type": "string" }, "ai_level": { "type": "integer" }, "human": { "type": "boolean", "description": "Driven by a player." } }, "required": ["name"] } });
     let crew_size = json!({ "type": "object", "description": "Crews: drivers per car, its own included, at least and at most.", "properties": { "min": { "type": "integer" }, "max": { "type": "integer" } }, "required": ["min", "max"] });
+    let intermediate_list = |description: &str| json!({ "type": "array", "description": description, "items": { "type": "object", "properties": { "at_share": { "type": "number" }, "points": { "type": "array", "items": { "type": "number" } } }, "required": ["at_share", "points"] } });
+    let reset = json!({ "type": "object", "description": "Points a qualified driver restarts from.", "properties": { "base": { "type": "number" }, "per_win": { "type": "number" }, "per_stage_win": { "type": "number" }, "by_place": { "type": "array", "items": { "type": "number" }, "description": "By place in the regular season, first first." } } });
+    let playoffs = json!({ "type": "object", "description": "A title decided by a final phase, written for the real calendar; a calendar of another length takes the same share of rounds.", "properties": {
+        "rounds": { "type": "integer", "description": "Rounds of the real season." },
+        "regular_rounds": { "type": "integer", "description": "Rounds of its regular season." },
+        "qualified": { "type": "integer", "description": "How many drivers the regular season qualifies." },
+        "within_points": { "type": "number", "description": "Also qualified: whoever is within these points of the leader." },
+        "winners_first": { "type": "boolean", "description": "A race winner qualifies before the others." },
+        "wildcards": { "type": "object", "description": "Places taken by the most wins among a band of the standings, inclusive.", "properties": { "count": { "type": "integer" }, "from": { "type": "integer" }, "to": { "type": "integer" } }, "required": ["count", "from", "to"] },
+        "reset": reset,
+        "cuts": { "type": "array", "description": "Each part of the phase: its races, then the keep first go on with its reset.", "items": { "type": "object", "properties": { "races": { "type": "integer" }, "keep": { "type": "integer" }, "reset": reset } } },
+        "final_race": { "type": "boolean", "description": "The last race decides the title among those still in, without bonus for them." },
+        "win_advances": { "type": "boolean", "description": "A race won during a part takes its winner through its cut." }
+    }, "required": ["rounds", "regular_rounds", "qualified"] });
     let events = json!({ "type": "array", "description": "Events with a scale of their own, which a round chooses (endurance: the 24 h scores unlike the 3 h).", "items": {
         "type": "object",
         "properties": {
@@ -319,7 +334,7 @@ fn draft_schema() -> Value {
             "race_minutes": { "type": "integer", "description": "The real race length: its stop window and driving times keep their share of a shorter race." },
             "race_km": { "type": "integer", "description": "The same, for an event run over a distance (1000 km)." },
             "points": { "type": "array", "items": { "type": "number" }, "description": "Empty: the ruleset's points." },
-            "intermediate": { "type": "array", "description": "Points to the order of the race at a share of it.", "items": { "type": "object", "properties": { "at_share": { "type": "number" }, "points": { "type": "array", "items": { "type": "number" } } }, "required": ["at_share", "points"] } }
+            "intermediate": intermediate_list("Points to the order of the race at a share of it.")
         },
         "required": ["id"]
     }});
@@ -344,7 +359,14 @@ fn draft_schema() -> Value {
         "overall_classification": { "type": "boolean", "description": "With classes: keep the overall standings beside each class's. Default true." },
         "crew": crew_size,
         "events": events,
-        "qualifying_by_driver": { "type": "boolean", "description": "Endurance: one qualifying session per driver of each crew, the grid at the average (grid average_of_qualifying), the qualifying points to the best average." }
+        "qualifying_by_driver": { "type": "boolean", "description": "Endurance: one qualifying session per driver of each crew, the grid at the average (grid average_of_qualifying), the qualifying points to the best average." },
+        "reach": { "enum": ["listed", "repeat_last", "field_size"], "description": "Past the scale: nothing (listed), its last place again for every starter (repeat_last), or the field size down to 1 for every starter, points empty (field_size)." },
+        "win_points": { "type": "integer", "description": "To the winner of a race, on top of the scale." },
+        "lap_led_points": { "type": "integer", "description": "To every driver who led at least one lap of a race." },
+        "stages": intermediate_list("The stages of a race: at each share of its laps the order scores, and the race is neutralised."),
+        "retained_by_table": { "type": "object", "description": "The retained results of one class or category table, by its id: {\"kind\": \"best\", \"n\": 9, \"of\": 12} keeps its 9 best of a 12-round season." },
+        "back_of_grid": { "type": "string", "description": "A driver category whose cars start every race from the back (rookies)." },
+        "playoffs": playoffs
     }, "required": ["name"] });
     let mut schema = object(
         json!({
@@ -353,7 +375,7 @@ fn draft_schema() -> Value {
             "notes": { "type": "string", "description": "Where the calendar, points and entry list come from, and the liberties taken. Shown to the user with the draft." },
             "ruleset_id": { "type": "string", "description": "From list_rulesets; the default when absent. For a real season, its built-in ruleset." },
             "apply_recommended": { "type": "boolean", "description": "Copy the ruleset's recommended settings (weekend, grid, tyre blankets) over those of settings. Default false." },
-            "discipline": { "type": "string", "enum": ["grand_prix", "one_make_cup", "gt", "touring", "formula", "american_openwheel", "stock_car"], "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
+            "discipline": { "type": "string", "enum": pitbox_championship::discipline::ALL, "description": "The discipline the season belongs to: for grand_prix, lets the validation point to the built-in ruleset of its year." },
             "ruleset": ruleset,
             "teams": { "type": "array", "description": "Teams entered, strongest first: an existing one by id (list_teams), or a new one by name and #rrggbb color.", "items": {
                 "type": "object",

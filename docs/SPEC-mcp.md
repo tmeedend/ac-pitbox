@@ -199,8 +199,10 @@ montre : pas de second format à maintenir.
   remplit pas la bibliothèque. La même écurie deux fois dans une proposition
   est refusée. Un règlement livré ne se modifie pas (`CHAMP§9.1`).
   **Un règlement neuf porte tout ce qu'un règlement de l'écran porte** :
-  barèmes, réglages conseillés, règles arbitrées et leurs paramètres
-  (`DISC§6`) ; un conseil qui nomme un week-end ou une grille inconnus est
+  barèmes et leur portée, bonus, étapes (`DISC§4.8`), résultats retenus par
+  classement, catégorie en fond de grille, phase finale (`DISC§4.9`),
+  réglages conseillés, règles arbitrées et leurs paramètres (`DISC§6`),
+  départ lancé compris ; un conseil qui nomme un week-end ou une grille inconnus est
   refusé plutôt que lu comme un Grand Prix ordinaire. Ses prérequis, eux,
   n'existent pas encore (`DISC§2`).
 - **La météo** : une météo simple, un plan de la bibliothèque (Pure compris)

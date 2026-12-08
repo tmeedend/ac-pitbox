@@ -486,6 +486,39 @@ fn a_new_ruleset_carries_its_advice_and_its_judged_rules() {
     assert_eq!(s.conditions.tyre_blankets, Some(false));
 }
 
+/// MCP§5, DISC§4.2, DISC§4.8, DISC§4.9: a ruleset made with the draft keeps
+/// its scale reach, its win and lap-led bonuses, its stages, its retained
+/// results by table, its category at the back and its final phase.
+#[test]
+fn a_new_ruleset_carries_the_oval_rules() {
+    let (_base, conn) = library();
+    let mut p = proposal();
+    p.ruleset = Some(
+        serde_json::from_value(serde_json::json!({
+            "name": "Oval", "points": [40, 35], "reach": "repeat_last",
+            "win_points": 5, "lap_led_points": 1,
+            "stages": [{"at_share": 0.3, "points": [10, 9]}],
+            "retained_by_table": {"pro_am": {"kind": "best", "n": 9, "of": 12}},
+            "back_of_grid": "rookie",
+            "judged": {"rolling_start": true},
+            "playoffs": {"rounds": 36, "regular_rounds": 26, "qualified": 16, "reset": {"base": 2000}}
+        }))
+        .unwrap(),
+    );
+    let r = build(&conn, &p, None).unwrap().ruleset;
+    assert_eq!(
+        r.reach,
+        pitbox_championship::ruleset::ScaleReach::RepeatLast,
+        "reach kept"
+    );
+    assert_eq!((r.win_points, r.lap_led_points), (5, 1), "bonuses kept");
+    assert_eq!(r.stages.len(), 1, "stage kept");
+    assert!(r.retained_by_table.contains_key("pro_am"), "retained by table kept");
+    assert_eq!(r.back_of_grid.as_deref(), Some("rookie"), "back of grid kept");
+    assert!(r.judged.rolling_start, "rolling start kept");
+    assert_eq!(r.playoffs.map(|p| p.qualified), Some(16), "final phase kept");
+}
+
 /// MCP§5: advice naming a weekend Pit Box does not know is refused rather
 /// than read as a plain Grand Prix.
 #[test]

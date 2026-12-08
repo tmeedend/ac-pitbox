@@ -393,8 +393,6 @@ et le détail plus bas) dès qu'elle est faite.
         le barème au-delà de ses places, les résultats retenus par
         classement ni la catégorie en fond de grille : un règlement copié les
         garde, sans pouvoir les changer ;
-      - **le connecteur IA** connaît les deux disciplines et les deux grilles
-        nouvelles, pas encore ces réglages dans un brouillon de règlement ;
       - **une manche de l'éliminatoire** qui change de nombre de courses
         avec le calendrier : la part transposée est arrondie, à vérifier sur
         de vrais calendriers courts.

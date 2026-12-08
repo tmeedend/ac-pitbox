@@ -18,7 +18,11 @@ use pitbox_championship::conditions::{ConditionOverrides, WeatherChoice};
 use pitbox_championship::model::{
     Championship, ChampionshipState, CrewMember, Entry, Round, SeasonSettings, Session, Team,
 };
-use pitbox_championship::ruleset::{self, CrewSize, EventScale, Judged, RaceBonus, Recommended, Ruleset, TeamScoring};
+use pitbox_championship::playoffs::Playoffs;
+use pitbox_championship::ruleset::{
+    self, CrewSize, EventScale, Intermediate, Judged, RaceBonus, Recommended, Retained, Ruleset, ScaleReach,
+    TeamScoring,
+};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Library, Severity};
 use pitbox_championship::weekend::{flatten, LegacyLaunch};
 use pitbox_championship::{discipline, recommended};
@@ -181,6 +185,25 @@ pub struct RulesetInput {
     /// Events with a scale of their own (DISC§4.5).
     #[serde(default)]
     pub events: Vec<EventScale>,
+    /// How far the scales reach (DISC§4.2).
+    #[serde(default)]
+    pub reach: ScaleReach,
+    #[serde(default)]
+    pub win_points: u32,
+    #[serde(default)]
+    pub lap_led_points: u32,
+    /// The stages of a race (DISC§4.8).
+    #[serde(default)]
+    pub stages: Vec<Intermediate>,
+    /// The retained results of one class table (DISC§4.1).
+    #[serde(default)]
+    pub retained_by_table: BTreeMap<String, Retained>,
+    /// A driver category started from the back (DISC§16.1).
+    #[serde(default)]
+    pub back_of_grid: Option<String>,
+    /// The final phase (DISC§4.9).
+    #[serde(default)]
+    pub playoffs: Option<Playoffs>,
 }
 
 /// A new ruleset's advice, refused when it names a weekend or a grid Pit Box
@@ -426,6 +449,13 @@ fn resolve_ruleset(conn: &Connection, input: &DraftInput) -> Result<(Ruleset, bo
             crew: r.crew,
             qualifying_by_driver: r.qualifying_by_driver,
             events: r.events.clone(),
+            reach: r.reach,
+            win_points: r.win_points,
+            lap_led_points: r.lap_led_points,
+            stages: r.stages.clone(),
+            retained_by_table: r.retained_by_table.clone(),
+            back_of_grid: r.back_of_grid.clone(),
+            playoffs: r.playoffs.clone(),
             ..Ruleset::default()
         };
         let same = all.into_iter().find(|u| {

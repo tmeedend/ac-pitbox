@@ -27,6 +27,18 @@ pub const FORMULA: &str = "formula";
 pub const GERMAN: &str = "german_";
 pub const AMERICAN_OPENWHEEL: &str = "american_openwheel";
 pub const STOCK_CAR: &str = "stock_car";
+/// Every discipline a ruleset can belong to (DISC§1), as the AI connector
+/// offers them.
+pub const ALL: [&str; 8] = [
+    GRAND_PRIX,
+    ONE_MAKE_CUP,
+    GT,
+    PROTOTYPES,
+    TOURING,
+    FORMULA,
+    AMERICAN_OPENWHEEL,
+    STOCK_CAR,
+];
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
 const ONE_MAKE_CUP_DATA: &str = include_str!("../data/one-make-cup.json");
@@ -1117,6 +1129,15 @@ mod tests {
                 .all(|r| !r.unjudged.iter().any(|u| u == "rolling_start")),
             "no shipped ruleset starts standing in place of a rolling start any more"
         );
+    }
+
+    /// DISC§1: the AI connector offers every discipline a shipped ruleset has.
+    #[test]
+    fn every_shipped_discipline_is_offered() {
+        for r in rulesets() {
+            let d = r.discipline.as_deref().unwrap_or_default();
+            assert!(ALL.contains(&d), "{}: discipline {d} missing from ALL", r.id);
+        }
     }
 
     /// DISC§15, DISC§16: the American series, sourced, named without a
