@@ -167,23 +167,8 @@ fn score_session(
     race: usize,
     races: usize,
 ) {
-    // DISC§12.2: a full scale scores every place of the qualifying; an
-    // event's own replaces the season's (DISC§15.2).
-    let quali_scale = event
-        .map(|e| &e.qualifying_scale)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(&ruleset.qualifying_scale);
-    if kind.is_qualifying() && !quali_scale.is_empty() && !ruleset.qualifying_by_driver {
-        for c in cars.iter_mut().filter(|c| !c.disqualified) {
-            let place = c.position.checked_sub(1).and_then(|i| quali_scale.get(i as usize));
-            c.points += place.copied().unwrap_or(0.0);
-        }
-    }
-    // By driver, the point goes to the round's best average instead.
-    else if kind.is_qualifying() && ruleset.qualifying_points > 0 && !ruleset.qualifying_by_driver {
-        if let Some(c) = cars.iter_mut().find(|c| c.position == 1 && !c.disqualified) {
-            c.points += f64::from(ruleset.qualifying_points);
-        }
+    if kind.is_qualifying() {
+        score_qualifying(cars, ruleset, event);
     }
     if kind.determines() != Determines::Points {
         return;
@@ -218,6 +203,35 @@ fn score_session(
             c.points += f64::from(ruleset.lap_led_points);
         }
     }
+    award_fastest_lap(cars, kind, ruleset, race);
+}
+
+/// The points of a qualifying: every place on a full scale, or the fastest's
+/// point. By driver, the point goes to the round's best average instead.
+fn score_qualifying(cars: &mut [Classified], ruleset: &Ruleset, event: Option<&EventScale>) {
+    if ruleset.qualifying_by_driver {
+        return;
+    }
+    // DISC§12.2: a full scale scores every place of the qualifying; an
+    // event's own replaces the season's (DISC§15.2).
+    let quali_scale = event
+        .map(|e| &e.qualifying_scale)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&ruleset.qualifying_scale);
+    if !quali_scale.is_empty() {
+        for c in cars.iter_mut().filter(|c| !c.disqualified) {
+            let place = c.position.checked_sub(1).and_then(|i| quali_scale.get(i as usize));
+            c.points += place.copied().unwrap_or(0.0);
+        }
+    } else if ruleset.qualifying_points > 0 {
+        if let Some(c) = cars.iter_mut().find(|c| c.position == 1 && !c.disqualified) {
+            c.points += f64::from(ruleset.qualifying_points);
+        }
+    }
+}
+
+/// The fastest lap's points of race `race` of its round.
+fn award_fastest_lap(cars: &mut [Classified], kind: SessionKind, ruleset: &Ruleset, race: usize) {
     // DISC§14.2: race by race when the ruleset says, a sprint's included.
     let fastest_lap_points = if ruleset.race_bonuses.is_empty() {
         (kind == SessionKind::Race).then_some(ruleset.fastest_lap_points)
