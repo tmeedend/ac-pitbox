@@ -156,6 +156,23 @@ impl Season<'_> {
             .count() as u32
     }
 
+    /// The order of `among` in the race of round `round`, if it has run:
+    /// the final, where only the finalists' order between them counts.
+    fn order_among(&self, round: usize, among: &[String]) -> Vec<String> {
+        let id = &self.champ.rounds[round].id;
+        self.sessions
+            .iter()
+            .find(|s| &s.round_id == id && s.kind == SessionKind::Race)
+            .map(|s| {
+                s.cars
+                    .iter()
+                    .filter(|c| among.contains(&c.entry_id))
+                    .map(|c| c.entry_id.clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     fn stage_wins(&self, entry: &str, range: std::ops::Range<usize>) -> u32 {
         let ids = self.round_ids(range);
         self.sessions
@@ -194,8 +211,6 @@ pub fn apply(
         return;
     }
     let guest = |id: &str| champ.entry(id).is_some_and(|e| e.guest);
-    let points_in =
-        |d: &DriverStanding, range: std::ops::Range<usize>| -> f64 { d.rounds[range].iter().map(|r| r.points).sum() };
     // The regular season's standings: its points, then its wins, then the
     // plain ranking's order.
     let mut regular_order: Vec<(String, f64, u32)> = drivers
@@ -207,112 +222,15 @@ pub fn apply(
         })
         .collect();
     regular_order.sort_by(|a, b| b.1.total_cmp(&a.1).then(b.2.cmp(&a.2)));
-    let place = |id: &str| regular_order.iter().position(|(e, ..)| e == id);
+    let Phase {
+        base,
+        since,
+        eliminated,
+        alive,
+        finalists,
+    } = play_parts(p, &season, drivers, &regular_order, regular, &lengths);
 
-    let q = (p.qualified as usize).min(regular_order.len());
-    let mut chosen: Vec<String> = Vec::new();
-    if p.winners_first {
-        let mut winners: Vec<&(String, f64, u32)> = regular_order.iter().filter(|o| o.2 > 0).collect();
-        winners.sort_by_key(|a| std::cmp::Reverse(a.2));
-        chosen.extend(winners.into_iter().take(q).map(|o| o.0.clone()));
-    }
-    for (id, ..) in &regular_order {
-        if chosen.len() >= q {
-            break;
-        }
-        if !chosen.contains(id) {
-            chosen.push(id.clone());
-        }
-    }
-    if let (Some(w), Some(leader)) = (p.within_points, regular_order.first()) {
-        let gap = w * regular as f64 / f64::from(p.regular_rounds.max(1));
-        for (id, pts, _) in &regular_order {
-            if leader.1 - pts <= gap && !chosen.contains(id) {
-                chosen.push(id.clone());
-            }
-        }
-    }
-    let mut wildcards: Vec<String> = Vec::new();
-    if let Some(w) = p.wildcards {
-        let from = (w.from as usize).saturating_sub(1).min(regular_order.len());
-        let to = (w.to as usize).min(regular_order.len()).max(from);
-        let mut band: Vec<&(String, f64, u32)> = regular_order[from..to]
-            .iter()
-            .filter(|o| !chosen.contains(&o.0))
-            .collect();
-        band.sort_by_key(|a| std::cmp::Reverse(a.2));
-        wildcards.extend(band.into_iter().take(w.count as usize).map(|o| o.0.clone()));
-        chosen.extend(wildcards.iter().cloned());
-    }
-
-    let total = |id: &str, from: usize| -> f64 {
-        drivers
-            .iter()
-            .find(|d| d.entry_id == id)
-            .map_or(0.0, |d| points_in(d, from..n))
-    };
-    let mut base: HashMap<String, f64> = chosen
-        .iter()
-        .map(|id| {
-            let value = if wildcards.contains(id) {
-                p.reset.base
-            } else {
-                reset_value(&p.reset, &season, id, place(id), regular)
-            };
-            (id.clone(), value)
-        })
-        .collect();
-    // Each driver's phase total: its latest reset, plus what it scored since.
-    let mut since: HashMap<String, usize> = chosen.iter().map(|id| (id.clone(), regular)).collect();
-    let mut eliminated: HashMap<String, u32> = HashMap::new();
-    let mut alive = chosen.clone();
-    let mut finalists: Option<usize> = None;
-    let mut start = regular;
-    for (k, len) in lengths.iter().enumerate() {
-        let end = start + len;
-        if p.final_race && k == lengths.len() - 1 {
-            finalists = Some(start);
-            break;
-        }
-        let Some(cut) = p.cuts.get(k) else { break };
-        if !(start..end).all(|r| season.run(r)) {
-            break;
-        }
-        let score = |id: &str| base[id] + total(id, since[id]) - total(id, end);
-        let mut ranked = alive.clone();
-        ranked.sort_by(|a, b| score(b).total_cmp(&score(a)));
-        if p.win_advances {
-            ranked.sort_by_key(|id| season.wins(id, start..end) == 0);
-        }
-        let keep = (cut.keep as usize).min(ranked.len());
-        for id in &ranked[keep..] {
-            eliminated.insert(id.clone(), k as u32 + 1);
-        }
-        alive = ranked[..keep].to_vec();
-        for id in &alive {
-            base.insert(id.clone(), reset_value(&cut.reset, &season, id, place(id), end));
-            since.insert(id.clone(), end);
-        }
-        start = end;
-    }
-
-    // The finalists in the order they finished the final: only their order
-    // between them counts.
-    let final_order: Vec<String> = finalists
-        .and_then(|r| {
-            let id = &champ.rounds[r].id;
-            sessions
-                .iter()
-                .find(|s| &s.round_id == id && s.kind == SessionKind::Race)
-        })
-        .map(|s| {
-            s.cars
-                .iter()
-                .filter(|c| alive.contains(&c.entry_id))
-                .map(|c| c.entry_id.clone())
-                .collect()
-        })
-        .unwrap_or_default();
+    let final_order = finalists.map_or_else(Vec::new, |r| season.order_among(r, &alive));
     let event = finalists.and_then(|r| ruleset.event(champ.rounds[r].event.as_deref()));
     for d in drivers.iter_mut() {
         let id = d.entry_id.clone();
@@ -334,8 +252,161 @@ pub fn apply(
             None => PlayoffMark::Qualified,
         });
     }
-    // Those in contention, then the eliminated, latest out first, then the
-    // others; the finalists in the final's order once it has run.
+    rank(drivers, guest, &final_order);
+}
+
+/// What a driver scored over `range` of the calendar's rounds.
+fn points_in(d: &DriverStanding, range: std::ops::Range<usize>) -> f64 {
+    d.rounds[range].iter().map(|r| r.points).sum()
+}
+
+/// Where the phase stands after its parts run so far.
+struct Phase {
+    /// Each driver's latest reset, and the round it counts from.
+    base: HashMap<String, f64>,
+    since: HashMap<String, usize>,
+    /// Out at the cut ending this part, from 1.
+    eliminated: HashMap<String, u32>,
+    /// Still in contention.
+    alive: Vec<String>,
+    /// The final's round, once the phase has reached it.
+    finalists: Option<usize>,
+}
+
+/// The phase after its regular season of `regular` rounds, then its parts
+/// of `lengths` rounds, as far as they have run: who qualified, who each cut
+/// let through, and the points each restarts from.
+fn play_parts(
+    p: &Playoffs,
+    season: &Season,
+    drivers: &[DriverStanding],
+    regular_order: &[(String, f64, u32)],
+    regular: usize,
+    lengths: &[usize],
+) -> Phase {
+    let n = season.champ.rounds.len();
+    let place = |id: &str| regular_order.iter().position(|(e, ..)| e == id);
+    let total = |id: &str, from: usize| -> f64 {
+        drivers
+            .iter()
+            .find(|d| d.entry_id == id)
+            .map_or(0.0, |d| points_in(d, from..n))
+    };
+    let (chosen, wildcards) = qualify(p, regular_order, regular);
+    let mut base: HashMap<String, f64> = chosen
+        .iter()
+        .map(|id| {
+            let value = if wildcards.contains(id) {
+                p.reset.base
+            } else {
+                reset_value(&p.reset, season, id, place(id), regular)
+            };
+            (id.clone(), value)
+        })
+        .collect();
+    let mut since: HashMap<String, usize> = chosen.iter().map(|id| (id.clone(), regular)).collect();
+    let mut eliminated: HashMap<String, u32> = HashMap::new();
+    let mut alive = chosen;
+    let mut finalists: Option<usize> = None;
+    let mut start = regular;
+    for (k, len) in lengths.iter().enumerate() {
+        let end = start + len;
+        if p.final_race && k == lengths.len() - 1 {
+            finalists = Some(start);
+            break;
+        }
+        let Some(cut) = p.cuts.get(k) else { break };
+        if !(start..end).all(|r| season.run(r)) {
+            break;
+        }
+        // Each driver's phase total: its latest reset, plus what it scored since.
+        let score = |id: &str| base[id] + total(id, since[id]) - total(id, end);
+        let (kept, out) = cut_part(p, cut, season, &alive, score, start..end);
+        for id in out {
+            eliminated.insert(id, k as u32 + 1);
+        }
+        for id in &kept {
+            base.insert(id.clone(), reset_value(&cut.reset, season, id, place(id), end));
+            since.insert(id.clone(), end);
+        }
+        alive = kept;
+        start = end;
+    }
+    Phase {
+        base,
+        since,
+        eliminated,
+        alive,
+        finalists,
+    }
+}
+
+/// Who the regular season qualifies (DISC§4.9), from its standings (id,
+/// points, wins): the first `qualified`, the winners first when the phase
+/// says so, whoever is within its points of the leader on a calendar of
+/// `regular` regular rounds, then the wildcards — returned apart too.
+fn qualify(p: &Playoffs, regular_order: &[(String, f64, u32)], regular: usize) -> (Vec<String>, Vec<String>) {
+    let q = (p.qualified as usize).min(regular_order.len());
+    let mut chosen: Vec<String> = Vec::new();
+    if p.winners_first {
+        let mut winners: Vec<&(String, f64, u32)> = regular_order.iter().filter(|o| o.2 > 0).collect();
+        winners.sort_by_key(|a| std::cmp::Reverse(a.2));
+        chosen.extend(winners.into_iter().take(q).map(|o| o.0.clone()));
+    }
+    for (id, ..) in regular_order {
+        if chosen.len() >= q {
+            break;
+        }
+        if !chosen.contains(id) {
+            chosen.push(id.clone());
+        }
+    }
+    if let (Some(w), Some(leader)) = (p.within_points, regular_order.first()) {
+        let gap = w * regular as f64 / f64::from(p.regular_rounds.max(1));
+        for (id, pts, _) in regular_order {
+            if leader.1 - pts <= gap && !chosen.contains(id) {
+                chosen.push(id.clone());
+            }
+        }
+    }
+    let mut wildcards: Vec<String> = Vec::new();
+    if let Some(w) = p.wildcards {
+        let from = (w.from as usize).saturating_sub(1).min(regular_order.len());
+        let to = (w.to as usize).min(regular_order.len()).max(from);
+        let mut band: Vec<&(String, f64, u32)> = regular_order[from..to]
+            .iter()
+            .filter(|o| !chosen.contains(&o.0))
+            .collect();
+        band.sort_by_key(|a| std::cmp::Reverse(a.2));
+        wildcards.extend(band.into_iter().take(w.count as usize).map(|o| o.0.clone()));
+        chosen.extend(wildcards.iter().cloned());
+    }
+    (chosen, wildcards)
+}
+
+/// The cut ending a part run over `rounds`: those still in, on their phase
+/// `score` — a race won in the part first when wins advance —, the `keep`
+/// first going on. Returns who goes on and who is out.
+fn cut_part(
+    p: &Playoffs,
+    cut: &Cut,
+    season: &Season,
+    alive: &[String],
+    score: impl Fn(&str) -> f64,
+    rounds: std::ops::Range<usize>,
+) -> (Vec<String>, Vec<String>) {
+    let mut ranked = alive.to_vec();
+    ranked.sort_by(|a, b| score(b).total_cmp(&score(a)));
+    if p.win_advances {
+        ranked.sort_by_key(|id| season.wins(id, rounds.clone()) == 0);
+    }
+    let out = ranked.split_off((cut.keep as usize).min(ranked.len()));
+    (ranked, out)
+}
+
+/// Those in contention, then the eliminated, latest out first, then the
+/// others; the finalists in the final's order once it has run.
+fn rank(drivers: &mut [DriverStanding], guest: impl Fn(&str) -> bool, final_order: &[String]) {
     let tier = |d: &DriverStanding| -> (u8, u32, usize) {
         match d.playoff {
             _ if guest(&d.entry_id) => (3, 0, 0),
