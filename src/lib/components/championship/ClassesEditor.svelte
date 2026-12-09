@@ -4,6 +4,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { Ruleset } from "$lib/championship/championship";
   import { DEFAULT_CATEGORIES, isMulticlass, words } from "$lib/championship/classes";
+  import { renameTable } from "$lib/championship/edit";
   import { categoryName } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
@@ -36,6 +37,8 @@
       update((r) => {
         r.car_classes = [];
         r.categories = on ? [] : structuredClone(DEFAULT_CATEGORIES);
+        r.retained_by_table = {};
+        r.back_of_grid = null;
       })}
   />
   {t("championship.classes.title")}
@@ -49,7 +52,13 @@
         class="input mono id"
         value={k.id}
         placeholder={t("championship.classes.id")}
-        onchange={(ev) => update((r) => (r.car_classes[i].id = ev.currentTarget.value.trim()))}
+        onchange={(ev) => {
+          const id = ev.currentTarget.value.trim();
+          update((r) => {
+            renameTable(r, r.car_classes[i].id, id || null);
+            r.car_classes[i].id = id;
+          });
+        }}
       />
       <input
         class="input"
@@ -65,7 +74,7 @@
         title={t("championship.classes.families")}
         onchange={(ev) => update((r) => (r.car_classes[i].families = words(ev.currentTarget.value)))}
       />
-      <button class="link" type="button" title={t("common.remove")} onclick={() => update((r) => r.car_classes.splice(i, 1))}
+      <button class="link" type="button" title={t("common.remove")} onclick={() => update((r) => renameTable(r, r.car_classes.splice(i, 1)[0].id, null))}
         >✕</button
       >
     </div>
@@ -101,7 +110,7 @@
           onchange={(n: number) => update((r) => (r.categories[i].ai_level[1] = n))}
         />
       </span>
-      <button class="link" type="button" title={t("common.remove")} onclick={() => update((r) => r.categories.splice(i, 1))}
+      <button class="link" type="button" title={t("common.remove")} onclick={() => update((r) => renameTable(r, r.categories.splice(i, 1)[0].id, null))}
         >✕</button
       >
     </div>

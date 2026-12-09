@@ -5,6 +5,7 @@ import {
   addDays,
   addSession,
   applySeasonFormat,
+  emptyRuleset,
   fillCrews,
   movableDays,
   moveDay,
@@ -13,6 +14,7 @@ import {
   originLabelKey,
   ownWeekend,
   removeSession,
+  renameTable,
   originOf,
   readCondition,
   regenerateDates,
@@ -361,5 +363,27 @@ describe("crews (CHAMP§7.4)", () => {
     expect(entries[0].crew[0]).toEqual({ name: "", ai_level: null, human: false });
     fillCrews(entries, null);
     expect(entries[0].crew).toHaveLength(1);
+  });
+});
+
+describe("a class table renamed or removed (DISC§4.1, DISC§16.1)", () => {
+  const ruleset = (): Ruleset => ({
+    ...emptyRuleset("r"),
+    retained_by_table: { pro_am: { kind: "best", n: 9, of: 12 }, gold: { kind: "best", n: 5, of: 12 } },
+    back_of_grid: "pro_am",
+  });
+
+  it("takes its retained results and its place at the back along", () => {
+    const r = ruleset();
+    renameTable(r, "pro_am", "am");
+    expect(Object.keys(r.retained_by_table ?? {}).sort(), "the rule follows the new id").toEqual(["am", "gold"]);
+    expect(r.back_of_grid, "still at the back under its new id").toBe("am");
+  });
+
+  it("leaves nothing behind once gone", () => {
+    const r = ruleset();
+    renameTable(r, "pro_am", null);
+    expect(Object.keys(r.retained_by_table ?? {}), "only the other table's rule").toEqual(["gold"]);
+    expect(r.back_of_grid, "nobody at the back").toBeNull();
   });
 });

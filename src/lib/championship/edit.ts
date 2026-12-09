@@ -288,6 +288,20 @@ export function gridOf(c: Championship, own: GridRule | null): { rule: GridRule;
   return own ? { rule: own, inherited: false } : { rule: c.settings.grid, inherited: true };
 }
 
+/** A class or category table renamed to `to`, or gone (`null`): its own
+ * retained results (DISC§4.1) and its place at the back of the grid
+ * (DISC§16.1) follow it, or go with it. */
+export function renameTable(r: Ruleset, from: string, to: string | null): void {
+  const own = r.retained_by_table?.[from];
+  if (own) {
+    const all = { ...r.retained_by_table };
+    delete all[from];
+    if (to) all[to] = own;
+    r.retained_by_table = all;
+  }
+  if (r.back_of_grid === from) r.back_of_grid = to;
+}
+
 /** A ruleset of the user's own, from nothing (DISC§7.1): no points, nothing
  * advised, nothing judged. Its id is given on save. */
 export function emptyRuleset(name: string): Ruleset {
