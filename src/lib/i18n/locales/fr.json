@@ -4262,7 +4262,9 @@
       "crewSize": "L'équipage d'une voiture n'a pas la taille du règlement ({subject} pilotes).",
       "crewCategoryMissing": "Aucun pilote de l'équipage d'une voiture n'est dans la catégorie que sa classe exige ({subject}).",
       "oneLapQualifying": "Pit Box ne conduit pas encore la qualification sur un tour : une qualification normale sera courue.",
-      "qualifyingRaceWithoutField": "La course qualificative n'a pas d'adversaire : toute la grille y est déjà placée. Baissez le nombre de places de sa règle de grille, ou retirez la séance."
+      "qualifyingRaceWithoutField": "La course qualificative n'a pas d'adversaire : toute la grille y est déjà placée. Baissez le nombre de places de sa règle de grille, ou retirez la séance.",
+      "playoffsInconsistent": "La phase finale du règlement ne tient pas debout : vérifie la saison régulière, les qualifiés et ce que garde chaque partie.",
+      "playoffsCalendarTooShort": "Le calendrier est trop court pour la phase finale : la saison se classe sans elle."
     },
     "missing": {
       "title": "Contenu manquant",

@@ -16,6 +16,7 @@ use crate::conditions::WeatherChoice;
 use crate::format::SessionKind;
 use crate::grid::{effective_rule, qualifies_in_launch, GridRule};
 use crate::model::{Championship, Entry, ResultLine, Round};
+use crate::playoffs::Playoffs;
 use crate::ruleset::Ruleset;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +79,13 @@ pub enum IssueCode {
     /// The ruleset judges something in the race (DISC§6) and the game has no
     /// Custom Shaders Patch: the race runs, unwatched.
     RefereeWithoutCsp,
+    /// The ruleset's final phase cannot work as written (DISC§4.9): no
+    /// regular season or nothing after it, nobody qualified, a cut that keeps
+    /// nobody or no fewer than the part before, more races than the phase.
+    PlayoffsInconsistent,
+    /// The calendar is too short for a regular round and every part of the
+    /// final phase: the season is scored without it (DISC§4.9).
+    PlayoffsCalendarTooShort,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
@@ -241,6 +249,9 @@ fn entry_issues(champ: &Championship, library: &dyn Library, ruleset: &Ruleset, 
             }
         }
         class_issues(e, ruleset, champ.settings.ai_level, out);
+    }
+    if let Some(p) = &ruleset.playoffs {
+        playoffs_issues(p, champ.rounds.len(), out);
     }
     let uses_points = !ruleset.points.is_empty() && ruleset.participation_points == 0;
     if uses_points && ruleset.scoring_positions() < champ.entries.len() {
@@ -460,6 +471,34 @@ pub fn blocks_round(issues: &[ChampionshipIssue], round_id: &str) -> bool {
     issues
         .iter()
         .any(|i| i.severity == Severity::Blocking && (i.round_id.is_none() || i.round_id.as_deref() == Some(round_id)))
+}
+
+/// A final phase that cannot work as written, or that this calendar of
+/// `rounds` rounds is too short to hold (DISC§4.9). With drivers let in
+/// within points of the leader, the field of the first part is unknown.
+fn playoffs_issues(p: &Playoffs, rounds: usize, out: &mut Vec<ChampionshipIssue>) {
+    let phase = p.rounds.saturating_sub(p.regular_rounds);
+    let mut field = match p.within_points {
+        Some(_) => u32::MAX,
+        None => p.qualified + p.wildcards.map_or(0, |w| w.count),
+    };
+    let narrows = p.cuts.iter().all(|c| {
+        let ok = c.keep > 0 && c.keep < field;
+        field = c.keep;
+        ok
+    });
+    let races = p.cuts.iter().map(|c| c.races).sum::<u32>() + u32::from(p.final_race);
+    if p.regular_rounds == 0 || phase == 0 || p.qualified == 0 || !narrows || races > phase {
+        out.push(ChampionshipIssue::new(
+            IssueCode::PlayoffsInconsistent,
+            Severity::Warning,
+        ));
+    } else if rounds > 0 && crate::playoffs::parts(p, rounds).is_none() {
+        out.push(ChampionshipIssue::new(
+            IssueCode::PlayoffsCalendarTooShort,
+            Severity::Info,
+        ));
+    }
 }
 
 #[cfg(test)]
@@ -846,5 +885,38 @@ mod tests {
         assert!(missing(&c), "read for another day");
         c.rounds[0].date = Some("1998-08-29".into());
         assert!(!missing(&c), "the round's own reading");
+    }
+
+    /// DISC§4.9: every shipped final phase holds together; one whose cut keeps
+    /// as many as it lets in is warned of, and a calendar too short for it
+    /// says the season is scored without it.
+    #[test]
+    fn a_final_phase_that_cannot_work_is_warned_of() {
+        let codes = |p: &Playoffs, rounds| {
+            let mut out = Vec::new();
+            playoffs_issues(p, rounds, &mut out);
+            out.into_iter().map(|i| i.code).collect::<Vec<_>>()
+        };
+        for r in crate::discipline::rulesets() {
+            if let Some(p) = &r.playoffs {
+                assert_eq!(codes(p, 36), Vec::new(), "{} holds together", r.id);
+            }
+        }
+        let shipped = crate::discipline::rulesets()
+            .iter()
+            .find_map(|r| r.playoffs.clone().filter(|p| !p.cuts.is_empty()))
+            .expect("a shipped phase with cuts");
+        let mut wide = shipped.clone();
+        wide.cuts[0].keep = wide.qualified;
+        assert_eq!(
+            codes(&wide, 36),
+            [IssueCode::PlayoffsInconsistent],
+            "a cut that keeps everyone"
+        );
+        assert_eq!(
+            codes(&shipped, 3),
+            [IssueCode::PlayoffsCalendarTooShort],
+            "three rounds hold no phase"
+        );
     }
 }

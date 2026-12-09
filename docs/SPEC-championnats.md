@@ -947,6 +947,8 @@ Anomalies, par niveau :
 | `PrerequisiteMissing` | avertissement | une app ou un mod que le règlement demande manque ; la règle qui en dépend n'est pas arbitrée (`DISC§7.4`) |
 | `CspTooOld` | avertissement | CSP absent ou trop ancien pour l'app Pit Box ; aucune règle de l'app n'est arbitrée (`DISC§6`) |
 | `SettingAwayFromRuleset` | information | un réglage de la saison s'écarte du conseillé du règlement (`DISC§3`) |
+| `PlayoffsInconsistent` | avertissement | la phase finale du règlement ne tient pas debout : pas de saison régulière ou rien après elle, personne de qualifié, une partie qui ne garde personne ou pas moins que la précédente, plus de courses que la phase (`DISC§4.9`) |
+| `PlayoffsCalendarTooShort` | information | le calendrier ne tient pas une manche régulière et chaque partie : la saison se classe sans phase finale (`DISC§4.9`) |
 | `HandmadeRulesetForPeriod` | information | un règlement fait à la main alors qu'un règlement livré correspond à la discipline et à l'année (`DISC§8`) |
 
 Les anomalies météo viennent de `validate_weather_plan` (`METEO§10`), appelée
