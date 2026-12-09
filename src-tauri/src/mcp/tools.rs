@@ -402,7 +402,7 @@ fn draft_schema() -> Value {
                     "sessions": { "type": "array", "items": session, "description": "The round's own weekend; the season's when absent." },
                     "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions },
                     "event": { "type": "string", "description": "The ruleset's event this round runs (its scale, points on the way and rules: a 24 h, a 3 h…), by id." },
-                    "points_factor": { "type": "integer", "description": "How many times the round counts its points (a double-points round: 2), in place of the ruleset's last-round factor." }
+                    "points_factor": { "type": "number", "description": "How many times the round counts its races' points (a double-points round: 2; a race stopped before half distance: 0.5), in place of its event's and the ruleset's last-round factor. Qualifying points are never multiplied." }
                 },
                 "required": ["track_id"]
             }},

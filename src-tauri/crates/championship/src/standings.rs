@@ -121,7 +121,7 @@ pub fn standings(
         let deducted = |id: &str| f64::from(deducted(penalties, id));
         crate::playoffs::apply(p, ruleset, champ, &counted, deducted, &mut drivers);
     }
-    let teams = team_standings(champ, &counted, penalties, ruleset);
+    let teams = team_standings(champ, &counted, penalties, ruleset, season_over);
     let rounds_run = champ
         .rounds
         .iter()
@@ -338,11 +338,14 @@ fn recent_best(a: &DriverStanding, b: &DriverStanding) -> std::cmp::Ordering {
 }
 
 /// CHAMP§4.1: the sum of its drivers' points, or of its N best per session.
+/// Every round counts (DISC§4.1), unless the title is the makes' (DISC§17.2):
+/// their table then retains its results as the drivers' do.
 fn team_standings(
     champ: &Championship,
     sessions: &[ScoredSession],
     penalties: &[Penalty],
     ruleset: &Ruleset,
+    season_over: bool,
 ) -> Vec<TeamStanding> {
     if ruleset.team.no_standings {
         return Vec::new();
@@ -359,7 +362,11 @@ fn team_standings(
     let mut teams: Vec<TeamStanding> = ids
         .iter()
         .map(|team| {
-            let (points, wins) = team_totals(champ, team, sessions, ruleset);
+            let (mut rounds, wins) = team_rounds(champ, team, sessions, ruleset);
+            if season_over && ruleset.team.makes_title {
+                retain(&mut rounds, ruleset.retained_rounds(champ.rounds.len() as u32));
+            }
+            let points: f64 = rounds.iter().filter(|r| !r.dropped).map(|r| r.points).sum();
             let deductions: u32 = champ
                 .entries
                 .iter()
@@ -382,10 +389,26 @@ fn team_standings(
     teams
 }
 
-/// A team's points over the season, and its race wins.
-fn team_totals(champ: &Championship, team: &str, sessions: &[ScoredSession], ruleset: &Ruleset) -> (f64, u32) {
+/// A team's points in each round of the calendar, and its race wins. Its
+/// N best cars of a session score (`best_per_session`), each at its own
+/// place: a car left out frees no place for the next make (DISC§4.2).
+fn team_rounds(
+    champ: &Championship,
+    team: &str,
+    sessions: &[ScoredSession],
+    ruleset: &Ruleset,
+) -> (Vec<RoundScore>, u32) {
     let in_team = |entry: &str| champ.entry(entry).and_then(|e| e.team_id.as_deref()) == Some(team);
-    let mut points = 0.0;
+    let mut rounds: Vec<RoundScore> = champ
+        .rounds
+        .iter()
+        .map(|r| RoundScore {
+            round_id: r.id.clone(),
+            points: 0.0,
+            best_position: None,
+            dropped: false,
+        })
+        .collect();
     let mut wins = 0;
     for s in sessions {
         let mut scores: Vec<f64> = s
@@ -398,7 +421,9 @@ fn team_totals(champ: &Championship, team: &str, sessions: &[ScoredSession], rul
         if let Some(n) = ruleset.team.best_per_session {
             scores.truncate(n as usize);
         }
-        points += scores.iter().sum::<f64>();
+        if let Some(r) = rounds.iter_mut().find(|r| r.round_id == s.round_id) {
+            r.points += scores.iter().sum::<f64>();
+        }
         let won = s
             .cars
             .iter()
@@ -407,7 +432,7 @@ fn team_totals(champ: &Championship, team: &str, sessions: &[ScoredSession], rul
             wins += 1;
         }
     }
-    (points, wins)
+    (rounds, wins)
 }
 
 #[cfg(test)]
@@ -1007,6 +1032,7 @@ pub(crate) mod tests {
                 mandatory_stop: None,
                 qualifying_scale: Vec::new(),
                 params: Default::default(),
+                points_factor: None,
             }],
             ..Ruleset::default()
         };
@@ -1229,9 +1255,9 @@ pub(crate) mod tests {
     #[test]
     fn a_round_counts_its_points_by_its_own_factor() {
         let mut double = round("r1");
-        double.points_factor = Some(2);
+        double.points_factor = Some(2.0);
         let mut single = round("r2");
-        single.points_factor = Some(1);
+        single.points_factor = Some(1.0);
         let c = champ(vec![entry("a", None), entry("b", None)], vec![double, single]);
         let mut results = race("r1", &["a", "b"]);
         results.extend(race("r2", &["a", "b"]));
@@ -1377,5 +1403,120 @@ pub(crate) mod tests {
         let s = standings(&c, &lines, &[], &r, true);
         assert_eq!(points_of(&s, "a"), 15.0, "overall: every round");
         assert_eq!(s.classes[0].drivers[0].points, 10.0, "Pro/Am: its best round alone");
+    }
+
+    /// The qualifying of round `round`, in order: `ids[0]` on pole.
+    fn qualifying(round: &str, ids: &[&str]) -> Vec<ResultLine> {
+        race(round, ids)
+            .into_iter()
+            .map(|mut l| {
+                l.session = 1;
+                l.kind = SessionKind::Qualifying;
+                l
+            })
+            .collect()
+    }
+
+    /// DISC§12, DISC§4.2: the 24 h of 2014–2016 doubles its race points to
+    /// the last classified car (1 point past the 10th, half a point in a
+    /// 6 h), never its pole point; a car that retired scores nothing.
+    #[test]
+    fn the_doubled_24_hours_of_2014_2016_doubles_the_race_but_not_the_pole() {
+        let ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];
+        let mut le_mans = round("r1");
+        le_mans.event = Some("24h".into());
+        let c = champ(
+            ids.iter().map(|id| entry(id, None)).collect(),
+            vec![le_mans, round("r2")],
+        );
+        let mut results = qualifying("r1", &ids);
+        let mut finish = race("r1", &ids);
+        finish[11].dnf = true;
+        results.extend(finish);
+        results.extend(race("r2", &ids));
+        let r = builtin_by_id("builtin-proto-world_2014_2016").expect("shipped");
+        let s = standings(&c, &results, &[], &r, false);
+        let round_of = |id: &str, n: usize| s.drivers.iter().find(|d| d.entry_id == id).unwrap().rounds[n].points;
+        assert_eq!(round_of("a", 0), 51.0, "50 for the win, the pole's 1 not doubled");
+        assert_eq!(round_of("j", 0), 2.0, "the 10th: 1 doubled");
+        assert_eq!(round_of("k", 0), 1.0, "past the 10th: half a point, doubled");
+        assert_eq!(round_of("l", 0), 0.0, "retired: nothing");
+        assert_eq!(round_of("k", 1), 0.5, "past the 10th of a 6 h: half a point");
+        assert_eq!(round_of("a", 1), 25.0, "the 6 h counts once");
+    }
+
+    /// DISC§4.2: a round's own factor can halve its points (a race stopped
+    /// before half distance), and an event's can too (1968: Zeltweg 500 km).
+    #[test]
+    fn a_round_can_count_half_its_points() {
+        let mut short = round("r1");
+        short.event = Some("500km".into());
+        let mut stopped = round("r2");
+        stopped.points_factor = Some(0.5);
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![short, stopped]);
+        let mut results = race("r1", &["a", "b"]);
+        results.extend(race("r2", &["b", "a"]));
+        let r = builtin_by_id("builtin-sport-prototypes-prototypes_3l_1968_1969").expect("shipped");
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(points_of(&s, "a"), 4.5 + 3.0, "half of 9, then half of 6");
+    }
+
+    /// DISC§17.2 against the real thing: at Brands Hatch 1970 a Porsche
+    /// 1-2-3-4 left Ferrari fifth and 2 points. Only a make's best car
+    /// scores, and its other cars keep their places — the Grand Prix
+    /// best-car rule (DISC§4.2), the drivers' table its unofficial twin.
+    #[test]
+    fn a_makes_other_cars_free_no_place_for_the_next_make() {
+        let c = champ(
+            vec![
+                entry("p1", Some("porsche")),
+                entry("p2", Some("porsche")),
+                entry("p3", Some("porsche")),
+                entry("p4", Some("porsche")),
+                entry("f1", Some("ferrari")),
+            ],
+            vec![round("r1")],
+        );
+        let results = race("r1", &["p1", "p2", "p3", "p4", "f1"]);
+        let r = builtin_by_id("builtin-sport-prototypes-years_917_1970_1971").expect("shipped");
+        let s = standings(&c, &results, &[], &r, false);
+        let make = |id: &str| s.teams.iter().find(|t| t.team_id == id).unwrap().points;
+        assert_eq!(make("porsche"), 9.0, "its best car alone");
+        assert_eq!(make("ferrari"), 2.0, "fifth, as it finished");
+        assert_eq!(points_of(&s, "f1"), 2.0, "the unofficial drivers' table agrees");
+    }
+
+    /// DISC§17.2: when the title is the makes', their table retains the
+    /// period's best results, once the season is over; otherwise a teams'
+    /// table keeps every round (DISC§4.1).
+    #[test]
+    fn the_makes_title_retains_its_best_results() {
+        let c = champ(
+            vec![entry("f", Some("ferrari")), entry("p", Some("porsche"))],
+            vec![round("r1"), round("r2")],
+        );
+        let mut results = race("r1", &["f", "p"]);
+        results.extend(race("r2", &["p", "f"]));
+        let makes = Ruleset {
+            points: vec![9.0, 6.0],
+            retained: crate::ruleset::Retained::Best { n: 1, of: 2 },
+            team: crate::ruleset::TeamScoring {
+                best_per_session: Some(1),
+                makes_title: true,
+                ..Default::default()
+            },
+            ..Ruleset::default()
+        };
+        let make = |r: &Ruleset, over: bool| standings(&c, &results, &[], r, over).teams[0].points;
+        assert_eq!(make(&makes, false), 15.0, "every round until the season is over");
+        assert_eq!(make(&makes, true), 9.0, "then its best one");
+        let teams = Ruleset {
+            team: crate::ruleset::TeamScoring {
+                best_per_session: Some(1),
+                ..Default::default()
+            },
+            ..makes.clone()
+        };
+        assert_eq!(make(&teams, true), 15.0, "a teams' table keeps every round");
     }
 }

@@ -4197,7 +4197,8 @@
       "winPoints": "Win",
       "reachListed": "nothing past the listed places",
       "stages": "Stages",
-      "addStage": "Stage"
+      "addStage": "Stage",
+      "makesTitle": "Makes' title only"
     },
     "standings": {
       "drivers": "Drivers",
@@ -4209,7 +4210,9 @@
       "ballast": "Ballast (kg)",
       "playoffQualified": "in the playoffs",
       "playoffEliminated": "out after part {n}",
-      "playoffFinalist": "finalist"
+      "playoffFinalist": "finalist",
+      "unofficial": "unofficial",
+      "makes": "Makes"
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",
@@ -4570,7 +4573,9 @@
       "stage": "Stage {n} ({share}%)",
       "retainedOf": "Results kept —",
       "backOfGrid": "At the back of the grid",
-      "playoffs": "Playoffs"
+      "playoffs": "Playoffs",
+      "teamsMakesTitle": "The makes' title, the only official one: the best-placed car of each make scores, at its own place, and the make's other cars free no place. A make is the entry's team. The drivers' standings are Pit Box's, unofficial.",
+      "reachRepeatLastFinishers": "every further classified car scores the last step; a car that retired, nothing"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -4631,7 +4636,9 @@
       "makeBallast": "Ballast by make set by the stewards",
       "twoGroupQualifying": "Qualifying in two groups (one session)",
       "pushToPass": "Push-to-pass (extra power on demand)",
-      "fourLapQualifying": "Qualifying on a four-lap average"
+      "fourLapQualifying": "Qualifying on a four-lap average",
+      "leMansStart": "Le Mans-style start, drivers running to their cars (a standing start instead)",
+      "hillClimbs": "Hill climbs (left out of the calendar)"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -4668,13 +4675,15 @@
         "world": "Prototypes — World championship",
         "european": "Prototypes — European 4 hours",
         "north_american": "Prototypes — North American",
-        "group_c": "Group C"
+        "group_c": "Group C",
+        "world_2014_2016": "Prototypes — World championship 2014–2016"
       },
       "sheet": {
         "world": "Hypercars and GT3s on the same track, each class its own race and its own points; no overall table. Each round chooses its event: 6 h, 8 h, 10 h or 1812 km (the longer ones score more), or the 24 h, which scores twice a 6 h. One point for the pole of each class. In GT3, the Bronze of the crew qualifies the car. The real knockout qualifying is run as a single session, classified class by class, and the grid groups each class behind the faster one.",
         "european": "Four classes — LMP2, LMP2 Pro/Am, LMP3 and GT3 — in four-hour races, each class scored alone, one point for its pole. Two or three drivers per car, each at the wheel 40 minutes at least. In LMP2 Pro/Am and GT3, the crew must hold a Bronze, who qualifies the car. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
         "north_american": "GTP, LMP2, GTD Pro and GTD, from races of 1 h 40 to 24 h. Every place scores, in the race (350, 320, 300… down to 10) and in qualifying (35, 32, 30… down to 1), class by class. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
-        "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there."
+        "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there.",
+        "world_2014_2016": "LMP1, LMP2, GTE Pro and GTE Am on the same track, each class its own race and its own points; no overall table. 25-18-15-12-10-8-6-4-2-1, and half a point to every other classified car; one point for the pole of each class. The 24 hours count double, from the first to the last classified (50, 36, 30… and 1 point past the 10th), never the pole. One qualifying, classified class by class; the grid groups each class behind the faster one. Rolling start."
       }
     },
     "touring": {
@@ -4794,6 +4803,28 @@
         "y2014_2016": "Same scale as 2011–2013. The playoffs eliminate: a regular-season win qualifies first, the rest of the 16 places go on points, and the 16 restart from 2,000 plus 3 per win. Every three races, the last ones drop out: 12 go on reset to 3,000, then 8 to 4,000, then 4 to 5,000 for the last race. Winning a race in a part goes through to the next. In the last race, the first of the four finalists across the line is champion, no bonus.",
         "y2017_2025": "Each race in three stages: at 30% and 60% of the distance, the top 10 score 10, 9… 1, then the race is neutralised for two laps behind Pit Box's safety car. At the finish: 40 to the winner, 35 to the second, 34… down to 1 for 36th and beyond. After 26 rounds, 16 qualify, winners first. They restart from 2,000, plus 5 per win, 1 per stage won and 15, 10, 8… 1 for the regular season's top ten; these bonuses come back at each reset, except for the last race. Eliminations every three races, to 12, 8 then 4; in the last race, the first of the four across the line is champion. The real series sets its stages at laps fixed track by track: Pit Box puts them at 30% and 60%.",
         "y2026": "Playoffs without elimination. The winner scores 55 points, then 35, 34… as before, and the stages at 30% and 60% score 10 to 1. After 26 rounds, the top 16 on points — a win no longer qualifies by itself — restart from 2,000 plus a bonus by regular-season place: 100 to the first, 75, 65, 60, 55… 5 to the fifteenth. Then 10 races where everyone scores as usual: most points at the end is champion. Place bonuses taken from a press source, to be confirmed."
+      }
+    },
+    "sportPrototypes": {
+      "name": "Historic sports prototypes",
+      "about": "The world championship before Group C, from 1962 to 1981, and the North American series of two-seaters with no limit on engine size. The world title was the makes', not the drivers': that is the official table, and Pit Box keeps a drivers' table beside it, unofficial.",
+      "variant": {
+        "gt_1962_1965": "Sports prototypes — GT by capacity 1962–1965",
+        "prototypes_1966_1967": "Sports prototypes — prototypes by capacity 1966–1967",
+        "prototypes_3l_1968_1969": "Sports prototypes — 3-litre prototypes 1968–1969",
+        "years_917_1970_1971": "Sports prototypes — the 917 years, 1970–1971",
+        "sport_3l_1972_1975": "Sports prototypes — 3-litre sports cars 1972–1975",
+        "silhouettes_1976_1981": "Sports prototypes — silhouettes 1976–1981",
+        "can_am_1966_1974": "Sports prototypes — Can-Am 1966–1974"
+      },
+      "sheet": {
+        "gt_1962_1965": "The world title is the GTs', in three divisions of engine capacity (up to 1.3 litres, up to 2 litres, above), each with its own table and no overall one. 9-6-4-3-2-1 in each division, multiplied by a coefficient for the race: Pit Box gives it by length — 500 km ×1.3, 1000 km ×1.6, 24 hours ×2 —, where the real season set it race by race (1964, from 1 to 2); the round's multiplier sets any other. Only the best-placed car of each make scores. The best 6 results of 16 races (1964). The hill climbs, which counted too, are left out. The Le Mans-style start is run as a standing start. No tag tells a car's capacity: each entry's division is set by hand.",
+        "prototypes_1966_1967": "The prototypes take the title, in two divisions (up to 2 litres and above); the homologated sports cars have theirs, in three divisions (1.3 litres, 2 litres, above). 9-6-4-3-2-1 in each division, no overall table. Only the best-placed car of each make scores. The best 5 results of 8 (1967, from a summary of the season; 1966 kept 4). In 1966 some races had a larger scale (10-7-5…, and 12-9-7… at the 24 hours): not kept. The hill climb, at half points, is left out. The Le Mans-style start is run as a standing start.",
+        "prototypes_3l_1968_1969": "Prototypes limited to 3 litres, 5-litre sports cars and GTs, scored together overall, 9-6-4-3-2-1; the GTs also have their cup. Only the best-placed car of each make scores. The best 5 results of 10. A race too short counts half: the 500 km event, ×0.5 (1968). The Le Mans-style start is run as a standing start; 1969 is its last year at the 24 hours.",
+        "years_917_1970_1971": "The 3-litre prototypes against the 5-litre sports cars, overall, 9-6-4-3-2-1; the GTs have their cup. Only the best-placed car of each make scores, and its other cars keep their places: in 1970 a one-two-three-four left the next make fifth, and 2 points. The best 7 results of 10 (1970; 8 of 11 in 1971). Standing start, as at the 24 hours of 1970; they start rolling from 1971.",
+        "sport_3l_1972_1975": "The sports cars limited to 3 litres, and the GTs, overall; the GTs also have their trophy. 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 7 results of 10 (1973). Rolling start, as at the 24 hours since 1971. AC ships no car of the period: it runs with mods.",
+        "silhouettes_1976_1981": "Production-based cars, Group 5, in two divisions of engine capacity (up to 2 litres and above; three in 1976 and 1977), scored overall and in each division, 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 8 results of 11 (1980; 5 to 8 depending on the year). A race stopped before half distance counted half (1977, 1981): an AC race runs to its end, and the round's multiplier at ×0.5 reproduces it. Rolling start.",
+        "can_am_1966_1974": "The North American series of two-seaters with no limit on engine size: a drivers' title, one class, sprint races of about two hours, no driver changes. 20-15-12-10-8-6-4-3-2-1, sourced for 1971–1973 and used for the whole period: 1966 and 1967 gave 9-6-4-3-2-1. Every result counts: the rule changed from year to year. Rolling start, not sourced."
       }
     }
   },

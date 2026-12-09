@@ -6,7 +6,13 @@
   import { t } from "$lib/i18n/index.svelte";
   import type { JudgedParams, Ruleset, ScaleReach } from "$lib/championship/championship";
   import { NEW_ADVICE } from "$lib/championship/edit";
-  import { ADVISED_FORMAT_KEYS, ADVISED_GRID_KEYS, JUDGED_KEYS, type JudgedRule } from "$lib/championship/labels";
+  import {
+    ADVISED_FORMAT_KEYS,
+    ADVISED_GRID_KEYS,
+    JUDGED_KEYS,
+    REACH_KEYS,
+    type JudgedRule,
+  } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import ClassesEditor from "./ClassesEditor.svelte";
@@ -53,12 +59,6 @@
   const RULES = $derived(
     (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => k !== "fuel_allocation" || ruleset.fuel?.length),
   );
-  /** How far the scales reach (DISC§4.2). */
-  const REACH_KEYS: Record<ScaleReach, string> = {
-    listed: "championship.ruleset.reachListed",
-    repeat_last: "disciplines.sheet.reachRepeatLast",
-    field_size: "disciplines.sheet.reachFieldSize",
-  };
   /** The driving times (DISC§6.2), in minutes; 0: no limit. */
   const DRIVING = [
     { k: "max_stint_minutes", l: "championship.crew.maxStint" },
@@ -165,6 +165,15 @@
         onchange={(n: number) => update((r) => (r.team.best_per_session = n > 0 ? n : null))}
       />
     </div>
+  </div>
+  <!-- DISC§17.2: the makes' table official, the drivers' unofficial. -->
+  <div class="sw">
+    <Switch
+      on={ruleset.team.makes_title ?? false}
+      label={t("championship.ruleset.makesTitle")}
+      onclick={() => update((r) => (r.team.makes_title = !r.team.makes_title))}
+    />
+    {t("championship.ruleset.makesTitle")}
   </div>
 
   <RaceBonusesEditor {ruleset} {update} />

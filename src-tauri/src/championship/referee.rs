@@ -749,6 +749,7 @@ mod tests {
             qualifying_scale: Vec::new(),
             mandatory_stop: Some(true),
             params: Default::default(),
+            points_factor: None,
         });
         assert!(app_needed(&ruleset, &champ), "the event's stop is judged");
     }

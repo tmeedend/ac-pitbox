@@ -240,7 +240,10 @@ fn load_rounds(conn: &Connection, championship: &str) -> rusqlite::Result<Vec<Ro
             teammate_qualifying: r
                 .get::<_, Option<String>>(12)?
                 .and_then(|raw| parse::<Option<_>>(&raw, "round teammate qualifying")),
-            points_factor: r.get::<_, Option<i64>>(13)?.map(|f| f.max(0) as u32),
+            // A decimal since DISC§4.2 halves a round; the column, declared
+            // INTEGER by an earlier version, keeps a REAL as written and
+            // reads its whole numbers back as they were.
+            points_factor: r.get::<_, Option<f64>>(13)?.map(|f| f.max(0.0)),
         })
     })?;
     let mut rounds: Vec<Round> = rows.collect::<rusqlite::Result<_>>()?;
@@ -1063,12 +1066,17 @@ mod tests {
         let base = crate::testutil::temp_dir("champ-formula");
         let conn = open(&base.join("overlay.sqlite")).unwrap();
         let mut c = season();
-        c.rounds[0].points_factor = Some(2);
+        c.rounds[0].points_factor = Some(0.5);
         c.rounds[0].sessions[1].groups = Some(2);
         save_championship(&conn, &c, "t").unwrap();
         let back = load_championship(&conn, "c1").unwrap().unwrap();
-        assert_eq!(back.rounds[0].points_factor, Some(2), "kept as written");
+        assert_eq!(back.rounds[0].points_factor, Some(0.5), "a half kept as written");
         assert_eq!(back.rounds[0].sessions[1].groups, Some(2), "kept as written");
+        // DISC§4.2: the whole number an earlier version wrote reads as is.
+        conn.execute("UPDATE championship_round SET points_factor = 2", [])
+            .unwrap();
+        let whole = load_championship(&conn, "c1").unwrap().unwrap();
+        assert_eq!(whole.rounds[0].points_factor, Some(2.0), "an earlier whole factor");
         // What an earlier version left: the columns added, never written.
         conn.execute("UPDATE championship_round SET points_factor = NULL", [])
             .unwrap();

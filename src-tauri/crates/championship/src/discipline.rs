@@ -5,7 +5,9 @@
 //! championship and one per Group C season (DISC§12); Touring, one per real
 //! season and the American muscle cars (DISC§13); Formula feeder series, one per tier
 //! and per historic period of regulations (DISC§14); American open-wheel
-//! (DISC§15); stock car, the short oval and one per period (DISC§16).
+//! (DISC§15); stock car, the short oval and one per period (DISC§16); historic
+//! sports prototypes, one per period of the makes' championship and the
+//! Can-Am (DISC§17).
 
 use std::sync::OnceLock;
 
@@ -27,9 +29,10 @@ pub const FORMULA: &str = "formula";
 pub const GERMAN: &str = "german_";
 pub const AMERICAN_OPENWHEEL: &str = "american_openwheel";
 pub const STOCK_CAR: &str = "stock_car";
+pub const SPORT_PROTOTYPES: &str = "sport_prototypes";
 /// Every discipline a ruleset can belong to (DISC§1), as the AI connector
 /// offers them.
-pub const ALL: [&str; 8] = [
+pub const ALL: [&str; 9] = [
     GRAND_PRIX,
     ONE_MAKE_CUP,
     GT,
@@ -38,6 +41,7 @@ pub const ALL: [&str; 8] = [
     FORMULA,
     AMERICAN_OPENWHEEL,
     STOCK_CAR,
+    SPORT_PROTOTYPES,
 ];
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
@@ -48,6 +52,7 @@ const TOURING_DATA: &str = include_str!("../data/touring.json");
 const FORMULA_DATA: &str = include_str!("../data/formula.json");
 const AMERICAN_OPENWHEEL_DATA: &str = include_str!("../data/american-openwheel.json");
 const STOCK_CAR_DATA: &str = include_str!("../data/stock-car.json");
+const SPORT_PROTOTYPES_DATA: &str = include_str!("../data/sport-prototypes.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -95,7 +100,7 @@ struct Season {
     fastest_lap: Option<FastestLap>,
     dropped: Kept,
     teams: Teams,
-    last_round_factor: u32,
+    last_round_factor: f64,
     recommended: Recommended,
     judged: Judged,
     unjudged: Vec<String>,
@@ -138,6 +143,7 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
         team: TeamScoring {
             best_per_session: matches!(s.teams, Teams::BestCar).then_some(1),
             no_standings: matches!(s.teams, Teams::None),
+            makes_title: false,
         },
         builtin: true,
         discipline: Some(GRAND_PRIX.into()),
@@ -255,10 +261,15 @@ fn gt_ruleset(f: GtFormat, data: &GtData) -> Ruleset {
     }
 }
 
-/// One current endurance prototype championship (DISC§12).
+/// One endurance prototype championship (DISC§12): a current one, or a past
+/// period of the world championship.
 #[derive(Deserialize)]
 struct ProtoFormat {
     id: String,
+    #[serde(default)]
+    reach: crate::ruleset::ScaleReach,
+    #[serde(default)]
+    suggested_cars: Vec<crate::ruleset::SuggestedCar>,
     car_classes: Vec<crate::classes::CarClass>,
     overall_classification: bool,
     points: Vec<f64>,
@@ -305,6 +316,9 @@ struct ProtoData {
     sources: std::collections::BTreeMap<String, Vec<String>>,
     categories: Vec<crate::classes::DriverCategory>,
     current: Vec<ProtoFormat>,
+    /// Past periods of the world championship (DISC§12: 2014–2016).
+    #[serde(default)]
+    historic: Vec<ProtoFormat>,
     group_c: GroupC,
 }
 
@@ -330,6 +344,8 @@ fn proto_ruleset(f: ProtoFormat, data: &ProtoData) -> Ruleset {
     );
     Ruleset {
         points: f.points,
+        reach: f.reach,
+        suggested_cars: f.suggested_cars,
         qualifying_points: f.qualifying_points,
         qualifying_scale: f.qualifying_scale,
         crew: Some(f.crew),
@@ -382,6 +398,7 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
         team: TeamScoring {
             best_per_session: Some(1),
             no_standings: false,
+            makes_title: false,
         },
         // Pit Box's choice: one to three drivers share a car, as in period;
         // the sources give no driving time.
@@ -522,6 +539,7 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
         team: TeamScoring {
             best_per_session: s.best_car_per_team.then_some(1),
             no_standings: false,
+            makes_title: false,
         },
         success_ballast: s.ballast.as_ref().map(|b| data.ballasts[b].clone()),
         car_families: vec!["touring".into()],
@@ -575,6 +593,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
         team: TeamScoring {
             best_per_session: s.best_two_per_team.then_some(2),
             no_standings: false,
+            makes_title: false,
         },
         categories: data.categories.clone(),
         car_families: vec!["touring".into()],
@@ -699,7 +718,7 @@ fn plain(r: Ruleset, discipline: &str, prefix: &str, sources: Vec<String>) -> Ru
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
 /// formats, then the GT ones, then the endurance prototypes, then Touring,
 /// then the Formula feeder series, the German seasons and the muscle cars,
-/// then American open-wheel and stock car.
+/// then American open-wheel, stock car and the historic sports prototypes.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -712,7 +731,8 @@ pub fn rulesets() -> &'static [Ruleset] {
         let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
         let gt_formats = std::mem::take(&mut gt.formats);
         let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
-        let proto_formats = std::mem::take(&mut proto.current);
+        let mut proto_formats = std::mem::take(&mut proto.current);
+        proto_formats.append(&mut proto.historic);
         let group_c = std::mem::take(&mut proto.group_c.seasons);
         let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
         let touring_seasons = std::mem::take(&mut touring.seasons);
@@ -740,6 +760,11 @@ pub fn rulesets() -> &'static [Ruleset] {
             }))
             .chain(plain_rulesets(AMERICAN_OPENWHEEL_DATA, AMERICAN_OPENWHEEL, "american"))
             .chain(plain_rulesets(STOCK_CAR_DATA, STOCK_CAR, "stock-car"))
+            .chain(plain_rulesets(
+                SPORT_PROTOTYPES_DATA,
+                SPORT_PROTOTYPES,
+                "sport-prototypes",
+            ))
             .collect()
     })
 }
@@ -862,7 +887,7 @@ mod tests {
         assert!(s(1955).team.no_standings, "no constructors' title before 1958");
         assert_eq!(s(1970).team.best_per_session, Some(1), "best car only until 1978");
         assert_eq!(s(1979).team.best_per_session, None, "every car from 1979");
-        assert_eq!(s(2014).last_round_factor, 2, "double points at the last race");
+        assert_eq!(s(2014).last_round_factor, 2.0, "double points at the last race");
         assert_eq!(s(2021).sprint_points, [3.0, 2.0, 1.0]);
         assert_eq!(s(2020).fastest_lap_within, Some(10), "fastest lap within the ten");
         assert_eq!(s(2025).fastest_lap_points, 0, "no fastest lap point from 2025");
@@ -909,6 +934,97 @@ mod tests {
             eu.judged.params.min_driver_minutes,
             Some(40),
             "each driver 40 min at least"
+        );
+    }
+
+    /// DISC§12: the world championship of 2014–2016, its four classes
+    /// apart, half a point past the 10th, the 24 h doubled by its factor,
+    /// and the cars AC ships for it.
+    #[test]
+    fn the_2014_2016_world_championship_is_shipped() {
+        let r = builtin_by_id("builtin-proto-world_2014_2016").expect("shipped");
+        assert_eq!(r.discipline.as_deref(), Some(PROTOTYPES));
+        assert_eq!(r.season, None, "a format, named by its variant");
+        let classes: Vec<&str> = r.car_classes.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(classes, ["lmp1", "lmp2", "gte_pro", "gte_am"], "fastest first");
+        assert!(!r.overall_classification, "each class alone");
+        assert_eq!(r.qualifying_points, 1, "a pole point per class");
+        assert_eq!(r.reach, crate::ruleset::ScaleReach::RepeatLastFinishers);
+        assert_eq!(r.points.last(), Some(&0.5), "half a point past the 10th");
+        assert_eq!(r.event(Some("24h")).and_then(|e| e.points_factor), Some(2.0));
+        assert!(r.judged.rolling_start, "a rolling start");
+        let cars: Vec<&str> = r
+            .suggested_cars
+            .iter()
+            .flat_map(|c| c.ids.iter().map(String::as_str))
+            .collect();
+        assert!(cars.contains(&"ks_toyota_ts040") && cars.contains(&"ks_corvette_c7r"));
+        assert!(
+            !cars.contains(&"lotus_evora_gte") && !cars.contains(&"ks_porsche_911_rsr_2017"),
+            "a road car and a 2017 car are not of the period"
+        );
+    }
+
+    /// DISC§17: seven periods, each sourced; the makes' title, at their best
+    /// car, everywhere but the Can-Am, a drivers' series; the start of each
+    /// period, Le Mans's: standing to 1971, rolling from 1972.
+    #[test]
+    fn the_sports_prototype_periods_are_shipped() {
+        let all: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(SPORT_PROTOTYPES))
+            .collect();
+        assert_eq!(all.len(), 7, "one per period");
+        assert!(
+            all.iter().all(|r| !r.sources.is_empty() && r.builtin),
+            "built in, sourced"
+        );
+        let p = |id: &str| builtin_by_id(&format!("builtin-sport-prototypes-{id}")).unwrap();
+        for id in [
+            "gt_1962_1965",
+            "prototypes_1966_1967",
+            "prototypes_3l_1968_1969",
+            "years_917_1970_1971",
+            "sport_3l_1972_1975",
+            "silhouettes_1976_1981",
+        ] {
+            let r = p(id);
+            assert!(r.team.makes_title, "{id}: the makes' title");
+            assert_eq!(r.team.best_per_session, Some(1), "{id}: the best car of a make");
+            assert_eq!(
+                r.judged.rolling_start,
+                id.ends_with("1975") || id.ends_with("1981"),
+                "{id}: start"
+            );
+        }
+        let gt = p("gt_1962_1965");
+        assert_eq!(gt.event(Some("1000km")).and_then(|e| e.points_factor), Some(1.6));
+        assert!(!gt.overall_classification, "the divisions alone");
+        assert_eq!(
+            p("prototypes_3l_1968_1969")
+                .event(Some("500km"))
+                .and_then(|e| e.points_factor),
+            Some(0.5)
+        );
+        assert_eq!(p("sport_3l_1972_1975").points[0], 20.0);
+        assert!(
+            p("sport_3l_1972_1975").suggested_cars.is_empty(),
+            "no car: a ruleset all the same"
+        );
+        let can_am = p("can_am_1966_1974");
+        assert!(
+            can_am.team.no_standings && !can_am.team.makes_title,
+            "the drivers' title alone"
+        );
+        assert!(can_am.car_classes.is_empty(), "one class");
+        assert!(can_am.judged.rolling_start);
+        assert_eq!(can_am.points, [20.0, 15.0, 12.0, 10.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
+        assert!(
+            all.iter().all(|r| r
+                .recommended
+                .as_ref()
+                .is_some_and(|a| crate::recommended::ADVISED_FORMATS.contains(&a.format.as_str()))),
+            "every advised weekend is one the season knows"
         );
     }
 

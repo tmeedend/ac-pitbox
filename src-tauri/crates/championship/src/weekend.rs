@@ -415,7 +415,7 @@ mod tests {
             Some(crate::crew::TeammateQualifying::Driven),
             "the teammate's qualifying kept"
         );
-        assert_eq!(r.points_factor, Some(2));
+        assert_eq!(r.points_factor, Some(2.0), "an earlier whole factor reads as a decimal");
         let back: Round = serde_json::from_str(&serde_json::to_string(&r).unwrap()).unwrap();
         assert_eq!(back, r, "read back the same");
         let older: Round =

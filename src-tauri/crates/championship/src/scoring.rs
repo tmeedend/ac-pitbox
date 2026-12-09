@@ -135,25 +135,35 @@ fn score_all(
     for round in &champ.rounds {
         award_round_bonuses(&mut sessions, round, ruleset);
     }
-    // DISC§4.2: the calendar's last round can count more (Grand Prix 2014),
-    // and any round that names its own factor (DISC§14.2).
+    // DISC§4.2: a round counts its races' points this many times — its own
+    // factor (DISC§14.2), its event's (the 24 h doubled, a short race
+    // halved), the last round's (Grand Prix 2014). A qualifying's points
+    // never are: the pole of the doubled 24 h of 2014–2016 scored 1.
     let last = champ.rounds.len().checked_sub(1);
     for (i, round) in champ.rounds.iter().enumerate() {
-        let factor = round
-            .points_factor
-            .unwrap_or(if Some(i) == last { ruleset.last_round_factor } else { 1 });
-        if factor == 1 {
+        let factor = points_factor(round, ruleset, Some(i) == last);
+        if factor == 1.0 {
             continue;
         }
         for c in sessions
             .iter_mut()
-            .filter(|s| s.round_id == round.id)
+            .filter(|s| s.round_id == round.id && !s.kind.is_qualifying())
             .flat_map(|s| s.cars.iter_mut())
         {
-            c.points *= f64::from(factor);
+            c.points *= factor;
         }
     }
     sessions
+}
+
+/// How many times a round counts the points of its races (DISC§4.2): the
+/// round's own factor, else its event's, else the ruleset's for the last
+/// round, else once.
+pub fn points_factor(round: &Round, ruleset: &Ruleset, is_last: bool) -> f64 {
+    round
+        .points_factor
+        .or_else(|| ruleset.event(round.event.as_deref())?.points_factor)
+        .unwrap_or(if is_last { ruleset.last_round_factor } else { 1.0 })
 }
 
 /// The points of one session, from its cars in their final order: the
@@ -175,7 +185,7 @@ fn score_session(
     }
     // DISC§4.2: when every starter scores, a car that retired scores its place.
     let field = cars.len() as u32;
-    let all_score = ruleset.reach != ScaleReach::Listed;
+    let all_score = matches!(ruleset.reach, ScaleReach::RepeatLast | ScaleReach::FieldSize);
     for c in cars.iter_mut().filter(|c| !c.disqualified) {
         c.points = if c.dnf && !all_score {
             f64::from(ruleset.participation_points)

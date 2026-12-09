@@ -5,6 +5,7 @@
     "Classes are listed from fastest to slowest: that is the order of the by-class grid.",
     "Hypercar is matched by the prototype tags (lmh, lmdh, lmgtp), never by the `hypercar` tag, which belongs to the supercar family (road cars).",
     "Driver categories are the FIA's (Platinum, Gold, Silver, Bronze). Their AI levels are Pit Box's choice, the same steps as the GT's.",
+    "`historic`: past periods of the world championship, as the current ones. 2014–2016 (`world_2014_2016`): LMP1, LMP2, GTE Pro and GTE Am, each class scored alone, 25-18-15-12-10-8-6-4-2-1 and half a point to every other classified car (the `repeat_last_finishers` reach), one point for each class's pole; the 24 h counts its race points twice (the event's `points_factor`: 50, 36, 30… and 1 past the 10th), never its pole. Every result counts: no source says otherwise. Rolling start, as Le Mans since 1971. Tyre blankets: not found, as the current world ruleset. The draft this comes from also cited fia.com (Le Mans doubled, 2015), europeanlemansseries.com (the shared scale, 2015) and 24h-lemans.com (no more doubled points after 2016), without their pages: only the season pages are listed. 2014 split LMP1 into hybrid and non-hybrid cars; Pit Box keeps one LMP1 class, as 2016. The cars AC ships, read in their files: Audi R18 e-tron quattro and Toyota TS040 (2014), Porsche 919 Hybrid 2015 and 2016 (LMP1), Corvette C7.R (GTE). Not advised: `lotus_evora_gte` is the road car concept (class street), and the 911 RSR 2017 first raced in 2017.",
     "Each Group C season says where its facts come from (`sources`). The official regulations were out of reach: Wikipedia season and Le Mans pages, English and German, read in their text, with what is inferred said as such. `not_found` in a current ruleset lists what no reachable source gave: Pit Box judges without it, and the sheet says so."
   ],
   "sources": {
@@ -26,6 +27,11 @@
       "https://www.dailysportscar.com/?p=453996",
       "https://www.imsa.com/news/2025/10/08/championship-tale-of-the-tape-2025-motul-petit-le-mans/",
       "https://en.wikipedia.org/wiki/2025_IMSA_SportsCar_Championship"
+    ],
+    "world_2014_2016": [
+      "https://en.wikipedia.org/wiki/2014_FIA_World_Endurance_Championship",
+      "https://en.wikipedia.org/wiki/2016_FIA_World_Endurance_Championship",
+      "https://en.wikipedia.org/wiki/1971_24_Hours_of_Le_Mans"
     ],
     "group_c": [
       "https://en.wikipedia.org/wiki/Group_C",
@@ -168,6 +174,37 @@
         "Minimum drive times per driver category: `driving_times` stays off.",
         "Crew size: 2 to 4, Pit Box's choice."
       ]
+    }
+  ],
+  "historic": [
+    {
+      "id": "world_2014_2016",
+      "inspired_by": "FIA World Endurance Championship, 2014 to 2016 seasons: LMP1, LMP2, LMGTE Pro and LMGTE Am, six-hour races and the 24 Hours of Le Mans at double points",
+      "car_classes": [
+        { "id": "lmp1", "name": "LMP1", "families": ["prototype"], "tags": ["lmp1"] },
+        { "id": "lmp2", "name": "LMP2", "families": ["prototype"], "tags": ["lmp2"] },
+        { "id": "gte_pro", "name": "GTE Pro", "families": ["gt"], "tags": ["gt2", "lm-gte", "gte-gt3"] },
+        { "id": "gte_am", "name": "GTE Am", "families": ["gt"], "tags": ["gt2", "lm-gte", "gte-gt3"] }
+      ],
+      "overall_classification": false,
+      "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0.5],
+      "reach": "repeat_last_finishers",
+      "qualifying_points": 1,
+      "crew": { "min": 2, "max": 3 },
+      "events": [
+        { "id": "6h", "race_minutes": 360 },
+        { "id": "24h", "race_minutes": 1440, "points_factor": 2 }
+      ],
+      "suggested_cars": [
+        { "name": "Audi R18 e-tron quattro 2014", "ids": ["ks_audi_r18_etron_quattro"], "url": "" },
+        { "name": "Toyota TS040 Hybrid 2014", "ids": ["ks_toyota_ts040"], "url": "" },
+        { "name": "Porsche 919 Hybrid 2015", "ids": ["ks_porsche_919_hybrid_2015"], "url": "" },
+        { "name": "Porsche 919 Hybrid 2016", "ids": ["ks_porsche_919_hybrid_2016"], "url": "" },
+        { "name": "Chevrolet Corvette C7R", "ids": ["ks_corvette_c7r"], "url": "" }
+      ],
+      "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "unjudged": ["one_qualifying_per_class"]
     }
   ],
   "group_c": {

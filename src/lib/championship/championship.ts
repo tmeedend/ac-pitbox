@@ -272,6 +272,9 @@ export interface EventScale {
   mandatory_stop?: boolean | null;
   /** Its own judged parameters, over the season's. */
   params?: JudgedParams;
+  /** How many times a round running it counts its races' points (DISC§4.2:
+   * the 24 h doubled, a short race halved); absent: as the ruleset. */
+  points_factor?: number | null;
 }
 
 /** Points given to the race's order at a share of it (DISC§4.5, DISC§4.8). */
@@ -281,7 +284,7 @@ export interface Intermediate {
 }
 
 /** How far a scale reaches (DISC§4.2). */
-export type ScaleReach = "listed" | "repeat_last" | "field_size";
+export type ScaleReach = "listed" | "repeat_last" | "field_size" | "repeat_last_finishers";
 
 /** Points a qualified driver restarts from (DISC§4.9). */
 export interface PlayoffReset {
@@ -486,7 +489,9 @@ export interface Ruleset {
   /** A class table's own retained results, by class or category id (DISC§4.1). */
   retained_by_table?: Record<string, Retained>;
   last_round_factor: number;
-  team: { best_per_session: number | null; no_standings: boolean };
+  /** `makes_title`: the makes' table is the official one, the drivers'
+   * unofficial (DISC§17.2). */
+  team: { best_per_session: number | null; no_standings: boolean; makes_title?: boolean };
   builtin: boolean;
   discipline: string | null;
   /** The format of a discipline cut by format (DISC§10). */

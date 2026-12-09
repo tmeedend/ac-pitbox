@@ -278,10 +278,12 @@ pub struct Round {
     /// The season's `teammate_qualifying`, for this round (DISC§11.3).
     #[serde(default)]
     pub teammate_qualifying: Option<crate::crew::TeammateQualifying>,
-    /// The round counts this many times its points (DISC§14.2): over the
-    /// ruleset's `last_round_factor`. `None`: as the ruleset says.
+    /// The round counts this many times the points of its races (DISC§14.2,
+    /// DISC§4.2): over its event's factor and the ruleset's
+    /// `last_round_factor`. A decimal (1.3, a half); an earlier version's
+    /// whole number reads as is. `None`: as the ruleset says.
     #[serde(default)]
-    pub points_factor: Option<u32>,
+    pub points_factor: Option<f64>,
     /// The weekend's sessions, in order (CHAMP§6); the launches follow.
     pub sessions: Vec<Session>,
 }
@@ -314,7 +316,7 @@ struct RoundIn {
     #[serde(default)]
     teammate_qualifying: Option<crate::crew::TeammateQualifying>,
     #[serde(default)]
-    points_factor: Option<u32>,
+    points_factor: Option<f64>,
     #[serde(default)]
     sessions: Option<Vec<Session>>,
     #[serde(default)]

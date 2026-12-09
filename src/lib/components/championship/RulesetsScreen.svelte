@@ -26,6 +26,7 @@
     FORMAT_DISCIPLINES,
     carClassName,
     DISCIPLINE_ABOUT_KEYS,
+    REACH_KEYS,
     eraTextKey,
     eventName,
     playoffLines,
@@ -366,9 +367,9 @@
                   <dd class="mono">{chosen.points.join(" · ")}</dd>
                 {/if}
                 <!-- DISC§4.2: past the listed places, the last one again, or the field's size. -->
-                {#if chosen.reach === "repeat_last" || chosen.reach === "field_size"}
+                {#if chosen.reach && chosen.reach !== "listed"}
                   <dt>{t("disciplines.sheet.reach")}</dt>
-                  <dd>{t(chosen.reach === "repeat_last" ? "disciplines.sheet.reachRepeatLast" : "disciplines.sheet.reachFieldSize")}</dd>
+                  <dd>{t(REACH_KEYS[chosen.reach])}</dd>
                 {/if}
                 {#each chosen.stages ?? [] as stage, i (i)}
                   <dt>{t("disciplines.sheet.stage", { n: i + 1, share: Math.round(stage.at_share * 100) })}</dt>
@@ -425,7 +426,9 @@
                 {/each}
                 <dt>{t("disciplines.sheet.teams")}</dt>
                 <dd>
-                  {chosen.team.no_standings
+                  {chosen.team.makes_title
+                    ? t("disciplines.sheet.teamsMakesTitle")
+                    : chosen.team.no_standings
                     ? t("disciplines.sheet.teamsNone")
                     : chosen.team.best_per_session === 1
                       ? t("disciplines.sheet.teamsBest")
@@ -468,6 +471,7 @@
                     <dt>{eventName(ev)}</dt>
                     <dd class="mono">
                       {(ev.points.length ? ev.points : chosen.points).join(" · ")}
+                      {#if ev.points_factor}<span> ×{ev.points_factor}</span>{/if}
                       {#if ev.qualifying_scale?.length}
                         <div>{t("championship.ruleset.qualifyingScale")} {ev.qualifying_scale.join(" · ")}</div>
                       {/if}

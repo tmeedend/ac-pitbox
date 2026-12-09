@@ -263,9 +263,10 @@ pub struct RoundInput {
     /// The ruleset's event the round runs (DISC§4.5).
     #[serde(default)]
     pub event: Option<String>,
-    /// How many times the round counts its points (DISC§14.2).
+    /// How many times the round counts its races' points (DISC§14.2,
+    /// DISC§4.2): 2 doubles, 0.5 halves.
     #[serde(default)]
-    pub points_factor: Option<u32>,
+    pub points_factor: Option<f64>,
 }
 
 impl RoundInput {

@@ -22,6 +22,10 @@ pub struct TeamScoring {
     pub best_per_session: Option<u32>,
     /// No teams' title at all (Grand Prix before 1958): no teams' standings.
     pub no_standings: bool,
+    /// The title is the makes' alone (DISC§17.2): the teams' table — a team
+    /// is a make — is the official one and retains its results as the
+    /// drivers' do; the drivers' table is Pit Box's, shown as unofficial.
+    pub makes_title: bool,
 }
 
 /// Success ballast (DISC§4.6), applied from the following round.
@@ -195,8 +199,8 @@ impl JudgedParams {
     }
 }
 
-fn one() -> u32 {
-    1
+fn one() -> f64 {
+    1.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -276,9 +280,10 @@ pub struct Ruleset {
     #[serde(default)]
     pub retained_by_table: std::collections::BTreeMap<String, Retained>,
     /// The points of the calendar's last round are multiplied by this (Grand
-    /// Prix 2014: 2).
+    /// Prix 2014: 2). A decimal since rounds count 1.3 or half their points
+    /// (DISC§4.2); a whole number written by an earlier version reads as is.
     #[serde(default = "one")]
-    pub last_round_factor: u32,
+    pub last_round_factor: f64,
     #[serde(default)]
     pub team: TeamScoring,
     /// Kilos a car gains or loses from its results (DISC§4.6).
@@ -374,6 +379,10 @@ pub enum ScaleReach {
     /// Every starter scores one point more than the cars it beat: the field's
     /// size to the winner (stock car 2011–2016: 43 to 1). The scale is unused.
     FieldSize,
+    /// Every car that finished scores: a place past the scale takes its last
+    /// value, a car that retired its participation only (endurance
+    /// 2014–2016: half a point to every other classified car).
+    RepeatLastFinishers,
 }
 
 /// What one race of a round gives on top of its scale (DISC§14.2): to the
@@ -424,7 +433,7 @@ impl Default for Ruleset {
             dropped_results: 0,
             retained: Retained::All,
             retained_by_table: Default::default(),
-            last_round_factor: 1,
+            last_round_factor: 1.0,
             team: TeamScoring::default(),
             success_ballast: None,
             builtin: false,
@@ -497,6 +506,11 @@ pub struct EventScale {
     /// and qualifying points (DISC§15.2: the 500 miles, 12 to the first).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub qualifying_scale: Vec<f64>,
+    /// How many times a round running the event counts its points (DISC§4.2:
+    /// the 24 h doubled, a short race halved), under the round's own factor
+    /// and over the ruleset's last-round one. `None`: as the ruleset says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub points_factor: Option<f64>,
     /// Whether the event has a mandatory stop; `None`: as the season.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mandatory_stop: Option<bool>,
@@ -583,7 +597,9 @@ impl Ruleset {
         let placed = match self.reach {
             _ if position == 0 => 0.0,
             ScaleReach::Listed => listed.unwrap_or(0.0),
-            ScaleReach::RepeatLast => listed.or_else(|| scale.last().copied()).unwrap_or(0.0),
+            ScaleReach::RepeatLast | ScaleReach::RepeatLastFinishers => {
+                listed.or_else(|| scale.last().copied()).unwrap_or(0.0)
+            }
             ScaleReach::FieldSize => f64::from((field + 1).saturating_sub(position)),
         };
         placed + f64::from(self.participation_points)
@@ -785,7 +801,8 @@ mod tests {
         let r: Ruleset = serde_json::from_str(old).expect("reads");
         assert_eq!(r.dropped_results, 2, "the drops survive");
         assert_eq!(r.retained_rounds(10), RetainedRounds::All { dropped: 2 });
-        assert_eq!(r.last_round_factor, 1, "no factor: the last round counts once");
+        assert_eq!(r.last_round_factor, 1.0, "no factor: the last round counts once");
+        assert!(!r.team.makes_title, "the drivers' title is the official one");
         assert!(r.discipline.is_none());
     }
 

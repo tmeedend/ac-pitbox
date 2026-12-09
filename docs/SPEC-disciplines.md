@@ -5,10 +5,11 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Huit disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+**Neuf disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
 (§11), **Prototypes d'endurance** (§12), **Tourisme** (§13), **Formules de
-promotion** (§14), **Monoplaces américaines** (§15) **et Stock-car** (§16). Les autres viendront une à une, sur leur modèle ; drift et rallye restent hors du
-cadre.
+promotion** (§14), **Monoplaces américaines** (§15), **Stock-car** (§16) **et
+Sport-prototypes historiques** (§17). Les autres viendront une à une, sur
+leur modèle ; drift et rallye restent hors du cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
 réglages conseillés, règles arbitrées) ne sont pas dans cette spec : ils sont
@@ -32,7 +33,9 @@ Formules de promotion : un règlement
 par échelon actuel, et un par période de règlement pour l'historique (§14).
 Monoplaces américaines : la saison actuelle et les 500 miles d'Indianapolis
 seuls (§15). Stock-car : l'ovale court, puis un règlement par période du
-championnat américain, de 1975 à 2026 (§16).
+championnat américain, de 1975 à 2026 (§16). Sport-prototypes historiques :
+un règlement par période de règlement du championnat du monde de 1962 à
+1981, et un pour la série nord-américaine de 1966 à 1974 (§17).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -117,7 +120,8 @@ points, parce qu'elle change quand le calendrier change. La valeur se modifie
 après application, comme tout réglage conseillé.
 
 Les résultats retenus portent sur les **pilotes** ; le classement des écuries
-retient tout. **Un classement par catégorie peut retenir autrement** que le
+retient tout, sauf quand le titre est celui des marques (§17.2) : leur
+classement retient alors comme celui des pilotes. **Un classement par catégorie peut retenir autrement** que le
 général (muscle cars américaines : les 9 meilleurs sur 12 au classement Pro/Am, tous au
 général) ; la transposition s'y applique de même.
 
@@ -144,10 +148,16 @@ général) ; la transposition s'y applique de même.
   partir du 25e) — ou **suivre la taille du plateau** : le premier marque
   autant que de partants, puis un de moins par place, le dernier 1
   (Stock-car 2011–2016). Un abandonné marque sa place, comme dans le barème.
-- **Le coefficient de la dernière manche** multiplie les points de ses
-  sessions (Grand Prix 2014 : 2). Il appartient au règlement et suit le
-  calendrier : c'est toujours la dernière manche qui compte double, quelle
-  qu'elle soit.
+- **Le barème des voitures classées** : chaque voiture classée au-delà de la
+  liste marque son dernier palier, un abandon rien (championnat du monde
+  2014–2016 : un demi-point, §12).
+- **Le multiplicateur d'une manche** multiplie les points de ses courses,
+  jamais ceux de ses qualifications : la pole des 24 heures doublées de
+  2014–2016 vaut 1. Il peut être décimal (×1,3, ×0,5). Il vient, dans
+  l'ordre, de la manche elle-même (§14.2), de son épreuve (§4.5 : les
+  24 heures doublées, une course trop courte à moitié, §17), du coefficient
+  de la dernière manche du règlement (Grand Prix 2014 : 2 — il suit le
+  calendrier, c'est toujours la dernière manche qui compte double), sinon 1.
 
 **Un import `.champ` ne reprend jamais un règlement livré**, même de barème
 identique : une saison apporterait des règles que le fichier ne dit pas,
@@ -155,8 +165,9 @@ les résultats retenus d'abord. Il reprend un règlement de l'utilisateur
 identique, ou en crée un.
 
 Ignoré : les points partagés d'une voiture partagée (Grand Prix 1950–1957),
-puisque AC ne fait pas changer de pilote hors ligne ; les points réduits d'une
-course arrêtée tôt, puisqu'une course AC va à son terme.
+puisque AC ne fait pas changer de pilote hors ligne. Une course AC va à son
+terme : les points réduits d'une course arrêtée tôt ne se déclenchent pas
+d'eux-mêmes, et le joueur qui veut les reproduire met sa manche à ×0,5.
 
 ### 4.3 Le classement d'une voiture qui n'a pas fini
 
@@ -178,6 +189,9 @@ classes est à classe unique, comme aujourd'hui.
   chaque manche choisit le sien parmi ceux du règlement ; sans choix, elle
   prend le barème du règlement. Un barème d'épreuve peut aussi porter des
   points de Superpole par place (24 h : 3-2-1, au général, §11.3).
+- **Une épreuve peut multiplier les points** de la manche qui la court
+  (§4.2) : ×2 pour les 24 heures de 2014–2016, ×1,3 ou ×1,6 selon la
+  longueur en 1962–1965, ×0,5 pour une course trop courte en 1968–1969.
 - **Une épreuve a aussi ses règles** : ses paramètres d'arrêt obligatoire et
   de temps de conduite (§6.1, §6.2) passent devant ceux du règlement, et elle
   peut n'avoir aucun arrêt obligatoire. Une manche sans épreuve suit le
@@ -462,7 +476,7 @@ file derrière le premier pendant deux tours, puis les relâche de même. Une
 étape trop proche de l'arrivée n'est pas neutralisée.
 
 Ce que le jeu fait de ces consignes reste à essayer en jeu (`CHANTIERS.md`) ;
-la voiture de sécurité qui suit un incident reste hors v1 (§17).
+la voiture de sécurité qui suit un incident reste hors v1 (§18).
 
 ## 7. Les écrans
 
@@ -762,17 +776,19 @@ course, des équipages qui se relaient. Elle reprend tout ce que le GT a
 apporté (§11.2) : classes, catégories de pilote, équipages et relais, barème
 selon l'épreuve, arrêt obligatoire. **Un règlement par championnat réel
 actuel**, comme le GT, **plus le Groupe C (1982–1992), une saison par
-règlement comme Grand Prix**, parce qu'AC en livre des voitures.
+règlement comme Grand Prix, et le championnat du monde de 2014–2016**,
+parce qu'AC en livre des voitures.
 
 | Règlement | Ce qui le distingue |
 | --- | --- |
 | Prototypes — championnat du monde | Hypercar et GT3 ; des courses de 6 h, de 8 h, de 10 h ou de 1 812 km et une de 24 h, chacune avec son barème |
 | Prototypes — série européenne de 4 h | LMP2, LMP2 Pro/Am, LMP3 et GT3 ; une course de 4 h ; en LMP2 Pro/Am et en GT3, le Bronze de l'équipage qualifie la voiture |
 | Prototypes — nord-américain | GTP, LMP2, GTD Pro et GTD ; des courses de 1 h 40 à 24 h, un barème qui descend jusqu'au fond de la grille, et des points à chaque place de qualification |
+| Prototypes — championnat du monde 2014–2016 | LMP1, LMP2, GTE Pro et GTE Am ; un demi-point à chaque autre voiture classée ; les 24 heures doublées du premier au dernier, jamais la pole |
 | Prototypes — Groupe C 1982 … 1992 | une saison par année : barème, résultats retenus, classes C1 et C2, et l'allocation de carburant de la saison |
 
 **Chaque classe est classée à part, sans classement général** pour les trois
-règlements actuels : points, pole et meilleur tour se jugent dans la classe
+règlements actuels et celui de 2014–2016 : points, pole et meilleur tour se jugent dans la classe
 (§4.4). **Le Groupe C classe au général**, comme à l'époque ; la C2 a aussi
 son classement, au même barème, les saisons où elle avait sa coupe
 (1985–1989, 1992), et la C1 n'en a jamais (§12.2).
@@ -791,6 +807,10 @@ la famille *prototype* et ses tags pour les classes de prototypes (les tags
 d'une Hypercar sont ceux des prototypes, pas le tag *hypercar*, qui désigne
 aussi des voitures de route), *gt* et *gt3* pour les GT3. AC livre des
 Groupe C ; les prototypes actuels, les LMP2 et les LMP3 viennent de mods.
+Le règlement 2014–2016 conseille aussi par leur nom les voitures que le jeu
+livre de ces saisons : quatre LMP1 et une GTE. La *Lotus Evora GTE* du jeu
+est la voiture de route, et la 911 RSR de 2017 n'est pas de la période :
+aucune n'est conseillée.
 
 ### 12.1 Les règles et leurs solutions
 
@@ -798,6 +818,8 @@ Groupe C ; les prototypes actuels, les LMP2 et les LMP3 viennent de mods.
 | --- | --- | --- |
 | Classes, catégories, classement par classe | tous | réglage Pit Box (`CHAMP§9.3`) |
 | Barème selon la durée de l'épreuve | championnat du monde | réglage Pit Box (§4.5) |
+| Les 24 heures doublées, la pole non | championnat du monde 2014–2016 | réglage Pit Box : multiplicateur de l'épreuve (§4.2) |
+| Un demi-point à chaque autre voiture classée | championnat du monde 2014–2016 | réglage Pit Box : barème des voitures classées (§4.2) |
 | Un point de pole par classe | championnat du monde, série européenne | réglage Pit Box (§4) |
 | Des points à chaque place de qualification | nord-américain | réglage Pit Box : barème de qualification complet (§12.2) |
 | Grille par classe, chaque classe derrière la précédente | tous les actuels | réglage Pit Box : règle de grille « par classe » (§12.2) |
@@ -1021,7 +1043,7 @@ Tourisme parce que la série court sur les mêmes circuits que les berlines.
 | Classement Pro/Am sur les 9 meilleurs résultats de 12 | réglage Pit Box : catégorie et résultats retenus par classement (§4.1) |
 | Départ lancé | app Pit Box (§6.3) |
 | Qualification en deux groupes | ignoré : une seule séance |
-| Voiture de sécurité | ignoré (§17) |
+| Voiture de sécurité | ignoré (§18) |
 
 **Valeurs non sourcées, gardées les plus probables, et la fiche le dit** :
 le point du tour mené, les 12 manches sur lesquelles se comptent les 9
@@ -1089,7 +1111,7 @@ les championnats hors d'Europe.
 | Manches qualificatives et finale, pour un plateau trop nombreux | F4 | réglage Pit Box (§14.4) |
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
-| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§17) |
+| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§18) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -1113,10 +1135,10 @@ meilleur tour se compte en sprint comme en course principale.
 une part des tours du vainqueur (90 % de 2005 à 2011). Un pilote qui ne la
 remplit pas ne le prend pas, et personne ne le prend à sa place.
 
-**Le multiplicateur d'une manche** : une manche peut compter ses points
-plusieurs fois (×2 pour des points doublés). Il remplace, pour elle, le
-facteur de dernière manche du règlement (§4.2) ; sans lui, la manche suit le
-règlement.
+**Le multiplicateur d'une manche** : une manche peut compter les points de
+ses courses plusieurs fois (×2 pour des points doublés), ou moins (×0,5). Il
+passe, pour elle, devant celui de son épreuve et le facteur de dernière
+manche du règlement (§4.2) ; sans lui, la manche suit le règlement.
 
 ### 14.3 Les qualifications
 
@@ -1183,7 +1205,7 @@ version ovale pour Indianapolis), avec un lien vers leur boutique.
 | Deux gommes sèches en course | saison | app Pit Box, comme en Grand Prix (§6) |
 | Qualification d'Indianapolis sur la moyenne de quatre tours | 500 miles | ignoré : une qualification ordinaire, et la fiche le dit |
 | Push-to-pass | saison | ignoré, et la fiche le dit |
-| Voiture de sécurité | les deux | ignoré (§17) |
+| Voiture de sécurité | les deux | ignoré (§18) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6), les limites de piste en saison seulement : un ovale n'en a
@@ -1260,12 +1282,101 @@ et la fiche le dit.
 | Grille tirée au sort, grille d'une manche inversée, inverse des points | ovale court | réglage Pit Box (`CHAMP§8.1`, §16.1) |
 | Débutants en fond de grille | ovale court | réglage Pit Box (§16.1) |
 | Départ lancé | tous | app Pit Box (§6.3) |
-| Voiture de sécurité après un incident | périodes | ignoré (§17) |
+| Voiture de sécurité après un incident | périodes | ignoré (§18) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6) ; les limites de piste ne le sont pas, un ovale n'en a pas.
 
-## 17. Hors v1
+## 17. La discipline Sport-prototypes historiques
+
+Le championnat du monde d'avant le Groupe C (1962–1981), et la série
+nord-américaine des biplaces sans limite de cylindrée (1966–1974). Le Groupe
+C (1982–1992) reste dans les Prototypes d'endurance (§12). **Un règlement par
+période de règlement**, comme les Formules de promotion historiques : à
+l'intérieur d'une période, seul le calendrier change.
+
+**Le titre mondial était celui des marques**, pas des pilotes : c'est le
+classement officiel de ces règlements, et Pit Box affiche à côté un
+classement des pilotes, marqué « non officiel » (§17.2).
+
+| Règlement | Classes | Barème | Résultats retenus | Départ |
+| --- | --- | --- | --- | --- |
+| GT par cylindrée 1962–1965 | GT en trois divisions (1,3 L, 2 L, au-delà), sans général | 9-6-4-3-2-1 par division, multiplié selon la longueur : 500 km ×1,3, 1 000 km ×1,6, 24 heures ×2 | 6 sur 16 (1964) | arrêté (en épi) |
+| Prototypes par cylindrée 1966–1967 | prototypes jusqu'à 2 L et au-delà, voitures de sport en trois divisions, sans général | 9-6-4-3-2-1 par division | 5 sur 8 (1967) | arrêté (en épi) |
+| Prototypes de 3 litres 1968–1969 | prototypes 3 L, sport 5 L, GT ; général, et la coupe des GT | 9-6-4-3-2-1 ; une course de 500 km à moitié | 5 sur 10 | arrêté (en épi) |
+| Années 917, 1970–1971 | prototypes 3 L, sport 5 L, GT ; général, et la coupe des GT | 9-6-4-3-2-1 | 7 sur 10 (1970) | arrêté |
+| Sport 3 litres 1972–1975 | sport 3 L, GT ; général, et le trophée des GT | 20-15-12-10-8-6-4-3-2-1 | 7 sur 10 (1973) | lancé |
+| Silhouettes 1976–1981 | Groupe 5 en deux divisions (2 L, au-delà) ; général et chaque division | 20-15-12-10-8-6-4-3-2-1 | 8 sur 11 (1980) | lancé |
+| Can-Am 1966–1974 | une seule ; titre des pilotes | 20-15-12-10-8-6-4-3-2-1 | tous | lancé |
+
+**Le départ de chaque période est celui des 24 heures**, seule course dont
+les sources le disent : le départ en épi jusqu'en 1969, couru arrêté ; arrêté
+en 1970, que la période 1970–1971 garde ; lancé à partir de 1971. Le départ
+de la série nord-américaine n'est pas sourcé : lancé, comme les courses
+américaines de voitures de sport, et la fiche le dit.
+
+**Une valeur qui varie d'une saison à l'autre de la période prend celle
+d'une saison nommée, et la fiche le dit** : les résultats retenus, le
+coefficient de 1962–1965 (sourcé pour 1964, où il était fixé course par
+course), le barème nord-américain (sourcé pour 1971–1973, le même pour toute
+la période, alors que 1966 et 1967 donnaient 9-6-4-3-2-1). Les équipages
+vont d'un à trois pilotes, comme en Groupe C ; un seul en série
+nord-américaine.
+
+**Les divisions de cylindrée sont des classes** (§4.4), chacune avec ses
+classements, des marques comme des pilotes. Aucun tag ne dit la cylindrée
+d'une voiture : la saison donne sa division à chaque engagé.
+
+**Les voitures conseillées**, livrées par le jeu et vérifiées dans leurs
+fichiers : la Ferrari 250 GTO (1962–1965) ; la 330 P4 (1966–1967) ; la
+Porsche 908 LH et la Ford GT40 (1968–1969 — la GT40 livrée est le châssis
+vainqueur au Mans en 1968 et 1969, une voiture de sport de 5 litres) ; la
+917 K (1970–1971) ; la 935/78 (1976–1981) ; la 917/30 (série
+nord-américaine). La période 1972–1975 n'en a aucune : un règlement comme
+les autres.
+
+Plus tard dans la discipline : les années 1953–1961, l'Interserie
+européenne, les autres années de la série nord-américaine à sourcer.
+
+### 17.1 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Titre des marques, à leur meilleure voiture | tous sauf la série nord-américaine | réglage Pit Box (§17.2) |
+| Classement des pilotes non officiel | les mêmes | réglage Pit Box (§17.2) |
+| Résultats retenus au classement des marques | les mêmes | réglage Pit Box (§4.1) |
+| Points par division de cylindrée | 1962–1967, 1976–1981 | réglage Pit Box : les classes (§4.4) |
+| Coupe ou trophée des GT, classé à part | 1968–1975 | réglage Pit Box : un classement pour certaines classes (§12.2) |
+| Coefficient selon la longueur de la course | 1962–1965 | réglage Pit Box : multiplicateur de l'épreuve, ou de la manche (§4.2) |
+| Demi-points pour une course trop courte | 1968–1969 | réglage Pit Box : l'épreuve de 500 km à ×0,5 (§4.2) |
+| Demi-points pour une course arrêtée avant la mi-distance | 1976–1981 | réglage de la manche, à poser soi-même : ×0,5 (§4.2) |
+| Courses de côte | 1962–1967 | ignoré, et la fiche le dit |
+| Départ en épi, pilotes courant vers leur voiture | 1962–1969 | approximation : départ arrêté |
+| Départ lancé | 1972–1981, série nord-américaine | app Pit Box (§6.3) |
+
+Les limites de piste et le faux départ sont arbitrés comme ailleurs (§6).
+
+### 17.2 Le titre des marques
+
+**Seule la voiture la mieux placée de chaque marque marque, à sa place** ;
+les voitures suivantes de la même marque ne libèrent pas la leur, et la
+voiture suivante d'une autre marque garde son rang (1970 : un quadruplé
+laisse à la marque suivante la cinquième place et ses 2 points). **C'est la
+règle des écuries « meilleure voiture » du Grand Prix 1958–1978 et des
+constructeurs du championnat allemand** (§4.2), pas une variante : dans les
+trois cas, chaque voiture marque à sa place dans l'arrivée, et la marque ne
+retient que la meilleure. Une marque est l'écurie de l'engagé.
+
+Ce qui change, quand le règlement dit que **le titre est celui des marques
+seul** :
+
+- le classement des marques est le classement officiel, et il **retient les
+  résultats** comme celui des pilotes (§4.1) ;
+- le classement des pilotes reste calculé, au même barème, et l'écran le
+  marque **non officiel** ;
+- chaque division a son classement des marques, comme celui de ses pilotes.
+
+## 18. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs

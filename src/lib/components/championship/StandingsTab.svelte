@@ -4,7 +4,9 @@
   // the driver's line (CHAMP§10.2); a dropped round is shown struck out. A
   // multiclass season has a table per class, and the overall one only when
   // its ruleset keeps it. In a final phase, a driver's line says whether they
-  // are still in it, out of it, or in the final (DISC§4.9).
+  // are still in it, out of it, or in the final (DISC§4.9). When the title is
+  // the makes', theirs is the official table and the drivers' is marked
+  // unofficial (DISC§17.2).
   import { t } from "$lib/i18n/index.svelte";
   import type { ChampionshipView } from "$lib/championship/championship";
   import { roundTag } from "$lib/championship/edit";
@@ -30,6 +32,7 @@
   const name = (id: string) => driverName(c, id, t("championship.entries.you"), (car) => view.cars[car]?.name ?? car);
   const teamOf = (entryId: string) => view.teams.find((tm) => tm.id === c.entries.find((e) => e.id === entryId)?.team_id);
   const roundIndex = (id: string) => c.rounds.findIndex((r) => r.id === id);
+  const makesTitle = $derived(view.ruleset.team.makes_title ?? false);
 </script>
 
 {#if s.rounds_run === 0}
@@ -43,6 +46,7 @@
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t">{t("championship.standings.drivers")}</span>
+      {#if makesTitle}<span class="blk-n">{t("championship.standings.unofficial")}</span>{/if}
       <span class="blk-n">{t("championship.standings.after", { count: s.rounds_run })}</span>
     </div>
     <div class="wrap">
@@ -95,7 +99,7 @@
   {#if s.teams.length > 0}
     <section class="blk teams">
       <div class="blk-h">
-        <span class="blk-t">{t("championship.standings.teams")}</span>
+        <span class="blk-t">{t(makesTitle ? "championship.standings.makes" : "championship.standings.teams")}</span>
       </div>
       <table>
         <thead>

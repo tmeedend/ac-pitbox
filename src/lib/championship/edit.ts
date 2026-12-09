@@ -323,7 +323,7 @@ export function emptyRuleset(name: string): Ruleset {
     dropped_results: 0,
     retained: { kind: "all" },
     last_round_factor: 1,
-    team: { best_per_session: null, no_standings: false },
+    team: { best_per_session: null, no_standings: false, makes_title: false },
     builtin: false,
     discipline: null,
     variant: null,

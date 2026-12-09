@@ -27,6 +27,7 @@ import type {
   Round,
   RoundState,
   Ruleset,
+  ScaleReach,
   SessionKind,
   Template,
 } from "./championship";
@@ -225,6 +226,7 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   formula: "disciplines.formula.",
   american_openwheel: "disciplines.americanOpenwheel.",
   stock_car: "disciplines.stockCar.",
+  sport_prototypes: "disciplines.sportPrototypes.",
 };
 
 /** The German touring seasons (DISC§13): three eras as variants, years that
@@ -260,10 +262,12 @@ export function eraTextKey(r: Ruleset): string | null {
 }
 
 /** The disciplines whose sheets open on what the discipline itself is, for
- * series a European reader may take for something else (DISC§15, DISC§16). */
+ * series a European reader may take for something else (DISC§15, DISC§16),
+ * or whose title is not the drivers' (DISC§17). */
 export const DISCIPLINE_ABOUT_KEYS: Record<string, string> = {
   american_openwheel: "disciplines.americanOpenwheel.about",
   stock_car: "disciplines.stockCar.about",
+  sport_prototypes: "disciplines.sportPrototypes.about",
 };
 
 /** The disciplines whose seasons add a line to their explanation. */
@@ -357,7 +361,15 @@ export function penaltyReason(p: Penalty): string {
   return key ? t(key) : p.reason;
 }
 
-/** What a season had that Pit Box does not judge (DISC§17). */
+/** How far the scales reach (DISC§4.2), for the editor and the sheet. */
+export const REACH_KEYS: Record<ScaleReach, string> = {
+  listed: "championship.ruleset.reachListed",
+  repeat_last: "disciplines.sheet.reachRepeatLast",
+  field_size: "disciplines.sheet.reachFieldSize",
+  repeat_last_finishers: "disciplines.sheet.reachRepeatLastFinishers",
+};
+
+/** What a season had that Pit Box does not judge (DISC§18). */
 export const UNJUDGED_KEYS: Record<string, string> = {
   make_ballast: "disciplines.unjudged.makeBallast",
   two_group_qualifying: "disciplines.unjudged.twoGroupQualifying",
@@ -374,6 +386,8 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   other_classes: "disciplines.unjudged.otherClasses",
   push_to_pass: "disciplines.unjudged.pushToPass",
   four_lap_qualifying: "disciplines.unjudged.fourLapQualifying",
+  le_mans_start: "disciplines.unjudged.leMansStart",
+  hill_climbs: "disciplines.unjudged.hillClimbs",
 };
 
 /** The advised value of one season setting, in words. */
