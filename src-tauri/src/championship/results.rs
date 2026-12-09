@@ -114,8 +114,9 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
 }
 
 /// A rolling start's formation laps are no racing laps (DISC§6.3): each race
-/// line loses them, its lap ends count from the green — the first car across
-/// the line after them — and the laps led are counted again without them.
+/// line loses them, its lap ends and its race time count from the green — the
+/// first car across the line after them — and the laps led are counted again
+/// without them.
 fn drop_formation_laps(lines: &mut [ResultLine], formation: usize) {
     let races: std::collections::BTreeSet<usize> =
         lines.iter().filter(|l| l.kind.is_race()).map(|l| l.session).collect();
@@ -129,6 +130,8 @@ fn drop_formation_laps(lines: &mut [ResultLine], formation: usize) {
             .unwrap_or(0);
         for l in race.iter_mut() {
             l.laps = l.laps.saturating_sub(formation as u32);
+            // The same moment off every car: the gaps between them stay.
+            l.total_ms = l.total_ms.saturating_sub(green);
             let racing = l.lap_ends_ms.split_off(formation.min(l.lap_ends_ms.len()));
             l.lap_ends_ms = racing.into_iter().map(|t| t.saturating_sub(green)).collect();
         }
@@ -418,7 +421,7 @@ mod tests {
             position: 1,
             laps: ends.len() as u32,
             best_lap_ms: None,
-            total_ms: 0,
+            total_ms: ends.last().copied().unwrap_or(0),
             dnf: false,
             laps_led: 0,
             lap_ends_ms: ends,
@@ -435,6 +438,8 @@ mod tests {
         assert_eq!(lines[1].laps, 2, "two racing laps");
         assert_eq!(lines[1].lap_ends_ms, [102_000, 202_000], "from the green");
         assert_eq!(lines[2].lap_ends_ms, [101_000, 201_000]);
+        assert_eq!(lines[2].total_ms, 201_000, "the race time from the green");
+        assert_eq!(lines[0].total_ms, 180_000, "the qualifying's time untouched");
         assert_eq!((lines[1].laps_led, lines[2].laps_led), (0, 2), "b led every racing lap");
     }
 

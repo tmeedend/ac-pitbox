@@ -387,3 +387,14 @@ describe("a class table renamed or removed (DISC§4.1, DISC§16.1)", () => {
     expect(r.back_of_grid, "nobody at the back").toBeNull();
   });
 });
+
+describe("a class table renamed onto another (DISC§4.1)", () => {
+  it("keeps the other table's own retained results", () => {
+    const r: Ruleset = {
+      ...emptyRuleset("r"),
+      retained_by_table: { gt4: { kind: "best", n: 5, of: 12 }, gt3: { kind: "best", n: 9, of: 12 } },
+    };
+    renameTable(r, "gt4", "gt3");
+    expect(r.retained_by_table, "gt3's own rule stays").toEqual({ gt3: { kind: "best", n: 9, of: 12 } });
+  });
+});

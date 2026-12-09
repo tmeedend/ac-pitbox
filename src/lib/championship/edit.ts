@@ -296,7 +296,8 @@ export function renameTable(r: Ruleset, from: string, to: string | null): void {
   if (own) {
     const all = { ...r.retained_by_table };
     delete all[from];
-    if (to) all[to] = own;
+    // A table renamed onto another keeps the other's own rule.
+    if (to && !all[to]) all[to] = own;
     r.retained_by_table = all;
   }
   if (r.back_of_grid === from) r.back_of_grid = to;

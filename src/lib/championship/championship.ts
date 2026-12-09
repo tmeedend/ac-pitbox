@@ -806,6 +806,10 @@ export interface LaunchDetail {
   /** Each game session's championship session, by rank in the round. */
   sessions: [SessionKind, number][];
   in_round: boolean;
+  /** The race is a heat the player does not run (DISC§14.4). */
+  player_not_starting?: boolean;
+  /** The formation laps the race was lengthened by; its result drops them (DISC§6.3). */
+  formation_laps?: number;
 }
 
 export interface ReturnView {

@@ -142,6 +142,8 @@ pub fn before_launch(
         log::warn!("referee: app not linked ({e})");
         return false;
     }
+    // shortcut: a CSP whose manifest gives no build counts as none, as for the
+    // RefereeWithoutCsp warning; read the extension folder if one ever shows up.
     crate::online::readiness::csp_build(ac).is_some()
 }
 
