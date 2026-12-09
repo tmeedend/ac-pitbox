@@ -67,15 +67,38 @@ pub enum GridRule {
     /// (DISC§14.3); a car without one behind, in the qualifying's order.
     SecondBestQualifyingLap,
     /// A heat (DISC§14.4): only the cars of group `heat` of `of` start, in
-    /// the order the groups are split on.
+    /// the order the groups are split on — and those of group `against`
+    /// with them, when the groups meet in turn (DISC§18.1).
     Heat {
         heat: u32,
         of: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        against: Option<u32>,
     },
-    /// The final of the heats run before it (DISC§14.4): every heat's first,
-    /// then every heat's second, and so on; the first `qualified` start.
+    /// After the heats run before it (DISC§14.4): the first `qualified` of
+    /// their classification (DISC§18.2) start, in its order. With `part`,
+    /// only one share of them, taken in turn (a super heat, a prefinal);
+    /// then the first `repechage` of the round's repechage, behind.
     HeatsFinal {
         qualified: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        part: Option<HeatPart>,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        repechage: u32,
+    },
+    /// The repechage (DISC§18.3): the cars a final on the first `qualified`
+    /// of each prefinal — or, without prefinals, of the classification —
+    /// leaves out, in the classification's order.
+    Repechage {
+        qualified: u32,
+    },
+    /// The final of two prefinals (DISC§18.3): the first `qualified` of each
+    /// prefinal, place by place, the first prefinal's on the odd places; then
+    /// the first `repechage` of the round's repechage, behind.
+    PrefinalsFinal {
+        qualified: u32,
+        #[serde(default)]
+        repechage: u32,
     },
     /// Two stages (DISC§13, Touring 1989–1990): the `top` first of the
     /// round's qualifying in the order of its one-lap qualifying, the others
@@ -97,6 +120,18 @@ pub enum GridRule {
     ReverseGridOf {
         session: usize,
     },
+}
+
+/// One share of the cars through, taken in turn (DISC§18.2): share `heat` of
+/// `of`, the first through in the first share, the second in the second…
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeatPart {
+    pub heat: u32,
+    pub of: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 impl GridRule {
@@ -412,7 +447,10 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
         }
         // The heat's cars come in the order the groups were split on.
         GridRule::Heat { .. } => (earlier.split_order(at), None),
-        GridRule::HeatsFinal { .. } => or_standings(earlier.heats_merged(at)),
+        // DISC§18: the cars through come in their own order, the repechage's behind.
+        GridRule::HeatsFinal { .. } | GridRule::Repechage { .. } | GridRule::PrefinalsFinal { .. } => {
+            or_standings(earlier.cars_of(rule, at))
+        }
         GridRule::TwoStageQualifying { top } => or_standings(two_stages(earlier, round, *top as usize)),
         GridRule::ReverseGridOf { session } => or_standings(earlier.grid_of((round, *session), rank).map(|mut o| {
             o.reverse();
@@ -491,7 +529,7 @@ pub(crate) struct Earlier<'a> {
 }
 
 impl<'a> Earlier<'a> {
-    fn new(
+    pub(crate) fn new(
         champ: &'a Championship,
         results: &'a [ResultLine],
         penalties: &'a [Penalty],
@@ -1231,7 +1269,11 @@ mod tests {
     fn the_heats_run_their_group_and_the_final_their_best() {
         let mut r = round("r1");
         r.sessions = Template::HeatsAndFinal.sessions();
-        r.sessions[4].grid = Some(GridRule::HeatsFinal { qualified: 3 });
+        r.sessions[4].grid = Some(GridRule::HeatsFinal {
+            qualified: 3,
+            part: None,
+            repechage: 0,
+        });
         let ids = ["a", "b", "c", "d", "me", "f"];
         let c = champ(ids.iter().map(|id| entry(id, None)).collect(), vec![r]);
         let mut results = quali(

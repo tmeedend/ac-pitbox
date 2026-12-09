@@ -116,6 +116,14 @@ pub enum Template {
     /// reversed, then the final on the fewest points of the two first
     /// (DISC§16.1: the short oval).
     OvalHeatsAndFinal,
+    /// Qualifying, six heats where four groups meet each other once, two
+    /// super heats for the best of their classification, then the final on
+    /// the classification after them (DISC§18.1: international karting).
+    KartingInternational,
+    /// Qualifying, three heats where three groups meet each other once, two
+    /// prefinals sharing the classification, a repechage, then the final on
+    /// the two prefinals alternately (DISC§18.1: one-make karting).
+    KartingMonotype,
 }
 
 fn session(kind: SessionKind, duration: Option<u32>) -> Session {
@@ -142,6 +150,40 @@ fn in_groups(s: Session) -> Session {
     Session { groups: Some(2), ..s }
 }
 
+/// A heat where groups `a` and `b` of `of` meet (DISC§18.1).
+fn heat_of(a: u32, b: u32, of: u32, s: Session) -> Session {
+    with_grid(
+        s,
+        GridRule::Heat {
+            heat: a,
+            of,
+            against: Some(b),
+        },
+    )
+}
+
+/// A super heat or a prefinal (DISC§18.2): share `heat` of two of the
+/// first `qualified` of the classification.
+fn half_of(heat: u32, qualified: u32, s: Session) -> Session {
+    with_grid(
+        s,
+        GridRule::HeatsFinal {
+            qualified,
+            part: Some(crate::grid::HeatPart { heat, of: 2 }),
+            repechage: 0,
+        },
+    )
+}
+
+/// A race of `laps` laps: karting races are short, the final the longest
+/// (DISC§18.1), whatever the season's race length.
+fn laps(laps: u32, s: Session) -> Session {
+    Session {
+        duration: Some(laps),
+        ..s
+    }
+}
+
 /// The sprint on the qualifying's first `n` reversed, then the feature race
 /// on the qualifying: a qualifying on Friday, the sprint on Saturday.
 fn sprint_feature(n: u32) -> Vec<Session> {
@@ -158,7 +200,7 @@ fn sprint_feature(n: u32) -> Vec<Session> {
 }
 
 impl Template {
-    pub const ALL: [Template; 25] = [
+    pub const ALL: [Template; 27] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
@@ -184,6 +226,8 @@ impl Template {
         Template::HeatsAndFinal,
         Template::TouringTwoStage,
         Template::OvalHeatsAndFinal,
+        Template::KartingInternational,
+        Template::KartingMonotype,
     ];
 
     /// The template's sessions, with the days and start times a spread
@@ -350,15 +394,84 @@ impl Template {
             Template::HeatsAndFinal => vec![
                 on(Practice, -1, Some(10.0)),
                 on(Qualifying, -1, Some(14.0)),
-                with_grid(on(SprintRace, 0, Some(9.0)), GridRule::Heat { heat: 1, of: 2 }),
-                with_grid(on(SprintRace, 0, Some(10.5)), GridRule::Heat { heat: 2, of: 2 }),
-                with_grid(on(Race, 0, Some(14.0)), GridRule::HeatsFinal { qualified: 20 }),
+                with_grid(
+                    on(SprintRace, 0, Some(9.0)),
+                    GridRule::Heat {
+                        heat: 1,
+                        of: 2,
+                        against: None,
+                    },
+                ),
+                with_grid(
+                    on(SprintRace, 0, Some(10.5)),
+                    GridRule::Heat {
+                        heat: 2,
+                        of: 2,
+                        against: None,
+                    },
+                ),
+                with_grid(
+                    on(Race, 0, Some(14.0)),
+                    GridRule::HeatsFinal {
+                        qualified: 20,
+                        part: None,
+                        repechage: 0,
+                    },
+                ),
             ],
             Template::OvalHeatsAndFinal => vec![
                 on(Practice, 0, Some(10.0)),
                 with_grid(on(SprintRace, 0, Some(13.0)), GridRule::Random),
                 with_grid(on(SprintRace, 0, Some(14.0)), GridRule::ReverseGridOf { session: 1 }),
                 with_grid(on(Race, 0, Some(15.5)), GridRule::ReverseRoundPoints),
+            ],
+            // The groups meet in an order that rests each between its heats,
+            // as the real timetables do: A-B, C-D, A-C, B-D, A-D, B-C.
+            Template::KartingInternational => vec![
+                on(Practice, -2, Some(10.0)),
+                on(Qualifying, -2, Some(14.0)),
+                laps(12, heat_of(1, 2, 4, on(SprintRace, -1, Some(9.0)))),
+                laps(12, heat_of(3, 4, 4, on(SprintRace, -1, Some(9.5)))),
+                laps(12, heat_of(1, 3, 4, on(SprintRace, -1, Some(11.0)))),
+                laps(12, heat_of(2, 4, 4, on(SprintRace, -1, Some(11.5)))),
+                laps(12, heat_of(1, 4, 4, on(SprintRace, -1, Some(14.0)))),
+                laps(12, heat_of(2, 3, 4, on(SprintRace, -1, Some(14.5)))),
+                laps(15, half_of(1, 24, on(SprintRace, 0, Some(10.0)))),
+                laps(15, half_of(2, 24, on(SprintRace, 0, Some(10.75)))),
+                laps(
+                    20,
+                    with_grid(
+                        on(Race, 0, Some(14.0)),
+                        GridRule::HeatsFinal {
+                            qualified: 24,
+                            part: None,
+                            repechage: 0,
+                        },
+                    ),
+                ),
+            ],
+            Template::KartingMonotype => vec![
+                on(Practice, -2, Some(10.0)),
+                on(Qualifying, -2, Some(14.0)),
+                laps(12, heat_of(1, 2, 3, on(SprintRace, -1, Some(9.0)))),
+                laps(12, heat_of(1, 3, 3, on(SprintRace, -1, Some(11.0)))),
+                laps(12, heat_of(2, 3, 3, on(SprintRace, -1, Some(14.0)))),
+                laps(15, half_of(1, 36, on(SprintRace, 0, Some(9.0)))),
+                laps(15, half_of(2, 36, on(SprintRace, 0, Some(9.75)))),
+                laps(
+                    10,
+                    with_grid(on(SprintRace, 0, Some(11.0)), GridRule::Repechage { qualified: 10 }),
+                ),
+                laps(
+                    20,
+                    with_grid(
+                        on(Race, 0, Some(14.0)),
+                        GridRule::PrefinalsFinal {
+                            qualified: 10,
+                            repechage: 4,
+                        },
+                    ),
+                ),
             ],
             // The sprint starts from the one-lap qualifying run just before
             // it; the feature race from the first qualifying, two sessions back.
@@ -444,6 +557,8 @@ impl Template {
             | Template::HeatsAndFinal
             | Template::TouringTwoStage
             | Template::OvalHeatsAndFinal
+            | Template::KartingInternational
+            | Template::KartingMonotype
             | Template::EnduranceByDriver => Vec::new(),
         }
     }

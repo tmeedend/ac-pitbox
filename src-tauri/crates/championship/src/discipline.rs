@@ -7,7 +7,8 @@
 //! and per historic period of regulations (DISC§14); American open-wheel
 //! (DISC§15); stock car, the short oval and one per period (DISC§16); historic
 //! sports prototypes, one per period of the makes' championship and the
-//! Can-Am (DISC§17).
+//! Can-Am (DISC§17); karting, the international format and the one-make
+//! one (DISC§18).
 
 use std::sync::OnceLock;
 
@@ -30,9 +31,10 @@ pub const GERMAN: &str = "german_";
 pub const AMERICAN_OPENWHEEL: &str = "american_openwheel";
 pub const STOCK_CAR: &str = "stock_car";
 pub const SPORT_PROTOTYPES: &str = "sport_prototypes";
+pub const KARTING: &str = "karting";
 /// Every discipline a ruleset can belong to (DISC§1), as the AI connector
 /// offers them.
-pub const ALL: [&str; 9] = [
+pub const ALL: [&str; 10] = [
     GRAND_PRIX,
     ONE_MAKE_CUP,
     GT,
@@ -42,6 +44,7 @@ pub const ALL: [&str; 9] = [
     AMERICAN_OPENWHEEL,
     STOCK_CAR,
     SPORT_PROTOTYPES,
+    KARTING,
 ];
 
 const GRAND_PRIX_DATA: &str = include_str!("../data/grand-prix.json");
@@ -53,6 +56,7 @@ const FORMULA_DATA: &str = include_str!("../data/formula.json");
 const AMERICAN_OPENWHEEL_DATA: &str = include_str!("../data/american-openwheel.json");
 const STOCK_CAR_DATA: &str = include_str!("../data/stock-car.json");
 const SPORT_PROTOTYPES_DATA: &str = include_str!("../data/sport-prototypes.json");
+const KARTING_DATA: &str = include_str!("../data/karting.json");
 
 #[derive(Deserialize)]
 struct Data {
@@ -718,7 +722,8 @@ fn plain(r: Ruleset, discipline: &str, prefix: &str, sources: Vec<String>) -> Ru
 /// Every built-in ruleset, read once: the Grand Prix seasons, then the cup
 /// formats, then the GT ones, then the endurance prototypes, then Touring,
 /// then the Formula feeder series, the German seasons and the muscle cars,
-/// then American open-wheel, stock car and the historic sports prototypes.
+/// then American open-wheel, stock car, the historic sports prototypes and
+/// karting.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -765,6 +770,7 @@ pub fn rulesets() -> &'static [Ruleset] {
                 SPORT_PROTOTYPES,
                 "sport-prototypes",
             ))
+            .chain(plain_rulesets(KARTING_DATA, KARTING, "karting"))
             .collect()
     })
 }
@@ -1324,6 +1330,42 @@ mod tests {
         assert_eq!(
             legends.recommended.unwrap().template(),
             crate::format::Template::OvalHeatsAndFinal
+        );
+    }
+
+    /// DISC§18: international karting in two rulesets, the direct-drive
+    /// categories on a rolling start and the gearbox one on a standing
+    /// start, and the one-make format; each advises its weekend and scores
+    /// its heats on a scale of their own.
+    #[test]
+    fn the_karting_rulesets_are_shipped() {
+        let karting: Vec<&Ruleset> = rulesets()
+            .iter()
+            .filter(|r| r.discipline.as_deref() == Some(KARTING))
+            .collect();
+        let ids: Vec<&str> = karting.iter().filter_map(|r| r.variant.as_deref()).collect();
+        assert_eq!(ids, ["international_ok", "international_kz", "monotype"]);
+        let p = |id: &str| builtin_by_id(&format!("builtin-karting-{id}")).unwrap();
+        assert!(p("international_ok").judged.rolling_start, "OK and Junior: rolling");
+        assert!(!p("international_kz").judged.rolling_start, "KZ: standing");
+        assert!(p("monotype").judged.rolling_start, "one-make: rolling");
+        for r in &karting {
+            let heats = r.heats.as_ref().expect("a heat scale");
+            assert!(!heats.heat.is_empty() && !heats.classification.is_empty(), "{}", r.id);
+            assert_eq!(r.car_families, ["kart"], "{}", r.id);
+        }
+        let ok = p("international_ok");
+        assert_eq!(ok.points[..3], [50.0, 44.0, 38.0], "the final");
+        assert_eq!(ok.heats.as_ref().unwrap().super_heat.len(), 36, "the super heats count");
+        assert_eq!(
+            ok.recommended.as_ref().unwrap().template(),
+            crate::format::Template::KartingInternational
+        );
+        let one_make = p("monotype");
+        assert!(one_make.heats.as_ref().unwrap().fewest_first, "penalty points");
+        assert_eq!(
+            one_make.recommended.as_ref().unwrap().template(),
+            crate::format::Template::KartingMonotype
         );
     }
 }

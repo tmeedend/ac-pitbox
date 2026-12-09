@@ -5,10 +5,10 @@ résultats retenus, réglages conseillés, arbitrage, et l'app Pit Box qui juge 
 jeu. Le règlement est l'entité du `CHAMP§9` ; cette spec dit ce qu'il porte et
 ce que Pit Box en fait.
 
-**Neuf disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
+**Dix disciplines : Grand Prix** (§9), **Coupe de marque** (§10), **GT**
 (§11), **Prototypes d'endurance** (§12), **Tourisme** (§13), **Formules de
-promotion** (§14), **Monoplaces américaines** (§15), **Stock-car** (§16) **et
-Sport-prototypes historiques** (§17). Les autres viendront une à une, sur
+promotion** (§14), **Monoplaces américaines** (§15), **Stock-car** (§16), **Sport-prototypes historiques** (§17) **et
+Karting** (§18). Les autres viendront une à une, sur
 leur modèle ; drift et rallye restent hors du cadre.
 
 Les faits de chaque règlement (barème, résultats retenus, nombre de courses,
@@ -35,7 +35,8 @@ Monoplaces américaines : la saison actuelle et les 500 miles d'Indianapolis
 seuls (§15). Stock-car : l'ovale court, puis un règlement par période du
 championnat américain, de 1975 à 2026 (§16). Sport-prototypes historiques :
 un règlement par période de règlement du championnat du monde de 1962 à
-1981, et un pour la série nord-américaine de 1966 à 1974 (§17).
+1981, et un pour la série nord-américaine de 1966 à 1974 (§17). Karting : un règlement par format et
+par type de départ (§18).
 
 **Chaque règle a sa solution**, parmi cinq :
 
@@ -477,7 +478,7 @@ file derrière le premier pendant deux tours, puis les relâche de même. Une
 étape trop proche de l'arrivée n'est pas neutralisée.
 
 Ce que le jeu fait de ces consignes reste à essayer en jeu (`CHANTIERS.md`) ;
-la voiture de sécurité qui suit un incident reste hors v1 (§18).
+la voiture de sécurité qui suit un incident reste hors v1 (§19).
 
 ## 7. Les écrans
 
@@ -1044,7 +1045,7 @@ Tourisme parce que la série court sur les mêmes circuits que les berlines.
 | Classement Pro/Am sur les 9 meilleurs résultats de 12 | réglage Pit Box : catégorie et résultats retenus par classement (§4.1) |
 | Départ lancé | app Pit Box (§6.3) |
 | Qualification en deux groupes | ignoré : une seule séance |
-| Voiture de sécurité | ignoré (§18) |
+| Voiture de sécurité | ignoré (§19) |
 
 **Valeurs non sourcées, gardées les plus probables, et la fiche le dit** :
 le point du tour mené, les 12 manches sur lesquelles se comptent les 9
@@ -1112,7 +1113,7 @@ les championnats hors d'Europe.
 | Manches qualificatives et finale, pour un plateau trop nombreux | F4 | réglage Pit Box (§14.4) |
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
-| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§18) |
+| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§19) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -1167,12 +1168,14 @@ rouler son groupe** : les engagés répartis un sur deux d'après la dernière
 qualification de la manche (à défaut, le classement), les autres ne sont pas
 envoyés au jeu. **La finale prend les meilleurs** : le premier de chaque
 manche, puis le deuxième de chaque manche, et ainsi de suite jusqu'au nombre
-de qualifiés. **Toutes les courses marquent.** Le karting s'en servira aussi.
+de qualifiés. **Toutes les courses marquent.** Le karting y ajoute la rencontre des groupes, un barème
+propre aux manches, les super manches, les préfinales et le repêchage (§18).
 
-**Le joueur roule toujours** : le jeu a besoin de sa voiture. Dans une manche
-qui n'est pas la sienne, ou dans une finale qu'il n'a pas atteinte, il part en
-dernière position et sa course ne compte pas : son résultat n'est pas gardé,
-et les voitures derrière lui remontent d'une place.
+**Une manche qui n'est pas celle du joueur est tirée** (§18.4), comme une
+finale qu'il n'a pas atteinte. S'il la court quand même — en la relançant —,
+le jeu a besoin de sa voiture : il part en dernière position et sa course ne
+compte pas, son résultat n'est pas gardé et les voitures derrière lui
+remontent d'une place.
 
 ## 15. La discipline Monoplaces américaines
 
@@ -1206,7 +1209,7 @@ version ovale pour Indianapolis), avec un lien vers leur boutique.
 | Deux gommes sèches en course | saison | app Pit Box, comme en Grand Prix (§6) |
 | Qualification d'Indianapolis sur la moyenne de quatre tours | 500 miles | ignoré : une qualification ordinaire, et la fiche le dit |
 | Push-to-pass | saison | ignoré, et la fiche le dit |
-| Voiture de sécurité | les deux | ignoré (§18) |
+| Voiture de sécurité | les deux | ignoré (§19) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6), les limites de piste en saison seulement : un ovale n'en a
@@ -1283,7 +1286,7 @@ et la fiche le dit.
 | Grille tirée au sort, grille d'une manche inversée, inverse des points | ovale court | réglage Pit Box (`CHAMP§8.1`, §16.1) |
 | Débutants en fond de grille | ovale court | réglage Pit Box (§16.1) |
 | Départ lancé | tous | app Pit Box (§6.3) |
-| Voiture de sécurité après un incident | périodes | ignoré (§18) |
+| Voiture de sécurité après un incident | périodes | ignoré (§19) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6) ; les limites de piste ne le sont pas, un ovale n'en a pas.
@@ -1377,7 +1380,137 @@ seul** :
   marque **non officiel** ;
 - chaque division a son classement des marques, comme celui de ses pilotes.
 
-## 18. Hors v1
+## 18. La discipline Karting
+
+**On ne court pas une course : on se qualifie de séance en séance jusqu'à
+la finale.** Une qualification, des manches qualificatives où les groupes se
+rencontrent, un classement intermédiaire qui donne la grille suivante, puis
+la finale. **Deux formats, trois règlements**, aux noms neutres — la
+catégorie de moteur, jamais le nom d'un championnat ni d'une marque :
+
+| Règlement | Format | Départ | Barème du championnat |
+| --- | --- | --- | --- |
+| Karting international, OK et Junior | international : six manches, deux super manches, la finale | lancé | chaque classement intermédiaire 25-22-19-17-15-13-11-9-7-6-5-4-3-2-1 ; la finale 50-44-38-34-30-26-22-18-14-10-8-6-4-2-1, et 1 au meilleur tour |
+| Karting international, KZ | le même | arrêté | le même |
+| Karting monotype | monotype : trois manches, deux préfinales, un repêchage, la finale | lancé | le classement après les manches, chaque préfinale et la finale : 55-52-50-49-48-47-46-45-44-43, puis un de moins par place, 1 à partir de la 53e |
+
+**Le départ est celui de la catégorie** : lancé pour les karts à prise
+directe (OK, Junior, monotype), arrêté pour les karts à boîte (KZ). Le
+départ étant une règle du règlement, l'international en fait deux, au même
+barème.
+
+**Le plateau d'AC est celui des stands du circuit**, quand un plateau réel
+de karting dépasse la centaine. Pit Box garde le format, réduit : quatre
+groupes et 24 qualifiés en international (au lieu de groupes de 18 au plus
+et 36 en finale), 10 qualifiés par préfinale et 4 au repêchage en monotype
+(au lieu de 15 et 6). Le joueur règle ces nombres manche par manche
+(`CHAMP§8.1`). **Les longueurs sont en tours**, pour une piste d'environ
+1,2 km : 12 tours en manche, 15 en super manche et en préfinale, 10 au
+repêchage, 20 en finale.
+
+**Une valeur non sourcée garde la plus probable, et la fiche le dit** : la
+réduction du plateau, les longueurs en tours, le classement d'une voiture
+absente d'une manche (§18.2). Ce que les sources donnent et que Pit Box ne
+garde pas, la fiche le dit aussi : la limite des 102 % en qualification,
+les 80 % de résultats retenus (tous le sont).
+
+**Les voitures conseillées** : la famille *kart* (`TAXO§`).
+
+### 18.1 Les formats
+
+**Les groupes se rencontrent une fois chacun.** Les engagés sont répartis
+en groupes d'après la qualification, une place sur N (en international, les
+1er, 5e, 9e… dans le groupe A, les 2e, 6e, 10e… dans le B), et chaque manche
+fait rouler deux groupes ensemble, sur la qualification : quatre groupes
+donnent six manches (A-B, C-D, A-C, B-D, A-D, B-C), trois en donnent trois.
+C'est la manche de groupes de la Formule 4 (§14.4), à laquelle s'ajoute le
+second groupe.
+
+| Format | Samedi | Dimanche |
+| --- | --- | --- |
+| International | essais, qualification (vendredi) ; les six manches | super manche A, super manche B, la finale |
+| Monotype | essais, qualification (vendredi) ; les trois manches | préfinale A, préfinale B, le repêchage, la finale |
+
+### 18.2 Le classement intermédiaire et les points
+
+**Les manches ont leur propre barème**, qui ne compte pas au championnat :
+il fait le classement intermédiaire.
+
+- **International** : 50-44-41-38-36-34-32-30-28-27… jusqu'à 1 à la 36e
+  place, le plus de points devant. Les deux super manches se partagent le
+  classement à tour de rôle (le 1er en A, le 2e en B, le 3e en A…) et
+  marquent 90-80-72-66-60-54-50-46-42-38-34-32-30-28-26-24-22-20-18-17…
+  jusqu'à 1 à la 36e, ajoutés aux points des manches : c'est le classement
+  final, la grille de la finale.
+- **Monotype** : des points de pénalité, 0-2-3-4… jusqu'à 36, le moins de
+  points devant.
+
+**À égalité, la qualification départage.** Une voiture absente d'une manche
+où elle devait rouler prend les points de la place après le dernier (les
+sources lui donnent le dernier moins un, ou moins cinq si elle est
+disqualifiée).
+
+**Chaque classement intermédiaire marque au championnat**, une fois que
+toutes ses courses ont roulé : celui des manches, et en international celui
+des super manches. Ses points s'ajoutent à la dernière course de l'étape de
+chaque voiture ; les manches, les super manches et le repêchage ne marquent
+rien d'autre. En monotype, chaque préfinale marque à sa place, au barème du
+championnat, comme la finale.
+
+### 18.3 Les préfinales, le repêchage et la finale
+
+**Deux préfinales se partagent le classement** à tour de rôle, comme les
+super manches. **Le repêchage** fait rouler ceux que les préfinales
+n'envoient pas en finale. **La finale alterne les préfinales** : le 1er de
+la A en pole, le 1er de la B deuxième, le 2e de la A troisième… jusqu'au
+nombre de qualifiés de chacune, puis les premiers du repêchage derrière.
+
+Sans préfinales, une finale prend aussi les premiers d'un repêchage derrière
+ses qualifiés, sur le classement des manches.
+
+### 18.4 Les courses sans le joueur
+
+**Pit Box ne lance que les courses du joueur, avec les seuls pilotes de sa
+manche.** Une manche de deux autres groupes, une finale qu'il n'a pas
+atteinte, un repêchage dont il est dispensé sont **tirés aussitôt** : dès
+que leur grille est connue — après la qualification, puis après chaque
+course du joueur —, jusqu'à la prochaine course qu'il court. Leur résultat
+porte la marque « simulé » et s'affiche dans la manche (`CHAMP§14.4ter`).
+
+**Le tirage** est celui d'une course simulée (`CHAMP§14.4ter`), depuis la
+grille de la manche :
+
+- **le rythme** de chaque voiture est son meilleur tour en qualification ;
+  sans temps, son niveau d'IA, à 0,25 % du meilleur par niveau sous 100 ;
+- **une dispersion** tirée par voiture autour de ce rythme (0,4 %), et un
+  coût par place de grille au départ ;
+- **une probabilité d'abandon** selon la saison du règlement (7 % pour une
+  saison actuelle, 10 % sans saison), à un tour tiré au hasard ;
+- **la graine** dérive de celle de la manche et du rang de la course : à
+  graine égale, le même résultat.
+
+**Une qualification recourue tire à nouveau** les courses qui en dépendent ;
+une course qui devient celle du joueur perd son résultat tiré et attend
+d'être courue. Une course courue en jeu n'est jamais retirée.
+
+### 18.5 Les règles et leurs solutions
+
+| Règle | Règlements | Solution |
+| --- | --- | --- |
+| Groupes qui se rencontrent une fois chacun | tous | réglage Pit Box (§18.1) |
+| Barème des manches, classement intermédiaire | tous | réglage Pit Box (§18.2) |
+| Points de pénalité, le moins devant | monotype | réglage Pit Box (§18.2) |
+| Super manches pour les meilleurs, points ajoutés | international | réglage Pit Box (§18.2) |
+| Préfinales alternées, repêchage | monotype | réglage Pit Box (§18.3) |
+| Points de chaque classement intermédiaire | tous | réglage Pit Box (§18.2) |
+| Courses sans le joueur | tous | tirées par Pit Box (§18.4) |
+| Départ lancé | OK et Junior, monotype | app Pit Box (§6.3) |
+| Limite des 102 % en qualification | international | ignoré, et la fiche le dit |
+| Résultats retenus (80 %) | international | ignoré : tous comptent |
+
+Le faux départ est arbitré comme ailleurs (§6).
+
+## 19. Hors v1
 
 Voiture de sécurité et voiture de sécurité virtuelle ; qualification
 éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs

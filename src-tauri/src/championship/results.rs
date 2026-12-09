@@ -224,6 +224,7 @@ pub fn record(
     }
     overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
         .map_err(|e| e.to_string())?;
+    simulate_ahead(conn, &champ, &detail.round_id, &now)?;
     follow_state(conn, &champ, &now)
 }
 
@@ -271,7 +272,77 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
         })
         .collect();
     overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &stored).map_err(|e| e.to_string())?;
+    simulate_ahead(conn, &champ, round_id, &now)?;
     follow_state(conn, &champ, &now)
+}
+
+/// DISC§18.4: the races of a round the player does not start — a heat of
+/// other groups, a final they did not reach — are drawn as soon as their
+/// grid is known, launch after launch, up to the next one the player runs.
+/// A race drawn before is drawn again, its grid may have changed since
+/// (a qualifying run again); a race run in the game is never touched.
+fn simulate_ahead(conn: &Connection, champ: &Championship, round_id: &str, now: &str) -> Result<(), String> {
+    use pitbox_championship::grid::starters;
+    use pitbox_championship::simulate::simulate_race;
+    let (Some(round), Some(player)) = (champ.rounds.iter().position(|r| r.id == round_id), champ.player()) else {
+        return Ok(());
+    };
+    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let classed = super::classes::classed(champ, &super::classes::deduced(conn, champ, &ruleset));
+    let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
+    let mut stored = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
+    let weekend = champ.rounds[round].weekend(&champ.settings);
+    for launch in champ.rounds[round].launches(&champ.settings) {
+        let mine = |s: &StoredResult| s.line.round_id == round_id && launch.position_of(s.line.session).is_some();
+        let ran = stored.iter().any(mine);
+        // A practice left unrun decides nothing; anything else unrun stops
+        // the draw, the grids after it depend on it.
+        let practice = launch
+            .sessions
+            .iter()
+            .all(|r| weekend[*r].kind == SessionKind::Practice);
+        if practice && !ran {
+            continue;
+        }
+        // Drawn here before: simulated, and without the player — a race the
+        // player forfeited (CHAMP§14.4ter) has their line, and stays theirs.
+        let drawn_here = ran
+            && stored
+                .iter()
+                .filter(|s| mine(s))
+                .all(|s| s.simulated && s.line.entry_id != player.id);
+        let rank = launch.first();
+        let results: Vec<ResultLine> = stored.iter().filter(|s| !mine(s)).map(|s| s.line.clone()).collect();
+        let not_theirs = launch.sessions.len() == 1
+            && weekend[rank].kind.is_race()
+            && starters(&classed, &results, &penalties, &ruleset, (round, rank))
+                .is_some_and(|cars| !cars.contains(&player.id));
+        match (not_theirs, ran, drawn_here) {
+            (true, false, _) | (true, true, true) => {}
+            (_, true, false) => continue,
+            // Drawn before, and now theirs: theirs to run.
+            (false, true, true) => {
+                overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &[]).map_err(|e| e.to_string())?;
+                break;
+            }
+            (false, false, _) => break,
+        }
+        let drawn: Vec<StoredResult> = simulate_race(&classed, &ruleset, &results, &penalties, round, rank)
+            .into_iter()
+            .map(|line| StoredResult {
+                id: super::new_id("res"),
+                line,
+                session_id: None,
+                launch_seed: None,
+                recorded_at: now.to_string(),
+                simulated: true,
+            })
+            .collect();
+        overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &drawn).map_err(|e| e.to_string())?;
+        stored.retain(|s| !mine(s));
+        stored.extend(drawn);
+    }
+    Ok(())
 }
 
 /// The season's state after new results: active once a launch has run,
@@ -297,6 +368,29 @@ fn follow_state(conn: &Connection, champ: &Championship, now: &str) -> Result<()
 mod tests {
     use super::*;
     use crate::raceresult::{Entry as GameEntry, SessionOutcome, Standing};
+
+    /// Round "rd" of `template`, its races of 10 laps.
+    fn round_of(template: pitbox_championship::format::Template) -> pitbox_championship::model::Round {
+        let mut round = pitbox_championship::model::Round {
+            id: "rd".into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 7,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: template.sessions(),
+            event: None,
+            teammate_qualifying: None,
+            points_factor: None,
+        };
+        round.overrides.race_laps = Some(10);
+        round
+    }
 
     fn entry(id: &str, player: bool, name: &str, car: &str, skin: &str) -> Entry {
         Entry {
@@ -511,25 +605,7 @@ mod tests {
             entry("a", false, "A", "car", "2"),
             entry("b", false, "B", "car", "3"),
         ];
-        let mut round = pitbox_championship::model::Round {
-            id: "rd".into(),
-            track_id: "spa".into(),
-            track_layout: None,
-            date: None,
-            date_note: None,
-            name: None,
-            overrides: Default::default(),
-            weather_seed: 7,
-            real_weather: None,
-            format_overridden: false,
-            days: Default::default(),
-            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
-            event: None,
-            teammate_qualifying: None,
-            points_factor: None,
-        };
-        round.overrides.race_laps = Some(10);
-        champ.rounds = vec![round];
+        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix)];
         overlay::save_championship(&conn, &champ, "t").unwrap();
 
         simulate(&conn, &champ.id, "rd", 2).unwrap();
@@ -558,5 +634,75 @@ mod tests {
             simulate(&conn, &champ.id, "rd", 1).is_err(),
             "a qualifying is never simulated"
         );
+    }
+
+    /// DISC§18.4: once the qualifying is in, the heats the player does not
+    /// run are drawn, marked as simulated, up to the next one they run; a
+    /// qualifying run again draws them again, and a heat drawn before that has
+    /// become the player's is left for them to run.
+    #[test]
+    fn heats_without_the_player_are_drawn_up_to_their_next() {
+        use pitbox_championship::format::Template;
+        let dir = crate::testutil::temp_dir("champ-ahead");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.ruleset_id = "builtin-karting-international_ok".into();
+        champ.entries = (0..8)
+            .map(|i| match i {
+                0 => entry("me", true, "", "car", "0"),
+                _ => entry(&format!("a{i}"), false, "", "car", &i.to_string()),
+            })
+            .collect();
+        champ.rounds = vec![round_of(Template::KartingInternational)];
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+        let qualify = |order: &[&str]| {
+            let lines: Vec<StoredResult> = order
+                .iter()
+                .enumerate()
+                .map(|(i, id)| StoredResult {
+                    id: format!("q-{id}"),
+                    line: ResultLine {
+                        round_id: "rd".into(),
+                        session: 1,
+                        kind: SessionKind::Qualifying,
+                        entry_id: (*id).into(),
+                        position: i as u32 + 1,
+                        laps: 5,
+                        best_lap_ms: Some(50_000 + i as u32 * 100),
+                        total_ms: 0,
+                        dnf: false,
+                        laps_led: 0,
+                        lap_ends_ms: Vec::new(),
+                        second_best_lap_ms: None,
+                    },
+                    session_id: Some(1),
+                    launch_seed: None,
+                    recorded_at: "t".into(),
+                    simulated: false,
+                })
+                .collect();
+            overlay::replace_launch_results(&conn, &champ.id, "rd", &[1], &lines).unwrap();
+            simulate_ahead(&conn, &champ, "rd", "t").unwrap();
+        };
+        let drawn = || -> Vec<usize> {
+            let mut ranks: Vec<usize> = overlay::list_championship_results(&conn, &champ.id)
+                .unwrap()
+                .into_iter()
+                .filter(|s| s.simulated)
+                .map(|s| s.line.session)
+                .collect();
+            ranks.dedup();
+            ranks
+        };
+        // Third: group C, which first races in the second heat (C against D).
+        qualify(&["a1", "a2", "me", "a3", "a4", "a5", "a6", "a7"]);
+        assert_eq!(drawn(), [2], "A against B drawn, the player's own heat next");
+        let heat = overlay::list_championship_results(&conn, &champ.id).unwrap();
+        let heat: Vec<&StoredResult> = heat.iter().filter(|s| s.line.session == 2).collect();
+        assert_eq!(heat.len(), 4, "groups A and B, two cars each");
+        assert!(heat.iter().all(|s| s.session_id.is_none() && s.line.entry_id != "me"));
+        // First again: group A, whose first heat is that one.
+        qualify(&["me", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]);
+        assert!(drawn().is_empty(), "the heat drawn before is now the player's to run");
     }
 }

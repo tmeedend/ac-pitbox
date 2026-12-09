@@ -1083,7 +1083,9 @@ température non fixée suit la météo, comme sur l'écran de session.
 
 Un joueur quitte une course pour bien des raisons — abandon, plantage, coup de
 fil, mauvais réglage. Pit Box ne devine pas laquelle : **il demande**, et ne
-simule jamais sans ce choix.
+simule jamais sans ce choix — sauf une course où le joueur ne part pas, une
+manche d'autres groupes ou une finale qu'il n'a pas atteinte, tirée d'office
+(`DISC§18.4`).
 
 **Quand la question se pose.** Pour une course, quand :
 

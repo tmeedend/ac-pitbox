@@ -1,0 +1,105 @@
+{
+  "$comment": [
+    "Karting (docs/SPEC-disciplines.md, DISC§18): the international format of the European championship (direct-drive OK and Junior, gearbox KZ) and the one-make format of the single-engine challenges. Rulesets as written, as stock-car.json.",
+    "Shipped names are i18n keys (disciplines.karting.variant.<id>, disciplines.karting.sheet.<id>): no championship, make or category trademark.",
+    "International, from the 2025 FIA Karting Specific Prescriptions (art. 18 C-E, 19) and the 2024 OK and 2025 KZ sporting regulations (art. 20-23): heats 50-44-41-38-36-34-32-30-28-27... to 1 at the 36th; super heats 90-80-72-66-60-54-50-46-42-38-34-32-30-28-26-24-22-20-18-17... to 1 at the 36th, added to the heats; each intermediate classification (after the heats, after the super heats) scores 25-22-19-17-15-13-11-9-7-6-5-4-3-2-1, the final 50-44-38-34-30-26-22-18-14-10-8-6-4-2-1 and 1 for its fastest lap. Rolling starts for direct drive (OK, Junior), standing for gearboxes (KZ).",
+    "Not kept: the 102 % qualifying limit (Pit Box applies its limit to a grid read from the qualifying, not to heats); a car not starting or disqualified in a heat scoring the last place minus 1 or 5 (here: the place after the last); the 80 % of results retained (all kept: the European championship runs fewer than 5 events).",
+    "Field: the real format splits more than 36 drivers into groups of 18 at most, every group meeting every other; 72 go to two super heats, 36 to the final. An AC grid is the track's pit boxes: Pit Box keeps four groups and two super heats, 24 through, a number the player sets.",
+    "One-make, from the 2024 single-engine Euro Trophy sporting regulation (art. 5.1, 7.7 C-F) the 2026 Winter Cup sporting regulation (the same points) and the 2026 Winter Trophy supplementary regulations (final grid, last-chance race): heat penalty points 0-2-3-4..., the fewest first, ties on qualifying; the classification after the heats, each prefinal and the final all score 55-52-50-49-48-47-46-45-44-43 then 1 less per place, 1 from the 53rd, every car present scoring; prefinals A and B take the classification in turn; the first 15 of each prefinal go to the final, A on the odd places, B on the even, the rest race a last-chance race whose first 6 complete the grid. Pit Box keeps 10 of each prefinal and 4 from the repechage.",
+    "Lengths: heats about 16-18 km, super heats and prefinals 15-20 km, finals 25-30 km; the templates give them in laps for a track of about 1.2 km."
+  ],
+  "sources": {
+    "monotype": [
+      "https://www.rotax-racing.com/assets/downloadsEurotrophy/NEW-Rules/RMC-Euro-Trophy-Sporting-Regulation-2024-Final.pdf",
+      "https://www.rotax-racing.com/assets/downloadsEurotrophy/Regulations/2026/Rotax-Max-WINTER-CUP-Junior-Senior-DD2-Sporting-2026.pdf",
+      "https://racerotax.com/wp-content/uploads/2025/12/RMCWT_Supplemental-Regulations_Dec-26-final_1.pdf"
+    ],
+    "international_ok": [
+      "https://www.fiakarting.com/sites/default/files/2025-01/4.2_Pr%C3%A9pa%20PS2025.pdf",
+      "https://www.fiakarting.com/sites/default/files/2024-01/5.4_RS%20Euro%20OK%202024.pdf",
+      "https://www.fiakarting.com/sites/default/files/2025-07/5.5_RS%20Euro%20KZ%202025.pdf"
+    ],
+    "international_kz": [
+      "https://www.fiakarting.com/sites/default/files/2025-01/4.2_Pr%C3%A9pa%20PS2025.pdf",
+      "https://www.fiakarting.com/sites/default/files/2024-01/5.4_RS%20Euro%20OK%202024.pdf",
+      "https://www.fiakarting.com/sites/default/files/2025-07/5.5_RS%20Euro%20KZ%202025.pdf"
+    ]
+  },
+  "rulesets": [
+    {
+      "id": "international_ok",
+      "name": "Karting — international, OK and Junior",
+      "points": [50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [0],
+      "fastest_lap_points": 1,
+      "heats": {
+        "heat": [50, 44, 41, 38, 36, 34, 32, 30, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+        "super_heat": [90, 80, 72, 66, 60, 54, 50, 46, 42, 38, 34, 32, 30, 28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+        "classification": [25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1]
+      },
+      "car_families": [
+        "kart"
+      ],
+      "recommended": {
+        "format": "karting_international",
+        "grid": "qualifying",
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true
+      },
+      "unjudged": []
+    },
+    {
+      "id": "international_kz",
+      "name": "Karting — international, KZ",
+      "points": [50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1],
+      "sprint_points": [0],
+      "fastest_lap_points": 1,
+      "heats": {
+        "heat": [50, 44, 41, 38, 36, 34, 32, 30, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+        "super_heat": [90, 80, 72, 66, 60, 54, 50, 46, 42, 38, 34, 32, 30, 28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+        "classification": [25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1]
+      },
+      "car_families": [
+        "kart"
+      ],
+      "recommended": {
+        "format": "karting_international",
+        "grid": "qualifying",
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": false
+      },
+      "unjudged": []
+    },
+    {
+      "id": "monotype",
+      "name": "Karting — one-make",
+      "points": [55, 52, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "sprint_points": [55, 52, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      "reach": "repeat_last",
+      "heats": {
+        "heat": [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36],
+        "fewest_first": true,
+        "classification": [55, 52, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+      },
+      "car_families": [
+        "kart"
+      ],
+      "recommended": {
+        "format": "karting_monotype",
+        "grid": "qualifying",
+        "tyre_blankets": false
+      },
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true
+      },
+      "unjudged": []
+    }
+  ]
+}

@@ -4,8 +4,10 @@
   // its first N reversed, fixed or drawn between two bounds (DISC§10.2), a
   // draw, each car's second best qualifying lap (DISC§14.3) — and, in a
   // round, the result of one given earlier session, its first N reversed
-  // (DISC§14.2), a heat or the final of the heats (DISC§14.4), the grid of an
-  // earlier heat reversed or the round's points reversed (DISC§16.1).
+  // (DISC§14.2), a heat or the final of the heats (DISC§14.4) — a heat
+  // against a second group, a share of the heats' best, the repechage, the
+  // final of two prefinals (DISC§18) —, the grid of an earlier heat reversed
+  // or the round's points reversed (DISC§16.1).
   import { t } from "$lib/i18n/index.svelte";
   import type { GridRule } from "$lib/championship/championship";
   import { GRID_KEYS, GRID_TYPES, ROUND_GRID_TYPES } from "$lib/championship/labels";
@@ -43,8 +45,13 @@
     else if (type === "reverse_top_of_session") onchange({ type, session: sessions.at(-1)?.rank ?? 0, n: 10 });
     else if (type === "heat") onchange({ type, heat: 1, of: 2 });
     else if (type === "heats_final") onchange({ type, qualified: 20 });
+    else if (type === "repechage") onchange({ type, qualified: 10 });
+    else if (type === "prefinals_final") onchange({ type, qualified: 10, repechage: 4 });
     else onchange({ type } as GridRule);
   }
+
+  /** A second group still among the `of` groups, else none. */
+  const againstWithin = (against: number | null | undefined, of: number) => (against && against <= of ? against : null);
 </script>
 
 <div class="rule">
@@ -108,18 +115,63 @@
       max={6}
       variant="compact"
       width={60}
-      onchange={(n: number) => onchange({ ...r, of: n, heat: Math.min(r.heat, n) })}
+      onchange={(n: number) => onchange({ ...r, of: n, heat: Math.min(r.heat, n), against: againstWithin(r.against, n) })}
+    />
+    <span class="to">{t("championship.grid.heatAgainst")}</span>
+    <NumberStepper
+      value={r.against ?? 0}
+      min={0}
+      max={r.of}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, against: n > 0 ? n : null })}
     />
   {/if}
-  {#if rule?.type === "heats_final"}
+  {#if rule?.type === "heats_final" || rule?.type === "repechage" || rule?.type === "prefinals_final"}
     {@const r = rule}
     <NumberStepper
       value={r.qualified}
-      min={2}
+      min={1}
       max={40}
       variant="compact"
       width={60}
       onchange={(n: number) => onchange({ ...r, qualified: n })}
+    />
+  {/if}
+  {#if rule?.type === "heats_final"}
+    {@const r = rule}
+    <span class="to">{t("championship.grid.heatPart")}</span>
+    <NumberStepper
+      value={r.part?.heat ?? 0}
+      min={0}
+      max={r.part?.of ?? 2}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, part: n > 0 ? { heat: n, of: r.part?.of ?? 2 } : null })}
+    />
+    {#if r.part}
+      {@const part = r.part}
+      <span class="to">{t("championship.grid.heatOf")}</span>
+      <NumberStepper
+        value={part.of}
+        min={2}
+        max={6}
+        variant="compact"
+        width={60}
+        onchange={(n: number) => onchange({ ...r, part: { of: n, heat: Math.min(part.heat, n) } })}
+      />
+    {/if}
+  {/if}
+  {#if (rule?.type === "heats_final" && !rule.part) || rule?.type === "prefinals_final"}
+    {@const r = rule}
+    <span class="to">{t("championship.grid.withRepechage")}</span>
+    <NumberStepper
+      value={r.repechage ?? 0}
+      min={0}
+      max={20}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ ...r, repechage: n })}
     />
   {/if}
   {#if rule?.type === "reverse_drawn_top_of_previous_race"}

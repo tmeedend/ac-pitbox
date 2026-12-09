@@ -3935,7 +3935,9 @@
       "regionalThreeRaces": "Two qualifying sessions in groups, three races",
       "formulaFourThreeRaces": "Three races, the third on the second best lap",
       "heatsAndFinal": "Heats and final",
-      "ovalHeatsAndFinal": "Oval: heats and final"
+      "ovalHeatsAndFinal": "Oval: heats and final",
+      "kartingInternational": "Karting, international",
+      "kartingMonotype": "Karting, one-make"
     },
     "session": {
       "practice": "Practice",
@@ -3966,7 +3968,12 @@
       "heatsFinal": "Final of the heats",
       "heatOf": "of",
       "reverseRoundPoints": "Round's points, reversed",
-      "reverseGridOf": "A session's grid, reversed"
+      "reverseGridOf": "A session's grid, reversed",
+      "repechage": "Repechage",
+      "prefinalsFinal": "Final of the prefinals, alternating",
+      "heatAgainst": "against",
+      "heatPart": "share",
+      "withRepechage": "+ repechage"
     },
     "origin": {
       "season": "inherited from the season",
@@ -4600,7 +4607,9 @@
       "formulaFourThreeRaces": "Three races: from qualifying, from the first ten of race 1 reversed, from each car's second best qualifying lap",
       "heatsAndFinal": "Heats and final: two heats from qualifying, then a final for the best of each",
       "oval": "Oval weekend: practice, qualifying, race",
-      "ovalHeatsAndFinal": "Practice, two heats then a final: the first on a drawn grid, the second on the first's grid reversed, the final in the reverse order of the heats' points"
+      "ovalHeatsAndFinal": "Practice, two heats then a final: the first on a drawn grid, the second on the first's grid reversed, the final in the reverse order of the heats' points",
+      "kartingInternational": "Karting, international: qualifying, six heats where four groups meet each other, two super heats for the best, then the final on the classification",
+      "kartingMonotype": "Karting, one-make: qualifying, three heats where three groups meet each other, two prefinals, a repechage, then the final alternating the prefinals"
     },
     "grid": {
       "qualifying": "Qualifying",
@@ -4825,6 +4834,20 @@
         "sport_3l_1972_1975": "The sports cars limited to 3 litres, and the GTs, overall; the GTs also have their trophy. 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 7 results of 10 (1973). Rolling start, as at the 24 hours since 1971. AC ships no car of the period: it runs with mods.",
         "silhouettes_1976_1981": "Production-based cars, Group 5, in two divisions of engine capacity (up to 2 litres and above; three in 1976 and 1977), scored overall and in each division, 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 8 results of 11 (1980; 5 to 8 depending on the year). A race stopped before half distance counted half (1977, 1981): an AC race runs to its end, and the round's multiplier at ×0.5 reproduces it. Rolling start.",
         "group_7_1966_1974": "The North American series of two-seaters with no limit on engine size: a drivers' title, one class, sprint races of about two hours, no driver changes. 20-15-12-10-8-6-4-3-2-1, sourced for 1971–1973 and used for the whole period: 1966 and 1967 gave 9-6-4-3-2-1. Every result counts: the rule changed from year to year. Rolling start, not sourced."
+      }
+    },
+    "karting": {
+      "name": "Karting",
+      "about": "You don't race a race: you qualify from session to session up to the final. A qualifying, heats where the groups meet each other, a classification after them that gives the next grid, then the final. Pit Box only launches your own races, with only your heat's drivers; the others' are drawn at once from the AI level and shown as simulated.",
+      "variant": {
+        "international_ok": "Karting — international, OK and Junior",
+        "international_kz": "Karting — international, KZ",
+        "monotype": "Karting — one-make"
+      },
+      "sheet": {
+        "international_ok": "The European championship format, for direct-drive karts. The drivers are split into four groups from the qualifying (1st, 5th, 9th… in group A), and each group meets each other once: six heats, scoring 50, 44, 41, 38… down to 1. The best 24 of that classification race two super heats, shared in turn (1st in A, 2nd in B…), scoring 90, 80, 72, 66… added to the heats: the total is the final's grid. Ties go to the qualifying. Each classification, after the heats then after the super heats, scores 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 to the championship; the final scores 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, and 1 for its fastest lap. Rolling start. Most likely values, flagged: the real field is split into groups of up to 18 with 36 in the final — Pit Box keeps four groups and 24 through, to fit an AC grid; lengths are in laps for a track of about 1.2 km. Left out: the 102 % qualifying limit, and the 80 % of results retained (all count). A car missing from a heat takes the place after the last (the rule: last minus 1, minus 5 if disqualified).",
+        "international_kz": "The European championship format, for gearbox karts. The drivers are split into four groups from the qualifying (1st, 5th, 9th… in group A), and each group meets each other once: six heats, scoring 50, 44, 41, 38… down to 1. The best 24 of that classification race two super heats, shared in turn (1st in A, 2nd in B…), scoring 90, 80, 72, 66… added to the heats: the total is the final's grid. Ties go to the qualifying. Each classification, after the heats then after the super heats, scores 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 to the championship; the final scores 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, and 1 for its fastest lap. Standing start. Most likely values, flagged: the real field is split into groups of up to 18 with 36 in the final — Pit Box keeps four groups and 24 through, to fit an AC grid; lengths are in laps for a track of about 1.2 km. Left out: the 102 % qualifying limit, and the 80 % of results retained (all count). A car missing from a heat takes the place after the last (the rule: last minus 1, minus 5 if disqualified).",
+        "monotype": "The format of the single-engine challenges. Three groups from the qualifying, each meeting each other once: three heats, scored in penalty points — 0 to the winner, then 2, 3, 4… —, the fewest first, ties to the qualifying. Two prefinals share that classification in turn; the final takes the first 10 of each, prefinal A on the odd places and B on the even, and the first 4 of a repechage raced by the others. The classification after the heats, each prefinal and the final all score 55, 52, 50, 49, 48, 47, 46, 45, 44, 43, then one less per place, and every car present scores. Rolling start. Most likely values, flagged: the real final takes 15 of each prefinal and 6 from the repechage — Pit Box keeps 10 and 4, to fit an AC grid; lengths are in laps for a track of about 1.2 km."
       }
     }
   },

@@ -1,5 +1,6 @@
 //! A race the player left, completed by a draw (CHAMP§14.4ter): only ever on
-//! the player's explicit choice, never on its own.
+//! the player's explicit choice — or a race the player does not start, a heat
+//! of other groups, drawn on its own (DISC§18.4).
 
 use std::collections::HashMap;
 
@@ -479,5 +480,45 @@ mod tests {
         let heat2 = simulate_race(&c, &modern(), &q, &[], 0, 3);
         assert!(heat2.iter().any(|l| l.entry_id == "me"), "the player's heat");
         assert_eq!(heat2.len(), 10);
+    }
+
+    /// DISC§18.4: a heat the player does not run is drawn from its own
+    /// groups only, the same at the same seed and another at another; the
+    /// better qualified win it more often.
+    #[test]
+    fn a_heat_without_the_player_is_drawn_the_same_at_equal_seed() {
+        let (mut c, q) = field();
+        c.rounds[0].sessions = crate::format::Template::KartingInternational.sessions();
+        let rules = builtin_by_id("builtin-karting-international_ok").unwrap();
+        // "me" qualified sixth: group B, out of the second heat (C against D).
+        let q: Vec<ResultLine> = q.into_iter().map(|l| ResultLine { session: 1, ..l }).collect();
+        let drawn = simulate_race(&c, &rules, &q, &[], 0, 3);
+        assert_eq!(drawn.len(), 10, "groups C and D: two places in four");
+        assert!(drawn.iter().all(|l| l.entry_id != "me"), "not the player's heat");
+        let place = |id: &str| q.iter().position(|l| l.entry_id == id).unwrap() % 4;
+        assert!(drawn.iter().all(|l| place(&l.entry_id) >= 2), "only groups C and D");
+        assert_eq!(simulate_race(&c, &rules, &q, &[], 0, 3), drawn, "same seed, same heat");
+        let (mut better, mut worse) = (0, 0);
+        let mut other = c.clone();
+        for seed in 0..100 {
+            other.rounds[0].weather_seed = seed;
+            let lines = simulate_race(&other, &rules, &q, &[], 0, 3);
+            let pos = |id: &str| lines.iter().find(|l| l.entry_id == id).unwrap().position;
+            if pos("ai02") < pos("ai17") {
+                better += 1;
+            } else {
+                worse += 1;
+            }
+        }
+        assert!(
+            better > worse * 3,
+            "third qualifier beat the last {better} times, lost {worse}"
+        );
+        other.rounds[0].weather_seed = 99;
+        assert_ne!(
+            simulate_race(&other, &rules, &q, &[], 0, 3),
+            drawn,
+            "another seed, another heat"
+        );
     }
 }

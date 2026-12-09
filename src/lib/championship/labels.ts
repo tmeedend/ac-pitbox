@@ -80,6 +80,8 @@ export const TEMPLATE_KEYS: Record<Template, string> = {
   heats_and_final: "championship.template.heatsAndFinal",
   touring_two_stage: "championship.template.touringTwoStage",
   oval_heats_and_final: "championship.template.ovalHeatsAndFinal",
+  karting_international: "championship.template.kartingInternational",
+  karting_monotype: "championship.template.kartingMonotype",
 };
 export const TEMPLATES: Template[] = [
   "grand_prix",
@@ -107,6 +109,8 @@ export const TEMPLATES: Template[] = [
   "heats_and_final",
   "touring_two_stage",
   "oval_heats_and_final",
+  "karting_international",
+  "karting_monotype",
 ];
 
 export const GRID_KEYS: Record<GridRule["type"], string> = {
@@ -122,6 +126,8 @@ export const GRID_KEYS: Record<GridRule["type"], string> = {
   second_best_qualifying_lap: "championship.grid.secondBestQualifyingLap",
   heat: "championship.grid.heat",
   heats_final: "championship.grid.heatsFinal",
+  repechage: "championship.grid.repechage",
+  prefinals_final: "championship.grid.prefinalsFinal",
   reverse_drawn_top_of_previous_race: "championship.grid.reverseDrawnTop",
   previous_race_order: "championship.grid.previousRace",
   two_stage_qualifying: "championship.grid.twoStage",
@@ -152,6 +158,8 @@ export const ROUND_GRID_TYPES: GridRule["type"][] = [
   "reverse_top_of_session",
   "heat",
   "heats_final",
+  "repechage",
+  "prefinals_final",
   "reverse_grid_of",
   "reverse_round_points",
 ];
@@ -227,6 +235,7 @@ export const FORMAT_DISCIPLINES: Record<string, string> = {
   american_openwheel: "disciplines.americanOpenwheel.",
   stock_car: "disciplines.stockCar.",
   sport_prototypes: "disciplines.sportPrototypes.",
+  karting: "disciplines.karting.",
 };
 
 /** The German touring seasons (DISC§13): three eras as variants, years that
@@ -263,11 +272,13 @@ export function eraTextKey(r: Ruleset): string | null {
 
 /** The disciplines whose sheets open on what the discipline itself is, for
  * series a European reader may take for something else (DISC§15, DISC§16),
- * or whose title is not the drivers' (DISC§17). */
+ * or whose title is not the drivers' (DISC§17), or that runs no single race
+ * but session after session up to a final (DISC§18). */
 export const DISCIPLINE_ABOUT_KEYS: Record<string, string> = {
   american_openwheel: "disciplines.americanOpenwheel.about",
   stock_car: "disciplines.stockCar.about",
   sport_prototypes: "disciplines.sportPrototypes.about",
+  karting: "disciplines.karting.about",
 };
 
 /** The disciplines whose seasons add a line to their explanation. */
@@ -314,6 +325,8 @@ export const ADVISED_FORMAT_KEYS: Record<string, string> = {
   touring_two_stage: "disciplines.format.touringTwoStage",
   oval: "disciplines.format.oval",
   oval_heats_and_final: "disciplines.format.ovalHeatsAndFinal",
+  karting_international: "disciplines.format.kartingInternational",
+  karting_monotype: "disciplines.format.kartingMonotype",
 };
 
 /** The grid a season advises (DISC§3). */

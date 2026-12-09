@@ -135,6 +135,9 @@ fn score_all(
     for round in &champ.rounds {
         award_round_bonuses(&mut sessions, round, ruleset);
     }
+    for round in 0..champ.rounds.len() {
+        award_classifications(&mut sessions, champ, results, penalties, ruleset, round);
+    }
     // DISC§4.2: a round counts its races' points this many times — its own
     // factor (DISC§14.2), its event's (the 24 h doubled, a short race
     // halved), the last round's (Grand Prix 2014). A qualifying's points
@@ -417,6 +420,41 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &
             .min();
         if let Some((_, i, j)) = fastest {
             sessions[i].cars[j].points += f64::from(ruleset.round_fastest_lap_points);
+        }
+    }
+}
+
+/// DISC§18.2: a round whose heats have a scale of their own scores them
+/// through the intermediate classifications they make, not race by race.
+/// Each classification, once its races have all run, scores its places,
+/// carried by each car's line in the last of those races it ran.
+fn award_classifications(
+    sessions: &mut [ScoredSession],
+    champ: &Championship,
+    results: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    round: usize,
+) {
+    let Some(scales) = &ruleset.heats else {
+        return;
+    };
+    let round_id = &champ.rounds[round].id;
+    for s in sessions.iter_mut().filter(|s| &s.round_id == round_id) {
+        if crate::heats::scores_nothing(champ, ruleset, round, s.session) {
+            s.cars.iter_mut().for_each(|c| c.points = 0.0);
+        }
+    }
+    for (ranks, order) in crate::heats::complete_classifications(champ, results, penalties, ruleset, round) {
+        for (id, points) in order.iter().zip(&scales.classification) {
+            let carrier = sessions
+                .iter_mut()
+                .filter(|s| &s.round_id == round_id && ranks.contains(&s.session))
+                .filter_map(|s| s.cars.iter_mut().find(|c| &c.entry_id == id && !c.disqualified))
+                .last();
+            if let Some(c) = carrier {
+                c.points += points;
+            }
         }
     }
 }

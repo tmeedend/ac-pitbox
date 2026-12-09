@@ -363,6 +363,10 @@ pub struct Ruleset {
     /// The title decided by a final phase (DISC§4.9).
     #[serde(default)]
     pub playoffs: Option<crate::playoffs::Playoffs>,
+    /// How the qualifying heats of a round classify their cars (DISC§18.2);
+    /// `None`: by place, every heat's first, then every heat's second (DISC§14.4).
+    #[serde(default)]
+    pub heats: Option<HeatScoring>,
 }
 
 /// How far a scale reaches (DISC§4.2).
@@ -383,6 +387,35 @@ pub enum ScaleReach {
     /// value, a car that retired its participation only (endurance
     /// 2014–2016: half a point to every other classified car).
     RepeatLastFinishers,
+}
+
+/// The scales of a round's heats (DISC§18.2): they make the intermediate
+/// classification, which sets the grids after them and scores in its turn.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HeatScoring {
+    /// By place in a qualifying heat, first first.
+    pub heat: Vec<f64>,
+    /// The fewest points lead (penalty points, 0 to the winner), not the most.
+    pub fewest_first: bool,
+    /// By place in a super heat, added to the heats' (the final intermediate
+    /// classification); empty, the races after the heats add nothing.
+    pub super_heat: Vec<f64>,
+    /// Championship points by place in each intermediate classification: the
+    /// heats', and the super heats' when they count.
+    pub classification: Vec<f64>,
+}
+
+impl HeatScoring {
+    /// What place `place` (from 1) of a heat scored with `scale` is worth;
+    /// past the scale, nothing — or, the fewest first, one more per place.
+    pub(crate) fn value(&self, scale: &[f64], place: usize) -> f64 {
+        match scale.get(place.saturating_sub(1)) {
+            Some(v) => *v,
+            None if self.fewest_first => scale.last().copied().unwrap_or(0.0) + (place - scale.len()) as f64,
+            None => 0.0,
+        }
+    }
 }
 
 /// What one race of a round gives on top of its scale (DISC§14.2): to the
@@ -458,6 +491,7 @@ impl Default for Ruleset {
             unjudged: Vec::new(),
             sources: Vec::new(),
             playoffs: None,
+            heats: None,
         }
     }
 }

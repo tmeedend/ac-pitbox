@@ -46,11 +46,15 @@ export type Template =
   | "formula_four_three_races"
   | "heats_and_final"
   | "touring_two_stage"
-  | "oval_heats_and_final";
+  | "oval_heats_and_final"
+  | "karting_international"
+  | "karting_monotype";
 
 /** How an AI teammate of the player's car qualifies (DISC§11.3). */
 export type TeammateQualifying = "simulated" | "driven";
 
+/** Share `heat` of `of` of the cars through, in turn (DISC§18.2). */
+export type HeatPart = { heat: number; of: number };
 export type GridRule =
   | { type: "qualifying" }
   | { type: "best_of_qualifying" }
@@ -68,10 +72,18 @@ export type GridRule =
   | { type: "reverse_top_of_session"; session: number; n: number }
   /** Each car's second best lap of the latest qualifying (DISC§14.3). */
   | { type: "second_best_qualifying_lap" }
-  /** Heat `heat` of `of`: its group only, the others not sent (DISC§14.4). */
-  | { type: "heat"; heat: number; of: number }
-  /** The heats' first, then their second…, up to `qualified` (DISC§14.4). */
-  | { type: "heats_final"; qualified: number }
+  /** Heat `heat` of `of`: its group only, the others not sent (DISC§14.4);
+   * with `against`, a second group meets it (DISC§18.1). */
+  | { type: "heat"; heat: number; of: number; against?: number | null }
+  /** The first `qualified` of the heats' classification (DISC§14.4, DISC§18.2);
+   * with `part`, one share of them in turn (a super heat, a prefinal); then
+   * the repechage's first `repechage` behind. */
+  | { type: "heats_final"; qualified: number; part?: HeatPart | null; repechage?: number }
+  /** The cars a final on the first `qualified` of each prefinal leaves out (DISC§18.3). */
+  | { type: "repechage"; qualified: number }
+  /** The prefinals' first `qualified` each, alternately, then the repechage's
+   * first `repechage` (DISC§18.3). */
+  | { type: "prefinals_final"; qualified: number; repechage: number }
   /** The same, the number drawn between the bounds (DISC§10.2). */
   | { type: "reverse_drawn_top_of_previous_race"; min: number; max: number }
   | { type: "previous_race_order" }
@@ -526,6 +538,20 @@ export interface Ruleset {
   suggested_cars: SuggestedCar[];
   /** The title decided by a final phase (DISC§4.9). */
   playoffs?: Playoffs | null;
+  /** The heats' own scales, making the intermediate classification
+   * (DISC§18.2); not edited on screen, kept through a copy. */
+  heats?: HeatScoring | null;
+}
+
+/** The scales of a round's heats (DISC§18.2): none scores the championship
+ * but `classification`, given to each intermediate classification. */
+export interface HeatScoring {
+  heat: number[];
+  /** Penalty points: the fewest first. */
+  fewest_first: boolean;
+  /** Added to the heats' points for the cars of the super heats. */
+  super_heat: number[];
+  classification: number[];
 }
 
 export interface SuggestedCar {
