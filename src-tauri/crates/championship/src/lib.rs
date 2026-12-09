@@ -37,6 +37,7 @@ pub mod crew;
 pub mod discipline;
 pub mod format;
 pub mod grid;
+mod heats;
 pub mod hierarchy;
 pub mod model;
 pub mod playoffs;

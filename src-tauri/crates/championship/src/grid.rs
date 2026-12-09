@@ -172,7 +172,7 @@ pub enum RaceGrid {
 }
 
 /// A session's place in the season: the round, the session's rank in it.
-type Key = (usize, usize);
+pub(crate) type Key = (usize, usize);
 
 /// The rule a race really follows: its own, else the season's; a reversed rule
 /// in the first race of a round becomes the qualifying when the season says
@@ -483,11 +483,11 @@ fn interleave(order: Vec<String>, base: &[String], n: usize) -> Vec<String> {
 }
 
 /// The results run before a race, and what a grid reads from them.
-struct Earlier<'a> {
-    champ: &'a Championship,
-    penalties: &'a [Penalty],
-    ruleset: &'a Ruleset,
-    before: Vec<(Key, &'a ResultLine)>,
+pub(crate) struct Earlier<'a> {
+    pub(crate) champ: &'a Championship,
+    pub(crate) penalties: &'a [Penalty],
+    pub(crate) ruleset: &'a Ruleset,
+    pub(crate) before: Vec<(Key, &'a ResultLine)>,
 }
 
 impl<'a> Earlier<'a> {
@@ -528,7 +528,7 @@ impl<'a> Earlier<'a> {
     /// One earlier session, classified with its penalties; `None` when it
     /// has not run, or runs later. A qualifying in groups takes them in turn
     /// (DISC§14.3).
-    fn at(&self, key: Key) -> Option<Vec<String>> {
+    pub(crate) fn at(&self, key: Key) -> Option<Vec<String>> {
         let lines: Vec<&ResultLine> = self.before.iter().filter(|(k, _)| *k == key).map(|(_, l)| *l).collect();
         if lines.is_empty() {
             return None;
@@ -568,72 +568,16 @@ impl<'a> Earlier<'a> {
         self.at(self.latest_key(want)?)
     }
 
-    /// What the heats of a round are split on, alternately (DISC§14.4): its
-    /// latest qualifying before them, else the standings before the round.
-    fn split_order(&self, key: Key) -> Vec<String> {
-        let quali = self
-            .before
-            .iter()
-            .filter(|(k, l)| k.0 == key.0 && *k < key && l.kind.is_qualifying())
-            .map(|(k, _)| *k)
-            .max();
-        let order = match quali {
-            Some(q) => self.at(q).unwrap_or_default(),
-            None => self.standings_until((key.0, 0)),
-        };
-        self.with_every_entry(order)
-    }
-
     /// `order`, then every entry it lacks, in entry order. A grouped
     /// qualifying splits on the standings before the round this way
     /// (DISC§14.3): the same groups for every session of the weekend.
-    fn with_every_entry(&self, mut order: Vec<String>) -> Vec<String> {
+    pub(crate) fn with_every_entry(&self, mut order: Vec<String>) -> Vec<String> {
         for e in &self.champ.entries {
             if !order.contains(&e.id) {
                 order.push(e.id.clone());
             }
         }
         order
-    }
-
-    /// The cars a rule lets start, when it does not let everyone (DISC§14.4):
-    /// a heat its group, a final the first of the heats.
-    fn cars_of(&self, rule: &GridRule, at: Key) -> Option<Vec<String>> {
-        match rule {
-            GridRule::Heat { heat, of } => {
-                let of = (*of).max(1) as usize;
-                let heat = (*heat as usize).clamp(1, of) - 1;
-                let order = self.split_order(at);
-                Some(
-                    order
-                        .into_iter()
-                        .enumerate()
-                        .filter(|(i, _)| i % of == heat)
-                        .map(|(_, id)| id)
-                        .collect(),
-                )
-            }
-            GridRule::HeatsFinal { qualified } => self
-                .heats_merged(at)
-                .map(|o| o.into_iter().take(*qualified as usize).collect()),
-            _ => None,
-        }
-    }
-
-    /// The heats of the round run before `at`, by place: every heat's first,
-    /// then every heat's second, heat by heat.
-    fn heats_merged(&self, at: Key) -> Option<Vec<String>> {
-        let round = &self.champ.rounds[at.0];
-        let heats: Vec<Vec<String>> = (0..at.1.min(round.sessions.len()))
-            .filter(|&r| matches!(round.sessions[r].grid, Some(GridRule::Heat { .. })))
-            .filter_map(|r| self.at((at.0, r)))
-            .collect();
-        let longest = heats.iter().map(Vec::len).max()?;
-        Some(
-            (0..longest)
-                .flat_map(|place| heats.iter().filter_map(move |h| h.get(place).cloned()))
-                .collect(),
-        )
     }
 
     /// Each driver's best lap in the round's qualifying sessions run before
@@ -724,7 +668,7 @@ impl<'a> Earlier<'a> {
     }
 
     /// The standings from the sessions run before `key`.
-    fn standings_until(&self, key: Key) -> Vec<String> {
+    pub(crate) fn standings_until(&self, key: Key) -> Vec<String> {
         let lines: Vec<ResultLine> = self
             .before
             .iter()
