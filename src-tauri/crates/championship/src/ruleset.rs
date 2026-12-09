@@ -850,6 +850,27 @@ mod tests {
         assert!(r.discipline.is_none());
     }
 
+    /// DISC§6.4: a ruleset saved before the safety car reads without one, and
+    /// the app is sent none.
+    #[test]
+    fn a_ruleset_saved_before_the_safety_car_has_none() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6],
+            "judged": { "track_limits": true, "rolling_start": true, "params": { "drs_gap_ms": 800 } }
+        }))
+        .expect("reads");
+        assert!(!r.judged.safety_car, "no safety car");
+        assert_eq!(r.judged.params.safety_car_lapped, None, "no variant");
+        assert!(
+            crate::stewarding::sanctions(&r.judged, None).safety_car.is_none(),
+            "nothing for the app"
+        );
+        assert!(
+            r.judged.track_limits && r.judged.rolling_start,
+            "the rest read as written"
+        );
+    }
+
     /// DISC§12: a ruleset saved before the prototypes reads with no full
     /// qualifying scale, every class and category tabled, no fuel to judge.
     #[test]

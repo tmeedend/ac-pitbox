@@ -389,8 +389,7 @@ et le détail plus bas) dès qu'elle est faite.
         premier (les IA à la traîne remontent à +40 km/h au plus : la file
         est-elle formée en trois tours ?), un retardé qui fait le tour pour
         rejoindre la fin de la file, une voiture arrêtée que l'IA d'AC
-        dégage d'elle-même avant 10 s (alors jamais de sortie), un
-        drive-through appelé pour une IA entrée aux stands fermés, le bouton
+        dégage d'elle-même avant 10 s (alors jamais de sortie), le bouton
         « Call the safety car » dans la fenêtre de l'app ;
       - **une manche de l'éliminatoire** qui change de nombre de courses
         avec le calendrier : la part transposée est arrondie, à vérifier sur
@@ -413,7 +412,12 @@ et le détail plus bas) dès qu'elle est faite.
         prolonge pas ;
       - **la relance** ne juge plus le faux départ, même après une étape
         (avant, la neutralisation d'étape le jugeait) : un dépassement avant
-        la ligne est jugé pendant la neutralisation, une fois par voiture.
+        la ligne est jugé pendant la neutralisation, une fois par voiture ;
+        le joueur en tête est jugé sur l'allure tenue depuis la sortie
+        (90 km/h, un dixième et 50 m de marge), pas sur l'écart à la voiture
+        suivante, que la file n'a peut-être pas fini de combler ;
+      - **les stands fermés** ne jugent que le joueur : l'app appelle
+        elle-même les IA au stand (drive-through, arrêt obligatoire, relais).
       Sport-prototypes historiques et endurance 2014–2016 (2026-12-09) :
       `data/sport-prototypes.json` (sept règlements, DISC§17) et le bloc
       `historic` de `data/prototypes.json` (DISC§12), sur la branche

@@ -564,7 +564,7 @@ case('a car stopped on the track brings the safety car out, released three laps 
   check(#w.events('stopped', 2) == 1, 'the stop noted')
   local sc = w.events('safety_car', 0)[1]
   check(sc and sc.reason == 'incident' and sc.green_lap == 5, 'out on lap 2 for three laps')
-  check(w.said('Safety car: hold your place'), 'the player told')
+  check(w.said('Safety car: you lead, hold 90 km/h'), 'the player, leading, told the pace')
   w.frame()
   local second = w.calledWith('setAITopSpeed', 1)
   check(second[#second] > 90, 'the second, 500 m behind the leader, closes up')
@@ -598,13 +598,16 @@ case('the pits closed under the safety car until the leader crosses the line', f
   check(w.said('pits closed'), 'the player told')
   w.frame(function() w.cars[1].isInPitlane = true end)
   w.frame(function() w.cars[1].isInPitlane = false end)
-  local dt = w.events('drive_through', 1)
-  check(#dt == 1 and dt[1].rule == 'safety_car', 'the pits entered while closed: a drive-through')
-  check(#w.events('drive_through_served', 1) == 0, 'not served by the passage that earned it')
+  check(#w.events('drive_through', 1) == 0, 'an AI, perhaps called in by the app, is not judged')
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  local dt = w.events('drive_through', 0)
+  check(#dt == 1 and dt[1].rule == 'safety_car', 'the player in the closed pits: a drive-through')
+  check(#w.events('drive_through_served', 0) == 0, 'not served by the passage that earned it')
   w.frame(function() w.cars[0].lapCount = 3 end)
-  w.frame(function() w.cars[2].isInPitlane = true end)
-  w.frame(function() w.cars[2].isInPitlane = false end)
-  check(#w.events('drive_through', 2) == 0, 'open again once the leader crossed the line')
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(#w.events('drive_through', 0) == 1, 'open again once the leader crossed the line')
 end)
 
 case('the player who passes under the safety car gets a drive-through', function()
@@ -629,6 +632,56 @@ case('the player who passes under the safety car gets a drive-through', function
   free.frame(function() free.cars[1].speedKmh = 0 end)
   free.frame(function() free.cars[0].splinePosition = 0.51 end)
   check(#free.events('drive_through', 0) == 0, 'past a stopped car: free')
+end)
+
+case('an AI past a stopped car follows the next car running, not round the lap', function()
+  -- The leader, a stopped car, an AI behind it, the player at the back.
+  local w = underway({}, { { 2, 0.1, 4 }, { 2, 0.42, 1 }, { 2, 0.40, 2 }, { 2, 0.39, 3 } })
+  w.cars[2].speedKmh = 0
+  w.call()
+  same(w.events('safety_car', 0)[1].order, { 1, 2, 3, 0 }, 'the stopped car in its place')
+  w.frame(function() w.cars[3].splinePosition = 0.41 end)
+  local third = w.calledWith('setAITopSpeed', 3)
+  same({ third[#third] }, { 107.5 }, '50 m behind the leader, not a lap behind the stopped car')
+end)
+
+case('a stopped leader does not lead the queue, and the restart comes', function()
+  local w = underway({}, { { 2, 0.3, 3 }, { 2, 0.5, 1 }, { 2, 0.45, 2 } })
+  w.cars[1].speedKmh = 0
+  w.call()
+  local sc = w.events('safety_car', 0)[1]
+  same(sc.order, { 2, 0, 1 }, 'led by the first car running; the stopped one, ahead of it, at the back')
+  w.frame(function() w.cars[2].lapCount = 5 end)
+  check(#w.events('green', 0) == 1, 'the restart on the running leader')
+end)
+
+case('a lapped car at the back of the queue takes its lap back by driving round', function()
+  -- The leader, the second, the first lapped car just behind it, the player two laps down.
+  local cars = { { 3, 0.35, 4 }, { 5, 0.5, 1 }, { 5, 0.3, 2 }, { 4, 0.29, 3 } }
+  local function speed(lapped)
+    local w = underway({ lapped = lapped }, cars)
+    w.call()
+    w.frame()
+    local s = w.calledWith('setAITopSpeed', 3)
+    return s[#s]
+  end
+  same({ speed(nil) }, { 107.5 }, 'stays: 50 m behind the second')
+  same({ speed('lucky_dog') }, { 130 }, 'lucky dog: a lap to make up')
+end)
+
+case('the player leading under the safety car keeps its pace', function()
+  local function lead(seconds)
+    local w = underway({}, { { 2, 0.5, 1 }, { 2, 0.4, 2 } })
+    w.call()
+    w.frame(function()
+      w.sim.currentSessionTime = w.sim.currentSessionTime + seconds * 1000
+      w.cars[0].lapCount = 5
+    end)
+    check(#w.events('green', 0) == 1, 'the restart')
+    return #w.events('drive_through', 0)
+  end
+  check(lead(60) == 1, 'three laps in a minute: ran away')
+  check(lead(600) == 0, 'three laps in ten minutes: at the pace')
 end)
 
 case('without physics access the safety car stays in', function()

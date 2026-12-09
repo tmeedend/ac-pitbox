@@ -728,46 +728,79 @@ local function runningOrder()
   return order
 end
 
--- The queue behind the safety car: the leader, then each car in the order it
--- runs behind it on the track, lapped cars where they are. The lapped cars
--- that take their lap back (`unlap`: all, `lucky_dog`: the first of them)
--- go to the back of it instead: to get there, they drive round, past the
--- leader. A car ahead of the leader on the track is at the back too.
+-- Under way: neither stopped nor in the pit lane.
+local function running(car)
+  return not car.isInPitlane and car.speedKmh >= STOPPED_KMH
+end
+
+-- A car's place in the queue, in laps: its progress, plus the laps it is down
+-- and keeps (`paced.shift`), so that a lapped car that stays sits where it
+-- runs on the track, and one that takes its lap back has a lap to make up.
+local function queued(i)
+  return progress(ac.getCar(i)) + (paced.shift[i] or 0)
+end
+
+-- The queue behind the safety car, led by the first car still running (a
+-- stopped leader does not lead it), then each car in the order it runs
+-- behind it on the track, lapped cars where they are. The lapped cars that
+-- take their lap back (`unlap`: all, `lucky_dog`: the first of them) go to
+-- the back of it instead, and drive round, past the leader, to get there. A
+-- car ahead of the leader on the track joins the back too. Returns the order
+-- and the laps each car keeps down.
 local function queueOrder(lapped)
   local race = runningOrder()
   local leader = ac.getCar(race[1])
-  local queue, tail = {}, {}
   for _, i in ipairs(race) do
-    local down = progress(leader) - progress(ac.getCar(i)) >= 1
-    if down and (lapped == 'unlap' or (lapped == 'lucky_dog' and #tail == 0)) then
+    if running(ac.getCar(i)) then
+      leader = ac.getCar(i)
+      break
+    end
+  end
+  local queue, tail, shift, rel = {}, {}, {}, {}
+  for _, i in ipairs(race) do
+    local behind = progress(leader) - progress(ac.getCar(i))
+    if behind >= 1 and (lapped == 'unlap' or (lapped == 'lucky_dog' and #tail == 0)) then
       tail[#tail + 1] = i
     else
+      shift[i] = math.floor(behind)
+      rel[i] = behind - shift[i]
       queue[#queue + 1] = i
     end
   end
-  local function behind(i) return ahead(ac.getCar(i).splinePosition, leader.splinePosition) end
-  table.sort(queue, function(a, b) return behind(a) < behind(b) end)
+  table.sort(queue, function(a, b) return rel[a] < rel[b] end)
   for _, i in ipairs(tail) do queue[#queue + 1] = i end
-  return queue
+  return queue, shift
 end
 
-local function startPacing(kind, green, files, order)
-  paced = { kind = kind, order = order, files = files, green = green }
+local function startPacing(kind, green, files, order, shift)
+  paced = { kind = kind, order = order, files = files, green = green, shift = shift or {} }
   for k, i in ipairs(paced.order) do
     setFile(i, files == 2 and (k % 2 == 1 and -0.5 or 0.5) or 0)
   end
 end
 
+-- The car `k` of the queue follows: the nearest one ahead in its file that is
+-- still ahead on the track and, under the safety car, still running — a car
+-- passed while stopped or in the pit lane is not waited for.
+local function followedBy(k)
+  local j = k - paced.files
+  while j >= 1 do
+    local f = paced.order[j]
+    local ok = paced.kind ~= 'safety_car' or running(ac.getCar(f))
+    if ok and queued(f) > queued(paced.order[k]) then return f end
+    j = j - paced.files
+  end
+  return nil
+end
+
 -- Each car at the pace, faster when it lags the car it follows, slower when
--- it closes on it; the gap is measured forward along the track, so that a car
--- sent to the back of the queue drives round to it.
+-- it closes on it.
 local function holdPace()
   for k, i in ipairs(paced.order) do
-    local car = ac.getCar(i)
-    local followed = paced.order[k - paced.files]
+    local followed = followedBy(k)
     local kmh = PACE_KMH
     if followed then
-      local gap = ahead(car.splinePosition, ac.getCar(followed).splinePosition)
+      local gap = (queued(followed) - queued(i)) * sim.trackLengthM
       kmh = PACE_KMH + math.max(-30, math.min(40, (gap - PACE_GAP_M) * 0.5))
     end
     setPace(i, kmh)
@@ -790,6 +823,17 @@ local function overshoot(k)
   return math.max(0, away)
 end
 
+-- The player leading the queue, the safety car's pace theirs to keep: further
+-- since it came out than the pace allows, by a tenth and the margin, they
+-- ran away from it.
+local function ranAway()
+  local lead = paced.lead
+  if not lead then return false end
+  local seconds = (sim.currentSessionTime - lead.time) / 1000
+  local allowed = seconds * PACE_KMH / 3.6 * 1.1 + LEAD_MARGIN_M
+  return (progress(ac.getCar(0)) - lead.progress) * sim.trackLengthM > allowed
+end
+
 local function green()
   for k, i in ipairs(paced.order) do
     local car = ac.getCar(i)
@@ -797,6 +841,9 @@ local function green()
     -- start judges the green itself.
     local over = paced.kind == 'formation' and overshoot(k) or 0
     if rules.jump_start and canAct and over > 0 then jumped(car, over) end
+    if paced.kind == 'safety_car' and i == 0 and k == 1 and canAct and ranAway() then
+      driveThrough(car, 'safety_car')
+    end
     setPace(i, NO_LIMIT_KMH)
     setFile(i, 0)
   end
@@ -817,13 +864,15 @@ end
 -- stage end takes the default one when the ruleset has none.
 local function safetyCar(reason, laps)
   local variant = rules.safety_car or {}
-  local order = queueOrder(variant.lapped)
+  local order, shift = queueOrder(variant.lapped)
   local leader = ac.getCar(order[1])
-  startPacing('safety_car', leader.lapCount + laps, 1, order)
+  startPacing('safety_car', leader.lapCount + laps, 1, order, shift)
   paced.pitsClosedUntil = variant.pits_closed and leader.lapCount + 1 or nil
+  if order[1] == 0 then paced.lead = { time = sim.currentSessionTime, progress = progress(leader) } end
   note(ac.getCar(0), 'safety_car', { reason = reason, green_lap = paced.green, order = order })
   tell(ac.getCar(0), (reason == 'stage' and 'Caution: stage over' or 'Safety car')
-    .. (paced.pitsClosedUntil and ', pits closed' or '') .. ': hold your place')
+    .. (paced.pitsClosedUntil and ', pits closed' or '')
+    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'))
 end
 
 -- The player past the car they follow under the safety car: a drive-through,
@@ -994,7 +1043,8 @@ local function watch(i)
   -- The pit lane: its top speed, noted on the way out. Speeding calls a
   -- drive-through, served by the next passage; any passage serves one
   -- called before it.
-  if car.isInPitlane and not s.inPitlane and race and pitsClosed() then
+  -- The player only: the AI do not know, and the app itself calls them in.
+  if i == 0 and car.isInPitlane and not s.inPitlane and race and pitsClosed() then
     s.enteredClosed = true
     tell(car, 'Pits closed under the safety car')
   end

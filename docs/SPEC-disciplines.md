@@ -487,11 +487,11 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 | Moment | Comportement |
 | --- | --- |
 | Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation |
-| Neutralisation | les IA tenues à 90 km/h derrière le premier, chacune à distance de la voiture qu'elle suit ; trois tours du premier après un incident ou un appel, deux après une fin d'étape |
-| File | les voitures dans l'ordre où elles roulent derrière le premier ; une voiture devant lui sur la piste fait le tour pour rejoindre la fin de la file |
-| Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : une voiture qui y entre prend un drive-through, que ce passage ne purge pas |
+| Neutralisation | les IA tenues à 90 km/h derrière le premier, chacune à distance de la voiture qu'elle suit ; trois tours du premier après un incident ou un appel, deux après une fin d'étape. Une IA n'attend pas une voiture arrêtée ou dans la voie des stands qu'elle a passée : elle suit la suivante qui roule |
+| File | menée par la première voiture qui roule (un premier arrêté ne la mène pas), puis les voitures dans l'ordre où elles roulent derrière elle ; une voiture devant elle sur la piste fait le tour pour rejoindre la fin de la file |
+| Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : le joueur qui y entre est averti et prend un drive-through, que ce passage ne purge pas ; les IA, que l'app appelle elle-même au stand, ne sont pas jugées |
 | Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
-| Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ |
+| Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que 90 km/h ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
 | Dépassement | le joueur qui passe la voiture qu'il suit prend un drive-through, une fois par voiture passée ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
 
 Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
