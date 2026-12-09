@@ -224,7 +224,10 @@ pub fn record(
     }
     overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
         .map_err(|e| e.to_string())?;
-    simulate_ahead(conn, &champ, &detail.round_id, &now)?;
+    // The lines are saved already: a failed draw must not report them lost.
+    if let Err(e) = simulate_ahead(conn, &champ, &detail.round_id, &now) {
+        log::warn!("championship: drawing the races without the player failed: {e}");
+    }
     follow_state(conn, &champ, &now)
 }
 
@@ -272,7 +275,10 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
         })
         .collect();
     overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &stored).map_err(|e| e.to_string())?;
-    simulate_ahead(conn, &champ, round_id, &now)?;
+    // The lines are saved already: a failed draw must not report them lost.
+    if let Err(e) = simulate_ahead(conn, &champ, round_id, &now) {
+        log::warn!("championship: drawing the races without the player failed: {e}");
+    }
     follow_state(conn, &champ, &now)
 }
 
@@ -691,6 +697,7 @@ mod tests {
                 .filter(|s| s.simulated)
                 .map(|s| s.line.session)
                 .collect();
+            ranks.sort();
             ranks.dedup();
             ranks
         };

@@ -124,7 +124,7 @@
       max={r.of}
       variant="compact"
       width={60}
-      onchange={(n: number) => onchange({ ...r, against: n > 0 ? n : null })}
+      onchange={(n: number) => onchange({ ...r, against: n > 0 && n !== r.heat ? n : null })}
     />
   {/if}
   {#if rule?.type === "heats_final" || rule?.type === "repechage" || rule?.type === "prefinals_final"}

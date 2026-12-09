@@ -1453,7 +1453,7 @@ disqualifiée).
 **Chaque classement intermédiaire marque au championnat**, une fois que
 toutes ses courses ont roulé : celui des manches, et en international celui
 des super manches. Ses points s'ajoutent à la dernière course de l'étape de
-chaque voiture ; les manches, les super manches et le repêchage ne marquent
+chaque voiture — une voiture qui n'en a couru aucune n'en reçoit pas ; les manches, les super manches et le repêchage ne marquent
 rien d'autre. En monotype, chaque préfinale marque à sa place, au barème du
 championnat, comme la finale.
 
@@ -1491,7 +1491,9 @@ grille de la manche :
 
 **Une qualification recourue tire à nouveau** les courses qui en dépendent ;
 une course qui devient celle du joueur perd son résultat tiré et attend
-d'être courue. Une course courue en jeu n'est jamais retirée.
+d'être courue. Une course courue en jeu n'est jamais retirée, même si sa
+grille ne serait plus la même. Un échec du tirage n'empêche pas
+l'enregistrement du résultat du joueur.
 
 ### 18.5 Les règles et leurs solutions
 
