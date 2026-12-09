@@ -38,9 +38,11 @@
         "jump_start": true,
         "rolling_start": true,
         "two_dry_compounds": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": { "safety_car_pits_closed": true }
       },
-      "unjudged": ["safety_car", "push_to_pass"]
+      "unjudged": ["push_to_pass"]
     },
     {
       "id": "indianapolis",
@@ -55,8 +57,14 @@
         { "name": "Formula Americas 2020 Oval", "ids": ["rss_formula_americas_2020_oval"], "url": "https://racesimstudio.com/" }
       ],
       "recommended": { "format": "oval", "grid": "qualifying", "race_km": 805, "tyre_blankets": false },
-      "judged": { "jump_start": true, "rolling_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car", "four_lap_qualifying"]
+      "judged": {
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": { "safety_car_pits_closed": true }
+      },
+      "unjudged": ["four_lap_qualifying"]
     }
   ]
 }

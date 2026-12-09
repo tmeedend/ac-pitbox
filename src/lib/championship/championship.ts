@@ -392,6 +392,8 @@ export interface Judged {
   driving_times: boolean;
   /** The fuel a car may take for the race (DISC§12.3). */
   fuel_allocation: boolean;
+  /** A safety car after a serious incident or at the player's call (DISC§6.4). */
+  safety_car: boolean;
   params: JudgedParams;
 }
 
@@ -421,10 +423,17 @@ export interface JudgedParams {
   max_continuous_minutes?: number | null;
   min_driver_minutes?: number | null;
   max_driver_minutes?: number | null;
+  /** Safety car: the pits closed on its first lap; open when absent. */
+  safety_car_pits_closed?: boolean | null;
+  /** Safety car: what becomes of the lapped cars; they stay when absent. */
+  safety_car_lapped?: SafetyCarLapped | null;
 }
 
 /** What the minimum of a mandatory stop measures (DISC§6.1). */
 export type StopMeasure = "stationary" | "pit_lane";
+
+/** The lapped cars under the safety car (DISC§6.4). */
+export type SafetyCarLapped = "stay" | "unlap" | "lucky_dog";
 
 /** One sanction of the mandatory stop, as the real regulations give it. */
 export type StopSanction =

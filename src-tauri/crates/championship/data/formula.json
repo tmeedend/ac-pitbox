@@ -30,7 +30,7 @@
   },
   "set_aside": [
     "Formula 3000 (1985-2004), the national and European Formula 3 before 2016, the all-women series, the championships outside Europe: no car for them yet.",
-    "The safety car and the virtual safety car: not judged, as in Grand Prix."
+    "The virtual safety car: not judged, as in Grand Prix. The safety car is judged with its usual variant (pits open, lapped cars stay): whether each series lets lapped cars take their lap back is still to source."
   ],
   "categories": [
     { "id": "rookie", "ai_level": [80, 90] },
@@ -53,8 +53,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "sprint_feature_top10", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier2_v6_2024", "tier2_v6"]
     },
     {
@@ -64,8 +64,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 1 }, { "pole": 2, "fastest_lap": 1 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "sprint_feature_top12", "grid": "qualifying", "race_minutes": 45, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier3_v6_2026", "tier3_v6"]
     },
     {
@@ -73,8 +73,8 @@
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "rookies": true,
       "recommended": { "format": "regional_two_races", "grid": "qualifying", "race_minutes": 30, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
+      "unjudged": [],
       "cars": []
     },
     {
@@ -82,8 +82,8 @@
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "rookies": true,
       "recommended": { "format": "formula_four_three_races", "grid": "qualifying", "race_minutes": 30, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
+      "unjudged": [],
       "cars": ["tier4", "abarth"]
     },
     {
@@ -95,9 +95,10 @@
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 180, "sprint_km": 120, "tyre_blankets": false },
       "judged": {
         "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true,
-        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 }
+        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 },
+        "safety_car": true
       },
-      "unjudged": ["safety_car"],
+      "unjudged": [],
       "cars": ["tier2_v8"]
     },
     {
@@ -109,9 +110,10 @@
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 180, "sprint_km": 120, "tyre_blankets": false },
       "judged": {
         "track_limits": true, "jump_start": true, "pit_lane_speed": true, "mandatory_stop": true,
-        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 }
+        "params": { "stop_from_percent": 0, "stop_to_percent": 100, "stop_min_tyres": 2, "stop_min_seconds": 0 },
+        "safety_car": true
       },
-      "unjudged": ["safety_car"],
+      "unjudged": [],
       "cars": ["tier2_v8"]
     },
     {
@@ -121,8 +123,8 @@
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier2_v8"]
     },
     {
@@ -132,8 +134,8 @@
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "race_km": 170, "sprint_km": 120, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "two_dry_compounds": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier2_v8", "tier2_v6"]
     },
     {
@@ -143,8 +145,8 @@
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "feature_sprint_top8", "grid": "qualifying", "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier3_v6"]
     },
     {
@@ -154,8 +156,8 @@
       "race_bonuses": [{ "pole": 0, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }, { "pole": 4, "fastest_lap": 2 }],
       "fastest_lap_within": 10,
       "recommended": { "format": "three_races_reversed", "grid": "qualifying", "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true },
-      "unjudged": ["safety_car", "virtual_safety_car"],
+      "judged": { "track_limits": true, "jump_start": true, "pit_lane_speed": true, "safety_car": true },
+      "unjudged": ["virtual_safety_car"],
       "cars": ["tier3_v6"]
     }
   ]

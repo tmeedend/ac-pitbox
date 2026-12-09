@@ -121,6 +121,27 @@ pub enum StopMeasure {
     PitLane,
 }
 
+/// What becomes of the lapped cars under the safety car (DISC§6.4).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lapped {
+    /// They keep their place in the queue, and their lap down.
+    #[default]
+    Stay,
+    /// They go round to the back of the queue, and take their lap back.
+    Unlap,
+    /// Only the first of them takes its lap back.
+    LuckyDog,
+}
+
+/// The safety car's variant, for the app (DISC§6.4).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SafetyCar {
+    pub pits_closed: bool,
+    pub lapped: Lapped,
+}
+
 /// One sanction of the mandatory stop, as the real regulations give it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -182,6 +203,11 @@ pub struct Sanctions {
     /// (DISC§4.8): the app neutralises the race there.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stages: Vec<f64>,
+    /// After a serious incident or at the player's call (DISC§6.4); a stage
+    /// end neutralises with this variant too.
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub safety_car: Option<SafetyCar>,
     /// Over the session's pit-lane limit: a drive-through.
     pub pit_lane_speed: bool,
     pub refuelling_banned: bool,
@@ -336,6 +362,10 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             }),
         rolling_start: judged.rolling_start,
         stages: Vec::new(),
+        safety_car: judged.safety_car.then_some(SafetyCar {
+            pits_closed: p.safety_car_pits_closed.unwrap_or(false),
+            lapped: p.safety_car_lapped.unwrap_or_default(),
+        }),
         pit_lane_speed: judged.pit_lane_speed,
         refuelling_banned: judged.refuelling_banned,
         tyre_change_banned: judged.tyre_change_banned,
@@ -499,6 +529,8 @@ pub enum Rule {
     TwoDryCompounds,
     MandatoryStop,
     DrivingTimes,
+    /// A pass under the safety car, or the pits entered while closed (DISC§6.4).
+    SafetyCar,
 }
 
 /// A sanction decided on the way back, before it becomes a penalty of the
@@ -881,6 +913,7 @@ mod tests {
                 params: Default::default(),
                 driving_times: false,
                 fuel_allocation: false,
+                safety_car: false,
             },
             Some(2024),
         )

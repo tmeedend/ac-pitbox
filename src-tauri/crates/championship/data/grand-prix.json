@@ -3,7 +3,7 @@
     "Grand Prix seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§). Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
     "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
     "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
-    "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027."
+    "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only)."
   ],
   "sources": {
     "points": [
@@ -31,7 +31,8 @@
       "https://www.timeslive.co.za/motoring/2026-09-22-f1-commission-agrees-to-shorten-grand-prix-races-from-2027/"
     ],
     "safety_car": [
-      "https://www.autosport.com/f1/news/149628/history-of-safety-devices-in-formula-1"
+      "https://www.autosport.com/f1/news/149628/history-of-safety-devices-in-formula-1",
+      "https://en.wikipedia.org/wiki/Safety_car"
     ],
     "drs": [
       "https://www.silverstone.co.uk/news/ode-drs",
@@ -1938,11 +1939,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": false
+        "pit_lane_speed": false,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -1978,11 +1978,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2018,11 +2017,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2058,11 +2056,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2098,11 +2095,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2138,11 +2134,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2178,11 +2173,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2218,11 +2212,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2258,11 +2251,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2298,11 +2290,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
-      "unjudged": [
-        "safety_car"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2340,10 +2331,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "single_lap_qualifying"
       ],
       "has_note": true
@@ -2383,10 +2374,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "single_lap_qualifying"
       ],
       "has_note": false
@@ -2426,10 +2417,10 @@
         "tyre_change_banned": true,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "single_lap_qualifying"
       ],
       "has_note": true
@@ -2469,10 +2460,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": false,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": true
@@ -2512,10 +2503,14 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_pits_closed": true,
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": true
@@ -2555,10 +2550,14 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_pits_closed": true,
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": false
@@ -2598,10 +2597,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": false
@@ -2643,10 +2645,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": true
@@ -2688,10 +2690,10 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": true
@@ -2733,10 +2735,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": false
@@ -2778,10 +2783,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": false
@@ -2823,10 +2831,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "knockout_qualifying"
       ],
       "has_note": true
@@ -2868,10 +2879,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -2914,10 +2928,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -2960,10 +2977,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3006,10 +3026,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3055,10 +3078,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3104,10 +3130,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3157,10 +3186,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3215,10 +3247,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3273,10 +3308,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3331,10 +3369,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3386,10 +3427,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": true,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3441,10 +3485,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],
@@ -3496,10 +3543,13 @@
         "tyre_change_banned": false,
         "two_dry_compounds": true,
         "drs_one_second": false,
-        "pit_lane_speed": true
+        "pit_lane_speed": true,
+        "safety_car": true,
+        "params": {
+          "safety_car_lapped": "unlap"
+        }
       },
       "unjudged": [
-        "safety_car",
         "virtual_safety_car",
         "knockout_qualifying"
       ],

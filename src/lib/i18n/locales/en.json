@@ -4174,6 +4174,8 @@
       "driveThrough": "Drive-through",
       "drsGap": "Gap (s)",
       "drsFromLap": "From lap",
+      "pitsClosed": "Pits closed on its first lap",
+      "lapped": "Lapped cars",
       "new": "New ruleset",
       "newName": "My ruleset",
       "startFrom": "Start from",
@@ -4564,6 +4566,11 @@
       "teamsBestN": "The {n} best cars of each team score",
       "stopWindowPercent": "between {from} and {to} % of the distance",
       "stopTyres": ", {n} tyres changed at least",
+      "safetyCarPitsOpen": "pits open",
+      "safetyCarPitsClosed": "pits closed on its first lap",
+      "safetyCarStay": "lapped cars keep their place",
+      "safetyCarUnlap": "lapped cars take their lap back",
+      "safetyCarLuckyDog": "the first lapped car takes its lap back",
       "successBallast": "Success ballast",
       "ballastOutOfPoints": "−{n} kg for a race finished out of the points",
       "ballastMax": "{n} kg at most",
@@ -4628,7 +4635,8 @@
       "mandatoryStop": "Mandatory stop",
       "drivingTimes": "Relays and driving times",
       "fuelAllocation": "Fuel allowance for the race",
-      "rollingStart": "Rolling start"
+      "rollingStart": "Rolling start",
+      "safetyCar": "Safety car"
     },
     "unjudged": {
       "safetyCar": "Safety car",

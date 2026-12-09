@@ -459,14 +459,24 @@ case('without physics access a rolling start judges nobody', function()
   check(#w.events('jump_start', 0) == 0, 'the AI were not held: nobody judged')
 end)
 
+-- DISC§6.4: a stage end brings the safety car out, in the default variant
+-- when the ruleset has none.
+local function cautions(w)
+  local found = {}
+  for _, e in ipairs(w.events('safety_car', 0)) do
+    if e.reason == 'stage' then found[#found + 1] = e end
+  end
+  return found
+end
+
 case('a stage ends under caution, in one file, then restarts', function()
   local w = game({ sanctions = { stages = { 0.3 } } }, { sessions = race, cars = { {}, {} } })
   w.start()
   check(#w.events('formation', 0) == 0, 'a standing start: no formation lap')
   w.frame(function() w.cars[0].lapCount = 2 end)
-  check(#w.events('caution', 0) == 0, 'lap 2 of 10: before the stage')
+  check(#cautions(w) == 0, 'lap 2 of 10: before the stage')
   w.frame(function() w.cars[0].lapCount = 3 end)
-  check(#w.events('caution', 0) == 1, '30 % of 10 laps: caution on lap 3')
+  check(#cautions(w) == 1, '30 % of 10 laps: caution on lap 3')
   same(w.calledWith('setAISplineOffset', 1), { 0 }, 'one file')
   w.frame(function() w.cars[0].lapCount = 5 end)
   check(#w.events('green', 0) == 1, 'green two laps later')
@@ -478,9 +488,9 @@ case('a rolling start counts its formation lap before the stages', function()
   w.start()
   w.frame(function() w.cars[0].lapCount = 1 end)
   w.frame(function() w.cars[0].lapCount = 3 end)
-  check(#w.events('caution', 0) == 0, 'lap 3 is only the second racing lap')
+  check(#cautions(w) == 0, 'lap 3 is only the second racing lap')
   w.frame(function() w.cars[0].lapCount = 4 end)
-  check(#w.events('caution', 0) == 1, 'formation + 30 % of 10: lap 4')
+  check(#cautions(w) == 1, 'formation + 30 % of 10: lap 4')
 end)
 
 -- DISC§6.3: the formation lap is not part of the race the stop windows read.
@@ -520,6 +530,113 @@ case('a rolling start leaves its formation lap out of the distance', function()
   w.tyreStop(0, 5, 2)
   local stop = w.events('stop', 0)[1]
   check(stop and stop.distance_permille == 400, 'lap 5 of 11 with the formation lap: 4 of 10 racing laps')
+end)
+
+-- DISC§6.4: the safety car, after a car stopped on the track or at the
+-- player's call. `cars` give each car's lap, place on the lap and position.
+local function underway(variant, cars, physics)
+  local list = {}
+  for k = 1, #cars do list[k] = {} end
+  local w = game({ sanctions = { safety_car = variant } }, { sessions = race, cars = list, physics = physics })
+  w.start()
+  w.frame(function()
+    for k, c in ipairs(cars) do
+      local car = w.cars[k - 1]
+      car.lapCount, car.splinePosition, car.racePosition, car.speedKmh = c[1], c[2], c[3], 150
+    end
+  end)
+  -- The player's call, from the app's window.
+  function w.call()
+    ui.button = function() return true end
+    windowMain()
+    ui.button = nil
+    w.frame()
+  end
+  return w
+end
+
+case('a car stopped on the track brings the safety car out, released three laps on', function()
+  local w = underway({}, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+  w.frame(function() w.cars[2].speedKmh = 0 end)
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 9000 end)
+  check(#w.events('safety_car', 0) == 0, 'not before 10 s stopped')
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 2000 end)
+  check(#w.events('stopped', 2) == 1, 'the stop noted')
+  local sc = w.events('safety_car', 0)[1]
+  check(sc and sc.reason == 'incident' and sc.green_lap == 5, 'out on lap 2 for three laps')
+  check(w.said('Safety car: hold your place'), 'the player told')
+  w.frame()
+  local second = w.calledWith('setAITopSpeed', 1)
+  check(second[#second] > 90, 'the second, 500 m behind the leader, closes up')
+  w.frame(function() w.cars[0].lapCount = 4 end)
+  check(#w.events('green', 0) == 0, 'still out on lap 4')
+  w.frame(function() w.cars[0].lapCount = 5 end)
+  check(#w.events('green', 0) == 1, 'the restart on lap 5')
+  local released = w.calledWith('setAITopSpeed', 1)
+  check(released[#released] == 1000, 'the AI released')
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 20000 end)
+  check(#w.events('safety_car', 0) == 1, 'the same stop does not bring it out again')
+end)
+
+case('the lapped cars stay, take their lap back, or the first of them does', function()
+  -- The leader, a lapped car just behind it, the second, another lapped car.
+  local cars = { { 5, 0.5, 1 }, { 4, 0.45, 3 }, { 5, 0.3, 2 }, { 3, 0.2, 4 } }
+  local function order(lapped)
+    local w = underway({ lapped = lapped }, cars)
+    w.call()
+    local sc = w.events('safety_car', 0)[1]
+    return sc and sc.order or {}
+  end
+  same(order(nil), { 0, 1, 2, 3 }, 'stay: the queue as it runs on the track')
+  same(order('unlap'), { 0, 2, 1, 3 }, 'unlap: the lapped cars at the back, in race order')
+  same(order('lucky_dog'), { 0, 2, 3, 1 }, 'lucky dog: the first lapped car only')
+end)
+
+case('the pits closed under the safety car until the leader crosses the line', function()
+  local w = underway({ pits_closed = true }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
+  w.call()
+  check(w.said('pits closed'), 'the player told')
+  w.frame(function() w.cars[1].isInPitlane = true end)
+  w.frame(function() w.cars[1].isInPitlane = false end)
+  local dt = w.events('drive_through', 1)
+  check(#dt == 1 and dt[1].rule == 'safety_car', 'the pits entered while closed: a drive-through')
+  check(#w.events('drive_through_served', 1) == 0, 'not served by the passage that earned it')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  w.frame(function() w.cars[2].isInPitlane = true end)
+  w.frame(function() w.cars[2].isInPitlane = false end)
+  check(#w.events('drive_through', 2) == 0, 'open again once the leader crossed the line')
+end)
+
+case('the player who passes under the safety car gets a drive-through', function()
+  local w = underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 }, { 2, 0.3, 3 } })
+  w.call()
+  w.frame()
+  w.frame(function() w.cars[0].splinePosition = 0.51 end)
+  check(#w.events('drive_through', 0) == 1, 'past the leader')
+  w.frame(function() w.cars[0].splinePosition = 0.52 end)
+  check(#w.events('drive_through', 0) == 1, 'once for that pass')
+
+  -- Past the second, the leader three quarters of a lap ahead: one pass.
+  local far = underway({}, { { 2, 0.49, 3 }, { 2, 0.2, 1 }, { 2, 0.5, 2 } })
+  far.call()
+  far.frame()
+  far.frame(function() far.cars[0].splinePosition = 0.51 end)
+  far.frame(function() far.cars[0].splinePosition = 0.52 end)
+  check(#far.events('drive_through', 0) == 1, 'the leader far ahead is not a second pass')
+
+  local free = underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 }, { 2, 0.3, 3 } })
+  free.call()
+  free.frame(function() free.cars[1].speedKmh = 0 end)
+  free.frame(function() free.cars[0].splinePosition = 0.51 end)
+  check(#free.events('drive_through', 0) == 0, 'past a stopped car: free')
+end)
+
+case('without physics access the safety car stays in', function()
+  local w = underway({}, { { 2, 0.5, 1 }, { 2, 0.4, 2 } }, false)
+  w.frame(function() w.cars[1].speedKmh = 0 end)
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
+  check(#w.events('stopped', 1) == 1, 'the stop still noted')
+  check(#w.events('safety_car', 0) == 0, 'nobody to hold: no safety car')
 end)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))

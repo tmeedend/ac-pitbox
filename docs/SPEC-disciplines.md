@@ -246,8 +246,8 @@ rang.
 
 **Une course peut se couper en étapes** (Stock-car depuis 2017, §16) : à une
 part de la course, l'ordre du moment marque son propre barème (10 au premier,
-un de moins par place jusqu'au 10e), puis la course est neutralisée (§6.3) et
-repart. La fin d'une étape se compte en tours : le premier tour que le
+un de moins par place jusqu'au 10e), puis la course est neutralisée derrière
+la voiture de sécurité (§6.4) et repart. La fin d'une étape se compte en tours : le premier tour que le
 premier boucle après cette part des tours de la course, le tour de
 formation d'un départ lancé mis à part ; une étape qui tomberait sur le
 dernier tour ou au-delà n'a pas lieu. L'ordre se lit dans le fichier de
@@ -345,7 +345,7 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |
-| Neutralisation d'étape | tient les IA en file deux tours après chaque fin d'étape (§6.3) | pendant |
+| Voiture de sécurité | sort après une voiture arrêtée en piste, à l'appel du joueur ou à chaque fin d'étape, tient les IA en file derrière le premier, relance comme un départ lancé (§6.4) | pendant |
 | Journal des incidents | note contacts et sorties avec leur moment (tour, temps de course) | au retour (§7.3) |
 
 **Un règlement de l'utilisateur règle les paramètres de ses règles** : les
@@ -448,7 +448,7 @@ manque. Un pilote seul n'a pas de temps de conduite.
 l'effet du pilote automatique sur les temps au tour (il invalide le tour en
 cours).
 
-### 6.3 Le départ lancé et les neutralisations
+### 6.3 Le départ lancé
 
 **Chaque règlement dit son type de départ**, arrêté ou lancé, fidèle à la
 série : lancé en GT, en prototypes (Groupe C compris), en coupe « tout le
@@ -473,12 +473,46 @@ court comme un tour de course. Quand l'app ne peut pas tourner (pas de CSP,
 ou elle n'a pas pu être posée), le départ reste arrêté et la course garde sa
 longueur.
 
-**La neutralisation** : à chaque fin d'étape, l'app tient les IA en une
-file derrière le premier pendant deux tours, puis les relâche de même. Une
-étape trop proche de l'arrivée n'est pas neutralisée.
+Ce que le jeu fait de ces consignes reste à essayer en jeu (`CHANTIERS.md`).
 
-Ce que le jeu fait de ces consignes reste à essayer en jeu (`CHANTIERS.md`) ;
-la voiture de sécurité qui suit un incident reste hors v1 (§19).
+### 6.4 La voiture de sécurité
+
+**Chaque règlement dit si la voiture de sécurité existe à son époque**, et
+quelle variante il suit, fidèle à la série (tableau ci-dessous) ; un
+règlement de l'utilisateur la choisit, avec sa variante. AC n'en a pas :
+c'est une neutralisation virtuelle, une voiture de tête fantôme à vitesse
+imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lancé
+(§6.3), en une seule file.
+
+| Moment | Comportement |
+| --- | --- |
+| Sortie | une voiture arrêtée en piste — sous 10 km/h hors de la voie des stands pendant 10 s, après un choc ou une panne —, une fin d'étape (§4.8), ou l'appel du joueur, depuis la fenêtre de l'app en jeu ; jamais pendant le tour de formation ni pendant une neutralisation |
+| Neutralisation | les IA tenues à 90 km/h derrière le premier, chacune à distance de la voiture qu'elle suit ; trois tours du premier après un incident ou un appel, deux après une fin d'étape |
+| File | les voitures dans l'ordre où elles roulent derrière le premier ; une voiture devant lui sur la piste fait le tour pour rejoindre la fin de la file |
+| Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : une voiture qui y entre prend un drive-through, que ce passage ne purge pas |
+| Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
+| Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ |
+| Dépassement | le joueur qui passe la voiture qu'il suit prend un drive-through, une fois par voiture passée ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
+
+Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
+personne n'est tenu ni jugé à une fin d'étape. Une étape trop proche de
+l'arrivée n'est pas neutralisée ; un incident l'est, et la course peut finir
+derrière elle. Les tours courus derrière elle comptent comme les autres.
+
+| Règlements livrés | Stands | Retardés |
+| --- | --- | --- |
+| Grand Prix 1993–2006, 2010–2011 | ouverts | gardent leur place |
+| Grand Prix 2007–2008 | fermés | reprennent leur tour |
+| Grand Prix 2009, 2012– | ouverts | reprennent leur tour |
+| Stock-car 1975–2003 | fermés | gardent leur place |
+| Stock-car 2004–2026 | fermés | le premier reprend son tour |
+| Monoplaces américaines, prototypes nord-américains | fermés | gardent leur place |
+| Endurance (prototypes et GT actuels, championnat du monde 2014–2016), Formules de promotion, muscle cars | ouverts | gardent leur place |
+
+Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
+sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
+de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
+2015) reste hors v1 (§19).
 
 ## 7. Les écrans
 
@@ -571,13 +605,13 @@ transposition (§4.1).
 | DRS à moins d'une seconde | 2011–2025 | app Pit Box |
 | Vitesse dans la voie des stands | 1994– | app Pit Box |
 | Limites de piste, faux départ | toutes | app Pit Box |
+| Voiture de sécurité | 1993– | app Pit Box (§6.4) |
 | Couvertures chauffantes | 1985– | AC (oui ou non), sans réglage par type de pneu |
 | Slicks, pneus rainurés, aéro active et mode dépassement | selon la saison | voitures conseillées : ils viennent du mod |
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la voiture de sécurité (1993–) et la voiture de sécurité virtuelle
-(2015–), la qualification sur un tour (2003–2005) et la qualification
+concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un tour (2003–2005) et la qualification
 éliminatoire (2006–), courues comme une qualification unique, et les pneus de
 départ imposés aux qualifiés de la dernière partie.
 
@@ -730,6 +764,7 @@ voitures conseillées sont celles de la famille *gt* portant le tag *gt3*.
 | Fenêtre d'arrêt partagée en deux groupes de catégories | sprint | ignoré : décidée épreuve par épreuve ; une seule fenêtre |
 | Catégorie Pro-Am des 24 h | endurance | ignoré |
 | Départ lancé | les deux | app Pit Box (§6.3) |
+| Voiture de sécurité | les deux | app Pit Box (§6.4) |
 
 ### 11.2 Ce que le modèle ajoute
 
@@ -840,6 +875,7 @@ aucune n'est conseillée.
 | Course arrêtée tôt, demi-points | Groupe C, ponctuel | ignoré (§4.2) |
 | Classes autres que C1 et C2 (Groupe B, IMSA, Groupe 6…) | Groupe C | ignoré : elles marquaient, mais AC n'en livre pas, et la fiche le dit |
 | Départ lancé | tous | app Pit Box (§6.3) |
+| Voiture de sécurité | tous sauf le Groupe C | app Pit Box (§6.4) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6).
@@ -1045,7 +1081,7 @@ Tourisme parce que la série court sur les mêmes circuits que les berlines.
 | Classement Pro/Am sur les 9 meilleurs résultats de 12 | réglage Pit Box : catégorie et résultats retenus par classement (§4.1) |
 | Départ lancé | app Pit Box (§6.3) |
 | Qualification en deux groupes | ignoré : une seule séance |
-| Voiture de sécurité | ignoré (§19) |
+| Voiture de sécurité | app Pit Box (§6.4) |
 
 **Valeurs non sourcées, gardées les plus probables, et la fiche le dit** :
 le point du tour mené, les 12 manches sur lesquelles se comptent les 9
@@ -1113,7 +1149,8 @@ les championnats hors d'Europe.
 | Manches qualificatives et finale, pour un plateau trop nombreux | F4 | réglage Pit Box (§14.4) |
 | Classement des débutants | régionale, F4 | réglage Pit Box : les catégories (§4.4) |
 | Points doublés à une manche | au choix de la manche | réglage Pit Box (§14.2) |
-| Voiture de sécurité, voiture de sécurité virtuelle | tous | ignoré (§19) |
+| Voiture de sécurité | tous | app Pit Box (§6.4) |
+| Voiture de sécurité virtuelle | F2 et F3, dès 2012 | ignoré (§19) |
 
 Les limites de piste, le faux départ et la vitesse dans la voie des stands
 sont arbitrés comme ailleurs (§6). L'arrêt obligatoire et les deux gommes
@@ -1209,7 +1246,7 @@ version ovale pour Indianapolis), avec un lien vers leur boutique.
 | Deux gommes sèches en course | saison | app Pit Box, comme en Grand Prix (§6) |
 | Qualification d'Indianapolis sur la moyenne de quatre tours | 500 miles | ignoré : une qualification ordinaire, et la fiche le dit |
 | Push-to-pass | saison | ignoré, et la fiche le dit |
-| Voiture de sécurité | les deux | ignoré (§19) |
+| Voiture de sécurité | les deux | app Pit Box (§6.4) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6), les limites de piste en saison seulement : un ovale n'en a
@@ -1281,12 +1318,12 @@ et la fiche le dit.
 | Tous les partants marquent : barème long répété, ou taille du plateau | périodes | réglage Pit Box (§4.2) |
 | Bonus de victoire | 2004–2016 | réglage Pit Box (§4.2) |
 | Tour mené, plus de tours menés | 1975–2016 | réglage Pit Box (§4.2, §10.2) |
-| Étapes et leur neutralisation | 2017–2026 | réglage Pit Box (§4.8) et app Pit Box (§6.3) |
+| Étapes et leur neutralisation | 2017–2026 | réglage Pit Box (§4.8) et app Pit Box (§6.4) |
 | Phase finale : qualification, recalage, éliminations, finale | 2004–2026 | réglage Pit Box (§4.9) |
 | Grille tirée au sort, grille d'une manche inversée, inverse des points | ovale court | réglage Pit Box (`CHAMP§8.1`, §16.1) |
 | Débutants en fond de grille | ovale court | réglage Pit Box (§16.1) |
 | Départ lancé | tous | app Pit Box (§6.3) |
-| Voiture de sécurité après un incident | périodes | ignoré (§19) |
+| Voiture de sécurité après un incident | périodes | app Pit Box (§6.4) |
 
 Le faux départ et la vitesse dans la voie des stands sont arbitrés comme
 ailleurs (§6) ; les limites de piste ne le sont pas, un ovale n'en a pas.
@@ -1514,8 +1551,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité et voiture de sécurité virtuelle ; qualification
-éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Voiture de sécurité virtuelle ; qualification éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.

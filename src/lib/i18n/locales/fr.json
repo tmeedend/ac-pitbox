@@ -4174,6 +4174,8 @@
       "driveThrough": "Drive-through",
       "drsGap": "Écart (s)",
       "drsFromLap": "À partir du tour",
+      "pitsClosed": "Stands fermés à son premier tour",
+      "lapped": "Retardés",
       "new": "Nouveau règlement",
       "newName": "Mon règlement",
       "startFrom": "Partir de",
@@ -4564,6 +4566,11 @@
       "teamsBestN": "Les {n} meilleures voitures de chaque écurie marquent",
       "stopWindowPercent": "entre {from} et {to} % de la distance",
       "stopTyres": ", {n} pneus changés au moins",
+      "safetyCarPitsOpen": "stands ouverts",
+      "safetyCarPitsClosed": "stands fermés à son premier tour",
+      "safetyCarStay": "les retardés gardent leur place",
+      "safetyCarUnlap": "les retardés reprennent leur tour",
+      "safetyCarLuckyDog": "le premier retardé reprend son tour",
       "successBallast": "Lest au succès",
       "ballastOutOfPoints": "−{n} kg pour une course finie hors des points",
       "ballastMax": "{n} kg au plus",
@@ -4628,7 +4635,8 @@
       "mandatoryStop": "Arrêt obligatoire",
       "drivingTimes": "Relais et temps de conduite",
       "fuelAllocation": "Allocation de carburant pour la course",
-      "rollingStart": "Départ lancé"
+      "rollingStart": "Départ lancé",
+      "safetyCar": "Voiture de sécurité"
     },
     "unjudged": {
       "safetyCar": "Voiture de sécurité",

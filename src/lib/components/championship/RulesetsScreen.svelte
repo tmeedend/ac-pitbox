@@ -21,6 +21,7 @@
     ADVISED_FORMAT_KEYS,
     ADVISED_GRID_KEYS,
     JUDGED_KEYS,
+    SAFETY_CAR_LAPPED_KEYS,
     type JudgedRule,
     UNJUDGED_KEYS,
     FORMAT_DISCIPLINES,
@@ -573,6 +574,13 @@
                                 to: p.stop_to_minute ?? 30,
                                 seconds: p.stop_min_seconds ?? 60,
                               })}{#if p.stop_min_tyres}{t("disciplines.sheet.stopTyres", { n: p.stop_min_tyres })}{/if}
+                        </span>
+                      {/if}
+                      {#if k === "safety_car"}
+                        {@const p = chosen.judged.params}
+                        <span class="detail">
+                          {t(p.safety_car_pits_closed ? "disciplines.sheet.safetyCarPitsClosed" : "disciplines.sheet.safetyCarPitsOpen")}
+                          · {t(SAFETY_CAR_LAPPED_KEYS[p.safety_car_lapped ?? "stay"])}
                         </span>
                       {/if}
                       {#if k === "fuel_allocation"}

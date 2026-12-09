@@ -107,7 +107,7 @@
         { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
-      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false, "safety_car": true },
       "unjudged": ["knockout_qualifying"],
       "not_found": [
         "Crew size per class: 2 to 3, Pit Box's choice.",
@@ -135,6 +135,7 @@
         "rolling_start": true,
         "pit_lane_speed": true,
         "mandatory_stop": false,
+        "safety_car": true,
         "driving_times": true,
         "params": { "min_driver_minutes": 40 }
       },
@@ -167,7 +168,7 @@
         { "id": "24h", "race_minutes": 1440 }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 160, "tyre_blankets": false },
-      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false, "safety_car": true, "params": { "safety_car_pits_closed": true } },
       "unjudged": ["endurance_cup"],
       "not_found": [
         "Who qualifies the car in LMP2 and GTD: no driver imposed.",
@@ -203,7 +204,7 @@
         { "name": "Chevrolet Corvette C7R", "ids": ["ks_corvette_c7r"], "url": "" }
       ],
       "recommended": { "format": "endurance", "grid": "by_class", "race_minutes": 360, "tyre_blankets": true },
-      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false },
+      "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "mandatory_stop": false, "safety_car": true },
       "unjudged": ["one_qualifying_per_class"]
     }
   ],

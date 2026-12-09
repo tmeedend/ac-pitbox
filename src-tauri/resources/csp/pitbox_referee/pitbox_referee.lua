@@ -11,8 +11,9 @@
 -- drive-through called for speeding in the pit lane or a jump start, an AI
 -- called in and held at its mandatory stops, a stop-and-go called for a stop
 -- the rules sanction that way (served in the race, DISC§6.1), the relays of a
--- crew (DISC§6.2), the formation lap of a rolling start and the caution at
--- the end of each stage (DISC§6.3, DISC§4.8). What
+-- crew (DISC§6.2), the formation lap of a rolling start, and the safety car
+-- after a car stopped on the track, at the player's call or at the end of
+-- each stage (DISC§6.3, DISC§6.4, DISC§4.8). What
 -- needs the whole race (the excursions counted, a drive-through never served,
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
@@ -663,12 +664,13 @@ local function jumped(car, distance)
   end
 end
 
--- Rolling start and cautions (DISC§6.3, DISC§4.8): the AI held at one pace,
--- each car keeping its gap to the one it follows, then released together
--- when the leader crosses the line. The player is told, not held: past the
--- car they follow at the green is a jump start, and so is a leader that ran
--- away from the car behind it. Without physics access nobody is held, and
--- nobody is judged.
+-- Rolling start, stage ends and the safety car (DISC§6.3, DISC§6.4, DISC§4.8):
+-- one mechanism. The AI are held at one pace, each car keeping its gap to the
+-- one it follows, then released together when the leader crosses the line.
+-- The player is told, not held: past the car they follow at the green of a
+-- rolling start is a jump start, and so is a leader that ran away from the
+-- car behind it; past the car they follow under the safety car is a pass
+-- under it. Without physics access nobody is held, and nobody is judged.
 
 -- The pace, km/h, and the gap each car keeps to the one it follows, metres.
 local PACE_KMH = 90
@@ -676,14 +678,26 @@ local PACE_GAP_M = 15
 -- How far ahead of the car behind it a car with none to follow may be at
 -- the green, metres: further, it did not wait for the field.
 local LEAD_MARGIN_M = 50
+-- The laps the leader runs behind the safety car before the restart: after a
+-- stage end, and after an incident or the player's call.
 local CAUTION_LAPS = 2
+local SAFETY_CAR_LAPS = 3
 local NO_LIMIT_KMH = 1000
+-- Slower than this, out of the pit lane, for that long: a car stopped on the
+-- track, the serious incident that calls the safety car out.
+local STOPPED_KMH = 10
+local STOPPED_MS = 10000
 
--- { kind = 'formation' or 'caution', order = car indices, files = 1 or 2,
--- green = the leader's lap count that ends it }; nil while racing.
+-- { kind = 'formation' or 'safety_car', order = car indices, files = 1 or 2,
+-- green = the leader's lap count that ends it, pitsClosedUntil = the leader's
+-- lap count that reopens the pits (nil: open), gap = the player's gap to the
+-- car they follow at the last frame }; nil while racing.
 local paced = nil
 local formationDone = false
 local stagesDone = 0
+-- A serious incident seen, or the player's call, waiting for the safety car.
+local incident = false
+local requested = false
 
 local function progress(car)
   return car.lapCount + car.splinePosition
@@ -714,25 +728,46 @@ local function runningOrder()
   return order
 end
 
-local function startPacing(kind, green, files)
-  paced = { kind = kind, order = runningOrder(), files = files, green = green }
+-- The queue behind the safety car: the leader, then each car in the order it
+-- runs behind it on the track, lapped cars where they are. The lapped cars
+-- that take their lap back (`unlap`: all, `lucky_dog`: the first of them)
+-- go to the back of it instead: to get there, they drive round, past the
+-- leader. A car ahead of the leader on the track is at the back too.
+local function queueOrder(lapped)
+  local race = runningOrder()
+  local leader = ac.getCar(race[1])
+  local queue, tail = {}, {}
+  for _, i in ipairs(race) do
+    local down = progress(leader) - progress(ac.getCar(i)) >= 1
+    if down and (lapped == 'unlap' or (lapped == 'lucky_dog' and #tail == 0)) then
+      tail[#tail + 1] = i
+    else
+      queue[#queue + 1] = i
+    end
+  end
+  local function behind(i) return ahead(ac.getCar(i).splinePosition, leader.splinePosition) end
+  table.sort(queue, function(a, b) return behind(a) < behind(b) end)
+  for _, i in ipairs(tail) do queue[#queue + 1] = i end
+  return queue
+end
+
+local function startPacing(kind, green, files, order)
+  paced = { kind = kind, order = order, files = files, green = green }
   for k, i in ipairs(paced.order) do
     setFile(i, files == 2 and (k % 2 == 1 and -0.5 or 0.5) or 0)
   end
-  note(ac.getCar(0), kind, { green_lap = green })
-  tell(ac.getCar(0), kind == 'formation' and 'Formation lap: hold your place, green on the line'
-    or 'Caution: stage over, hold your place')
 end
 
 -- Each car at the pace, faster when it lags the car it follows, slower when
--- it closes on it.
+-- it closes on it; the gap is measured forward along the track, so that a car
+-- sent to the back of the queue drives round to it.
 local function holdPace()
   for k, i in ipairs(paced.order) do
     local car = ac.getCar(i)
     local followed = paced.order[k - paced.files]
     local kmh = PACE_KMH
     if followed then
-      local gap = (progress(ac.getCar(followed)) - progress(car)) * sim.trackLengthM
+      local gap = ahead(car.splinePosition, ac.getCar(followed).splinePosition)
       kmh = PACE_KMH + math.max(-30, math.min(40, (gap - PACE_GAP_M) * 0.5))
     end
     setPace(i, kmh)
@@ -758,7 +793,9 @@ end
 local function green()
   for k, i in ipairs(paced.order) do
     local car = ac.getCar(i)
-    local over = overshoot(k)
+    -- After the safety car, passing is free from the line: only a rolling
+    -- start judges the green itself.
+    local over = paced.kind == 'formation' and overshoot(k) or 0
     if rules.jump_start and canAct and over > 0 then jumped(car, over) end
     setPace(i, NO_LIMIT_KMH)
     setFile(i, 0)
@@ -769,27 +806,83 @@ local function green()
   paced = nil
 end
 
+local function formation()
+  formationDone = true
+  startPacing('formation', FORMATION_LAPS, 2, runningOrder())
+  note(ac.getCar(0), 'formation', { green_lap = FORMATION_LAPS })
+  tell(ac.getCar(0), 'Formation lap: hold your place, green on the line')
+end
+
+-- The safety car out, for `laps` of the leader, in the ruleset's variant; a
+-- stage end takes the default one when the ruleset has none.
+local function safetyCar(reason, laps)
+  local variant = rules.safety_car or {}
+  local order = queueOrder(variant.lapped)
+  local leader = ac.getCar(order[1])
+  startPacing('safety_car', leader.lapCount + laps, 1, order)
+  paced.pitsClosedUntil = variant.pits_closed and leader.lapCount + 1 or nil
+  note(ac.getCar(0), 'safety_car', { reason = reason, green_lap = paced.green, order = order })
+  tell(ac.getCar(0), (reason == 'stage' and 'Caution: stage over' or 'Safety car')
+    .. (paced.pitsClosedUntil and ', pits closed' or '') .. ': hold your place')
+end
+
+-- The player past the car they follow under the safety car: a drive-through,
+-- once for that car, which then follows them. Passing a car stopped or in the
+-- pit lane is free; a pass shows as the gap forward jumping from under half a
+-- lap to over it.
+local function watchPasses()
+  for k, i in ipairs(paced.order) do
+    if i == 0 and k > 1 then
+      local car, followed = ac.getCar(0), ac.getCar(paced.order[k - 1])
+      local gap = ahead(car.splinePosition, followed.splinePosition)
+      local half = sim.trackLengthM / 2
+      local free = followed.isInPitlane or followed.speedKmh < STOPPED_KMH
+      if paced.gap and paced.gap < half and gap > half and not free and canAct then
+        driveThrough(car, 'safety_car')
+        paced.order[k - 1], paced.order[k] = 0, paced.order[k - 1]
+        -- The car followed has changed: its gap is read afresh next frame.
+        gap = nil
+      end
+      paced.gap = gap
+      return
+    end
+  end
+end
+
+-- A car entering the pit lane while the safety car keeps it closed.
+local function pitsClosed()
+  return paced and paced.pitsClosedUntil and ac.getCar(paced.order[1]).lapCount < paced.pitsClosedUntil
+end
+
 -- Once a frame of a race under way: pace, release, or start pacing.
 local function pace()
   if paced then
-    if ac.getCar(paced.order[1]).lapCount >= paced.green then green() else holdPace() end
+    incident, requested = false, false
+    if ac.getCar(paced.order[1]).lapCount >= paced.green then
+      green()
+    else
+      holdPace()
+      if paced.kind == 'safety_car' then watchPasses() end
+    end
     return
   end
-  if rules.rolling_start and not formationDone then
-    formationDone = true
-    startPacing('formation', FORMATION_LAPS, 2)
-    return
-  end
+  if rules.rolling_start and not formationDone then return formation() end
   local share = rules.stages and rules.stages[stagesDone + 1]
   local session = ac.getSession(sim.currentSessionIndex)
   local laps = session and session.laps or 0
-  if not share or laps <= 0 then return end
-  local lap = stageLap(share, laps)
-  local leader = ac.getCar(runningOrder()[1])
-  if leader and leader.lapCount >= lap then
-    stagesDone = stagesDone + 1
-    if lap + CAUTION_LAPS < laps then startPacing('caution', lap + CAUTION_LAPS, 1) end
+  if share and laps > 0 then
+    local lap = stageLap(share, laps)
+    local leader = ac.getCar(runningOrder()[1])
+    if leader and leader.lapCount >= lap then
+      stagesDone = stagesDone + 1
+      if lap + CAUTION_LAPS < laps then return safetyCar('stage', CAUTION_LAPS) end
+    end
   end
+  -- Nobody to hold without physics access: no safety car then.
+  if rules.safety_car and canAct and (incident or requested) then
+    safetyCar(incident and 'incident' or 'request', SAFETY_CAR_LAPS)
+  end
+  incident, requested = false, false
 end
 
 local function watch(i)
@@ -849,6 +942,20 @@ local function watch(i)
   end
   s.collided = car.collidedWith
 
+  -- A car stopped on the track, once the race is under way: the serious
+  -- incident that calls the safety car out (DISC§6.4). Noted once per stop.
+  if race and sim.isSessionStarted and rules.safety_car and not car.isInPitlane and not car.isRaceFinished
+    and car.speedKmh < STOPPED_KMH then
+    s.stoppedSince = s.stoppedSince or sim.currentSessionTime
+    if not s.stoppedNoted and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS then
+      s.stoppedNoted = true
+      incident = true
+      note(car, 'stopped', {})
+    end
+  else
+    s.stoppedSince, s.stoppedNoted = nil, false
+  end
+
   local crew = race and crewOf(i)
   if crew then watchRelay(i, car, s, crew) end
   if race and rules.mandatory_stop then watchStop(i, car, s) end
@@ -887,6 +994,10 @@ local function watch(i)
   -- The pit lane: its top speed, noted on the way out. Speeding calls a
   -- drive-through, served by the next passage; any passage serves one
   -- called before it.
+  if car.isInPitlane and not s.inPitlane and race and pitsClosed() then
+    s.enteredClosed = true
+    tell(car, 'Pits closed under the safety car')
+  end
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
     local limit = sim.speedLimitKmh > 0 and sim.speedLimitKmh or 80
@@ -898,6 +1009,9 @@ local function watch(i)
       note(car, 'drive_through_served', {})
     end
     if race and s.speeding and rules.pit_lane_speed then driveThrough(car, 'pit_lane_speed') end
+    -- Called on the way out, so that this passage does not serve it.
+    if s.enteredClosed then driveThrough(car, 'safety_car') end
+    s.enteredClosed = false
     s.pitlaneTop, s.speeding = 0, false
   end
   s.inPitlane = car.isInPitlane
@@ -912,6 +1026,7 @@ function script.update(dt)
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
     raceStart, windowClosed = nil, false
     paced, formationDone, stagesDone = nil, false, 0
+    incident, requested = false, false
   end
   if isRace() and sim.isSessionStarted and not raceStart then raceStart = sim.currentSessionTime end
   local stop = isRace() and rules.mandatory_stop
@@ -947,5 +1062,9 @@ function windowMain()
   if journal then
     ui.text('Physics: ' .. (journal.physics and 'allowed' or 'refused'))
     ui.text('Events: ' .. #journal.events)
+    -- DISC§6.4: the player may call the safety car out.
+    if rules.safety_car and canAct and isRace() and sim.isSessionStarted and not paced and not requested then
+      if ui.button('Call the safety car') then requested = true end
+    end
   end
 end

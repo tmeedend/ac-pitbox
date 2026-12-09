@@ -76,8 +76,8 @@
       { "name": "VRC ARC - TA2 Mare", "ids": ["vrc_arc_ta2_mare", "vrc_arc_ta2_mare_csp"], "url": "https://www.virtual-racing-cars.com/" }
     ],
     "recommended": { "format": "grand_prix", "grid": "qualifying", "race_minutes": 75, "tyre_blankets": false },
-    "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true },
-    "unjudged": ["two_group_qualifying", "safety_car"]
+    "judged": { "track_limits": true, "jump_start": true, "rolling_start": true, "pit_lane_speed": true, "safety_car": true },
+    "unjudged": ["two_group_qualifying"]
   },
   "german": {
     "sources": {

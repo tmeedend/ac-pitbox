@@ -55,6 +55,7 @@
         "jump_start": true,
         "rolling_start": true,
         "pit_lane_speed": true,
+        "safety_car": true,
         "mandatory_stop": true,
         "params": {
           "stop_count": 1,
@@ -135,6 +136,7 @@
         "jump_start": true,
         "rolling_start": true,
         "pit_lane_speed": true,
+        "safety_car": true,
         "mandatory_stop": true,
         "driving_times": true,
         "params": {

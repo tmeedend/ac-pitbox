@@ -4,13 +4,14 @@
   // what earns points on top, the settings it advises, and the rules Pit Box
   // judges with their parameters. A built-in season has its sheet instead.
   import { t } from "$lib/i18n/index.svelte";
-  import type { JudgedParams, Ruleset, ScaleReach } from "$lib/championship/championship";
+  import type { JudgedParams, Ruleset, SafetyCarLapped, ScaleReach } from "$lib/championship/championship";
   import { NEW_ADVICE } from "$lib/championship/edit";
   import {
     ADVISED_FORMAT_KEYS,
     ADVISED_GRID_KEYS,
     JUDGED_KEYS,
     REACH_KEYS,
+    SAFETY_CAR_LAPPED_KEYS,
     type JudgedRule,
   } from "$lib/championship/labels";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
@@ -414,6 +415,29 @@
                 onchange={(n: number) => setParam("drs_from_lap", n)}
               />
             </div>
+          </div>
+        {:else if ruleset.judged[k] && k === "safety_car"}
+          <div class="params">
+            <span class="sw">
+              <Switch
+                on={params.safety_car_pits_closed ?? false}
+                label={t("championship.ruleset.pitsClosed")}
+                onclick={() => setParam("safety_car_pits_closed", !(params.safety_car_pits_closed ?? false))}
+              />
+              {t("championship.ruleset.pitsClosed")}
+            </span>
+            <label class="num">
+              <span class="lbl">{t("championship.ruleset.lapped")}</span>
+              <select
+                class="input"
+                value={params.safety_car_lapped ?? "stay"}
+                onchange={(e) => setParam("safety_car_lapped", e.currentTarget.value as SafetyCarLapped)}
+              >
+                {#each Object.entries(SAFETY_CAR_LAPPED_KEYS) as [v, key] (v)}
+                  <option value={v}>{t(key)}</option>
+                {/each}
+              </select>
+            </label>
           </div>
         {:else if ruleset.judged[k] && k === "mandatory_stop"}
           <div class="stop"><StopParams {ruleset} {params} {setParam} {setParams} /></div>

@@ -281,6 +281,7 @@ fn draft_schema() -> Value {
         "refuelling_banned": { "type": "boolean" }, "tyre_change_banned": { "type": "boolean" },
         "two_dry_compounds": { "type": "boolean" }, "drs_one_second": { "type": "boolean" },
         "pit_lane_speed": { "type": "boolean" },
+        "safety_car": { "type": "boolean", "description": "A safety car after a serious incident (a car stopped on the track) or at the player's call; at each stage end too. Usual: Grand Prix from 1993, endurance, GT, American open-wheel, stock car." },
         "driving_times": { "type": "boolean", "description": "A crew's relays and driving times (params max_stint_minutes…)." },
         "mandatory_stop": { "type": "boolean", "description": "Pit stops in a window of the race, of a minimum length, sanctioned as params.stop_sanctions say (usual: 1 s added if a second short or less, 20 s if more, 5 s if begun outside the window); disqualified without one." },
         "params": { "type": "object", "description": "Only what differs from the usual values.", "properties": {
@@ -298,7 +299,9 @@ fn draft_schema() -> Value {
             "stop_sanctions": stop_sanctions,
             "stop_driver_change": { "type": "boolean", "description": "A crew changes driver at the mandatory stop." },
             "max_stint_minutes": { "type": "integer" }, "max_continuous_minutes": { "type": "integer" },
-            "min_driver_minutes": { "type": "integer" }, "max_driver_minutes": { "type": "integer" }
+            "min_driver_minutes": { "type": "integer" }, "max_driver_minutes": { "type": "integer" },
+            "safety_car_pits_closed": { "type": "boolean", "description": "Pits closed until the leader's first passage on the line behind the safety car (ovals). Usual: open." },
+            "safety_car_lapped": { "enum": ["stay", "unlap", "lucky_dog"], "description": "The lapped cars under the safety car: stay (usual), unlap (all take their lap back, Grand Prix from 2012), lucky_dog (the first of them only, stock car)." }
         }}
     }});
     // Apart: one json! more and the ruleset's literal passes the macro recursion limit.

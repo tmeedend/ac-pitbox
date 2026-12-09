@@ -899,13 +899,57 @@ mod tests {
         assert_eq!(s(2025).fastest_lap_points, 0, "no fastest lap point from 2025");
         assert!(s(1984).judged.refuelling_banned && !s(1994).judged.refuelling_banned);
         assert!(s(2011).judged.drs_one_second && !s(2026).judged.drs_one_second);
-        assert!(s(2010).unjudged.iter().any(|u| u == "safety_car"));
+        assert!(
+            s(2016).unjudged.iter().any(|u| u == "virtual_safety_car"),
+            "the virtual one waits"
+        );
         assert_eq!(
             s(1990).recommended.as_ref().unwrap().grid,
             "best_of_two_qualifying",
             "two qualifying sessions until 1995"
         );
         assert_eq!(s(2027).retained, Retained::All, "a season of unknown length keeps all");
+    }
+
+    /// DISC§6.4: the safety car where the series had one, with its variant:
+    /// Grand Prix from 1993, endurance, American open-wheel, stock car; none
+    /// before, nor in karting; never both judged and listed as not judged.
+    #[test]
+    fn each_series_runs_its_own_safety_car() {
+        use crate::stewarding::Lapped::{LuckyDog, Stay, Unlap};
+        let id = |id: &str| builtin_by_id(id).unwrap_or_else(|| panic!("{id}"));
+        let variant = |id_: &str| {
+            let r = id(id_);
+            let s = crate::stewarding::sanctions(&r.judged, r.season).safety_car;
+            s.map(|s| (s.pits_closed, s.lapped))
+        };
+        assert_eq!(variant("builtin-gp-1992"), None, "none before 1993");
+        assert_eq!(variant("builtin-gp-1993"), Some((false, Stay)));
+        assert_eq!(
+            variant("builtin-gp-2007"),
+            Some((true, Unlap)),
+            "pits closed in 2007–2008"
+        );
+        assert_eq!(
+            variant("builtin-gp-2010"),
+            Some((false, Stay)),
+            "no unlapping in 2010–2011"
+        );
+        assert_eq!(variant("builtin-gp-2026"), Some((false, Unlap)));
+        assert_eq!(variant("builtin-stock-car-y1975_2003"), Some((true, Stay)));
+        assert_eq!(variant("builtin-stock-car-y2017_2025"), Some((true, LuckyDog)));
+        assert_eq!(variant("builtin-american-indycar"), Some((true, Stay)));
+        assert!(variant("builtin-group-c-1990").is_none(), "Group C: none");
+        for r in rulesets() {
+            assert!(
+                !(r.judged.safety_car && r.unjudged.iter().any(|u| u == "safety_car")),
+                "{}: judged and not judged",
+                r.id
+            );
+            if r.id.starts_with("builtin-karting") || r.id.starts_with("builtin-sport-prototypes") {
+                assert!(!r.judged.safety_car, "{}: none", r.id);
+            }
+        }
     }
 
     /// DISC§12: the three current championships, classed by car class with

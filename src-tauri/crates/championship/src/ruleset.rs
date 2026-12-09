@@ -114,6 +114,9 @@ pub struct Judged {
     pub driving_times: bool,
     /// The fuel a car may take for the race, `Ruleset::fuel` (DISC§12.3).
     pub fuel_allocation: bool,
+    /// A safety car after a serious incident or at the player's call
+    /// (DISC§6.4); its variant is in `params`.
+    pub safety_car: bool,
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
     pub params: JudgedParams,
@@ -164,6 +167,11 @@ pub struct JudgedParams {
     pub max_continuous_minutes: Option<u32>,
     pub min_driver_minutes: Option<u32>,
     pub max_driver_minutes: Option<u32>,
+    /// Safety car (DISC§6.4): the pits closed until the leader's first
+    /// passage on the line behind it; open when unset.
+    pub safety_car_pits_closed: Option<bool>,
+    /// Safety car: what becomes of the lapped cars; they stay when unset.
+    pub safety_car_lapped: Option<crate::stewarding::Lapped>,
 }
 
 impl JudgedParams {
@@ -194,7 +202,9 @@ impl JudgedParams {
             max_stint_minutes,
             max_continuous_minutes,
             min_driver_minutes,
-            max_driver_minutes
+            max_driver_minutes,
+            safety_car_pits_closed,
+            safety_car_lapped
         )
     }
 }

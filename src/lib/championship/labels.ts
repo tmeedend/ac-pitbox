@@ -24,6 +24,7 @@ import type {
   RecommendedSetting,
   Retained,
   RetainedRounds,
+  SafetyCarLapped,
   Round,
   RoundState,
   Ruleset,
@@ -351,6 +352,14 @@ export const JUDGED_KEYS: Record<JudgedRule, string> = {
   mandatory_stop: "disciplines.judged.mandatoryStop",
   driving_times: "disciplines.judged.drivingTimes",
   fuel_allocation: "disciplines.judged.fuelAllocation",
+  safety_car: "disciplines.judged.safetyCar",
+};
+
+/** What becomes of the lapped cars under the safety car (DISC§6.4). */
+export const SAFETY_CAR_LAPPED_KEYS: Record<SafetyCarLapped, string> = {
+  stay: "disciplines.sheet.safetyCarStay",
+  unlap: "disciplines.sheet.safetyCarUnlap",
+  lucky_dog: "disciplines.sheet.safetyCarLuckyDog",
 };
 
 /** The rule an automatic penalty was given for (DISC§6), by the id the
@@ -365,6 +374,7 @@ const RULE_KEYS: Record<string, string> = {
   mandatory_stop: JUDGED_KEYS.mandatory_stop,
   driving_times: JUDGED_KEYS.driving_times,
   fuel_allocation: JUDGED_KEYS.fuel_allocation,
+  safety_car: JUDGED_KEYS.safety_car,
 };
 
 /** A penalty's reason as shown: the rule's name for an automatic one, the

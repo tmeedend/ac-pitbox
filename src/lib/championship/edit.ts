@@ -348,6 +348,7 @@ export function emptyRuleset(name: string): Ruleset {
       mandatory_stop: false,
       driving_times: false,
       fuel_allocation: false,
+      safety_car: false,
       params: {},
     },
     unjudged: [],
