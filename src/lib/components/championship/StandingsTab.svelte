@@ -46,7 +46,7 @@
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t">{t("championship.standings.drivers")}</span>
-      {#if makesTitle}<span class="blk-n">{t("championship.standings.unofficial")}</span>{/if}
+      {#if makesTitle && s.teams.length > 0}<span class="blk-n">{t("championship.standings.unofficial")}</span>{/if}
       <span class="blk-n">{t("championship.standings.after", { count: s.rounds_run })}</span>
     </div>
     <div class="wrap">

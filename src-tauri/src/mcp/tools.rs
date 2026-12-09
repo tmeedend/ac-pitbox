@@ -360,7 +360,7 @@ fn draft_schema() -> Value {
         "crew": crew_size,
         "events": events,
         "qualifying_by_driver": { "type": "boolean", "description": "Endurance: one qualifying session per driver of each crew, the grid at the average (grid average_of_qualifying), the qualifying points to the best average." },
-        "reach": { "enum": ["listed", "repeat_last", "field_size"], "description": "Past the scale: nothing (listed), its last place again for every starter (repeat_last), or the field size down to 1 for every starter, points empty (field_size)." },
+        "reach": { "enum": ["listed", "repeat_last", "field_size", "repeat_last_finishers"], "description": "Past the scale: nothing (listed), its last place again for every starter (repeat_last) or for every car that finished, a retired car scoring nothing (repeat_last_finishers), or the field size down to 1 for every starter, points empty (field_size)." },
         "win_points": { "type": "integer", "description": "To the winner of a race, on top of the scale." },
         "lap_led_points": { "type": "integer", "description": "To every driver who led at least one lap of a race." },
         "stages": intermediate_list("The stages of a race: at each share of its laps the order scores, and the race is neutralised."),
@@ -402,7 +402,7 @@ fn draft_schema() -> Value {
                     "sessions": { "type": "array", "items": session, "description": "The round's own weekend; the season's when absent." },
                     "days": { "type": "object", "description": "What one day overrides, keyed by its offset from the date (\"0\", \"-1\"…).", "additionalProperties": conditions },
                     "event": { "type": "string", "description": "The ruleset's event this round runs (its scale, points on the way and rules: a 24 h, a 3 h…), by id." },
-                    "points_factor": { "type": "number", "description": "How many times the round counts its races' points (a double-points round: 2; a race stopped before half distance: 0.5), in place of its event's and the ruleset's last-round factor. Qualifying points are never multiplied." }
+                    "points_factor": { "type": "number", "description": "How many times the round counts its races' points (a double-points round: 2; a race stopped before half distance: 0.5), in place of its event's and the ruleset's last-round factor. Points scored in a qualifying session are never multiplied; a pole point the ruleset gives the race is." }
                 },
                 "required": ["track_id"]
             }},

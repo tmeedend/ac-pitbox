@@ -150,16 +150,22 @@ fn score_all(
             .filter(|s| s.round_id == round.id && !s.kind.is_qualifying())
             .flat_map(|s| s.cars.iter_mut())
         {
-            c.points *= factor;
+            c.points = round_points(c.points * factor);
         }
     }
     sessions
 }
 
+/// Points to the hundredth: a decimal factor (×1.3) leaves float noise
+/// (9 × 1.3 = 11.700000000000001) that would show on screen and split ties.
+pub(crate) fn round_points(points: f64) -> f64 {
+    (points * 100.0).round() / 100.0
+}
+
 /// How many times a round counts the points of its races (DISC§4.2): the
 /// round's own factor, else its event's, else the ruleset's for the last
 /// round, else once.
-pub fn points_factor(round: &Round, ruleset: &Ruleset, is_last: bool) -> f64 {
+fn points_factor(round: &Round, ruleset: &Ruleset, is_last: bool) -> f64 {
     round
         .points_factor
         .or_else(|| ruleset.event(round.event.as_deref())?.points_factor)

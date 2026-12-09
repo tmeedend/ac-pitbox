@@ -108,7 +108,7 @@ pub fn standings(
             DriverStanding {
                 entry_id: e.id.clone(),
                 position: 0,
-                points: kept - f64::from(deducted(penalties, &e.id)),
+                points: crate::scoring::round_points(kept - f64::from(deducted(penalties, &e.id))),
                 wins: finishes(&counted, &e.id, 1),
                 rounds,
                 penalties: penalties.iter().filter(|p| p.entry_id == e.id).cloned().collect(),
@@ -245,7 +245,7 @@ fn round_score(sessions: &[ScoredSession], round_id: &str, entry_id: &str) -> Ro
     }
     RoundScore {
         round_id: round_id.to_string(),
-        points,
+        points: crate::scoring::round_points(points),
         best_position: best,
         dropped: false,
     }
@@ -366,7 +366,7 @@ fn team_standings(
             if season_over && ruleset.team.makes_title {
                 retain(&mut rounds, ruleset.retained_rounds(champ.rounds.len() as u32));
             }
-            let points: f64 = rounds.iter().filter(|r| !r.dropped).map(|r| r.points).sum();
+            let points = crate::scoring::round_points(rounds.iter().filter(|r| !r.dropped).map(|r| r.points).sum());
             let deductions: u32 = champ
                 .entries
                 .iter()
@@ -422,7 +422,7 @@ fn team_rounds(
             scores.truncate(n as usize);
         }
         if let Some(r) = rounds.iter_mut().find(|r| r.round_id == s.round_id) {
-            r.points += scores.iter().sum::<f64>();
+            r.points = crate::scoring::round_points(r.points + scores.iter().sum::<f64>());
         }
         let won = s
             .cars
@@ -1459,6 +1459,29 @@ pub(crate) mod tests {
         let r = builtin_by_id("builtin-sport-prototypes-prototypes_3l_1968_1969").expect("shipped");
         let s = standings(&c, &results, &[], &r, false);
         assert_eq!(points_of(&s, "a"), 4.5 + 3.0, "half of 9, then half of 6");
+    }
+
+    /// DISC§4.2: a decimal factor scores to the hundredth — 9 × 1.3 is 11.7,
+    /// not the float's 11.700000000000001, on screen and in a tie.
+    #[test]
+    fn a_decimal_factor_leaves_no_float_noise() {
+        let mut long = round("r1");
+        long.event = Some("500km".into());
+        let mut longer = round("r2");
+        longer.event = Some("500km".into());
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![long, longer]);
+        let mut results = race("r1", &["a", "b"]);
+        results.extend(race("r2", &["b", "a"]));
+        let r = builtin_by_id("builtin-sport-prototypes-gt_1962_1965").expect("shipped");
+        let s = standings(&c, &results, &[], &r, false);
+        let a = s.drivers.iter().find(|d| d.entry_id == "a").unwrap();
+        assert_eq!(a.rounds[0].points, 11.7, "the win, ×1.3");
+        assert_eq!(
+            points_of(&s, "a"),
+            points_of(&s, "b"),
+            "the same results, the same total"
+        );
+        assert_eq!(points_of(&s, "a"), 19.5, "11.7 and 7.8");
     }
 
     /// DISC§17.2 against the real thing: at Brands Hatch 1970 a Porsche

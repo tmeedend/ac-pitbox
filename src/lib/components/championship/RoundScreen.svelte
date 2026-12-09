@@ -83,6 +83,10 @@
   const c = $derived(view?.championship ?? null);
   const index = $derived(c ? c.rounds.findIndex((r) => r.id === roundId) : -1);
   const round = $derived<Round | null>(c && index >= 0 ? c.rounds[index] : null);
+  const FACTORS = [0.5, 1, 1.3, 1.6, 2, 3];
+  /** DISC§4.2: the usual factors, and the round's own when the AI connector set another. */
+  const factorChoices = (own: number | null | undefined) =>
+    own == null || FACTORS.includes(own) ? FACTORS : [...FACTORS, own].sort((x, y) => x - y);
   const status = $derived(view?.rounds.find((r) => r.round_id === roundId));
   const issues = $derived(view ? issuesOfRound(view.issues, roundId) : []);
   const blocked = $derived(issues.some((i) => i.severity === "blocking"));
@@ -429,7 +433,7 @@
             onchange={(e) => void change((r) => (r.points_factor = e.currentTarget.value ? Number(e.currentTarget.value) : null))}
           >
             <option value="">{t("championship.round.pointsUsual")}</option>
-            {#each [0.5, 1, 1.3, 1.6, 2, 3] as n (n)}<option value={String(n)}>{t("championship.round.pointsTimes", { n })}</option>{/each}
+            {#each factorChoices(round.points_factor) as n (n)}<option value={String(n)}>{t("championship.round.pointsTimes", { n })}</option>{/each}
           </select>
         </label>
         {#if view.ruleset.qualifying_by_driver}

@@ -152,8 +152,9 @@ général) ; la transposition s'y applique de même.
   liste marque son dernier palier, un abandon rien (championnat du monde
   2014–2016 : un demi-point, §12).
 - **Le multiplicateur d'une manche** multiplie les points de ses courses,
-  jamais ceux de ses qualifications : la pole des 24 heures doublées de
-  2014–2016 vaut 1. Il peut être décimal (×1,3, ×0,5). Il vient, dans
+  jamais ceux marqués en qualification : la pole des 24 heures doublées de
+  2014–2016 vaut 1. Un point de pole que le règlement verse à la course se
+  multiplie avec elle. Il peut être décimal (×1,3, ×0,5). Il vient, dans
   l'ordre, de la manche elle-même (§14.2), de son épreuve (§4.5 : les
   24 heures doublées, une course trop courte à moitié, §17), du coefficient
   de la dernière manche du règlement (Grand Prix 2014 : 2 — il suit le
