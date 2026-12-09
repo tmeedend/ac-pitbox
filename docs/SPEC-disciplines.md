@@ -1304,10 +1304,10 @@ classement des pilotes, marqué « non officiel » (§17.2).
 | GT par cylindrée 1962–1965 | GT en trois divisions (1,3 L, 2 L, au-delà), sans général | 9-6-4-3-2-1 par division, multiplié selon la longueur : 500 km ×1,3, 1 000 km ×1,6, 24 heures ×2 | 6 sur 16 (1964) | arrêté (en épi) |
 | Prototypes par cylindrée 1966–1967 | prototypes jusqu'à 2 L et au-delà, voitures de sport en trois divisions, sans général | 9-6-4-3-2-1 par division | 5 sur 8 (1967) | arrêté (en épi) |
 | Prototypes de 3 litres 1968–1969 | prototypes 3 L, sport 5 L, GT ; général, et la coupe des GT | 9-6-4-3-2-1 ; une course de 500 km à moitié | 5 sur 10 | arrêté (en épi) |
-| Années 917, 1970–1971 | prototypes 3 L, sport 5 L, GT ; général, et la coupe des GT | 9-6-4-3-2-1 | 7 sur 10 (1970) | arrêté |
+| Sport 5 litres 1970–1971 | prototypes 3 L, sport 5 L, GT ; général, et la coupe des GT | 9-6-4-3-2-1 | 7 sur 10 (1970) | arrêté |
 | Sport 3 litres 1972–1975 | sport 3 L, GT ; général, et le trophée des GT | 20-15-12-10-8-6-4-3-2-1 | 7 sur 10 (1973) | lancé |
 | Silhouettes 1976–1981 | Groupe 5 en deux divisions (2 L, au-delà) ; général et chaque division | 20-15-12-10-8-6-4-3-2-1 | 8 sur 11 (1980) | lancé |
-| Can-Am 1966–1974 | une seule ; titre des pilotes | 20-15-12-10-8-6-4-3-2-1 | tous | lancé |
+| Groupe 7 nord-américain 1966–1974 | une seule ; titre des pilotes | 20-15-12-10-8-6-4-3-2-1 | tous | lancé |
 
 **Le départ de chaque période est celui des 24 heures**, seule course dont
 les sources le disent : le départ en épi jusqu'en 1969, couru arrêté ; arrêté

@@ -1478,7 +1478,7 @@ pub(crate) mod tests {
             vec![round("r1")],
         );
         let results = race("r1", &["p1", "p2", "p3", "p4", "f1"]);
-        let r = builtin_by_id("builtin-sport-prototypes-years_917_1970_1971").expect("shipped");
+        let r = builtin_by_id("builtin-sport-prototypes-sport_5l_1970_1971").expect("shipped");
         let s = standings(&c, &results, &[], &r, false);
         let make = |id: &str| s.teams.iter().find(|t| t.team_id == id).unwrap().points;
         assert_eq!(make("porsche"), 9.0, "its best car alone");

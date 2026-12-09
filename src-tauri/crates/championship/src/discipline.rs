@@ -984,7 +984,7 @@ mod tests {
             "gt_1962_1965",
             "prototypes_1966_1967",
             "prototypes_3l_1968_1969",
-            "years_917_1970_1971",
+            "sport_5l_1970_1971",
             "sport_3l_1972_1975",
             "silhouettes_1976_1981",
         ] {
@@ -1011,14 +1011,14 @@ mod tests {
             p("sport_3l_1972_1975").suggested_cars.is_empty(),
             "no car: a ruleset all the same"
         );
-        let can_am = p("can_am_1966_1974");
+        let group_7 = p("group_7_1966_1974");
         assert!(
-            can_am.team.no_standings && !can_am.team.makes_title,
+            group_7.team.no_standings && !group_7.team.makes_title,
             "the drivers' title alone"
         );
-        assert!(can_am.car_classes.is_empty(), "one class");
-        assert!(can_am.judged.rolling_start);
-        assert_eq!(can_am.points, [20.0, 15.0, 12.0, 10.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
+        assert!(group_7.car_classes.is_empty(), "one class");
+        assert!(group_7.judged.rolling_start);
+        assert_eq!(group_7.points, [20.0, 15.0, 12.0, 10.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.0]);
         assert!(
             all.iter().all(|r| r
                 .recommended

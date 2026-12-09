@@ -405,8 +405,8 @@ et le détail plus bas) dès qu'elle est faite.
         1 000 km ×1,6, 24 h ×2) ; le résumé de 1967 n'a pas été relu en texte ;
       - **la série nord-américaine** prend 20-15-12… pour toute la période
         (1966–1967 donnaient 9-6-4-3-2-1) et compte tous les résultats ;
-      - **les noms** « années 917 » et « Can-Am » sont ceux demandés, alors
-        que DISC§2 écarte noms de compétition et de modèles : à trancher ;
+      - **les noms** suivent DISC§2 : « sport 5 litres 1970–1971 » et
+        « Groupe 7 nord-américain 1966–1974 », pas de nom de modèle ni de série ;
       - **les voitures** : la GT40 livrée est le châssis de 1968–1969, pas de
         1966–1967 ; la `lotus_evora_gte` est la voiture de route et la 911
         RSR 2017 hors période, non conseillées ;

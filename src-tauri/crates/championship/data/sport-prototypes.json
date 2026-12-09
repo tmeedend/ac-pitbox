@@ -32,7 +32,7 @@
       "https://en.wikipedia.org/wiki/1968_World_Sportscar_Championship",
       "https://en.wikipedia.org/wiki/1969_World_Sportscar_Championship"
     ],
-    "years_917_1970_1971": [
+    "sport_5l_1970_1971": [
       "https://en.wikipedia.org/wiki/1970_World_Sportscar_Championship",
       "https://en.wikipedia.org/wiki/1971_World_Sportscar_Championship"
     ],
@@ -50,7 +50,7 @@
       "https://en.wikipedia.org/wiki/1980_World_Sportscar_Championship",
       "https://en.wikipedia.org/wiki/1981_World_Endurance_Championship"
     ],
-    "can_am_1966_1974": [
+    "group_7_1966_1974": [
       "https://en.wikipedia.org/wiki/Can-Am",
       "https://en.wikipedia.org/wiki/1966_Can-Am_season",
       "https://en.wikipedia.org/wiki/1969_Can-Am_season",
@@ -130,8 +130,8 @@
       "unjudged": ["le_mans_start"]
     },
     {
-      "id": "years_917_1970_1971",
-      "name": "Sports prototypes — the 917 years 1970–1971",
+      "id": "sport_5l_1970_1971",
+      "name": "Sports prototypes — 5-litre sports cars 1970–1971",
       "points": [9, 6, 4, 3, 2, 1],
       "retained": { "kind": "best", "n": 7, "of": 10 },
       "team": { "best_per_session": 1, "makes_title": true },
@@ -183,8 +183,8 @@
       "unjudged": []
     },
     {
-      "id": "can_am_1966_1974",
-      "name": "Sports prototypes — Can-Am 1966–1974",
+      "id": "group_7_1966_1974",
+      "name": "Sports prototypes — North American Group 7 1966–1974",
       "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
       "team": { "best_per_session": null, "no_standings": true },
       "car_families": ["prototype"],
