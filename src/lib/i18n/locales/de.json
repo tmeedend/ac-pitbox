@@ -3920,7 +3920,11 @@
     },
     "return": {
       "you": "du: P{n} · {points} Pkt. (+{gained})",
-      "openRound": "Lauf öffnen"
+      "openRound": "Lauf öffnen",
+      "grid": "Startaufstellung · {session}",
+      "notQualified": "Nicht qualifiziert",
+      "sitsOut": "Setzt aus",
+      "toRun": "Noch zu fahren"
     },
     "import": {
       "title": "Importiert: {name}",

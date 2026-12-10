@@ -4225,7 +4225,11 @@
     },
     "return": {
       "you": "you: P{n} · {points} pts (+{gained})",
-      "openRound": "Open the round"
+      "openRound": "Open the round",
+      "grid": "Grid · {session}",
+      "notQualified": "Not qualified",
+      "sitsOut": "Sits the race out",
+      "toRun": "Still to run"
     },
     "incidents": {
       "title": "Incidents",

@@ -4225,7 +4225,11 @@
     },
     "return": {
       "you": "vous : P{n} · {points} pts (+{gained})",
-      "openRound": "Ouvrir la manche"
+      "openRound": "Ouvrir la manche",
+      "grid": "Grille · {session}",
+      "notQualified": "Non qualifié",
+      "sitsOut": "Ne court pas",
+      "toRun": "Reste à courir"
     },
     "incidents": {
       "title": "Incidents",

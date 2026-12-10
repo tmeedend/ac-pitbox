@@ -3920,7 +3920,11 @@
     },
     "return": {
       "you": "tu: P{n} · {points} pt (+{gained})",
-      "openRound": "Apri il round"
+      "openRound": "Apri il round",
+      "grid": "Griglia · {session}",
+      "notQualified": "Non qualificato",
+      "sitsOut": "Salta la gara",
+      "toRun": "Ancora da correre"
     },
     "import": {
       "title": "Importato: {name}",

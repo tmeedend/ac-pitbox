@@ -31,6 +31,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use pitbox_championship::conditions::WeatherChoice;
+use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
@@ -587,6 +588,66 @@ pub struct ReturnView {
     /// The launch's races not run to the end, by rank: the player chooses to
     /// run them again or to simulate them (CHAMP§14.4ter).
     pub left_races: Vec<usize>,
+    /// The kinds of the round's sessions, by rank: what names a session of
+    /// the round still to run (CHAMP§14.4).
+    pub round_sessions: Vec<SessionKind>,
+    /// The grid the launch's qualifying gives the round's next race, when
+    /// Pit Box builds it (CHAMP§14.4).
+    pub next_grid: Option<NextGrid>,
+}
+
+/// A race's grid as the result screen shows it (CHAMP§14.4): entry ids, pole
+/// first, and the cars the ruleset leaves out of it.
+#[derive(Debug, Clone, Serialize)]
+pub struct NextGrid {
+    /// The race's rank in the round.
+    pub race: usize,
+    pub order: Vec<String>,
+    /// Beyond 107 % of the best qualifying time (DISC§9.3).
+    pub not_qualified: Vec<String>,
+    /// Placed already, they sit the race out (DISC§13.3).
+    pub sits_out: Vec<String>,
+}
+
+/// The grid of the round's first race after the launch's last qualifying
+/// run, while that race is not run to the end. `None` when the game builds it
+/// from the qualifying of its own launch: there is nothing to show before it.
+fn next_grid(
+    champ: &Championship,
+    lines: &[ResultLine],
+    penalties: &[Penalty],
+    ruleset: &Ruleset,
+    round: usize,
+    ran: &[usize],
+) -> Option<NextGrid> {
+    use pitbox_championship::grid::{race_grid, RaceGrid};
+    use pitbox_championship::simulate::{race_run, RaceRun};
+    let r = &champ.rounds[round];
+    let weekend = r.weekend(&champ.settings);
+    let qualifying = ran
+        .iter()
+        .copied()
+        .filter(|&k| weekend.get(k).is_some_and(|s| s.kind.is_qualifying()))
+        .filter(|&k| lines.iter().any(|l| l.round_id == r.id && l.session == k))
+        .max()?;
+    let race = (qualifying + 1..weekend.len()).find(|&k| weekend[k].kind.is_race())?;
+    if race_run(champ, lines, round, race) == RaceRun::Complete {
+        return None;
+    }
+    match race_grid(champ, lines, penalties, ruleset, (round, race)) {
+        RaceGrid::Ordered {
+            order,
+            not_qualified,
+            sits_out,
+            ..
+        } => Some(NextGrid {
+            race,
+            order,
+            not_qualified,
+            sits_out,
+        }),
+        RaceGrid::FromQualifying => None,
+    }
 }
 
 /// Entry id → driver shown on the result screen. An `Auto` name is the
@@ -647,6 +708,16 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         .into_iter()
         .filter(|k| ran.contains(k))
         .collect();
+    let round_sessions = round_index
+        .map(|i| {
+            champ.rounds[i]
+                .weekend(&champ.settings)
+                .iter()
+                .map(|s| s.kind)
+                .collect()
+        })
+        .unwrap_or_default();
+    let next_grid = round_index.and_then(|i| next_grid(&classed, &lines, &penalties, &ruleset, i, &ran));
     let drivers = driver_names(conn, &champ);
     Ok(Some(ReturnView {
         championship_id: champ.id.clone(),
@@ -671,6 +742,8 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
             .filter_map(|e| Some((e.id.clone(), e.category.clone()?)))
             .collect(),
         left_races,
+        round_sessions,
+        next_grid,
         ruleset,
     }))
 }
@@ -700,6 +773,67 @@ mod tests {
             crew: Vec::new(),
             guest: false,
         }
+    }
+
+    /// CHAMP§14.4: the result screen shows the grid a qualifying gives the
+    /// race after it when Pit Box builds it, with the cars the 107 % rule
+    /// leaves out; when the game builds it in the race's own launch, none.
+    #[test]
+    fn a_qualifying_shows_the_grid_pit_box_builds_from_it() {
+        let mut champ: Championship = serde_json::from_value(serde_json::json!({
+            "id": "c", "name": "c", "ruleset_id": "builtin-gp-2025",
+            "rounds": [], "entries": []
+        }))
+        .unwrap();
+        champ.entries = vec![entry("me"), entry("a"), entry("slow")];
+        champ.rounds = vec![Round {
+            id: "rd".into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 1,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
+            event: None,
+            teammate_qualifying: None,
+            points_factor: None,
+        }];
+        let ruleset = ruleset_of_builtin();
+        let line = |entry: &str, position, best| ResultLine {
+            round_id: "rd".into(),
+            session: 1,
+            kind: SessionKind::Qualifying,
+            entry_id: entry.into(),
+            position,
+            laps: 3,
+            best_lap_ms: Some(best),
+            total_ms: 0,
+            dnf: false,
+            laps_led: 0,
+            lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
+        };
+        let lines = vec![line("a", 1, 90_000), line("me", 2, 91_000), line("slow", 3, 120_000)];
+
+        assert!(
+            next_grid(&champ, &lines, &[], &ruleset, 0, &[0, 1, 2]).is_none(),
+            "the game builds the grid from the qualifying it runs before the race"
+        );
+        champ.settings.rule_107 = true;
+        let grid =
+            next_grid(&champ, &lines, &[], &ruleset, 0, &[0, 1]).expect("Pit Box builds it under the 107 % rule");
+        assert_eq!(grid.race, 2, "the race after the qualifying");
+        assert_eq!(grid.order, ["a", "me"], "in qualifying order, the slow car left out");
+        assert_eq!(grid.not_qualified, ["slow"], "beyond 107 % of the pole");
+    }
+
+    fn ruleset_of_builtin() -> Ruleset {
+        ruleset::builtin_by_id("builtin-gp-2025").expect("a shipped ruleset")
     }
 
     /// CHAMP§3.1: a duplicate is a new draft with the source's definition and

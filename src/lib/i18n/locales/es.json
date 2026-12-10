@@ -3920,7 +3920,11 @@
     },
     "return": {
       "you": "tú: P{n} · {points} pts (+{gained})",
-      "openRound": "Abrir la ronda"
+      "openRound": "Abrir la ronda",
+      "grid": "Parrilla · {session}",
+      "notQualified": "No clasificado",
+      "sitsOut": "No corre",
+      "toRun": "Por correr"
     },
     "import": {
       "title": "Importado: {name}",

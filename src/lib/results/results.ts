@@ -10,8 +10,8 @@ import type { WeatherRun } from "$lib/weather/weather";
 export interface SessionHead {
   launch_id: number | null;
   session_id: number | null;
-  /** `session` | `online` (Pit Box's) | `cm` (started elsewhere). */
-  kind: "session" | "online" | "cm";
+  /** `session` | `online` | `championship` (Pit Box's) | `cm` (started elsewhere). */
+  kind: "session" | "online" | "championship" | "cm";
   /** practice | hotlap | race | weekend | trackday | online | other */
   mode: string;
   started_at: number;
@@ -141,8 +141,11 @@ export function launchAgain(launchId: number): Promise<void> {
 }
 
 /** A session of the user's has ended and the game has gone. */
-export function onSessionEnded(handler: (launchId: number) => void): Promise<() => void> {
-  return listen<{ launch_id: number }>("session://ended", (e) => handler(e.payload.launch_id));
+/** `championship`: a round's launch, whose result stays in the championship (CHAMP§14.4). */
+export function onSessionEnded(handler: (launchId: number, championship: boolean) => void): Promise<() => void> {
+  return listen<{ launch_id: number; championship: boolean }>("session://ended", (e) =>
+    handler(e.payload.launch_id, e.payload.championship),
+  );
 }
 
 /** One of CM's copies that looks like a thumbnail session (RESULTAT§5.2). */

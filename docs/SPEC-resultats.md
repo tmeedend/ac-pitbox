@@ -106,7 +106,8 @@ Elle part dans l'export de bibliothèque (§12, EXPORT§4.1).
 
 Quand le jeu se ferme après une session `session` ou `online`, **Pit Box revient
 au premier plan** sur l'écran de résultat, dans la zone Session : il prend la
-place de la bibliothèque, la colonne de session reste. Ce n'est pas une
+place de la bibliothèque, la colonne de session reste — sauf après une manche
+de championnat, dont l'écran est celui du championnat (`CHAMP§14.4`). Ce n'est pas une
 modale : naviguer ailleurs le ferme, et il ne se rouvre jamais au démarrage. Si
 Windows refuse le premier plan, le bouton de la barre des tâches clignote.
 
