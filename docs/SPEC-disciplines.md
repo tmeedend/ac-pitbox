@@ -522,6 +522,37 @@ sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
 de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 2015) reste hors v1 (§19).
 
+### 6.5 Les fenêtres en jeu
+
+**À construire** : l'app n'a aujourd'hui qu'une fenêtre de texte et les
+bannières de CSP. La maquette `docs/maquettes/pitbox-app-en-jeu.html` en
+montre deux.
+
+**Le joueur n'a besoin d'aucune autre app pour suivre le règlement de sa
+course.** Chaque règle que l'app arbitre en jeu a sa fenêtre, ou sa place dans
+une fenêtre, qui dit ce qu'il faut savoir pour la tenir : la règle elle-même,
+où en est le joueur, ce qu'il risque. Ce qu'une discipline change à un
+élément habituel du jeu (les classes d'une course multiclasse, les points
+d'une étape, le temps qui fait la grille) se montre dans les fenêtres de
+Pit Box, pas dans celles d'AC qui l'ignorent.
+
+**Une fenêtre par mécanisme, pas par règle** : la même fenêtre d'allure sert
+au départ lancé, à la voiture de sécurité et aux fins d'étape, qui tiennent la
+même allure ; une fenêtre de qualification s'adapte au format de la séance.
+L'inventaire est dans `CHANTIERS.md`.
+
+**Une fenêtre liée à une phase de la course s'ouvre pendant cette phase**
+(l'allure pendant le tour de formation, la qualification sur un tour pendant
+sa séance) et disparaît après. **L'apparence est celle de Pit Box** : l'app
+dessine elle-même ses fenêtres, sans la barre de titre ni le fond de CSP ;
+la fenêtre du mode test, outil de développement, garde celle de CSP.
+
+**La taille se règle par une échelle, pas en étirant** : une fenêtre garde
+ses proportions ; une échelle commune agrandit ou réduit toutes les fenêtres de
+Pit Box d'un geste. **Une disposition par défaut**, chargée d'un geste depuis
+les réglages de l'app, place toutes les fenêtres pour un écran 16:9 ; le
+joueur peut déplacer les fenêtres et garder sa propre disposition.
+
 ## 7. Les écrans
 
 ### 7.1 Règlements

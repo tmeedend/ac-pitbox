@@ -102,7 +102,7 @@
 <body>
 <main>
 <h1>L'app Pit Box en jeu — départ lancé et qualification sur un tour</h1>
-<p class="muted small">Maquette du 2026-12-10, à décider. Les textes en jeu sont en anglais, comme ceux de l'app aujourd'hui.
+<p class="muted small">Maquette du 2026-12-10 ; l'identité de Pit Box retenue le jour même (DISC§6.5). Les textes en jeu sont en anglais, comme ceux de l'app aujourd'hui.
 Les fenêtres sont à leur taille sur un écran 1920 × 1080. L'apparence « CSP natif » est mesurée sur une capture du jeu ;
 « identité Pit Box » reprend les jetons de l'application (<code>global.css</code>). Les valeurs viennent du script de
 l'app : allure 90 km/h, 15 m derrière la voiture suivie, 50 m d'avance au plus en tête de file (DISC§6.3).</p>
@@ -120,8 +120,8 @@ l'app : allure 90 km/h, 15 m derrière la voiture suivie, 50 m d'avance au plus 
 
 <div class="bar">
   <b>Apparence</b>
-  <button data-look="csp" class="on">CSP natif</button>
-  <button data-look="pb">Identité Pit Box</button>
+  <button data-look="csp">CSP natif</button>
+  <button data-look="pb" class="on">Identité Pit Box (retenue)</button>
   <b style="margin-left:14px">Fond</b>
   <label class="file">Charger une capture du jeu…<input id="shot" type="file" accept="image/*"></label>
 </div>
@@ -132,7 +132,7 @@ l'app : allure 90 km/h, 15 m derrière la voiture suivie, 50 m d'avance au plus 
 </div>
 <div class="bar" id="states"></div>
 
-<div class="screen csp" id="screen"><div class="stage" id="stage"><div class="road"></div></div></div>
+<div class="screen pb" id="screen"><div class="stage" id="stage"><div class="road"></div></div></div>
 <div id="notes" class="notes small"></div>
 </main>
 
