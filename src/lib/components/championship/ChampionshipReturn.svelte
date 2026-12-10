@@ -281,7 +281,10 @@
               <td class="mv mono" class:up={m.moved > 0} class:down={m.moved < 0}>
                 {m.moved > 0 ? `▲${m.moved}` : m.moved < 0 ? `▼${-m.moved}` : ""}
               </td>
-              <td>{name(m.entry_id)} <CategoryBadge category={categoryOf(m.entry_id)} /></td>
+              <td>
+                {name(m.entry_id)}{#if carOf(m.entry_id)}<span class="car">{carOf(m.entry_id)}</span>{/if}
+                <CategoryBadge category={categoryOf(m.entry_id)} />
+              </td>
               <td class="num mono gained">{m.gained > 0 ? `+${m.gained}` : ""}</td>
               <td class="num mono">{m.points}</td>
             </tr>

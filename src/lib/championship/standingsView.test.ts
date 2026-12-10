@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Standings } from "./championship";
-import { driverName, moves, penaltyValue, playerTable } from "./standingsView";
+import { driverCar, driverName, moves, penaltyValue, playerTable } from "./standingsView";
 
 const table = (rows: [string, number, number][]): Standings => ({
   drivers: rows.map(([entry_id, position, points]) => ({ entry_id, position, points, wins: 0, rounds: [], penalties: [] })),
@@ -84,5 +84,9 @@ describe("a driver's name", () => {
     const c = { entries: [entry("p", true, ["Mate", " "]), entry("a", false, [])] };
     expect(driverName(c, "p", "You", (x) => x)).toBe("You / Mate");
     expect(driverName(c, "a", "You", (x) => x)).toBe("Own");
+    expect(driverCar(c, "p", (x) => `car:${x}`)).toBe("car:car");
+    expect(driverCar(c, "a", (x) => `car:${x}`)).toBe("car:car");
+    const auto = { entries: [{ ...entry("b", false, []), driver_name: " " }] };
+    expect(driverCar(auto, "b", (x) => x)).toBe("");
   });
 });

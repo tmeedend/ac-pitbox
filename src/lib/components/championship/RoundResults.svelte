@@ -8,7 +8,7 @@
   import { deletePenalty, type ChampionshipView, type Round, type ScoredSession } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
   import { PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
-  import { driverName, penaltyValue } from "$lib/championship/standingsView";
+  import { driverCar, driverName, penaltyValue } from "$lib/championship/standingsView";
   import { categoryOf, isMulticlass } from "$lib/championship/classes";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
@@ -52,8 +52,8 @@
   let penalizing = $state<{ s: ScoredSession; entry: string } | null>(null);
   let error = $state<string | null>(null);
 
-  const driverOf = (entryId: string) =>
-    driverName(c, entryId, t("championship.entries.you"), (car) => view.cars[car]?.name ?? car);
+  const carName = (car: string) => view.cars[car]?.name ?? car;
+  const driverOf = (entryId: string) => driverName(c, entryId, t("championship.entries.you"), carName);
 
   function label(s: ScoredSession): string {
     return sessionLabel(view, round, s.session, s.kind);
@@ -109,7 +109,9 @@
               {/if}
             </td>
             <td>
-              {driverOf(car.entry_id)}
+              {driverOf(car.entry_id)}{#if driverCar(c, car.entry_id, carName)}<span class="car"
+                  >{driverCar(c, car.entry_id, carName)}</span
+                >{/if}
               {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}
               {#each penaltiesOf(s, car.entry_id) as p (p.id)}
                 <div class="pen mono">
@@ -160,6 +162,10 @@
 {/if}
 
 <style>
+  .car {
+    color: var(--muted);
+    margin-left: 8px;
+  }
   .board {
     width: 100%;
     border-collapse: collapse;

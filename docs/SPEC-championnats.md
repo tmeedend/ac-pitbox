@@ -719,6 +719,8 @@ s'arrête là.
 Pilotes et écuries, recalculés après chaque session qui attribue des points.
 **Un équipage est une seule ligne** du classement des pilotes : ses pilotes
 ont toujours roulé ensemble, et le règlement réel leur donne la même place.
+La voiture est dite à côté du pilote, sauf là où son nom tient déjà lieu de
+celui d'un pilote « Auto ».
 
 **Avec des classes (§7.3), chaque classe a son classement** : la position
 dans la classe se déduit du résultat général, et les points, la pole et le
@@ -1085,8 +1087,9 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
 
 Les noms sont partout ceux du championnat ; un pilote « Auto » y prend le nom
 que le jeu lui a donné dans ce lancement (celui de la livrée, le plus
-souvent), à défaut celui de sa voiture. Dans les séances et la grille, la
-voiture est dite à côté du pilote. Une session de
+souvent), à défaut celui de sa voiture. Dans les séances, la grille et les
+classements, la voiture est dite à côté du pilote, le joueur compris, sauf
+là où son nom tient déjà lieu de celui du pilote. Une session de
 championnat rouverte depuis l'historique garde l'écran d'une session.
 
 Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat

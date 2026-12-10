@@ -14,7 +14,7 @@
   import { categoryOf } from "$lib/championship/classes";
   import Seg from "$lib/components/ui/Seg.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
-  import { driverName, penaltyValue } from "$lib/championship/standingsView";
+  import { driverCar, driverName, penaltyValue } from "$lib/championship/standingsView";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
@@ -29,7 +29,8 @@
   const shown = $derived(tables.some((x) => x.value === picked) ? picked : tables[0].value);
   const s = $derived(shown === "overall" ? all : { ...all, ...all.classes[Number(shown)] });
 
-  const name = (id: string) => driverName(c, id, t("championship.entries.you"), (car) => view.cars[car]?.name ?? car);
+  const carName = (car: string) => view.cars[car]?.name ?? car;
+  const name = (id: string) => driverName(c, id, t("championship.entries.you"), carName);
   const teamOf = (entryId: string) => view.teams.find((tm) => tm.id === c.entries.find((e) => e.id === entryId)?.team_id);
   const roundIndex = (id: string) => c.rounds.findIndex((r) => r.id === id);
   const makesTitle = $derived(view.ruleset.team.makes_title ?? false);
@@ -69,7 +70,9 @@
             <tr class:me>
               <td class="num mono">{entry?.guest ? "–" : d.position}</td>
               <td>
-                {name(d.entry_id)}
+                {name(d.entry_id)}{#if driverCar(c, d.entry_id, carName)}<span class="car"
+                    >{driverCar(c, d.entry_id, carName)}</span
+                  >{/if}
                 {#if entry}<CategoryBadge category={categoryOf(view.ruleset, entry)} />{/if}{#if team}<span class="sub"> {team.name}</span>{/if}{#if d.playoff}<span class="sub">
                     · {d.playoff.kind === "eliminated"
                       ? t("championship.standings.playoffEliminated", { n: d.playoff.part })
@@ -194,6 +197,10 @@
   .sub {
     color: var(--muted);
     font-size: 10px;
+  }
+  .car {
+    color: var(--muted);
+    margin-left: 8px;
   }
   .pen {
     font-size: 9.5px;

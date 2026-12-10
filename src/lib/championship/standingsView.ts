@@ -65,3 +65,10 @@ export function driverName(c: Pick<Championship, "entries">, entryId: string, yo
   const own = e.is_player ? you : e.driver_name.trim() || carName(e.car_id);
   return [own, ...e.crew.map((m) => m.name.trim()).filter(Boolean)].join(" / ");
 }
+
+/** The car beside a driver's name (CHAMP§9.3): none where the car's name
+ * already stands for an `Auto` driver. */
+export function driverCar(c: Pick<Championship, "entries">, entryId: string, carName: (id: string) => string): string {
+  const e = c.entries.find((x) => x.id === entryId);
+  return e && (e.is_player || e.driver_name.trim()) ? carName(e.car_id) : "";
+}
