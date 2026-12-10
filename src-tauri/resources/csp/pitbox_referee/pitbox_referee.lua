@@ -1163,6 +1163,14 @@ function windowTest()
     autopilot = not autopilot
     physics.setCarAutopilot(autopilot, true)
   end
+  -- Why a trial makes no time: CSP's autopilot invalidates the lap it
+  -- starts in (`physics.setCarAutopilot`, CSP's lua-sdk), a cut the lap.
+  local car = ac.getCar(0)
+  if car then
+    local valid = car.isLapValid == nil and '?' or car.isLapValid and 'valid' or 'invalid'
+    ui.text(string.format('Lap %d: %s, cuts %d, best %s', car.lapCount, valid, car.lapCutsCount,
+      car.bestLapTimeMs and car.bestLapTimeMs > 0 and clock(car.bestLapTimeMs) or '-'))
+  end
   ui.text('Messages:')
   local said = windows.said
   for k = math.max(1, #said - 5), #said do ui.text(clock(said[k].t) .. '  ' .. said[k].text) end

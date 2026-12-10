@@ -76,7 +76,7 @@ exécuté d'abord.
       contact provoqué exprès ;
 - [ ] la version de CSP, à noter : elle fixera la version minimale (DISC§7.4) ;
 - [ ] la fenêtre « Pit Box Referee - test » s'ouvre à côté de la principale,
-      à sa taille (400 × 500), sans ligne coupée ;
+      à sa taille (400 × 520), sans ligne coupée ;
 - [ ] **une capture d'écran d'une bannière « Pit Box »** : l'aperçu s'y calera,
       comme il s'est calé sur celle de la fenêtre.
 

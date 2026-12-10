@@ -90,14 +90,19 @@ local function label(s, x, y, color)
   text(s:upper(), 10, x, y, color or C.muted, BOLD)
 end
 
--- A chip: a short word in a frame of its colour, right-aligned at `x`.
--- Returns its left edge, for the next one.
-local function chip(s, x, y, color)
+-- A chip: a short word in a frame of its colour, from `x`. Returns where
+-- the next one starts.
+local function chipFrom(s, x, y, color)
   local w = width(s, 10, BOLD) + 12
-  rect(x - w, y, x, y + 17, C.shade)
-  rect(x - w, y, x - w + 2, y + 17, color)
-  text(s, 10, x - w + 7, y + 2, color, BOLD)
-  return x - w - 6
+  rect(x, y, x + w, y + 17, C.shade)
+  rect(x, y, x + 2, y + 17, color)
+  text(s, 10, x + 7, y + 2, color, BOLD)
+  return x + w + 6
+end
+
+-- The same, right-aligned at `x`.
+local function chip(s, x, y, color)
+  chipFrom(s, x - width(s, 10, BOLD) - 12, y, color)
 end
 
 -- The panel every window stands on: dark, its left edge in Pit Box red.
@@ -125,7 +130,7 @@ end
 -- layout on a 1920 × 1080 screen, brought to the player's.
 local WINDOWS = {
   { id = 'race', title = 'Pit Box - Race control', w = 420, h = 150, at = { 750, 40 } },
-  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 300, h = 170, at = { 40, 240 } },
+  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 300, h = 186, at = { 40, 240 } },
   { id = 'standings', title = 'Pit Box - Championship', w = 330, h = 262, at = { 1550, 200 } },
   { id = 'pitboard', title = 'Pit Box - Pit board', w = 220, h = 196, at = { 1660, 560 } },
   { id = 'stop', title = 'Pit Box - Pit stop', w = 330, h = 96, at = { 40, 900 } },
@@ -256,11 +261,7 @@ function windowRace()
   rect(3, H - 34, W, H - 33, C.line)
   local x, y = 14, H - 26
   local function owed(s2, color)
-    local w = width(s2, 10, BOLD) + 12
-    rect(x, y, x + w, y + 17, C.shade)
-    rect(x, y, x + 2, y + 17, color)
-    text(s2, 10, x + 7, y + 2, color, BOLD)
-    x = x + w + 6
+    x = chipFrom(s2, x, y, color)
   end
   if s then
     if s.pending > 0 then owed(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
@@ -278,32 +279,34 @@ function windowQualifying()
   local W = begin('qualifying')
   local kind = app.kind()
   label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', 14, 10)
-  local x = chip('BEST LAP COUNTS', W - 12, 8, C.yellow)
+  -- What counts, on a line of its own: next to the title it ran into a
+  -- long one (seen in the game).
+  local x = chipFrom('BEST LAP COUNTS', 14, 28, C.yellow)
   local pay = app.pay()
   if pay and #pay.places == 1 then
-    chip(string.format('POLE +%g PT', pay.places[1]), x, 8, C.green)
+    chipFrom(string.format('POLE +%g PT', pay.places[1]), x, 28, C.green)
   elseif pay and #pay.places > 1 then
-    chip(string.format('POINTS TO P%d', #pay.places), x, 8, C.green)
+    chipFrom(string.format('POINTS TO P%d', #pay.places), x, 28, C.green)
   end
   local car = ac.getCar(0)
   if not car then return end
   local best = car.bestLapTimeMs or 0
-  label('Your best', 14, 40)
-  text(lapTime(best), 30, 14, 54, best > 0 and C.txt or C.faint, MONO)
-  label('Place', 214, 40)
-  text(best > 0 and ('P' .. car.racePosition) or '-', 30, 214, 54, C.txt, MONO)
+  label('Your best', 14, 58)
+  text(lapTime(best), 30, 14, 72, best > 0 and C.txt or C.faint, MONO)
+  label('Place', 214, 58)
+  text(best > 0 and ('P' .. car.racePosition) or '-', 30, 214, 72, C.txt, MONO)
   local pole = nil
   for i = 0, app.sim.carsCount - 1 do
     local c = ac.getCar(i)
     if c and c.racePosition == 1 and (c.bestLapTimeMs or 0) > 0 then pole = c end
   end
-  label('To pole', 14, 106)
+  label('To pole', 14, 124)
   if best <= 0 then
-    text('No time yet', 16, 14, 122, C.faint)
+    text('No time yet', 16, 14, 140, C.faint)
   elseif pole == car then
-    text('POLE', 18, 14, 120, C.green, BOLD)
+    text('POLE', 18, 14, 138, C.green, BOLD)
   elseif pole then
-    text('+' .. string.format('%.3f', (best - pole.bestLapTimeMs) / 1000), 18, 14, 120, C.yellow, MONO)
+    text('+' .. string.format('%.3f', (best - pole.bestLapTimeMs) / 1000), 18, 14, 138, C.yellow, MONO)
   end
 end
 
@@ -332,6 +335,17 @@ function windowStandings()
     if a.total ~= b.total then return a.total > b.total end
     return (a.c.position or 0) < (b.c.position or 0)
   end)
+  -- The place before the session: ties share the best (1 + those with more
+  -- points). Before any points, no move to show: the order of a tie is
+  -- nobody's place (seen in the game, a first round all moving).
+  local scored = false
+  for _, r in ipairs(rows) do
+    r.before = 1
+    for _, o in ipairs(rows) do
+      if o.c.points > r.c.points then r.before = r.before + 1 end
+    end
+    scored = scored or r.c.points > 0
+  end
   local mine = nil
   for k, r in ipairs(rows) do
     r.place = k
@@ -345,11 +359,14 @@ function windowStandings()
     local me = r.i == 0
     if me then rect(3, y - 2, W, y + 20, C.mine) end
     text(tostring(r.place), 13, 14, y, me and C.txt or C.muted, MONO)
-    local moved = (r.c.position or 0) - r.place
-    if r.c.position and r.c.position > 0 and moved ~= 0 then
+    local moved = r.before - r.place
+    if scored and moved ~= 0 then
       text(moved > 0 and '+' .. moved or tostring(moved), 9, 34, y + 3, moved > 0 and C.green or C.rossoBright, MONO)
     end
-    local name = me and 'You' or r.c.name
+    -- The game's name for the driver (the livery's for an `Auto` one),
+    -- Pit Box's when the game has none.
+    local game = ac.getDriverName and ac.getDriverName(r.i)
+    local name = me and 'You' or (game and game ~= '' and game) or r.c.name
     text(name, 13, 56, y, me and C.txt or C.txt2, me and BOLD or SANS)
     if r.c.category == 'independent' then
       text('IND', 9, 56 + width(name, 13, me and BOLD or SANS) + 6, y + 3, C.orange, BOLD)

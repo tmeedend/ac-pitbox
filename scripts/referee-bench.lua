@@ -620,6 +620,7 @@ case('the test mode shows what the player was told and the journal', function()
   check(texts:find('Messages:', 1, true) ~= nil, 'the test window drawn')
   check(texts:find('Track limits: warning 1 of 3', 1, true) ~= nil, 'the message, kept')
   check(texts:find('off_track', 1, true) ~= nil, 'the fact of the journal')
+  check(texts:find('Lap 0: ?, cuts 0', 1, true) ~= nil, 'the player\'s lap and whether it counts')
   check(buttons:find('Autopilot: off', 1, true) ~= nil, 'the autopilot offered')
   window(windowTest, 'Autopilot: off')
   local on = {}
@@ -709,7 +710,7 @@ end)
 
 case('the championship window projects the table if the race ended now', function()
   local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
-    { sessions = race, cars = { {}, {} }, windows = true })
+    { sessions = race, cars = { {}, { name = 'Rival' } }, windows = true })
   w.start()
   w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
   local texts = window(windowStandings)
@@ -717,6 +718,35 @@ case('the championship window projects the table if the race ended now', functio
   check(you and rival and you < rival, 'leading the race and a lap: ahead of the leader of the table')
   check(texts:find('34', 1, true) ~= nil, '18 + 15 + the lap led')
   check(texts:find('32', 1, true) ~= nil, '20 + 12')
+  check(texts:find('+1', 1, true) ~= nil, 'the player up one place on the table')
+end)
+
+-- The moves of the table, in a small monospace: none while the table is
+-- all ties at nothing (seen in the game, a first round all moving).
+local function moves(items)
+  local n = 0
+  for _, it in ipairs(items) do
+    if it[1] == 'dtext' and it[3] == 9 and it[7] == 'Consolas' then n = n + 1 end
+  end
+  return n
+end
+
+case('the championship window shows no move before any points', function()
+  local blank = { cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Rival', points = 0, position = 2 } },
+    pay = { { places = { 15, 12 } } } }
+  local w = game({ sessions = { { 'race', 4 } }, context = blank, sanctions = {} },
+    { sessions = race, cars = { {}, { name = 'Rival' } }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].racePosition, w.cars[1].racePosition = 2, 1 end)
+  check(moves(stand_in.draw(windowStandings)) == 0, 'a tie at nothing: nobody moved')
+end)
+
+case('the championship window names the drivers as the game does', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, { name = 'Nicola Larini' } }, windows = true })
+  w.start()
+  local texts = window(windowStandings)
+  check(texts:find('Nicola Larini', 1, true) and not texts:find('Rival', 1, true), 'the livery\'s driver, not the car')
 end)
 
 case('the pit board shows as the player passes the pits, ten seconds', function()

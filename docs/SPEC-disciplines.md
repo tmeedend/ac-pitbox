@@ -573,7 +573,9 @@ Ce que montre chaque fenêtre :
   son écart à la pole.
 - **Championnat** (hors essais libres) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
-  place de chacun, tour mené compris —, la ligne du joueur toujours montrée,
+  place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
+  lui donne, les places gagnées ou perdues une fois des points marqués, la
+  ligne du joueur toujours montrée,
   et sa place dans la table de sa catégorie quand le championnat en a
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon.
 - **Panneau** (en course) : au passage de la ligne, dix secondes, la place,
