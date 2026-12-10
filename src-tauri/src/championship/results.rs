@@ -72,6 +72,12 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
             continue;
         };
         used[slot] = true;
+        // A session where no car began a lap is no result (RESULTAT§3.4):
+        // a race left on its grid stays to be run or simulated (CHAMP§14.4ter),
+        // where ten lines at no lap would read as a race everyone retired from.
+        if !outcome.any_lap_begun {
+            continue;
+        }
         let (kind, session) = detail.sessions[slot];
         // DISC§14.4: a race the player drove only because the game needs
         // their car is no result of theirs; the cars behind move up.
@@ -506,6 +512,58 @@ mod tests {
             .iter()
             .filter(|l| l.session == 1)
             .all(|l| l.kind == SessionKind::Qualifying));
+    }
+
+    /// CHAMP§14.4ter: a race the player leaves on its grid, after the
+    /// qualifying of the same launch, gives no line — it has no result, it is
+    /// not a race everyone retired from — while the qualifying counts.
+    #[test]
+    fn a_race_left_on_its_grid_gives_no_line() {
+        let mut champ: Championship = serde_json::from_value(serde_json::json!({
+            "id": "c", "name": "c", "ruleset_id": "builtin-gp-2025",
+            "rounds": [], "entries": []
+        }))
+        .unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car_a", "1"),
+            entry("x", false, "", "car_b", "blue"),
+        ];
+        let detail = LaunchDetail {
+            championship_id: "c".into(),
+            round_id: "r1".into(),
+            entries: vec!["me".into(), "x".into()],
+            sessions: vec![(SessionKind::OneLapQualifying, 2), (SessionKind::SprintRace, 3)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+        let mut race = outcome(GameKind::Race, &[0, 1]);
+        race.any_lap_begun = false;
+        for s in &mut race.standings {
+            (s.laps, s.best_lap_ms, s.total_ms, s.dnf) = (0, None, 0, true);
+        }
+        let result = SessionResult {
+            track: "spa".into(),
+            entries: vec![
+                GameEntry {
+                    driver_name: "Me".into(),
+                    car_id: "car_a".into(),
+                    skin: "1".into(),
+                },
+                GameEntry {
+                    driver_name: "X".into(),
+                    car_id: "car_b".into(),
+                    skin: "blue".into(),
+                },
+            ],
+            sessions: vec![outcome(GameKind::Qualifying, &[1, 0]), race],
+        };
+        let lines = lines_of(&champ, &detail, &result);
+        assert!(
+            lines.iter().all(|l| l.session == 2),
+            "no line of the race left on its grid: {lines:?}"
+        );
+        assert_eq!(lines.len(), 2, "the qualifying keeps its two lines");
     }
 
     /// DISC§6.3: the formation lap of a rolling start is no racing lap: the
