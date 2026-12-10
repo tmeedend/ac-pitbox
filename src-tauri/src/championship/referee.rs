@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use pitbox_championship::format::SessionKind;
-use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource};
+use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine};
 use pitbox_championship::ruleset::{Judged, Ruleset};
 use pitbox_championship::scoring::{session_pay, SessionPay};
 use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
@@ -176,7 +176,7 @@ pub fn before_launch(
         sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
-        context: context_of(conn, &champ, &ruleset, detail),
+        context: context_of(conn, &champ, &ruleset, detail, &earlier_results(conn, &champ, detail)),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -267,28 +267,34 @@ fn sanctions_of(
     sanctions
 }
 
-/// The championship around a launch (DISC§6.5): the table as it stands
-/// before it — a launch run again leaves out its own earlier results, as the
-/// return screen does —, and what each of its sessions pays. Best-effort: a
-/// season whose results do not read has its cars at no points.
-fn context_of(
-    conn: &Connection,
-    champ: &Championship,
-    ruleset: &Ruleset,
-    detail: &super::launch::LaunchDetail,
-) -> Context {
+/// The season's results before a launch: a launch run again leaves out its
+/// own earlier results, as the return screen does. Best-effort: results that
+/// do not read are none.
+fn earlier_results(conn: &Connection, champ: &Championship, detail: &super::launch::LaunchDetail) -> Vec<ResultLine> {
     let ran = detail.session_ranks();
-    let results: Vec<_> = overlay::list_championship_results(conn, &champ.id)
+    overlay::list_championship_results(conn, &champ.id)
         .inspect_err(|e| log::warn!("referee: results of {} unread ({e})", champ.id))
         .unwrap_or_default()
         .into_iter()
         .map(|s| s.line)
         .filter(|l| !(l.round_id == detail.round_id && ran.contains(&l.session)))
-        .collect();
+        .collect()
+}
+
+/// The championship around a launch (DISC§6.5): the table as it stands
+/// before it (`results`: `earlier_results`), and what each of its
+/// sessions pays.
+fn context_of(
+    conn: &Connection,
+    champ: &Championship,
+    ruleset: &Ruleset,
+    detail: &super::launch::LaunchDetail,
+    results: &[ResultLine],
+) -> Context {
     let penalties = overlay::list_championship_penalties(conn, &champ.id)
         .inspect_err(|e| log::warn!("referee: penalties of {} unread ({e})", champ.id))
         .unwrap_or_default();
-    let table = pitbox_championship::standings::standings(champ, &results, &penalties, ruleset, false);
+    let table = pitbox_championship::standings::standings(champ, results, &penalties, ruleset, false);
     let names = super::display_names(conn, champ);
     let cars = detail
         .entries
@@ -573,7 +579,7 @@ mod tests {
     /// what its race pays.
     #[test]
     fn the_context_is_the_table_before_the_launch() {
-        use pitbox_championship::model::{ResultLine, Round};
+        use pitbox_championship::model::Round;
         let dir = crate::testutil::temp_dir("referee-context");
         let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
         let mut c = super::super::create(&conn, "Season").unwrap();
@@ -640,13 +646,25 @@ mod tests {
             formation_laps: 0,
         };
 
-        let next = context_of(&conn, &c, &ruleset, &detail("rd-2"));
+        let next = context_of(
+            &conn,
+            &c,
+            &ruleset,
+            &detail("rd-2"),
+            &earlier_results(&conn, &c, &detail("rd-2")),
+        );
         assert_eq!(next.cars[0].name, "me", "the car's driver");
         assert!(next.cars[0].points > 0.0, "the win of round 1 counts before round 2");
         assert_eq!(next.cars[0].position, 1, "and leads the table");
         assert_eq!(next.pay.len(), 1, "a pay for each of the launch's sessions");
         assert_eq!(next.pay[0].places.len(), 2, "a place for each car");
-        let again = context_of(&conn, &c, &ruleset, &detail("rd-1"));
+        let again = context_of(
+            &conn,
+            &c,
+            &ruleset,
+            &detail("rd-1"),
+            &earlier_results(&conn, &c, &detail("rd-1")),
+        );
         assert_eq!(again.cars[0].points, 0.0, "round 1 run again leaves its own win out");
     }
 
