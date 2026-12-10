@@ -1115,9 +1115,12 @@ course qui la suit, comme une qualification. **L'app Pit Box la conduit** ;
 une saison qui en a une lie donc l'app, et sans CSP elle se court comme une
 qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 
-1. **le joueur la court seul** : les IA restent au stand toute la séance ;
+1. **le joueur la court seul** : les IA restent au stand toute la séance,
+   une séance recommencée depuis le menu du jeu comprise ;
 2. il sort quand il veut, boucle un tour de lancement, puis **son seul tour
-   lancé**, sans seconde chance : les tours suivants ne comptent pas ;
+   lancé**, sans seconde chance : les tours suivants ne comptent pas, même
+   après une séance recommencée. Un tour finit à la ligne, voie des stands
+   comprise : le joueur peut finir le sien en rentrant au stand ;
 3. **le joueur sait toujours quoi faire** : au début, qu'il a un tour de
    lancement puis un seul tour lancé ; ce tour fini, son temps — ou qu'il est
    invalide, sans temps — et qu'il peut quitter la séance ;
@@ -1129,8 +1132,9 @@ qualification ordinaire (l'avertissement de l'app sans CSP le dit).
    vingt perdu, sans temps. La séance est classée sur ces temps, les voitures
    sans temps derrière, et marquée comme simulée. Le même championnat tire
    toujours les mêmes temps ;
-5. sans journal (l'app n'a pas tourné), la séance reste ce que le jeu en a
-   écrit, comme une qualification ordinaire.
+5. sans journal de ce lancement (l'app n'a pas tourné ; celui d'un lancement
+   précédent ne compte pas), ou sans résultat du jeu, la séance reste ce que
+   le jeu en a écrit, comme une qualification ordinaire.
 6. **la course qui suit part d'une grille que Pit Box construit**, dans son
    propre lancement : le jeu, qui n'a vu rouler que le joueur, l'aurait mis
    en pole devant des IA sans temps.

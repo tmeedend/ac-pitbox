@@ -119,10 +119,13 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
                     log::warn!("results: the end of the session not recorded ({e})");
                     None
                 });
-            // DISC§13.2: the player's one lap from the journal filed above.
+            // DISC§13.2: the player's one lap from the journal filed above, once
+            // the game's file has given the session its lines — without them,
+            // the lines there are an earlier run's.
             // shortcut: a launch recorded later from CM's copy (the game's file
             // unread) keeps the game's lines; complete it there too if that happens.
-            if let (Some(c), Ok(dir)) = (&closed, crate::rules::config_dir(&app)) {
+            let recorded = closed.as_ref().filter(|c| c.session_id.is_some());
+            if let (Some(c), Ok(dir)) = (recorded, crate::rules::config_dir(&app)) {
                 if let Err(e) = crate::championship::results::complete_one_lap(conn, &dir, &c.launch) {
                     log::warn!("results: the one-lap qualifying not completed ({e})");
                 }

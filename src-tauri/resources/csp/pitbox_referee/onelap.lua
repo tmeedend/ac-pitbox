@@ -19,8 +19,11 @@ local SETTLE = 1
 
 local sim = ac.getSim()
 local session = -1
+-- The session's clock at the last frame: running back means the session was
+-- restarted from the game's menu, its index unchanged.
+local lastTime = nil
 -- The player's lap, in a one-lap session: { phase = 'out' | 'flying' |
--- 'ending' | 'done', spline, endAt, ms, valid }.
+-- 'ending' | 'done', laps, endAt, ms, valid }.
 local mine = nil
 
 -- Set by the referee: notes a fact of car `i` in the journal, with `fields`.
@@ -30,13 +33,16 @@ local function now()
   return sim.currentSessionTime / 1000
 end
 
--- The line is where the position along the lap wraps: the first time on the
--- track ends the lap out of the pits, the second the flying lap. In the pit
--- lane the line starts nothing.
+local function hold()
+  for i = 1, sim.carsCount - 1 do physics.setAITimeToStart(i, FOREVER) end
+end
+
+-- A lap ends when the game counts one more: the first ends the lap out of
+-- the pits, the second the flying lap — in the pit lane too, where the line
+-- crosses it on most tracks and a player ends their lap coming in.
 local function follow(car)
-  local at = car.splinePosition
-  local crossed = not car.isInPitlane and mine.spline ~= nil and mine.spline > 0.5 and at < 0.5
-  mine.spline = at
+  local crossed = mine.laps ~= nil and car.lapCount > mine.laps
+  mine.laps = car.lapCount
   if mine.phase == 'out' and crossed then
     mine.phase = 'flying'
     windows.tell('Your flying lap: no second chance')
@@ -56,13 +62,27 @@ end
 function M.update(kind)
   if sim.currentSessionIndex ~= session then
     session, mine = sim.currentSessionIndex, nil
+    lastTime = nil
     if kind == 'one_lap_qualifying' then
       mine = { phase = 'out' }
-      for i = 1, sim.carsCount - 1 do physics.setAITimeToStart(i, FOREVER) end
+      hold()
       windows.tell('One-lap qualifying: you run alone, one lap out, then one flying lap, no second chance')
     end
   end
-  if not mine or mine.phase == 'done' then return end
+  if not mine then return end
+  -- Restarted: the AI held again, the laps counted afresh; a lap done stays
+  -- done, with no second chance. A clock below zero is the game between
+  -- sessions, no restart.
+  local t = sim.currentSessionTime
+  if t >= 0 then
+    if lastTime and t < lastTime then
+      hold()
+      mine.laps = nil
+      if mine.phase ~= 'done' then mine.phase = 'out' end
+    end
+    lastTime = t
+  end
+  if mine.phase == 'done' then return end
   local car = ac.getCar(0)
   if car then follow(car) end
 end

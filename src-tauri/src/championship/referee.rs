@@ -439,8 +439,8 @@ pub struct Incident {
 }
 
 /// The incidents of a launch's latest journal, if it has one.
-pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: usize) -> Vec<Incident> {
-    latest_journal(data_dir, championship_id, round_id, first)
+pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: usize, since_ms: i64) -> Vec<Incident> {
+    latest_journal(data_dir, championship_id, round_id, first, since_ms)
         .map(|j| contacts(&j.job, &j.events))
         .unwrap_or_default()
 }
@@ -454,8 +454,9 @@ pub fn one_laps(
     championship_id: &str,
     round_id: &str,
     first: usize,
+    since_ms: i64,
 ) -> Option<BTreeMap<usize, Option<u32>>> {
-    let journal = latest_journal(data_dir, championship_id, round_id, first)?;
+    let journal = latest_journal(data_dir, championship_id, round_id, first, since_ms)?;
     Some(player_one_laps(&journal))
 }
 
@@ -478,8 +479,16 @@ fn player_one_laps(journal: &Journal) -> BTreeMap<usize, Option<u32>> {
 
 /// A launch's latest journal, if it has one. The launch is named by its first
 /// session; a journal an earlier version filed under the launch's index is
-/// not found.
-fn latest_journal(data_dir: &Path, championship_id: &str, round_id: &str, first: usize) -> Option<Journal> {
+/// not found. Only a journal filed since `since_ms` (the launch's start) is
+/// this launch's: an earlier run's, the launch run again without the app,
+/// would lend it laps and incidents it did not have.
+fn latest_journal(
+    data_dir: &Path,
+    championship_id: &str,
+    round_id: &str,
+    first: usize,
+    since_ms: i64,
+) -> Option<Journal> {
     let dir = data_dir.join("referee").join("journals").join(championship_id);
     let prefix = format!("{round_id}-s{first}-");
     let latest = std::fs::read_dir(&dir)
@@ -490,6 +499,15 @@ fn latest_journal(data_dir: &Path, championship_id: &str, round_id: &str, first:
         .filter(|n| n.starts_with(&prefix) && n.ends_with(".json"))
         .max();
     let name = latest?;
+    // Filed at the game's close (`file_journal` writes it then).
+    let filed_ms = std::fs::metadata(dir.join(&name))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as i64);
+    if filed_ms < since_ms {
+        return None;
+    }
     read_journal(&dir.join(&name))
         .map_err(|e| log::warn!("referee: journal {name} unreadable ({e})"))
         .ok()
@@ -589,6 +607,30 @@ mod tests {
             teammate_qualifying: None,
             points_factor: None,
         }
+    }
+
+    /// DISC§13.2: a journal filed before the launch started is an earlier
+    /// run's: the launch run again without the app has none of its own.
+    #[test]
+    fn a_journal_filed_before_the_launch_is_not_its_own() {
+        let base = crate::testutil::temp_dir("referee-journal-since");
+        let dir = base.join("referee").join("journals").join("ch1");
+        std::fs::create_dir_all(&dir).unwrap();
+        let job = serde_json::to_value(job()).unwrap();
+        std::fs::write(
+            dir.join("r1-s1-20261210-120000.json"),
+            format!(r#"{{"job":{job},"events":[]}}"#),
+        )
+        .unwrap();
+        let now = crate::sessionlog::now_ms();
+        assert!(
+            latest_journal(&base, "ch1", "r1", 1, now - 60_000).is_some(),
+            "filed since the launch: its own"
+        );
+        assert!(
+            latest_journal(&base, "ch1", "r1", 1, now + 60_000).is_none(),
+            "filed before: an earlier run's"
+        );
     }
 
     /// DISC§13.2: the player's one lap is read from the journal, by the

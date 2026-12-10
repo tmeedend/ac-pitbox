@@ -649,6 +649,15 @@ case('the test window plays the calls whose release failed, as they are', functi
     .. 'lockUserControlsFor(0,nil) setAINoInput(1,true) setAINoInput(1,false)', 'each call as it is: ' .. table.concat(made, ' '))
 end)
 
+case('a fact noted between two sessions keeps a time the journal can read', function()
+  local w = game({ sanctions = { track_limits = { warnings = 3, seconds = 5 } } }, { sessions = race, cars = { {} } })
+  w.start()
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside, w.sim.currentSessionTime = 0, -1.7976931348623e308 end)
+  local e = w.events('off_track', 0)
+  check(#e == 1 and e[1].time_ms == 0, 'the time at zero: ' .. tostring(e[1] and e[1].time_ms))
+end)
+
 case('out of the test mode the window stays as it was', function()
   local w = game({ sanctions = { track_limits = { warnings = 3, seconds = 5 } } }, { sessions = race, cars = { {} } })
   w.start()
@@ -845,14 +854,17 @@ local function calls(w, name, first)
 end
 -- How the AI are held, as `calls` says it.
 local HELD = tostring(1e6)
--- Car `i` laps: out to the line, round, over it again; moving all along.
+-- Car `i` laps: out to the line, round, over it again; the game counting
+-- each lap at the line.
 local function lap(w, i, ms, valid)
   local car = w.cars[i]
   w.frame(function() car.isInPitlane, car.splinePosition, car.speedKmh = false, 0.97, 150 end)
-  w.frame(function() car.splinePosition = 0.01 end)
+  w.frame(function() car.splinePosition, car.lapCount = 0.01, car.lapCount + 1 end)
   w.frame(function() car.splinePosition = 0.6 end)
   w.frame(function() car.splinePosition = 0.99 end)
-  w.frame(function() car.splinePosition, car.previousLapTimeMs, car.isLastLapValid = 0.02, ms, valid ~= false end)
+  w.frame(function()
+    car.splinePosition, car.lapCount, car.previousLapTimeMs, car.isLastLapValid = 0.02, car.lapCount + 1, ms, valid ~= false
+  end)
   w.wait(1.1)
 end
 local function anyCall(w, names)
@@ -883,18 +895,30 @@ case('the lap after the lap out is the one, noted with its time', function()
   check(#w.events('one_lap', 0) == 1, 'a second lap is not noted: it does not count')
 end)
 
-case('a lap starts on the track, not in the pit lane', function()
+case('a flying lap ended coming into the pits counts', function()
   local w = oneLap({ {}, {} })
   local car = w.cars[0]
-  w.frame(function() car.isInPitlane, car.splinePosition, car.speedKmh = true, 0.98, 60 end)
-  w.frame(function() car.splinePosition = 0.02 end)
-  w.frame(function() car.isInPitlane, car.splinePosition = false, 0.3 end)
-  w.frame(function() car.splinePosition = 0.99 end)
-  w.frame(function() car.splinePosition, car.previousLapTimeMs = 0.01, 95000 end)
-  w.wait(1.1)
+  w.frame(function() car.isInPitlane, car.lapCount = false, 1 end)
   check(#w.events('one_lap', 0) == 0, 'the lap out of the pits is no flying lap')
-  lap(w, 0, 90000)
-  check(w.events('one_lap', 0)[1].ms == 90000, 'the lap after it is')
+  w.frame(function() car.isInPitlane, car.lapCount, car.previousLapTimeMs, car.isLastLapValid = true, 2, 90000, true end)
+  w.wait(1.1)
+  check(#w.events('one_lap', 0) == 1 and w.events('one_lap', 0)[1].ms == 90000, 'the line crossed in the pit lane ends it')
+end)
+
+case('a one-lap session restarted holds the AI again', function()
+  local w = oneLap()
+  w.wait(30)
+  w.frame(function() w.sim.currentSessionTime = 0 end)
+  check(calls(w, 'setAITimeToStart', 1) == HELD .. ' ' .. HELD, 'held again after the restart')
+  lap(w, 0, 91000)
+  check(w.events('one_lap', 0)[1].ms == 91000, 'the laps counted afresh')
+end)
+
+case('the clock between two sessions is no restart', function()
+  local w = oneLap()
+  w.wait(5)
+  w.frame(function() w.sim.currentSessionTime = -1.7976931348623e308 end)
+  check(calls(w, 'setAITimeToStart', 1) == HELD, 'not held again')
 end)
 
 case('an invalid lap gives no time, in the journal and the window', function()

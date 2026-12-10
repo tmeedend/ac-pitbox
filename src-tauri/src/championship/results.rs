@@ -255,7 +255,14 @@ pub fn complete_one_lap(conn: &Connection, data_dir: &Path, launch: &Launch) -> 
     let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
         .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
     let first = detail.session_ranks().first().copied().unwrap_or(0);
-    let laps = super::referee::one_laps(data_dir, &detail.championship_id, &detail.round_id, first).unwrap_or_default();
+    let laps = super::referee::one_laps(
+        data_dir,
+        &detail.championship_id,
+        &detail.round_id,
+        first,
+        launch.started_at,
+    )
+    .unwrap_or_default();
     if laps.is_empty() {
         return Ok(());
     }

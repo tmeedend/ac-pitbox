@@ -91,7 +91,10 @@ local function note(car, kind, fields)
   e.car = car.index
   e.lap = car.lapCount
   e.session = sim.currentSessionIndex
-  e.time_ms = math.floor(sim.currentSessionTime)
+  -- Between two sessions the game's clock reads -1.8e308 (seen in a
+  -- journal): a time Pit Box could not read, which lost the whole journal.
+  local t = sim.currentSessionTime
+  e.time_ms = (t > 0 and t < 1e12) and math.floor(t) or 0
   journal.events[#journal.events + 1] = e
   dirty = true
 end

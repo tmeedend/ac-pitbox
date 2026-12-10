@@ -763,7 +763,13 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         player_id: champ.player().map(|p| p.id.clone()),
         finished: over,
         music: champ.settings.music.clone(),
-        incidents: referee::incidents(data_dir, &champ.id, &detail.round_id, ran.first().copied().unwrap_or(0)),
+        incidents: referee::incidents(
+            data_dir,
+            &champ.id,
+            &detail.round_id,
+            ran.first().copied().unwrap_or(0),
+            launch.started_at,
+        ),
         penalties: penalties
             .into_iter()
             .filter(|p| p.round_id == detail.round_id && ran.contains(&p.session))

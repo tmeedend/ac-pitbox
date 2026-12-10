@@ -414,10 +414,17 @@ pub struct Event {
     /// The game's session index in the launch.
     #[serde(default)]
     pub session: usize,
-    #[serde(default)]
+    /// Not a time (the game's clock between two sessions reads -1.8e308,
+    /// written by an older app): zero, rather than the whole journal lost.
+    #[serde(default, deserialize_with = "lenient_ms")]
     pub time_ms: u64,
     #[serde(flatten)]
     pub fact: Fact,
+}
+
+fn lenient_ms<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+    let ms = f64::deserialize(d)?;
+    Ok(if ms.is_finite() && ms > 0.0 { ms as u64 } else { 0 })
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -1448,9 +1455,14 @@ mod tests {
             {"kind":"something_new","car":0},
             {"kind":"cut","car":0,"lap":2,"count":3},
             {"kind":"pit_stop","car":1,"fuel_before":10.5,"fuel_after":10.5,"compound_before":1,"compound_after":2,"reverted":false},
-            {"kind":"one_lap","car":0,"lap":2,"session":0,"time_ms":200000,"ms":90500,"valid":true}]"#;
+            {"kind":"one_lap","car":0,"lap":2,"session":0,"time_ms":200000,"ms":90500,"valid":true},
+            {"kind":"cut","car":0,"lap":4,"session":1,"time_ms":-1.7976931348623e+308}]"#;
         let events: Vec<Event> = serde_json::from_str(raw).unwrap();
         assert_eq!(events[0].fact, Fact::OffTrack { length_ms: 500 });
+        assert_eq!(
+            events[7].time_ms, 0,
+            "a clock between two sessions reads as zero, the journal kept"
+        );
         assert_eq!(
             events[1].fact,
             Fact::Contact {
