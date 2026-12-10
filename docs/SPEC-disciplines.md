@@ -1131,6 +1131,9 @@ qualification ordinaire (l'avertissement de l'app sans CSP le dit).
    toujours les mêmes temps ;
 5. sans journal (l'app n'a pas tourné), la séance reste ce que le jeu en a
    écrit, comme une qualification ordinaire.
+6. **la course qui suit part d'une grille que Pit Box construit**, dans son
+   propre lancement : le jeu, qui n'a vu rouler que le joueur, l'aurait mis
+   en pole devant des IA sans temps.
 
 Faire rouler les IA une à une a été essayé en jeu et abandonné : l'attente
 était longue pour le joueur et les appels du CSP qui retiennent une voiture

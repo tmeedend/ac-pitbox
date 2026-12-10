@@ -233,12 +233,13 @@ pub fn game_builds(settings: &SeasonSettings, round: &Round, rank: usize) -> boo
         return false;
     }
     // A qualifying in groups is classified in the game as one: only Pit Box
-    // takes its groups in turn (DISC§14.3).
-    let grouped = round.sessions[..rank.min(round.sessions.len())]
+    // takes its groups in turn (DISC§14.3). A one-lap qualifying is run by the
+    // player alone, the AI's times drawn on the way back (DISC§13.2): the
+    // game's own classification has none of them.
+    let latest = round.sessions[..rank.min(round.sessions.len())]
         .iter()
-        .rfind(|s| s.kind.is_qualifying())
-        .is_some_and(|s| s.groups.is_some_and(|g| g > 1));
-    if grouped {
+        .rfind(|s| s.kind.is_qualifying());
+    if latest.is_some_and(|s| s.groups.is_some_and(|g| g > 1) || s.kind == SessionKind::OneLapQualifying) {
         return false;
     }
     match effective_rule(settings, round, rank) {
@@ -1203,6 +1204,27 @@ mod tests {
         );
         assert_eq!(ordered(race_grid(&c, &q, &[], &f1(), (0, 2))).0, ["c", "b", "a", "d"]);
         assert_eq!(ordered(race_grid(&c, &q, &[], &f1(), (0, 3))).0, ["a", "b", "c", "d"]);
+    }
+
+    /// DISC§13.2: the race after a one-lap qualifying starts from a grid Pit
+    /// Box builds, in a launch of its own: the AI's times are drawn after the
+    /// game, which would have started them all behind the player.
+    #[test]
+    fn the_race_after_a_one_lap_qualifying_is_never_gridded_by_the_game() {
+        let mut r = round("r1");
+        r.sessions = Template::TouringSprintFeature.sessions();
+        let one = r
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::OneLapQualifying)
+            .unwrap();
+        let c = champ(["a", "b"].iter().map(|id| entry(id, None)).collect(), vec![r]);
+        assert!(
+            !game_builds(&c.settings, &c.rounds[0], one + 1),
+            "Pit Box builds the sprint's grid"
+        );
+        let launch = c.rounds[0].launch_of(&c.settings, one).unwrap().1;
+        assert_eq!(launch.sessions, [one], "the one lap is a launch of its own");
     }
 
     /// DISC§14.3: a qualifying in two groups — split alternately on the

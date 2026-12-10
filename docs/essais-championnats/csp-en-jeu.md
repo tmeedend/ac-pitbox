@@ -36,7 +36,7 @@ après chaque bouton.
 | `physics.setAINoInput(i, false)` | l'IA garée ne repart jamais, ni de son stand (essai 2) ni du départ du hotlap (essai 1). Rejoué au bouton (2026-12-10, voitures VRC) : relâchée, l'IA tourne le volant et accélère moteur, mais n'avance pas, comme si elle ne passait pas de vitesse | ❌ | ne pas garer une IA qu'on veut relâcher ; reste à rejouer avec une voiture d'un autre auteur, pour savoir si c'est la VRC |
 | `physics.setAITimeToStart(i, 1e6)` | l'IA attend à son stand en début de séance (essais 4 et 5) | ✅ | la façon de faire attendre une IA |
 | `physics.setAITimeToStart(i, 0)` + `physics.setAILapsToComplete(i, 3)` | l'IA sort de son stand et roule (essais 4 et 5) | ✅ | la façon de la relâcher |
-| `physics.setCarNoInput(true)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine jusqu'à l'arrêt et passe au point mort — pas toujours ; vaut aussi sous autopilote | ✅ | arrête la voiture du joueur ; ce que fait `false` n'a pas été noté |
+| `physics.setCarNoInput(true)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine jusqu'à l'arrêt et passe au point mort — pas toujours ; vaut aussi sous autopilote | ✅ | arrête la voiture du joueur ; `false` lui rend la main (rejoué le même jour) |
 | `physics.lockUserControlsFor(10)` puis `(0)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine, s'arrête et passe au point mort ; `(0)` rend la main aussitôt, autopilote compris | ✅ | bloquer le joueur puis le relâcher marche : l'échec de l'essai 3 venait du contact non attribué. `1e6` n'a pas été rejoué |
 | `physics.lockUserControlsFor(0.5)` renouvelé à chaque image | joueur immobile une fois le renouvellement arrêté (essai 4) | ❓ | sans doute le contact, comme l'essai 3 ; pas rejoué |
 
