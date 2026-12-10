@@ -33,7 +33,7 @@ après chaque bouton.
 | Appel | Vu en jeu | Confiance | Règle |
 | --- | --- | --- | --- |
 | `physics.setAINoInput(i, true)` | l'IA reste garée à son stand (essais 2 et 3) | ✅ | garer une IA qui ne doit plus rouler |
-| `physics.setAINoInput(i, false)` | l'IA garée ne repart jamais, ni de son stand (essai 2) ni du départ du hotlap (essai 1). Rejoué au bouton (2026-12-10, voitures VRC) : relâchée, l'IA tourne le volant et accélère moteur, mais n'avance pas, comme si elle ne passait pas de vitesse | ❌ | ne pas garer une IA qu'on veut relâcher ; reste à rejouer avec une voiture d'un autre auteur, pour savoir si c'est la VRC |
+| `physics.setAINoInput(i, false)` | l'IA garée ne repart jamais, ni de son stand (essai 2) ni du départ du hotlap (essai 1). Rejoué au bouton (2026-12-10, voitures VRC) : relâchée, l'IA tourne le volant et accélère moteur, mais n'avance pas, comme si elle ne passait pas de vitesse ; pareil avec une voiture Kunos, le même jour : ce n'est pas la voiture | ❌ | ne jamais garer par `setAINoInput` une IA qu'on veut relâcher : la retenir et la relâcher par `setAITimeToStart` |
 | `physics.setAITimeToStart(i, 1e6)` | l'IA attend à son stand en début de séance (essais 4 et 5) | ✅ | la façon de faire attendre une IA |
 | `physics.setAITimeToStart(i, 0)` + `physics.setAILapsToComplete(i, 3)` | l'IA sort de son stand et roule (essais 4 et 5) | ✅ | la façon de la relâcher |
 | `physics.setCarNoInput(true)` | rejoué au bouton (2026-12-10, contact attribué) : la voiture freine jusqu'à l'arrêt et passe au point mort — pas toujours ; vaut aussi sous autopilote | ✅ | arrête la voiture du joueur ; `false` lui rend la main (rejoué le même jour) |
