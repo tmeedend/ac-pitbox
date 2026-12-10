@@ -6,6 +6,7 @@ use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultLine};
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
+use std::collections::BTreeMap;
 
 use super::launch::LaunchDetail;
 use crate::overlay::{self, Launch, StoredResult};
@@ -49,6 +50,16 @@ fn match_entries(champ: &Championship, detail: &LaunchDetail, result: &SessionRe
         }
     }
     out
+}
+
+/// Entry id → the name the game gave its driver in this launch: what an
+/// entry with no name of its own drove under (CHAMP§14.4).
+pub fn game_names(champ: &Championship, detail: &LaunchDetail, result: &SessionResult) -> BTreeMap<String, String> {
+    match_entries(champ, detail, result)
+        .into_iter()
+        .zip(&result.entries)
+        .filter_map(|(id, car)| Some((id?, car.driver_name.trim().to_string())).filter(|(_, n)| !n.is_empty()))
+        .collect()
 }
 
 fn kind_matches(game: GameKind, ours: SessionKind) -> bool {
@@ -508,6 +519,8 @@ mod tests {
             .map(|l| l.entry_id.as_str())
             .collect();
         assert_eq!(race, ["y", "me", "x"], "Ana won, matched by her name");
+        let names = game_names(&champ, &detail, &result);
+        assert_eq!(names["x"], "Livery Name", "an entry without a name keeps the game's");
         assert!(lines
             .iter()
             .filter(|l| l.session == 1)

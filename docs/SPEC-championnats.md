@@ -1083,8 +1083,10 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
 - **le bloc Incidents** de chaque session (`DISC§7.3`) et les pénalités ;
 - le replay et les screenshots, comme pour toute session.
 
-Les noms sont partout ceux du championnat : un pilote « Auto » y prend le nom
-de sa voiture, seul le jeu connaissant celui de la livrée. Une session de
+Les noms sont partout ceux du championnat ; un pilote « Auto » y prend le nom
+que le jeu lui a donné dans ce lancement (celui de la livrée, le plus
+souvent), à défaut celui de sa voiture. Dans les séances et la grille, la
+voiture est dite à côté du pilote. Une session de
 championnat rouverte depuis l'historique garde l'écran d'une session.
 
 Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat

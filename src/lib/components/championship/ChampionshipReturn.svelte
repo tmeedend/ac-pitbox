@@ -87,6 +87,12 @@
     return view.drivers[entryId] || entryId;
   }
 
+  // The car beside the driver, unless the driver is shown by the car's name.
+  function carOf(entryId: string): string {
+    const c = view?.cars[entryId] ?? "";
+    return c === name(entryId) ? "" : c;
+  }
+
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 
   async function reload() {
@@ -181,7 +187,10 @@
                 <td class="num mono">
                   {car.disqualified ? t("championship.results.dsq") : car.dnf ? t("championship.results.dnf") : car.position}
                 </td>
-                <td>{name(car.entry_id)} <CategoryBadge category={categoryOf(car.entry_id)} /></td>
+                <td>
+                  {name(car.entry_id)}{#if carOf(car.entry_id)}<span class="car">{carOf(car.entry_id)}</span>{/if}
+                  <CategoryBadge category={categoryOf(car.entry_id)} />
+                </td>
                 <td class="num mono">{fmtLap(car.best_lap_ms)}</td>
                 {#if qualifying}
                   <td class="num mono faint">{gap(s, i)}</td>
@@ -221,7 +230,7 @@
             {#each grid.order as id, i (id)}
               <tr class:me={id === view.player_id}>
                 <td class="num mono">{i + 1}</td>
-                <td>{name(id)}</td>
+                <td>{name(id)}{#if carOf(id)}<span class="car">{carOf(id)}</span>{/if}</td>
               </tr>
             {/each}
             {#each grid.not_qualified as id (id)}
@@ -337,6 +346,10 @@
   .ran {
     color: var(--muted);
     margin: 4px 0 0;
+  }
+  .car {
+    color: var(--muted);
+    margin-left: 8px;
   }
   tr.out td,
   .faint {

@@ -577,8 +577,11 @@ pub struct ReturnView {
     pub sessions: Vec<usize>,
     pub before: Standings,
     pub after: Standings,
-    /// Entry id → driver shown, for the lines of the two standings.
+    /// Entry id → driver shown, for the lines of the two standings: the
+    /// game's name for an entry with none of its own.
     pub drivers: BTreeMap<String, String>,
+    /// Entry id → its car's name, beside the driver.
+    pub cars: BTreeMap<String, String>,
     pub player_id: Option<String>,
     /// The season is over with this launch: the Title music plays (CHAMP§14.6).
     pub finished: bool,
@@ -657,6 +660,13 @@ fn next_grid(
     }
 }
 
+fn car_name(conn: &Connection, car_id: &str) -> String {
+    overlay::mod_name(conn, car_id)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| car_id.to_string())
+}
+
 /// Entry id → the name shown for its driver. An `Auto` name is the livery's
 /// driver, which only the game knows: the car's name stands in.
 pub(crate) fn display_names(conn: &Connection, champ: &Championship) -> BTreeMap<String, String> {
@@ -665,10 +675,7 @@ pub(crate) fn display_names(conn: &Connection, champ: &Championship) -> BTreeMap
         .iter()
         .map(|e| {
             let name = match e.driver_name.trim() {
-                "" => overlay::mod_name(conn, &e.car_id)
-                    .ok()
-                    .flatten()
-                    .unwrap_or_else(|| e.car_id.clone()),
+                "" => car_name(conn, &e.car_id),
                 n => n.to_string(),
             };
             (e.id.clone(), name)
@@ -725,8 +732,26 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         })
         .unwrap_or_default();
     let next_grid = round_index.and_then(|i| next_grid(&classed, &lines, &penalties, &ruleset, i, &ran));
-    let drivers = display_names(conn, &champ);
+    let mut drivers = display_names(conn, &champ);
+    // An entry with no name of its own drove under the one the game gave it.
+    let game = overlay::session_of_launch(conn, launch_id)
+        .ok()
+        .flatten()
+        .and_then(|r| serde_json::from_str::<crate::raceresult::SessionResult>(&r.result).ok());
+    if let Some(game) = game {
+        for (id, name) in results::game_names(&champ, &detail, &game) {
+            if champ.entry(&id).is_some_and(|e| e.driver_name.trim().is_empty()) {
+                drivers.insert(id, name);
+            }
+        }
+    }
+    let cars = champ
+        .entries
+        .iter()
+        .map(|e| (e.id.clone(), car_name(conn, &e.car_id)))
+        .collect();
     Ok(Some(ReturnView {
+        cars,
         championship_id: champ.id.clone(),
         name: champ.name.clone(),
         round_index: round_index.unwrap_or(0),

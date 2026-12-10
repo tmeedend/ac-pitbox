@@ -898,6 +898,8 @@ export interface ReturnView {
   before: Standings;
   after: Standings;
   drivers: Record<string, string>;
+  /** Entry id → its car's name, beside the driver. */
+  cars: Record<string, string>;
   player_id: string | null;
   /** This launch ends the season: the Title music plays (CHAMP§14.6). */
   finished: boolean;
