@@ -460,6 +460,30 @@ case('a car stopped on the track brings the safety car out, released three laps 
   check(#w.events('safety_car', 0) == 1, 'the same stop does not bring it out again')
 end)
 
+-- DISC§6.4: a stage that ends under the safety car ends under it, as in the
+-- real series: no second caution at the restart (found by `npm run referee:race`).
+case('a stage ending under the safety car brings no caution of its own', function()
+  local w = game({ sanctions = { safety_car = {}, stages = { 0.3 } } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function()
+    for i = 0, 1 do
+      local car = w.cars[i]
+      car.lapCount, car.splinePosition, car.racePosition, car.speedKmh = 2, 0.5 - 0.1 * i, i + 1, 150
+    end
+  end)
+  ui.button = function() return true end
+  windowMain()
+  ui.button = nil
+  w.frame()
+  check(#w.events('safety_car', 0) == 1, 'the safety car out on lap 2, at the call')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  check(#cautions(w) == 0, 'the stage ends on lap 3, under the safety car')
+  w.frame(function() w.cars[0].lapCount = 5 end)
+  check(#w.events('green', 0) == 1, 'the restart on lap 5')
+  w.frame()
+  check(#w.events('safety_car', 0) == 1, 'no caution for the stage after the restart')
+end)
+
 case('the lapped cars stay, take their lap back, or the first of them does', function()
   -- The leader, a lapped car just behind it, the second, another lapped car.
   local cars = { { 5, 0.5, 1 }, { 4, 0.45, 3 }, { 5, 0.3, 2 }, { 3, 0.2, 4 } }

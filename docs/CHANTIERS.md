@@ -423,17 +423,16 @@ et le détail plus bas) dès qu'elle est faite.
       l'app) et donne **8 essais qui voient chaque règle et ses variantes**
       (`src-tauri/target/referee-race/matrix.md`), puis court une course
       simulée par profil (`races.html` : messages du joueur, journal, appels
-      au jeu). La première chronologie a trouvé un bug, corrigé (2026-12-10) :
-      une fenêtre d'arrêt ouverte avant la fin du tour de formation appelait
-      les IA au stand pendant ce tour. Reste **à trancher** :
-      - **une étape finie sous la voiture de sécurité** est neutralisée à
-        nouveau dès la relance (deux tours de plus, « Green flag » aussitôt
-        recouvert par « Caution: stage over ») ;
-      - **des messages se recouvrent** au même instant : « Formation lap »
-        sur l'allocation de carburant, « Green flag » sur « Jump start » et
-        sous « Mandatory stop: window open », « Driving time » sur l'offre de
-        Ctrl+H. À voir en jeu : `ac.setMessage` remplace-t-il le message
-        affiché ou les enchaîne-t-il ?
+      au jeu). La première chronologie a trouvé deux écarts, corrigés
+      (2026-12-10) : une fenêtre d'arrêt ouverte avant la fin du tour de
+      formation appelait les IA au stand pendant ce tour ; une étape finie
+      sous la voiture de sécurité était neutralisée à nouveau dès la relance
+      (désormais close sous elle, comme dans la série réelle). Reste à voir
+      en jeu : **des messages se recouvrent** au même instant — « Formation
+      lap » sur l'allocation de carburant, « Green flag » sur « Jump start »
+      et sous « Mandatory stop: window open », « Driving time » sur l'offre de
+      Ctrl+H : `ac.setMessage` remplace-t-il le message affiché ou les
+      enchaîne-t-il ?
       Sport-prototypes historiques et endurance 2014–2016 (2026-12-09) :
       `data/sport-prototypes.json` (sept règlements, DISC§17) et le bloc
       `historic` de `data/prototypes.json` (DISC§12), sur la branche

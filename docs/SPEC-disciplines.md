@@ -497,7 +497,9 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
 personne n'est tenu ni jugé à une fin d'étape. Une étape trop proche de
 l'arrivée n'est pas neutralisée ; un incident l'est, et la course peut finir
-derrière elle. Les tours courus derrière elle comptent comme les autres.
+derrière elle. Une étape qui finit derrière la voiture de sécurité finit
+sous elle, comme dans la série réelle : la relance n'est pas suivie d'une
+neutralisation de plus. Les tours courus derrière elle comptent comme les autres.
 
 | Règlements livrés | Stands | Retardés |
 | --- | --- | --- |

@@ -903,10 +903,28 @@ local function pitsClosed()
   return paced and paced.pitsClosedUntil and ac.getCar(paced.order[1]).lapCount < paced.pitsClosedUntil
 end
 
+-- The next stage, once the leader has reached its lap: that lap and the
+-- race's laps; nil before it, or with no stage left.
+local function stageReached()
+  local share = rules.stages and rules.stages[stagesDone + 1]
+  local session = ac.getSession(sim.currentSessionIndex)
+  local laps = session and session.laps or 0
+  if not share or laps <= 0 then return nil end
+  local lap = stageLap(share, laps)
+  local leader = ac.getCar(runningOrder()[1])
+  if leader and leader.lapCount >= lap then return lap, laps end
+  return nil
+end
+
 -- Once a frame of a race under way: pace, release, or start pacing.
 local function pace()
   if paced then
     incident, requested = false, false
+    -- A stage that ends under the safety car ends under it, as in the real
+    -- series: no caution of its own at the restart (DISC§6.4).
+    while paced.kind == 'safety_car' and stageReached() do
+      stagesDone = stagesDone + 1
+    end
     if ac.getCar(paced.order[1]).lapCount >= paced.green then
       green()
     else
@@ -916,16 +934,10 @@ local function pace()
     return
   end
   if rules.rolling_start and not formationDone then return formation() end
-  local share = rules.stages and rules.stages[stagesDone + 1]
-  local session = ac.getSession(sim.currentSessionIndex)
-  local laps = session and session.laps or 0
-  if share and laps > 0 then
-    local lap = stageLap(share, laps)
-    local leader = ac.getCar(runningOrder()[1])
-    if leader and leader.lapCount >= lap then
-      stagesDone = stagesDone + 1
-      if lap + CAUTION_LAPS < laps then return safetyCar('stage', CAUTION_LAPS) end
-    end
+  local lap, laps = stageReached()
+  if lap then
+    stagesDone = stagesDone + 1
+    if lap + CAUTION_LAPS < laps then return safetyCar('stage', CAUTION_LAPS) end
   end
   -- Nobody to hold without physics access: no safety car then.
   if rules.safety_car and canAct and (incident or requested) then
