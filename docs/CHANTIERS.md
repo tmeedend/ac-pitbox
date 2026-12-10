@@ -54,7 +54,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
-| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour conduite par l'app, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit, pas vu en jeu ; l'allure et la radio restent), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
+| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit, pas vu en jeu ; l'allure et la radio restent), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, qualifications éliminatoire et sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
@@ -260,11 +260,6 @@ et le détail plus bas) dès qu'elle est faite.
         arrêt où l'on change deux pneus ; la fenêtre est de 15 à **70 %**
         (résumé du règlement sur 1990sbtcc.com, corrigé de 75 % le
         2026-12-08), la même en 1999, sans temps minimum à l'arrêt ;
-      - **l'ordre de passage de la qualification sur un tour** : le
-        brouillon disait « ordre inverse des temps », la page de 1998 dit
-        l'ordre de la qualification de la course principale, **le plus rapide
-        d'abord**. La spec suit la source ; à trancher si l'ordre inverse
-        était voulu pour le spectacle ;
       - les résultats retenus se comptent en manches (20 courses sur 24
         deviennent 10 manches sur 12) ;
       - les pneus que le jeu ne compte pas (`tyreVirtualKM` absent) laissent
@@ -274,42 +269,21 @@ et le détail plus bas) dès qu'elle est faite.
       l'écrasait à chaque image — un arrêt hors fenêtre faisait planter l'app
       (corrigé dans son propre commit).
       **Restent** :
-      - **la qualification sur un tour conduite par l'app** (DISC§13.2) :
-        construite le 2026-12-10 (`onelap.lua`, ordre de passage dans le
-        job). **Premier essai en jeu (Anglesey National)** : tout le monde
-        tenu au stand, le joueur (autopilote) téléporté vers `HOTLAP_START`
-        a roulé, son tour lancé chronométré (1:02.9, invalide : l'autopilote),
-        ramené au stand ; mais **les IA téléportées là ne sont jamais
-        reparties** (aucun secteur, aucun fait au journal), empilées au même
-        point. Corrigé sans le revoir en jeu : une IA sort désormais de son
-        stand par elle-même, un tour de lancement d'abord, et une voiture
-        arrêtée trente secondes perd son tour (`one_lap_stuck` au journal).
-        Le `HOTLAP_START` d'Anglesey est derrière la ligne : le joueur a fait
-        un tour entier avant son tour lancé. **Deuxième essai** : aucune IA
-        n'a quitté son stand une fois relâchée (`setAINoInput(i, false)` ne
-        les remet pas en route : trente secondes, abandon, la suivante), et le
-        joueur, ramené au stand et « garé » par `setCarNoInput`, en est
-        ressorti. Corrigé sans le revoir en jeu : une IA attend par
-        `setAITimeToStart` (le mécanisme du jeu pour l'attente au stand),
-        relâchée à 0 avec trois tours à faire ; le joueur par
-        `lockUserControlsFor`, sans téléportation, il sort du stand comme
-        les IA. **Troisième essai** : les IA attendent et partent une à une,
-        neuf temps ; mais le joueur n'a jamais pu partir (autopilote compris) :
-        `lockUserControlsFor(0)` ne lève pas un blocage posé pour 10⁶ s.
-        Corrigé sans le revoir : le blocage est renouvelé à chaque image pour
-        une demi-seconde, et tombe de lui-même quand on cesse ; les messages
-        trop longs de « Race control » rapetissent puis sont coupés.
-        **Quatrième essai** : le joueur ne part toujours pas (envoyé à 0:12,
-        abandonné à 0:42, aucune erreur au journal de CSP). Plus aucun
-        blocage des commandes : le joueur est libre, et ramené au stand par
-        téléportation s'il est en piste hors de son tour ; le dernier mot de
-        « Race control » passe sur deux lignes au lieu d'être coupé.
-        **Cinquième essai** : le joueur a la main ; passé premier, douze
-        secondes après le début, il était encore à son stand trente secondes
-        plus tard et son tour a été abandonné (puis « tour terminé » à sa
-        sortie). Il a désormais deux minutes pour quitter son stand. **Reste
-        à voir en jeu** : que le joueur fasse bien son tour ; que
-        `physics.disableCarCollisions` n'invalide que le tour où on l'appelle ;
+      - **la qualification sur un tour** (DISC§13.2) : après cinq essais
+        en jeu où les IA devaient passer une à une (2026-12-10 ; ce que
+        chaque appel du CSP a fait : `essais-championnats/csp-en-jeu.md`),
+        **simplifiée** : le joueur la court seul, les IA restent au stand,
+        son tour va au journal (`one_lap`), et Pit Box tire les temps des
+        IA au retour (`simulate_one_lap`). L'ordre de passage (`Job.one_lap`)
+        a disparu ; les anciens journaux qui le portent se relisent.
+        **Reste à voir en jeu** (essai E0ter) : le tour du joueur noté avec
+        le bon temps, et la séance complétée au retour. **Reste à rejouer** :
+        les appels de blocage marqués ❓ dans `csp-en-jeu.md`, avec les
+        boutons de la fenêtre de test — une voiture à démarrage manuel sans
+        touche attribuée a pu fausser les essais 2 à 5 ; c'est d'eux que
+        dépend la Superpole des 24 h. Le cas d'un lancement enregistré
+        depuis la copie de CM (le fichier du jeu non lu) garde les lignes
+        du jeu ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
         IA appelée change-t-elle ses quatre pneus ;

@@ -573,8 +573,8 @@ Ce que montre chaque fenêtre :
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
   (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
   la pole ; sur un tour, ce temps est celui de son seul tour, aucun s'il est
-  invalide, et une dernière ligne dit quoi faire (attendre son tour, rouler,
-  rester jusqu'au dernier passage, partir).
+  invalide, sans place ni écart — les temps des IA viennent après —, et une
+  ligne dit où il en est (tour de lancement, tour lancé, fini).
 - **Championnat** (hors essais libres) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
   place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
@@ -1115,35 +1115,28 @@ course qui la suit, comme une qualification. **L'app Pit Box la conduit** ;
 une saison qui en a une lie donc l'app, et sans CSP elle se court comme une
 qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 
-1. toutes les voitures attendent au stand, le joueur compris : ses
-   commandes restent libres, mais en piste hors de son tour il est ramené
-   au stand, et le sait ;
-2. **l'ordre de passage** est celui de la dernière qualification de la
-   manche, le plus rapide d'abord, comme en 1998 ; une voiture qu'elle n'a
-   pas classée passe après. Quand la course suivante ne prend que les
-   premiers à cette séance (qualification à deux étages, §13.3), seuls ceux-là
-   la courent ; les autres restent au stand ;
-3. chaque IA sort du stand **dix secondes après la précédente**, **sans
-   collisions**, fait un tour de lancement puis un seul tour chronométré, et
-   revient au stand, où elle reste ; une voiture arrêtée trente secondes
-   perd son tour, sans temps, et la suivante part — le joueur encore à son
-   stand a deux minutes pour en partir ;
-4. **chaque temps est annoncé dès qu'il tombe**, dans « Race control », avec
-   sa place parmi les temps déjà faits ; un tour invalide n'en donne pas ;
-5. **le joueur passe à sa place, seul en piste** : il part quand toutes les
-   voitures parties avant lui sont rentrées, en sortant du stand comme
-   elles, tour de lancement compris, et personne ne part tant qu'il roule. Un seul tour, sans seconde chance :
-   il revient au stand et y reste ;
-6. **le joueur sait toujours quoi faire** : au début, attendre au stand et
-   combien de voitures passent avant lui ; son tour venu, qu'il n'en a
-   qu'un ; après, rester jusqu'à ce que toutes aient roulé — la grille se
-   fait à la fin ; enfin, qu'il peut quitter la séance ;
-7. la grille se fait sur ces temps : chaque voiture ne bouclant qu'un tour
-   lancé, le meilleur tour que le jeu enregistre est celui-là.
+1. **le joueur la court seul** : les IA restent au stand toute la séance ;
+2. il sort quand il veut, boucle un tour de lancement, puis **son seul tour
+   lancé**, sans seconde chance : les tours suivants ne comptent pas ;
+3. **le joueur sait toujours quoi faire** : au début, qu'il a un tour de
+   lancement puis un seul tour lancé ; ce tour fini, son temps — ou qu'il est
+   invalide, sans temps — et qu'il peut quitter la séance ;
+4. **de retour dans Pit Box, la séance est complétée** : le temps du joueur
+   est son seul tour, lu dans le journal de l'app (aucun s'il est invalide ou
+   pas fini), jamais le meilleur tour du jeu ; celui de chaque IA est **tiré**
+   autour de son rythme — son temps de la qualification précédente de la
+   manche, sinon son niveau d'IA rapporté au tour du joueur — et une fois sur
+   vingt perdu, sans temps. La séance est classée sur ces temps, les voitures
+   sans temps derrière, et marquée comme simulée. Le même championnat tire
+   toujours les mêmes temps ;
+5. sans journal (l'app n'a pas tourné), la séance reste ce que le jeu en a
+   écrit, comme une qualification ordinaire.
 
-AC ne sait pas accélérer le temps d'une séance : elle dure le temps des
-tours, et dix secondes par voiture. Elle garde la durée d'une qualification ;
-une voiture qui n'est pas partie à la fin n'a pas de temps.
+Faire rouler les IA une à une a été essayé en jeu et abandonné : l'attente
+était longue pour le joueur et les appels du CSP qui retiennent une voiture
+n'ont pas tenu (`essais-championnats/csp-en-jeu.md`). Le meilleur tour du jeu
+ne sert pas non plus : quitter une séance avant la fin y ajoute des tours
+d'IA inventés.
 
 ### 13.3 Le championnat allemand, 1984–1996
 

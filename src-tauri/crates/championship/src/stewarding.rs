@@ -514,6 +514,14 @@ pub enum Fact {
     /// The mandatory-stop window has closed in this race: a car that has
     /// not stopped by the finish is judged.
     StopWindowClosed,
+    /// The player's one flying lap in a one-lap qualifying (DISC§13.2): its
+    /// time, and whether it counts.
+    OneLap {
+        #[serde(default)]
+        ms: u32,
+        #[serde(default)]
+        valid: bool,
+    },
     #[serde(other)]
     Other,
 }
@@ -1439,7 +1447,8 @@ mod tests {
             {"kind":"drive_through","car":0,"session":2,"rule":"jump_start"},
             {"kind":"something_new","car":0},
             {"kind":"cut","car":0,"lap":2,"count":3},
-            {"kind":"pit_stop","car":1,"fuel_before":10.5,"fuel_after":10.5,"compound_before":1,"compound_after":2,"reverted":false}]"#;
+            {"kind":"pit_stop","car":1,"fuel_before":10.5,"fuel_after":10.5,"compound_before":1,"compound_after":2,"reverted":false},
+            {"kind":"one_lap","car":0,"lap":2,"session":0,"time_ms":200000,"ms":90500,"valid":true}]"#;
         let events: Vec<Event> = serde_json::from_str(raw).unwrap();
         assert_eq!(events[0].fact, Fact::OffTrack { length_ms: 500 });
         assert_eq!(
@@ -1453,5 +1462,12 @@ mod tests {
         assert_eq!(events[3].fact, Fact::Other);
         assert_eq!(events[4].fact, Fact::Cut, "extra fields of a fact are ignored");
         assert!(matches!(events[5].fact, Fact::PitStop { compound_after: 2, .. }));
+        assert_eq!(
+            events[6].fact,
+            Fact::OneLap {
+                ms: 90_500,
+                valid: true
+            }
+        );
     }
 }

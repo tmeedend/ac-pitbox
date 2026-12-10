@@ -34,6 +34,11 @@ const GRID_SLOT_LAPS: f64 = 0.004;
 const STOPPED_LAPS: f64 = 2.0;
 /// Race laps are slower than a qualifying lap (fuel, tyres, traffic).
 const RACE_PACE: f64 = 1.02;
+/// An AI's one flying lap is drawn around its pace with this spread.
+const ONE_LAP_SPREAD: f64 = 0.003;
+/// Chance an AI's one flying lap counts for nothing (a cut, a spin): there is
+/// no second chance.
+const ONE_LAP_LOST: f64 = 0.05;
 
 /// The race at (`round`, `rank`) and its laps, as its lines say.
 pub fn race_run(champ: &Championship, results: &[ResultLine], round: usize, rank: usize) -> RaceRun {
@@ -102,6 +107,54 @@ impl Draw {
         let v = self.unit();
         (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
     }
+}
+
+/// The one-lap qualifying at (`round`, `rank`) the player ran alone,
+/// completed by a draw (DISC§13.2). `lines`: the session's lines from the
+/// game; the player's time is `player_ms`, their one lap (`None`: invalid or
+/// not run), whatever the game says. Each AI's is drawn around its pace —
+/// its earlier qualifying time in the round, else its level against the
+/// player's lap — and now and then lost. Placed again by time, no time last.
+pub fn simulate_one_lap(
+    champ: &Championship,
+    results: &[ResultLine],
+    lines: &[ResultLine],
+    round: usize,
+    rank: usize,
+    player_ms: Option<u32>,
+) -> Vec<ResultLine> {
+    let qualifying = qualifying_times(champ, results, round, rank);
+    let best = qualifying
+        .values()
+        .min()
+        .copied()
+        .or(player_ms)
+        .map_or(DEFAULT_LAP_MS, f64::from);
+    let mut draw = Draw(
+        mix(champ.rounds[round].weather_seed ^ 0x4F4E_455F_4C41_5053 ^ rank as u64),
+        0,
+    );
+    let mut out: Vec<ResultLine> = lines
+        .iter()
+        .map(|l| {
+            let mut line = l.clone();
+            let (spread, lost) = (draw.normal(), draw.unit());
+            line.best_lap_ms = if champ.entry(&l.entry_id).is_some_and(|e| e.is_player) {
+                player_ms
+            } else if lost < ONE_LAP_LOST {
+                None
+            } else {
+                Some((best * (1.0 + gap_of(champ, &qualifying, best, &l.entry_id) + ONE_LAP_SPREAD * spread)) as u32)
+            };
+            line.second_best_lap_ms = None;
+            line
+        })
+        .collect();
+    out.sort_by_key(|l| (l.best_lap_ms.is_none(), l.best_lap_ms));
+    for (i, l) in out.iter_mut().enumerate() {
+        l.position = i as u32 + 1;
+    }
+    out
 }
 
 /// The lines of the race at (`round`, `rank`) completed by a draw. A race
@@ -350,6 +403,82 @@ mod tests {
 
     fn modern() -> Ruleset {
         builtin_by_id("builtin-gp-2025").unwrap()
+    }
+
+    /// The game's lines of a one-lap qualifying at rank `rank` the player
+    /// ran alone: nobody else drove.
+    fn alone(c: &Championship, rank: usize) -> Vec<ResultLine> {
+        c.entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| ResultLine {
+                session: rank,
+                best_lap_ms: None,
+                ..quali(&e.id, i as u32 + 1, 0)
+            })
+            .collect()
+    }
+
+    /// DISC§13.2: the player's one lap stands, every AI gets a time drawn
+    /// around it unless lost, and the session is placed by time.
+    #[test]
+    fn a_one_lap_qualifying_draws_the_ai_around_the_players_lap() {
+        let (c, _) = field();
+        let lines = simulate_one_lap(&c, &[], &alone(&c, 1), 0, 1, Some(80_000));
+        let me = lines.iter().find(|l| l.entry_id == "me").unwrap();
+        assert_eq!(me.best_lap_ms, Some(80_000), "the player's own lap");
+        let timed: Vec<u32> = lines.iter().filter_map(|l| l.best_lap_ms).collect();
+        assert!(timed.len() >= 17, "nearly every AI has a time: {}", timed.len());
+        assert!(
+            timed.iter().all(|ms| (79_000..84_000).contains(ms)),
+            "around the player's lap, slower by the level: {timed:?}"
+        );
+        assert!(timed.windows(2).all(|w| w[0] <= w[1]), "placed by time");
+        let positions: Vec<u32> = lines.iter().map(|l| l.position).collect();
+        assert_eq!(positions, (1..=20).collect::<Vec<_>>(), "placed again from 1");
+        assert!(
+            lines
+                .iter()
+                .skip_while(|l| l.best_lap_ms.is_some())
+                .all(|l| l.best_lap_ms.is_none()),
+            "no time last"
+        );
+        assert_eq!(
+            simulate_one_lap(&c, &[], &alone(&c, 1), 0, 1, Some(80_000)),
+            lines,
+            "the same season draws the same times"
+        );
+    }
+
+    /// DISC§13.2: an invalid lap is no time, whatever the game kept.
+    #[test]
+    fn an_invalid_one_lap_leaves_the_player_without_a_time() {
+        let (c, _) = field();
+        let mut game = alone(&c, 1);
+        game.iter_mut().find(|l| l.entry_id == "me").unwrap().best_lap_ms = Some(79_000);
+        let lines = simulate_one_lap(&c, &[], &game, 0, 1, None);
+        let me = lines.iter().find(|l| l.entry_id == "me").unwrap();
+        assert_eq!(me.best_lap_ms, None, "the game's time is not the one lap");
+        assert!(me.position > 17, "behind every timed car: P{}", me.position);
+    }
+
+    /// DISC§13.2: an earlier qualifying of the round sets each AI's pace.
+    #[test]
+    fn an_earlier_qualifying_sets_the_ai_pace_of_the_one_lap() {
+        let (c, q) = field();
+        let lines = simulate_one_lap(&c, &q, &alone(&c, 2), 0, 2, Some(80_500));
+        let at = |id: &str| lines.iter().find(|l| l.entry_id == id).unwrap();
+        assert!(
+            at("ai18")
+                .best_lap_ms
+                .is_none_or(|slow| at("ai00").best_lap_ms.is_some_and(|fast| fast < slow)),
+            "the fastest of the earlier qualifying ahead of the slowest"
+        );
+        assert!(
+            at("ai00").best_lap_ms.is_none_or(|ms| (79_000..81_500).contains(&ms)),
+            "near its earlier time: {:?}",
+            at("ai00").best_lap_ms
+        );
     }
 
     /// CHAMP§14.4ter: a race without lines is missing, one whose leader fell

@@ -101,30 +101,19 @@ Les fenêtres du DISC§6.5, à voir pour la première fois dans le jeu :
 
 ### E0ter — La qualification sur un tour (Super Touring 1998, une manche)
 
-Le DISC§13.2, la qualification d'abord courue pour avoir un ordre, **le
-volant en main** (l'autopilote de CSP invalide le tour du joueur) :
+Le DISC§13.2, **le volant en main** (l'autopilote de CSP invalide le tour),
+contact et démarreur attribués pour une voiture qui les demande
+(`csp-en-jeu.md`) :
 
-- [x] au début de la séance, **toutes les voitures restent au stand**, le
-      joueur compris (2026-12-10) ;
-- [ ] « Race control » s'ouvre et dit d'attendre au stand, et combien de
-      voitures passent avant le joueur ;
-- [ ] **les IA sortent de leur stand** toutes les dix secondes, font un tour
-      de lancement puis leur tour lancé, sans se toucher (fantômes) ; chaque
-      temps tombe dans « Race control » avec sa place. Au premier essai,
-      téléportées au point de hotlap, elles n'en étaient jamais reparties ;
-- [ ] **le tour d'une IA compte** : la fenêtre du mode test, sur le joueur,
-      dit si le sien est valide ; si aucune IA n'a de temps au classement du
-      jeu, c'est que couper les collisions invalide chaque tour, pas
-      seulement le premier ;
-- [ ] « Pit Box - Qualifying » dit « ONE FLYING LAP », puis le nombre de
-      voitures avant le joueur ; **le joueur part seul**, une fois les
-      voitures d'avant rentrées, et personne ne part pendant son tour ;
-- [x] après son tour, le joueur est **ramené au stand et y reste**
-      (2026-12-10) ;
-- [ ] on lui dit de rester jusqu'au dernier passage, puis qu'il peut partir ;
-      la fenêtre de qualification le dit aussi, en bas ;
-- [ ] au retour dans Pit Box, la grille du sprint suit les temps de la
-      séance.
+- [ ] au début de la séance, **les IA restent au stand**, toute la séance ;
+      « Race control » dit un tour de lancement puis un seul tour lancé ;
+- [ ] le joueur sort quand il veut ; « Pit Box - Qualifying » dit « ONE
+      FLYING LAP », puis « Flying lap » au passage de la ligne ;
+- [ ] son tour fini, « Race control » donne **son temps** (ou « invalide »)
+      et dit qu'il peut partir ; la fenêtre du mode test montre le fait
+      `one_lap` au journal ;
+- [ ] au retour dans Pit Box, la séance est **classée avec son temps et
+      ceux des IA**, marquée simulée, et la grille du sprint la suit.
 
 ### E1 — GT endurance : départ lancé, arrêt, relais, voiture de sécurité
 

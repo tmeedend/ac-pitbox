@@ -695,11 +695,11 @@ case('the default layout opens the windows of the session', function()
     { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
   q.frame()
   check(opened(q) == 'qualifying standings', 'a qualifying: ' .. opened(q))
-  -- The one lap says its times in race control.
+  -- The one lap is a qualifying for the windows.
   local one = game({ sessions = { { 'one_lap_qualifying', 2 } }, context = CONTEXT, sanctions = {} },
     { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
   one.frame()
-  check(opened(one) == 'qualifying race standings', 'a one-lap qualifying: ' .. opened(one))
+  check(opened(one) == 'qualifying standings', 'a one-lap qualifying: ' .. opened(one))
 end)
 
 case('a window the player closed stays closed while its phase lasts', function()
@@ -811,25 +811,25 @@ case('the stop window says when the stop is due and when it is made', function()
   check(window(windowStop):find('DONE', 1, true) ~= nil, 'two tyres changed in it: done')
 end)
 
--- DISC§13.2: a one-lap qualifying runs as a qualifying: the window says the
--- best lap counts, so that nobody believes a second lap is lost.
+-- DISC§6.5: the window says what counts, so that nobody believes a second
+-- lap is lost.
 case('the qualifying window says what counts and the gap to pole', function()
-  local w = game({ sessions = { { 'one_lap_qualifying', 2 } }, context = { cars = {}, pay = { { places = { 1 } } } },
+  local w = game({ sessions = { { 'qualifying', 2 } }, context = { cars = {}, pay = { { places = { 1 } } } },
     sanctions = {} }, { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
   w.frame(function()
     w.cars[0].bestLapTimeMs, w.cars[0].racePosition = 90000, 2
     w.cars[1].bestLapTimeMs, w.cars[1].racePosition = 89800, 1
   end)
   local texts = window(windowQualifying)
-  check(texts:find('ONE-LAP QUALIFYING', 1, true) and texts:find('BEST LAP COUNTS', 1, true), 'the rule first')
+  check(texts:find('QUALIFYING', 1, true) and texts:find('BEST LAP COUNTS', 1, true), 'the rule first')
   check(texts:find('POLE +1 PT', 1, true) ~= nil, 'what the pole pays')
   check(texts:find('1:30.000', 1, true) and texts:find('+0.200', 1, true), 'the time and the gap: ' .. texts)
 end)
 
--- DISC§13.2: the one lap Pit Box conducts.
+-- DISC§13.2: the one lap the player runs alone.
 local ONE_LAP = { { type = SessionType.Qualify } }
-local function oneLap(order, cars)
-  local w = game({ sessions = { { 'one_lap_qualifying', 2 } }, one_lap = order, sanctions = {} },
+local function oneLap(cars)
+  local w = game({ sessions = { { 'one_lap_qualifying', 2 } }, sanctions = {} },
     { sessions = ONE_LAP, cars = cars or { {}, {}, {} } })
   for i = 0, #w.cars do w.cars[i].isInPitlane = true end
   w.frame()
@@ -843,7 +843,7 @@ local function calls(w, name, first)
   end
   return table.concat(found, ' ')
 end
--- How the AI are held, and the player's controls locked, as `calls` says it.
+-- How the AI are held, as `calls` says it.
 local HELD = tostring(1e6)
 -- Car `i` laps: out to the line, round, over it again; moving all along.
 local function lap(w, i, ms, valid)
@@ -855,142 +855,71 @@ local function lap(w, i, ms, valid)
   w.frame(function() car.splinePosition, car.previousLapTimeMs, car.isLastLapValid = 0.02, ms, valid ~= false end)
   w.wait(1.1)
 end
+local function anyCall(w, names)
+  for _, c in ipairs(w.calls) do
+    if names[c.name] then return true end
+  end
+  return false
+end
 
-case('a one-lap qualifying holds every car, then lets them go one by one', function()
-  local w = oneLap({ 2, 1 })
-  check(calls(w, 'setAITimeToStart', 1) == HELD and calls(w, 'setAITimeToStart', 2) == HELD, 'the AI held in the pits')
-  check(w.said('only the top 2 of the qualifying run it'), 'the player, not in it, told so')
-  w.wait(10)
-  check(calls(w, 'setAITimeToStart', 2) == HELD .. ' 0', 'the fastest of the qualifying let go first')
-  check(calls(w, 'setAILapsToComplete', 2) == '3', 'for more laps than it runs')
-  check(calls(w, 'teleportCarTo', 2) == '', 'an AI drives out of its pit: sent to the hotlap start, it stood there')
-  check(calls(w, 'disableCarCollisions', 2) == 'true', 'without collisions')
-  check(calls(w, 'setAITimeToStart', 1) == HELD, 'the next one not yet')
-  w.wait(10)
-  check(calls(w, 'setAITimeToStart', 1) == HELD .. ' 0', 'the next one ten seconds later')
-  check(calls(w, 'teleportCarTo', 0) == '', 'the player, not in the order, stays in the pits')
+case('a one-lap qualifying keeps every AI in its pit and leaves the player free', function()
+  local w = oneLap()
+  check(calls(w, 'setAITimeToStart', 1) == HELD and calls(w, 'setAITimeToStart', 2) == HELD, 'the AI wait in their pits')
+  check(w.said('One%-lap qualifying: you run alone'), 'the player told')
+  w.wait(60)
+  check(calls(w, 'setAITimeToStart', 1) == HELD, 'and never go')
+  check(not anyCall(w, { setCarNoInput = true, lockUserControlsFor = true, teleportCarTo = true,
+    disableCarCollisions = true, setAINoInput = true }), 'the player neither locked nor moved')
 end)
 
-case('a car laps once, is brought back and its time is said', function()
-  local w = oneLap({ 2, 1 })
-  w.wait(10)
-  lap(w, 2, 90123)
-  check(calls(w, 'teleportCarTo', 2) == 'PIT', 'back to the pits after its lap')
-  check(calls(w, 'setAITimeToStart', 2) == HELD .. ' 0 ' .. HELD, 'and held there')
-  check(calls(w, 'setAINoInput', 2) == 'true', 'parked')
-  check(w.said('Car 2  1:30.123  P1'), 'its time said, with its place')
-  w.wait(10)
-  lap(w, 1, 90000, false)
-  check(w.said('Car 1  no time: lap invalid'), 'an invalid lap sets no time')
-  w.frame()
-  check(w.said('Every car has run'), 'the end said')
+case('the lap after the lap out is the one, noted with its time', function()
+  local w = oneLap()
+  lap(w, 0, 90500)
+  local done = w.events('one_lap', 0)
+  check(#done == 1 and done[1].ms == 90500 and done[1].valid == true, 'the time and that it counts, in the journal')
+  check(w.said('Your lap: 1:30.500'), 'the time said')
+  check(w.said('you can leave'), 'the player told they may leave')
+  lap(w, 0, 89000)
+  check(#w.events('one_lap', 0) == 1, 'a second lap is not noted: it does not count')
 end)
 
 case('a lap starts on the track, not in the pit lane', function()
-  local w = oneLap({ 1 }, { {}, {} })
-  w.wait(10)
-  local car = w.cars[1]
+  local w = oneLap({ {}, {} })
+  local car = w.cars[0]
   w.frame(function() car.isInPitlane, car.splinePosition, car.speedKmh = true, 0.98, 60 end)
   w.frame(function() car.splinePosition = 0.02 end)
   w.frame(function() car.isInPitlane, car.splinePosition = false, 0.3 end)
   w.frame(function() car.splinePosition = 0.99 end)
   w.frame(function() car.splinePosition, car.previousLapTimeMs = 0.01, 95000 end)
   w.wait(1.1)
-  check(calls(w, 'teleportCarTo', 1) == '', 'the out lap from the pits is no flying lap')
-  lap(w, 1, 90000)
-  check(w.said('Car 1  1:30.000  P1'), 'the lap after it is')
+  check(#w.events('one_lap', 0) == 0, 'the lap out of the pits is no flying lap')
+  lap(w, 0, 90000)
+  check(w.events('one_lap', 0)[1].ms == 90000, 'the lap after it is')
 end)
 
-case('a car that never gets going is given up, and the next one goes', function()
-  local w = oneLap({ 2, 1 })
-  w.wait(10)
-  w.wait(31)
-  check(w.said('Car 2  no time: never got going'), 'said')
-  check(calls(w, 'teleportCarTo', 2) == 'PIT', 'back to the pits')
-  check(#w.events('one_lap_stuck', 2) == 1, 'noted in the journal')
-  check(calls(w, 'setAITimeToStart', 1) == HELD .. ' 0', 'the next one went')
-end)
-
-case('the player laps alone, only once, and is told what to do', function()
-  local w = oneLap({ 1, 0, 2 })
-  check(w.said('Wait in the pits: 1 car before you'), 'told to wait at the start')
-  local texts = window(windowQualifying)
-  check(texts:find('your turn after 1 car', 1, true) ~= nil, 'the window says the turn: ' .. texts)
-  w.wait(10)
-  w.wait(15)
-  check(calls(w, 'teleportCarTo', 0) == '', 'the player waits for the car before to be back')
-  texts = window(windowQualifying)
-  check(texts:find('ONE FLYING LAP', 1, true) and texts:find('your turn next', 1, true), 'next: ' .. texts)
-  lap(w, 1, 91000)
-  w.wait(10)
-  check(w.said('Your turn') and calls(w, 'teleportCarTo', 0) == '', 'then the player goes, out of the pits')
-  check(w.said('Your turn: leave the pits within 120 s, then one flying lap'), 'told what the lap is')
-  w.cars[0].speedKmh = 150
-  w.wait(29)
-  check(calls(w, 'setAITimeToStart', 2) == HELD, 'nobody goes while the player laps')
-  lap(w, 0, 90500)
-  check(calls(w, 'teleportCarTo', 0) == 'PIT', 'the player back in the pits')
-  check(w.said('You  1:30.500  P1'), 'the player\'s time said')
-  check(w.said('Stay until every car has run %(1 to go%)'), 'told to stay')
-  texts = window(windowQualifying)
-  check(texts:find('1:30.500', 1, true) and texts:find('POLE', 1, true) and texts:find('1 car still to run', 1, true),
-    'the time, the pole, and the wait: ' .. texts)
-  w.wait(10)
-  check(calls(w, 'setAITimeToStart', 2) == HELD .. ' 0', 'then the rest go')
-  lap(w, 2, 92000)
-  w.frame()
-  check(w.said('Every car has run: the grid is set, you can leave'), 'told when to leave')
-  check(window(windowQualifying):find('you can leave', 1, true) ~= nil, 'the window says it too')
-  w.cars[0].isInPitlane = false
-  w.frame()
-  check(calls(w, 'teleportCarTo', 0) == 'PIT PIT' and w.said('Back to the pits: your turn is over'),
-    'kept in the pits to the end: another lap would move the grid')
-end)
-
-case('the player on the track out of turn is put back in the pits', function()
-  local w = oneLap({ 1, 0 })
-  w.cars[0].isInPitlane = false
-  w.frame()
-  check(calls(w, 'teleportCarTo', 0) == 'PIT', 'back to the pits')
-  check(w.said('Back to the pits: wait for your turn'), 'told why')
-  w.cars[0].isInPitlane = false
-  w.frame()
-  check(calls(w, 'teleportCarTo', 0) == 'PIT', 'not again at once')
-  w.wait(3)
-  check(calls(w, 'teleportCarTo', 0) == 'PIT PIT', 'again after a while')
-  local locked = false
-  for _, c in ipairs(w.calls) do locked = locked or c.name == 'lockUserControlsFor' or c.name == 'setCarNoInput' end
-  check(not locked, 'the controls never locked: locked, they stayed so')
-end)
-
-case('the player has two minutes to leave their pit, then the usual thirty seconds', function()
-  local w = oneLap({ 0, 1 })
-  w.cars[0].isInPit = true
-  w.wait(10)
-  check(w.said('Your turn'), 'the player first')
-  w.wait(60)
-  check(#w.events('one_lap_stuck', 0) == 0, 'still in the pit after a minute: still their turn')
-  w.cars[0].isInPit = false
-  w.wait(31)
-  check(#w.events('one_lap_stuck', 0) == 1, 'stopped out of the pit: given up as an AI would be')
-end)
-
-case('an invalid lap shows no time in the window', function()
-  local w = oneLap({ 0 }, { {}, {} })
-  w.wait(10)
+case('an invalid lap gives no time, in the journal and the window', function()
+  local w = oneLap({ {}, {} })
   w.cars[0].bestLapTimeMs = 62915
   lap(w, 0, 62915, false)
+  check(w.events('one_lap', 0)[1].valid == false, 'noted as not counting')
+  check(w.said('Your lap is invalid'), 'said')
   local texts = window(windowQualifying)
   check(not texts:find('1:02.915', 1, true) and texts:find('Lap invalid: no time', 1, true), 'no time: ' .. texts)
 end)
 
+case('the qualifying window says what the player is to do', function()
+  local w = oneLap({ {}, {} })
+  local texts = window(windowQualifying)
+  check(texts:find('ONE FLYING LAP', 1, true) and texts:find('One lap out, then one flying lap', 1, true), texts)
+  lap(w, 0, 91000)
+  texts = window(windowQualifying)
+  check(texts:find('1:31.000', 1, true) and texts:find('the others\' times come after', 1, true), texts)
+end)
+
 case('an ordinary qualifying holds nobody', function()
-  local w = game({ sessions = { { 'qualifying', 1 } }, one_lap = {}, sanctions = {} },
-    { sessions = ONE_LAP, cars = { {}, {} } })
+  local w = game({ sessions = { { 'qualifying', 1 } }, sanctions = {} }, { sessions = ONE_LAP, cars = { {}, {} } })
   w.wait(20)
-  w.cars[0].isInPitlane = false
-  w.wait(5)
-  check(calls(w, 'setAITimeToStart', 1) == '' and calls(w, 'teleportCarTo', 0) == '', 'everyone drives as they will')
+  check(calls(w, 'setAITimeToStart', 1) == '' and #w.events('one_lap', 0) == 0, 'everyone drives as they will')
 end)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))

@@ -7,6 +7,7 @@ use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultL
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use super::launch::LaunchDetail;
 use crate::overlay::{self, Launch, StoredResult};
@@ -240,6 +241,58 @@ pub fn record(
         return Ok(());
     }
     keep(conn, &champ, &detail.round_id, &detail.session_ranks(), &stored, &now)
+}
+
+/// DISC§13.2: the one-lap qualifying sessions of a launch, completed from the
+/// referee's journal once the game's lines are saved: the player's one lap in
+/// place of the game's best, the AI's drawn (marked as simulated). Without a
+/// journal they stay as the game wrote them, an ordinary qualifying.
+pub fn complete_one_lap(conn: &Connection, data_dir: &Path, launch: &Launch) -> Result<(), String> {
+    use pitbox_championship::simulate::simulate_one_lap;
+    if launch.kind != crate::sessionlog::LaunchKind::Championship.as_str() {
+        return Ok(());
+    }
+    let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
+        .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
+    let first = detail.session_ranks().first().copied().unwrap_or(0);
+    let laps = super::referee::one_laps(data_dir, &detail.championship_id, &detail.round_id, first).unwrap_or_default();
+    if laps.is_empty() {
+        return Ok(());
+    }
+    let champ = overlay::load_championship(conn, &detail.championship_id)
+        .map_err(|e| e.to_string())?
+        .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
+    let Some(round) = champ.rounds.iter().position(|r| r.id == detail.round_id) else {
+        return Ok(());
+    };
+    let all = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
+    let results: Vec<ResultLine> = all.iter().map(|s| s.line.clone()).collect();
+    let now = super::now();
+    let mut stored = Vec::new();
+    for (&rank, &player_ms) in &laps {
+        let mine: Vec<&StoredResult> = all
+            .iter()
+            .filter(|s| s.line.round_id == detail.round_id && s.line.session == rank)
+            .collect();
+        let Some(ran) = mine.first() else {
+            continue;
+        };
+        let lines: Vec<ResultLine> = mine.iter().map(|s| s.line.clone()).collect();
+        stored.extend(
+            simulate_one_lap(&champ, &results, &lines, round, rank, player_ms)
+                .into_iter()
+                .map(|line| StoredResult {
+                    id: super::new_id("res"),
+                    simulated: !champ.entry(&line.entry_id).is_some_and(|e| e.is_player),
+                    line,
+                    session_id: ran.session_id,
+                    launch_seed: ran.launch_seed.clone(),
+                    recorded_at: now.clone(),
+                }),
+        );
+    }
+    let ranks: Vec<usize> = laps.keys().copied().collect();
+    keep(conn, &champ, &detail.round_id, &ranks, &stored, &now)
 }
 
 /// Saves `stored` in place of the round's `sessions`, then the season follows:
@@ -674,6 +727,111 @@ mod tests {
             3,
             "the qualifying counts"
         );
+    }
+
+    /// DISC§13.2: back from a one-lap qualifying, the player's time is their
+    /// one lap from the journal, the AI's are drawn and marked; without a
+    /// journal the game's lines stay.
+    #[test]
+    fn a_one_lap_qualifying_is_completed_from_the_journal() {
+        let dir = crate::testutil::temp_dir("champ-one-lap");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.entries = vec![
+            entry("me", true, "", "car", "1"),
+            entry("a", false, "A", "car", "2"),
+            entry("b", false, "B", "car", "3"),
+        ];
+        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix)];
+        overlay::save_championship(&conn, &champ, "t").unwrap();
+        let game: Vec<StoredResult> = ["me", "a", "b"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| StoredResult {
+                id: format!("g{i}"),
+                line: ResultLine {
+                    round_id: "rd".into(),
+                    session: 1,
+                    kind: pitbox_championship::format::SessionKind::OneLapQualifying,
+                    entry_id: (*id).into(),
+                    position: i as u32 + 1,
+                    laps: 3,
+                    // The game's best: a lap after the one, then the AI's laps it made up.
+                    best_lap_ms: Some(85_000 + i as u32),
+                    total_ms: 0,
+                    dnf: false,
+                    laps_led: 0,
+                    lap_ends_ms: Vec::new(),
+                    second_best_lap_ms: None,
+                },
+                session_id: Some(7),
+                launch_seed: None,
+                recorded_at: "t".into(),
+                simulated: false,
+            })
+            .collect();
+        overlay::replace_launch_results(&conn, &champ.id, "rd", &[1], &game).unwrap();
+        let detail = LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "rd".into(),
+            entries: vec!["me".into(), "a".into(), "b".into()],
+            sessions: vec![(pitbox_championship::format::SessionKind::OneLapQualifying, 1)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+        let launch = Launch {
+            id: 1,
+            kind: crate::sessionlog::LaunchKind::Championship.as_str().into(),
+            started_at: 0,
+            ended_at: None,
+            car_id: None,
+            track_id: None,
+            track_layout: None,
+            cars: Vec::new(),
+            setup: None,
+            preset: None,
+            detail: Some(serde_json::to_string(&detail).unwrap()),
+        };
+        let line_of = |id: &str| {
+            overlay::list_championship_results(&conn, &champ.id)
+                .unwrap()
+                .into_iter()
+                .find(|s| s.line.session == 1 && s.line.entry_id == id)
+                .unwrap()
+        };
+
+        complete_one_lap(&conn, &dir, &launch).unwrap();
+        assert_eq!(
+            line_of("me").line.best_lap_ms,
+            Some(85_000),
+            "no journal: the game's lines stay"
+        );
+
+        let journals = dir.join("referee").join("journals").join(&champ.id);
+        std::fs::create_dir_all(&journals).unwrap();
+        std::fs::write(
+            journals.join("rd-s1-20261210-120000.json"),
+            format!(
+                r#"{{"job":{{"championship_id":"{}","round_id":"rd","first":1,"entries":["me","a","b"],
+                "sessions":[["one_lap_qualifying",1]],"sanctions":{{}}}},
+                "events":[{{"kind":"one_lap","car":0,"session":0,"ms":90500,"valid":true}}]}}"#,
+                champ.id
+            ),
+        )
+        .unwrap();
+        complete_one_lap(&conn, &dir, &launch).unwrap();
+        let me = line_of("me");
+        assert_eq!(
+            me.line.best_lap_ms,
+            Some(90_500),
+            "the player's one lap, not the game's best"
+        );
+        assert!(!me.simulated, "the player's lap was run");
+        let a = line_of("a");
+        assert!(a.simulated, "an AI's time is drawn");
+        assert_ne!(a.line.best_lap_ms, Some(85_001), "not the lap the game made up");
+        assert_eq!(a.session_id, Some(7), "still the session the game wrote");
     }
 
     /// CHAMP§14.4ter: a race left without a lap, simulated on the player's

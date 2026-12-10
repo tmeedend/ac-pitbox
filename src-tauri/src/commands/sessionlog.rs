@@ -119,6 +119,14 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
                     log::warn!("results: the end of the session not recorded ({e})");
                     None
                 });
+            // DISC§13.2: the player's one lap from the journal filed above.
+            // shortcut: a launch recorded later from CM's copy (the game's file
+            // unread) keeps the game's lines; complete it there too if that happens.
+            if let (Some(c), Ok(dir)) = (&closed, crate::rules::config_dir(&app)) {
+                if let Err(e) = crate::championship::results::complete_one_lap(conn, &dir, &c.launch) {
+                    log::warn!("results: the one-lap qualifying not completed ({e})");
+                }
+            }
         });
         if let Some(c) = closed.filter(|c| LaunchKind::is_recorded(&c.launch.kind)) {
             // Content Manager stuck once its windows are closed (SESSION§2.7).

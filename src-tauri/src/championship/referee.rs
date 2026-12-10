@@ -8,12 +8,12 @@
 //! The journals are kept as the app wrote them, under
 //! `<data>/referee/journals/<championship>/<round>-s<first session>-<time>.json`.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use pitbox_championship::format::SessionKind;
-use pitbox_championship::grid::GridRule;
-use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine, Round};
+use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine};
 use pitbox_championship::ruleset::{Judged, Ruleset};
 use pitbox_championship::scoring::{session_pay, SessionPay};
 use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
@@ -78,11 +78,6 @@ pub struct Job {
     /// from the journals written before them.
     #[serde(default)]
     pub context: Context,
-    /// The order the cars run the launch's one-lap qualifying, by the game's
-    /// car index (DISC§13.2); empty without one. Absent from the journals
-    /// written before it.
-    #[serde(default)]
-    pub one_lap: Vec<usize>,
 }
 
 /// The championship around the session, for the app's windows (DISC§6.5):
@@ -193,11 +188,6 @@ pub fn before_launch(
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
         context: context_of(conn, &champ, &ruleset, detail, &earlier),
-        one_lap: champ
-            .rounds
-            .iter()
-            .find(|r| r.id == detail.round_id)
-            .map_or_else(Vec::new, |round| one_lap_order(round, detail, &earlier)),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -344,45 +334,6 @@ fn context_of(
     Context { cars, pay }
 }
 
-/// The order the cars run the launch's one-lap qualifying (DISC§13.2), by
-/// the game's car index: the round's latest qualifying, fastest first, a car
-/// it did not place after; only the cars it places on the grid when the
-/// race after takes its top from it (`TwoStageQualifying`). Empty when the
-/// launch has no one-lap qualifying.
-fn one_lap_order(round: &Round, detail: &super::launch::LaunchDetail, earlier: &[ResultLine]) -> Vec<usize> {
-    let Some(rank) = detail
-        .sessions
-        .iter()
-        .find(|(kind, _)| *kind == SessionKind::OneLapQualifying)
-        .map(|(_, rank)| *rank)
-    else {
-        return Vec::new();
-    };
-    let ours = |l: &&ResultLine| l.round_id == round.id && l.kind == SessionKind::Qualifying && l.session < rank;
-    let latest = earlier.iter().filter(ours).map(|l| l.session).max();
-    let mut lines: Vec<&ResultLine> = earlier
-        .iter()
-        .filter(ours)
-        .filter(|l| Some(l.session) == latest)
-        .collect();
-    lines.sort_by_key(|l| l.position);
-    let mut order: Vec<usize> = lines
-        .iter()
-        .filter_map(|l| detail.entries.iter().position(|e| *e == l.entry_id))
-        .collect();
-    order.extend(
-        (0..detail.entries.len())
-            .filter(|i| !order.contains(i))
-            .collect::<Vec<_>>(),
-    );
-    let top = round.sessions.iter().skip(rank + 1).find_map(|s| match s.grid {
-        Some(GridRule::TwoStageQualifying { top }) => Some(top as usize),
-        _ => None,
-    });
-    order.truncate(top.unwrap_or(usize::MAX));
-    order
-}
-
 /// Each car's crew, its own driver first, as the app relays them; none when
 /// no car has teammates.
 fn crews_of(by_car: &[Option<&Entry>]) -> Vec<Vec<Seat>> {
@@ -494,6 +445,37 @@ pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: 
         .unwrap_or_default()
 }
 
+/// The player's one lap in each one-lap qualifying of a launch's latest
+/// journal, by the session's rank in the round (DISC§13.2): `None` when it
+/// did not count or was not finished. `None` altogether without a journal:
+/// the session ran without the referee, as an ordinary qualifying.
+pub fn one_laps(
+    data_dir: &Path,
+    championship_id: &str,
+    round_id: &str,
+    first: usize,
+) -> Option<BTreeMap<usize, Option<u32>>> {
+    let journal = latest_journal(data_dir, championship_id, round_id, first)?;
+    Some(player_one_laps(&journal))
+}
+
+fn player_one_laps(journal: &Journal) -> BTreeMap<usize, Option<u32>> {
+    let sessions = &journal.job.sessions;
+    let mut out: BTreeMap<usize, Option<u32>> = sessions
+        .iter()
+        .filter(|(kind, _)| *kind == SessionKind::OneLapQualifying)
+        .map(|(_, rank)| (*rank, None))
+        .collect();
+    for e in journal.events.iter().filter(|e| e.car == 0) {
+        if let (Fact::OneLap { ms, valid: true }, Some((_, rank))) = (&e.fact, sessions.get(e.session)) {
+            if let Some(lap) = out.get_mut(rank) {
+                *lap = Some(*ms);
+            }
+        }
+    }
+    out
+}
+
 /// A launch's latest journal, if it has one. The launch is named by its first
 /// session; a journal an earlier version filed under the launch's index is
 /// not found.
@@ -587,7 +569,7 @@ fn file_journal(ac_documents: &Path, data_dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pitbox_championship::model::PenaltyKind;
+    use pitbox_championship::model::{PenaltyKind, Round};
 
     fn round(id: &str, format: pitbox_championship::format::Template) -> Round {
         Round {
@@ -609,96 +591,45 @@ mod tests {
         }
     }
 
-    /// One car's place in the session of rank `session` of round "r1".
-    fn placed(kind: SessionKind, session: usize, entry: &str, position: u32) -> ResultLine {
-        ResultLine {
-            round_id: "r1".into(),
+    /// DISC§13.2: the player's one lap is read from the journal, by the
+    /// session's rank; an invalid one, or none, is no time.
+    #[test]
+    fn the_players_one_lap_is_read_from_the_journal() {
+        let mut job = job();
+        job.sessions = vec![(SessionKind::OneLapQualifying, 1), (SessionKind::Race, 2)];
+        let at = |car, session, ms, valid| Event {
+            car,
+            lap: 2,
             session,
-            kind,
-            entry_id: entry.into(),
-            position,
-            laps: 3,
-            best_lap_ms: Some(90_000 + position),
-            total_ms: 0,
-            dnf: false,
-            laps_led: 0,
-            lap_ends_ms: Vec::new(),
-            second_best_lap_ms: None,
-        }
-    }
-
-    fn one_lap_launch(rank: usize) -> super::super::launch::LaunchDetail {
-        super::super::launch::LaunchDetail {
-            championship_id: "ch1".into(),
-            round_id: "r1".into(),
-            entries: vec!["me".into(), "b".into(), "c".into()],
-            sessions: vec![(SessionKind::OneLapQualifying, rank)],
-            in_round: true,
-            player_not_starting: false,
-            formation_laps: 0,
-        }
-    }
-
-    /// DISC§13.2: the cars run the one lap in the order of the round's
-    /// qualifying, fastest first, and a car it did not place after them.
-    #[test]
-    fn the_one_lap_runs_in_the_qualifying_order_fastest_first() {
-        use pitbox_championship::format::Template;
-        let r = round("r1", Template::TouringSprintFeature);
-        let rank = r
-            .sessions
-            .iter()
-            .position(|s| s.kind == SessionKind::OneLapQualifying)
-            .unwrap();
-        let quali = r
-            .sessions
-            .iter()
-            .position(|s| s.kind == SessionKind::Qualifying)
-            .unwrap();
-        let earlier = [
-            placed(SessionKind::Qualifying, quali, "me", 2),
-            placed(SessionKind::Qualifying, quali, "c", 1),
-            placed(SessionKind::Practice, 0, "b", 1),
-        ];
+            time_ms: 0,
+            fact: Fact::OneLap { ms, valid },
+        };
+        let journal = Journal {
+            job: job.clone(),
+            events: vec![at(1, 0, 70_000, true), at(0, 0, 90_500, true)],
+        };
         assert_eq!(
-            one_lap_order(&r, &one_lap_launch(rank), &earlier),
-            [2, 0, 1],
-            "c, me, then b who set no time"
+            player_one_laps(&journal),
+            BTreeMap::from([(1, Some(90_500))]),
+            "the player's lap only, under the session's rank"
         );
-        let mut race = one_lap_launch(rank);
-        race.sessions = vec![(SessionKind::SprintRace, rank + 1)];
-        assert!(
-            one_lap_order(&r, &race, &earlier).is_empty(),
-            "no one lap in the launch: no order"
-        );
-    }
-
-    /// DISC§13.2: when the race takes only its top from the one lap, only
-    /// those cars run it.
-    #[test]
-    fn the_one_lap_runs_only_the_cars_the_grid_takes_from_it() {
-        use pitbox_championship::format::Template;
-        let mut r = round("r1", Template::TouringTwoStage);
-        let rank = r
-            .sessions
-            .iter()
-            .position(|s| s.kind == SessionKind::OneLapQualifying)
-            .unwrap();
-        let quali = r
-            .sessions
-            .iter()
-            .position(|s| s.kind == SessionKind::Qualifying)
-            .unwrap();
-        r.sessions[rank + 1].grid = Some(GridRule::TwoStageQualifying { top: 2 });
-        let earlier = [
-            placed(SessionKind::Qualifying, quali, "b", 3),
-            placed(SessionKind::Qualifying, quali, "me", 1),
-            placed(SessionKind::Qualifying, quali, "c", 2),
-        ];
+        let invalid = Journal {
+            job: job.clone(),
+            events: vec![at(0, 0, 89_000, false)],
+        };
         assert_eq!(
-            one_lap_order(&r, &one_lap_launch(rank), &earlier),
-            [0, 2],
-            "the top two of the qualifying"
+            player_one_laps(&invalid),
+            BTreeMap::from([(1, None)]),
+            "an invalid lap is no time"
+        );
+        let none = Journal {
+            job,
+            events: Vec::new(),
+        };
+        assert_eq!(
+            player_one_laps(&none),
+            BTreeMap::from([(1, None)]),
+            "a lap not finished is no time"
         );
     }
 
@@ -719,7 +650,6 @@ mod tests {
             ),
             test: false,
             context: Context::default(),
-            one_lap: Vec::new(),
         }
     }
 
@@ -744,11 +674,23 @@ mod tests {
         let path = base.join("old.json");
         let mut job = serde_json::to_value(job()).unwrap();
         job.as_object_mut().unwrap().remove("context");
-        job.as_object_mut().unwrap().remove("one_lap");
         std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
         let journal = read_journal(&path).expect("an old journal reads");
         assert_eq!(journal.job.context, Context::default(), "read with no context");
-        assert!(journal.job.one_lap.is_empty(), "nor a one-lap order");
+    }
+
+    /// The journals of the one lap run car by car carry its order in their
+    /// job: they still read, the order ignored.
+    #[test]
+    fn a_journal_with_the_former_one_lap_order_still_reads() {
+        let base = crate::testutil::temp_dir("referee-one-lap-order");
+        let path = base.join("old.json");
+        let mut job = serde_json::to_value(job()).unwrap();
+        job.as_object_mut()
+            .unwrap()
+            .insert("one_lap".into(), serde_json::json!([2, 0, 1]));
+        std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
+        assert!(read_journal(&path).is_ok(), "an old journal reads");
     }
 
     /// DISC§6.5: the windows get the table as it stands before the launch,
