@@ -239,13 +239,25 @@ pub fn record(
         log::warn!("championship: launch {} brought no line back", launch.id);
         return Ok(());
     }
-    overlay::replace_launch_results(conn, &champ.id, &detail.round_id, &detail.session_ranks(), &stored)
-        .map_err(|e| e.to_string())?;
+    keep(conn, &champ, &detail.round_id, &detail.session_ranks(), &stored, &now)
+}
+
+/// Saves `stored` in place of the round's `sessions`, then the season follows:
+/// the races without the player drawn again, the state moved on.
+fn keep(
+    conn: &Connection,
+    champ: &Championship,
+    round_id: &str,
+    sessions: &[usize],
+    stored: &[StoredResult],
+    now: &str,
+) -> Result<(), String> {
+    overlay::replace_launch_results(conn, &champ.id, round_id, sessions, stored).map_err(|e| e.to_string())?;
     // The lines are saved already: a failed draw must not report them lost.
-    if let Err(e) = simulate_ahead(conn, &champ, &detail.round_id, &now) {
+    if let Err(e) = simulate_ahead(conn, champ, round_id, now) {
         log::warn!("championship: drawing the races without the player failed: {e}");
     }
-    follow_state(conn, &champ, &now)
+    follow_state(conn, champ, now)
 }
 
 /// Completes the race at (`round_id`, `rank`) by a draw, on the player's
@@ -291,12 +303,7 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
             simulated: true,
         })
         .collect();
-    overlay::replace_launch_results(conn, &champ.id, round_id, &[rank], &stored).map_err(|e| e.to_string())?;
-    // The lines are saved already: a failed draw must not report them lost.
-    if let Err(e) = simulate_ahead(conn, &champ, round_id, &now) {
-        log::warn!("championship: drawing the races without the player failed: {e}");
-    }
-    follow_state(conn, &champ, &now)
+    keep(conn, &champ, round_id, &[rank], &stored, &now)
 }
 
 /// DISC§18.4: the races of a round the player does not start — a heat of
