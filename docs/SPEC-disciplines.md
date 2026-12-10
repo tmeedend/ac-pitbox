@@ -524,9 +524,11 @@ de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 
 ### 6.5 Les fenêtres en jeu
 
-**À construire** : l'app n'a aujourd'hui qu'une fenêtre de texte et les
-bannières de CSP. La maquette `docs/maquettes/pitbox-app-en-jeu.html` en
-montre deux.
+**En partie construit** : les fenêtres d'un week-end de Super Touring
+(direction de course, qualification, championnat, panneau, arrêt obligatoire)
+et les réglages ; pas encore l'allure, ni rien qu'on ait vu dans le jeu. La
+maquette `docs/maquettes/pitbox-app-en-jeu.html` montre l'allure et la
+qualification sur un tour.
 
 **Le joueur n'a besoin d'aucune autre app pour suivre le règlement de sa
 course.** Chaque règle que l'app arbitre en jeu a sa fenêtre, ou sa place dans
@@ -549,11 +551,38 @@ la fenêtre du mode test, outil de développement, garde celle de CSP.
 
 **La taille se règle par une échelle, pas en étirant** : une fenêtre garde
 ses proportions ; une échelle commune agrandit ou réduit toutes les fenêtres de
-Pit Box d'un geste, et chaque fenêtre a en plus la sienne. **Une disposition
-par défaut**, chargée d'un geste depuis les réglages de l'app, ouvre et place
-toutes les fenêtres dont la course a besoin, pour un écran 16:9 : le joueur
-n'en ouvre aucune lui-même. Il peut ensuite les déplacer et garder sa propre
-disposition.
+Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %).
+**Une disposition par défaut**, posée d'elle-même la première fois et
+rechargée d'un geste depuis la fenêtre de réglages, ouvre et place toutes les
+fenêtres dont la course a besoin, pour un écran 16:9 ramené à celui du
+joueur : il n'en ouvre aucune lui-même. Il peut ensuite les déplacer et garder
+sa propre disposition. Une fenêtre que le joueur ferme reste fermée jusqu'à la
+phase suivante ; une case des réglages rend l'ouverture et la fermeture à la
+main.
+
+Ce que montre chaque fenêtre :
+
+- **Direction de course** (en course) : les trois derniers mots des
+  commissaires, le plus récent en avant six secondes ; les limites de piste
+  comptées contre les avertissements ; ce qui reste dû (drive-through,
+  stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
+  CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend.
+- **Qualification** (en qualification) : ce qui compte, en premier — le
+  meilleur tour, une qualification sur un tour comprise tant que l'app ne la
+  conduit pas (§13.2) —, ce que paie la pole, le temps du joueur, sa place et
+  son écart à la pole.
+- **Championnat** (hors essais libres) : le classement des pilotes si la
+  séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
+  place de chacun, tour mené compris —, la ligne du joueur toujours montrée,
+  et sa place dans la table de sa catégorie quand le championnat en a
+  plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon.
+- **Panneau** (en course) : au passage de la ligne, dix secondes, la place,
+  l'écart à la voiture de devant et à celle de derrière, les tours restants,
+  et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte
+  sans l'arrêt fait. Pas d'écart le reste du tour.
+- **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
+  de la course ou en temps, les pneus à changer, où en est le joueur, et
+  l'arrêt « pas encore », « ouvert », « fait » ou « manqué ».
 
 **La disposition par défaut suit le règlement : elle donne au joueur ce que
 son époque donnait au pilote.** Avant la radio, l'équipe tend un panneau au
@@ -562,7 +591,8 @@ restants, l'appel au stand. Avec la radio, l'équipe parle : les mêmes
 nouvelles, au moment où elles arrivent. L'écart au dixième en direct ne vient
 que là où la série l'avait. Chaque règlement dit ce que son époque donnait,
 sourcé comme le reste ; le joueur reste libre d'ouvrir toute autre fenêtre de
-Pit Box.
+Pit Box. **Tant qu'aucun règlement ne le dit, c'est le panneau**, que toutes
+les époques ont eu, et nulle part d'écart en direct.
 
 ## 7. Les écrans
 

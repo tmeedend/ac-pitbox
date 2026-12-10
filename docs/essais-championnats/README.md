@@ -80,6 +80,25 @@ exécuté d'abord.
 - [ ] **une capture d'écran d'une bannière « Pit Box »** : l'aperçu s'y calera,
       comme il s'est calé sur celle de la fenêtre.
 
+### E0bis — Les fenêtres de Pit Box (Super Touring 1998, une manche)
+
+Les fenêtres du DISC§6.5, à voir pour la première fois dans le jeu :
+
+- [ ] en qualification, « Pit Box - Qualifying » et « Pit Box - Championship »
+      s'ouvrent seules, sans rien ouvrir à la main ; en course, « Race
+      control », « Championship », « Pit board » et « Pit stop » à leur
+      place, la qualification refermée ;
+- [ ] **une capture d'écran de chaque fenêtre** : la taille du texte
+      (l'unité de `ui.dwriteDrawText` est à confirmer), les polices, le fond
+      sur la piste ;
+- [ ] une sortie de piste : le message dans « Race control », **pas de
+      bannière de CSP** ; la fenêtre fermée à la main, la bannière revient ;
+- [ ] le panneau au passage de la ligne, dix secondes, puis plus rien ;
+      « BOX » dans la fenêtre d'arrêt (15–70 %) ;
+- [ ] la fenêtre « Pit Box - Settings » (à ouvrir à la main) : l'échelle
+      commune et celle d'une fenêtre agrandissent sans étirer ; « Load the
+      default layout » remet tout en place.
+
 ### E1 — GT endurance : départ lancé, arrêt, relais, voiture de sécurité
 
 Le plus riche : à lui seul, il voit la moitié des règles.

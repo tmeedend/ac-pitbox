@@ -35,6 +35,10 @@ const APP: LuaApp = LuaApp {
             "pitbox_referee.lua",
             include_str!("../../resources/csp/pitbox_referee/pitbox_referee.lua"),
         ),
+        (
+            "windows.lua",
+            include_str!("../../resources/csp/pitbox_referee/windows.lua"),
+        ),
     ],
     // Logged only: the launch goes ahead without the app.
     taken: "apps/lua/pitbox_referee is not Pit Box's",
@@ -686,6 +690,7 @@ mod tests {
             link.join("pitbox_referee.lua").is_file(),
             "the script reachable through it"
         );
+        assert!(link.join("windows.lua").is_file(), "the windows' module beside it");
         let job_text = std::fs::read_to_string(docs.join("pitbox_referee").join("job.json")).unwrap();
         assert!(job_text.contains("\"gap_ms\":1000"), "the sanctions sent: {job_text}");
 

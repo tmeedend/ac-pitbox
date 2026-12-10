@@ -603,13 +603,10 @@ end)
 -- autopilot; the main window stays as it was.
 local function window(draw, press)
   local texts, buttons = {}, {}
-  ui.text = function(t) texts[#texts + 1] = t end
-  ui.button = function(label)
-    buttons[#buttons + 1] = label
-    return label == press
+  for _, item in ipairs(stand_in.draw(draw, press)) do
+    if item[1] == 'text' or item[1] == 'dtext' then texts[#texts + 1] = item[2] end
+    if item[1] == 'button' then buttons[#buttons + 1] = item[2] end
   end
-  draw()
-  ui.text, ui.button = function() end, nil
   return table.concat(texts, "\n"), table.concat(buttons, "\n")
 end
 
@@ -649,6 +646,117 @@ case('in the test mode the main window stays as it was', function()
   w.start()
   local main, buttons = window(windowMain)
   check(main:find('Messages:', 1, true) == nil and buttons == '', 'its test panel in its own window')
+end)
+
+-- The windows (DISC§6.5): drawn in Pit Box's look, opened with their phase.
+-- `opened(w)`: the ids of the windows open, sorted.
+local function opened(w)
+  local ids = {}
+  for id, s in pairs(w.windows) do
+    if s.open then ids[#ids + 1] = id end
+  end
+  table.sort(ids)
+  return table.concat(ids, ' ')
+end
+
+local STOP_1998 = {
+  from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 70, min_tyres = 2,
+  sanctions = { outside = { type = 'seconds', seconds = 5 } },
+}
+local CONTEXT = {
+  cars = { { name = 'Me', points = 18, position = 2 }, { name = 'Rival', points = 20, position = 1 } },
+  pay = { { places = { 15, 12 }, lap_led = 1 } },
+}
+
+case('the default layout opens the windows of the session', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = { mandatory_stop = STOP_1998 } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  check(opened(w) == 'pitboard race standings stop', 'a race with a stop: ' .. opened(w))
+  local q = game({ sessions = { { 'one_lap_qualifying', 2 } }, context = CONTEXT, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
+  q.frame()
+  check(opened(q) == 'qualifying standings', 'a qualifying: ' .. opened(q))
+end)
+
+case('a window the player closed stays closed while its phase lasts', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.windows.standings.open = false
+  w.frame()
+  check(not w.windows.standings.open, 'not opened again')
+end)
+
+case('race control replaces the banner and says what is owed', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { track_limits = { warnings = 3, seconds = 5 } } },
+    { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  for _ = 1, 4 do
+    w.frame(function() w.cars[0].wheelsOutside = 4 end)
+    w.frame(function() w.cars[0].wheelsOutside = 0 end)
+  end
+  local texts = window(windowRace)
+  check(texts:find('Track limits: +5 s', 1, true) ~= nil, 'the last word of the stewards')
+  check(texts:find('LIMITS 3/3', 1, true) ~= nil, 'the warnings used up')
+  check(texts:find('+5 S AT THE FINISH', 1, true) ~= nil, 'the time owed')
+  check(#w.messages == 0, 'no banner of the game while the window is open')
+  w.windows.race.open = false
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside = 0 end)
+  check(#w.messages == 1, 'the window closed: the banner again')
+end)
+
+case('the championship window projects the table if the race ended now', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
+  local texts = window(windowStandings)
+  local you, rival = texts:find('You', 1, true), texts:find('Rival', 1, true)
+  check(you and rival and you < rival, 'leading the race and a lap: ahead of the leader of the table')
+  check(texts:find('34', 1, true) ~= nil, '18 + 15 + the lap led')
+  check(texts:find('32', 1, true) ~= nil, '20 + 12')
+end)
+
+case('the pit board shows as the player passes the pits, ten seconds', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { mandatory_stop = STOP_1998 } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  check(window(windowPitboard) == '', 'nothing before the line')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  local board = window(windowPitboard)
+  check(board:find('P1', 1, true) and board:find('L7', 1, true), 'the place and the laps to go: ' .. board)
+  check(board:find('BOX', 1, true) ~= nil, 'in the stop window: come in')
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
+  check(window(windowPitboard) == '', 'gone after ten seconds')
+end)
+
+case('the stop window says when the stop is due and when it is made', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { mandatory_stop = STOP_1998 } },
+    { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  local texts = window(windowStop)
+  check(texts:find('NOT YET', 1, true) and texts:find('15-70 % of the race · 2 tyres', 1, true), 'before: ' .. texts)
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  check(window(windowStop):find('OPEN', 1, true) ~= nil, 'lap 3 of 10: open')
+  w.tyreStop(0, 4, 2)
+  check(window(windowStop):find('DONE', 1, true) ~= nil, 'two tyres changed in it: done')
+end)
+
+-- DISC§13.2: a one-lap qualifying runs as a qualifying: the window says the
+-- best lap counts, so that nobody believes a second lap is lost.
+case('the qualifying window says what counts and the gap to pole', function()
+  local w = game({ sessions = { { 'one_lap_qualifying', 2 } }, context = { cars = {}, pay = { { places = { 1 } } } },
+    sanctions = {} }, { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} }, windows = true })
+  w.frame(function()
+    w.cars[0].bestLapTimeMs, w.cars[0].racePosition = 90000, 2
+    w.cars[1].bestLapTimeMs, w.cars[1].racePosition = 89800, 1
+  end)
+  local texts = window(windowQualifying)
+  check(texts:find('ONE-LAP QUALIFYING', 1, true) and texts:find('BEST LAP COUNTS', 1, true), 'the rule first')
+  check(texts:find('POLE +1 PT', 1, true) ~= nil, 'what the pole pays')
+  check(texts:find('1:30.000', 1, true) and texts:find('+0.200', 1, true), 'the time and the gap: ' .. texts)
 end)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))

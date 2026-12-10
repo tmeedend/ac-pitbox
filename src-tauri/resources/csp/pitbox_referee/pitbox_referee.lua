@@ -20,7 +20,8 @@
 -- race on the player's car only; an AI's drive-through is a stop requested.
 --
 -- Without a job file this script does nothing: it is loaded with the game
--- (`LAZY = NONE`) because nobody opens its window.
+-- (`LAZY = NONE`) because nobody opens its window. With one, it opens the
+-- windows the session needs itself (`windows.lua`, DISC§6.5).
 
 local WORK = ac.getFolder(ac.FolderID.ACDocuments) .. '/pitbox_referee'
 local JOB_FILE = WORK .. '/job.json'
@@ -55,6 +56,8 @@ do
 end
 
 local sim = ac.getSim()
+-- The windows the player reads the rules on (DISC§6.5).
+local windows = require('windows')
 local rules = job and job.sanctions or {}
 local journal = job and {
   job = job,
@@ -104,15 +107,11 @@ local function clock(ms)
   return string.format('%d:%02d', math.floor(s / 60), s % 60)
 end
 
--- What the player was told, with when: the test mode's window shows the
--- last of it, a banner missed or covered by the next one included.
-local said = {}
-
--- Said to the player only: the AI hears nothing.
+-- Said to the player only: the AI hears nothing. On the race control
+-- window when it is open, else in the game's banner (`windows.tell`).
 local function tell(car, text)
   if car.index ~= 0 then return end
-  ac.setMessage('Pit Box', text, nil, 6)
-  said[#said + 1] = clock(sim.currentSessionTime) .. '  ' .. text
+  windows.tell(text)
 end
 
 -- What each car was doing at the previous frame, for the current session.
@@ -169,6 +168,11 @@ local function stateOf(i, car)
       offered = false,
       relayCalled = false,
       finished = false,
+      -- Seconds the stewards will add at the finish, said as they come.
+      dueSeconds = 0,
+      -- Led the race at the line, once: the lap led point (DISC§4.2).
+      led = false,
+      lapSeen = car.lapCount,
     }
     was[i] = s
   end
@@ -327,10 +331,11 @@ local function sanction(car, which, shortMs)
     stopAndGo(car, which.seconds)
   elseif t == 'stop_and_go_of_missing' then
     if missing > 0 then stopAndGo(car, missing) end
-  elseif t == 'seconds' then
-    tell(car, string.format('Mandatory stop: +%d s at the finish', which.seconds))
-  elseif t == 'seconds_plus_missing' then
-    tell(car, string.format('Mandatory stop: +%d s at the finish', which.seconds + missing))
+  elseif t == 'seconds' or t == 'seconds_plus_missing' then
+    local added = which.seconds + (t == 'seconds_plus_missing' and missing or 0)
+    local s = was[car.index]
+    s.dueSeconds = s.dueSeconds + added
+    tell(car, string.format('Mandatory stop: +%d s at the finish', added))
   end
 end
 
@@ -991,11 +996,20 @@ local function watch(i)
       if s.excursions <= limits.warnings then
         tell(car, string.format('Track limits: warning %d of %d', s.excursions, limits.warnings))
       else
+        s.dueSeconds = s.dueSeconds + limits.seconds
         tell(car, string.format('Track limits: +%d s', limits.seconds))
       end
     end
   end
   s.outside = out
+
+  -- A lap led: first at the line once the race is under way. The player's
+  -- pass by the pits shows the pit board.
+  if car.lapCount ~= s.lapSeen then
+    if race and sim.isSessionStarted and car.lapCount > formationLaps() and car.racePosition == 1 then s.led = true end
+    s.lapSeen = car.lapCount
+  end
+  if i == 0 then windows.passed(car) end
 
   -- The game's own cut counter, to compare with the excursions above.
   if car.physicsAvailable then
@@ -1123,6 +1137,7 @@ function script.update(dt)
   end
   if isRace() and sim.isSessionStarted then pace() end
   if sim.isSessionStarted then started = true end
+  windows.update()
   saveTimer = saveTimer - dt
   if dirty and saveTimer <= 0 then
     save()
@@ -1149,7 +1164,8 @@ function windowTest()
     physics.setCarAutopilot(autopilot, true)
   end
   ui.text('Messages:')
-  for k = math.max(1, #said - 5), #said do ui.text(said[k]) end
+  local said = windows.said
+  for k = math.max(1, #said - 5), #said do ui.text(clock(said[k].t) .. '  ' .. said[k].text) end
   ui.text('Journal:')
   local events = journal.events
   for k = math.max(1, #events - 9), #events do
@@ -1169,3 +1185,49 @@ function windowMain()
     end
   end
 end
+
+-- What the windows read (`windows.lua`): the job, the rules, each car's
+-- state, and what the referee computes.
+local function sessionOf()
+  return job and job.sessions and job.sessions[sim.currentSessionIndex + 1]
+end
+if job then
+  job.context = job.context or {}
+  job.context.cars = job.context.cars or {}
+  job.context.pay = job.context.pay or {}
+end
+windows.install({
+  job = job,
+  rules = rules,
+  sim = sim,
+  state = function(i) return was[i] end,
+  kind = function()
+    local s = sessionOf()
+    return s and s[1]
+  end,
+  pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
+  stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  gapAhead = gapAhead,
+  gapBehind = function(car)
+    for j = 0, sim.carsCount - 1 do
+      local other = ac.getCar(j)
+      if other and other.racePosition == car.racePosition + 1 then return gapAhead(other) end
+    end
+    return nil
+  end,
+  lapsLeft = function(car)
+    local laps = ac.getSession(sim.currentSessionIndex).laps or 0
+    return laps > 0 and math.max(0, laps - car.lapCount) or nil
+  end,
+  -- The player is to come in: a penalty to serve, or a mandatory stop in
+  -- its window and not made.
+  stopDue = function(car)
+    local s = was[car.index]
+    if not s then return false end
+    if s.pending > 0 or #s.stopAndGo > 0 then return true end
+    local stop = isRace() and rules.mandatory_stop
+    if not stop or s.inside >= (stop.count or 1) then return false end
+    local at, from, to = windowAt(stop, car)
+    return at ~= nil and at >= from and at < to
+  end,
+})

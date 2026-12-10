@@ -3,9 +3,123 @@
 -- (referee-bench.lua) and its simulated race (referee-race.lua).
 --
 -- `game(path, job, opts)` builds a game — its sessions, its cars, what the
--- script asked of it — and runs the app's script at `path` in it.
+-- script asked of it — and runs the app's script at `path` in it. With
+-- `opts.windows`, the game lists the manifest's windows to the app, which
+-- opens and places them itself (`w.windows`). `draw(fn, press)` runs a
+-- window's function and returns what it drew.
 
 local SessionType = { Practice = 1, Qualify = 2, Race = 3 }
+
+-- CSP's vectors and colours, as far as the app uses them.
+local V = {}
+V.__index = V
+function vec2(x, y) return setmetatable({ x = x or 0, y = y or 0 }, V) end
+V.__add = function(a, b) return vec2(a.x + b.x, a.y + b.y) end
+V.__sub = function(a, b) return vec2(a.x - b.x, a.y - b.y) end
+V.__mul = function(a, b)
+  if type(a) == 'number' then return vec2(a * b.x, a * b.y) end
+  if type(b) == 'number' then return vec2(a.x * b, a.y * b) end
+  return vec2(a.x * b.x, a.y * b.y)
+end
+V.__div = function(a, b) return vec2(a.x / b, a.y / b) end
+function rgbm(r, g, b, m) return { r = r, g = g, b = b, mult = m } end
+
+-- A colour as CSS, once per colour: the app draws the same few each frame.
+local cssOf = setmetatable({}, { __mode = 'k' })
+local function css(c)
+  local s = cssOf[c]
+  if not s then
+    s = string.format('rgba(%d,%d,%d,%.2f)', c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5, c.mult or 1)
+    cssOf[c] = s
+  end
+  return s
+end
+
+-- A DirectWrite font: its name and whether it is bold.
+local Font = {}
+Font.__index = Font
+function Font:weight(w) return setmetatable({ name = self.name, bold = w >= 600 }, Font) end
+local DWriteFont = setmetatable({ Weight = { Regular = 400, Medium = 500, SemiBold = 600, Bold = 700 } }, {
+  __call = function(_, name) return setmetatable({ name = name, bold = false }, Font) end,
+})
+
+-- What a window draws, while `draw` runs it: each `ui` call an item, in
+-- order — text and buttons as the game's widgets show them, rectangles and
+-- DirectWrite text with their place, size, colour and font. A call the
+-- stand-in does not know is kept by name, so a window never looks emptier
+-- than it is. `pressing`: the button or checkbox the player presses.
+local drawing, pressing, fonts = nil, nil, {}
+local function item(...)
+  if drawing then drawing[#drawing + 1] = { ... } end
+end
+-- About the advance of a character, as a share of its size.
+local function measure(s, size)
+  local f = fonts[#fonts] or {}
+  local share = f.name == 'Consolas' and 0.55 or f.bold and 0.56 or 0.5
+  return vec2(#s * size * share, size * 1.2)
+end
+local UI = {
+  KeyIndex = { H = 72 },
+  DWriteFont = DWriteFont,
+  text = function(s) item('text', tostring(s)) end,
+  button = function(s)
+    item('button', tostring(s))
+    return s == pressing
+  end,
+  slider = function(label, value)
+    item('slider', tostring(label), value)
+    return value, false
+  end,
+  checkbox = function(label, value)
+    item('checkbox', tostring(label), value and 1 or 0)
+    return label == pressing
+  end,
+  drawRectFilled = function(a, b, c) item('rect', a.x, a.y, b.x, b.y, css(c)) end,
+  dwriteDrawText = function(s, size, at, c)
+    local f = fonts[#fonts] or {}
+    item('dtext', tostring(s), size, at.x, at.y, css(c), f.name or 'Segoe UI', f.bold and 1 or 0)
+  end,
+  measureDWriteText = measure,
+  pushDWriteFont = function(f) fonts[#fonts + 1] = f end,
+  popDWriteFont = function() fonts[#fonts] = nil end,
+}
+local function draw(fn, press)
+  drawing, pressing, fonts = {}, press, {}
+  local items = drawing
+  local ok, err = pcall(type(fn) == 'string' and _G[fn] or fn)
+  drawing, pressing = nil, nil
+  assert(ok, err)
+  return items
+end
+
+local function folderOf(path)
+  return path:match('^(.*[/\\])') or ''
+end
+
+-- The windows of the app's manifest: `{ id, title, fn, w, h }`, in its order.
+local function manifestWindows(path)
+  local list, section = {}, nil
+  local file = assert(io.open(folderOf(path) .. 'manifest.ini', 'r'))
+  for line in file:lines() do
+    if line:match('^%[WINDOW_') then
+      section = {}
+      list[#list + 1] = section
+    elseif line:match('^%[') then
+      section = nil
+    elseif section then
+      local key, value = line:match('^([%u_]+)%s*=%s*(.-)%s*$')
+      if key == 'ID' then section.id = value end
+      if key == 'NAME' then section.title = value end
+      if key == 'FUNCTION_MAIN' then section.fn = value end
+      if key == 'SIZE' then
+        local w, h = value:match('(%d+)%s*,%s*(%d+)')
+        section.w, section.h = tonumber(w), tonumber(h)
+      end
+    end
+  end
+  file:close()
+  return list
+end
 
 -- A stand-in game: its session, its cars, and what the script asked of it.
 -- `cars` are 0-based by index, as the game's.
@@ -26,7 +140,13 @@ local function game(path, job, opts)
       rainWetness = 0,
       trackLengthM = opts.trackLengthM or 5000,
       speedLimitKmh = 80,
+      windowWidth = 1920,
+      windowHeight = 1080,
     },
+    -- The game's handle on each of the app's windows, by id: whether it is
+    -- open, where, at what size. Only with `opts.windows`: without, the app
+    -- finds none, as in a game where CSP has not listed them yet.
+    windows = {},
   }
   for i, c in ipairs(opts.cars) do
     w.cars[i - 1] = {
@@ -49,6 +169,7 @@ local function game(path, job, opts)
       racePosition = i,
       speedKmh = 0,
       previousLapTimeMs = 0,
+      bestLapTimeMs = 0,
       isRaceFinished = false,
       wheels = { [0] = { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 } },
     }
@@ -80,11 +201,54 @@ local function game(path, job, opts)
     getDriverName = function(i) return w.cars[i].name end,
     getPatchVersionCode = function() return 3000 end,
     setMessage = function(_, text) w.messages[#w.messages + 1] = text end,
+    -- Kept by the game between sessions; here, for this game only.
+    storage = function(defaults)
+      local t = {}
+      for k, v in pairs(defaults) do t[k] = v end
+      return t
+    end,
+    getAppWindows = function()
+      local list = {}
+      for _, def in ipairs(opts.windows and manifestWindows(path) or {}) do
+        list[#list + 1] = { title = def.title, name = 'IMGUI_LUA_pitbox_referee_' .. def.id }
+      end
+      return list
+    end,
+    accessAppWindow = function(name)
+      local id = name:match('_([%w]+)$')
+      for _, def in ipairs(manifestWindows(path)) do
+        if def.id == id then
+          local s = w.windows[id] or { open = false, x = 0, y = 0, w = def.w, h = def.h }
+          w.windows[id] = s
+          return {
+            visible = function() return s.open end,
+            setVisible = function(self, v)
+              record('setVisible', id, v ~= false)
+              s.open = v ~= false
+              return self
+            end,
+            move = function(self, at)
+              s.x, s.y = at.x, at.y
+              return self
+            end,
+            resize = function(self, size)
+              s.w, s.h = size.x, size.y
+              return self
+            end,
+          }
+        end
+      end
+      return nil
+    end,
     warn = function(text) error('the app warned: ' .. text) end,
     onRelease = function() end,
     ControlButton = function() return { pressed = function() return false end } end,
   }
-  ui = { KeyIndex = { H = 72 }, text = function() end }
+  ui = setmetatable({}, {
+    __index = function(_, name)
+      return UI[name] or function() item('other', 'ui.' .. name) end
+    end,
+  })
   -- The job is handed over as it is: the bench reads no JSON.
   JSON = {
     parse = function() return job end,
@@ -96,6 +260,10 @@ local function game(path, job, opts)
     return true
   end
   script = {}
+  -- The app's modules, beside its script, loaded afresh for each game.
+  local modules = folderOf(path) .. '?.lua'
+  if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
+  package.loaded.windows = nil
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.
@@ -153,4 +321,4 @@ local function game(path, job, opts)
   return w
 end
 
-return { game = game, SessionType = SessionType }
+return { game = game, SessionType = SessionType, draw = draw, manifestWindows = manifestWindows }
