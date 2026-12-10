@@ -1078,7 +1078,11 @@ function script.update(dt)
     paced, formationDone, stagesDone = nil, false, 0
     incident, requested = false, false
   end
-  if isRace() and sim.isSessionStarted and not raceStart then raceStart = sim.currentSessionTime end
+  -- A rolling start's race starts at its green (`green`), held or not: a
+  -- window must not open during the formation lap (DISC§6.3).
+  if isRace() and sim.isSessionStarted and not raceStart and not rules.rolling_start then
+    raceStart = sim.currentSessionTime
+  end
   local stop = isRace() and rules.mandatory_stop
   if stop and not windowClosed and sinceStart() and windowOver(stop) then
     note(ac.getCar(0), 'stop_window_closed', {})

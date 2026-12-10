@@ -374,6 +374,29 @@ case('a rolling start opens a window in time at the green', function()
   check(w.said('Mandatory stop: %+30 s at the finish'), 'the stop 50 s after the green: outside the window')
 end)
 
+-- DISC§6.3: a window that opens before the formation lap is over opens at
+-- the green, not during the formation lap (found by `npm run referee:race`).
+case('a window opening before the green waits for it', function()
+  local w = game({
+    sanctions = {
+      rolling_start = true,
+      mandatory_stop = {
+        from_ms = 0, to_ms = 120000, min_ms = 0, count = 1,
+        sanctions = { outside = { type = 'seconds', seconds = 30 } },
+      },
+    },
+  }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function() w.sim.currentSessionTime = 90000 end)
+  check(#w.calledWith('setAIPitStopRequest', 1) == 0, 'no AI called in during the formation lap')
+  check(not w.said('window open'), 'the player not told during the formation lap')
+  w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
+  check(#w.events('green', 0) == 1, 'the green')
+  w.frame()
+  check(#w.calledWith('setAIPitStopRequest', 1) == 1, 'the AI called in at the green')
+  check(w.said('window open'), 'the player told at the green')
+end)
+
 case('a rolling start leaves its formation lap out of the distance', function()
   local w = game({
     sanctions = {
