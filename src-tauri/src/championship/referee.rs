@@ -14,6 +14,7 @@ use std::sync::Mutex;
 use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource};
 use pitbox_championship::ruleset::{Judged, Ruleset};
+use pitbox_championship::scoring::{session_pay, SessionPay};
 use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
 use pitbox_championship::validate::{ChampionshipIssue, IssueCode, Severity};
 use rusqlite::Connection;
@@ -64,6 +65,32 @@ pub struct Job {
     /// before it.
     #[serde(default)]
     pub test: bool,
+    /// What the app's windows show around the session (DISC§6.5). Absent
+    /// from the journals written before them.
+    #[serde(default)]
+    pub context: Context,
+}
+
+/// The championship around the session, for the app's windows (DISC§6.5):
+/// each car's name, its table and its points so far, and what each session
+/// pays.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Context {
+    /// By the game's car index, as `Job::entries`.
+    pub cars: Vec<CarContext>,
+    /// By the game's session, as `Job::sessions`.
+    pub pay: Vec<SessionPay>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct CarContext {
+    pub name: String,
+    /// Its driver category (works, independent…), when the season has some.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Its points in the drivers' table before this launch, and its place there.
+    pub points: f64,
+    pub position: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,6 +172,7 @@ pub fn before_launch(
         sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
+        context: context_of(conn, &champ, &ruleset, detail),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -233,6 +261,56 @@ fn sanctions_of(
         });
     }
     sanctions
+}
+
+/// The championship around a launch (DISC§6.5): the table as it stands
+/// before it — a launch run again leaves out its own earlier results, as the
+/// return screen does —, and what each of its sessions pays. Best-effort: a
+/// season whose results do not read has its cars at no points.
+fn context_of(
+    conn: &Connection,
+    champ: &Championship,
+    ruleset: &Ruleset,
+    detail: &super::launch::LaunchDetail,
+) -> Context {
+    let ran = detail.session_ranks();
+    let results: Vec<_> = overlay::list_championship_results(conn, &champ.id)
+        .inspect_err(|e| log::warn!("referee: results of {} unread ({e})", champ.id))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| s.line)
+        .filter(|l| !(l.round_id == detail.round_id && ran.contains(&l.session)))
+        .collect();
+    let penalties = overlay::list_championship_penalties(conn, &champ.id)
+        .inspect_err(|e| log::warn!("referee: penalties of {} unread ({e})", champ.id))
+        .unwrap_or_default();
+    let table = pitbox_championship::standings::standings(champ, &results, &penalties, ruleset, false);
+    let names = super::display_names(conn, champ);
+    let cars = detail
+        .entries
+        .iter()
+        .map(|id| {
+            let standing = table.drivers.iter().find(|d| &d.entry_id == id);
+            CarContext {
+                name: names.get(id).cloned().unwrap_or_default(),
+                category: champ
+                    .entries
+                    .iter()
+                    .find(|e| &e.id == id)
+                    .and_then(|e| e.category.clone()),
+                points: standing.map_or(0.0, |d| d.points),
+                position: standing.map_or(0, |d| d.position),
+            }
+        })
+        .collect();
+    let field = detail.entries.len() as u32;
+    let round = champ.rounds.iter().find(|r| r.id == detail.round_id);
+    let pay = detail
+        .sessions
+        .iter()
+        .map(|(kind, rank)| round.map_or_else(SessionPay::default, |r| session_pay(ruleset, r, *kind, *rank, field)))
+        .collect();
+    Context { cars, pay }
 }
 
 /// Each car's crew, its own driver first, as the app relays them; none when
@@ -456,6 +534,7 @@ mod tests {
                 Some(2024),
             ),
             test: false,
+            context: Context::default(),
         }
     }
 
@@ -470,6 +549,101 @@ mod tests {
         std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
         let journal = read_journal(&path).expect("an old journal reads");
         assert!(!journal.job.test, "read as out of the test mode");
+    }
+
+    /// The journals filed before the windows' context carry none in their
+    /// job: they still read, with an empty context.
+    #[test]
+    fn a_journal_from_before_the_windows_still_reads() {
+        let base = crate::testutil::temp_dir("referee-no-context");
+        let path = base.join("old.json");
+        let mut job = serde_json::to_value(job()).unwrap();
+        job.as_object_mut().unwrap().remove("context");
+        std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
+        let journal = read_journal(&path).expect("an old journal reads");
+        assert_eq!(journal.job.context, Context::default(), "read with no context");
+    }
+
+    /// DISC§6.5: the windows get the table as it stands before the launch,
+    /// the launch's own earlier result left out when it is run again, and
+    /// what its race pays.
+    #[test]
+    fn the_context_is_the_table_before_the_launch() {
+        use pitbox_championship::model::{ResultLine, Round};
+        let dir = crate::testutil::temp_dir("referee-context");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut c = super::super::create(&conn, "Season").unwrap();
+        c.entries = ["me", "ai"]
+            .iter()
+            .map(|id| {
+                serde_json::from_value(serde_json::json!({ "id": id, "car_id": "car", "driver_name": id })).unwrap()
+            })
+            .collect();
+        let round = |id: &str| Round {
+            id: id.into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 1,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
+            event: None,
+            teammate_qualifying: None,
+            points_factor: None,
+        };
+        c.rounds = vec![round("rd-1"), round("rd-2")];
+        overlay::save_championship(&conn, &c, "t").unwrap();
+        let race = c.rounds[0]
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::Race)
+            .unwrap();
+        let won = overlay::StoredResult {
+            id: "res-1".into(),
+            line: ResultLine {
+                round_id: "rd-1".into(),
+                session: race,
+                kind: SessionKind::Race,
+                entry_id: "me".into(),
+                position: 1,
+                laps: 10,
+                best_lap_ms: None,
+                total_ms: 1,
+                dnf: false,
+                laps_led: 10,
+                lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
+            },
+            session_id: None,
+            launch_seed: None,
+            recorded_at: "t".into(),
+            simulated: false,
+        };
+        overlay::insert_championship_results(&conn, &c.id, &[won]).unwrap();
+        let ruleset = super::super::ruleset_of(&conn, &c.ruleset_id);
+        let detail = |round: &str| super::super::launch::LaunchDetail {
+            championship_id: c.id.clone(),
+            round_id: round.into(),
+            entries: vec!["me".into(), "ai".into()],
+            sessions: vec![(SessionKind::Race, race)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+
+        let next = context_of(&conn, &c, &ruleset, &detail("rd-2"));
+        assert_eq!(next.cars[0].name, "me", "the car's driver");
+        assert!(next.cars[0].points > 0.0, "the win of round 1 counts before round 2");
+        assert_eq!(next.cars[0].position, 1, "and leads the table");
+        assert_eq!(next.pay.len(), 1, "a pay for each of the launch's sessions");
+        assert_eq!(next.pay[0].places.len(), 2, "a place for each car");
+        let again = context_of(&conn, &c, &ruleset, &detail("rd-1"));
+        assert_eq!(again.cars[0].points, 0.0, "round 1 run again leaves its own win out");
     }
 
     fn journal(events: &str) -> String {

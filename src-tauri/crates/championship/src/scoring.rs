@@ -225,6 +225,59 @@ fn score_session(
     award_fastest_lap(cars, kind, ruleset, race);
 }
 
+/// What a session pays, place by place, for a projection while it runs
+/// (DISC§6.5): the points of each finishing place, first first — the win's
+/// own included —, and the lap led's. Its fastest lap, its stages and its
+/// retirements are left out: a projection, not a result.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SessionPay {
+    pub places: Vec<f64>,
+    #[serde(default)]
+    pub lap_led: u32,
+}
+
+/// What session `session` (its rank) of `round` pays, in a field of `field`
+/// cars, as `score_session` would score it.
+pub fn session_pay(ruleset: &Ruleset, round: &Round, kind: SessionKind, session: usize, field: u32) -> SessionPay {
+    let event = ruleset.event(round.event.as_deref());
+    if kind.is_qualifying() {
+        if ruleset.qualifying_by_driver {
+            return SessionPay::default();
+        }
+        let scale = event
+            .map(|e| &e.qualifying_scale)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&ruleset.qualifying_scale);
+        let places = match scale.is_empty() {
+            false => scale.clone(),
+            true if ruleset.qualifying_points > 0 => vec![f64::from(ruleset.qualifying_points)],
+            true => Vec::new(),
+        };
+        return SessionPay { places, lap_led: 0 };
+    }
+    if kind.determines() != Determines::Points {
+        return SessionPay::default();
+    }
+    let races = round.sessions.iter().filter(|s| s.kind.is_race()).count();
+    let race = round.sessions.iter().take(session).filter(|s| s.kind.is_race()).count();
+    let mut places: Vec<f64> = (1..=field)
+        .map(|p| ruleset.finish_points(kind, event, race, races, p, field))
+        .collect();
+    if kind == SessionKind::Race {
+        if let Some(first) = places.first_mut() {
+            *first += f64::from(ruleset.win_points);
+        }
+    }
+    SessionPay {
+        places,
+        lap_led: if kind == SessionKind::Race {
+            ruleset.lap_led_points
+        } else {
+            0
+        },
+    }
+}
+
 /// The points of a qualifying: every place on a full scale, or the fastest's
 /// point. By driver, the point goes to the round's best average instead.
 fn score_qualifying(cars: &mut [Classified], ruleset: &Ruleset, event: Option<&EventScale>) {
@@ -489,5 +542,46 @@ fn award_race_poles(sessions: &mut [ScoredSession], round: &Round, ruleset: &Rul
                 c.points += f64::from(pole);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::Template;
+    use crate::standings::tests::round;
+
+    /// DISC§6.5, DISC§4.2: what a Super Touring 1998 weekend pays, session by
+    /// session — the pole point, the sprint on its scale without a lap led,
+    /// the feature with its lap led point.
+    #[test]
+    fn a_touring_weekend_pays_each_session_as_it_scores() {
+        let r = crate::ruleset::builtin_by_id("builtin-touring-1998").expect("the 1998 season is shipped");
+        let mut weekend = round("r1");
+        weekend.sessions = Template::TouringSprintFeature.sessions();
+        let kinds: Vec<SessionKind> = weekend.sessions.iter().map(|s| s.kind).collect();
+        let rank = |k: SessionKind| kinds.iter().position(|x| *x == k).unwrap();
+
+        let pole = session_pay(
+            &r,
+            &weekend,
+            SessionKind::OneLapQualifying,
+            rank(SessionKind::OneLapQualifying),
+            20,
+        );
+        assert_eq!(pole.places, [1.0], "a pole point, to the fastest only");
+        let sprint = session_pay(&r, &weekend, SessionKind::SprintRace, rank(SessionKind::SprintRace), 20);
+        assert_eq!(
+            sprint.places[..3],
+            [15.0, 12.0, 10.0],
+            "the sprint on the season's scale"
+        );
+        assert_eq!(sprint.places[10], 0.0, "nothing after the tenth");
+        assert_eq!(sprint.lap_led, 0, "a sprint gives no lap led point");
+        let feature = session_pay(&r, &weekend, SessionKind::Race, rank(SessionKind::Race), 20);
+        assert_eq!(feature.lap_led, 1, "the feature gives its lap led point");
+        assert_eq!(feature.places.len(), 20, "a place for every car");
+        let practice = session_pay(&r, &weekend, SessionKind::Practice, 0, 20);
+        assert_eq!(practice, SessionPay::default(), "a practice pays nothing");
     }
 }
