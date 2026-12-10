@@ -1127,8 +1127,8 @@ qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 4. **chaque temps est annoncé dès qu'il tombe**, dans « Race control », avec
    sa place parmi les temps déjà faits ; un tour invalide n'en donne pas ;
 5. **le joueur passe à sa place, seul en piste** : il part quand toutes les
-   voitures parties avant lui sont rentrées, du point de départ du hotlap,
-   et personne ne part tant qu'il roule. Un seul tour, sans seconde chance :
+   voitures parties avant lui sont rentrées, en sortant du stand comme
+   elles, tour de lancement compris, et personne ne part tant qu'il roule. Un seul tour, sans seconde chance :
    il revient au stand et y reste ;
 6. **le joueur sait toujours quoi faire** : au début, attendre au stand et
    combien de voitures passent avant lui ; son tour venu, qu'il n'en a

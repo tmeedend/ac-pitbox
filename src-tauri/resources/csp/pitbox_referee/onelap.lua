@@ -39,8 +39,23 @@ local function now()
   return sim.currentSessionTime / 1000
 end
 
+-- Long enough to outlast any session.
+local FOREVER = 1e6
+
+-- A car waits in its pit until let go, as the game makes an AI wait for its
+-- start; the player's controls are locked meanwhile. Parked with
+-- `setAINoInput`, an AI never drove again once let go (trials of
+-- 2026-12-10), and the player drove out of the pits all the same.
 local function hold(i, on)
-  if i == 0 then physics.setCarNoInput(on) else physics.setAINoInput(i, on) end
+  if i == 0 then
+    physics.lockUserControlsFor(on and FOREVER or 0)
+  elseif on then
+    physics.setAITimeToStart(i, FOREVER)
+  else
+    physics.setAITimeToStart(i, 0)
+    -- Its out lap, its flying lap, and one more: it is brought back before.
+    physics.setAILapsToComplete(i, 3)
+  end
 end
 
 local function onTrack(c)
@@ -58,16 +73,15 @@ end
 
 local function send(i)
   physics.disableCarCollisions(i, true)
-  -- The player's car goes straight to the hotlap start; an AI drives out of
-  -- its pit, as in any session: sent to the hotlap start, the AI stood there
-  -- and never lapped (trial of 2026-12-10).
-  if i == 0 then physics.teleportCarTo(0, ac.SpawnSet.HotlapStart) end
+  -- Every car drives out of its pit, the player's too: sent to the hotlap
+  -- start, an AI stood there and the player's car was put back in the pit
+  -- lane (trials of 2026-12-10).
   hold(i, false)
   physics.awakeCar(i)
   local c = cars[i]
   c.phase, c.movedAt = 'out', now()
   M.note(i, 'one_lap_sent')
-  if i == 0 then windows.tell('Your turn: one flying lap from the line, no second chance') end
+  if i == 0 then windows.tell('Your turn: out of the pits, then one flying lap from the line, no second chance') end
 end
 
 -- The place of a time among the laps set so far.
@@ -89,6 +103,8 @@ local function bringBack(i, c, ms, valid, why)
   c.phase, c.ms, c.valid = 'done', ms, valid
   physics.teleportCarTo(i, ac.SpawnSet.Pits)
   hold(i, true)
+  -- Back in its pit an AI is driving, not waiting for a start: parked too.
+  if i ~= 0 then physics.setAINoInput(i, true) end
   windows.tell(valid and string.format('%s  %s  P%d', nameOf(i), windows.lapTime(ms), place(ms))
     or (nameOf(i) .. '  no time: ' .. why))
   local n = left()

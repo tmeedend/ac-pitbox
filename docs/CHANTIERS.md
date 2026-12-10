@@ -285,11 +285,17 @@ et le détail plus bas) dès qu'elle est faite.
         stand par elle-même, un tour de lancement d'abord, et une voiture
         arrêtée trente secondes perd son tour (`one_lap_stuck` au journal).
         Le `HOTLAP_START` d'Anglesey est derrière la ligne : le joueur a fait
-        un tour entier avant son tour lancé. **Reste à voir en jeu** : que
-        `setAINoInput(i, false)` laisse bien l'IA sortir de son stand ; que
-        `physics.disableCarCollisions` n'invalide que le tour où on l'appelle
-        (le seul tour lancé du joueur était invalide, mais sous autopilote :
-        on ne sait pas encore) ;
+        un tour entier avant son tour lancé. **Deuxième essai** : aucune IA
+        n'a quitté son stand une fois relâchée (`setAINoInput(i, false)` ne
+        les remet pas en route : trente secondes, abandon, la suivante), et le
+        joueur, ramené au stand et « garé » par `setCarNoInput`, en est
+        ressorti. Corrigé sans le revoir en jeu : une IA attend par
+        `setAITimeToStart` (le mécanisme du jeu pour l'attente au stand),
+        relâchée à 0 avec trois tours à faire ; le joueur par
+        `lockUserControlsFor`, sans téléportation, il sort du stand comme
+        les IA. **Reste à voir en jeu** : qu'une IA attende bien dès le début
+        de la séance et parte quand on la relâche ; que
+        `physics.disableCarCollisions` n'invalide que le tour où on l'appelle ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
         IA appelée change-t-elle ses quatre pneus ;

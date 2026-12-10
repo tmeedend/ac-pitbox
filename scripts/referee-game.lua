@@ -194,7 +194,7 @@ local function game(path, job, opts)
     FolderID = { ACDocuments = 1 },
     SessionType = SessionType,
     PenaltyType = { MandatoryPits = 1 },
-    SpawnSet = { Pits = 'PIT', HotlapStart = 'HOTLAP_START' },
+    SpawnSet = { Pits = 'PIT' },
     getFolder = function() return 'documents' end,
     getSim = function() return w.sim end,
     getCar = function(i) return w.cars[i] end,
