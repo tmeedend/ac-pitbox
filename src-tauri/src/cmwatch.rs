@@ -12,10 +12,13 @@
 //! in-game thumbnails, GRILLE§7.1), it is asked to close — a window message,
 //! the cross of its window — once the game has gone and it has had its usual
 //! time to close by itself. After a session of the user its windows (results,
-//! waiting box) are the user's to close; once none is left and it still runs,
+//! main window) are the user's to close; once none is left and it still runs,
 //! nobody can reach it any more and it would swallow the next launch: it is
 //! ended (measured 2026-12-07: still running, windowless, minutes after the
-//! user closed its box). A Content Manager the user had open, or opened from
+//! user closed its box). Its waiting box left alone is no window of the
+//! user's: it has no taskbar button, and Pit Box, back in front and
+//! maximised, hides it (seen 2026-12-10) — it is asked to close, then ended.
+//! A Content Manager the user had open, or opened from
 //! Pit Box's own "Open Content Manager" button, is never touched; nor is one
 //! whose main window shows, which means someone is using it.
 
@@ -122,9 +125,10 @@ pub fn release_owned() {
 }
 
 /// Once the game of a session of the user has gone (SESSION§2.7): leaves Pit
-/// Box's own Content Manager its windows for as long as one shows, and ends it
-/// once it has run windowless for `SETTLE` — it then waits for nothing the
-/// user can see, and would ignore the next launch. Blocking: run off the
+/// Box's own Content Manager its windows for as long as one shows. Once it has
+/// shown none but its waiting box for `SETTLE`, the box is asked to close;
+/// still there `SETTLE` later, it is ended — it then waits for nothing the
+/// user can reach, and would ignore the next launch. Blocking: run off the
 /// window thread.
 pub fn release_owned_after_session() {
     let Some(pid) = *OWNED.lock().unwrap_or_else(|e| e.into_inner()) else {
@@ -132,6 +136,7 @@ pub fn release_owned_after_session() {
     };
     let until = Instant::now() + WATCH_FOR;
     let mut windowless_since = None;
+    let mut asked = false;
     while Instant::now() < until {
         std::thread::sleep(Duration::from_secs(1));
         if *OWNED.lock().unwrap_or_else(|e| e.into_inner()) != Some(pid) {
@@ -145,8 +150,17 @@ pub fn release_owned_after_session() {
             return; // A new session: its own end watches it again.
         }
         let now = Instant::now();
-        windowless_since = windowless_from(windowless_since, has_windows(pid), now);
+        let titles = shown_titles(pid);
+        windowless_since = windowless_from(windowless_since, users_windows(&titles), now);
         if windowless_since.is_some_and(|since| now - since >= SETTLE) {
+            if !titles.is_empty() && !asked {
+                if let CloseOutcome::Asked(n) = close_windows(pid) {
+                    log::info!("cmwatch: asked the waiting box of Content Manager {pid} to close ({n} window(s))");
+                }
+                asked = true;
+                windowless_since = Some(now);
+                continue;
+            }
             if end(pid) {
                 log::info!("cmwatch: Content Manager {pid} left windowless after the session, ended");
             } else {
@@ -196,6 +210,20 @@ enum CloseOutcome {
 /// whose title is its name — the waiting box has another ("Waiting…").
 fn main_window_shown(titles: &[String]) -> bool {
     titles.iter().any(|t| t.contains("Content Manager"))
+}
+
+/// Whether a visible window is Content Manager's waiting box, by its title:
+/// "Please wait…" after a championship race (seen 2026-12-10).
+/// shortcut: English titles only; a Content Manager in another language keeps
+/// its box as a window of the user's — add its title when one is seen.
+fn is_waiting_box(title: &str) -> bool {
+    title.starts_with("Please wait") || title.starts_with("Waiting")
+}
+
+/// Whether these visible window titles include one of the user's: anything
+/// but the waiting box.
+fn users_windows(titles: &[String]) -> bool {
+    titles.iter().any(|t| !is_waiting_box(t))
 }
 
 #[cfg(windows)]
@@ -262,8 +290,8 @@ fn close_windows(pid: u32) -> CloseOutcome {
 }
 
 #[cfg(windows)]
-fn has_windows(pid: u32) -> bool {
-    !visible_windows(pid).is_empty()
+fn shown_titles(pid: u32) -> Vec<String> {
+    visible_windows(pid).into_iter().map(|(_, t)| t).collect()
 }
 
 #[cfg(not(windows))]
@@ -271,10 +299,10 @@ fn close_windows(_pid: u32) -> CloseOutcome {
     CloseOutcome::Nothing
 }
 
-/// Never ended where windows cannot be listed.
+/// Never ended where windows cannot be listed: a window of the user's, always.
 #[cfg(not(windows))]
-fn has_windows(_pid: u32) -> bool {
-    true
+fn shown_titles(_pid: u32) -> Vec<String> {
+    vec![String::new()]
 }
 
 #[cfg(test)]
@@ -296,8 +324,8 @@ mod tests {
     }
 
     // Rule (SESSION§2.7): after a session of the user, Content Manager is ended
-    // only once it has shown no window for the whole delay; any window — its
-    // results, its box, its main window — starts the count again.
+    // only once it has shown no window of the user's for the whole delay; any
+    // such window — its results, its main window — starts the count again.
     #[test]
     fn content_manager_is_windowless_only_without_a_window_since() {
         let t0 = Instant::now();
@@ -327,5 +355,19 @@ mod tests {
         assert!(main_window_shown(&["Content Manager".into()]), "main window");
         assert!(!main_window_shown(&["Waiting…".into()]), "the waiting box alone");
         assert!(!main_window_shown(&[]), "no window");
+    }
+
+    // Rule (SESSION§2.7): after a session of the user, the waiting box left
+    // alone is no window of the user's — hidden behind Pit Box, unreachable;
+    // its results, or any other window, are.
+    #[test]
+    fn the_waiting_box_alone_is_no_window_of_the_users() {
+        assert!(!users_windows(&["Please wait…".into()]), "the box alone");
+        assert!(!users_windows(&[]), "no window");
+        assert!(
+            users_windows(&["Please wait…".into(), "Results".into()]),
+            "the results beside it are the user's"
+        );
+        assert!(users_windows(&["Content Manager".into()]), "the main window");
     }
 }

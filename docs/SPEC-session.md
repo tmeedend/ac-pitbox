@@ -284,11 +284,16 @@ alors toute nouvelle demande** : la session suivante ne démarre pas.
   sa croix. Un Content Manager qui ne se ferme pas malgré la demande est laissé
   tel quel, et le journal le dit.
 - **Après une session de l'utilisateur** (session, championnat, online) : ses
-  fenêtres — résultats, boîte d'attente — sont à l'utilisateur, et suivent son
-  réglage « Skip results » (RESULTAT§4.6) ; Pit Box n'en ferme aucune. Mais
-  une fois qu'il n'en montre plus aucune pendant **douze secondes** et qu'il
-  tourne encore, plus personne ne peut l'atteindre et il avalerait le
-  lancement suivant : Pit Box l'arrête. La surveillance dure trente minutes
+  fenêtres — résultats, fenêtre principale — sont à l'utilisateur, et suivent
+  son réglage « Skip results » (RESULTAT§4.6) ; Pit Box n'en ferme aucune.
+  **Sa boîte d'attente laissée seule n'en est pas une** : sans bouton dans la
+  barre des tâches, elle reste cachée derrière Pit Box revenu au premier plan,
+  et personne ne peut l'atteindre. Une fois qu'il ne montre plus que cette
+  boîte pendant **douze secondes**, Pit Box lui demande de se fermer (sa
+  croix) ; s'il ne montre toujours rien de plus douze secondes plus tard, ou
+  plus rien du tout, et qu'il tourne encore, il avalerait le lancement
+  suivant : Pit Box l'arrête. La boîte se reconnaît à son titre anglais ; dans
+  une autre langue, elle reste comptée comme une fenêtre de l'utilisateur. La surveillance dure trente minutes
   après la fin du jeu, et cesse dès qu'une nouvelle session démarre.
 
 ## 3. Écran de réglages
