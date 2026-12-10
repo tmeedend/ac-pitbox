@@ -1162,6 +1162,24 @@ end)
 -- without a wheel, the last messages and the last facts of the journal. A
 -- window of its own: the main one stays small for everyone else.
 local autopilot = false
+-- The calls whose release failed in the game, for a trial to play again by
+-- hand (docs/essais-championnats/csp-en-jeu.md): each button makes the call
+-- as it is, nothing else.
+local probes = { parked = false, aiParked = false }
+local function probeButtons()
+  ui.text('Probes (csp-en-jeu.md):')
+  if ui.button(probes.parked and 'setCarNoInput: on' or 'setCarNoInput: off') then
+    probes.parked = not probes.parked
+    physics.setCarNoInput(probes.parked)
+  end
+  if ui.button('lockUserControlsFor(10)') then physics.lockUserControlsFor(10) end
+  if ui.button('lockUserControlsFor(0)') then physics.lockUserControlsFor(0) end
+  if sim.carsCount > 1 and ui.button(probes.aiParked and 'setAINoInput(1): on' or 'setAINoInput(1): off') then
+    probes.aiParked = not probes.aiParked
+    physics.setAINoInput(1, probes.aiParked)
+  end
+end
+
 function windowTest()
   if not (job and job.test and journal) then
     ui.text('Only in a development build of Pit Box.')
@@ -1171,6 +1189,7 @@ function windowTest()
     autopilot = not autopilot
     physics.setCarAutopilot(autopilot, true)
   end
+  if canAct then probeButtons() end
   -- Why a trial makes no time: CSP's autopilot invalidates the lap it
   -- starts in (`physics.setCarAutopilot`, CSP's lua-sdk), a cut the lap.
   local car = ac.getCar(0)

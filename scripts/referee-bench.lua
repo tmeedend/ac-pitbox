@@ -632,6 +632,23 @@ case('the test mode shows what the player was told and the journal', function()
   check(again:find('Autopilot: on', 1, true) ~= nil, 'the button says it is on')
 end)
 
+case('the test window plays the calls whose release failed, as they are', function()
+  local w = game({ test = true, sanctions = {} }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  for _, b in ipairs({ 'setCarNoInput: off', 'setCarNoInput: on', 'lockUserControlsFor(10)',
+    'lockUserControlsFor(0)', 'setAINoInput(1): off', 'setAINoInput(1): on' }) do
+    window(windowTest, b)
+  end
+  local made = {}
+  for _, c in ipairs(w.calls) do
+    if c.name == 'setCarNoInput' or c.name == 'lockUserControlsFor' or c.name == 'setAINoInput' then
+      made[#made + 1] = c.name .. '(' .. table.concat({ tostring(c.args[1]), tostring(c.args[2]) }, ',') .. ')'
+    end
+  end
+  check(table.concat(made, ' ') == 'setCarNoInput(true,nil) setCarNoInput(false,nil) lockUserControlsFor(10,nil) '
+    .. 'lockUserControlsFor(0,nil) setAINoInput(1,true) setAINoInput(1,false)', 'each call as it is: ' .. table.concat(made, ' '))
+end)
+
 case('out of the test mode the window stays as it was', function()
   local w = game({ sanctions = { track_limits = { warnings = 3, seconds = 5 } } }, { sessions = race, cars = { {} } })
   w.start()

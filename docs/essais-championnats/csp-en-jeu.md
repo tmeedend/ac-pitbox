@@ -19,6 +19,15 @@ ressemble trait pour trait à une commande bloquée par l'app. Les essais 2 à 5
 du 2026-12-10 ont été passés ainsi : ce qu'ils disent du joueur est ❓.
 L'autopilote, lui, démarre le moteur de lui-même.
 
+## Rejouer un appel à la main
+
+La fenêtre de test (version de dev de Pit Box, le mode test du README) a ses
+boutons d'essai : chacun fait l'appel tel quel, rien d'autre —
+`setCarNoInput` mis et levé, `lockUserControlsFor(10)` puis `(0)`,
+`setAINoInput` sur la voiture 1, mis et levé. Pour un ❓ : n'importe quelle
+séance, contact et démarreur attribués, et l'on note ce que fait la voiture
+après chaque bouton.
+
 ## Retenir et relâcher une voiture
 
 | Appel | Vu en jeu | Confiance | Règle |
