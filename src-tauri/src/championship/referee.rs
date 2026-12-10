@@ -58,8 +58,8 @@ pub struct Job {
     /// game's sessions stands for.
     pub sessions: Vec<(SessionKind, usize)>,
     pub sanctions: Sanctions,
-    /// The app's test mode (docs/essais-championnats/README.md): its window
-    /// shows the last messages and facts, and hands the player's car to the
+    /// The app's test mode (docs/essais-championnats/README.md): a window
+    /// of its own shows the last messages and facts, and hands the player's car to the
     /// autopilot. A development build only. Absent from the journals written
     /// before it.
     #[serde(default)]

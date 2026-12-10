@@ -1134,12 +1134,16 @@ ac.onRelease(function()
   if journal and dirty then save() end
 end)
 
--- The test mode (a development build of Pit Box, docs/essais-championnats/):
--- the player's car on autopilot for a trial without a wheel, the last
--- messages and the last facts of the journal.
+-- The test mode's window (a development build of Pit Box,
+-- docs/essais-championnats/): the player's car on autopilot for a trial
+-- without a wheel, the last messages and the last facts of the journal. A
+-- window of its own: the main one stays small for everyone else.
 local autopilot = false
-local function testPanel()
-  ui.text('Test mode')
+function windowTest()
+  if not (job and job.test and journal) then
+    ui.text('Only in a development build of Pit Box.')
+    return
+  end
   if canAct and ui.button(autopilot and 'Autopilot: on' or 'Autopilot: off') then
     autopilot = not autopilot
     physics.setCarAutopilot(autopilot, true)
@@ -1163,6 +1167,5 @@ function windowMain()
     if rules.safety_car and canAct and isRace() and sim.isSessionStarted and not paced and not requested then
       if ui.button('Call the safety car') then requested = true end
     end
-    if job.test then testPanel() end
   end
 end
