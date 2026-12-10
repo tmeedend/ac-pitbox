@@ -96,6 +96,8 @@ local function note(car, kind, fields)
   dirty = true
 end
 
+onelap.note = function(i, kind) note(ac.getCar(i), kind) end
+
 local function isRace()
   return sim.raceSessionType == ac.SessionType.Race
 end
@@ -1220,7 +1222,7 @@ windows.install({
     return s and s[1]
   end,
   pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
-  oneLap = onelap.mine,
+  oneLap = onelap.status,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
   gapAhead = gapAhead,
   gapBehind = function(car)

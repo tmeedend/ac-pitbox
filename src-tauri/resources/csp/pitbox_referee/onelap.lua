@@ -1,24 +1,28 @@
 -- The one-lap qualifying Pit Box conducts (docs/SPEC-disciplines.md
 -- DISC§13.2). Every car waits in the pits. In the job's order (the round's
--- qualifying, fastest first) each is sent to the hotlap start, just before
--- the line, its collisions off, for one flying lap; then it is brought back
--- to the pits and held there. The player's lap comes in its place, alone on
--- the track, and there is no second one. Each time is said as it is set.
+-- qualifying, fastest first) each is let go, its collisions off, for one
+-- flying lap; then it is brought back to the pits and held there. The
+-- player's lap comes in its place, alone on the track, and there is no
+-- second one. The player is told what to do throughout, and each time is
+-- said as it is set.
 --
 -- What the game records is what Pit Box reads back: a car laps once, so its
--- best lap is that one. The teleport and the collisions switched off
--- invalidate the lap they happen in (CSP's lua-sdk): both happen before the
--- line, on the lap that does not count.
+-- best lap is that one. Switching the collisions off invalidates the lap it
+-- happens in (CSP's lua-sdk): it happens in the pits, on the lap that does
+-- not count.
 
 local windows = require('windows')
 
 local M = {}
--- Seconds between two cars sent: the spawn point is clear again, and over
--- one lap no car of a grid catches the one sent before it.
+-- Seconds between two cars sent: over one lap no car of a grid catches the
+-- one sent before it.
 local SPACING = 10
 -- Seconds after its flying lap before a car is brought back: the game has
 -- recorded the lap by then.
 local SETTLE = 1
+-- Seconds a car sent may stand still before its turn is given up, so that
+-- the cars after it still run.
+local STUCK = 30
 
 local sim = ac.getSim()
 local session = -1
@@ -26,7 +30,10 @@ local session = -1
 -- ms, valid }: only the cars that run.
 local cars = {}
 local order = {}
-local sent, lastSent = 0, 0
+local sent, lastSent, over = 0, 0, false
+
+-- Set by the referee: notes a fact of car `i` in the journal.
+M.note = function() end
 
 local function now()
   return sim.currentSessionTime / 1000
@@ -40,13 +47,27 @@ local function onTrack(c)
   return c.phase ~= 'waiting' and c.phase ~= 'done'
 end
 
+-- The cars in the order not done yet, the player left out.
+local function left()
+  local n = 0
+  for i, c in pairs(cars) do
+    if i ~= 0 and c.phase ~= 'done' then n = n + 1 end
+  end
+  return n
+end
+
 local function send(i)
   physics.disableCarCollisions(i, true)
-  physics.teleportCarTo(i, ac.SpawnSet.HotlapStart)
+  -- The player's car goes straight to the hotlap start; an AI drives out of
+  -- its pit, as in any session: sent to the hotlap start, the AI stood there
+  -- and never lapped (trial of 2026-12-10).
+  if i == 0 then physics.teleportCarTo(0, ac.SpawnSet.HotlapStart) end
   hold(i, false)
   physics.awakeCar(i)
-  cars[i].phase = 'out'
-  if i == 0 then windows.tell('Your lap: one flying lap from the line, no second chance') end
+  local c = cars[i]
+  c.phase, c.movedAt = 'out', now()
+  M.note(i, 'one_lap_sent')
+  if i == 0 then windows.tell('Your turn: one flying lap from the line, no second chance') end
 end
 
 -- The place of a time among the laps set so far.
@@ -58,28 +79,43 @@ local function place(ms)
   return p
 end
 
-local function bringBack(i, c, car)
-  local ms = car.previousLapTimeMs or 0
-  c.phase, c.ms, c.valid = 'done', ms, ms > 0 and car.isLastLapValid ~= false
-  physics.teleportCarTo(i, ac.SpawnSet.Pits)
-  hold(i, true)
-  local name = i == 0 and 'You' or ac.getDriverName(i) or ('Car ' .. i)
-  windows.tell(c.valid and string.format('%s  %s  P%d', name, windows.lapTime(ms), place(ms))
-    or (name .. '  no time: lap invalid'))
+local function nameOf(i)
+  return i == 0 and 'You' or ac.getDriverName(i) or ('Car ' .. i)
 end
 
--- The line is where the position along the lap wraps: from the hotlap
--- start, the first time starts the flying lap, the second ends it.
+-- Back to the pits and held there, its time said; then what the player is
+-- to do next.
+local function bringBack(i, c, ms, valid, why)
+  c.phase, c.ms, c.valid = 'done', ms, valid
+  physics.teleportCarTo(i, ac.SpawnSet.Pits)
+  hold(i, true)
+  windows.tell(valid and string.format('%s  %s  P%d', nameOf(i), windows.lapTime(ms), place(ms))
+    or (nameOf(i) .. '  no time: ' .. why))
+  local n = left()
+  if i == 0 and n > 0 then
+    windows.tell(string.format('Stay until every car has run (%d to go): the grid is made at the end', n))
+  end
+end
+
+-- The line is where the position along the lap wraps: the first time on the
+-- track starts the flying lap, the second ends it. In the pit lane the line
+-- starts nothing.
 local function follow(i, c, car)
   local at = car.splinePosition
-  local crossed = c.spline ~= nil and c.spline > 0.5 and at < 0.5
+  local crossed = not car.isInPitlane and c.spline ~= nil and c.spline > 0.5 and at < 0.5
   c.spline = at
+  if (car.speedKmh or 0) > 5 then c.movedAt = now() end
   if c.phase == 'out' and crossed then
     c.phase = 'flying'
   elseif c.phase == 'flying' and crossed then
     c.phase, c.endAt = 'ending', now()
   elseif c.phase == 'ending' and now() - c.endAt >= SETTLE then
-    bringBack(i, c, car)
+    local ms = car.previousLapTimeMs or 0
+    M.note(i, 'one_lap_done')
+    bringBack(i, c, ms, ms > 0 and car.isLastLapValid ~= false, 'lap invalid')
+  elseif now() - c.movedAt >= STUCK then
+    M.note(i, 'one_lap_stuck')
+    bringBack(i, c, 0, false, 'never got going')
   end
 end
 
@@ -87,20 +123,36 @@ end
 -- order. Holds every car when a one-lap session starts, then sends them.
 function M.update(kind, list)
   if sim.currentSessionIndex ~= session then
-    session, cars, order, sent, lastSent = sim.currentSessionIndex, {}, {}, 0, now()
+    session, cars, order, sent, lastSent, over = sim.currentSessionIndex, {}, {}, 0, now(), false
     if kind == 'one_lap_qualifying' and list and #list > 0 then
       order = list
       for i = 0, sim.carsCount - 1 do hold(i, true) end
       for _, i in ipairs(order) do cars[i] = { phase = 'waiting' } end
+      local before = 0
+      for _, i in ipairs(order) do
+        if i == 0 then break end
+        before = before + 1
+      end
+      windows.tell(cars[0]
+        and string.format('One-lap qualifying: one flying lap each, alone. Wait in the pits: %d car%s before you',
+          before, before == 1 and '' or 's')
+        or string.format('One-lap qualifying: only the top %d of the qualifying run it', #order))
     end
   end
-  if #order == 0 then return end
+  if #order == 0 or over then return end
   for i, c in pairs(cars) do
     local car = ac.getCar(i)
     if car and onTrack(c) then follow(i, c, car) end
   end
   local i = order[sent + 1]
-  if not i or now() - lastSent < SPACING then return end
+  if not i then
+    if left() == 0 and not (cars[0] and onTrack(cars[0])) then
+      over = true
+      windows.tell('Every car has run: the grid is set, you can leave the session')
+    end
+    return
+  end
+  if now() - lastSent < SPACING then return end
   -- The player alone on the track: sent once everyone else is back, and
   -- nobody sent until the player is.
   local busy = false
@@ -110,17 +162,28 @@ function M.update(kind, list)
   sent, lastSent = sent + 1, now()
 end
 
--- The player's part, for the qualifying window: nil when the player does
--- not run; else the phase, the time once done, and how many cars go first.
-function M.mine()
-  local c = cars[0]
-  if not c then return nil end
-  local first = 0
+-- The session as the qualifying window shows it: nil outside a one-lap
+-- session Pit Box conducts. `mine`: the player's part (nil when the player
+-- does not run), `first`: how many cars go before the player, `left`: the
+-- other cars still to run, `pole`: the best time so far, `over`.
+function M.status()
+  if #order == 0 then return nil end
+  local first, pole = 0, nil
   for k = sent + 1, #order do
     if order[k] == 0 then break end
     first = first + 1
   end
-  return { phase = c.phase, ms = c.ms, valid = c.valid, first = c.phase == 'waiting' and first or 0 }
+  for _, c in pairs(cars) do
+    if c.valid and (not pole or c.ms < pole) then pole = c.ms end
+  end
+  local c = cars[0]
+  return {
+    mine = c and { phase = c.phase, ms = c.ms, valid = c.valid },
+    first = c and c.phase == 'waiting' and first or 0,
+    left = left(),
+    pole = pole,
+    over = over,
+  }
 end
 
 return M

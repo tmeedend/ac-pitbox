@@ -130,7 +130,7 @@ end
 -- layout on a 1920 × 1080 screen, brought to the player's.
 local WINDOWS = {
   { id = 'race', title = 'Pit Box - Race control', w = 420, h = 150, at = { 750, 40 } },
-  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 300, h = 186, at = { 40, 240 } },
+  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 300, h = 196, at = { 40, 240 } },
   { id = 'standings', title = 'Pit Box - Championship', w = 330, h = 262, at = { 1550, 200 } },
   { id = 'pitboard', title = 'Pit Box - Pit board', w = 220, h = 196, at = { 1660, 560 } },
   { id = 'stop', title = 'Pit Box - Pit stop', w = 330, h = 96, at = { 40, 900 } },
@@ -161,7 +161,8 @@ end
 local function wanted(def)
   local kind = app.kind()
   local race = kind == 'race' or kind == 'sprint_race'
-  if def.id == 'race' then return race end
+  -- The one lap says each time there as it is set (`onelap.lua`).
+  if def.id == 'race' then return race or kind == 'one_lap_qualifying' end
   if def.id == 'qualifying' then return kind ~= nil and kind:find('qualifying') ~= nil end
   if def.id == 'standings' then return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil end
   if def.id == 'pitboard' then return race end
@@ -283,9 +284,10 @@ function windowQualifying()
   label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', 14, 10)
   -- What counts, on a line of its own: next to the title it ran into a
   -- long one (seen in the game).
-  -- The one lap Pit Box conducts (`onelap.lua`): the player's turn.
-  local mine = kind == 'one_lap_qualifying' and app.oneLap and app.oneLap()
-  local x = chipFrom(mine and 'ONE FLYING LAP' or 'BEST LAP COUNTS', 14, 28, C.yellow)
+  -- The one lap Pit Box conducts (`onelap.lua`).
+  local one = kind == 'one_lap_qualifying' and app.oneLap and app.oneLap()
+  local mine = one and one.mine
+  local x = chipFrom(one and 'ONE FLYING LAP' or 'BEST LAP COUNTS', 14, 28, C.yellow)
   local pay = app.pay()
   if pay and #pay.places == 1 then
     chipFrom(string.format('POLE +%g PT', pay.places[1]), x, 28, C.green)
@@ -295,6 +297,9 @@ function windowQualifying()
   local car = ac.getCar(0)
   if not car then return end
   local best = car.bestLapTimeMs or 0
+  -- The one lap's own time only: the game's best counts an invalid lap
+  -- (seen in the game).
+  if one then best = mine and mine.valid and mine.ms or 0 end
   label('Your best', 14, 58)
   text(lapTime(best), 30, 14, 72, best > 0 and C.txt or C.faint, MONO)
   label('Place', 214, 58)
@@ -304,21 +309,32 @@ function windowQualifying()
     local c = ac.getCar(i)
     if c and c.racePosition == 1 and (c.bestLapTimeMs or 0) > 0 then pole = c end
   end
+  local poleMs = pole and pole.bestLapTimeMs
+  if one then poleMs = one.pole end
   label('To pole', 14, 124)
-  if mine and mine.phase == 'waiting' then
-    text(mine.first > 0 and string.format('Your turn after %d car%s', mine.first, mine.first > 1 and 's' or '')
-      or 'Your turn next', 16, 14, 140, C.txt)
-  elseif mine and mine.phase ~= 'done' then
-    text('On your lap', 16, 14, 140, C.green, BOLD)
-  elseif mine and not mine.valid then
+  if mine and mine.phase == 'done' and best <= 0 then
     text('Lap invalid: no time', 16, 14, 140, C.rossoBright)
   elseif best <= 0 then
     text('No time yet', 16, 14, 140, C.faint)
-  elseif pole == car then
+  elseif poleMs and best <= poleMs then
     text('POLE', 18, 14, 138, C.green, BOLD)
-  elseif pole then
-    text('+' .. string.format('%.3f', (best - pole.bestLapTimeMs) / 1000), 18, 14, 138, C.yellow, MONO)
+  elseif poleMs then
+    text('+' .. string.format('%.3f', (best - poleMs) / 1000), 18, 14, 138, C.yellow, MONO)
   end
+  -- The one lap: what the player is to do now.
+  if not one then return end
+  local status, color
+  if one.over then
+    status, color = 'Every car has run: you can leave', C.green
+  elseif mine and mine.phase == 'waiting' then
+    status, color = one.first > 0 and string.format('Wait in the pits: your turn after %d car%s', one.first,
+      one.first > 1 and 's' or '') or 'Wait in the pits: your turn next', C.yellow
+  elseif mine and mine.phase ~= 'done' then
+    status, color = 'Your lap: one flying lap, no second chance', C.yellow
+  else
+    status, color = string.format('Stay: %d car%s still to run', one.left, one.left == 1 and '' or 's'), C.yellow
+  end
+  text(status, 12, 14, 170, color, BOLD)
 end
 
 -- The championship as it would stand if the session ended now (DISC§6.5):

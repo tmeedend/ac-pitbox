@@ -276,16 +276,20 @@ et le détail plus bas) dès qu'elle est faite.
       **Restent** :
       - **la qualification sur un tour conduite par l'app** (DISC§13.2) :
         construite le 2026-12-10 (`onelap.lua`, ordre de passage dans le
-        job), vue au banc seulement. **À voir en jeu** : qu'une voiture
-        téléportée vers `HOTLAP_START` y part bien (et toutes au même point,
-        dix secondes d'écart) ; que `physics.disableCarCollisions` n'invalide
-        que le tour où on l'appelle (sa doc : « invalidates lap ») et pas
-        chaque tour tant qu'il dure — sinon plus aucun temps ; que la ligne se
-        lit bien au passage de `splinePosition` ; que `setCarNoInput` tient le
-        joueur au stand, menu de réglages ouvert compris ; que le meilleur
-        tour du résultat est bien le tour lancé (le bout avant la ligne,
-        invalidé par la téléportation, n'en est pas un). Les voitures
-        rentrent par téléportation, sans tour de rentrée ;
+        job). **Premier essai en jeu (Anglesey National)** : tout le monde
+        tenu au stand, le joueur (autopilote) téléporté vers `HOTLAP_START`
+        a roulé, son tour lancé chronométré (1:02.9, invalide : l'autopilote),
+        ramené au stand ; mais **les IA téléportées là ne sont jamais
+        reparties** (aucun secteur, aucun fait au journal), empilées au même
+        point. Corrigé sans le revoir en jeu : une IA sort désormais de son
+        stand par elle-même, un tour de lancement d'abord, et une voiture
+        arrêtée trente secondes perd son tour (`one_lap_stuck` au journal).
+        Le `HOTLAP_START` d'Anglesey est derrière la ligne : le joueur a fait
+        un tour entier avant son tour lancé. **Reste à voir en jeu** : que
+        `setAINoInput(i, false)` laisse bien l'IA sortir de son stand ; que
+        `physics.disableCarCollisions` n'invalide que le tour où on l'appelle
+        (le seul tour lancé du joueur était invalide, mais sous autopilote :
+        on ne sait pas encore) ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
         IA appelée change-t-elle ses quatre pneus ;
