@@ -23,6 +23,10 @@ local SETTLE = 1
 -- Seconds a car sent may stand still before its turn is given up, so that
 -- the cars after it still run.
 local STUCK = 30
+-- The same for the player still in their pit: the time to see it is their
+-- turn and drive off, from the game's pit menu if need be. Given up after
+-- thirty seconds there, the player had not left yet (trial of 2026-12-10).
+local PLAYER_PIT = 120
 
 local sim = ac.getSim()
 local session = -1
@@ -84,7 +88,10 @@ local function send(i)
   local c = cars[i]
   c.phase, c.movedAt = 'out', now()
   M.note(i, 'one_lap_sent')
-  if i == 0 then windows.tell('Your turn: out of the pits, then one flying lap, no second chance') end
+  if i == 0 then
+    windows.tell(string.format('Your turn: leave the pits within %d s, then one flying lap, no second chance',
+      PLAYER_PIT))
+  end
 end
 
 -- The place of a time among the laps set so far.
@@ -128,7 +135,7 @@ local function keepInPits()
   if not car or car.isInPitlane or car.isInPit or now() - backAt < BACK_EVERY then return end
   backAt = now()
   physics.teleportCarTo(0, ac.SpawnSet.Pits)
-  windows.tell(c and c.phase == 'done' and 'Back to the pits: your lap is done'
+  windows.tell(c and c.phase == 'done' and 'Back to the pits: your turn is over'
     or 'Back to the pits: wait for your turn')
 end
 
@@ -148,7 +155,7 @@ local function follow(i, c, car)
     local ms = car.previousLapTimeMs or 0
     M.note(i, 'one_lap_done')
     bringBack(i, c, ms, ms > 0 and car.isLastLapValid ~= false, 'lap invalid')
-  elseif now() - c.movedAt >= STUCK then
+  elseif now() - c.movedAt >= (i == 0 and car.isInPit and PLAYER_PIT or STUCK) then
     M.note(i, 'one_lap_stuck')
     bringBack(i, c, 0, false, 'never got going')
   end

@@ -1126,7 +1126,8 @@ qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 3. chaque IA sort du stand **dix secondes après la précédente**, **sans
    collisions**, fait un tour de lancement puis un seul tour chronométré, et
    revient au stand, où elle reste ; une voiture arrêtée trente secondes
-   perd son tour, sans temps, et la suivante part ;
+   perd son tour, sans temps, et la suivante part — le joueur encore à son
+   stand a deux minutes pour en partir ;
 4. **chaque temps est annoncé dès qu'il tombe**, dans « Race control », avec
    sa place parmi les temps déjà faits ; un tour invalide n'en donne pas ;
 5. **le joueur passe à sa place, seul en piste** : il part quand toutes les

@@ -907,7 +907,7 @@ case('the player laps alone, only once, and is told what to do', function()
   lap(w, 1, 91000)
   w.wait(10)
   check(w.said('Your turn') and calls(w, 'teleportCarTo', 0) == '', 'then the player goes, out of the pits')
-  check(w.said('Your turn: out of the pits, then one flying lap'), 'told what the lap is')
+  check(w.said('Your turn: leave the pits within 120 s, then one flying lap'), 'told what the lap is')
   w.cars[0].speedKmh = 150
   w.wait(29)
   check(calls(w, 'setAITimeToStart', 2) == HELD, 'nobody goes while the player laps')
@@ -926,7 +926,7 @@ case('the player laps alone, only once, and is told what to do', function()
   check(window(windowQualifying):find('you can leave', 1, true) ~= nil, 'the window says it too')
   w.cars[0].isInPitlane = false
   w.frame()
-  check(calls(w, 'teleportCarTo', 0) == 'PIT PIT' and w.said('Back to the pits: your lap is done'),
+  check(calls(w, 'teleportCarTo', 0) == 'PIT PIT' and w.said('Back to the pits: your turn is over'),
     'kept in the pits to the end: another lap would move the grid')
 end)
 
@@ -944,6 +944,18 @@ case('the player on the track out of turn is put back in the pits', function()
   local locked = false
   for _, c in ipairs(w.calls) do locked = locked or c.name == 'lockUserControlsFor' or c.name == 'setCarNoInput' end
   check(not locked, 'the controls never locked: locked, they stayed so')
+end)
+
+case('the player has two minutes to leave their pit, then the usual thirty seconds', function()
+  local w = oneLap({ 0, 1 })
+  w.cars[0].isInPit = true
+  w.wait(10)
+  check(w.said('Your turn'), 'the player first')
+  w.wait(60)
+  check(#w.events('one_lap_stuck', 0) == 0, 'still in the pit after a minute: still their turn')
+  w.cars[0].isInPit = false
+  w.wait(31)
+  check(#w.events('one_lap_stuck', 0) == 1, 'stopped out of the pit: given up as an AI would be')
 end)
 
 case('an invalid lap shows no time in the window', function()

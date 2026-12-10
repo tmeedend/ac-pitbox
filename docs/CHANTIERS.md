@@ -303,8 +303,12 @@ et le détail plus bas) dès qu'elle est faite.
         abandonné à 0:42, aucune erreur au journal de CSP). Plus aucun
         blocage des commandes : le joueur est libre, et ramené au stand par
         téléportation s'il est en piste hors de son tour ; le dernier mot de
-        « Race control » passe sur deux lignes au lieu d'être coupé. **Reste
-        à voir en jeu** : que le joueur parte bien à son tour ; que
+        « Race control » passe sur deux lignes au lieu d'être coupé.
+        **Cinquième essai** : le joueur a la main ; passé premier, douze
+        secondes après le début, il était encore à son stand trente secondes
+        plus tard et son tour a été abandonné (puis « tour terminé » à sa
+        sortie). Il a désormais deux minutes pour quitter son stand. **Reste
+        à voir en jeu** : que le joueur fasse bien son tour ; que
         `physics.disableCarCollisions` n'invalide que le tour où on l'appelle ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une
