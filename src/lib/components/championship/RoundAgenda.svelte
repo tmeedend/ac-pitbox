@@ -40,6 +40,7 @@
   import WeatherAmbience from "$lib/components/weather/WeatherAmbience.svelte";
   import WeatherBadge from "./WeatherBadge.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
+  import SessionRules from "./SessionRules.svelte";
 
   let {
     view,
@@ -330,6 +331,7 @@
                   {/each}
                 </div>
               {/if}
+              <SessionRules rules={status?.session_rules[rank]} />
             </div>
           {/if}
         {/each}

@@ -655,6 +655,29 @@ version de CSP trop ancienne pour l'app Pit Box y est signalée de même. **Rien
 de cela ne bloque** : la manche se lance, et la règle qui en dépend n'est pas
 arbitrée.
 
+### 7.5 Les règles d'une séance
+
+**Le joueur n'a pas à connaître le règlement pour savoir ce qui compte dans la
+séance qu'il lance.** Sur la page de la manche, sous chaque séance, la liste
+de ses règles, en phrases courtes :
+
+- dans une qualification, ce qui fait l'ordre (le meilleur tour, ou le seul
+  tour lancé de la qualification sur un tour, §13.2) et ce qu'elle paie (la
+  pole, ou les points jusqu'à la dernière place payée) ;
+- dans une course, jusqu'où elle paie et ce que vaut la victoire, le tour
+  mené, le meilleur tour (et les places d'où il compte), les étapes ; puis ce
+  que Pit Box y arbitre, avec les chiffres de l'épreuve : départ lancé, arrêt
+  obligatoire et sa fenêtre, limites de piste, faux départ, DRS, vitesse dans
+  la voie des stands, ravitaillement ou changement de pneus interdits, deux
+  gommes, carburant alloué, temps de conduite, voiture de sécurité ;
+- un essai libre n'en a pas.
+
+Ce que le sprint n'a pas (l'arrêt obligatoire, les deux gommes) n'est dit que
+sous la course principale, comme l'app le tient en jeu. La règle de grille
+d'une course a déjà son réglage sur la même ligne : la liste ne la répète
+pas. **Ces phrases ont une seule source**, celle que l'app en jeu doit
+reprendre pour annoncer les règles au début de la séance.
+
 ## 8. Le connecteur IA
 
 Le détail est au `MCP§`. Ce que cette spec y change : les règlements livrés se

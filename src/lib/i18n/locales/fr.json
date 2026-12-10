@@ -4459,6 +4459,22 @@
       "addPart": "Partie",
       "winAdvances": "Une victoire qualifie pour la partie suivante",
       "final": "Finale : seul compte l'ordre entre finalistes"
+    },
+    "rules": {
+      "bestLap": "Le meilleur tour compte",
+      "oneFlyingLap": "Un seul tour lancé, chacun son tour, seul en piste",
+      "pole": "Pole +{points}",
+      "qualifyingPoints": "Points jusqu'à P{n}",
+      "points": "Points jusqu'à P{n}, vainqueur +{first}",
+      "lapLed": "Tour mené +{points}",
+      "fastestLap": "Meilleur tour en course +{points}",
+      "fastestLapWithin": "Meilleur tour en course +{points}, s'il finit dans les {n} premiers",
+      "stages": "Course en {n} étapes",
+      "stopPercent": "Arrêt obligatoire entre {from} et {to} % de la course",
+      "stopPercentTyres": "Arrêt obligatoire entre {from} et {to} % de la course, {tyres} pneus changés au moins",
+      "stopMinutes": "Arrêt obligatoire entre la {from}e et la {to}e minute, {seconds} s à l'arrêt au moins",
+      "trackLimits": "Limites de piste : {warnings} avertissements, puis +{seconds} s",
+      "safetyCarPitsClosed": "Voiture de sécurité, stands fermés à son premier tour"
     }
   },
   "linkList": {

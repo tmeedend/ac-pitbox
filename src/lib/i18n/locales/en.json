@@ -4459,6 +4459,22 @@
       "addPart": "Part",
       "winAdvances": "A win qualifies for the next part",
       "final": "Final: only the order among the finalists counts"
+    },
+    "rules": {
+      "bestLap": "The best lap counts",
+      "oneFlyingLap": "One flying lap each, alone on track",
+      "pole": "Pole +{points}",
+      "qualifyingPoints": "Points down to P{n}",
+      "points": "Points down to P{n}, winner +{first}",
+      "lapLed": "Lap led +{points}",
+      "fastestLap": "Fastest race lap +{points}",
+      "fastestLapWithin": "Fastest race lap +{points}, if finishing in the top {n}",
+      "stages": "Race in {n} stages",
+      "stopPercent": "Mandatory stop between {from} and {to} % of the race",
+      "stopPercentTyres": "Mandatory stop between {from} and {to} % of the race, at least {tyres} tyres changed",
+      "stopMinutes": "Mandatory stop between minute {from} and minute {to}, at least {seconds} s stationary",
+      "trackLimits": "Track limits: {warnings} warnings, then +{seconds} s",
+      "safetyCarPitsClosed": "Safety car, pits closed on its first lap"
     }
   },
   "linkList": {

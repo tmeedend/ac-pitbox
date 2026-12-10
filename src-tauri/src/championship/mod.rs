@@ -35,6 +35,7 @@ use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
+use pitbox_championship::session_rules::{session_rules, SessionRules};
 use pitbox_championship::standings::{standings, Standings};
 use pitbox_championship::validate::{validate, ChampionshipIssue, IssueCode, Severity};
 use pitbox_weather::plan::{SessionSpan, WeatherSlot};
@@ -185,6 +186,8 @@ pub struct RoundView {
     /// Its races not run to the end, by rank: to run again or to simulate
     /// (CHAMP§14.4ter).
     pub left_races: Vec<usize>,
+    /// What each session's rules say, by rank (DISC§7.5).
+    pub session_rules: Vec<SessionRules>,
 }
 
 /// Everything the championship screen shows (CHAMP§14.2).
@@ -327,6 +330,7 @@ fn launch_end(l: &LaunchWeather) -> f32 {
 
 fn round_views(
     champ: &Championship,
+    ruleset: &Ruleset,
     lines: &[ResultLine],
     issues: &[ChampionshipIssue],
     standings: &Standings,
@@ -390,6 +394,9 @@ fn round_views(
                 player_points: score.map_or(0.0, |s| s.points),
                 drawn_reversals: drawn_reversals(champ, r),
                 left_races: pitbox_championship::simulate::left_races(champ, lines, i),
+                session_rules: (0..r.sessions.len())
+                    .map(|rank| session_rules(ruleset, r, rank, champ.entries.len() as u32))
+                    .collect(),
             }
         })
         .collect()
@@ -454,7 +461,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         &ruleset,
         champ.state == ChampionshipState::Finished,
     );
-    let rounds = round_views(&champ, &lines, &issues, &table, timelines);
+    let rounds = round_views(&champ, &ruleset, &lines, &issues, &table, timelines);
     let success_ballast = rounds
         .iter()
         .position(|r| r.state != RoundState::Run)

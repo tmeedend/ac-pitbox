@@ -754,6 +754,43 @@ export interface RoundView {
   drawn_reversals: [number, number][];
   /** Its races not run to the end, by rank: to run again or to simulate (CHAMP§14.4ter). */
   left_races: number[];
+  /** What each session's rules say, by rank (DISC§7.5). */
+  session_rules: SessionRules[];
+}
+
+/** What a session's rules say to the player before it runs (DISC§7.5), as
+ *  the crate's `session_rules` gives them. */
+export interface SessionRules {
+  counts: "best_lap" | "one_flying_lap" | null;
+  pay: { places: number[]; lap_led: number };
+  fastest_lap: number;
+  fastest_lap_within: number | null;
+  /** What Pit Box judges in a race, with the season's numbers; null outside one. */
+  sanctions: RaceSanctions | null;
+  fuel_allocation: boolean;
+}
+
+/** The part of the app's sanctions the round page says; a rule absent is off. */
+export interface RaceSanctions {
+  track_limits?: { warnings: number; seconds: number };
+  jump_start?: string;
+  rolling_start: boolean;
+  stages?: number[];
+  safety_car?: { pits_closed: boolean };
+  pit_lane_speed: boolean;
+  refuelling_banned: boolean;
+  tyre_change_banned: boolean;
+  two_dry_compounds: boolean;
+  drs?: { gap_ms: number; from_lap: number };
+  mandatory_stop?: {
+    from_ms: number;
+    to_ms: number;
+    min_ms: number;
+    from_percent?: number | null;
+    to_percent?: number | null;
+    min_tyres: number;
+  };
+  driving?: object;
 }
 
 export interface TrackLabel {

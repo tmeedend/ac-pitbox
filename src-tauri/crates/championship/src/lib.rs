@@ -25,6 +25,7 @@
 //! - `copy`: a season duplicated into a new draft.
 //! - `calendar`: every round dated, the rounds in the order of their dates.
 //! - `simulate`: a race the player left, completed by a draw on their choice.
+//! - `session_rules`: what a session's rules say to the player before it runs.
 
 pub mod ballast;
 pub mod calendar;
@@ -44,6 +45,7 @@ pub mod playoffs;
 pub mod recommended;
 pub mod ruleset;
 pub mod scoring;
+pub mod session_rules;
 pub mod simulate;
 pub mod standings;
 pub mod stewarding;
