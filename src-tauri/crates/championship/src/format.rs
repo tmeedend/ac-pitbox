@@ -14,9 +14,8 @@ pub enum SessionKind {
     /// One car at a time on track (ovals). Quick Drive has no such mode: it
     /// runs as a qualifying, and validation says so (`QualifyingByExitAsQualifying`).
     QualifyingByExit,
-    /// One flying lap each, alone on track (DISC§13.2). The Pit Box app does
-    /// not run it yet: it runs as a qualifying, and validation says so
-    /// (`OneLapQualifyingAsQualifying`).
+    /// One flying lap each, alone on track (DISC§13.2): the Pit Box app
+    /// conducts it; without the app, it runs as a qualifying.
     OneLapQualifying,
     Race,
     SprintRace,

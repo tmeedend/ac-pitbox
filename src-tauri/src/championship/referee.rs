@@ -1,5 +1,5 @@
 //! The Pit Box app in the game (DISC§6): linked for a championship launch
-//! whose ruleset judges something, it enforces what it can during the race
+//! whose season needs it (`app_needed`), it enforces what it can during the race
 //! and keeps a journal of the session. When the game closes, Pit Box files
 //! the journal away, judges what needs the whole race (`stewarding`), and the
 //! result screen lists the incidents (DISC§7.3). Never a prerequisite: a
@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use pitbox_championship::format::SessionKind;
-use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine};
+use pitbox_championship::grid::GridRule;
+use pitbox_championship::model::{Championship, Entry, Penalty, PenaltySource, ResultLine, Round};
 use pitbox_championship::ruleset::{Judged, Ruleset};
 use pitbox_championship::scoring::{session_pay, SessionPay};
 use pitbox_championship::stewarding::{self, ByDriver, CarFuel, Event, Fact, Sanctions, Seat};
@@ -38,6 +39,10 @@ const APP: LuaApp = LuaApp {
         (
             "windows.lua",
             include_str!("../../resources/csp/pitbox_referee/windows.lua"),
+        ),
+        (
+            "onelap.lua",
+            include_str!("../../resources/csp/pitbox_referee/onelap.lua"),
         ),
     ],
     // Logged only: the launch goes ahead without the app.
@@ -73,6 +78,11 @@ pub struct Job {
     /// from the journals written before them.
     #[serde(default)]
     pub context: Context,
+    /// The order the cars run the launch's one-lap qualifying, by the game's
+    /// car index (DISC§13.2); empty without one. Absent from the journals
+    /// written before it.
+    #[serde(default)]
+    pub one_lap: Vec<usize>,
 }
 
 /// The championship around the session, for the app's windows (DISC§6.5):
@@ -115,13 +125,18 @@ pub fn needed(judged: &Judged) -> bool {
 }
 
 /// Whether a season needs the app: something judged, in the season or one
-/// of its events (DISC§4.5), stages to neutralise (DISC§4.8), or crews to
-/// relay and qualify (DISC§6.2).
+/// of its events (DISC§4.5), stages to neutralise (DISC§4.8), crews to
+/// relay and qualify (DISC§6.2), or a one-lap qualifying to conduct (DISC§13.2).
 pub fn app_needed(ruleset: &Ruleset, champ: &Championship) -> bool {
     needed(&ruleset.judged)
         || !ruleset.stages.is_empty()
         || ruleset.events.iter().any(|e| needed(&ruleset.judged_for(Some(&e.id))))
         || champ.entries.iter().any(|e| !e.crew.is_empty())
+        // DISC§13.2: the app conducts it.
+        || champ
+            .rounds
+            .iter()
+            .any(|r| r.sessions.iter().any(|s| s.kind == SessionKind::OneLapQualifying))
 }
 
 /// The warning of a season that needs the app (`app_needed`), on a game
@@ -142,7 +157,7 @@ pub fn prepare(ac: &Path, ac_documents: &Path, data_dir: &Path, job: &Job) -> Re
     std::fs::write(work.join("job.json"), text).map_err(|e| format!("{} : {e}", work.display()))
 }
 
-/// Before a round's launch: the app linked when its ruleset judges something.
+/// Before a round's launch: the app linked when the season needs it (`app_needed`).
 /// Best-effort, logged: the race runs without it. Whether the app will run —
 /// linked, on a game with CSP: without it nobody paces a rolling start.
 /// `race_minutes`: the race's estimated length, to which the regulation's
@@ -167,6 +182,7 @@ pub fn before_launch(
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
         return false;
     };
+    let earlier = earlier_results(conn, &champ, detail);
     let job = Job {
         championship_id: detail.championship_id.clone(),
         round_id: detail.round_id.clone(),
@@ -176,7 +192,12 @@ pub fn before_launch(
         sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
         // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
         test: cfg!(debug_assertions),
-        context: context_of(conn, &champ, &ruleset, detail, &earlier_results(conn, &champ, detail)),
+        context: context_of(conn, &champ, &ruleset, detail, &earlier),
+        one_lap: champ
+            .rounds
+            .iter()
+            .find(|r| r.id == detail.round_id)
+            .map_or_else(Vec::new, |round| one_lap_order(round, detail, &earlier)),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -321,6 +342,45 @@ fn context_of(
         .map(|(kind, rank)| round.map_or_else(SessionPay::default, |r| session_pay(ruleset, r, *kind, *rank, field)))
         .collect();
     Context { cars, pay }
+}
+
+/// The order the cars run the launch's one-lap qualifying (DISC§13.2), by
+/// the game's car index: the round's latest qualifying, fastest first, a car
+/// it did not place after; only the cars it places on the grid when the
+/// race after takes its top from it (`TwoStageQualifying`). Empty when the
+/// launch has no one-lap qualifying.
+fn one_lap_order(round: &Round, detail: &super::launch::LaunchDetail, earlier: &[ResultLine]) -> Vec<usize> {
+    let Some(rank) = detail
+        .sessions
+        .iter()
+        .find(|(kind, _)| *kind == SessionKind::OneLapQualifying)
+        .map(|(_, rank)| *rank)
+    else {
+        return Vec::new();
+    };
+    let ours = |l: &&ResultLine| l.round_id == round.id && l.kind == SessionKind::Qualifying && l.session < rank;
+    let latest = earlier.iter().filter(ours).map(|l| l.session).max();
+    let mut lines: Vec<&ResultLine> = earlier
+        .iter()
+        .filter(ours)
+        .filter(|l| Some(l.session) == latest)
+        .collect();
+    lines.sort_by_key(|l| l.position);
+    let mut order: Vec<usize> = lines
+        .iter()
+        .filter_map(|l| detail.entries.iter().position(|e| *e == l.entry_id))
+        .collect();
+    order.extend(
+        (0..detail.entries.len())
+            .filter(|i| !order.contains(i))
+            .collect::<Vec<_>>(),
+    );
+    let top = round.sessions.iter().skip(rank + 1).find_map(|s| match s.grid {
+        Some(GridRule::TwoStageQualifying { top }) => Some(top as usize),
+        _ => None,
+    });
+    order.truncate(top.unwrap_or(usize::MAX));
+    order
 }
 
 /// Each car's crew, its own driver first, as the app relays them; none when
@@ -528,6 +588,119 @@ mod tests {
     use super::*;
     use pitbox_championship::model::PenaltyKind;
 
+    fn round(id: &str, format: pitbox_championship::format::Template) -> Round {
+        Round {
+            id: id.into(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 1,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: format.sessions(),
+            event: None,
+            teammate_qualifying: None,
+            points_factor: None,
+        }
+    }
+
+    /// One car's place in the session of rank `session` of round "r1".
+    fn placed(kind: SessionKind, session: usize, entry: &str, position: u32) -> ResultLine {
+        ResultLine {
+            round_id: "r1".into(),
+            session,
+            kind,
+            entry_id: entry.into(),
+            position,
+            laps: 3,
+            best_lap_ms: Some(90_000 + position),
+            total_ms: 0,
+            dnf: false,
+            laps_led: 0,
+            lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
+        }
+    }
+
+    fn one_lap_launch(rank: usize) -> super::super::launch::LaunchDetail {
+        super::super::launch::LaunchDetail {
+            championship_id: "ch1".into(),
+            round_id: "r1".into(),
+            entries: vec!["me".into(), "b".into(), "c".into()],
+            sessions: vec![(SessionKind::OneLapQualifying, rank)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        }
+    }
+
+    /// DISC§13.2: the cars run the one lap in the order of the round's
+    /// qualifying, fastest first, and a car it did not place after them.
+    #[test]
+    fn the_one_lap_runs_in_the_qualifying_order_fastest_first() {
+        use pitbox_championship::format::Template;
+        let r = round("r1", Template::TouringSprintFeature);
+        let rank = r
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::OneLapQualifying)
+            .unwrap();
+        let quali = r
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::Qualifying)
+            .unwrap();
+        let earlier = [
+            placed(SessionKind::Qualifying, quali, "me", 2),
+            placed(SessionKind::Qualifying, quali, "c", 1),
+            placed(SessionKind::Practice, 0, "b", 1),
+        ];
+        assert_eq!(
+            one_lap_order(&r, &one_lap_launch(rank), &earlier),
+            [2, 0, 1],
+            "c, me, then b who set no time"
+        );
+        let mut race = one_lap_launch(rank);
+        race.sessions = vec![(SessionKind::SprintRace, rank + 1)];
+        assert!(
+            one_lap_order(&r, &race, &earlier).is_empty(),
+            "no one lap in the launch: no order"
+        );
+    }
+
+    /// DISC§13.2: when the race takes only its top from the one lap, only
+    /// those cars run it.
+    #[test]
+    fn the_one_lap_runs_only_the_cars_the_grid_takes_from_it() {
+        use pitbox_championship::format::Template;
+        let mut r = round("r1", Template::TouringTwoStage);
+        let rank = r
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::OneLapQualifying)
+            .unwrap();
+        let quali = r
+            .sessions
+            .iter()
+            .position(|s| s.kind == SessionKind::Qualifying)
+            .unwrap();
+        r.sessions[rank + 1].grid = Some(GridRule::TwoStageQualifying { top: 2 });
+        let earlier = [
+            placed(SessionKind::Qualifying, quali, "b", 3),
+            placed(SessionKind::Qualifying, quali, "me", 1),
+            placed(SessionKind::Qualifying, quali, "c", 2),
+        ];
+        assert_eq!(
+            one_lap_order(&r, &one_lap_launch(rank), &earlier),
+            [0, 2],
+            "the top two of the qualifying"
+        );
+    }
+
     fn job() -> Job {
         Job {
             championship_id: "ch1".into(),
@@ -545,6 +718,7 @@ mod tests {
             ),
             test: false,
             context: Context::default(),
+            one_lap: Vec::new(),
         }
     }
 
@@ -569,9 +743,11 @@ mod tests {
         let path = base.join("old.json");
         let mut job = serde_json::to_value(job()).unwrap();
         job.as_object_mut().unwrap().remove("context");
+        job.as_object_mut().unwrap().remove("one_lap");
         std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
         let journal = read_journal(&path).expect("an old journal reads");
         assert_eq!(journal.job.context, Context::default(), "read with no context");
+        assert!(journal.job.one_lap.is_empty(), "nor a one-lap order");
     }
 
     /// DISC§6.5: the windows get the table as it stands before the launch,
@@ -579,7 +755,6 @@ mod tests {
     /// what its race pays.
     #[test]
     fn the_context_is_the_table_before_the_launch() {
-        use pitbox_championship::model::Round;
         let dir = crate::testutil::temp_dir("referee-context");
         let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
         let mut c = super::super::create(&conn, "Season").unwrap();
@@ -589,24 +764,8 @@ mod tests {
                 serde_json::from_value(serde_json::json!({ "id": id, "car_id": "car", "driver_name": id })).unwrap()
             })
             .collect();
-        let round = |id: &str| Round {
-            id: id.into(),
-            track_id: "spa".into(),
-            track_layout: None,
-            date: None,
-            date_note: None,
-            name: None,
-            overrides: Default::default(),
-            weather_seed: 1,
-            real_weather: None,
-            format_overridden: false,
-            days: Default::default(),
-            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
-            event: None,
-            teammate_qualifying: None,
-            points_factor: None,
-        };
-        c.rounds = vec![round("rd-1"), round("rd-2")];
+        let grand_prix = |id| round(id, pitbox_championship::format::Template::GrandPrix);
+        c.rounds = vec![grand_prix("rd-1"), grand_prix("rd-2")];
         overlay::save_championship(&conn, &c, "t").unwrap();
         let race = c.rounds[0]
             .sessions
@@ -709,6 +868,7 @@ mod tests {
             "the script reachable through it"
         );
         assert!(link.join("windows.lua").is_file(), "the windows' module beside it");
+        assert!(link.join("onelap.lua").is_file(), "the one-lap module beside it");
         let job_text = std::fs::read_to_string(docs.join("pitbox_referee").join("job.json")).unwrap();
         assert!(job_text.contains("\"gap_ms\":1000"), "the sanctions sent: {job_text}");
 

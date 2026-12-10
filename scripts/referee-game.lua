@@ -194,6 +194,7 @@ local function game(path, job, opts)
     FolderID = { ACDocuments = 1 },
     SessionType = SessionType,
     PenaltyType = { MandatoryPits = 1 },
+    SpawnSet = { Pits = 'PIT', HotlapStart = 'HOTLAP_START' },
     getFolder = function() return 'documents' end,
     getSim = function() return w.sim end,
     getCar = function(i) return w.cars[i] end,
@@ -263,7 +264,7 @@ local function game(path, job, opts)
   -- The app's modules, beside its script, loaded afresh for each game.
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
-  package.loaded.windows = nil
+  package.loaded.windows, package.loaded.onelap = nil, nil
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.
@@ -271,6 +272,10 @@ local function game(path, job, opts)
     if change then change(w) end
     script.update(0.016)
     w.sim.currentSessionTime = w.sim.currentSessionTime + 16
+  end
+  -- `seconds` of the game, at its frame rate.
+  function w.wait(seconds)
+    for _ = 1, math.ceil(seconds * 1000 / 16) do w.frame() end
   end
   -- The race started: one frame on the grid, one off it.
   function w.start()

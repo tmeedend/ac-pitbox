@@ -18,6 +18,7 @@
 -- the compounds) Pit Box judges on the way back, from the journal
 -- (`crates/championship/src/stewarding.rs`). A sanction is imposed during the
 -- race on the player's car only; an AI's drive-through is a stop requested.
+-- A one-lap qualifying it conducts car by car (`onelap.lua`, DISC§13.2).
 --
 -- Without a job file this script does nothing: it is loaded with the game
 -- (`LAZY = NONE`) because nobody opens its window. With one, it opens the
@@ -58,6 +59,7 @@ end
 local sim = ac.getSim()
 -- The windows the player reads the rules on (DISC§6.5).
 local windows = require('windows')
+local onelap = require('onelap')
 local rules = job and job.sanctions or {}
 local journal = job and {
   job = job,
@@ -1115,6 +1117,10 @@ function script.update(dt)
     paced, formationDone, stagesDone = nil, false, 0
     incident, requested = false, false
   end
+  if canAct then
+    local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
+    onelap.update(s and s[1], job.one_lap)
+  end
   -- A rolling start's race starts at its green (`green`), held or not: a
   -- window must not open during the formation lap (DISC§6.3).
   if isRace() and sim.isSessionStarted and not raceStart and not rules.rolling_start then
@@ -1214,6 +1220,7 @@ windows.install({
     return s and s[1]
   end,
   pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
+  oneLap = onelap.mine,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
   gapAhead = gapAhead,
   gapBehind = function(car)

@@ -568,9 +568,10 @@ Ce que montre chaque fenêtre :
   stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend.
 - **Qualification** (en qualification) : ce qui compte, en premier — le
-  meilleur tour, une qualification sur un tour comprise tant que l'app ne la
-  conduit pas (§13.2) —, ce que paie la pole, le temps du joueur, sa place et
-  son écart à la pole.
+  meilleur tour, ou le seul tour lancé de la qualification sur un tour
+  (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
+  la pole ; sur un tour, son tour de passer (combien de voitures avant lui),
+  le tour en cours, ou un tour invalide qui ne donne pas de temps.
 - **Championnat** (hors essais libres) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
   place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
@@ -693,7 +694,7 @@ transposition (§4.1).
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un tour (2003–2005) et la qualification
+concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un tour (2003–2005, que le Tourisme a désormais, §13.2) et la qualification
 éliminatoire (2006–), courues comme une qualification unique, et les pneus de
 départ imposés aux qualifiés de la dernière partie.
 
@@ -1084,25 +1085,31 @@ sont arbitrés comme ailleurs (§6).
 
 Une séance de qualification où **chaque voiture n'a qu'un tour chronométré**,
 lancé, seule en piste. Elle a son type de session : elle fait la grille de la
-course qui la suit, comme une qualification. **Tant que l'app Pit Box ne la
-conduit pas, elle se court comme une qualification ordinaire**, et la
-validation de la saison le dit.
+course qui la suit, comme une qualification. **L'app Pit Box la conduit** ;
+une saison qui en a une lie donc l'app, et sans CSP elle se court comme une
+qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 
-Quand l'app la conduit :
+1. toutes les voitures attendent au stand, le joueur compris ;
+2. **l'ordre de passage** est celui de la dernière qualification de la
+   manche, le plus rapide d'abord, comme en 1998 ; une voiture qu'elle n'a
+   pas classée passe après. Quand la course suivante ne prend que les
+   premiers à cette séance (qualification à deux étages, §13.3), seuls ceux-là
+   la courent ; les autres restent au stand ;
+3. chaque voiture part du point de départ du hotlap, juste avant la ligne,
+   sans tour de lancement, **dix secondes après la précédente** et **sans
+   collisions** ; elle fait un seul tour chronométré, puis revient au stand
+   et y reste ;
+4. **chaque temps est annoncé dès qu'il tombe**, avec sa place parmi les
+   temps déjà faits ; un tour invalide n'en donne pas ;
+5. **le joueur passe à sa place, seul en piste** : il part quand toutes les
+   voitures parties avant lui sont rentrées, et personne ne part tant qu'il
+   roule. Un seul tour, sans seconde chance : il revient au stand et y reste ;
+6. la grille se fait sur ces temps : chaque voiture ne bouclant qu'un tour,
+   le meilleur tour que le jeu enregistre est celui-là.
 
-1. toutes les voitures attendent au stand ;
-2. les IA partent du point de départ du hotlap, juste avant la ligne, sans
-   tour de lancement, espacées et sans collisions entre elles ; chacune fait
-   un seul tour chronométré puis rentre ;
-3. leurs temps s'affichent un par un, dans l'ordre de passage : l'ordre de la
-   qualification de la course principale, le plus rapide d'abord, comme en
-   1998 ;
-4. le tour du joueur vient à sa place dans cet ordre, seul en piste, depuis le
-   même point : un seul tour, sans seconde chance ;
-5. Pit Box fait la grille du sprint sur ces temps.
-
-AC ne sait pas accélérer le temps d'une séance : la séance dure le temps des
-tours, deux à trois minutes pour une grille entière.
+AC ne sait pas accélérer le temps d'une séance : elle dure le temps des
+tours, et dix secondes par voiture. Elle garde la durée d'une qualification ;
+une voiture qui n'est pas partie à la fin n'a pas de temps.
 
 ### 13.3 Le championnat allemand, 1984–1996
 

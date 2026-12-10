@@ -208,7 +208,6 @@ const ISSUE_KEYS: Record<Exclude<IssueCode, "weather">, string> = {
   result_without_session: "championship.issue.resultWithoutSession",
   start_before_previous_ends: "championship.issue.startBeforePreviousEnds",
   qualifying_by_exit_as_qualifying: "championship.issue.qualifyingByExit",
-  one_lap_qualifying_as_qualifying: "championship.issue.oneLapQualifying",
   qualifying_race_without_field: "championship.issue.qualifyingRaceWithoutField",
   real_weather_missing: "championship.issue.realWeatherMissing",
   no_ai_line: "championship.issue.noAiLine",

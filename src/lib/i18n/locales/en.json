@@ -4273,7 +4273,6 @@
       "categoryMissing": "A driver has no category: they score in no category.",
       "crewSize": "A car's crew is not the ruleset's size ({subject} drivers).",
       "crewCategoryMissing": "No driver of a car's crew is in the category its class requires ({subject}).",
-      "oneLapQualifying": "The one-lap qualifying is not run by Pit Box yet: an ordinary qualifying will be run.",
       "qualifyingRaceWithoutField": "The qualifying race has no opponent: the whole grid is placed already. Lower the places of its grid rule, or remove the session.",
       "playoffsInconsistent": "The ruleset's final phase does not hold together: check the regular season, the qualified and what each part keeps.",
       "playoffsCalendarTooShort": "The calendar is too short for the final phase: the season is scored without it."

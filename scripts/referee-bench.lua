@@ -789,5 +789,86 @@ case('the qualifying window says what counts and the gap to pole', function()
   check(texts:find('1:30.000', 1, true) and texts:find('+0.200', 1, true), 'the time and the gap: ' .. texts)
 end)
 
+-- DISC§13.2: the one lap Pit Box conducts.
+local ONE_LAP = { { type = SessionType.Qualify } }
+local function oneLap(order, cars)
+  local w = game({ sessions = { { 'one_lap_qualifying', 2 } }, one_lap = order, sanctions = {} },
+    { sessions = ONE_LAP, cars = cars or { {}, {}, {} } })
+  w.frame()
+  return w
+end
+-- The calls of `name` whose first argument is `first`, by their second.
+local function calls(w, name, first)
+  local found = {}
+  for _, c in ipairs(w.calls) do
+    if c.name == name and c.args[1] == first then found[#found + 1] = tostring(c.args[2]) end
+  end
+  return table.concat(found, ' ')
+end
+-- Car `i` laps from the hotlap start: over the line, round, over it again.
+local function lap(w, i, ms, valid)
+  local car = w.cars[i]
+  w.frame(function() car.splinePosition = 0.97 end)
+  w.frame(function() car.splinePosition = 0.01 end)
+  w.frame(function() car.splinePosition = 0.6 end)
+  w.frame(function() car.splinePosition = 0.99 end)
+  w.frame(function() car.splinePosition, car.previousLapTimeMs, car.isLastLapValid = 0.02, ms, valid ~= false end)
+  w.wait(1.1)
+end
+
+case('a one-lap qualifying holds every car, then sends them one by one', function()
+  local w = oneLap({ 2, 1 })
+  check(calls(w, 'setAINoInput', 1) == 'true' and calls(w, 'setAINoInput', 2) == 'true', 'the AI held in the pits')
+  local held = false
+  for _, c in ipairs(w.calls) do held = held or (c.name == 'setCarNoInput' and c.args[1] == true) end
+  check(held, 'the player held in the pits')
+  w.wait(10)
+  check(calls(w, 'teleportCarTo', 2) == 'HOTLAP_START', 'the fastest of the qualifying first, to the hotlap start')
+  check(calls(w, 'disableCarCollisions', 2) == 'true', 'without collisions')
+  check(calls(w, 'teleportCarTo', 1) == '', 'the next one not yet')
+  w.wait(10)
+  check(calls(w, 'teleportCarTo', 1) == 'HOTLAP_START', 'the next one ten seconds later')
+  check(calls(w, 'teleportCarTo', 0) == '', 'the player, not in the order, stays in the pits')
+end)
+
+case('a car laps once, is brought back and its time is said', function()
+  local w = oneLap({ 2, 1 })
+  w.wait(10)
+  lap(w, 2, 90123)
+  check(calls(w, 'teleportCarTo', 2) == 'HOTLAP_START PIT', 'back to the pits after its lap')
+  check(calls(w, 'setAINoInput', 2) == 'true false true', 'and held there')
+  check(w.said('Car 2  1:30.123  P1'), 'its time said, with its place')
+  w.wait(10)
+  lap(w, 1, 90000, false)
+  check(w.said('Car 1  no time: lap invalid'), 'an invalid lap sets no time')
+end)
+
+case('the player laps alone, and only once', function()
+  local w = oneLap({ 1, 0, 2 })
+  w.wait(10)
+  w.wait(15)
+  check(calls(w, 'teleportCarTo', 0) == '', 'the player waits for the car before to be back')
+  local texts = window(windowQualifying)
+  check(texts:find('ONE FLYING LAP', 1, true) and texts:find('Your turn next', 1, true), 'the window says the turn: ' .. texts)
+  lap(w, 1, 91000)
+  w.wait(10)
+  check(calls(w, 'teleportCarTo', 0) == 'HOTLAP_START', 'then the player goes')
+  check(w.said('Your lap: one flying lap'), 'told what the lap is')
+  w.wait(30)
+  check(calls(w, 'teleportCarTo', 2) == '', 'nobody goes while the player laps')
+  lap(w, 0, 90500)
+  check(calls(w, 'teleportCarTo', 0) == 'HOTLAP_START PIT', 'the player back in the pits')
+  check(w.said('You  1:30.500  P1'), 'the player\'s time said')
+  w.wait(10)
+  check(calls(w, 'teleportCarTo', 2) == 'HOTLAP_START', 'then the rest go')
+end)
+
+case('an ordinary qualifying holds nobody', function()
+  local w = game({ sessions = { { 'qualifying', 1 } }, one_lap = {}, sanctions = {} },
+    { sessions = ONE_LAP, cars = { {}, {} } })
+  w.wait(20)
+  check(calls(w, 'setAINoInput', 1) == '' and calls(w, 'teleportCarTo', 1) == '', 'the AI drive as they will')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

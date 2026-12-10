@@ -215,6 +215,8 @@ end
 
 -- A message for the player: on the race control window when it is open,
 -- else in the game's banner.
+M.lapTime = lapTime
+
 function M.tell(text)
   M.said[#M.said + 1] = { t = app and app.sim.currentSessionTime or 0, text = text }
   local race = byId.race.access
@@ -281,7 +283,9 @@ function windowQualifying()
   label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', 14, 10)
   -- What counts, on a line of its own: next to the title it ran into a
   -- long one (seen in the game).
-  local x = chipFrom('BEST LAP COUNTS', 14, 28, C.yellow)
+  -- The one lap Pit Box conducts (`onelap.lua`): the player's turn.
+  local mine = kind == 'one_lap_qualifying' and app.oneLap and app.oneLap()
+  local x = chipFrom(mine and 'ONE FLYING LAP' or 'BEST LAP COUNTS', 14, 28, C.yellow)
   local pay = app.pay()
   if pay and #pay.places == 1 then
     chipFrom(string.format('POLE +%g PT', pay.places[1]), x, 28, C.green)
@@ -301,7 +305,14 @@ function windowQualifying()
     if c and c.racePosition == 1 and (c.bestLapTimeMs or 0) > 0 then pole = c end
   end
   label('To pole', 14, 124)
-  if best <= 0 then
+  if mine and mine.phase == 'waiting' then
+    text(mine.first > 0 and string.format('Your turn after %d car%s', mine.first, mine.first > 1 and 's' or '')
+      or 'Your turn next', 16, 14, 140, C.txt)
+  elseif mine and mine.phase ~= 'done' then
+    text('On your lap', 16, 14, 140, C.green, BOLD)
+  elseif mine and not mine.valid then
+    text('Lap invalid: no time', 16, 14, 140, C.rossoBright)
+  elseif best <= 0 then
     text('No time yet', 16, 14, 140, C.faint)
   elseif pole == car then
     text('POLE', 18, 14, 138, C.green, BOLD)

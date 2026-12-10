@@ -701,7 +701,6 @@ export type IssueCode =
   | "result_without_session"
   | "start_before_previous_ends"
   | "qualifying_by_exit_as_qualifying"
-  | "one_lap_qualifying_as_qualifying"
   | "qualifying_race_without_field"
   | "real_weather_missing"
   | "no_ai_line"

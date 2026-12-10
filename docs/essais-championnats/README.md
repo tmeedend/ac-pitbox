@@ -99,6 +99,27 @@ Les fenêtres du DISC§6.5, à voir pour la première fois dans le jeu :
       commune et celle d'une fenêtre agrandissent sans étirer ; « Load the
       default layout » remet tout en place.
 
+### E0ter — La qualification sur un tour (Super Touring 1998, une manche)
+
+Le DISC§13.2, la qualification d'abord courue pour avoir un ordre, **le
+volant en main** (l'autopilote de CSP invalide le tour du joueur) :
+
+- [ ] au début de la séance, **toutes les voitures restent au stand**, le
+      joueur compris ; dix secondes plus tard, la première de la
+      qualification part du point de hotlap, juste avant la ligne ;
+- [ ] les suivantes partent **toutes les dix secondes**, sans se toucher
+      (fantômes) ; chaque temps tombe dans « Race control » avec sa place ;
+- [ ] **le tour d'une IA compte** : la fenêtre du mode test, sur le joueur,
+      dit si le sien est valide ; si aucune IA n'a de temps au classement du
+      jeu, c'est que couper les collisions invalide chaque tour, pas
+      seulement le premier ;
+- [ ] « Pit Box - Qualifying » dit « ONE FLYING LAP », puis le nombre de
+      voitures avant le joueur ; **le joueur part seul**, une fois les
+      voitures d'avant rentrées, et personne ne part pendant son tour ;
+- [ ] après son tour, le joueur est **ramené au stand et y reste** ;
+- [ ] au retour dans Pit Box, la grille du sprint suit les temps de la
+      séance.
+
 ### E1 — GT endurance : départ lancé, arrêt, relais, voiture de sécurité
 
 Le plus riche : à lui seul, il voit la moitié des règles.
