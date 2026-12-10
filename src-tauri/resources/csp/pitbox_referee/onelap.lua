@@ -31,6 +31,8 @@ local session = -1
 local cars = {}
 local order = {}
 local sent, lastSent, over = 0, 0, false
+-- The player's controls are locked for a moment each frame while held.
+local playerHeld = false
 
 -- Set by the referee: notes a fact of car `i` in the journal.
 M.note = function() end
@@ -41,14 +43,19 @@ end
 
 -- Long enough to outlast any session.
 local FOREVER = 1e6
+-- Seconds the player's controls stay locked after the last frame that held
+-- them: past a frame, short enough to go unnoticed.
+local HELD_FOR = 0.5
 
 -- A car waits in its pit until let go, as the game makes an AI wait for its
--- start; the player's controls are locked meanwhile. Parked with
--- `setAINoInput`, an AI never drove again once let go (trials of
--- 2026-12-10), and the player drove out of the pits all the same.
+-- start; the player's controls are locked meanwhile, again each frame
+-- (`M.update`), so that the lock falls by itself once the frames stop
+-- renewing it. Parked with `setAINoInput`, an AI never drove again once let
+-- go; locked once for good, the player's controls stayed locked after
+-- `lockUserControlsFor(0)`, autopilot included (trials of 2026-12-10).
 local function hold(i, on)
   if i == 0 then
-    physics.lockUserControlsFor(on and FOREVER or 0)
+    playerHeld = on
   elseif on then
     physics.setAITimeToStart(i, FOREVER)
   else
@@ -81,7 +88,7 @@ local function send(i)
   local c = cars[i]
   c.phase, c.movedAt = 'out', now()
   M.note(i, 'one_lap_sent')
-  if i == 0 then windows.tell('Your turn: out of the pits, then one flying lap from the line, no second chance') end
+  if i == 0 then windows.tell('Your turn: out of the pits, then one flying lap, no second chance') end
 end
 
 -- The place of a time among the laps set so far.
@@ -140,6 +147,7 @@ end
 function M.update(kind, list)
   if sim.currentSessionIndex ~= session then
     session, cars, order, sent, lastSent, over = sim.currentSessionIndex, {}, {}, 0, now(), false
+    playerHeld = false
     if kind == 'one_lap_qualifying' and list and #list > 0 then
       order = list
       for i = 0, sim.carsCount - 1 do hold(i, true) end
@@ -155,6 +163,8 @@ function M.update(kind, list)
         or string.format('One-lap qualifying: only the top %d of the qualifying run it', #order))
     end
   end
+  -- Held to the end, the grid set: another lap would move it.
+  if playerHeld then physics.lockUserControlsFor(HELD_FOR) end
   if #order == 0 or over then return end
   for i, c in pairs(cars) do
     local car = ac.getCar(i)

@@ -293,8 +293,13 @@ et le détail plus bas) dès qu'elle est faite.
         `setAITimeToStart` (le mécanisme du jeu pour l'attente au stand),
         relâchée à 0 avec trois tours à faire ; le joueur par
         `lockUserControlsFor`, sans téléportation, il sort du stand comme
-        les IA. **Reste à voir en jeu** : qu'une IA attende bien dès le début
-        de la séance et parte quand on la relâche ; que
+        les IA. **Troisième essai** : les IA attendent et partent une à une,
+        neuf temps ; mais le joueur n'a jamais pu partir (autopilote compris) :
+        `lockUserControlsFor(0)` ne lève pas un blocage posé pour 10⁶ s.
+        Corrigé sans le revoir : le blocage est renouvelé à chaque image pour
+        une demi-seconde, et tombe de lui-même quand on cesse ; les messages
+        trop longs de « Race control » rapetissent puis sont coupés. **Reste à
+        voir en jeu** : que le joueur parte bien à son tour ; que
         `physics.disableCarCollisions` n'invalide que le tour où on l'appelle ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une

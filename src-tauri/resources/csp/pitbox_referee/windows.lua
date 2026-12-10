@@ -80,6 +80,18 @@ local function width(s, size, font)
   return v.x / K
 end
 
+-- Text that keeps to `maxW`: smaller, down to 10, then cut short — a long
+-- message ran out of the window (seen in the game).
+local function textFit(s, size, x, y, maxW, color, font)
+  local w = width(s, size, font)
+  if w > maxW then size = math.max(10, size * maxW / w) end
+  if width(s, size, font) > maxW then
+    repeat s = s:sub(1, -2) until #s <= 1 or width(s .. '...', size, font) <= maxW
+    s = s .. '...'
+  end
+  text(s, size, x, y, color, font)
+end
+
 -- Right-aligned at `x`.
 local function textRight(s, size, x, y, color, font)
   text(s, size, x - width(s, size, font), y, color, font)
@@ -256,7 +268,7 @@ function windowRace()
       local fresh = k == 0 and now - m.t < FRESH_MS
       if fresh then rect(3, y - 3, W, y + 23, C.fresh) end
       text(clock(m.t), 11, 14, y + (k == 0 and 5 or 2), C.faint, MONO)
-      text(m.text, k == 0 and 16 or 13, 56, y, k == 0 and C.txt or C.muted, k == 0 and BOLD or SANS)
+      textFit(m.text, k == 0 and 16 or 13, 56, y, W - 66, k == 0 and C.txt or C.muted, k == 0 and BOLD or SANS)
     end
   end
   if #said == 0 then text('Nothing to report.', 13, 14, 38, C.faint) end

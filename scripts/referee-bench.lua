@@ -707,6 +707,19 @@ case('race control replaces the banner and says what is owed', function()
   check(texts:find('LIMITS 3/3', 1, true) ~= nil, 'the warnings used up')
   check(texts:find('+5 S AT THE FINISH', 1, true) ~= nil, 'the time owed')
   check(#w.messages == 0, 'no banner of the game while the window is open')
+  local long = 'Stay until every car has run (9 to go): the grid is made at the end'
+  w.windows.race.open = true
+  package.loaded.windows.tell(long)
+  local fits = true
+  for _, item in ipairs(stand_in.draw(windowRace)) do
+    if item[1] == 'dtext' and item[4] == 56 then
+      local share = item[8] == 1 and 0.56 or 0.5
+      fits = fits and #item[2] * item[3] * share <= 420 - 66 + 0.01
+    end
+  end
+  check(fits, 'every message keeps to the window')
+  package.loaded.windows.tell(long .. long)
+  check(window(windowRace):find('...', 1, true) ~= nil, 'one too long for it is cut short')
   w.windows.race.open = false
   w.frame(function() w.cars[0].wheelsOutside = 4 end)
   w.frame(function() w.cars[0].wheelsOutside = 0 end)
@@ -812,6 +825,16 @@ local function calls(w, name, first)
 end
 -- How the AI are held, and the player's controls locked, as `calls` says it.
 local HELD = tostring(1e6)
+-- The player's controls locked at the next frame.
+local function playerHeld(w)
+  local from = #w.calls
+  w.frame()
+  for k = from + 1, #w.calls do
+    local c = w.calls[k]
+    if c.name == 'lockUserControlsFor' and c.args[1] > 0 then return true end
+  end
+  return false
+end
 local function locks(w)
   local found = {}
   for _, c in ipairs(w.calls) do
@@ -833,7 +856,7 @@ end
 case('a one-lap qualifying holds every car, then lets them go one by one', function()
   local w = oneLap({ 2, 1 })
   check(calls(w, 'setAITimeToStart', 1) == HELD and calls(w, 'setAITimeToStart', 2) == HELD, 'the AI held in the pits')
-  check(locks(w) == HELD, 'the player held in the pits')
+  check(playerHeld(w), 'the player held in the pits')
   check(w.said('only the top 2 of the qualifying run it'), 'the player, not in it, told so')
   w.wait(10)
   check(calls(w, 'setAITimeToStart', 2) == HELD .. ' 0', 'the fastest of the qualifying let go first')
@@ -893,18 +916,18 @@ case('the player laps alone, only once, and is told what to do', function()
   check(texts:find('your turn after 1 car', 1, true) ~= nil, 'the window says the turn: ' .. texts)
   w.wait(10)
   w.wait(15)
-  check(locks(w) == HELD, 'the player waits for the car before to be back')
+  check(playerHeld(w), 'the player waits for the car before to be back')
   texts = window(windowQualifying)
   check(texts:find('ONE FLYING LAP', 1, true) and texts:find('your turn next', 1, true), 'next: ' .. texts)
   lap(w, 1, 91000)
   w.wait(10)
-  check(locks(w) == HELD .. ' 0' and calls(w, 'teleportCarTo', 0) == '', 'then the player goes, out of the pits')
+  check(not playerHeld(w) and calls(w, 'teleportCarTo', 0) == '', 'then the player goes, out of the pits')
   check(w.said('Your turn: out of the pits, then one flying lap'), 'told what the lap is')
   w.cars[0].speedKmh = 150
   w.wait(29)
   check(calls(w, 'setAITimeToStart', 2) == HELD, 'nobody goes while the player laps')
   lap(w, 0, 90500)
-  check(calls(w, 'teleportCarTo', 0) == 'PIT' and locks(w) == HELD .. ' 0 ' .. HELD, 'the player back in the pits, held')
+  check(calls(w, 'teleportCarTo', 0) == 'PIT' and playerHeld(w), 'the player back in the pits, held')
   check(w.said('You  1:30.500  P1'), 'the player\'s time said')
   check(w.said('Stay until every car has run %(1 to go%)'), 'told to stay')
   texts = window(windowQualifying)
@@ -916,6 +939,7 @@ case('the player laps alone, only once, and is told what to do', function()
   w.frame()
   check(w.said('Every car has run: the grid is set, you can leave'), 'told when to leave')
   check(window(windowQualifying):find('you can leave', 1, true) ~= nil, 'the window says it too')
+  check(playerHeld(w), 'held to the end: another lap would move the grid')
 end)
 
 case('an invalid lap shows no time in the window', function()
