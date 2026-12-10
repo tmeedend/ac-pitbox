@@ -439,14 +439,15 @@ et le détail plus bas) dès qu'elle est faite.
       CMRT Complete HUD montre possible et dont on s'inspire, sans rien
       reprendre de son code : des fenêtres sans barre de titre ni fond
       (`FLAGS = NO_TITLE_BAR, NO_BACKGROUND, FIXED_SIZE`, `FADING`), dessinées
-      par l'app ; une échelle commune et une disposition par défaut posées
+      par l'app ; une échelle commune et une par fenêtre, une disposition par
+      défaut qui ouvre elle-même toutes les fenêtres (vu en jeu), posées
       par l'app elle-même (`ac.accessAppWindow` : `move`, `resize`,
       `setPinned`), gardées dans `ac.storage` ; une fenêtre de réglages. Sa
       bascule entre taille fixe et redimensionnable réécrit son
       `manifest.ini` : chez nous, le dossier de l'app est une jonction vers
-      les données de Pit Box, à ne pas réécrire depuis le jeu. Ouvrir une
-      fenêtre depuis le script, pour une phase de la course, reste à vérifier
-      dans l'API de CSP. L'inventaire des fenêtres, par mécanisme :
+      les données de Pit Box, à ne pas réécrire depuis le jeu. Comment CMRT
+      ouvre ses fenêtres ne se lit pas dans son code : à retrouver dans l'API
+      de CSP. L'inventaire des fenêtres, par mécanisme :
       - **allure** (départ lancé, voiture de sécurité, fin d'étape, stands
         fermés) : vitesse et écart en barres autour de 90 km/h et 15 m, la
         ligne, le feu vert, le faux départ ; maquettée ;
@@ -469,8 +470,14 @@ et le détail plus bas) dès qu'elle est faite.
         d'une seconde que l'indicateur d'AC ignore ;
       - **classement en contexte** : les classes d'une course multiclasse,
         les points en jeu (étapes, tour mené), le championnat projeté ;
-      - **réglages** : l'échelle commune, la disposition par défaut, celle
-        du joueur.
+      - **panneau** (avant la radio) : la place, l'écart, les tours restants,
+        l'appel au stand, montrés une fois par tour au passage devant les
+        stands ; **radio** (après) : les mêmes nouvelles quand elles arrivent,
+        en texte, à la voix en v2 (DISC§19). Chaque règlement doit dire ce
+        que son époque donnait (panneau, radio, chrono en direct), à sourcer ;
+      - **réglages** : l'échelle commune et celle de chaque fenêtre, la
+        disposition par défaut du règlement, celle du joueur ; la disposition
+        par défaut se choisit par discipline et par époque (DISC§6.5).
       Sport-prototypes historiques et endurance 2014–2016 (2026-12-09) :
       `data/sport-prototypes.json` (sept règlements, DISC§17) et le bloc
       `historic` de `data/prototypes.json` (DISC§12), sur la branche

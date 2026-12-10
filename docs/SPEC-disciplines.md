@@ -549,9 +549,20 @@ la fenêtre du mode test, outil de développement, garde celle de CSP.
 
 **La taille se règle par une échelle, pas en étirant** : une fenêtre garde
 ses proportions ; une échelle commune agrandit ou réduit toutes les fenêtres de
-Pit Box d'un geste. **Une disposition par défaut**, chargée d'un geste depuis
-les réglages de l'app, place toutes les fenêtres pour un écran 16:9 ; le
-joueur peut déplacer les fenêtres et garder sa propre disposition.
+Pit Box d'un geste, et chaque fenêtre a en plus la sienne. **Une disposition
+par défaut**, chargée d'un geste depuis les réglages de l'app, ouvre et place
+toutes les fenêtres dont la course a besoin, pour un écran 16:9 : le joueur
+n'en ouvre aucune lui-même. Il peut ensuite les déplacer et garder sa propre
+disposition.
+
+**La disposition par défaut suit le règlement : elle donne au joueur ce que
+son époque donnait au pilote.** Avant la radio, l'équipe tend un panneau au
+passage devant les stands, une fois par tour : la place, l'écart, les tours
+restants, l'appel au stand. Avec la radio, l'équipe parle : les mêmes
+nouvelles, au moment où elles arrivent. L'écart au dixième en direct ne vient
+que là où la série l'avait. Chaque règlement dit ce que son époque donnait,
+sourcé comme le reste ; le joueur reste libre d'ouvrir toute autre fenêtre de
+Pit Box.
 
 ## 7. Les écrans
 
@@ -1593,4 +1604,6 @@ Le faux départ est arbitré comme ailleurs (§6).
 Voiture de sécurité virtuelle ; qualification éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
-partie sportive, sans points). Ce qui reste à faire vit dans `CHANTIERS.md`.
+partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par
+un outil comme Crew Chief, quand la fenêtre radio dit déjà ses messages. Ce
+qui reste à faire vit dans `CHANTIERS.md`.
