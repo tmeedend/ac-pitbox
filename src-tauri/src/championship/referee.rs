@@ -487,10 +487,17 @@ pub struct Incident {
     pub speed_kmh: f64,
 }
 
-/// The incidents of a launch's latest journal, if it has one. The launch is
-/// named by its first session; a journal an earlier version filed under the
-/// launch's index is not found.
+/// The incidents of a launch's latest journal, if it has one.
 pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: usize) -> Vec<Incident> {
+    latest_journal(data_dir, championship_id, round_id, first)
+        .map(|j| contacts(&j.job, &j.events))
+        .unwrap_or_default()
+}
+
+/// A launch's latest journal, if it has one. The launch is named by its first
+/// session; a journal an earlier version filed under the launch's index is
+/// not found.
+fn latest_journal(data_dir: &Path, championship_id: &str, round_id: &str, first: usize) -> Option<Journal> {
     let dir = data_dir.join("referee").join("journals").join(championship_id);
     let prefix = format!("{round_id}-s{first}-");
     let latest = std::fs::read_dir(&dir)
@@ -500,16 +507,10 @@ pub fn incidents(data_dir: &Path, championship_id: &str, round_id: &str, first: 
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .filter(|n| n.starts_with(&prefix) && n.ends_with(".json"))
         .max();
-    let Some(name) = latest else {
-        return Vec::new();
-    };
-    match read_journal(&dir.join(&name)) {
-        Ok(j) => contacts(&j.job, &j.events),
-        Err(e) => {
-            log::warn!("referee: journal {name} unreadable ({e})");
-            Vec::new()
-        }
-    }
+    let name = latest?;
+    read_journal(&dir.join(&name))
+        .map_err(|e| log::warn!("referee: journal {name} unreadable ({e})"))
+        .ok()
 }
 
 fn contacts(job: &Job, events: &[Event]) -> Vec<Incident> {
