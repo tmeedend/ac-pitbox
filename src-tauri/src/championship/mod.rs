@@ -589,6 +589,25 @@ pub struct ReturnView {
     pub left_races: Vec<usize>,
 }
 
+/// Entry id → driver shown on the result screen. An `Auto` name is the
+/// livery's driver, which only the game knows: the car's name stands in.
+fn driver_names(conn: &Connection, champ: &Championship) -> BTreeMap<String, String> {
+    champ
+        .entries
+        .iter()
+        .map(|e| {
+            let name = match e.driver_name.trim() {
+                "" => overlay::mod_name(conn, &e.car_id)
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| e.car_id.clone()),
+                n => n.to_string(),
+            };
+            (e.id.clone(), name)
+        })
+        .collect()
+}
+
 pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result<Option<ReturnView>, String> {
     let Some(launch) = overlay::get_launch(conn, launch_id).map_err(|e| e.to_string())? else {
         return Ok(None);
@@ -628,22 +647,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         .into_iter()
         .filter(|k| ran.contains(k))
         .collect();
-    // An `Auto` name is the livery's driver, which only the game knows: the
-    // car's name stands in.
-    let drivers = champ
-        .entries
-        .iter()
-        .map(|e| {
-            let name = match e.driver_name.trim() {
-                "" => overlay::mod_name(conn, &e.car_id)
-                    .ok()
-                    .flatten()
-                    .unwrap_or_else(|| e.car_id.clone()),
-                n => n.to_string(),
-            };
-            (e.id.clone(), name)
-        })
-        .collect();
+    let drivers = driver_names(conn, &champ);
     Ok(Some(ReturnView {
         championship_id: champ.id.clone(),
         name: champ.name.clone(),
