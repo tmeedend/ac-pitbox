@@ -598,5 +598,47 @@ case('without physics access the safety car stays in', function()
   check(#w.events('safety_car', 0) == 0, 'nobody to hold: no safety car')
 end)
 
+-- The test mode (docs/essais-championnats/README.md): in a development build
+-- only, the window shows the last messages and facts, and the autopilot.
+local function window(press)
+  local texts, buttons = {}, {}
+  ui.text = function(t) texts[#texts + 1] = t end
+  ui.button = function(label)
+    buttons[#buttons + 1] = label
+    return label == press
+  end
+  windowMain()
+  ui.text, ui.button = function() end, nil
+  return table.concat(texts, "\n"), table.concat(buttons, "\n")
+end
+
+case('the test mode shows what the player was told and the journal', function()
+  local w = game({ test = true, sanctions = { track_limits = { warnings = 3, seconds = 5 } } },
+    { sessions = race, cars = { {} } })
+  w.start()
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside = 0 end)
+  local texts, buttons = window()
+  check(texts:find('Test mode', 1, true) ~= nil, 'the test panel shown')
+  check(texts:find('Track limits: warning 1 of 3', 1, true) ~= nil, 'the message, kept')
+  check(texts:find('off_track', 1, true) ~= nil, 'the fact of the journal')
+  check(buttons:find('Autopilot: off', 1, true) ~= nil, 'the autopilot offered')
+  window('Autopilot: off')
+  local on = {}
+  for _, c in ipairs(w.calls) do
+    if c.name == 'setCarAutopilot' then on[#on + 1] = c.args[1] end
+  end
+  check(#on == 1 and on[1] == true, 'the car handed to the autopilot')
+  local _, again = window('Autopilot: on')
+  check(again:find('Autopilot: on', 1, true) ~= nil, 'the button says it is on')
+end)
+
+case('out of the test mode the window stays as it was', function()
+  local w = game({ sanctions = { track_limits = { warnings = 3, seconds = 5 } } }, { sessions = race, cars = { {} } })
+  w.start()
+  local texts, buttons = window()
+  check(texts:find('Test mode', 1, true) == nil and buttons == '', 'no test panel, no autopilot')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

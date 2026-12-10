@@ -370,6 +370,11 @@ est signalée avant le lancement (§7.4).
 **Revoir un incident** ouvre le replay de la session dans le jeu, et l'app se
 place à l'instant de l'incident.
 
+**Une version de développement de Pit Box lance l'app en mode test**, jamais
+une version livrée : sa fenêtre montre en plus les derniers messages au
+joueur et les derniers faits du journal, et confie la voiture du joueur au
+pilote automatique à la demande (`docs/essais-championnats/`).
+
 ### 6.1 L'arrêt obligatoire
 
 Une seule règle sert à toutes les disciplines (Coupe de marque §10.2, GT

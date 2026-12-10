@@ -99,9 +99,20 @@ local function isWet()
   return (sim.rainWetness or 0) > WET
 end
 
+local function clock(ms)
+  local s = math.floor(ms / 1000)
+  return string.format('%d:%02d', math.floor(s / 60), s % 60)
+end
+
+-- What the player was told, with when: the test mode's window shows the
+-- last of it, a banner missed or covered by the next one included.
+local said = {}
+
 -- Said to the player only: the AI hears nothing.
 local function tell(car, text)
-  if car.index == 0 then ac.setMessage('Pit Box', text, nil, 6) end
+  if car.index ~= 0 then return end
+  ac.setMessage('Pit Box', text, nil, 6)
+  said[#said + 1] = clock(sim.currentSessionTime) .. '  ' .. text
 end
 
 -- What each car was doing at the previous frame, for the current session.
@@ -1123,6 +1134,26 @@ ac.onRelease(function()
   if journal and dirty then save() end
 end)
 
+-- The test mode (a development build of Pit Box, docs/essais-championnats/):
+-- the player's car on autopilot for a trial without a wheel, the last
+-- messages and the last facts of the journal.
+local autopilot = false
+local function testPanel()
+  ui.text('Test mode')
+  if canAct and ui.button(autopilot and 'Autopilot: on' or 'Autopilot: off') then
+    autopilot = not autopilot
+    physics.setCarAutopilot(autopilot, true)
+  end
+  ui.text('Messages:')
+  for k = math.max(1, #said - 5), #said do ui.text(said[k]) end
+  ui.text('Journal:')
+  local events = journal.events
+  for k = math.max(1, #events - 9), #events do
+    local e = events[k]
+    ui.text(string.format('%s  lap %d  car %d  %s', clock(e.time_ms), e.lap or 0, e.car, e.kind))
+  end
+end
+
 function windowMain()
   ui.text('Pit Box Referee: ' .. status)
   if journal then
@@ -1132,5 +1163,6 @@ function windowMain()
     if rules.safety_car and canAct and isRace() and sim.isSessionStarted and not paced and not requested then
       if ui.button('Call the safety car') then requested = true end
     end
+    if job.test then testPanel() end
   end
 end

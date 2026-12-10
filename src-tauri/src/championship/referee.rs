@@ -58,6 +58,12 @@ pub struct Job {
     /// game's sessions stands for.
     pub sessions: Vec<(SessionKind, usize)>,
     pub sanctions: Sanctions,
+    /// The app's test mode (docs/essais-championnats/README.md): its window
+    /// shows the last messages and facts, and hands the player's car to the
+    /// autopilot. A development build only. Absent from the journals written
+    /// before it.
+    #[serde(default)]
+    pub test: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -137,6 +143,8 @@ pub fn before_launch(
         entries: detail.entries.clone(),
         sessions: detail.sessions.clone(),
         sanctions: sanctions_of(&ruleset, &champ, detail, race_minutes),
+        // `npm run tauri dev`: whoever runs it is testing; a shipped build never is.
+        test: cfg!(debug_assertions),
     };
     if let Err(e) = prepare(ac, &docs, data_dir, &job) {
         log::warn!("referee: app not linked ({e})");
@@ -447,7 +455,21 @@ mod tests {
                 },
                 Some(2024),
             ),
+            test: false,
         }
+    }
+
+    /// The journals filed before the test mode carry no `test` in their job:
+    /// they still read, as journals out of the test mode.
+    #[test]
+    fn a_journal_from_before_the_test_mode_still_reads() {
+        let base = crate::testutil::temp_dir("referee-old-journal");
+        let path = base.join("old.json");
+        let mut job = serde_json::to_value(job()).unwrap();
+        job.as_object_mut().unwrap().remove("test");
+        std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
+        let journal = read_journal(&path).expect("an old journal reads");
+        assert!(!journal.job.test, "read as out of the test mode");
     }
 
     fn journal(events: &str) -> String {
