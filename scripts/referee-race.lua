@@ -47,15 +47,6 @@ local PLAYER = {
 -- The AI that stops on the track, when, and for how long.
 local STOPPER, STOP_SHARE, STOP_S = 6, 0.55, 25
 
-local function fmt(ms)
-  local s = math.floor(ms / 1000)
-  return string.format('%d:%02d', math.floor(s / 60), s % 60)
-end
-
-local function esc(s)
-  return (tostring(s):gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;'))
-end
-
 -- What the journal shows of an event, past its kind, car and times.
 local function fields(e)
   local keys = {}
@@ -236,6 +227,8 @@ local function run(profile)
 
   -- Two seconds on the grid, then the lights.
   local frames = 0
+  -- When the player's lap count changed, for the screen's lap.
+  local lapsAt, lastLap = { { t = 0, lap = 0 } }, 0
   -- Laps behind the safety car take nearly twice as long.
   local limit = (laps + 12) * profile.race.lap_s / DT
   while not finished and frames < limit do
@@ -391,77 +384,266 @@ local function run(profile)
     script.update(DT)
     w.sim.currentSessionTime = w.sim.currentSessionTime + DT * 1000
     absorb()
+    if w.cars[0].lapCount ~= lastLap then
+      lastLap = w.cars[0].lapCount
+      lapsAt[#lapsAt + 1] = { t = w.sim.currentSessionTime, lap = lastLap }
+    end
     finished = true
     for i = 0, n - 1 do
       if not w.cars[i].isRaceFinished then finished = false end
     end
   end
   add('end', 0, finished and 'race over' or 'time out: the race did not finish')
-  return timeline
+  local journal = {}
+  for k, e in ipairs(w.journal and w.journal.events or {}) do
+    journal[k] = { t = e.time_ms, lap = e.lap, car = e.car, kind = e.kind, reason = e.reason }
+  end
+  return { rows = timeline, journal = journal, laps = lapsAt, duration = w.sim.currentSessionTime }
 end
 
--- The page: the profiles, each with its rules, rulesets and timeline.
-local html = {}
-local function out(s) html[#html + 1] = s end
-out([[<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pit Box referee — simulated races</title>
-<style>
-body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#111;color:#ddd}
-main{max-width:1100px;margin:auto;padding:24px}
-h1{font-size:22px}h2{font-size:17px;margin-top:40px;border-top:1px solid #333;padding-top:16px}
-.muted{color:#888}.rules li{margin:2px 0}
-table{border-collapse:collapse;width:100%;margin-top:8px}
-td{padding:3px 8px;border-bottom:1px solid #222;vertical-align:top}
-td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
-tr.call td.x{color:#7aa7d9}tr.event td.x{color:#aaa}tr.end td.x{color:#888;font-style:italic}
-.banner{display:inline-block;background:rgba(20,20,20,.92);border-left:3px solid #e8c33b;padding:4px 10px;color:#fff}
-.banner b{color:#e8c33b;margin-right:8px}
-.overlap{color:#ff7b6b;margin-left:8px}
-body.player tr.call,body.player tr.event{display:none}
-nav a{margin-right:8px;color:#e8c33b}
-</style></head><body><main>
-<h1>Pit Box referee — simulated races</h1>
-<p class="muted">The app's script run outside the game for every profile of the built-in rulesets: a toy race of 8 cars
-(steady speeds, the AI obeying at once), the player off four times, touching a car, stopping once with the pit lane taken
-too fast, an AI stopped on the track past half the race. It shows the app's decisions and their timing, not what the game
-does with them. A message the game shows for 6 s; <span class="overlap">red</span>: it came over the previous one.</p>
-<p><label><input type="checkbox" onchange="document.body.classList.toggle('player',this.checked)"> What the player sees only</label></p>
-<nav>]])
-local profiles = {}
-for _, id in ipairs(IDS) do
-  profiles[#profiles + 1] = dofile(DIR .. '/' .. id .. '.lua')
-  out('<a href="#' .. id .. '">' .. id .. '</a>')
+-- A Lua value as JSON, for the page's data: lists are the tables with a
+-- first element, or none at all.
+local function json(v)
+  local t = type(v)
+  if t == 'nil' then return 'null' end
+  if t == 'boolean' then return tostring(v) end
+  if t == 'number' then return v % 1 == 0 and string.format('%d', v) or string.format('%.3f', v) end
+  if t == 'string' then
+    -- `<` escaped too: no `</script>` can end the page's script early.
+    return '"' .. (v:gsub('[%c"\\<]', function(c) return string.format('\\u%04x', c:byte()) end)) .. '"'
+  end
+  local parts = {}
+  if v[1] ~= nil or next(v) == nil then
+    for k, x in ipairs(v) do parts[k] = json(x) end
+    return '[' .. table.concat(parts, ',') .. ']'
+  end
+  for k, x in pairs(v) do parts[#parts + 1] = json(tostring(k)) .. ':' .. json(x) end
+  return '{' .. table.concat(parts, ',') .. '}'
 end
-out('</nav>')
-local failed = 0
-for _, p in ipairs(profiles) do
-  out('<h2 id="' .. p.id .. '">' .. p.id .. '</h2>')
-  out('<p class="muted">' .. esc(table.concat(p.rulesets, ' · ')) .. '</p><ul class="rules">')
-  for _, r in ipairs(p.rules) do out('<li>' .. esc(r) .. '</li>') end
-  out('</ul>')
-  local ok, timeline = pcall(run, p)
+
+local data, failed = {}, 0
+for _, id in ipairs(IDS) do
+  local p = dofile(DIR .. '/' .. id .. '.lua')
+  local ok, race = pcall(run, p)
   if not ok then
     failed = failed + 1
-    print(('referee race %s: %s'):format(p.id, timeline))
-    out('<p class="overlap">The app failed: ' .. esc(timeline) .. '</p>')
-  else
-    out('<table>')
-    for _, e in ipairs(timeline) do
-      local names = {}
-      for k, car in ipairs(e.cars) do names[k] = car == 0 and 'player' or tostring(car) end
-      local who = e.cars[1] == 0 and #e.cars == 1 and 'player' or ('AI ' .. table.concat(names, ', '))
-      local text = e.kind == 'message'
-        and ('<span class="banner"><b>Pit Box</b>' .. esc(e.text) .. '</span>'
-          .. (e.overlap and string.format('<span class="overlap">%.1f s after the last</span>', e.overlap) or ''))
-        or esc(e.text)
-      out(string.format('<tr class="%s"><td class="t">%s</td><td class="t">lap %d</td><td class="t">%s</td><td class="x">%s</td></tr>',
-        e.kind, fmt(e.t), e.lap, e.kind == 'message' and '' or who, text))
-    end
-    out('</table>')
+    print(('referee race %s: %s'):format(p.id, race))
+    race = { failure = tostring(race) }
   end
+  for _, row in ipairs(race.rows or {}) do
+    local names = {}
+    for k, car in ipairs(row.cars) do names[k] = car == 0 and 'player' or tostring(car) end
+    row.who = row.cars[1] == 0 and #row.cars == 1 and 'player' or ('AI ' .. table.concat(names, ', '))
+    row.cars = nil
+  end
+  race.id, race.rulesets, race.rules = p.id, p.rulesets, p.rules
+  data[#data + 1] = race
 end
-out('</main></body></html>')
+
+-- The page: a profile chosen, its race replayed on a mock of the game's
+-- screen — the banner, the race's state, the app's window in test mode —
+-- and its timeline below. The look of CSP's banner is approached, not copied.
+local PAGE = [==[<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>Pit Box referee — the in-game display, replayed</title>
+<style>
+body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#111;color:#ddd}
+main{max-width:1060px;margin:auto;padding:20px}
+h1{font-size:20px;margin:0 0 6px}.muted{color:#888}.small{font-size:12px}
+select,button{font:inherit;background:#222;color:#ddd;border:1px solid #444;border-radius:4px;padding:3px 8px}
+button{cursor:pointer}button:hover{border-color:#888}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#seek{flex:1;min-width:200px}
+.screen{position:relative;aspect-ratio:16/9;background:linear-gradient(#3b5a74,#24313d 45%,#2c2f33 46%,#1d1f22);
+  border-radius:6px;overflow:hidden;font-size:13px}
+.banner{position:absolute;top:5%;left:50%;transform:translateX(-50%);min-width:34%;max-width:70%;
+  background:rgba(25,25,25,.88);border-radius:4px;padding:8px 16px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.banner b{display:block;color:#fff;font-size:12px;letter-spacing:.04em}
+.banner span{color:#e9e9e9}.banner i{display:block;color:#ff9b8b;font-size:11px;margin-top:2px}
+.state{position:absolute;top:3%;left:2%;display:flex;gap:6px}
+.chip{background:rgba(0,0,0,.6);padding:3px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
+.chip.sc{background:#d9b72b;color:#111;font-weight:600}
+.window{position:absolute;right:2%;bottom:4%;width:24%;height:42%;background:rgba(18,18,18,.9);border:1px solid #555;
+  border-radius:3px;padding:6px 8px;font:11px/1.35 ui-monospace,Consolas,monospace;overflow:hidden;color:#ccc}
+.window .title{color:#fff;border-bottom:1px solid #444;margin:-6px -8px 4px;padding:3px 8px;background:#2a2a2a}
+.window .btn{display:inline-block;border:1px solid #666;padding:0 6px;margin:2px 0;color:#eee}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top;cursor:pointer}
+td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
+tr.call td.x{color:#7aa7d9}tr.event td.x{color:#999}tr.message td.x{color:#fff}tr.end td.x{color:#888;font-style:italic}
+tr.now td{background:#2a2614}.over{color:#ff7b6b;margin-left:8px}
+body.player tr.call,body.player tr.event{display:none}
+ul{margin:4px 0;padding-left:18px}
+</style></head><body><main>
+<h1>Pit Box referee — the in-game display, replayed</h1>
+<p class="muted small">The app's script runs a toy race of 8 cars outside the game, for each profile of the built-in
+rulesets (docs/essais-championnats/README.md): the player starts early, goes off four times, touches a car, stops once
+too fast in the pit lane; an AI stops on the track past half the race. It shows what the app decides and when — not what
+the game does with it. The banner's look is approached; whether CSP replaces a banner or queues the next one is to see in
+the game: both are here.</p>
+<div class="bar"><select id="profile"></select></div>
+<div id="about" class="small"></div>
+<div class="bar">
+  <button id="play">Play</button>
+  <select id="speed"><option value="1">×1</option><option value="10" selected>×10</option><option value="30">×30</option><option value="60">×60</option></select>
+  <button id="prev">◀ message</button><button id="next">message ▶</button>
+  <input id="seek" type="range" min="0" step="100" value="0">
+  <span id="clock" class="chip"></span>
+</div>
+<div class="bar small">
+  <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
+  <label><input type="radio" name="mode" value="queue"> banners queue, 6 s each</label>
+  <label><input id="only" type="checkbox"> the player's messages only, below</label>
+</div>
+<div class="screen">
+  <div class="state" id="state"></div>
+  <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
+  <div class="window" id="window"></div>
+</div>
+<table id="rows"></table>
+</main>
+<script>
+const DATA = __DATA__;
+const SHOWN_MS = 6000;
+const $ = (id) => document.getElementById(id);
+const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const text = (el, s) => { el.textContent = s; return el; };
+let race = null, T = 0, playing = false, lastFrame = 0, messages = [], phases = [];
+
+for (const [k, r] of DATA.entries()) {
+  const o = document.createElement("option");
+  o.value = k;
+  o.textContent = `${r.id} — ${r.rulesets.length} ruleset(s): ${r.rulesets.slice(0, 3).join(", ")}${r.rulesets.length > 3 ? "…" : ""}`;
+  $("profile").append(o);
+}
+
+function load(k) {
+  race = DATA[k];
+  const about = $("about");
+  about.replaceChildren();
+  if (race.failure) { text(about, "The app failed: " + race.failure); return; }
+  const ul = document.createElement("ul");
+  for (const r of race.rules) ul.append(text(document.createElement("li"), r));
+  if (!race.rules.length) ul.append(text(document.createElement("li"), "Nothing for the app."));
+  about.append(text(document.createElement("div"), race.rulesets.join(" · ")), ul);
+  messages = race.rows.filter((r) => r.kind === "message");
+  phases = [];
+  let open = null;
+  for (const e of race.journal) {
+    if (e.kind === "formation" || e.kind === "safety_car") {
+      open = { from: e.t, to: Infinity, label: e.kind === "formation" ? "Formation lap" : e.reason === "stage" ? "Caution: stage" : "Safety car" };
+      phases.push(open);
+    } else if (e.kind === "green" && open) { open.to = e.t; open = null; }
+  }
+  const table = $("rows");
+  table.replaceChildren();
+  for (const r of race.rows) {
+    const tr = document.createElement("tr");
+    tr.className = r.kind;
+    tr.onclick = () => seek(r.t);
+    const x = text(document.createElement("td"), r.text);
+    x.className = "x";
+    if (r.overlap) x.append(text(document.createElement("span"), `${r.overlap.toFixed(1)} s after the last`));
+    if (r.overlap) x.lastChild.className = "over";
+    for (const s of [clock(r.t), `lap ${r.lap}`, r.kind === "message" ? "" : r.who]) {
+      const td = text(document.createElement("td"), s);
+      td.className = "t";
+      tr.append(td);
+    }
+    tr.append(x);
+    table.append(tr);
+  }
+  $("seek").max = race.duration;
+  seek(0);
+}
+
+// The banner on screen at T: the last one within its 6 s, or, queued, each
+// shown 6 s from the end of the one before.
+function banner() {
+  if (document.querySelector("input[name=mode]:checked").value === "replace") {
+    let shown = null;
+    for (const m of messages) if (m.t <= T && T - m.t < SHOWN_MS) shown = { m, delay: 0 };
+    return shown;
+  }
+  let end = -Infinity;
+  for (const m of messages) {
+    const start = Math.max(m.t, end);
+    end = start + SHOWN_MS;
+    if (start > T) break;
+    if (T < end) return { m, delay: start - m.t };
+  }
+  return null;
+}
+
+// The app's window, as `windowMain` draws it in test mode.
+function windowLines() {
+  const facts = race.journal.filter((e) => e.t <= T);
+  const said = messages.filter((m) => m.t <= T);
+  const lines = [["title", "Pit Box Referee"], ["", "Pit Box Referee: watching"], ["", "Physics: allowed"],
+    ["", `Events: ${facts.length}`], ["", "Test mode"], ["btn", "Autopilot: off"], ["", "Messages:"]];
+  for (const m of said.slice(-6)) lines.push(["", `${clock(m.t)}  ${m.text}`]);
+  lines.push(["", "Journal:"]);
+  for (const e of facts.slice(-10)) lines.push(["", `${clock(e.t)}  lap ${e.lap}  car ${e.car}  ${e.kind}`]);
+  return lines;
+}
+
+function render() {
+  if (!race || race.failure) return;
+  $("seek").value = T;
+  text($("clock"), `${clock(T)} / ${clock(race.duration)}`);
+  const b = banner();
+  $("banner").hidden = !b;
+  if (b) {
+    text($("banner").querySelector("span"), b.m.text);
+    text($("banner").querySelector("i"), b.delay > 0 ? `shown ${(b.delay / 1000).toFixed(1)} s late, behind the one before` : "");
+  }
+  let lap = 0;
+  for (const l of race.laps) if (l.t <= T) lap = l.lap;
+  const state = $("state");
+  state.replaceChildren(text(document.createElement("span"), `Lap ${lap}`));
+  state.firstChild.className = "chip";
+  const phase = phases.find((p) => p.from <= T && T < p.to);
+  if (phase) { state.append(text(document.createElement("span"), phase.label)); state.lastChild.className = "chip sc"; }
+  const win = $("window");
+  win.replaceChildren();
+  for (const [cls, s] of windowLines()) {
+    const d = text(document.createElement("div"), s);
+    if (cls === "btn") { d.replaceChildren(text(document.createElement("span"), s)); d.firstChild.className = "btn"; }
+    else d.className = cls;
+    win.append(d);
+  }
+  const rows = $("rows").rows;
+  let now = -1;
+  for (let k = 0; k < race.rows.length; k++) if (race.rows[k].t <= T) now = k;
+  for (let k = 0; k < rows.length; k++) rows[k].classList.toggle("now", k === now);
+}
+
+function seek(t) { T = Math.max(0, Math.min(race.duration, t)); render(); }
+function frame(at) {
+  if (!playing) return;
+  T += (at - lastFrame) * Number($("speed").value);
+  lastFrame = at;
+  if (T >= race.duration) { T = race.duration; playing = false; text($("play"), "Play"); }
+  render();
+  requestAnimationFrame(frame);
+}
+$("play").onclick = () => {
+  playing = !playing;
+  text($("play"), playing ? "Pause" : "Play");
+  if (playing) { lastFrame = performance.now(); requestAnimationFrame(frame); }
+};
+$("seek").oninput = (e) => seek(Number(e.target.value));
+$("next").onclick = () => { const m = messages.find((m) => m.t > T + 50); if (m) seek(m.t); };
+$("prev").onclick = () => { const m = messages.filter((m) => m.t < T - 50).pop(); if (m) seek(m.t); };
+$("profile").onchange = (e) => load(Number(e.target.value));
+$("only").onchange = (e) => document.body.classList.toggle("player", e.target.checked);
+for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = render;
+load(0);
+</script></body></html>
+]==]
+
+local at = PAGE:find('__DATA__', 1, true)
 local f = assert(io.open(OUT, 'w'))
-f:write(table.concat(html, '\n'))
+f:write(PAGE:sub(1, at - 1), json(data), PAGE:sub(at + #'__DATA__'))
 f:close()
-print(('referee race: %d profiles, %d failed: %s'):format(#profiles, failed, OUT))
+print(('referee race: %d profiles, %d failed: %s'):format(#data, failed, OUT))
 os.exit(failed == 0 and 0 or 1)

@@ -18,6 +18,12 @@
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-Command", "$env:PITBOX_REPLAY_PUBLISHED_UPDATE='1'; npm run tauri dev"],
       "port": 1420
+    },
+    {
+      "name": "aperçu des essais de championnat (npm run referee:race d'abord)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "require('http').createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); require('fs').createReadStream('docs/essais-championnats/apercu/index.html').on('error', () => { r.statusCode = 404; r.end('npm run referee:race first'); }).pipe(r); }).listen(4173)"],
+      "port": 4173
     }
   ]
 }
