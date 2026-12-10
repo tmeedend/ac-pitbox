@@ -378,6 +378,9 @@ dans un commentaire de code.
   de disciplines ne demandent qu'une poignée d'essais.
   - **`essais-championnats/README.md`** — le plan : les essais à passer, dans
     quel ordre, ce que chacun doit montrer, le mode test, le relevé des passages ;
+  - **`essais-championnats/csp-en-jeu.md`** — ce que fait vraiment chaque
+    appel du CSP, vu en jeu, et ce que le jeu fait sans qu'on lui demande ;
+    à lire avant d'appeler une fonction de `physics` jamais vue marcher ;
   - **`essais-championnats/matrice.md`** — générée par `npm run referee:race` :
     les règlements livrés regroupés en profils (le même travail pour l'app), le
     plus petit jeu d'essais qui voit toutes les règles ;

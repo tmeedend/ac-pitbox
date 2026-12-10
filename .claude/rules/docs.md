@@ -61,6 +61,11 @@ dans `docs/README.md`, « Comment le code renvoie ici ». Tout fichier de
   **`docs/kn5-format.md`** consigne ce que le format fait *réellement* quand il
   s'écarte de la spec, avec la méthode de vérification : toute découverte sur
   le format s'écrit là, pas seulement dans un commentaire.
+- **`docs/essais-championnats/csp-en-jeu.md`** — ce que fait *réellement* chaque
+  appel du CSP en jeu, et ce que le jeu fait sans qu'on le lui demande : toute
+  découverte d'un essai en jeu s'écrit là, pas seulement dans `CHANTIERS.md`
+  ou un commentaire. À lire avant d'appeler une fonction de `physics` jamais
+  vue marcher.
 - **`docs/windows-code-signing.md`** — signature Authenticode de
   l'installateur (SmartScreen). À lire **avant** d'acheter un certificat.
 - **`docs/story/`** — Story Mode et Create Your Own, chantier long : la spec
