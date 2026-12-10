@@ -120,17 +120,6 @@ pub fn simulate_race(
     let laps = race_laps(champ, round, rank);
     let qualifying = qualifying_times(champ, results, round, rank);
     let best = qualifying.values().min().map_or(DEFAULT_LAP_MS, |ms| f64::from(*ms));
-    let season = champ.settings.ai_level;
-    // Without a time, the AI level stands for the pace: 1 % per 4 levels.
-    let gap_of = |id: &str| -> f64 {
-        qualifying.get(id).map_or_else(
-            || {
-                let level = champ.entry(id).and_then(|e| e.ai_level).unwrap_or(season);
-                f64::from(100u32.saturating_sub(level)) * 0.0025
-            },
-            |ms| f64::from(*ms) / best - 1.0,
-        )
-    };
 
     let mut draw = Draw(mix(r.weather_seed ^ 0x5349_4D55_4C41_5445 ^ rank as u64), 0);
     let rate = retirement_rate(ruleset);
@@ -143,7 +132,9 @@ pub fn simulate_race(
         .into_iter()
         .enumerate()
         .map(|(slot, mut line)| {
-            let pace = best * RACE_PACE * (1.0 + gap_of(&line.entry_id) + PACE_SPREAD * draw.normal());
+            let pace = best
+                * RACE_PACE
+                * (1.0 + gap_of(champ, &qualifying, best, &line.entry_id) + PACE_SPREAD * draw.normal());
             let (retire, at) = (draw.unit(), draw.unit());
             let out_already = clock.is_some_and(|c| c.saturating_sub(line.total_ms) as f64 > STOPPED_LAPS * pace);
             if !out_already && !champ.entry(&line.entry_id).is_some_and(|e| e.is_player) {
@@ -229,6 +220,22 @@ fn min_some(a: Option<u32>, b: Option<u32>) -> Option<u32> {
         (Some(x), Some(y)) => Some(x.min(y)),
         (x, y) => x.or(y),
     }
+}
+
+/// How much slower than `best` car `id` goes, as a share: its `qualifying`
+/// time when it has one; else its AI level stands for its pace, 1 % per 4
+/// levels.
+fn gap_of(champ: &Championship, qualifying: &HashMap<String, u32>, best: f64, id: &str) -> f64 {
+    qualifying.get(id).map_or_else(
+        || {
+            let level = champ
+                .entry(id)
+                .and_then(|e| e.ai_level)
+                .unwrap_or(champ.settings.ai_level);
+            f64::from(100u32.saturating_sub(level)) * 0.0025
+        },
+        |ms| f64::from(*ms) / best - 1.0,
+    )
 }
 
 /// Each car's best lap in the round's qualifying sessions before the race.
