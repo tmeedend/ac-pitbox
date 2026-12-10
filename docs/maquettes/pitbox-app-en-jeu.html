@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pit Box — l'app en jeu : départ lancé et qualification sur un tour (maquette 2026-12-10)</title>
+<style>
+  :root {
+    /* Pit Box (src/lib/styles/global.css) */
+    --rosso: #d40000; --rosso-bright: #ff5555; --bg: #08080c; --panel: #0d0d12; --line: #1e1e26;
+    --txt: #f2f2f4; --txt2: #cfd2d9; --muted: #86868f; --faint: #4a4a55;
+    --green: #5dcaa5; --yellow: #f1d83c; --orange: #dd9440;
+    --mono: "SF Mono", ui-monospace, "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  body { margin: 0; background: #111; color: #ddd; font: 14px/1.5 var(--sans); }
+  main { max-width: 1180px; margin: auto; padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 6px; }
+  .muted { color: #888; } .small { font-size: 12.5px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .bar b { color: #aaa; font-weight: 500; margin-right: 2px; }
+  button, label.file { font: inherit; font-size: 13px; background: #222; color: #ddd; border: 1px solid #444;
+    border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+  button.on { border-color: #e8c33b; color: #fff; }
+  input[type=file] { display: none; }
+  .questions { background: #1a1a1a; border-left: 3px solid #e8c33b; padding: 8px 14px; margin: 12px 0; }
+  .questions li { margin: 3px 0; }
+  .notes li { margin: 4px 0; }
+  code { font-size: 12px; background: #222; padding: 0 4px; border-radius: 3px; }
+
+  /* The game's screen, 1920×1080, scaled to the page. */
+  .screen { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden;
+    background: linear-gradient(#5d7c96, #2a3a48 46%, #3a3d40 47%, #26282b 70%, #1c1d1f); background-size: cover; }
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .road { position: absolute; left: 560px; right: 560px; bottom: 0; height: 560px;
+    background: linear-gradient(#3a3b3e, #2b2c2f); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); opacity: .7; }
+  .screen.shot .road { display: none; }
+
+  /* A window, in either look. */
+  .win { position: absolute; overflow: hidden; }
+  .win .head { display: none; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .meter { position: relative; height: 12px; margin: 6px 0 2px; }
+  .meter .band { position: absolute; top: 0; bottom: 0; }
+  .meter .needle { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; transition: left .25s; }
+  .ticks { display: flex; justify-content: space-between; font-size: 13px; }
+  .hint { margin-top: 10px; padding: 7px 10px; font-size: 17px; }
+  .hint.warn { } .hint.bad { } .hint.good { }
+  table.order { border-collapse: collapse; width: 100%; font-size: 16px; }
+  table.order td { padding: 3px 6px; }
+  table.order td.n { width: 26px; text-align: right; }
+  table.order td.time { text-align: right; }
+  .big { font-size: 46px; line-height: 1; }
+  .splits { display: flex; gap: 6px; margin-top: 8px; }
+  .splits span { flex: 1; text-align: center; padding: 3px 0; font-size: 15px; }
+  .flash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 64px; font-weight: 700; letter-spacing: .1em; }
+
+  /* CSP's own look, measured on a capture of the game (2026-12-10). */
+  .csp .win { background: rgb(48, 48, 42); color: #fff; font: 15px/19px "Segoe UI", system-ui, sans-serif; border-radius: 2px; }
+  .csp .win .head { display: block; position: relative; height: 22px; padding-left: 28px; font-size: 13px; line-height: 20px; }
+  .csp .win .head::before { content: ""; position: absolute; left: 12px; top: 5px; width: 14px; height: 9px;
+    background: linear-gradient(135deg, transparent 30%, #fff 30% 50%, transparent 50% 62%, #f1151f 62% 85%, transparent 85%); }
+  .csp .win .head::after { content: "⌄ ✕"; position: absolute; right: 12px; color: #ddd; font-size: 12px; }
+  .csp .win .body { padding: 6px 18px 14px; }
+  .csp .label { color: #bbb; font-size: 13px; }
+  .csp .chip { padding: 0 8px; background: rgb(74, 74, 66); font-size: 13px; }
+  .csp .num { font-variant-numeric: tabular-nums; }
+  .csp .meter { background: rgb(70, 70, 62); }
+  .csp .meter .band { background: rgba(80, 200, 120, .45); }
+  .csp .meter .needle { background: #fff; }
+  .csp .hint { background: rgb(62, 62, 55); }
+  .csp .hint.warn { color: #ffd24a; } .csp .hint.bad { color: #ff7b6b; } .csp .hint.good { color: #8fe39b; }
+  .csp .splits span { background: rgb(62, 62, 55); }
+  .csp .ok { color: #8fe39b; } .csp .ko { color: #ff7b6b; } .csp .me { background: rgb(74, 74, 66); }
+  .csp .flash.green { background: rgba(40, 150, 70, .92); color: #fff; }
+  .csp .flash.red { background: rgba(170, 40, 40, .92); color: #fff; }
+
+  /* Pit Box's identity: the app's panels, red accent, mono figures, spaced capitals. */
+  .pb .win { background: rgba(13, 13, 18, .93); color: var(--txt); font: 16px/1.35 var(--sans);
+    border-left: 3px solid var(--rosso); }
+  .pb .win .body { padding: 12px 18px 16px; }
+  .pb .label { color: var(--muted); font: 12px var(--mono); letter-spacing: .22em; text-transform: uppercase; }
+  .pb .chip { font: 12px var(--mono); letter-spacing: .18em; text-transform: uppercase; padding: 1px 8px;
+    border: 1px solid var(--faint); color: var(--txt2); }
+  .pb .num { font-family: var(--mono); }
+  .pb .meter { background: #1a1b1e; }
+  .pb .meter .band { background: rgba(93, 202, 165, .35); border-left: 1px solid var(--green); border-right: 1px solid var(--green); }
+  .pb .meter .needle { background: var(--txt); }
+  .pb .ticks { font-family: var(--mono); color: var(--muted); }
+  .pb .hint { border: 1px solid var(--line); background: #101015; }
+  .pb .hint.warn { color: var(--yellow); border-color: #4a4210; }
+  .pb .hint.bad { color: var(--rosso-bright); border-color: #5c1212; background: #1a0606; }
+  .pb .hint.good { color: var(--green); border-color: #16382c; }
+  .pb table.order td { border-bottom: 1px solid var(--line); }
+  .pb .splits span { background: #15151c; font-family: var(--mono); }
+  .pb .ok { color: var(--green); } .pb .ko { color: var(--rosso-bright); } .pb .me { background: #1a0606; }
+  .pb .flash.green { background: rgba(10, 26, 20, .95); color: var(--green); border-left: 3px solid var(--green); }
+  .pb .flash.red { background: rgba(26, 6, 6, .95); color: var(--rosso-bright); }
+</style>
+</head>
+<body>
+<main>
+<h1>L'app Pit Box en jeu — départ lancé et qualification sur un tour</h1>
+<p class="muted small">Maquette du 2026-12-10, à décider. Les textes en jeu sont en anglais, comme ceux de l'app aujourd'hui.
+Les fenêtres sont à leur taille sur un écran 1920 × 1080. L'apparence « CSP natif » est mesurée sur une capture du jeu ;
+« identité Pit Box » reprend les jetons de l'application (<code>global.css</code>). Les valeurs viennent du script de
+l'app : allure 90 km/h, 15 m derrière la voiture suivie, 50 m d'avance au plus en tête de file (DISC§6.3).</p>
+
+<div class="questions small">
+  <b>Ce qu'il y a à décider</b>
+  <ol>
+    <li><b>L'apparence</b> : la fenêtre native de CSP, comme les autres apps du jeu, ou l'identité de Pit Box ?</li>
+    <li><b>Qui ouvre la fenêtre</b> : elle s'ouvre seule pendant sa phase et se ferme après (proposé ici), ou le joueur l'ouvre
+      dans la barre d'apps de CSP ? Que CSP sache ouvrir une fenêtre de lui-même reste à vérifier.</li>
+    <li><b>Le découpage</b> : une fenêtre par mécanisme plutôt que par règle — « allure » sert au départ lancé, à la voiture
+      de sécurité et aux fins d'étape, qui tiennent la même allure ; « qualification » à la séance sur un tour.</li>
+  </ol>
+</div>
+
+<div class="bar">
+  <b>Apparence</b>
+  <button data-look="csp" class="on">CSP natif</button>
+  <button data-look="pb">Identité Pit Box</button>
+  <b style="margin-left:14px">Fond</b>
+  <label class="file">Charger une capture du jeu…<input id="shot" type="file" accept="image/*"></label>
+</div>
+<div class="bar">
+  <b>Scène</b>
+  <button data-scene="pace" class="on">Départ lancé</button>
+  <button data-scene="quali">Qualification sur un tour</button>
+</div>
+<div class="bar" id="states"></div>
+
+<div class="screen csp" id="screen"><div class="stage" id="stage"><div class="road"></div></div></div>
+<div id="notes" class="notes small"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+// --- The rolling start: the "pace" window -----------------------------------
+// One window for the three moments the app holds a pace (DISC§6.3, DISC§6.4):
+// the formation lap, the safety car, a stage's caution. Here the formation lap.
+const PACE = {
+  formation: { label: "Formation lap", speed: 89, ahead: 15, chip: "FORMATION LAP",
+    hint: ["Hold 90 km/h, 15 m behind #3", ""] },
+  close: { label: "Trop près", speed: 96, ahead: 4, chip: "FORMATION LAP",
+    hint: ["Too close: passing #3 before the line is a jump start", "bad"] },
+  lead: { label: "En tête de file, trop loin", speed: 104, ahead: null, behind: 62, chip: "FORMATION LAP",
+    hint: ["You lead your file: wait for the field, 50 m at most", "warn"] },
+  line: { label: "La ligne approche", speed: 90, ahead: 14, chip: "LINE IN 300 m", line: 300,
+    hint: ["Green at the line: hold your place until then", "good"] },
+  green: { label: "Feu vert", flash: ["GREEN", "green"] },
+  jump: { label: "Faux départ", flash: ["JUMP START", "red"], sub: "Drive-through" },
+};
+const PACE_NOTES = [
+  "<b>Vitesse</b> : la barre est centrée sur 90 km/h, la zone verte à ±3 km/h — l'œil voit l'écart sans lire le chiffre, comme l'aide d'ACC.",
+  "<b>Écart</b> : à la voiture suivie, centré sur 15 m ; trop près, le message dit pourquoi (la doubler avant la ligne est un faux départ). En tête de file, l'écart devient celui à la voiture qui suit, plafonné à 50 m.",
+  "<b>La ligne</b> : la distance qui reste, puis le feu vert plein cadre, effacé après 3 s ; un faux départ prend la même place, avec sa sanction (selon le règlement).",
+  "<b>Données</b> : tout est déjà calculé par l'app (allure, voiture suivie, distance à la ligne) ; rien de nouveau à demander au jeu.",
+  "<b>Place</b> : en bas au centre, dans l'axe du regard, loin des compteurs du jeu ; la voiture de sécurité reprend la même fenêtre, titrée « SAFETY CAR ».",
+];
+
+function paceWindow(s, t) {
+  const win = el("div", "win");
+  Object.assign(win.style, { left: "750px", top: "720px", width: "420px", height: "262px" });
+  win.append(el("div", "head", "Pit Box Referee - pace"));
+  const body = el("div", "body");
+  win.append(body);
+  if (s.flash) {
+    const f = el("div", "flash " + s.flash[1]);
+    f.append(el("span", null, s.flash[0]));
+    if (s.sub) f.append(el("div", "label", s.sub)), (f.style.flexDirection = "column");
+    win.append(f);
+    return win;
+  }
+  const top = el("div", "row");
+  top.append(el("span", "label", "Rolling start"), el("span", "chip num", s.line ? `LINE IN ${Math.max(0, Math.round(s.line - t * 25))} m` : s.chip));
+  body.append(top);
+  // Speed, around the pace.
+  const speed = s.speed + Math.sin(t * 2.1) * (s.speed === 90 ? 0.6 : 1.2);
+  const sp = el("div", "row");
+  sp.append(el("span", "label", "Speed"), el("span", "num", `target 90 km/h`));
+  const big = el("div", "row");
+  big.append(el("span", "num big", Math.round(speed)), el("span", "label", "km/h"));
+  body.append(sp, big);
+  const m = el("div", "meter");
+  const pct = (v) => `${Math.max(0, Math.min(100, ((v - 70) / 40) * 100))}%`;
+  const band = el("div", "band"); band.style.left = pct(87); band.style.width = `${(6 / 40) * 100}%`;
+  const needle = el("div", "needle"); needle.style.left = pct(speed);
+  m.append(band, needle);
+  const ticks = el("div", "ticks");
+  for (const v of [70, 80, 90, 100, 110]) ticks.append(el("span", "num", v));
+  body.append(m, ticks);
+  // The gap: to the car followed, or, leading a file, to the car behind.
+  const g = el("div", "row");
+  g.style.marginTop = "10px";
+  if (s.ahead != null) g.append(el("span", "label", "Behind #3 · Varga"), el("span", "num " + (s.ahead < 8 ? "ko" : ""), `${s.ahead} m`));
+  else g.append(el("span", "label", "Ahead of #5 · Lund"), el("span", "num ko", `${s.behind} m / 50`));
+  body.append(g);
+  // The gap as a bar too: 0 to 30 m around 15, or 0 to 75 m around the 50 m cap.
+  const gm = el("div", "meter");
+  const span = s.ahead != null ? 30 : 75;
+  const gb = el("div", "band");
+  if (s.ahead != null) { gb.style.left = `${(10 / span) * 100}%`; gb.style.width = `${(10 / span) * 100}%`; }
+  else { gb.style.left = "0%"; gb.style.width = `${(50 / span) * 100}%`; }
+  const gn = el("div", "needle");
+  gn.style.left = `${Math.min(100, ((s.ahead ?? s.behind) + Math.sin(t * 1.3) * 0.8) / span * 100)}%`;
+  gm.append(gb, gn);
+  body.append(gm);
+  if (s.hint[0]) body.append(el("div", "hint " + s.hint[1], s.hint[0]));
+  return win;
+}
+
+// --- The one-lap qualifying -------------------------------------------------
+// DISC§13.2, once the app runs it: one timed lap each, alone, in the order of
+// the main qualifying; the player's turn in it; no second chance.
+const ORDER = [["Moreau", "1:31.902"], ["Hale", "1:32.115"], ["Ishida", "1:32.640"], ["Varga", "1:33.004"], ["Lund", "1:32.771"], ["You", null], ["Okafor", null]];
+const QUALI = {
+  waiting: { label: "En attente au stand", done: 3, onTrack: 3 },
+  lap: { label: "Ton tour", done: 5, onTrack: 5 },
+  done: { label: "Tour fait", done: 6, onTrack: 6, mine: "1:32.418" },
+  invalid: { label: "Tour invalidé", done: 6, onTrack: 6, mine: null },
+  today: { label: "Aujourd'hui (v1)", today: true },
+};
+const QUALI_NOTES = [
+  "<b>La règle d'abord</b> : « one timed lap, no second chance » reste en tête de fenêtre toute la séance — c'est ce que le joueur doit savoir avant de partir.",
+  "<b>L'ordre de passage</b> : les temps tombent un par un, le joueur voit sa place dans la file et quand il part.",
+  "<b>Pendant son tour</b> : l'écart au meilleur temps en grand, les secteurs, et l'état du tour (valide ou non) en continu.",
+  "<b>Après</b> : son temps et sa place, et en évidence que les tours suivants ne comptent pas ; un tour invalidé le dit tout de suite, avec ce qui l'a invalidé.",
+  "<b>Aujourd'hui (v1)</b> : l'app ne conduit pas encore cette séance (DISC§13.2) ; elle se court comme une qualification ordinaire, où le meilleur tour compte. Le dire en jeu évite la confusion de l'essai BTCC : c'est l'état « Aujourd'hui ».",
+  "<b>Données</b> : l'ordre et les temps sont dans le job et dans les tours du jeu ; l'invalidation vient du compteur de roues dehors déjà lu pour les limites de piste.",
+];
+
+function qualiWindow(s, t) {
+  const win = el("div", "win");
+  Object.assign(win.style, { left: "40px", top: "230px", width: "430px", height: s.today ? "150px" : "500px" });
+  win.append(el("div", "head", "Pit Box Referee - qualifying"));
+  const body = el("div", "body");
+  win.append(body);
+  const top = el("div", "row");
+  top.append(el("span", "label", "One-lap qualifying"), el("span", "chip", s.today ? "BEST LAP COUNTS" : "1 TIMED LAP"));
+  body.append(top);
+  if (s.today) {
+    body.append(el("div", "hint warn", "Run as an ordinary qualifying for now: every lap counts, your best one sets your place."));
+    return win;
+  }
+  body.append(el("div", "hint", "One timed lap each, no second chance."));
+  const table = el("table", "order");
+  ORDER.forEach(([name, time], k) => {
+    const tr = el("tr", name === "You" ? "me" : "");
+    let shown = time && k < s.done ? time : "";
+    if (name === "You" && s.mine !== undefined) shown = s.mine ?? "no time";
+    if (k === s.onTrack) shown = name === "You" ? "on track" : `on track ${(-0.4 + t * 0.03).toFixed(3)}`;
+    if (!shown) shown = k > (s.onTrack ?? s.done) ? "waiting" : "";
+    const tdTime = el("td", "num time " + (shown === "no time" ? "ko" : ""), shown);
+    tr.append(el("td", "num n", k + 1), el("td", null, name), tdTime);
+    table.append(tr);
+  });
+  body.append(table);
+  const box = el("div");
+  box.style.marginTop = "12px";
+  if (s === QUALI.waiting) {
+    const r = el("div", "row");
+    r.append(el("span", "label", "You go 6th"), el("span", "num", `out in ${Math.max(0, 130 - Math.floor(t))} s`));
+    box.append(r, el("div", "hint", "Stay in the pit: you will be placed on the line."));
+  } else if (s === QUALI.lap) {
+    const r = el("div", "row");
+    r.append(el("span", "label", "Your lap · vs P1"), el("span", "chip ok", "VALID"));
+    const d = (-0.21 + Math.sin(t / 3) * 0.05).toFixed(3);
+    box.append(r, el("div", "num big ok", d), (() => {
+      const sp = el("div", "splits");
+      sp.append(el("span", "num ok", "S1 −0.112"), el("span", "num ko", "S2 +0.034"), el("span", "num", "S3 …"));
+      return sp;
+    })());
+  } else if (s === QUALI.done) {
+    const r = el("div", "row");
+    r.append(el("span", "num big", "1:32.418"), el("span", "label", "P3 provisional"));
+    box.append(r, el("div", "hint warn", "Your lap is done. Further laps do not count."));
+  } else {
+    box.append(el("div", "hint bad", "Lap invalidated: 4 wheels off at turn 3. No time: you start from the back."));
+  }
+  body.append(box);
+  return win;
+}
+
+// --- The page ---------------------------------------------------------------
+const SCENES = {
+  pace: { states: PACE, draw: paceWindow, notes: PACE_NOTES, first: "formation" },
+  quali: { states: QUALI, draw: qualiWindow, notes: QUALI_NOTES, first: "waiting" },
+};
+let scene = "pace", state = "formation", t0 = performance.now();
+
+function buttons() {
+  const bar = $("states");
+  bar.replaceChildren(el("b", null, "État"));
+  for (const [key, s] of Object.entries(SCENES[scene].states)) {
+    const b = el("button", key === state ? "on" : "", s.label);
+    b.onclick = () => { state = key; t0 = performance.now(); buttons(); };
+    bar.append(b);
+  }
+  const notes = $("notes");
+  notes.replaceChildren();
+  const ul = el("ul");
+  for (const n of SCENES[scene].notes) { const li = el("li"); li.innerHTML = n; ul.append(li); }
+  notes.append(ul);
+}
+
+function draw() {
+  const stage = $("stage");
+  for (const w of stage.querySelectorAll(".win")) w.remove();
+  const t = (performance.now() - t0) / 1000;
+  stage.append(SCENES[scene].draw(SCENES[scene].states[state], t));
+  requestAnimationFrame(draw);
+}
+
+function fit() { $("stage").style.transform = `scale(${$("screen").clientWidth / 1920})`; }
+addEventListener("resize", fit);
+
+for (const b of document.querySelectorAll("[data-look]")) b.onclick = () => {
+  for (const o of document.querySelectorAll("[data-look]")) o.classList.toggle("on", o === b);
+  $("screen").classList.remove("csp", "pb");
+  $("screen").classList.add(b.dataset.look);
+};
+for (const b of document.querySelectorAll("[data-scene]")) b.onclick = () => {
+  for (const o of document.querySelectorAll("[data-scene]")) o.classList.toggle("on", o === b);
+  scene = b.dataset.scene;
+  state = SCENES[scene].first;
+  buttons();
+};
+// A capture of the game as background: judge the windows on the real screen.
+$("shot").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("screen").style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+  $("screen").classList.add("shot");
+};
+fit();
+buttons();
+draw();
+</script>
+</body>
+</html>
