@@ -22,6 +22,7 @@
     "test": "vitest run",
     "verify": "npm run check && npm run test && npm run test:lua && npm run build && npm run verify:rust",
     "test:lua": "node scripts/test-lua.mjs",
+    "referee:race": "node scripts/referee-race.mjs",
     "rules:diff": "cargo run -q --manifest-path src-tauri/Cargo.toml -p rules-tool -- diff",
     "rules:promote": "cargo run -q --manifest-path src-tauri/Cargo.toml -p rules-tool -- promote",
     "verify:rust": "cd src-tauri && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",

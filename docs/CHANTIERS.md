@@ -418,6 +418,26 @@ et le détail plus bas) dès qu'elle est faite.
         suivante, que la file n'a peut-être pas fini de combler ;
       - **les stands fermés** ne jugent que le joueur : l'app appelle
         elle-même les IA au stand (drive-through, arrêt obligatoire, relais).
+      Préparer l'essai en jeu (2026-12-10) : `npm run referee:race` regroupe
+      les 181 règlements et épreuves livrés en 45 profils (le même job pour
+      l'app) et donne **8 essais qui voient chaque règle et ses variantes**
+      (`src-tauri/target/referee-race/matrix.md`), puis court une course
+      simulée par profil (`races.html` : messages du joueur, journal, appels
+      au jeu). Ce que la première chronologie a relevé, **à trancher** :
+      - **bug** : la fenêtre d'un arrêt obligatoire en minutes part du début
+        de la séance, pas du feu vert, tant que dure le tour de formation —
+        une fenêtre qui s'ouvre plus tôt que la fin de ce tour (le GT
+        endurance ramené à 30 min l'ouvre à 0) appelle les IA au stand
+        pendant le tour de formation, contre DISC§6.3 ; le banc ne le voit
+        pas (formation de 50 s, fenêtre à 60 s) ;
+      - **une étape finie sous la voiture de sécurité** est neutralisée à
+        nouveau dès la relance (deux tours de plus, « Green flag » aussitôt
+        recouvert par « Caution: stage over ») ;
+      - **des messages se recouvrent** au même instant : « Formation lap »
+        sur « Mandatory stop: window open » ou sur l'allocation de carburant,
+        « Green flag » sur « Jump start », « Driving time » sur l'offre de
+        Ctrl+H. À voir en jeu : `ac.setMessage` remplace-t-il le message
+        affiché ou les enchaîne-t-il ?
       Sport-prototypes historiques et endurance 2014–2016 (2026-12-09) :
       `data/sport-prototypes.json` (sept règlements, DISC§17) et le bloc
       `historic` de `data/prototypes.json` (DISC§12), sur la branche

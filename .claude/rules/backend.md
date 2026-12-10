@@ -1,7 +1,7 @@
 ---
 paths:
   - "src-tauri/**"
-  - "scripts/referee-bench.lua"
+  - "scripts/referee-*"
   - ".github/**"
 ---
 
@@ -160,7 +160,13 @@ tourner `pitbox_referee.lua` hors du jeu contre un simulacre de l'API CSP
 (`npm run test:lua`, donc `npm run verify`), avec le LuaJIT de la variable
 `LUAJIT` ou du PATH ; sans LuaJIT il est sauté et le dit, sauf en CI qui
 l'installe (job `frontend`) et y échoue sans lui. Il ne prouve pas ce que le
-jeu fait de ces décisions : ça reste l'essai en jeu.
+jeu fait de ces décisions : ça reste l'essai en jeu. Son simulacre du jeu vit
+dans `scripts/referee-game.lua`, partagé avec **`npm run referee:race`**, un
+outil qui prépare les essais en jeu (pas une porte) : il regroupe les
+règlements livrés qui envoient le même job à l'app en profils, écrit la
+matrice des règles et le plus petit jeu d'essais qui les voit toutes, puis
+court une course simulée par profil et en rend la chronologie (messages du
+joueur, journal, appels au jeu) dans `src-tauri/target/referee-race/`.
 
 ## CI et compilation
 
