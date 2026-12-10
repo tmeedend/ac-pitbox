@@ -1060,14 +1060,36 @@ pas dégradé, c'est le premier qu'on voit — il doit être soigné.
 
 ### 14.4 L'écran de résultat
 
-Celui du `RESULTAT§`, augmenté de ce que le championnat ajoute : la position
-dans la classe et la pastille de catégorie (§7.3), l'équipage, les points
-marqués, le classement avant et après, le bloc Incidents de chaque session
-(`DISC§7.3`), et le bouton d'ajout de pénalité (§10.2).
+Au retour du jeu après un lancement de manche, l'écran de résultat est **celui
+du championnat**, pas celui d'une session (`RESULTAT§4`) : le rail y montre
+Championnats, et la colonne de session, dont la voiture et le circuit ne sont
+pas ceux de la manche, est masquée. Le classement du jeu n'y figure pas : c'est
+celui d'un Quick Drive, sous les noms des livrées, avec la course d'un tour qui
+clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
+
+- **le titre** : le championnat et la manche, les séances du lancement, puis
+  la voiture, le circuit, la date et les conditions ;
+- **chaque séance courue**, telle que le championnat la classe, avec ses
+  noms : pour une qualification, le meilleur tour et l'écart au premier ; pour
+  une course, les tours et les points ;
+- **les courses laissées** (§14.4ter) ;
+- **la grille que la qualification donne** à la course suivante de la manche,
+  quand Pit Box la construit (§8.3), avec les voitures que le règlement en
+  écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`). Quand le jeu la
+  construit lui-même au lancement de cette course, rien ;
+- **ce qui reste à courir** dans la manche après ce lancement ;
+- **le classement** avant et après, la position dans la classe et la pastille
+  de catégorie (§7.3), les points marqués ;
+- **le bloc Incidents** de chaque session (`DISC§7.3`) et les pénalités ;
+- le replay et les screenshots, comme pour toute session.
+
+Les noms sont partout ceux du championnat : un pilote « Auto » y prend le nom
+de sa voiture, seul le jeu connaissant celui de la livrée. Une session de
+championnat rouverte depuis l'historique garde l'écran d'une session.
 
 Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat
-y mène. **Recourir** un lancement remplace son résultat ; « Encore » de l'écran de
-résultat n'est pas proposé pour un championnat, qui se relance depuis la manche.
+y mène. **Recourir** un lancement remplace son résultat ; ni « Encore » ni « Modifier » de l'écran de
+résultat ne sont proposés pour un championnat, qui se relance depuis la manche.
 
 ### 14.4bis Le lancement
 

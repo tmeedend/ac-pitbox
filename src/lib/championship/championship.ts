@@ -871,10 +871,26 @@ export interface ReturnView {
   categories: Record<string, string>;
   /** The launch's races not run to the end, by rank (CHAMP§14.4ter). */
   left_races: number[];
+  /** The kinds of the round's sessions, by rank (CHAMP§14.4). */
+  round_sessions: SessionKind[];
+  /** The grid the launch's qualifying gives the round's next race, when
+   * Pit Box builds it (CHAMP§14.4). */
+  next_grid: NextGrid | null;
   /** The contacts the Pit Box app noted (DISC§7.3). */
   incidents: Incident[];
   /** This launch's penalties, automatic or not. */
   penalties: Penalty[];
+}
+
+/** A race's grid on the result screen (CHAMP§14.4): entry ids, pole first. */
+export interface NextGrid {
+  /** The race's rank in the round. */
+  race: number;
+  order: string[];
+  /** Beyond 107 % of the best qualifying time (DISC§9.3). */
+  not_qualified: string[];
+  /** Placed already, they sit the race out (DISC§13.3). */
+  sits_out: string[];
 }
 
 /** A contact between two cars, noted by the Pit Box app (DISC§7.3). */

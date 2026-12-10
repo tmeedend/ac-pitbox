@@ -22,6 +22,7 @@ export function openHistory(combo: Combo | null = null): Promise<boolean> {
 /** A session of the history, on the screen of a session (RESULTAT§7.4). */
 export function openSession(sessionId: number): Promise<boolean> {
   nav.resultLaunch = null;
+  nav.resultChampionship = false;
   nav.resultSession = sessionId;
   return requestSection("result");
 }

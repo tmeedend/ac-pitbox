@@ -3920,7 +3920,11 @@
     },
     "return": {
       "you": "você: P{n} · {points} pts (+{gained})",
-      "openRound": "Abrir a etapa"
+      "openRound": "Abrir a etapa",
+      "grid": "Grelha · {session}",
+      "notQualified": "Não qualificado",
+      "sitsOut": "Não corre",
+      "toRun": "Por correr"
     },
     "import": {
       "title": "Importado: {name}",

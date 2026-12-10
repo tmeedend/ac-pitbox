@@ -27,6 +27,8 @@ const SCANS_AFTER_GAME: [Duration; 2] = [Duration::from_secs(5), Duration::from_
 #[derive(Clone, serde::Serialize)]
 struct SessionEnded {
     launch_id: i64,
+    /// A round's launch: its result stays in the championship (CHAMP§14.4).
+    championship: bool,
 }
 
 fn with_db(app: &AppHandle, f: &mut dyn FnMut(&rusqlite::Connection)) {
@@ -122,7 +124,13 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
             // Content Manager stuck once its windows are closed (SESSION§2.7).
             std::thread::spawn(crate::cmwatch::release_owned_after_session);
             bring_back(&app);
-            if let Err(e) = app.emit("session://ended", SessionEnded { launch_id: c.launch.id }) {
+            if let Err(e) = app.emit(
+                "session://ended",
+                SessionEnded {
+                    launch_id: c.launch.id,
+                    championship: c.launch.kind == LaunchKind::Championship.as_str(),
+                },
+            ) {
                 log::warn!("results: session://ended not delivered ({e})");
             }
         }

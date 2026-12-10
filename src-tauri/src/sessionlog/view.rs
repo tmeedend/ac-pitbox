@@ -39,7 +39,7 @@ pub struct Conditions {
 pub struct SessionHead {
     pub launch_id: Option<i64>,
     pub session_id: Option<i64>,
-    /// `session` | `online` (Pit Box's) | `cm` (started elsewhere).
+    /// `session` | `online` | `championship` (Pit Box's) | `cm` (started elsewhere).
     pub kind: String,
     pub mode: String,
     /// The launch; for a session of CM, its end less the laps the player drove.
@@ -88,6 +88,8 @@ pub struct HistoryLine {
 fn kind_of(launch: Option<&Launch>) -> String {
     match launch.map(|l| l.kind.as_str()) {
         Some("online") => "online".into(),
+        // A round's launch: its screen stays the championship's (CHAMP§14.4).
+        Some("championship") => "championship".into(),
         Some(_) => "session".into(),
         None => "cm".into(),
     }

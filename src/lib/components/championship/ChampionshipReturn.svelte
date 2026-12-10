@@ -1,11 +1,22 @@
 <script lang="ts">
-  // What the result screen adds after a championship launch (CHAMP§14.4):
-  // the points it gave, the standings before and after, and the way to the
-  // round — where penalties are added, line by line. Then the incidents the
-  // Pit Box app noted and the penalties it gave (DISC§7.3).
+  // The result screen of a championship launch (CHAMP§14.4), in the place of
+  // the game's own: the sessions it ran as the championship classifies them,
+  // the races it left, the grid its qualifying gives, what the round still
+  // has to run, the points it gave and the standings before and after, and
+  // the way to the round — where penalties are added, line by line. Then the
+  // incidents the Pit Box app noted and the penalties it gave (DISC§7.3).
+  import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { fmtGap, fmtLap } from "$lib/results/returnView";
+  import { isMulticlass } from "$lib/championship/classes";
   import { openInSection } from "$lib/shell/nav.svelte";
-  import { championshipReturn, deletePenalty, type Incident, type ReturnView } from "$lib/championship/championship";
+  import {
+    championshipReturn,
+    deletePenalty,
+    type Incident,
+    type ReturnView,
+    type ScoredSession,
+  } from "$lib/championship/championship";
   import { PENALTY_KEYS, SESSION_KEYS, penaltyReason } from "$lib/championship/labels";
   import { penaltyValue } from "$lib/championship/standingsView";
   import { fmtDuration } from "$lib/format";
@@ -18,7 +29,17 @@
   import { reachView } from "$lib/music/context.svelte";
   import LeftRaces from "./LeftRaces.svelte";
 
-  let { launchId }: { launchId: number } = $props();
+  let {
+    launchId,
+    fallback,
+    details,
+  }: {
+    launchId: number;
+    /** The title while the championship is not read, or when it is gone. */
+    fallback: string;
+    /** What the game says of the session: car, track, date, conditions. */
+    details?: Snippet;
+  } = $props();
 
   let view = $state<ReturnView | null>(null);
   /** No result is still on its way: the left races can be asked about. */
@@ -93,19 +114,89 @@
     if (view) void openInSection("championships", view.championship_id, view.round_id);
   }
 
+  const label = (rank: number) => {
+    const kind = view?.round_sessions[rank];
+    return kind ? t(SESSION_KEYS[kind]) : "";
+  };
+  const roundSession = (rank: number) =>
+    view?.after.sessions.find((s) => s.round_id === view?.round_id && s.session === rank);
+
+  /** The launch's sessions that gave a result, as the championship classifies them. */
+  const ran = $derived(
+    view ? view.sessions.map(roundSession).filter((s): s is ScoredSession => s !== undefined) : [],
+  );
+  const multiclass = $derived(view ? isMulticlass(view.ruleset) : false);
+
   // The race left: run again from the round (CHAMP§14.4), or simulated here.
+  // Interrupted once its first car has covered a lap: a race left on its grid
+  // has no result (CHAMP§14.4ter).
   const left = $derived(
     view && settled
-      ? view.left_races.map((rank) => {
-          const ran = view!.after.sessions.find((s) => s.round_id === view!.round_id && s.session === rank);
-          // shortcut: a race with no line has no kind here, so a sprint reads "Race".
-          return { rank, label: t(SESSION_KEYS[ran?.kind ?? "race"]), interrupted: ran !== undefined };
-        })
+      ? view.left_races.map((rank) => ({
+          rank,
+          label: label(rank),
+          interrupted: roundSession(rank)?.cars.some((c) => c.laps > 0) ?? false,
+        }))
       : [],
   );
+
+  /** The round's sessions after this launch with no result yet. */
+  const toRun = $derived.by(() => {
+    if (!view) return [];
+    const last = Math.max(...view.sessions);
+    return view.round_sessions
+      .map((_, rank) => rank)
+      .filter((rank) => rank > last && !roundSession(rank));
+  });
+
+  /** The `i`-th car's best lap behind the first's, in a qualifying's order. */
+  function gap(s: ScoredSession, i: number): string {
+    const pole = s.cars[0]?.best_lap_ms;
+    const best = s.cars[i].best_lap_ms;
+    return i > 0 && best != null && pole != null ? fmtGap(best - pole) : "";
+  }
 </script>
 
+<header class="head">
+  <h1 class="lbl-screen">{view ? `${view.name} · ${roundTag(view.round_index)}` : fallback}</h1>
+  {#if view}
+    <p class="ran">{view.sessions.map(label).join(" · ")}</p>
+  {/if}
+  {@render details?.()}
+</header>
+
 {#if view}
+  {#each ran as s (s.session)}
+    {@const qualifying = s.kind !== "race" && s.kind !== "sprint_race"}
+    <section class="blk">
+      <div class="blk-h">
+        <span class="blk-t">{label(s.session)}</span>
+        <span class="blk-n">{t("championship.results.cars", { count: s.cars.length })}</span>
+      </div>
+      <div class="blk-b">
+        <table>
+          <tbody>
+            {#each s.cars as car, i (car.entry_id)}
+              <tr class:me={car.entry_id === view.player_id} class:out={car.dnf || car.disqualified}>
+                <td class="num mono">
+                  {car.disqualified ? t("championship.results.dsq") : car.dnf ? t("championship.results.dnf") : car.position}
+                </td>
+                <td>{name(car.entry_id)} <CategoryBadge category={categoryOf(car.entry_id)} /></td>
+                <td class="num mono">{fmtLap(car.best_lap_ms)}</td>
+                {#if qualifying}
+                  <td class="num mono faint">{gap(s, i)}</td>
+                {:else}
+                  <td class="num mono">{car.laps}</td>
+                  <td class="num mono gained">{(multiclass ? car.class_points : car.points) || ""}</td>
+                {/if}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {/each}
+
   <LeftRaces
     championshipId={view.championship_id}
     roundId={view.round_id}
@@ -116,10 +207,54 @@
       void reload();
     }}
   />
+
+  {#if view.next_grid}
+    {@const grid = view.next_grid}
+    <section class="blk">
+      <div class="blk-h">
+        <span class="blk-t">{t("championship.return.grid", { session: label(grid.race) })}</span>
+        <span class="blk-n">{t("championship.results.cars", { count: grid.order.length })}</span>
+      </div>
+      <div class="blk-b">
+        <table>
+          <tbody>
+            {#each grid.order as id, i (id)}
+              <tr class:me={id === view.player_id}>
+                <td class="num mono">{i + 1}</td>
+                <td>{name(id)}</td>
+              </tr>
+            {/each}
+            {#each grid.not_qualified as id (id)}
+              <tr class="out">
+                <td class="num mono"></td>
+                <td>{name(id)} <span class="pill">{t("championship.return.notQualified")}</span></td>
+              </tr>
+            {/each}
+            {#each grid.sits_out as id (id)}
+              <tr class="out">
+                <td class="num mono"></td>
+                <td>{name(id)} <span class="pill">{t("championship.return.sitsOut")}</span></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {/if}
+
+  {#if toRun.length > 0}
+    <section class="blk">
+      <div class="blk-h">
+        <span class="blk-t">{t("championship.return.toRun")}</span>
+        <span class="blk-n">{toRun.map(label).join(" · ")}</span>
+      </div>
+    </section>
+  {/if}
+
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t"
-        >{view.name} · {roundTag(view.round_index)}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
+        >{t("championship.standings.drivers")}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
       >
       {#if simulated}<span class="pill">{t("championship.left.simulated")}</span>{/if}
       {#if me}
@@ -199,6 +334,14 @@
 {/if}
 
 <style>
+  .ran {
+    color: var(--muted);
+    margin: 4px 0 0;
+  }
+  tr.out td,
+  .faint {
+    color: var(--faint);
+  }
   table {
     width: 100%;
     border-collapse: collapse;

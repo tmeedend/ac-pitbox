@@ -42,6 +42,10 @@
   let againButton = $state<HTMLButtonElement | null>(null);
 
   const content = $derived(returnContent(view?.result ?? null));
+  /** The launch the game just closed, when it was a championship round's. */
+  const championship = $derived(
+    FEATURE_CHAMPIONSHIPS && nav.resultChampionship && nav.resultLaunch != null ? nav.resultLaunch : null,
+  );
   const modeLabel = $derived(view ? t(`results.mode.${view.mode}`) : "");
   /** Which session is shown: the launch the game just closed, else a session
    * opened from the history (RESULTAT§7.4). */
@@ -217,34 +221,42 @@
   const when = $derived(view?.ended_at ? new Date(view.ended_at).toLocaleString() : "");
 </script>
 
+{#snippet details()}
+  {#if view}
+    <p class="combo">{combo}</p>
+    <p class="when">{[when, conditions].filter(Boolean).join(" · ")}</p>
+    <!-- What fell, slot by slot, when the session ran a schedule
+         (METEO§12): the draw of a generated plan is shown here, after the
+         race, and nowhere before it. -->
+    {#if view.conditions?.weather_run?.kind === "schedule" && view.conditions.weather_run.slots.length > 0}
+      <div class="fell"><PlanBand slots={view.conditions.weather_run.slots} timeline={[]} /></div>
+    {/if}
+  {/if}
+{/snippet}
+
 <div class="return">
-  <header class="head">
-    <div>
-      <h1 class="lbl-screen">{modeLabel}</h1>
-      {#if view}
-        <p class="combo">{combo}</p>
-        <p class="when">{[when, conditions].filter(Boolean).join(" · ")}</p>
-        <!-- What fell, slot by slot, when the session ran a schedule
-             (METEO§12): the draw of a generated plan is shown here, after the
-             race, and nowhere before it. -->
-        {#if view.conditions?.weather_run?.kind === "schedule" && view.conditions.weather_run.slots.length > 0}
-          <div class="fell"><PlanBand slots={view.conditions.weather_run.slots} timeline={[]} /></div>
-        {/if}
-      {/if}
-    </div>
-  </header>
+  {#if championship != null}
+    <!-- The championship's screen in the place of the game's (CHAMP§14.4):
+         the game's own classification is a Quick Drive's, under the livery
+         names, with the race it ends a qualifying on (DISC§9.2). -->
+    <ChampionshipReturn launchId={championship} fallback={modeLabel} {details} />
+  {:else}
+    <header class="head">
+      <div>
+        <h1 class="lbl-screen">{modeLabel}</h1>
+        {@render details()}
+      </div>
+    </header>
+  {/if}
 
   {#if error}
     <p class="errbox">{error}</p>
   {/if}
 
-  {#if FEATURE_CHAMPIONSHIPS && nav.resultLaunch != null}
-    <!-- Says nothing unless the session was a championship's (CHAMP§14.4). -->
-    <ChampionshipReturn launchId={nav.resultLaunch} />
-  {/if}
-
   {#if view}
-    {#if content.kind === "race"}
+    {#if championship != null}
+      <!-- Nothing of the game's classification. -->
+    {:else if content.kind === "race"}
       <table class="board">
         <tbody>
           {#each content.lines as line (line.standing.car)}
@@ -310,7 +322,9 @@
         <!-- The password is not kept (RESULTAT§8): the Online page asks. -->
         <button class="btn btn-primary" type="button" onclick={openServer}>{t("results.openServer")}</button>
       {/if}
-      {#if view.can_edit}
+      <!-- A round is run again from the round, never from the session screen
+           (CHAMP§14.4). -->
+      {#if view.can_edit && championship == null}
         <button class="btn" type="button" onclick={() => void edit()}>{t("results.edit")}</button>
       {/if}
       <!-- Only on the return from the game: the column holds that session's

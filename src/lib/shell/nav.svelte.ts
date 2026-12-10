@@ -154,6 +154,9 @@ export const nav = $state<{
   /** The launch whose result the `result` screen shows (RESULTAT§4), set
    * when the game closes after a session of the user's. */
   resultLaunch: number | null;
+  /** `resultLaunch` is a championship round's: its result is the
+   * championship's screen, out of the session zone (CHAMP§14.4). */
+  resultChampionship: boolean;
   /** The recorded session the `result` screen shows when opened from the
    * history (RESULTAT§7.4); `resultLaunch` wins when both are set. */
   resultSession: number | null;
@@ -162,6 +165,7 @@ export const nav = $state<{
   loadSession: { session: SavedSession; notes: string[] } | null;
 }>({
   resultLaunch: null,
+  resultChampionship: false,
   resultSession: null,
   loadSession: null,
   section: "cars",
@@ -274,7 +278,13 @@ export const SESSION_ZONE: readonly string[] = ["cars", "tracks", "driver", "rac
 const MOMENTS: readonly string[] = ["result", "history"];
 
 export function inSessionZone(section: string): boolean {
-  return SESSION_ZONE.includes(section);
+  return SESSION_ZONE.includes(section) && !(section === "result" && nav.resultChampionship);
+}
+
+/** The section the rail shows active: the result of a championship round is
+ * the championship's (CHAMP§14.4), not the session's. */
+export function railSection(): string {
+  return nav.section === "result" && nav.resultChampionship ? "championships" : nav.section;
 }
 
 /** The library the `Session` rail entry returns to: the last one consulted.

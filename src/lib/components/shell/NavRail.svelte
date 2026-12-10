@@ -12,7 +12,7 @@
   // two identical rows of horizontal tabs with nothing to say which one drives
   // the other. Sorting and Files, on the contrary, gather tools that have no
   // sub-section — the only reason those groupings are legitimate.
-  import { nav, requestSection, openSessionZone, SESSION_ZONE, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
+  import { requestSection, openSessionZone, railSection, SESSION_ZONE, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
   import { openContentManager } from "$lib/launch/launch";
   import { bigPictureState, exitBigPicture } from "$lib/shell/bigpicture.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -117,7 +117,7 @@
 
   function isActive(e: Entry): boolean {
     if (e.exit) return false;
-    return (e.sections ?? [e.target]).includes(nav.section);
+    return (e.sections ?? [e.target]).includes(railSection());
   }
 
   function activate(e: Entry) {
