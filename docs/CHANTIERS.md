@@ -298,8 +298,13 @@ et le détail plus bas) dès qu'elle est faite.
         `lockUserControlsFor(0)` ne lève pas un blocage posé pour 10⁶ s.
         Corrigé sans le revoir : le blocage est renouvelé à chaque image pour
         une demi-seconde, et tombe de lui-même quand on cesse ; les messages
-        trop longs de « Race control » rapetissent puis sont coupés. **Reste à
-        voir en jeu** : que le joueur parte bien à son tour ; que
+        trop longs de « Race control » rapetissent puis sont coupés.
+        **Quatrième essai** : le joueur ne part toujours pas (envoyé à 0:12,
+        abandonné à 0:42, aucune erreur au journal de CSP). Plus aucun
+        blocage des commandes : le joueur est libre, et ramené au stand par
+        téléportation s'il est en piste hors de son tour ; le dernier mot de
+        « Race control » passe sur deux lignes au lieu d'être coupé. **Reste
+        à voir en jeu** : que le joueur parte bien à son tour ; que
         `physics.disableCarCollisions` n'invalide que le tour où on l'appelle ;
       - l'essai en jeu de l'arrêt : `tyreVirtualKM` retombe-t-il bien à
         zéro sur un pneu neuf, roue par roue, pour le joueur et les IA ; une

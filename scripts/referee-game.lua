@@ -189,6 +189,10 @@ local function game(path, job, opts)
       record('setCarFuel', i, litres)
       w.cars[i].fuel = litres
     end,
+    teleportCarTo = function(i, to)
+      record('teleportCarTo', i, to)
+      if to == 'PIT' then w.cars[i].isInPitlane = true end
+    end,
   }, { __index = function(_, name) return function(...) record(name, ...) end end })
   ac = {
     FolderID = { ACDocuments = 1 },

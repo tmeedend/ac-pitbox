@@ -80,16 +80,31 @@ local function width(s, size, font)
   return v.x / K
 end
 
--- Text that keeps to `maxW`: smaller, down to 10, then cut short — a long
--- message ran out of the window (seen in the game).
-local function textFit(s, size, x, y, maxW, color, font)
-  local w = width(s, size, font)
-  if w > maxW then size = math.max(10, size * maxW / w) end
-  if width(s, size, font) > maxW then
-    repeat s = s:sub(1, -2) until #s <= 1 or width(s .. '...', size, font) <= maxW
-    s = s .. '...'
+-- `s` on lines that keep to `maxW`, `most` of them at most, the last one
+-- cut short when the rest does not fit: a long message ran out of the
+-- window, and on one line it lost its end (seen in the game).
+local function wrap(s, size, maxW, font, most)
+  local lines, line = {}, nil
+  for word in s:gmatch('%S+') do
+    local try = line and (line .. ' ' .. word) or word
+    if line and width(try, size, font) > maxW then
+      lines[#lines + 1], line = line, word
+    else
+      line = try
+    end
   end
-  text(s, size, x, y, color, font)
+  lines[#lines + 1] = line or ''
+  if #lines > most then
+    local rest = table.concat(lines, ' ', most)
+    for k = #lines, most + 1, -1 do lines[k] = nil end
+    lines[most] = rest
+  end
+  local last = lines[#lines]
+  if width(last, size, font) > maxW then
+    repeat last = last:sub(1, -2) until #last <= 1 or width(last .. '...', size, font) <= maxW
+    lines[#lines] = last .. '...'
+  end
+  return lines
 end
 
 -- Right-aligned at `x`.
@@ -260,16 +275,23 @@ function windowRace()
     local color = n > limits.warnings and C.rossoBright or n == limits.warnings and C.yellow or C.muted
     chip(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - 12, 8, color)
   end
+  -- The last word on two lines if it needs them, the ones before on one,
+  -- as many as the window holds.
   local said, now = M.said, app.sim.currentSessionTime
+  local y = 34
   for k = 0, 2 do
     local m = said[#said - k]
-    if m then
-      local y = 34 + k * 24 + (k > 0 and 6 or 0)
-      local fresh = k == 0 and now - m.t < FRESH_MS
-      if fresh then rect(3, y - 3, W, y + 23, C.fresh) end
-      text(clock(m.t), 11, 14, y + (k == 0 and 5 or 2), C.faint, MONO)
-      textFit(m.text, k == 0 and 16 or 13, 56, y, W - 66, k == 0 and C.txt or C.muted, k == 0 and BOLD or SANS)
+    if not m then break end
+    local size, font = k == 0 and 14 or 12, k == 0 and BOLD or SANS
+    local lines = wrap(m.text, size, W - 66, font, k == 0 and 2 or 1)
+    local h = #lines * (size + 4)
+    if y + h > H - 38 then break end
+    if k == 0 and now - m.t < FRESH_MS then rect(3, y - 3, W, y + h + 3, C.fresh) end
+    text(clock(m.t), 11, 14, y + 2, C.faint, MONO)
+    for n, l in ipairs(lines) do
+      text(l, size, 56, y + (n - 1) * (size + 4), k == 0 and C.txt or C.muted, font)
     end
+    y = y + h + 8
   end
   if #said == 0 then text('Nothing to report.', 13, 14, 38, C.faint) end
   -- What is still owed: called, not yet served.

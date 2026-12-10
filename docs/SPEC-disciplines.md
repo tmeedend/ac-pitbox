@@ -563,8 +563,9 @@ main.
 Ce que montre chaque fenêtre :
 
 - **Direction de course** (en course, et pendant une qualification sur un
-  tour, qui y annonce ses temps) : les trois derniers mots des
-  commissaires, le plus récent en avant six secondes ; les limites de piste
+  tour, qui y annonce ses temps) : les derniers mots des commissaires, le
+  plus récent en avant six secondes et en entier, sur deux lignes s'il le
+  faut, les précédents sur une ; les limites de piste
   comptées contre les avertissements ; ce qui reste dû (drive-through,
   stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend.
@@ -1114,7 +1115,9 @@ course qui la suit, comme une qualification. **L'app Pit Box la conduit** ;
 une saison qui en a une lie donc l'app, et sans CSP elle se court comme une
 qualification ordinaire (l'avertissement de l'app sans CSP le dit).
 
-1. toutes les voitures attendent au stand, le joueur compris ;
+1. toutes les voitures attendent au stand, le joueur compris : ses
+   commandes restent libres, mais en piste hors de son tour il est ramené
+   au stand, et le sait ;
 2. **l'ordre de passage** est celui de la dernière qualification de la
    manche, le plus rapide d'abord, comme en 1998 ; une voiture qu'elle n'a
    pas classée passe après. Quand la course suivante ne prend que les

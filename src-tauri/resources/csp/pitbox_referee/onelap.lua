@@ -31,8 +31,8 @@ local session = -1
 local cars = {}
 local order = {}
 local sent, lastSent, over = 0, 0, false
--- The player's controls are locked for a moment each frame while held.
-local playerHeld = false
+-- When the player was last put back in the pits.
+local backAt = 0
 
 -- Set by the referee: notes a fact of car `i` in the journal.
 M.note = function() end
@@ -43,19 +43,15 @@ end
 
 -- Long enough to outlast any session.
 local FOREVER = 1e6
--- Seconds the player's controls stay locked after the last frame that held
--- them: past a frame, short enough to go unnoticed.
-local HELD_FOR = 0.5
+-- Seconds between two times the player is put back in the pits.
+local BACK_EVERY = 3
 
--- A car waits in its pit until let go, as the game makes an AI wait for its
--- start; the player's controls are locked meanwhile, again each frame
--- (`M.update`), so that the lock falls by itself once the frames stop
--- renewing it. Parked with `setAINoInput`, an AI never drove again once let
--- go; locked once for good, the player's controls stayed locked after
--- `lockUserControlsFor(0)`, autopilot included (trials of 2026-12-10).
+-- An AI waits in its pit until let go, as the game makes an AI wait for its
+-- start: parked with `setAINoInput`, it never drove again once let go
+-- (trials of 2026-12-10). The player is not held: see `keepInPits`.
 local function hold(i, on)
   if i == 0 then
-    playerHeld = on
+    return
   elseif on then
     physics.setAITimeToStart(i, FOREVER)
   else
@@ -120,6 +116,22 @@ local function bringBack(i, c, ms, valid, why)
   end
 end
 
+-- The player drives freely, and is put back in the pits when on the track
+-- out of turn. Their controls locked — `setCarNoInput`, then
+-- `lockUserControlsFor` once or renewed each frame — the player could not
+-- drive off when let go, autopilot included (trials of 2026-12-10); a
+-- teleport to the pits never failed.
+local function keepInPits()
+  local c = cars[0]
+  if c and onTrack(c) then return end
+  local car = ac.getCar(0)
+  if not car or car.isInPitlane or car.isInPit or now() - backAt < BACK_EVERY then return end
+  backAt = now()
+  physics.teleportCarTo(0, ac.SpawnSet.Pits)
+  windows.tell(c and c.phase == 'done' and 'Back to the pits: your lap is done'
+    or 'Back to the pits: wait for your turn')
+end
+
 -- The line is where the position along the lap wraps: the first time on the
 -- track starts the flying lap, the second ends it. In the pit lane the line
 -- starts nothing.
@@ -147,7 +159,7 @@ end
 function M.update(kind, list)
   if sim.currentSessionIndex ~= session then
     session, cars, order, sent, lastSent, over = sim.currentSessionIndex, {}, {}, 0, now(), false
-    playerHeld = false
+    backAt = -BACK_EVERY
     if kind == 'one_lap_qualifying' and list and #list > 0 then
       order = list
       for i = 0, sim.carsCount - 1 do hold(i, true) end
@@ -158,13 +170,13 @@ function M.update(kind, list)
         before = before + 1
       end
       windows.tell(cars[0]
-        and string.format('One-lap qualifying: one flying lap each, alone. Wait in the pits: %d car%s before you',
+        and string.format('One-lap qualifying, one flying lap each. Wait in the pits: %d car%s before you',
           before, before == 1 and '' or 's')
         or string.format('One-lap qualifying: only the top %d of the qualifying run it', #order))
     end
   end
-  -- Held to the end, the grid set: another lap would move it.
-  if playerHeld then physics.lockUserControlsFor(HELD_FOR) end
+  -- To the end, the grid set: another lap would move it.
+  if #order > 0 then keepInPits() end
   if #order == 0 or over then return end
   for i, c in pairs(cars) do
     local car = ac.getCar(i)
