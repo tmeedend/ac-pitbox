@@ -26,26 +26,32 @@ grilles, week-ends, jugement au retour — est couvert par les tests Rust.
 $env:LUAJIT = "C:\chemin\vers\luajit.exe"; npm run referee:race
 ```
 
+L'aperçu s'ouvre dans le navigateur intégré de Claude par la configuration
+« aperçu des essais de championnat » de `.claude/launch.json` (un serveur local,
+le fichier seul n'y étant pas affiché), ou dans tout navigateur.
+
 Sans LuaJIT, seule la matrice est écrite. **À relancer après tout changement
 d'un règlement livré ou de l'app** : la matrice versionnée montre alors dans le
 diff ce qui change pour l'app en jeu.
 
 **L'aperçu** rejoue, pour chaque profil, une course de 8 voitures hors du jeu :
-la bannière « Pit Box » telle qu'elle apparaît, pendant ses 6 s, la fenêtre de
-l'app en mode test, l'état de la course (formation, voiture de sécurité), et
+la bannière « Pit Box » pendant ses 6 s, les fenêtres de l'app avec ce que son
+script y dessine vraiment, avec ou sans le mode test, à leur taille sur un écran
+1920 × 1080, l'état de la course (formation, voiture de sécurité), et
 la chronologie complète (messages, journal, appels au jeu). Le joueur y suit un
 script qui déclenche chaque règle une fois (départ anticipé, quatre sorties,
 un contact, un arrêt trop rapide dans la voie des stands), et une IA s'arrête
 en piste après la mi-course. **Il montre ce que l'app décide et quand, pas ce
 que le jeu en fait** : les voitures sont un jouet (vitesses constantes, IA
-obéissantes). L'apparence de la bannière est approchée.
+obéissantes). **L'apparence des fenêtres** est calée sur une capture du jeu ;
+**celle de la bannière** reste approchée, faute de capture.
 
 ## Le mode test
 
 Une **version de développement** de Pit Box (`npm run tauri dev`) lance l'app
-en jeu en mode test ; une version livrée, jamais. La fenêtre de l'app
-(« Pit Box Referee », dans la barre d'apps de CSP, à ouvrir soi-même) montre
-alors :
+en jeu en mode test ; une version livrée, jamais. Une seconde fenêtre de l'app
+(« Pit Box Referee - test », dans la barre d'apps de CSP, à ouvrir soi-même)
+montre alors, la fenêtre principale restant la même :
 
 - **« Autopilot »** : la voiture du joueur confiée au pilote automatique, et
   rendue au second clic : un essai se mène sans volant, à la manette ou les
@@ -68,7 +74,11 @@ exécuté d'abord.
 - [ ] la fenêtre dit `watching` et `Physics: allowed` ;
 - [ ] après la fermeture du jeu, le bloc *Incidents* du résultat montre un
       contact provoqué exprès ;
-- [ ] la version de CSP, à noter : elle fixera la version minimale (DISC§7.4).
+- [ ] la version de CSP, à noter : elle fixera la version minimale (DISC§7.4) ;
+- [ ] la fenêtre « Pit Box Referee - test » s'ouvre à côté de la principale,
+      à sa taille (400 × 500), sans ligne coupée ;
+- [ ] **une capture d'écran d'une bannière « Pit Box »** : l'aperçu s'y calera,
+      comme il s'est calé sur celle de la fenêtre.
 
 ### E1 — GT endurance : départ lancé, arrêt, relais, voiture de sécurité
 

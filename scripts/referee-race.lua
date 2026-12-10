@@ -1,9 +1,10 @@
 -- A simulated race for the Pit Box app (src-tauri/resources/csp/pitbox_referee):
 -- the app's script runs a whole race in the stand-in game of referee-game.lua,
 -- once per profile of the built-in rulesets, and the timeline of what it did
--- is written as one HTML page — the messages the player sees, when, and
--- whether one comes before the last one left the screen; the journal; what
--- the app asked of the game.
+-- is written as one HTML page that replays it: the messages the player sees,
+-- when, and whether one comes before the last one left the screen; what each
+-- of the app's windows draws, recorded from the script itself; the journal;
+-- what the app asked of the game.
 --
 -- The cars are a toy: steady speeds, no acceleration, a pit lane at the
 -- line, the AI doing what the app asks at once. The race only exercises the
@@ -18,6 +19,31 @@ local SCRIPT, DIR, OUT = arg[1], arg[2], arg[3]
 local IDS = { select(4, ...) }
 local stand_in = dofile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-game.lua')
 local SessionType = stand_in.SessionType
+
+-- The app's windows, as its manifest declares them: the page draws each at
+-- its size, with what its function really draws (`drawn` below).
+local WINDOWS = {}
+do
+  local manifest = assert(io.open((SCRIPT:gsub('[^/\\]+$', 'manifest.ini')), 'r'))
+  local section
+  for line in manifest:lines() do
+    if line:match('^%[WINDOW_') then
+      section = {}
+      WINDOWS[#WINDOWS + 1] = section
+    elseif line:match('^%[') then
+      section = nil
+    elseif section then
+      local key, value = line:match('^([%u_]+)%s*=%s*(.-)%s*$')
+      if key == 'NAME' then section.name = value end
+      if key == 'FUNCTION_MAIN' then section.fn = value end
+      if key == 'SIZE' then
+        local w, h = value:match('(%d+)%s*,%s*(%d+)')
+        section.w, section.h = tonumber(w), tonumber(h)
+      end
+    end
+  end
+  manifest:close()
+end
 
 local TRACK_M = 4000
 local DT = 0.1
@@ -66,11 +92,55 @@ local function run(profile)
   local n = profile.race.cars
   local cars = {}
   for i = 1, n do cars[i] = { fuel = START_FUEL, name = i == 1 and 'Player' or ('AI ' .. (i - 1)) } end
-  local w = stand_in.game(SCRIPT, { sanctions = s }, {
+  -- Kept to switch the test mode on and off around each drawing of a window.
+  local job = { sanctions = s }
+  local w = stand_in.game(SCRIPT, job, {
     sessions = { { type = SessionType.Race, laps = laps } },
     cars = cars,
     trackLengthM = TRACK_M,
   })
+  -- What each window draws, out of the test mode and in it: its items each
+  -- time they change. Any `ui` call the page cannot draw yet is kept by
+  -- name, so a window never looks emptier than it is.
+  local shots = {}
+  for k in ipairs(WINDOWS) do shots[k] = { release = {}, test = {}, last = {} } end
+  local function drawn(fn, test)
+    local items, game_ui = {}, ui
+    ui = setmetatable({
+      text = function(s) items[#items + 1] = { 'text', tostring(s) } end,
+      -- Never pressed: the race's script presses nothing.
+      button = function(s)
+        items[#items + 1] = { 'button', tostring(s) }
+        return false
+      end,
+    }, {
+      __index = function(_, name)
+        if game_ui[name] ~= nil then return game_ui[name] end
+        return function() items[#items + 1] = { 'other', 'ui.' .. name } end
+      end,
+    })
+    job.test = test or nil
+    local ok, err = pcall(_G[fn])
+    job.test, ui = nil, game_ui
+    assert(ok, err)
+    return items
+  end
+  local function snapshot()
+    for k, win in ipairs(WINDOWS) do
+      for mode, test in pairs({ release = false, test = true }) do
+        local items = drawn(win.fn, test)
+        local key = {}
+        for j, item in ipairs(items) do key[j] = item[1] .. ':' .. item[2] end
+        key = table.concat(key, '\n')
+        if key ~= shots[k].last[mode] then
+          shots[k].last[mode] = key
+          local list = shots[k][mode]
+          list[#list + 1] = { t = w.sim.currentSessionTime, items = items }
+        end
+      end
+    end
+  end
+
   local timeline = {}
   local function add(kind, car, text)
     local last = timeline[#timeline]
@@ -384,6 +454,7 @@ local function run(profile)
     script.update(DT)
     w.sim.currentSessionTime = w.sim.currentSessionTime + DT * 1000
     absorb()
+    snapshot()
     if w.cars[0].lapCount ~= lastLap then
       lastLap = w.cars[0].lapCount
       lapsAt[#lapsAt + 1] = { t = w.sim.currentSessionTime, lap = lastLap }
@@ -398,7 +469,11 @@ local function run(profile)
   for k, e in ipairs(w.journal and w.journal.events or {}) do
     journal[k] = { t = e.time_ms, lap = e.lap, car = e.car, kind = e.kind, reason = e.reason }
   end
-  return { rows = timeline, journal = journal, laps = lapsAt, duration = w.sim.currentSessionTime }
+  local windows = {}
+  for k, win in ipairs(WINDOWS) do
+    windows[k] = { name = win.name, w = win.w, h = win.h, release = shots[k].release, test = shots[k].test }
+  end
+  return { rows = timeline, journal = journal, laps = lapsAt, windows = windows, duration = w.sim.currentSessionTime }
 end
 
 -- A Lua value as JSON, for the page's data: lists are the tables with a
@@ -453,19 +528,29 @@ select,button{font:inherit;background:#222;color:#ddd;border:1px solid #444;bord
 button{cursor:pointer}button:hover{border-color:#888}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #seek{flex:1;min-width:200px}
-.screen{position:relative;aspect-ratio:16/9;background:linear-gradient(#3b5a74,#24313d 45%,#2c2f33 46%,#1d1f22);
-  border-radius:6px;overflow:hidden;font-size:13px}
-.banner{position:absolute;top:5%;left:50%;transform:translateX(-50%);min-width:34%;max-width:70%;
-  background:rgba(25,25,25,.88);border-radius:4px;padding:8px 16px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
-.banner b{display:block;color:#fff;font-size:12px;letter-spacing:.04em}
-.banner span{color:#e9e9e9}.banner i{display:block;color:#ff9b8b;font-size:11px;margin-top:2px}
-.state{position:absolute;top:3%;left:2%;display:flex;gap:6px}
-.chip{background:rgba(0,0,0,.6);padding:3px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
+.chip{background:#222;padding:3px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
 .chip.sc{background:#d9b72b;color:#111;font-weight:600}
-.window{position:absolute;right:2%;bottom:4%;width:24%;height:42%;background:rgba(18,18,18,.9);border:1px solid #555;
-  border-radius:3px;padding:6px 8px;font:11px/1.35 ui-monospace,Consolas,monospace;overflow:hidden;color:#ccc}
-.window .title{color:#fff;border-bottom:1px solid #444;margin:-6px -8px 4px;padding:3px 8px;background:#2a2a2a}
-.window .btn{display:inline-block;border:1px solid #666;padding:0 6px;margin:2px 0;color:#eee}
+/* The game's screen, at 1920×1080 and scaled to the page: the app's windows
+   and the banner at their size on a full HD screen. */
+.screen{position:relative;aspect-ratio:16/9;background:linear-gradient(#3b5a74,#24313d 45%,#2c2f33 46%,#1d1f22);
+  border-radius:6px;overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
+  font-family:"Segoe UI",system-ui,sans-serif}
+/* Not yet seen in the game: approached. */
+.banner{position:absolute;top:54px;left:50%;transform:translateX(-50%);min-width:560px;max-width:1200px;
+  background:rgba(25,25,25,.88);border-radius:4px;padding:12px 24px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.banner b{display:block;color:#fff;font-size:17px;letter-spacing:.04em}
+.banner span{color:#e9e9e9;font-size:20px}.banner i{display:block;color:#ff9b8b;font-size:15px;margin-top:2px}
+/* A CSP app window, from a capture in the game (CSP, 2026-12-10): one warm
+   dark grey, no title bar of its own, white Segoe UI text. */
+.cspwin{position:absolute;background:rgb(48,48,42);color:#fff;overflow:hidden;border-radius:2px}
+.cspwin .head{position:relative;height:22px;padding-left:28px;font-size:13px;line-height:20px}
+.cspwin .head::before{content:"";position:absolute;left:12px;top:5px;width:14px;height:9px;
+  background:linear-gradient(135deg,transparent 30%,#fff 30% 50%,transparent 50% 62%,#f1151f 62% 85%,transparent 85%)}
+.cspwin .ctl{position:absolute;right:12px;top:0;color:#ddd;font-size:12px;letter-spacing:12px}
+.cspwin .body{padding:7px 23px;font-size:14.4px;line-height:18.5px;white-space:pre}
+.cspwin .btn{display:inline-block;background:rgb(74,74,66);padding:1px 8px;margin:2px 0}
+.cspwin .other{color:#e8c33b;font-style:italic}
 table{border-collapse:collapse;width:100%;margin-top:12px}
 td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top;cursor:pointer}
 td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
@@ -478,8 +563,9 @@ ul{margin:4px 0;padding-left:18px}
 <p class="muted small">The app's script runs a toy race of 8 cars outside the game, for each profile of the built-in
 rulesets (docs/essais-championnats/README.md): the player starts early, goes off four times, touches a car, stops once
 too fast in the pit lane; an AI stops on the track past half the race. It shows what the app decides and when — not what
-the game does with it. The banner's look is approached; whether CSP replaces a banner or queues the next one is to see in
-the game: both are here.</p>
+the game does with it. The app's windows show what its script really draws, at their size on a 1920×1080 screen, in
+the look of a CSP window taken from a capture in the game. The banner is not yet seen in the game: its look is approached,
+and whether CSP replaces a banner or queues the next one is to see there: both are here.</p>
 <div class="bar"><select id="profile"></select></div>
 <div id="about" class="small"></div>
 <div class="bar">
@@ -492,13 +578,13 @@ the game: both are here.</p>
 <div class="bar small">
   <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
   <label><input type="radio" name="mode" value="queue"> banners queue, 6 s each</label>
+  <label><input id="test" type="checkbox" checked> test mode (a development build of Pit Box)</label>
   <label><input id="only" type="checkbox"> the player's messages only, below</label>
 </div>
-<div class="screen">
-  <div class="state" id="state"></div>
+<div class="bar small" id="state"></div>
+<div class="screen" id="screen"><div class="stage" id="stage">
   <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
-  <div class="window" id="window"></div>
-</div>
+</div></div>
 <table id="rows"></table>
 </main>
 <script>
@@ -574,17 +660,41 @@ function banner() {
   return null;
 }
 
-// The app's window, as `windowMain` draws it in test mode.
-function windowLines() {
-  const facts = race.journal.filter((e) => e.t <= T);
-  const said = messages.filter((m) => m.t <= T);
-  const lines = [["title", "Pit Box Referee"], ["", "Pit Box Referee: watching"], ["", "Physics: allowed"],
-    ["", `Events: ${facts.length}`], ["", "Test mode"], ["btn", "Autopilot: off"], ["", "Messages:"]];
-  for (const m of said.slice(-6)) lines.push(["", `${clock(m.t)}  ${m.text}`]);
-  lines.push(["", "Journal:"]);
-  for (const e of facts.slice(-10)) lines.push(["", `${clock(e.t)}  lap ${e.lap}  car ${e.car}  ${e.kind}`]);
-  return lines;
+// The app's windows at T: what their function drew last, recorded from the
+// script itself. Placed at the right of the screen, side by side — in the
+// game, where the player put them.
+function drawWindows() {
+  for (const old of document.querySelectorAll(".cspwin")) old.remove();
+  const mode = $("test").checked ? "test" : "release";
+  let right = 40;
+  for (const win of race.windows) {
+    const div = document.createElement("div");
+    div.className = "cspwin";
+    Object.assign(div.style, { width: `${win.w}px`, height: `${win.h}px`, right: `${right}px`, bottom: "160px" });
+    right += win.w + 20;
+    const head = text(document.createElement("div"), win.name);
+    head.className = "head";
+    head.append(text(document.createElement("span"), "⌄✕"));
+    head.lastChild.className = "ctl";
+    const body = document.createElement("div");
+    body.className = "body";
+    let shot = null;
+    for (const s of win[mode]) if (s.t <= T) shot = s;
+    for (const [kind, s] of shot ? shot.items : []) {
+      const line = document.createElement("div");
+      if (kind === "button") line.append(text(document.createElement("span"), s)), (line.firstChild.className = "btn");
+      else if (kind === "other") text(line, `${s}: not drawn here yet`), (line.className = "other");
+      else text(line, s);
+      body.append(line);
+    }
+    div.append(head, body);
+    $("stage").append(div);
+  }
 }
+
+// The stage is a 1920×1080 screen: scaled to the page's width.
+function fit() { $("stage").style.transform = `scale(${$("screen").clientWidth / 1920})`; }
+addEventListener("resize", fit);
 
 function render() {
   if (!race || race.failure) return;
@@ -599,18 +709,11 @@ function render() {
   let lap = 0;
   for (const l of race.laps) if (l.t <= T) lap = l.lap;
   const state = $("state");
-  state.replaceChildren(text(document.createElement("span"), `Lap ${lap}`));
+  state.replaceChildren(text(document.createElement("span"), `Player's lap ${lap}`));
   state.firstChild.className = "chip";
   const phase = phases.find((p) => p.from <= T && T < p.to);
   if (phase) { state.append(text(document.createElement("span"), phase.label)); state.lastChild.className = "chip sc"; }
-  const win = $("window");
-  win.replaceChildren();
-  for (const [cls, s] of windowLines()) {
-    const d = text(document.createElement("div"), s);
-    if (cls === "btn") { d.replaceChildren(text(document.createElement("span"), s)); d.firstChild.className = "btn"; }
-    else d.className = cls;
-    win.append(d);
-  }
+  drawWindows();
   const rows = $("rows").rows;
   let now = -1;
   for (let k = 0; k < race.rows.length; k++) if (race.rows[k].t <= T) now = k;
@@ -636,7 +739,9 @@ $("next").onclick = () => { const m = messages.find((m) => m.t > T + 50); if (m)
 $("prev").onclick = () => { const m = messages.filter((m) => m.t < T - 50).pop(); if (m) seek(m.t); };
 $("profile").onchange = (e) => load(Number(e.target.value));
 $("only").onchange = (e) => document.body.classList.toggle("player", e.target.checked);
+$("test").onchange = render;
 for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = render;
+fit();
 load(0);
 </script></body></html>
 ]==]
