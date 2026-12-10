@@ -110,7 +110,10 @@ mod tests {
 
         let sprint = session_rules(&touring, &r, rank(&r, SessionKind::SprintRace), 10);
         let feature = session_rules(&touring, &r, rank(&r, SessionKind::Race), 10);
-        assert!(sprint.sanctions.as_ref().unwrap().mandatory_stop.is_none(), "no stop in the sprint");
+        assert!(
+            sprint.sanctions.as_ref().unwrap().mandatory_stop.is_none(),
+            "no stop in the sprint"
+        );
         assert!(
             feature.sanctions.as_ref().unwrap().mandatory_stop.is_some(),
             "the stop in the feature race"
