@@ -373,6 +373,16 @@ dans un commentaire de code.
 - **`mcp-banc-essai.md`** — douze demandes types à passer à la main dans Claude
   Desktop après chaque changement des consignes du connecteur, avec le
   comportement attendu de chacune et le relevé des passages.
+- **`essais-championnats/`** — **les essais en jeu des règlements** : l'app Pit
+  Box qui arbitre en course (DISC§6) ne se prouve qu'en jeu, et une trentaine
+  de disciplines ne demandent qu'une poignée d'essais.
+  - **`essais-championnats/README.md`** — le plan : les essais à passer, dans
+    quel ordre, ce que chacun doit montrer, le mode test, le relevé des passages ;
+  - **`essais-championnats/matrice.md`** — générée par `npm run referee:race` :
+    les règlements livrés regroupés en profils (le même travail pour l'app), le
+    plus petit jeu d'essais qui voit toutes les règles ;
+  - `essais-championnats/apercu/` — générée, non versionnée : l'affichage en
+    jeu de chaque profil rejoué hors du jeu, sur une course simulée.
 - **`controller-onboarding-design.md`** — choix du périphérique de contrôle.
   Part d'un bug réel (des éléments d'interface se déplaçaient seuls, volant
   branché) : `mapping === "standard"` est *déclaré* par le périphérique, pas

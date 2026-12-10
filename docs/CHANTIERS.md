@@ -421,8 +421,8 @@ et le détail plus bas) dès qu'elle est faite.
       Préparer l'essai en jeu (2026-12-10) : `npm run referee:race` regroupe
       les 181 règlements et épreuves livrés en 45 profils (le même job pour
       l'app) et donne **8 essais qui voient chaque règle et ses variantes**
-      (`src-tauri/target/referee-race/matrix.md`), puis court une course
-      simulée par profil (`races.html` : messages du joueur, journal, appels
+      (`docs/essais-championnats/`, avec le plan des essais), puis court une course
+      simulée par profil (`apercu/` : messages du joueur, journal, appels
       au jeu). La première chronologie a trouvé deux écarts, corrigés
       (2026-12-10) : une fenêtre d'arrêt ouverte avant la fin du tour de
       formation appelait les IA au stand pendant ce tour ; une étape finie

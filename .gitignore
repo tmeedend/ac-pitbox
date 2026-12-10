@@ -30,3 +30,7 @@ vite.config.ts.timestamp-*
 # dépôt public. La version générique de la spec vit à côté, versionnée
 # (CLAUDE.md, « Chantiers longs derrière un drapeau »).
 /docs/story/private/
+
+# `npm run referee:race` : l'aperçu de l'app Pit Box en jeu, régénéré à la demande
+# (docs/essais-championnats/README.md) ; la matrice, elle, est versionnée.
+/docs/essais-championnats/apercu/

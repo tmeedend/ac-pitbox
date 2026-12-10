@@ -166,7 +166,7 @@ outil qui prépare les essais en jeu (pas une porte) : il regroupe les
 règlements livrés qui envoient le même job à l'app en profils, écrit la
 matrice des règles et le plus petit jeu d'essais qui les voit toutes, puis
 court une course simulée par profil et en rend la chronologie (messages du
-joueur, journal, appels au jeu) dans `src-tauri/target/referee-race/`.
+joueur, journal, appels au jeu) dans `docs/essais-championnats/`, avec le plan des essais.
 
 ## CI et compilation
 

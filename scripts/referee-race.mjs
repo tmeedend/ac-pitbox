@@ -1,21 +1,24 @@
 // What the Pit Box app does in the game, for every built-in ruleset, seen
-// outside it (`npm run referee:race`):
+// outside it (`npm run referee:race`), into docs/essais-championnats/:
 //   1. `referee_profiles` (crates/championship/examples) groups the rulesets
-//      that send the app the same job into profiles, and writes the matrix;
+//      that send the app the same job into profiles, and writes `matrice.md`
+//      (versioned: a ruleset change that changes the app's job shows there);
 //   2. `referee-race.lua` runs a simulated race per profile with LuaJIT and
-//      writes the timeline of each as one HTML page.
-// Output in src-tauri/target/referee-race/: matrix.md, races.html.
+//      writes `apercu/index.html`, the in-game display replayed (not versioned).
 // A tool for preparing trials in the game, not a gate: no step of `verify`.
 
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-const out = join("src-tauri", "target", "referee-race");
+const dir = resolve("docs", "essais-championnats");
+const profiles = join(dir, "apercu", "profiles");
 
+// Profiles of a previous run would be replayed as if they still were.
+rmSync(profiles, { recursive: true, force: true });
 const cargo = spawnSync(
   "cargo",
-  ["run", "-q", "-p", "pitbox-championship", "--example", "referee_profiles", "--", join("target", "referee-race")],
+  ["run", "-q", "-p", "pitbox-championship", "--example", "referee_profiles", "--", join(dir, "matrice.md"), profiles],
   { cwd: "src-tauri", stdio: "inherit" },
 );
 if (cargo.status !== 0) process.exit(cargo.status ?? 1);
@@ -24,11 +27,11 @@ if (cargo.status !== 0) process.exit(cargo.status ?? 1);
 const candidates = [process.env.LUAJIT, "luajit"].filter(Boolean);
 const luajit = candidates.find((exe) => spawnSync(exe, ["-v"], { stdio: "ignore" }).status === 0);
 if (!luajit) {
-  console.log(`[referee] no LuaJIT (set LUAJIT to luajit.exe): ${join(out, "matrix.md")} only, no simulated races.`);
+  console.log("[referee] no LuaJIT (set LUAJIT to luajit.exe): the matrix only, no preview.");
   process.exit(0);
 }
 
-const ids = readdirSync(join(out, "profiles"))
+const ids = readdirSync(profiles)
   .filter((f) => f.endsWith(".lua"))
   .map((f) => f.slice(0, -4))
   .sort();
@@ -37,8 +40,8 @@ const race = spawnSync(
   [
     "scripts/referee-race.lua",
     "src-tauri/resources/csp/pitbox_referee/pitbox_referee.lua",
-    join(out, "profiles"),
-    join(out, "races.html"),
+    profiles,
+    join(dir, "apercu", "index.html"),
     ...ids,
   ],
   { stdio: "inherit" },
