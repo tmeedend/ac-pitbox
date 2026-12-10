@@ -21,29 +21,9 @@ local stand_in = dofile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-game.lua'
 local SessionType = stand_in.SessionType
 
 -- The app's windows, as its manifest declares them: the page draws each at
--- its size, with what its function really draws (`drawn` below).
-local WINDOWS = {}
-do
-  local manifest = assert(io.open((SCRIPT:gsub('[^/\\]+$', 'manifest.ini')), 'r'))
-  local section
-  for line in manifest:lines() do
-    if line:match('^%[WINDOW_') then
-      section = {}
-      WINDOWS[#WINDOWS + 1] = section
-    elseif line:match('^%[') then
-      section = nil
-    elseif section then
-      local key, value = line:match('^([%u_]+)%s*=%s*(.-)%s*$')
-      if key == 'NAME' then section.name = value end
-      if key == 'FUNCTION_MAIN' then section.fn = value end
-      if key == 'SIZE' then
-        local w, h = value:match('(%d+)%s*,%s*(%d+)')
-        section.w, section.h = tonumber(w), tonumber(h)
-      end
-    end
-  end
-  manifest:close()
-end
+-- its size, with what its function really draws (`drawn` below); those the
+-- app opens itself (DISC§6.5) where and when it opens them.
+local WINDOWS = stand_in.manifestWindows(SCRIPT)
 
 local TRACK_M = 4000
 local DT = 0.1
@@ -93,11 +73,20 @@ local function run(profile)
   local cars = {}
   for i = 1, n do cars[i] = { fuel = START_FUEL, name = i == 1 and 'Player' or ('AI ' .. (i - 1)) } end
   -- Kept to switch the test mode on and off around each drawing of a window.
-  local job = { sanctions = s }
+  -- The championship around the race is made up — the cars' points down
+  -- the field, a touring scale with its lap led —: the page shows what the
+  -- windows make of a table, not a season.
+  local context = { cars = {}, pay = { { places = {}, lap_led = 1 } } }
+  for i = 0, n - 1 do
+    context.cars[i + 1] = { name = cars[i + 1].name, points = 60 - 6 * ((i + 3) % n), position = (i + 3) % n + 1 }
+    context.pay[1].places[i + 1] = ({ 15, 12, 10, 8, 6, 5, 4, 3, 2, 1 })[i + 1] or 0
+  end
+  local job = { sanctions = s, sessions = { { 'race', 1 } }, context = context }
   local w = stand_in.game(SCRIPT, job, {
     sessions = { { type = SessionType.Race, laps = laps } },
     cars = cars,
     trackLengthM = TRACK_M,
+    windows = true,
   })
   -- What each window draws, out of the test mode and in it: its items each
   -- time they change. Any `ui` call the page cannot draw yet is kept by
@@ -105,37 +94,46 @@ local function run(profile)
   local shots = {}
   for k in ipairs(WINDOWS) do shots[k] = { release = {}, test = {}, last = {} } end
   local function drawn(fn, test)
-    local items, game_ui = {}, ui
-    ui = setmetatable({
-      text = function(s) items[#items + 1] = { 'text', tostring(s) } end,
-      -- Never pressed: the race's script presses nothing.
-      button = function(s)
-        items[#items + 1] = { 'button', tostring(s) }
-        return false
-      end,
-    }, {
-      __index = function(_, name)
-        if game_ui[name] ~= nil then return game_ui[name] end
-        return function() items[#items + 1] = { 'other', 'ui.' .. name } end
-      end,
-    })
     job.test = test or nil
-    local ok, err = pcall(_G[fn])
-    job.test, ui = nil, game_ui
-    assert(ok, err)
+    local items = stand_in.draw(fn)
+    job.test = nil
     return items
   end
+  -- Every half second of the race: drawing every window each frame of a
+  -- whole race, twice, made the page minutes long to build. A window the
+  -- app opened is drawn only while open, and once: the test mode changes
+  -- nothing in it.
+  local SNAPSHOT_EVERY = 5
+  local frames = 0
   local function snapshot()
+    frames = frames + 1
+    if frames % SNAPSHOT_EVERY ~= 1 then return end
     for k, win in ipairs(WINDOWS) do
+      local place = w.windows[win.id]
+      local own = nil
       for mode, test in pairs({ release = false, test = true }) do
-        local items = drawn(win.fn, test)
+        local items
+        if place then
+          own = own or (place.open and drawn(win.fn, false) or {})
+          items = own
+        else
+          items = drawn(win.fn, test)
+        end
         local key = {}
-        for j, item in ipairs(items) do key[j] = item[1] .. ':' .. item[2] end
+        for j, item in ipairs(items) do key[j] = table.concat(item, ':') end
+        if place then
+          key[#key + 1] = string.format('%s %d %d %d %d', tostring(place.open), place.x, place.y, place.w, place.h)
+        end
         key = table.concat(key, '\n')
         if key ~= shots[k].last[mode] then
           shots[k].last[mode] = key
           local list = shots[k][mode]
-          list[#list + 1] = { t = w.sim.currentSessionTime, items = items }
+          list[#list + 1] = {
+            t = w.sim.currentSessionTime,
+            items = items,
+            open = place and place.open,
+            x = place and place.x, y = place and place.y, w = place and place.w, h = place and place.h,
+          }
         end
       end
     end
@@ -183,7 +181,7 @@ local function run(profile)
   local finished = false
   local stopperDone = false
 
-  local seenCalls, seenMessages, seenEvents = 0, 0, 0
+  local seenCalls, seenMessages, seenSaid, seenEvents = 0, 0, 0, 0
   local paced = {}
   local lastMessage = -math.huge
   local function absorb()
@@ -222,22 +220,29 @@ local function run(profile)
         add('call', 0, 'autopilot ' .. tostring(i))
       elseif name == 'setDriverName' then
         add('call', 0, 'renamed ' .. tostring(i))
-      elseif name ~= 'allowCarDRS' and name ~= 'setAISplineOffset' then
+      elseif name ~= 'allowCarDRS' and name ~= 'setAISplineOffset' and name ~= 'setVisible' then
         add('call', i, name .. ' ' .. tostring(v))
       end
     end
     seenCalls = #w.calls
-    for k = seenMessages + 1, #w.messages do
-      local text = w.messages[k]
+    -- What the app said to the player: on its race control window, or in
+    -- the game's banner when that window is closed.
+    local said = package.loaded.windows.said
+    for k = seenSaid + 1, #said do
+      local text = said[k].text
       local t = w.sim.currentSessionTime
       add('message', 0, text)
-      -- Over a message still on the screen: the game shows one at a time.
-      if t - lastMessage < MESSAGE_S * 1000 then timeline[#timeline].overlap = (t - lastMessage) / 1000 end
-      lastMessage = t
+      if w.messages[seenMessages + 1] == text then
+        seenMessages = seenMessages + 1
+        timeline[#timeline].banner = true
+        -- Over a banner still on the screen: the game shows one at a time.
+        if t - lastMessage < MESSAGE_S * 1000 then timeline[#timeline].overlap = (t - lastMessage) / 1000 end
+        lastMessage = t
+      end
       local sg = text:match('^Stop%-and%-go: stop (%d+) s')
       if sg then sgPending[#sgPending + 1] = tonumber(sg) end
     end
-    seenMessages = #w.messages
+    seenSaid, seenMessages = #said, #w.messages
     local events = w.journal and w.journal.events or {}
     for k = seenEvents + 1, #events do
       local e = events[k]
@@ -471,7 +476,10 @@ local function run(profile)
   end
   local windows = {}
   for k, win in ipairs(WINDOWS) do
-    windows[k] = { name = win.name, w = win.w, h = win.h, release = shots[k].release, test = shots[k].test }
+    windows[k] = {
+      name = win.title, w = win.w, h = win.h, release = shots[k].release, test = shots[k].test,
+      own = w.windows[win.id] ~= nil,
+    }
   end
   return { rows = timeline, journal = journal, laps = lapsAt, windows = windows, duration = w.sim.currentSessionTime }
 end
@@ -551,6 +559,9 @@ button{cursor:pointer}button:hover{border-color:#888}
 .cspwin .body{padding:7px 23px;font-size:14.4px;line-height:18.5px;white-space:pre}
 .cspwin .btn{display:inline-block;background:rgb(74,74,66);padding:1px 8px;margin:2px 0}
 .cspwin .other{color:#e8c33b;font-style:italic}
+/* The app's own windows (DISC§6.5): no background of the game's, every
+   rectangle and text where the script draws it. */
+.pbwin{position:absolute;overflow:hidden}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
 table{border-collapse:collapse;width:100%;margin-top:12px}
 td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top;cursor:pointer}
 td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
@@ -564,8 +575,11 @@ ul{margin:4px 0;padding-left:18px}
 rulesets (docs/essais-championnats/README.md): the player starts early, goes off four times, touches a car, stops once
 too fast in the pit lane; an AI stops on the track past half the race. It shows what the app decides and when — not what
 the game does with it. The app's windows show what its script really draws, at their size on a 1920×1080 screen, in
-the look of a CSP window taken from a capture in the game. The banner is not yet seen in the game: its look is approached,
-and whether CSP replaces a banner or queues the next one is to see there: both are here.</p>
+the look of a CSP window taken from a capture in the game; the windows the app opens itself (race control, qualifying,
+championship, pit board, pit stop) in Pit Box's look, where its default layout puts them, while they are open, around a
+made-up championship table. Text is measured here by the browser, in the game by DirectWrite: widths may differ a little.
+The game's banner shows only what the race control window could not: closed, it falls back on the banner. Its look is
+approached, and whether CSP replaces a banner or queues the next one is to see there: both are here.</p>
 <div class="bar"><select id="profile"></select></div>
 <div id="about" class="small"></div>
 <div class="bar">
@@ -593,7 +607,7 @@ const SHOWN_MS = 6000;
 const $ = (id) => document.getElementById(id);
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const text = (el, s) => { el.textContent = s; return el; };
-let race = null, T = 0, playing = false, lastFrame = 0, messages = [], phases = [];
+let race = null, T = 0, playing = false, lastFrame = 0, messages = [], banners = [], phases = [];
 
 for (const [k, r] of DATA.entries()) {
   const o = document.createElement("option");
@@ -612,6 +626,7 @@ function load(k) {
   if (!race.rules.length) ul.append(text(document.createElement("li"), "Nothing for the app."));
   about.append(text(document.createElement("div"), race.rulesets.join(" · ")), ul);
   messages = race.rows.filter((r) => r.kind === "message");
+  banners = messages.filter((r) => r.banner);
   phases = [];
   let open = null;
   for (const e of race.journal) {
@@ -647,11 +662,11 @@ function load(k) {
 function banner() {
   if (document.querySelector("input[name=mode]:checked").value === "replace") {
     let shown = null;
-    for (const m of messages) if (m.t <= T && T - m.t < SHOWN_MS) shown = { m, delay: 0 };
+    for (const m of banners) if (m.t <= T && T - m.t < SHOWN_MS) shown = { m, delay: 0 };
     return shown;
   }
   let end = -Infinity;
-  for (const m of messages) {
+  for (const m of banners) {
     const start = Math.max(m.t, end);
     end = start + SHOWN_MS;
     if (start > T) break;
@@ -661,13 +676,41 @@ function banner() {
 }
 
 // The app's windows at T: what their function drew last, recorded from the
-// script itself. Placed at the right of the screen, side by side — in the
-// game, where the player put them.
+// script itself. Those the app opens itself where its default layout puts
+// them, while they are open; the others at the right of the screen, side by
+// side — in the game, where the player put them.
+const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif" };
+function drawOwn(shot) {
+  const div = document.createElement("div");
+  div.className = "pbwin";
+  Object.assign(div.style, { left: `${shot.x}px`, top: `${shot.y}px`, width: `${shot.w}px`, height: `${shot.h}px` });
+  for (const it of shot.items) {
+    const el = document.createElement("div");
+    if (it[0] === "rect") {
+      Object.assign(el.style, { left: `${it[1]}px`, top: `${it[2]}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`, background: it[5] });
+    } else if (it[0] === "dtext") {
+      text(el, it[1]);
+      Object.assign(el.style, { left: `${it[3]}px`, top: `${it[4]}px`, fontSize: `${it[2]}px`, color: it[5],
+        fontFamily: FONTS[it[6]] || it[6], fontWeight: it[7] ? "700" : "400" });
+    } else {
+      text(el, `${it[1]}: not drawn here yet`);
+      el.style.color = "#e8c33b";
+    }
+    div.append(el);
+  }
+  $("stage").append(div);
+}
 function drawWindows() {
-  for (const old of document.querySelectorAll(".cspwin")) old.remove();
+  for (const old of document.querySelectorAll(".cspwin,.pbwin")) old.remove();
   const mode = $("test").checked ? "test" : "release";
   let right = 40;
   for (const win of race.windows) {
+    let last = null;
+    for (const s of win[mode]) if (s.t <= T) last = s;
+    if (win.own) {
+      if (last && last.open) drawOwn(last);
+      continue;
+    }
     const div = document.createElement("div");
     div.className = "cspwin";
     Object.assign(div.style, { width: `${win.w}px`, height: `${win.h}px`, right: `${right}px`, bottom: "160px" });
@@ -680,10 +723,12 @@ function drawWindows() {
     body.className = "body";
     let shot = null;
     for (const s of win[mode]) if (s.t <= T) shot = s;
-    for (const [kind, s] of shot ? shot.items : []) {
+    for (const [kind, s, ...rest] of shot ? shot.items : []) {
       const line = document.createElement("div");
       if (kind === "button") line.append(text(document.createElement("span"), s)), (line.firstChild.className = "btn");
       else if (kind === "other") text(line, `${s}: not drawn here yet`), (line.className = "other");
+      else if (kind === "slider") text(line, `${s.replace(/##.*/, "")}  [ ${Math.round(rest[0])} % ]`);
+      else if (kind === "checkbox") text(line, `${rest[0] ? "☑" : "☐"} ${s}`);
       else text(line, s);
       body.append(line);
     }
