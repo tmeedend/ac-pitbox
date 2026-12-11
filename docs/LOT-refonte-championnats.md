@@ -1,0 +1,511 @@
+# Instruction Claude Code — refonte des écrans de championnat
+
+**Nature du chantier** : refonte d'UX. Le modèle (`SPEC-championnats.md`,
+`SPEC-disciplines.md`) change peu : un verrou de plus sur un championnat
+lancé (§2), des données de plus dans les règlements livrés (§8). Tout le
+reste est l'ordre dans lequel les écrans montrent ce qui existe déjà, et ce
+qu'ils laissent faire selon le moment de la saison.
+
+**Maquette** : `maquettes/pitbox-championnats-refonte.html` (2026-12-11),
+quatre écrans interactifs. **Elle apporte l'UX, jamais l'UI** : disposition,
+ordre de lecture, ce qui est groupé avec quoi, quel geste fait quoi. Ses
+couleurs sont des valeurs en dur recopiées des jetons de `global.css` ; ses
+contrôles sont du HTML nu qui imite nos composants ; sa météo est un dessin
+fixe. À la construction, tout cela vient de l'app (§1). En cas d'écart entre
+la maquette et ce document, ce document fait foi ; une fois livré, c'est
+`SPEC-championnats.md` qui fait foi, et ce document reste pour ses arguments,
+comme `LOT5-refonte-ecran-session.md`.
+
+**Ce qui a déclenché la refonte** (essai de Théo sur une saison de Super
+Tourisme 1999, 2026-12-10) : la création demande de tout remplir au même
+niveau ; les résultats sont en bas de la manche ; une séance courue garde ses
+champs, son bouton Démarrer devenu « Rejouer », et « + Séance » ; après un
+Alt+Tab, l'écran ne dit pas qu'une séance est en piste ; rien ne propose de
+relancer après une erreur technique ; « 1 groupe(s) » ne dit pas à quoi il
+sert ; le plateau ne dit pas combien d'usines et d'indépendants mettre ; la
+discipline se choisit dans une liste trop longue ; rien ne dit combien de
+temps durent les séances réelles.
+
+**Deux principes, à appliquer en cas de doute :**
+
+1. **Un championnat a trois temps, et l'écran montre celui où l'on est.**
+   Brouillon : tout se règle. Lancé : la forme de la saison est figée, seul ce
+   qui n'est pas encore couru se règle. Couru : une séance est un résultat,
+   plus un formulaire. Le brouillon sert enfin à quelque chose : c'est le seul
+   moment où l'on change la forme.
+2. **Un seul geste principal par écran : la séance suivante.** Les autres
+   gestes (recourir, simuler, passer) existent, en second rang, et disent ce
+   qu'ils effacent.
+
+---
+
+## 1. Règles communes
+
+### 1.1 Le design system fait foi
+
+Couleurs : les jetons de `styles/global.css` (`--rosso`, `--rosso-dim`,
+`--rosso-border`, `--panel`, `--card`, `--raised`, `--line`, `--muted`,
+`--faint`, `--yellow`, `--green`, `--blue`). La maquette n'introduit aucune
+couleur : chaque valeur en dur y est l'une d'elles, à retraduire. Le rouge
+garde son barème (`SPEC.md` §7.2ter) : un seul bouton plein par écran, celui
+du principe 2. Libellés : les quatre niveaux de `global.css`
+(`.lbl-screen`, `.lbl-sub`, `.lbl`, `.lbl-key`).
+
+### 1.2 Les composants existants d'abord
+
+| Besoin dans la maquette | Composant à reprendre |
+| --- | --- |
+| onglets d'un championnat, des résultats | `Tabs` |
+| Simple / Plan / Réelle, choix de part, d'état de maquette | `Seg` |
+| nombres d'usines, d'indépendants, de manches | `NumberStepper` |
+| part de course « sur mesure » | `Slider` |
+| liens qui suivent la durée | `Switch` |
+| tableaux de résultats, de plateau, de classement | `DataTable`, `ColumnsMenu` |
+| attente d'une lecture | `LoadingState`, ou son anneau seul dans un bloc |
+| confirmations (recourir, modifier le format) | `Modal` |
+| ciel d'un jour, plan déplié | `WeatherAmbience`, `PlanBand`, `PlanReveal`, `WeatherIcon` |
+| choix de météo et de conditions | `WeatherChoiceEditor`, `ConditionsEditor` |
+| classes et catégories | `CategoryBadge`, `ClassesEditor` |
+| écuries et hiérarchie | `TeamsDialog`, `HierarchyDialog`, `BalanceDialog` |
+| règles d'une séance | `SessionRules` |
+
+Un composant neuf ne naît que pour ce qui n'existe nulle part : la tuile de
+discipline avec sa silhouette (§3.2), la frise des saisons (§3.3), la frise du
+week-end (§5.2), la barre d'action (§5.3). Chacun va dans
+`components/championship/`.
+
+### 1.3 La météo garde son ciel animé
+
+La maquette dessine la météo en pictogrammes fixes : c'est une maquette. À
+l'écran, **chaque jour de la frise garde la bannière d'ambiance de l'agenda
+actuel** (`WeatherAmbience`, `SESSION§3.3`, `CHAMP§14.3`) : ciel, nuages,
+pluie, soleil sur sa course, avec ses règles de sobriété (arrêt hors écran,
+mouvement réduit, réglage Animations). Le plan déplié reste dessiné dans les
+bannières (`CHAMP§14.3`), jamais une seconde fois dans le bloc Météo.
+
+### 1.4 Le reste vaut comme ailleurs
+
+Tout libellé passe par `t()`, dans les cinq langues. Tout geste se fait aussi
+à la manette (`gamepadNav.ts`) : tuiles et options sont des boutons, jamais des
+`div` cliquables. Rien de ce qui existe aujourd'hui ne disparaît sans être
+nommé ici (§10).
+
+---
+
+## 2. Les trois temps d'un championnat
+
+Les états existent (`CHAMP§3`, « Passage d'état ») ; ce qui est neuf, c'est ce
+que chacun permet.
+
+| | Brouillon | Lancé | Terminé |
+| --- | --- | --- | --- |
+| Règlement, format de week-end de la saison | modifiable | **figé** | figé |
+| Calendrier | libre | les manches **pas encore courues** : ajout, retrait, date, circuit | figé |
+| Forme d'une manche (ses séances) | libre | libre tant qu'aucune séance n'est courue, puis **« Format de la manche… »** (§5.6) | figé |
+| Durées, météo, conditions | libres | celles des séances **pas encore courues** | figées |
+| Plateau | libre | ajout d'engagés, livrées, IA ; **un engagé qui a un résultat ne se retire pas** | figé |
+| Résultats | — | recourir, pénalités | pénalités |
+
+**Pourquoi figer le règlement et le format de saison** : changer de barème ou
+de week-end au milieu d'une saison réécrit un classement déjà vécu, sans que
+rien ne le montre. Les jeux de F1 ferment aussi les réglages d'un week-end
+dès qu'il commence. Celui qui veut une autre forme duplique la saison
+(`CHAMP§3.1`) : la copie est un brouillon.
+
+**Ajouter une manche en cours de saison reste permis** : les calendriers réels
+changent. **Retirer un engagé qui a couru ne l'est pas** : ses points
+disparaîtraient du classement des autres.
+
+**Revenir au brouillon** est possible tant qu'aucune séance n'a de résultat :
+« Démarrer la saison » se défait. Après, non.
+
+**Un figé se dit, il ne se cache pas.** Le champ reste visible, en lecture
+seule, avec sa raison au survol (« Figé : la saison est lancée ») ; jamais un
+champ qui disparaît.
+
+---
+
+## 3. Créer un championnat : l'assistant
+
+« Nouveau championnat » ouvre un assistant pleine page à la place de la boîte
+qui ne demande qu'un nom. **Cinq étapes, et chacune a un défaut** : enchaîner
+« Continuer » cinq fois donne une saison courable. L'assistant ne crée rien
+avant la fin, sauf « Enregistrer en brouillon », offert à chaque étape.
+
+### 3.1 La forme de l'écran
+
+Trois colonnes, maquette écran 1 :
+
+- **à gauche, les étapes**, numérotées (c'est une suite) : chacune dit, sous
+  son nom, le choix fait ou « À venir » ; un clic y revient ;
+- **au centre, l'étape** : une question en titre, une phrase qui dit ce que le
+  choix décide, puis le choix ;
+- **à droite, « Votre saison »** : le récapitulatif qui se remplit au fil des
+  étapes — discipline, règlement, week-end, durée par manche, plateau,
+  calendrier — avec le tracé de la première manche quand elle est connue. Il
+  dit que tout reste modifiable jusqu'au départ.
+
+En bas, « Retour » et le bouton plein « Continuer », qui devient « Créer le
+championnat » à la dernière étape. Le **nom** se demande dans le
+récapitulatif à la dernière étape, prérempli du nom du règlement
+(« Super Tourisme 1999 »).
+
+À la fin, le brouillon est créé et l'écran du championnat s'ouvre **sur
+Préparation** (§4.2).
+
+### 3.2 Étape 1 — Discipline
+
+Une grille de tuiles, une par discipline de `SPEC-disciplines.md` : une
+silhouette de voiture (SVG en trait, couleur `--txt2`, une par discipline),
+le nom, une ligne qui dit ce qu'on y court, et ce que Pit Box en livre
+(« 78 saisons », « cinq formats »). Deux tuiles en pointillé ferment la
+grille : **Mes règlements** et **Importer un .champ** (`CHAMP§11`).
+
+**C'est ce qui remplace la liste déroulante trop longue** : dix disciplines se
+voient d'un coup, avec de quoi les distinguer. La silhouette n'est pas une
+décoration : elle dit « monoplace » ou « berline » plus vite qu'un nom.
+
+### 3.3 Étape 2 — Saison
+
+Une **frise** des années de la discipline : chaque ère ou série est une bande
+sur l'axe du temps, chaque saison livrée un point ; la saison choisie est
+marquée. Sous la frise, les années de la bande choisie en puces, puis la fiche
+courte du règlement : le texte de l'ère et de la saison, le barème, les
+bonus, les classes, ce que Pit Box arbitre. « Voir la fiche complète » ouvre
+l'écran Règlements (`DISC§7.1`).
+
+Défaut : la saison la plus récente de la discipline. Pour Mes règlements, la
+frise laisse place à la liste des règlements de l'utilisateur.
+
+### 3.4 Étape 3 — Week-end et durées
+
+**Le week-end réel d'abord** : les séances du format conseillé par le
+règlement, chacune en barre proportionnelle à sa durée réelle (minutes, ou
+kilomètres convertis en durée estimée), avec la source sous le tableau. Puis
+**la part** :
+
+| Choix | Ce qu'il fait |
+| --- | --- |
+| Réel | 100 % des durées |
+| Moitié | 50 % |
+| Quart | 25 % |
+| Sprint express | 15 % des courses, essais retirés |
+| Sur mesure… | un curseur de 10 à 100 % |
+
+Les barres raccourcissent sous le geste, la durée réelle restant en pointillé
+derrière, et chaque option dit la durée de roulage d'une manche (« ≈ 1 h par
+manche »). Une qualification sur un tour reste d'un tour quelle que soit la
+part.
+
+**Ce qui suit la durée** : temps qui passe, usure des pneus, consommation. Liés
+par défaut au facteur inverse de la part (×2 pour la moitié), ce qui garde la
+stratégie d'une course entière — c'est le mécanisme de `DISC§3` (« La longueur
+de course ») et de `SESSION§3.3`, exposé au lieu d'être deviné. Chacun se
+détache d'un `Switch` pour rester à la vitesse réelle.
+
+Sans durées sourcées (§8), l'étape le dit en une phrase et part des durées du
+format de week-end ; la part s'applique à elles.
+
+### 3.5 Étape 4 — Plateau
+
+**La forme du plateau d'après la saison** : combien de voitures, réparties par
+classe ou catégorie (usines et indépendants pour le Super Tourisme), et
+combien de voitures par écurie. Un `NumberStepper` par classe ; des barrettes
+dessinent le plateau, groupées par écurie. Sans donnée de plateau (§8), le
+défaut est celui du générateur d'aujourd'hui.
+
+**Les écuries**, un choix parmi trois :
+
+- créer les écuries de la saison, nommées d'après leur voiture
+  (« Écurie Pageau ») — le défaut quand le règlement a des écuries ;
+- **reprendre des écuries enregistrées** : la bibliothèque des écuries
+  (`CHAMP§4`), groupées par le championnat où elles servent déjà, comme on
+  choisit un plan météo enregistré ;
+- sans écuries (le classement des écuries n'est alors pas tenu).
+
+**Les voitures conseillées** (`suggested_cars` du règlement) en puces, chacune
+« installée » ou « à installer » avec son lien quand il est connu (`MCP§8`).
+Puis la voiture du joueur et sa classe. Le reste se fait au plateau (§7) :
+l'assistant ne montre pas la ligne par engagé.
+
+### 3.6 Étape 5 — Calendrier
+
+Le nombre de manches en trois choix (court, moitié de la saison, saison
+complète), puis la liste proposée : **les circuits installés qui collent à la
+saison**, un par manche, chacun marqué « installé », « à la place de … » quand
+c'est un remplaçant, ou « à installer » avec son lien. Les dates partent de
+la première manche réelle à la cadence de la saison (`CHAMP§5.6`). La météo
+de saison prend le défaut du règlement ; « Réelle » est proposée pour une
+saison historique.
+
+Sans calendrier réel dans les données (§8), la liste se remplit de circuits
+installés du pays et de l'époque, et le dit.
+
+---
+
+## 4. L'écran d'un championnat
+
+### 4.1 Les onglets suivent le temps
+
+| Temps | Onglets, dans l'ordre |
+| --- | --- |
+| Brouillon | **Préparation**, Calendrier, Plateau, Réglages |
+| Lancé, terminé | **Saison**, Calendrier, Plateau, Classement, Réglages |
+
+**L'écran s'ouvre toujours sur le premier onglet** (aujourd'hui sur le
+Calendrier). « Engagés » devient « Plateau ». « Saison », qui portait les
+réglages, devient « Réglages » et passe en dernier : on y va pour changer
+quelque chose, pas pour savoir où on en est. Son contenu ne change pas
+(`CHAMP§14.2`), sauf ce que le §2 fige.
+
+Dans l'en-tête, une pastille dit le temps : « Brouillon », « Manche 2 sur 3 »,
+« Terminé ».
+
+### 4.2 Préparation (brouillon)
+
+Une liste de vérifications, chacune une ligne avec son état (fait, à
+regarder), ce qu'elle a trouvé et son geste : règlement, week-end, plateau,
+calendrier, contenu manquant (`CHAMP§5.2`), et chaque refus de la validation
+(`CHAMP§13`). Le titre compte ce qui reste à regarder (« Presque prêt :
+2 points à regarder »).
+
+À droite, **« Démarrer la saison »**, le seul bouton plein, qui dit ce qu'il
+fige (§2) et ce qui reste libre, puis ouvre la manche 1. Une validation qui
+bloque le désactive et dit pourquoi.
+
+### 4.3 Saison (lancé, terminé)
+
+- **La prochaine manche** en tête : le tracé du circuit (`outline.png` du
+  layout, comme les fiches), son nom, sa date, sa météo, ses courses, et
+  « Préparer la manche » ;
+- **le calendrier** en une rangée de cartes (`CHAMP§5.1`) qui prend toute la
+  largeur : courue avec la position et les points, suivante, à venir,
+  anomalie ;
+- **le classement** des cinq premiers et du joueur, et le lien vers l'onglet.
+
+Un championnat terminé montre à la place de la prochaine manche le podium du
+titre.
+
+### 4.4 Calendrier
+
+Les cartes de `CHAMP§5.1`, mais **en grille qui remplit la largeur**
+(aujourd'hui trois cartes étroites dans un écran vide). Glisser une carte
+(`CHAMP§5.7`) n'est possible que pour les manches pas encore courues (§2).
+
+---
+
+## 5. L'écran d'une manche
+
+Maquette écran 2 et ses quatre états. De haut en bas : l'en-tête, la frise du
+week-end, la barre d'action, puis deux colonnes — les résultats à gauche, la
+météo et les conditions à droite.
+
+### 5.1 L'en-tête
+
+Nom, rang (« Manche 1 sur 3 »), date avec le jour, circuit et layout, format
+de week-end ; les flèches vers les manches voisines ; « Format de la
+manche… » (§5.6). Le choix du circuit reste là (`CHAMP§5.2`), et suit le §2.
+
+### 5.2 La frise du week-end
+
+**C'est l'agenda de `CHAMP§14.3`, couché** : les jours de gauche à droite,
+chacun avec sa bannière d'ambiance en fond (§1.3), et ses séances en cartes.
+Entre deux départs, la marque de redémarrage (↻, « Le jeu redémarre ici » au
+survol) ; entre deux séances enchaînées, un simple trait.
+
+Une carte de séance dit sa sorte, sa durée, son heure (« ≈ 14:00 » si elle est
+calculée) et **son état** :
+
+| État | Marque |
+| --- | --- |
+| à venir | gris |
+| suivante | filet `--rosso` |
+| en piste | fond `--rosso-dim`, point qui bat |
+| interrompue (aucun résultat, `RESULTAT§3.4`) | `--yellow` |
+| courue | ✓ `--green`, et la place du joueur |
+| simulée | ✓, et la marque « simulé » (`CHAMP§14.4ter`) |
+
+**Une carte à venir se règle sur place** : durée, heure ou « ≈ », « Lui donner
+son heure », « Enchaîner à la précédente », la règle de grille d'une course,
+le retrait. **Une carte courue ne se règle plus** : un clic montre son
+résultat (§5.4). « + Séance » n'existe qu'en fin de jour, et seulement tant
+que la manche n'a rien de couru (§2).
+
+**« 1 groupe(s) »** n'apparaît que sur une qualification d'un règlement qui
+fait des groupes (`DISC§14.3`, `DISC§18`), et il se lit : « en 2 groupes de
+12 : le plateau dépasse ce que le circuit accueille ».
+
+### 5.3 La barre d'action
+
+Sous la frise, **une seule barre** : la séance suivante, ses règles en une
+ligne (`SessionRules`, `DISC§7.5`), et le seul bouton plein de l'écran, nommé
+d'après elle (« Courir le sprint »). Il lance le départ qui commence par cette
+séance (`CHAMP§6`) ; quand ce départ enchaîne plusieurs séances, le bouton
+les nomme (« Courir la qualification et la course »). À côté, en lien, le
+geste de rang deux : « Passer les essais » pour des essais,
+« Simuler sans moi… » pour une course (`CHAMP§14.4ter`).
+
+**Les boutons Démarrer par départ disparaissent**, et « Rejouer » avec eux
+(§5.4).
+
+La barre change selon l'état :
+
+- **en piste** — quand un lancement de ce championnat est en cours, quel que
+  soit l'écran d'où il est parti, et après un Alt+Tab : le nom de la séance,
+  depuis combien de temps le jeu tourne, l'heure de jeu prévue pour la fin, la
+  phrase « Pit Box attend le résultat : rien à faire ici », et « Revenir au
+  jeu ». L'entrée Championnats du rail et la carte du championnat dans la
+  liste portent la même marque. L'état vient du journal des lancements
+  (`RESULTAT§`), pas de l'écran : il survit à une navigation ;
+- **interrompue** — le jeu est revenu sans résultat : ce qui s'est passé, en
+  une phrase tirée du journal du lancement ; « Relancer la séance » (bouton
+  plein : même départ, mêmes réglages), « Voir le journal », et le geste de
+  repli de la séance — « Grille au classement » pour une qualification (la
+  course part alors du classement du championnat, `CHAMP§8.1`),
+  « Simuler sans moi… » pour une course ;
+- **tout couru** — « Manche terminée », et « Manche suivante ».
+
+### 5.4 Les résultats, en haut
+
+À gauche sous la barre : **un onglet par séance courue, la plus récente
+d'abord**, ouverte par défaut. Le tableau de `CHAMP§14.4` (place, pilote,
+classe, temps ou tours, points, pénalités ligne par ligne), et sous une
+qualification la grille qu'elle donne quand Pit Box la construit. Sans
+résultat, une phrase qui dit ce qui viendra là.
+
+**Recourir** est un lien de l'onglet (« Recourir cette séance… ») : une boîte
+dit ce qui sera effacé — le résultat de ce départ, et les grilles qui en
+venaient — avant de mener à la barre d'action. C'est l'ancien « Rejouer »,
+qui ne se trouve plus par accident.
+
+### 5.5 La météo et les conditions
+
+À droite, les blocs d'aujourd'hui (`WeatherChoiceEditor`, `ConditionsEditor`)
+avec quatre changements :
+
+- **leur portée se dit** en tête de bloc : « tout le week-end », le jour
+  choisi dans la frise (`CHAMP§14.3` : cliquer un jour choisit ce que règlent
+  les blocs), ou « séances à venir » une fois la manche entamée ;
+- **une hauteur fixe** sous le `Seg` Simple / Plan / Réelle : passer de l'un à
+  l'autre ne fait pas sauter la page, et une météo réelle plus bavarde ne la
+  pousse pas ;
+- **la lecture d'une météo réelle se voit** : à « Réelle », l'emplacement
+  montre l'anneau de `LoadingState` et « Archives météo de *lieu*, *date*… »
+  pendant la lecture (`CHAMP§5.5`), puis le résultat le remplace sans changer
+  de hauteur ; une lecture qui échoue le dit à la même place ;
+- **le figé du §2** : une note en pied de bloc (« Les séances courues gardent
+  leurs conditions. Un changement ne touche que… ») ; tout couru, les blocs
+  passent en lecture seule.
+
+« Voir le plan » (`CHAMP§14.3`) disparaît : le plan se lit déjà dans les
+bannières de la frise. C'est la réponse au doute sur l'affichage et le
+masquage de la météo.
+
+### 5.6 Modifier le format d'une manche entamée
+
+« Format de la manche… » ouvre le choix du format (`CHAMP§6.1`). Sur une
+manche qui a un résultat, une boîte prévient d'abord : les résultats de la
+manche seront effacés, le classement recalculé. C'est le seul chemin pour
+changer la forme d'une manche entamée.
+
+---
+
+## 6. L'écran de retour
+
+L'écran de résultat d'un lancement de championnat (`CHAMP§14.4`) **reprend la
+frise du §5.2** en tête, la séance qui vient d'être courue mise en avant, et
+la barre d'action du §5.3 en pied. « Ce qui reste à courir » disparaît : la
+frise le montre, sous la même forme que la manche. Le reste du `CHAMP§14.4`
+ne change pas.
+
+---
+
+## 7. Le plateau
+
+Maquette écran 4.
+
+- **Un bandeau dit la forme du plateau** : les barrettes groupées par écurie,
+  « 16 voitures : 5 écuries d'usine de deux voitures, 6 indépendants », la
+  phrase du règlement qui dit qui marque quoi, et « Ajouter une écurie »,
+  « Ajouter un indépendant » (ou la classe du règlement).
+- **Les engagés sont groupés par écurie**, un tableau par écurie sous son nom,
+  sa couleur, sa classe et sa voiture ; puis les engagés sans écurie, puis les
+  invités (`DISC§4.7`). Le joueur est une ligne marquée de son écurie.
+- **Colonnes par défaut** : pilote, livrée, IA, et « Piloter celle-ci ».
+  Lest, bride, agressivité, nationalité restent, dans `ColumnsMenu` ; la
+  hiérarchie et l'équilibrage (`CHAMP§4.2`) les règlent pour tous.
+- **Les écuries enregistrées** dans un panneau à droite : celles de la
+  bibliothèque qui ne sont pas dans la saison, groupées par championnat,
+  avec « Reprendre ». C'est la réponse aux écuries d'un autre championnat qui
+  apparaissaient sans qu'on sache d'où elles venaient.
+
+---
+
+## 8. Les données qui manquent aux règlements
+
+L'assistant (§3.4 à §3.6) et le bandeau du plateau (§7) lisent trois choses
+que les fichiers `src-tauri/crates/championship/data/*.json` ne portent pas
+encore. Chacune s'ajoute **sourcée, ou pas du tout** — même règle que les
+barèmes (`DISC§2`, « les barèmes, eux, sont exacts ») :
+
+- **le week-end réel** : par séance, sa durée en minutes ou sa distance en
+  kilomètres, et la source ;
+- **le plateau** : sa taille, sa répartition par classe ou catégorie, le
+  nombre de voitures par écurie ;
+- **le calendrier réel** : circuit, layout quand on le sait, date ; c'est le
+  plus coûteux, il vient en dernier.
+
+Par où commencer : le Super Tourisme 1998–1999, qui a servi à l'essai — deux
+qualifications de 30 minutes, un sprint de 50 à 60 km, une course principale
+de 100 à 140 km avec un arrêt obligatoire (règlement sportif, 1990sbtcc.com,
+déjà cité dans `touring.json`) —, puis le Grand Prix.
+
+Une valeur absente ne bloque rien : l'écran retombe sur ce qu'il fait
+aujourd'hui et le dit en une phrase.
+
+---
+
+## 9. Découpage
+
+Dans cet ordre ; chaque lot se livre seul.
+
+1. **Les trois temps** (§2) et les onglets (§4.1) : le verrou dans la crate
+   (testé : ce qu'un championnat lancé refuse), les champs figés à l'écran,
+   l'ouverture sur le premier onglet, Préparation (§4.2).
+2. **La manche** (§5) : la frise, la barre d'action et ses états, les
+   résultats en haut, la météo à hauteur fixe. Le plus gros lot, et celui qui
+   répond au plus de remarques.
+3. **L'écran de retour** (§6), qui reprend la frise.
+4. **Le plateau** (§7).
+5. **Les données** (§8), règlement par règlement.
+6. **L'assistant** (§3), qui a besoin des lots 1 et 5.
+7. **L'accueil Saison** (§4.3) et le calendrier en grille (§4.4).
+
+---
+
+## 10. Ce qui disparaît, et où c'est passé
+
+| Aujourd'hui | Après |
+| --- | --- |
+| la boîte « Nouveau championnat » (un nom) | l'assistant (§3) |
+| le Démarrer de chaque départ, « Rejouer » | la barre d'action (§5.3), « Recourir cette séance… » (§5.4) |
+| les champs d'une séance courue | sa carte en lecture seule et son résultat (§5.2, §5.4) |
+| « + Séance » sur une manche entamée | « Format de la manche… » (§5.6) |
+| les blocs Sprint race / Race (« Run », « Forfeit and simulate ») sous les conditions | la barre d'action, état interrompu (§5.3) |
+| « Voir le plan » | le plan dans les bannières de la frise (§5.5) |
+| « 1 groupe(s) » partout | seulement là où le règlement fait des groupes (§5.2) |
+| l'onglet Saison des réglages | l'onglet Réglages, en dernier (§4.1) |
+| « Engagés » et ses neuf colonnes | « Plateau », groupé par écurie (§7) |
+
+## 11. Points à signaler si l'implémentation les contredit
+
+- **« Revenir au jeu »** suppose de pouvoir ramener la fenêtre d'AC au premier
+  plan depuis Pit Box. Si Windows le refuse (règles de premier plan), le
+  bouton disparaît et la phrase suffit ; à essayer avant de le construire.
+- **Le temps de jeu écoulé** de la barre « en piste » vient du journal ; si
+  le journal ne le donne pas avant la fin, la barre dit seulement depuis
+  quand le jeu tourne.
+- **Revenir au brouillon** (§2) suppose qu'aucun résultat n'existe ; une
+  séance simulée compte comme un résultat.
+- La part « Sprint express » (§3.4) à 15 % est un choix de maquette ; à ajuster
+  après un essai en jeu.

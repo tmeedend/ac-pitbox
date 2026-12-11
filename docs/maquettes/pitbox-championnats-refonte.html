@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pit Box — refonte des championnats (maquette d'UX, 2026-12-11)</title>
+<!--
+  Maquette d'UX, pas d'UI (maquettes/README.md). Spec : LOT-refonte-championnats.md.
+  Les couleurs sont les jetons de styles/global.css recopiés en dur ; les contrôles
+  imitent nos composants ; la météo est un dessin fixe (à l'écran : WeatherAmbience).
+  Les écrans sont écrits dans un petit format de gabarit ({{x}}, <sc-for>, <sc-if>)
+  qu'un moteur de quarante lignes, en bas, interprète : ils restent lisibles et éditables.
+-->
+<style>
+html,body{margin:0;background:#08080c}
+.mq-nav{position:sticky;top:0;z-index:10;display:flex;gap:4px;align-items:center;padding:8px 16px;background:#101013;border-bottom:1px solid #1e1e26;font:13px 'Segoe UI',system-ui,sans-serif;color:#86868f}
+.mq-nav b{color:#f2f2f4;font-weight:600;margin-right:12px}
+.mq-nav button{all:unset;cursor:pointer;padding:6px 12px;color:#86868f;border-bottom:2px solid transparent}
+.mq-nav button[aria-current="true"]{color:#f2f2f4;border-color:#d40000}
+.mq-nav button:focus-visible{outline:2px solid #ff5555}
+.mq-nav span{margin-left:auto;font-size:12px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}@keyframes sh{0%{background-position:-200px 0}100%{background-position:200px 0}}
+#s1{
+
+.k{font:600 11px/1.3 "Cascadia Code",Consolas,ui-monospace,monospace;color:#ff5555;letter-spacing:.06em;margin:0 0 10px}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.btn{font:500 13px "Segoe UI",system-ui,sans-serif;color:#f2f2f4;background:#15151c;border:1px solid #2a2a34;padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.p{background:#d40000;border-color:#d40000;color:#fff}
+.btn:focus-visible,.tile:focus-visible,.opt:focus-visible{outline:2px solid #ff5555;outline-offset:2px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:#13131a;border:1px solid #1e1e26;padding:14px 14px 12px;display:flex;flex-direction:column;gap:6px}
+.tile svg{width:100%;height:46px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;flex:1;background:#13131a;border:1px solid #1e1e26;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1e1e26;font-size:12.5px}
+.row span:first-child{color:#86868f}
+.chip{font-size:11.5px;padding:3px 8px;border:1px solid #2a2a34;color:#cfd2d9;background:#101016}
+}#s2{
+
+.k{font:600 11px/1.3 "Cascadia Code",Consolas,ui-monospace,monospace;color:#ff5555;letter-spacing:.06em;margin:0}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.btn{font:500 13px "Segoe UI",system-ui,sans-serif;color:#f2f2f4;background:#15151c;border:1px solid #2a2a34;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.p{background:#d40000;border-color:#d40000;color:#fff;font-weight:600}
+.btn.g{background:transparent;border-color:transparent;color:#cfd2d9;text-decoration:underline;text-underline-offset:3px}
+.btn:focus-visible,.seg:focus-visible{outline:2px solid #ff5555;outline-offset:2px}
+.seg{all:unset;cursor:pointer;padding:6px 12px;font-size:12px;color:#86868f;border-bottom:2px solid transparent}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:12.5px}
+.t th{font:600 10.5px "Cascadia Code",Consolas,monospace;color:#86868f;text-align:left;padding:8px 10px;border-bottom:1px solid #1e1e26}
+.t td{padding:7px 10px;border-bottom:1px solid #1e1e26}
+
+.sk{background:linear-gradient(90deg,#15151c 0,#1e1e26 60px,#15151c 120px) #15151c;background-size:400px 100%;animation:sh 1.2s linear infinite}
+@media (prefers-reduced-motion:reduce){.sk,.pl{animation:none}}
+}#s3{
+
+.k{font:600 11px/1.3 "Cascadia Code",Consolas,ui-monospace,monospace;color:#ff5555;letter-spacing:.06em;margin:0}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.btn{font:500 13px "Segoe UI",system-ui,sans-serif;color:#f2f2f4;background:#15151c;border:1px solid #2a2a34;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.p{background:#d40000;border-color:#d40000;color:#fff;font-weight:600}
+.btn.g{background:transparent;border-color:transparent;color:#cfd2d9;text-decoration:underline;text-underline-offset:3px}
+.btn:focus-visible,.seg:focus-visible{outline:2px solid #ff5555;outline-offset:2px}
+.seg{all:unset;cursor:pointer;padding:8px 14px;font-size:13px;color:#86868f;border-bottom:2px solid transparent}
+.ck{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #1e1e26}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:12.5px}
+.t th{font:600 10.5px "Cascadia Code",Consolas,monospace;color:#86868f;text-align:left;padding:7px 10px;border-bottom:1px solid #1e1e26}
+.t td{padding:7px 10px;border-bottom:1px solid #1e1e26}
+}#s4{
+
+.k{font:600 11px/1.3 "Cascadia Code",Consolas,ui-monospace,monospace;color:#ff5555;letter-spacing:.06em;margin:0}
+.m{font-family:"Cascadia Code",Consolas,ui-monospace,monospace}
+.btn{font:500 13px "Segoe UI",system-ui,sans-serif;color:#f2f2f4;background:#15151c;border:1px solid #2a2a34;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.g{background:transparent;border-color:transparent;color:#cfd2d9;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+.btn:focus-visible{outline:2px solid #ff5555;outline-offset:2px}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:12.5px;background:#0d0d12;border:1px solid #1e1e26}
+.t th{font:600 10.5px "Cascadia Code",Consolas,monospace;color:#86868f;text-align:left;padding:7px 12px;border-bottom:1px solid #1e1e26}
+.t td{padding:8px 12px;border-bottom:1px solid #1e1e26}
+.t tbody tr:last-child td{border-bottom:none}
+.tm{display:flex;align-items:center;gap:10px;margin:16px 0 6px}
+.dot{width:10px;height:10px;border-radius:50%}
+.lib{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1e1e26;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<nav class="mq-nav" aria-label="Écrans de la maquette"><b>Maquette d'UX — 2026-12-11</b><button data-i="1">1 · Créer un championnat</button><button data-i="2">2 · La manche</button><button data-i="3">3 · Le championnat</button><button data-i="4">4 · Le plateau</button><span>Spec : LOT-refonte-championnats.md · l'UI vient de l'app</span></nav>
+<div class="screen" id="s1"></div><div class="screen" id="s2" hidden></div><div class="screen" id="s3" hidden></div><div class="screen" id="s4" hidden></div>
+<template id="t1">
+
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;font:13px/1.45 'Segoe UI',system-ui,sans-serif;color:#f2f2f4;background:#08080c">
+  <div style="height:28px;border-bottom:2px solid #d40000;display:flex;align-items:center;padding:0 12px;gap:8px;background:#08080c">
+    <div style="width:14px;height:14px;background:#d40000"></div>
+    <span style="font-weight:700;font-size:11px;letter-spacing:.08em">PIT BOX</span>
+  </div>
+  <div style="flex:1;display:flex;min-height:0">
+    <nav aria-label="Navigation" style="width:64px;background:#101013;display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:18px;color:#86868f;font-size:9.5px">
+      <div style="text-align:center">Session</div>
+      <div style="text-align:center;color:#f2f2f4;border-left:2px solid #d40000;width:100%">Champion-<br>nats</div>
+      <div>Online</div><div>Story</div><div>Apps</div>
+    </nav>
+    <main style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <header style="padding:22px 32px 16px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid #1e1e26">
+        <h1 style="margin:0;font-size:22px;font-weight:600">Nouveau championnat</h1>
+        <span style="color:#86868f">Cinq questions, et une saison prête à courir. Tout reste modifiable jusqu'au premier départ.</span>
+      </header>
+      <div style="flex:1;display:grid;grid-template-columns:210px minmax(0,1fr) 300px;min-height:0">
+
+        <ol style="list-style:none;margin:0;padding:24px 0 24px 32px;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+            <li><button class="opt" onClick="{{s.go}}" style="flex-direction:row;align-items:center;gap:10px;border:none;background:{{s.bg}};padding:10px 12px;width:100%">
+              <span class="m" style="width:22px;height:22px;display:grid;place-items:center;font-size:11px;border:1px solid {{s.ring}};color:{{s.num}};background:{{s.fill}}">{{s.mark}}</span>
+              <span style="display:flex;flex-direction:column"><span style="color:{{s.txt}};font-weight:500">{{s.label}}</span><span style="font-size:11.5px;color:#86868f">{{s.sub}}</span></span>
+            </button></li>
+          </sc-for>
+        </ol>
+
+        <section style="padding:24px 32px;border-left:1px solid #1e1e26;border-right:1px solid #1e1e26;overflow:auto">
+
+          <sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+            <p class="k">Discipline</p>
+            <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">Quel genre de course ?</h2>
+            <p style="margin:0 0 18px;color:#86868f">La discipline choisit le règlement, le format du week-end, la taille du plateau et les durées réelles. Vous ajusterez ensuite.</p>
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+              <button class="tile" onClick="{{pk.gp}}" style="border-color:{{bd.gp}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M8 26h18l6-8h30l10-6h16l4 6h18v8H8z"/><path d="M4 22h10M106 22h12"/><circle cx="26" cy="28" r="7"/><circle cx="94" cy="28" r="7"/></svg><b style="font-weight:600">Grand Prix</b><span style="font-size:11.5px;color:#86868f">De 1950 à aujourd'hui · 78 saisons</span></button>
+              <button class="tile" onClick="{{pk.tc}}" style="border-color:{{bd.tc}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M10 30v-9l12-3 14-9h34l16 9 18 3v9z"/><path d="M38 18h44"/><circle cx="32" cy="30" r="6"/><circle cx="92" cy="30" r="6"/></svg><b style="font-weight:600">Tourisme</b><span style="font-size:11.5px;color:#86868f">Berlines, sprint et course principale</span></button>
+              <button class="tile" onClick="{{pk.gt}}" style="border-color:{{bd.gt}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M8 30v-6l20-5 18-8h24l22 9 20 3v7z"/><path d="M98 20l8-8h8"/><circle cx="30" cy="30" r="6"/><circle cx="94" cy="30" r="6"/></svg><b style="font-weight:600">GT</b><span style="font-size:11.5px;color:#86868f">Sprint ou endurance, classes et équipages</span></button>
+              <button class="tile" onClick="{{pk.pr}}" style="border-color:{{bd.pr}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M4 30v-4l26-10h20l8-6h14l10 6 34 8v6z"/><path d="M60 10v-4h16"/><circle cx="28" cy="30" r="6"/><circle cx="98" cy="30" r="6"/></svg><b style="font-weight:600">Prototypes</b><span style="font-size:11.5px;color:#86868f">Endurance, Groupe C, hypercars</span></button>
+              <button class="tile" onClick="{{pk.mc}}" style="border-color:{{bd.mc}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M10 30v-7l16-3c10-12 34-14 50-2l30 5v7z"/><circle cx="30" cy="30" r="6"/><circle cx="92" cy="30" r="6"/></svg><b style="font-weight:600">Coupe de marque</b><span style="font-size:11.5px;color:#86868f">Une seule voiture pour tous</span></button>
+              <button class="tile" onClick="{{pk.ff}}" style="border-color:{{bd.ff}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M14 27h16l8-7h26l8-5h12l4 5h14v7H14z"/><circle cx="30" cy="28" r="6"/><circle cx="90" cy="28" r="6"/></svg><b style="font-weight:600">Formules de promotion</b><span style="font-size:11.5px;color:#86868f">F4 à F2, groupes de qualification</span></button>
+              <button class="tile" onClick="{{pk.ow}}" style="border-color:{{bd.ow}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M8 27h20l8-8h28l6-10h8l2 10h20l12 8H8z"/><circle cx="26" cy="28" r="7"/><circle cx="94" cy="28" r="7"/></svg><b style="font-weight:600">Monoplaces américaines</b><span style="font-size:11.5px;color:#86868f">Ovales et routiers, départ lancé</span></button>
+              <button class="tile" onClick="{{pk.sc}}" style="border-color:{{bd.sc}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M8 30v-8l18-4 12-8h36l14 8 24 4v8z"/><circle cx="56" cy="22" r="5"/><circle cx="30" cy="30" r="6"/><circle cx="92" cy="30" r="6"/></svg><b style="font-weight:600">Stock-car</b><span style="font-size:11.5px;color:#86868f">Étapes, phase finale, ovale court</span></button>
+              <button class="tile" onClick="{{pk.hs}}" style="border-color:{{bd.hs}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M8 30c0-8 10-10 22-12 10-8 26-10 40-6l30 8c8 2 12 6 12 10z"/><circle cx="30" cy="30" r="6"/><circle cx="92" cy="30" r="6"/></svg><b style="font-weight:600">Sport-prototypes historiques</b><span style="font-size:11.5px;color:#86868f">1962 à 1981, titre des marques</span></button>
+              <button class="tile" onClick="{{pk.kt}}" style="border-color:{{bd.kt}}"><svg viewBox="0 0 120 40" fill="none" stroke="#cfd2d9" stroke-width="1.6" aria-hidden="true"><path d="M34 30h52l4-8H40z"/><path d="M56 22l6-12h8"/><circle cx="42" cy="31" r="5"/><circle cx="80" cy="31" r="5"/></svg><b style="font-weight:600">Karting</b><span style="font-size:11.5px;color:#86868f">Manches, préfinales, finale</span></button>
+              <button class="tile" onClick="{{pk.mine}}" style="border-color:{{bd.mine}};border-style:dashed;justify-content:center"><b style="font-weight:600">Mes règlements</b><span style="font-size:11.5px;color:#86868f">Partir d'une copie ou de zéro</span></button>
+              <button class="tile" style="border-style:dashed;justify-content:center"><b style="font-weight:600">Importer un .champ</b><span style="font-size:11.5px;color:#86868f">Saison publiée pour Content Manager</span></button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+            <p class="k">Saison</p>
+            <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">Quelle saison de Tourisme ?</h2>
+            <p style="margin:0 0 20px;color:#86868f">Chaque point est une saison réelle, avec son barème et son format. Les années se lisent sur une frise, plus dans une liste.</p>
+            <div style="position:relative;height:84px;margin:0 8px 8px">
+              <div style="position:absolute;left:0;right:0;top:40px;height:2px;background:#2a2a34"></div>
+              <div style="position:absolute;left:0;width:44%;top:30px;font-size:11.5px;color:#86868f">Tourisme allemand 1984–1996</div>
+              <div style="position:absolute;left:0;width:44%;top:41px;height:4px;background:#3a3a44"></div>
+              <div style="position:absolute;left:47%;width:20%;top:30px;font-size:11.5px;color:#cfd2d9">Super Tourisme 1994–1999</div>
+              <div style="position:absolute;left:47%;width:20%;top:41px;height:4px;background:#5c1212"></div>
+              <div style="position:absolute;left:64%;top:34px;width:14px;height:14px;background:#d40000;border:2px solid #08080c"></div>
+              <div class="m" style="position:absolute;left:62.5%;top:56px;font-size:12px;color:#f2f2f4">1999</div>
+              <div style="position:absolute;left:84%;width:16%;top:30px;font-size:11.5px;color:#86868f">Trans-Am TA2</div>
+              <div style="position:absolute;left:84%;width:16%;top:41px;height:4px;background:#3a3a44"></div>
+              <div class="m" style="position:absolute;left:0;top:64px;font-size:11px;color:#86868f">1984</div>
+              <div class="m" style="position:absolute;right:0;top:64px;font-size:11px;color:#86868f">2025</div>
+            </div>
+            <div style="display:flex;gap:6px;margin:6px 0 18px">
+              <span class="chip">1994</span><span class="chip">1995</span><span class="chip">1996</span><span class="chip">1997</span><span class="chip">1998</span><span class="chip" style="border-color:#d40000;color:#fff;background:#1a0606">1999</span>
+            </div>
+            <div style="background:#13131a;border:1px solid #1e1e26;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px">
+              <div>
+                <h3 style="margin:0 0 6px;font-size:16px;font-weight:600">Super Tourisme 1999</h3>
+                <p style="margin:0 0 10px;color:#cfd2d9">Berlines de deux litres, usines et indépendants sur la même grille, ces derniers avec leur propre classement. Deux courses par manche : un sprint, puis une course principale avec un arrêt obligatoire pour changer deux pneus.</p>
+                <p style="margin:0;color:#86868f;font-size:12px">13 manches dans la réalité, les 11 meilleures comptent.</p>
+              </div>
+              <div>
+                <div class="row"><span>Points</span><span class="m">15 12 10 8 6 5 4 3 2 1</span></div>
+                <div class="row"><span>Bonus</span><span>pole +1, tour mené +1</span></div>
+                <div class="row"><span>Classes</span><span>usines, indépendants</span></div>
+                <div class="row" style="border:none"><span>Arbitré par Pit Box</span><span>limites, départ, arrêt</span></div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+            <p class="k">Week-end et durées</p>
+            <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">Courir comme en 1999, ou plus court ?</h2>
+            <p style="margin:0 0 18px;color:#86868f">Voici un week-end réel de la discipline. Choisissez une part : les séances raccourcissent ensemble, et le temps, l'usure et la consommation accélèrent pour garder la même stratégie.</p>
+            <div style="display:flex;gap:10px;margin-bottom:18px">
+              <sc-for list="{{fids}}" as="f" hint-placeholder-count="4">
+                <button class="opt" onClick="{{f.pick}}" style="border-color:{{f.bd}};background:{{f.bg}}"><b style="font-weight:600">{{f.label}}</b><span class="m" style="font-size:12px;color:#cfd2d9">{{f.total}}</span><span style="font-size:11.5px;color:#86868f">{{f.sub}}</span></button>
+              </sc-for>
+            </div>
+            <div style="background:#13131a;border:1px solid #1e1e26;padding:16px 18px">
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px">
+                <sc-for list="{{bars}}" as="b" hint-placeholder-count="5">
+                  <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 140px;gap:14px;align-items:center">
+                    <span style="color:#cfd2d9">{{b.name}}</span>
+                    <div style="position:relative;height:14px;background:#0a0a0f"><div style="position:absolute;top:0;bottom:0;left:0;width:{{b.real}};border:1px dashed #3a3a44;box-sizing:border-box"></div><div style="position:absolute;top:3px;bottom:3px;left:0;width:{{b.w}};background:{{b.c}};transition:width .25s"></div></div>
+                    <span class="m" style="color:#86868f;text-align:right">{{b.txt}}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <p style="margin:12px 0 0;font-size:11.5px;color:#86868f">Pointillés : la durée réelle. Sources : règlement sportif 1998–1999 (qualification 2 × 30 min, sprint 50–60 km, course principale 100–140 km).</p>
+            </div>
+            <h3 style="margin:22px 0 4px;font-size:14px;font-weight:600">Ce qui suit la durée</h3>
+            <p style="margin:0 0 10px;color:#86868f;font-size:12.5px">Liés par défaut. Détachez-en un pour le garder à la vitesse réelle.</p>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+              <sc-for list="{{mult}}" as="x" hint-placeholder-count="3">
+                <button class="opt" onClick="{{x.toggle}}" style="flex-direction:row;align-items:center;justify-content:space-between">
+                  <span style="display:flex;flex-direction:column"><span>{{x.name}}</span><span style="font-size:11.5px;color:#86868f">{{x.state}}</span></span>
+                  <span class="m" style="font-size:16px;color:{{x.c}}">{{x.val}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{is4}}" hint-placeholder-val="{{ false }}">
+            <p class="k">Plateau</p>
+            <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">Qui court contre vous ?</h2>
+            <p style="margin:0 0 18px;color:#86868f">Pré-rempli d'après la saison : des écuries d'usine à deux voitures et des indépendants seuls. Changez les nombres, Pit Box répartit les voitures.</p>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px">
+              <div style="background:#13131a;border:1px solid #1e1e26;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Usines</b><span class="m" style="font-size:20px">10</span></div>
+                <div style="display:flex;gap:4px;margin:10px 0"><sc-for list="{{works}}" as="c" hint-placeholder-count="10"><div style="width:18px;height:10px;background:#cfd2d9;margin-right:{{c.mr}}"></div></sc-for></div>
+                <span style="font-size:12px;color:#86868f">5 écuries de 2 voitures, IA 90 à 100</span>
+              </div>
+              <div style="background:#13131a;border:1px solid #1e1e26;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Indépendants</b><span class="m" style="font-size:20px">6</span></div>
+                <div style="display:flex;gap:4px;margin:10px 0"><sc-for list="{{indep}}" as="c" hint-placeholder-count="6"><div style="width:18px;height:10px;background:#5d6470"></div></sc-for></div>
+                <span style="font-size:12px;color:#86868f">Une voiture chacun, IA 80 à 90, classement à part</span>
+              </div>
+            </div>
+            <h3 style="margin:18px 0 8px;font-size:14px;font-weight:600">Les écuries</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="opt" style="flex-direction:row;align-items:center;gap:12px;border-color:#d40000;background:#1a0606"><span style="width:14px;height:14px;border-radius:50%;border:4px solid #d40000"></span><span style="display:flex;flex-direction:column"><span>Créer 5 écuries pour cette saison</span><span style="font-size:11.5px;color:#86868f">Nommées d'après leur voiture : Écurie Pageau, Écurie Auriel, Écurie Beamer…</span></span></button>
+              <button class="opt" style="flex-direction:row;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:50%;border:1px solid #5d6470"></span><span style="display:flex;flex-direction:column"><span>Reprendre des écuries enregistrées</span><span style="font-size:11.5px;color:#86868f">Comme les plans météo : 12 écuries de « F1 1991 », 2 de « test »</span></span></button>
+              <button class="opt" style="flex-direction:row;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:50%;border:1px solid #5d6470"></span><span style="display:flex;flex-direction:column"><span>Sans écuries</span><span style="font-size:11.5px;color:#86868f">Le classement des marques n'est pas tenu</span></span></button>
+            </div>
+            <h3 style="margin:18px 0 8px;font-size:14px;font-weight:600">Les voitures conseillées</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <span class="chip">VRC ERC Beamer 320 · installée</span><span class="chip">VRC ERC Alfio Romani 56 · installée</span><span class="chip">VRC ERC Auriel 4 · installée</span><span class="chip">VRC ERC Pageau 46 · installée</span>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{is5}}" hint-placeholder-val="{{ false }}">
+            <p class="k">Calendrier</p>
+            <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">Où, et combien de manches ?</h2>
+            <p style="margin:0 0 18px;color:#86868f">La saison réelle comptait 13 manches. Pit Box propose vos circuits installés qui collent à l'époque ; les autres restent à portée d'un lien.</p>
+            <div style="display:flex;gap:10px;margin-bottom:16px">
+              <button class="opt"><b style="font-weight:600">Courte</b><span style="font-size:11.5px;color:#86868f">4 manches</span></button>
+              <button class="opt" style="border-color:#d40000;background:#1a0606"><b style="font-weight:600">Demi-saison</b><span style="font-size:11.5px;color:#86868f">7 manches</span></button>
+              <button class="opt"><b style="font-weight:600">Complète</b><span style="font-size:11.5px;color:#86868f">13 manches</span></button>
+            </div>
+            <div style="display:flex;flex-direction:column;border:1px solid #1e1e26;background:#13131a">
+              <sc-for list="{{cal}}" as="r" hint-placeholder-count="7">
+                <div style="display:grid;grid-template-columns:28px 70px minmax(0,1fr) 140px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid #1e1e26">
+                  <span class="m" style="color:#86868f">{{r.n}}</span><span class="m" style="color:#cfd2d9">{{r.d}}</span><span>{{r.t}}</span><span style="font-size:12px;color:{{r.c}};text-align:right">{{r.s}}</span>
+                </div>
+              </sc-for>
+            </div>
+            <p style="margin:10px 0 0;font-size:12px;color:#86868f">Météo de saison : réelle, aux dates de 1999. Une manche toutes les deux semaines à partir du 5 avril.</p>
+          </sc-if>
+        </section>
+
+        <aside style="padding:24px 24px;display:flex;flex-direction:column;gap:14px;background:#0d0d12">
+          <p class="k" style="margin:0">Votre saison</p>
+          <div style="height:96px;border:1px solid #1e1e26;background:#13131a;position:relative;overflow:hidden">
+            <svg viewBox="0 0 260 96" width="100%" height="96" fill="none" aria-hidden="true"><path d="M20 70 C 40 20, 90 20, 110 46 S 170 80, 196 40 S 246 24, 240 62 S 120 92, 20 70 Z" stroke="#3a3a44" stroke-width="6"/><path d="M20 70 C 40 20, 90 20, 110 46 S 170 80, 196 40" stroke="#d40000" stroke-width="2"/></svg>
+            <span style="position:absolute;left:10px;bottom:6px;font-size:11px;color:#86868f">{{trackLine}}</span>
+          </div>
+          <div>
+            <div class="row"><span>Discipline</span><span>{{discName}}</span></div>
+            <div class="row"><span>Règlement</span><span>{{rsName}}</span></div>
+            <div class="row"><span>Week-end</span><span>{{wkName}}</span></div>
+            <div class="row"><span>Par manche</span><span class="m">{{perRound}}</span></div>
+            <div class="row"><span>Plateau</span><span>{{gridName}}</span></div>
+            <div class="row"><span>Calendrier</span><span>{{calName}}</span></div>
+          </div>
+          <p style="margin:0;font-size:12px;color:#86868f">Les valeurs grises viennent du règlement. Vous les changerez dans les réglages du championnat.</p>
+          <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+            <button class="btn" style="justify-content:center">Enregistrer en brouillon</button>
+          </div>
+        </aside>
+      </div>
+      <footer style="border-top:1px solid #1e1e26;padding:12px 32px;display:flex;align-items:center;gap:12px;background:#0d0d12">
+        <button class="btn" onClick="{{back}}">Retour</button>
+        <span class="m" style="color:#86868f;font-size:12px">{{stepTxt}}</span>
+        <span style="flex:1"></span>
+        <button class="btn p" onClick="{{next}}">{{nextLabel}}</button>
+      </footer>
+    </main>
+  </div>
+</div>
+</template><template id="t2">
+
+<div style="width:100%;min-height:980px;display:flex;flex-direction:column;font:13px/1.45 'Segoe UI',system-ui,sans-serif;color:#f2f2f4;background:#08080c">
+  <div style="height:28px;border-bottom:2px solid #d40000;display:flex;align-items:center;padding:0 12px;gap:8px"><div style="width:14px;height:14px;background:#d40000"></div><span style="font-weight:700;font-size:11px;letter-spacing:.08em">PIT BOX</span>
+    <span style="flex:1"></span>
+    <span style="font-size:11px;color:#86868f">État de la maquette :</span>
+    <sc-for list="{{modes}}" as="o" hint-placeholder-count="4"><button class="seg" onClick="{{o.pick}}" style="color:{{o.c}};border-color:{{o.bd}};padding:3px 10px">{{o.label}}</button></sc-for>
+  </div>
+  <div style="flex:1;display:flex">
+    <nav aria-label="Navigation" style="width:64px;background:#101013;display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:18px;color:#86868f;font-size:9.5px">
+      <div>Session</div><div style="color:#f2f2f4;border-left:2px solid #d40000;width:100%;text-align:center">Champion-<br>nats</div><div>Online</div><div>Story</div>
+    </nav>
+    <main style="flex:1;min-width:0;padding:20px 32px 32px;display:flex;flex-direction:column;gap:18px">
+
+      <header style="display:flex;align-items:flex-end;gap:16px">
+        <div style="flex:1">
+          <div style="font-size:12.5px;color:#86868f">BTCC  ›  Manche 1 sur 3</div>
+          <h1 style="margin:2px 0 2px;font-size:24px;font-weight:600">Anglesey</h1>
+          <div style="color:#cfd2d9">Dimanche 8 mars 1998 · Anglesey National · Tourisme, sprint et course principale</div>
+        </div>
+        <button class="btn" aria-label="Manche précédente" disabled style="opacity:.4">‹</button>
+        <button class="btn" aria-label="Manche suivante">›</button>
+        <button class="btn">Format de la manche…</button>
+      </header>
+
+      <section aria-label="Le week-end" style="position:relative;overflow:hidden;padding:12px 14px 14px;background:linear-gradient(180deg,#2c4f78 0%,#4f78a3 70%,#6f93b8 100%)">
+        <div aria-hidden="true" style="position:absolute;left:40%;top:-34px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#fff8d8 0 22%,rgba(255,240,190,.35) 40%,transparent 70%)"></div>
+        <div aria-hidden="true" style="position:absolute;left:8%;top:6px;width:260px;height:40px;border-radius:40px;background:rgba(255,255,255,.12);filter:blur(8px)"></div>
+        <div style="position:relative;display:flex;justify-content:space-between;margin-bottom:10px;font-size:12.5px;color:#f2f2f4"><b style="font-weight:600">Dimanche 8 mars</b><span style="color:#cfd2d9">Dégagé · 13:00 → 16:10 · le ciel animé de l'agenda reste (WeatherAmbience)</span></div>
+      <div style="position:relative;display:flex;align-items:stretch;gap:0">
+        <sc-for list="{{sess}}" as="s" hint-placeholder-count="5">
+          <div style="display:flex;align-items:stretch;flex:1;min-width:0">
+            <div style="flex:1;min-width:0;background:{{s.bg}};border:1px solid {{s.bd}};padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-height:92px;box-sizing:border-box">
+              <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:600">{{s.name}}</b><span style="font-size:11.5px;color:{{s.sc}}">{{s.status}}</span></div>
+              <span class="m" style="font-size:12px;color:#cfd2d9">{{s.len}}</span>
+              <span style="font-size:11.5px;color:#86868f">{{s.foot}}</span>
+            </div>
+            <div style="width:{{s.gapW}};align-self:center;text-align:center;color:#f2f2f4;font-size:13px" title="{{s.gapTitle}}">{{s.gap}}</div>
+          </div>
+        </sc-for>
+      </div>
+      </section>
+
+      <sc-if value="{{isIdle}}" hint-placeholder-val="{{ true }}">
+        <section style="display:flex;align-items:center;gap:20px;background:#13131a;border:1px solid #1e1e26;padding:16px 20px">
+          <div style="flex:1"><p class="k">{{nextKicker}}</p><div style="font-size:16px;font-weight:600;margin-top:4px">{{nextTitle}}</div><div style="color:#86868f;font-size:12.5px">{{nextRules}}</div></div>
+          <button class="btn g">{{skipLabel}}</button>
+          <button class="btn p" style="padding:12px 22px;font-size:14px">{{goLabel}}</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{isLive}}" hint-placeholder-val="{{ false }}">
+        <section style="display:flex;align-items:center;gap:20px;background:#1a0606;border:1px solid #5c1212;padding:16px 20px">
+          <span class="pl" style="width:12px;height:12px;border-radius:50%;background:#ff5555;animation:pulse 1.4s infinite"></span>
+          <div style="flex:1"><p class="k">En piste</p><div style="font-size:16px;font-weight:600;margin-top:4px">Qualification · Anglesey National</div><div style="color:#cfd2d9;font-size:12.5px">Le jeu tourne depuis 7 min. Fin prévue vers 13:30, heure du jeu. Pit Box attend le résultat : rien à faire ici.</div></div>
+          <button class="btn g">Le jeu est fermé ?</button>
+          <button class="btn p" style="padding:12px 22px;font-size:14px">Revenir au jeu</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{isErr}}" hint-placeholder-val="{{ false }}">
+        <section style="display:flex;align-items:center;gap:20px;background:#1a1606;border:1px solid #5c4e12;padding:16px 20px">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#f1d83c" stroke-width="1.8" aria-hidden="true"><path d="M10 2l9 16H1z"/><path d="M10 8v4M10 15v.5"/></svg>
+          <div style="flex:1"><p class="k" style="color:#f1d83c">Pas de résultat</p><div style="font-size:16px;font-weight:600;margin-top:4px">Le jeu s'est fermé avant la fin de la qualification</div><div style="color:#cfd2d9;font-size:12.5px">Content Manager n'a rendu aucun fichier de résultat. La séance n'a rien enregistré : elle peut repartir telle quelle.</div></div>
+          <button class="btn g">Voir le journal</button>
+          <button class="btn">Grille au classement</button>
+          <button class="btn p" style="padding:12px 22px;font-size:14px">Relancer la qualification</button>
+        </section>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start">
+        <section style="background:#0d0d12;border:1px solid #1e1e26">
+          <div style="display:flex;align-items:center;gap:4px;padding:10px 16px 0;border-bottom:1px solid #1e1e26">
+            <p class="k" style="margin-right:12px">Résultats</p>
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button class="seg" style="color:{{t.c}};border-color:{{t.bd}}">{{t.label}}</button></sc-for>
+            <span style="flex:1"></span>
+            <sc-if value="{{hasRes}}" hint-placeholder-val="{{ true }}"><button class="btn g" style="font-size:12px;padding:4px 0">Recourir cette séance…</button></sc-if>
+          </div>
+          <div style="display:{{resDisp}}">
+            <table class="t">
+              <thead><tr><th scope="col" style="width:7%">Pos</th><th scope="col" style="width:45%">Pilote</th><th scope="col" style="width:18%">Classe</th><th scope="col" style="width:15%">Temps</th><th scope="col" style="width:7%">Pts</th><th scope="col" style="width:8%"><br></th></tr></thead>
+              <tbody>
+                <tr><td class="m">1</td><td>VRC ERC Pageau 46</td><td style="color:#86868f">Usine</td><td class="m">1:30.770</td><td class="m">1</td><td style="color:#86868f;font-size:11.5px">pole</td></tr>
+                <tr><td class="m">2</td><td>VRC ERC Auriel 4</td><td style="color:#86868f">Usine</td><td class="m">1:30.838</td><td class="m"><br></td><td><br></td></tr>
+                <tr><td class="m">3</td><td>BMW M3 E30 Gr.A 92</td><td style="color:#86868f">Usine</td><td class="m">1:31.180</td><td class="m"><br></td><td><br></td></tr>
+                <tr><td class="m">4</td><td>Mercedes-Benz 190E EVO II</td><td style="color:#86868f">Usine</td><td class="m">1:31.264</td><td class="m"><br></td><td><br></td></tr>
+                <tr><td class="m">5</td><td>VRC ERC Beamer 320</td><td style="color:#86868f">Usine</td><td class="m">1:31.478</td><td class="m"><br></td><td><br></td></tr>
+                <tr><td class="m">6</td><td>VRC ERC Pageau 46</td><td style="color:#86868f">Indépendant</td><td class="m">1:33.189</td><td class="m">1</td><td style="color:#86868f;font-size:11.5px">1er indép.</td></tr>
+                <tr style="background:#1a0606"><td class="m">10</td><td><b>Vous</b> · VRC ERC Beamer 320</td><td style="color:#86868f">Usine</td><td class="m">—</td><td class="m"><br></td><td style="color:#f1d83c;font-size:11.5px">sans temps</td></tr>
+              </tbody>
+            </table>
+            <div style="padding:10px 16px;font-size:12px;color:#86868f">Cette qualification fait la grille du sprint. 3 lignes masquées · <u>tout voir</u></div>
+          </div>
+          <sc-if value="{{noRes}}" hint-placeholder-val="{{ false }}">
+            <div style="padding:34px 24px;display:flex;gap:24px;align-items:center">
+              <svg width="120" height="64" viewBox="0 0 120 64" fill="none" aria-hidden="true"><rect x="4" y="8" width="20" height="10" stroke="#3a3a44"/><rect x="30" y="20" width="20" height="10" stroke="#3a3a44"/><rect x="4" y="32" width="20" height="10" stroke="#3a3a44"/><rect x="30" y="44" width="20" height="10" stroke="#3a3a44"/><path d="M64 32h40m-8-6 8 6-8 6" stroke="#5d6470" stroke-width="1.6"/></svg>
+              <div><b style="font-weight:600">{{emptyTitle}}</b><div style="color:#86868f;font-size:12.5px;max-width:420px">{{emptyText}}</div></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <aside style="display:flex;flex-direction:column;gap:14px">
+          <section style="background:#0d0d12;border:1px solid #1e1e26;padding:14px 16px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><p class="k">Météo</p><span style="font-size:11.5px;color:#86868f">{{scope}}</span></div>
+            <div role="tablist" style="display:flex;gap:2px;margin:10px 0 10px;border-bottom:1px solid #1e1e26">
+              <sc-for list="{{wtabs}}" as="w" hint-placeholder-count="3"><button class="seg" role="tab" onClick="{{w.pick}}" style="color:{{w.c}};border-color:{{w.bd}}">{{w.label}}</button></sc-for>
+            </div>
+            <div style="height:118px;position:relative">
+              <sc-if value="{{wSimple}}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;gap:14px;align-items:center"><svg width="54" height="54" viewBox="0 0 54 54" fill="none" stroke="#f1d83c" stroke-width="2" aria-hidden="true"><circle cx="27" cy="27" r="10"/><path d="M27 5v6M27 43v6M5 27h6M43 27h6M11 11l4 4M39 39l4 4M11 43l4-4M39 15l4-4"/></svg><div><b style="font-weight:600">Dégagé</b><div style="color:#86868f;font-size:12.5px">Le même ciel tout le week-end.</div></div></div>
+              </sc-if>
+              <sc-if value="{{wPlan}}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:12.5px;color:#cfd2d9;margin-bottom:8px">Plan « Sec et chaud »</div>
+                <div style="display:flex;height:26px;gap:2px"><div style="flex:3;background:#2b2d33"></div><div style="flex:2;background:#1d3148"></div><div style="flex:1;background:#2b2d33"></div></div>
+                <div class="m" style="display:flex;justify-content:space-between;font-size:11px;color:#86868f;margin-top:4px"><span>13:00</span><span>nuages vers 14:10</span><span>15:00</span></div>
+              </sc-if>
+              <sc-if value="{{wLoading}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><div class="sk" style="width:54px;height:54px"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="sk" style="height:12px;width:70%"></div><div class="sk" style="height:10px;width:50%"></div></div></div>
+                <div style="font-size:12px;color:#86868f">Archives météo d'Anglesey, 8 mars 1998…</div>
+              </sc-if>
+              <sc-if value="{{wReal}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;gap:14px;align-items:center"><svg width="54" height="54" viewBox="0 0 54 54" fill="none" stroke="#6a9ec9" stroke-width="2" aria-hidden="true"><path d="M14 34a9 9 0 0 1 2-18 12 12 0 0 1 23 3 8 8 0 0 1 1 15z"/><path d="M20 40l-2 6M28 40l-2 6M36 40l-2 6"/></svg><div><b style="font-weight:600">Averses, 9 °C</b><div style="color:#86868f;font-size:12.5px">Vent d'ouest 28 km/h. Piste humide au départ du sprint.</div></div></div>
+                <div class="m" style="font-size:11px;color:#86868f;margin-top:10px">Source : archives horaires, Holyhead</div>
+              </sc-if>
+            </div>
+          </section>
+          <section style="background:#0d0d12;border:1px solid #1e1e26;padding:14px 16px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><p class="k">Conditions</p><span style="font-size:11.5px;color:#86868f">{{scope}}</span></div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:10px;font-size:12.5px">
+              <span style="color:#86868f">Départ</span><span class="m">13:00</span>
+              <span style="color:#86868f">Temps, usure, conso</span><span class="m">x2 · suivent la durée</span>
+              <span style="color:#86868f">Couvertures</span><span>non</span>
+              <span style="color:#86868f">Piste</span><span>selon la météo</span>
+            </div>
+            <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e1e26;font-size:12px;color:#86868f;display:flex;gap:8px"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#86868f" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5"/><path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2"/></svg><span>Les séances courues gardent leurs conditions. Un changement ne touche que le sprint et la course principale.</span></div>
+            </sc-if>
+            <button class="btn g" style="padding:8px 0 0;font-size:12px">Modifier</button>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</template><template id="t3">
+
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;font:13px/1.45 'Segoe UI',system-ui,sans-serif;color:#f2f2f4;background:#08080c">
+  <div style="height:28px;border-bottom:2px solid #d40000;display:flex;align-items:center;padding:0 12px;gap:8px"><div style="width:14px;height:14px;background:#d40000"></div><span style="font-weight:700;font-size:11px;letter-spacing:.08em">PIT BOX</span>
+    <span style="flex:1"></span><span style="font-size:11px;color:#86868f">État de la maquette :</span>
+    <sc-for list="{{modes}}" as="o" hint-placeholder-count="2"><button class="seg" onClick="{{o.pick}}" style="color:{{o.c}};border-color:{{o.bd}};padding:3px 10px;font-size:12px">{{o.label}}</button></sc-for>
+  </div>
+  <div style="flex:1;display:flex">
+    <nav aria-label="Navigation" style="width:64px;background:#101013;display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:18px;color:#86868f;font-size:9.5px">
+      <div>Session</div><div style="color:#f2f2f4;border-left:2px solid #d40000;width:100%;text-align:center">Champion-<br>nats</div><div>Online</div><div>Story</div>
+    </nav>
+    <main style="flex:1;min-width:0;padding:20px 32px 32px;display:flex;flex-direction:column;gap:16px">
+      <header style="display:flex;align-items:flex-end;gap:14px">
+        <div style="flex:1">
+          <div style="font-size:12.5px;color:#86868f">Championnats</div>
+          <div style="display:flex;align-items:center;gap:12px"><h1 style="margin:2px 0;font-size:24px;font-weight:600">BTCC</h1><span style="font-size:11.5px;padding:2px 8px;border:1px solid {{badgeBd}};color:{{badgeC}}">{{badge}}</span></div>
+          <div style="color:#cfd2d9">Super Tourisme 1999 · 16 voitures · 3 manches · courses à moitié</div>
+        </div>
+        <button class="btn">Exporter…</button><button class="btn">Dupliquer</button>
+      </header>
+      <div role="tablist" style="display:flex;border-bottom:1px solid #1e1e26">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button class="seg" role="tab" style="color:{{t.c}};border-color:{{t.bd}}">{{t.label}}</button></sc-for>
+      </div>
+
+      <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start">
+          <section style="background:#0d0d12;border:1px solid #1e1e26">
+            <div style="padding:16px 16px 10px"><p class="k">Avant le départ</p><div style="font-size:16px;font-weight:600;margin-top:4px">Presque prêt : 2 points à regarder</div></div>
+            <div class="ck"><span style="color:#5dcaa5;font-size:16px">✓</span><div><b style="font-weight:500">Règlement</b><div style="font-size:12px;color:#86868f">Super Tourisme 1999, réglages conseillés appliqués</div></div><button class="btn g">Changer</button></div>
+            <div class="ck"><span style="color:#5dcaa5;font-size:16px">✓</span><div><b style="font-weight:500">Week-end</b><div style="font-size:12px;color:#86868f">Essais, qualification, qualif. sur un tour, sprint, course principale · moitié des durées</div></div><button class="btn g">Changer</button></div>
+            <div class="ck"><span style="color:#f1d83c;font-size:16px">!</span><div><b style="font-weight:500">Plateau</b><div style="font-size:12px;color:#86868f">16 voitures. 2 indépendants n'ont pas de livrée propre : ils prendront celle par défaut.</div></div><button class="btn">Voir le plateau</button></div>
+            <div class="ck"><span style="color:#f1d83c;font-size:16px">!</span><div><b style="font-weight:500">Contenu manquant</b><div style="font-size:12px;color:#86868f">Donington Park 2018 manque à la manche 3. Lien de téléchargement connu.</div></div><button class="btn">Ouvrir le lien</button></div>
+            <div class="ck" style="border:none"><span style="color:#5dcaa5;font-size:16px">✓</span><div><b style="font-weight:500">Calendrier</b><div style="font-size:12px;color:#86868f">3 manches, du 8 mars au 5 avril 1998, météo réelle</div></div><button class="btn g">Changer</button></div>
+          </section>
+          <aside style="background:#13131a;border:1px solid #1e1e26;padding:18px;display:flex;flex-direction:column;gap:12px">
+            <p class="k">Le départ</p>
+            <div style="font-size:15px;font-weight:600">Démarrer la saison</div>
+            <p style="margin:0;color:#cfd2d9;font-size:12.5px">Ouvre la manche 1 et lance ses essais. À partir de là, le règlement et le format du week-end sont figés, et un engagé qui a couru ne se retire plus : la saison se court comme elle a été pensée.</p>
+            <p style="margin:0;color:#86868f;font-size:12px">Ce qui reste libre ensuite : les manches pas encore courues (circuit, date, durées, météo), et l'arrivée de nouveaux engagés.</p>
+            <button class="btn p" style="justify-content:center;padding:12px">Démarrer · Manche 1, Anglesey</button>
+          </aside>
+        </div>
+      </sc-if>
+
+      <div style="display:{{liveDisp}}">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <section style="background:#13131a;border:1px solid #1e1e26;display:grid;grid-template-columns:260px minmax(0,1fr)">
+              <div style="background:#0a0a0f;display:grid;place-items:center;padding:14px">
+                <svg viewBox="0 0 220 150" width="220" height="150" fill="none" role="img" aria-label="Tracé du circuit d'Anglesey"><path d="M30 110 L60 40 Q70 22 92 30 L150 52 Q176 62 186 40 Q196 22 206 44 L196 104 Q190 124 166 120 L90 112 Q70 110 58 126 Q44 140 30 110 Z" stroke="#3a3a44" stroke-width="9" stroke-linejoin="round"/><path d="M30 110 L60 40 Q70 22 92 30 L150 52" stroke="#cfd2d9" stroke-width="1.5"/><rect x="40" y="84" width="14" height="4" fill="#d40000" transform="rotate(-66 47 86)"/></svg>
+              </div>
+              <div style="padding:18px 22px;display:flex;flex-direction:column;gap:6px">
+                <p class="k">Prochaine manche · 2 sur 3</p>
+                <div style="font-size:22px;font-weight:600">Bikernieki</div>
+                <div style="color:#cfd2d9">Dimanche 22 mars 1998 · High Speed Ring · 3,4 km</div>
+                <div style="color:#86868f;font-size:12.5px">Météo réelle : averses, 7 °C. Sprint 10 tours, course principale 20 tours avec un arrêt.</div>
+                <div style="display:flex;gap:10px;margin-top:8px"><button class="btn p">Préparer la manche</button><button class="btn g">Revoir la manche 1</button></div>
+              </div>
+            </section>
+            <section>
+              <p class="k" style="margin-bottom:10px">Calendrier</p>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+                <div style="background:#0d0d12;border:1px solid #1e1e26;padding:12px 14px"><div class="m" style="font-size:11.5px;color:#86868f">8 MARS · 1</div><b style="font-weight:600">Anglesey</b><div style="font-size:12px;color:#5dcaa5;margin-top:4px">✓ Vous : 3e et 6e · 17 pts</div></div>
+                <div style="background:#13131a;border:1px solid #d40000;padding:12px 14px"><div class="m" style="font-size:11.5px;color:#86868f">22 MARS · 2</div><b style="font-weight:600">Bikernieki</b><div style="font-size:12px;color:#ff5555;margin-top:4px">Suivante</div></div>
+                <div style="background:#0d0d12;border:1px solid #1e1e26;padding:12px 14px"><div class="m" style="font-size:11.5px;color:#86868f">5 AVRIL · 3</div><b style="font-weight:600">Donington Park</b><div style="font-size:12px;color:#f1d83c;margin-top:4px">Circuit à installer</div></div>
+              </div>
+            </section>
+          </div>
+          <aside style="background:#0d0d12;border:1px solid #1e1e26">
+            <div style="padding:14px 16px 6px;display:flex;justify-content:space-between"><p class="k">Classement</p><span style="font-size:11.5px;color:#86868f">après 1 manche</span></div>
+            <table class="t">
+              <thead><tr><th scope="col" style="width:12%">#</th><th scope="col" style="width:58%">Pilote</th><th scope="col" style="width:15%">Pts</th><th scope="col" style="width:15%">±</th></tr></thead>
+              <tbody>
+                <tr><td class="m">1</td><td>VRC ERC Pageau 46</td><td class="m">31</td><td class="m" style="color:#86868f">—</td></tr>
+                <tr><td class="m">2</td><td>VRC ERC Auriel 4</td><td class="m">22</td><td class="m" style="color:#86868f">—</td></tr>
+                <tr style="background:#1a0606"><td class="m">3</td><td><b>Vous</b></td><td class="m">17</td><td class="m" style="color:#86868f">—</td></tr>
+                <tr><td class="m">4</td><td>BMW M3 E30 Gr.A 92</td><td class="m">16</td><td class="m" style="color:#86868f">—</td></tr>
+                <tr><td class="m">5</td><td>Mercedes-Benz 190E EVO II</td><td class="m">14</td><td class="m" style="color:#86868f">—</td></tr>
+              </tbody>
+            </table>
+            <div style="padding:10px 16px"><button class="btn g" style="padding:0">Classement complet, écuries, indépendants</button></div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</template><template id="t4">
+
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;font:13px/1.45 'Segoe UI',system-ui,sans-serif;color:#f2f2f4;background:#08080c">
+  <div style="height:28px;border-bottom:2px solid #d40000;display:flex;align-items:center;padding:0 12px;gap:8px"><div style="width:14px;height:14px;background:#d40000"></div><span style="font-weight:700;font-size:11px;letter-spacing:.08em">PIT BOX</span></div>
+  <div style="flex:1;display:flex">
+    <nav aria-label="Navigation" style="width:64px;background:#101013;display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:18px;color:#86868f;font-size:9.5px">
+      <div>Session</div><div style="color:#f2f2f4;border-left:2px solid #d40000;width:100%;text-align:center">Champion-<br>nats</div><div>Online</div><div>Story</div>
+    </nav>
+    <main style="flex:1;min-width:0;padding:20px 32px 32px;display:flex;flex-direction:column;gap:14px">
+      <header>
+        <div style="font-size:12.5px;color:#86868f">Championnats  ›  BTCC</div>
+        <h1 style="margin:2px 0 0;font-size:24px;font-weight:600">Plateau</h1>
+      </header>
+      <section style="display:flex;gap:18px;align-items:center;background:#13131a;border:1px solid #1e1e26;padding:14px 18px">
+        <div style="display:flex;gap:3px;align-items:flex-end" aria-hidden="true">
+          <div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:4px"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:4px"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:4px"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:4px"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:12px;height:22px;background:#cfd2d9"></div><div style="width:10px"></div>
+          <div style="width:12px;height:14px;background:#5d6470"></div><div style="width:12px;height:14px;background:#5d6470"></div><div style="width:12px;height:14px;background:#5d6470"></div><div style="width:12px;height:14px;background:#5d6470"></div><div style="width:12px;height:14px;background:#5d6470"></div><div style="width:12px;height:14px;background:#5d6470"></div>
+        </div>
+        <div style="flex:1"><b style="font-weight:600">16 voitures : 5 écuries d'usine de deux voitures, 6 indépendants</b><div style="font-size:12.5px;color:#86868f">La forme du Super Tourisme 1999. Chaque écurie marque avec ses deux voitures ; les indépendants ont leur propre classement.</div></div>
+        <button class="btn">Ajouter une écurie</button><button class="btn">Ajouter un indépendant</button>
+      </section>
+
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start">
+        <div>
+          <div class="tm" style="margin-top:4px"><span class="dot" style="background:#6a9ec9"></span><b style="font-weight:600">Écurie Beamer</b><span style="font-size:11.5px;color:#86868f">usine · VRC ERC Beamer 320</span><span style="flex:1"></span><button class="btn g" style="font-size:12px">Modifier l'écurie</button></div>
+          <table class="t">
+            <thead><tr><th scope="col" style="width:34%">Pilote</th><th scope="col" style="width:30%">Livrée</th><th scope="col" style="width:14%">IA</th><th scope="col" style="width:22%"><br></th></tr></thead>
+            <tbody>
+              <tr style="background:#1a0606"><td><b>Vous</b></td><td>Livrée par défaut</td><td class="m" style="color:#86868f">—</td><td style="text-align:right;color:#86868f;font-size:12px">votre voiture</td></tr>
+              <tr><td>Nom de la livrée</td><td>30 · Beamer works</td><td class="m">95</td><td style="text-align:right"><button class="btn g" style="font-size:12px">Piloter celle-ci</button></td></tr>
+            </tbody>
+          </table>
+          <div class="tm"><span class="dot" style="background:#dd9440"></span><b style="font-weight:600">Écurie Pageau</b><span style="font-size:11.5px;color:#86868f">usine · VRC ERC Pageau 46</span></div>
+          <table class="t">
+            <thead><tr><th scope="col" style="width:34%">Pilote</th><th scope="col" style="width:30%">Livrée</th><th scope="col" style="width:14%">IA</th><th scope="col" style="width:22%"><br></th></tr></thead>
+            <tbody>
+              <tr><td>Nom de la livrée</td><td>36 · Pageau works</td><td class="m">95</td><td style="text-align:right"><button class="btn g" style="font-size:12px">Piloter celle-ci</button></td></tr>
+              <tr><td>Nom de la livrée</td><td>37 · Pageau works</td><td class="m">93</td><td style="text-align:right"><button class="btn g" style="font-size:12px">Piloter celle-ci</button></td></tr>
+            </tbody>
+          </table>
+          <div style="margin:12px 0;padding:10px 14px;border:1px dashed #2a2a34;color:#86868f;font-size:12.5px">3 autres écuries d'usine · Auriel, Alfio Romani, Mercedes-Benz 190E · <u>déplier</u></div>
+          <div class="tm"><span class="dot" style="background:#5d6470"></span><b style="font-weight:600">Indépendants</b><span style="font-size:11.5px;color:#86868f">une voiture chacun · classement à part</span></div>
+          <table class="t">
+            <thead><tr><th scope="col" style="width:34%">Pilote</th><th scope="col" style="width:30%">Voiture et livrée</th><th scope="col" style="width:14%">IA</th><th scope="col" style="width:22%"><br></th></tr></thead>
+            <tbody>
+              <tr><td>Nom de la livrée</td><td>Alfa Romeo 155 TI V6 · racing 8</td><td class="m">85</td><td style="text-align:right"><button class="btn g" style="font-size:12px">Piloter celle-ci</button></td></tr>
+              <tr><td>Nom de la livrée</td><td>VRC ERC Volker 85 · 32</td><td class="m">85</td><td style="text-align:right"><button class="btn g" style="font-size:12px">Piloter celle-ci</button></td></tr>
+              <tr><td>Nom de la livrée</td><td>VRC ERC Pageau 46 · 27 totaled</td><td class="m">84</td><td style="text-align:right;color:#f1d83c;font-size:12px">livrée par défaut</td></tr>
+            </tbody>
+          </table>
+          <p style="margin:10px 0 0;font-size:12px;color:#86868f">Lest, bride et agressivité : réglés par la hiérarchie de la saison. <u>Équilibrer les écuries…</u></p>
+        </div>
+
+        <aside style="background:#0d0d12;border:1px solid #1e1e26;padding:14px 16px">
+          <p class="k">Écuries enregistrées</p>
+          <p style="margin:6px 0 10px;font-size:12.5px;color:#86868f">Comme les plans météo : une écurie se garde d'une saison à l'autre. Celles-ci ne sont pas dans BTCC.</p>
+          <div style="font-size:12px;color:#cfd2d9;margin:10px 0 2px">De « F1 1991 »</div>
+          <div class="lib"><span class="dot" style="background:#d40000"></span><span>Scuderia Rossa</span><button class="btn g" style="font-size:12px">Reprendre</button></div>
+          <div class="lib"><span class="dot" style="background:#f2f2f4"></span><span>Équipe Blanche</span><button class="btn g" style="font-size:12px">Reprendre</button></div>
+          <div class="lib"><span class="dot" style="background:#6a9ec9"></span><span>10 autres</span><button class="btn g" style="font-size:12px">Voir</button></div>
+          <div style="font-size:12px;color:#cfd2d9;margin:14px 0 2px">De « test »</div>
+          <div class="lib"><span class="dot" style="background:#5dcaa5"></span><span>Team Verde</span><button class="btn g" style="font-size:12px">Reprendre</button></div>
+          <p style="margin:12px 0 0;font-size:12px;color:#86868f">Une écurie reprise garde son nom, sa couleur et son logo. Ses pilotes ne suivent pas.</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</template>
+<script>
+// Un moteur minimal pour les gabarits des écrans : trous {{chemin.pointé}},
+// <sc-for list as>, <sc-if value>, onClick="{{fonction}}". Rien d'autre.
+class DCLogic {
+  constructor(p) { this.props = p || {}; this.state = {}; }
+  setState(u) { Object.assign(this.state, typeof u === 'function' ? u(this.state) : u); this._render(); }
+  forceUpdate() { this._render(); }
+}
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g, WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+function get(scope, path) {
+  if (path === 'true') return true; if (path === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(path)) return +path;
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
+}
+const str = (v) => (v == null ? '' : String(v));
+function walk(node, scope, parent) {
+  if (node.nodeType === 3) { parent.appendChild(document.createTextNode(node.nodeValue.replace(HOLE, (_, p) => str(get(scope, p))))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const list = get(scope, node.getAttribute('list').match(WHOLE)[1]) || [], as = node.getAttribute('as');
+    list.forEach((item, i) => node.childNodes.forEach((c) => walk(c, { ...scope, [as]: item, $index: i }, parent)));
+    return;
+  }
+  if (tag === 'sc-if') { if (get(scope, node.getAttribute('value').match(WHOLE)[1])) node.childNodes.forEach((c) => walk(c, scope, parent)); return; }
+  const el = node.cloneNode(false);
+  for (const a of [...node.attributes]) {
+    const whole = a.value.match(WHOLE);
+    if (a.name.startsWith('on')) { el.removeAttribute(a.name); const fn = whole && get(scope, whole[1]); if (typeof fn === 'function') el.addEventListener(a.name.slice(2), fn); continue; }
+    if (a.name.startsWith('hint-')) { el.removeAttribute(a.name); continue; }
+    el.setAttribute(a.name, whole ? str(get(scope, whole[1])) : a.value.replace(HOLE, (_, p) => str(get(scope, p))));
+  }
+  (node.content || node).childNodes.forEach((c) => walk(c, scope, el));
+  parent.appendChild(el);
+}
+const SOURCES = ["\nclass Component extends DCLogic {\n  constructor(p){ super(p); this.state = { step: 1, disc: 'tc', fid: 0.5, lt: true, lw: true, lf: true }; }\n  renderVals() {\n    const s = this.state;\n    const names = { gp:'Grand Prix', tc:'Tourisme', gt:'GT', pr:'Prototypes', mc:'Coupe de marque', ff:'Formules de promotion', ow:'Monoplaces am\u00e9ricaines', sc:'Stock-car', hs:'Sport-prototypes historiques', kt:'Karting', mine:'Mes r\u00e8glements' };\n    const pk = {}, bd = {};\n    Object.keys(names).forEach(k => { pk[k] = () => this.setState({ disc: k }); bd[k] = s.disc === k ? '#d40000' : '#1e1e26'; });\n    const labels = [['Discipline', names[s.disc]], ['Saison', 'Super Tourisme 1999'], ['Week-end et dur\u00e9es', s.fid === 1 ? 'R\u00e9el' : s.fid === 0.5 ? 'Moiti\u00e9' : s.fid === 0.25 ? 'Quart' : 'Sprint express'], ['Plateau', '16 voitures'], ['Calendrier', '7 manches']];\n    const steps = labels.map((l, i) => {\n      const n = i + 1, done = n < s.step, on = n === s.step;\n      return { label: l[0], sub: n <= s.step ? l[1] : '\u00c0 venir', mark: done ? '\u2713' : String(n), go: () => this.setState({ step: n }),\n        bg: on ? '#13131a' : 'transparent', ring: on || done ? '#d40000' : '#3a3a44', num: on ? '#fff' : done ? '#ff5555' : '#86868f', fill: on ? '#d40000' : 'transparent', txt: on ? '#f2f2f4' : '#cfd2d9' };\n    });\n    const opts = [[1, 'R\u00e9el', 'par manche, 100 % des dur\u00e9es'], [0.5, 'Moiti\u00e9', 'par manche, le bon compromis'], [0.25, 'Quart', 'par manche, une soir\u00e9e suffit'], [0.15, 'Sprint express', 'par manche, sans essais']];\n    const mins = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };\n    const total = (f) => '\u2248 ' + mins((f === 0.15 ? 0 : 30 * f) + (30 + 15 + 40) * f + 2);\n    const fids = opts.map(o => ({ label: o[1], sub: o[2], total: total(o[0]), pick: () => this.setState({ fid: o[0] }), bd: s.fid === o[0] ? '#d40000' : '#1e1e26', bg: s.fid === o[0] ? '#1a0606' : '#13131a' }));\n    const f = s.fid, max = 40;\n    const sess = [['Essais libres', 30, false], ['Qualification', 30, false], ['Qualif. sur un tour', 2, true], ['Sprint', 15, false], ['Course principale', 40, false]];\n    const bars = sess.map(x => {\n      const skip = f === 0.15 && (x[0] === 'Essais libres');\n      const m = x[2] ? x[1] : x[1] * f;\n      return { name: x[0], real: (x[1] / max * 100) + '%', w: skip ? '0%' : (m / max * 100) + '%', c: x[0].indexOf('Course') === 0 || x[0] === 'Sprint' ? '#d40000' : '#86868f',\n        txt: skip ? 'retir\u00e9e' : x[2] ? '1 tour' : (x[0] === 'Sprint' ? '\u2248 ' + mins(m) + ' \u00b7 ' + Math.round(55 * f) + ' km' : x[0].indexOf('Course') === 0 ? '\u2248 ' + mins(m) + ' \u00b7 ' + Math.round(120 * f) + ' km' : mins(m)) };\n    });\n    const k = 'x' + Math.round(1 / f);\n    const mk = (name, key) => ({ name, val: s[key] ? k : 'x1', state: s[key] ? 'suit la dur\u00e9e' : 'vitesse r\u00e9elle', c: s[key] ? '#f2f2f4' : '#86868f', toggle: () => this.setState({ [key]: !s[key] }) });\n    const mult = [mk('Temps qui passe', 'lt'), mk('Usure des pneus', 'lw'), mk('Consommation', 'lf')];\n    const cal = [['1', '05/04', 'Donington Park 2018 \u00b7 National', 'install\u00e9', '#5dcaa5'], ['2', '19/04', 'Anglesey \u00b7 National', 'install\u00e9', '#5dcaa5'], ['3', '03/05', 'Brands Hatch \u00b7 Indy', '\u00e0 installer \u00b7 lien', '#f1d83c'], ['4', '17/05', 'Bikernieki \u00b7 High Speed Ring', '\u00e0 la place d\\'Oulton Park', '#86868f'], ['5', '31/05', 'Silverstone 1999 \u00b7 National', '\u00e0 installer \u00b7 lien', '#f1d83c'], ['6', '14/06', 'Snetterton \u00b7 300', '\u00e0 installer \u00b7 lien', '#f1d83c'], ['7', '28/06', 'Donington Park 2018 \u00b7 GP', 'install\u00e9', '#5dcaa5']].map(r => ({ n: r[0], d: r[1], t: r[2], s: r[3], c: r[4] }));\n    return {\n      steps, pk, bd, fids, bars, mult, cal,\n      works: Array.from({ length: 10 }, (_, i) => ({ mr: i % 2 ? '8px' : '0px' })), indep: Array.from({ length: 6 }),\n      is1: s.step === 1, is2: s.step === 2, is3: s.step === 3, is4: s.step === 4, is5: s.step === 5,\n      discName: names[s.disc], rsName: s.step >= 2 ? 'Super Tourisme 1999' : '\u2014', wkName: s.step >= 2 ? 'sprint + course principale' : '\u2014',\n      perRound: s.step >= 3 ? total(f) : '\u2014', gridName: s.step >= 4 ? '16 voitures, 5 \u00e9curies' : '\u2014', calName: s.step >= 5 ? '7 manches, d\u00e8s le 5 avril' : '\u2014',\n      trackLine: s.step >= 5 ? 'Manche 1 \u00b7 Donington Park' : 'Le circuit appara\u00eet au calendrier',\n      stepTxt: s.step + ' / 5', nextLabel: s.step === 5 ? 'Cr\u00e9er et pr\u00e9parer la manche 1' : 'Continuer',\n      next: () => this.setState({ step: Math.min(5, s.step + 1) }), back: () => this.setState({ step: Math.max(1, s.step - 1) })\n    };\n  }\n}\n", "\nclass Component extends DCLogic {\n  constructor(p){ super(p); this.state = { mode: 'partial', w: 'simple', loading: false }; }\n  pickW(w){\n    if (w === 'real') { this.setState({ w, loading: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ loading: false }), 1300); }\n    else this.setState({ w, loading: false });\n  }\n  componentWillUnmount(){ clearTimeout(this.t); }\n  renderVals() {\n    const s = this.state, m = s.mode;\n    const modes = [['idle','\u00c0 venir'],['live','En piste'],['error','Erreur'],['partial','En partie courue']].map(o => ({ label: o[1], pick: () => this.setState({ mode: o[0] }), c: m === o[0] ? '#f2f2f4' : '#86868f', bd: m === o[0] ? '#d40000' : 'transparent' }));\n    const base = [['Essais libres','20 min','13:00'],['Qualification','10 min','13:20'],['Qualif. 1 tour','1 tour lanc\u00e9','13:35'],['Sprint','10 tours','\u2248 14:00'],['Course principale','20 tours, 1 arr\u00eat','\u2248 15:10']];\n    const doneN = m === 'partial' ? 3 : (m === 'live' || m === 'error') ? 1 : 0;\n    const sess = base.map((b, i) => {\n      let status = '\u00c0 venir', sc = '#cfd2d9', bg = 'rgba(13,13,18,.86)', bd = '#1e1e26', foot = 'd\u00e9part ' + b[2];\n      if (i < doneN) { status = '\u2713 Courue'; sc = '#5dcaa5'; foot = i === 0 ? 'Vous : P4' : i === 1 ? 'Vous : P7' : 'Vous : sans temps'; }\n      else if (i === doneN) {\n        if (m === 'live') { status = '\u25cf En cours'; sc = '#ff5555'; bg = 'rgba(26,6,6,.94)'; bd = '#5c1212'; }\n        else if (m === 'error') { status = 'Interrompue'; sc = '#f1d83c'; bd = '#5c4e12'; }\n        else { status = 'Suivante'; sc = '#ff5555'; bg = 'rgba(19,19,26,.94)'; bd = '#d40000'; }\n      }\n      const restart = i === 2 || i === 3;\n      return { name: b[0], len: b[1], status, sc, bg, bd, foot, gap: i === base.length - 1 ? '' : restart ? '\u21bb' : '\u2013', gapW: i === base.length - 1 ? '0px' : '28px', gapTitle: restart ? 'Le jeu red\u00e9marre ici' : 'Encha\u00een\u00e9' };\n    });\n    const next = m === 'partial' ? ['Prochaine s\u00e9ance', 'Sprint \u00b7 10 tours', 'Grille : qualification sur un tour. Points jusqu\\'au 10e, tour men\u00e9 +1, limites de piste : 3 avertissements puis +5 s.', 'Courir le sprint', 'Simuler sans moi\u2026']\n      : ['Pour commencer', 'Essais libres \u00b7 20 min', 'Ne comptent pas. Le jeu encha\u00eenera ensuite la qualification.', 'Courir les essais', 'Passer les essais'];\n    const done = ['Qualif. 1 tour', 'Qualification', 'Essais'];\n    const tabs = (m === 'partial' ? done : m === 'idle' ? [] : ['Essais']).map((l, i) => ({ label: l, c: i === 0 ? '#f2f2f4' : '#86868f', bd: i === 0 ? '#d40000' : 'transparent' }));\n    const wtabs = [['simple','Simple'],['plan','Plan'],['real','R\u00e9elle']].map(o => ({ label: o[1], pick: () => this.pickW(o[0]), c: s.w === o[0] ? '#f2f2f4' : '#86868f', bd: s.w === o[0] ? '#d40000' : 'transparent' }));\n    return {\n      modes, sess, tabs, wtabs,\n      isIdle: m === 'idle' || m === 'partial', isLive: m === 'live', isErr: m === 'error',\n      nextKicker: next[0], nextTitle: next[1], nextRules: next[2], goLabel: next[3], skipLabel: next[4],\n      hasRes: m === 'partial', noRes: m !== 'partial', resDisp: m === 'partial' ? 'block' : 'none',\n      wSimple: s.w === 'simple', wPlan: s.w === 'plan', wLoading: s.w === 'real' && s.loading, wReal: s.w === 'real' && !s.loading,\n      locked: m !== 'idle', emptyTitle: m === 'idle' ? 'Rien de couru pour l\\'instant' : 'Essais : vous finissez 4e sur 16', emptyText: m === 'idle' ? 'Chaque s\u00e9ance termin\u00e9e viendra ici, la plus r\u00e9cente en premier. La grille du sprint sortira de la qualification.' : 'Les essais ne comptent pas : leur classement complet est dans l\\'onglet. La qualification viendra ici d\u00e8s que le jeu l\\'aura rendue.', scope: m === 'idle' ? 'tout le week-end' : 's\u00e9ances \u00e0 venir'\n    };\n  }\n}\n", "\nclass Component extends DCLogic {\n  constructor(p){ super(p); this.state = { mode: 'draft' }; }\n  renderVals() {\n    const d = this.state.mode === 'draft';\n    const modes = [['draft','Brouillon'],['live','Saison lanc\u00e9e']].map(o => ({ label: o[1], pick: () => this.setState({ mode: o[0] }), c: this.state.mode === o[0] ? '#f2f2f4' : '#86868f', bd: this.state.mode === o[0] ? '#d40000' : 'transparent' }));\n    const names = d ? ['Pr\u00e9paration', 'Calendrier', 'Plateau', 'R\u00e9glages'] : ['Saison', 'Calendrier', 'Plateau', 'Classement', 'R\u00e9glages'];\n    const tabs = names.map((l, i) => ({ label: l, c: i === 0 ? '#f2f2f4' : '#86868f', bd: i === 0 ? '#d40000' : 'transparent' }));\n    return { modes, tabs, draft: d, liveDisp: d ? 'none' : 'block', badge: d ? 'Brouillon' : 'Manche 2 sur 3', badgeC: d ? '#cfd2d9' : '#ff5555', badgeBd: d ? '#3a3a44' : '#5c1212' };\n  }\n}\n", "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n"];
+SOURCES.forEach((code, i) => {
+  const Component = new Function('DCLogic', code + '\nreturn Component;')(DCLogic);
+  const host = document.getElementById('s' + (i + 1)), tpl = document.getElementById('t' + (i + 1));
+  const c = new Component({});
+  c._render = () => { const frag = document.createDocumentFragment(); const vals = c.renderVals(); tpl.content.childNodes.forEach((n) => walk(n, vals, frag)); host.replaceChildren(frag); };
+  c._render();
+});
+const buttons = document.querySelectorAll('.mq-nav button');
+function show(i) {
+  document.querySelectorAll('.screen').forEach((s, k) => (s.hidden = k + 1 !== i));
+  buttons.forEach((b) => b.setAttribute('aria-current', String(+b.dataset.i === i)));
+  history.replaceState(null, '', '#' + i);
+}
+buttons.forEach((b) => b.addEventListener('click', () => show(+b.dataset.i)));
+show(+(location.hash.slice(1)) || 1);
+</script>
+</body>
+</html>

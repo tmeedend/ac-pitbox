@@ -142,6 +142,15 @@ là pour se vider, et il est vide.
   qui servent de corpus de test. Maquette :
   `maquettes/pitbox-championnats.html`. **Spécifiée, pas encore construite.**
 
+- **`LOT-refonte-championnats.md`** — **la refonte des écrans de championnat**
+  (2026-12-11), à construire : un championnat a trois temps (brouillon, lancé,
+  couru) et l'écran montre celui où l'on est ; un seul geste principal par
+  écran, la séance suivante. L'assistant de création en cinq étapes, la frise
+  du week-end qui remplace l'agenda, la barre d'action et ses états (en piste,
+  interrompue), le plateau groupé par écurie, les données qui manquent aux
+  règlements (durées réelles, plateau, calendrier). Pas d'étiquette tant que le
+  code n'y renvoie pas. Maquette : `maquettes/pitbox-championnats-refonte.html`.
+
 - **`SPEC-disciplines.md`** (`DISC§`) — **les disciplines et leurs
   règlements** : un règlement par saison réelle, groupé par ère, avec ce qui
   fait foi (barème, résultats retenus, transposés quand le calendrier diffère),
