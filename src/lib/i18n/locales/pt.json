@@ -3807,20 +3807,22 @@
       "next": "Próxima",
       "upcoming": "Por vir",
       "blocked": "Não pode ser disputada",
-      "start": "Iniciar",
       "runAgain": "Disputar de novo",
       "planMissing": "Este plano de clima não está mais na biblioteca: será usado o clima simples da tela da sessão.",
       "event": "Evento",
       "name": "Nome",
       "date": "Data",
       "conditions": "Condições",
-      "wholeRound": "Etapa inteira",
       "delete": "Excluir a etapa",
       "deleteConfirm": "Excluir esta etapa e os seus resultados?",
       "previous": "Etapa anterior",
       "nextRound": "Próxima etapa",
       "missingContent": "Conteúdo ausente para esta etapa: {count}",
-      "seeMissing": "Ver a lista"
+      "seeMissing": "Ver a lista",
+      "sessionsToCome": "Sessões por vir",
+      "wholeWeekend": "Todo o fim de semana",
+      "toComeOnly": "As sessões corridas mantêm suas condições: uma mudança só atinge as que vêm.",
+      "realWeatherReadingAt": "Arquivo meteorológico de {place}, {date}…"
     },
     "format": {
       "title": "Fim de semana",
@@ -3838,7 +3840,11 @@
       "best": "Melhor",
       "points": "Pts",
       "dnf": "DNF",
-      "dsq": "DSQ"
+      "dsq": "DSQ",
+      "title": "Resultados",
+      "none": "Nenhuma sessão corrida até agora.",
+      "runAgain": "Correr esta sessão de novo…",
+      "runAgainConfirm": "O resultado desta largada ({sessions}) será apagado, com suas penalidades e os grids que vinham dele. A largada volta a ser a próxima."
     },
     "penalty": {
       "title": "Punição: {driver}",
@@ -4006,6 +4012,43 @@
       "seeCalendar": "Ver o calendário",
       "openRound": "Abrir a etapa",
       "start": "Começar · Etapa 1, {round}"
+    },
+    "live": {
+      "rail": "Uma etapa está na pista",
+      "card": "Na pista"
+    },
+    "bar": {
+      "next": "Próxima sessão",
+      "run": "Correr: {sessions}",
+      "skipPractice": "Saltar os treinos",
+      "simulate": "Simular sem mim…",
+      "simulateConfirm": "{session} será sorteada sem você: você fica classificado como abandono, os outros pelo ritmo deles. O resultado leva a marca « simulado ».",
+      "live": "Na pista",
+      "liveFor": "O jogo está rodando há {minutes} min",
+      "liveEnd": "fim previsto ≈ {time}",
+      "waiting": "O Pit Box aguarda o resultado: nada a fazer aqui.",
+      "backToGame": "Voltar ao jogo",
+      "noWindow": "Janela do jogo não encontrada.",
+      "interrupted": "Interrompida",
+      "whyNotRecorded": "O jogo fechou sem gravar nenhuma sessão.",
+      "whyNoResult": "A sessão voltou sem resultado: nenhuma volta completada.",
+      "whyStopped": "A corrida parou antes da bandeira.",
+      "standingsGrid": "Grid pela classificação",
+      "runAgain": "Relançar a sessão",
+      "done": "Etapa concluída",
+      "nextRound": "Próxima etapa"
+    },
+    "agenda": {
+      "seeResult": "Ver o resultado",
+      "passed": "saltada",
+      "inGroups": "Em {n} grupos de {size}"
+    },
+    "roundFormat": {
+      "open": "Formato da etapa…",
+      "title": "Formato da etapa",
+      "clears": "Esta etapa tem resultados: mudar o formato os apaga, com as penalidades, e a classificação é recalculada.",
+      "apply": "Aplicar",
+      "clearAndApply": "Apagar e aplicar"
     }
   },
   "linkList": {

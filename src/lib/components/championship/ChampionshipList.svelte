@@ -10,6 +10,7 @@
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { championships, refreshChampionships } from "$lib/championship/state.svelte";
+  import { liveLaunch } from "$lib/championship/live.svelte";
   import {
     championshipImage,
     createChampionship,
@@ -23,6 +24,7 @@
   import { afterShell } from "$lib/championship/music";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import ImportReport from "./ImportReport.svelte";
+  import LiveDot from "./LiveDot.svelte";
   import { importPitboxFile } from "$lib/share/pending.svelte";
 
   let error = $state<string | null>(null);
@@ -145,7 +147,11 @@
                     {:else if c.author}{c.author} · {/if}{t("championship.list.rounds", { count: c.rounds })}
                   </span>
                   <span class="foot mono">
-                    <span class:warn={c.blocked}>{c.blocked ? t("championship.list.blocked") : t(STATE_KEYS[c.state])}</span>
+                    {#if liveLaunch()?.championship_id === c.id}
+                      <span class="live"><LiveDot /> {t("championship.live.card")}</span>
+                    {:else}
+                      <span class:warn={c.blocked}>{c.blocked ? t("championship.list.blocked") : t(STATE_KEYS[c.state])}</span>
+                    {/if}
                     <span>
                       {progress(c)}{#if c.player_position != null}
                         · {t("championship.list.position", { n: c.player_position, points: c.player_points })}{/if}
@@ -273,6 +279,9 @@
   }
   .warn {
     color: var(--yellow);
+  }
+  .live {
+    color: var(--txt);
   }
   .bar {
     display: block;

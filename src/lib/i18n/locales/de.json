@@ -3807,20 +3807,22 @@
       "next": "Nächster",
       "upcoming": "Anstehend",
       "blocked": "Nicht fahrbar",
-      "start": "Starten",
       "runAgain": "Erneut fahren",
       "planMissing": "Dieser Wetterplan ist nicht mehr in der Bibliothek: es wird das einfache Wetter des Session-Bildschirms verwendet.",
       "event": "Event",
       "name": "Name",
       "date": "Datum",
       "conditions": "Bedingungen",
-      "wholeRound": "Ganzer Lauf",
       "delete": "Lauf löschen",
       "deleteConfirm": "Diesen Lauf und seine Ergebnisse löschen?",
       "previous": "Vorheriger Lauf",
       "nextRound": "Nächster Lauf",
       "missingContent": "Fehlende Inhalte für diesen Lauf: {count}",
-      "seeMissing": "Liste ansehen"
+      "seeMissing": "Liste ansehen",
+      "sessionsToCome": "Kommende Sessions",
+      "wholeWeekend": "Ganzes Wochenende",
+      "toComeOnly": "Gefahrene Sessions behalten ihre Bedingungen: Eine Änderung betrifft nur die kommenden.",
+      "realWeatherReadingAt": "Wetterarchiv von {place}, {date}…"
     },
     "format": {
       "title": "Wochenende",
@@ -3838,7 +3840,11 @@
       "best": "Beste",
       "points": "Pkt.",
       "dnf": "DNF",
-      "dsq": "DSQ"
+      "dsq": "DSQ",
+      "title": "Ergebnisse",
+      "none": "Noch keine Session gefahren.",
+      "runAgain": "Diese Session neu fahren…",
+      "runAgainConfirm": "Das Ergebnis dieses Starts ({sessions}) wird gelöscht, mit seinen Strafen und den Startaufstellungen, die daraus kamen. Der Start ist wieder der nächste."
     },
     "penalty": {
       "title": "Strafe: {driver}",
@@ -4006,6 +4012,43 @@
       "seeCalendar": "Kalender ansehen",
       "openRound": "Lauf öffnen",
       "start": "Starten · Lauf 1, {round}"
+    },
+    "live": {
+      "rail": "Ein Lauf ist auf der Strecke",
+      "card": "Auf der Strecke"
+    },
+    "bar": {
+      "next": "Nächste Session",
+      "run": "Fahren: {sessions}",
+      "skipPractice": "Training überspringen",
+      "simulate": "Ohne mich simulieren…",
+      "simulateConfirm": "{session} wird ohne dich ausgelost: Du wirst als ausgefallen gewertet, die anderen nach ihrem Tempo. Das Ergebnis trägt die Markierung « simuliert ».",
+      "live": "Auf der Strecke",
+      "liveFor": "Das Spiel läuft seit {minutes} Min.",
+      "liveEnd": "Ende voraussichtlich ≈ {time}",
+      "waiting": "Pit Box wartet auf das Ergebnis: hier ist nichts zu tun.",
+      "backToGame": "Zurück zum Spiel",
+      "noWindow": "Spielfenster nicht gefunden.",
+      "interrupted": "Unterbrochen",
+      "whyNotRecorded": "Das Spiel wurde geschlossen, ohne eine Session aufzuzeichnen.",
+      "whyNoResult": "Die Session kam ohne Ergebnis zurück: keine Runde beendet.",
+      "whyStopped": "Das Rennen endete vor der Flagge.",
+      "standingsGrid": "Startaufstellung nach Tabelle",
+      "runAgain": "Session neu starten",
+      "done": "Lauf abgeschlossen",
+      "nextRound": "Nächster Lauf"
+    },
+    "agenda": {
+      "seeResult": "Ergebnis ansehen",
+      "passed": "übersprungen",
+      "inGroups": "In {n} Gruppen zu {size}"
+    },
+    "roundFormat": {
+      "open": "Format des Laufs…",
+      "title": "Format des Laufs",
+      "clears": "Dieser Lauf hat Ergebnisse: Ein anderes Format löscht sie samt Strafen, und die Tabelle wird neu berechnet.",
+      "apply": "Übernehmen",
+      "clearAndApply": "Löschen und übernehmen"
     }
   },
   "linkList": {

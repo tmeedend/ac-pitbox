@@ -41,11 +41,14 @@
 
   let {
     alerts = {},
+    inGame = null,
     cmAvailable = false,
   }: {
     /** Rubriques qui réclament l'attention, par section. Pas de compteur : le
      * nombre exact ne change pas la décision d'aller voir. */
     alerts?: Record<string, boolean>;
+    /** The section whose start is in the game (CHAMP§14.4): a beating mark. */
+    inGame?: string | null;
     /** Content Manager détecté au chemin configuré (`validate_config`). */
     cmAvailable?: boolean;
   } = $props();
@@ -213,7 +216,9 @@
             <path d="M10 6.3v.1" />
           {/if}
         </svg>
-        {#if alert}<span class="dot"></span>{/if}
+        {#if inGame && (e.sections ?? [e.target]).includes(inGame)}
+          <span class="dot live" title={t("championship.live.rail")}></span>
+        {:else if alert}<span class="dot"></span>{/if}
       </span>
       <span class="name">{t(e.labelKey)}</span>
     </button>
@@ -337,5 +342,20 @@
     /* La bordure est la couleur du rail, pas une couleur en plus : elle
        détache la pastille du trait de l'icône qu'elle chevauche. */
     border: 1.5px solid var(--rail);
+  }
+  /* In the game: the round's own mark, the rosso point that beats. */
+  .dot.live {
+    background: var(--rosso);
+    animation: beat 1.4s ease-in-out infinite;
+  }
+  @keyframes beat {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot.live {
+      animation: none;
+    }
   }
 </style>

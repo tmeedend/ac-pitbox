@@ -1,34 +1,33 @@
 <script lang="ts">
-  // A round (CHAMP§14.3): what it is — track, layout, date, weekend format —,
-  // its weekend as an agenda, one column per day with a start button for each
-  // start of the game, what keeps it from running, the weather and conditions
-  // of the day picked — or of the whole weekend —, each value saying where it
-  // comes from, and what its sessions gave.
+  // A round (CHAMP§14.3): what it is — rank, date, track, weekend format — in
+  // its header; its weekend as a strip, each session marked with where it
+  // stands; the one action bar under it (CHAMP§14.4bis); then what its
+  // sessions gave on the left, and on the right what the round is and the
+  // weather and conditions of the day picked — or of the sessions to come —,
+  // each value saying where it comes from.
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
   import { LaunchSequence } from "$lib/launch/launchSequence.svelte";
-  import { canStartSession } from "$lib/launch/gameSession.svelte";
+  import { canStartSession, gameSession } from "$lib/launch/gameSession.svelte";
   import { onMount, untrack } from "svelte";
   import {
     installedTracks,
+    lastLaunch,
     readRealWeather,
-    templateSessions,
+    type LaunchState,
     type Round,
-    type Template,
   } from "$lib/championship/championship";
   import type { ModCard } from "$lib/library/library";
   import { dayReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
   import {
     originLabelKey,
     readCondition,
-    resetRoundFormat,
     roundTag,
     setOverride,
     setRoundDate,
-    setRoundFormat,
     setRoundTrack,
     templateOf,
   } from "$lib/championship/edit";
@@ -42,11 +41,11 @@
   import SuggestInput from "$lib/components/ui/SuggestInput.svelte";
   import { trackChoices } from "$lib/championship/trackChoice";
   import WeatherChoiceEditor from "./WeatherChoiceEditor.svelte";
-  import PlanReveal from "$lib/components/weather/PlanReveal.svelte";
+
   import WeatherLengthField from "$lib/components/weather/WeatherLengthField.svelte";
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
-  import { TEMPLATE_KEYS, TEMPLATES, eventName, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, eventName, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { startLaunch } from "$lib/championship/run";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
@@ -57,8 +56,12 @@
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import RoundAgenda from "./RoundAgenda.svelte";
   import RoundResults from "./RoundResults.svelte";
+  import RoundActionBar from "./RoundActionBar.svelte";
+  import RoundFormatDialog from "./RoundFormatDialog.svelte";
   import Frozen from "./Frozen.svelte";
-  import PlanBand from "$lib/components/weather/PlanBand.svelte";
+  import LoadingState from "$lib/components/ui/LoadingState.svelte";
+  import { barOf } from "$lib/championship/roundRun";
+  import { liveLaunch, liveVersion } from "$lib/championship/live.svelte";
 
   let { roundId }: { roundId: string } = $props();
 
@@ -90,7 +93,8 @@
     own == null || FACTORS.includes(own) ? FACTORS : [...FACTORS, own].sort((x, y) => x - y);
   const status = $derived(view?.rounds.find((r) => r.round_id === roundId));
   /** A round with a result keeps its sessions and its place (CHAMP§3.2). */
-  const shapeFrozen = $derived(view?.locks.started_rounds.includes(roundId) ? t("championship.frozen.round") : null);
+  const started = $derived(view?.locks.started_rounds.includes(roundId) ?? false);
+  const shapeFrozen = $derived(started ? t("championship.frozen.round") : null);
   const issues = $derived(view ? issuesOfRound(view.issues, roundId) : []);
   const blocked = $derived(issues.some((i) => i.severity === "blocking"));
   /** Missing content is listed once, on the championship (CHAMP§5.2): the
@@ -190,19 +194,42 @@
   const realKept = $derived(round ? dayReading(round, firstDay, dayLevel ?? 0) : null);
   const dayEdited = $derived(round && dayLevel !== null ? (round.days[String(dayLevel)] ?? {}) : null);
   const level = $derived(dayLevel === null ? "round" : "day");
+  /** What the weather and conditions blocks reach: the day picked, the
+   * sessions to come once the round is under way, or the whole weekend. */
   const scopeLabel = $derived(
-    !round || dayLevel === null
-      ? t("championship.round.wholeRound")
-      : (weekdayLabel(round, dayLevel, true) ?? t("championship.agenda.dayOffset", { n: dayLevel })),
+    round && dayLevel !== null
+      ? (weekdayLabel(round, dayLevel, true) ?? t("championship.agenda.dayOffset", { n: dayLevel }))
+      : t(started ? "championship.round.sessionsToCome" : "championship.round.wholeWeekend"),
   );
+
+  /** The days whose every start ran or was passed: their conditions stay
+   * those they ran with (CHAMP§3.2). */
+  const daysRun = $derived(
+    runDays.filter((d) => (status?.launches ?? []).filter((l) => l.day === d).every((l) => l.run || l.passed)),
+  );
+  /** Everything ran, or the day picked did: the blocks are read-only. */
+  const conditionsFixed = $derived(status?.state === "run" || (dayLevel !== null && daysRun.includes(dayLevel)));
 
   function setCondition<K extends ConditionKey>(key: K, value: ConditionOverrides[K] | undefined) {
     const day = dayLevel;
+    const season = c?.settings.conditions;
+    const ran = daysRun;
     void change((r) => {
-      if (day === null) return setOverride(r.overrides, key, value);
-      const own = (r.days[String(day)] ??= {});
-      setOverride(own, key, value);
-      if (Object.keys(own).length === 0) delete r.days[String(day)];
+      if (day !== null) {
+        const own = (r.days[String(day)] ??= {});
+        setOverride(own, key, value);
+        if (Object.keys(own).length === 0) delete r.days[String(day)];
+        return;
+      }
+      // A change for the round reaches only the sessions to come: each day
+      // already run keeps, as its own, the value it ran with.
+      if (season) {
+        for (const d of ran) {
+          const own = (r.days[String(d)] ??= {});
+          if (own[key] === undefined) setOverride(own, key, readCondition(season, r, own, key).value as ConditionOverrides[K]);
+        }
+      }
+      setOverride(r.overrides, key, value);
     });
   }
 
@@ -250,10 +277,6 @@
     c && round ? (readCondition(c.settings.conditions, round, dayEdited, "weather_minutes").value as number | null) : null,
   );
 
-  /** The plans the real weather makes stay folded: the round keeps its
-   * surprise, and the driver can still look (CHAMP§5.5). */
-  let planShown = $state(false);
-  const realSlots = $derived(scoped.some((l) => (l.weather_slots?.length ?? 0) > 0));
 
   /** Every round has a date (CHAMP§5.6); one written as free text before is
    * kept and shown beside it, never cleared behind the driver's back. */
@@ -294,20 +317,53 @@
     },
   });
 
-  /** Starts the launch whose first session is `first`. */
-  function start(first: number) {
-    pending = first;
+  /** Starts the launch holding session `from`, from that session on. */
+  function start(from: number) {
+    pending = from;
     void sequence.launch();
   }
 
-  // The weekend format (CHAMP§6.1): the season's until the round takes one of
-  // its own, with the days and times the season's spread gives it.
-  const currentTemplate = $derived(round ? templateOf(round.sessions, weekendTemplates()) : null);
-  async function applyTemplate(template: Template) {
-    if (!c) return;
-    const sessions = await templateSessions(template, c.settings.spread);
-    await change((r) => setRoundFormat(r, sessions));
+  // Where the round stands (CHAMP§14.4bis): its season's last start, from
+  // the launch journal — read again when the game starts or stops and when
+  // results come in —, the one in the game first.
+  let lastRead = $state<LaunchState | null>(null);
+  $effect(() => {
+    const id = c?.id;
+    liveVersion();
+    void opened.view;
+    if (!id) return;
+    let stale = false;
+    lastLaunch(id)
+      .then((l) => {
+        if (!stale) lastRead = l;
+      })
+      .catch((e) => console.warn("championship_last_launch", e));
+    return () => {
+      stale = true;
+    };
+  });
+  const last = $derived(liveLaunch()?.championship_id === c?.id ? liveLaunch() : lastRead);
+  /** Lone practice starts passed on screen, for this round; forgotten on leaving. */
+  let skipped = $state<{ round: string; firsts: number[] }>({ round: "", firsts: [] });
+  const bar = $derived(
+    barOf({
+      status,
+      results: view?.results ?? [],
+      last,
+      inGame: gameSession.phase !== "idle",
+      skipped: skipped.round === roundId ? skipped.firsts : [],
+    }),
+  );
+  function skip(first: number) {
+    skipped = { round: roundId, firsts: [...(skipped.round === roundId ? skipped.firsts : []), first] };
   }
+  const busy = $derived(sequence.launching || gameSession.phase !== "idle");
+  /** The session whose result is open below; `null`: the latest. */
+  let shownResult = $state<number | null>(null);
+  let formatOpen = $state(false);
+
+  // The weekend format (CHAMP§6.1), named in the header.
+  const currentTemplate = $derived(round ? templateOf(round.sessions, weekendTemplates()) : null);
 
   /** The date with its weekday: the race's (CHAMP§6.3). */
   const raceDay = $derived(round ? weekdayLabel(round, 0, true) : null);
@@ -338,13 +394,21 @@
 {#if view && c && round}
   <div class="screen">
     <header class="head">
-      <h1 class="lbl-screen">
-        <button class="crumb" type="button" onclick={() => (nav.openPack = null)}>{c.name}</button>
-        <span class="sep">·</span>{roundTag(index)} · {round.name ?? track?.name ?? round.track_id}
-      </h1>
+      <div class="title">
+        <h1 class="lbl-screen">
+          <button class="crumb" type="button" onclick={() => (nav.openPack = null)}>{c.name}</button>
+          <span class="sep">·</span>{round.name ?? track?.name ?? round.track_id}
+        </h1>
+        <p class="facts mono">
+          {t("championship.season.roundOf", { n: index + 1, count: c.rounds.length })}
+          {#if raceDay} · {raceDay}{/if}
+          · {track?.name ?? roundTrackLabel}{#if round.track_layout && track && track.layouts.filter((l) => l.id).length > 1} · {track.layouts.find((l) => l.id === round.track_layout)?.name || round.track_layout}{/if}
+          {#if currentTemplate} · {t(TEMPLATE_KEYS[currentTemplate])}{/if}
+        </p>
+      </div>
       <div class="actions">
         <!-- To the round before or after: the screen follows, the calendar
-             does not move. Reordering is in the Event block. -->
+             does not move. -->
         <button
           class="btn btn-ghost"
           type="button"
@@ -359,7 +423,10 @@
           disabled={index === c.rounds.length - 1}
           onclick={() => (nav.openPack = c.rounds[index + 1].id)}>→</button
         >
-        <!-- A round with a result keeps its place and its sessions (CHAMP§3.2). -->
+        <button class="btn btn-ghost" type="button" disabled={busy} onclick={() => (formatOpen = true)}>
+          {t("championship.roundFormat.open")}
+        </button>
+        <!-- A round with a result keeps its place (CHAMP§3.2). -->
         <Frozen reason={shapeFrozen}>
           <button class="btn btn-ghost" type="button" disabled={!!shapeFrozen} onclick={() => void remove()}
             >{t("championship.round.delete")}</button
@@ -371,235 +438,219 @@
 
     {#if error || opened.error}<p class="errbox">{error ?? opened.error}</p>{/if}
 
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.round.event")}</span>
-      </div>
-      <div class="blk-b row">
-        <label class="cell">
-          <span class="lbl">{t("championship.round.name")}</span>
-          <input
-            class="input"
-            value={round.name ?? ""}
-            placeholder={track?.name ?? round.track_id}
-            onchange={(e) => void change((r) => (r.name = e.currentTarget.value.trim() || null))}
-          />
-        </label>
-        <label class="cell">
-          <span class="lbl">{t("championship.round.date")}</span>
-          <DateInput
-            value={isoDate}
-            min={realRuns ? "1940-01-01" : undefined}
-            max={realRuns ? yesterday : undefined}
-            onchange={changeDate}
-          />
-          {#if raceDay}<span class="raw">{raceDay}</span>{/if}
-          {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
-          {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
-        </label>
-        <div class="cell" onfocusout={leaveTrack}>
-          <span class="lbl">{t("championship.calendar.track")}</span>
-          <!-- A round already run keeps the track its results were set on. -->
-          <SuggestInput
-            bind:value={() => trackQuery ?? roundTrackLabel, typeTrack}
-            suggestions={trackOptions.map((o) => o.label)}
-            ariaLabel={t("championship.calendar.track")}
-            disabled={status?.state === "run"}
-          />
-        </div>
-        {#if track && track.layouts.filter((l) => l.id).length > 1}
-          <label class="cell">
-            <span class="lbl">{t("championship.calendar.layout")}</span>
-            <select
-              class="input"
-              value={round.track_layout ?? ""}
-              onchange={(e) => void change((r) => (r.track_layout = e.currentTarget.value || null))}
-            >
-              {#each track.layouts as l (l.id)}<option value={l.id}>{l.name || l.id}</option>{/each}
-            </select>
-          </label>
-        {/if}
-        {#if view.ruleset.events.length}
-          <label class="cell">
-            <span class="lbl">{t("championship.event.title")}</span>
-            <select
-              class="input"
-              value={round.event ?? ""}
-              onchange={(e) => void change((r) => (r.event = e.currentTarget.value || null))}
-            >
-              <option value="">{t("championship.event.usual")}</option>
-              {#each view.ruleset.events as ev (ev.id)}<option value={ev.id}>{eventName(ev)}</option>{/each}
-            </select>
-          </label>
-        {/if}
-        <!-- DISC§14.2, DISC§4.2: a round may count its points several times, or half. -->
-        <label class="cell">
-          <span class="lbl">{t("championship.round.pointsFactor")}</span>
-          <select
-            class="input"
-            value={String(round.points_factor ?? "")}
-            onchange={(e) => void change((r) => (r.points_factor = e.currentTarget.value ? Number(e.currentTarget.value) : null))}
-          >
-            <option value="">{t("championship.round.pointsUsual")}</option>
-            {#each factorChoices(round.points_factor) as n (n)}<option value={String(n)}>{t("championship.round.pointsTimes", { n })}</option>{/each}
-          </select>
-        </label>
-        {#if view.ruleset.qualifying_by_driver}
-          <label class="cell">
-            <span class="lbl">{t("championship.crew.teammateQualifying")}</span>
-            <select
-              class="input"
-              value={round.teammate_qualifying ?? ""}
-              onchange={(e) =>
-                void change((r) => (r.teammate_qualifying = (e.currentTarget.value || null) as TeammateQualifying | null))}
-            >
-              <option value="">{t("championship.crew.seasons")}</option>
-              <option value="simulated">{t("championship.crew.simulated")}</option>
-              <option value="driven">{t("championship.crew.driven")}</option>
-            </select>
-          </label>
-        {/if}
-        <label class="cell">
-          <span class="lbl">{t("championship.format.title")}</span>
-          <Frozen reason={shapeFrozen}>
-            <select
-              class="input"
-              value={currentTemplate ?? ""}
-              disabled={!!shapeFrozen}
-              onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}
-            >
-              <option value="" disabled>{t("championship.season.applyTemplate")}</option>
-              {#each TEMPLATES as tpl (tpl)}<option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>{/each}
-            </select>
-          </Frozen>
-          {#if round.format_overridden}
-            <Frozen reason={shapeFrozen}>
-              <button
-                class="link back"
-                type="button"
-                disabled={!!shapeFrozen}
-                onclick={() => void change((r) => resetRoundFormat(c, r))}
-              >
-                {t("championship.format.backToSeason")}
-              </button>
-            </Frozen>
-          {/if}
-        </label>
-      </div>
-    </section>
+    <RoundAgenda {view} {round} {status} {bar} selected={dayLevel} onselect={pick} onresult={(r) => (shownResult = r)} />
 
+    <RoundActionBar
+      {view}
+      {round}
+      {status}
+      {bar}
+      disabled={busy || blocked}
+      onstart={start}
+      onskip={skip}
+      onnext={index < c.rounds.length - 1 ? () => (nav.openPack = c.rounds[index + 1].id) : undefined}
+    />
 
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.agenda.title")}</span>
-      </div>
-      <div class="blk-b">
-        <RoundAgenda
-          {view}
-          {round}
-          {status}
-          launching={sequence.launching}
-          {blocked}
-          selected={dayLevel}
-          onselect={pick}
-          onstart={start}
-          {planShown}
-        />
-        {#if missingCount > 0}
-          <p class="warnbox">
-            {t("championship.round.missingContent", { count: missingCount })}
-            <button class="link" type="button" onclick={() => (nav.openPack = null)}>
-              {t("championship.round.seeMissing")}
-            </button>
-          </p>
-        {/if}
-        {#each shown as i, k (k)}
-          {@const at = i.session != null ? round.sessions[i.session] : undefined}
-          <p class={i.severity === "info" ? "note" : "warnbox"}>
-            {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)} · {/if}{t(issueKey(i), {
-              subject: i.subject ?? "",
-            })}
-          </p>
-        {/each}
-      </div>
-    </section>
-
-    {#if weather}
-      <section class="blk">
-        <div class="blk-h">
-          <span class="blk-t">{t("championship.cond.weather")}</span>
-          <span class="blk-n">{scopeLabel}</span>
-        </div>
-        <div class="blk-b">
-          <WeatherChoiceEditor
-            value={weather.value as WeatherChoice}
-            origin={t(originLabelKey(weather.from, level))}
-            onreset={weather.from === level ? () => setCondition("weather", undefined) : undefined}
-            onchange={(w) => setCondition("weather", w)}
-          >
-            {#snippet real()}
-              {#if realKept}
-                <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
-                {#if startHour}
-                  <p class="now">
-                    {t("weatherPlan.pastAtStart", {
-                      temp: Math.round(startHour.temperature_c),
-                      speed: Math.round(startHour.wind_kmh),
-                    })}
-                  </p>
-                {/if}
-                {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
-                {#if realSlots}
-                  <PlanReveal bind:shown={planShown} />
-                  {#if planShown}
-                    {#each scoped as l (l.sessions[0])}
-                      <PlanBand slots={l.weather_slots} timeline={l.timeline} />
-                    {/each}
-                  {/if}
-                {/if}
-              {:else if reading?.error}
-                <p class="warnbox">
-                  {reading.error}
-                  {#if reading.nowhere}
-                    <!-- No position, no point retrying: the track is placed
-                         first (§6.5), and coming back reads again. -->
-                    <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
-                      {t("weatherPlan.placeTrack")}
-                    </button>
-                  {:else}
-                    <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
-                      {t("championship.round.realWeatherRetry")}
-                    </button>
-                  {/if}
-                </p>
-              {:else}
-                <p class="note">{t("championship.round.realWeatherReading", { date: round.date ?? "" })}</p>
-              {/if}
-            {/snippet}
-          </WeatherChoiceEditor>
-          {#if askLength}
-            <div class="length">
-              <WeatherLengthField value={weatherMinutes} onchange={(m) => setCondition("weather_minutes", m)} />
-            </div>
-          {/if}
-        </div>
-      </section>
+    {#if missingCount > 0}
+      <p class="warnbox">
+        {t("championship.round.missingContent", { count: missingCount })}
+        <button class="link" type="button" onclick={() => (nav.openPack = null)}>
+          {t("championship.round.seeMissing")}
+        </button>
+      </p>
     {/if}
+    {#each shown as i, k (k)}
+      {@const at = i.session != null ? round.sessions[i.session] : undefined}
+      <p class={i.severity === "info" ? "note" : "warnbox"}>
+        {#if at && i.session != null}{sessionLabel(view, round, i.session, at.kind)} · {/if}{t(issueKey(i), {
+          subject: i.subject ?? "",
+        })}
+      </p>
+    {/each}
 
-
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.round.conditions")}</span>
-        <span class="blk-n">{scopeLabel}</span>
+    <div class="cols">
+      <div class="col">
+        <RoundResults {view} {round} bind:shown={shownResult} disabled={busy} />
       </div>
-      <div class="blk-b">
-        <ConditionsEditor season={c.settings.conditions} {round} day={dayEdited} onchange={setCondition} />
-      </div>
-    </section>
 
-    <RoundResults {view} {round} disabled={sequence.launching || blocked} onstart={start} />
+      <div class="col">
+        <section class="blk">
+          <div class="blk-h">
+            <span class="blk-t">{t("championship.round.event")}</span>
+          </div>
+          <div class="blk-b row">
+            <label class="cell">
+              <span class="lbl">{t("championship.round.name")}</span>
+              <input
+                class="input"
+                value={round.name ?? ""}
+                placeholder={track?.name ?? round.track_id}
+                onchange={(e) => void change((r) => (r.name = e.currentTarget.value.trim() || null))}
+              />
+            </label>
+            <label class="cell">
+              <span class="lbl">{t("championship.round.date")}</span>
+              <Frozen reason={shapeFrozen}>
+                <DateInput
+                  value={isoDate}
+                  min={realRuns ? "1940-01-01" : undefined}
+                  max={realRuns ? yesterday : undefined}
+                  disabled={!!shapeFrozen}
+                  onchange={changeDate}
+                />
+              </Frozen>
+              {#if dateNotice}<span class="raw">{dateNotice}</span>{/if}
+              {#if rawDate}<span class="raw">{t("championship.round.importedDate", { date: rawDate })}</span>{/if}
+            </label>
+            <div class="cell" onfocusout={leaveTrack}>
+              <span class="lbl">{t("championship.calendar.track")}</span>
+              <!-- A round with a result keeps the track its results were set on. -->
+              <Frozen reason={shapeFrozen}>
+                <SuggestInput
+                  bind:value={() => trackQuery ?? roundTrackLabel, typeTrack}
+                  suggestions={trackOptions.map((o) => o.label)}
+                  ariaLabel={t("championship.calendar.track")}
+                  disabled={!!shapeFrozen}
+                />
+              </Frozen>
+            </div>
+            {#if track && track.layouts.filter((l) => l.id).length > 1}
+              <label class="cell">
+                <span class="lbl">{t("championship.calendar.layout")}</span>
+                <Frozen reason={shapeFrozen}>
+                  <select
+                    class="input"
+                    value={round.track_layout ?? ""}
+                    disabled={!!shapeFrozen}
+                    onchange={(e) => void change((r) => (r.track_layout = e.currentTarget.value || null))}
+                  >
+                    {#each track.layouts as l (l.id)}<option value={l.id}>{l.name || l.id}</option>{/each}
+                  </select>
+                </Frozen>
+              </label>
+            {/if}
+            {#if view.ruleset.events.length}
+              <label class="cell">
+                <span class="lbl">{t("championship.event.title")}</span>
+                <select
+                  class="input"
+                  value={round.event ?? ""}
+                  onchange={(e) => void change((r) => (r.event = e.currentTarget.value || null))}
+                >
+                  <option value="">{t("championship.event.usual")}</option>
+                  {#each view.ruleset.events as ev (ev.id)}<option value={ev.id}>{eventName(ev)}</option>{/each}
+                </select>
+              </label>
+            {/if}
+            <!-- DISC§14.2, DISC§4.2: a round may count its points several times, or half. -->
+            <label class="cell">
+              <span class="lbl">{t("championship.round.pointsFactor")}</span>
+              <select
+                class="input"
+                value={String(round.points_factor ?? "")}
+                onchange={(e) => void change((r) => (r.points_factor = e.currentTarget.value ? Number(e.currentTarget.value) : null))}
+              >
+                <option value="">{t("championship.round.pointsUsual")}</option>
+                {#each factorChoices(round.points_factor) as n (n)}<option value={String(n)}>{t("championship.round.pointsTimes", { n })}</option>{/each}
+              </select>
+            </label>
+            {#if view.ruleset.qualifying_by_driver}
+              <label class="cell">
+                <span class="lbl">{t("championship.crew.teammateQualifying")}</span>
+                <select
+                  class="input"
+                  value={round.teammate_qualifying ?? ""}
+                  onchange={(e) =>
+                    void change((r) => (r.teammate_qualifying = (e.currentTarget.value || null) as TeammateQualifying | null))}
+                >
+                  <option value="">{t("championship.crew.seasons")}</option>
+                  <option value="simulated">{t("championship.crew.simulated")}</option>
+                  <option value="driven">{t("championship.crew.driven")}</option>
+                </select>
+              </label>
+            {/if}
+          </div>
+        </section>
+
+        {#if weather}
+          <section class="blk">
+            <div class="blk-h">
+              <span class="blk-t">{t("championship.cond.weather")}</span>
+              <span class="blk-n">{scopeLabel}</span>
+            </div>
+            <fieldset class="blk-b fixed" disabled={conditionsFixed}>
+              <WeatherChoiceEditor
+                value={weather.value as WeatherChoice}
+                origin={t(originLabelKey(weather.from, level))}
+                onreset={weather.from === level ? () => setCondition("weather", undefined) : undefined}
+                onchange={(w) => setCondition("weather", w)}
+              >
+                {#snippet real()}
+                  {#if realKept}
+                    <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
+                    {#if startHour}
+                      <p class="now">
+                        {t("weatherPlan.pastAtStart", {
+                          temp: Math.round(startHour.temperature_c),
+                          speed: Math.round(startHour.wind_kmh),
+                        })}
+                      </p>
+                    {/if}
+                    {#if place}<p class="note">{t("weatherPlan.liveWhere", { place })}</p>{/if}
+                  {:else if reading?.error}
+                    <p class="warnbox">
+                      {reading.error}
+                      {#if reading.nowhere}
+                        <!-- No position, no point retrying: the track is placed
+                             first (§6.5), and coming back reads again. -->
+                        <button class="link" type="button" onclick={() => void placeTrack(round.track_id)}>
+                          {t("weatherPlan.placeTrack")}
+                        </button>
+                      {:else}
+                        <button class="link" type="button" onclick={() => realNeeded && void readReal(realNeeded)}>
+                          {t("championship.round.realWeatherRetry")}
+                        </button>
+                      {/if}
+                    </p>
+                  {:else}
+                    <!-- CHAMP§5.5: the reading takes a moment; it shows, at
+                         the height its result will take. -->
+                    <LoadingState
+                      label={t("championship.round.realWeatherReadingAt", {
+                        place: place ?? track?.name ?? round.track_id,
+                        date: round.date ?? "",
+                      })}
+                    />
+                  {/if}
+                {/snippet}
+              </WeatherChoiceEditor>
+              {#if askLength}
+                <div class="length">
+                  <WeatherLengthField value={weatherMinutes} onchange={(m) => setCondition("weather_minutes", m)} />
+                </div>
+              {/if}
+            </fieldset>
+            {#if started && !conditionsFixed}<p class="foot">{t("championship.round.toComeOnly")}</p>{/if}
+          </section>
+        {/if}
+
+        <section class="blk">
+          <div class="blk-h">
+            <span class="blk-t">{t("championship.round.conditions")}</span>
+            <span class="blk-n">{scopeLabel}</span>
+          </div>
+          <fieldset class="blk-b" disabled={conditionsFixed}>
+            <ConditionsEditor season={c.settings.conditions} {round} day={dayEdited} onchange={setCondition} />
+          </fieldset>
+          {#if started && !conditionsFixed}<p class="foot">{t("championship.round.toComeOnly")}</p>{/if}
+        </section>
+      </div>
+    </div>
   </div>
   <SteamPrompt {sequence} />
+  {#if formatOpen}
+    <RoundFormatDialog championship={c} {round} {started} onclose={() => (formatOpen = false)} />
+  {/if}
 {/if}
 
 <style>
@@ -607,7 +658,47 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 1180px;
+    max-width: 1320px;
+  }
+  .title {
+    min-width: 0;
+  }
+  .facts {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  /* Results on the left, what the round is and its conditions on the right. */
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  fieldset.blk-b {
+    margin: 0;
+    min-width: 0;
+    border: none;
+  }
+  fieldset:disabled {
+    opacity: 0.6;
+  }
+  /* The weather's room stays the same from Simple to Plan to Real, and while
+     the real weather is read: nothing below jumps (CHAMP§5.5). */
+  .fixed {
+    min-height: 260px;
+  }
+  .foot {
+    margin: 0;
+    padding: 0 14px 10px;
+    font-size: 11px;
+    color: var(--muted);
   }
   .head {
     display: flex;
@@ -646,11 +737,6 @@
   }
   .length {
     margin-top: 10px;
-  }
-  .back {
-    margin-top: 4px;
-    align-self: flex-start;
-    padding: 0;
   }
   .now {
     margin: 0;

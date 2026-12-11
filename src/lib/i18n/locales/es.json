@@ -3807,20 +3807,22 @@
       "next": "Siguiente",
       "upcoming": "Próxima",
       "blocked": "No se puede disputar",
-      "start": "Iniciar",
       "runAgain": "Volver a disputar",
       "planMissing": "Este plan meteorológico ya no está en la biblioteca: se usará la meteorología simple de la pantalla de sesión.",
       "event": "Evento",
       "name": "Nombre",
       "date": "Fecha",
       "conditions": "Condiciones",
-      "wholeRound": "Toda la ronda",
       "delete": "Eliminar la ronda",
       "deleteConfirm": "¿Eliminar esta ronda y sus resultados?",
       "previous": "Ronda anterior",
       "nextRound": "Ronda siguiente",
       "missingContent": "Contenido ausente para esta ronda: {count}",
-      "seeMissing": "Ver la lista"
+      "seeMissing": "Ver la lista",
+      "sessionsToCome": "Sesiones por venir",
+      "wholeWeekend": "Todo el fin de semana",
+      "toComeOnly": "Las sesiones corridas conservan sus condiciones: un cambio solo afecta a las que vienen.",
+      "realWeatherReadingAt": "Archivo meteorológico de {place}, {date}…"
     },
     "format": {
       "title": "Fin de semana",
@@ -3838,7 +3840,11 @@
       "best": "Mejor",
       "points": "Pts",
       "dnf": "DNF",
-      "dsq": "DSQ"
+      "dsq": "DSQ",
+      "title": "Resultados",
+      "none": "Ninguna sesión corrida todavía.",
+      "runAgain": "Volver a correr esta sesión…",
+      "runAgainConfirm": "Se borrará el resultado de esta salida ({sessions}), con sus sanciones y las parrillas que salían de él. La salida vuelve a ser la próxima."
     },
     "penalty": {
       "title": "Penalización: {driver}",
@@ -4006,6 +4012,43 @@
       "seeCalendar": "Ver el calendario",
       "openRound": "Abrir la ronda",
       "start": "Empezar · Ronda 1, {round}"
+    },
+    "live": {
+      "rail": "Una ronda está en pista",
+      "card": "En pista"
+    },
+    "bar": {
+      "next": "Siguiente sesión",
+      "run": "Correr: {sessions}",
+      "skipPractice": "Saltar los libres",
+      "simulate": "Simular sin mí…",
+      "simulateConfirm": "{session} se sorteará sin ti: quedas clasificado como abandono, los demás según su ritmo. El resultado lleva la marca « simulado ».",
+      "live": "En pista",
+      "liveFor": "El juego lleva {minutes} min en marcha",
+      "liveEnd": "fin prevista ≈ {time}",
+      "waiting": "Pit Box espera el resultado: nada que hacer aquí.",
+      "backToGame": "Volver al juego",
+      "noWindow": "No se encuentra la ventana del juego.",
+      "interrupted": "Interrumpida",
+      "whyNotRecorded": "El juego se cerró sin registrar ninguna sesión.",
+      "whyNoResult": "La sesión volvió sin resultado: ninguna vuelta completada.",
+      "whyStopped": "La carrera se detuvo antes de la bandera.",
+      "standingsGrid": "Parrilla según la clasificación",
+      "runAgain": "Relanzar la sesión",
+      "done": "Ronda terminada",
+      "nextRound": "Ronda siguiente"
+    },
+    "agenda": {
+      "seeResult": "Ver el resultado",
+      "passed": "saltada",
+      "inGroups": "En {n} grupos de {size}"
+    },
+    "roundFormat": {
+      "open": "Formato de la ronda…",
+      "title": "Formato de la ronda",
+      "clears": "Esta ronda tiene resultados: cambiar su formato los borra, con sus sanciones, y la clasificación se recalcula.",
+      "apply": "Aplicar",
+      "clearAndApply": "Borrar y aplicar"
     }
   },
   "linkList": {

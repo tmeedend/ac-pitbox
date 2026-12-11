@@ -1,13 +1,14 @@
 <script lang="ts">
-  // A round's weekend as an agenda (CHAMP§6, CHAMP§14.3): one column per day,
-  // each over its own sky, with its sessions in order — their kind, length and
-  // hour — and a start button for each start of the game. The starts are the
-  // backend's (`RoundView.launches`, deduced once in the crate); this only lays
-  // them out and edits the sessions they come from.
+  // A round's weekend as a strip (CHAMP§6, CHAMP§14.3): the days from left to
+  // right, each over its own sky, its sessions side by side. The starts are
+  // the backend's (`RoundView.launches`, deduced once in the crate); this lays
+  // them out, marks each session with where it stands (`roundRun`), and edits
+  // the sessions still to run. A session run no longer changes: a click shows
+  // its result. Starting is the action bar's, under the strip.
   //
   // Only one gesture splits a day: giving a chained session its own time,
-  // which says what it costs at that moment (CHAMP§2). Between two starts of
-  // the same day, a discreet mark says the game restarts there.
+  // which says what it costs at that moment (CHAMP§2). Between two starts,
+  // a mark says the game restarts there.
   import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import type {
@@ -16,6 +17,7 @@
     Round,
     RoundView,
     SessionKind,
+    StoredResult,
     WeatherChoice,
   } from "$lib/championship/championship";
   import {
@@ -30,6 +32,7 @@
   } from "$lib/championship/edit";
   import { GRID_KEYS, SESSION_KEYS, sessionLabel, weekdayLabel } from "$lib/championship/labels";
   import { agendaDays, clock, hoursOf, sessionClocks, splitCost } from "$lib/championship/weekend";
+  import { sessionMark, type Bar, type SessionMark } from "$lib/championship/roundRun";
   import { edit } from "$lib/championship/open.svelte";
   import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import { trackSun, type TrackSun } from "$lib/launch/launch";
@@ -41,44 +44,53 @@
   import WeatherBadge from "./WeatherBadge.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
   import SessionRules from "./SessionRules.svelte";
-  import Frozen from "./Frozen.svelte";
+  import LiveDot from "./LiveDot.svelte";
 
   let {
     view,
     round,
     status,
-    launching,
-    blocked,
+    bar,
     selected,
     onselect,
-    onstart,
-    planShown,
+    onresult,
   }: {
     view: ChampionshipView;
     round: Round;
     status: RoundView | undefined;
-    launching: boolean;
-    blocked: boolean;
-    /** The day the detail below edits; `null` for the whole weekend. */
+    /** Where the round stands: marks the next start and the one in the game. */
+    bar: Bar;
+    /** The day the weather and conditions blocks edit; `null` for the whole weekend. */
     selected: number | null;
     onselect: (day: number | null) => void;
-    /** Starts the launch whose first session is `first`. */
-    onstart: (first: number) => void;
-    /** Whether the plan made from the real weather is drawn (CHAMP§5.5). */
-    planShown: boolean;
+    /** Shows the result of session `rank`. */
+    onresult: (rank: number) => void;
   } = $props();
 
   const c = $derived(view.championship);
   const season = $derived(c.settings.conditions);
   /** A round with a result keeps its sessions (CHAMP§3.2): none added, none
-   * removed; their lengths and times still change. */
-  const shapeFrozen = $derived(view.locks.started_rounds.includes(round.id) ? t("championship.frozen.round") : null);
+   * removed; « Format de la manche… » is the way to another shape. */
+  const started = $derived(view.locks.started_rounds.includes(round.id));
   const launches = $derived(status?.launches ?? []);
   const days = $derived(agendaDays(launches));
   const dayOf = $derived(sessionDays(launches));
   const several = $derived(days.length > 1);
+  const results = $derived(view.results.filter((r) => r.line.round_id === round.id));
+  const player = $derived(c.entries.find((e) => e.is_player)?.id ?? null);
 
   const KINDS: SessionKind[] = ["practice", "qualifying", "qualifying_by_exit", "one_lap_qualifying", "race", "sprint_race"];
+
+  function markOf(rank: number): SessionMark {
+    return status ? sessionMark(rank, status, results, bar) : "upcoming";
+  }
+
+  /** The player's place in session `rank`, penalties applied. */
+  function placeOf(rank: number): number | null {
+    const s = view.standings.sessions.find((x) => x.round_id === round.id && x.session === rank);
+    const car = s?.cars.find((x) => x.entry_id === player);
+    return car && !car.dnf && !car.disqualified ? car.position : null;
+  }
 
   /** Changes this round's own weekend: a round that followed the season's
    * takes it first, its days and times included (CHAMP§6.3). */
@@ -126,9 +138,10 @@
     };
   });
 
+  /** The plan a weather makes is read in the day's banner (CHAMP§5.5). */
   function ambienceWeather(w: WeatherChoice, l: LaunchView | undefined): AmbienceWeather {
     if (w.type === "simple") return { condition: intentOf(w) ?? "few_clouds" };
-    if (w.type === "real") return realSky(l?.weather_slots ?? null, planShown) ?? { condition: "few_clouds" };
+    if (w.type === "real") return realSky(l?.weather_slots ?? null, true) ?? { condition: "few_clouds" };
     const plan = weathers.plans.find((p) => p.id === w.id);
     if (!plan) return { condition: "few_clouds" };
     return "fixed" in plan.content ? { slots: plan.content.fixed } : { condition: tileOfPlan(plan) };
@@ -194,16 +207,13 @@
     return slot ? t("weatherPlan.atStart", { condition: t(conditionLabelKey(slot.condition)) }) : weatherName(w);
   }
 
-  const startLabel = (l: LaunchView, dayStarts: number) =>
-    l.run
-      ? t("championship.round.runAgain")
-      : dayStarts > 1
-        ? t("championship.agenda.startSession", { session: t(SESSION_KEYS[round.sessions[l.sessions[0]].kind]) })
-        : t("championship.round.start");
+  const lengthUnit = (kind: SessionKind) => (isRace(kind) ? t("championship.format.laps") : t("championship.format.minutes"));
+  /** Cars per group of a qualifying classified in groups (DISC§14.3). */
+  const groupSize = (groups: number) => Math.ceil(c.entries.length / groups);
 </script>
 
 <div class="agenda" class:several>
-  {#each days as d, di (d.day)}
+  {#each days as d (d.day)}
     {@const first = d.launches[0]}
     {@const w = weatherOf(d.day)}
     <div class="day" class:sel={selected === d.day} class:dim={selected !== null && selected !== d.day}>
@@ -218,7 +228,11 @@
         >
           {dayName(d.day, true)}
         </button>
-        {#if several || d.day !== 0}
+        <span class="sky mono">
+          <WeatherBadge weather={w} size={16} band={false} />
+          <span class="wn">{skyLabel(w, first)}</span>
+        </span>
+        {#if (several || d.day !== 0) && d.launches.every((l) => !l.run)}
           <select
             class="input move"
             aria-label={t("championship.agenda.moveDay")}
@@ -234,147 +248,148 @@
           </select>
         {/if}
       </div>
-      <div class="sky mono">
-        <WeatherBadge weather={w} size={16} band={false} />
-        <span class="wn">{skyLabel(w, first)}</span>
-      </div>
 
-      {#each d.launches as l, li (l.sessions[0])}
-        {#if li > 0}
-          <div class="restart">
-            <Tooltip text={t("championship.agenda.restart")} align="left">
-              <button class="mark" type="button" aria-label={t("championship.agenda.restart")}>↻</button>
-            </Tooltip>
-          </div>
-        {/if}
-        {@const clocks = sessionClocks(l)}
-        {#each l.sessions as rank, at (rank)}
-          {@const s = round.sessions[rank]}
-          {@const ck = clocks[at]}
-          {#if s}
-            <div class="sess">
-              <div class="line">
-                <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
-                <Frozen reason={shapeFrozen}>
-                  <button
-                    class="x"
-                    type="button"
-                    title={shapeFrozen ? undefined : t("championship.format.removeSession")}
-                    disabled={round.sessions.length < 2 || !!shapeFrozen}
-                    onclick={() => void change((r) => removeSession(r, dayOf, rank))}>✕</button
-                  >
-                </Frozen>
-              </div>
-              <div class="line">
-                <NumberStepper
-                  value={s.duration ?? inherited(s.kind)}
-                  min={1}
-                  max={isRace(s.kind) ? 999 : 600}
-                  variant="compact"
-                  width={64}
-                  onchange={(n: number) => void change((r) => (r.sessions[rank].duration = n))}
-                />
-                <span class="unit mono">{isRace(s.kind) ? t("championship.format.laps") : t("championship.format.minutes")}</span>
-                {#if s.kind === "qualifying"}
-                  <!-- DISC§14.3: one session, classified in groups. -->
-                  <select
-                    class="input"
-                    aria-label={t("championship.agenda.groupsLabel")}
-                    value={String(s.groups ?? 1)}
-                    onchange={(e) => {
-                      const n = Number(e.currentTarget.value);
-                      void change((r) => (r.sessions[rank].groups = n > 1 ? n : null));
-                    }}
-                  >
-                    {#each [1, 2, 3] as n (n)}<option value={String(n)}>{t("championship.agenda.groups", { n })}</option>{/each}
-                  </select>
-                {/if}
-                {#if at === 0}
-                  <input
-                    class="input time"
-                    type="time"
-                    step="300"
-                    aria-label={t("championship.agenda.time")}
-                    value={clock(l.start_hours)}
-                    onchange={(e) => setStart(rank, e.currentTarget.value)}
-                  />
-                {:else}
-                  <span class="calc mono" title={t("championship.agenda.computed")}>
-                    ≈ {ck.start === null ? "—" : clock(ck.start)}
-                  </span>
-                {/if}
-              </div>
-              <div class="line acts">
-                {#if at > 0}
-                  <Tooltip text={costHint(l, at)} align="left">
-                    <button class="link" type="button" onclick={() => void detach(l, at, ck.start)}>
-                      {t("championship.agenda.ownTime")}
-                    </button>
-                  </Tooltip>
-                {:else if li > 0 && ownStart(rank)}
-                  <button class="link" type="button" onclick={() => void change((r) => (r.sessions[rank].start_hours = null))}>
-                    {t("championship.agenda.chain")}
-                  </button>
-                {/if}
-                {#if isRace(s.kind)}
-                  <span class="calc mono">
-                    {t("championship.agenda.finish", { time: ck.end === null ? "—" : clock(ck.end) })}
-                  </span>
-                {/if}
-              </div>
-              {#if isRace(s.kind)}
-                {@const g = gridOf(c, s.grid)}
-                <div class="line">
-                  <GridRulePicker
-                    rule={s.grid}
-                    sessions={earlier(rank)}
-                    inheritLabel={t("championship.format.gridInherited", { rule: t(GRID_KEYS[c.settings.grid.type]) })}
-                    onchange={(rule) => void change((r) => (r.sessions[rank].grid = rule))}
-                  />
-                  {#if g.inherited}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
-                  {#each status?.drawn_reversals.filter(([r]) => r === rank) ?? [] as [, n] (n)}
-                    <span class="calc mono">{t("championship.agenda.drawnReversed", { n })}</span>
-                  {/each}
-                </div>
+      <div class="row">
+        {#each d.launches as l, li (l.sessions[0])}
+          {@const clocks = sessionClocks(l)}
+          <div class="start">
+            <div class="chain-row">
+              {#if li > 0}
+                <Tooltip text={t("championship.agenda.restart")} align="left">
+                  <button class="restart" type="button" aria-label={t("championship.agenda.restart")}>↻</button>
+                </Tooltip>
               {/if}
-              <SessionRules rules={status?.session_rules[rank]} />
+              {#each l.sessions as rank, at (rank)}
+                {@const s = round.sessions[rank]}
+                {@const ck = clocks[at]}
+                {@const mark = markOf(rank)}
+                {#if s}
+                  {#if at > 0}<span class="chain" aria-hidden="true"></span>{/if}
+                  {#if mark === "run" || mark === "simulated"}
+                    {@const place = placeOf(rank)}
+                    <button class="sess {mark}" type="button" title={t("championship.agenda.seeResult")} onclick={() => onresult(rank)}>
+                      <span class="line">
+                        <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
+                        <span class="state mono">✓{#if place !== null} P{place}{/if}</span>
+                      </span>
+                      <span class="line calc mono">
+                        {s.duration ?? inherited(s.kind)} {lengthUnit(s.kind)} · {at === 0 ? clock(l.start_hours) : `≈ ${ck.start === null ? "—" : clock(ck.start)}`}
+                      </span>
+                      {#if mark === "simulated"}<span class="pill">{t("championship.left.simulated")}</span>{/if}
+                    </button>
+                  {:else}
+                    <div class="sess {mark}">
+                      <div class="line">
+                        <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
+                        {#if mark === "live"}<LiveDot />{/if}
+                        {#if mark === "passed"}<span class="state mono">{t("championship.agenda.passed")}</span>{/if}
+                        {#if !started}
+                          <button
+                            class="x"
+                            type="button"
+                            title={t("championship.format.removeSession")}
+                            disabled={round.sessions.length < 2}
+                            onclick={() => void change((r) => removeSession(r, dayOf, rank))}>✕</button
+                          >
+                        {/if}
+                      </div>
+                      <div class="line">
+                        <NumberStepper
+                          value={s.duration ?? inherited(s.kind)}
+                          min={1}
+                          max={isRace(s.kind) ? 999 : 600}
+                          variant="compact"
+                          width={64}
+                          disabled={mark === "live"}
+                          onchange={(n: number) => void change((r) => (r.sessions[rank].duration = n))}
+                        />
+                        <span class="unit mono">{lengthUnit(s.kind)}</span>
+                        {#if at === 0}
+                          <input
+                            class="input time"
+                            type="time"
+                            step="300"
+                            aria-label={t("championship.agenda.time")}
+                            value={clock(l.start_hours)}
+                            disabled={mark === "live"}
+                            onchange={(e) => setStart(rank, e.currentTarget.value)}
+                          />
+                        {:else}
+                          <span class="calc mono" title={t("championship.agenda.computed")}>
+                            ≈ {ck.start === null ? "—" : clock(ck.start)}
+                          </span>
+                        {/if}
+                      </div>
+                      {#if (s.groups ?? 1) > 1}
+                        <!-- DISC§14.3: one session, classified in groups; the format sets them. -->
+                        <span class="calc">{t("championship.agenda.inGroups", { n: s.groups ?? 1, size: groupSize(s.groups ?? 1) })}</span>
+                      {/if}
+                      {#if mark !== "live"}
+                        <div class="line acts">
+                          {#if at > 0}
+                            <Tooltip text={costHint(l, at)} align="left">
+                              <button class="link" type="button" onclick={() => void detach(l, at, ck.start)}>
+                                {t("championship.agenda.ownTime")}
+                              </button>
+                            </Tooltip>
+                          {:else if li > 0 && ownStart(rank)}
+                            <button class="link" type="button" onclick={() => void change((r) => (r.sessions[rank].start_hours = null))}>
+                              {t("championship.agenda.chain")}
+                            </button>
+                          {/if}
+                          {#if isRace(s.kind)}
+                            <span class="calc mono">
+                              {t("championship.agenda.finish", { time: ck.end === null ? "—" : clock(ck.end) })}
+                            </span>
+                          {/if}
+                        </div>
+                        {#if isRace(s.kind)}
+                          {@const g = gridOf(c, s.grid)}
+                          <div class="line">
+                            <GridRulePicker
+                              rule={s.grid}
+                              sessions={earlier(rank)}
+                              inheritLabel={t("championship.format.gridInherited", { rule: t(GRID_KEYS[c.settings.grid.type]) })}
+                              onchange={(rule) => void change((r) => (r.sessions[rank].grid = rule))}
+                            />
+                            {#if g.inherited}<span class="origin mono">{t("championship.origin.season")}</span>{/if}
+                            {#each status?.drawn_reversals.filter(([r]) => r === rank) ?? [] as [, n] (n)}
+                              <span class="calc mono">{t("championship.agenda.drawnReversed", { n })}</span>
+                            {/each}
+                          </div>
+                        {/if}
+                        <SessionRules rules={status?.session_rules[rank]} />
+                      {/if}
+                    </div>
+                  {/if}
+                {/if}
+              {/each}
             </div>
-          {/if}
+            {#if !l.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
+            <!-- DISC§9.2: the game ends every Weekend on a race; after a lone
+                 qualifying the player leaves it unrun. -->
+            {#if !l.run && l.sessions.every((r) => !isRace(round.sessions[r]?.kind ?? "race")) && l.sessions.some((r) => round.sessions[r]?.kind !== "practice")}
+              <p class="quit">{t("championship.round.quitAfterQualifying")}</p>
+            {/if}
+          </div>
         {/each}
-        {#if !l.weather_found}<p class="warnbox">{t("championship.round.planMissing")}</p>{/if}
-        <!-- DISC§9.2: the game ends every Weekend on a race; after a lone
-             qualifying the player leaves it unrun. -->
-        {#if l.sessions.every((r) => !isRace(round.sessions[r]?.kind ?? "race")) && l.sessions.some((r) => round.sessions[r]?.kind !== "practice")}
-          <p class="quit">{t("championship.round.quitAfterQualifying")}</p>
+        {#if !started}
+          <select
+            class="input add"
+            value=""
+            aria-label={t("championship.agenda.addSession")}
+            onchange={(e) => {
+              const kind = e.currentTarget.value as SessionKind;
+              e.currentTarget.value = "";
+              void change((r) => addSession(r, dayOf, d.day, kind));
+            }}
+          >
+            <option value="" disabled>+ {t("championship.agenda.addSession")}</option>
+            {#each KINDS as k (k)}<option value={k}>{t(SESSION_KEYS[k])}</option>{/each}
+          </select>
         {/if}
-        <button
-          class="btn start"
-          class:btn-primary={!l.run}
-          type="button"
-          disabled={launching || blocked}
-          onclick={() => onstart(l.sessions[0])}
-        >
-          {startLabel(l, d.launches.length)}
-        </button>
-      {/each}
-
-      <Frozen reason={shapeFrozen}>
-        <select
-          class="input add"
-          value=""
-          aria-label={t("championship.agenda.addSession")}
-          disabled={!!shapeFrozen}
-          onchange={(e) => {
-            const kind = e.currentTarget.value as SessionKind;
-            e.currentTarget.value = "";
-            void change((r) => addSession(r, dayOf, d.day, kind));
-          }}
-        >
-          <option value="" disabled>+ {t("championship.agenda.addSession")}</option>
-          {#each KINDS as k (k)}<option value={k}>{t(SESSION_KEYS[k])}</option>{/each}
-        </select>
-      </Frozen>
-      {#if di === days.length - 1 && d.day < 0}
+      </div>
+      {#if d === days[days.length - 1] && d.day < 0}
         <!-- Race day is the round's date: a weekend that does not end on it
              says so rather than moving the date behind the driver's back. -->
         <p class="quit">{t("championship.agenda.notRaceDay")}</p>
@@ -387,9 +402,7 @@
 
 <style>
   .agenda {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(200px, 1fr);
+    display: flex;
     gap: 10px;
     overflow-x: auto;
   }
@@ -398,9 +411,10 @@
      sky, the same glass as the session's Conditions block: the app's ground
      and line tokens made translucent, the loose text shadowed. */
   .day {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     position: relative;
     isolation: isolate;
     padding: 10px 12px;
@@ -414,7 +428,7 @@
       0 1px 2px rgb(0 0 0 / 0.85),
       0 0 6px rgb(0 0 0 / 0.5);
   }
-  /* The day the detail edits: the rosso line of a selection (§7.2ter). */
+  /* The day the blocks below edit: the rosso line of a selection (§7.2ter). */
   .day.sel {
     outline: 2px solid var(--rosso);
     outline-offset: -2px;
@@ -424,9 +438,8 @@
   }
   .dh {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
   }
   .pick {
     background: none;
@@ -441,6 +454,7 @@
   }
   .move {
     width: auto;
+    margin-left: auto;
     padding: 2px 4px;
     font-size: 11px;
   }
@@ -448,6 +462,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
     font-size: 10px;
     color: var(--muted);
   }
@@ -456,13 +471,81 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The sessions of a day, side by side: chained ones by a line, two starts
+     by the restart mark. */
+  .row {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 0;
+  }
+  /* One start of the game: its chained sessions in a row, its notes under. */
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 100%;
+  }
+  .chain-row {
+    display: flex;
+    align-items: flex-start;
+  }
+  .chain {
+    align-self: center;
+    flex-shrink: 0;
+    width: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .restart {
+    align-self: center;
+    margin: 0 6px;
+    background: var(--panel2);
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 14px;
+    padding: 2px 6px;
+    cursor: help;
+  }
   .sess {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 150px;
+    max-width: 300px;
     padding: 6px 8px;
     background: var(--panel2);
     border: 1px solid var(--line);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+  }
+  /* Where each session stands (CHAMP§14.3). */
+  .sess.next {
+    border-color: var(--rosso);
+  }
+  .sess.live {
+    background: var(--rosso-dim);
+    border-color: var(--rosso);
+  }
+  .sess.interrupted {
+    border-color: var(--yellow);
+  }
+  .sess.passed {
+    opacity: 0.6;
+  }
+  button.sess {
+    cursor: pointer;
+  }
+  button.sess:hover {
+    border-color: var(--muted);
+  }
+  .sess.run .state,
+  .sess.simulated .state {
+    color: var(--green);
+  }
+  .sess .pill {
+    align-self: flex-start;
   }
   .line {
     display: flex;
@@ -474,6 +557,10 @@
     flex: 1;
     font-size: 12px;
     color: var(--txt2);
+  }
+  .state {
+    font-size: 10px;
+    color: var(--muted);
   }
   .unit,
   .calc {
@@ -509,31 +596,13 @@
   .x:disabled {
     visibility: hidden;
   }
-  /* Between two starts of one day: where the game restarts, said on hover
-     or focus only. */
-  .restart {
-    display: flex;
-    justify-content: center;
-    border-top: 1px dashed var(--line);
-    margin-top: 4px;
-  }
-  .mark {
-    background: var(--panel2);
-    border: none;
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 14px;
-    margin-top: -8px;
-    padding: 0 6px;
-    cursor: help;
-  }
-  .start {
-    align-self: flex-start;
-  }
   .add {
     width: auto;
-    align-self: flex-start;
-    margin-top: auto;
+    align-self: center;
+    margin-left: 10px;
+  }
+  .start .quit {
+    max-width: 320px;
   }
   .quit {
     margin: 0;

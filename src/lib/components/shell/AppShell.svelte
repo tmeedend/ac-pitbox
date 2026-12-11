@@ -34,6 +34,8 @@
   import { storyUnlocked } from "$lib/story/access";
   import { FEATURE_CHAMPIONSHIPS } from "$lib/features";
   import { championshipAlert, refreshChampionships } from "$lib/championship/state.svelte";
+  import { liveLaunch, refreshLive } from "$lib/championship/live.svelte";
+  import { gameSession } from "$lib/launch/gameSession.svelte";
 
   // Three watertight territories (SPEC §7.2): the RAIL carries what does not
   // belong to the session (`NavRail.svelte`), the TITLE BAR the shape of the
@@ -111,6 +113,13 @@
   $effect(() => {
     alerts = { others: othersAlert, championships: FEATURE_CHAMPIONSHIPS && championshipAlert() };
   });
+  // A championship start in the game (CHAMP§14.4): read from the journal at
+  // each change of the game's phase, marked on the rail's entry.
+  $effect(() => {
+    void gameSession.phase;
+    if (FEATURE_CHAMPIONSHIPS) untrack(refreshLive);
+  });
+  const inGame = $derived(FEATURE_CHAMPIONSHIPS && liveLaunch() ? "championships" : null);
 
   // Historique de navigation (§7.2bis) : l'écran affiché est noté à chaque
   // fois qu'il change, quel que soit le chemin emprunté pour y arriver — la
@@ -180,7 +189,7 @@
          la colonne de session d'un côté, l'écran actif de l'autre. La
          bibliothèque redécoupe sa moitié en deux (liste et fiche) — les zones
          imbriquées les plus internes gagnent, voir `regions()`. -->
-    <NavRail {alerts} {cmAvailable} />
+    <NavRail {alerts} {inGame} {cmAvailable} />
     <SessionColumn {pathsBroken} shown={sessionZone} />
 
     <div class="main-col">

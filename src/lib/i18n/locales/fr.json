@@ -4042,17 +4042,14 @@
       "next": "Prochaine",
       "upcoming": "À venir",
       "blocked": "Impossible",
-      "start": "Lancer",
       "runAgain": "Recourir",
       "planMissing": "Ce plan météo n'est plus dans la bibliothèque : la météo simple de l'écran de session sera utilisée.",
       "realWeatherRead": "Météo du {date}, d'après Open-Meteo.com",
-      "realWeatherReading": "Lecture de la météo du {date}…",
       "realWeatherRetry": "Réessayer",
       "event": "Épreuve",
       "name": "Nom",
       "date": "Date",
       "conditions": "Conditions",
-      "wholeRound": "Toute la manche",
       "dateTaken": "Une autre manche court déjà ce jour-là.",
       "dateMoved": "Cette manche passe de {from} à {to}.",
       "importedDate": "Date importée : « {date} »",
@@ -4065,7 +4062,11 @@
       "quitAfterQualifying": "Quittez le jeu à la fin de la qualification : la course qui suit ne compte pas.",
       "pointsFactor": "Points",
       "pointsUsual": "Ceux du règlement",
-      "pointsTimes": "×{n}"
+      "pointsTimes": "×{n}",
+      "sessionsToCome": "Séances à venir",
+      "wholeWeekend": "Tout le week-end",
+      "toComeOnly": "Les séances courues gardent leurs conditions : un changement ne touche que les séances à venir.",
+      "realWeatherReadingAt": "Archives météo de {place}, {date}…"
     },
     "format": {
       "title": "Week-end",
@@ -4084,7 +4085,11 @@
       "points": "Pts",
       "dnf": "Abandon",
       "dsq": "Disq.",
-      "classPosition": "Place dans la classe"
+      "classPosition": "Place dans la classe",
+      "title": "Résultats",
+      "none": "Aucune séance courue pour l'instant.",
+      "runAgain": "Recourir cette séance…",
+      "runAgainConfirm": "Le résultat de ce départ ({sessions}) sera effacé, avec ses pénalités et les grilles qui en venaient. Le départ redevient le prochain à courir."
     },
     "penalty": {
       "title": "Pénalité : {driver}",
@@ -4337,13 +4342,13 @@
       "ownTimeGridCost": "Cette séance sera lancée à part : le jeu redémarre pour elle, et sa grille est faite par Pit Box d'après les résultats précédents, plus par le jeu.",
       "chain": "Enchaîner à la précédente",
       "finish": "arrivée ≈ {time}",
-      "startSession": "Démarrer · {session}",
       "addSession": "Séance",
       "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
       "reading": "Lecture du week-end…",
       "drawnReversed": "{n} inversés, tirés au sort",
-      "groupsLabel": "Groupes de la qualification",
-      "groups": "{n} groupe(s)"
+      "seeResult": "Voir le résultat",
+      "passed": "passée",
+      "inGroups": "En {n} groupes de {size}"
     },
     "category": {
       "pro": "Pro",
@@ -4514,6 +4519,38 @@
       "seeCalendar": "Voir le calendrier",
       "openRound": "Ouvrir la manche",
       "start": "Démarrer · Manche 1, {round}"
+    },
+    "live": {
+      "rail": "Une manche est en piste",
+      "card": "En piste"
+    },
+    "bar": {
+      "next": "Séance suivante",
+      "run": "Courir : {sessions}",
+      "skipPractice": "Passer les essais",
+      "simulate": "Simuler sans moi…",
+      "simulateConfirm": "{session} sera tirée sans vous : vous êtes classé à l'abandon, les autres selon leur rythme. Le résultat porte la marque « simulé ».",
+      "live": "En piste",
+      "liveFor": "Le jeu tourne depuis {minutes} min",
+      "liveEnd": "fin prévue ≈ {time}",
+      "waiting": "Pit Box attend le résultat : rien à faire ici.",
+      "backToGame": "Revenir au jeu",
+      "noWindow": "Fenêtre du jeu introuvable.",
+      "interrupted": "Interrompue",
+      "whyNotRecorded": "Le jeu s'est fermé sans enregistrer de session.",
+      "whyNoResult": "La session est revenue sans résultat : aucun tour bouclé.",
+      "whyStopped": "La course s'est arrêtée avant le drapeau.",
+      "standingsGrid": "Grille au classement",
+      "runAgain": "Relancer la séance",
+      "done": "Manche terminée",
+      "nextRound": "Manche suivante"
+    },
+    "roundFormat": {
+      "open": "Format de la manche…",
+      "title": "Format de la manche",
+      "clears": "Cette manche a des résultats : changer son format les efface, avec ses pénalités, et le classement est recalculé.",
+      "apply": "Appliquer",
+      "clearAndApply": "Effacer et appliquer"
     }
   },
   "linkList": {

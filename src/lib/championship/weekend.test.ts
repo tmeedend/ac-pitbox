@@ -18,6 +18,7 @@ function launch(day: number, sessions: number[], start: number, spans: [number, 
     weather_slots: null,
     open_length: false,
     run: false,
+    passed: false,
     game_grids: [],
   };
 }

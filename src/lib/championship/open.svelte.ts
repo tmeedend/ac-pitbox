@@ -61,8 +61,11 @@ export function reloadAfterSaves(): void {
 }
 
 /** Changes the open championship: `change` works on a plain copy, which is
- * saved and then read back. */
-export function edit(change: (c: Championship) => void): Promise<void> {
+ * saved — by `save`, the plain save unless told otherwise — and then read back. */
+export function edit(
+  change: (c: Championship) => void,
+  save: (c: Championship) => Promise<void> = saveChampionship,
+): Promise<void> {
   const view = opened.view;
   if (!view) return Promise.resolve();
   const copy: Championship = structuredClone($state.snapshot(view.championship));
@@ -72,7 +75,7 @@ export function edit(change: (c: Championship) => void): Promise<void> {
   view.championship = copy;
   const run = queue.then(async () => {
     try {
-      await saveChampionship(copy);
+      await save(copy);
       await reload();
       void refreshChampionships();
     } catch (e) {

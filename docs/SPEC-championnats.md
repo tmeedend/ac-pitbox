@@ -1091,46 +1091,72 @@ Les flèches de l'en-tête mènent à la manche précédente ou suivante. L'ordr
 calendrier ne se change pas ici : il suit les dates, et une manche se déplace
 en la faisant glisser dans le calendrier ou en changeant sa date (§5.7).
 
-**En tête, ce qu'est la manche** : son nom, sa date avec le jour de la
-semaine, son circuit et son layout, et son format de week-end — la liste des
-formats, et « Revenir au format de la saison » quand elle en a pris un à elle
-(§6.1).
+**En tête, ce qu'est la manche** : son rang, sa date avec le jour de la
+semaine, son circuit et son layout, et son format de week-end. « Format de la
+manche… » ouvre le choix du format, et « Revenir au format de la saison » quand
+elle en a pris un à elle (§6.1) ; sur une manche entamée, il prévient que ses
+résultats seront effacés (§3.2).
 
-**Puis le week-end en agenda**, une colonne par jour. Le mot « lancement »
-n'apparaît pas à l'écran : on y voit des séances, et le §6 en déduit les
-démarrages du jeu. Chaque jour porte :
+**Puis le week-end en frise**, les jours de gauche à droite. Le mot
+« lancement » n'apparaît pas à l'écran : on y voit des séances, côte à côte
+quand elles s'enchaînent, et le §6 en déduit les démarrages du jeu. Chaque
+jour porte :
 
 - son nom (jour de la semaine, ou « Jour −n » pour une manche sans date) et
   un choix qui déplace le jour entier, ses séances et ce qu'il surcharge,
-  sans jamais passer un jour voisin ni dépasser le jour de course ;
+  sans jamais passer un jour voisin ni dépasser le jour de course — tant
+  qu'aucun de ses départs n'a couru ;
 - son ciel, la bannière d'ambiance de l'écran de session (`SESSION§3.3`),
   mêmes règles : la météo du jour, à l'heure de son premier départ, sur la
   course du soleil du circuit à la date du jour — une journée générique quand
   elle est inconnue. Ni vent ni saison : une manche n'en porte pas. Une météo
-  réelle se nomme par le ciel de son départ ;
+  réelle se nomme par le ciel de son départ, et son plan se lit sur la
+  bannière ;
 - ses séances dans l'ordre : leur sorte, leur durée modifiable sur place,
-  leur heure. La première d'un départ a son heure, modifiable ; une séance
-  enchaînée affiche « ≈ hh:mm », calculée, et propose « Lui donner son
-  heure », qui dit d'abord ce que ça coûte — le jeu redémarre, et pour une
-  course dont la grille venait du jeu, c'est Pit Box qui la fait. C'est le
-  seul geste qui sépare deux séances. À l'inverse, « Enchaîner à la
-  précédente » rend une séance qui a son heure à la séance d'avant du même
-  jour. Une course affiche son « arrivée ≈ » ;
+  leur heure, et sous chacune ses règles (`DISC§7.5`). La première d'un
+  départ a son heure, modifiable ; une séance enchaînée affiche « ≈ hh:mm »,
+  calculée, et propose « Lui donner son heure », qui dit d'abord ce que ça
+  coûte — le jeu redémarre, et pour une course dont la grille venait du jeu,
+  c'est Pit Box qui la fait. C'est le seul geste qui sépare deux séances. À
+  l'inverse, « Enchaîner à la précédente » rend une séance qui a son heure à
+  la séance d'avant du même jour. Une course affiche son « arrivée ≈ » ;
 - entre deux départs du même jour, une marque de redémarrage ;
-- un bouton Démarrer par départ, nommé d'après sa première séance quand le
-  jour en a plusieurs (« Rejouer » une fois couru) ;
-- « + Séance » en fin de jour, et chaque séance se retire sur place.
+- une séance courue ou simulée ne se règle plus : elle porte sa marque (✓,
+  ou la place du joueur) et ouvre son résultat ; une séance passée (§14.4bis)
+  le dit ; la prochaine à courir est soulignée. Le format du week-end dit
+  « En n groupes de m » quand ses qualifications se courent en groupes ;
+- « + Séance » en fin de jour, et chaque séance se retire sur place, tant que
+  la manche n'est pas entamée.
 
 Modifier une séance d'une manche qui suit la saison lui fait prendre le
 week-end comme le sien, jours et heures compris, pour que rien ne bouge sous
 le geste (§6.3).
 
-**Cliquer un jour choisit ce que règlent les blocs Météo et Conditions** :
-ce jour, les autres estompés, ou le week-end entier quand aucun n'est
-choisi. Chaque valeur dit d'où elle vient (saison, manche, jour). Une météo
-réelle se déplie en « Voir le plan », la frise de ses créneaux pour chaque
-départ concerné. Viennent enfin les résultats de la manche.
+**Sous la frise, une seule barre d'action**, celle de l'état de la manche :
 
+- **la suivante** : les séances du prochain départ, leurs règles, et
+  « Courir » nommé d'après elles ; « Passer les essais » quand le départ
+  commence par des essais et qu'une séance plus tardive peut partir
+  (§14.4bis), « Simuler sans moi… » pour une course (§14.4ter) ;
+- **en piste**, tant que le jeu tourne sur un départ de la manche : depuis
+  combien de temps, l'arrivée attendue, et « Revenir au jeu », qui le ramène
+  au premier plan. La saison en piste porte la même marque dans la liste des
+  championnats et sur le rail ;
+- **interrompue**, quand le dernier départ s'est terminé sans résultat ou sur
+  une course arrêtée avant le drapeau : la raison, « Relancer la séance », et
+  l'issue de repli — la grille au classement, ou la simulation ;
+- **terminée** : « Manche suivante ».
+
+**Puis deux colonnes.** À gauche, **les résultats**, un onglet par séance
+courue, la plus récente d'abord ; « Recourir cette séance… » efface, après
+confirmation, le résultat et les pénalités de son départ (§14.4bis). À droite,
+**l'épreuve** (nom, date, circuit, layout, figés une fois la manche entamée),
+puis **la météo et les conditions**. Cliquer un jour choisit ce qu'elles
+règlent : ce jour, les autres estompés, ou le week-end entier quand aucun
+n'est choisi — « Séances à venir » une fois la manche entamée, car une séance
+courue garde les conditions qu'elle a eues. Chaque valeur dit d'où elle vient
+(saison, manche, jour). Un jour entièrement couru se lit sans se régler, et
+le bloc météo garde sa hauteur pendant la lecture d'une météo réelle.
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
 poids/puissance, ce qui arrive à l'import, la course est indéterminée

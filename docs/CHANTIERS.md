@@ -54,7 +54,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
-| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lot 1 fait (trois temps et onglets, CHAMP§3.2, CHAMP§14.2, branche `claude/refonte-championnats`, pas vu dans l'app). Restent six lots, dans l'ordre : manche, écran de retour, plateau, données, assistant, accueil Saison | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
+| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 et 2 faits (trois temps et onglets, écran de manche : CHAMP§3.2, CHAMP§14.2, CHAMP§14.3, branche `claude/refonte-championnats`). Restent cinq lots, dans l'ordre : écran de retour, plateau, données, assistant, accueil Saison | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit, pas vu en jeu ; l'allure et la radio restent), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, qualifications éliminatoire et sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
@@ -677,21 +677,37 @@ et le détail plus bas) dès qu'elle est faite.
       Préparation et « Démarrer la saison », les champs figés en lecture seule
       avec leur raison (`Frozen.svelte`). Pas vu dans l'app : une autre
       instance tenait le port 1420.
-      **Écarts assumés du lot 1** : l'onglet **Saison** d'une saison lancée
-      (§4.1) attend son contenu, l'accueil du lot 7 ; d'ici là la saison
-      lancée s'ouvre sur le Calendrier. Le verrou ne tient que les quatre
-      refus ci-dessus : le calendrier d'une manche courue (date), les durées,
-      météo et conditions d'une séance courue, et le tout-figé d'une saison
-      terminée restent à tenir, avec la carte courue en lecture seule du
-      lot 2. Un règlement **de l'utilisateur** en usage dans une saison lancée
-      se modifie encore sur place, ce qui contourne le figé du règlement :
-      à trancher (refuser sa modification comme sa suppression, ou laisser).
-      **Reste** : les lots 2 à 7 du §9 de l'instruction, dans l'ordre. Avant le
-      lot 2, essayer de ramener la fenêtre d'AC au premier plan depuis Pit Box
-      (« Revenir au jeu ») : Windows peut le refuser. Avant le lot 6, les
-      données sourcées du lot 5, au moins le Super Tourisme 1998–1999.
-      Quand le code commencera à y renvoyer, donner une étiquette au document
-      dans `scripts/check-refs.mjs` et `docs/README.md`.
+      **Lot 2** (même branche) : le verrou étendu (date et circuit d'une
+      manche entamée, durée d'une séance courue d'où qu'elle vienne, tout
+      sauf le récit d'une saison terminée ; une durée changée au-dessus d'une
+      séance courue épingle l'ancienne sur elle, `keep_run_lengths`) ;
+      recourir un départ, changer le format d'une manche entamée (effacement
+      atomique), partir d'une séance plus tardive, départ passé, état du
+      dernier lancement lu dans le journal (`championship/journal.rs`),
+      « Revenir au jeu » (`launch::focus_game`) ; l'écran de manche du
+      CHAMP§14.3 (frise, barre d'action à quatre états, résultats en onglets,
+      dialogue « Format de la manche… », marque « en piste » sur le rail et
+      la carte de la saison). Vu dans l'app sur BTCC R1 (frise, barre
+      « suivante ») ; pas vu : les états en piste et interrompu, le bas de
+      l'écran (le défilement n'a pas pu être piloté).
+      **Écarts assumés** : l'onglet **Saison** d'une saison lancée attend
+      l'accueil du lot 7 ; d'ici là elle s'ouvre sur le Calendrier. La météo
+      et les conditions d'une séance courue ne sont pas tenues par le verrou
+      du backend : l'écran fige au niveau du jour celles d'un jour entièrement
+      couru quand on règle la manche, mais un jour à moitié couru ne se
+      sépare pas, et un réglage de saison les atteint encore. « Revenir au
+      jeu » n'a pas été essayé en jeu : Windows peut refuser le premier plan
+      (la barre le dit alors). « Passer les essais » d'un départ fait d'essais
+      seuls est un saut d'écran, non enregistré. « Voir le journal » de la
+      barre interrompue n'existe pas (aucun écran de journal). La grille sous
+      une qualification, dans les résultats de la manche, reste à faire. Un
+      règlement **de l'utilisateur** en usage dans une saison lancée se
+      modifie encore sur place, ce qui contourne le figé du règlement : à
+      trancher (refuser sa modification comme sa suppression, ou laisser).
+      **Reste** : les lots 3 à 7 du §9 de l'instruction, dans l'ordre. Avant le
+      lot 6, les données sourcées du lot 5, au moins le Super Tourisme
+      1998–1999. Quand le code commencera à y renvoyer, donner une étiquette
+      au document dans `scripts/check-refs.mjs` et `docs/README.md`.
       **Ce qu'on ne retrouverait pas deux fois** : relevé dans l'app le
       2026-12-10 sur la saison BTCC — la bannière d'une manche d'Anglesey
       affichait « F1 1991 R09 Hockenheim — sec et chaud » : un plan météo

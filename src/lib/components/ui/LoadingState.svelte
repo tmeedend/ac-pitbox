@@ -3,11 +3,14 @@
   // écran de liste avait fini par dupliquer la même icône + le même texte —
   // extrait ici une fois pour toutes.
   import { t } from "$lib/i18n/index.svelte";
+
+  /** What is being read; the generic « Loading » when left out. */
+  let { label }: { label?: string } = $props();
 </script>
 
 <div class="loading">
   <span class="spinner"></span>
-  <p>{t("common.loading")}</p>
+  <p>{label ?? t("common.loading")}</p>
 </div>
 
 <style>

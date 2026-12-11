@@ -1,52 +1,71 @@
 <script lang="ts">
-  // What a round's sessions gave (CHAMP§9.3, CHAMP§10.2): each session run, in its
-  // final order — penalties applied — with its points, and the way to add a
-  // penalty to a line. A multiclass line adds its place and points in its class.
+  // What a round's sessions gave (CHAMP§9.3, CHAMP§10.2, CHAMP§14.3): one tab per
+  // session run, the latest first and open, in its final order — penalties
+  // applied — with its points, and the way to add a penalty to a line. A
+  // multiclass line adds its place and points in its class. « Recourir cette
+  // séance… » clears its start, once told what goes; the action bar then
+  // offers it again.
+  import { confirm } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { fmtLap } from "$lib/results/returnView";
-  import { deletePenalty, type ChampionshipView, type Round, type ScoredSession } from "$lib/championship/championship";
+  import {
+    clearLaunch,
+    deletePenalty,
+    type ChampionshipView,
+    type Round,
+    type ScoredSession,
+  } from "$lib/championship/championship";
   import { reload } from "$lib/championship/open.svelte";
-  import { PENALTY_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
+  import { PENALTY_KEYS, SESSION_KEYS, penaltyReason, sessionLabel } from "$lib/championship/labels";
   import { driverCar, driverName, penaltyValue } from "$lib/championship/standingsView";
   import { categoryOf, isMulticlass } from "$lib/championship/classes";
+  import Tabs from "$lib/components/ui/Tabs.svelte";
   import PenaltyDialog from "./PenaltyDialog.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
-  import LeftRaces from "./LeftRaces.svelte";
 
   let {
     view,
     round,
+    shown = $bindable(null),
     disabled,
-    onstart,
   }: {
     view: ChampionshipView;
     round: Round;
-    /** A launch can't start now: one is running, or the round is blocked. */
+    /** The session whose tab is open; `null`: the latest run. */
+    shown?: number | null;
+    /** No start may be cleared now: one is in the game or leaving. */
     disabled: boolean;
-    /** Starts the launch whose first session is `first`. */
-    onstart: (first: number) => void;
   } = $props();
 
-  const sessions = $derived(view.standings.sessions.filter((s) => s.round_id === round.id));
+  const sessions = $derived(
+    view.standings.sessions.filter((s) => s.round_id === round.id).sort((a, b) => b.session - a.session),
+  );
   const c = $derived(view.championship);
   const multiclass = $derived(isMulticlass(view.ruleset));
   const status = $derived(view.rounds.find((r) => r.round_id === round.id));
   const lines = $derived(view.results.filter((r) => r.line.round_id === round.id));
   /** A session drawn on the player's choice (CHAMP§14.4ter). */
   const simulated = (session: number) => lines.some((r) => r.line.session === session && r.simulated);
-  const left = $derived(
-    (status?.left_races ?? []).map((rank) => ({
-      rank,
-      label: sessionLabel(view, round, rank, round.sessions[rank].kind),
-      interrupted: lines.some((r) => r.line.session === rank && r.line.laps > 0),
-    })),
-  );
+  const open = $derived(sessions.find((s) => s.session === shown) ?? sessions[0] ?? null);
 
-  /** Runs a race again: its launch, from its first session. */
-  function rerun(rank: number) {
+  /** Clears the start session `rank` ran in, once told what goes. */
+  async function runAgain(rank: number) {
     const launch = status?.launches.find((l) => l.sessions.includes(rank));
-    if (launch) onstart(launch.sessions[0]);
+    if (!launch) return;
+    const names = launch.sessions.map((r) => t(SESSION_KEYS[round.sessions[r].kind])).join(" + ");
+    const ok = await confirm(t("championship.results.runAgainConfirm", { sessions: names }), {
+      title: t("championship.results.runAgain"),
+      kind: "warning",
+    });
+    if (!ok) return;
+    try {
+      await clearLaunch(c.id, round.id, launch.sessions[0]);
+      shown = null;
+      await reload();
+    } catch (e) {
+      error = errorText(e);
+    }
   }
 
   let penalizing = $state<{ s: ScoredSession; entry: string } | null>(null);
@@ -76,16 +95,29 @@
 </script>
 
 {#if error}<p class="errbox">{error}</p>{/if}
-<LeftRaces championshipId={c.id} roundId={round.id} races={left} {disabled} onrerun={rerun} ondone={() => void reload()} />
-{#each sessions as s (s.session)}
-  <section class="blk">
-    <div class="blk-h">
-      <span class="blk-t">{label(s)}</span>
+<section class="blk">
+  <div class="blk-h">
+    <span class="blk-t">{t("championship.results.title")}</span>
+    {#if open}
       <span class="blk-n">
-        {#if simulated(s.session)}<span class="pill">{t("championship.left.simulated")}</span>{/if}
-        {t("championship.results.cars", { count: s.cars.length })}
+        {#if simulated(open.session)}<span class="pill">{t("championship.left.simulated")}</span>{/if}
+        {t("championship.results.cars", { count: open.cars.length })}
       </span>
-    </div>
+    {/if}
+  </div>
+  {#if open}
+    {@const s = open}
+    <Tabs
+      tabs={sessions.map((x) => ({ id: String(x.session), label: label(x) }))}
+      active={String(s.session)}
+      onselect={(id) => (shown = Number(id))}
+    >
+      {#snippet trailing()}
+        <button class="link" type="button" {disabled} onclick={() => void runAgain(s.session)}>
+          {t("championship.results.runAgain")}
+        </button>
+      {/snippet}
+    </Tabs>
     <table class="board">
       <thead>
         <tr>
@@ -141,8 +173,10 @@
         {/each}
       </tbody>
     </table>
-  </section>
-{/each}
+  {:else}
+    <p class="none">{t("championship.results.none")}</p>
+  {/if}
+</section>
 
 {#if penalizing}
   {@const p = penalizing}
@@ -219,6 +253,16 @@
     text-align: right;
     width: 1%;
     white-space: nowrap;
+  }
+  .none {
+    margin: 0;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .link:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
   .link {
     background: none;

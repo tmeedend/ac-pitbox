@@ -4042,17 +4042,14 @@
       "next": "Next",
       "upcoming": "Upcoming",
       "blocked": "Cannot run",
-      "start": "Start",
       "runAgain": "Run again",
       "planMissing": "This weather plan is no longer in the library: the simple weather of the session screen will be used.",
       "realWeatherRead": "Weather of {date}, from Open-Meteo.com",
-      "realWeatherReading": "Reading the weather of {date}…",
       "realWeatherRetry": "Try again",
       "event": "Event",
       "name": "Name",
       "date": "Date",
       "conditions": "Conditions",
-      "wholeRound": "Whole round",
       "dateTaken": "Another round already runs on that day.",
       "dateMoved": "This round moves from {from} to {to}.",
       "importedDate": "Imported date: “{date}”",
@@ -4065,7 +4062,11 @@
       "quitAfterQualifying": "Leave the game when the qualifying ends: the race after it does not count.",
       "pointsFactor": "Points",
       "pointsUsual": "As the ruleset says",
-      "pointsTimes": "×{n}"
+      "pointsTimes": "×{n}",
+      "sessionsToCome": "Sessions to come",
+      "wholeWeekend": "Whole weekend",
+      "toComeOnly": "Sessions run keep their conditions: a change only reaches the sessions to come.",
+      "realWeatherReadingAt": "Weather archives for {place}, {date}…"
     },
     "format": {
       "title": "Weekend",
@@ -4084,7 +4085,11 @@
       "points": "Pts",
       "dnf": "DNF",
       "dsq": "DSQ",
-      "classPosition": "Place in class"
+      "classPosition": "Place in class",
+      "title": "Results",
+      "none": "No session run yet.",
+      "runAgain": "Run this session again…",
+      "runAgainConfirm": "This start's result ({sessions}) will be cleared, with its penalties and the grids that came from it. The start becomes the next to run again."
     },
     "penalty": {
       "title": "Penalty: {driver}",
@@ -4337,13 +4342,13 @@
       "ownTimeGridCost": "This session will be started on its own: the game restarts for it, and its grid is built by Pit Box from the earlier results instead of by the game.",
       "chain": "Chain to previous",
       "finish": "finish ≈ {time}",
-      "startSession": "Start · {session}",
       "addSession": "Session",
       "notRaceDay": "The weekend ends before the round's date.",
       "reading": "Reading the weekend…",
       "drawnReversed": "{n} reversed, drawn",
-      "groupsLabel": "Groups of the qualifying",
-      "groups": "{n} group(s)"
+      "seeResult": "See the result",
+      "passed": "skipped",
+      "inGroups": "In {n} groups of {size}"
     },
     "category": {
       "pro": "Pro",
@@ -4514,6 +4519,38 @@
       "seeCalendar": "See the calendar",
       "openRound": "Open the round",
       "start": "Start · Round 1, {round}"
+    },
+    "live": {
+      "rail": "A round is on track",
+      "card": "On track"
+    },
+    "bar": {
+      "next": "Next session",
+      "run": "Run: {sessions}",
+      "skipPractice": "Skip practice",
+      "simulate": "Simulate without me…",
+      "simulateConfirm": "{session} will be drawn without you: you are classified as retired, the others by their pace. The result carries the « simulated » mark.",
+      "live": "On track",
+      "liveFor": "The game has been running for {minutes} min",
+      "liveEnd": "expected end ≈ {time}",
+      "waiting": "Pit Box is waiting for the result: nothing to do here.",
+      "backToGame": "Back to the game",
+      "noWindow": "Game window not found.",
+      "interrupted": "Interrupted",
+      "whyNotRecorded": "The game closed without recording a session.",
+      "whyNoResult": "The session came back without a result: no lap completed.",
+      "whyStopped": "The race stopped before the flag.",
+      "standingsGrid": "Grid from the standings",
+      "runAgain": "Run the session again",
+      "done": "Round complete",
+      "nextRound": "Next round"
+    },
+    "roundFormat": {
+      "open": "Round format…",
+      "title": "Round format",
+      "clears": "This round has results: changing its format clears them, with its penalties, and the standings are worked out again.",
+      "apply": "Apply",
+      "clearAndApply": "Clear and apply"
     }
   },
   "linkList": {
