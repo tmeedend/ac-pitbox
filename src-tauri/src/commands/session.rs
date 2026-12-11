@@ -178,6 +178,12 @@ pub fn is_game_running() -> bool {
     crate::launch::game_running()
 }
 
+/// Brings the game's window to the front; false when none is shown.
+#[tauri::command]
+pub fn focus_game() -> bool {
+    crate::launch::focus_game()
+}
+
 /// The result of the session that ended after `since_ms` (milliseconds since
 /// the Unix epoch, taken when the session was launched) — SESSION§2.6.
 /// `None` while the game has written nothing newer.

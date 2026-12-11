@@ -152,7 +152,10 @@ format de saison est figé entier, durées comprises ; une manche à venir chang
 les siennes en prenant son propre week-end (§6.1).
 
 **La forme d'une manche**, ce sont ses séances : leurs sortes et leur ordre.
-Une manche qui a un résultat la garde, et reste au calendrier — les résultats
+Une manche qui a un résultat la garde, et reste au calendrier ; seul « Format
+de la manche… » la change encore, après avoir prévenu qu'il efface les
+résultats et les pénalités de la manche — le classement se recalcule. Elle
+reste au calendrier — les résultats
 nomment une séance par son rang (§3). Elle garde aussi **sa date et son
 circuit** (tracé compris) : un résultat a été posé là. Ses séances pas encore
 courues gardent leurs durées, jours et heures réglables.
@@ -1180,6 +1183,17 @@ restrictor. La session est enregistrée dans l'historique comme toute session,
 et son résultat va aussi à la manche, y compris quand il n'arrive que par la
 copie de CM. Une manche dont la validation bloque ne se lance pas. Une
 température non fixée suit la météo, comme sur l'écran de session.
+
+**Un départ peut partir d'une de ses séances plus tardives** : « Passer les
+essais », ou « Grille au classement » quand la qualification n'a rien donné —
+la course part alors du classement (§8.1). Le jeu démarre à l'heure où cette
+séance aurait commencé ; les séances passées restent sans résultat. Un départ
+resté sans résultat est **passé** dès qu'un départ suivant de la manche a
+couru : la manche est courue sans lui.
+
+**Recourir** un départ efface d'abord son résultat et ses pénalités ; ce qui
+en venait — la grille d'une course suivante — se recalcule, et le départ
+revient le prochain à courir.
 
 ### 14.4ter Une course quittée : recourir ou simuler
 

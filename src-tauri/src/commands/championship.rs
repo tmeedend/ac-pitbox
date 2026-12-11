@@ -258,6 +258,44 @@ pub fn championship_simulate_race(
     championship::results::simulate(&conn, &championship_id, &round_id, rank)
 }
 
+/// Clears the launch of a round that `first` opens, for it to be run again
+/// (CHAMP§14.4).
+#[tauri::command]
+pub fn championship_clear_launch(
+    db: State<Db>,
+    championship_id: String,
+    round_id: String,
+    first: usize,
+) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::clear_launch(&conn, &championship_id, &round_id, first)
+}
+
+/// Saves a season whose started round takes another weekend, clearing that
+/// round's results (CHAMP§3.2).
+#[tauri::command]
+pub fn championship_reformat_round(db: State<Db>, championship: Championship, round_id: String) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::reformat(&conn, championship, &round_id)
+}
+
+/// The last launch of a season, from the launch journal (CHAMP§14.4).
+#[tauri::command]
+pub fn championship_last_launch(
+    db: State<Db>,
+    id: String,
+) -> Result<Option<championship::journal::LaunchState>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::journal::last_launch(&conn, &id)
+}
+
+/// The championship launch still in the game, if any.
+#[tauri::command]
+pub fn championship_open_launch(db: State<Db>) -> Result<Option<championship::journal::LaunchState>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::journal::open_launch(&conn)
+}
+
 #[tauri::command]
 pub fn championship_delete_penalty(db: State<Db>, id: String) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

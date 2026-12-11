@@ -748,6 +748,36 @@ pub fn insert_championship_penalty(
     Ok(())
 }
 
+/// Forgets what the sessions of a round left: their results and their
+/// penalties, automatic or not (CHAMP§14.4). `None`: every session of it.
+pub fn clear_round_sessions(
+    conn: &Connection,
+    championship: &str,
+    round_id: &str,
+    sessions: Option<&[usize]>,
+) -> rusqlite::Result<()> {
+    in_savepoint(conn, || {
+        for table in ["championship_result", "championship_penalty"] {
+            match sessions {
+                None => conn.execute(
+                    &format!("DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2"),
+                    params![championship, round_id],
+                )?,
+                Some(ranks) => ranks.iter().try_fold(0, |n, rank| {
+                    conn.execute(
+                        &format!(
+                            "DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2 AND round_session = ?3"
+                        ),
+                        params![championship, round_id, *rank as i64],
+                    )
+                    .map(|k| n + k)
+                })?,
+            };
+        }
+        Ok(())
+    })
+}
+
 pub fn delete_championship_penalty(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM championship_penalty WHERE id = ?1", [id])?;
     Ok(())

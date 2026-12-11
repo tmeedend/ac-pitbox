@@ -227,11 +227,11 @@ fn users_windows(titles: &[String]) -> bool {
 }
 
 #[cfg(windows)]
-use windows::Win32::Foundation::HWND;
+pub(crate) use windows::Win32::Foundation::HWND;
 
 /// The visible windows of a process, with their titles.
 #[cfg(windows)]
-fn visible_windows(pid: u32) -> Vec<(HWND, String)> {
+pub(crate) fn visible_windows(pid: u32) -> Vec<(HWND, String)> {
     use windows::core::BOOL;
     use windows::Win32::Foundation::LPARAM;
     use windows::Win32::UI::WindowsAndMessaging::{

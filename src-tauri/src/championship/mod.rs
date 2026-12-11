@@ -18,6 +18,7 @@
 pub mod classes;
 pub mod generator;
 pub mod import;
+pub mod journal;
 pub mod launch;
 pub mod library;
 pub mod referee;
@@ -132,6 +133,36 @@ pub fn save(conn: &Connection, mut c: Championship) -> Result<(), String> {
     overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())
 }
 
+/// Saves a season whose started round takes another weekend (CHAMP§3.2):
+/// the round's results and penalties go first — its shape is free again —,
+/// in the same savepoint as the save, so a refused save leaves them as they
+/// were.
+pub fn reformat(conn: &Connection, c: Championship, round_id: &str) -> Result<(), String> {
+    conn.execute_batch("SAVEPOINT reformat").map_err(|e| e.to_string())?;
+    let done = overlay::clear_round_sessions(conn, &c.id, round_id, None)
+        .map_err(|e| e.to_string())
+        .and_then(|()| save(conn, c));
+    let end = if done.is_ok() {
+        "RELEASE reformat"
+    } else {
+        "ROLLBACK TO reformat; RELEASE reformat"
+    };
+    conn.execute_batch(end).map_err(|e| e.to_string())?;
+    done
+}
+
+/// Clears the launch of a round that `first` opens — its sessions' results
+/// and penalties —, for it to be run again (CHAMP§14.4): what came from it,
+/// the grids it gave, is computed again from what is left.
+pub fn clear_launch(conn: &Connection, id: &str, round_id: &str, first: usize) -> Result<(), String> {
+    let champ = load(conn, id)?;
+    let round = champ.round(round_id).ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    let (_, launch) = round
+        .launch_of(&champ.settings, first)
+        .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
+    overlay::clear_round_sessions(conn, id, round_id, Some(&launch.sessions)).map_err(|e| e.to_string())
+}
+
 /// Moves the season to `state`: back to a draft only while no session has a
 /// result, a simulated one included (CHAMP§3.2).
 pub fn set_state(conn: &Connection, id: &str, state: ChampionshipState) -> Result<(), String> {
@@ -215,6 +246,10 @@ pub struct LaunchView {
     /// round asks how long its weather runs.
     pub open_length: bool,
     pub run: bool,
+    /// Not run, and a later launch of the round has: the player went past it
+    /// — a practice skipped, a qualifying left for the standings' grid
+    /// (CHAMP§14.4bis). The round counts as run without it.
+    pub passed: bool,
     /// The races whose grid the game builds from the qualifying before them
     /// (CHAMP§8.3): given a start of their own, Pit Box builds it instead.
     pub game_grids: Vec<usize>,
@@ -397,7 +432,7 @@ fn round_views(
         .zip(timelines)
         .enumerate()
         .map(|(i, (r, timelines))| {
-            let launches: Vec<LaunchView> = timelines
+            let mut launches: Vec<LaunchView> = timelines
                 .into_iter()
                 .map(|w| LaunchView {
                     game_grids: w
@@ -413,6 +448,7 @@ fn round_views(
                     run: lines
                         .iter()
                         .any(|x| x.round_id == r.id && w.launch.position_of(x.session).is_some()),
+                    passed: false,
                     sessions: w.launch.sessions,
                     day: w.launch.day,
                     start_hours: w.start_hours,
@@ -423,7 +459,11 @@ fn round_views(
                     open_length: w.open_length,
                 })
                 .collect();
-            let run = !launches.is_empty() && launches.iter().all(|l| l.run);
+            let gone = passed(&launches.iter().map(|l| l.run).collect::<Vec<_>>());
+            for (l, gone) in launches.iter_mut().zip(gone) {
+                l.passed = gone;
+            }
+            let run = !launches.is_empty() && launches.iter().all(|l| l.run || l.passed);
             let blocked = pitbox_championship::validate::blocks_round(issues, &r.id);
             let state = if run {
                 RoundState::Run
@@ -449,6 +489,14 @@ fn round_views(
                     .collect(),
             }
         })
+        .collect()
+}
+
+/// Which launches of a round, by whether each has run, the player went past:
+/// not run, a later one run (CHAMP§14.4bis).
+fn passed(run: &[bool]) -> Vec<bool> {
+    (0..run.len())
+        .map(|i| !run[i] && run[i + 1..].contains(&true))
         .collect()
 }
 
@@ -1029,6 +1077,123 @@ mod tests {
             );
             assert_eq!(load(&conn, &ran.id).unwrap().state, ChampionshipState::Active);
         }
+    }
+
+    /// CHAMP§14.4bis: a launch left behind is passed once a later one ran;
+    /// the last ones not run yet are still to run.
+    #[test]
+    fn a_launch_is_passed_once_a_later_one_ran() {
+        assert_eq!(passed(&[false, true, false]), [true, false, false]);
+        assert_eq!(
+            passed(&[true, false, false]),
+            [false, false, false],
+            "nothing ran after them"
+        );
+        assert!(passed(&[]).is_empty());
+    }
+
+    /// A result line of `me` at the session of rank `session` of the round.
+    fn result_at(round: &str, session: usize, kind: SessionKind) -> StoredResult {
+        StoredResult {
+            id: new_id("res"),
+            line: ResultLine {
+                round_id: round.into(),
+                session,
+                kind,
+                entry_id: "me".into(),
+                position: 1,
+                laps: 10,
+                best_lap_ms: None,
+                total_ms: 1,
+                dnf: false,
+                laps_led: 0,
+                lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
+            },
+            session_id: None,
+            launch_seed: None,
+            recorded_at: "t".into(),
+            simulated: false,
+        }
+    }
+
+    /// CHAMP§14.4: running a launch again clears what it left — results and
+    /// penalties of its sessions — and nothing of the launches around it.
+    #[test]
+    fn run_again_clears_its_launch_and_nothing_else() {
+        let dir = crate::testutil::temp_dir("champ-run-again");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut c = launched(&conn, None);
+        // The race on its own start: qualifying and race are two launches.
+        c.rounds[0].sessions[2].start_hours = Some(15.0);
+        c.rounds[0].format_overridden = true;
+        save(&conn, c.clone()).unwrap();
+        let round = c.rounds[0].id.clone();
+        overlay::insert_championship_results(
+            &conn,
+            &c.id,
+            &[
+                result_at(&round, 1, SessionKind::Qualifying),
+                result_at(&round, 2, SessionKind::Race),
+            ],
+        )
+        .unwrap();
+        let penalty = |id: &str, session: usize| Penalty {
+            id: id.into(),
+            entry_id: "me".into(),
+            round_id: round.clone(),
+            session,
+            kind: PenaltyKind::Disqualified,
+            reason: String::new(),
+            source: PenaltySource::Manual,
+        };
+        for p in [penalty("p-race", 2), penalty("p-quali", 1)] {
+            overlay::insert_championship_penalty(&conn, &c.id, &p, "t").unwrap();
+        }
+        clear_launch(&conn, &c.id, &round, 2).unwrap();
+        let left: Vec<usize> = result_lines(&conn, &c.id).unwrap().iter().map(|l| l.session).collect();
+        assert_eq!(left, [1], "the qualifying's result stays");
+        let penalties: Vec<String> = overlay::list_championship_penalties(&conn, &c.id)
+            .unwrap()
+            .into_iter()
+            .map(|p| p.id)
+            .collect();
+        assert_eq!(penalties, ["p-quali"], "the race's penalty went with its result");
+    }
+
+    /// CHAMP§3.2: a started round takes another weekend only by clearing its
+    /// results; a refused save clears nothing.
+    #[test]
+    fn a_started_round_changes_its_format_by_clearing_its_results() {
+        let dir = crate::testutil::temp_dir("champ-reformat");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let c = launched(&conn, Some(false));
+        let round = c.rounds[0].id.clone();
+        let mut sprint = c.clone();
+        sprint.rounds[0].sessions = pitbox_championship::format::Template::Sprint.sessions();
+        sprint.rounds[0].format_overridden = true;
+        assert_eq!(
+            save(&conn, sprint.clone()),
+            Err(crate::errors::CHAMPIONSHIP_FROZEN_ROUND_SHAPE.to_string()),
+            "a plain save is refused"
+        );
+        let mut refused = sprint.clone();
+        refused.ruleset_id = "builtin-other".into();
+        assert!(reformat(&conn, refused, &round).is_err(), "the ruleset stays fixed");
+        assert_eq!(
+            result_lines(&conn, &c.id).unwrap().len(),
+            1,
+            "a refused save clears nothing"
+        );
+        reformat(&conn, sprint.clone(), &round).expect("the round's results go first");
+        assert!(
+            result_lines(&conn, &c.id).unwrap().is_empty(),
+            "the round has no result left"
+        );
+        assert_eq!(
+            load(&conn, &c.id).unwrap().rounds[0].sessions,
+            sprint.rounds[0].sessions
+        );
     }
 
     /// CHAMP§3.1: a duplicate is a new draft with the source's definition and

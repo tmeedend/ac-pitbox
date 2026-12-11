@@ -23,10 +23,19 @@ const PROCESS_NAMES: [&str; 2] = ["acs.exe", "assettocorsa.exe"];
 /// Whether a game process is in this snapshot — also asked once, at a click,
 /// by `launch::game_running`.
 pub(crate) fn ac_running(sys: &System) -> bool {
-    sys.processes().values().any(|p| {
-        let name = p.name().to_string_lossy();
-        PROCESS_NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
-    })
+    !game_pids(sys).is_empty()
+}
+
+/// The ids of the game processes in this snapshot.
+pub(crate) fn game_pids(sys: &System) -> Vec<u32> {
+    sys.processes()
+        .iter()
+        .filter(|(_, p)| {
+            let name = p.name().to_string_lossy();
+            PROCESS_NAMES.iter().any(|n| name.eq_ignore_ascii_case(n))
+        })
+        .map(|(pid, _)| pid.as_u32())
+        .collect()
 }
 
 /// Démarre le thread de surveillance, pour toute la durée de vie de l'app

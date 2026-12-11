@@ -740,6 +740,9 @@ export interface LaunchView {
    * weather runs (METEO§2.2). */
   open_length: boolean;
   run: boolean;
+  /** Not run, and a later launch of the round has: the player went past it
+   * (CHAMP§14.4bis). */
+  passed: boolean;
   /** The races whose grid the game builds from the qualifying before them. */
   game_grids: number[];
 }
@@ -1016,7 +1019,35 @@ export const deletePenalty = (id: string) => invoke<void>("championship_delete_p
 /** Completes a race the player left by a draw, on their choice (CHAMP§14.4ter). */
 export const simulateRace = (championshipId: string, roundId: string, rank: number) =>
   invoke<void>("championship_simulate_race", { championshipId, roundId, rank });
-/** The setup of the launch that starts with session `first` of the round. */
+/** Clears what the launch that `first` opens left, for it to be run again (CHAMP§14.4). */
+export const clearLaunch = (championshipId: string, roundId: string, first: number) =>
+  invoke<void>("championship_clear_launch", { championshipId, roundId, first });
+/** Saves the season whose started round takes another weekend, clearing that
+ * round's results (CHAMP§3.2). */
+export const reformatRound = (championship: Championship, roundId: string) =>
+  invoke<void>("championship_reformat_round", { championship, roundId });
+
+/** A championship launch as the launch journal knows it (CHAMP§14.4). */
+export interface LaunchState {
+  championship_id: string;
+  round_id: string;
+  /** The ranks, in the round, of the sessions it ran. */
+  sessions: number[];
+  /** Milliseconds since the epoch. */
+  started_at: number;
+  /** null while the game has not been seen closing. */
+  ended_at: number | null;
+  /** The game wrote a session back for it. */
+  recorded: boolean;
+  /** One of its sessions has a result in its round. */
+  resulted: boolean;
+}
+export const lastLaunch = (id: string) => invoke<LaunchState | null>("championship_last_launch", { id });
+export const openLaunch = () => invoke<LaunchState | null>("championship_open_launch");
+/** Brings the game's window to the front; false when none is shown. */
+export const focusGame = () => invoke<boolean>("focus_game");
+/** The setup of the launch that holds session `first` of the round, sent from
+ * that session on (CHAMP§14.4bis). */
 export const launchSetup = (championshipId: string, roundId: string, first: number, base: unknown) =>
   invoke<{ setup: RaceSetup; detail: LaunchDetail }>("championship_launch_setup", {
     championshipId,

@@ -498,6 +498,36 @@ pub fn game_running() -> bool {
     crate::music::watch::ac_running(&sys)
 }
 
+/// Brings the game's window to the front (CHAMP§14.4, « Revenir au jeu »):
+/// restored if minimised. Windows lets the window in front hand the
+/// foreground on, which Pit Box is at the click. False when no game window
+/// is shown.
+#[cfg(windows)]
+pub fn focus_game() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE};
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    let window = crate::music::watch::game_pids(&sys)
+        .into_iter()
+        .find_map(|pid| crate::cmwatch::visible_windows(pid).into_iter().next());
+    let Some((hwnd, _)) = window else {
+        return false;
+    };
+    // SAFETY: plain calls on a window handle just listed; a window gone
+    // meanwhile only makes them fail.
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        SetForegroundWindow(hwnd).as_bool()
+    }
+}
+
+#[cfg(not(windows))]
+pub fn focus_game() -> bool {
+    false
+}
+
 /// The Content Manager executable, or the user-facing error when none is
 /// configured.
 pub(crate) fn cm_exe(cfg: &AppConfig) -> Result<&Path, String> {

@@ -91,6 +91,15 @@ pub fn end_open_launches(conn: &Connection, at: i64) -> rusqlite::Result<usize> 
     )
 }
 
+/// The latest launches of a kind, the latest first.
+pub fn recent_launches(conn: &Connection, kind: &str, limit: usize) -> rusqlite::Result<Vec<Launch>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {LAUNCH_COLUMNS} FROM launch_log WHERE kind = ?1 ORDER BY started_at DESC, id DESC LIMIT ?2"
+    ))?;
+    let rows = stmt.query_map(params![kind, limit as i64], launch_row)?;
+    rows.collect()
+}
+
 /// The launches whose session may have ended around `at`, the latest first.
 pub fn launches_before(conn: &Connection, at: i64, limit: usize) -> rusqlite::Result<Vec<Launch>> {
     let mut stmt = conn.prepare(&format!(

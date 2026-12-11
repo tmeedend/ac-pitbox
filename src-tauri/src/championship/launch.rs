@@ -96,8 +96,8 @@ fn opponent(e: &Entry, success_kg: u32) -> Value {
     })
 }
 
-/// The setup of the launch that starts with session `first` of round `round`,
-/// laid on `base`, and what the journal keeps of it. Fails with an error key when the launch cannot start.
+/// The setup of the launch of round `round` that holds session `first`, sent
+/// from that session on, laid on `base`, and what the journal keeps of it. Fails with an error key when the launch cannot start.
 /// `plan_of` finds a weather plan of the library, whose first weather the
 /// suggested air and wind come from.
 #[allow(clippy::too_many_arguments)]
@@ -115,12 +115,25 @@ pub fn build_setup(
         .rounds
         .get(round)
         .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-    let launch = r
+    let mut launch = r
         .launch_of(&champ.settings, first)
         .map(|(_, l)| l)
-        .filter(|l| l.first() == first)
         .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
     let weekend = r.weekend(&champ.settings);
+    // CHAMP§14.4bis: started at a later session of its own — a practice
+    // passed, a qualifying left for the standings' grid —, the launch sends
+    // from there, at the hour that session would have started: the sessions
+    // before it stay without a result.
+    if let Some(from) = launch.position_of(first).filter(|&at| at > 0) {
+        let cond = r.conditions_of(&champ.settings, &launch);
+        let minutes: u32 = launch.sessions[..from]
+            .iter()
+            .map(|&i| cond.duration_of(weekend[i].kind, weekend[i].duration))
+            .sum();
+        let clock = cond.time_hours.value + (minutes * cond.time_multiplier.value.unwrap_or(1)) as f32 / 60.0;
+        launch.start_hours = Some(clock.min(23.0 + 55.0 / 60.0));
+        launch.sessions.drain(..from);
+    }
     let sessions: Vec<&Session> = launch.sessions.iter().map(|i| &weekend[*i]).collect();
     let kinds: Vec<SessionKind> = sessions.iter().map(|s| s.kind).collect();
     let shape = quick_drive_shape(&kinds).ok_or(crate::errors::CHAMPIONSHIP_LAUNCH_UNSUPPORTED)?;
@@ -831,14 +844,28 @@ mod tests {
         assert_eq!(race["ambient_c"], 16, "the race's 16:00");
     }
 
-    /// Only a launch's first session names it; nothing starts without a player.
+    /// CHAMP§14.4bis: a launch may start at a later session of its own — the
+    /// practice passed —, at the hour that session would have started; the
+    /// sessions before it are not sent. Nothing starts without a player.
     #[test]
-    fn a_launch_is_named_by_its_first_session() {
+    fn a_launch_may_start_at_a_later_session_of_its_own() {
         let mut c = champ(Template::GrandPrix);
+        let (whole, _) = build_setup(&c, &[], &[], &f1(), 0, 0, json!({}), &no_plans).unwrap();
+        let (passed, detail) = build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap();
         assert_eq!(
-            build_setup(&c, &[], &[], &f1(), 0, 1, json!({}), &no_plans).unwrap_err(),
-            crate::errors::CHAMPIONSHIP_ROUND_MISSING,
-            "the qualifying is chained to the practice: no launch of its own"
+            detail.sessions,
+            [(SessionKind::Qualifying, 1), (SessionKind::Race, 2)],
+            "the practice is not sent"
+        );
+        assert_eq!(passed["practice_enabled"], false);
+        assert_eq!(passed["qualify_enabled"], true);
+        let hours = |s: &Value| s["time_hours"].as_f64().unwrap();
+        let practice = f64::from(c.settings.conditions.practice_min) * whole["time_multiplier"].as_f64().unwrap_or(1.0);
+        assert!(
+            (hours(&passed) - (hours(&whole) + practice / 60.0)).abs() < 0.01,
+            "the qualifying's own hour: {} after {}",
+            hours(&passed),
+            hours(&whole)
         );
         c.entries.retain(|e| !e.is_player);
         assert_eq!(
