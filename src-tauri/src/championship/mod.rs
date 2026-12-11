@@ -92,6 +92,15 @@ pub fn load(conn: &Connection, id: &str) -> Result<Championship, String> {
         .ok_or_else(|| crate::errors::CHAMPIONSHIP_NOT_FOUND.to_string())
 }
 
+/// The season's result lines, simulated ones included (CHAMP§14.4ter).
+pub fn result_lines(conn: &Connection, id: &str) -> Result<Vec<ResultLine>, String> {
+    Ok(overlay::list_championship_results(conn, id)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.line)
+        .collect())
+}
+
 /// A new, empty draft under the default ruleset, its advice applied (DISC§3).
 pub fn create(conn: &Connection, name: &str) -> Result<Championship, String> {
     let mut c = Championship {
@@ -533,11 +542,7 @@ pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String>
     for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
         let champ = load(conn, &summary.id)?;
         let ruleset = ruleset_of(conn, &champ.ruleset_id);
-        let lines: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .map(|s| s.line)
-            .collect();
+        let lines = result_lines(conn, &champ.id)?;
         let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
         let table = standings(
             &classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset)),
@@ -702,11 +707,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
     };
     let ruleset = ruleset_of(conn, &champ.ruleset_id);
     let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
-    let lines: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .map(|s| s.line)
-        .collect();
+    let lines = result_lines(conn, &champ.id)?;
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let ran = detail.session_ranks();
     let earlier: Vec<ResultLine> = lines

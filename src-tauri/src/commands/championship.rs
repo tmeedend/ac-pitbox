@@ -6,9 +6,7 @@ use super::prelude::*;
 use crate::championship::{self, generator, import, launch, library::AppLibrary, ChampionshipView, ListItem};
 use pitbox_championship::format::Template;
 use pitbox_championship::hierarchy::{self, Gap};
-use pitbox_championship::model::{
-    Championship, ChampionshipState, Entry, Penalty, ResultLine, SeasonSettings, Session, Team,
-};
+use pitbox_championship::model::{Championship, ChampionshipState, Entry, Penalty, SeasonSettings, Session, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::Ruleset;
 
@@ -309,11 +307,7 @@ pub async fn championship_launch_setup(
     read_off_window(app, move |conn, cfg| {
         let champ = championship::load(conn, &championship_id)?;
         let ruleset = championship::ruleset_of(conn, &champ.ruleset_id);
-        let results: Vec<ResultLine> = crate::overlay::list_championship_results(conn, &champ.id)
-            .map_err(db_err)?
-            .into_iter()
-            .map(|s| s.line)
-            .collect();
+        let results = championship::result_lines(conn, &champ.id)?;
         let penalties = crate::overlay::list_championship_penalties(conn, &champ.id).map_err(db_err)?;
         let issues = pitbox_championship::validate::validate(&champ, &AppLibrary::new(conn, cfg), &ruleset, &results);
         if pitbox_championship::validate::blocks_round(&issues, &round_id) {

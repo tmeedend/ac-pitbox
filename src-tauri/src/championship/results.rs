@@ -342,11 +342,7 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
     }
     let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
     let classed = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
-    let results: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .map(|s| s.line)
-        .collect();
+    let results = super::result_lines(conn, &champ.id)?;
     if race_run(&classed, &results, round, rank) == RaceRun::Complete {
         return Err(format!("round {round_id}: race {rank} already run to the end"));
     }
@@ -438,11 +434,7 @@ fn simulate_ahead(conn: &Connection, champ: &Championship, round_id: &str, now: 
 /// The season's state after new results: active once a launch has run,
 /// finished once every one has.
 fn follow_state(conn: &Connection, champ: &Championship, now: &str) -> Result<(), String> {
-    let all: Vec<ResultLine> = overlay::list_championship_results(conn, &champ.id)
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .map(|s| s.line)
-        .collect();
+    let all = super::result_lines(conn, &champ.id)?;
     let state = if season_complete(champ, &all) {
         ChampionshipState::Finished
     } else {
