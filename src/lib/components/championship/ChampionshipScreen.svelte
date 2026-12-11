@@ -25,7 +25,7 @@
   import { reachView } from "$lib/music/context.svelte";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
-  import SeasonTab from "./SeasonTab.svelte";
+  import SettingsTab from "./SettingsTab.svelte";
   import Calendar from "./Calendar.svelte";
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
@@ -236,7 +236,7 @@
       <Tabs {tabs} active={shown} onselect={(v) => (tab = v as typeof tab)} />
 
       {#if shown === "season"}
-        <SeasonTab {view} />
+        <SettingsTab {view} />
       {:else if shown === "calendar"}
         <Calendar {view} />
       {:else if shown === "entries"}

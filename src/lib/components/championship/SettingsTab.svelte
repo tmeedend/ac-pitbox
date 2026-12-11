@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The season tab (CHAMP§5.3, CHAMP§14.2): what the championship is and what
+  // The settings tab (CHAMP§5.3, CHAMP§14.2): what the championship is and what
   // every round starts from. Two kinds of card, told apart by their title: the
   // championship itself (who it is, how it scores), and the "default …" cards —
   // weekend, weather, conditions — which a round inherits until it sets its own.
