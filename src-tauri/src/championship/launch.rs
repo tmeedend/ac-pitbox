@@ -16,6 +16,7 @@ use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKin
 use pitbox_championship::grid::{race_grid, starters, RaceGrid};
 use pitbox_championship::model::{Championship, Entry, Penalty, ResultLine, Round, Session};
 use pitbox_championship::ruleset::Ruleset;
+use pitbox_championship::weekend;
 use pitbox_weather::plan::{WeatherPlan, WeatherPlanId, WeatherPlanRef, WeatherSeed};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -96,6 +97,26 @@ fn opponent(e: &Entry, success_kg: u32) -> Value {
     })
 }
 
+/// The launch `launch` of round `r`, started at its session `first` (CHAMP§14.4bis):
+/// a later session of its own — a practice passed, a qualifying left for the
+/// standings' grid —, at the hour that session would have started. The
+/// sessions before it are not sent and stay without a result.
+fn from_session(champ: &Championship, r: &Round, mut launch: weekend::Launch, first: usize) -> weekend::Launch {
+    let Some(from) = launch.position_of(first).filter(|&at| at > 0) else {
+        return launch;
+    };
+    let weekend = r.weekend(&champ.settings);
+    let cond = r.conditions_of(&champ.settings, &launch);
+    let minutes: u32 = launch.sessions[..from]
+        .iter()
+        .map(|&i| cond.duration_of(weekend[i].kind, weekend[i].duration))
+        .sum();
+    let clock = cond.time_hours.value + (minutes * cond.time_multiplier.value.unwrap_or(1)) as f32 / 60.0;
+    launch.start_hours = Some(clock.min(23.0 + 55.0 / 60.0));
+    launch.sessions.drain(..from);
+    launch
+}
+
 /// The setup of the launch of round `round` that holds session `first`, sent
 /// from that session on, laid on `base`, and what the journal keeps of it. Fails with an error key when the launch cannot start.
 /// `plan_of` finds a weather plan of the library, whose first weather the
@@ -115,25 +136,11 @@ pub fn build_setup(
         .rounds
         .get(round)
         .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-    let mut launch = r
+    let launch = r
         .launch_of(&champ.settings, first)
-        .map(|(_, l)| l)
+        .map(|(_, l)| from_session(champ, r, l, first))
         .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
     let weekend = r.weekend(&champ.settings);
-    // CHAMP§14.4bis: started at a later session of its own — a practice
-    // passed, a qualifying left for the standings' grid —, the launch sends
-    // from there, at the hour that session would have started: the sessions
-    // before it stay without a result.
-    if let Some(from) = launch.position_of(first).filter(|&at| at > 0) {
-        let cond = r.conditions_of(&champ.settings, &launch);
-        let minutes: u32 = launch.sessions[..from]
-            .iter()
-            .map(|&i| cond.duration_of(weekend[i].kind, weekend[i].duration))
-            .sum();
-        let clock = cond.time_hours.value + (minutes * cond.time_multiplier.value.unwrap_or(1)) as f32 / 60.0;
-        launch.start_hours = Some(clock.min(23.0 + 55.0 / 60.0));
-        launch.sessions.drain(..from);
-    }
     let sessions: Vec<&Session> = launch.sessions.iter().map(|i| &weekend[*i]).collect();
     let kinds: Vec<SessionKind> = sessions.iter().map(|s| s.kind).collect();
     let shape = quick_drive_shape(&kinds).ok_or(crate::errors::CHAMPIONSHIP_LAUNCH_UNSUPPORTED)?;
