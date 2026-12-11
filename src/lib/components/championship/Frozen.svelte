@@ -9,7 +9,19 @@
 </script>
 
 {#if reason}
-  <Tooltip text={reason} align="left">{@render children()}</Tooltip>
+  <span class="frozen"><Tooltip text={reason} align="left">{@render children()}</Tooltip></span>
 {:else}
   {@render children()}
 {/if}
+
+<style>
+  /* `.input` has no disabled look of its own: a frozen select read exactly
+     like a live one. Same dimming as `.btn:disabled`, here only. */
+  .frozen {
+    display: contents;
+  }
+  .frozen :global(:is(select, input):disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>
