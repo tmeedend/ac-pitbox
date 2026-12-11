@@ -4002,8 +4002,6 @@
       "seeField": "Ver o grid",
       "seeCalendar": "Ver o calendário",
       "openRound": "Abrir a etapa",
-      "fixes": "Abre a etapa 1. A partir daí, o regulamento e o formato do fim de semana ficam fixos, uma etapa corrida mantém suas sessões e um inscrito que correu fica no grid: a temporada é corrida como foi pensada.",
-      "free": "O que continua livre depois: as etapas ainda não corridas (circuito, data, durações, clima) e novos inscritos. Enquanto nenhuma sessão tiver resultado, a temporada pode voltar a rascunho.",
       "start": "Começar · Etapa 1, {round}"
     }
   },

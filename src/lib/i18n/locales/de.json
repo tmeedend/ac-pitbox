@@ -4002,8 +4002,6 @@
       "seeField": "Starterfeld ansehen",
       "seeCalendar": "Kalender ansehen",
       "openRound": "Lauf öffnen",
-      "fixes": "Öffnet Lauf 1. Ab dann sind Reglement und Wochenendformat festgelegt, ein gefahrener Lauf behält seine Sessions, und ein Teilnehmer, der gefahren ist, bleibt im Feld: Die Saison läuft wie geplant.",
-      "free": "Was danach frei bleibt: die noch nicht gefahrenen Läufe (Strecke, Datum, Dauer, Wetter) und neue Teilnehmer. Solange keine Session ein Ergebnis hat, kann die Saison wieder ein Entwurf werden.",
       "start": "Starten · Lauf 1, {round}"
     }
   },

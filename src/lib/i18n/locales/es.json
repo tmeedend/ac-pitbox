@@ -4002,8 +4002,6 @@
       "seeField": "Ver la parrilla",
       "seeCalendar": "Ver el calendario",
       "openRound": "Abrir la ronda",
-      "fixes": "Abre la ronda 1. A partir de ahí, el reglamento y el formato del fin de semana quedan fijados, una ronda corrida conserva sus sesiones y un inscrito que ha corrido se queda en la parrilla: la temporada se corre tal como se pensó.",
-      "free": "Lo que queda libre después: las rondas aún no corridas (circuito, fecha, duraciones, meteo) y nuevos inscritos. Mientras ninguna sesión tenga resultado, la temporada puede volver a borrador.",
       "start": "Empezar · Ronda 1, {round}"
     }
   },

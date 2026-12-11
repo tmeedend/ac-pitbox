@@ -1,9 +1,8 @@
 <script lang="ts">
   // The Preparation tab of a draft (CHAMP§14.2): the checks before the start,
   // each with what it found and its gesture, then « Start the season » — the
-  // screen's one filled button —, which says what it fixes (CHAMP§3.2) and
-  // what stays free, then opens round 1. A blocker of that round disables it
-  // and says why.
+  // screen's one filled button —, which opens round 1. A blocker of that
+  // round disables it and says why.
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
@@ -137,8 +136,6 @@
   <aside class="blk start">
     <div class="blk-h"><span class="blk-t">{t("championship.season.activate")}</span></div>
     <div class="blk-b body">
-      <p class="fixes">{t("championship.prep.fixes")}</p>
-      <p class="free">{t("championship.prep.free")}</p>
       {#if error}<p class="errbox">{error}</p>{/if}
       <Frozen reason={blocker ? t(blocker) : null}>
         <button class="btn btn-primary go" type="button" disabled={!!blocker || starting} onclick={() => void start()}>
@@ -217,13 +214,6 @@
     flex-direction: column;
     gap: 12px;
   }
-  .fixes {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--txt2);
-    line-height: 1.5;
-  }
-  .free,
   .why {
     margin: 0;
     font-size: 12px;

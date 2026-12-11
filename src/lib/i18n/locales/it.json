@@ -4002,8 +4002,6 @@
       "seeField": "Vedi lo schieramento",
       "seeCalendar": "Vedi il calendario",
       "openRound": "Apri il round",
-      "fixes": "Apre il round 1. Da lì in poi regolamento e formato del weekend sono bloccati, un round corso tiene le sue sessioni e un iscritto che ha corso resta in griglia: la stagione si corre come è stata pensata.",
-      "free": "Cosa resta libero dopo: i round non ancora corsi (circuito, data, durate, meteo) e nuovi iscritti. Finché nessuna sessione ha un risultato, la stagione può tornare in bozza.",
       "start": "Avvia · Round 1, {round}"
     }
   },

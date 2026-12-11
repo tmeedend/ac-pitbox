@@ -4510,8 +4510,6 @@
       "seeField": "See the field",
       "seeCalendar": "See the calendar",
       "openRound": "Open the round",
-      "fixes": "Opens round 1. From then on, the ruleset and the weekend format are fixed, a round run keeps its sessions, and an entry that has raced stays in the field: the season runs as it was planned.",
-      "free": "What stays free afterwards: the rounds not run yet (track, date, lengths, weather) and new entries. Until a session has a result, the season can go back to a draft.",
       "start": "Start · Round 1, {round}"
     }
   },

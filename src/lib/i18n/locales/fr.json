@@ -4510,8 +4510,6 @@
       "seeField": "Voir le plateau",
       "seeCalendar": "Voir le calendrier",
       "openRound": "Ouvrir la manche",
-      "fixes": "Ouvre la manche 1. À partir de là, le règlement et le format du week-end sont figés, une manche courue garde ses séances, et un engagé qui a couru ne se retire plus : la saison se court comme elle a été pensée.",
-      "free": "Ce qui reste libre ensuite : les manches pas encore courues (circuit, date, durées, météo) et l'arrivée de nouveaux engagés. Tant qu'aucune séance n'a de résultat, la saison peut revenir au brouillon.",
       "start": "Démarrer · Manche 1, {round}"
     }
   },

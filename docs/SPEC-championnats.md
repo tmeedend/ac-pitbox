@@ -1052,8 +1052,9 @@ geste : règlement, week-end, plateau, calendrier, contenu manquant, puis chaque
 anomalie de la validation (§13) qu'aucune n'a prise ; une note (niveau
 information) n'est pas un point à regarder. Le titre compte ce qui reste à
 regarder (« Presque prêt : 2 points à regarder »). À côté, **« Démarrer la
-saison »**, le seul bouton plein de l'écran : il dit ce qu'il fige (§3.2) et ce
-qui reste libre, rend la saison active et ouvre la manche 1. Il est désactivé,
+saison »**, le seul bouton plein de l'écran : il rend la saison active et ouvre
+la manche 1, sans texte qui explique ce qu'il fige (§3.2 se voit ensuite aux
+champs grisés). Il est désactivé,
 avec sa raison, sans manche ou quand la manche 1 ne peut pas courir ; une
 manche suivante bloquée ne l'empêche pas.
 
