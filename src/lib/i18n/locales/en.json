@@ -2027,7 +2027,13 @@
     "mcpNotStarted": "The connector is switched on but could not start. Turn it off and on again; the reason is in Pit Box's log.",
     "shareNotAPitbox": "This file is not a Pit Box file.",
     "shareTooNew": "This file comes from a newer Pit Box. Update Pit Box to import it.",
-    "shareNotExportable": "This can’t be exported."
+    "shareNotExportable": "This can’t be exported.",
+    "championshipFrozenRuleset": "The season is under way: its ruleset no longer changes. For another shape, duplicate it.",
+    "championshipFrozenFormat": "The season is under way: its weekend format no longer changes. For another shape, duplicate it.",
+    "championshipFrozenRoundShape": "This round has a result: its sessions no longer change.",
+    "championshipFrozenRound": "This round has a result: it stays in the calendar.",
+    "championshipFrozenEntry": "This entry has a result: it stays in the field, or its points would leave the others' standings.",
+    "championshipHasResults": "A session already has a result: the season can no longer go back to a draft."
   },
   "pack": {
     "tabMembers": "Mods",

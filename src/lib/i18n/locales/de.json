@@ -1955,7 +1955,13 @@
     "linkListEmpty": "Keine Adresse in dieser Datei.",
     "linkRefused": "Pit Box lädt diese Adresse nicht herunter.",
     "linkTooLarge": "Download abgebrochen: über 16 GB.",
-    "downloadsFolderNotFound": "Downloads-Ordner nicht gefunden."
+    "downloadsFolderNotFound": "Downloads-Ordner nicht gefunden.",
+    "championshipFrozenRuleset": "Die Saison läuft: Ihr Reglement ändert sich nicht mehr. Für eine andere Form dupliziere sie.",
+    "championshipFrozenFormat": "Die Saison läuft: Ihr Wochenendformat ändert sich nicht mehr. Für eine andere Form dupliziere sie.",
+    "championshipFrozenRoundShape": "Dieser Lauf hat ein Ergebnis: Seine Sessions ändern sich nicht mehr.",
+    "championshipFrozenRound": "Dieser Lauf hat ein Ergebnis: Er bleibt im Kalender.",
+    "championshipFrozenEntry": "Dieser Teilnehmer hat ein Ergebnis: Er bleibt im Feld, sonst verschwänden seine Punkte aus der Wertung der anderen.",
+    "championshipHasResults": "Eine Session hat bereits ein Ergebnis: Die Saison wird kein Entwurf mehr."
   },
   "pack": {
     "tabMembers": "Mods",

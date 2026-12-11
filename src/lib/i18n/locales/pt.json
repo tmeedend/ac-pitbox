@@ -1955,7 +1955,13 @@
     "linkListEmpty": "Nenhum endereço neste arquivo.",
     "linkRefused": "O Pit Box não baixa este endereço.",
     "linkTooLarge": "Download interrompido: mais de 16 GB.",
-    "downloadsFolderNotFound": "Pasta Downloads não encontrada."
+    "downloadsFolderNotFound": "Pasta Downloads não encontrada.",
+    "championshipFrozenRuleset": "A temporada está em andamento: o regulamento não muda mais. Para outra forma, duplique-a.",
+    "championshipFrozenFormat": "A temporada está em andamento: o formato do fim de semana não muda mais. Para outra forma, duplique-a.",
+    "championshipFrozenRoundShape": "Esta etapa tem um resultado: suas sessões não mudam mais.",
+    "championshipFrozenRound": "Esta etapa tem um resultado: ela fica no calendário.",
+    "championshipFrozenEntry": "Este inscrito tem um resultado: ele fica no grid, senão seus pontos sumiriam da classificação dos outros.",
+    "championshipHasResults": "Uma sessão já tem um resultado: a temporada não volta mais a rascunho."
   },
   "pack": {
     "tabMembers": "Mods",

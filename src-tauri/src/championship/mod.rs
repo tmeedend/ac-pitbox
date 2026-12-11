@@ -32,6 +32,7 @@ use std::path::Path;
 
 use pitbox_championship::conditions::WeatherChoice;
 use pitbox_championship::format::SessionKind;
+use pitbox_championship::lock::{self, Locks};
 use pitbox_championship::model::{Championship, ChampionshipState, Penalty, ResultLine, Round, Team};
 use pitbox_championship::recommended;
 use pitbox_championship::ruleset::{self, RetainedRounds, Ruleset};
@@ -99,6 +100,38 @@ pub fn result_lines(conn: &Connection, id: &str) -> Result<Vec<ResultLine>, Stri
         .into_iter()
         .map(|s| s.line)
         .collect())
+}
+
+/// The error key a refusal of the season's time is said with (CHAMP§3.2).
+fn refusal_key(r: lock::Refusal) -> String {
+    use crate::errors::*;
+    match r {
+        lock::Refusal::Ruleset => CHAMPIONSHIP_FROZEN_RULESET,
+        lock::Refusal::SeasonFormat => CHAMPIONSHIP_FROZEN_FORMAT,
+        lock::Refusal::RoundShape { .. } => CHAMPIONSHIP_FROZEN_ROUND_SHAPE,
+        lock::Refusal::RoundRemoved { .. } => CHAMPIONSHIP_FROZEN_ROUND,
+        lock::Refusal::EntryRemoved { .. } => CHAMPIONSHIP_FROZEN_ENTRY,
+        lock::Refusal::HasResults => CHAMPIONSHIP_HAS_RESULTS,
+    }
+    .to_string()
+}
+
+/// Saves a season changed on screen, as long as what its time fixes stays
+/// (CHAMP§3.2). The stored state stays: a copy read before a launch made the
+/// season active would put it back to a draft; a state changes by `set_state`.
+pub fn save(conn: &Connection, mut c: Championship) -> Result<(), String> {
+    let before = load(conn, &c.id)?;
+    lock::check_edit(&before, &c, &result_lines(conn, &c.id)?).map_err(refusal_key)?;
+    c.state = before.state;
+    overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())
+}
+
+/// Moves the season to `state`: back to a draft only while no session has a
+/// result, a simulated one included (CHAMP§3.2).
+pub fn set_state(conn: &Connection, id: &str, state: ChampionshipState) -> Result<(), String> {
+    let before = load(conn, id)?;
+    lock::check_state(before.state, state, &result_lines(conn, id)?).map_err(refusal_key)?;
+    overlay::set_championship_state(conn, id, state, &now()).map_err(|e| e.to_string())
 }
 
 /// A new, empty draft under the default ruleset, its advice applied (DISC§3).
@@ -227,6 +260,8 @@ pub struct ChampionshipView {
     /// second Sunday of March of the year its library dates it by — what
     /// « Regenerate the dates » starts from.
     pub calendar_start: String,
+    /// What the season's time fixes, shown read-only (CHAMP§3.2).
+    pub locks: Locks,
     /// When the season was created and last saved (RFC 3339).
     pub created_at: String,
     pub updated_at: String,
@@ -503,6 +538,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         .map(|r| recommended::drift(&champ.settings, r))
         .unwrap_or_default();
     Ok(ChampionshipView {
+        locks: lock::locks(&champ, &lines),
         success_ballast,
         retained,
         drift,
@@ -873,6 +909,120 @@ mod tests {
 
     fn ruleset_of_builtin() -> Ruleset {
         ruleset::builtin_by_id("builtin-gp-2025").expect("a shipped ruleset")
+    }
+
+    /// A launched season of one round, `me` and `ai` entered; `ran` gives
+    /// `me` a race result, simulated or not.
+    fn launched(conn: &Connection, ran: Option<bool>) -> Championship {
+        let mut c = create(conn, "Season").unwrap();
+        let round = new_id("rd");
+        c.entries = vec![entry("me"), entry("ai")];
+        c.rounds = vec![Round {
+            id: round.clone(),
+            track_id: "spa".into(),
+            track_layout: None,
+            date: None,
+            date_note: None,
+            name: None,
+            overrides: Default::default(),
+            weather_seed: 1,
+            real_weather: None,
+            format_overridden: false,
+            days: Default::default(),
+            sessions: pitbox_championship::format::Template::GrandPrix.sessions(),
+            event: None,
+            teammate_qualifying: None,
+            points_factor: None,
+        }];
+        overlay::save_championship(conn, &c, "t").unwrap();
+        set_state(conn, &c.id, ChampionshipState::Active).unwrap();
+        if let Some(simulated) = ran {
+            let line = ResultLine {
+                round_id: round,
+                session: 2,
+                kind: SessionKind::Race,
+                entry_id: "me".into(),
+                position: 1,
+                laps: 10,
+                best_lap_ms: None,
+                total_ms: 1,
+                dnf: false,
+                laps_led: 0,
+                lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
+            };
+            let stored = StoredResult {
+                id: new_id("res"),
+                line,
+                session_id: None,
+                launch_seed: None,
+                recorded_at: "t".into(),
+                simulated,
+            };
+            overlay::insert_championship_results(conn, &c.id, &[stored]).unwrap();
+        }
+        load(conn, &c.id).unwrap()
+    }
+
+    /// CHAMP§3.2: a save that changes what the season's time fixes is
+    /// refused with its key, and nothing of it is written.
+    #[test]
+    fn a_launched_season_refuses_a_save_that_changes_its_shape() {
+        let dir = crate::testutil::temp_dir("champ-lock-save");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let c = launched(&conn, Some(false));
+        let mut other = c.clone();
+        other.ruleset_id = "builtin-gp-1991".into();
+        other.name = "Renamed".into();
+        assert_eq!(
+            save(&conn, other),
+            Err(crate::errors::CHAMPIONSHIP_FROZEN_RULESET.to_string())
+        );
+        assert_eq!(load(&conn, &c.id).unwrap(), c, "nothing written, the name neither");
+        let mut fewer = c.clone();
+        fewer.entries.retain(|e| e.id != "me");
+        assert_eq!(
+            save(&conn, fewer),
+            Err(crate::errors::CHAMPIONSHIP_FROZEN_ENTRY.to_string())
+        );
+        let mut renamed = c.clone();
+        renamed.name = "Renamed".into();
+        save(&conn, renamed).expect("what the time does not fix changes");
+        assert_eq!(load(&conn, &c.id).unwrap().name, "Renamed");
+    }
+
+    /// CHAMP§3.2: a save keeps the stored state — a copy read before the
+    /// launch made the season active does not put it back to a draft.
+    #[test]
+    fn a_save_keeps_the_stored_state() {
+        let dir = crate::testutil::temp_dir("champ-lock-state");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut stale = launched(&conn, None);
+        stale.state = ChampionshipState::Draft;
+        save(&conn, stale.clone()).unwrap();
+        assert_eq!(load(&conn, &stale.id).unwrap().state, ChampionshipState::Active);
+    }
+
+    /// CHAMP§3.2: « Start the season » is undone while no session has a
+    /// result; a simulated race is one (CHAMP§14.4ter).
+    #[test]
+    fn back_to_draft_until_a_session_has_a_result_even_simulated() {
+        let dir = crate::testutil::temp_dir("champ-lock-draft");
+        let base = |name: &str| overlay::open(&dir.join(name)).unwrap();
+        let conn = base("free.sqlite");
+        let free = launched(&conn, None);
+        set_state(&conn, &free.id, ChampionshipState::Draft).expect("nothing run yet");
+        assert_eq!(load(&conn, &free.id).unwrap().state, ChampionshipState::Draft);
+        for simulated in [false, true] {
+            let conn = base(&format!("ran-{simulated}.sqlite"));
+            let ran = launched(&conn, Some(simulated));
+            assert_eq!(
+                set_state(&conn, &ran.id, ChampionshipState::Draft),
+                Err(crate::errors::CHAMPIONSHIP_HAS_RESULTS.to_string()),
+                "simulated: {simulated}"
+            );
+            assert_eq!(load(&conn, &ran.id).unwrap().state, ChampionshipState::Active);
+        }
     }
 
     /// CHAMP§3.1: a duplicate is a new draft with the source's definition and

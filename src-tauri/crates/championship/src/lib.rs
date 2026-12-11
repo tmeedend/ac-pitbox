@@ -23,6 +23,7 @@
 //! - `classes`: car classes and driver categories of a multiclass season.
 //! - `champ`: reading a Content Manager `.champ` and its sidecar.
 //! - `copy`: a season duplicated into a new draft.
+//! - `lock`: what a launched season no longer lets change.
 //! - `calendar`: every round dated, the rounds in the order of their dates.
 //! - `simulate`: a race the player left, completed by a draw on their choice.
 //! - `session_rules`: what a session's rules say to the player before it runs.
@@ -40,6 +41,7 @@ pub mod format;
 pub mod grid;
 mod heats;
 pub mod hierarchy;
+pub mod lock;
 pub mod model;
 pub mod playoffs;
 pub mod recommended;

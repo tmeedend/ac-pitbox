@@ -116,7 +116,7 @@ pub fn championship_duplicate(db: State<Db>, id: String, name: String) -> Result
 #[tauri::command]
 pub fn championship_save(db: State<Db>, championship: Championship) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    crate::overlay::save_championship(&conn, &championship, &championship::now()).map_err(db_err)
+    championship::save(&conn, championship)
 }
 
 #[tauri::command]
@@ -128,7 +128,7 @@ pub fn championship_delete(db: State<Db>, id: String) -> Result<(), String> {
 #[tauri::command]
 pub fn championship_set_state(db: State<Db>, id: String, state: ChampionshipState) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    crate::overlay::set_championship_state(&conn, &id, state, &championship::now()).map_err(db_err)
+    championship::set_state(&conn, &id, state)
 }
 
 #[tauri::command]

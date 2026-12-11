@@ -62,6 +62,15 @@ pub const CHAMPIONSHIP_NO_PLAYER: &str = "errors.championshipNoPlayer";
 pub const CHAMPIONSHIP_ROUND_BLOCKED: &str = "errors.championshipRoundBlocked";
 pub const CHAMPIONSHIP_NOT_A_CHAMP: &str = "errors.championshipNotAChamp";
 pub const CHAMPIONSHIP_RULESET_IN_USE: &str = "errors.championshipRulesetInUse";
+// What a launched season refuses (CHAMP§3.2): another ruleset or weekend
+// format, another shape for a round with a result, the removal of a round or
+// an entry with a result, and going back to a draft once a session has one.
+pub const CHAMPIONSHIP_FROZEN_RULESET: &str = "errors.championshipFrozenRuleset";
+pub const CHAMPIONSHIP_FROZEN_FORMAT: &str = "errors.championshipFrozenFormat";
+pub const CHAMPIONSHIP_FROZEN_ROUND_SHAPE: &str = "errors.championshipFrozenRoundShape";
+pub const CHAMPIONSHIP_FROZEN_ROUND: &str = "errors.championshipFrozenRound";
+pub const CHAMPIONSHIP_FROZEN_ENTRY: &str = "errors.championshipFrozenEntry";
+pub const CHAMPIONSHIP_HAS_RESULTS: &str = "errors.championshipHasResults";
 // A `.pitbox` of items (PITBOX§4): not one at all, or written by a newer Pit
 // Box (its format, an item kind or an item version unknown here).
 pub const SHARE_NOT_A_PITBOX: &str = "errors.shareNotAPitbox";

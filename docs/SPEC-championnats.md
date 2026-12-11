@@ -93,9 +93,10 @@ première session. Insérer une session devant d'autres décale les rangs : un
 résultat qui ne tombe plus sur une session de son type est signalé par la
 validation (`ResultWithoutSession`), jamais effacé.
 
-**Passage d'état.** Un brouillon devient actif par son bouton ou à son premier
-lancement ; un championnat est terminé dès que chaque lancement de chaque manche
-a un résultat, et se rouvre à la main.
+**Passage d'état.** Un brouillon devient actif par « Démarrer la saison » ou à
+son premier lancement, et revient au brouillon tant qu'aucune séance n'a de
+résultat (§3.2) ; un championnat est terminé dès que chaque lancement de chaque
+manche a un résultat, et se rouvre à la main.
 
 **État d'un championnat** : `brouillon`, `actif`, `terminé`. Le brouillon n'est
 pas un détail d'affichage : c'est ce qui permettra à un générateur externe de
@@ -128,6 +129,50 @@ départ à la suivante sans repartir de zéro.
   météo (§13.1).
 - **La météo réelle lue pour une manche est gardée** : c'est un fait de son
   circuit et de sa date, pas un tirage, et la copie n'a pas à la relire (§5.5).
+
+### 3.2 Les trois temps
+
+Un championnat a trois temps — **brouillon**, **lancé** (actif), **terminé** —
+et chacun dit ce qui se règle encore. Le brouillon est le seul moment où l'on
+change la forme de la saison.
+
+| | Brouillon | Lancé | Terminé |
+| --- | --- | --- | --- |
+| Règlement, format de week-end de la saison | modifiable | **figé** | figé |
+| Calendrier | libre | les manches **pas encore courues** : ajout, retrait, date, circuit | figé |
+| Forme d'une manche (ses séances) | libre | libre tant qu'aucune séance n'est courue, puis figée | figé |
+| Durées, météo, conditions | libres | celles des séances **pas encore courues** | figées |
+| Plateau | libre | ajout d'engagés, livrées, IA ; **un engagé qui a un résultat ne se retire pas** | figé |
+| Résultats | — | recourir, pénalités | pénalités |
+
+**Figer le règlement et le format de saison** : en changer au milieu d'une
+saison réécrirait un classement déjà vécu, sans que rien ne le montre. Qui veut
+une autre forme duplique la saison (§3.1) : la copie est un brouillon. Le
+format de saison est figé entier, durées comprises ; une manche à venir change
+les siennes en prenant son propre week-end (§6.1).
+
+**La forme d'une manche**, ce sont ses séances : leurs sortes et leur ordre.
+Une manche qui a un résultat la garde, et reste au calendrier — les résultats
+nomment une séance par son rang (§3). Ses séances pas encore courues gardent
+leurs durées, jours et heures réglables.
+
+**Ajouter une manche en cours de saison reste permis** : les calendriers réels
+changent. **Retirer un engagé qui a couru ne l'est pas** : ses points
+disparaîtraient du classement des autres.
+
+**Revenir au brouillon** défait « Démarrer la saison », tant qu'aucune séance
+n'a de résultat ; **une séance simulée compte comme un résultat** (§14.4ter).
+Après, non.
+
+**La règle est tenue à l'enregistrement**, quel que soit l'écran : un
+changement qui touche à ce que le temps fige est refusé entier, avec sa raison.
+Un enregistrement garde l'état stocké : l'état ne change que par son geste
+(« Démarrer la saison », « Revenir au brouillon », « Rouvrir ») ou par un
+lancement.
+
+**Un figé se dit, il ne se cache pas.** Le champ reste visible, en lecture
+seule, avec sa raison au survol (« Figé : la saison est lancée ») ; jamais un
+champ qui disparaît.
 
 ## 4. Les écuries
 

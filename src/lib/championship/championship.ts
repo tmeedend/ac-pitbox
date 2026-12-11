@@ -829,8 +829,22 @@ export interface ChampionshipView {
   /** Where the first round falls (CHAMP§5.6): what « Regenerate the
    * dates » starts from. */
   calendar_start: string;
+  /** What the season's time fixes, shown read-only (CHAMP§3.2). */
+  locks: Locks;
   created_at: string;
   updated_at: string;
+}
+
+/** What a launched season keeps as it is (CHAMP§3.2). */
+export interface Locks {
+  /** Launched or finished: its ruleset and its weekend format are fixed. */
+  season: boolean;
+  /** Rounds with a result: their sessions keep their kinds and order, and they stay. */
+  started_rounds: string[];
+  /** Entries with a result: they stay in the field. */
+  entries_with_results: string[];
+  /** Launched, no session has a result yet: « Start the season » can be undone. */
+  back_to_draft: boolean;
 }
 
 /** The retained results of a ruleset on a given calendar (DISC§4.1). */

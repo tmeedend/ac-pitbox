@@ -2027,7 +2027,13 @@
     "mcpNotStarted": "Le connecteur est allumé mais n'a pas pu démarrer. Éteignez-le puis rallumez-le ; la raison est dans le journal de Pit Box.",
     "shareNotAPitbox": "Ce fichier n’est pas un fichier Pit Box.",
     "shareTooNew": "Ce fichier vient d’une version plus récente de Pit Box. Mets Pit Box à jour pour l’importer.",
-    "shareNotExportable": "Cet élément ne peut pas s’exporter."
+    "shareNotExportable": "Cet élément ne peut pas s’exporter.",
+    "championshipFrozenRuleset": "La saison est lancée : son règlement ne change plus. Pour une autre forme, duplique-la.",
+    "championshipFrozenFormat": "La saison est lancée : son format de week-end ne change plus. Pour une autre forme, duplique-la.",
+    "championshipFrozenRoundShape": "Cette manche a un résultat : ses séances ne changent plus.",
+    "championshipFrozenRound": "Cette manche a un résultat : elle reste au calendrier.",
+    "championshipFrozenEntry": "Cet engagé a un résultat : il reste au plateau, sinon ses points disparaîtraient du classement des autres.",
+    "championshipHasResults": "Une séance a déjà un résultat : la saison ne revient plus au brouillon."
   },
   "pack": {
     "tabMembers": "Mods",
