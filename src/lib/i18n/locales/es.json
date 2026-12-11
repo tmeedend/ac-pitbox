@@ -3701,8 +3701,10 @@
     },
     "tab": {
       "calendar": "Calendario",
-      "entries": "Inscritos",
-      "standings": "Clasificación"
+      "entries": "Parrilla",
+      "standings": "Clasificación",
+      "preparation": "Preparación",
+      "settings": "Ajustes"
     },
     "season": {
       "name": "Nombre",
@@ -3723,7 +3725,9 @@
       "image": "Imagen…",
       "pickImage": "La imagen del campeonato",
       "delete": "Eliminar",
-      "deleteConfirm": "¿Eliminar \"{name}\", sus resultados y sus penalizaciones? Sus equipos y reglamentos se quedan en la biblioteca."
+      "deleteConfirm": "¿Eliminar \"{name}\", sus resultados y sus penalizaciones? Sus equipos y reglamentos se quedan en la biblioteca.",
+      "backToDraft": "Volver a borrador",
+      "roundOf": "Ronda {n} de {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3972,6 +3976,35 @@
       "entries": "inscritos: {count}",
       "search": "Buscar en la web",
       "more": "y {count} más"
+    },
+    "frozen": {
+      "season": "Fijado: la temporada está en marcha",
+      "round": "Fijado: la ronda tiene un resultado",
+      "entry": "Fijado: este inscrito tiene un resultado",
+      "entries": "Fijado: algunos inscritos tienen un resultado"
+    },
+    "prep": {
+      "title": "Antes de la salida",
+      "ready": "Listo para salir",
+      "almostOne": "Casi listo: 1 punto que revisar",
+      "almost": "Casi listo: {count} puntos que revisar",
+      "rulesetTitle": "Reglamento",
+      "weekendTitle": "Fin de semana",
+      "fieldTitle": "Parrilla",
+      "calendarTitle": "Calendario",
+      "contentTitle": "Contenido que falta",
+      "adviceApplied": "ajustes recomendados aplicados",
+      "field": "Inscritos: {count}",
+      "calendar": "Rondas: {count}, del {from} al {to}",
+      "missing": "No están en la biblioteca: {count}",
+      "nothingMissing": "Todo está en la biblioteca",
+      "change": "Cambiar",
+      "seeField": "Ver la parrilla",
+      "seeCalendar": "Ver el calendario",
+      "openRound": "Abrir la ronda",
+      "fixes": "Abre la ronda 1. A partir de ahí, el reglamento y el formato del fin de semana quedan fijados, una ronda corrida conserva sus sesiones y un inscrito que ha corrido se queda en la parrilla: la temporada se corre tal como se pensó.",
+      "free": "Lo que queda libre después: las rondas aún no corridas (circuito, fecha, duraciones, meteo) y nuevos inscritos. Mientras ninguna sesión tenga resultado, la temporada puede volver a borrador.",
+      "start": "Empezar · Ronda 1, {round}"
     }
   },
   "linkList": {

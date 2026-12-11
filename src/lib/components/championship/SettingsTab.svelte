@@ -28,6 +28,7 @@
   import GridRulePicker from "./GridRulePicker.svelte";
   import AdviceOrigin from "./AdviceOrigin.svelte";
   import ChampionshipMusic from "./ChampionshipMusic.svelte";
+  import Frozen from "./Frozen.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
@@ -48,6 +49,12 @@
       regenerateDates(x, x.settings.first_date ?? view.calendar_start, x.settings.cadence_days ?? DEFAULT_CADENCE),
     );
   }
+
+  /** A launched season keeps its ruleset and its weekend format (CHAMP§3.2):
+   * both stay shown, read-only, with the reason. */
+  const frozen = $derived(view.locks.season ? t("championship.frozen.season") : null);
+  /** Restoring every advised setting would rewrite the frozen format. */
+  const restoreFrozen = $derived(frozen && view.drift.includes("format") ? frozen : null);
 
   /** The template the season's weekend is, shown in the picker. */
   const currentTemplate = $derived(templateOf(view.championship.settings.format, weekendTemplates()));
@@ -151,12 +158,19 @@
         <div class="blk-b body">
           <label class="cell">
             <span class="lbl">{t("championship.season.weekend")}</span>
-            <select class="input" value={currentTemplate ?? ""} onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}>
-              <option value="" disabled>{t("championship.season.applyTemplate")}</option>
-              {#each TEMPLATES as tpl (tpl)}
-                <option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>
-              {/each}
-            </select>
+            <Frozen reason={frozen}>
+              <select
+                class="input"
+                value={currentTemplate ?? ""}
+                disabled={!!frozen}
+                onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}
+              >
+                <option value="" disabled>{t("championship.season.applyTemplate")}</option>
+                {#each TEMPLATES as tpl (tpl)}
+                  <option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>
+                {/each}
+              </select>
+            </Frozen>
             <AdviceOrigin {view} setting="format" />
           </label>
           <div class="cell switch">
@@ -218,18 +232,24 @@
         <div class="blk-b body">
           <div class="cell">
             <span class="lbl">{t("championship.season.ruleset")}</span>
-            <button class="btn" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>
-              {rulesetName(view.ruleset)}
-            </button>
+            <!-- Launched, the sheets still open; none is taken (RulesetsScreen). -->
+            <Frozen reason={frozen}>
+              <button class="btn" type="button" onclick={() => (nav.openPack = RULESETS_SCREEN)}>
+                {rulesetName(view.ruleset)}
+              </button>
+            </Frozen>
             {#if transposed}<span class="note">{transposed}</span>{/if}
             <!-- DISC§3: how many advised settings the season moved away from,
                  and the way back for all of them at once. -->
             {#if view.drift.length}
               <span class="note">
-                {t("championship.advice.changedCount", { count: view.drift.length })}<button
-                  class="reset"
-                  type="button"
-                  onclick={() => void applyAdvice(view.ruleset.id)}>{t("championship.advice.restoreAll")}</button
+                {t("championship.advice.changedCount", { count: view.drift.length })}<Frozen reason={restoreFrozen}
+                  ><button
+                    class="reset"
+                    type="button"
+                    disabled={!!restoreFrozen}
+                    onclick={() => void applyAdvice(view.ruleset.id)}>{t("championship.advice.restoreAll")}</button
+                  ></Frozen
                 >
               </span>
             {/if}
@@ -351,6 +371,10 @@
     color: var(--txt2);
     text-decoration: underline;
     cursor: pointer;
+  }
+  .reset:disabled {
+    color: var(--faint);
+    cursor: not-allowed;
   }
   .acts {
     display: flex;

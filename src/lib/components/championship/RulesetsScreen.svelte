@@ -40,6 +40,7 @@
   import Modal from "$lib/components/ui/Modal.svelte";
   import RulesetEditor from "./RulesetEditor.svelte";
   import CategoryBadge from "./CategoryBadge.svelte";
+  import Frozen from "./Frozen.svelte";
   import { isMulticlass } from "$lib/championship/classes";
 
   const view = $derived(opened.view);
@@ -128,6 +129,7 @@
   const own = $derived(rulesets.filter((r) => !r.builtin));
   const chosen = $derived(rulesets.find((r) => r.id === selected) ?? null);
   const inUse = $derived(chosen != null && chosen.id === c?.ruleset_id);
+  const frozen = $derived(view?.locks.season ?? false);
   const judged = $derived(
     chosen ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => k !== "rolling_start" && chosen.judged[k]) : [],
   );
@@ -340,9 +342,13 @@
           </div>
           <div class="blk-b body">
             <div class="acts">
-              <button class="btn btn-primary" type="button" disabled={inUse} onclick={() => void use()}
-                >{t("championship.ruleset.use")}</button
-              >
+              <!-- A launched season keeps its ruleset (CHAMP§3.2): the sheets
+                   still read, none is taken. -->
+              <Frozen reason={frozen && !inUse ? t("championship.frozen.season") : null}>
+                <button class="btn btn-primary" type="button" disabled={inUse || frozen} onclick={() => void use()}
+                  >{t("championship.ruleset.use")}</button
+                >
+              </Frozen>
               <button class="btn" type="button" onclick={copy}>{t("championship.ruleset.copy")}</button>
               {#if !chosen.builtin}
                 <button class="btn" type="button" onclick={() => (exporting = true)}>{t("share.export")}</button>

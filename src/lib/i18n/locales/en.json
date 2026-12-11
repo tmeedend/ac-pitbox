@@ -3869,10 +3869,11 @@
       "finished": "Finished"
     },
     "tab": {
-      "season": "Season",
       "calendar": "Calendar",
-      "entries": "Entries",
-      "standings": "Standings"
+      "entries": "Field",
+      "standings": "Standings",
+      "preparation": "Preparation",
+      "settings": "Settings"
     },
     "season": {
       "about": "Championship",
@@ -3909,7 +3910,9 @@
       "delete": "Delete",
       "deleteConfirm": "Delete \"{name}\", its results and its penalties? Its teams and rulesets stay in the library.",
       "rule107": "{percent} % rule",
-      "spread": "Spread over the weekend"
+      "spread": "Spread over the weekend",
+      "backToDraft": "Back to draft",
+      "roundOf": "Round {n} of {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4481,6 +4484,35 @@
       "stopMinutes": "Mandatory stop between minute {from} and minute {to}, at least {seconds} s stationary",
       "trackLimits": "Track limits: {warnings} warnings, then +{seconds} s",
       "safetyCarPitsClosed": "Safety car, pits closed on its first lap"
+    },
+    "frozen": {
+      "season": "Fixed: the season is under way",
+      "round": "Fixed: the round has a result",
+      "entry": "Fixed: this entry has a result",
+      "entries": "Fixed: some entries have a result"
+    },
+    "prep": {
+      "title": "Before the start",
+      "ready": "Ready to go",
+      "almostOne": "Almost ready: 1 thing to look at",
+      "almost": "Almost ready: {count} things to look at",
+      "rulesetTitle": "Ruleset",
+      "weekendTitle": "Weekend",
+      "fieldTitle": "Field",
+      "calendarTitle": "Calendar",
+      "contentTitle": "Missing content",
+      "adviceApplied": "advised settings applied",
+      "field": "Entries: {count}",
+      "calendar": "Rounds: {count}, from {from} to {to}",
+      "missing": "Not in the library: {count}",
+      "nothingMissing": "Everything is in the library",
+      "change": "Change",
+      "seeField": "See the field",
+      "seeCalendar": "See the calendar",
+      "openRound": "Open the round",
+      "fixes": "Opens round 1. From then on, the ruleset and the weekend format are fixed, a round run keeps its sessions, and an entry that has raced stays in the field: the season runs as it was planned.",
+      "free": "What stays free afterwards: the rounds not run yet (track, date, lengths, weather) and new entries. Until a session has a result, the season can go back to a draft.",
+      "start": "Start · Round 1, {round}"
     }
   },
   "linkList": {

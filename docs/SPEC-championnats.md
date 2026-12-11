@@ -284,7 +284,7 @@ toutes le disent.
 Les réglages communs — durées de session, règle de grille, plan météo, heure,
 températures, état de piste, multiplicateur de temps, usure et carburant qui
 le suivent (`SESSION§3.3`) — vivent au niveau de la saison, dans l'onglet
-Saison (§14.2). Une manche les hérite et peut les surcharger, et **un jour du
+Réglages (§14.2). Une manche les hérite et peut les surcharger, et **un jour du
 week-end** de même : la météo et les conditions d'un lancement sont celles de
 son jour, et l'heure de départ, celle de sa première session quand elle en a
 une (§6).
@@ -414,7 +414,7 @@ manche n'affichait pas sa date. Un rang saisi à côté d'une date peut toujours
 la contredire ; un rang déduit de la date, jamais.
 
 **Toute manche a une date, et personne n'a à la saisir.** La saison porte deux
-réglages, dans l'onglet Saison (§14.2) : **la date de la première manche** et
+réglages, dans l'onglet Réglages (§14.2) : **la date de la première manche** et
 **la cadence**, deux semaines par défaut. Une manche ajoutée prend le créneau
 qui suit la dernière, et la supprimer ne déplace pas les autres.
 
@@ -1033,11 +1033,31 @@ actuelle. Les brouillons sont groupés à part.
 
 ### 14.2 L'écran d'un championnat
 
-En-tête : nom, chiffres de la saison, les puces du règlement — qui ouvrent
-l'écran Règlements (`DISC§7.1`) —, la barre de progression. Quatre onglets : **Saison**, **Calendrier** (le §5), **Engagés**,
-**Classement**. L'écran s'ouvre sur le calendrier.
+En-tête : nom, la pastille de son temps (§3.2) — « Brouillon », « Manche 2
+sur 3 », « Terminé » —, chiffres de la saison, les puces du règlement — qui
+ouvrent l'écran Règlements (`DISC§7.1`) —, la barre de progression ; puis
+« Revenir au brouillon » tant que la saison le permet, ou « Rouvrir » pour une
+saison terminée.
 
-**L'onglet Saison** porte les réglages de saison du §5.3, en cartes à titre
+**Les onglets suivent le temps.** Brouillon : **Préparation**, **Calendrier**
+(le §5), **Plateau** (les engagés, §7), **Réglages**. Lancé ou terminé :
+**Calendrier**, **Plateau**, **Classement**, **Réglages**. **L'écran s'ouvre
+toujours sur le premier onglet**, et sur le premier encore quand le temps
+change sous lui. Réglages vient en dernier : on y va pour changer quelque
+chose, pas pour savoir où en est la saison.
+
+**L'onglet Préparation** est la liste des vérifications avant le départ, une
+ligne chacune avec son état (fait, à regarder), ce qu'elle a trouvé et son
+geste : règlement, week-end, plateau, calendrier, contenu manquant, puis chaque
+anomalie de la validation (§13) qu'aucune n'a prise ; une note (niveau
+information) n'est pas un point à regarder. Le titre compte ce qui reste à
+regarder (« Presque prêt : 2 points à regarder »). À côté, **« Démarrer la
+saison »**, le seul bouton plein de l'écran : il dit ce qu'il fige (§3.2) et ce
+qui reste libre, rend la saison active et ouvre la manche 1. Il est désactivé,
+avec sa raison, sans manche ou quand la manche 1 ne peut pas courir ; une
+manche suivante bloquée ne l'empêche pas.
+
+**L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le
 championnat — *Championnat* (nom, auteur, description, et les notes quand il y en a), *Points et pénalités*
 (règlement et son écart, `DISC§7.2` ; report des pénalités de grille) — et celles dont
@@ -1046,7 +1066,7 @@ la première manche, cadence, « Régénérer les dates », §5.6), *Week-end pa
 (format, « Étaler sur le week-end » du §6.3, règle de grille, inversion de la seule seconde course), *Météo par
 défaut*, *Conditions par défaut*. Les *Adversaires* (niveau et agressivité,
 chacun « centre ± écart », le même composant que l'écran de session) sont ceux
-de la saison ; un engagé hérite d'eux tant que l'onglet Engagés ne lui en donne
+de la saison ; un engagé hérite d'eux tant que l'onglet Plateau ne lui en donne
 pas d'autres. La musique s'y ajoute quand elle est allumée (§14.6).
 
 **Un brouillon n'a pas d'onglet Classement** : il n'a rien couru — il devient

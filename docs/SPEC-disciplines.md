@@ -631,7 +631,7 @@ directement sur le règlement du championnat, sans le choix.
 
 ### 7.2 L'écart de la saison
 
-Dans l'onglet Saison, carte *Points et pénalités* et réglages couverts : la
+Dans l'onglet Réglages, carte *Points et pénalités* et réglages couverts : la
 ligne d'origine sous chaque champ et le compte des réglages changés (§3), la
 transposition des résultats retenus (§4.1).
 

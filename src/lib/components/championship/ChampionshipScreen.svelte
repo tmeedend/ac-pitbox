@@ -1,7 +1,9 @@
 <script lang="ts">
-  // A championship (CHAMP§14.2): its header — name, the season's figures, the
-  // ruleset's chips, the progress — and four tabs: Season, Calendar, Entries,
-  // Standings (not on a draft). A round opens on top (`nav.openPack`, CHAMP§14.3).
+  // A championship (CHAMP§14.2): its header — name, the pill of its time
+  // (CHAMP§3.2), the season's figures, the ruleset's chips, the progress — and
+  // the tabs of its time, opened on the first: a draft's Preparation, Calendar,
+  // Field, Settings; a launched season's Calendar, Field, Standings, Settings.
+  // A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
@@ -26,6 +28,7 @@
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import SettingsTab from "./SettingsTab.svelte";
+  import PreparationTab from "./PreparationTab.svelte";
   import Calendar from "./Calendar.svelte";
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
@@ -35,13 +38,18 @@
 
   let { id }: { id: string } = $props();
 
-  let tab = $state<"season" | "calendar" | "entries" | "standings">("calendar");
+  type TabId = "preparation" | "calendar" | "entries" | "standings" | "settings";
+  /** The tab chosen; `null`, the first of the season's time. */
+  let tab = $state<TabId | null>(null);
   let picture = $state<string | null>(null);
   let error = $state<string | null>(null);
 
   $effect(() => {
     const wanted = id;
-    untrack(() => void openChampionship(wanted));
+    untrack(() => {
+      tab = null;
+      void openChampionship(wanted);
+    });
   });
   // A mod imported, activated or removed may be what a round lacked (CHAMP§5.2).
   onLibraryChange(reloadAfterSaves);
@@ -74,21 +82,32 @@
   );
   const runCount = $derived(view?.standings.rounds_run ?? 0);
 
-  // A draft has run nothing — it turns active at its first launch — so its
-  // standings would only list everyone on zero points.
+  // The tabs follow the season's time (CHAMP§14.2). A draft has run nothing,
+  // so its standings would only list everyone on zero points; it prepares.
+  // The settings come last: one goes there to change something, not to know
+  // where the season stands.
   const tabs = $derived(
     c
       ? [
-          { id: "season", label: t("championship.tab.season") },
+          ...(c.state === "draft" ? [{ id: "preparation", label: t("championship.tab.preparation") }] : []),
           { id: "calendar", label: t("championship.tab.calendar"), count: c.rounds.length },
           { id: "entries", label: t("championship.tab.entries"), count: c.entries.length },
           ...(c.state === "draft" ? [] : [{ id: "standings", label: t("championship.tab.standings") }]),
+          { id: "settings", label: t("championship.tab.settings") },
         ]
       : [],
   );
-  // Duplicating from the standings opens a draft in this same screen, where
-  // that tab no longer exists: fall back on the calendar.
-  const shown = $derived(tabs.some((x) => x.id === tab) ? tab : "calendar");
+  // A tab of another time (the standings of a season back to a draft) falls
+  // back on the first.
+  const shown = $derived((tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id) as TabId);
+
+  /** The pill of the season's time: a draft, the round to run, finished. */
+  const timeLabel = $derived.by(() => {
+    if (!c || !view) return "";
+    if (c.state !== "active") return t(STATE_KEYS[c.state]);
+    const next = view.rounds.findIndex((r) => r.state !== "run");
+    return t("championship.season.roundOf", { n: next < 0 ? c.rounds.length : next + 1, count: c.rounds.length });
+  });
 
   async function setState(state: "draft" | "active" | "finished") {
     try {
@@ -161,12 +180,15 @@
       <h1 class="lbl-screen">
         <button class="crumb" type="button" onclick={() => ((nav.openPack = null), (nav.openFull = null))}>{t("championship.list.title")}</button>
         <span class="sep">·</span>{c?.name ?? ""}
+        {#if c}<span class="pill time" class:pill-info={c.state === "active"} class:pill-ok={c.state === "finished"}>{timeLabel}</span>{/if}
       </h1>
       {#if c}
         <div class="actions">
-          {#if c.state === "draft"}
-            <button class="btn btn-primary" type="button" onclick={() => void setState("active")}>
-              {t("championship.season.activate")}
+          <!-- « Start the season » is the Preparation tab's; it is undone while
+               no session has a result (CHAMP§3.2). -->
+          {#if view?.locks.back_to_draft}
+            <button class="btn" type="button" onclick={() => void setState("draft")}>
+              {t("championship.season.backToDraft")}
             </button>
           {:else if c.state === "finished"}
             <button class="btn" type="button" onclick={() => void setState("active")}>
@@ -198,8 +220,7 @@
               rounds: c.rounds.length,
               entries: c.entries.length,
               teams: c.team_ids.length,
-            })}
-            · {t(STATE_KEYS[c.state])}{#if c.source}
+            })}{#if c.source}
               · {t("championship.season.fromCm")}{/if}{#if c.author}
               · {c.author}{/if}
           </div>
@@ -235,14 +256,16 @@
 
       <Tabs {tabs} active={shown} onselect={(v) => (tab = v as typeof tab)} />
 
-      {#if shown === "season"}
-        <SettingsTab {view} />
+      {#if shown === "preparation"}
+        <PreparationTab {view} ontab={(x) => (tab = x)} />
       {:else if shown === "calendar"}
         <Calendar {view} />
       {:else if shown === "entries"}
         <Entries {view} />
-      {:else}
+      {:else if shown === "standings"}
         <StandingsTab {view} />
+      {:else}
+        <SettingsTab {view} />
       {/if}
     {/if}
   </div>
@@ -303,6 +326,11 @@
   .sep {
     color: var(--faint);
     margin: 0 8px;
+  }
+  .time {
+    margin-left: 10px;
+    vertical-align: middle;
+    font-weight: 400;
   }
   .season {
     display: flex;

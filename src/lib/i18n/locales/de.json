@@ -3701,8 +3701,10 @@
     },
     "tab": {
       "calendar": "Kalender",
-      "entries": "Teilnehmer",
-      "standings": "Wertung"
+      "entries": "Starterfeld",
+      "standings": "Wertung",
+      "preparation": "Vorbereitung",
+      "settings": "Einstellungen"
     },
     "season": {
       "name": "Name",
@@ -3723,7 +3725,9 @@
       "image": "Bild…",
       "pickImage": "Das Bild der Meisterschaft",
       "delete": "Löschen",
-      "deleteConfirm": "„{name}“ mit seinen Ergebnissen und Strafen löschen? Seine Teams und Regelwerke bleiben in der Bibliothek."
+      "deleteConfirm": "„{name}“ mit seinen Ergebnissen und Strafen löschen? Seine Teams und Regelwerke bleiben in der Bibliothek.",
+      "backToDraft": "Zurück zum Entwurf",
+      "roundOf": "Lauf {n} von {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3972,6 +3976,35 @@
       "entries": "Teilnehmer: {count}",
       "search": "Im Web suchen",
       "more": "und {count} weitere"
+    },
+    "frozen": {
+      "season": "Fest: Die Saison läuft",
+      "round": "Fest: Der Lauf hat ein Ergebnis",
+      "entry": "Fest: Dieser Teilnehmer hat ein Ergebnis",
+      "entries": "Fest: Einige Teilnehmer haben ein Ergebnis"
+    },
+    "prep": {
+      "title": "Vor dem Start",
+      "ready": "Startklar",
+      "almostOne": "Fast bereit: 1 Punkt zu prüfen",
+      "almost": "Fast bereit: {count} Punkte zu prüfen",
+      "rulesetTitle": "Reglement",
+      "weekendTitle": "Wochenende",
+      "fieldTitle": "Starterfeld",
+      "calendarTitle": "Kalender",
+      "contentTitle": "Fehlende Inhalte",
+      "adviceApplied": "empfohlene Einstellungen übernommen",
+      "field": "Teilnehmer: {count}",
+      "calendar": "Läufe: {count}, vom {from} bis {to}",
+      "missing": "Nicht in der Bibliothek: {count}",
+      "nothingMissing": "Alles ist in der Bibliothek",
+      "change": "Ändern",
+      "seeField": "Starterfeld ansehen",
+      "seeCalendar": "Kalender ansehen",
+      "openRound": "Lauf öffnen",
+      "fixes": "Öffnet Lauf 1. Ab dann sind Reglement und Wochenendformat festgelegt, ein gefahrener Lauf behält seine Sessions, und ein Teilnehmer, der gefahren ist, bleibt im Feld: Die Saison läuft wie geplant.",
+      "free": "Was danach frei bleibt: die noch nicht gefahrenen Läufe (Strecke, Datum, Dauer, Wetter) und neue Teilnehmer. Solange keine Session ein Ergebnis hat, kann die Saison wieder ein Entwurf werden.",
+      "start": "Starten · Lauf 1, {round}"
     }
   },
   "linkList": {

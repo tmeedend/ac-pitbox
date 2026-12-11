@@ -57,6 +57,7 @@
   import { weekendTemplates } from "$lib/championship/templates.svelte";
   import RoundAgenda from "./RoundAgenda.svelte";
   import RoundResults from "./RoundResults.svelte";
+  import Frozen from "./Frozen.svelte";
   import PlanBand from "$lib/components/weather/PlanBand.svelte";
 
   let { roundId }: { roundId: string } = $props();
@@ -88,6 +89,8 @@
   const factorChoices = (own: number | null | undefined) =>
     own == null || FACTORS.includes(own) ? FACTORS : [...FACTORS, own].sort((x, y) => x - y);
   const status = $derived(view?.rounds.find((r) => r.round_id === roundId));
+  /** A round with a result keeps its sessions and its place (CHAMP§3.2). */
+  const shapeFrozen = $derived(view?.locks.started_rounds.includes(roundId) ? t("championship.frozen.round") : null);
   const issues = $derived(view ? issuesOfRound(view.issues, roundId) : []);
   const blocked = $derived(issues.some((i) => i.severity === "blocking"));
   /** Missing content is listed once, on the championship (CHAMP§5.2): the
@@ -356,7 +359,12 @@
           disabled={index === c.rounds.length - 1}
           onclick={() => (nav.openPack = c.rounds[index + 1].id)}>→</button
         >
-        <button class="btn btn-ghost" type="button" onclick={() => void remove()}>{t("championship.round.delete")}</button>
+        <!-- A round with a result keeps its place and its sessions (CHAMP§3.2). -->
+        <Frozen reason={shapeFrozen}>
+          <button class="btn btn-ghost" type="button" disabled={!!shapeFrozen} onclick={() => void remove()}
+            >{t("championship.round.delete")}</button
+          >
+        </Frozen>
         <button class="btn" type="button" onclick={close}>{t("common.back")}</button>
       </div>
     </header>
@@ -453,18 +461,28 @@
         {/if}
         <label class="cell">
           <span class="lbl">{t("championship.format.title")}</span>
-          <select
-            class="input"
-            value={currentTemplate ?? ""}
-            onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}
-          >
-            <option value="" disabled>{t("championship.season.applyTemplate")}</option>
-            {#each TEMPLATES as tpl (tpl)}<option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>{/each}
-          </select>
+          <Frozen reason={shapeFrozen}>
+            <select
+              class="input"
+              value={currentTemplate ?? ""}
+              disabled={!!shapeFrozen}
+              onchange={(e) => void applyTemplate(e.currentTarget.value as Template)}
+            >
+              <option value="" disabled>{t("championship.season.applyTemplate")}</option>
+              {#each TEMPLATES as tpl (tpl)}<option value={tpl}>{t(TEMPLATE_KEYS[tpl])}</option>{/each}
+            </select>
+          </Frozen>
           {#if round.format_overridden}
-            <button class="link back" type="button" onclick={() => void change((r) => resetRoundFormat(c, r))}>
-              {t("championship.format.backToSeason")}
-            </button>
+            <Frozen reason={shapeFrozen}>
+              <button
+                class="link back"
+                type="button"
+                disabled={!!shapeFrozen}
+                onclick={() => void change((r) => resetRoundFormat(c, r))}
+              >
+                {t("championship.format.backToSeason")}
+              </button>
+            </Frozen>
           {/if}
         </label>
       </div>

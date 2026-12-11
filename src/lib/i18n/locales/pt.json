@@ -3701,8 +3701,10 @@
     },
     "tab": {
       "calendar": "Calendário",
-      "entries": "Inscritos",
-      "standings": "Classificação"
+      "entries": "Grid",
+      "standings": "Classificação",
+      "preparation": "Preparação",
+      "settings": "Configurações"
     },
     "season": {
       "name": "Nome",
@@ -3723,7 +3725,9 @@
       "image": "Imagem…",
       "pickImage": "A imagem do campeonato",
       "delete": "Excluir",
-      "deleteConfirm": "Excluir « {name} », os seus resultados e as suas punições? As equipes e os regulamentos ficam na biblioteca."
+      "deleteConfirm": "Excluir « {name} », os seus resultados e as suas punições? As equipes e os regulamentos ficam na biblioteca.",
+      "backToDraft": "Voltar a rascunho",
+      "roundOf": "Etapa {n} de {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3972,6 +3976,35 @@
       "entries": "inscritos: {count}",
       "search": "Buscar na web",
       "more": "e mais {count}"
+    },
+    "frozen": {
+      "season": "Fixo: a temporada está em andamento",
+      "round": "Fixo: a etapa tem um resultado",
+      "entry": "Fixo: este inscrito tem um resultado",
+      "entries": "Fixo: alguns inscritos têm um resultado"
+    },
+    "prep": {
+      "title": "Antes da largada",
+      "ready": "Pronto para largar",
+      "almostOne": "Quase pronto: 1 ponto para ver",
+      "almost": "Quase pronto: {count} pontos para ver",
+      "rulesetTitle": "Regulamento",
+      "weekendTitle": "Fim de semana",
+      "fieldTitle": "Grid",
+      "calendarTitle": "Calendário",
+      "contentTitle": "Conteúdo faltando",
+      "adviceApplied": "configurações recomendadas aplicadas",
+      "field": "Inscritos: {count}",
+      "calendar": "Etapas: {count}, de {from} a {to}",
+      "missing": "Fora da biblioteca: {count}",
+      "nothingMissing": "Tudo está na biblioteca",
+      "change": "Alterar",
+      "seeField": "Ver o grid",
+      "seeCalendar": "Ver o calendário",
+      "openRound": "Abrir a etapa",
+      "fixes": "Abre a etapa 1. A partir daí, o regulamento e o formato do fim de semana ficam fixos, uma etapa corrida mantém suas sessões e um inscrito que correu fica no grid: a temporada é corrida como foi pensada.",
+      "free": "O que continua livre depois: as etapas ainda não corridas (circuito, data, durações, clima) e novos inscritos. Enquanto nenhuma sessão tiver resultado, a temporada pode voltar a rascunho.",
+      "start": "Começar · Etapa 1, {round}"
     }
   },
   "linkList": {

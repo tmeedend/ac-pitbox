@@ -41,6 +41,7 @@
   import WeatherBadge from "./WeatherBadge.svelte";
   import GridRulePicker from "./GridRulePicker.svelte";
   import SessionRules from "./SessionRules.svelte";
+  import Frozen from "./Frozen.svelte";
 
   let {
     view,
@@ -69,6 +70,9 @@
 
   const c = $derived(view.championship);
   const season = $derived(c.settings.conditions);
+  /** A round with a result keeps its sessions (CHAMP§3.2): none added, none
+   * removed; their lengths and times still change. */
+  const shapeFrozen = $derived(view.locks.started_rounds.includes(round.id) ? t("championship.frozen.round") : null);
   const launches = $derived(status?.launches ?? []);
   const days = $derived(agendaDays(launches));
   const dayOf = $derived(sessionDays(launches));
@@ -251,13 +255,15 @@
             <div class="sess">
               <div class="line">
                 <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
-                <button
-                  class="x"
-                  type="button"
-                  title={t("championship.format.removeSession")}
-                  disabled={round.sessions.length < 2}
-                  onclick={() => void change((r) => removeSession(r, dayOf, rank))}>✕</button
-                >
+                <Frozen reason={shapeFrozen}>
+                  <button
+                    class="x"
+                    type="button"
+                    title={shapeFrozen ? undefined : t("championship.format.removeSession")}
+                    disabled={round.sessions.length < 2 || !!shapeFrozen}
+                    onclick={() => void change((r) => removeSession(r, dayOf, rank))}>✕</button
+                  >
+                </Frozen>
               </div>
               <div class="line">
                 <NumberStepper
@@ -352,19 +358,22 @@
         </button>
       {/each}
 
-      <select
-        class="input add"
-        value=""
-        aria-label={t("championship.agenda.addSession")}
-        onchange={(e) => {
-          const kind = e.currentTarget.value as SessionKind;
-          e.currentTarget.value = "";
-          void change((r) => addSession(r, dayOf, d.day, kind));
-        }}
-      >
-        <option value="" disabled>+ {t("championship.agenda.addSession")}</option>
-        {#each KINDS as k (k)}<option value={k}>{t(SESSION_KEYS[k])}</option>{/each}
-      </select>
+      <Frozen reason={shapeFrozen}>
+        <select
+          class="input add"
+          value=""
+          aria-label={t("championship.agenda.addSession")}
+          disabled={!!shapeFrozen}
+          onchange={(e) => {
+            const kind = e.currentTarget.value as SessionKind;
+            e.currentTarget.value = "";
+            void change((r) => addSession(r, dayOf, d.day, kind));
+          }}
+        >
+          <option value="" disabled>+ {t("championship.agenda.addSession")}</option>
+          {#each KINDS as k (k)}<option value={k}>{t(SESSION_KEYS[k])}</option>{/each}
+        </select>
+      </Frozen>
       {#if di === days.length - 1 && d.day < 0}
         <!-- Race day is the round's date: a weekend that does not end on it
              says so rather than moving the date behind the driver's back. -->

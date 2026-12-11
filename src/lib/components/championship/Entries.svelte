@@ -21,6 +21,7 @@
   import CategoryBadge from "./CategoryBadge.svelte";
   import BalanceDialog from "./BalanceDialog.svelte";
   import CrewDialog from "./CrewDialog.svelte";
+  import Frozen from "./Frozen.svelte";
 
   let { view }: { view: ChampionshipView } = $props();
   const c = $derived(view.championship);
@@ -28,6 +29,12 @@
 
   let cars = $state<ModCard[]>([]);
   let dialog = $state<"teams" | "hierarchy" | "generator" | "balance" | null>(null);
+  // An entry with a result stays in the field (CHAMP§3.2); the generator,
+  // which redraws every line but the player's, stays shut once another has one.
+  const ran = $derived(new Set(view.locks.entries_with_results));
+  const generatorFrozen = $derived(
+    view.championship.entries.some((e) => !e.is_player && ran.has(e.id)) ? t("championship.frozen.entries") : null,
+  );
   /** The entry whose crew is open (CHAMP§7.4). */
   let crewOf = $state<string | null>(null);
   const crews = $derived(view.ruleset.crew != null || c.entries.some((e) => e.crew.length > 0));
@@ -62,7 +69,11 @@
   {#if view.ruleset.car_classes.length}
     <button class="btn" type="button" onclick={() => (dialog = "balance")}>{t("championship.entries.balance")}</button>
   {/if}
-  <button class="btn" type="button" onclick={() => (dialog = "generator")}>{t("championship.entries.generate")}</button>
+  <Frozen reason={generatorFrozen}
+      ><button class="btn" type="button" disabled={!!generatorFrozen} onclick={() => (dialog = "generator")}
+        >{t("championship.entries.generate")}</button
+      ></Frozen
+    >
   <button class="btn" type="button" onclick={() => (dialog = "teams")}>{t("championship.entries.teams")}</button>
   <button
     class="btn"
@@ -273,12 +284,15 @@
             >
               {t(e.guest ? "championship.entries.unguest" : "championship.entries.makeGuest")}
             </button>
-            <button
-              class="link"
-              type="button"
-              title={t("championship.entries.remove")}
-              onclick={() => void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)))}>✕</button
-            >
+            <Frozen reason={ran.has(e.id) ? t("championship.frozen.entry") : null}>
+              <button
+                class="link"
+                type="button"
+                title={ran.has(e.id) ? undefined : t("championship.entries.remove")}
+                disabled={ran.has(e.id)}
+                onclick={() => void edit((x) => (x.entries = x.entries.filter((y) => y.id !== e.id)))}>✕</button
+              >
+            </Frozen>
           </td>
         </tr>
       {/each}
@@ -409,5 +423,9 @@
     color: var(--muted);
     cursor: pointer;
     text-decoration: underline;
+  }
+  .link:disabled {
+    color: var(--faint);
+    cursor: not-allowed;
   }
 </style>

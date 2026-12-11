@@ -3701,8 +3701,10 @@
     },
     "tab": {
       "calendar": "Calendario",
-      "entries": "Iscritti",
-      "standings": "Classifica"
+      "entries": "Schieramento",
+      "standings": "Classifica",
+      "preparation": "Preparazione",
+      "settings": "Impostazioni"
     },
     "season": {
       "name": "Nome",
@@ -3723,7 +3725,9 @@
       "image": "Immagine…",
       "pickImage": "L'immagine del campionato",
       "delete": "Elimina",
-      "deleteConfirm": "Eliminare « {name} », i suoi risultati e le sue penalità? I suoi team e regolamenti restano nella libreria."
+      "deleteConfirm": "Eliminare « {name} », i suoi risultati e le sue penalità? I suoi team e regolamenti restano nella libreria.",
+      "backToDraft": "Torna in bozza",
+      "roundOf": "Round {n} di {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -3972,6 +3976,35 @@
       "entries": "iscritti: {count}",
       "search": "Cerca sul web",
       "more": "e altri {count}"
+    },
+    "frozen": {
+      "season": "Bloccato: la stagione è avviata",
+      "round": "Bloccato: il round ha un risultato",
+      "entry": "Bloccato: questo iscritto ha un risultato",
+      "entries": "Bloccato: alcuni iscritti hanno un risultato"
+    },
+    "prep": {
+      "title": "Prima della partenza",
+      "ready": "Pronto a partire",
+      "almostOne": "Quasi pronto: 1 punto da controllare",
+      "almost": "Quasi pronto: {count} punti da controllare",
+      "rulesetTitle": "Regolamento",
+      "weekendTitle": "Weekend",
+      "fieldTitle": "Schieramento",
+      "calendarTitle": "Calendario",
+      "contentTitle": "Contenuti mancanti",
+      "adviceApplied": "impostazioni consigliate applicate",
+      "field": "Iscritti: {count}",
+      "calendar": "Round: {count}, dal {from} al {to}",
+      "missing": "Assenti dalla libreria: {count}",
+      "nothingMissing": "Tutto è nella libreria",
+      "change": "Cambia",
+      "seeField": "Vedi lo schieramento",
+      "seeCalendar": "Vedi il calendario",
+      "openRound": "Apri il round",
+      "fixes": "Apre il round 1. Da lì in poi regolamento e formato del weekend sono bloccati, un round corso tiene le sue sessioni e un iscritto che ha corso resta in griglia: la stagione si corre come è stata pensata.",
+      "free": "Cosa resta libero dopo: i round non ancora corsi (circuito, data, durate, meteo) e nuovi iscritti. Finché nessuna sessione ha un risultato, la stagione può tornare in bozza.",
+      "start": "Avvia · Round 1, {round}"
     }
   },
   "linkList": {

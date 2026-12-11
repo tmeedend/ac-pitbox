@@ -3869,10 +3869,11 @@
       "finished": "Terminé"
     },
     "tab": {
-      "season": "Saison",
       "calendar": "Calendrier",
-      "entries": "Engagés",
-      "standings": "Classement"
+      "entries": "Plateau",
+      "standings": "Classement",
+      "preparation": "Préparation",
+      "settings": "Réglages"
     },
     "season": {
       "about": "Championnat",
@@ -3900,7 +3901,7 @@
       "figures": "manches : {rounds} · engagés : {entries} · écuries : {teams}",
       "fromCm": "importé de Content Manager",
       "progress": "Saison",
-      "activate": "Lancer la saison",
+      "activate": "Démarrer la saison",
       "reopen": "Rouvrir",
       "image": "Image…",
       "pickImage": "L'image du championnat",
@@ -3909,7 +3910,9 @@
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer « {name} », ses résultats et ses pénalités ? Ses écuries et règlements restent dans la bibliothèque.",
       "rule107": "Règle des {percent} %",
-      "spread": "Étaler sur le week-end"
+      "spread": "Étaler sur le week-end",
+      "backToDraft": "Revenir au brouillon",
+      "roundOf": "Manche {n} sur {count}"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4481,6 +4484,35 @@
       "stopMinutes": "Arrêt obligatoire entre la {from}e et la {to}e minute, {seconds} s à l'arrêt au moins",
       "trackLimits": "Limites de piste : {warnings} avertissements, puis +{seconds} s",
       "safetyCarPitsClosed": "Voiture de sécurité, stands fermés à son premier tour"
+    },
+    "frozen": {
+      "season": "Figé : la saison est lancée",
+      "round": "Figé : la manche a un résultat",
+      "entry": "Figé : cet engagé a un résultat",
+      "entries": "Figé : des engagés ont un résultat"
+    },
+    "prep": {
+      "title": "Avant le départ",
+      "ready": "Prêt à partir",
+      "almostOne": "Presque prêt : 1 point à regarder",
+      "almost": "Presque prêt : {count} points à regarder",
+      "rulesetTitle": "Règlement",
+      "weekendTitle": "Week-end",
+      "fieldTitle": "Plateau",
+      "calendarTitle": "Calendrier",
+      "contentTitle": "Contenu manquant",
+      "adviceApplied": "réglages conseillés appliqués",
+      "field": "Engagés : {count}",
+      "calendar": "Manches : {count}, du {from} au {to}",
+      "missing": "Absents de la bibliothèque : {count}",
+      "nothingMissing": "Tout est dans la bibliothèque",
+      "change": "Changer",
+      "seeField": "Voir le plateau",
+      "seeCalendar": "Voir le calendrier",
+      "openRound": "Ouvrir la manche",
+      "fixes": "Ouvre la manche 1. À partir de là, le règlement et le format du week-end sont figés, une manche courue garde ses séances, et un engagé qui a couru ne se retire plus : la saison se court comme elle a été pensée.",
+      "free": "Ce qui reste libre ensuite : les manches pas encore courues (circuit, date, durées, météo) et l'arrivée de nouveaux engagés. Tant qu'aucune séance n'a de résultat, la saison peut revenir au brouillon.",
+      "start": "Démarrer · Manche 1, {round}"
     }
   },
   "linkList": {
