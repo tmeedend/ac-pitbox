@@ -1961,7 +1961,10 @@
     "championshipFrozenRoundShape": "Dieser Lauf hat ein Ergebnis: Seine Sessions ändern sich nicht mehr.",
     "championshipFrozenRound": "Dieser Lauf hat ein Ergebnis: Er bleibt im Kalender.",
     "championshipFrozenEntry": "Dieser Teilnehmer hat ein Ergebnis: Er bleibt im Feld, sonst verschwänden seine Punkte aus der Wertung der anderen.",
-    "championshipHasResults": "Eine Session hat bereits ein Ergebnis: Die Saison wird kein Entwurf mehr."
+    "championshipHasResults": "Eine Session hat bereits ein Ergebnis: Die Saison wird kein Entwurf mehr.",
+    "championshipFrozenRoundPlace": "Dieser Lauf hat ein Ergebnis: Datum und Strecke bleiben.",
+    "championshipFrozenSession": "Diese Session wurde gefahren: Sie behält ihre Dauer.",
+    "championshipFrozenFinished": "Die Saison ist beendet: Nur Name, Beschreibung und Musik lassen sich noch ändern."
   },
   "pack": {
     "tabMembers": "Mods",

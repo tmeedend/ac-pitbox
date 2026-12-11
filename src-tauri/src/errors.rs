@@ -71,6 +71,9 @@ pub const CHAMPIONSHIP_FROZEN_ROUND_SHAPE: &str = "errors.championshipFrozenRoun
 pub const CHAMPIONSHIP_FROZEN_ROUND: &str = "errors.championshipFrozenRound";
 pub const CHAMPIONSHIP_FROZEN_ENTRY: &str = "errors.championshipFrozenEntry";
 pub const CHAMPIONSHIP_HAS_RESULTS: &str = "errors.championshipHasResults";
+pub const CHAMPIONSHIP_FROZEN_ROUND_PLACE: &str = "errors.championshipFrozenRoundPlace";
+pub const CHAMPIONSHIP_FROZEN_SESSION: &str = "errors.championshipFrozenSession";
+pub const CHAMPIONSHIP_FROZEN_FINISHED: &str = "errors.championshipFrozenFinished";
 // A `.pitbox` of items (PITBOX§4): not one at all, or written by a newer Pit
 // Box (its format, an item kind or an item version unknown here).
 pub const SHARE_NOT_A_PITBOX: &str = "errors.shareNotAPitbox";

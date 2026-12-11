@@ -2033,7 +2033,10 @@
     "championshipFrozenRoundShape": "This round has a result: its sessions no longer change.",
     "championshipFrozenRound": "This round has a result: it stays in the calendar.",
     "championshipFrozenEntry": "This entry has a result: it stays in the field, or its points would leave the others' standings.",
-    "championshipHasResults": "A session already has a result: the season can no longer go back to a draft."
+    "championshipHasResults": "A session already has a result: the season can no longer go back to a draft.",
+    "championshipFrozenRoundPlace": "This round has a result: its date and track stay.",
+    "championshipFrozenSession": "This session was run: it keeps the length it had.",
+    "championshipFrozenFinished": "The season is finished: only its name, description and music still change."
   },
   "pack": {
     "tabMembers": "Mods",

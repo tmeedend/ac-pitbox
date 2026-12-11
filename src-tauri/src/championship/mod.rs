@@ -112,6 +112,9 @@ fn refusal_key(r: lock::Refusal) -> String {
         lock::Refusal::RoundRemoved { .. } => CHAMPIONSHIP_FROZEN_ROUND,
         lock::Refusal::EntryRemoved { .. } => CHAMPIONSHIP_FROZEN_ENTRY,
         lock::Refusal::HasResults => CHAMPIONSHIP_HAS_RESULTS,
+        lock::Refusal::RoundPlace { .. } => CHAMPIONSHIP_FROZEN_ROUND_PLACE,
+        lock::Refusal::RunSession { .. } => CHAMPIONSHIP_FROZEN_SESSION,
+        lock::Refusal::Finished => CHAMPIONSHIP_FROZEN_FINISHED,
     }
     .to_string()
 }
@@ -119,9 +122,12 @@ fn refusal_key(r: lock::Refusal) -> String {
 /// Saves a season changed on screen, as long as what its time fixes stays
 /// (CHAMP§3.2). The stored state stays: a copy read before a launch made the
 /// season active would put it back to a draft; a state changes by `set_state`.
+/// A length changed above a session run leaves it the length it ran with.
 pub fn save(conn: &Connection, mut c: Championship) -> Result<(), String> {
     let before = load(conn, &c.id)?;
-    lock::check_edit(&before, &c, &result_lines(conn, &c.id)?).map_err(refusal_key)?;
+    let results = result_lines(conn, &c.id)?;
+    lock::keep_run_lengths(&before, &mut c, &results);
+    lock::check_edit(&before, &c, &results).map_err(refusal_key)?;
     c.state = before.state;
     overlay::save_championship(conn, &c, &now()).map_err(|e| e.to_string())
 }

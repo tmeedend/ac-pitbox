@@ -2033,7 +2033,10 @@
     "championshipFrozenRoundShape": "Cette manche a un résultat : ses séances ne changent plus.",
     "championshipFrozenRound": "Cette manche a un résultat : elle reste au calendrier.",
     "championshipFrozenEntry": "Cet engagé a un résultat : il reste au plateau, sinon ses points disparaîtraient du classement des autres.",
-    "championshipHasResults": "Une séance a déjà un résultat : la saison ne revient plus au brouillon."
+    "championshipHasResults": "Une séance a déjà un résultat : la saison ne revient plus au brouillon.",
+    "championshipFrozenRoundPlace": "Cette manche a un résultat : sa date et son circuit restent.",
+    "championshipFrozenSession": "Cette séance a été courue : sa durée reste celle qu'elle a eue.",
+    "championshipFrozenFinished": "La saison est terminée : seuls son nom, sa description et sa musique changent encore."
   },
   "pack": {
     "tabMembers": "Mods",

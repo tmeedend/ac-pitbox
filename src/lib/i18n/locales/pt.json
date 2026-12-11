@@ -1961,7 +1961,10 @@
     "championshipFrozenRoundShape": "Esta etapa tem um resultado: suas sessões não mudam mais.",
     "championshipFrozenRound": "Esta etapa tem um resultado: ela fica no calendário.",
     "championshipFrozenEntry": "Este inscrito tem um resultado: ele fica no grid, senão seus pontos sumiriam da classificação dos outros.",
-    "championshipHasResults": "Uma sessão já tem um resultado: a temporada não volta mais a rascunho."
+    "championshipHasResults": "Uma sessão já tem um resultado: a temporada não volta mais a rascunho.",
+    "championshipFrozenRoundPlace": "Esta etapa tem um resultado: a data e o circuito ficam.",
+    "championshipFrozenSession": "Esta sessão já foi corrida: mantém a duração que teve.",
+    "championshipFrozenFinished": "A temporada terminou: só o nome, a descrição e a música ainda mudam."
   },
   "pack": {
     "tabMembers": "Mods",

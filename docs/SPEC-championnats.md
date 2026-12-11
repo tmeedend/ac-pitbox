@@ -153,8 +153,17 @@ les siennes en prenant son propre week-end (§6.1).
 
 **La forme d'une manche**, ce sont ses séances : leurs sortes et leur ordre.
 Une manche qui a un résultat la garde, et reste au calendrier — les résultats
-nomment une séance par son rang (§3). Ses séances pas encore courues gardent
-leurs durées, jours et heures réglables.
+nomment une séance par son rang (§3). Elle garde aussi **sa date et son
+circuit** (tracé compris) : un résultat a été posé là. Ses séances pas encore
+courues gardent leurs durées, jours et heures réglables.
+
+**Une séance courue garde sa durée.** La sienne ne se change plus ; une durée
+changée au-dessus d'elle — sur la saison, la manche ou le jour — ne touche que
+les séances pas encore courues : l'enregistrement écrit à chaque séance courue
+qui la tenait de là la durée qu'elle a eue.
+
+**Une saison terminée** ne change plus que ce qui la raconte : son nom, sa
+description, ses notes, son auteur, sa musique. « Rouvrir » la rend lancée.
 
 **Ajouter une manche en cours de saison reste permis** : les calendriers réels
 changent. **Retirer un engagé qui a couru ne l'est pas** : ses points

@@ -1961,7 +1961,10 @@
     "championshipFrozenRoundShape": "Esta ronda tiene un resultado: sus sesiones ya no cambian.",
     "championshipFrozenRound": "Esta ronda tiene un resultado: se queda en el calendario.",
     "championshipFrozenEntry": "Este inscrito tiene un resultado: se queda en la parrilla, si no sus puntos desaparecerían de la clasificación de los demás.",
-    "championshipHasResults": "Una sesión ya tiene un resultado: la temporada ya no vuelve a borrador."
+    "championshipHasResults": "Una sesión ya tiene un resultado: la temporada ya no vuelve a borrador.",
+    "championshipFrozenRoundPlace": "Esta ronda tiene un resultado: su fecha y su circuito se mantienen.",
+    "championshipFrozenSession": "Esta sesión ya se corrió: conserva su duración.",
+    "championshipFrozenFinished": "La temporada ha terminado: solo cambian su nombre, su descripción y su música."
   },
   "pack": {
     "tabMembers": "Mods",
