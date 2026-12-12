@@ -705,6 +705,32 @@ describe("the opponents' pool (CHAMP§14.1bis)", () => {
     ).toBeNull();
   });
 
+  it("the player's livery opens the field with its team, the teams after it in the folders follow", () => {
+    const order = liveryOrder(HYBRID, 2, "b_11_Red_Bull_Racing_Honda_RB16B");
+    expect(
+      order.slice(0, 4),
+      "the player first, then the teammate, then the next team",
+    ).toEqual([
+      "b_11_Red_Bull_Racing_Honda_RB16B",
+      "a_33_Red_Bull_Racing_Honda_RB16B",
+      "c_44_Mercedes-AMG_F1_W12_E_Performance",
+      "d_77_Mercedes-AMG_F1_W12_E_Performance",
+    ]);
+    expect(order.slice(4, 6), "back to the first teams of the folders").toEqual(
+      ["-_002_champ_1_33", "-_003_champ_33_white"],
+    );
+    expect(new Set(order).size, "every livery once").toBe(HYBRID.length);
+  });
+
+  it("a player's livery without a full team still opens the field", () => {
+    const order = liveryOrder(HYBRID, 2, "e_16_Scuderia_Ferrari_SF21");
+    expect(order[0]).toBe("e_16_Scuderia_Ferrari_SF21");
+    expect(order.slice(1, 3), "the full teams from the first").toEqual([
+      "-_002_champ_1_33",
+      "-_003_champ_33_white",
+    ]);
+  });
+
   it("a livery's team is the one it declares, else its folder without numbers or a leading letter", () => {
     expect(
       liveryTeam({ id: "3_dark-blue_lightning_28", team: "Blue Lightning GP" }),

@@ -4214,7 +4214,8 @@
         "wet": "Pit Box · nass"
       },
       "liveryCount": "{count} Lackierungen",
-      "takePool": "{choice} nehmen ({count} Autos)"
+      "takePool": "{choice} nehmen ({count} Autos)",
+      "playerLivery": "Deine Lackierung"
     },
     "home": {
       "podium": "Das Podium des Titels",

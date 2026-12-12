@@ -4214,7 +4214,8 @@
         "wet": "Pit Box · mojado"
       },
       "liveryCount": "{count} decoraciones",
-      "takePool": "Tomar {choice} ({count} coches)"
+      "takePool": "Tomar {choice} ({count} coches)",
+      "playerLivery": "Tu decoración"
     },
     "home": {
       "podium": "El podio del título",

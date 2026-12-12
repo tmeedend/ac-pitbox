@@ -4711,7 +4711,8 @@
         "wet": "Pit Box · humide"
       },
       "liveryCount": "{count} livrées",
-      "takePool": "Prendre {choice} ({count} voitures)"
+      "takePool": "Prendre {choice} ({count} voitures)",
+      "playerLivery": "Ta livrée"
     },
     "home": {
       "podium": "Le podium du titre",

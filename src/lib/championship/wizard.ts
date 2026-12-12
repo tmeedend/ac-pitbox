@@ -488,28 +488,41 @@ export function liveryTeam(l: LiveryFacts): string | null {
     : null;
 }
 
-/** The same car's liveries in the order the field takes them, each once: the
- * player the first, then the opponents. A team's liveries follow each other,
- * the teams with `perTeam` of them first, in folder order, then the others. */
+/** The same car's liveries in the order the field takes them, each once
+ * (CHAMP§14.1bis): the player's first, with its team; then the teams of
+ * `perTeam` liveries, in folder order from the player's, wrapping round;
+ * then the others. A team's liveries follow each other. */
 export function liveryOrder(
   liveries: LiveryFacts[],
   perTeam: number,
+  player: string | null = null,
 ): string[] {
+  const size = Math.max(1, perTeam);
   const groups = new Map<string, string[]>();
   for (const l of liveries) {
     const key = liveryTeam(l) ?? `#${l.id}`;
     groups.set(key, [...(groups.get(key) ?? []), l.id]);
   }
-  const full: string[] = [];
+  // The teams of the field, `size` liveries each, in folder order.
+  const teams: string[][] = [];
   const rest: string[] = [];
   for (const ids of groups.values()) {
-    const whole = ids.length - (ids.length % Math.max(1, perTeam));
-    full.push(...ids.slice(0, whole));
+    const whole = ids.length - (ids.length % size);
+    for (let i = 0; i < whole; i += size) teams.push(ids.slice(i, i + size));
     rest.push(...ids.slice(whole));
   }
   // Loose liveries in folder order, as listed.
   const at = new Map(liveries.map((l, i) => [l.id, i]));
-  return [...full, ...rest.sort((a, b) => at.get(a)! - at.get(b)!)];
+  rest.sort((a, b) => at.get(a)! - at.get(b)!);
+  // The player's livery first: its team, then the teams after it.
+  const mine =
+    player === null ? -1 : teams.findIndex((tm) => tm.includes(player));
+  const ordered =
+    mine < 0 ? teams : [...teams.slice(mine), ...teams.slice(0, mine)];
+  const flat = [...ordered.flat(), ...rest];
+  return player !== null && flat.includes(player)
+    ? [player, ...flat.filter((id) => id !== player)]
+    : flat;
 }
 
 /** The name of a team made of these liveries: their team when they share

@@ -8,7 +8,8 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
-  import { listModSkins } from "$lib/launch/launch";
+  import { listModSkins, type SkinItem } from "$lib/launch/launch";
+  import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
     advisedSettings,
     disciplineFits,
@@ -50,7 +51,6 @@
     defaultPool,
     liveryOrder,
     repairPool,
-    type LiveryFacts,
     type Fits,
     type PoolChoice,
     plannedCalendar,
@@ -251,18 +251,21 @@
   // is the generator's own, asked of the backend.
   const ids = (list: ModCard[]) => list.map((m) => m.id_interne);
   let categoryPool = $state<string[]>([]);
-  let liveries = $state<LiveryFacts[]>([]);
+  let liveries = $state<SkinItem[]>([]);
+  // The player's livery in the same car; `null`: the first.
+  let playerSkin = $state<string | null>(null);
   $effect(() => {
     const car = playerCar;
     categoryPool = [];
     liveries = [];
+    playerSkin = null;
     if (!car) return;
     let current = true;
     generatorPool({ mode: { type: "same_category" }, opponents: 0, player_car: car, player_skin: null })
       .then((p) => current && (categoryPool = p))
       .catch((e) => (error = errorText(e)));
     listModSkins(car)
-      .then((sk) => current && (liveries = sk.map((x) => ({ id: x.id, team: x.team }))))
+      .then((sk) => current && (liveries = sk))
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
   });
@@ -392,8 +395,8 @@
           playerCar,
           playerCategory,
           poolMode,
-          liveries: liveryOrder(liveries, perTeam),
-          liveryFacts: $state.snapshot(liveries),
+          liveries: liveryOrder(liveries, perTeam, playerSkin),
+          liveryFacts: liveries.map((l) => ({ id: l.id, team: l.team })),
           rounds: $state.snapshot(rounds),
           weather: weatherKind,
           intent,
@@ -657,6 +660,16 @@
           <button class="btn pick" type="button" onclick={() => (picking = "player")}>{carName(playerCar) || t("championship.wizard.pickCar")}</button>
           <div class="lbl">{t("championship.wizard.poolTitle")}</div>
           <Seg items={poolItems} value={poolChoice} onselect={(v) => (chosenPool = v as PoolChoice)} />
+          {#if poolChoice === "same_car" && liveries.length}
+            <ImageSelectDropdown
+              label={t("championship.wizard.playerLivery")}
+              options={liveries.map((l) => ({ id: l.id, name: l.name, image: previewSrc(l.livery ?? l.preview) }))}
+              selectedId={playerSkin ?? liveries[0].id}
+              placeholder={t("championship.wizard.playerLivery")}
+              emptyText={t("session.noSkinsAvailable")}
+              onselect={(id) => (playerSkin = id)}
+            />
+          {/if}
           {#if poolChoice === "manual"}
             <button class="btn pick" type="button" onclick={() => (picking = "pool")}>{t("championship.wizard.pickOpponents")}</button>
           {/if}

@@ -1139,15 +1139,18 @@ championnat créé s'ouvre sur son premier onglet.
   répètent — et propose de prendre le premier choix qui les remplit, en le
   nommant avec son nombre ; s'il n'y en a aucun, il dit combien de voitures
   courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
-  **En même voiture**, le joueur prend la première livrée, chaque adversaire
-  une autre, jamais deux fois la même tant qu'il en reste ; le vivier compte
+  **En même voiture**, le joueur choisit sa livrée (la première par
+  défaut), chaque adversaire en prend une autre, jamais deux fois la même tant qu'il en reste ; le vivier compte
   les livrées hors celle du joueur. Les livrées d'une même écurie se suivent
   et forment ses écuries, nommées d'après elle : l'écurie est celle que
   déclare la livrée (`team` de son `ui_skin.json`), sinon son nom de
   dossier sans les numéros ni la lettre d'ordre en tête
   (`a_33_Red_Bull_Racing_Honda_RB16B` → « Red Bull Racing Honda RB16B ») ;
-  les écuries assez fournies pour une écurie du plateau d'abord, dans l'ordre
-  des dossiers, puis les livrées restantes à la suite.
+  l'écurie du joueur d'abord, sa livrée en tête ; puis les écuries assez
+  fournies pour une écurie du plateau, dans l'ordre des dossiers à partir de
+  celle du joueur, en reprenant au début ; puis les livrées restantes à la
+  suite. Choisir une livrée d'une vraie écurie de la saison place donc les
+  écuries qui la suivent dans les dossiers, souvent celles de la même série.
 - **Ce qui va avec une discipline** est une table des données livrées
   (`fits.json` de la crate) : les catégories de circuit acceptées, les
   familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les

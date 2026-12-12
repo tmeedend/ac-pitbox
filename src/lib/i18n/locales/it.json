@@ -4214,7 +4214,8 @@
         "wet": "Pit Box · bagnato"
       },
       "liveryCount": "{count} livree",
-      "takePool": "Prendi {choice} ({count} auto)"
+      "takePool": "Prendi {choice} ({count} auto)",
+      "playerLivery": "La tua livrea"
     },
     "home": {
       "podium": "Il podio del titolo",

@@ -4711,7 +4711,8 @@
         "wet": "Pit Box · wet"
       },
       "liveryCount": "{count} liveries",
-      "takePool": "Take {choice} ({count} cars)"
+      "takePool": "Take {choice} ({count} cars)",
+      "playerLivery": "Your livery"
     },
     "home": {
       "podium": "The title podium",

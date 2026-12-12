@@ -285,7 +285,10 @@ compte dans son libellé, le défaut est le premier choix qui remplit les
 places (sinon le plus fourni, jamais « À la main »), l'avertissement propose
 le choix qui répare (« Prendre Même voiture (46 voitures) »), et en même
 voiture les livrées d'une même écurie forment les écuries du plateau, à leur
-nom. La règle complète : CHAMP§14.1bis, étape Plateau.
+nom. Le joueur choisit sa livrée : son écurie ouvre le plateau, les
+suivantes dans les dossiers viennent après (sur la Formula Hybrid 2021, les
+écuries fictives passaient sinon avant les vraies). La règle complète :
+CHAMP§14.1bis, étape Plateau.
 
 **Ce qui va avec une discipline** est une table des données livrées
 (`championship/data/fits.json`), pas un composant :

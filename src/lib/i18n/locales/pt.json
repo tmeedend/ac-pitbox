@@ -4214,7 +4214,8 @@
         "wet": "Pit Box · molhado"
       },
       "liveryCount": "{count} pinturas",
-      "takePool": "Pegar {choice} ({count} carros)"
+      "takePool": "Pegar {choice} ({count} carros)",
+      "playerLivery": "Sua pintura"
     },
     "home": {
       "podium": "O pódio do título",
