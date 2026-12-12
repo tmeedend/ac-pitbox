@@ -390,8 +390,28 @@ export function matchTrack(
 }
 
 /** A track's main layout: none named when it has one, else its first. */
-export const mainLayout = (m: ModCard): string | null =>
-  m.layouts.length === 0 || m.layouts.includes("") ? null : m.layouts[0];
+export const mainLayout = (m: Pick<ModCard, "layouts">): string | null =>
+  preferredLayout(m.layouts);
+
+/** Among `layouts`, the one a season takes when its source names none
+ * (CHAMP§14.1bis): the default (`""`, returned as `null`), else the Grand
+ * Prix one, else the full one, else the first. */
+function preferredLayout(layouts: string[]): string | null {
+  if (layouts.length === 0 || layouts.includes("")) return null;
+  const words = (l: string) => l.toLowerCase().split(/[^a-z0-9]+/);
+  const says = (l: string, ...w: string[]) => {
+    const ws = words(l);
+    return (
+      w.some((x) => ws.includes(x)) ||
+      (ws.includes("grand") && ws.includes("prix"))
+    );
+  };
+  return (
+    layouts.find((l) => says(l, "gp", "grandprix")) ??
+    layouts.find((l) => words(l).includes("full")) ??
+    layouts[0]
+  );
+}
 
 export interface PlannedRound {
   track: ModCard | null;
@@ -446,7 +466,7 @@ export function acceptedLayout(
 ): string | null | false {
   const ok = m.layouts.filter((l) => !saysAny(l, fits.excluded_words));
   if (ok.length === 0) return false;
-  return ok.includes("") ? null : ok[0];
+  return preferredLayout(ok);
 }
 
 /** The car facts the matching reads. */

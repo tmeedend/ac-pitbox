@@ -797,10 +797,12 @@ et le détail plus bas) dès qu'elle est faite.
       significatifs, alias livrés (`track_aliases.json` de la crate) et
       année lue dans le nom d'un circuit qui n'en a pas (« Monza 1966 ») ;
       la même bibliothèque trouve désormais 15 manches sur 22, les 7 restantes
-      n'étant pas installées. Autre écart vu : le tracé
-      d'un circuit trouvé est le premier de sa liste (« endurance » à Bahreïn,
-      « karting » à Tor Poznań en remplacement) plutôt que celui du Grand
-      Prix.
+      n'étant pas installées. Le layout d'un circuit trouvé, sans layout nommé par la source : le
+      layout par défaut, sinon celui du Grand Prix, sinon le complet, sinon
+      le premier (« grandprix » à Bahreïn, plus « endurance »). Reste : un
+      layout de karting peut encore être pris pour une autre discipline quand
+      le circuit n'a rien d'autre (« karting » à Tor Poznań, qui n'a que
+      drift, karting et laser).
       **Reste** : les données du lot 5 pour les autres règlements (les autres
       saisons de Grand Prix d'abord), et les essais en jeu. Quand le code commencera à y renvoyer, donner une étiquette
       au document dans `scripts/check-refs.mjs` et `docs/README.md`.

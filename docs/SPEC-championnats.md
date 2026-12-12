@@ -1164,7 +1164,9 @@ championnat créé s'ouvre sur son premier onglet.
   sinon les résultats retenus, sinon dix manches). Le calendrier réel est pris
   à intervalles réguliers sur la saison, chaque manche sur son circuit
   installé — la plus proche édition de la saison, son layout par le nom de la
-  source —, ou sur un circuit installé pas encore pris, marqué « à la place
+  source, sinon son layout par défaut, sinon celui dont le nom dit Grand Prix
+  (« gp », « grandprix »), sinon le tracé complet (« full »), sinon le
+  premier —, ou sur un circuit installé pas encore pris, marqué « à la place
   de … ». **Un circuit installé se reconnaît par ses mots** : sans les
   années, les numéros ni les mots génériques (circuit, international,
   autodromo, de…), les mots du nom le plus court se retrouvent tous dans

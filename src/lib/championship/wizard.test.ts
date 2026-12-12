@@ -4,6 +4,7 @@ import type { CategoryFamily } from "$lib/library/families";
 import type { ModCard } from "$lib/library/library";
 import {
   acceptedLayout,
+  mainLayout,
   averageRoundMinutes,
   carFits,
   eraCars,
@@ -396,8 +397,13 @@ describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", (
   });
 
   it("a track without a year takes the one its name gives", () => {
-    const tracks = [track("ks_monza66", "Monza 1966 - Full Course", null), track("monza", "Monza", null)];
-    expect(found("Monza Circuit", tracks), "1966 is far from 2021").toBe("monza");
+    const tracks = [
+      track("ks_monza66", "Monza 1966 - Full Course", null),
+      track("monza", "Monza", null),
+    ];
+    expect(found("Monza Circuit", tracks), "1966 is far from 2021").toBe(
+      "monza",
+    );
   });
 
   it("an edition without a year comes before one more than ten years off", () => {
@@ -582,6 +588,37 @@ describe("what goes with a discipline", () => {
       ["monza", "gp"],
       ["barcelona", "gp"],
     ]);
+  });
+
+  it("without a layout named by the source, the Grand Prix one comes before the others", () => {
+    const bahrain = circuit(
+      "bahrain",
+      "Bahrain",
+      ["#circuit"],
+      ["endurance", "grandprix", "inner", "outer"],
+    );
+    expect(acceptedLayout(bahrain, FITS), "grandprix").toBe("grandprix");
+    expect(mainLayout(bahrain), "without the table either").toBe("grandprix");
+    const fuji = circuit(
+      "fuji",
+      "Fuji",
+      ["#circuit"],
+      ["layout_short", "layout_gp"],
+    );
+    expect(acceptedLayout(fuji, FITS), "layout_gp").toBe("layout_gp");
+    const poznan = circuit(
+      "poznan",
+      "Tor Poznań",
+      ["#circuit"],
+      ["karting", "full", "short"],
+    );
+    expect(acceptedLayout(poznan, FITS), "the full track before karting").toBe(
+      "full",
+    );
+    const plain = circuit("plain", "Plain", ["#circuit"], ["", "gp"]);
+    expect(acceptedLayout(plain, FITS), "the default layout first").toBeNull();
+    const other = circuit("other", "Other", ["#circuit"], ["north", "south"]);
+    expect(acceptedLayout(other, FITS), "else the first").toBe("north");
   });
 
   it("a freeroam layout of an accepted circuit is set aside", () => {
