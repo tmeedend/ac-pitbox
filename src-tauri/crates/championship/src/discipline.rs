@@ -1204,6 +1204,56 @@ mod tests {
         assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two cars");
     }
 
+    /// DISC§2: the 1990 and 1991 Grand Prix carry their seasons as run
+    /// (CHAMP§7): sixteen rounds from Phoenix to Adelaide, sixteen two-car
+    /// teams, two one-hour qualifyings.
+    #[test]
+    fn the_1990_and_1991_grand_prix_have_sixteen_rounds_from_phoenix_to_adelaide_and_two_hour_long_qualifyings() {
+        use crate::format::SessionKind::*;
+        for (year, only) in [(1990, "Circuito de Jerez"), (1991, "Circuit de Nevers Magny-Cours")] {
+            let real = builtin_by_id(&format!("builtin-gp-{year}"))
+                .unwrap()
+                .real
+                .unwrap_or_else(|| panic!("{year} is sourced"));
+            let tracks: Vec<_> = real.calendar.iter().map(|c| c.track.as_str()).collect();
+            assert_eq!(tracks.len(), 16, "{year}: sixteen rounds");
+            assert_eq!(tracks[0], "Phoenix Street Circuit", "{year}: Phoenix first");
+            assert_eq!(tracks[15], "Adelaide Street Circuit", "{year}: Adelaide last");
+            assert!(tracks.contains(&only), "{year}: {only} on the calendar");
+            let field = real.field.expect("field");
+            assert_eq!(
+                (field.teams, field.cars_per_team),
+                (16, 2),
+                "{year}: sixteen teams of two"
+            );
+            let qualifyings: Vec<_> = real
+                .weekend
+                .iter()
+                .filter(|s| s.kind == Qualifying)
+                .map(|s| s.minutes)
+                .collect();
+            assert_eq!(qualifyings, [Some(60), Some(60)], "{year}: two one-hour qualifyings");
+        }
+        let calendar = |year: u32| {
+            builtin_by_id(&format!("builtin-gp-{year}"))
+                .unwrap()
+                .real
+                .unwrap()
+                .calendar
+                .into_iter()
+                .map(|c| c.track)
+                .collect::<Vec<_>>()
+        };
+        assert!(
+            !calendar(1991).contains(&"Circuito de Jerez".to_string()),
+            "no Jerez in 1991"
+        );
+        assert!(
+            !calendar(1990).contains(&"Circuit de Nevers Magny-Cours".to_string()),
+            "no Magny-Cours in 1990"
+        );
+    }
+
     /// DISC§2: a season's real weekend, field and calendar are shipped
     /// sourced, or not at all (CHAMP§7): the 1998 and 1999 Super Touring have
     /// them, the seasons before none.
