@@ -903,6 +903,8 @@ export interface ListItem {
   /** The AI client that proposed it, when the connector did (MCP§5). */
   proposed_by: string | null;
   rounds_run: number;
+  /** Its ruleset's discipline: the picture of a season without its own. */
+  discipline: string | null;
   player_position: number | null;
   player_points: number;
   blocked: boolean;

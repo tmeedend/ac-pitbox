@@ -1069,7 +1069,9 @@ contexte de lancement. Un championnat terminé ne la porte pas.
 
 `Championnats` dans le rail, sous `Session`. La liste montre une carte par
 championnat : image, nom, auteur, nombre de manches, progression, position
-actuelle. Les brouillons sont groupés à part.
+actuelle. Les brouillons sont groupés à part. Un championnat sans image à lui
+prend la voiture dessinée de la discipline de son règlement, ici comme en tête
+de son écran.
 
 ### 14.1bis La création : l'assistant
 

@@ -5,6 +5,7 @@
   // Field, Settings; a launched season's Season, Calendar, Field, Standings,
   // Settings.
   // A round opens on top (`nav.openPack`, CHAMP§14.3).
+  import { disciplineCar } from "$lib/championship/disciplineCars";
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
@@ -78,6 +79,8 @@
       .catch((e) => console.warn("championship picture not read", e));
   });
 
+  // Its own picture, else its discipline's car (CHAMP§14.1).
+  const pic = $derived(picture ?? disciplineCar(view?.ruleset.discipline));
   const rulesetLabel = $derived(view ? rulesetName(view.ruleset) : "");
   const player = $derived(
     view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
@@ -217,7 +220,7 @@
       <LoadingState />
     {:else}
       <section class="season">
-        {#if picture}<span class="pic" style:background-image="url('{picture}')"></span>{/if}
+        {#if pic}<span class="pic" class:car={!picture} style:background-image="url('{pic}')"></span>{/if}
         <div class="info">
           <div class="meta mono">
             {t("championship.season.figures", {
@@ -348,6 +351,9 @@
     width: 96px;
     height: 96px;
     background: var(--card) center / cover no-repeat;
+  }
+  .pic.car {
+    background-size: 88% auto;
   }
   .info {
     flex: 1;

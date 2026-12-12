@@ -5,6 +5,7 @@
   // its report (CHAMP§11.8); a `.pitbox` goes to the shell's dialog
   // (PITBOX§7).
   import { onMount } from "svelte";
+  import { disciplineCar } from "$lib/championship/disciplineCars";
   import { open } from "@tauri-apps/plugin-dialog";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -53,6 +54,12 @@
 
   const running = $derived(championships.list.filter((c) => c.state !== "draft"));
   const drafts = $derived(championships.list.filter((c) => c.state === "draft"));
+
+  /** Its own picture, else its discipline's car (CHAMP§14.1). */
+  function picOf(c: ListItem): string | undefined {
+    const src = pictures[c.id] ?? disciplineCar(c.discipline);
+    return src ? `url('${src}')` : undefined;
+  }
 
   function openOne(id: string) {
     nav.openPack = null;
@@ -139,8 +146,7 @@
           {#each group.items as c (c.id)}
             <li>
               <button class="card" type="button" onclick={() => openOne(c.id)}>
-                <span class="pic" style:background-image={pictures[c.id] ? `url('${pictures[c.id]}')` : undefined}
-                ></span>
+                <span class="pic" class:car={!pictures[c.id]} style:background-image={picOf(c)}></span>
                 <span class="body">
                   <span class="name">{c.name}</span>
                   <span class="meta mono">
@@ -233,6 +239,9 @@
     width: 72px;
     height: 72px;
     background: var(--card) center / cover no-repeat;
+  }
+  .pic.car {
+    background-size: 88% auto;
   }
   .body {
     min-width: 0;
