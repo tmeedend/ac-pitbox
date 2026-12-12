@@ -276,6 +276,17 @@ Plateau montre le vivier trouvé avant la création (« 3 voitures trouvées pou
 un vivier plus petit que le plateau dit que ses voitures se répètent, et les
 deux proposent d'élargir le vivier.
 
+Constat suivant, Grand Prix 2021 avec une seule voiture de la saison (la
+Formula Hybrid 2021, quarante-sept livrées) : même époque, toutes époques et
+même catégorie ne trouvent rien, « À la main » est choisi sans voiture, et
+« même voiture », que le générateur de l'écran Plateau a, manquait. Donc :
+« Même voiture » revient juste après les conseillées, chaque choix porte son
+compte dans son libellé, le défaut est le premier choix qui remplit les
+places (sinon le plus fourni, jamais « À la main »), l'avertissement propose
+le choix qui répare (« Prendre Même voiture (46 voitures) »), et en même
+voiture les livrées d'une même écurie forment les écuries du plateau, à leur
+nom. La règle complète : CHAMP§14.1bis, étape Plateau.
+
 **Ce qui va avec une discipline** est une table des données livrées
 (`championship/data/fits.json`), pas un composant :
 

@@ -20,6 +20,7 @@ const skin = (id: string, number: string | null = null, driver: string | null = 
   driver,
   number,
   country: null,
+  team: null,
 });
 const car = (id: string, over: Partial<ModCard> = {}): ModCard =>
   ({ id_interne: id, display_name: id, category: "#gt3", ...over }) as ModCard;

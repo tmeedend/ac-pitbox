@@ -370,6 +370,9 @@ pub struct SkinItem {
     pub driver: Option<String>,
     pub number: Option<String>,
     pub country: Option<String>,
+    /// The team the livery declares: what groups a same-car field into its
+    /// teams (CHAMP§14.1bis).
+    pub team: Option<String>,
 }
 
 /// Ce qu'une livrée déclare dans son `ui_skin.json`.
@@ -379,6 +382,7 @@ pub(crate) struct SkinInfo {
     pub driver: Option<String>,
     pub number: Option<String>,
     pub country: Option<String>,
+    pub team: Option<String>,
 }
 
 /// Une valeur de `ui_skin.json`, vide traitée comme absente. Le numéro peut
@@ -400,6 +404,7 @@ pub(crate) fn read_skin_info(skin_dir: &Path) -> SkinInfo {
         driver: skin_field(&v, "drivername"),
         number: skin_field(&v, "number"),
         country: skin_field(&v, "country"),
+        team: skin_field(&v, "team"),
     }
 }
 
@@ -445,6 +450,7 @@ fn read_skins_dir(skins_dir: &Path) -> Vec<SkinItem> {
                 driver: info.driver,
                 number: info.number,
                 country: info.country,
+                team: info.team,
             });
         }
     }
@@ -481,6 +487,7 @@ pub fn list_mod_skins(conn: &Connection, cfg: &AppConfig, mod_id: &str) -> Vec<S
                 driver: None,
                 number: None,
                 country: None,
+                team: None,
             })
             .collect();
     }
@@ -966,6 +973,25 @@ mod tests {
         assert_eq!(skins[0].id, "rosso");
         assert!(skins[0].preview.is_some(), "preview.jpg détecté");
         assert!(skins[0].livery.is_some(), "livery.png détecté");
+    }
+
+    /// Rule (CHAMP§14.1bis): a livery says which team it belongs to, and a
+    /// same-car field groups its teams by it.
+    #[test]
+    fn a_livery_says_the_team_it_declares() {
+        let dir = crate::testutil::temp_dir("skin-team");
+        std::fs::write(
+            dir.join("ui_skin.json"),
+            br#"{"skinname": "10_pink_titansport_53", "team": "TitanSport GP", "number": "53"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            read_skin_info(&dir).team.as_deref(),
+            Some("TitanSport GP"),
+            "the declared team"
+        );
+        let empty = crate::testutil::temp_dir("skin-no-team");
+        assert_eq!(read_skin_info(&empty).team, None, "no ui_skin.json, no team");
     }
 
     #[test]

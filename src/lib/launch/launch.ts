@@ -276,6 +276,8 @@ export interface SkinItem {
   driver: string | null;
   number: string | null;
   country: string | null;
+  /** The team the livery declares (CHAMP§14.1bis). */
+  team: string | null;
 }
 
 /** Skins de la version active d'un mod, lus dans la bibliothèque (fiche détail §6.3). */

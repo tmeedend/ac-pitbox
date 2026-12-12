@@ -10,7 +10,11 @@ import {
   fieldShortfall,
   seasonCars,
   trackFits,
-  widerPool,
+  defaultPool,
+  liveryOrder,
+  liveryTeam,
+  repairPool,
+  teamNameOf,
   type Fits,
   dealByCounts,
   ESTIMATED_LAP_METRES,
@@ -581,12 +585,137 @@ describe("what goes with a discipline", () => {
     expect(fieldShortfall(12, 10), "enough cars").toBeNull();
     expect(fieldShortfall(0, 0), "no opponent asked for").toBeNull();
   });
+});
 
-  it("widening goes from the suggested cars to the family and era, then the family", () => {
-    expect(widerPool("suggested")).toBe("era");
-    expect(widerPool("era")).toBe("family");
-    expect(widerPool("category")).toBe("family");
-    expect(widerPool("family")).toBeNull();
-    expect(widerPool("manual")).toBeNull();
+// The Formula Hybrid 2021 as installed: fictional teams declaring theirs in
+// ui_skin.json, the real 2021 ones named by their folder only.
+const HYBRID = [
+  { id: "-_001_icon_44", team: "Icon Prime" },
+  { id: "-_002_champ_1_33", team: "Champ GP" },
+  { id: "-_003_champ_33_white", team: "Champ GP" },
+  { id: "10_pink_titansport_53", team: "TitanSport GP" },
+  { id: "10_pink_titansport_77", team: "TitanSport GP" },
+  { id: "11_white_ascar_12", team: "Ascar Sports" },
+  { id: "11_white_ascar_36", team: "Ascar Sports" },
+  { id: "a_33_Red_Bull_Racing_Honda_RB16B", team: null },
+  { id: "b_11_Red_Bull_Racing_Honda_RB16B", team: null },
+  { id: "c_44_Mercedes-AMG_F1_W12_E_Performance", team: null },
+  { id: "d_77_Mercedes-AMG_F1_W12_E_Performance", team: null },
+  { id: "e_16_Scuderia_Ferrari_SF21", team: null },
+];
+
+describe("the opponents' pool (CHAMP§14.1bis)", () => {
+  const ORDERED = {
+    suggested: 0,
+    same_car: 46,
+    era: 0,
+    family: 0,
+    category: 0,
+    manual: 0,
+  };
+
+  it("the default choice is never empty when another fills the field", () => {
+    expect(defaultPool(ORDERED, 9), "the same car fills nine places").toBe(
+      "same_car",
+    );
+    expect(
+      defaultPool({ ...ORDERED, suggested: 12 }, 9),
+      "the suggested cars first",
+    ).toBe("suggested");
+  });
+
+  it("without a choice that fills the field, the default is the one that finds the most, never by hand", () => {
+    expect(
+      defaultPool(
+        {
+          suggested: 1,
+          same_car: 3,
+          era: 5,
+          family: 5,
+          category: 2,
+          manual: 30,
+        },
+        9,
+      ),
+    ).toBe("era");
+    expect(
+      defaultPool(
+        {
+          suggested: 0,
+          same_car: 0,
+          era: 0,
+          family: 0,
+          category: 0,
+          manual: 4,
+        },
+        9,
+      ),
+      "nothing at all",
+    ).toBe("suggested");
+  });
+
+  it("a choice too short offers the first one that fills the field", () => {
+    expect(repairPool("era", ORDERED, 9)).toEqual({
+      choice: "same_car",
+      found: 46,
+    });
+    expect(repairPool("same_car", ORDERED, 9), "already filled").toBeNull();
+    expect(
+      repairPool("era", { ...ORDERED, same_car: 4 }, 9),
+      "none fills it",
+    ).toBeNull();
+  });
+
+  it("a single car of the season with twelve liveries fills a field of ten in the same car", () => {
+    const order = liveryOrder(HYBRID, 2);
+    expect(order.length, "every livery, once").toBe(HYBRID.length);
+    expect(new Set(order.slice(0, 10)).size, "ten different liveries").toBe(10);
+  });
+
+  it("two opponents never share a livery while one is left", () => {
+    const order = liveryOrder(HYBRID, 2);
+    expect(new Set(order).size).toBe(order.length);
+  });
+
+  it("the liveries of one team follow each other, full teams first, and name the team", () => {
+    const order = liveryOrder(HYBRID, 2);
+    expect(order.slice(0, 4), "Champ GP, then TitanSport GP").toEqual([
+      "-_002_champ_1_33",
+      "-_003_champ_33_white",
+      "10_pink_titansport_53",
+      "10_pink_titansport_77",
+    ]);
+    expect(
+      order.slice(-2),
+      "a team of one livery comes after the full ones",
+    ).toEqual(["-_001_icon_44", "e_16_Scuderia_Ferrari_SF21"]);
+    const team = (ids: string[]) => teamNameOf(ids, HYBRID);
+    expect(
+      team([
+        "a_33_Red_Bull_Racing_Honda_RB16B",
+        "b_11_Red_Bull_Racing_Honda_RB16B",
+      ]),
+    ).toBe("Red Bull Racing Honda RB16B");
+    expect(team(["10_pink_titansport_53", "10_pink_titansport_77"])).toBe(
+      "TitanSport GP",
+    );
+    expect(
+      team(["e_16_Scuderia_Ferrari_SF21", "-_001_icon_44"]),
+      "two teams: no name",
+    ).toBeNull();
+  });
+
+  it("a livery's team is the one it declares, else its folder without numbers or a leading letter", () => {
+    expect(
+      liveryTeam({ id: "3_dark-blue_lightning_28", team: "Blue Lightning GP" }),
+    ).toBe("Blue Lightning GP");
+    expect(
+      liveryTeam({ id: "c_44_Mercedes-AMG_F1_W12_E_Performance", team: null }),
+    ).toBe("Mercedes-AMG F1 W12 E Performance");
+    expect(
+      liveryTeam({ id: "red_7", team: null }),
+      "a lower-case word takes a capital",
+    ).toBe("Red");
+    expect(liveryTeam({ id: "07", team: null }), "nothing left").toBeNull();
   });
 });

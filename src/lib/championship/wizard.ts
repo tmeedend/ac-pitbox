@@ -427,14 +427,104 @@ export function eraCars<T extends CarFacts>(
   );
 }
 
-/** Where the opponents are drawn from in the wizard. */
-export type PoolChoice = "suggested" | "era" | "family" | "category" | "manual";
+/** Where the opponents are drawn from in the wizard, in the order offered. */
+export const POOL_CHOICES = [
+  "suggested",
+  "same_car",
+  "era",
+  "family",
+  "category",
+  "manual",
+] as const;
+export type PoolChoice = (typeof POOL_CHOICES)[number];
 
-/** The next wider pool, when the one chosen is too short; `null`: none. */
-export function widerPool(p: PoolChoice): PoolChoice | null {
-  if (p === "suggested") return "era";
-  if (p === "era" || p === "category") return "family";
-  return null;
+/** The choices a default or a repair may take: never by hand. */
+const DRAWN = POOL_CHOICES.filter((p) => p !== "manual");
+
+/** The default choice: the first that fills the places, else the one that
+ * finds the most (CHAMP§14.1bis). */
+export function defaultPool(
+  found: Record<PoolChoice, number>,
+  places: number,
+): PoolChoice {
+  return (
+    DRAWN.find((p) => found[p] >= places) ??
+    DRAWN.reduce((best, p) => (found[p] > found[best] ? p : best))
+  );
+}
+
+/** The choice offered to repair one too short: the first that fills the
+ * places; `null` when the chosen one does, or none does. */
+export function repairPool(
+  chosen: PoolChoice,
+  found: Record<PoolChoice, number>,
+  places: number,
+): { choice: PoolChoice; found: number } | null {
+  if (found[chosen] >= places) return null;
+  const p = DRAWN.find((x) => x !== chosen && found[x] >= places);
+  return p ? { choice: p, found: found[p] } : null;
+}
+
+/** A livery as the same-car field reads it. */
+export interface LiveryFacts {
+  id: string;
+  /** The team its `ui_skin.json` declares. */
+  team: string | null;
+}
+
+/** A livery's team: the one it declares, else its folder name without its
+ * numbers and its leading ordering letter (`a_33_Red_Bull_Racing_Honda_RB16B` → « Red
+ * Bull Racing Honda RB16B »); `null` when nothing is left. */
+export function liveryTeam(l: LiveryFacts): string | null {
+  if (l.team?.trim()) return l.team.trim();
+  const words = l.id
+    .split(/[_\s]+/)
+    .map((w) => w.replace(/^-+|-+$/g, ""))
+    .filter((w) => w && !/^\d+$/.test(w));
+  // A single letter before the name only orders the folders (`a_33_…`).
+  while (words.length && words[0].length === 1) words.shift();
+  return words.length
+    ? words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")
+    : null;
+}
+
+/** The same car's liveries in the order the field takes them, each once: the
+ * player the first, then the opponents. A team's liveries follow each other,
+ * the teams with `perTeam` of them first, in folder order, then the others. */
+export function liveryOrder(
+  liveries: LiveryFacts[],
+  perTeam: number,
+): string[] {
+  const groups = new Map<string, string[]>();
+  for (const l of liveries) {
+    const key = liveryTeam(l) ?? `#${l.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), l.id]);
+  }
+  const full: string[] = [];
+  const rest: string[] = [];
+  for (const ids of groups.values()) {
+    const whole = ids.length - (ids.length % Math.max(1, perTeam));
+    full.push(...ids.slice(0, whole));
+    rest.push(...ids.slice(whole));
+  }
+  // Loose liveries in folder order, as listed.
+  const at = new Map(liveries.map((l, i) => [l.id, i]));
+  return [...full, ...rest.sort((a, b) => at.get(a)! - at.get(b)!)];
+}
+
+/** The name of a team made of these liveries: their team when they share
+ * one, else `null`. */
+export function teamNameOf(
+  ids: string[],
+  liveries: LiveryFacts[],
+): string | null {
+  const names = new Set(
+    ids
+      .map((id) => liveries.find((l) => l.id === id))
+      .map((l) => (l ? liveryTeam(l) : null)),
+  );
+  const [only] = names;
+  return names.size === 1 ? only : null;
 }
 
 /** A pool smaller than the field, said before creation: an empty one leaves

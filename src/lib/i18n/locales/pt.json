@@ -4186,14 +4186,14 @@
       "poolTitle": "Adversários",
       "pool": {
         "suggested": "Carros recomendados",
-        "era": "Família e época",
-        "family": "Família, qualquer época",
+        "era": "Mesma época",
+        "family": "Todas as épocas",
         "category": "Mesma categoria",
-        "manual": "À mão"
+        "manual": "À mão",
+        "same_car": "Mesmo carro"
       },
       "poolEmpty": "Nenhum carro encontrado para {places} vagas: só o seu correria.",
       "poolRepeats": "{found} carros encontrados para {places} vagas: eles se repetem.",
-      "widen": "Ampliar",
       "poolFound": "{found} carros encontrados para {places} vagas",
       "allTeams": "Todas as equipes",
       "noTrackFor": "nenhum circuito para {track}",
@@ -4212,7 +4212,9 @@
         "dry": "Pit Box · seco",
         "overcast": "Pit Box · variável",
         "wet": "Pit Box · molhado"
-      }
+      },
+      "liveryCount": "{count} pinturas",
+      "takePool": "Pegar {choice} ({count} carros)"
     },
     "home": {
       "podium": "O pódio do título",

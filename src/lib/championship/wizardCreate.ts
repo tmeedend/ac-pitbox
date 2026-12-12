@@ -28,6 +28,8 @@ import {
   plannedWeekend,
   realWeekendOf,
   teamChunks,
+  teamNameOf,
+  type LiveryFacts,
   timeMultiplier,
   type FieldPlan,
   type PlannedRound,
@@ -53,6 +55,10 @@ export interface WizardChoice {
   playerCategory: string | null;
   /** Where the opponents are drawn from. */
   poolMode: PoolMode;
+  /** In the same car, its liveries in the order the field takes them
+   * (`liveryOrder`), and what each declares, to name the teams. */
+  liveries: string[];
+  liveryFacts: LiveryFacts[];
   rounds: PlannedRound[];
   weather: WeatherKind;
   /** The drawn plan's intent. */
@@ -118,13 +124,17 @@ export async function createFromWizard(
 
   // The field: the player's car against the pool, dealt over the categories.
   const total = Object.values(w.field.counts).reduce((a, b) => a + b, 0);
+  const sameCar = w.poolMode.type === "same_car";
   const generator: Generator = {
     mode: w.poolMode,
     opponents: Math.max(0, total - 1),
     player_car: w.playerCar,
-    player_skin: null,
+    player_skin: sameCar ? (w.liveries[0] ?? null) : null,
   };
   c.entries = await generateEntries(generator);
+  // The same car: one livery each, in the order that keeps a team's together.
+  if (sameCar && w.liveries.length)
+    c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));
   c.generator = generator;
   dealByCounts(
     c.entries,
@@ -149,11 +159,16 @@ export async function createFromWizard(
       let id = w.teams === "saved" ? w.savedTeamIds[i] : undefined;
       if (w.teams === "create") {
         const first = c.entries.find((e) => e.id === chunk[0]);
-        let name = t("championship.wizard.teamOf", {
-          car: carName(first?.car_id ?? ""),
-        });
-        for (let n = 2; names.has(name); n++)
-          name = `${t("championship.wizard.teamOf", { car: carName(first?.car_id ?? "") })} ${n}`;
+        const skins = c.entries
+          .filter((e) => chunk.includes(e.id))
+          .map((e) => e.skin ?? "");
+        let name =
+          (sameCar ? teamNameOf(skins, w.liveryFacts) : null) ??
+          t("championship.wizard.teamOf", {
+            car: carName(first?.car_id ?? ""),
+          });
+        const base = name;
+        for (let n = 2; names.has(name); n++) name = `${base} ${n}`;
         names.add(name);
         id = (
           await saveTeam({

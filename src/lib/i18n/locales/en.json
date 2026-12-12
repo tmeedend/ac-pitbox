@@ -4683,14 +4683,14 @@
       "poolTitle": "Opponents",
       "pool": {
         "suggested": "Suggested cars",
-        "era": "Family and era",
-        "family": "Family, any era",
+        "era": "Same era",
+        "family": "All eras",
         "category": "Same category",
-        "manual": "By hand"
+        "manual": "By hand",
+        "same_car": "Same car"
       },
       "poolEmpty": "No car found for {places} places: only yours would race.",
       "poolRepeats": "{found} cars found for {places} places: they repeat.",
-      "widen": "Widen",
       "poolFound": "{found} cars found for {places} places",
       "allTeams": "All the teams",
       "noTrackFor": "no track for {track}",
@@ -4709,7 +4709,9 @@
         "dry": "Pit Box · dry",
         "overcast": "Pit Box · changeable",
         "wet": "Pit Box · wet"
-      }
+      },
+      "liveryCount": "{count} liveries",
+      "takePool": "Take {choice} ({count} cars)"
     },
     "home": {
       "podium": "The title podium",

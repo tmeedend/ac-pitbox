@@ -760,7 +760,18 @@ et le détail plus bas) dès qu'elle est faite.
       Tor Poznań les portent par un seul tracé) ; « famille et époque » =
       ±10 ans ; le tag `gp` est accepté en Grand Prix sans vérifier que ses 38
       voitures sont toutes des F1 ; un circuit sans catégorie n'est jamais
-      proposé. Pas vu à l'écran.
+      proposé. Pas vu à l'écran. Corrections de l'étape Plateau
+      (2026-12-12, Grand Prix 2021 avec la seule Formula Hybrid 2021) :
+      « Même voiture » revient, chaque choix porte son compte, le défaut est
+      le premier qui remplit les places, l'avertissement propose le choix
+      qui répare ; en même voiture, les écuries se forment d'après le
+      `team` du `ui_skin.json` (désormais lu), sinon le nom du dossier.
+      **Limite connue** : les écuries assez fournies passent dans l'ordre
+      des dossiers ; sur la Formula Hybrid 2021, les treize écuries fictives
+      (`1_` à `12_`) passent avant les dix de 2021 (`a_` à `t_`), et un
+      plateau de dix n'a aucune vraie écurie : à trancher (le joueur
+      choisit sa livrée, tirage, ou préférence par le règlement quand ses
+      écuries seront sourcées).
       **Écarts assumés** : la météo
       et les conditions d'une séance courue ne sont pas tenues par le verrou
       du backend : l'écran fige au niveau du jour celles d'un jour entièrement

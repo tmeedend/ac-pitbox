@@ -1125,15 +1125,29 @@ championnat créé s'ouvre sur son premier onglet.
   installées. **La voiture du joueur** se choisit dans une fenêtre :
   recherche par nom, vignettes, « Correspond à la saison » coché par défaut
   (ce qui va avec la discipline, puis l'année la plus proche), les voitures
-  conseillées installées en tête. **Les adversaires** : voitures conseillées
-  installées (le défaut), même famille et époque (ce qui va avec la
-  discipline, à dix ans de la saison ; le défaut sans voiture conseillée),
-  même catégorie que le joueur, ou à la main. **Le vivier trouvé se montre
-  avant la création** : un vivier vide le dit — seule la voiture du joueur
-  courrait —, un vivier plus petit que le plateau dit que ses voitures se
-  répètent, et les deux proposent de l'élargir (conseillées → famille et
-  époque → famille sans l'époque). Un plateau ne se crée jamais plus petit
-  que demandé sans le dire.
+  conseillées installées en tête. **Les adversaires**, dans cet ordre :
+  voitures conseillées installées ; même voiture que le joueur, livrées
+  différentes ; même époque (ce qui va avec la discipline, à dix ans de la
+  saison) ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  que le joueur ; à la main. **Chaque choix dit ce qu'il trouve** dans son
+  libellé (« Même voiture · 12 livrées », « Même époque · 0 »), compté à
+  l'ouverture de l'étape et quand la voiture du joueur change. **Le défaut
+  n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les
+  places ; sinon celui qui trouve le plus ; jamais « À la main ». **Un choix
+  qui ne remplit pas les places le dit avant la création** — un vivier vide :
+  seule la voiture du joueur courrait ; un vivier court : ses voitures se
+  répètent — et propose de prendre le premier choix qui les remplit, en le
+  nommant avec son nombre ; s'il n'y en a aucun, il dit combien de voitures
+  courront. Un plateau ne se crée jamais plus petit que demandé sans le dire.
+  **En même voiture**, le joueur prend la première livrée, chaque adversaire
+  une autre, jamais deux fois la même tant qu'il en reste ; le vivier compte
+  les livrées hors celle du joueur. Les livrées d'une même écurie se suivent
+  et forment ses écuries, nommées d'après elle : l'écurie est celle que
+  déclare la livrée (`team` de son `ui_skin.json`), sinon son nom de
+  dossier sans les numéros ni la lettre d'ordre en tête
+  (`a_33_Red_Bull_Racing_Honda_RB16B` → « Red Bull Racing Honda RB16B ») ;
+  les écuries assez fournies pour une écurie du plateau d'abord, dans l'ordre
+  des dossiers, puis les livrées restantes à la suite.
 - **Ce qui va avec une discipline** est une table des données livrées
   (`fits.json` de la crate) : les catégories de circuit acceptées, les
   familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les

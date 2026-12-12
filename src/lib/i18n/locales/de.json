@@ -4186,14 +4186,14 @@
       "poolTitle": "Gegner",
       "pool": {
         "suggested": "Empfohlene Autos",
-        "era": "Familie und Epoche",
-        "family": "Familie, jede Epoche",
+        "era": "Gleiche Epoche",
+        "family": "Alle Epochen",
         "category": "Gleiche Kategorie",
-        "manual": "Von Hand"
+        "manual": "Von Hand",
+        "same_car": "Gleiches Auto"
       },
       "poolEmpty": "Kein Auto für {places} Plätze gefunden: nur deines würde fahren.",
       "poolRepeats": "{found} Autos für {places} Plätze gefunden: sie wiederholen sich.",
-      "widen": "Erweitern",
       "poolFound": "{found} Autos für {places} Plätze gefunden",
       "allTeams": "Alle Teams",
       "noTrackFor": "keine Strecke für {track}",
@@ -4212,7 +4212,9 @@
         "dry": "Pit Box · trocken",
         "overcast": "Pit Box · wechselhaft",
         "wet": "Pit Box · nass"
-      }
+      },
+      "liveryCount": "{count} Lackierungen",
+      "takePool": "{choice} nehmen ({count} Autos)"
     },
     "home": {
       "podium": "Das Podium des Titels",

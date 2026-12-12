@@ -8,6 +8,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
+  import { listModSkins } from "$lib/launch/launch";
   import {
     advisedSettings,
     disciplineFits,
@@ -45,7 +46,11 @@
     fieldPlanOf,
     fieldShortfall,
     seasonCars,
-    widerPool,
+    POOL_CHOICES,
+    defaultPool,
+    liveryOrder,
+    repairPool,
+    type LiveryFacts,
     type Fits,
     type PoolChoice,
     plannedCalendar,
@@ -116,7 +121,8 @@
   let length = $state<"short" | "half" | "full">("full");
   // The opponents' pool, the player's car picker, the saved teams of every
   // discipline, and the season's weather (CHAMP§14.1bis).
-  let poolChoice = $state<PoolChoice>("era");
+  // `null`: the default, the first choice that fills the field.
+  let chosenPool = $state<PoolChoice | null>(null);
   let manualPool = $state<string[]>([]);
   let picking = $state<"player" | "pool" | null>(null);
   let allTeams = $state(false);
@@ -188,7 +194,7 @@
     const fitting = fit ? seasonCars(cars, fit, categoryFamilies(), r.season) : [];
     playerCar = suggested[0] ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
     playerCategory = r.categories[0]?.id ?? null;
-    poolChoice = suggested.length ? "suggested" : "era";
+    chosenPool = null;
     manualPool = [];
     weatherKind = "fixed";
     if (!nameTouched) name = rulesetName(r);
@@ -239,37 +245,58 @@
   });
   const saved = $derived(savedTeams(teamsOfDiscipline(teams, ruleset?.discipline ?? null, disciplinesOfTeam, allTeams), [], seasonsOfTeam));
 
-  // The opponents' pool, shown before anything is created: the lists the
-  // wizard draws itself are a hand-picked pool; « same category » is the
-  // generator's own, asked of the backend.
+  // The opponents' pool, every choice counted before anything is created
+  // (CHAMP§14.1bis): the lists the wizard draws itself are a hand-picked
+  // pool; « same car » counts the player's car's liveries, « same category »
+  // is the generator's own, asked of the backend.
   const ids = (list: ModCard[]) => list.map((m) => m.id_interne);
-  const drawn = $derived.by((): string[] | null => {
-    const season = ruleset?.season ?? null;
-    if (poolChoice === "suggested") return ruleset ? installedSuggested(ruleset) : [];
-    if (poolChoice === "era") return fit ? ids(eraCars(cars, fit, categoryFamilies(), season)) : [];
-    if (poolChoice === "family") return fit ? ids(seasonCars(cars, fit, categoryFamilies(), season)) : [];
-    if (poolChoice === "manual") return manualPool;
-    return null;
-  });
-  const poolMode = $derived<PoolMode>(drawn === null ? { type: "same_category" } : { type: "manual", car_ids: drawn });
   let categoryPool = $state<string[]>([]);
+  let liveries = $state<LiveryFacts[]>([]);
   $effect(() => {
     const car = playerCar;
-    if (drawn !== null || !car) return;
+    categoryPool = [];
+    liveries = [];
+    if (!car) return;
     let current = true;
     generatorPool({ mode: { type: "same_category" }, opponents: 0, player_car: car, player_skin: null })
       .then((p) => current && (categoryPool = p))
       .catch((e) => (error = errorText(e)));
+    listModSkins(car)
+      .then((sk) => current && (liveries = sk.map((x) => ({ id: x.id, team: x.team }))))
+      .catch((e) => (error = errorText(e)));
     return () => (current = false);
   });
-  const found = $derived((drawn ?? categoryPool).length);
-  const shortfall = $derived(fieldShortfall(found, total - 1));
-  const wider = $derived(widerPool(poolChoice));
+  const lists = $derived.by(() => {
+    const season = ruleset?.season ?? null;
+    return {
+      suggested: ruleset ? installedSuggested(ruleset) : [],
+      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season)) : [],
+      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season)) : [],
+      manual: manualPool,
+    };
+  });
+  const poolCounts = $derived<Record<PoolChoice, number>>({
+    ...Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length])),
+    same_car: Math.max(0, liveries.length - 1),
+    category: categoryPool.length,
+  } as Record<PoolChoice, number>);
+  const places = $derived(total - 1);
+  const poolChoice = $derived(chosenPool ?? defaultPool(poolCounts, places));
+  const poolMode = $derived<PoolMode>(
+    poolChoice === "same_car"
+      ? { type: "same_car" }
+      : poolChoice === "category"
+        ? { type: "same_category" }
+        : { type: "manual", car_ids: lists[poolChoice] },
+  );
+  const found = $derived(poolCounts[poolChoice]);
+  const shortfall = $derived(fieldShortfall(found, places));
+  const repair = $derived(repairPool(poolChoice, poolCounts, places));
+  const poolName = (k: PoolChoice) => t(`championship.wizard.pool.${k}`);
   const poolItems = $derived(
-    (["suggested", "era", "family", "category", "manual"] as const).map((k) => ({
+    POOL_CHOICES.map((k) => ({
       value: k,
-      label: t(`championship.wizard.pool.${k}`),
-      disabled: (k === "suggested" && !(ruleset && installedSuggested(ruleset).length)) || ((k === "era" || k === "family") && !fit),
+      label: `${poolName(k)} · ${k === "same_car" ? t("championship.wizard.liveryCount", { count: poolCounts[k] }) : poolCounts[k]}`,
     })),
   );
   const carName = (id: string) => cars.find((m) => m.id_interne === id)?.display_name ?? id;
@@ -365,6 +392,8 @@
           playerCar,
           playerCategory,
           poolMode,
+          liveries: liveryOrder(liveries, perTeam),
+          liveryFacts: $state.snapshot(liveries),
           rounds: $state.snapshot(rounds),
           weather: weatherKind,
           intent,
@@ -627,14 +656,18 @@
           <div class="lbl">{t("championship.generator.playerCar")}</div>
           <button class="btn pick" type="button" onclick={() => (picking = "player")}>{carName(playerCar) || t("championship.wizard.pickCar")}</button>
           <div class="lbl">{t("championship.wizard.poolTitle")}</div>
-          <Seg items={poolItems} value={poolChoice} onselect={(v) => (poolChoice = v as PoolChoice)} />
+          <Seg items={poolItems} value={poolChoice} onselect={(v) => (chosenPool = v as PoolChoice)} />
           {#if poolChoice === "manual"}
             <button class="btn pick" type="button" onclick={() => (picking = "pool")}>{t("championship.wizard.pickOpponents")}</button>
           {/if}
           {#if shortfall}
             <div class="warnbox short">
               <span>{t(shortfall.kind === "empty" ? "championship.wizard.poolEmpty" : "championship.wizard.poolRepeats", { found: shortfall.found, places: shortfall.places })}</span>
-              {#if wider}<button class="btn" type="button" onclick={() => (poolChoice = wider)}>{t("championship.wizard.widen")}</button>{/if}
+              {#if repair}
+                <button class="btn" type="button" onclick={() => (chosenPool = repair.choice)}>
+                  {t("championship.wizard.takePool", { choice: poolName(repair.choice), count: repair.found })}
+                </button>
+              {/if}
             </div>
           {:else}
             <p class="quiet">{t("championship.wizard.poolFound", { found, places: total - 1 })}</p>
