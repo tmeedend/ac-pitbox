@@ -4,7 +4,8 @@
     "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
     "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
-    "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA)."
+    "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
+    "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded."
   ],
   "sources": {
     "points": [
@@ -58,6 +59,13 @@
       "https://api.fia.com/sites/default/files/2021_formula_1_sporting_regulations_-_iss_11-_2021-07-12.pdf",
       "https://www.formula1.com/en/latest/article.2021-f1-grand-prix-start-times-confirmed-including-a-return-to-races.2yVK1PdBmoXkjGKdAr2C3e.html",
       "https://speedcafe.com/?p=516142"
+    ],
+    "2026": [
+      "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship",
+      "https://www.planetf1.com/news/f1-2026-qualifying-format-change-fia-extra-minute-q3",
+      "https://www.motorsport.com/f1/news/2026-f1-qualifying-format-explained-as-cadillac-expands-the-grid-to-22-cars/10788081/",
+      "https://www.formula1.com/en/latest/article/formula-1-and-fia-confirm-malaysia-will-join-2026-calendar-as-host-venue-for-bahrain-grand-prix.6lL7vjFEM2VVynRHvg1TCf",
+      "https://www.formula1.com/en/results/2026/races/1302/abu-dhabi/race-result"
     ]
   },
   "seasons": [
@@ -3624,7 +3632,133 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "has_note": true
+      "has_note": true,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 46
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 11,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "date": "2026-03-08"
+          },
+          {
+            "track": "Shanghai International Circuit",
+            "date": "2026-03-15"
+          },
+          {
+            "track": "Suzuka Circuit",
+            "date": "2026-03-29"
+          },
+          {
+            "track": "Miami International Autodrome",
+            "date": "2026-05-03"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "2026-05-24"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "2026-06-07"
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "date": "2026-06-14"
+          },
+          {
+            "track": "Red Bull Ring",
+            "date": "2026-06-28"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "2026-07-05"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "2026-07-19"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "2026-07-26"
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "date": "2026-08-23"
+          },
+          {
+            "track": "Monza Circuit",
+            "date": "2026-09-06"
+          },
+          {
+            "track": "Madring",
+            "date": "2026-09-13"
+          },
+          {
+            "track": "Baku City Circuit",
+            "date": "2026-09-26"
+          },
+          {
+            "track": "Sepang International Circuit",
+            "date": "2026-10-04"
+          },
+          {
+            "track": "Marina Bay Street Circuit",
+            "date": "2026-10-11"
+          },
+          {
+            "track": "Circuit of the Americas",
+            "date": "2026-10-25"
+          },
+          {
+            "track": "Autódromo Hermanos Rodríguez",
+            "date": "2026-11-01"
+          },
+          {
+            "track": "Interlagos Circuit",
+            "date": "2026-11-08"
+          },
+          {
+            "track": "Las Vegas Strip Circuit",
+            "date": "2026-11-21"
+          },
+          {
+            "track": "Lusail International Circuit",
+            "date": "2026-11-29"
+          },
+          {
+            "track": "Yas Marina Circuit",
+            "date": "2026-12-06"
+          }
+        ]
+      }
     },
     {
       "year": 2027,
