@@ -15,21 +15,20 @@ import type {
 } from "./championship";
 import type { ModCard } from "$lib/library/library";
 
-/** The disciplines, in the order of their tiles, each with the outline that
- * tells a single-seater from a saloon before its name does. */
+/** The disciplines, in the order of their tiles; each has its car drawn in
+ * `assets/disciplines/<id>.png`. */
 export const DISCIPLINES = [
-  { id: "grand_prix", shape: "open_wheel" },
-  { id: "formula", shape: "open_wheel" },
-  { id: "american_openwheel", shape: "open_wheel" },
-  { id: "touring", shape: "saloon" },
-  { id: "one_make_cup", shape: "gt" },
-  { id: "gt", shape: "gt" },
-  { id: "prototypes", shape: "prototype" },
-  { id: "sport_prototypes", shape: "prototype" },
-  { id: "stock_car", shape: "stock_car" },
-  { id: "karting", shape: "kart" },
+  "grand_prix",
+  "formula",
+  "american_openwheel",
+  "touring",
+  "one_make_cup",
+  "gt",
+  "prototypes",
+  "sport_prototypes",
+  "stock_car",
+  "karting",
 ] as const;
-export type Shape = (typeof DISCIPLINES)[number]["shape"];
 
 /** The shares of a real weekend a season runs (CHAMP§14.1bis). */
 export const SHARES = {

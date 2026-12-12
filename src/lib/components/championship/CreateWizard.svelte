@@ -46,7 +46,7 @@
   import Slider from "$lib/components/ui/Slider.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
-  import DisciplineShape from "./DisciplineShape.svelte";
+  import DisciplineCar from "./DisciplineCar.svelte";
 
   let {
     onclose,
@@ -280,12 +280,12 @@
 
         {#if STEPS[step] === "discipline"}
           <div class="tiles">
-            {#each DISCIPLINES as d (d.id)}
-              <button class="tile" class:on={discipline === d.id} type="button" onclick={() => pickDiscipline(d.id)}>
-                <DisciplineShape shape={d.shape} />
-                <span class="tname">{disciplineName(d.id)}</span>
-                <span class="tline">{t(`championship.wizard.about.${d.id}`)}</span>
-                <span class="tcount mono">{shipped(d.id)}</span>
+            {#each DISCIPLINES as d (d)}
+              <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)}>
+                <DisciplineCar discipline={d} />
+                <span class="tname">{disciplineName(d)}</span>
+                <span class="tline">{t(`championship.wizard.about.${d}`)}</span>
+                <span class="tcount mono">{shipped(d)}</span>
               </button>
             {/each}
             <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)}>

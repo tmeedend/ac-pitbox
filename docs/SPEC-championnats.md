@@ -1083,7 +1083,7 @@ choix ou « À venir » ; à droite le récapitulatif, avec le tracé de la prem
 manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
 championnat créé s'ouvre sur son premier onglet.
 
-- **Discipline** : une tuile par discipline (silhouette, nom, ce qu'on y
+- **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre), plus **Mes règlements** et **Importer un
   .champ**. Défaut : le Tourisme.
 - **Saison** : les saisons livrées en bandes sur l'axe du temps (une par ère
