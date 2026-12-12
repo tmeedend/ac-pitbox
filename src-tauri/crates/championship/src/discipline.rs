@@ -1306,6 +1306,38 @@ mod tests {
         );
     }
 
+    /// DISC§12, CHAMP§7: the 2024 world championship is shipped with its eight
+    /// rounds, each of its own length, an event for each length, and a point
+    /// for the pole.
+    #[test]
+    fn the_2024_world_championship_has_eight_rounds_each_with_the_event_of_its_length() {
+        let r = builtin_by_id("builtin-proto-world-2024").expect("2024 is shipped");
+        let real = r.real.as_ref().expect("2024 is sourced");
+        assert_eq!(real.calendar.len(), 8, "eight rounds");
+        let scale_of = |track: &str| {
+            let round = real.calendar.iter().find(|c| c.track == track).unwrap();
+            let e = r
+                .events
+                .iter()
+                .find(|e| {
+                    (round.race_minutes.is_some() && e.race_minutes == round.race_minutes)
+                        || (round.race_km.is_some() && e.race_km == round.race_km)
+                })
+                .unwrap_or_else(|| panic!("{track}: no event of its length"));
+            (e.id.as_str(), e.points[0])
+        };
+        assert_eq!(
+            scale_of("Lusail International Circuit"),
+            ("1812km", 38.0),
+            "Qatar, 1812 km"
+        );
+        assert_eq!(scale_of("Circuit de la Sarthe"), ("24h", 50.0), "Le Mans, 24 h");
+        assert_eq!(scale_of("Bahrain International Circuit"), ("8h", 38.0), "Bahrain, 8 h");
+        assert_eq!(scale_of("Circuit de Spa-Francorchamps"), ("6h", 25.0), "Spa, 6 h");
+        assert_eq!(r.qualifying_points, 1, "a point for the pole");
+        assert_eq!(rulesets().iter().filter(|x| x.id == r.id).count(), 1, "shipped once");
+    }
+
     /// DISC§12, DISC§4.5: every shipped season of the world championship
     /// scores each event it ran at a scale of its own; the world format
     /// stays shipped beside them.

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, RealRound, Session } from "./championship";
+import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
+import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import type { CategoryFamily } from "$lib/library/families";
 import type { ModCard } from "$lib/library/library";
 import {
@@ -926,5 +928,34 @@ describe("the opponents' pool (CHAMP§14.1bis)", () => {
       "a lower-case word takes a capital",
     ).toBe("Red");
     expect(liveryTeam({ id: "07", team: null }), "nothing left").toBeNull();
+  });
+});
+
+describe("the 2024 world championship in the wizard (DISC§12, CHAMP§7)", () => {
+  const season = prototypes.world_seasons.seasons.find((x) => x.year === 2024)!;
+  const round = (track: string) => season.real.calendar.find((c) => c.track === track)! as RealRound;
+  const realHalf: WeekendChoice = { share: 0.5, practice: "real", qualifying: "real" };
+  const raceOf = (track: string) =>
+    plannedWeekend([s("race")], base, roundWeekend([], round(track)), realHalf).find((p) => p.kind === "race")!;
+
+  it("each round takes the event of its own length", () => {
+    expect(roundEvent(season.events, round("Lusail International Circuit"))).toBe("1812km");
+    expect(roundEvent(season.events, round("Circuit de la Sarthe"))).toBe("24h");
+    expect(roundEvent(season.events, round("Bahrain International Circuit"))).toBe("8h");
+  });
+
+  it("at half its length, the 24 hours run twelve hours and Qatar half its 1812 km", () => {
+    expect(roundMinutes([raceOf("Circuit de la Sarthe")]), "12 h").toBe(720);
+    expect(raceOf("Lusail International Circuit").km, "906 km").toBe(906);
+  });
+
+  it("a track installed as « Le Mans » is found for the Circuit de la Sarthe", () => {
+    const m = matchTrack(
+      round("Circuit de la Sarthe"),
+      [track("rt_le_mans", "Le Mans", 2023)],
+      2024,
+      shippedAliases.aliases,
+    );
+    expect(m?.track.id_interne).toBe("rt_le_mans");
   });
 });
