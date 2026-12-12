@@ -36,8 +36,16 @@ export function trackLength(raw: string | null | undefined): string | null {
   // large (`km`, `m`, `KM`, `miles`…) : on ne cherche pas à reconnaître les
   // unités, seulement à savoir si l'auteur s'est exprimé.
   if (/[a-z]/i.test(s)) return s;
+  const metres = trackMetres(s);
+  return metres === null ? s : `${metres.toLocaleString()} m`;
+}
+
+/** The length in metres of a bare number, by the rule above; `null` for a
+ * value that carries its own unit or reads as no length. */
+export function trackMetres(raw: string | null | undefined): number | null {
+  const s = raw?.trim();
+  if (!s || /[a-z]/i.test(s)) return null;
   const n = Number(s.replace(",", "."));
-  if (!Number.isFinite(n) || n <= 0) return s;
-  const metres = n < KM_THRESHOLD ? Math.round(n * 1000) : Math.round(n);
-  return `${metres.toLocaleString()} m`;
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < KM_THRESHOLD ? Math.round(n * 1000) : Math.round(n);
 }
