@@ -5,6 +5,9 @@
 // silhouettes (`$lib/library/familyIcons`): traced from the user's sheet of
 // drawings, the body without a fill so it takes the `<svg>`'s, the accents
 // with theirs, lines, windows and tyres as holes.
+//
+// Not shown yet: the drawn PNGs (`disciplineCars.ts`) read better for now.
+// Kept to be reworked, then swapped in `DisciplineCar.svelte`.
 
 const ICONS: Record<string, string> = {
   grand_prix:
