@@ -3889,7 +3889,8 @@
       "drivers": "Fahrer: {count}",
       "delete": "Team löschen",
       "newName": "Neues Team",
-      "add": "Hinzufügen"
+      "add": "Hinzufügen",
+      "search": "Team suchen"
     },
     "hierarchy": {
       "title": "Team-Hierarchie",
@@ -4174,6 +4175,43 @@
         "title": "Qualifying",
         "real": "Echt",
         "short": "Kurz"
+      },
+      "pickCar": "Auto wählen",
+      "pickOpponents": "Gegner wählen",
+      "searchCar": "Auto suchen",
+      "fitsSeason": "Passt zur Saison",
+      "noCarFits": "Kein Auto gefunden",
+      "suggestedCar": "Empfohlen",
+      "pickCount": "{count} übernehmen",
+      "poolTitle": "Gegner",
+      "pool": {
+        "suggested": "Empfohlene Autos",
+        "era": "Familie und Epoche",
+        "family": "Familie, jede Epoche",
+        "category": "Gleiche Kategorie",
+        "manual": "Von Hand"
+      },
+      "poolEmpty": "Kein Auto für {places} Plätze gefunden: nur deines würde fahren.",
+      "poolRepeats": "{found} Autos für {places} Plätze gefunden: sie wiederholen sich.",
+      "widen": "Erweitern",
+      "poolFound": "{found} Autos für {places} Plätze gefunden",
+      "allTeams": "Alle Teams",
+      "noTrackFor": "keine Strecke für {track}",
+      "tracksShort": "{found} passende Strecken für {rounds} Läufe: der Kalender hat weniger Läufe.",
+      "weatherKind": {
+        "fixed": "Fest",
+        "drawn": "Pro Lauf gezogen",
+        "real": "Real"
+      },
+      "intent": {
+        "dry": "Trocken",
+        "overcast": "Wechselhaft",
+        "wet": "Nass"
+      },
+      "planName": {
+        "dry": "Pit Box · trocken",
+        "overcast": "Pit Box · wechselhaft",
+        "wet": "Pit Box · nass"
       }
     },
     "home": {

@@ -91,6 +91,22 @@ export function teamsOfDiscipline(
   return teams.filter((tm) => disciplines[tm.id]?.includes(discipline));
 }
 
+/** The Teams window's list: the season's own teams first, then the others
+ * of its discipline (or all), filtered by name. */
+export function teamsListed(
+  teams: readonly Team[],
+  entered: readonly string[],
+  discipline: string | null,
+  disciplines: Readonly<Record<string, readonly string[]>>,
+  all: boolean,
+  query: string,
+): Team[] {
+  const q = query.trim().toLowerCase();
+  const own = teams.filter((tm) => entered.includes(tm.id));
+  const others = teamsOfDiscipline(teams, discipline, disciplines, all).filter((tm) => !entered.includes(tm.id));
+  return [...own, ...others].filter((tm) => !q || tm.name.toLowerCase().includes(q));
+}
+
 /** The field's columns (CHAMP§7): the driver, the car and its livery, the AI
  * level and the row's actions by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */

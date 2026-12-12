@@ -4144,7 +4144,8 @@
       "drivers": "pilotes : {count}",
       "delete": "Supprimer l'écurie",
       "newName": "Nouvelle écurie",
-      "add": "Ajouter"
+      "add": "Ajouter",
+      "search": "Chercher une écurie"
     },
     "hierarchy": {
       "title": "Hiérarchie des écuries",

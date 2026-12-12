@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Team } from "./championship";
-import { fieldGroups, fieldShape, savedTeams, teamsOfDiscipline } from "./field";
+import { fieldGroups, fieldShape, savedTeams, teamsListed, teamsOfDiscipline } from "./field";
 
 const entry = (id: string, team_id: string | null, guest = false): Entry => ({
   id,
@@ -92,5 +92,16 @@ describe("the saved teams by discipline (CHAMP§14.1bis)", () => {
     const ids = (all: boolean) => teamsOfDiscipline(teams, "grand_prix", seen, all).map((t) => t.id);
     expect(ids(false), "the Grand Prix teams only").toEqual(teams.filter((t) => t.id === "rossa" || t.id === "pageau").map((t) => t.id));
     expect(ids(true), "all of them").toEqual(teams.map((t) => t.id));
+  });
+});
+
+describe("the Teams window (CHAMP§14.1bis)", () => {
+  const seen = { rossa: ["grand_prix"], beamer: ["touring"] };
+  it("puts the season's own teams first, whatever their discipline", () => {
+    expect(teamsListed(teams, ["beamer"], "grand_prix", seen, false, "").map((t) => t.id)).toEqual(["beamer", "rossa"]);
+  });
+  it("finds a team by its name, among all of them when asked", () => {
+    const named = teams.map((tm) => ({ ...tm, name: tm.id === "pageau" ? "Équipe Pageau" : tm.name }));
+    expect(teamsListed(named, [], "grand_prix", seen, true, "pageau").map((t) => t.id)).toEqual(["pageau"]);
   });
 });

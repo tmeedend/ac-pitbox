@@ -3889,7 +3889,8 @@
       "drivers": "pilotos: {count}",
       "delete": "Eliminar el equipo",
       "newName": "Nuevo equipo",
-      "add": "Añadir"
+      "add": "Añadir",
+      "search": "Buscar un equipo"
     },
     "hierarchy": {
       "title": "Jerarquía de equipos",
@@ -4174,6 +4175,43 @@
         "title": "Clasificación",
         "real": "Real",
         "short": "Corta"
+      },
+      "pickCar": "Elegir el coche",
+      "pickOpponents": "Elegir los rivales",
+      "searchCar": "Buscar un coche",
+      "fitsSeason": "Encaja con la temporada",
+      "noCarFits": "Ningún coche encontrado",
+      "suggestedCar": "Recomendado",
+      "pickCount": "Tomar {count}",
+      "poolTitle": "Rivales",
+      "pool": {
+        "suggested": "Coches recomendados",
+        "era": "Familia y época",
+        "family": "Familia, cualquier época",
+        "category": "Misma categoría",
+        "manual": "A mano"
+      },
+      "poolEmpty": "Ningún coche encontrado para {places} plazas: solo correría el tuyo.",
+      "poolRepeats": "{found} coches encontrados para {places} plazas: se repiten.",
+      "widen": "Ampliar",
+      "poolFound": "{found} coches encontrados para {places} plazas",
+      "allTeams": "Todos los equipos",
+      "noTrackFor": "ningún circuito para {track}",
+      "tracksShort": "{found} circuitos encajan para {rounds} rondas: el calendario tiene menos rondas.",
+      "weatherKind": {
+        "fixed": "Fijo",
+        "drawn": "Sorteado por ronda",
+        "real": "Real"
+      },
+      "intent": {
+        "dry": "Seco",
+        "overcast": "Variable",
+        "wet": "Mojado"
+      },
+      "planName": {
+        "dry": "Pit Box · seco",
+        "overcast": "Pit Box · variable",
+        "wet": "Pit Box · mojado"
       }
     },
     "home": {

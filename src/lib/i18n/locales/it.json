@@ -3889,7 +3889,8 @@
       "drivers": "piloti: {count}",
       "delete": "Elimina il team",
       "newName": "Nuovo team",
-      "add": "Aggiungi"
+      "add": "Aggiungi",
+      "search": "Cerca una scuderia"
     },
     "hierarchy": {
       "title": "Gerarchia dei team",
@@ -4174,6 +4175,43 @@
         "title": "Qualifiche",
         "real": "Reali",
         "short": "Brevi"
+      },
+      "pickCar": "Scegli l'auto",
+      "pickOpponents": "Scegli gli avversari",
+      "searchCar": "Cerca un'auto",
+      "fitsSeason": "Adatta alla stagione",
+      "noCarFits": "Nessuna auto trovata",
+      "suggestedCar": "Consigliata",
+      "pickCount": "Prendi {count}",
+      "poolTitle": "Avversari",
+      "pool": {
+        "suggested": "Auto consigliate",
+        "era": "Famiglia ed epoca",
+        "family": "Famiglia, ogni epoca",
+        "category": "Stessa categoria",
+        "manual": "A mano"
+      },
+      "poolEmpty": "Nessuna auto trovata per {places} posti: correrebbe solo la tua.",
+      "poolRepeats": "{found} auto trovate per {places} posti: si ripetono.",
+      "widen": "Allarga",
+      "poolFound": "{found} auto trovate per {places} posti",
+      "allTeams": "Tutte le scuderie",
+      "noTrackFor": "nessun circuito per {track}",
+      "tracksShort": "{found} circuiti adatti per {rounds} round: il calendario ha meno round.",
+      "weatherKind": {
+        "fixed": "Fisso",
+        "drawn": "Estratto per round",
+        "real": "Reale"
+      },
+      "intent": {
+        "dry": "Asciutto",
+        "overcast": "Variabile",
+        "wet": "Bagnato"
+      },
+      "planName": {
+        "dry": "Pit Box · asciutto",
+        "overcast": "Pit Box · variabile",
+        "wet": "Pit Box · bagnato"
       }
     },
     "home": {

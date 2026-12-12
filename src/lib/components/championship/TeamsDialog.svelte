@@ -9,6 +9,7 @@
   import { edit, reload } from "$lib/championship/open.svelte";
   import Modal from "$lib/components/ui/Modal.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
+  import { teamsListed } from "$lib/championship/field";
 
   let { view, onclose }: { view: ChampionshipView; onclose: () => void } = $props();
   const c = $derived(view.championship);
@@ -16,6 +17,10 @@
   let error = $state<string | null>(null);
   let newName = $state("");
   let logos = $state<Record<string, string | null>>({});
+  // The season's teams first, then those of its discipline, or all (CHAMP§14.1bis).
+  let query = $state("");
+  let all = $state(false);
+  const listed = $derived(teamsListed(view.teams, c.team_ids, view.ruleset.discipline, view.team_disciplines, all, query));
 
   $effect(() => {
     for (const tm of view.teams) {
@@ -72,8 +77,13 @@
 
 <Modal title={t("championship.teams.title")} {onclose} width="600px">
   {#if error}<p class="errbox">{error}</p>{/if}
+  <div class="filter">
+    <input class="input" bind:value={query} placeholder={t("championship.teams.search")} aria-label={t("championship.teams.search")} />
+    <span class="all">{t("championship.wizard.allTeams")}</span>
+    <Switch on={all} label={t("championship.wizard.allTeams")} onclick={() => (all = !all)} />
+  </div>
   <ul class="teams">
-    {#each view.teams as tm (tm.id)}
+    {#each listed as tm (tm.id)}
       <li>
         <Switch on={c.team_ids.includes(tm.id)} label={t("championship.teams.entered")} onclick={() => toggle(tm.id)} />
         <input
@@ -110,6 +120,19 @@
 </Modal>
 
 <style>
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .filter .input {
+    flex: 1;
+  }
+  .all {
+    color: var(--muted);
+    font-size: 12px;
+  }
   .teams {
     list-style: none;
     margin: 0 0 12px;

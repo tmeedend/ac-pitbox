@@ -4144,7 +4144,8 @@
       "drivers": "drivers: {count}",
       "delete": "Delete the team",
       "newName": "New team",
-      "add": "Add"
+      "add": "Add",
+      "search": "Search a team"
     },
     "hierarchy": {
       "title": "Team hierarchy",
