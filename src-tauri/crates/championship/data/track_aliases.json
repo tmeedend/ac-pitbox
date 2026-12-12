@@ -1,9 +1,15 @@
 {
   "$comment": "The other names of a real circuit (CHAMP§14.1bis), keyed by the name a shipped real calendar gives it: what an installed mod may be called instead. Only real renames and common names; the word matching of the wizard already finds a name with a year or a shorter form.",
   "aliases": {
+    "Albert Park Circuit": ["Melbourne"],
     "Bahrain International Circuit": ["Sakhir"],
     "Algarve International Circuit": ["Portimao", "Autodromo Internacional do Algarve"],
     "Circuit Paul Ricard": ["Le Castellet"],
+    "Circuit Gilles Villeneuve": ["Montreal"],
+    "Circuit de Barcelona-Catalunya": ["Montmelo"],
+    "Red Bull Ring": ["Spielberg"],
+    "Madring": ["Madrid"],
+    "Marina Bay Street Circuit": ["Singapore"],
     "Sochi Autodrom": ["Sochi"],
     "Istanbul Park": ["Intercity Istanbul Park"],
     "Circuit of the Americas": ["COTA", "Austin"],
