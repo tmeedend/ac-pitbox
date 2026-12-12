@@ -17,6 +17,9 @@
     "Interlagos Circuit": ["Jose Carlos Pace"],
     "Lusail International Circuit": ["Losail", "Qatar"],
     "Jeddah Corniche Circuit": ["Jeddah Street Circuit"],
+    "Autódromo José Carlos Pace": ["Interlagos", "Jose Carlos Pace"],
+    "Autodromo Enzo e Dino Ferrari": ["Imola"],
+    "Circuit de la Sarthe": ["Le Mans", "La Sarthe"],
     "Yas Marina Circuit": ["Abu Dhabi"]
   }
 }

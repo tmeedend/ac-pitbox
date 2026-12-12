@@ -6,9 +6,18 @@
     "Hypercar is matched by the prototype tags (lmh, lmdh, lmgtp), never by the `hypercar` tag, which belongs to the supercar family (road cars).",
     "Driver categories are the FIA's (Platinum, Gold, Silver, Bronze). Their AI levels are Pit Box's choice, the same steps as the GT's.",
     "`historic`: past periods of the world championship, as the current ones. 2014–2016 (`world_2014_2016`): LMP1, LMP2, GTE Pro and GTE Am, each class scored alone, 25-18-15-12-10-8-6-4-2-1 and half a point to every other classified car (the `repeat_last_finishers` reach), one point for each class's pole; the 24 h counts its race points twice (the event's `points_factor`: 50, 36, 30… and 1 past the 10th), never its pole. Every result counts: no source says otherwise. Rolling start, as Le Mans since 1971. Tyre blankets: not found, as the current world ruleset. The draft this comes from also cited fia.com (Le Mans doubled, 2015), europeanlemansseries.com (the shared scale, 2015) and 24h-lemans.com (no more doubled points after 2016), without their pages: only the season pages are listed. 2014 split LMP1 into hybrid and non-hybrid cars; Pit Box keeps one LMP1 class, as 2016. The cars AC ships, read in their files: Audi R18 e-tron quattro and Toyota TS040 (2014), Porsche 919 Hybrid 2015 and 2016 (LMP1), Corvette C7.R (GTE). Not advised: `lotus_evora_gte` is the road car concept (class street), and the 911 RSR 2017 first raced in 2017.",
-    "Each Group C season says where its facts come from (`sources`). The official regulations were out of reach: Wikipedia season and Le Mans pages, English and German, read in their text, with what is inferred said as such. `not_found` in a current ruleset lists what no reachable source gave: Pit Box judges without it, and the sheet says so."
+    "Each Group C season says where its facts come from (`sources`). The official regulations were out of reach: Wikipedia season and Le Mans pages, English and German, read in their text, with what is inferred said as such. `not_found` in a current ruleset lists what no reachable source gave: Pit Box judges without it, and the sheet says so.",
+    "World championship 2024 (`world_seasons`, sources under `world_2024`). Scales: 6 h 25-18-15-12-10-8-6-4-2-1; 8 h and 10 h 38-27-23-18-15-12-9-6-3-2; 24 h 50-36-30-24-20-16-12-8-4-2; one point for each class's pole. The Qatar 1812 km, capped at 10 h, paid the 8-10 h scale: its winners scored 38 (motorsportstats standings). No 10 h race that year, so no `10h` event. Not set: half a point to the cars classified past tenth, which some pages give for the championship in general but none for 2024. Weekend: free practices whose number and length vary by round (two or three of one, one and a half or two hours, four hours at most), so none is given a length; qualifying as one session of 22 minutes, the 12-minute class session and the 10-minute Hyperpole of its ten best (Le Mans: one hour and a 30-minute Hyperpole, not modelled); the race 6 h by default, each round its own length. Calendar: the Wikipedia rounds table; the Qatar round, which the table leaves without a venue, at the Lusail International Circuit; Le Mans dated by its start, 15 June; the Lone Star Le Mans at COTA a 6 h race. Field not given: a real field is teams of N plus driver categories, and the 2024 grid is two car classes (19 Hypercars, 18 LMGT3) that it cannot express."
   ],
   "sources": {
+    "world_2024": [
+      "https://en.wikipedia.org/wiki/2024_FIA_World_Endurance_Championship",
+      "https://competition.totalenergies.com/en/auto/endurance/wec/wec-regulations",
+      "https://toyotagazooracing.com/wec/about/2024/",
+      "https://fiaresultsandstatistics.motorsportstats.com/results/2024-qatar-1812km/standings/drivers",
+      "https://www.fiawec.com/en/news/new-qualifying-format-for-2024-fiawec-season/7806",
+      "https://fia.com/sites/default/files/wec_2024_d51_all_sporting_clarifications_05092024.pdf"
+    ],
     "world": [
       "https://www.fiawec.com/en/news/points-system/8261",
       "https://www.fiawec.com/fr/page/regulations",
@@ -210,7 +219,32 @@
   ],
   "world_seasons": {
     "$comment": "The world championship season by season, from 2024 (DISC§12): per year, its scale (the 6 h one), one event per race length run that year with its own scale (ids as in the world format: 6h, 8h, 10h, 1812km, 24h), its pole points per class, and later its real season, each round with its own race_minutes or race_km. Sources under world_<year>. Everything else is the world format's.",
-    "seasons": []
+    "seasons": [
+      {
+        "year": 2024,
+        "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+        "events": [
+          { "id": "6h", "race_minutes": 360, "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] },
+          { "id": "8h", "race_minutes": 480, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
+          { "id": "1812km", "race_km": 1812, "points": [38, 27, 23, 18, 15, 12, 9, 6, 3, 2] },
+          { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30, 24, 20, 16, 12, 8, 4, 2] }
+        ],
+        "qualifying_points": 1,
+        "real": {
+          "weekend": [{ "kind": "practice" }, { "kind": "practice" }, { "kind": "practice" }, { "kind": "qualifying", "minutes": 22 }, { "kind": "race", "minutes": 360 }],
+          "calendar": [
+            { "track": "Lusail International Circuit", "date": "2024-03-02", "race_km": 1812 },
+            { "track": "Imola Circuit", "date": "2024-04-21", "race_minutes": 360 },
+            { "track": "Circuit de Spa-Francorchamps", "date": "2024-05-11", "race_minutes": 360 },
+            { "track": "Circuit de la Sarthe", "date": "2024-06-15", "race_minutes": 1440 },
+            { "track": "Interlagos Circuit", "date": "2024-07-14", "race_minutes": 360 },
+            { "track": "Circuit of the Americas", "date": "2024-09-01", "race_minutes": 360 },
+            { "track": "Fuji Speedway", "date": "2024-09-15", "race_minutes": 360 },
+            { "track": "Bahrain International Circuit", "date": "2024-11-02", "race_minutes": 480 }
+          ]
+        }
+      }
+    ]
   },
   "group_c": {
     "car_classes": [
