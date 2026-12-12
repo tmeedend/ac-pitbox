@@ -213,7 +213,7 @@ export function roundWeekend(real: RealSession[], round: RealRound | null): Real
 
 /** The ruleset's event of a round's own race length (DISC§4.5), if any. */
 export function roundEvent(
-  events: Pick<EventScale, "id" | "race_minutes" | "race_km">[],
+  events: { id: EventScale["id"]; race_minutes?: number | null; race_km?: number | null }[],
   round: RealRound | null,
 ): string | null {
   if (!round?.race_minutes && !round?.race_km) return null;
