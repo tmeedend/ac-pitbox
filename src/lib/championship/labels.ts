@@ -20,6 +20,8 @@ import type {
   PlayoffReset,
   Playoffs,
   PoolMode,
+  RealField,
+  RealSeason,
   Recommended,
   RecommendedSetting,
   Retained,
@@ -428,6 +430,27 @@ export function teamScoringText(r: Ruleset): string {
   if (r.team.best_per_session === 1) return t("disciplines.sheet.teamsBest");
   if (r.team.best_per_session) return t("disciplines.sheet.teamsBestN", { n: r.team.best_per_session });
   return t("disciplines.sheet.teamsAll");
+}
+
+/** A real weekend in a line: each session, with its length or distance. */
+export function realWeekendText(real: RealSeason): string {
+  return real.weekend
+    .map((s) => {
+      const name = t(SESSION_KEYS[s.kind]);
+      if (s.minutes) return `${name} ${t("championship.real.minutes", { n: s.minutes })}`;
+      if (s.km) return `${name} ${t("championship.real.km", { from: s.km[0], to: s.km[1] })}`;
+      return name;
+    })
+    .join(" · ");
+}
+
+/** A real field in a line: its teams, then the cars outside them by category. */
+export function realFieldText(f: RealField, r: Ruleset): string {
+  const others = Object.entries(f.others).map(([id, count]) => {
+    const k = r.categories.find((c) => c.id === id);
+    return t("championship.real.ofCategory", { count, name: k ? categoryName(k) : id });
+  });
+  return [t("championship.field.teamsOf", { count: f.teams, size: f.cars_per_team }), ...others].join(" · ");
 }
 
 export function retainedText(r: Retained): string {

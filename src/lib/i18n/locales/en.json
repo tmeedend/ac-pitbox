@@ -4558,7 +4558,18 @@
       "takeTeam": "Take",
       "alone": "{count} without a team",
       "fromSeason": "From “{name}”",
-      "addTeam": "Team"
+      "addTeam": "Team",
+      "realShape": "The real season: {shape}",
+      "realUnknown": "This season's real field is not sourced."
+    },
+    "real": {
+      "minutes": "{n} min",
+      "km": "{from} to {to} km",
+      "ofCategory": "{name}: {count}",
+      "weekend": "Real weekend",
+      "field": "Real field",
+      "calendar": "Real calendar",
+      "rounds": "{count} rounds"
     }
   },
   "linkList": {

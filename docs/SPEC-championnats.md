@@ -591,6 +591,14 @@ saison multiclasse) ; l'écurie, la nationalité, le ballast, le restrictor et
 l'agressivité se montrent par le menu des colonnes, gardé d'une session à
 l'autre : la hiérarchie et l'équilibrage (§4.2) les règlent pour tous.
 
+**Un règlement livré peut porter sa saison réelle** : son week-end (chaque
+séance, sa durée ou la fourchette de distance du règlement), son plateau (le
+nombre d'écuries et leur taille, les voitures hors écuries par catégorie) et
+son calendrier (circuit et layout tels que la source les nomme, date). Chaque
+pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
+règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
+celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
+pas sourcée. Aujourd'hui : le Super Tourisme 1998 et 1999.
 ### 7.1 Générateur et liste coexistent
 
 CM garde les deux : la liste matérialisée dans le `.champ`, et le générateur qui

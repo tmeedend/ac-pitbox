@@ -4558,7 +4558,18 @@
       "takeTeam": "Reprendre",
       "alone": "{count} sans écurie",
       "fromSeason": "De « {name} »",
-      "addTeam": "Écurie"
+      "addTeam": "Écurie",
+      "realShape": "La saison réelle : {shape}",
+      "realUnknown": "La forme réelle de cette saison n'est pas sourcée."
+    },
+    "real": {
+      "minutes": "{n} min",
+      "km": "{from} à {to} km",
+      "ofCategory": "{name} : {count}",
+      "weekend": "Week-end réel",
+      "field": "Plateau réel",
+      "calendar": "Calendrier réel",
+      "rounds": "{count} manches"
     }
   },
   "linkList": {

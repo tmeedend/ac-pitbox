@@ -1141,9 +1141,21 @@ mod tests {
         btcc.team_ids = vec!["rossa".into()];
         save(&conn, btcc.clone()).unwrap();
         let seen = team_seasons(&conn, &btcc.id).unwrap();
-        assert_eq!(seen.get("rossa"), Some(&vec!["F1 1991".to_string()]), "the season asking is left out");
-        assert_eq!(seen.get("bianca"), Some(&vec!["F1 1991".to_string()]), "a team of another season");
-        assert_eq!(team_seasons(&conn, &f1.id).unwrap().get("bianca"), None, "entered nowhere else");
+        assert_eq!(
+            seen.get("rossa"),
+            Some(&vec!["F1 1991".to_string()]),
+            "the season asking is left out"
+        );
+        assert_eq!(
+            seen.get("bianca"),
+            Some(&vec!["F1 1991".to_string()]),
+            "a team of another season"
+        );
+        assert_eq!(
+            team_seasons(&conn, &f1.id).unwrap().get("bianca"),
+            None,
+            "entered nowhere else"
+        );
     }
 
     #[test]

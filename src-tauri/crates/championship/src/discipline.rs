@@ -465,6 +465,9 @@ struct TouringSeason {
     tyre_stop: bool,
     #[serde(default)]
     best_two_per_team: bool,
+    /// What the season ran, where sourced (CHAMP§7).
+    #[serde(default)]
+    real: Option<crate::ruleset::RealSeason>,
 }
 
 #[derive(Deserialize)]
@@ -625,6 +628,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
             params: if s.tyre_stop { stop } else { Default::default() },
             ..Judged::default()
         },
+        real: s.real,
         ..Ruleset::default()
     }
 }
@@ -1120,6 +1124,44 @@ mod tests {
 
     /// DISC§13: a Super Touring season each from 1994 to 1999, with the
     /// rules that set them apart.
+    /// DISC§2: a season's real weekend, field and calendar are shipped
+    /// sourced, or not at all (CHAMP§7): the 1998 and 1999 Super Touring have
+    /// them, the seasons before none.
+    #[test]
+    fn the_late_super_touring_seasons_carry_their_real_weekend_field_and_calendar() {
+        use crate::format::SessionKind::*;
+        let y = |year| builtin_by_id(&format!("builtin-touring-{year}")).unwrap();
+        let real = y(1999).real.expect("1999 is sourced");
+        let weekend: Vec<_> = real.weekend.iter().map(|s| (s.kind, s.minutes, s.km)).collect();
+        assert_eq!(
+            weekend,
+            vec![
+                (Qualifying, Some(30), None),
+                (OneLapQualifying, None, None),
+                (SprintRace, None, Some((50, 60))),
+                (Race, None, Some((100, 140))),
+            ],
+            "two qualifyings, the second one lap each, a sprint of 50 to 60 km, a feature of 100 to 140 km"
+        );
+        let field = real.field.expect("1999 field");
+        assert_eq!(
+            (field.teams, field.cars_per_team),
+            (6, 2),
+            "six works teams of two cars"
+        );
+        assert_eq!(field.others.get("independent"), Some(&5), "five independent cars raced");
+        assert_eq!(real.calendar.len(), 13, "thirteen rounds");
+        assert_eq!(real.calendar[0].date, "1999-04-05", "Donington first");
+        assert_eq!(real.calendar[0].layout.as_deref(), Some("National"));
+        let field_1998 = y(1998).real.and_then(|r| r.field).expect("1998 field");
+        assert_eq!(
+            (field_1998.teams, field_1998.cars_per_team),
+            (8, 2),
+            "eight works teams"
+        );
+        assert!(y(1997).real.is_none(), "1997 is not sourced");
+    }
+
     #[test]
     fn every_super_touring_season_is_shipped() {
         let years: Vec<u16> = rulesets()

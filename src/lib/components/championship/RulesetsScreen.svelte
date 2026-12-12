@@ -31,6 +31,8 @@
     eraTextKey,
     eventName,
     playoffLines,
+    realFieldText,
+    realWeekendText,
     retainedText,
     teamScoringText,
     rulesetName,
@@ -434,7 +436,21 @@
                 {/each}
                 <dt>{t("disciplines.sheet.teams")}</dt>
                 <dd>{teamScoringText(chosen)}</dd>
-
+                {#if chosen.real}
+                  {@const real = chosen.real}
+                  {#if real.weekend.length}
+                    <dt>{t("championship.real.weekend")}</dt>
+                    <dd>{realWeekendText(real)}</dd>
+                  {/if}
+                  {#if real.field}
+                    <dt>{t("championship.real.field")}</dt>
+                    <dd>{realFieldText(real.field, chosen)}</dd>
+                  {/if}
+                  {#if real.calendar.length}
+                    <dt>{t("championship.real.calendar")}</dt>
+                    <dd>{t("championship.real.rounds", { count: real.calendar.length })}</dd>
+                  {/if}
+                {/if}
                 {#if chosen.success_ballast}
                   {@const b = chosen.success_ballast}
                   <dt>{t("disciplines.sheet.successBallast")}</dt>

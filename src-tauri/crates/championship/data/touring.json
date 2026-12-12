@@ -11,6 +11,8 @@
     "Independents: every season had a table of its own. Pit Box classes them by driver category, works or independent; the AI bands are Pit Box's choice.",
     "Tyre blankets: no source; off, as in the one-make cups.",
     "A season suggests the cars of its year and of the `suggested_years_back` before it.",
+    "Real season (`real`, CHAMP§7), 1998 and 1999 only. Weekend: the 1990s regulations on 1990sbtcc.com (btcc-regulations), general to the decade: two 30-minute qualifyings, from 1998 the second a one-lap shoot-out for the sprint grid; a sprint of 50 to 60 km and a feature of 100 to 140 km, 'introduced in 1998 and applied to all rounds' - kept for 1999, which no page describes. The regulations put the stop window at 15-70 %, Wikipedia 1998 at 15-75 %: the regulations kept, as the judged stop.",
+    "Real field: the Wikipedia entry tables. Works teams that raced and the cars each ran per round (1998: eight, Alfa Romeo entered but never raced; 1999: six); independents, the cars that raced in the season, not all at every round (1998: seven; 1999: five, Arena's one car shared by two drivers; the two listed who never raced left out). Real calendar: the same pages, circuits and layouts as they name them, no layout where they give none.",
     "German series (1984-1996), under `german`: three eras (the variant), one ruleset a season. Half points: a round of two races pays each half (1984-1985), a round of one race the whole scale. Retained results count races in the sources (1988-1989: four dropped): Pit Box keeps the same share of rounds.",
     "German, unsourced, the most likely value taken: the 1986 scale (as 1985); the 1990 scale (a forum post); retained results of 1986 and 1990-1996 (all); race 2 on race 1's finish before 1996; the best car alone scoring for its make in 1994-1996 (sourced for 1992-1993).",
     "German ballast: 1995-1996, 3 kg a place among the first six, added up, deduced from a 1996 reading (42, 30, 15, 12 and 3 kg). 1988-1990, the form is sourced, the kilos are estimates. 1984-1987 it was set by make, by the stewards: not a rule. 1991-1994: nothing found.",
@@ -23,8 +25,8 @@
     "1995": ["https://en.wikipedia.org/wiki/1995_British_Touring_Car_Championship"],
     "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship"],
     "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship"],
-    "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/"],
-    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/"],
+    "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
+    "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
     "ta2": [
       "https://en.wikipedia.org/wiki/Trans-Am_Series",
       "https://speedsport.com/sports-cars/other-sports-cars/trans-am-unveils-new-ta2-pro-am-point-system-pick-six-challenge",
@@ -58,8 +60,48 @@
     { "year": 1995, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "one_make_double" },
     { "year": 1996, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "format": "one_make_double" },
     { "year": 1997, "rounds": 12, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "best": 10, "format": "one_make_double" },
-    { "year": 1998, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "format": "touring_sprint_feature", "tyre_stop": true },
-    { "year": 1999, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "best": 11, "format": "touring_sprint_feature", "tyre_stop": true, "best_two_per_team": true }
+    { "year": 1998, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "format": "touring_sprint_feature", "tyre_stop": true,
+      "real": {
+        "weekend": [{ "kind": "qualifying", "minutes": 30 }, { "kind": "one_lap_qualifying" }, { "kind": "sprint_race", "km": [50, 60] }, { "kind": "race", "km": [100, 140] }],
+        "field": { "teams": 8, "cars_per_team": 2, "others": { "independent": 7 } },
+        "calendar": [
+          { "track": "Thruxton", "date": "1998-04-13" },
+          { "track": "Silverstone", "layout": "International", "date": "1998-04-26" },
+          { "track": "Donington Park", "layout": "National", "date": "1998-05-04" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1998-05-17" },
+          { "track": "Oulton Park", "layout": "Fosters", "date": "1998-05-25" },
+          { "track": "Donington Park", "layout": "National", "date": "1998-06-14" },
+          { "track": "Croft", "date": "1998-06-28" },
+          { "track": "Snetterton", "date": "1998-07-26" },
+          { "track": "Thruxton", "date": "1998-08-02" },
+          { "track": "Knockhill", "date": "1998-08-16" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1998-08-31" },
+          { "track": "Oulton Park", "layout": "Fosters", "date": "1998-09-13" },
+          { "track": "Silverstone", "layout": "International", "date": "1998-09-20" }
+        ]
+      }
+    },
+    { "year": 1999, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "best": 11, "format": "touring_sprint_feature", "tyre_stop": true, "best_two_per_team": true,
+      "real": {
+        "weekend": [{ "kind": "qualifying", "minutes": 30 }, { "kind": "one_lap_qualifying" }, { "kind": "sprint_race", "km": [50, 60] }, { "kind": "race", "km": [100, 140] }],
+        "field": { "teams": 6, "cars_per_team": 2, "others": { "independent": 5 } },
+        "calendar": [
+          { "track": "Donington Park", "layout": "National", "date": "1999-04-05" },
+          { "track": "Silverstone", "layout": "International", "date": "1999-04-18" },
+          { "track": "Thruxton", "date": "1999-05-03" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1999-05-16" },
+          { "track": "Oulton Park", "layout": "Fosters", "date": "1999-05-31" },
+          { "track": "Donington Park", "layout": "Grand Prix", "date": "1999-06-20" },
+          { "track": "Croft", "date": "1999-07-04" },
+          { "track": "Snetterton", "date": "1999-07-17" },
+          { "track": "Thruxton", "date": "1999-08-01" },
+          { "track": "Knockhill", "date": "1999-08-15" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1999-08-30" },
+          { "track": "Oulton Park", "layout": "Island", "date": "1999-09-12" },
+          { "track": "Silverstone", "layout": "International", "date": "1999-09-19" }
+        ]
+      }
+    }
   ],
   "ta2": {
     "id": "ta2",

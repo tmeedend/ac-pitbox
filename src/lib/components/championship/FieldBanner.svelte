@@ -2,11 +2,12 @@
   // The shape of the field at a glance (CHAMP§4): a bar per car, grouped by
   // team in its colour, the cars without a team and the guests after; the
   // figures; who scores for a team under the ruleset; and the ways to add a
-  // team, or a car without one — one per driver category of the ruleset.
+  // team, or a car without one — one per driver category of the ruleset;
+  // and the real season's field beside it, where the ruleset has it sourced.
   import { t } from "$lib/i18n/index.svelte";
   import type { DriverCategory, Ruleset } from "$lib/championship/championship";
   import { fieldShape, type FieldGroup } from "$lib/championship/field";
-  import { categoryName, teamScoringText } from "$lib/championship/labels";
+  import { categoryName, realFieldText, teamScoringText } from "$lib/championship/labels";
 
   let {
     groups,
@@ -57,6 +58,12 @@
   <div class="text">
     <b>{figures}</b>
     <span class="rule">{teamScoringText(ruleset)}</span>
+    <!-- The real season's shape, where sourced; a real season without it says so (CHAMP§7). -->
+    {#if ruleset.real?.field}
+      <span class="rule">{t("championship.field.realShape", { shape: realFieldText(ruleset.real.field, ruleset) })}</span>
+    {:else if ruleset.season != null}
+      <span class="rule">{t("championship.field.realUnknown")}</span>
+    {/if}
   </div>
   <div class="adds">
     <button class="btn" type="button" onclick={onaddteam}>+ {t("championship.field.addTeam")}</button>

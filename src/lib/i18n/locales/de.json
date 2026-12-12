@@ -4061,7 +4061,18 @@
       "takeTeam": "Übernehmen",
       "alone": "{count} ohne Team",
       "fromSeason": "Aus „{name}“",
-      "addTeam": "Team"
+      "addTeam": "Team",
+      "realShape": "Die echte Saison: {shape}",
+      "realUnknown": "Das echte Starterfeld dieser Saison ist nicht belegt."
+    },
+    "real": {
+      "minutes": "{n} Min.",
+      "km": "{from} bis {to} km",
+      "ofCategory": "{name}: {count}",
+      "weekend": "Echtes Wochenende",
+      "field": "Echtes Starterfeld",
+      "calendar": "Echter Kalender",
+      "rounds": "{count} Läufe"
     }
   },
   "linkList": {

@@ -377,6 +377,55 @@ pub struct Ruleset {
     /// `None`: by place, every heat's first, then every heat's second (DISC§14.4).
     #[serde(default)]
     pub heats: Option<HeatScoring>,
+    /// What the real season ran — its weekend, its field, its calendar —,
+    /// shipped sourced or not at all (CHAMP§7); `None` for the others and
+    /// for a user's ruleset.
+    #[serde(default)]
+    pub real: Option<RealSeason>,
+}
+
+/// What a real season ran (CHAMP§7): each piece sourced, or absent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RealSeason {
+    /// The sessions of its weekend, in order; empty when not sourced.
+    #[serde(default)]
+    pub weekend: Vec<RealSession>,
+    #[serde(default)]
+    pub field: Option<RealField>,
+    /// Its rounds, in order; empty when not sourced.
+    #[serde(default)]
+    pub calendar: Vec<RealRound>,
+}
+
+/// A session of a real weekend: its length in minutes, or its distance as
+/// the regulations' range in km; neither when they do not say.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RealSession {
+    pub kind: SessionKind,
+    #[serde(default)]
+    pub minutes: Option<u32>,
+    #[serde(default)]
+    pub km: Option<(u32, u32)>,
+}
+
+/// The shape of a real field: its teams and their size, then the cars
+/// outside them by driver category (`independent`: 5).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RealField {
+    pub teams: u32,
+    pub cars_per_team: u32,
+    #[serde(default)]
+    pub others: std::collections::BTreeMap<String, u32>,
+}
+
+/// A real round: its circuit and layout as the source names them, its date.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RealRound {
+    pub track: String,
+    #[serde(default)]
+    pub layout: Option<String>,
+    /// `YYYY-MM-DD`.
+    pub date: String,
 }
 
 /// How far a scale reaches (DISC§4.2).
@@ -502,6 +551,7 @@ impl Default for Ruleset {
             sources: Vec::new(),
             playoffs: None,
             heats: None,
+            real: None,
         }
     }
 }
@@ -886,6 +936,17 @@ mod tests {
         assert!(r.fuel.is_empty() && !r.judged.fuel_allocation);
         assert_eq!(r.car_classes[0].qualifying_category, None);
         assert_eq!(r.events[0].race_km, None);
+    }
+
+    /// CHAMP§7: a user's ruleset saved before the real seasons' data reads
+    /// with none.
+    #[test]
+    fn a_ruleset_saved_before_the_real_season_data_reads_with_none() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6]
+        }))
+        .unwrap();
+        assert_eq!(r.real, None, "no real season");
     }
 
     /// DISC§6: a user's ruleset saved before the rules had parameters reads

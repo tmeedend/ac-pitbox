@@ -704,6 +704,16 @@ et le détail plus bas) dès qu'elle est faite.
       forme **réelle** du plateau (combien d'usines, combien d'indépendants)
       attend les données du lot 5 : le bandeau dit la forme du plateau tel
       qu'il est.
+      **Lot 5, commencé** : la saison réelle d'un règlement livré
+      (`Ruleset.real` : week-end, plateau, calendrier, CHAMP§7), pour le Super
+      Tourisme 1998 et 1999, sourcés (règlement des années 1990 sur
+      1990sbtcc.com, tableaux des engagés et calendriers de Wikipédia ; les
+      choix de lecture sont dans le `$comment` de `touring.json`). Le 1999
+      reprend le week-end du règlement de la décennie, qu'aucune page ne
+      décrit pour 1999 ; la fenêtre d'arrêt diverge entre les sources (15-70 %
+      contre 15-75 %), le règlement gardé. **Reste** : le Grand Prix, puis les
+      autres saisons, règlement par règlement ; rien n'est encore lu par
+      l'assistant (lot 6).
       **Écarts assumés** : l'onglet **Saison** d'une saison lancée attend
       l'accueil du lot 7 ; d'ici là elle s'ouvre sur le Calendrier. La météo
       et les conditions d'une séance courue ne sont pas tenues par le verrou

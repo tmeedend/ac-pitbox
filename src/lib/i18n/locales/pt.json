@@ -4061,7 +4061,18 @@
       "takeTeam": "Retomar",
       "alone": "{count} sem equipa",
       "fromSeason": "De «{name}»",
-      "addTeam": "Equipa"
+      "addTeam": "Equipa",
+      "realShape": "A temporada real: {shape}",
+      "realUnknown": "A grelha real desta temporada não tem fonte."
+    },
+    "real": {
+      "minutes": "{n} min",
+      "km": "{from} a {to} km",
+      "ofCategory": "{name}: {count}",
+      "weekend": "Fim de semana real",
+      "field": "Grelha real",
+      "calendar": "Calendário real",
+      "rounds": "{count} rondas"
     }
   },
   "linkList": {

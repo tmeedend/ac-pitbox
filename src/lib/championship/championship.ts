@@ -550,6 +550,36 @@ export interface Ruleset {
   /** The heats' own scales, making the intermediate classification
    * (DISC§18.2); not edited on screen, kept through a copy. */
   heats?: HeatScoring | null;
+  /** What the real season ran, shipped sourced or not at all (CHAMP§7). */
+  real?: RealSeason | null;
+}
+
+/** What a real season ran (CHAMP§7): each piece sourced, or absent. */
+export interface RealSeason {
+  weekend: RealSession[];
+  field: RealField | null;
+  calendar: RealRound[];
+}
+
+/** Its length in minutes, or its distance as the regulations' range in km. */
+export interface RealSession {
+  kind: SessionKind;
+  minutes: number | null;
+  km: [number, number] | null;
+}
+
+/** Its teams and their size, then the cars outside them by driver category. */
+export interface RealField {
+  teams: number;
+  cars_per_team: number;
+  others: Record<string, number>;
+}
+
+export interface RealRound {
+  track: string;
+  layout: string | null;
+  /** `YYYY-MM-DD`. */
+  date: string;
 }
 
 /** The scales of a round's heats (DISC§18.2): none scores the championship

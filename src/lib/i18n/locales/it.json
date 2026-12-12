@@ -4061,7 +4061,18 @@
       "takeTeam": "Riprendi",
       "alone": "{count} senza scuderia",
       "fromSeason": "Da «{name}»",
-      "addTeam": "Scuderia"
+      "addTeam": "Scuderia",
+      "realShape": "La stagione reale: {shape}",
+      "realUnknown": "Lo schieramento reale di questa stagione non ha fonti."
+    },
+    "real": {
+      "minutes": "{n} min",
+      "km": "da {from} a {to} km",
+      "ofCategory": "{name}: {count}",
+      "weekend": "Weekend reale",
+      "field": "Schieramento reale",
+      "calendar": "Calendario reale",
+      "rounds": "{count} round"
     }
   },
   "linkList": {

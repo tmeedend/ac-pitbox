@@ -4061,7 +4061,18 @@
       "takeTeam": "Recuperar",
       "alone": "{count} sin equipo",
       "fromSeason": "De «{name}»",
-      "addTeam": "Equipo"
+      "addTeam": "Equipo",
+      "realShape": "La temporada real: {shape}",
+      "realUnknown": "La parrilla real de esta temporada no tiene fuente."
+    },
+    "real": {
+      "minutes": "{n} min",
+      "km": "{from} a {to} km",
+      "ofCategory": "{name}: {count}",
+      "weekend": "Fin de semana real",
+      "field": "Parrilla real",
+      "calendar": "Calendario real",
+      "rounds": "{count} rondas"
     }
   },
   "linkList": {
