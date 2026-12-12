@@ -3685,7 +3685,6 @@
     "list": {
       "title": "Campeonatos",
       "new": "Nuevo campeonato",
-      "create": "Crear",
       "import": "Importar un .champ",
       "importing": "Leyendo…",
       "importTitle": "Un campeonato de Content Manager",
@@ -4073,6 +4072,98 @@
       "field": "Parrilla real",
       "calendar": "Calendario real",
       "rounds": "{count} rondas"
+    },
+    "wizard": {
+      "cancel": "Cancelar",
+      "seasons": "{count} temporadas",
+      "formats": "{count} formatos",
+      "toCome": "Por venir",
+      "perRound": "≈ {time} por ronda",
+      "cars": "{count} coches",
+      "rounds": "{count} rondas",
+      "minutes": "{n} min",
+      "hours": "{h} h {m}",
+      "step": {
+        "discipline": "Disciplina",
+        "season": "Temporada",
+        "weekend": "Fin de semana y duraciones",
+        "field": "Parrilla",
+        "calendar": "Calendario"
+      },
+      "question": {
+        "discipline": "¿Qué disciplina?",
+        "season": "¿Qué temporada?",
+        "weekend": "¿Qué fin de semana, y cuánto dura?",
+        "field": "¿Qué parrilla?",
+        "calendar": "¿Qué rondas?"
+      },
+      "decides": {
+        "discipline": "Decide las temporadas y los formatos que se ofrecen después.",
+        "season": "El reglamento de la temporada: puntos, bonificaciones, lo que Pit Box arbitra.",
+        "weekend": "La parte del fin de semana real que corre cada ronda.",
+        "field": "Cuántos coches, sus categorías y sus equipos.",
+        "calendar": "Los circuitos, en el orden de la temporada."
+      },
+      "about": {
+        "grand_prix": "Las temporadas del campeonato del mundo, de 1950 a hoy.",
+        "formula": "Las categorías de promoción hacia el Gran Premio.",
+        "american_openwheel": "Monoplazas americanos, en óvalos y circuitos.",
+        "touring": "Berlinas, oficiales e independientes en la misma parrilla.",
+        "one_make_cup": "Un solo coche para todos.",
+        "gt": "Los GT, del sprint a la resistencia.",
+        "prototypes": "Resistencia, por clases.",
+        "sport_prototypes": "Sport y prototipos de los años 1960 a 1980.",
+        "stock_car": "Stock cars, en óvalos.",
+        "karting": "Karting, en mangas y final."
+      },
+      "importChamp": "Importar un .champ",
+      "bonuses": "Bonificaciones",
+      "categories": "Categorías",
+      "fullSheet": "Ver la ficha completa",
+      "noRealWeekend": "Las duraciones reales de esta temporada no tienen fuente: se parte de las del formato de fin de semana.",
+      "oneLap": "una vuelta",
+      "km": "{n} km",
+      "laps": "{n} vueltas",
+      "source": "Fuente: {source}",
+      "shareTitle": "La parte del fin de semana real",
+      "share": {
+        "real": "Real",
+        "half": "Mitad",
+        "quarter": "Cuarto",
+        "express": "Sprint exprés",
+        "custom": "A medida…"
+      },
+      "timeFollows": "El tiempo pasa {n}× más rápido",
+      "wearFollows": "El desgaste y el consumo siguen",
+      "noRealField": "La parrilla real de esta temporada no tiene fuente: se parte de la del generador.",
+      "carsLabel": "Coches",
+      "perTeam": "Coches por equipo",
+      "teamsTitle": "Los equipos",
+      "teams": {
+        "create": "Crear los de la temporada",
+        "saved": "Retomar equipos guardados",
+        "none": "Sin equipos"
+      },
+      "installed": "instalado",
+      "toInstall": "por instalar",
+      "noRealCalendar": "El calendario real de esta temporada no tiene fuente: se proponen los circuitos instalados más cercanos a su año.",
+      "length": {
+        "short": "Corto · {count}",
+        "half": "Media temporada · {count}",
+        "full": "Temporada completa · {count}"
+      },
+      "inPlaceOf": "en lugar de {track}",
+      "weather": "Meteo de la temporada",
+      "weatherRuleset": "La del reglamento",
+      "weatherReal": "Real",
+      "yourSeason": "Tu temporada",
+      "name": "Nombre",
+      "editable": "Todo sigue modificable hasta la salida de la temporada.",
+      "back": "Atrás",
+      "saveDraft": "Guardar como borrador",
+      "continue": "Continuar",
+      "create": "Crear el campeonato",
+      "teamOf": "Equipo {car}"
     }
   },
   "linkList": {

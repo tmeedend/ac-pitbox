@@ -3685,7 +3685,6 @@
     "list": {
       "title": "Campionati",
       "new": "Nuovo campionato",
-      "create": "Crea",
       "import": "Importa un .champ",
       "importing": "Lettura…",
       "importTitle": "Un campionato di Content Manager",
@@ -4073,6 +4072,98 @@
       "field": "Schieramento reale",
       "calendar": "Calendario reale",
       "rounds": "{count} round"
+    },
+    "wizard": {
+      "cancel": "Annulla",
+      "seasons": "{count} stagioni",
+      "formats": "{count} formati",
+      "toCome": "Da fare",
+      "perRound": "≈ {time} per round",
+      "cars": "{count} auto",
+      "rounds": "{count} round",
+      "minutes": "{n} min",
+      "hours": "{h} h {m}",
+      "step": {
+        "discipline": "Disciplina",
+        "season": "Stagione",
+        "weekend": "Weekend e durate",
+        "field": "Schieramento",
+        "calendar": "Calendario"
+      },
+      "question": {
+        "discipline": "Quale disciplina?",
+        "season": "Quale stagione?",
+        "weekend": "Quale weekend, e quanto dura?",
+        "field": "Quale schieramento?",
+        "calendar": "Quali round?"
+      },
+      "decides": {
+        "discipline": "Decide le stagioni e i formati proposti dopo.",
+        "season": "Il regolamento della stagione: punti, bonus, ciò che Pit Box giudica.",
+        "weekend": "La parte del weekend reale che corre ogni round.",
+        "field": "Quante auto, le loro categorie e le loro scuderie.",
+        "calendar": "I circuiti, nell'ordine della stagione."
+      },
+      "about": {
+        "grand_prix": "Le stagioni del campionato del mondo, dal 1950 a oggi.",
+        "formula": "Le categorie di promozione verso il Gran Premio.",
+        "american_openwheel": "Monoposto americane, su ovali e circuiti.",
+        "touring": "Berline, ufficiali e privati sulla stessa griglia.",
+        "one_make_cup": "Una sola auto per tutti.",
+        "gt": "Le GT, dallo sprint all'endurance.",
+        "prototypes": "Endurance, per classi.",
+        "sport_prototypes": "Sport e prototipi dagli anni 1960 agli anni 1980.",
+        "stock_car": "Stock car, su ovali.",
+        "karting": "Kart, in manche e finale."
+      },
+      "importChamp": "Importa un .champ",
+      "bonuses": "Bonus",
+      "categories": "Categorie",
+      "fullSheet": "Vedi la scheda completa",
+      "noRealWeekend": "Le durate reali di questa stagione non hanno fonti: si parte da quelle del formato del weekend.",
+      "oneLap": "un giro",
+      "km": "{n} km",
+      "laps": "{n} giri",
+      "source": "Fonte: {source}",
+      "shareTitle": "La parte del weekend reale",
+      "share": {
+        "real": "Reale",
+        "half": "Metà",
+        "quarter": "Quarto",
+        "express": "Sprint express",
+        "custom": "Su misura…"
+      },
+      "timeFollows": "Il tempo scorre {n}× più veloce",
+      "wearFollows": "Usura e consumo seguono",
+      "noRealField": "Lo schieramento reale di questa stagione non ha fonti: si parte da quello del generatore.",
+      "carsLabel": "Auto",
+      "perTeam": "Auto per scuderia",
+      "teamsTitle": "Le scuderie",
+      "teams": {
+        "create": "Creare quelle della stagione",
+        "saved": "Riprendere scuderie salvate",
+        "none": "Senza scuderie"
+      },
+      "installed": "installato",
+      "toInstall": "da installare",
+      "noRealCalendar": "Il calendario reale di questa stagione non ha fonti: si propongono i circuiti installati più vicini al suo anno.",
+      "length": {
+        "short": "Breve · {count}",
+        "half": "Mezza stagione · {count}",
+        "full": "Stagione completa · {count}"
+      },
+      "inPlaceOf": "al posto di {track}",
+      "weather": "Meteo della stagione",
+      "weatherRuleset": "Quello del regolamento",
+      "weatherReal": "Reale",
+      "yourSeason": "La tua stagione",
+      "name": "Nome",
+      "editable": "Tutto resta modificabile fino alla partenza della stagione.",
+      "back": "Indietro",
+      "saveDraft": "Salva come bozza",
+      "continue": "Continua",
+      "create": "Crea il campionato",
+      "teamOf": "Scuderia {car}"
     }
   },
   "linkList": {

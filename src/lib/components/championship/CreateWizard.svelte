@@ -1,0 +1,908 @@
+<script lang="ts">
+  // The creation wizard (CHAMP§14.1bis): five steps, each with its default —
+  // « Continue » five times makes a season one can run. The steps on the
+  // left, the step in the middle, the season taking shape on the right.
+  // Nothing is created before « Create » or « Save as draft ».
+  import { onMount } from "svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { t } from "$lib/i18n/index.svelte";
+  import { errorText } from "$lib/errors";
+  import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
+  import { listRulesets, listTeams, teamSeasons, type Ruleset, type Team, type Template } from "$lib/championship/championship";
+  import {
+    FORMAT_DISCIPLINES,
+    JUDGED_KEYS,
+    SESSION_KEYS,
+    TEMPLATE_KEYS,
+    bonusOf,
+    categoryName,
+    eraTextKey,
+    retainedText,
+    rulesetName,
+    seasonNoteKey,
+    teamScoringText,
+    type JudgedRule,
+  } from "$lib/championship/labels";
+  import { weekendTemplates } from "$lib/championship/templates.svelte";
+  import { savedTeams } from "$lib/championship/field";
+  import {
+    DEFAULT_LENGTHS,
+    DISCIPLINES,
+    SHARES,
+    fieldPlanOf,
+    plannedCalendar,
+    plannedWeekend,
+    roundCounts,
+    roundMinutes,
+    seasonBands,
+    sessionMinutes,
+    teamChunks,
+    timeMultiplier,
+    type Share,
+  } from "$lib/championship/wizard";
+  import { createFromWizard } from "$lib/championship/wizardCreate";
+  import LoadingState from "$lib/components/ui/LoadingState.svelte";
+  import Seg from "$lib/components/ui/Seg.svelte";
+  import Slider from "$lib/components/ui/Slider.svelte";
+  import Switch from "$lib/components/ui/Switch.svelte";
+  import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
+  import DisciplineShape from "./DisciplineShape.svelte";
+
+  let {
+    onclose,
+    oncreated,
+    onimport,
+  }: { onclose: () => void; oncreated: (id: string) => void; onimport: () => void } = $props();
+
+  const STEPS = ["discipline", "season", "weekend", "field", "calendar"] as const;
+  const MINE = "mine";
+
+  let rulesets = $state<Ruleset[]>([]);
+  let cars = $state<ModCard[]>([]);
+  let tracks = $state<ModCard[]>([]);
+  let teams = $state<Team[]>([]);
+  let seasonsOfTeam = $state<Record<string, string[]>>({});
+  let loaded = $state(false);
+  let error = $state<string | null>(null);
+  let busy = $state(false);
+
+  let step = $state(0);
+  let reached = $state(0);
+  let discipline = $state("touring");
+  let rulesetId = $state("");
+  let fullSheet = $state(false);
+  let share = $state<Share>("half");
+  let custom = $state(50);
+  let timeFollows = $state(true);
+  let wearFollows = $state(true);
+  let counts = $state<Record<string, number>>({});
+  let perTeam = $state(2);
+  let teamsMode = $state<"create" | "saved" | "none">("create");
+  let picked = $state<string[]>([]);
+  let playerCar = $state("");
+  let playerCategory = $state<string | null>(null);
+  let length = $state<"short" | "half" | "full">("full");
+  let realWeather = $state(false);
+  let name = $state("");
+  let nameTouched = $state(false);
+
+  onMount(async () => {
+    try {
+      const [r, lib, tm, ts] = await Promise.all([listRulesets(), listLibrary(), listTeams(), teamSeasons()]);
+      rulesets = r;
+      cars = lib.filter((m) => m.kind === "Car");
+      tracks = lib.filter((m) => m.kind === "Track");
+      teams = tm;
+      seasonsOfTeam = ts;
+      pickDiscipline(discipline);
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      loaded = true;
+    }
+  });
+
+  const disciplineName = (id: string) =>
+    id === MINE ? t("disciplines.sheet.mine") : id === "grand_prix" ? t("disciplines.grandPrix.name") : t(`${FORMAT_DISCIPLINES[id]}name`);
+  const ofDiscipline = (id: string) => rulesets.filter((r) => (id === MINE ? !r.builtin : r.builtin && r.discipline === id));
+  function shipped(id: string): string {
+    const all = ofDiscipline(id);
+    const seasons = all.filter((r) => r.season != null).length;
+    const formats = all.length - seasons;
+    return [
+      seasons ? t("championship.wizard.seasons", { count: seasons }) : null,
+      formats ? t("championship.wizard.formats", { count: formats }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  /** A discipline's default: its most recent season, else its first format. */
+  function pickDiscipline(id: string) {
+    discipline = id;
+    const all = ofDiscipline(id);
+    const latest = [...all].sort((a, b) => (b.season ?? -1) - (a.season ?? -1))[0];
+    if (latest) pickRuleset(latest.id);
+  }
+
+  /** A ruleset's defaults: its field, its calendar, its real weather offer. */
+  function pickRuleset(id: string) {
+    rulesetId = id;
+    const r = rulesets.find((x) => x.id === id);
+    if (!r) return;
+    const plan = fieldPlanOf(r.categories, r.real?.field ?? null, 10);
+    counts = plan.counts;
+    perTeam = plan.perTeam;
+    teamsMode = r.team.no_standings ? "none" : "create";
+    const suggested = installedSuggested(r);
+    playerCar = suggested[0] ?? cars[0]?.id_interne ?? "";
+    playerCategory = r.categories[0]?.id ?? null;
+    realWeather = false;
+    if (!nameTouched) name = rulesetName(r);
+  }
+
+  const ruleset = $derived(rulesets.find((r) => r.id === rulesetId) ?? null);
+  const installedSuggested = (r: Ruleset) =>
+    r.suggested_cars.flatMap((s) => s.ids).filter((id) => cars.some((m) => m.id_interne === id));
+
+  // Step 2: the frieze of the discipline's seasons.
+  const bands = $derived(seasonBands(ofDiscipline(discipline)));
+  const span = $derived(bands.length ? { from: Math.min(...bands.map((b) => b.from)), to: Math.max(...bands.map((b) => b.to)) } : null);
+  const at = (year: number) => (span ? ((year - span.from) / Math.max(1, span.to - span.from)) * 100 : 0);
+  const chosenBand = $derived(bands.find((b) => b.seasons.some((s) => s.id === rulesetId)) ?? null);
+  const formats = $derived(ofDiscipline(discipline).filter((r) => r.season == null));
+  const judged = $derived(ruleset ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => ruleset!.judged[k]) : []);
+
+  // Step 3: the weekend at its share.
+  const format = $derived(ruleset?.recommended ? (weekendTemplates()[ruleset.recommended.format as Template] ?? []) : []);
+  const shareValue = $derived(share === "custom" ? custom / 100 : SHARES[share]);
+  const real = $derived(ruleset?.real?.weekend ?? []);
+  const planned = $derived(plannedWeekend(format, DEFAULT_LENGTHS, real, shareValue, share === "express"));
+  const atReal = $derived(plannedWeekend(format, DEFAULT_LENGTHS, real, 1, share === "express"));
+  const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
+  function durationText(minutes: number): string {
+    const m = Math.round(minutes);
+    return m < 60 ? t("championship.wizard.minutes", { n: m }) : t("championship.wizard.hours", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
+  }
+  // Each share says how long a round drives at it.
+  const shareItems = $derived<{ value: string; label: string }[]>([
+    ...(["real", "half", "quarter", "express"] as const).map((k) => ({
+      value: k,
+      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(roundMinutes(plannedWeekend(format, DEFAULT_LENGTHS, real, SHARES[k], k === "express")))}`,
+    })),
+    { value: "custom", label: t("championship.wizard.share.custom") },
+  ]);
+
+  // Step 4: the field.
+  const total = $derived(Object.values(counts).reduce((a, b) => a + b, 0));
+  const teamed = $derived(ruleset ? fieldPlanOf(ruleset.categories, ruleset.real?.field ?? null, 10).teamed : null);
+  const bars = $derived.by(() => {
+    const teamedCount = teamed === null ? total : (counts[teamed] ?? 0);
+    const ids = Array.from({ length: teamedCount }, (_, i) => String(i));
+    const chunks = teamsMode === "none" ? [] : teamChunks(ids, null, perTeam).map((c) => c.length);
+    return { chunks, alone: total - chunks.reduce((a, b) => a + b, 0) };
+  });
+  const saved = $derived(savedTeams(teams, [], seasonsOfTeam));
+  const carName = (id: string) => cars.find((m) => m.id_interne === id)?.display_name ?? id;
+
+  // Step 5: the calendar.
+  const fullLength = $derived(
+    ruleset?.real?.calendar.length || (ruleset?.retained.kind === "best" ? ruleset.retained.of : 0) || 10,
+  );
+  const lengths = $derived(roundCounts(fullLength));
+  const rounds = $derived(plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null));
+  const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);
+
+  // The steps' summaries on the left, and the recap on the right.
+  function summary(i: number): string {
+    if (i > reached) return t("championship.wizard.toCome");
+    if (!ruleset) return "—";
+    switch (STEPS[i]) {
+      case "discipline":
+        return disciplineName(discipline);
+      case "season":
+        return rulesetName(ruleset);
+      case "weekend":
+        return t("championship.wizard.perRound", { time: durationText(roundMinutes(planned)) });
+      case "field":
+        return t("championship.wizard.cars", { count: total });
+      default:
+        return t("championship.wizard.rounds", { count: rounds.length });
+    }
+  }
+
+  function go(i: number) {
+    step = i;
+    reached = Math.max(reached, i);
+  }
+
+  async function create() {
+    if (!ruleset || busy) return;
+    busy = true;
+    error = null;
+    try {
+      const id = await createFromWizard(
+        {
+          name: name.trim() || rulesetName(ruleset),
+          ruleset: $state.snapshot(ruleset),
+          share: shareValue,
+          express: share === "express",
+          timeFollows,
+          wearFollows,
+          field: { counts: $state.snapshot(counts), perTeam, teamed },
+          teams: teamsMode,
+          savedTeamIds: [...picked],
+          playerCar,
+          playerCategory,
+          pool: installedSuggested(ruleset),
+          rounds: $state.snapshot(rounds),
+          realWeather,
+        },
+        carName,
+      );
+      oncreated(id);
+    } catch (e) {
+      error = errorText(e);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<div class="wizard">
+  <header class="head">
+    <h1 class="lbl-screen">{t("championship.list.new")}</h1>
+    <button class="btn btn-ghost" type="button" onclick={onclose}>{t("championship.wizard.cancel")}</button>
+  </header>
+  {#if error}<p class="errbox">{error}</p>{/if}
+
+  {#if !loaded}
+    <LoadingState />
+  {:else}
+    <div class="cols">
+      <ol class="steps">
+        {#each STEPS as s, i (s)}
+          <li>
+            <button class="stepbtn" class:on={i === step} type="button" disabled={i > reached} onclick={() => go(i)}>
+              <span class="num mono">{i + 1}</span>
+              <span class="txt">
+                <span class="lbl">{t(`championship.wizard.step.${s}`)}</span>
+                <span class="choice">{summary(i)}</span>
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ol>
+
+      <section class="step">
+        <h2 class="lbl-sub">{t(`championship.wizard.question.${STEPS[step]}`)}</h2>
+        <p class="what">{t(`championship.wizard.decides.${STEPS[step]}`)}</p>
+
+        {#if STEPS[step] === "discipline"}
+          <div class="tiles">
+            {#each DISCIPLINES as d (d.id)}
+              <button class="tile" class:on={discipline === d.id} type="button" onclick={() => pickDiscipline(d.id)}>
+                <DisciplineShape shape={d.shape} />
+                <span class="tname">{disciplineName(d.id)}</span>
+                <span class="tline">{t(`championship.wizard.about.${d.id}`)}</span>
+                <span class="tcount mono">{shipped(d.id)}</span>
+              </button>
+            {/each}
+            <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)}>
+              <span class="tname">{t("disciplines.sheet.mine")}</span>
+              <span class="tcount mono">{t("championship.wizard.formats", { count: ofDiscipline(MINE).length })}</span>
+            </button>
+            <button class="tile dashed" type="button" onclick={onimport}>
+              <span class="tname">{t("championship.wizard.importChamp")}</span>
+            </button>
+          </div>
+        {:else if STEPS[step] === "season"}
+          {#if span && discipline !== MINE}
+            <div class="frieze" style:height="{(Math.max(...bands.map((b) => b.lane)) + 1) * 30 + 18}px">
+              {#each bands as b (b.key)}
+                <button
+                  class="band"
+                  class:on={chosenBand?.key === b.key}
+                  type="button"
+                  style:left="{at(b.from)}%"
+                  style:width="max({at(b.to) - at(b.from)}%, 14px)"
+                  style:top="{b.lane * 30}px"
+                  title="{b.from}–{b.to}"
+                  onclick={() => pickRuleset(b.seasons[b.seasons.length - 1].id)}
+                >
+                  {#each b.seasons as s (s.id)}
+                    <i class:on={s.id === rulesetId} style:left="{b.to === b.from ? 50 : ((s.year - b.from) / (b.to - b.from)) * 100}%"></i>
+                  {/each}
+                </button>
+              {/each}
+              <span class="axis mono"><span>{span.from}</span><span>{span.to}</span></span>
+            </div>
+          {/if}
+          <div class="chips">
+            {#each chosenBand ? chosenBand.seasons.map((s) => rulesets.find((r) => r.id === s.id)!) : discipline === MINE ? ofDiscipline(MINE) : formats as r (r.id)}
+              <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => pickRuleset(r.id)}>
+                {r.season ?? rulesetName(r)}
+              </button>
+            {/each}
+            {#if chosenBand && formats.length}
+              {#each formats as r (r.id)}
+                <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => pickRuleset(r.id)}>{rulesetName(r)}</button>
+              {/each}
+            {/if}
+          </div>
+          {#if ruleset}
+            {@const era = eraTextKey(ruleset)}
+            {@const note = seasonNoteKey(ruleset)}
+            <div class="sheet">
+              <div class="sname">{rulesetName(ruleset)}</div>
+              {#if era}<p>{t(era)}</p>{/if}
+              {#if note}<p>{t(note)}</p>{/if}
+              <dl>
+                <dt>{t("disciplines.sheet.points")}</dt>
+                <dd class="mono">{ruleset.points.join(" · ")}</dd>
+                {#if bonusOf(ruleset, "pole") || bonusOf(ruleset, "fastest_lap")}
+                  <dt>{t("championship.wizard.bonuses")}</dt>
+                  <dd>{t("disciplines.sheet.raceBonus", { pole: bonusOf(ruleset, "pole"), fastestLap: bonusOf(ruleset, "fastest_lap") })}</dd>
+                {/if}
+                {#if ruleset.categories.length}
+                  <dt>{t("championship.wizard.categories")}</dt>
+                  <dd>{ruleset.categories.map(categoryName).join(" · ")}</dd>
+                {/if}
+                <dt>{t("disciplines.sheet.teams")}</dt>
+                <dd>{teamScoringText(ruleset)}</dd>
+                {#if judged.length}
+                  <dt>{t("disciplines.sheet.judged")}</dt>
+                  <dd>{judged.map((k) => t(JUDGED_KEYS[k])).join(" · ")}</dd>
+                {/if}
+                {#if fullSheet}
+                  <dt>{t("disciplines.sheet.retained")}</dt>
+                  <dd>{retainedText(ruleset.retained)}</dd>
+                  {#if ruleset.sources.length}
+                    <dt>{t("disciplines.sheet.sources")}</dt>
+                    <dd class="sources">
+                      {#each ruleset.sources as src (src)}<button class="link" type="button" onclick={() => void openUrl(src)}>{src}</button>{/each}
+                    </dd>
+                  {/if}
+                {/if}
+              </dl>
+              {#if !fullSheet}
+                <button class="link" type="button" onclick={() => (fullSheet = true)}>{t("championship.wizard.fullSheet")}</button>
+              {/if}
+            </div>
+          {/if}
+        {:else if STEPS[step] === "weekend"}
+          {#if !real.length}<p class="quiet">{t("championship.wizard.noRealWeekend")}</p>{/if}
+          <div class="sessions">
+            {#each planned as p, i (i)}
+              {@const whole = atReal[i] ?? p}
+              <div class="srow">
+                <span class="sk">{t(SESSION_KEYS[p.kind])}</span>
+                <span class="track">
+                  <i class="whole" style:width="{(sessionMinutes(whole) / longest) * 100}%"></i>
+                  <i class="part" style:width="{(sessionMinutes(p) / longest) * 100}%"></i>
+                </span>
+                <span class="sv mono">
+                  {#if p.kind === "one_lap_qualifying"}{t("championship.wizard.oneLap")}
+                  {:else if p.km !== null}≈ {durationText(sessionMinutes(p))} · {t("championship.wizard.km", { n: p.km })}
+                  {:else if p.laps !== null}{t("championship.wizard.laps", { n: p.laps })}
+                  {:else}{durationText(p.minutes ?? 0)}{/if}
+                </span>
+              </div>
+            {/each}
+          </div>
+          {#if real.length && ruleset?.sources.length}
+            <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
+          {/if}
+          <div class="lbl">{t("championship.wizard.shareTitle")}</div>
+          <Seg items={shareItems} value={share} onselect={(v) => (share = v as Share)} />
+          <p class="quiet">{t("championship.wizard.perRound", { time: durationText(roundMinutes(planned)) })}</p>
+          {#if share === "custom"}
+            <Slider label={t("championship.wizard.share.custom")} value={custom} min={10} max={100} step={5} display="{custom} %" oninput={(v) => (custom = v)} />
+          {/if}
+          <div class="follows">
+            <span class="lbl">{t("championship.wizard.timeFollows", { n: timeMultiplier(shareValue) })}</span>
+            <Switch on={timeFollows} label={t("championship.wizard.timeFollows", { n: timeMultiplier(shareValue) })} onclick={() => (timeFollows = !timeFollows)} />
+            <span class="lbl">{t("championship.wizard.wearFollows")}</span>
+            <Switch on={timeFollows && wearFollows} disabled={!timeFollows} label={t("championship.wizard.wearFollows")} onclick={() => (wearFollows = !wearFollows)} />
+          </div>
+        {:else if STEPS[step] === "field"}
+          {#if !ruleset?.real?.field}<p class="quiet">{t("championship.wizard.noRealField")}</p>{/if}
+          <div class="counts">
+            {#each Object.keys(counts) as k (k)}
+              {@const cat = ruleset?.categories.find((x) => x.id === k)}
+              <label class="count">
+                <span class="lbl">{cat ? categoryName(cat) : t("championship.wizard.carsLabel")}</span>
+                <NumberStepper value={counts[k]} min={k === playerCategory || !cat ? 1 : 0} max={40} onchange={(v) => (counts[k] = v)} />
+              </label>
+            {/each}
+            {#if teamsMode !== "none"}
+              <label class="count">
+                <span class="lbl">{t("championship.wizard.perTeam")}</span>
+                <NumberStepper value={perTeam} min={1} max={6} onchange={(v) => (perTeam = v)} />
+              </label>
+            {/if}
+          </div>
+          <div class="bars" aria-hidden="true">
+            {#each bars.chunks as n, i (i)}<span class="tgroup">{#each Array(n) as _, j (j)}<i></i>{/each}</span>{/each}
+            {#if bars.alone}<span class="tgroup alone">{#each Array(bars.alone) as _, j (j)}<i></i>{/each}</span>{/if}
+          </div>
+          <div class="lbl">{t("championship.wizard.teamsTitle")}</div>
+          <Seg
+            items={[
+              { value: "create", label: t("championship.wizard.teams.create") },
+              { value: "saved", label: t("championship.wizard.teams.saved"), disabled: !teams.length },
+              { value: "none", label: t("championship.wizard.teams.none") },
+            ]}
+            value={teamsMode}
+            onselect={(v) => (teamsMode = v as typeof teamsMode)}
+          />
+          {#if teamsMode === "saved"}
+            <div class="saved">
+              {#each saved as g (g.season ?? "")}
+                <div class="lbl-key">{g.season ?? t("championship.field.noSeason")}</div>
+                <div class="chips">
+                  {#each g.teams as tm (tm.id)}
+                    <button
+                      class="chip"
+                      class:on={picked.includes(tm.id)}
+                      type="button"
+                      onclick={() => (picked = picked.includes(tm.id) ? picked.filter((x) => x !== tm.id) : [...picked, tm.id])}
+                    ><i class="sw" style:background={tm.color}></i>{tm.name}</button>
+                  {/each}
+                </div>
+              {/each}
+            </div>
+          {/if}
+          {#if ruleset?.suggested_cars.length}
+            <div class="lbl">{t("disciplines.sheet.cars")}</div>
+            <div class="chips">
+              {#each ruleset.suggested_cars as sc (sc.name)}
+                {@const has = sc.ids.some((id) => cars.some((m) => m.id_interne === id))}
+                <span class="chip static">
+                  {sc.name} · <span class:ok={has}>{has ? t("championship.wizard.installed") : t("championship.wizard.toInstall")}</span>
+                  {#if !has && sc.url}<button class="link" type="button" onclick={() => void openUrl(sc.url)}>↗</button>{/if}
+                </span>
+              {/each}
+            </div>
+          {/if}
+          <label class="count">
+            <span class="lbl">{t("championship.generator.playerCar")}</span>
+            <select class="input" bind:value={playerCar}>
+              {#each cars as m (m.id_interne)}<option value={m.id_interne}>{m.display_name ?? m.id_interne}</option>{/each}
+            </select>
+          </label>
+          {#if ruleset && ruleset.categories.length > 1}
+            <Seg
+              items={ruleset.categories.map((k) => ({ value: k.id, label: categoryName(k) }))}
+              value={playerCategory ?? ""}
+              onselect={(v) => (playerCategory = v)}
+            />
+          {/if}
+        {:else}
+          {#if !ruleset?.real?.calendar.length}<p class="quiet">{t("championship.wizard.noRealCalendar")}</p>{/if}
+          <Seg
+            items={(["short", "half", "full"] as const).map((k) => ({ value: k, label: t(`championship.wizard.length.${k}`, { count: lengths[k] }) }))}
+            value={length}
+            onselect={(v) => (length = v as typeof length)}
+          />
+          <ol class="rounds">
+            {#each rounds as r, i (i)}
+              <li>
+                <span class="mono">R{i + 1}</span>
+                <span class="rt">{r.track?.display_name ?? r.track?.id_interne ?? "—"}{#if r.layout} · {r.layout}{/if}</span>
+                {#if r.status === "replacement" && r.real}
+                  <span class="pill warn">{t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>
+                {:else}
+                  <span class="pill ok">{t("championship.wizard.installed")}</span>
+                {/if}
+                {#if r.real}<span class="mono date">{r.real.date}</span>{/if}
+              </li>
+            {/each}
+          </ol>
+          {#if ruleset?.season != null}
+            <div class="lbl">{t("championship.wizard.weather")}</div>
+            <Seg
+              items={[
+                { value: "ruleset", label: t("championship.wizard.weatherRuleset") },
+                { value: "real", label: t("championship.wizard.weatherReal") },
+              ]}
+              value={realWeather ? "real" : "ruleset"}
+              onselect={(v) => (realWeather = v === "real")}
+            />
+          {/if}
+        {/if}
+      </section>
+
+      <aside class="recap">
+        <div class="lbl">{t("championship.wizard.yourSeason")}</div>
+        {#if firstTrack?.outline && step >= 4}
+          <img class="outline" src={previewSrc(firstTrack.outline)} alt="" />
+        {/if}
+        <dl>
+          {#each STEPS as s, i (s)}
+            <dt>{t(`championship.wizard.step.${s}`)}</dt>
+            <dd class:quiet={i > reached}>{summary(i)}</dd>
+          {/each}
+        </dl>
+        {#if step === STEPS.length - 1}
+          <label class="count">
+            <span class="lbl">{t("championship.wizard.name")}</span>
+            <input class="input" bind:value={name} oninput={() => (nameTouched = true)} />
+          </label>
+        {/if}
+        <p class="quiet">{t("championship.wizard.editable")}</p>
+      </aside>
+    </div>
+
+    <footer class="foot">
+      <button class="btn" type="button" disabled={step === 0} onclick={() => (step -= 1)}>{t("championship.wizard.back")}</button>
+      <span class="grow"></span>
+      <button class="btn" type="button" disabled={!ruleset || busy} onclick={() => void create()}>{t("championship.wizard.saveDraft")}</button>
+      {#if step < STEPS.length - 1}
+        <button class="btn btn-primary" type="button" disabled={!ruleset} onclick={() => go(step + 1)}>{t("championship.wizard.continue")}</button>
+      {:else}
+        <button class="btn btn-primary" type="button" disabled={!ruleset || busy || !rounds.some((r) => r.track)} onclick={() => void create()}>
+          {t("championship.wizard.create")}
+        </button>
+      {/if}
+    </footer>
+  {/if}
+</div>
+
+<style>
+  .wizard {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 100%;
+  }
+  .head,
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .head {
+    justify-content: space-between;
+  }
+  .grow {
+    flex: 1;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+    gap: 18px;
+    align-items: start;
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stepbtn {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--txt);
+    cursor: pointer;
+  }
+  .stepbtn:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .stepbtn.on {
+    border-color: var(--rosso-border);
+    background: var(--rosso-dim);
+  }
+  .num {
+    color: var(--muted);
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .choice {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .step h2 {
+    margin: 0;
+  }
+  .what,
+  .quiet,
+  .source {
+    color: var(--muted);
+    margin: 0;
+  }
+  .source {
+    font-size: 12px;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--txt);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile.dashed {
+    border-style: dashed;
+    background: none;
+    justify-content: center;
+  }
+  .tile.on {
+    border-color: var(--rosso-border);
+    background: var(--rosso-dim);
+  }
+  .tile:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .tname {
+    font-weight: 600;
+  }
+  .tline {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .tcount {
+    color: var(--faint);
+    font-size: 11px;
+  }
+  .frieze {
+    position: relative;
+    margin: 4px 0 6px;
+  }
+  .band {
+    position: absolute;
+    height: 22px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--raised);
+    cursor: pointer;
+    padding: 0;
+  }
+  .band.on {
+    border-color: var(--rosso-border);
+    background: var(--rosso-dim);
+  }
+  .band i {
+    position: absolute;
+    top: 8px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .band i.on {
+    background: var(--rosso);
+    width: 8px;
+    height: 8px;
+    top: 6px;
+    margin-left: -4px;
+  }
+  .axis {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    color: var(--faint);
+    font-size: 11px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--txt);
+    cursor: pointer;
+  }
+  .chip.on {
+    border-color: var(--rosso-border);
+    background: var(--rosso-dim);
+  }
+  .chip.static {
+    cursor: default;
+  }
+  .ok {
+    color: var(--green);
+  }
+  .sw {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+  .sheet {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--panel);
+  }
+  .sheet p {
+    color: var(--txt2);
+    margin: 6px 0;
+  }
+  .sname {
+    font-weight: 600;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 8px 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+  .sources {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--blue);
+    cursor: pointer;
+    text-align: left;
+  }
+  .sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .srow {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr) 170px;
+    align-items: center;
+    gap: 10px;
+  }
+  .track {
+    position: relative;
+    height: 12px;
+  }
+  .track i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 3px;
+  }
+  .whole {
+    border: 1px dashed var(--faint);
+  }
+  .part {
+    background: var(--rosso);
+    transition: width 0.2s;
+  }
+  .sv {
+    color: var(--txt2);
+    text-align: right;
+  }
+  .follows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .count {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tgroup {
+    display: flex;
+    gap: 2px;
+  }
+  .tgroup i {
+    width: 8px;
+    height: 22px;
+    border-radius: 2px;
+    background: var(--txt2);
+  }
+  .tgroup.alone i {
+    background: var(--muted);
+  }
+  .saved {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rounds {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rounds li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rt {
+    flex: 1;
+    min-width: 0;
+  }
+  .pill.warn {
+    color: var(--yellow);
+  }
+  .pill.ok {
+    color: var(--green);
+  }
+  .date {
+    color: var(--muted);
+  }
+  .recap {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .outline {
+    max-width: 100%;
+    max-height: 120px;
+    object-fit: contain;
+  }
+  .recap .quiet {
+    font-size: 12px;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+</style>

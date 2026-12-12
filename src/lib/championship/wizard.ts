@@ -1,0 +1,371 @@
+// The creation wizard's plan (CHAMP§14.1bis): the weekend at a share of its real
+// lengths, the field's shape, the calendar matched against the installed
+// tracks. Pure: the wizard shows it, `wizardCreate.ts` writes it.
+import { setCategory } from "./classes";
+import type {
+  DriverCategory,
+  Entry,
+  RealField,
+  RealRound,
+  RealSession,
+  Ruleset,
+  SeasonConditions,
+  Session,
+  SessionKind,
+} from "./championship";
+import type { ModCard } from "$lib/library/library";
+
+/** The disciplines, in the order of their tiles, each with the outline that
+ * tells a single-seater from a saloon before its name does. */
+export const DISCIPLINES = [
+  { id: "grand_prix", shape: "open_wheel" },
+  { id: "formula", shape: "open_wheel" },
+  { id: "american_openwheel", shape: "open_wheel" },
+  { id: "touring", shape: "saloon" },
+  { id: "one_make_cup", shape: "gt" },
+  { id: "gt", shape: "gt" },
+  { id: "prototypes", shape: "prototype" },
+  { id: "sport_prototypes", shape: "prototype" },
+  { id: "stock_car", shape: "stock_car" },
+  { id: "karting", shape: "kart" },
+] as const;
+export type Shape = (typeof DISCIPLINES)[number]["shape"];
+
+/** The shares of a real weekend a season runs (CHAMP§14.1bis). */
+export const SHARES = {
+  real: 1,
+  half: 0.5,
+  quarter: 0.25,
+  express: 0.15,
+} as const;
+export type Share = keyof typeof SHARES | "custom";
+
+/** A distance read as driving time: no source gives a season's average
+ * speed, so one figure for all, said as an estimate (« ≈ »).
+ * shortcut: one speed for every discipline, per discipline once sourced. */
+export const ESTIMATED_KMH = 150;
+/** A lap read as driving time when the track is not known yet. */
+export const ESTIMATED_LAP_MINUTES = 2;
+
+export interface PlannedSession {
+  kind: SessionKind;
+  /** Minutes at the share; `null` for a race or a one-lap qualifying. */
+  minutes: number | null;
+  /** A race's distance at the share, in km, when the real one is known. */
+  km: number | null;
+  /** A race's laps at the share, when no distance is known. */
+  laps: number | null;
+  realMinutes: number | null;
+  realKm: number | null;
+}
+
+const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
+const atLeastOne = (n: number) => Math.max(1, Math.round(n));
+
+/** The format's sessions at `share` of their length: the real weekend's,
+ * matched session by session in order of kind, else the format's own. A
+ * one-lap qualifying stays one lap; an express weekend drops its practices. */
+export function plannedWeekend(
+  format: Session[],
+  base: Pick<SeasonConditions, "practice_min" | "qualifying_min" | "race_laps">,
+  real: RealSession[],
+  share: number,
+  express: boolean,
+): PlannedSession[] {
+  const seen = new Map<SessionKind, number>();
+  const planned: PlannedSession[] = [];
+  for (const s of format) {
+    const nth = seen.get(s.kind) ?? 0;
+    seen.set(s.kind, nth + 1);
+    if (express && s.kind === "practice") continue;
+    const r = real.filter((x) => x.kind === s.kind)[nth];
+    const p: PlannedSession = {
+      kind: s.kind,
+      minutes: null,
+      km: null,
+      laps: null,
+      realMinutes: null,
+      realKm: null,
+    };
+    if (s.kind === "one_lap_qualifying") {
+      // One lap whatever the share.
+    } else if (isRace(s.kind)) {
+      if (r?.km) {
+        p.realKm = (r.km[0] + r.km[1]) / 2;
+        p.km = Math.round(p.realKm * share * 10) / 10;
+      } else {
+        p.laps = atLeastOne((s.duration ?? base.race_laps) * share);
+      }
+    } else {
+      p.realMinutes =
+        r?.minutes ??
+        s.duration ??
+        (s.kind === "practice" ? base.practice_min : base.qualifying_min);
+      p.minutes = atLeastOne(p.realMinutes * share);
+    }
+    planned.push(p);
+  }
+  return planned;
+}
+
+/** A session's driving time in minutes, estimated where it is a distance. */
+export function sessionMinutes(
+  p: Pick<PlannedSession, "minutes" | "km" | "laps">,
+): number {
+  if (p.minutes !== null) return p.minutes;
+  if (p.km !== null) return (p.km / ESTIMATED_KMH) * 60;
+  return (p.laps ?? 0) * ESTIMATED_LAP_MINUTES;
+}
+
+/** A round's driving time in minutes, rounded. */
+export function roundMinutes(planned: PlannedSession[]): number {
+  return Math.round(planned.reduce((sum, p) => sum + sessionMinutes(p), 0));
+}
+
+/** A distance in laps of a track `lapMetres` long, at least one. */
+export function lapsOn(km: number, lapMetres: number): number {
+  return atLeastOne((km * 1000) / lapMetres);
+}
+
+/** Time runs as many times faster as the race is shorter (DISC§3), so that a
+ * share keeps a whole race's strategy (SESSION§3.3). */
+export function timeMultiplier(share: number): number {
+  return atLeastOne(1 / share);
+}
+
+export interface FieldPlan {
+  /** Cars by driver category id; `""` when the ruleset has none. */
+  counts: Record<string, number>;
+  perTeam: number;
+  /** The category whose cars are in teams; `null`: every car. */
+  teamed: string | null;
+}
+
+/** The field the season ran (CHAMP§7): its teams' cars in the one category
+ * no other count names; without one, the generator's `cars` dealt in turn
+ * over the categories, in teams of two. */
+export function fieldPlanOf(
+  categories: DriverCategory[],
+  real: RealField | null,
+  cars: number,
+): FieldPlan {
+  if (real) {
+    const teamed = categories.find((k) => !(k.id in real.others))?.id ?? null;
+    const counts: Record<string, number> = {
+      [teamed ?? ""]: real.teams * real.cars_per_team,
+      ...real.others,
+    };
+    return { counts, perTeam: real.cars_per_team, teamed };
+  }
+  if (categories.length === 0)
+    return { counts: { "": cars }, perTeam: 2, teamed: null };
+  const counts = Object.fromEntries(
+    categories.map((k, i) => [k.id, Math.ceil((cars - i) / categories.length)]),
+  );
+  return { counts, perTeam: 2, teamed: categories[0].id };
+}
+
+/** The teamed cars cut in teams of `size`, the player's team first. */
+export function teamChunks(
+  ids: string[],
+  player: string | null,
+  size: number,
+): string[][] {
+  const order =
+    player && ids.includes(player)
+      ? [player, ...ids.filter((id) => id !== player)]
+      : ids;
+  const chunks: string[][] = [];
+  for (let i = 0; i < order.length; i += Math.max(1, size))
+    chunks.push(order.slice(i, i + Math.max(1, size)));
+  return chunks;
+}
+
+/** `n` items spread over the list, its first and last kept. */
+export function spreadPick<T>(list: T[], n: number): T[] {
+  if (n >= list.length) return [...list];
+  if (n <= 1) return list.slice(0, Math.max(0, n));
+  return Array.from(
+    { length: n },
+    (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))],
+  );
+}
+
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/^ks_/, "")
+    .replace(/[^a-z0-9]/g, "");
+
+/** The installed tracks sorted by how close their year is to the season's,
+ * the undated last. */
+function byYear(tracks: ModCard[], season: number | null): ModCard[] {
+  const gap = (m: ModCard) =>
+    m.year === null || season === null ? Infinity : Math.abs(m.year - season);
+  return [...tracks].sort((a, b) => gap(a) - gap(b));
+}
+
+/** The installed track a real round ran on, by name, the closest edition to
+ * the season; its layout by the source's name, else the main one. */
+export function matchTrack(
+  real: RealRound,
+  tracks: ModCard[],
+  season: number | null,
+): { track: ModCard; layout: string | null } | null {
+  const want = norm(real.track);
+  const track = byYear(tracks, season).find((m) => {
+    const names = [norm(m.display_name ?? ""), norm(m.id_interne)].filter(
+      (n) => n.length >= 4,
+    );
+    return names.some((n) => n.includes(want) || want.includes(n));
+  });
+  if (!track) return null;
+  const layout = real.layout
+    ? track.layouts.find((l) => norm(l).includes(norm(real.layout!)))
+    : undefined;
+  return { track, layout: layout ?? mainLayout(track) };
+}
+
+/** A track's main layout: none named when it has one, else its first. */
+export const mainLayout = (m: ModCard): string | null =>
+  m.layouts.length === 0 || m.layouts.includes("") ? null : m.layouts[0];
+
+export interface PlannedRound {
+  track: ModCard | null;
+  layout: string | null;
+  /** The real round it stands for. */
+  real: RealRound | null;
+  /** `replacement`: an installed track in place of the real one. */
+  status: "installed" | "replacement";
+}
+
+/** `n` rounds: the real calendar spread over its season, each on its
+ * installed track or on another one not used yet; without a real calendar,
+ * the installed tracks closest to the season's year. */
+export function plannedCalendar(
+  real: RealRound[],
+  tracks: ModCard[],
+  n: number,
+  season: number | null,
+): PlannedRound[] {
+  const sorted = byYear(tracks, season);
+  if (real.length === 0) {
+    return sorted.slice(0, n).map((m) => ({
+      track: m,
+      layout: mainLayout(m),
+      real: null,
+      status: "installed",
+    }));
+  }
+  const picked = spreadPick(real, n);
+  const found = picked.map((r) => matchTrack(r, tracks, season));
+  const used = new Set(found.flatMap((f) => (f ? [f.track.id_interne] : [])));
+  return picked.map((r, i) => {
+    const f = found[i];
+    if (f)
+      return { track: f.track, layout: f.layout, real: r, status: "installed" };
+    const stand =
+      sorted.find((m) => !used.has(m.id_interne)) ?? sorted[0] ?? null;
+    if (stand) used.add(stand.id_interne);
+    return {
+      track: stand,
+      layout: stand ? mainLayout(stand) : null,
+      real: r,
+      status: "replacement",
+    };
+  });
+}
+
+/** The three calendar lengths offered: short, half the season, all of it. */
+export function roundCounts(full: number): {
+  short: number;
+  half: number;
+  full: number;
+} {
+  return {
+    short: Math.max(1, Math.round(full / 4)),
+    half: Math.max(1, Math.round(full / 2)),
+    full,
+  };
+}
+
+/** The cars dealt over the categories by count (CHAMP§7): the player in
+ * theirs, the others in order until each count is met. */
+export function dealByCounts(
+  entries: Entry[],
+  categories: DriverCategory[],
+  counts: Record<string, number>,
+  player: string | null,
+): void {
+  if (categories.length === 0) return;
+  const left = { ...counts };
+  for (const e of entries.filter((x) => x.is_player)) {
+    const k = categories.find((c) => c.id === player) ?? categories[0];
+    setCategory(e, k);
+    left[k.id] = (left[k.id] ?? 0) - 1;
+  }
+  for (const e of entries.filter((x) => !x.is_player)) {
+    const k =
+      categories.find((c) => (left[c.id] ?? 0) > 0) ??
+      categories[categories.length - 1];
+    setCategory(e, k);
+    left[k.id] = (left[k.id] ?? 0) - 1;
+  }
+}
+
+/** The lap a race distance is counted in when the track's length is not
+ * known: the estimated lap at the estimated speed. */
+export const ESTIMATED_LAP_METRES =
+  (ESTIMATED_KMH * 1000 * ESTIMATED_LAP_MINUTES) / 60;
+
+/** The lengths a new season starts from (`SeasonConditions::default`, Rust). */
+export const DEFAULT_LENGTHS = {
+  practice_min: 20,
+  qualifying_min: 10,
+  race_laps: 10,
+};
+
+export interface SeasonBand {
+  /** The era or series: a ruleset's variant, else its era. */
+  key: string;
+  from: number;
+  to: number;
+  /** Its seasons' rulesets, by year. */
+  seasons: { year: number; id: string }[];
+  /** Its row on the frieze: two bands that overlap in years never share one. */
+  lane: number;
+}
+
+/** A discipline's shipped seasons as bands on the time axis (CHAMP§14.1bis):
+ * one per era or series, in order, each on the first row it fits in. */
+export function seasonBands(
+  rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era">[],
+): SeasonBand[] {
+  const byKey = new Map<string, SeasonBand>();
+  for (const r of rulesets) {
+    if (r.season == null) continue;
+    const key = r.variant ?? r.era ?? "";
+    const band = byKey.get(key) ?? {
+      key,
+      from: r.season,
+      to: r.season,
+      seasons: [],
+      lane: 0,
+    };
+    band.from = Math.min(band.from, r.season);
+    band.to = Math.max(band.to, r.season);
+    band.seasons.push({ year: r.season, id: r.id });
+    byKey.set(key, band);
+  }
+  const bands = [...byKey.values()].sort((a, b) => a.from - b.from);
+  const laneEnds: number[] = [];
+  for (const b of bands) {
+    b.seasons.sort((x, y) => x.year - y.year);
+    const lane = laneEnds.findIndex((end) => end < b.from);
+    b.lane = lane < 0 ? laneEnds.length : lane;
+    laneEnds[b.lane] = b.to;
+  }
+  return bands;
+}

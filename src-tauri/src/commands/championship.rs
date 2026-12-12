@@ -206,6 +206,12 @@ pub fn championship_teams(db: State<Db>) -> Result<Vec<Team>, String> {
     crate::overlay::list_teams(&conn).map_err(db_err)
 }
 
+/// Team id → the seasons entering it, every championship's (CHAMP§14.1bis).
+#[tauri::command]
+pub fn championship_team_seasons(db: State<Db>) -> Result<std::collections::BTreeMap<String, Vec<String>>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::team_seasons(&conn, "")
+}
 #[tauri::command]
 pub fn championship_save_team(db: State<Db>, mut team: Team) -> Result<Team, String> {
     if team.id.is_empty() {

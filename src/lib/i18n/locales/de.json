@@ -3685,7 +3685,6 @@
     "list": {
       "title": "Meisterschaften",
       "new": "Neue Meisterschaft",
-      "create": "Erstellen",
       "import": ".champ importieren",
       "importing": "Wird gelesen…",
       "importTitle": "Eine Content-Manager-Meisterschaft",
@@ -4073,6 +4072,98 @@
       "field": "Echtes Starterfeld",
       "calendar": "Echter Kalender",
       "rounds": "{count} Läufe"
+    },
+    "wizard": {
+      "cancel": "Abbrechen",
+      "seasons": "{count} Saisons",
+      "formats": "{count} Formate",
+      "toCome": "Folgt",
+      "perRound": "≈ {time} pro Lauf",
+      "cars": "{count} Autos",
+      "rounds": "{count} Läufe",
+      "minutes": "{n} Min.",
+      "hours": "{h} Std. {m}",
+      "step": {
+        "discipline": "Disziplin",
+        "season": "Saison",
+        "weekend": "Wochenende und Längen",
+        "field": "Starterfeld",
+        "calendar": "Kalender"
+      },
+      "question": {
+        "discipline": "Welche Disziplin?",
+        "season": "Welche Saison?",
+        "weekend": "Welches Wochenende, und wie lang?",
+        "field": "Welches Starterfeld?",
+        "calendar": "Welche Läufe?"
+      },
+      "decides": {
+        "discipline": "Sie bestimmt die Saisons und Formate, die danach angeboten werden.",
+        "season": "Das Reglement der Saison: Punkte, Boni, was Pit Box bewertet.",
+        "weekend": "Der Anteil des echten Wochenendes, den jeder Lauf fährt.",
+        "field": "Wie viele Autos, ihre Kategorien und ihre Teams.",
+        "calendar": "Die Strecken, in der Reihenfolge der Saison."
+      },
+      "about": {
+        "grand_prix": "Die Saisons der Weltmeisterschaft, von 1950 bis heute.",
+        "formula": "Die Nachwuchsklassen zum Grand Prix.",
+        "american_openwheel": "Amerikanische Monoposti, auf Ovalen und Rundstrecken.",
+        "touring": "Limousinen, Werke und Privatiers im selben Feld.",
+        "one_make_cup": "Ein Auto für alle.",
+        "gt": "GT-Fahrzeuge, vom Sprint bis zur Langstrecke.",
+        "prototypes": "Langstrecke, nach Klassen.",
+        "sport_prototypes": "Sportwagen und Prototypen der 1960er bis 1980er.",
+        "stock_car": "Stockcars, auf Ovalen.",
+        "karting": "Kartsport, in Läufen und Finale."
+      },
+      "importChamp": ".champ importieren",
+      "bonuses": "Boni",
+      "categories": "Kategorien",
+      "fullSheet": "Vollständiges Blatt",
+      "noRealWeekend": "Die echten Längen dieser Saison sind nicht belegt: die des Wochenendformats dienen als Basis.",
+      "oneLap": "eine Runde",
+      "km": "{n} km",
+      "laps": "{n} Runden",
+      "source": "Quelle: {source}",
+      "shareTitle": "Der Anteil des echten Wochenendes",
+      "share": {
+        "real": "Echt",
+        "half": "Hälfte",
+        "quarter": "Viertel",
+        "express": "Express-Sprint",
+        "custom": "Eigener…"
+      },
+      "timeFollows": "Die Zeit läuft {n}× schneller",
+      "wearFollows": "Verschleiß und Verbrauch folgen",
+      "noRealField": "Das echte Starterfeld dieser Saison ist nicht belegt: das des Generators dient als Basis.",
+      "carsLabel": "Autos",
+      "perTeam": "Autos pro Team",
+      "teamsTitle": "Teams",
+      "teams": {
+        "create": "Die der Saison anlegen",
+        "saved": "Gespeicherte Teams übernehmen",
+        "none": "Ohne Teams"
+      },
+      "installed": "installiert",
+      "toInstall": "zu installieren",
+      "noRealCalendar": "Der echte Kalender dieser Saison ist nicht belegt: die installierten Strecken, die ihrem Jahr am nächsten sind, werden vorgeschlagen.",
+      "length": {
+        "short": "Kurz · {count}",
+        "half": "Halbe Saison · {count}",
+        "full": "Ganze Saison · {count}"
+      },
+      "inPlaceOf": "anstelle von {track}",
+      "weather": "Wetter der Saison",
+      "weatherRuleset": "Das des Reglements",
+      "weatherReal": "Echt",
+      "yourSeason": "Deine Saison",
+      "name": "Name",
+      "editable": "Alles bleibt bis zum Saisonstart änderbar.",
+      "back": "Zurück",
+      "saveDraft": "Als Entwurf speichern",
+      "continue": "Weiter",
+      "create": "Meisterschaft anlegen",
+      "teamOf": "Team {car}"
     }
   },
   "linkList": {

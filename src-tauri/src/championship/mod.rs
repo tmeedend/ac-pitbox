@@ -618,8 +618,9 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     })
 }
 
-/// Team id → the names of the seasons entering it, `except` left out.
-fn team_seasons(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
+/// Team id → the names of the seasons entering it, `except` left out (an
+/// empty `except`: none, for the creation wizard, CHAMP§14.1bis).
+pub fn team_seasons(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
         if summary.id == except {

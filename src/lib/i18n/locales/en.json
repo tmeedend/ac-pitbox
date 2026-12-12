@@ -3852,7 +3852,6 @@
     "list": {
       "title": "Championships",
       "new": "New championship",
-      "create": "Create",
       "import": "Import…",
       "importing": "Reading…",
       "importTitle": "Import a championship",
@@ -4570,6 +4569,98 @@
       "field": "Real field",
       "calendar": "Real calendar",
       "rounds": "{count} rounds"
+    },
+    "wizard": {
+      "cancel": "Cancel",
+      "seasons": "{count} seasons",
+      "formats": "{count} formats",
+      "toCome": "To come",
+      "perRound": "≈ {time} per round",
+      "cars": "{count} cars",
+      "rounds": "{count} rounds",
+      "minutes": "{n} min",
+      "hours": "{h} h {m}",
+      "step": {
+        "discipline": "Discipline",
+        "season": "Season",
+        "weekend": "Weekend and lengths",
+        "field": "Field",
+        "calendar": "Calendar"
+      },
+      "question": {
+        "discipline": "Which discipline?",
+        "season": "Which season?",
+        "weekend": "Which weekend, and how long?",
+        "field": "Which field?",
+        "calendar": "Which rounds?"
+      },
+      "decides": {
+        "discipline": "It decides the seasons and formats offered next.",
+        "season": "The season's ruleset: its points, its bonuses, what Pit Box judges.",
+        "weekend": "The share of the real weekend each round runs.",
+        "field": "How many cars, their categories and their teams.",
+        "calendar": "The circuits, in the season's order."
+      },
+      "about": {
+        "grand_prix": "The world championship seasons, from 1950 to today.",
+        "formula": "The feeder tiers to Grand Prix.",
+        "american_openwheel": "American single-seaters, on ovals and road courses.",
+        "touring": "Saloons, works and independents on the same grid.",
+        "one_make_cup": "One car for everyone.",
+        "gt": "GT cars, from sprint to endurance.",
+        "prototypes": "Endurance, by classes.",
+        "sport_prototypes": "Sports cars and prototypes of the 1960s to the 1980s.",
+        "stock_car": "Stock cars, on ovals.",
+        "karting": "Karting, in heats then a final."
+      },
+      "importChamp": "Import a .champ",
+      "bonuses": "Bonuses",
+      "categories": "Categories",
+      "fullSheet": "See the full sheet",
+      "noRealWeekend": "This season's real lengths are not sourced: the weekend format's are the base.",
+      "oneLap": "one lap",
+      "km": "{n} km",
+      "laps": "{n} laps",
+      "source": "Source: {source}",
+      "shareTitle": "The share of the real weekend",
+      "share": {
+        "real": "Real",
+        "half": "Half",
+        "quarter": "Quarter",
+        "express": "Express sprint",
+        "custom": "Custom…"
+      },
+      "timeFollows": "Time runs {n}× faster",
+      "wearFollows": "Wear and fuel use follow",
+      "noRealField": "This season's real field is not sourced: the generator's is the base.",
+      "carsLabel": "Cars",
+      "perTeam": "Cars per team",
+      "teamsTitle": "Teams",
+      "teams": {
+        "create": "Create the season's",
+        "saved": "Take saved teams",
+        "none": "No teams"
+      },
+      "installed": "installed",
+      "toInstall": "to install",
+      "noRealCalendar": "This season's real calendar is not sourced: the installed circuits closest to its year are offered.",
+      "length": {
+        "short": "Short · {count}",
+        "half": "Half season · {count}",
+        "full": "Full season · {count}"
+      },
+      "inPlaceOf": "in place of {track}",
+      "weather": "Season weather",
+      "weatherRuleset": "The ruleset's",
+      "weatherReal": "Real",
+      "yourSeason": "Your season",
+      "name": "Name",
+      "editable": "Everything stays editable until the season starts.",
+      "back": "Back",
+      "saveDraft": "Save as draft",
+      "continue": "Continue",
+      "create": "Create the championship",
+      "teamOf": "{car} Team"
     }
   },
   "linkList": {

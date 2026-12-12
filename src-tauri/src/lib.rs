@@ -292,6 +292,7 @@ pub fn run() {
             commands::championship::championship_save_ruleset,
             commands::championship::championship_delete_ruleset,
             commands::championship::championship_teams,
+            commands::championship::championship_team_seasons,
             commands::championship::championship_save_team,
             commands::championship::championship_delete_team,
             commands::championship::championship_team_logo,

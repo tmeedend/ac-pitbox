@@ -3685,7 +3685,6 @@
     "list": {
       "title": "Campeonatos",
       "new": "Novo campeonato",
-      "create": "Criar",
       "import": "Importar um .champ",
       "importing": "Lendo…",
       "importTitle": "Um campeonato do Content Manager",
@@ -4073,6 +4072,98 @@
       "field": "Grelha real",
       "calendar": "Calendário real",
       "rounds": "{count} rondas"
+    },
+    "wizard": {
+      "cancel": "Cancelar",
+      "seasons": "{count} temporadas",
+      "formats": "{count} formatos",
+      "toCome": "Por vir",
+      "perRound": "≈ {time} por ronda",
+      "cars": "{count} carros",
+      "rounds": "{count} rondas",
+      "minutes": "{n} min",
+      "hours": "{h} h {m}",
+      "step": {
+        "discipline": "Disciplina",
+        "season": "Temporada",
+        "weekend": "Fim de semana e durações",
+        "field": "Grelha",
+        "calendar": "Calendário"
+      },
+      "question": {
+        "discipline": "Que disciplina?",
+        "season": "Que temporada?",
+        "weekend": "Que fim de semana, e quanto tempo?",
+        "field": "Que grelha?",
+        "calendar": "Que rondas?"
+      },
+      "decides": {
+        "discipline": "Decide as temporadas e os formatos propostos a seguir.",
+        "season": "O regulamento da temporada: pontos, bónus, o que o Pit Box arbitra.",
+        "weekend": "A parte do fim de semana real que cada ronda corre.",
+        "field": "Quantos carros, as suas categorias e as suas equipas.",
+        "calendar": "Os circuitos, pela ordem da temporada."
+      },
+      "about": {
+        "grand_prix": "As temporadas do campeonato do mundo, de 1950 até hoje.",
+        "formula": "Os escalões de promoção ao Grande Prémio.",
+        "american_openwheel": "Monolugares americanos, em ovais e circuitos.",
+        "touring": "Berlinas, oficiais e independentes na mesma grelha.",
+        "one_make_cup": "Um só carro para todos.",
+        "gt": "Os GT, do sprint à resistência.",
+        "prototypes": "Resistência, por classes.",
+        "sport_prototypes": "Sport e protótipos dos anos 1960 aos anos 1980.",
+        "stock_car": "Stock cars, em ovais.",
+        "karting": "Karting, em mangas e final."
+      },
+      "importChamp": "Importar um .champ",
+      "bonuses": "Bónus",
+      "categories": "Categorias",
+      "fullSheet": "Ver a ficha completa",
+      "noRealWeekend": "As durações reais desta temporada não têm fonte: parte-se das do formato de fim de semana.",
+      "oneLap": "uma volta",
+      "km": "{n} km",
+      "laps": "{n} voltas",
+      "source": "Fonte: {source}",
+      "shareTitle": "A parte do fim de semana real",
+      "share": {
+        "real": "Real",
+        "half": "Metade",
+        "quarter": "Quarto",
+        "express": "Sprint expresso",
+        "custom": "À medida…"
+      },
+      "timeFollows": "O tempo passa {n}× mais depressa",
+      "wearFollows": "O desgaste e o consumo acompanham",
+      "noRealField": "A grelha real desta temporada não tem fonte: parte-se da do gerador.",
+      "carsLabel": "Carros",
+      "perTeam": "Carros por equipa",
+      "teamsTitle": "As equipas",
+      "teams": {
+        "create": "Criar as da temporada",
+        "saved": "Retomar equipas guardadas",
+        "none": "Sem equipas"
+      },
+      "installed": "instalado",
+      "toInstall": "por instalar",
+      "noRealCalendar": "O calendário real desta temporada não tem fonte: propõem-se os circuitos instalados mais próximos do seu ano.",
+      "length": {
+        "short": "Curto · {count}",
+        "half": "Meia temporada · {count}",
+        "full": "Temporada completa · {count}"
+      },
+      "inPlaceOf": "em vez de {track}",
+      "weather": "Meteorologia da temporada",
+      "weatherRuleset": "A do regulamento",
+      "weatherReal": "Real",
+      "yourSeason": "A sua temporada",
+      "name": "Nome",
+      "editable": "Tudo continua editável até ao arranque da temporada.",
+      "back": "Voltar",
+      "saveDraft": "Guardar como rascunho",
+      "continue": "Continuar",
+      "create": "Criar o campeonato",
+      "teamOf": "Equipa {car}"
     }
   },
   "linkList": {

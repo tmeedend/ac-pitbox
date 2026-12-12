@@ -13,13 +13,12 @@
   import { liveLaunch } from "$lib/championship/live.svelte";
   import {
     championshipImage,
-    createChampionship,
     importChampionship,
     type Imported,
     type ListItem,
   } from "$lib/championship/championship";
   import { STATE_KEYS } from "$lib/championship/labels";
-  import Modal from "$lib/components/ui/Modal.svelte";
+  import CreateWizard from "./CreateWizard.svelte";
   import { reachView } from "$lib/music/context.svelte";
   import { afterShell } from "$lib/championship/music";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
@@ -29,7 +28,6 @@
 
   let error = $state<string | null>(null);
   let creating = $state(false);
-  let newName = $state("");
   let imported = $state<Imported | null>(null);
   let importing = $state(false);
   /** Pictures by championship id, read once each. */
@@ -61,18 +59,10 @@
     nav.openFull = id;
   }
 
-  async function create() {
-    const name = newName.trim();
-    if (!name) return;
-    try {
-      const c = await createChampionship(name);
-      creating = false;
-      newName = "";
-      await refreshChampionships();
-      openOne(c.id);
-    } catch (e) {
-      error = errorText(e);
-    }
+  async function created(id: string) {
+    creating = false;
+    await refreshChampionships();
+    openOne(id);
   }
 
   async function importFile() {
@@ -107,6 +97,17 @@
   }
 </script>
 
+{#if creating}
+  <!-- The creation wizard takes the list's place (CHAMP§14.1bis). -->
+  <CreateWizard
+    onclose={() => (creating = false)}
+    oncreated={(id) => void created(id)}
+    onimport={() => {
+      creating = false;
+      void importFile();
+    }}
+  />
+{:else}
 <div class="champs">
   <header class="head">
     <div>
@@ -169,27 +170,9 @@
     {/each}
   {/if}
 </div>
-
-{#if creating}
-  <Modal title={t("championship.list.new")} onclose={() => (creating = false)} width="420px">
-    <label class="field">
-      <span class="lbl">{t("championship.season.name")}</span>
-      <!-- svelte-ignore a11y_autofocus -->
-      <input
-        class="input"
-        bind:value={newName}
-        autofocus
-        onkeydown={(e) => e.key === "Enter" && void create()}
-      />
-    </label>
-    {#snippet footer()}
-      <button class="btn" type="button" onclick={() => (creating = false)}>{t("common.cancel")}</button>
-      <button class="btn btn-primary" type="button" disabled={!newName.trim()} onclick={() => void create()}>
-        {t("championship.list.create")}
-      </button>
-    {/snippet}
-  </Modal>
 {/if}
+
+
 
 {#if imported}
   {@const done = imported}
@@ -292,9 +275,5 @@
     display: block;
     height: 100%;
     background: var(--rosso);
-  }
-  .field {
-    display: flex;
-    flex-direction: column;
   }
 </style>

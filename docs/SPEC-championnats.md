@@ -1068,6 +1068,53 @@ contexte de lancement. Un championnat terminé ne la porte pas.
 championnat : image, nom, auteur, nombre de manches, progression, position
 actuelle. Les brouillons sont groupés à part.
 
+### 14.1bis La création : l'assistant
+
+« Nouveau championnat » ouvre un assistant à la place de la liste. **Cinq
+étapes — discipline, saison, week-end et durées, plateau, calendrier —, et
+chacune a un défaut** : enchaîner « Continuer » donne une saison courable.
+Rien n'est créé avant « Créer le championnat » ou « Enregistrer en
+brouillon », offert à chaque étape, qui crée le brouillon avec les choix faits
+et les défauts des étapes suivantes. À gauche les étapes, chacune avec son
+choix ou « À venir » ; à droite le récapitulatif, avec le tracé de la première
+manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
+championnat créé s'ouvre sur son premier onglet.
+
+- **Discipline** : une tuile par discipline (silhouette, nom, ce qu'on y
+  court, ce que Pit Box en livre), plus **Mes règlements** et **Importer un
+  .champ**. Défaut : le Tourisme.
+- **Saison** : les saisons livrées en bandes sur l'axe du temps (une par ère
+  ou série, deux qui se chevauchent sur deux rangées), les années de la bande
+  choisie en puces, puis la fiche courte du règlement. Défaut : la saison la
+  plus récente de la discipline.
+- **Week-end et durées** : les séances du format conseillé, à la longueur
+  réelle quand elle est sourcée (§7), sinon à celle du format. **La part** —
+  réel, moitié, quart, sprint express (15 %, sans les essais), sur mesure de
+  10 à 100 % — raccourcit chaque séance, jamais sous une minute ou un tour ;
+  une qualification sur un tour reste d'un tour. Une distance se convertit en
+  tours de chaque circuit à la création ; sans longueur lisible du tracé, en
+  tours de 5 km. Une durée de roulage se dit estimée (une distance à
+  150 km/h). Le temps qui passe suit le facteur inverse de la part, arrondi
+  (×2 pour la moitié) ; l'usure et la consommation le suivent aussi, et
+  chacun se détache d'un interrupteur (`SESSION§3.3`). Défaut : la moitié.
+- **Plateau** : le nombre de voitures par catégorie et la taille des écuries,
+  d'après le plateau réel quand il est sourcé — les voitures des écuries dans
+  la catégorie que le plateau réel ne compte pas à part —, sinon dix voitures
+  réparties à tour de rôle, en écuries de deux. Les écuries : créées et
+  nommées d'après leur voiture (le défaut, sauf pour un règlement sans
+  classement des écuries), reprises de la bibliothèque, groupées par saison
+  (§4), ou aucune. Les voitures conseillées disent si elles sont installées ;
+  installées, elles forment le plateau, sinon la catégorie de la voiture du
+  joueur.
+- **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
+  sinon les résultats retenus, sinon dix manches). Le calendrier réel est pris
+  à intervalles réguliers sur la saison, chaque manche sur son circuit
+  installé — la plus proche édition de la saison, son layout par le nom de la
+  source —, ou sur un circuit installé pas encore pris, marqué « à la place
+  de … ». Sans calendrier réel : les circuits installés les plus proches de
+  l'année de la saison. La première date est celle de la première manche
+  réelle, la suite à la cadence de la saison (§5.6). La météo prend celle du
+  règlement ; « Réelle » est proposée pour une saison historique.
 ### 14.2 L'écran d'un championnat
 
 En-tête : nom, la pastille de son temps (§3.2) — « Brouillon », « Manche 2

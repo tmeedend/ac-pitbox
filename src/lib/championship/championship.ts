@@ -1038,6 +1038,8 @@ export const applyRecommended = (rulesetId: string, settings: SeasonSettings, se
   invoke<SeasonSettings>("championship_apply_recommended", { rulesetId, settings, setting });
 export const deleteRuleset = (id: string) => invoke<void>("championship_delete_ruleset", { id });
 export const listTeams = () => invoke<Team[]>("championship_teams");
+/** Team id → the seasons entering it, every championship's. */
+export const teamSeasons = () => invoke<Record<string, string[]>>("championship_team_seasons");
 export const saveTeam = (team: Team) => invoke<Team>("championship_save_team", { team });
 export const deleteTeam = (id: string) => invoke<void>("championship_delete_team", { id });
 export const teamLogo = (id: string) => invoke<string | null>("championship_team_logo", { id });
