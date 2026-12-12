@@ -546,7 +546,8 @@ barèmes (`DISC§2`, « les barèmes, eux, sont exacts ») :
 - **le week-end réel** : par séance, sa durée en minutes ou sa distance en
   kilomètres, et la source ;
 - **le plateau** : sa taille, sa répartition par classe ou catégorie, le
-  nombre de voitures par écurie ;
+  nombre de voitures par écurie. La forme par classe de voitures est prête
+  (`CHAMP§7`) ;
 - **le calendrier réel** : circuit, layout quand on le sait, date ; c'est le
   plus coûteux, il vient en dernier.
 

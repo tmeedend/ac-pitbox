@@ -8,12 +8,20 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import type { ModCard } from "$lib/library/library";
-  import { dealCategories } from "$lib/championship/classes";
-  import { generateEntries, type ChampionshipView, type Generator, type PoolMode } from "$lib/championship/championship";
+  import { carClassOf, dealCategories } from "$lib/championship/classes";
+  import {
+    championshipCarClasses,
+    generateEntries,
+    generatorPool,
+    type ChampionshipView,
+    type Generator,
+    type PoolMode,
+  } from "$lib/championship/championship";
   import { fillCrews } from "$lib/championship/edit";
-  import { generatorOf } from "$lib/championship/generator";
+  import { drawByClass, generatorOf } from "$lib/championship/generator";
+  import { fieldPlanOf } from "$lib/championship/wizard";
   import { edit } from "$lib/championship/open.svelte";
-  import { POOL_KEYS } from "$lib/championship/labels";
+  import { carClassName, POOL_KEYS } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
 
@@ -30,13 +38,47 @@
   let error = $state<string | null>(null);
   let busy = $state(false);
 
+  // A season whose real field is per car class is drawn class by class
+  // (CHAMP§14.1bis): a count each, from the list as it stands, else the field's.
+  const field = untrack(() => view.ruleset.real?.field);
+  const plan = field?.classes ? untrack(() => fieldPlanOf(view.ruleset.categories, field, 0)) : null;
+  const classes = plan ? untrack(() => view.ruleset.car_classes.filter((k) => k.id in plan.counts)) : [];
+  let counts = $state<Record<string, number>>(
+    untrack(() =>
+      Object.fromEntries(
+        classes.map((k) => [
+          k.id,
+          c.entries.filter((e) => carClassOf(view.ruleset, e, view.deduced_classes)?.id === k.id).length || plan!.counts[k.id],
+        ]),
+      ),
+    ),
+  );
+  const generator = $derived<Generator>({
+    mode: mode === "manual" ? { type: "manual", car_ids: manual } : ({ type: mode } as PoolMode),
+    opponents: plan ? Math.max(0, Object.values(counts).reduce((a, b) => a + b, 0) - 1) : opponents,
+    player_car: playerCar,
+    player_skin: c.entries.find((e) => e.is_player && e.car_id === playerCar)?.skin ?? null,
+  });
+  /** The pool and its cars' classes; read again by the draw itself, never
+   * taken from what the screen has loaded so far. */
+  async function readPool(g: Generator) {
+    const ids = await generatorPool(g);
+    return { ids, of: await championshipCarClasses([...ids, g.player_car], $state.snapshot(view.ruleset.car_classes)) };
+  }
+  let shown = $state<Awaited<ReturnType<typeof readPool>> | null>(null);
+  $effect(() => {
+    if (!plan) return;
+    const g = $state.snapshot(generator);
+    let current = true;
+    readPool(g)
+      .then((x) => current && (shown = x))
+      .catch((e) => (error = errorText(e)));
+    return () => (current = false);
+  });
+  const lacks = (classId: string) => !!shown && !shown.ids.some((id) => shown!.of[id] === classId);
+
   async function draw() {
-    const generator: Generator = {
-      mode: mode === "manual" ? { type: "manual", car_ids: manual } : ({ type: mode } as PoolMode),
-      opponents,
-      player_car: playerCar,
-      player_skin: c.entries.find((e) => e.is_player && e.car_id === playerCar)?.skin ?? null,
-    };
+    const g = $state.snapshot(generator);
     const typed = c.entries.filter((e) => !e.is_player && e.hand_edited.length > 0).length;
     if (typed > 0) {
       const ok = await confirm(t("championship.generator.overwrite", { count: typed }), {
@@ -47,13 +89,16 @@
     }
     busy = true;
     try {
-      const entries = await generateEntries(generator);
+      const read = plan ? await readPool(g) : null;
+      const entries = read
+        ? await drawByClass(generateEntries, g, read.ids, $state.snapshot(counts), read.of)
+        : await generateEntries(g);
       // The player keeps their line, team and handicap; the generator is
       // kept beside the list, to draw again later.
       const player = c.entries.find((e) => e.is_player);
       await edit((x) => {
         x.entries = player ? [{ ...$state.snapshot(player), car_id: playerCar }, ...entries.slice(1)] : entries;
-        x.generator = generator;
+        x.generator = g;
         dealCategories(x.entries, view.ruleset.categories);
         fillCrews(x.entries, view.ruleset.crew);
       });
@@ -88,10 +133,22 @@
       </select>
     </label>
   {/if}
-  <div class="field">
-    <span class="lbl">{t("championship.generator.opponents")}</span>
-    <NumberStepper bind:value={opponents} min={0} max={60} />
-  </div>
+  {#if plan}
+    {#each classes as k (k.id)}
+      <div class="field">
+        <span class="lbl">{carClassName(k)}</span>
+        <NumberStepper value={counts[k.id]} min={0} max={60} onchange={(v) => (counts[k.id] = v)} />
+        {#if counts[k.id] > 0 && lacks(k.id)}
+          <p class="warnbox">{t("championship.wizard.noClassCarInPool", { name: carClassName(k) })}</p>
+        {/if}
+      </div>
+    {/each}
+  {:else}
+    <div class="field">
+      <span class="lbl">{t("championship.generator.opponents")}</span>
+      <NumberStepper bind:value={opponents} min={0} max={60} />
+    </div>
+  {/if}
   {#snippet footer()}
     <button class="btn" type="button" onclick={onclose}>{t("common.cancel")}</button>
     <button class="btn btn-primary" type="button" disabled={busy || !playerCar} onclick={() => void draw()}>

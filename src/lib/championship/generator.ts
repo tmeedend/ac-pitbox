@@ -1,7 +1,7 @@
 // The generator a championship keeps beside its entries (CHAMP§7.1): Pit Box's
 // own, or the one Content Manager wrote in `raceGridData`, read as far as it
 // maps — its modes are the same ones.
-import type { Championship, Generator, PoolMode } from "./championship";
+import type { Championship, Entry, Generator, PoolMode } from "./championship";
 
 /** CM's `ModeId`s, as found in the corpus, and ours. */
 function modeOf(id: unknown, carIds: unknown): PoolMode | null {
@@ -43,4 +43,39 @@ export function generatorOf(c: Championship): Generator {
     mode: mode ?? fallback.mode,
     opponents: typeof g.OpponentsNumber === "number" ? g.OpponentsNumber : fallback.opponents,
   };
+}
+
+/** What a per-class field draws (CHAMP§14.1bis): each class its own cars of
+ * the pool, and its count — less the player's place in theirs. A player's car
+ * of no class takes its place in the first class that has cars. */
+export function classDraws(
+  pool: string[],
+  counts: Record<string, number>,
+  classOf: Readonly<Record<string, string>>,
+  playerCar: string,
+): { id: string; cars: string[]; opponents: number }[] {
+  const own = classOf[playerCar] ?? Object.keys(counts).find((k) => counts[k] > 0);
+  return Object.entries(counts).map(([id, n]) => ({
+    id,
+    cars: pool.filter((car) => classOf[car] === id),
+    opponents: Math.max(0, n - (id === own ? 1 : 0)),
+  }));
+}
+
+/** A new entry list drawn class by class: the player, then each class's
+ * opponents from its cars; a class without any stays empty. */
+export async function drawByClass(
+  generate: (g: Generator) => Promise<Entry[]>,
+  g: Generator,
+  pool: string[],
+  counts: Record<string, number>,
+  classOf: Readonly<Record<string, string>>,
+): Promise<Entry[]> {
+  const out = await generate({ ...g, opponents: 0 });
+  for (const { cars, opponents } of classDraws(pool, counts, classOf, g.player_car)) {
+    if (!cars.length || !opponents) continue;
+    const drawn = await generate({ ...g, mode: { type: "manual", car_ids: cars }, opponents });
+    out.push(...drawn.slice(1));
+  }
+  return out;
 }

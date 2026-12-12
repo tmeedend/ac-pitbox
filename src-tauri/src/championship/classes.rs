@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use pitbox_championship::classes::deduce_car_class;
+use pitbox_championship::classes::{deduce_car_class, CarClass};
 use pitbox_championship::model::Championship;
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
@@ -21,16 +21,26 @@ pub fn deduced(conn: &Connection, champ: &Championship, ruleset: &Ruleset) -> BT
         .entries
         .iter()
         .filter(|e| e.car_class.is_none())
-        .filter_map(|e| {
-            let row = overlay::get_mod(conn, &e.car_id)
-                .inspect_err(|err| log::warn!("championship: car {} unreadable ({err})", e.car_id))
-                .ok()
-                .flatten()?;
-            let tags: Vec<String> = [row.tags_from_mod, row.tags_from_rule, row.tags_manual].concat();
-            deduce_car_class(&ruleset.car_classes, row.category.as_deref(), &tags)
-                .map(|c| (e.id.clone(), c.to_string()))
-        })
+        .filter_map(|e| Some((e.id.clone(), class_of(conn, &e.car_id, &ruleset.car_classes)?)))
         .collect()
+}
+
+/// The class of each of `car_ids` that has one, by car id: what the creation
+/// wizard and the generator draw each class's cars from.
+pub fn of_cars(conn: &Connection, car_ids: &[String], classes: &[CarClass]) -> BTreeMap<String, String> {
+    car_ids
+        .iter()
+        .filter_map(|id| Some((id.clone(), class_of(conn, id, classes)?)))
+        .collect()
+}
+
+fn class_of(conn: &Connection, car_id: &str, classes: &[CarClass]) -> Option<String> {
+    let row = overlay::get_mod(conn, car_id)
+        .inspect_err(|err| log::warn!("championship: car {car_id} unreadable ({err})"))
+        .ok()
+        .flatten()?;
+    let tags: Vec<String> = [row.tags_from_mod, row.tags_from_rule, row.tags_manual].concat();
+    deduce_car_class(classes, row.category.as_deref(), &tags).map(str::to_string)
 }
 
 /// The season with every entry in its class, for the standings.

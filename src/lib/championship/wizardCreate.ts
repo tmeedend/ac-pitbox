@@ -11,6 +11,8 @@ import {
 } from "$lib/weather/weather";
 import {
   applyRecommended,
+  championshipCarClasses,
+  generatorPool,
   createChampionship,
   deleteChampionship,
   deleteTeam,
@@ -23,9 +25,12 @@ import {
   type WeatherChoice,
   type Ruleset,
 } from "./championship";
+import { dealCategories } from "./classes";
+import { drawByClass } from "./generator";
 import { addRound, applySeasonFormat, fillCrews } from "./edit";
 import {
   dealByCounts,
+  fieldGroups,
   ESTIMATED_LAP_METRES,
   lapsOn,
   plannedWeekend,
@@ -161,30 +166,35 @@ async function fill(
     player_car: w.playerCar,
     player_skin: sameCar ? (w.liveries[0] ?? null) : null,
   };
-  c.entries = await generateEntries(generator);
+  let classOf: Record<string, string> = {};
+  if (w.field.classes) {
+    const pool = await generatorPool(generator);
+    classOf = await championshipCarClasses([...pool, w.playerCar], w.ruleset.car_classes);
+    c.entries = await drawByClass(generateEntries, generator, pool, w.field.counts, classOf);
+  } else c.entries = await generateEntries(generator);
   // The same car: one livery each, in the order that keeps a team's together.
   if (sameCar && w.liveries.length)
     c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));
   c.generator = generator;
-  dealByCounts(
-    c.entries,
-    w.ruleset.categories,
-    w.field.counts,
-    w.playerCategory,
-  );
+  const groups = fieldGroups(w.ruleset.categories, w.field, c.entries, classOf);
+  for (const g of groups) {
+    if (!g.inTurn) {
+      dealByCounts(g.entries, w.ruleset.categories, g.counts, w.playerCategory);
+      continue;
+    }
+    for (const e of g.entries) if (e.is_player) e.category = w.playerCategory;
+    dealCategories(g.entries, w.ruleset.categories);
+  }
   fillCrews(c.entries, w.ruleset.crew);
 
   if (w.teams !== "none") {
-    const teamed = teamedEntries(
-      c.entries,
-      w.field.teamed,
-      w.field.counts[""] ?? 0,
-    );
     const player = c.entries.find((e) => e.is_player)?.id ?? null;
-    const chunks = teamChunks(
-      teamed.map((e) => e.id),
-      player,
-      w.field.perTeam,
+    const chunks = groups.flatMap((g) =>
+      teamChunks(
+        teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0).map((e) => e.id),
+        player,
+        g.perTeam,
+      ),
     );
     const names = new Set<string>();
     for (const [i, chunk] of chunks.entries()) {

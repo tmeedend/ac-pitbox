@@ -38,8 +38,10 @@ import {
   spreadPick,
   teamChunks,
   teamedEntries,
+  fieldGroups,
   timeMultiplier,
 } from "./wizard";
+import { classDraws } from "./generator";
 
 const s = (kind: Session["kind"], duration: number | null = null): Session => ({
   kind,
@@ -311,6 +313,39 @@ describe("fieldPlanOf", () => {
       teamedEntries(entries, plan.teamed, 2).map((e) => e.id),
       "the player first, then as many as the teams hold",
     ).toEqual(["me", "a"]);
+  });
+
+  it("a field of two classes gives each class its number of cars, teamed on its own", () => {
+    const plan = fieldPlanOf(
+      [],
+      {
+        teams: 0,
+        cars_per_team: 0,
+        others: {},
+        classes: {
+          gt3: { teams: 2, cars_per_team: 2, others: {} },
+          hypercar: { teams: 1, cars_per_team: 3, others: { independent: 1 } },
+        },
+      },
+      10,
+    );
+    expect(plan.counts).toEqual({ gt3: 4, hypercar: 4 });
+    const classOf = { h: "hypercar", g: "gt3" };
+    const draws = classDraws(["h", "g", "unclassed"], plan.counts, classOf, "h");
+    expect(draws, "each class from its own cars, the player counted in theirs").toEqual([
+      { id: "gt3", cars: ["g"], opponents: 4 },
+      { id: "hypercar", cars: ["h"], opponents: 3 },
+    ]);
+    const car = (id: string, car_id: string, is_player = false) => ({ id, car_id, is_player }) as Entry;
+    const entries = [car("me", "h", true), car("a", "g"), car("b", "g"), car("c", "h"), car("d", "h"), car("e", "h")];
+    const groups = fieldGroups([], plan, entries, classOf);
+    expect(
+      groups.map((g) => [g.perTeam, teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0).map((x) => x.id)]),
+      "the player's class first; its fourth car stays alone",
+    ).toEqual([
+      [3, ["me", "c", "d"]],
+      [2, ["a", "b"]],
+    ]);
   });
 
   it("falls back on the generator's field, dealt over the categories", () => {

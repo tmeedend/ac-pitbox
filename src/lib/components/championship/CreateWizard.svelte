@@ -14,6 +14,7 @@
   import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
     advisedSettings,
+    championshipCarClasses,
     disciplineFits,
     generatorPool,
     listRulesets,
@@ -33,7 +34,9 @@
     TEMPLATE_KEYS,
     UNJUDGED_KEYS,
     bonusOf,
+    carClassName,
     categoryName,
+    classCountsText,
     eraTextKey,
     retainedText,
     realCalendarLabel,
@@ -248,8 +251,32 @@
 
   // Step 4: the field.
   const total = $derived(Object.values(counts).reduce((a, b) => a + b, 0));
-  const teamed = $derived(ruleset ? fieldPlanOf(ruleset.categories, ruleset.real?.field ?? null, 10).teamed : null);
+  const fieldPlan = $derived(ruleset ? fieldPlanOf(ruleset.categories, ruleset.real?.field ?? null, 10) : null);
+  const teamed = $derived(fieldPlan?.teamed ?? null);
+  // A per-class field: its classes in the ruleset's order, and each installed
+  // car's class (CHAMP§14.1bis).
+  const classRows = $derived(fieldPlan?.classes ? (ruleset?.car_classes.filter((c) => c.id in counts) ?? []) : []);
+  let classOf = $state<Record<string, string>>({});
+  $effect(() => {
+    const classes = fieldPlan?.classes ? ruleset?.car_classes : null;
+    const all = cars.map((m) => m.id_interne);
+    classOf = {};
+    if (!classes) return;
+    let current = true;
+    championshipCarClasses(all, $state.snapshot(classes))
+      .then((x) => current && (classOf = x))
+      .catch((e) => (error = errorText(e)));
+    return () => (current = false);
+  });
   const bars = $derived.by(() => {
+    if (fieldPlan?.classes) {
+      const chunks = classRows.flatMap((k) => {
+        const c = fieldPlan.classes![k.id];
+        const ids = Array.from({ length: Math.min(counts[k.id], c.teams * c.cars_per_team) }, (_, i) => String(i));
+        return teamsMode === "none" ? [] : teamChunks(ids, null, c.cars_per_team || 1).map((x) => x.length);
+      });
+      return { chunks, alone: total - chunks.reduce((a, b) => a + b, 0) };
+    }
     const teamedCount = teamed === null ? total : (counts[teamed] ?? 0);
     const ids = Array.from({ length: teamedCount }, (_, i) => String(i));
     const chunks = teamsMode === "none" ? [] : teamChunks(ids, null, perTeam).map((c) => c.length);
@@ -296,7 +323,20 @@
     category: categoryPool.length,
   } as Record<PoolChoice, number>);
   const places = $derived(total - 1);
-  const poolChoice = $derived(chosenPool ?? defaultPool(poolCounts, places));
+  const poolIds = (k: PoolChoice) => (k === "same_car" ? [playerCar] : k === "category" ? categoryPool : lists[k]);
+  const lacks = (pool: string[], classId: string) => !pool.some((id) => classOf[id] === classId);
+  const installed = $derived(Object.keys(classOf));
+  // The default never leaves empty a class another choice would fill.
+  const defaultCounts = $derived<Record<PoolChoice, number>>(
+    Object.fromEntries(
+      POOL_CHOICES.map((k) => [
+        k,
+        classRows.some((c) => !lacks(installed, c.id) && lacks(poolIds(k), c.id)) ? 0 : poolCounts[k],
+      ]),
+    ) as Record<PoolChoice, number>,
+  );
+  const poolChoice = $derived(chosenPool ?? defaultPool(defaultCounts, places));
+  const emptyClasses = $derived(classRows.filter((c) => counts[c.id] > 0 && lacks(poolIds(poolChoice), c.id)));
   const poolMode = $derived<PoolMode>(
     poolChoice === "same_car"
       ? { type: "same_car" }
@@ -382,7 +422,7 @@
       case "weekend":
         return t("championship.wizard.perRound", { time: durationText(perRound) });
       case "field":
-        return t("championship.wizard.cars", { count: total });
+        return classRows.length ? classCountsText(counts, ruleset) : t("championship.wizard.cars", { count: total });
       default:
         return t("championship.wizard.rounds", { count: rounds.length });
     }
@@ -405,7 +445,7 @@
           weekend: choice,
           timeFollows,
           wearFollows,
-          field: { counts: $state.snapshot(counts), perTeam, teamed },
+          field: { counts: $state.snapshot(counts), perTeam, teamed, classes: $state.snapshot(fieldPlan?.classes) },
           teams: teamsMode,
           savedTeamIds: [...picked],
           playerCar,
@@ -618,14 +658,20 @@
         {:else if STEPS[step] === "field"}
           {#if !ruleset?.real?.field}<p class="quiet">{t("championship.wizard.noRealField")}</p>{/if}
           <div class="counts">
-            {#each Object.keys(counts) as k (k)}
+            {#each classRows as c (c.id)}
+              <label class="count">
+                <span class="lbl">{carClassName(c)}</span>
+                <NumberStepper value={counts[c.id]} min={classOf[playerCar] === c.id ? 1 : 0} max={60} onchange={(v) => (counts[c.id] = v)} />
+              </label>
+            {/each}
+            {#each classRows.length ? [] : Object.keys(counts) as k (k)}
               {@const cat = ruleset?.categories.find((x) => x.id === k)}
               <label class="count">
                 <span class="lbl">{cat ? categoryName(cat) : k ? categoryName({ id: k }) : t("championship.wizard.carsLabel")}</span>
                 <NumberStepper value={counts[k]} min={k === playerCategory || !cat ? 1 : 0} max={40} onchange={(v) => (counts[k] = v)} />
               </label>
             {/each}
-            {#if teamsMode !== "none"}
+            {#if teamsMode !== "none" && !classRows.length}
               <label class="count">
                 <span class="lbl">{t("championship.wizard.perTeam")}</span>
                 <NumberStepper value={perTeam} min={1} max={6} onchange={(v) => (perTeam = v)} />
@@ -696,7 +742,11 @@
           {#if poolChoice === "manual"}
             <button class="btn pick" type="button" onclick={() => (picking = "pool")}>{t("championship.wizard.pickOpponents")}</button>
           {/if}
-          {#if shortfall}
+          {#if classRows.length}
+            {#each emptyClasses as c (c.id)}
+              <p class="warnbox">{t(lacks(installed, c.id) ? "championship.wizard.noClassCar" : "championship.wizard.noClassCarInPool", { name: carClassName(c) })}</p>
+            {/each}
+          {:else if shortfall}
             <div class="warnbox short">
               <span>{t(shortfall.kind === "empty" ? "championship.wizard.poolEmpty" : "championship.wizard.poolRepeats", { found: shortfall.found, places: shortfall.places })}</span>
               {#if repair}

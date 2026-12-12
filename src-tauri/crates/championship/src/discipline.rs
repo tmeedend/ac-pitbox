@@ -326,6 +326,9 @@ struct GroupCSeason {
     classes: Vec<String>,
     class_classifications: Vec<String>,
     fuel: Option<std::collections::BTreeMap<String, crate::ruleset::FuelAllocation>>,
+    /// What the season ran, where sourced (CHAMP§7).
+    #[serde(default)]
+    real: Option<crate::ruleset::RealSeason>,
 }
 
 #[derive(Deserialize)]
@@ -486,6 +489,7 @@ fn group_c_ruleset(s: GroupCSeason, data: &ProtoData) -> Ruleset {
             ..Judged::default()
         },
         unjudged: vec!["other_classes".into()],
+        real: s.real,
         ..base
     }
 }
@@ -786,80 +790,94 @@ fn plain(r: Ruleset, discipline: &str, prefix: &str, sources: Vec<String>) -> Ru
 /// karting.
 pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
-    ALL.get_or_init(|| {
-        let data: Data = serde_json::from_str(GRAND_PRIX_DATA).expect("the Grand Prix data is valid");
-        // The topic sources every season cites, then each year's own; a
-        // source cited twice is listed once.
-        let is_year = |k: &str| k.parse::<u16>().is_ok();
-        let unique = |list: Vec<String>| {
-            let mut seen = std::collections::HashSet::new();
-            list.into_iter().filter(|s| seen.insert(s.clone())).collect::<Vec<_>>()
-        };
-        let topics: Vec<String> = data
-            .sources
-            .iter()
-            .filter(|(k, _)| !is_year(k))
-            .flat_map(|(_, v)| v.clone())
-            .collect();
-        let sources_of = |year: u16| {
-            let own = data.sources.get(&year.to_string()).cloned().unwrap_or_default();
-            unique(topics.iter().cloned().chain(own).collect())
-        };
-        let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
-        let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
-        let gt_formats = std::mem::take(&mut gt.formats);
-        let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
-        let mut proto_formats = std::mem::take(&mut proto.current);
-        proto_formats.append(&mut proto.historic);
-        let group_c = std::mem::take(&mut proto.group_c.seasons);
-        let world_seasons = std::mem::take(&mut proto.world_seasons.seasons);
-        let world = proto_formats
-            .iter()
-            .find(|f| f.id == WORLD)
-            .cloned()
-            .expect("the world championship format is shipped");
-        let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
-        let touring_seasons = std::mem::take(&mut touring.seasons);
-        let mut formula: FormulaData = serde_json::from_str(FORMULA_DATA).expect("the Formula data is valid");
-        let formula_formats = std::mem::take(&mut formula.formats);
-        data.seasons
-            .into_iter()
-            .map(|s| {
-                let sources = sources_of(s.year);
-                ruleset(s, &sources)
-            })
-            .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
-            .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
-            .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
-            .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
-            .chain(
-                world_seasons
-                    .into_iter()
-                    .map(|s| world_season_ruleset(s, &world, &proto)),
-            )
-            .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
-            .chain(formula_formats.into_iter().map(|f| formula_ruleset(f, &formula)))
-            .chain(
-                touring
-                    .german
-                    .seasons
-                    .iter()
-                    .map(|s| german_ruleset(s, &touring.german)),
-            )
-            .chain(std::iter::once({
-                let sources = touring.sources.get("ta2").cloned().unwrap_or_default();
-                plain(touring.ta2.clone(), TOURING, "touring", sources)
-            }))
-            .chain(plain_rulesets(AMERICAN_OPENWHEEL_DATA, AMERICAN_OPENWHEEL, "american"))
-            .chain(plain_rulesets(STOCK_CAR_DATA, STOCK_CAR, "stock-car"))
-            .chain(plain_rulesets(
-                SPORT_PROTOTYPES_DATA,
-                SPORT_PROTOTYPES,
-                "sport-prototypes",
-            ))
-            .chain(plain_rulesets(KARTING_DATA, KARTING, "karting"))
-            .collect()
-    })
+    ALL.get_or_init(|| checked(shipped()))
+}
+
+/// A shipped real field names only its ruleset's classes and categories: the
+/// data is embedded, so a wrong one stops at load.
+fn checked(rulesets: Vec<Ruleset>) -> Vec<Ruleset> {
+    for r in &rulesets {
+        if let Some(f) = r.real.as_ref().and_then(|x| x.field.as_ref()) {
+            f.check(&r.car_classes, &r.categories)
+                .unwrap_or_else(|e| panic!("{}: real field: {e}", r.id));
+        }
+    }
+    rulesets
+}
+
+fn shipped() -> Vec<Ruleset> {
+    let data: Data = serde_json::from_str(GRAND_PRIX_DATA).expect("the Grand Prix data is valid");
+    // The topic sources every season cites, then each year's own; a
+    // source cited twice is listed once.
+    let is_year = |k: &str| k.parse::<u16>().is_ok();
+    let unique = |list: Vec<String>| {
+        let mut seen = std::collections::HashSet::new();
+        list.into_iter().filter(|s| seen.insert(s.clone())).collect::<Vec<_>>()
+    };
+    let topics: Vec<String> = data
+        .sources
+        .iter()
+        .filter(|(k, _)| !is_year(k))
+        .flat_map(|(_, v)| v.clone())
+        .collect();
+    let sources_of = |year: u16| {
+        let own = data.sources.get(&year.to_string()).cloned().unwrap_or_default();
+        unique(topics.iter().cloned().chain(own).collect())
+    };
+    let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
+    let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
+    let gt_formats = std::mem::take(&mut gt.formats);
+    let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
+    let mut proto_formats = std::mem::take(&mut proto.current);
+    proto_formats.append(&mut proto.historic);
+    let group_c = std::mem::take(&mut proto.group_c.seasons);
+    let world_seasons = std::mem::take(&mut proto.world_seasons.seasons);
+    let world = proto_formats
+        .iter()
+        .find(|f| f.id == WORLD)
+        .cloned()
+        .expect("the world championship format is shipped");
+    let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
+    let touring_seasons = std::mem::take(&mut touring.seasons);
+    let mut formula: FormulaData = serde_json::from_str(FORMULA_DATA).expect("the Formula data is valid");
+    let formula_formats = std::mem::take(&mut formula.formats);
+    data.seasons
+        .into_iter()
+        .map(|s| {
+            let sources = sources_of(s.year);
+            ruleset(s, &sources)
+        })
+        .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
+        .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
+        .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
+        .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
+        .chain(
+            world_seasons
+                .into_iter()
+                .map(|s| world_season_ruleset(s, &world, &proto)),
+        )
+        .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
+        .chain(formula_formats.into_iter().map(|f| formula_ruleset(f, &formula)))
+        .chain(
+            touring
+                .german
+                .seasons
+                .iter()
+                .map(|s| german_ruleset(s, &touring.german)),
+        )
+        .chain(std::iter::once({
+            let sources = touring.sources.get("ta2").cloned().unwrap_or_default();
+            plain(touring.ta2.clone(), TOURING, "touring", sources)
+        }))
+        .chain(plain_rulesets(AMERICAN_OPENWHEEL_DATA, AMERICAN_OPENWHEEL, "american"))
+        .chain(plain_rulesets(STOCK_CAR_DATA, STOCK_CAR, "stock-car"))
+        .chain(plain_rulesets(
+            SPORT_PROTOTYPES_DATA,
+            SPORT_PROTOTYPES,
+            "sport-prototypes",
+        ))
+        .chain(plain_rulesets(KARTING_DATA, KARTING, "karting"))
+        .collect()
 }
 
 #[cfg(test)]
@@ -1638,6 +1656,41 @@ mod tests {
         let field = real.field.expect("1991 field");
         assert_eq!((field.teams, field.cars_per_team), (14, 2), "fourteen pairs");
         assert_eq!(field.others.get("independent"), Some(&11), "eleven independents");
+    }
+
+    /// CHAMP§7: a field without classes reads as before.
+    #[test]
+    fn a_field_without_classes_reads_as_before() {
+        let f: crate::ruleset::RealField =
+            serde_json::from_str(r#"{ "teams": 6, "cars_per_team": 2, "others": { "independent": 5 } }"#).unwrap();
+        assert_eq!((f.teams, f.cars_per_team, f.others["independent"]), (6, 2, 5));
+        assert!(f.classes.is_empty());
+        assert_eq!(f.check(&[], &[]), Ok(()));
+    }
+
+    /// CHAMP§7: a per-class field names its ruleset's classes, or the data
+    /// does not load.
+    #[test]
+    fn a_class_the_ruleset_lacks_is_refused_at_load() {
+        let mut world = builtin_by_id("builtin-proto-world").unwrap();
+        let field = |classes: &str| -> crate::ruleset::RealSeason {
+            serde_json::from_str(&format!(r#"{{ "field": {{ "classes": {classes} }} }}"#)).unwrap()
+        };
+        world.real = Some(field(
+            r#"{ "hypercar": { "teams": 8, "cars_per_team": 2 }, "gt3": { "teams": 9, "cars_per_team": 2 } }"#,
+        ));
+        assert_eq!(checked(vec![world.clone()]).len(), 1, "two known classes load");
+        world.real = Some(field(r#"{ "lmgt3": { "teams": 9, "cars_per_team": 2 } }"#));
+        let refused = std::panic::catch_unwind(|| checked(vec![world.clone()]));
+        assert!(refused.is_err(), "lmgt3 is not the id of a class");
+        world.real = Some(field(
+            r#"{ "gt3": { "teams": 9, "cars_per_team": 2, "others": { "pro": 1 } } }"#,
+        ));
+        let f = world.real.clone().unwrap().field.unwrap();
+        assert_eq!(
+            f.check(&world.car_classes, &world.categories),
+            Err("class gt3: unknown driver category pro".into())
+        );
     }
 
     /// DISC§6.3: every ruleset says how its races start, as its series does:

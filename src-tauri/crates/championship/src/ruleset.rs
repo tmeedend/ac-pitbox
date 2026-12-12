@@ -409,13 +409,70 @@ pub struct RealSession {
 }
 
 /// The shape of a real field: its teams and their size, then the cars
-/// outside them by driver category (`independent`: 5).
+/// outside them by driver category (`independent`: 5) — or, in a multiclass
+/// season, the same per car class in `classes`, never both.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RealField {
+    #[serde(default)]
     pub teams: u32,
+    #[serde(default)]
     pub cars_per_team: u32,
     #[serde(default)]
     pub others: std::collections::BTreeMap<String, u32>,
+    /// By the ruleset's car class id.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub classes: std::collections::BTreeMap<String, RealClassField>,
+}
+
+/// The field of one car class (CHAMP§7).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RealClassField {
+    #[serde(default)]
+    pub teams: u32,
+    #[serde(default)]
+    pub cars_per_team: u32,
+    #[serde(default)]
+    pub others: std::collections::BTreeMap<String, u32>,
+}
+
+impl RealField {
+    /// What a shipped field must hold against its ruleset: a misspelt class
+    /// or category would otherwise drop its cars without a word.
+    pub fn check(
+        &self,
+        classes: &[crate::classes::CarClass],
+        categories: &[crate::classes::DriverCategory],
+    ) -> Result<(), String> {
+        let shape = |teams: u32, size: u32, others: &std::collections::BTreeMap<String, u32>| {
+            if teams > 0 && size == 0 {
+                return Err(format!("{teams} teams of no car"));
+            }
+            match others
+                .keys()
+                .find(|k| !categories.is_empty() && !categories.iter().any(|c| &c.id == *k))
+            {
+                Some(k) => Err(format!("unknown driver category {k}")),
+                None => Ok(()),
+            }
+        };
+        if self.classes.is_empty() {
+            if self.teams == 0 {
+                return Err("neither teams nor classes".into());
+            }
+            return shape(self.teams, self.cars_per_team, &self.others);
+        }
+        if self.teams != 0 || self.cars_per_team != 0 || !self.others.is_empty() {
+            return Err("teams both inside and outside the classes".into());
+        }
+        for (id, c) in &self.classes {
+            if !classes.iter().any(|k| &k.id == id) {
+                return Err(format!("unknown car class {id}"));
+            }
+            shape(c.teams, c.cars_per_team, &c.others).map_err(|e| format!("class {id}: {e}"))?;
+        }
+        Ok(())
+    }
 }
 
 /// A real round: its circuit and layout as the source names them, its date,

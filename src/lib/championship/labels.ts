@@ -4,6 +4,7 @@
 import { ISSUE_KEYS as WEATHER_ISSUE_KEYS } from "$lib/weather/plans";
 import { i18n, t } from "$lib/i18n/index.svelte";
 import { weekendDay } from "./edit";
+import { fieldPlanOf } from "./wizard";
 import type {
   CarClass,
   ChampionshipIssue,
@@ -453,8 +454,17 @@ export function realWeekendText(real: RealSeason): string {
     .join(" · ");
 }
 
+/** A per-class field in a line, in the ruleset's order: "19 Hypercar, 18 LMGT3". */
+export function classCountsText(counts: Record<string, number>, r: Pick<Ruleset, "car_classes">): string {
+  return r.car_classes
+    .filter((c) => c.id in counts)
+    .map((c) => `${counts[c.id]} ${carClassName(c)}`)
+    .join(", ");
+}
+
 /** A real field in a line: its teams, then the cars outside them by category. */
 export function realFieldText(f: RealField, r: Ruleset): string {
+  if (f.classes && Object.keys(f.classes).length) return classCountsText(fieldPlanOf(r.categories, f, 0).counts, r);
   const others = Object.entries(f.others).map(([id, count]) => {
     const k = r.categories.find((c) => c.id === id);
     // A series without categories still counts its "independent" cars.

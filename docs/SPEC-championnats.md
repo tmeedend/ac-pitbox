@@ -606,6 +606,12 @@ pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1998 et 1999.
+
+**En saison multiclasse, le plateau réel se donne par classe de voitures** :
+chaque classe du règlement a ses écuries, leur taille et ses voitures hors
+écurie par catégorie de pilotes. Un plateau se donne d'un bloc ou par classe,
+jamais les deux. Une classe ou une catégorie que le règlement n'a pas empêche
+le chargement des données livrées.
 ### 7.1 Générateur et liste coexistent
 
 CM garde les deux : la liste matérialisée dans le `.champ`, et le générateur qui
@@ -1134,7 +1140,15 @@ championnat créé s'ouvre sur son premier onglet.
   nommées d'après leur voiture (le défaut, sauf pour un règlement sans
   classement des écuries), reprises de la bibliothèque, groupées par saison
   (§4) — celles des saisons de la même discipline, « Toutes les écuries » à
-  côté —, ou aucune. Les voitures conseillées disent si elles sont
+  côté —, ou aucune. **Avec un plateau réel par classe**, l'étape propose un
+  nombre par classe, chaque classe est tirée dans les voitures du vivier qui
+  sont de cette classe (`§7.3`), et ses écuries ont la taille de sa classe ; le
+  joueur compte dans la sienne (la première classe si sa voiture n'en a pas).
+  Sans catégorie comptée à part dans la classe, les catégories sont données à
+  tour de rôle. Le vivier par défaut est le premier qui n'en laisse aucune
+  vide ; une classe sans voiture, installée ou dans le vivier choisi, est
+  signalée et reste vide, sans bloquer. « Remplir depuis la bibliothèque »,
+  dans l'onglet Plateau, demande et tire de même. Les voitures conseillées disent si elles sont
   installées. **La voiture du joueur** se choisit dans une fenêtre :
   recherche par nom, vignettes, « Correspond à la saison » coché par défaut
   (ce qui va avec la discipline, puis l'année la plus proche), les voitures

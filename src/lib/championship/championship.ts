@@ -573,6 +573,14 @@ export interface RealField {
   teams: number;
   cars_per_team: number;
   others: Record<string, number>;
+  /** A multiclass season's field, by car class id; its teams are then there. */
+  classes?: Record<string, RealClassField>;
+}
+
+export interface RealClassField {
+  teams: number;
+  cars_per_team: number;
+  others: Record<string, number>;
 }
 
 export interface RealRound {
@@ -1051,6 +1059,9 @@ export const listTeams = () => invoke<Team[]>("championship_teams");
 export const teamSeasons = () => invoke<Record<string, string[]>>("championship_team_seasons");
 export const teamDisciplines = () => invoke<Record<string, string[]>>("championship_team_disciplines");
 /** The cars a generator would draw from, by id (CHAMP§14.1bis). */
+/** The car class of each car that falls in one (CHAMP§14.1bis). */
+export const championshipCarClasses = (carIds: string[], classes: CarClass[]) =>
+  invoke<Record<string, string>>("championship_car_classes", { carIds, classes });
 export const generatorPool = (generator: Generator) => invoke<string[]>("championship_generator_pool", { generator });
 /** What goes with each discipline, shipped data (CHAMP§14.1bis). */
 /** The other names of each real circuit, shipped data (CHAMP§14.1bis). */

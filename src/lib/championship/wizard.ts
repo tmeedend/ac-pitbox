@@ -6,6 +6,7 @@ import type {
   DriverCategory,
   Entry,
   EventScale,
+  RealClassField,
   RealField,
   RealRound,
   RealSession,
@@ -254,6 +255,8 @@ export interface FieldPlan {
   perTeam: number;
   /** The category whose cars are in teams; `null`: every car. */
   teamed: string | null;
+  /** A per-class field: `counts` is then by car class id. */
+  classes?: Record<string, RealClassField>;
 }
 
 /** The field the season ran (CHAMP§7): its teams' cars in the one category
@@ -265,6 +268,16 @@ export function fieldPlanOf(
   real: RealField | null,
   cars: number,
 ): FieldPlan {
+  if (real?.classes && Object.keys(real.classes).length) {
+    const classes = Object.entries(real.classes);
+    const counts = Object.fromEntries(
+      classes.map(([id, c]) => [
+        id,
+        Object.values(c.others).reduce((a, b) => a + b, c.teams * c.cars_per_team),
+      ]),
+    );
+    return { counts, perTeam: classes[0][1].cars_per_team || 1, teamed: null, classes: real.classes };
+  }
   if (real) {
     const teamed =
       categories.length === 0 && Object.keys(real.others).length
@@ -282,6 +295,46 @@ export function fieldPlanOf(
     categories.map((k, i) => [k.id, Math.ceil((cars - i) / categories.length)]),
   );
   return { counts, perTeam: 2, teamed: categories[0].id };
+}
+
+/** A part of the field dealt and teamed on its own: a car class, or all. */
+export interface FieldGroup {
+  entries: Entry[];
+  /** By driver category, as `FieldPlan.counts`. */
+  counts: Record<string, number>;
+  teamed: string | null;
+  perTeam: number;
+  /** No real count by category: the categories are dealt in turn. */
+  inTurn: boolean;
+}
+
+/** The field's groups (CHAMP§14.1bis): one, or one per car class, the
+ * player's first. A car of no class (`classOf`, by car id) goes with the
+ * first class that has cars. */
+export function fieldGroups(
+  categories: DriverCategory[],
+  plan: FieldPlan,
+  entries: Entry[],
+  classOf: Readonly<Record<string, string>>,
+): FieldGroup[] {
+  const { counts, teamed, perTeam, classes } = plan;
+  if (!classes) return [{ entries, counts, teamed, perTeam, inTurn: false }];
+  const first = Object.keys(counts).find((k) => counts[k] > 0);
+  return Object.entries(classes)
+    .map(([id, c]) => {
+      const own = entries.filter((e) => (classOf[e.car_id] ?? first) === id);
+      const inTeams = Math.min(own.length, c.teams * c.cars_per_team);
+      const real = fieldPlanOf(categories, c, 0);
+      const inTurn = Object.keys(c.others).length === 0;
+      return {
+        entries: own,
+        counts: inTurn ? { "": inTeams } : { ...real.counts, [real.teamed ?? ""]: inTeams },
+        teamed: inTurn ? "" : real.teamed,
+        perTeam: c.cars_per_team || 1,
+        inTurn,
+      };
+    })
+    .sort((a, b) => Number(b.entries.some((e) => e.is_player)) - Number(a.entries.some((e) => e.is_player)));
 }
 
 /** The entries that go in teams: every one (`teamed` null), those of a

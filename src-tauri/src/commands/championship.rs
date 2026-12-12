@@ -434,6 +434,20 @@ pub async fn championship_generator_pool(
     .await
 }
 
+/// The car class each car falls in, for a season drawn class by class
+/// (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_car_classes(
+    app: AppHandle,
+    car_ids: Vec<String>,
+    classes: Vec<pitbox_championship::classes::CarClass>,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    read_off_window(app, move |conn, _| {
+        Ok(championship::classes::of_cars(conn, &car_ids, &classes))
+    })
+    .await
+}
+
 /// What goes with each discipline (CHAMP§14.1bis), shipped data.
 #[tauri::command]
 pub fn championship_fits() -> pitbox_championship::fits::Fits {
