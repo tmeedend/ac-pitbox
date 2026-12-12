@@ -827,11 +827,14 @@ et le détail plus bas) dès qu'elle est faite.
       à celui des 1 812 km. **Reste** : son plateau (19 Hypercars,
       18 LMGT3), qu'un plateau réel ne sait pas décrire par classe de
       voitures — extension proposée, pas construite.
-      **Vu en essai, à trancher** : une saison créée date ses manches de
-      quinze en quinze jours à partir de la première date réelle (Le Mans
-      tombe le 13 avril au lieu du 15 juin, la météo réelle suivrait cette
-      date) ; l'heure d'arrivée estimée d'une course en tours dépend de la
-      longueur déclarée par le mod (906 km à Jeddah annoncés en 50 min).
+      **Corrigé après l'essai** : une saison réelle créée garde la date réelle
+      de chaque manche ; une longueur de tracé écrite avec son unité
+      (« 13.626km ») compte pour les tours ; une arrivée après minuit dit
+      « J+1 ». **Reste, données d'un mod** : le Jeddah installé déclare
+      3 450 m pour un tracé de 6,1 km (mesuré sur sa ligne d'IA) ; ses tours
+      en distance sont donc presque deux fois trop nombreux. Lire la longueur
+      sur la ligne d'IA quand la déclaration s'en écarte serait le remède,
+      pas fait.
       Choix d'implémentation : une course réelle donnée en minutes se compte
       en distance à 150 km/h, comme les autres durées estimées.
       **Reste** : les données du lot 5 pour les autres règlements, à la
