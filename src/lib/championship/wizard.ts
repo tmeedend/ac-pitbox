@@ -257,7 +257,8 @@ export interface FieldPlan {
 }
 
 /** The field the season ran (CHAMP§7): its teams' cars in the one category
- * no other count names; without one, the generator's `cars` dealt in turn
+ * no other count names — `""` when the ruleset has no categories but the field
+ * names cars outside its teams; without a real field, the generator's `cars` dealt in turn
  * over the categories, in teams of two. */
 export function fieldPlanOf(
   categories: DriverCategory[],
@@ -265,7 +266,10 @@ export function fieldPlanOf(
   cars: number,
 ): FieldPlan {
   if (real) {
-    const teamed = categories.find((k) => !(k.id in real.others))?.id ?? null;
+    const teamed =
+      categories.length === 0 && Object.keys(real.others).length
+        ? ""
+        : (categories.find((k) => !(k.id in real.others))?.id ?? null);
     const counts: Record<string, number> = {
       [teamed ?? ""]: real.teams * real.cars_per_team,
       ...real.others,
@@ -278,6 +282,21 @@ export function fieldPlanOf(
     categories.map((k, i) => [k.id, Math.ceil((cars - i) / categories.length)]),
   );
   return { counts, perTeam: 2, teamed: categories[0].id };
+}
+
+/** The entries that go in teams: every one (`teamed` null), those of a
+ * category, or with no categories (`""`) as many as `count`, the player
+ * first: the rest are the field's lone cars. */
+export function teamedEntries(
+  entries: Entry[],
+  teamed: string | null,
+  count: number,
+): Entry[] {
+  if (teamed === null) return entries;
+  if (teamed !== "") return entries.filter((e) => e.category === teamed);
+  return [...entries]
+    .sort((a, b) => Number(b.is_player) - Number(a.is_player))
+    .slice(0, count);
 }
 
 /** The teamed cars cut in teams of `size`, the player's team first. */
@@ -370,12 +389,18 @@ function trackWords(name: string): string[] {
     .filter((w) => w && !/^\d+$/.test(w) && !GENERIC.has(w));
 }
 
+/** Words naming another circuit of the same site: both names say them, or
+ * neither ("Nürburgring" is not the Nordschleife). */
+const APART = ["nordschleife"];
+
 /** Two names of the same circuit: the shorter's words all in the other, or
  * the same first word of at least four letters (CHAMP§14.1bis). */
 export function sameTrackName(a: string, b: string): boolean {
   const wa = trackWords(a);
   const wb = trackWords(b);
   if (!wa.length || !wb.length) return false;
+  // "Nurburgring Nordschleife" still answers "Nordschleife".
+  if (APART.some((w) => wa.includes(w) !== wb.includes(w))) return false;
   const [small, big] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
   if (small.every((w) => big.includes(w))) return true;
   return wa[0] === wb[0] && wa[0].length >= 4;

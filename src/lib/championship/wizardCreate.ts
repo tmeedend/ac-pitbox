@@ -33,6 +33,7 @@ import {
   roundEvent,
   roundWeekend,
   teamChunks,
+  teamedEntries,
   teamNameOf,
   type LiveryFacts,
   timeMultiplier,
@@ -174,8 +175,10 @@ async function fill(
   fillCrews(c.entries, w.ruleset.crew);
 
   if (w.teams !== "none") {
-    const teamed = c.entries.filter(
-      (e) => w.field.teamed === null || e.category === w.field.teamed,
+    const teamed = teamedEntries(
+      c.entries,
+      w.field.teamed,
+      w.field.counts[""] ?? 0,
     );
     const player = c.entries.find((e) => e.is_player)?.id ?? null;
     const chunks = teamChunks(

@@ -1127,7 +1127,9 @@ championnat créé s'ouvre sur son premier onglet.
   Dans l'écran d'une manche, chaque durée reste libre.
 - **Plateau** : le nombre de voitures par catégorie et la taille des écuries,
   d'après le plateau réel quand il est sourcé — les voitures des écuries dans
-  la catégorie que le plateau réel ne compte pas à part —, sinon dix voitures
+  la catégorie que le plateau réel ne compte pas à part ; dans un règlement
+  sans catégories, les voitures comptées à part (les indépendants) restent sans
+  écurie —, sinon dix voitures
   réparties à tour de rôle, en écuries de deux. Les écuries : créées et
   nommées d'après leur voiture (le défaut, sauf pour un règlement sans
   classement des écuries), reprises de la bibliothèque, groupées par saison
@@ -1187,7 +1189,8 @@ championnat créé s'ouvre sur son premier onglet.
   pour « Circuit de Monaco ») ; un mot générique seul ne rapproche jamais
   deux circuits. **Un circuit renommé se reconnaît aussi par ses autres
   noms**, une table livrée (`track_aliases.json` de la crate : Lusail et
-  Losail, Algarve et Portimão…). Une manche réelle dont le circuit n'est
+  Losail, Algarve et Portimão…). La Nordschleife est un autre circuit que le
+  Nürburgring : l'un ne répond jamais pour l'autre. Une manche réelle dont le circuit n'est
   pas installé propose une recherche web de ce circuit, comme le contenu
   manquant (§5.2) : Pit Box ne tient aucun lien de circuit. Parmi plusieurs éditions installées, la
   plus proche de la saison, l'année d'un circuit qui n'en a pas étant celle

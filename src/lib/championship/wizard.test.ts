@@ -37,6 +37,7 @@ import {
   seasonBands,
   spreadPick,
   teamChunks,
+  teamedEntries,
   timeMultiplier,
 } from "./wizard";
 
@@ -302,6 +303,16 @@ describe("fieldPlanOf", () => {
     });
   });
 
+  it("a series without categories keeps the field's independents out of its teams", () => {
+    const plan = fieldPlanOf([], { teams: 7, cars_per_team: 2, others: { independent: 8 } }, 10);
+    expect(plan).toEqual({ counts: { "": 14, independent: 8 }, perTeam: 2, teamed: "" });
+    const entries = ["a", "b", "me"].map((id) => ({ id, is_player: id === "me" }) as Entry);
+    expect(
+      teamedEntries(entries, plan.teamed, 2).map((e) => e.id),
+      "the player first, then as many as the teams hold",
+    ).toEqual(["me", "a"]);
+  });
+
   it("falls back on the generator's field, dealt over the categories", () => {
     expect(fieldPlanOf(cats, null, 10).counts, "five and five").toEqual({
       works: 5,
@@ -437,6 +448,18 @@ describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", (
         "Lusail International Circuit": ["Losail"],
       }),
     ).toBe("losail");
+  });
+
+  it("a Masaryk Circuit mod is found for Brno", () => {
+    expect(found("Brno", [track("masaryk", "Masaryk Circuit", 2020)], shippedAliases.aliases)).toBe("masaryk");
+  });
+
+  it("the Nürburgring is not the Nordschleife", () => {
+    const loop = track("ring", "Nürburgring Nordschleife", 2021);
+    const gp = track("ks_nurburgring", "Nurburgring", null);
+    expect(found("Nürburgring", [loop, gp])).toBe("ks_nurburgring");
+    expect(found("Nürburgring", [loop]), "no stand-in by name").toBeNull();
+    expect(found("Nordschleife", [gp, loop])).toBe("ring");
   });
 
   it("a generic word alone never brings two circuits together", () => {

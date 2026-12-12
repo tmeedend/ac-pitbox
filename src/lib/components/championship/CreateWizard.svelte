@@ -621,7 +621,7 @@
             {#each Object.keys(counts) as k (k)}
               {@const cat = ruleset?.categories.find((x) => x.id === k)}
               <label class="count">
-                <span class="lbl">{cat ? categoryName(cat) : t("championship.wizard.carsLabel")}</span>
+                <span class="lbl">{cat ? categoryName(cat) : k ? categoryName({ id: k }) : t("championship.wizard.carsLabel")}</span>
                 <NumberStepper value={counts[k]} min={k === playerCategory || !cat ? 1 : 0} max={40} onchange={(v) => (counts[k] = v)} />
               </label>
             {/each}

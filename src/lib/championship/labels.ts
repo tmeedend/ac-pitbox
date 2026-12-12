@@ -457,7 +457,8 @@ export function realWeekendText(real: RealSeason): string {
 export function realFieldText(f: RealField, r: Ruleset): string {
   const others = Object.entries(f.others).map(([id, count]) => {
     const k = r.categories.find((c) => c.id === id);
-    return t("championship.real.ofCategory", { count, name: k ? categoryName(k) : id });
+    // A series without categories still counts its "independent" cars.
+    return t("championship.real.ofCategory", { count, name: categoryName(k ?? { id }) });
   });
   return [t("championship.field.teamsOf", { count: f.teams, size: f.cars_per_team }), ...others].join(" · ");
 }
@@ -568,7 +569,7 @@ const CATEGORY_KEYS: Record<string, [string, string]> = {
 };
 
 /** A category's name: the user's own, else the built-in one's in the player's language. */
-export function categoryName(c: DriverCategory): string {
+export function categoryName(c: Pick<DriverCategory, "id" | "name">): string {
   const keys = CATEGORY_KEYS[c.id];
   return c.name ?? (keys ? t(keys[0]) : c.id);
 }

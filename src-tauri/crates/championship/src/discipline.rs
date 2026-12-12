@@ -563,6 +563,9 @@ struct GermanSeason {
     qualifying_percent: Option<u32>,
     #[serde(default)]
     unjudged: Vec<String>,
+    /// What the season ran, where sourced (CHAMP§7).
+    #[serde(default)]
+    real: Option<crate::ruleset::RealSeason>,
 }
 
 #[derive(Deserialize)]
@@ -627,6 +630,7 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
             ..Judged::default()
         },
         unjudged: s.unjudged.clone(),
+        real: s.real.clone(),
         ..Ruleset::default()
     }
 }
@@ -1598,6 +1602,42 @@ mod tests {
         assert_eq!(names(y(1988)), ["BMW M3 E30 Group A"]);
         assert_eq!(names(y(1993)), ["Alfa Romeo 155 TI V6"]);
         assert!(names(y(1985)).is_empty(), "no shipped car: mods");
+    }
+
+    /// DISC§13.3: the 1992 German season ran twelve rounds of two 100 km
+    /// races, two of them on a layout of their own.
+    #[test]
+    fn german_1992_ran_twelve_rounds_of_two_100_km_races() {
+        use crate::format::SessionKind::Race;
+        let real = builtin_by_id("builtin-german-touring-1992")
+            .unwrap()
+            .real
+            .expect("1992 is sourced");
+        let races: Vec<_> = real.weekend.iter().filter(|s| s.kind == Race).map(|s| s.km).collect();
+        assert_eq!(races, [Some((100, 100)); 2], "two races of 100 km");
+        assert_eq!(real.calendar.len(), 12, "twelve rounds");
+        let round = |i: usize| (real.calendar[i].track.as_str(), real.calendar[i].layout.as_deref());
+        assert_eq!(round(4), ("Hockenheimring", Some("Short")), "fifth round");
+        assert_eq!(round(5), ("Nordschleife", Some("Endurance")), "sixth round");
+        let field = real.field.expect("1992 field");
+        assert_eq!((field.teams, field.cars_per_team), (7, 2), "seven pairs");
+        assert_eq!(field.others.get("independent"), Some(&8), "eight independents");
+    }
+
+    /// DISC§13.3: Brno and Donington 1991 counted for the ITR cup only, so
+    /// the season has ten rounds.
+    #[test]
+    fn german_1991_ran_ten_rounds_from_zolder_to_hockenheim() {
+        let real = builtin_by_id("builtin-german-touring-1991")
+            .unwrap()
+            .real
+            .expect("1991 is sourced");
+        assert_eq!(real.calendar.len(), 10, "ten rounds");
+        let ends = [&real.calendar[0], real.calendar.last().unwrap()].map(|r| (r.track.as_str(), r.date.as_str()));
+        assert_eq!(ends, [("Zolder", "1991-03-31"), ("Hockenheimring", "1991-09-29")]);
+        let field = real.field.expect("1991 field");
+        assert_eq!((field.teams, field.cars_per_team), (14, 2), "fourteen pairs");
+        assert_eq!(field.others.get("independent"), Some(&11), "eleven independents");
     }
 
     /// DISC§6.3: every ruleset says how its races start, as its series does:

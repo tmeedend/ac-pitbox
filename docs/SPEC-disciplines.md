@@ -1179,14 +1179,20 @@ par place jusqu'à 1 au 18e. Barème court : 20-15-12-10-8-6-4-3-2-1.
 | 1989 | long | deux étages | 9 sur 11 | lest estimé |
 | **Atmosphériques** | | | | |
 | 1990 | court | deux étages | tous (à sourcer) | lest estimé |
-| 1991 | court | deux courses | tous (à sourcer) | — |
-| 1992 | court | deux courses | tous (à sourcer) | constructeurs sur leur meilleure voiture |
+| 1991 | court | deux courses | tous | — |
+| 1992 | court | deux courses | tous | constructeurs sur leur meilleure voiture |
 | **Classe 1** | | | | |
 | 1993–1994 | court | deux courses | tous (à sourcer) | constructeurs (non sourcé en 1994) |
 | 1995 | court | deux courses | tous (à sourcer) | constructeurs ; lest déduit |
 | 1996 | court | deux courses | tous (à sourcer) | constructeurs (déduit des totaux) ; lest déduit ; 105 % |
 
 La fiche de chaque règlement dit ce qui est à sourcer, déduit ou estimé.
+
+1991 et 1992 ont leur saison réelle (CHAMP§7) : une qualification, deux courses
+d'environ 100 km, le calendrier et le plateau. 1991 compte 10 manches (Brno et
+Donington ne valaient que pour la coupe ITR), 1992 en compte 12. Au plateau, une
+voiture compte à partir de 7 manches courues ; deux d'une même équipe forment
+une paire, une troisième ou une seule est indépendante.
 
 | Règle | Saisons | Solution |
 | --- | --- | --- |
