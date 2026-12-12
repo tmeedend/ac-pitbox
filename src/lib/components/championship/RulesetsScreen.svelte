@@ -32,6 +32,7 @@
     eventName,
     playoffLines,
     retainedText,
+    teamScoringText,
     rulesetName,
     seasonNoteKey,
   } from "$lib/championship/labels";
@@ -432,17 +433,8 @@
                   <dd>{retainedText(r)}</dd>
                 {/each}
                 <dt>{t("disciplines.sheet.teams")}</dt>
-                <dd>
-                  {chosen.team.makes_title
-                    ? t("disciplines.sheet.teamsMakesTitle")
-                    : chosen.team.no_standings
-                    ? t("disciplines.sheet.teamsNone")
-                    : chosen.team.best_per_session === 1
-                      ? t("disciplines.sheet.teamsBest")
-                      : chosen.team.best_per_session
-                        ? t("disciplines.sheet.teamsBestN", { n: chosen.team.best_per_session })
-                        : t("disciplines.sheet.teamsAll")}
-                </dd>
+                <dd>{teamScoringText(chosen)}</dd>
+
                 {#if chosen.success_ballast}
                   {@const b = chosen.success_ballast}
                   <dt>{t("disciplines.sheet.successBallast")}</dt>

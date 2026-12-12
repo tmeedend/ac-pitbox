@@ -421,6 +421,15 @@ export function advisedValue(r: Recommended, setting: RecommendedSetting): strin
 }
 
 /** Which round scores count, as the real season had them (DISC§4.1). */
+/** Who scores for a team under a ruleset (DISC§4.2, DISC§17.2), in a sentence. */
+export function teamScoringText(r: Ruleset): string {
+  if (r.team.makes_title) return t("disciplines.sheet.teamsMakesTitle");
+  if (r.team.no_standings) return t("disciplines.sheet.teamsNone");
+  if (r.team.best_per_session === 1) return t("disciplines.sheet.teamsBest");
+  if (r.team.best_per_session) return t("disciplines.sheet.teamsBestN", { n: r.team.best_per_session });
+  return t("disciplines.sheet.teamsAll");
+}
+
 export function retainedText(r: Retained): string {
   if (r.kind === "best") return t("disciplines.sheet.retainedBest", { n: r.n, of: r.of });
   if (r.kind === "halves")
