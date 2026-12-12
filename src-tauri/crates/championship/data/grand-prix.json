@@ -5,7 +5,8 @@
     "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
     "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
-    "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded."
+    "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
+    "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss."
   ],
   "sources": {
     "points": [
@@ -66,6 +67,16 @@
       "https://www.motorsport.com/f1/news/2026-f1-qualifying-format-explained-as-cadillac-expands-the-grid-to-22-cars/10788081/",
       "https://www.formula1.com/en/latest/article/formula-1-and-fia-confirm-malaysia-will-join-2026-calendar-as-host-venue-for-bahrain-grand-prix.6lL7vjFEM2VVynRHvg1TCf",
       "https://www.formula1.com/en/results/2026/races/1302/abu-dhabi/race-result"
+    ],
+    "1990": [
+      "https://en.wikipedia.org/wiki/1990_Formula_One_World_Championship",
+      "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
+      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
+    ],
+    "1991": [
+      "https://en.wikipedia.org/wiki/1991_Formula_One_World_Championship",
+      "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
+      "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
     ]
   },
   "seasons": [
@@ -1843,7 +1854,103 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice"
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 60
+          },
+          {
+            "kind": "practice"
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 60
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 16,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Phoenix Street Circuit",
+            "date": "1990-03-11"
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "date": "1990-03-25"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "date": "1990-05-13"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "1990-05-27"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "1990-06-10"
+          },
+          {
+            "track": "Autódromo Hermanos Rodríguez",
+            "date": "1990-06-24"
+          },
+          {
+            "track": "Circuit Paul Ricard",
+            "date": "1990-07-08"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "1990-07-15"
+          },
+          {
+            "track": "Hockenheimring",
+            "date": "1990-07-29"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "1990-08-12"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "1990-08-26"
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "date": "1990-09-09"
+          },
+          {
+            "track": "Autódromo do Estoril",
+            "date": "1990-09-23"
+          },
+          {
+            "track": "Circuito de Jerez",
+            "date": "1990-09-30"
+          },
+          {
+            "track": "Suzuka International Racing Course",
+            "date": "1990-10-21"
+          },
+          {
+            "track": "Adelaide Street Circuit",
+            "date": "1990-11-04"
+          }
+        ]
+      }
     },
     {
       "year": 1991,
@@ -1881,7 +1988,103 @@
         "pit_lane_speed": false
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice"
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 60
+          },
+          {
+            "kind": "practice"
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 60
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 16,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Phoenix Street Circuit",
+            "date": "1991-03-10"
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "date": "1991-03-24"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "date": "1991-04-28"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "1991-05-12"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "1991-06-02"
+          },
+          {
+            "track": "Autódromo Hermanos Rodríguez",
+            "date": "1991-06-16"
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "date": "1991-07-07"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "1991-07-14"
+          },
+          {
+            "track": "Hockenheimring",
+            "date": "1991-07-28"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "1991-08-11"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "1991-08-25"
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "date": "1991-09-08"
+          },
+          {
+            "track": "Autódromo do Estoril",
+            "date": "1991-09-22"
+          },
+          {
+            "track": "Circuit de Catalunya",
+            "date": "1991-09-29"
+          },
+          {
+            "track": "Suzuka International Racing Course",
+            "date": "1991-10-20"
+          },
+          {
+            "track": "Adelaide Street Circuit",
+            "date": "1991-11-03"
+          }
+        ]
+      }
     },
     {
       "year": 1992,
