@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trackLength } from "./trackLength";
+import { trackLength, trackMetres } from "./trackLength";
 
 // Les quatre formes rencontrées sur les 70 `ui_track.json` de l'installation
 // de référence, plus les absences. Chaque cas nomme le circuit qui l'a fourni.
@@ -38,5 +38,25 @@ describe("trackLength", () => {
   it("gives back what it cannot read rather than inventing", () => {
     expect(trackLength("0")).toBe("0");
     expect(trackLength("-")).toBe("-");
+  });
+});
+
+describe("trackMetres", () => {
+  // A lap counted in laps of a declared length (CHAMP§14.1bis): a length that
+  // writes its unit is a length too — Le Mans « 13.626km » fell back on the
+  // estimated 5 km lap, and its 12 hours became 360 laps instead of 132.
+  it("reads a length that writes its unit in km or m", () => {
+    expect(trackMetres("13.626km"), "Le Mans").toBe(13626);
+    expect(trackMetres("165km")).toBe(165000);
+    expect(trackMetres("4456 m")).toBe(4456);
+    expect(trackMetres("5,8 KM")).toBe(5800);
+  });
+
+  it("reads a bare number by the threshold, and nothing it cannot", () => {
+    expect(trackMetres("7004")).toBe(7004);
+    expect(trackMetres("3.602"), "Laguna Seca, in km").toBe(3602);
+    expect(trackMetres("2.2 miles"), "an unit not read").toBeNull();
+    expect(trackMetres("0")).toBeNull();
+    expect(trackMetres("")).toBeNull();
   });
 });
