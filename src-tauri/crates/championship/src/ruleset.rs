@@ -418,7 +418,9 @@ pub struct RealField {
     pub others: std::collections::BTreeMap<String, u32>,
 }
 
-/// A real round: its circuit and layout as the source names them, its date.
+/// A real round: its circuit and layout as the source names them, its date,
+/// and the length of its race when it has its own (CHAMP§7: in endurance,
+/// 6 h, 1812 km, 24 h), over the real weekend's. One of the two at most.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RealRound {
     pub track: String,
@@ -426,6 +428,10 @@ pub struct RealRound {
     pub layout: Option<String>,
     /// `YYYY-MM-DD`.
     pub date: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub race_minutes: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub race_km: Option<u32>,
 }
 
 /// How far a scale reaches (DISC§4.2).
@@ -947,6 +953,34 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(r.real, None, "no real season");
+    }
+
+    /// CHAMP§7: a real round may carry its own race length; one saved
+    /// before it had one reads without, and keeps the weekend's.
+    #[test]
+    fn a_real_round_reads_with_or_without_its_own_race_length() {
+        let read = |v: serde_json::Value| serde_json::from_value::<RealRound>(v).unwrap();
+        let old = read(serde_json::json!({ "track": "Spa", "date": "2024-05-11" }));
+        assert_eq!((old.race_minutes, old.race_km), (None, None), "the weekend's length");
+        let six = read(serde_json::json!({ "track": "Spa", "date": "2024-05-11", "race_minutes": 360 }));
+        assert_eq!(six.race_minutes, Some(360), "six hours of its own");
+        let qatar = read(serde_json::json!({ "track": "Lusail", "date": "2024-03-02", "race_km": 1812 }));
+        assert_eq!(qatar.race_km, Some(1812), "1812 km of its own");
+    }
+
+    /// CHAMP§7: no shipped real round says its race length twice.
+    #[test]
+    fn no_shipped_real_round_has_both_a_race_time_and_a_race_distance() {
+        for r in crate::discipline::rulesets() {
+            for c in r.real.iter().flat_map(|real| &real.calendar) {
+                assert!(
+                    c.race_minutes.is_none() || c.race_km.is_none(),
+                    "{}: {} has both",
+                    r.id,
+                    c.track
+                );
+            }
+        }
     }
 
     /// DISC§6: a user's ruleset saved before the rules had parameters reads

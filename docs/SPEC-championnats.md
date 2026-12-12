@@ -598,7 +598,10 @@ l'autre : la hiérarchie et l'équilibrage (§4.2) les règlent pour tous.
 **Un règlement livré peut porter sa saison réelle** : son week-end (chaque
 séance, sa durée ou la fourchette de distance du règlement), son plateau (le
 nombre d'écuries et leur taille, les voitures hors écuries par catégorie) et
-son calendrier (circuit et layout tels que la source les nomme, date). Chaque
+son calendrier (circuit et layout tels que la source les nomme, date, et la
+longueur de sa course quand la manche a la sienne, en minutes ou en km, qui
+passe devant celle du week-end : en endurance, chaque manche a la sienne —
+6 h, 1 812 km, 24 h, 8 h). Chaque
 pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
@@ -1100,6 +1103,9 @@ championnat créé s'ouvre sur son premier onglet.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).
+  Une manche réelle qui a sa propre longueur de course la court, à la part,
+  et prend l'épreuve du règlement de cette longueur (`DISC§4.5`) ; une
+  longueur en minutes se compte en distance, à 150 km/h.
   **La part** — réel, moitié, quart, sprint express (15 %), sur mesure de
   10 à 100 % — ne raccourcit **que les courses** (course, course sprint),
   jamais sous un tour. **Les essais** (réels, courts, aucun) et **la

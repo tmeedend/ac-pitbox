@@ -5,6 +5,7 @@ import { setCategory } from "./classes";
 import type {
   DriverCategory,
   Entry,
+  EventScale,
   RealField,
   RealRound,
   RealSession,
@@ -149,8 +150,11 @@ export function plannedWeekend(
     if (s.kind === "one_lap_qualifying") {
       // One lap whatever the choice.
     } else if (isRace(s.kind)) {
-      if (r?.km) {
-        p.realKm = (r.km[0] + r.km[1]) / 2;
+      // A race of a time is run in laps (DISC§12.1): its distance at the
+      // estimated speed.
+      const realKm = r?.km ? (r.km[0] + r.km[1]) / 2 : r?.minutes ? (r.minutes / 60) * ESTIMATED_KMH : null;
+      if (realKm !== null) {
+        p.realKm = realKm;
         p.km = Math.round(p.realKm * choice.share * 10) / 10;
       } else {
         p.laps = atLeastOne((s.duration ?? base.race_laps) * choice.share);
@@ -177,21 +181,46 @@ export function plannedWeekend(
   return planned;
 }
 
-/** A round's driving time averaged over the planned rounds' laps; before any
- * round, on the estimated lap. */
+/** A round's driving time averaged over the planned rounds, each on its
+ * lap and at its own race length; before any round, on the estimated lap. */
 export function averageRoundMinutes(
   format: Session[],
   base: Pick<SeasonConditions, "practice_min" | "qualifying_min" | "race_laps">,
   real: RealSession[],
   choice: WeekendChoice,
-  lapMetres: number[],
+  rounds: { metres: number; real: RealRound | null }[],
 ): number {
-  const laps = lapMetres.length ? lapMetres : [ESTIMATED_LAP_METRES];
-  const sum = laps.reduce(
-    (t, m) => t + roundMinutes(plannedWeekend(format, base, real, choice, m)),
+  const list = rounds.length ? rounds : [{ metres: ESTIMATED_LAP_METRES, real: null }];
+  const sum = list.reduce(
+    (t, r) => t + roundMinutes(plannedWeekend(format, base, roundWeekend(real, r.real), choice, r.metres)),
     0,
   );
-  return Math.round(sum / laps.length);
+  return Math.round(sum / list.length);
+}
+
+/** The real weekend of one round (CHAMP§7): its own race length, when it has
+ * one, in place of the first race's, else the weekend as it is. */
+export function roundWeekend(real: RealSession[], round: RealRound | null): RealSession[] {
+  if (!round?.race_minutes && !round?.race_km) return real;
+  const own: RealSession = {
+    kind: "race",
+    minutes: round.race_minutes ?? null,
+    km: round.race_km ? [round.race_km, round.race_km] : null,
+  };
+  const at = real.findIndex((x) => x.kind === "race");
+  return at < 0 ? [...real, own] : real.map((x, i) => (i === at ? own : x));
+}
+
+/** The ruleset's event of a round's own race length (DISC§4.5), if any. */
+export function roundEvent(
+  events: Pick<EventScale, "id" | "race_minutes" | "race_km">[],
+  round: RealRound | null,
+): string | null {
+  if (!round?.race_minutes && !round?.race_km) return null;
+  const e = events.find((x) =>
+    round.race_minutes ? x.race_minutes === round.race_minutes : x.race_km === round.race_km,
+  );
+  return e?.id ?? null;
 }
 
 /** A session's driving time in minutes, estimated where it is a distance. */

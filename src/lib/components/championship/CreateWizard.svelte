@@ -339,8 +339,12 @@
       lapLength(r.track.id_interne, r.layout).then((m) => (lapByTrack[key] = m));
     }
   });
-  const roundLaps = $derived(rounds.filter((r) => r.track).map((r) => lapByTrack[trackKey(r)] ?? ESTIMATED_LAP_METRES));
-  const typicalLap = $derived(roundLaps.length ? roundLaps.reduce((a, b) => a + b, 0) / roundLaps.length : ESTIMATED_LAP_METRES);
+  const roundLaps = $derived(
+    rounds.filter((r) => r.track).map((r) => ({ metres: lapByTrack[trackKey(r)] ?? ESTIMATED_LAP_METRES, real: r.real })),
+  );
+  const typicalLap = $derived(
+    roundLaps.length ? roundLaps.reduce((a, b) => a + b.metres, 0) / roundLaps.length : ESTIMATED_LAP_METRES,
+  );
   const planned = $derived(plannedWeekend(format, baseLengths, real, choice, typicalLap));
   const atReal = $derived(
     plannedWeekend(format, baseLengths, real, { share: 1, practice: practice === "none" ? "none" : "real", qualifying: "real" }, typicalLap),

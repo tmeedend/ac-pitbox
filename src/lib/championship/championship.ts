@@ -580,6 +580,9 @@ export interface RealRound {
   layout: string | null;
   /** `YYYY-MM-DD`. */
   date: string;
+  /** Its own race length, over the real weekend's (CHAMP§7); one at most. */
+  race_minutes?: number | null;
+  race_km?: number | null;
 }
 
 /** The scales of a round's heats (DISC§18.2): none scores the championship

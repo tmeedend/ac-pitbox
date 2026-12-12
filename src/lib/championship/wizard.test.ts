@@ -29,6 +29,8 @@ import {
   plannedCalendar,
   plannedWeekend,
   realWeekendOf,
+  roundEvent,
+  roundWeekend,
   roundMinutes,
   seasonBands,
   spreadPick,
@@ -184,6 +186,59 @@ describe("plannedWeekend", () => {
   });
 });
 
+describe("a real round's own race length (CHAMP§7)", () => {
+  const realAll: WeekendChoice = { share: 1, practice: "real", qualifying: "real" };
+  const endurance = [s("qualifying", 20), s("race")];
+  const weekend = [{ kind: "race" as const, minutes: null, km: [300, 300] as [number, number] }];
+  const at = (own: Partial<RealRound>): RealRound => ({ track: "Spa", layout: null, date: "2024-05-11", ...own });
+
+  it("a round's own time runs over the weekend's, as a distance at the estimated speed", () => {
+    const [, race] = plannedWeekend(endurance, base, roundWeekend(weekend, at({ race_minutes: 360 })), realAll);
+    expect(race.realKm, "6 h at 150 km/h").toBe(900);
+    const [, half] = plannedWeekend(endurance, base, roundWeekend(weekend, at({ race_minutes: 360 })), {
+      ...realAll,
+      share: 0.5,
+    });
+    expect(half.km, "the share applies to it").toBe(450);
+  });
+
+  it("a round's own distance runs over the weekend's", () => {
+    const [, race] = plannedWeekend(endurance, base, roundWeekend(weekend, at({ race_km: 1812 })), realAll);
+    expect(race.realKm).toBe(1812);
+  });
+
+  it("a round without its own length keeps the weekend's", () => {
+    expect(roundWeekend(weekend, at({})), "nothing replaced").toEqual(weekend);
+    expect(roundWeekend(weekend, null)).toEqual(weekend);
+  });
+
+  it("a round's own length is given to the first race, even when the weekend has none", () => {
+    const [, race] = plannedWeekend(endurance, base, roundWeekend([], at({ race_minutes: 1440 })), realAll);
+    expect(race.realKm, "24 h").toBe(3600);
+  });
+
+  it("the time per round counts each round's own length", () => {
+    const m = averageRoundMinutes(endurance, base, weekend, realAll, [
+      { metres: SPA, real: at({ race_minutes: 360 }) },
+      { metres: SPA, real: at({ race_minutes: 1440 }) },
+    ]);
+    expect(m, "20 min of qualifying and 6 or 24 h").toBe(20 + 900);
+  });
+
+  it("a round takes the ruleset's event of its own length (DISC§4.5)", () => {
+    const events = [
+      { id: "6h", race_minutes: 360 },
+      { id: "1812km", race_minutes: null, race_km: 1812 },
+      { id: "24h", race_minutes: 1440 },
+    ];
+    expect(roundEvent(events, at({ race_minutes: 360 }))).toBe("6h");
+    expect(roundEvent(events, at({ race_km: 1812 }))).toBe("1812km");
+    expect(roundEvent(events, at({ race_minutes: 300 })), "no event of 5 h").toBeNull();
+    expect(roundEvent(events, at({})), "no length of its own").toBeNull();
+    expect(roundEvent(events, null)).toBeNull();
+  });
+});
+
 describe("roundMinutes", () => {
   it("counts the minutes, the km at the estimated speed and the laps at the estimated lap", () => {
     const w = plannedWeekend(
@@ -202,8 +257,8 @@ describe("roundMinutes", () => {
       qualifying: "short",
     };
     const m = averageRoundMinutes([s("qualifying", 60)], base, [], choice, [
-      BRANDS_INDY,
-      NORDSCHLEIFE,
+      { metres: BRANDS_INDY, real: null },
+      { metres: NORDSCHLEIFE, real: null },
     ]);
     expect(m, "5 and 45 min").toBe(25);
     expect(

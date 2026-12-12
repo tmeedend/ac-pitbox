@@ -30,6 +30,8 @@ import {
   lapsOn,
   plannedWeekend,
   realWeekendOf,
+  roundEvent,
+  roundWeekend,
   teamChunks,
   teamNameOf,
   type LiveryFacts,
@@ -138,7 +140,9 @@ async function fill(
     // The plan is the round's, drawn on its own seed (METEO§5.5).
     if (drawn) round.overrides.weather = drawn;
     const metres = await lapLength(p.track.id_interne, p.layout);
-    plannedWeekend(kept, base, real, w.weekend, metres).forEach((s, i) => {
+    // A round of its own length runs it, and scores at its event (CHAMP§7).
+    round.event = roundEvent(w.ruleset.events, p.real) ?? round.event;
+    plannedWeekend(kept, base, roundWeekend(real, p.real), w.weekend, metres).forEach((s, i) => {
       const d = durationOf(s, metres);
       if (d !== null && round.sessions[i]) round.sessions[i].duration = d;
     });
