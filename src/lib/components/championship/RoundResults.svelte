@@ -113,9 +113,12 @@
       onselect={(id) => (shown = Number(id))}
     >
       {#snippet trailing()}
-        <button class="link" type="button" {disabled} onclick={() => void runAgain(s.session)}>
-          {t("championship.results.runAgain")}
-        </button>
+        <!-- A finished season keeps its results (CHAMP§3.2). -->
+        {#if c.state !== "finished"}
+          <button class="link" type="button" {disabled} onclick={() => void runAgain(s.session)}>
+            {t("championship.results.runAgain")}
+          </button>
+        {/if}
       {/snippet}
     </Tabs>
     <table class="board">

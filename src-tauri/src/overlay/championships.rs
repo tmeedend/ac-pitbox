@@ -759,20 +759,23 @@ pub fn clear_round_sessions(
     in_savepoint(conn, || {
         for table in ["championship_result", "championship_penalty"] {
             match sessions {
-                None => conn.execute(
-                    &format!("DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2"),
-                    params![championship, round_id],
-                )?,
-                Some(ranks) => ranks.iter().try_fold(0, |n, rank| {
+                None => {
                     conn.execute(
-                        &format!(
-                            "DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2 AND round_session = ?3"
-                        ),
-                        params![championship, round_id, *rank as i64],
-                    )
-                    .map(|k| n + k)
-                })?,
-            };
+                        &format!("DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2"),
+                        params![championship, round_id],
+                    )?;
+                }
+                Some(ranks) => {
+                    for rank in ranks {
+                        conn.execute(
+                            &format!(
+                                "DELETE FROM {table} WHERE championship_id = ?1 AND round_id = ?2 AND round_session = ?3"
+                            ),
+                            params![championship, round_id, *rank as i64],
+                        )?;
+                    }
+                }
+            }
         }
         Ok(())
     })

@@ -29,8 +29,12 @@ pub struct LaunchState {
     pub resulted: bool,
 }
 
+fn detail_of(launch: &overlay::Launch) -> Option<LaunchDetail> {
+    serde_json::from_str(launch.detail.as_deref()?).ok()
+}
+
 fn state(conn: &Connection, launch: &overlay::Launch) -> Option<LaunchState> {
-    let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref()?).ok()?;
+    let detail = detail_of(launch)?;
     let sessions = detail.session_ranks();
     let resulted = super::result_lines(conn, &detail.championship_id)
         .ok()?
@@ -51,10 +55,11 @@ fn state(conn: &Connection, launch: &overlay::Launch) -> Option<LaunchState> {
 pub fn last_launch(conn: &Connection, id: &str) -> Result<Option<LaunchState>, String> {
     let recent =
         overlay::recent_launches(conn, LaunchKind::Championship.as_str(), LOOK_BACK).map_err(|e| e.to_string())?;
+    // The season's own launch found first: only it has its results read.
     Ok(recent
         .iter()
-        .filter_map(|l| state(conn, l))
-        .find(|s| s.championship_id == id))
+        .find(|l| detail_of(l).is_some_and(|d| d.championship_id == id))
+        .and_then(|l| state(conn, l)))
 }
 
 /// The championship launch whose game has not been seen closing, if the

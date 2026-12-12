@@ -12,6 +12,9 @@ import {
 import {
   applyRecommended,
   createChampionship,
+  deleteChampionship,
+  deleteTeam,
+  type Championship,
   generateEntries,
   saveChampionship,
   saveTeam,
@@ -77,12 +80,32 @@ const TEAM_COLORS = [
   "#808080",
 ];
 
-/** Creates the draft and returns its id. */
+/** Creates the draft and returns its id. A step that fails takes back what
+ * was already written — the draft and the teams made for it —, so that a
+ * failed creation leaves nothing half-made. */
 export async function createFromWizard(
   w: WizardChoice,
   carName: (id: string) => string,
 ): Promise<string> {
   const c = await createChampionship(w.name);
+  const madeTeams: string[] = [];
+  try {
+    await fill(c, w, carName, madeTeams);
+  } catch (e) {
+    const warn = (u: unknown) => console.warn("wizard: not taken back", u);
+    for (const id of madeTeams) await deleteTeam(id).catch(warn);
+    await deleteChampionship(c.id).catch(warn);
+    throw e;
+  }
+  return c.id;
+}
+
+async function fill(
+  c: Championship,
+  w: WizardChoice,
+  carName: (id: string) => string,
+  madeTeams: string[],
+): Promise<void> {
   c.ruleset_id = w.ruleset.id;
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
 
@@ -178,6 +201,7 @@ export async function createFromWizard(
             has_logo: false,
           })
         ).id;
+        madeTeams.push(id);
       }
       if (!id) continue;
       c.team_ids.push(id);
@@ -186,7 +210,6 @@ export async function createFromWizard(
   }
 
   await saveChampionship(c);
-  return c.id;
 }
 
 /** A planned session's duration on a lap of `metres`: its minutes, its

@@ -171,9 +171,6 @@ pub fn championship_save_ruleset(db: State<Db>, mut ruleset: Ruleset) -> Result<
     Ok(ruleset)
 }
 
-/// The season settings with a ruleset's advice copied in: all of it, or the
-/// one setting the player resets (DISC§3). Nothing is saved here: the screen
-/// saves the season as it saves every change.
 /// The settings a new season of the ruleset starts from (CHAMP§14.1bis).
 #[tauri::command]
 pub fn championship_advised_settings(db: State<Db>, ruleset_id: String) -> Result<SeasonSettings, String> {
@@ -183,6 +180,9 @@ pub fn championship_advised_settings(db: State<Db>, ruleset_id: String) -> Resul
     ))
 }
 
+/// The season settings with a ruleset's advice copied in: all of it, or the
+/// one setting the player resets (DISC§3). Nothing is saved here: the screen
+/// saves the season as it saves every change.
 #[tauri::command]
 pub fn championship_apply_recommended(
     db: State<Db>,
@@ -219,14 +219,14 @@ pub fn championship_teams(db: State<Db>) -> Result<Vec<Team>, String> {
 #[tauri::command]
 pub fn championship_team_seasons(db: State<Db>) -> Result<std::collections::BTreeMap<String, Vec<String>>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    championship::team_seasons(&conn, "")
+    Ok(championship::team_origins(&conn, "")?.0)
 }
 
 /// Team id → the disciplines of the seasons entering it (CHAMP§14.1bis).
 #[tauri::command]
 pub fn championship_team_disciplines(db: State<Db>) -> Result<std::collections::BTreeMap<String, Vec<String>>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    championship::team_disciplines(&conn, "")
+    Ok(championship::team_origins(&conn, "")?.1)
 }
 #[tauri::command]
 pub fn championship_save_team(db: State<Db>, mut team: Team) -> Result<Team, String> {

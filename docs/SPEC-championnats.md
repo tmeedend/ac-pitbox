@@ -95,8 +95,9 @@ validation (`ResultWithoutSession`), jamais effacé.
 
 **Passage d'état.** Un brouillon devient actif par « Démarrer la saison » ou à
 son premier lancement, et revient au brouillon tant qu'aucune séance n'a de
-résultat (§3.2) ; un championnat est terminé dès que chaque lancement de chaque
-manche a un résultat, et se rouvre à la main.
+résultat (§3.2) ; un championnat est terminé dès que le dernier lancement de
+chaque manche a un résultat — un lancement d'avant laissé sans résultat est
+passé (§14.4bis), comme l'écran de la manche le compte —, et se rouvre à la main.
 
 **État d'un championnat** : `brouillon`, `actif`, `terminé`. Le brouillon n'est
 pas un détail d'affichage : c'est ce qui permettra à un générateur externe de
@@ -1305,7 +1306,8 @@ le geste (§6.3).
 
 **Puis deux colonnes.** À gauche, **les résultats**, un onglet par séance
 courue, la plus récente d'abord ; « Recourir cette séance… » efface, après
-confirmation, le résultat et les pénalités de son départ (§14.4bis). À droite,
+confirmation, le résultat et les pénalités de son départ (§14.4bis), sauf
+dans une saison terminée, qui garde ses résultats (§3.2). À droite,
 **l'épreuve** (nom, date, circuit, layout, figés une fois la manche entamée),
 puis **la météo et les conditions**. Cliquer un jour choisit ce qu'elles
 règlent : ce jour, les autres estompés, ou le week-end entier quand aucun

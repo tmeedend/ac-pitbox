@@ -156,6 +156,10 @@ pub fn reformat(conn: &Connection, c: Championship, round_id: &str) -> Result<()
 /// the grids it gave, is computed again from what is left.
 pub fn clear_launch(conn: &Connection, id: &str, round_id: &str, first: usize) -> Result<(), String> {
     let champ = load(conn, id)?;
+    // A finished season changes only what tells it (CHAMP§3.2).
+    if champ.state == ChampionshipState::Finished {
+        return Err(refusal_key(lock::Refusal::Finished));
+    }
     let round = champ.round(round_id).ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
     let (_, launch) = round
         .launch_of(&champ.settings, first)
@@ -597,6 +601,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         .as_ref()
         .map(|r| recommended::drift(&champ.settings, r))
         .unwrap_or_default();
+    let (team_seasons, team_disciplines) = team_origins(conn, id)?;
     Ok(ChampionshipView {
         locks: lock::locks(&champ, &lines),
         success_ballast,
@@ -613,8 +618,8 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         tracks,
         cars,
         teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
-        team_seasons: team_seasons(conn, id)?,
-        team_disciplines: team_disciplines(conn, id)?,
+        team_seasons,
+        team_disciplines,
         has_image,
         calendar_start,
         created_at,
@@ -622,41 +627,32 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
     })
 }
 
-/// Team id → the names of the seasons entering it, `except` left out (an
-/// empty `except`: none, for the creation wizard, CHAMP§14.1bis).
-pub fn team_seasons(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
-    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
-        if summary.id == except {
-            continue;
-        }
-        for team in load(conn, &summary.id)?.team_ids {
-            out.entry(team).or_default().push(summary.name.clone());
-        }
-    }
-    Ok(out)
-}
+/// Where the saved teams come from, `except` left out (an empty `except`:
+/// none, for the creation wizard, CHAMP§14.1bis): team id → the names of the
+/// seasons entering it (CHAMP§4), and team id → their disciplines, each once,
+/// a season whose ruleset has no discipline adding none. One pass: every
+/// season is loaded once.
+pub type TeamOrigins = (BTreeMap<String, Vec<String>>, BTreeMap<String, Vec<String>>);
 
-/// Team id → the disciplines of the seasons entering it, `except` left out,
-/// each once; a season whose ruleset has no discipline adds none.
-pub fn team_disciplines(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
-    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+pub fn team_origins(conn: &Connection, except: &str) -> Result<TeamOrigins, String> {
+    let (mut seasons, mut disciplines) = TeamOrigins::default();
     for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
         if summary.id == except {
             continue;
         }
         let champ = load(conn, &summary.id)?;
-        let Some(discipline) = ruleset_of(conn, &champ.ruleset_id).discipline else {
-            continue;
-        };
+        let discipline = ruleset_of(conn, &champ.ruleset_id).discipline;
         for team in champ.team_ids {
-            let of = out.entry(team).or_default();
-            if !of.contains(&discipline) {
-                of.push(discipline.clone());
+            if let Some(d) = &discipline {
+                let of: &mut Vec<String> = disciplines.entry(team.clone()).or_default();
+                if !of.contains(d) {
+                    of.push(d.clone());
+                }
             }
+            seasons.entry(team).or_default().push(summary.name.clone());
         }
     }
-    Ok(out)
+    Ok((seasons, disciplines))
 }
 
 /// A card of the championships list (CHAMP§14.1), with its progress and the
@@ -1156,8 +1152,6 @@ mod tests {
         }
     }
 
-    /// CHAMP§14.4: running a launch again clears what it left — results and
-    /// penalties of its sessions — and nothing of the launches around it.
     #[test]
     fn a_team_names_the_other_seasons_entering_it() {
         // CHAMP§4: a saved team says which seasons it comes from; the season
@@ -1170,7 +1164,7 @@ mod tests {
         let mut btcc = create(&conn, "BTCC").unwrap();
         btcc.team_ids = vec!["rossa".into()];
         save(&conn, btcc.clone()).unwrap();
-        let seen = team_seasons(&conn, &btcc.id).unwrap();
+        let seen = team_origins(&conn, &btcc.id).unwrap().0;
         assert_eq!(
             seen.get("rossa"),
             Some(&vec!["F1 1991".to_string()]),
@@ -1182,7 +1176,7 @@ mod tests {
             "a team of another season"
         );
         assert_eq!(
-            team_seasons(&conn, &f1.id).unwrap().get("bianca"),
+            team_origins(&conn, &f1.id).unwrap().0.get("bianca"),
             None,
             "entered nowhere else"
         );
@@ -1202,19 +1196,21 @@ mod tests {
         gp.team_ids = vec!["rossa".into()];
         save(&conn, gp.clone()).unwrap();
         let other = create(&conn, "Mine").unwrap();
-        let seen = team_disciplines(&conn, &other.id).unwrap();
+        let seen = team_origins(&conn, &other.id).unwrap().1;
         assert_eq!(
             seen.get("rossa"),
             Some(&vec!["grand_prix".to_string()]),
             "each discipline once"
         );
         assert_eq!(
-            team_disciplines(&conn, &f1.id).unwrap().get("rossa"),
+            team_origins(&conn, &f1.id).unwrap().1.get("rossa"),
             Some(&vec!["grand_prix".to_string()]),
             "from the other season"
         );
     }
 
+    /// CHAMP§14.4: running a launch again clears what it left — results and
+    /// penalties of its sessions — and nothing of the launches around it.
     #[test]
     fn run_again_clears_its_launch_and_nothing_else() {
         let dir = crate::testutil::temp_dir("champ-run-again");
@@ -1255,6 +1251,41 @@ mod tests {
             .map(|p| p.id)
             .collect();
         assert_eq!(penalties, ["p-quali"], "the race's penalty went with its result");
+    }
+
+    /// CHAMP§3.2: a finished season keeps its results; « Run again » is
+    /// refused and clears nothing.
+    #[test]
+    fn a_finished_season_refuses_to_run_a_launch_again() {
+        let dir = crate::testutil::temp_dir("champ-run-again-finished");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let c = launched(&conn, Some(false));
+        set_state(&conn, &c.id, ChampionshipState::Finished).unwrap();
+        assert_eq!(
+            clear_launch(&conn, &c.id, &c.rounds[0].id, 0),
+            Err(crate::errors::CHAMPIONSHIP_FROZEN_FINISHED.to_string())
+        );
+        assert_eq!(result_lines(&conn, &c.id).unwrap().len(), 1, "the result stays");
+    }
+
+    /// CHAMP§14.4bis: a season whose first start was passed ends once its
+    /// last start has run, as the round screen counts it.
+    #[test]
+    fn a_season_ends_when_a_passed_launch_has_no_result() {
+        let dir = crate::testutil::temp_dir("champ-passed-complete");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let c = launched(&conn, None);
+        let round = c.rounds[0].id.clone();
+        let race = [result_at(&round, 2, SessionKind::Race).line];
+        assert!(
+            c.rounds[0].launches(&c.settings).len() > 1,
+            "the race on a start of its own"
+        );
+        assert!(results::season_complete(&c, &race), "the first start was passed");
+        assert!(
+            !results::season_complete(&c, &[result_at(&round, 0, SessionKind::Practice).line]),
+            "the last start has not run"
+        );
     }
 
     /// CHAMP§3.2: a started round takes another weekend only by clearing its

@@ -176,11 +176,13 @@ fn simulate_teammates(lines: &mut [ResultLine], champ: &Championship, ruleset: &
     }
 }
 
-/// Every launch of every round has a result: the season is over.
+/// The last launch of every round has a result: the season is over. A
+/// launch before it without one was passed (CHAMP§14.4bis), as the round
+/// screen counts it.
 pub fn season_complete(champ: &Championship, results: &[ResultLine]) -> bool {
     !champ.rounds.is_empty()
         && champ.rounds.iter().all(|r| {
-            r.launches(&champ.settings).iter().all(|l| {
+            r.launches(&champ.settings).last().is_none_or(|l| {
                 results
                     .iter()
                     .any(|x| x.round_id == r.id && l.position_of(x.session).is_some())
@@ -846,7 +848,10 @@ mod tests {
             entry("a", false, "A", "car", "2"),
             entry("b", false, "B", "car", "3"),
         ];
-        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix)];
+        // A second round: the season goes on after the first (CHAMP§14.4bis).
+        let mut next = round_of(pitbox_championship::format::Template::GrandPrix);
+        next.id = "rd2".into();
+        champ.rounds = vec![round_of(pitbox_championship::format::Template::GrandPrix), next];
         overlay::save_championship(&conn, &champ, "t").unwrap();
 
         simulate(&conn, &champ.id, "rd", 2).unwrap();
