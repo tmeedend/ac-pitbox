@@ -37,6 +37,7 @@ pub mod conditions;
 pub mod copy;
 pub mod crew;
 pub mod discipline;
+pub mod fits;
 pub mod format;
 pub mod grid;
 mod heats;

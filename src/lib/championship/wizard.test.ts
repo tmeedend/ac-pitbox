@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, RealRound, Session } from "./championship";
+import type { CategoryFamily } from "$lib/library/families";
 import type { ModCard } from "$lib/library/library";
 import {
+  acceptedLayout,
   averageRoundMinutes,
+  carFits,
+  eraCars,
+  fieldShortfall,
+  seasonCars,
+  trackFits,
+  widerPool,
+  type Fits,
   dealByCounts,
   ESTIMATED_LAP_METRES,
   lapMinutes,
@@ -391,5 +400,193 @@ describe("realWeekendOf", () => {
       { share: 1, practice: "real", qualifying: "real" },
     );
     expect(p.km, "a distance, not the default laps").toBe(305);
+  });
+});
+
+// The shipped table (data/fits.json), as much of it as the cases need.
+const FITS: Fits = {
+  excluded_track_categories: [
+    "#touge",
+    "#freeroam",
+    "#a2b",
+    "#rally",
+    "#rallycross",
+    "#hillclimb",
+    "#test",
+  ],
+  layout_only_categories: ["#drift", "#drag"],
+  excluded_words: ["drift", "freeroam", "2way", "drag", "touge"],
+  disciplines: {
+    grand_prix: {
+      tracks: ["#circuit", "#street"],
+      families: [],
+      tags: ["formula 1", "gp"],
+    },
+    formula: {
+      tracks: ["#circuit", "#street"],
+      families: ["openwheel"],
+      tags: [],
+    },
+  },
+};
+const GP = FITS.disciplines.grand_prix;
+const circuit = (
+  id: string,
+  name: string,
+  categories: string[],
+  layouts: string[] = [""],
+  year: number | null = null,
+) => ({ ...track(id, name, year, layouts), categories }) as ModCard;
+const car = (id: string, tags: string[], year: number | null = null) => ({
+  id_interne: id,
+  display_name: id,
+  year,
+  tags_from_mod: [],
+  tags_from_rule: tags,
+  tags_manual: [],
+  category_forced: null,
+});
+const FAMILIES: CategoryFamily[] = [
+  { id: "openwheel", tags: ["singleseater", "formula 1"] } as CategoryFamily,
+];
+
+describe("what goes with a discipline", () => {
+  const akina = circuit("akina", "Akina", ["#touge", "#drift", "#circuit"]);
+  const ebisu = circuit("ebisu", "Ebisu Higashi", ["#drift"]);
+  const barcelona = circuit(
+    "barcelona",
+    "Barcelona",
+    ["#drift", "#circuit"],
+    ["gp", "drift"],
+  );
+  const monza = circuit("monza", "Monza", ["#circuit"], ["gp"], 2021);
+  const aspertsham = circuit("aspertsham", "Aspertsham", [
+    "#freeroam",
+    "#circuit",
+  ]);
+  const highlands = circuit("highlands", "Highlands Drift", [
+    "#drift",
+    "#circuit",
+  ]);
+
+  it("a Grand Prix calendar never offers a drift track", () => {
+    const plan = plannedCalendar(
+      [],
+      [akina, ebisu, barcelona, monza, aspertsham, highlands],
+      6,
+      2021,
+      {
+        fit: GP,
+        fits: FITS,
+      },
+    );
+    expect(
+      plan.map((r) => [r.track?.id_interne, r.layout]),
+      "only the real circuits, on a real layout",
+    ).toEqual([
+      ["monza", "gp"],
+      ["barcelona", "gp"],
+    ]);
+  });
+
+  it("a freeroam layout of an accepted circuit is set aside", () => {
+    const poznan = circuit(
+      "poznan",
+      "Tor Poznań",
+      ["#drift", "#circuit"],
+      ["drift", "freeroam", "full"],
+    );
+    expect(acceptedLayout(poznan, FITS), "the full layout").toBe("full");
+    const only = circuit("only", "Only", ["#circuit"], ["freeroam"]);
+    expect(acceptedLayout(only, FITS), "no layout left: the track goes").toBe(
+      false,
+    );
+    expect(
+      trackFits(only, GP, FITS) && acceptedLayout(only, FITS) !== false,
+    ).toBe(false);
+  });
+
+  it("a whole track is ruled out by touge or freeroam, even when it also says circuit", () => {
+    expect(trackFits(akina, GP, FITS), "touge").toBe(false);
+    expect(trackFits(aspertsham, GP, FITS), "freeroam").toBe(false);
+    expect(trackFits(barcelona, GP, FITS), "drift names a layout only").toBe(
+      true,
+    );
+    expect(trackFits(ebisu, GP, FITS), "drift and nothing accepted").toBe(
+      false,
+    );
+    expect(trackFits(highlands, GP, FITS), "drift in its name").toBe(false);
+  });
+
+  it("a missing real round is replaced only by an accepted track, else left empty", () => {
+    const real: RealRound[] = [
+      { track: "Monza", layout: null, date: "2021-09-12" },
+      { track: "Monaco", layout: null, date: "2021-05-23" },
+      { track: "Imola", layout: null, date: "2021-04-18" },
+    ];
+    const plan = plannedCalendar(real, [monza, akina, barcelona], 3, 2021, {
+      fit: GP,
+      fits: FITS,
+    });
+    expect(plan.map((r) => [r.track?.id_interne ?? null, r.status])).toEqual([
+      ["monza", "installed"],
+      ["barcelona", "replacement"],
+      [null, "missing"],
+    ]);
+  });
+
+  it("a car goes with the discipline by its tags or its family", () => {
+    const f1 = car("f1_2021", ["#formula 1"], 2021);
+    const gt3 = car("gt3", ["#gt3"], 2021);
+    const f3 = car("f3", ["singleseater"], 2019);
+    expect(carFits(f1, GP, FAMILIES), "a listed tag").toBe(true);
+    expect(carFits(gt3, GP, FAMILIES), "a GT3").toBe(false);
+    expect(
+      carFits(f3, FITS.disciplines.formula, FAMILIES),
+      "the open-wheel family",
+    ).toBe(true);
+    expect(
+      carFits(f3, GP, FAMILIES),
+      "a family the Grand Prix does not take",
+    ).toBe(false);
+  });
+
+  it("the season's cars come by year, the undated last, and the era keeps ten years", () => {
+    const cars = [
+      car("a", ["gp"], 1991),
+      car("b", ["gp"], 2020),
+      car("c", ["gp"], null),
+      car("d", ["#gt3"], 2021),
+    ];
+    expect(
+      seasonCars(cars, GP, FAMILIES, 2021).map((c) => c.id_interne),
+    ).toEqual(["b", "a", "c"]);
+    expect(
+      eraCars(cars, GP, FAMILIES, 2021).map((c) => c.id_interne),
+      "1991 is out of era",
+    ).toEqual(["b"]);
+  });
+
+  it("a field too short is said before creation", () => {
+    expect(fieldShortfall(0, 10), "no car found: the player alone").toEqual({
+      kind: "empty",
+      found: 0,
+      places: 10,
+    });
+    expect(fieldShortfall(3, 10), "three cars repeat over ten places").toEqual({
+      kind: "repeats",
+      found: 3,
+      places: 10,
+    });
+    expect(fieldShortfall(12, 10), "enough cars").toBeNull();
+    expect(fieldShortfall(0, 0), "no opponent asked for").toBeNull();
+  });
+
+  it("widening goes from the suggested cars to the family and era, then the family", () => {
+    expect(widerPool("suggested")).toBe("era");
+    expect(widerPool("era")).toBe("family");
+    expect(widerPool("category")).toBe("family");
+    expect(widerPool("family")).toBeNull();
+    expect(widerPool("manual")).toBeNull();
   });
 });

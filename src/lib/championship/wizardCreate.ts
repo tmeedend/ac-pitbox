@@ -5,12 +5,19 @@ import { t } from "$lib/i18n/index.svelte";
 import { trackMetres } from "$lib/detail/trackLength";
 import { getModDetail } from "$lib/library/library";
 import {
+  listWeatherPlans,
+  saveWeatherPlan,
+  type WeatherIntent,
+} from "$lib/weather/weather";
+import {
   applyRecommended,
   createChampionship,
   generateEntries,
   saveChampionship,
   saveTeam,
   type Generator,
+  type PoolMode,
+  type WeatherChoice,
   type Ruleset,
 } from "./championship";
 import { addRound, applySeasonFormat, fillCrews } from "./edit";
@@ -28,6 +35,11 @@ import {
   type WeekendChoice,
 } from "./wizard";
 
+/** The season's weather (CHAMP§14.1bis): one sky for every round, a plan
+ * drawn by each round on its seed, or the archives of each round's place and
+ * date. */
+export type WeatherKind = "fixed" | "drawn" | "real";
+
 export interface WizardChoice {
   name: string;
   ruleset: Ruleset;
@@ -39,10 +51,12 @@ export interface WizardChoice {
   savedTeamIds: string[];
   playerCar: string;
   playerCategory: string | null;
-  /** The cars the field is drawn from; empty: the player's category. */
-  pool: string[];
+  /** Where the opponents are drawn from. */
+  poolMode: PoolMode;
   rounds: PlannedRound[];
-  realWeather: boolean;
+  weather: WeatherKind;
+  /** The drawn plan's intent. */
+  intent: WeatherIntent;
 }
 
 /** Team colours, in turn: data of the user's teams, not of the interface. */
@@ -84,13 +98,16 @@ export async function createFromWizard(
   const cond = c.settings.conditions;
   cond.time_multiplier = w.timeFollows ? timeMultiplier(w.weekend.share) : 1;
   cond.wear_follows_time = w.timeFollows && w.wearFollows;
-  if (w.realWeather) cond.weather = { type: "real" };
+  if (w.weather === "real") cond.weather = { type: "real" };
+  const drawn = w.weather === "drawn" ? await drawnPlan(w.intent) : null;
 
   // The rounds, each weekend on its track: a race distance in its laps, a
   // short session in its minutes (CHAMP§14.1bis).
   for (const p of w.rounds) {
     if (!p.track) continue;
     const round = addRound(c, p.track.id_interne, p.layout);
+    // The plan is the round's, drawn on its own seed (METEO§5.5).
+    if (drawn) round.overrides.weather = drawn;
     const metres = await lapLength(p.track.id_interne, p.layout);
     plannedWeekend(kept, base, real, w.weekend, metres).forEach((s, i) => {
       const d = durationOf(s, metres);
@@ -102,9 +119,7 @@ export async function createFromWizard(
   // The field: the player's car against the pool, dealt over the categories.
   const total = Object.values(w.field.counts).reduce((a, b) => a + b, 0);
   const generator: Generator = {
-    mode: w.pool.length
-      ? { type: "manual", car_ids: w.pool }
-      : { type: "same_category" },
+    mode: w.poolMode,
     opponents: Math.max(0, total - 1),
     player_car: w.playerCar,
     player_skin: null,
@@ -178,4 +193,29 @@ export async function lapLength(
     console.warn("track length not read", e);
     return ESTIMATED_LAP_METRES;
   }
+}
+
+/** The generated plan of `intent` the wizard's seasons share, saved once in
+ * the user's plans under its name (METEO§5). */
+async function drawnPlan(intent: WeatherIntent): Promise<WeatherChoice> {
+  const name = t(`championship.wizard.planName.${intent}`);
+  const plans = await listWeatherPlans();
+  let plan = plans.find(
+    (p) =>
+      p.origin === "pit_box" &&
+      "generated" in p.content &&
+      p.content.generated.intent === intent &&
+      p.name === name,
+  );
+  plan ??= await saveWeatherPlan({
+    id: "",
+    name,
+    description: null,
+    origin: "pit_box",
+    content: {
+      generated: { intent, volatility: 0.5, target_duration_min: null },
+    },
+    loop_at_end: false,
+  });
+  return { type: "plan", id: plan.id, name: plan.name };
 }

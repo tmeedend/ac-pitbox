@@ -854,6 +854,8 @@ export interface ChampionshipView {
   teams: Team[];
   /** Team id → the other seasons entering it, by name (CHAMP§4). */
   team_seasons: Record<string, string[]>;
+  /** Team id → the disciplines of the other seasons entering it (CHAMP§14.1bis). */
+  team_disciplines: Record<string, string[]>;
   has_image: boolean;
   /** The retained results on this calendar (DISC§4.1). */
   retained: RetainedRounds;
@@ -1044,6 +1046,11 @@ export const deleteRuleset = (id: string) => invoke<void>("championship_delete_r
 export const listTeams = () => invoke<Team[]>("championship_teams");
 /** Team id → the seasons entering it, every championship's. */
 export const teamSeasons = () => invoke<Record<string, string[]>>("championship_team_seasons");
+export const teamDisciplines = () => invoke<Record<string, string[]>>("championship_team_disciplines");
+/** The cars a generator would draw from, by id (CHAMP§14.1bis). */
+export const generatorPool = (generator: Generator) => invoke<string[]>("championship_generator_pool", { generator });
+/** What goes with each discipline, shipped data (CHAMP§14.1bis). */
+export const disciplineFits = () => invoke<import("./wizard").Fits>("championship_fits");
 export const saveTeam = (team: Team) => invoke<Team>("championship_save_team", { team });
 export const deleteTeam = (id: string) => invoke<void>("championship_delete_team", { id });
 export const teamLogo = (id: string) => invoke<string | null>("championship_team_logo", { id });

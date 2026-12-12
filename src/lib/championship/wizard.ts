@@ -15,6 +15,12 @@ import type {
   SessionKind,
 } from "./championship";
 import type { ModCard } from "$lib/library/library";
+import {
+  familyLookup,
+  familyTag,
+  familyTagsOf,
+  type CategoryFamily,
+} from "$lib/library/families";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -317,8 +323,128 @@ export interface PlannedRound {
   layout: string | null;
   /** The real round it stands for. */
   real: RealRound | null;
-  /** `replacement`: an installed track in place of the real one. */
-  status: "installed" | "replacement";
+  /** `replacement`: an installed track in place of the real one;
+   * `missing`: no accepted track left to stand for it. */
+  status: "installed" | "replacement" | "missing";
+}
+
+/** What one discipline accepts (`fits.json` of the crate, CHAMP§14.1bis). */
+export interface Fit {
+  tracks: string[];
+  families: string[];
+  tags: string[];
+}
+
+/** The shipped table of what goes with each discipline. */
+export interface Fits {
+  excluded_track_categories: string[];
+  layout_only_categories: string[];
+  excluded_words: string[];
+  disciplines: Record<string, Fit>;
+}
+
+const saysAny = (name: string, words: string[]) => {
+  const n = name.toLowerCase();
+  return words.some((w) => n.includes(w));
+};
+
+/** A track goes with the discipline: an accepted category, none that rules
+ * the whole track out, no excluded word in its name. Drift and drag only
+ * name a layout: they neither accept nor rule out. */
+export function trackFits(
+  m: Pick<ModCard, "id_interne" | "display_name" | "categories">,
+  fit: Fit,
+  fits: Fits,
+): boolean {
+  if (saysAny(`${m.display_name ?? ""} ${m.id_interne}`, fits.excluded_words))
+    return false;
+  if (m.categories.some((c) => fits.excluded_track_categories.includes(c)))
+    return false;
+  return m.categories.some((c) => fit.tracks.includes(c));
+}
+
+/** A track's layout the wizard may propose: its main one among those whose
+ * name holds no excluded word; `false` when none is left. */
+export function acceptedLayout(
+  m: Pick<ModCard, "layouts">,
+  fits: Fits,
+): string | null | false {
+  const ok = m.layouts.filter((l) => !saysAny(l, fits.excluded_words));
+  if (ok.length === 0) return false;
+  return ok.includes("") ? null : ok[0];
+}
+
+/** The car facts the matching reads. */
+type CarFacts = Pick<
+  ModCard,
+  "id_interne" | "year" | "tags_from_mod" | "tags_from_rule" | "tags_manual"
+> &
+  Partial<Pick<ModCard, "category_forced">>;
+
+/** A car goes with the discipline: one of its tags, or one of its families
+ * (TAXO§3.2), as the library reads them. */
+export function carFits(
+  car: CarFacts,
+  fit: Fit,
+  families: CategoryFamily[],
+): boolean {
+  const tags = familyTagsOf(car).map(familyTag);
+  if (fit.tags.some((t) => tags.includes(t))) return true;
+  if (!fit.families.length) return false;
+  const lookup = familyLookup(families);
+  return tags.some((t) => fit.families.includes(lookup.get(t) ?? ""));
+}
+
+const yearGap = (year: number | null, season: number | null) =>
+  year === null || season === null ? Infinity : Math.abs(year - season);
+
+/** The cars that go with the discipline, the closest to the season's year
+ * first, the undated last. */
+export function seasonCars<T extends CarFacts>(
+  cars: T[],
+  fit: Fit,
+  families: CategoryFamily[],
+  season: number | null,
+): T[] {
+  return cars
+    .filter((c) => carFits(c, fit, families))
+    .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
+}
+
+/** How far from the season a car of its era may be. */
+export const ERA_YEARS = 10;
+
+/** The season's cars of its era: within `ERA_YEARS` of it; all of them for a
+ * season without a year. */
+export function eraCars<T extends CarFacts>(
+  cars: T[],
+  fit: Fit,
+  families: CategoryFamily[],
+  season: number | null,
+): T[] {
+  return seasonCars(cars, fit, families, season).filter(
+    (c) => season === null || yearGap(c.year, season) <= ERA_YEARS,
+  );
+}
+
+/** Where the opponents are drawn from in the wizard. */
+export type PoolChoice = "suggested" | "era" | "family" | "category" | "manual";
+
+/** The next wider pool, when the one chosen is too short; `null`: none. */
+export function widerPool(p: PoolChoice): PoolChoice | null {
+  if (p === "suggested") return "era";
+  if (p === "era" || p === "category") return "family";
+  return null;
+}
+
+/** A pool smaller than the field, said before creation: an empty one leaves
+ * the player alone, a short one repeats its cars. */
+export function fieldShortfall(
+  found: number,
+  places: number,
+): { kind: "empty" | "repeats"; found: number; places: number } | null {
+  if (places <= 0 || found >= places) return null;
+  return { kind: found === 0 ? "empty" : "repeats", found, places };
 }
 
 /** `n` rounds: the real calendar spread over its season, each on its
@@ -329,29 +455,51 @@ export function plannedCalendar(
   tracks: ModCard[],
   n: number,
   season: number | null,
+  accept?: { fit: Fit; fits: Fits },
 ): PlannedRound[] {
-  const sorted = byYear(tracks, season);
+  // With the discipline's table, only its tracks on an accepted layout; too
+  // few gives fewer rounds, never a track that does not go (CHAMP§14.1bis).
+  const layoutOf = (m: ModCard): string | null => {
+    const l = accept ? acceptedLayout(m, accept.fits) : mainLayout(m);
+    return l === false ? null : l;
+  };
+  const candidates = accept
+    ? tracks.filter(
+        (m) =>
+          trackFits(m, accept.fit, accept.fits) &&
+          acceptedLayout(m, accept.fits) !== false,
+      )
+    : tracks;
+  const sorted = byYear(candidates, season);
   if (real.length === 0) {
     return sorted.slice(0, n).map((m) => ({
       track: m,
-      layout: mainLayout(m),
+      layout: layoutOf(m),
       real: null,
       status: "installed",
     }));
   }
   const picked = spreadPick(real, n);
-  const found = picked.map((r) => matchTrack(r, tracks, season));
+  const found = picked.map((r) => {
+    const m = matchTrack(r, tracks, season);
+    if (!m || !accept || r.layout) return m;
+    const l = acceptedLayout(m.track, accept.fits);
+    return l === false ? null : { ...m, layout: l };
+  });
   const used = new Set(found.flatMap((f) => (f ? [f.track.id_interne] : [])));
   return picked.map((r, i) => {
     const f = found[i];
     if (f)
       return { track: f.track, layout: f.layout, real: r, status: "installed" };
     const stand =
-      sorted.find((m) => !used.has(m.id_interne)) ?? sorted[0] ?? null;
-    if (stand) used.add(stand.id_interne);
+      sorted.find((m) => !used.has(m.id_interne)) ??
+      (accept ? null : (sorted[0] ?? null));
+    if (!stand)
+      return { track: null, layout: null, real: r, status: "missing" };
+    used.add(stand.id_interne);
     return {
       track: stand,
-      layout: stand ? mainLayout(stand) : null,
+      layout: layoutOf(stand),
       real: r,
       status: "replacement",
     };

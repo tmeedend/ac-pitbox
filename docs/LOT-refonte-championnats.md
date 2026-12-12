@@ -262,6 +262,68 @@ installés du pays et de l'époque, et le dit.
 
 ---
 
+### 3.7 Ce qui va avec la discipline (lot 8)
+
+Constat, Grand Prix 2021 : un calendrier trié par la seule année (Akina,
+Aspertsham, le tracé drift de Tor Poznań, des tracés freeroam), la voiture du
+joueur dans une liste de 300, un plateau d'**une** voiture pour dix demandées,
+les adversaires choisis seulement après coup, toutes les écuries de toutes
+les saisons, et une météo « du règlement » qu'aucun règlement n'a.
+
+**Un plateau ne se crée jamais plus petit que demandé sans le dire.** L'étape
+Plateau montre le vivier trouvé avant la création (« 3 voitures trouvées pour
+10 places ») ; un vivier vide le dit (seule la voiture du joueur courrait),
+un vivier plus petit que le plateau dit que ses voitures se répètent, et les
+deux proposent d'élargir le vivier.
+
+**Ce qui va avec une discipline** est une table des données livrées
+(`championship/data/fits.json`), pas un composant :
+
+- les **catégories de circuit acceptées** (`#circuit`, `#street`, `#oval`,
+  `#karting`) ;
+- deux listes communes à toutes les disciplines : les catégories qui
+  **écartent un circuit entier** (`#touge`, `#freeroam`, `#a2b`, `#rally`,
+  `#rallycross`, `#hillclimb`, `#test`), et celles qui ne disent qu'**un
+  tracé** d'un vrai circuit (`#drift`, `#drag`) : un circuit qui les porte
+  reste s'il porte aussi une catégorie acceptée, et c'est son tracé qui est
+  écarté par le nom. Les catégories d'un circuit sont l'union de celles de ses
+  tracés : Barcelone porte `#drift` pour son tracé drift ;
+- les **mots qui écartent un tracé** ou un circuit par son nom : `drift`,
+  `freeroam`, `2way`, `drag`, `touge` ;
+- les **familles et tags de voiture acceptés** (taxonomie de la
+  bibliothèque, TAXO§3.2) : une voiture va avec la discipline si elle porte un
+  des tags, ou appartient à une des familles.
+
+**Le calendrier proposé** : le calendrier réel quand il est sourcé ; sinon, ou
+pour remplacer une manche dont le circuit manque, seulement des circuits
+acceptés sur un tracé accepté, les plus proches de l'année de la saison,
+ceux sans année ensuite. S'il n'y en a pas assez pour le nombre de manches,
+l'étape le dit et propose moins de manches au lieu de compléter avec
+n'importe quoi.
+
+**La voiture du joueur** se choisit dans une fenêtre : recherche par nom,
+vignettes, un filtre « Correspond à la saison » coché par défaut (la table,
+puis l'année la plus proche), les voitures conseillées installées en tête.
+
+**Les adversaires** se choisissent dans l'étape Plateau : voitures
+conseillées, même famille et époque (la table, à dix ans de la saison), même
+catégorie que le joueur, ou à la main. Par défaut les voitures conseillées
+installées, sinon même famille et époque. Le vivier trouvé est montré avant
+la création ; « élargir » passe des voitures conseillées à la famille et
+l'époque, puis à la famille sans l'époque.
+
+**Les écuries enregistrées** (étape Plateau, panneau du plateau, fenêtre
+« Écuries… ») : par défaut celles des saisons de la même discipline, avec
+« Toutes les écuries » à côté ; la fenêtre « Écuries… » a une recherche et
+met les écuries de la saison en premier.
+
+**La météo de la saison**, trois choix : **fixe** (un même ciel pour toutes
+les manches, la météo simple), **tirée par manche** (un plan généré par
+intention — sec, variable, humide, METEO§5 — posé sur chaque manche, qui le
+tire sur sa graine), **réelle** (les archives au lieu et à la date de chaque
+manche, pour une saison datée). Pas de plan à l'échelle de la saison : un
+plan se choisit par manche.
+
 ## 4. L'écran d'un championnat
 
 ### 4.1 Les onglets suivent le temps
@@ -499,6 +561,10 @@ Dans cet ordre ; chaque lot se livre seul.
 5. **Les données** (§8), règlement par règlement.
 6. **L'assistant** (§3), qui a besoin des lots 1 et 5.
 7. **L'accueil Saison** (§4.3) et le calendrier en grille (§4.4).
+8. **Ce qui va avec la discipline** (§3.7) : le plateau jamais plus court
+   sans le dire, la table des disciplines, le calendrier filtré, la voiture
+   et les adversaires dans l'assistant, les écuries par discipline, la météo
+   en trois choix.
 
 ---
 

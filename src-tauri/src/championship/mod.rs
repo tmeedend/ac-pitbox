@@ -292,6 +292,9 @@ pub struct ChampionshipView {
     /// Team id → the other seasons entering it, by name: where a saved team
     /// comes from, on the field's screen (CHAMP§4).
     pub team_seasons: BTreeMap<String, Vec<String>>,
+    /// Team id → the disciplines of the other seasons entering it: saved
+    /// teams are offered by discipline first (CHAMP§14.1bis).
+    pub team_disciplines: BTreeMap<String, Vec<String>>,
     pub has_image: bool,
     /// The retained results on this calendar (DISC§4.1), transposed when it
     /// is not the real season's length.
@@ -611,6 +614,7 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         cars,
         teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
         team_seasons: team_seasons(conn, id)?,
+        team_disciplines: team_disciplines(conn, id)?,
         has_image,
         calendar_start,
         created_at,
@@ -628,6 +632,28 @@ pub fn team_seasons(conn: &Connection, except: &str) -> Result<BTreeMap<String, 
         }
         for team in load(conn, &summary.id)?.team_ids {
             out.entry(team).or_default().push(summary.name.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// Team id → the disciplines of the seasons entering it, `except` left out,
+/// each once; a season whose ruleset has no discipline adds none.
+pub fn team_disciplines(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
+        if summary.id == except {
+            continue;
+        }
+        let champ = load(conn, &summary.id)?;
+        let Some(discipline) = ruleset_of(conn, &champ.ruleset_id).discipline else {
+            continue;
+        };
+        for team in champ.team_ids {
+            let of = out.entry(team).or_default();
+            if !of.contains(&discipline) {
+                of.push(discipline.clone());
+            }
         }
     }
     Ok(out)
@@ -1159,6 +1185,33 @@ mod tests {
             team_seasons(&conn, &f1.id).unwrap().get("bianca"),
             None,
             "entered nowhere else"
+        );
+    }
+
+    #[test]
+    fn a_team_names_the_disciplines_of_the_other_seasons_entering_it() {
+        // CHAMP§14.1bis: saved teams are offered by discipline first.
+        let dir = crate::testutil::temp_dir("champ-team-disciplines");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut f1 = create(&conn, "F1 2021").unwrap();
+        f1.ruleset_id = "builtin-gp-2021".into();
+        f1.team_ids = vec!["rossa".into()];
+        save(&conn, f1.clone()).unwrap();
+        let mut gp = create(&conn, "F1 1991").unwrap();
+        gp.ruleset_id = "builtin-gp-1991".into();
+        gp.team_ids = vec!["rossa".into()];
+        save(&conn, gp.clone()).unwrap();
+        let other = create(&conn, "Mine").unwrap();
+        let seen = team_disciplines(&conn, &other.id).unwrap();
+        assert_eq!(
+            seen.get("rossa"),
+            Some(&vec!["grand_prix".to_string()]),
+            "each discipline once"
+        );
+        assert_eq!(
+            team_disciplines(&conn, &f1.id).unwrap().get("rossa"),
+            Some(&vec!["grand_prix".to_string()]),
+            "from the other season"
         );
     }
 

@@ -1120,18 +1120,45 @@ championnat créé s'ouvre sur son premier onglet.
   réparties à tour de rôle, en écuries de deux. Les écuries : créées et
   nommées d'après leur voiture (le défaut, sauf pour un règlement sans
   classement des écuries), reprises de la bibliothèque, groupées par saison
-  (§4), ou aucune. Les voitures conseillées disent si elles sont installées ;
-  installées, elles forment le plateau, sinon la catégorie de la voiture du
-  joueur.
+  (§4) — celles des saisons de la même discipline, « Toutes les écuries » à
+  côté —, ou aucune. Les voitures conseillées disent si elles sont
+  installées. **La voiture du joueur** se choisit dans une fenêtre :
+  recherche par nom, vignettes, « Correspond à la saison » coché par défaut
+  (ce qui va avec la discipline, puis l'année la plus proche), les voitures
+  conseillées installées en tête. **Les adversaires** : voitures conseillées
+  installées (le défaut), même famille et époque (ce qui va avec la
+  discipline, à dix ans de la saison ; le défaut sans voiture conseillée),
+  même catégorie que le joueur, ou à la main. **Le vivier trouvé se montre
+  avant la création** : un vivier vide le dit — seule la voiture du joueur
+  courrait —, un vivier plus petit que le plateau dit que ses voitures se
+  répètent, et les deux proposent de l'élargir (conseillées → famille et
+  époque → famille sans l'époque). Un plateau ne se crée jamais plus petit
+  que demandé sans le dire.
+- **Ce qui va avec une discipline** est une table des données livrées
+  (`fits.json` de la crate) : les catégories de circuit acceptées, les
+  familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les
+  catégories qui écartent un circuit entier (touge, freeroam, a2b, rally,
+  rallycross, hillclimb, test), celles qui ne disent qu'un tracé d'un vrai
+  circuit (drift, drag : le circuit reste s'il porte aussi une catégorie
+  acceptée), et les mots qui écartent un tracé ou un circuit par son nom
+  (drift, freeroam, 2way, drag, touge). Une voiture va avec la discipline si
+  elle porte un des tags ou appartient à une des familles.
 - **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
   sinon les résultats retenus, sinon dix manches). Le calendrier réel est pris
   à intervalles réguliers sur la saison, chaque manche sur son circuit
   installé — la plus proche édition de la saison, son layout par le nom de la
   source —, ou sur un circuit installé pas encore pris, marqué « à la place
   de … ». Sans calendrier réel : les circuits installés les plus proches de
-  l'année de la saison. La première date est celle de la première manche
-  réelle, la suite à la cadence de la saison (§5.6). La météo prend celle du
-  règlement ; « Réelle » est proposée pour une saison historique.
+  l'année de la saison, ceux sans année ensuite. Un circuit proposé, ou mis à
+  la place d'un autre, est toujours accepté par la discipline, sur un tracé
+  accepté ; s'il n'y en a pas assez pour le nombre de manches, l'étape le dit
+  et le calendrier a moins de manches plutôt qu'un circuit qui ne va pas. La
+  première date est celle de la première manche réelle, la suite à la cadence
+  de la saison (§5.6). **La météo**, trois choix : fixe (un même ciel pour
+  toutes les manches, la météo simple), tirée par manche (un plan généré par
+  intention — sec, variable, humide, `METEO§5` —, posé sur chaque manche, qui
+  le tire sur sa graine), réelle (les archives au lieu et à la date de chaque
+  manche, pour une saison historique). Pas de plan à l'échelle de la saison.
 ### 14.2 L'écran d'un championnat
 
 En-tête : nom, la pastille de son temps (§3.2) — « Brouillon », « Manche 2

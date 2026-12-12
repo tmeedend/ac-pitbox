@@ -4652,8 +4652,6 @@
       },
       "inPlaceOf": "à la place de {track}",
       "weather": "Météo de la saison",
-      "weatherRuleset": "Celle du règlement",
-      "weatherReal": "Réelle",
       "yourSeason": "Votre saison",
       "name": "Nom",
       "editable": "Tout reste modifiable jusqu'au départ de la saison.",
@@ -4673,6 +4671,43 @@
         "title": "Qualification",
         "real": "Réelle",
         "short": "Courte"
+      },
+      "pickCar": "Choisir la voiture",
+      "pickOpponents": "Choisir les adversaires",
+      "searchCar": "Chercher une voiture",
+      "fitsSeason": "Correspond à la saison",
+      "noCarFits": "Aucune voiture trouvée",
+      "suggestedCar": "Conseillée",
+      "pickCount": "Prendre {count}",
+      "poolTitle": "Adversaires",
+      "pool": {
+        "suggested": "Voitures conseillées",
+        "era": "Famille et époque",
+        "family": "Famille, toute époque",
+        "category": "Même catégorie",
+        "manual": "À la main"
+      },
+      "poolEmpty": "Aucune voiture trouvée pour {places} places : seule la tienne courrait.",
+      "poolRepeats": "{found} voitures trouvées pour {places} places : elles se répètent.",
+      "widen": "Élargir",
+      "poolFound": "{found} voitures trouvées pour {places} places",
+      "allTeams": "Toutes les écuries",
+      "noTrackFor": "aucun circuit pour {track}",
+      "tracksShort": "{found} circuits conviennent pour {rounds} manches : le calendrier a moins de manches.",
+      "weatherKind": {
+        "fixed": "Fixe",
+        "drawn": "Tirée par manche",
+        "real": "Réelle"
+      },
+      "intent": {
+        "dry": "Sec",
+        "overcast": "Variable",
+        "wet": "Humide"
+      },
+      "planName": {
+        "dry": "Pit Box · sec",
+        "overcast": "Pit Box · variable",
+        "wet": "Pit Box · humide"
       }
     },
     "home": {

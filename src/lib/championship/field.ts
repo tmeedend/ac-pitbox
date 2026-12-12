@@ -79,6 +79,18 @@ export function savedTeams(
   return out;
 }
 
+/** The saved teams offered for a season of `discipline`: those of seasons of
+ * the same discipline, unless `all` is asked (CHAMP§14.1bis). */
+export function teamsOfDiscipline(
+  teams: readonly Team[],
+  discipline: string | null,
+  disciplines: Readonly<Record<string, readonly string[]>>,
+  all: boolean,
+): Team[] {
+  if (all || !discipline) return [...teams];
+  return teams.filter((tm) => disciplines[tm.id]?.includes(discipline));
+}
+
 /** The field's columns (CHAMP§7): the driver, the car and its livery, the AI
  * level and the row's actions by default; the rest in the columns menu, the
  * hierarchy and the balancing setting them for the whole field (CHAMP§4.2). */

@@ -221,6 +221,13 @@ pub fn championship_team_seasons(db: State<Db>) -> Result<std::collections::BTre
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     championship::team_seasons(&conn, "")
 }
+
+/// Team id → the disciplines of the seasons entering it (CHAMP§14.1bis).
+#[tauri::command]
+pub fn championship_team_disciplines(db: State<Db>) -> Result<std::collections::BTreeMap<String, Vec<String>>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    championship::team_disciplines(&conn, "")
+}
 #[tauri::command]
 pub fn championship_save_team(db: State<Db>, mut team: Team) -> Result<Team, String> {
     if team.id.is_empty() {
@@ -411,6 +418,26 @@ pub async fn championship_generate(app: AppHandle, generator: generator::Generat
         }))
     })
     .await
+}
+
+/// The cars a generator would draw from, by id: the wizard shows the pool
+/// before it creates the field (CHAMP§14.1bis).
+#[tauri::command]
+pub async fn championship_generator_pool(
+    app: AppHandle,
+    generator: generator::Generator,
+) -> Result<Vec<String>, String> {
+    read_off_window(app, move |conn, cfg| {
+        let cars = AppLibrary::new(conn, cfg).cars();
+        Ok(generator::pool_ids(&generator, &cars))
+    })
+    .await
+}
+
+/// What goes with each discipline (CHAMP§14.1bis), shipped data.
+#[tauri::command]
+pub fn championship_fits() -> pitbox_championship::fits::Fits {
+    pitbox_championship::fits::fits()
 }
 
 #[derive(serde::Serialize)]

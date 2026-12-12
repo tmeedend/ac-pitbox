@@ -4652,8 +4652,6 @@
       },
       "inPlaceOf": "in place of {track}",
       "weather": "Season weather",
-      "weatherRuleset": "The ruleset's",
-      "weatherReal": "Real",
       "yourSeason": "Your season",
       "name": "Name",
       "editable": "Everything stays editable until the season starts.",
@@ -4673,6 +4671,43 @@
         "title": "Qualifying",
         "real": "Real",
         "short": "Short"
+      },
+      "pickCar": "Choose the car",
+      "pickOpponents": "Choose the opponents",
+      "searchCar": "Search a car",
+      "fitsSeason": "Fits the season",
+      "noCarFits": "No car found",
+      "suggestedCar": "Suggested",
+      "pickCount": "Take {count}",
+      "poolTitle": "Opponents",
+      "pool": {
+        "suggested": "Suggested cars",
+        "era": "Family and era",
+        "family": "Family, any era",
+        "category": "Same category",
+        "manual": "By hand"
+      },
+      "poolEmpty": "No car found for {places} places: only yours would race.",
+      "poolRepeats": "{found} cars found for {places} places: they repeat.",
+      "widen": "Widen",
+      "poolFound": "{found} cars found for {places} places",
+      "allTeams": "All the teams",
+      "noTrackFor": "no track for {track}",
+      "tracksShort": "{found} fitting tracks for {rounds} rounds: the calendar has fewer rounds.",
+      "weatherKind": {
+        "fixed": "Fixed",
+        "drawn": "Drawn per round",
+        "real": "Real"
+      },
+      "intent": {
+        "dry": "Dry",
+        "overcast": "Changeable",
+        "wet": "Wet"
+      },
+      "planName": {
+        "dry": "Pit Box · dry",
+        "overcast": "Pit Box · changeable",
+        "wet": "Pit Box · wet"
       }
     },
     "home": {

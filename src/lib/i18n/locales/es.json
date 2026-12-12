@@ -4155,8 +4155,6 @@
       },
       "inPlaceOf": "en lugar de {track}",
       "weather": "Meteo de la temporada",
-      "weatherRuleset": "La del reglamento",
-      "weatherReal": "Real",
       "yourSeason": "Tu temporada",
       "name": "Nombre",
       "editable": "Todo sigue modificable hasta la salida de la temporada.",

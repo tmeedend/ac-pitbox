@@ -1,0 +1,18 @@
+{
+  "$comment": "What goes with each discipline (CHAMP§14.1bis): the track categories and the car families and tags of the library (TAXO§3.2) the creation wizard proposes. Track categories are the library's track tags; a track carries the union of its layouts' tags, so a real circuit with a drift layout carries #drift: drift and drag only name a layout, the other excluded categories rule a whole track out.",
+  "excluded_track_categories": ["#touge", "#freeroam", "#a2b", "#rally", "#rallycross", "#hillclimb", "#test"],
+  "layout_only_categories": ["#drift", "#drag"],
+  "excluded_words": ["drift", "freeroam", "2way", "drag", "touge"],
+  "disciplines": {
+    "grand_prix": { "tracks": ["#circuit", "#street"], "families": [], "tags": ["formula 1", "gp"] },
+    "formula": { "tracks": ["#circuit", "#street"], "families": ["openwheel"], "tags": [] },
+    "american_openwheel": { "tracks": ["#circuit", "#street", "#oval"], "families": [], "tags": ["indycar", "champcar", "cart", "indy"] },
+    "touring": { "tracks": ["#circuit", "#street"], "families": ["touring"], "tags": [] },
+    "one_make_cup": { "tracks": ["#circuit", "#street"], "families": ["cup"], "tags": [] },
+    "gt": { "tracks": ["#circuit", "#street"], "families": [], "tags": ["gt1", "gt2", "gt3", "gt4", "gte-gt3", "lm-gte", "lmgt", "gt500"] },
+    "prototypes": { "tracks": ["#circuit"], "families": [], "tags": ["lmp1", "lmp2", "lmp3", "lmp900", "lmh", "lmdh", "lmgtp", "gtp", "dpi", "group c", "prototypes group c"] },
+    "sport_prototypes": { "tracks": ["#circuit", "#street"], "families": [], "tags": ["can-am", "group 6", "vintage gt", "vintage racecar"] },
+    "stock_car": { "tracks": ["#oval", "#circuit", "#street"], "families": ["stockcar"], "tags": [] },
+    "karting": { "tracks": ["#karting"], "families": ["kart"], "tags": [] }
+  }
+}

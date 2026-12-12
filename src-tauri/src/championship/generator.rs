@@ -53,6 +53,12 @@ pub fn pool<'a>(g: &Generator, cars: &'a [(String, CarLabel)]) -> Vec<&'a (Strin
         .collect()
 }
 
+/// The ids of the cars a generator draws from: what the creation wizard
+/// shows before it creates anything (CHAMP§14.1bis).
+pub fn pool_ids(g: &Generator, cars: &[(String, CarLabel)]) -> Vec<String> {
+    pool(g, cars).into_iter().map(|(id, _)| id.clone()).collect()
+}
+
 /// A new entry list: the player first, then `opponents` cars taken round the
 /// pool, each car's liveries in turn — the player's own livery left to it.
 /// Teams, ballast and restrictor start empty: the hierarchy spreads them.
@@ -148,6 +154,35 @@ mod tests {
     }
 
     /// An empty pool gives the player alone, never a grid drawn from the whole library.
+    /// CHAMP§14.1bis, the Grand Prix 2021 case: no suggested car installed,
+    /// the player's car has no category, so its category's pool is empty —
+    /// what the wizard must say before creating a field of one.
+    #[test]
+    fn a_player_car_without_a_category_draws_no_one_from_its_category() {
+        let mut lib = cars();
+        lib.push((
+            "f1_2021".into(),
+            CarLabel {
+                category: None,
+                ..car("Mercedes", "race", &["44"])
+            },
+        ));
+        let g = Generator {
+            mode: PoolMode::SameCategory,
+            opponents: 9,
+            player_car: "f1_2021".into(),
+            player_skin: None,
+        };
+        assert!(pool_ids(&g, &lib).is_empty(), "nothing shares a missing category");
+        let manual = Generator {
+            mode: PoolMode::Manual {
+                car_ids: vec!["p1".into()],
+            },
+            ..g
+        };
+        assert_eq!(pool_ids(&manual, &lib), ["p1"], "a chosen pool is the cars chosen");
+    }
+
     #[test]
     fn an_empty_pool_gives_the_player_alone() {
         let g = Generator {

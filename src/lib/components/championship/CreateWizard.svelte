@@ -10,9 +10,13 @@
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import {
     advisedSettings,
+    disciplineFits,
+    generatorPool,
     listRulesets,
     listTeams,
+    teamDisciplines,
     teamSeasons,
+    type PoolMode,
     type Ruleset,
     type SeasonSettings,
     type Team,
@@ -32,11 +36,18 @@
     teamScoringText,
     type JudgedRule,
   } from "$lib/championship/labels";
-  import { savedTeams } from "$lib/championship/field";
+  import { savedTeams, teamsOfDiscipline } from "$lib/championship/field";
+  import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import {
     DISCIPLINES,
     SHARES,
+    eraCars,
     fieldPlanOf,
+    fieldShortfall,
+    seasonCars,
+    widerPool,
+    type Fits,
+    type PoolChoice,
     plannedCalendar,
     averageRoundMinutes,
     ESTIMATED_LAP_METRES,
@@ -53,13 +64,15 @@
     type Share,
     type WeekendChoice,
   } from "$lib/championship/wizard";
-  import { createFromWizard, lapLength } from "$lib/championship/wizardCreate";
+  import { createFromWizard, lapLength, type WeatherKind } from "$lib/championship/wizardCreate";
+  import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import DisciplineCar from "./DisciplineCar.svelte";
+  import CarPicker from "./CarPicker.svelte";
 
   let {
     onclose,
@@ -75,6 +88,8 @@
   let tracks = $state<ModCard[]>([]);
   let teams = $state<Team[]>([]);
   let seasonsOfTeam = $state<Record<string, string[]>>({});
+  let disciplinesOfTeam = $state<Record<string, string[]>>({});
+  let fits = $state<Fits | null>(null);
   let loaded = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -99,13 +114,30 @@
   let playerCar = $state("");
   let playerCategory = $state<string | null>(null);
   let length = $state<"short" | "half" | "full">("full");
-  let realWeather = $state(false);
+  // The opponents' pool, the player's car picker, the saved teams of every
+  // discipline, and the season's weather (CHAMP§14.1bis).
+  let poolChoice = $state<PoolChoice>("era");
+  let manualPool = $state<string[]>([]);
+  let picking = $state<"player" | "pool" | null>(null);
+  let allTeams = $state(false);
+  let weatherKind = $state<WeatherKind>("fixed");
+  let intent = $state<WeatherIntent>("dry");
   let name = $state("");
   let nameTouched = $state(false);
 
   onMount(async () => {
     try {
-      const [r, lib, tm, ts] = await Promise.all([listRulesets(), listLibrary(), listTeams(), teamSeasons()]);
+      const [r, lib, tm, ts, td, f] = await Promise.all([
+        listRulesets(),
+        listLibrary(),
+        listTeams(),
+        teamSeasons(),
+        teamDisciplines(),
+        disciplineFits(),
+        loadFamilies(),
+      ]);
+      disciplinesOfTeam = td;
+      fits = f;
       rulesets = r;
       cars = lib.filter((m) => m.kind === "Car");
       tracks = lib.filter((m) => m.kind === "Track");
@@ -152,15 +184,22 @@
     perTeam = plan.perTeam;
     teamsMode = r.team.no_standings ? "none" : "create";
     const suggested = installedSuggested(r);
-    playerCar = suggested[0] ?? cars[0]?.id_interne ?? "";
+    const fit = fitOf(r);
+    const fitting = fit ? seasonCars(cars, fit, categoryFamilies(), r.season) : [];
+    playerCar = suggested[0] ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
     playerCategory = r.categories[0]?.id ?? null;
-    realWeather = false;
+    poolChoice = suggested.length ? "suggested" : "era";
+    manualPool = [];
+    weatherKind = "fixed";
     if (!nameTouched) name = rulesetName(r);
   }
 
   const ruleset = $derived(rulesets.find((r) => r.id === rulesetId) ?? null);
   const installedSuggested = (r: Ruleset) =>
     r.suggested_cars.flatMap((s) => s.ids).filter((id) => cars.some((m) => m.id_interne === id));
+  /** What goes with the ruleset's discipline; none for a ruleset of the user's without one. */
+  const fitOf = (r: Ruleset | null) => (r?.discipline && fits?.disciplines[r.discipline]) || null;
+  const fit = $derived(fitOf(ruleset));
 
   // Step 2: the frieze of the discipline's seasons.
   const bands = $derived(seasonBands(ofDiscipline(discipline)));
@@ -198,7 +237,41 @@
     const chunks = teamsMode === "none" ? [] : teamChunks(ids, null, perTeam).map((c) => c.length);
     return { chunks, alone: total - chunks.reduce((a, b) => a + b, 0) };
   });
-  const saved = $derived(savedTeams(teams, [], seasonsOfTeam));
+  const saved = $derived(savedTeams(teamsOfDiscipline(teams, ruleset?.discipline ?? null, disciplinesOfTeam, allTeams), [], seasonsOfTeam));
+
+  // The opponents' pool, shown before anything is created: the lists the
+  // wizard draws itself are a hand-picked pool; « same category » is the
+  // generator's own, asked of the backend.
+  const ids = (list: ModCard[]) => list.map((m) => m.id_interne);
+  const drawn = $derived.by((): string[] | null => {
+    const season = ruleset?.season ?? null;
+    if (poolChoice === "suggested") return ruleset ? installedSuggested(ruleset) : [];
+    if (poolChoice === "era") return fit ? ids(eraCars(cars, fit, categoryFamilies(), season)) : [];
+    if (poolChoice === "family") return fit ? ids(seasonCars(cars, fit, categoryFamilies(), season)) : [];
+    if (poolChoice === "manual") return manualPool;
+    return null;
+  });
+  const poolMode = $derived<PoolMode>(drawn === null ? { type: "same_category" } : { type: "manual", car_ids: drawn });
+  let categoryPool = $state<string[]>([]);
+  $effect(() => {
+    const car = playerCar;
+    if (drawn !== null || !car) return;
+    let current = true;
+    generatorPool({ mode: { type: "same_category" }, opponents: 0, player_car: car, player_skin: null })
+      .then((p) => current && (categoryPool = p))
+      .catch((e) => (error = errorText(e)));
+    return () => (current = false);
+  });
+  const found = $derived((drawn ?? categoryPool).length);
+  const shortfall = $derived(fieldShortfall(found, total - 1));
+  const wider = $derived(widerPool(poolChoice));
+  const poolItems = $derived(
+    (["suggested", "era", "family", "category", "manual"] as const).map((k) => ({
+      value: k,
+      label: t(`championship.wizard.pool.${k}`),
+      disabled: (k === "suggested" && !(ruleset && installedSuggested(ruleset).length)) || ((k === "era" || k === "family") && !fit),
+    })),
+  );
   const carName = (id: string) => cars.find((m) => m.id_interne === id)?.display_name ?? id;
 
   // Step 5: the calendar.
@@ -206,7 +279,10 @@
     ruleset?.real?.calendar.length || (ruleset?.retained.kind === "best" ? ruleset.retained.of : 0) || 10,
   );
   const lengths = $derived(roundCounts(fullLength));
-  const rounds = $derived(plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null));
+  const rounds = $derived(
+    plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, fit && fits ? { fit, fits } : undefined),
+  );
+  const placed = $derived(rounds.filter((r) => r.track).length);
   const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);
 
   // The planned rounds' laps, read once per track: short sessions and race
@@ -288,9 +364,10 @@
           savedTeamIds: [...picked],
           playerCar,
           playerCategory,
-          pool: installedSuggested(ruleset),
+          poolMode,
           rounds: $state.snapshot(rounds),
-          realWeather,
+          weather: weatherKind,
+          intent,
         },
         carName,
       );
@@ -515,6 +592,10 @@
             onselect={(v) => (teamsMode = v as typeof teamsMode)}
           />
           {#if teamsMode === "saved"}
+            <div class="follows">
+              <span class="lbl">{t("championship.wizard.allTeams")}</span>
+              <Switch on={allTeams} label={t("championship.wizard.allTeams")} onclick={() => (allTeams = !allTeams)} />
+            </div>
             <div class="saved">
               {#each saved as g (g.season ?? "")}
                 <div class="lbl-key">{g.season ?? t("championship.field.noSeason")}</div>
@@ -543,12 +624,21 @@
               {/each}
             </div>
           {/if}
-          <label class="count">
-            <span class="lbl">{t("championship.generator.playerCar")}</span>
-            <select class="input" bind:value={playerCar}>
-              {#each cars as m (m.id_interne)}<option value={m.id_interne}>{m.display_name ?? m.id_interne}</option>{/each}
-            </select>
-          </label>
+          <div class="lbl">{t("championship.generator.playerCar")}</div>
+          <button class="btn pick" type="button" onclick={() => (picking = "player")}>{carName(playerCar) || t("championship.wizard.pickCar")}</button>
+          <div class="lbl">{t("championship.wizard.poolTitle")}</div>
+          <Seg items={poolItems} value={poolChoice} onselect={(v) => (poolChoice = v as PoolChoice)} />
+          {#if poolChoice === "manual"}
+            <button class="btn pick" type="button" onclick={() => (picking = "pool")}>{t("championship.wizard.pickOpponents")}</button>
+          {/if}
+          {#if shortfall}
+            <div class="warnbox short">
+              <span>{t(shortfall.kind === "empty" ? "championship.wizard.poolEmpty" : "championship.wizard.poolRepeats", { found: shortfall.found, places: shortfall.places })}</span>
+              {#if wider}<button class="btn" type="button" onclick={() => (poolChoice = wider)}>{t("championship.wizard.widen")}</button>{/if}
+            </div>
+          {:else}
+            <p class="quiet">{t("championship.wizard.poolFound", { found, places: total - 1 })}</p>
+          {/if}
           {#if ruleset && ruleset.categories.length > 1}
             <Seg
               items={ruleset.categories.map((k) => ({ value: k.id, label: categoryName(k) }))}
@@ -563,12 +653,17 @@
             value={length}
             onselect={(v) => (length = v as typeof length)}
           />
+          {#if placed < lengths[length]}
+            <p class="warnbox">{t("championship.wizard.tracksShort", { found: placed, rounds: lengths[length] })}</p>
+          {/if}
           <ol class="rounds">
             {#each rounds as r, i (i)}
               <li>
                 <span class="mono">R{i + 1}</span>
                 <span class="rt">{r.track?.display_name ?? r.track?.id_interne ?? "—"}{#if r.layout} · {r.layout}{/if}</span>
-                {#if r.status === "replacement" && r.real}
+                {#if r.status === "missing" && r.real}
+                  <span class="pill warn">{t("championship.wizard.noTrackFor", { track: r.real.track })}</span>
+                {:else if r.status === "replacement" && r.real}
                   <span class="pill warn">{t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>
                 {:else}
                   <span class="pill ok">{t("championship.wizard.installed")}</span>
@@ -577,15 +672,21 @@
               </li>
             {/each}
           </ol>
-          {#if ruleset?.season != null}
-            <div class="lbl">{t("championship.wizard.weather")}</div>
+          <div class="lbl">{t("championship.wizard.weather")}</div>
+          <Seg
+            items={[
+              { value: "fixed", label: t("championship.wizard.weatherKind.fixed") },
+              { value: "drawn", label: t("championship.wizard.weatherKind.drawn") },
+              { value: "real", label: t("championship.wizard.weatherKind.real"), disabled: ruleset?.season == null },
+            ]}
+            value={weatherKind}
+            onselect={(v) => (weatherKind = v as WeatherKind)}
+          />
+          {#if weatherKind === "drawn"}
             <Seg
-              items={[
-                { value: "ruleset", label: t("championship.wizard.weatherRuleset") },
-                { value: "real", label: t("championship.wizard.weatherReal") },
-              ]}
-              value={realWeather ? "real" : "ruleset"}
-              onselect={(v) => (realWeather = v === "real")}
+              items={(["dry", "overcast", "wet"] as const).map((k) => ({ value: k, label: t(`championship.wizard.intent.${k}`) }))}
+              value={intent}
+              onselect={(v) => (intent = v as WeatherIntent)}
             />
           {/if}
         {/if}
@@ -626,6 +727,24 @@
     </footer>
   {/if}
 </div>
+
+{#if picking && ruleset}
+  <CarPicker
+    {cars}
+    {fit}
+    families={categoryFamilies()}
+    season={ruleset.season}
+    suggested={installedSuggested(ruleset)}
+    selected={picking === "player" ? [playerCar] : manualPool}
+    multiple={picking === "pool"}
+    onpick={(ids) => {
+      if (picking === "player") playerCar = ids[0];
+      else manualPool = ids;
+      picking = null;
+    }}
+    onclose={() => (picking = null)}
+  />
+{/if}
 
 <style>
   .wizard {
@@ -930,6 +1049,15 @@
   }
   .tgroup.alone i {
     background: var(--muted);
+  }
+  .pick {
+    align-self: flex-start;
+  }
+  .short {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
   .saved {
     display: flex;

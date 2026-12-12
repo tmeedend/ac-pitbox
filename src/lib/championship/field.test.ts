@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Team } from "./championship";
-import { fieldGroups, fieldShape, savedTeams } from "./field";
+import { fieldGroups, fieldShape, savedTeams, teamsOfDiscipline } from "./field";
 
 const entry = (id: string, team_id: string | null, guest = false): Entry => ({
   id,
@@ -83,5 +83,14 @@ describe("the saved teams (CHAMP§4)", () => {
       ["F1 1991", ["rossa"]],
       [null, ["pageau"]],
     ]);
+  });
+});
+
+describe("the saved teams by discipline (CHAMP§14.1bis)", () => {
+  it("offers the teams of the same discipline's seasons, every team when asked", () => {
+    const seen = { rossa: ["grand_prix"], beamer: ["touring"], pageau: ["touring", "grand_prix"] };
+    const ids = (all: boolean) => teamsOfDiscipline(teams, "grand_prix", seen, all).map((t) => t.id);
+    expect(ids(false), "the Grand Prix teams only").toEqual(teams.filter((t) => t.id === "rossa" || t.id === "pageau").map((t) => t.id));
+    expect(ids(true), "all of them").toEqual(teams.map((t) => t.id));
   });
 });
