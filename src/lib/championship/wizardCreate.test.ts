@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from "vitest";
+
+// The backend, answered by command: a blank draft, the settings as given, no
+// field, and the championship as saved.
+const saved: { championship: unknown }[] = [];
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(async (cmd: string, args: Record<string, unknown>) => {
+    switch (cmd) {
+      case "championship_create":
+        return {
+          id: "c",
+          name: args.name,
+          team_ids: [],
+          entries: [],
+          rounds: [],
+          settings: {
+            format: [{ kind: "race", duration: null, grid: null }],
+            conditions: { time_hours: 13 },
+          },
+        };
+      case "championship_apply_recommended":
+        return args.settings;
+      case "championship_generate":
+        return [];
+      case "championship_save":
+        saved.push({ championship: args.championship });
+        return args.championship;
+      default:
+        return null;
+    }
+  }),
+}));
+vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
+// No track detail: each round counts on the estimated lap.
+vi.mock("$lib/library/library", () => ({ getModDetail: async () => null, listLibrary: async () => [] }));
+
+const { createFromWizard } = await import("./wizardCreate");
+import { emptyRuleset } from "./edit";
+import type { Championship, RealRound } from "./championship";
+import type { ModCard } from "$lib/library/library";
+import type { WizardChoice } from "./wizardCreate";
+
+const real = (track: string, date: string): RealRound => ({ track, layout: null, date });
+
+function choice(rounds: RealRound[]): WizardChoice {
+  return {
+    name: "Real season",
+    ruleset: { ...emptyRuleset("r"), real: { weekend: [], field: null, calendar: rounds } },
+    weekend: { share: 1, practice: "real", qualifying: "real" },
+    timeFollows: false,
+    wearFollows: false,
+    field: { counts: { "": 1 }, perTeam: 2, teamed: null },
+    teams: "none",
+    savedTeamIds: [],
+    playerCar: "car",
+    playerCategory: null,
+    poolMode: { type: "same_category" },
+    liveries: [],
+    liveryFacts: [],
+    rounds: rounds.map((r) => ({
+      track: { id_interne: r.track } as ModCard,
+      layout: null,
+      real: r,
+      status: "installed",
+    })),
+    weather: "fixed",
+    intent: "dry",
+  } as WizardChoice;
+}
+
+describe("createFromWizard", () => {
+  // CHAMP§5.6, CHAMP§7: a real season keeps each round's real date, not a
+  // fortnight after the first — Le Mans on 15 June, not on 13 April.
+  it("dates each round of a real season on its real date", async () => {
+    const calendar = [
+      real("losail", "2024-03-02"),
+      real("imola", "2024-04-21"),
+      real("le_mans", "2024-06-15"),
+      real("bahrain", "2024-11-02"),
+    ];
+    await createFromWizard(choice(calendar), (id) => id);
+    const c = saved.at(-1)?.championship as Championship;
+    expect(
+      c.rounds.map((r) => [r.track_id, r.date]),
+      "each round on its real date",
+    ).toEqual(calendar.map((r) => [r.track, r.date]));
+  });
+});

@@ -1178,7 +1178,8 @@ championnat créé s'ouvre sur son premier onglet.
   source, sinon son layout par défaut, sinon celui dont le nom dit Grand Prix
   (« gp », « grandprix »), sinon le tracé complet (« full »), sinon le
   premier —, ou sur un circuit installé pas encore pris, marqué « à la place
-  de … ». **Un circuit installé se reconnaît par ses mots** : sans les
+  de … ». **Chaque manche garde sa date réelle**, même sur un autre circuit
+  (la météo réelle la lit, §5.5). **Un circuit installé se reconnaît par ses mots** : sans les
   années, les numéros ni les mots génériques (circuit, international,
   autodromo, de…), les mots du nom le plus court se retrouvent tous dans
   l'autre, ou les deux noms commencent par le même mot d'au moins quatre

@@ -137,6 +137,8 @@ async function fill(
   for (const p of w.rounds) {
     if (!p.track) continue;
     const round = addRound(c, p.track.id_interne, p.layout);
+    // A real round on its real date; the others are dated on save (CHAMP§5.6).
+    round.date = p.real?.date || null;
     // The plan is the round's, drawn on its own seed (METEO§5.5).
     if (drawn) round.overrides.weather = drawn;
     const metres = await lapLength(p.track.id_interne, p.layout);
