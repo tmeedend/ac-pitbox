@@ -10,14 +10,10 @@
   import { errorText } from "$lib/errors";
   import { nav } from "$lib/shell/nav.svelte";
   import { goBackOr } from "$lib/shell/navHistory";
-  import { LaunchSequence } from "$lib/launch/launchSequence.svelte";
-  import { canStartSession, gameSession } from "$lib/launch/gameSession.svelte";
   import { onMount, untrack } from "svelte";
   import {
     installedTracks,
-    lastLaunch,
     readRealWeather,
-    type LaunchState,
     type Round,
   } from "$lib/championship/championship";
   import type { ModCard } from "$lib/library/library";
@@ -46,7 +42,6 @@
   import { isMissingContent, issuesOfRound, missingContent } from "$lib/championship/missing";
   import { edit, opened } from "$lib/championship/open.svelte";
   import { TEMPLATE_KEYS, eventName, issueKey, sessionLabel, weekdayLabel } from "$lib/championship/labels";
-  import { startLaunch } from "$lib/championship/run";
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
   import { libraryVersion, onLibraryChange } from "$lib/library/libraryVersion.svelte";
@@ -60,8 +55,7 @@
   import RoundFormatDialog from "./RoundFormatDialog.svelte";
   import Frozen from "./Frozen.svelte";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
-  import { barOf } from "$lib/championship/roundRun";
-  import { liveLaunch, liveVersion } from "$lib/championship/live.svelte";
+  import { RoundPlay } from "$lib/championship/roundPlay.svelte";
 
   let { roundId }: { roundId: string } = $props();
 
@@ -301,63 +295,12 @@
     dateNotice = m ? t("championship.round.dateMoved", { from: roundTag(m.from), to: roundTag(m.to) }) : null;
   }
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  let error = $state<string | null>(null);
-  let pending = $state<number | null>(null);
-
-  const sequence = new LaunchSequence({
-    canLaunch: () => pending !== null && canStartSession(),
-    run: async () => {
-      if (!c || pending === null) return;
-      try {
-        error = null;
-        await startLaunch(c.id, roundId, pending);
-      } catch (e) {
-        error = errorText(e);
-      }
-    },
-  });
-
-  /** Starts the launch holding session `from`, from that session on. */
-  function start(from: number) {
-    pending = from;
-    void sequence.launch();
-  }
-
-  // Where the round stands (CHAMP§14.4bis): its season's last start, from
-  // the launch journal — read again when the game starts or stops and when
-  // results come in —, the one in the game first.
-  let lastRead = $state<LaunchState | null>(null);
-  $effect(() => {
-    const id = c?.id;
-    liveVersion();
-    void opened.view;
-    if (!id) return;
-    let stale = false;
-    lastLaunch(id)
-      .then((l) => {
-        if (!stale) lastRead = l;
-      })
-      .catch((e) => console.warn("championship_last_launch", e));
-    return () => {
-      stale = true;
-    };
-  });
-  const last = $derived(liveLaunch()?.championship_id === c?.id ? liveLaunch() : lastRead);
-  /** Lone practice starts passed on screen, for this round; forgotten on leaving. */
-  let skipped = $state<{ round: string; firsts: number[] }>({ round: "", firsts: [] });
-  const bar = $derived(
-    barOf({
-      status,
-      results: view?.results ?? [],
-      last,
-      inGame: gameSession.phase !== "idle",
-      skipped: skipped.round === roundId ? skipped.firsts : [],
-    }),
+  // Where the round stands and how a start leaves (CHAMP§14.4bis).
+  const play = new RoundPlay(() =>
+    view && c ? { championship: c.id, round: roundId, status, results: view.results } : null,
   );
-  function skip(first: number) {
-    skipped = { round: roundId, firsts: [...(skipped.round === roundId ? skipped.firsts : []), first] };
-  }
-  const busy = $derived(sequence.launching || gameSession.phase !== "idle");
+  const bar = $derived(play.bar);
+  const busy = $derived(play.busy);
   /** The session whose result is open below; `null`: the latest. */
   let shownResult = $state<number | null>(null);
   let formatOpen = $state(false);
@@ -436,7 +379,7 @@
       </div>
     </header>
 
-    {#if error || opened.error}<p class="errbox">{error ?? opened.error}</p>{/if}
+    {#if play.error || opened.error}<p class="errbox">{play.error ?? opened.error}</p>{/if}
 
     <RoundAgenda {view} {round} {status} {bar} selected={dayLevel} onselect={pick} onresult={(r) => (shownResult = r)} />
 
@@ -446,8 +389,8 @@
       {status}
       {bar}
       disabled={busy || blocked}
-      onstart={start}
-      onskip={skip}
+      onstart={(from) => play.start(from)}
+      onskip={(first) => play.skip(first)}
       onnext={index < c.rounds.length - 1 ? () => (nav.openPack = c.rounds[index + 1].id) : undefined}
     />
 
@@ -647,7 +590,7 @@
       </div>
     </div>
   </div>
-  <SteamPrompt {sequence} />
+  <SteamPrompt sequence={play.sequence} />
   {#if formatOpen}
     <RoundFormatDialog championship={c} {round} {started} onclose={() => (formatOpen = false)} />
   {/if}
