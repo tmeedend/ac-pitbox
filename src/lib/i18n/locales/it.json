@@ -4048,7 +4048,21 @@
       "apply": "Applica",
       "clearAndApply": "Cancella e applica"
     },
-    "left": {}
+    "left": {},
+    "field": {
+      "guestsTitle": "Ospiti",
+      "cars": "{count} vetture",
+      "guests": "{count} ospiti",
+      "savedTeams": "Scuderie salvate",
+      "teamsOf": "{count} scuderie da {size}",
+      "noSeason": "In nessuna stagione",
+      "teams": "{count} scuderie",
+      "noTeam": "Senza scuderia",
+      "takeTeam": "Riprendi",
+      "alone": "{count} senza scuderia",
+      "fromSeason": "Da «{name}»",
+      "addTeam": "Scuderia"
+    }
   },
   "linkList": {
     "title": "Elenco di link",

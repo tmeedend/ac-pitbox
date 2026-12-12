@@ -822,6 +822,8 @@ export interface ChampionshipView {
   tracks: Record<string, TrackLabel>;
   cars: Record<string, CarLabel>;
   teams: Team[];
+  /** Team id → the other seasons entering it, by name (CHAMP§4). */
+  team_seasons: Record<string, string[]>;
   has_image: boolean;
   /** The retained results on this calendar (DISC§4.1). */
   retained: RetainedRounds;

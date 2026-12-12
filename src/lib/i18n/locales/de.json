@@ -4048,7 +4048,21 @@
       "apply": "Übernehmen",
       "clearAndApply": "Löschen und übernehmen"
     },
-    "left": {}
+    "left": {},
+    "field": {
+      "guestsTitle": "Gäste",
+      "cars": "{count} Autos",
+      "guests": "{count} Gäste",
+      "savedTeams": "Gespeicherte Teams",
+      "teamsOf": "{count} Teams mit je {size}",
+      "noSeason": "In keiner Saison",
+      "teams": "{count} Teams",
+      "noTeam": "Ohne Team",
+      "takeTeam": "Übernehmen",
+      "alone": "{count} ohne Team",
+      "fromSeason": "Aus „{name}“",
+      "addTeam": "Team"
+    }
   },
   "linkList": {
     "title": "Linkliste",

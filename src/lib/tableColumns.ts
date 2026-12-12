@@ -1,6 +1,7 @@
 // The columns of a table view, whatever it lists (SPEC §7.4): which ones show,
 // in what order, at what width. Shared by the library (cars, tracks) and the
-// Online page, which render through `components/ui/DataTable.svelte`.
+// Online page, which render through `components/ui/DataTable.svelte`, and by
+// a championship's field, which only shows or hides its columns (CHAMP§7).
 // Pure, for Vitest; where they are kept is `tablePrefs.svelte.ts`.
 
 /** What the header needs to know about a column. */
@@ -41,7 +42,7 @@ export interface ColumnsPrefs {
 }
 
 /** The screens that keep their columns. */
-export type TableScreen = "cars" | "tracks" | "online";
+export type TableScreen = "cars" | "tracks" | "online" | "entries";
 
 export function defaultPrefs(defs: TableColumn[]): ColumnsPrefs {
   return {

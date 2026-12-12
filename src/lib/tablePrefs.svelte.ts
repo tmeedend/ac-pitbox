@@ -1,6 +1,7 @@
 // Where the table views keep their columns (SPEC §7.4): `library_columns.json`
 // of `app_config_dir`, written on the Rust side, one key per screen (`cars`,
-// `tracks`, `online`) — golden rule 6: never `localStorage`.
+// `tracks`, `online`, the championship's `entries`) — golden rule 6: never
+// `localStorage`.
 //
 // The file is read once and kept here; a save changes one screen in that copy
 // and writes the whole of it. Reading it again before each write let two saves

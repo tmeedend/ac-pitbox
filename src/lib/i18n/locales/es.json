@@ -4048,7 +4048,21 @@
       "apply": "Aplicar",
       "clearAndApply": "Borrar y aplicar"
     },
-    "left": {}
+    "left": {},
+    "field": {
+      "guestsTitle": "Invitados",
+      "cars": "{count} coches",
+      "guests": "{count} invitados",
+      "savedTeams": "Equipos guardados",
+      "teamsOf": "{count} equipos de {size}",
+      "noSeason": "En ninguna temporada",
+      "teams": "{count} equipos",
+      "noTeam": "Sin equipo",
+      "takeTeam": "Recuperar",
+      "alone": "{count} sin equipo",
+      "fromSeason": "De «{name}»",
+      "addTeam": "Equipo"
+    }
   },
   "linkList": {
     "title": "Lista de enlaces",

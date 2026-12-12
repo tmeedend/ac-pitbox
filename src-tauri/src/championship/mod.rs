@@ -289,6 +289,9 @@ pub struct ChampionshipView {
     pub tracks: BTreeMap<String, TrackLabel>,
     pub cars: BTreeMap<String, CarLabel>,
     pub teams: Vec<Team>,
+    /// Team id → the other seasons entering it, by name: where a saved team
+    /// comes from, on the field's screen (CHAMP§4).
+    pub team_seasons: BTreeMap<String, Vec<String>>,
     pub has_image: bool,
     /// The retained results on this calendar (DISC§4.1), transposed when it
     /// is not the real season's length.
@@ -607,11 +610,26 @@ pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<Championship
         tracks,
         cars,
         teams: overlay::list_teams(conn).map_err(|e| e.to_string())?,
+        team_seasons: team_seasons(conn, id)?,
         has_image,
         calendar_start,
         created_at,
         updated_at,
     })
+}
+
+/// Team id → the names of the seasons entering it, `except` left out.
+fn team_seasons(conn: &Connection, except: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
+        if summary.id == except {
+            continue;
+        }
+        for team in load(conn, &summary.id)?.team_ids {
+            out.entry(team).or_default().push(summary.name.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// A card of the championships list (CHAMP§14.1), with its progress and the
@@ -1110,6 +1128,24 @@ mod tests {
 
     /// CHAMP§14.4: running a launch again clears what it left — results and
     /// penalties of its sessions — and nothing of the launches around it.
+    #[test]
+    fn a_team_names_the_other_seasons_entering_it() {
+        // CHAMP§4: a saved team says which seasons it comes from; the season
+        // asking is not one of them.
+        let dir = crate::testutil::temp_dir("champ-team-seasons");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let mut f1 = create(&conn, "F1 1991").unwrap();
+        f1.team_ids = vec!["rossa".into(), "bianca".into()];
+        save(&conn, f1.clone()).unwrap();
+        let mut btcc = create(&conn, "BTCC").unwrap();
+        btcc.team_ids = vec!["rossa".into()];
+        save(&conn, btcc.clone()).unwrap();
+        let seen = team_seasons(&conn, &btcc.id).unwrap();
+        assert_eq!(seen.get("rossa"), Some(&vec!["F1 1991".to_string()]), "the season asking is left out");
+        assert_eq!(seen.get("bianca"), Some(&vec!["F1 1991".to_string()]), "a team of another season");
+        assert_eq!(team_seasons(&conn, &f1.id).unwrap().get("bianca"), None, "entered nowhere else");
+    }
+
     #[test]
     fn run_again_clears_its_launch_and_nothing_else() {
         let dir = crate::testutil::temp_dir("champ-run-again");

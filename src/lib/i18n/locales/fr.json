@@ -4545,6 +4545,20 @@
       "clears": "Cette manche a des résultats : changer son format les efface, avec ses pénalités, et le classement est recalculé.",
       "apply": "Appliquer",
       "clearAndApply": "Effacer et appliquer"
+    },
+    "field": {
+      "guestsTitle": "Invités",
+      "cars": "{count} voitures",
+      "guests": "{count} invités",
+      "savedTeams": "Écuries enregistrées",
+      "teamsOf": "{count} écuries de {size}",
+      "noSeason": "Dans aucune saison",
+      "teams": "{count} écuries",
+      "noTeam": "Sans écurie",
+      "takeTeam": "Reprendre",
+      "alone": "{count} sans écurie",
+      "fromSeason": "De « {name} »",
+      "addTeam": "Écurie"
     }
   },
   "linkList": {

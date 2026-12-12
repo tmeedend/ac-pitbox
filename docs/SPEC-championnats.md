@@ -193,6 +193,10 @@ familles et les pays du `TAXO§` : un nom, une couleur, un logo optionnel. Elle
 se réutilise d'une saison à l'autre. Elle n'appartient pas au championnat, qui
 ne fait qu'y rattacher ses engagés.
 
+À côté du plateau (§7), les écuries de la bibliothèque que la saison n'engage
+pas, sous chaque saison qui les engage — celles d'aucune saison à part :
+« Reprendre » en engage une, son nom, sa couleur et son logo, sans ses pilotes.
+
 ### 4.1 Le classement par équipes
 
 Somme des points de ses pilotes. Un barème propre est possible : certaines
@@ -573,6 +577,19 @@ le même ciel.
 Une ligne par pilote : nom, voiture, livrée, écurie, ballast, restrictor, niveau
 d'IA, agressivité, nationalité. Le joueur est une ligne comme les autres, marquée.
 Une ligne peut être « invité » : elle court sans marquer (`DISC§4.7`).
+
+L'onglet **Plateau** les groupe par écurie : un tableau par écurie, sous son
+nom, sa couleur et ses voitures, dans l'ordre des écuries engagées (§4.1) ;
+puis les engagés sans écurie, puis les invités. Un bandeau dit la forme du
+plateau — une barrette par voiture, groupées par écurie, le nombre de
+voitures, d'écuries (et leur taille quand elles l'ont toutes égale), de
+voitures sans écurie et d'invités — et qui marque pour une écurie selon le
+règlement ; il ajoute une écurie, ou une voiture sans écurie, de chaque
+catégorie de pilotes du règlement quand il en a (§7.3). Une ligne montre par
+défaut le pilote, la voiture et sa livrée, le niveau d'IA (et la classe d'une
+saison multiclasse) ; l'écurie, la nationalité, le ballast, le restrictor et
+l'agressivité se montrent par le menu des colonnes, gardé d'une session à
+l'autre : la hiérarchie et l'équilibrage (§4.2) les règlent pour tous.
 
 ### 7.1 Générateur et liste coexistent
 

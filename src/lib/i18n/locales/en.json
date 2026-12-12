@@ -4545,6 +4545,20 @@
       "clears": "This round has results: changing its format clears them, with its penalties, and the standings are worked out again.",
       "apply": "Apply",
       "clearAndApply": "Clear and apply"
+    },
+    "field": {
+      "guestsTitle": "Guests",
+      "cars": "{count} cars",
+      "guests": "{count} guests",
+      "savedTeams": "Saved teams",
+      "teamsOf": "{count} teams of {size}",
+      "noSeason": "In no season",
+      "teams": "{count} teams",
+      "noTeam": "No team",
+      "takeTeam": "Take",
+      "alone": "{count} without a team",
+      "fromSeason": "From “{name}”",
+      "addTeam": "Team"
     }
   },
   "linkList": {
