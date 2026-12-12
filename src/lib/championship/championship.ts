@@ -1034,6 +1034,8 @@ export const listRulesets = () => invoke<Ruleset[]>("championship_rulesets");
 export const saveRuleset = (ruleset: Ruleset) => invoke<Ruleset>("championship_save_ruleset", { ruleset });
 /** The season settings with a ruleset's advice copied in: all of it, or one
  * setting (DISC§3). Nothing is saved: the caller saves the season. */
+/** The settings a new season of the ruleset starts from: its advised weekend (CHAMP§14.1bis). */
+export const advisedSettings = (rulesetId: string) => invoke<SeasonSettings>("championship_advised_settings", { rulesetId });
 export const applyRecommended = (rulesetId: string, settings: SeasonSettings, setting: RecommendedSetting | null = null) =>
   invoke<SeasonSettings>("championship_apply_recommended", { rulesetId, settings, setting });
 export const deleteRuleset = (id: string) => invoke<void>("championship_delete_ruleset", { id });

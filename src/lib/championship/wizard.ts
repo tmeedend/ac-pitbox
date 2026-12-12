@@ -319,13 +319,6 @@ export function dealByCounts(
 export const ESTIMATED_LAP_METRES =
   (ESTIMATED_KMH * 1000 * ESTIMATED_LAP_MINUTES) / 60;
 
-/** The lengths a new season starts from (`SeasonConditions::default`, Rust). */
-export const DEFAULT_LENGTHS = {
-  practice_min: 20,
-  qualifying_min: 10,
-  race_laps: 10,
-};
-
 export interface SeasonBand {
   /** The era or series: a ruleset's variant, else its era. */
   key: string;

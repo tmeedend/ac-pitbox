@@ -8,7 +8,15 @@
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
-  import { listRulesets, listTeams, teamSeasons, type Ruleset, type Team, type Template } from "$lib/championship/championship";
+  import {
+    advisedSettings,
+    listRulesets,
+    listTeams,
+    teamSeasons,
+    type Ruleset,
+    type SeasonSettings,
+    type Team,
+  } from "$lib/championship/championship";
   import {
     FORMAT_DISCIPLINES,
     JUDGED_KEYS,
@@ -23,10 +31,8 @@
     teamScoringText,
     type JudgedRule,
   } from "$lib/championship/labels";
-  import { weekendTemplates } from "$lib/championship/templates.svelte";
   import { savedTeams } from "$lib/championship/field";
   import {
-    DEFAULT_LENGTHS,
     DISCIPLINES,
     SHARES,
     fieldPlanOf,
@@ -154,11 +160,24 @@
   const judged = $derived(ruleset ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => ruleset!.judged[k]) : []);
 
   // Step 3: the weekend at its share.
-  const format = $derived(ruleset?.recommended ? (weekendTemplates()[ruleset.recommended.format as Template] ?? []) : []);
+  // The weekend a new season of the ruleset starts on, as the backend copies
+  // its advice in: the advice names a weekend, not always a template.
+  let advised = $state<SeasonSettings | null>(null);
+  $effect(() => {
+    const id = rulesetId;
+    if (!id) return;
+    let current = true;
+    advisedSettings(id)
+      .then((s) => current && (advised = s))
+      .catch((e) => (error = errorText(e)));
+    return () => (current = false);
+  });
+  const format = $derived(advised?.format ?? []);
+  const baseLengths = $derived(advised?.conditions ?? { practice_min: 0, qualifying_min: 0, race_laps: 0 });
   const shareValue = $derived(share === "custom" ? custom / 100 : SHARES[share]);
   const real = $derived(ruleset?.real?.weekend ?? []);
-  const planned = $derived(plannedWeekend(format, DEFAULT_LENGTHS, real, shareValue, share === "express"));
-  const atReal = $derived(plannedWeekend(format, DEFAULT_LENGTHS, real, 1, share === "express"));
+  const planned = $derived(plannedWeekend(format, baseLengths, real, shareValue, share === "express"));
+  const atReal = $derived(plannedWeekend(format, baseLengths, real, 1, share === "express"));
   const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
   function durationText(minutes: number): string {
     const m = Math.round(minutes);
@@ -168,7 +187,7 @@
   const shareItems = $derived<{ value: string; label: string }[]>([
     ...(["real", "half", "quarter", "express"] as const).map((k) => ({
       value: k,
-      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(roundMinutes(plannedWeekend(format, DEFAULT_LENGTHS, real, SHARES[k], k === "express")))}`,
+      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(roundMinutes(plannedWeekend(format, baseLengths, real, SHARES[k], k === "express")))}`,
     })),
     { value: "custom", label: t("championship.wizard.share.custom") },
   ]);

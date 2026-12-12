@@ -174,6 +174,15 @@ pub fn championship_save_ruleset(db: State<Db>, mut ruleset: Ruleset) -> Result<
 /// The season settings with a ruleset's advice copied in: all of it, or the
 /// one setting the player resets (DISC§3). Nothing is saved here: the screen
 /// saves the season as it saves every change.
+/// The settings a new season of the ruleset starts from (CHAMP§14.1bis).
+#[tauri::command]
+pub fn championship_advised_settings(db: State<Db>, ruleset_id: String) -> Result<SeasonSettings, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    Ok(recommended::advised(
+        championship::ruleset_of(&conn, &ruleset_id).recommended.as_ref(),
+    ))
+}
+
 #[tauri::command]
 pub fn championship_apply_recommended(
     db: State<Db>,

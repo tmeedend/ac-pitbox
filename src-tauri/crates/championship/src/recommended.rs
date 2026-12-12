@@ -115,6 +115,16 @@ impl Recommended {
     }
 }
 
+/// The settings a new season of this ruleset starts from: the defaults with
+/// its advice copied in, as the creation wizard shows them (CHAMP§14.1bis).
+pub fn advised(r: Option<&Recommended>) -> SeasonSettings {
+    let mut settings = SeasonSettings::default();
+    if let Some(r) = r {
+        apply(&mut settings, r);
+    }
+    settings
+}
+
 /// Copies the recommended settings into the season (DISC§3).
 pub fn apply(settings: &mut SeasonSettings, r: &Recommended) {
     for s in Setting::ALL {
@@ -160,6 +170,24 @@ mod tests {
             .unwrap()
             .recommended
             .unwrap()
+    }
+
+    /// CHAMP§14.1bis: a new season starts on its advised weekend, the one an
+    /// advice that names no template of its own included.
+    #[test]
+    fn a_new_season_starts_on_the_advised_weekend() {
+        let gp = advice(2021);
+        assert_eq!(gp.format, "grand_prix_or_sprint", "the case the wizard missed");
+        let s = advised(Some(&gp));
+        let kinds: Vec<_> = s.format.iter().map(|x| x.kind).collect();
+        let expected: Vec<_> = gp.template().sessions().iter().map(|x| x.kind).collect();
+        assert_eq!(kinds, expected, "the template the advice stands for");
+        assert!(!s.format.is_empty(), "never an empty weekend");
+        assert_eq!(
+            advised(None).format,
+            SeasonSettings::default().format,
+            "no advice: the defaults"
+        );
     }
 
     /// DISC§3: applying copies the advice, after which nothing drifts; a change
