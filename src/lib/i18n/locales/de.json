@@ -4164,7 +4164,8 @@
       "saveDraft": "Als Entwurf speichern",
       "continue": "Weiter",
       "create": "Meisterschaft anlegen",
-      "teamOf": "Team {car}"
+      "teamOf": "Team {car}",
+      "showSources": "Quellen anzeigen ({count})"
     },
     "home": {
       "podium": "Das Podium des Titels",

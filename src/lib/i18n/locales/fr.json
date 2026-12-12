@@ -4661,7 +4661,8 @@
       "saveDraft": "Enregistrer en brouillon",
       "continue": "Continuer",
       "create": "Créer le championnat",
-      "teamOf": "Écurie {car}"
+      "teamOf": "Écurie {car}",
+      "showSources": "Voir les sources ({count})"
     },
     "home": {
       "podium": "Le podium du titre",

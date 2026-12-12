@@ -4164,7 +4164,8 @@
       "saveDraft": "Salva come bozza",
       "continue": "Continua",
       "create": "Crea il campionato",
-      "teamOf": "Scuderia {car}"
+      "teamOf": "Scuderia {car}",
+      "showSources": "Mostra le fonti ({count})"
     },
     "home": {
       "podium": "Il podio del titolo",

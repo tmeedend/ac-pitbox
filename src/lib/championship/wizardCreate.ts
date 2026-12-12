@@ -19,6 +19,7 @@ import {
   ESTIMATED_LAP_METRES,
   lapsOn,
   plannedWeekend,
+  realWeekendOf,
   teamChunks,
   timeMultiplier,
   type FieldPlan,
@@ -71,7 +72,7 @@ export async function createFromWizard(
   const planned = plannedWeekend(
     kept,
     c.settings.conditions,
-    w.ruleset.real?.weekend ?? [],
+    realWeekendOf(w.ruleset),
     w.share,
     false,
   );

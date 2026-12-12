@@ -4661,7 +4661,8 @@
       "saveDraft": "Save as draft",
       "continue": "Continue",
       "create": "Create the championship",
-      "teamOf": "{car} Team"
+      "teamOf": "{car} Team",
+      "showSources": "Show the sources ({count})"
     },
     "home": {
       "podium": "The title podium",

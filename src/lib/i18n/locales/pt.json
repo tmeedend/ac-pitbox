@@ -4164,7 +4164,8 @@
       "saveDraft": "Guardar como rascunho",
       "continue": "Continuar",
       "create": "Criar o campeonato",
-      "teamOf": "Equipa {car}"
+      "teamOf": "Equipa {car}",
+      "showSources": "Ver as fontes ({count})"
     },
     "home": {
       "podium": "O pódio do título",

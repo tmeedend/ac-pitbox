@@ -8,6 +8,7 @@ import {
   matchTrack,
   plannedCalendar,
   plannedWeekend,
+  realWeekendOf,
   roundMinutes,
   seasonBands,
   spreadPick,
@@ -291,5 +292,15 @@ describe("seasonBands", () => {
       ["super_touring", 1994, 1999, 1],
       ["ta2", 2010, 2010, 0],
     ]);
+  });
+});
+
+describe("realWeekendOf", () => {
+  it("an unsourced season still runs the race distance its ruleset advises", () => {
+    const real = realWeekendOf({ real: null, recommended: { race_km: 305, sprint_km: null } });
+    expect(real, "the 305 km of a Grand Prix").toEqual([{ kind: "race", minutes: null, km: [305, 305] }]);
+    const race: Session[] = [{ kind: "race", duration: null } as Session];
+    const [p] = plannedWeekend(race, { practice_min: 20, qualifying_min: 10, race_laps: 10 }, real, 1, false);
+    expect(p.km, "a distance, not the default laps").toBe(305);
   });
 });

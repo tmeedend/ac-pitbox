@@ -8,6 +8,7 @@ import type {
   RealField,
   RealRound,
   RealSession,
+  Recommended,
   Ruleset,
   SeasonConditions,
   Session,
@@ -60,6 +61,21 @@ export interface PlannedSession {
 
 const isRace = (k: SessionKind) => k === "race" || k === "sprint_race";
 const atLeastOne = (n: number) => Math.max(1, Math.round(n));
+
+/** The real weekend a share is taken of: the sourced one, else the race
+ * distances every ruleset advises (DISC§3), so a Grand Prix runs its 305 km. */
+export function realWeekendOf(r: {
+  real?: Ruleset["real"];
+  recommended: Pick<Recommended, "race_km" | "sprint_km"> | null;
+}): RealSession[] {
+  if (r.real?.weekend.length) return r.real.weekend;
+  const out: RealSession[] = [];
+  const race = r.recommended?.race_km;
+  const sprint = r.recommended?.sprint_km;
+  if (race) out.push({ kind: "race", minutes: null, km: [race, race] });
+  if (sprint) out.push({ kind: "sprint_race", minutes: null, km: [sprint, sprint] });
+  return out;
+}
 
 /** The format's sessions at `share` of their length: the real weekend's,
  * matched session by session in order of kind, else the format's own. A

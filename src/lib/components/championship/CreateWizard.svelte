@@ -22,6 +22,7 @@
     JUDGED_KEYS,
     SESSION_KEYS,
     TEMPLATE_KEYS,
+    UNJUDGED_KEYS,
     bonusOf,
     categoryName,
     eraTextKey,
@@ -38,6 +39,7 @@
     fieldPlanOf,
     plannedCalendar,
     plannedWeekend,
+    realWeekendOf,
     roundCounts,
     roundMinutes,
     seasonBands,
@@ -77,6 +79,7 @@
   let discipline = $state("touring");
   let rulesetId = $state("");
   let fullSheet = $state(false);
+  let showSources = $state(false);
   let share = $state<Share>("half");
   let custom = $state(50);
   let timeFollows = $state(true);
@@ -175,7 +178,7 @@
   const format = $derived(advised?.format ?? []);
   const baseLengths = $derived(advised?.conditions ?? { practice_min: 0, qualifying_min: 0, race_laps: 0 });
   const shareValue = $derived(share === "custom" ? custom / 100 : SHARES[share]);
-  const real = $derived(ruleset?.real?.weekend ?? []);
+  const real = $derived(ruleset ? realWeekendOf(ruleset) : []);
   const planned = $derived(plannedWeekend(format, baseLengths, real, shareValue, share === "express"));
   const atReal = $derived(plannedWeekend(format, baseLengths, real, 1, share === "express"));
   const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
@@ -376,10 +379,18 @@
                 {#if fullSheet}
                   <dt>{t("disciplines.sheet.retained")}</dt>
                   <dd>{retainedText(ruleset.retained)}</dd>
+                  {#if ruleset.unjudged.length}
+                    <dt>{t("disciplines.sheet.unjudged")}</dt>
+                    <dd>{ruleset.unjudged.map((u) => t(UNJUDGED_KEYS[u] ?? u)).join(" · ")}</dd>
+                  {/if}
                   {#if ruleset.sources.length}
                     <dt>{t("disciplines.sheet.sources")}</dt>
                     <dd class="sources">
-                      {#each ruleset.sources as src (src)}<button class="link" type="button" onclick={() => void openUrl(src)}>{src}</button>{/each}
+                      {#if showSources}
+                        {#each ruleset.sources as src (src)}<button class="link" type="button" onclick={() => void openUrl(src)}>{src}</button>{/each}
+                      {:else}
+                        <button class="link" type="button" onclick={() => (showSources = true)}>{t("championship.wizard.showSources", { count: ruleset.sources.length })}</button>
+                      {/if}
                     </dd>
                   {/if}
                 {/if}
@@ -390,7 +401,7 @@
             </div>
           {/if}
         {:else if STEPS[step] === "weekend"}
-          {#if !real.length}<p class="quiet">{t("championship.wizard.noRealWeekend")}</p>{/if}
+          {#if !ruleset?.real?.weekend.length}<p class="quiet">{t("championship.wizard.noRealWeekend")}</p>{/if}
           <div class="sessions">
             {#each planned as p, i (i)}
               {@const whole = atReal[i] ?? p}
@@ -409,7 +420,7 @@
               </div>
             {/each}
           </div>
-          {#if real.length && ruleset?.sources.length}
+          {#if ruleset?.real?.weekend.length && ruleset?.sources.length}
             <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
           {/if}
           <div class="lbl">{t("championship.wizard.shareTitle")}</div>
