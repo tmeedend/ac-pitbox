@@ -1183,6 +1183,27 @@ mod tests {
         assert!(!before.sources.is_empty(), "2020 still cites the topic sources");
     }
 
+    /// DISC§2: the 2026 Grand Prix carries the season as run (CHAMP§7):
+    /// Bahrain's round moved to Sepang, eleven teams with Cadillac.
+    #[test]
+    fn the_2026_grand_prix_has_twenty_three_rounds_from_albert_park_to_abu_dhabi_and_eleven_teams_of_two() {
+        let real = builtin_by_id("builtin-gp-2026").unwrap().real.expect("2026 is sourced");
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.date.as_str()))
+            .collect();
+        assert_eq!(rounds.len(), 23, "twenty-three rounds");
+        assert_eq!(rounds[0], ("Albert Park Circuit", "2026-03-08"), "Albert Park first");
+        assert!(
+            rounds.contains(&("Sepang International Circuit", "2026-10-04")),
+            "Bahrain's round run at Sepang"
+        );
+        assert_eq!(rounds[22], ("Yas Marina Circuit", "2026-12-06"), "Abu Dhabi last");
+        let field = real.field.expect("2026 field");
+        assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two cars");
+    }
+
     /// DISC§2: a season's real weekend, field and calendar are shipped
     /// sourced, or not at all (CHAMP§7): the 1998 and 1999 Super Touring have
     /// them, the seasons before none.
