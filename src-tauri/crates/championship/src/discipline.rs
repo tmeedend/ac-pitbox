@@ -272,7 +272,7 @@ fn gt_ruleset(f: GtFormat, data: &GtData) -> Ruleset {
 
 /// One endurance prototype championship (DISC§12): a current one, or a past
 /// period of the world championship.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct ProtoFormat {
     id: String,
     #[serde(default)]
@@ -292,6 +292,25 @@ struct ProtoFormat {
     recommended: Recommended,
     judged: Judged,
     unjudged: Vec<String>,
+}
+
+/// One season of the world championship (DISC§12): what changes from year to
+/// year — its scale, an event per race length run that year, its pole —
+/// and its real season; the rest is the `world` format's.
+#[derive(Deserialize)]
+struct WorldSeason {
+    year: u16,
+    points: Vec<f64>,
+    events: Vec<crate::ruleset::EventScale>,
+    #[serde(default)]
+    qualifying_points: u32,
+    #[serde(default)]
+    real: Option<crate::ruleset::RealSeason>,
+}
+
+#[derive(Deserialize, Default)]
+struct WorldSeasons {
+    seasons: Vec<WorldSeason>,
 }
 
 /// One Group C season (DISC§12): its classes are some of the data's.
@@ -329,6 +348,8 @@ struct ProtoData {
     #[serde(default)]
     historic: Vec<ProtoFormat>,
     group_c: GroupC,
+    #[serde(default)]
+    world_seasons: WorldSeasons,
 }
 
 /// What every endurance prototype ruleset has (DISC§12): crews that share
@@ -370,6 +391,32 @@ fn proto_ruleset(f: ProtoFormat, data: &ProtoData) -> Ruleset {
         recommended: Some(f.recommended),
         judged: f.judged,
         unjudged: f.unjudged,
+        ..base
+    }
+}
+
+/// The world championship's format the seasons take the rest from.
+const WORLD: &str = "world";
+
+fn world_season_ruleset(s: WorldSeason, world: &ProtoFormat, data: &ProtoData) -> Ruleset {
+    let format = ProtoFormat {
+        points: s.points,
+        events: s.events,
+        qualifying_points: s.qualifying_points,
+        ..world.clone()
+    };
+    let own = data
+        .sources
+        .get(&format!("{WORLD}_{}", s.year))
+        .cloned()
+        .unwrap_or_default();
+    let base = proto_ruleset(format, data);
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}proto-{WORLD}-{}", s.year),
+        name: format!("Prototypes — world {}", s.year),
+        sources: base.sources.iter().cloned().chain(own).collect(),
+        season: Some(s.year),
+        real: s.real,
         ..base
     }
 }
@@ -761,6 +808,12 @@ pub fn rulesets() -> &'static [Ruleset] {
         let mut proto_formats = std::mem::take(&mut proto.current);
         proto_formats.append(&mut proto.historic);
         let group_c = std::mem::take(&mut proto.group_c.seasons);
+        let world_seasons = std::mem::take(&mut proto.world_seasons.seasons);
+        let world = proto_formats
+            .iter()
+            .find(|f| f.id == WORLD)
+            .cloned()
+            .expect("the world championship format is shipped");
         let mut touring: TouringData = serde_json::from_str(TOURING_DATA).expect("the Touring data is valid");
         let touring_seasons = std::mem::take(&mut touring.seasons);
         let mut formula: FormulaData = serde_json::from_str(FORMULA_DATA).expect("the Formula data is valid");
@@ -775,6 +828,11 @@ pub fn rulesets() -> &'static [Ruleset] {
             .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
             .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
             .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
+            .chain(
+                world_seasons
+                    .into_iter()
+                    .map(|s| world_season_ruleset(s, &world, &proto)),
+            )
             .chain(touring_seasons.into_iter().map(|s| touring_ruleset(s, &touring)))
             .chain(formula_formats.into_iter().map(|f| formula_ruleset(f, &formula)))
             .chain(
@@ -1202,6 +1260,78 @@ mod tests {
         assert_eq!(rounds[22], ("Yas Marina Circuit", "2026-12-06"), "Abu Dhabi last");
         let field = real.field.expect("2026 field");
         assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two cars");
+    }
+
+    /// DISC§12: a season of the world championship carries its year's scale,
+    /// events and pole, and takes the rest from the world format.
+    #[test]
+    fn a_world_championship_season_takes_the_world_format_but_its_scales() {
+        let data: ProtoData = serde_json::from_str(PROTOTYPES_DATA).unwrap();
+        let world = data.current.iter().find(|f| f.id == WORLD).unwrap().clone();
+        let season: WorldSeason = serde_json::from_value(serde_json::json!({
+            "year": 2024,
+            "points": [25, 18, 15],
+            "events": [
+                { "id": "6h", "race_minutes": 360, "points": [25, 18, 15] },
+                { "id": "24h", "race_minutes": 1440, "points": [50, 36, 30] }
+            ],
+            "qualifying_points": 1,
+            "real": { "calendar": [{ "track": "Spa", "date": "2024-05-11", "race_minutes": 360 }] }
+        }))
+        .unwrap();
+        let r = world_season_ruleset(season, &world, &data);
+        assert_eq!(r.id, "builtin-proto-world-2024");
+        assert_eq!(r.season, Some(2024), "a season, in the world band");
+        assert_eq!(r.variant.as_deref(), Some(WORLD));
+        assert_eq!(r.points, [25.0, 18.0, 15.0], "the year's scale");
+        let events: Vec<_> = r.events.iter().map(|e| (e.id.as_str(), e.points.len())).collect();
+        assert_eq!(
+            events,
+            [("6h", 3), ("24h", 3)],
+            "only the year's events, each with its scale"
+        );
+        assert_eq!(r.qualifying_points, 1);
+        let classes: Vec<_> = r.car_classes.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(classes, ["hypercar", "gt3"], "the world format's classes");
+        assert!(!r.overall_classification, "each class classified apart");
+        assert_eq!(
+            r.crew,
+            Some(crate::ruleset::CrewSize { min: 2, max: 3 }),
+            "the world format's crews"
+        );
+        assert_eq!(
+            r.real.unwrap().calendar[0].race_minutes,
+            Some(360),
+            "a round of its own length"
+        );
+    }
+
+    /// DISC§12, DISC§4.5: every shipped season of the world championship
+    /// scores each event it ran at a scale of its own; the world format
+    /// stays shipped beside them.
+    #[test]
+    fn every_world_championship_season_scores_each_of_its_events() {
+        let all = rulesets();
+        assert!(
+            builtin_by_id("builtin-proto-world").is_some(),
+            "the format seasons use stays"
+        );
+        for r in all
+            .iter()
+            .filter(|r| r.variant.as_deref() == Some(WORLD) && r.season.is_some())
+        {
+            assert!(r.season.unwrap() >= 2024, "{}: from 2024", r.id);
+            assert!(!r.events.is_empty(), "{}: its events", r.id);
+            for e in &r.events {
+                assert!(!e.points.is_empty(), "{}: {} has no scale", r.id, e.id);
+                assert!(
+                    e.race_minutes.is_some() != e.race_km.is_some(),
+                    "{}: {} is a time or a distance",
+                    r.id,
+                    e.id
+                );
+            }
+        }
     }
 
     /// DISC§2: the 1990 and 1991 Grand Prix carry their seasons as run

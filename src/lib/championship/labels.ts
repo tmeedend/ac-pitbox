@@ -248,6 +248,9 @@ const isGerman = (r: Ruleset) => r.variant?.startsWith("german_") ?? false;
  * player's language, a copy or the user's own keeps its name. */
 export function rulesetName(r: Ruleset): string {
   if (r.builtin && r.season && isGerman(r)) return t("disciplines.touring.germanSeason", { year: r.season });
+  // A season of the world championship, not of Group C (DISC§12).
+  if (r.builtin && r.season && r.discipline === "prototypes" && r.variant === "world")
+    return t("disciplines.prototypes.worldSeason", { year: r.season });
   const root = r.builtin && r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
   // A Group C season is named by its year, not by its shared variant.
   if (root && r.variant && !r.season) return t(`${root}variant.${r.variant}`);
@@ -257,7 +260,7 @@ export function rulesetName(r: Ruleset): string {
 
 /** « Real calendar <year> » for a season that ships its real calendar
  * (CHAMP§7), else null. */
-export function realCalendarLabel(r: Ruleset): string | null {
+export function realCalendarLabel(r: Pick<Ruleset, "real" | "season">): string | null {
   return r.real?.calendar.length && r.season ? t("championship.real.calendarOf", { year: r.season }) : null;
 }
 

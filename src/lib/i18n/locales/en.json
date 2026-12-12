@@ -4969,7 +4969,8 @@
         "north_american": "GTP, LMP2, GTD Pro and GTD, from races of 1 h 40 to 24 h. Every place scores, in the race (350, 320, 300… down to 10) and in qualifying (35, 32, 30… down to 1), class by class. One qualifying for all, classified class by class; the grid groups each class behind the faster one.",
         "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there.",
         "world_2014_2016": "LMP1, LMP2, GTE Pro and GTE Am on the same track, each class its own race and its own points; no overall table. 25-18-15-12-10-8-6-4-2-1, and half a point to every other classified car; one point for the pole of each class. The 24 hours count double, from the first to the last classified (50, 36, 30… and 1 point past the 10th), never the pole. One qualifying, classified class by class; the grid groups each class behind the faster one. Rolling start."
-      }
+      },
+      "worldSeason": "Prototypes — world championship {year}"
     },
     "touring": {
       "name": "Touring",

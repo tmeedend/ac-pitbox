@@ -4969,7 +4969,8 @@
         "north_american": "GTP, LMP2, GTD Pro et GTD, sur des courses de 1 h 40 à 24 h. Chaque place marque, en course (350, 320, 300… jusqu'à 10) comme en qualification (35, 32, 30… jusqu'à 1), classe par classe. Une qualification pour tous, classée classe par classe ; la grille range chaque classe derrière la plus rapide.",
         "group_c": "Les prototypes de 1982 à 1992, limités par leur essence plutôt que par leur moteur : chaque voiture dispose d'une quantité d'essence pour la course, selon sa classe, et pas un litre de plus — une voiture à sec s'arrête en piste. Classement au général, la coupe C2 à part les saisons qui en avaient une. Dès 1989 le championnat abandonne la formule de consommation, et les 3,5 litres de 1991 et 1992 n'en ont jamais eu. Là où les sources ne donnent pas de quantité pour une course, Pit Box n'arbitre pas l'essence.",
         "world_2014_2016": "LMP1, LMP2, GTE Pro et GTE Am sur la même piste, chaque classe avec sa course et ses points, sans classement général. 25-18-15-12-10-8-6-4-2-1, et un demi-point à chaque autre voiture classée ; un point pour la pole de chaque classe. Les 24 heures comptent double, du premier au dernier classé (50, 36, 30… et 1 point au-delà du 10e), mais jamais la pole. Une seule qualification, classée classe par classe ; la grille range chaque classe derrière la plus rapide. Départ lancé."
-      }
+      },
+      "worldSeason": "Prototypes — championnat du monde {year}"
     },
     "touring": {
       "name": "Tourisme",

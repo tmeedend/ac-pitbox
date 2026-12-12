@@ -31,3 +31,28 @@ describe("transposedText", () => {
     expect(transposedText(all, { kind: "all", dropped: 0 }, 17)).toBeNull();
   });
 });
+
+const { rulesetName, realCalendarLabel } = await import("./labels");
+
+describe("rulesetName", () => {
+  // DISC§12: a season of the world championship is not a Group C season.
+  it("names a world championship season by its own key, a Group C season by Group C's", () => {
+    const of = (variant: string) =>
+      ({ builtin: true, discipline: "prototypes", variant, season: 2024, name: "x" }) as Ruleset;
+    expect(rulesetName(of("world"))).toBe("disciplines.prototypes.worldSeason(2024)");
+    expect(rulesetName(of("group_c"))).toBe("disciplines.prototypes.season(2024)");
+  });
+});
+
+describe("realCalendarLabel", () => {
+  // CHAMP§14.1bis: « Real calendar <year> » only for a season that ships its calendar.
+  it("says the real calendar of a season that ships one, nothing otherwise", () => {
+    const real = (calendar: number) => ({
+      season: 1991,
+      real: { weekend: [], field: null, calendar: Array(calendar).fill({ track: "x", layout: null, date: "" }) },
+    });
+    expect(realCalendarLabel(real(16))).toBe("championship.real.calendarOf(1991)");
+    expect(realCalendarLabel(real(0)), "a real field alone").toBeNull();
+    expect(realCalendarLabel({ season: 1991 }), "no real season").toBeNull();
+  });
+});

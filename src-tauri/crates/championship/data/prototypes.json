@@ -208,6 +208,10 @@
       "unjudged": ["one_qualifying_per_class"]
     }
   ],
+  "world_seasons": {
+    "$comment": "The world championship season by season, from 2024 (DISC§12): per year, its scale (the 6 h one), one event per race length run that year with its own scale (ids as in the world format: 6h, 8h, 10h, 1812km, 24h), its pole points per class, and later its real season, each round with its own race_minutes or race_km. Sources under world_<year>. Everything else is the world format's.",
+    "seasons": []
+  },
   "group_c": {
     "car_classes": [
       { "id": "c1", "families": ["prototype"], "tags": ["group c"] },

@@ -925,7 +925,9 @@ apporté (§11.2) : classes, catégories de pilote, équipages et relais, barèm
 selon l'épreuve, arrêt obligatoire. **Un règlement par championnat réel
 actuel**, comme le GT, **plus le Groupe C (1982–1992), une saison par
 règlement comme Grand Prix, et le championnat du monde de 2014–2016**,
-parce qu'AC en livre des voitures.
+parce qu'AC en livre des voitures. **Le championnat du monde se décline
+aussi en saisons, à partir de 2024**, rangées comme le Groupe C (une par
+année, dans une même bande).
 
 | Règlement | Ce qui le distingue |
 | --- | --- |
@@ -934,6 +936,19 @@ parce qu'AC en livre des voitures.
 | Prototypes — nord-américain | GTP, LMP2, GTD Pro et GTD ; des courses de 1 h 40 à 24 h, un barème qui descend jusqu'au fond de la grille, et des points à chaque place de qualification |
 | Prototypes — championnat du monde 2014–2016 | LMP1, LMP2, GTE Pro et GTE Am ; un demi-point à chaque autre voiture classée ; les 24 heures doublées du premier au dernier, jamais la pole |
 | Prototypes — Groupe C 1982 … 1992 | une saison par année : barème, résultats retenus, classes C1 et C2, et l'allocation de carburant de la saison |
+| Prototypes — championnat du monde 2024 … | une saison par année : son barème et celui de chaque durée d'épreuve qu'elle a courue, son point de pole, et sa saison réelle ; tout le reste est celui du championnat du monde |
+
+**Une saison du championnat du monde** ne porte que ce qui change d'une
+année à l'autre : son barème (celui des 6 h), un barème par durée d'épreuve
+courue cette année-là (6 h, 8 h, 10 h, 1 812 km, 24 h, §4.5), son point de
+pole par classe et, une fois sourcée, sa saison réelle (`CHAMP§7`), dont
+chaque manche porte sa propre longueur de course et prend ainsi l'épreuve de
+cette longueur. Le reste vient du règlement *championnat du monde* : les
+classes Hypercar et LMGT3, sans classement général, les équipages de deux ou
+trois, le Bronze qui qualifie en LMGT3, la grille par classe, les règles
+arbitrées, les voitures conseillées. Ce règlement-là reste livré, à côté des
+saisons : des championnats l'utilisent. Les LMP2, qui ne courent plus que les
+24 heures sans marquer au championnat, n'y sont pas.
 
 **Chaque classe est classée à part, sans classement général** pour les trois
 règlements actuels et celui de 2014–2016 : points, pole et meilleur tour se jugent dans la classe
