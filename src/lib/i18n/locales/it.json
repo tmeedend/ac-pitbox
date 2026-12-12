@@ -4073,7 +4073,8 @@
       "weekend": "Weekend reale",
       "field": "Schieramento reale",
       "calendar": "Calendario reale",
-      "rounds": "{count} round"
+      "rounds": "{count} round",
+      "calendarOf": "Calendario reale {year}"
     },
     "wizard": {
       "cancel": "Annulla",
@@ -4215,7 +4216,10 @@
       },
       "liveryCount": "{count} livree",
       "takePool": "Prendi {choice} ({count} auto)",
-      "playerLivery": "La tua livrea"
+      "playerLivery": "La tua livrea",
+      "realSeason": "1 stagione reale",
+      "realSeasons": "{count} stagioni reali",
+      "realLegend": "Stagione reale: calendario, schieramento e durate"
     },
     "home": {
       "podium": "Il podio del titolo",

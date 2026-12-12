@@ -4073,7 +4073,8 @@
       "weekend": "Fim de semana real",
       "field": "Grelha real",
       "calendar": "Calendário real",
-      "rounds": "{count} rondas"
+      "rounds": "{count} rondas",
+      "calendarOf": "Calendário real {year}"
     },
     "wizard": {
       "cancel": "Cancelar",
@@ -4215,7 +4216,10 @@
       },
       "liveryCount": "{count} pinturas",
       "takePool": "Pegar {choice} ({count} carros)",
-      "playerLivery": "Sua pintura"
+      "playerLivery": "Sua pintura",
+      "realSeason": "1 temporada real",
+      "realSeasons": "{count} temporadas reais",
+      "realLegend": "Temporada real: calendário, grelha e durações"
     },
     "home": {
       "podium": "O pódio do título",

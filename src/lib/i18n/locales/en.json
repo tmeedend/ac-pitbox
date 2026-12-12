@@ -4570,7 +4570,8 @@
       "weekend": "Real weekend",
       "field": "Real field",
       "calendar": "Real calendar",
-      "rounds": "{count} rounds"
+      "rounds": "{count} rounds",
+      "calendarOf": "Real calendar {year}"
     },
     "wizard": {
       "cancel": "Cancel",
@@ -4712,7 +4713,10 @@
       },
       "liveryCount": "{count} liveries",
       "takePool": "Take {choice} ({count} cars)",
-      "playerLivery": "Your livery"
+      "playerLivery": "Your livery",
+      "realSeason": "1 real season",
+      "realSeasons": "{count} real seasons",
+      "realLegend": "Real season: calendar, field and lengths"
     },
     "home": {
       "podium": "The title podium",

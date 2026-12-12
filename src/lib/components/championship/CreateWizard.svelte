@@ -6,6 +6,7 @@
   import { onMount, untrack } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { webSearchUrl } from "$lib/online/outside";
+  import Calendar from "@lucide/svelte/icons/calendar";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
@@ -35,6 +36,7 @@
     categoryName,
     eraTextKey,
     retainedText,
+    realCalendarLabel,
     rulesetName,
     seasonNoteKey,
     teamScoringText,
@@ -169,13 +171,18 @@
     const all = ofDiscipline(id);
     const seasons = all.filter((r) => r.season != null).length;
     const formats = all.length - seasons;
+    const real = all.filter((r) => r.real).length;
     return [
       seasons ? t("championship.wizard.seasons", { count: seasons }) : null,
+      real === 1 ? t("championship.wizard.realSeason") : real ? t("championship.wizard.realSeasons", { count: real }) : null,
       formats ? t("championship.wizard.formats", { count: formats }) : null,
     ]
       .filter(Boolean)
       .join(" · ");
   }
+
+  /** A shipped season that carries its real calendar, field or lengths (CHAMP§7). */
+  const isReal = (id: string) => !!rulesets.find((r) => r.id === id)?.real;
 
   /** A discipline's default: its most recent season, else its first format. */
   function pickDiscipline(id: string) {
@@ -479,16 +486,20 @@
                   onclick={() => pickRuleset(b.seasons[b.seasons.length - 1].id)}
                 >
                   {#each b.seasons as s (s.id)}
-                    <i class:on={s.id === rulesetId} style:left="{b.to === b.from ? 50 : ((s.year - b.from) / (b.to - b.from)) * 100}%"></i>
+                    <i class:on={s.id === rulesetId} class:real={isReal(s.id)} style:left="{b.to === b.from ? 50 : ((s.year - b.from) / (b.to - b.from)) * 100}%"></i>
                   {/each}
                 </button>
               {/each}
               <span class="axis mono"><span>{span.from}</span><span>{span.to}</span></span>
             </div>
+            {#if bands.some((b) => b.seasons.some((s) => isReal(s.id)))}
+              <p class="legend"><i class="real"></i>{t("championship.wizard.realLegend")}</p>
+            {/if}
           {/if}
           <div class="chips">
             {#each chosenBand ? chosenBand.seasons.map((s) => rulesets.find((r) => r.id === s.id)!) : discipline === MINE ? ofDiscipline(MINE) : formats as r (r.id)}
               <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => pickRuleset(r.id)}>
+                {#if r.real}<Calendar size={12} />{/if}
                 {r.season ?? rulesetName(r)}
               </button>
             {/each}
@@ -502,7 +513,10 @@
             {@const era = eraTextKey(ruleset)}
             {@const note = seasonNoteKey(ruleset)}
             <div class="sheet">
-              <div class="sname">{rulesetName(ruleset)}</div>
+              <div class="sname">
+                {rulesetName(ruleset)}
+                {#if realCalendarLabel(ruleset)}<span class="pill">{realCalendarLabel(ruleset)}</span>{/if}
+              </div>
               {#if era}<p>{t(era)}</p>{/if}
               {#if note}<p>{t(note)}</p>{/if}
               <dl>
@@ -755,7 +769,12 @@
         <dl>
           {#each STEPS as s, i (s)}
             <dt>{t(`championship.wizard.step.${s}`)}</dt>
-            <dd class:quiet={i > reached}>{summary(i)}</dd>
+            <dd class:quiet={i > reached}>
+              {summary(i)}
+              {#if s === "season" && i <= reached && ruleset && realCalendarLabel(ruleset)}
+                <span class="pill">{realCalendarLabel(ruleset)}</span>
+              {/if}
+            </dd>
           {/each}
         </dl>
         {#if step === STEPS.length - 1}
@@ -952,12 +971,34 @@
     border-radius: 50%;
     background: var(--muted);
   }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    color: var(--faint);
+    font-size: 11px;
+  }
+  .legend i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
   .band i.on {
     background: var(--rosso);
     width: 8px;
     height: 8px;
     top: 6px;
     margin-left: -4px;
+  }
+  /* A season without its real data: a hollow dot (CHAMP§14.1bis). */
+  .band i:not(.real) {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+  .band i.on:not(.real) {
+    box-shadow: inset 0 0 0 1.5px var(--rosso);
   }
   .axis {
     position: absolute;

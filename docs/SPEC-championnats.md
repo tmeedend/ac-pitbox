@@ -1087,12 +1087,16 @@ manche et, à la dernière étape, le nom, prérempli de celui du règlement. Le
 championnat créé s'ouvre sur son premier onglet.
 
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
-  court, ce que Pit Box en livre), plus **Mes règlements** et **Importer un
-  .champ**. Défaut : le Tourisme.
+  court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
+  règlements** et **Importer un .champ**. Défaut : le Tourisme.
 - **Saison** : les saisons livrées en bandes sur l'axe du temps (une par ère
   ou série, deux qui se chevauchent sur deux rangées), les années de la bande
-  choisie en puces, puis la fiche courte du règlement. Défaut : la saison la
-  plus récente de la discipline.
+  choisie en puces, puis la fiche courte du règlement. **Une saison réelle**
+  (qui livre son calendrier, son plateau ou ses durées, §7) a un point plein
+  dans la bande et une icône calendrier sur sa puce, les autres un point creux,
+  avec une légende sous la frise ; la fiche et le récapitulatif disent
+  « Calendrier réel <année> » quand son calendrier est livré. Défaut : la
+  saison la plus récente de la discipline.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).

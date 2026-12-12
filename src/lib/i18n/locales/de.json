@@ -4073,7 +4073,8 @@
       "weekend": "Echtes Wochenende",
       "field": "Echtes Starterfeld",
       "calendar": "Echter Kalender",
-      "rounds": "{count} Läufe"
+      "rounds": "{count} Läufe",
+      "calendarOf": "Echter Kalender {year}"
     },
     "wizard": {
       "cancel": "Abbrechen",
@@ -4215,7 +4216,10 @@
       },
       "liveryCount": "{count} Lackierungen",
       "takePool": "{choice} nehmen ({count} Autos)",
-      "playerLivery": "Deine Lackierung"
+      "playerLivery": "Deine Lackierung",
+      "realSeason": "1 echte Saison",
+      "realSeasons": "{count} echte Saisons",
+      "realLegend": "Echte Saison: Kalender, Starterfeld und Längen"
     },
     "home": {
       "podium": "Das Podium des Titels",

@@ -255,6 +255,12 @@ export function rulesetName(r: Ruleset): string {
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
 
+/** « Real calendar <year> » for a season that ships its real calendar
+ * (CHAMP§7), else null. */
+export function realCalendarLabel(r: Ruleset): string | null {
+  return r.real?.calendar.length && r.season ? t("championship.real.calendarOf", { year: r.season }) : null;
+}
+
 /** The pole or the fastest lap a ruleset gives: the most a race gives when
  * each has its own (DISC§14.2). */
 export function bonusOf(r: Ruleset, k: "pole" | "fastest_lap"): number {

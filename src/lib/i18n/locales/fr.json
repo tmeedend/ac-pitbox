@@ -4570,7 +4570,8 @@
       "weekend": "Week-end réel",
       "field": "Plateau réel",
       "calendar": "Calendrier réel",
-      "rounds": "{count} manches"
+      "rounds": "{count} manches",
+      "calendarOf": "Calendrier réel {year}"
     },
     "wizard": {
       "cancel": "Annuler",
@@ -4712,7 +4713,10 @@
       },
       "liveryCount": "{count} livrées",
       "takePool": "Prendre {choice} ({count} voitures)",
-      "playerLivery": "Ta livrée"
+      "playerLivery": "Ta livrée",
+      "realSeason": "1 saison réelle",
+      "realSeasons": "{count} saisons réelles",
+      "realLegend": "Saison réelle : calendrier, plateau et durées"
     },
     "home": {
       "podium": "Le podium du titre",

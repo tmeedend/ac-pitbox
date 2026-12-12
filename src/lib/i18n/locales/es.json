@@ -4073,7 +4073,8 @@
       "weekend": "Fin de semana real",
       "field": "Parrilla real",
       "calendar": "Calendario real",
-      "rounds": "{count} rondas"
+      "rounds": "{count} rondas",
+      "calendarOf": "Calendario real {year}"
     },
     "wizard": {
       "cancel": "Cancelar",
@@ -4215,7 +4216,10 @@
       },
       "liveryCount": "{count} decoraciones",
       "takePool": "Tomar {choice} ({count} coches)",
-      "playerLivery": "Tu decoración"
+      "playerLivery": "Tu decoración",
+      "realSeason": "1 temporada real",
+      "realSeasons": "{count} temporadas reales",
+      "realLegend": "Temporada real: calendario, parrilla y duraciones"
     },
     "home": {
       "podium": "El podio del título",

@@ -35,6 +35,7 @@
     realWeekendText,
     retainedText,
     teamScoringText,
+    realCalendarLabel,
     rulesetName,
     seasonNoteKey,
   } from "$lib/championship/labels";
@@ -341,6 +342,7 @@
         <section class="blk sheet">
           <div class="blk-h">
             <span class="blk-t">{rulesetName(chosen)}</span>
+            {#if realCalendarLabel(chosen)}<span class="pill">{realCalendarLabel(chosen)}</span>{/if}
             {#if inUse}<span class="blk-n">{t("disciplines.sheet.inUse")}</span>{/if}
           </div>
           <div class="blk-b body">

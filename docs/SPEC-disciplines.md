@@ -612,7 +612,9 @@ Elle remplace la boîte de choix des règlements.
 règlements de l'utilisateur ; **la saison de l'année de la première manche est
 présélectionnée**, dans la discipline du règlement en usage (Grand Prix à
 défaut). À droite, la fiche : ce qu'est la discipline quand le nom peut tromper
-(§16), le texte de l'ère, la ligne de la saison, le barème et ses bonus, les
+(§16), le texte de l'ère, la ligne de la saison — et « Calendrier réel
+<année> » en tête quand la saison livre son calendrier (`CHAMP§7`) —, le
+barème et ses bonus, les
 étapes, les résultats retenus, la phase finale, les réglages conseillés, le
 type de départ, les règles arbitrées et celles qui ne le sont pas, les
 prérequis, les sources.
