@@ -3,7 +3,7 @@
   // « Continue » five times makes a season one can run. The steps on the
   // left, the step in the middle, the season taking shape on the right.
   // Nothing is created before « Create » or « Save as draft ».
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
@@ -38,17 +38,22 @@
     SHARES,
     fieldPlanOf,
     plannedCalendar,
+    averageRoundMinutes,
+    ESTIMATED_LAP_METRES,
     plannedWeekend,
+    presetOf,
     realWeekendOf,
     roundCounts,
-    roundMinutes,
     seasonBands,
     sessionMinutes,
     teamChunks,
     timeMultiplier,
+    type PracticeChoice,
+    type QualifyingChoice,
     type Share,
+    type WeekendChoice,
   } from "$lib/championship/wizard";
-  import { createFromWizard } from "$lib/championship/wizardCreate";
+  import { createFromWizard, lapLength } from "$lib/championship/wizardCreate";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
   import Slider from "$lib/components/ui/Slider.svelte";
@@ -82,6 +87,9 @@
   let showSources = $state(false);
   let share = $state<Share>("half");
   let custom = $state(50);
+  // Preset by the share, changed at will (CHAMP§14.1bis).
+  let practice = $state<PracticeChoice>("short");
+  let qualifying = $state<QualifyingChoice>("short");
   let timeFollows = $state(true);
   let wearFollows = $state(true);
   let counts = $state<Record<string, number>>({});
@@ -179,21 +187,7 @@
   const baseLengths = $derived(advised?.conditions ?? { practice_min: 0, qualifying_min: 0, race_laps: 0 });
   const shareValue = $derived(share === "custom" ? custom / 100 : SHARES[share]);
   const real = $derived(ruleset ? realWeekendOf(ruleset) : []);
-  const planned = $derived(plannedWeekend(format, baseLengths, real, shareValue, share === "express"));
-  const atReal = $derived(plannedWeekend(format, baseLengths, real, 1, share === "express"));
-  const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
-  function durationText(minutes: number): string {
-    const m = Math.round(minutes);
-    return m < 60 ? t("championship.wizard.minutes", { n: m }) : t("championship.wizard.hours", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
-  }
-  // Each share says how long a round drives at it.
-  const shareItems = $derived<{ value: string; label: string }[]>([
-    ...(["real", "half", "quarter", "express"] as const).map((k) => ({
-      value: k,
-      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(roundMinutes(plannedWeekend(format, baseLengths, real, SHARES[k], k === "express")))}`,
-    })),
-    { value: "custom", label: t("championship.wizard.share.custom") },
-  ]);
+  const choice = $derived<WeekendChoice>({ share: shareValue, practice, qualifying });
 
   // Step 4: the field.
   const total = $derived(Object.values(counts).reduce((a, b) => a + b, 0));
@@ -215,6 +209,45 @@
   const rounds = $derived(plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null));
   const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);
 
+  // The planned rounds' laps, read once per track: short sessions and race
+  // distances are counted on them (CHAMP§14.1bis).
+  let lapByTrack = $state<Record<string, number>>({});
+  const trackKey = (r: { track: { id_interne: string } | null; layout: string | null }) => `${r.track?.id_interne}|${r.layout ?? ""}`;
+  $effect(() => {
+    for (const r of rounds) {
+      const key = trackKey(r);
+      if (!r.track || key in untrack(() => lapByTrack)) continue;
+      lapByTrack[key] = ESTIMATED_LAP_METRES;
+      lapLength(r.track.id_interne, r.layout).then((m) => (lapByTrack[key] = m));
+    }
+  });
+  const roundLaps = $derived(rounds.filter((r) => r.track).map((r) => lapByTrack[trackKey(r)] ?? ESTIMATED_LAP_METRES));
+  const typicalLap = $derived(roundLaps.length ? roundLaps.reduce((a, b) => a + b, 0) / roundLaps.length : ESTIMATED_LAP_METRES);
+  const planned = $derived(plannedWeekend(format, baseLengths, real, choice, typicalLap));
+  const atReal = $derived(
+    plannedWeekend(format, baseLengths, real, { share: 1, practice: practice === "none" ? "none" : "real", qualifying: "real" }, typicalLap),
+  );
+  const perRound = $derived(averageRoundMinutes(format, baseLengths, real, choice, roundLaps));
+  const hasPractice = $derived(format.some((x) => x.kind === "practice"));
+  const hasQualifying = $derived(format.some((x) => x.kind === "qualifying" || x.kind === "qualifying_by_exit"));
+  function pickShare(k: Share) {
+    share = k;
+    ({ practice, qualifying } = presetOf(k));
+  }
+  const longest = $derived(Math.max(1, ...atReal.map(sessionMinutes)));
+  function durationText(minutes: number): string {
+    const m = Math.round(minutes);
+    return m < 60 ? t("championship.wizard.minutes", { n: m }) : t("championship.wizard.hours", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") });
+  }
+  // Each share says how long a round drives at it.
+  const shareItems = $derived<{ value: string; label: string }[]>([
+    ...(["real", "half", "quarter", "express"] as const).map((k) => ({
+      value: k,
+      label: `${t(`championship.wizard.share.${k}`)} · ≈ ${durationText(averageRoundMinutes(format, baseLengths, real, { share: SHARES[k], ...presetOf(k) }, roundLaps))}`,
+    })),
+    { value: "custom", label: t("championship.wizard.share.custom") },
+  ]);
+
   // The steps' summaries on the left, and the recap on the right.
   function summary(i: number): string {
     if (i > reached) return t("championship.wizard.toCome");
@@ -225,7 +258,7 @@
       case "season":
         return rulesetName(ruleset);
       case "weekend":
-        return t("championship.wizard.perRound", { time: durationText(roundMinutes(planned)) });
+        return t("championship.wizard.perRound", { time: durationText(perRound) });
       case "field":
         return t("championship.wizard.cars", { count: total });
       default:
@@ -247,8 +280,7 @@
         {
           name: name.trim() || rulesetName(ruleset),
           ruleset: $state.snapshot(ruleset),
-          share: shareValue,
-          express: share === "express",
+          weekend: choice,
           timeFollows,
           wearFollows,
           field: { counts: $state.snapshot(counts), perTeam, teamed },
@@ -424,8 +456,24 @@
             <p class="source">{t("championship.wizard.source", { source: ruleset.sources.map((s) => s.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]).filter((v, i, a) => a.indexOf(v) === i).join(", ") })}</p>
           {/if}
           <div class="lbl">{t("championship.wizard.shareTitle")}</div>
-          <Seg items={shareItems} value={share} onselect={(v) => (share = v as Share)} />
-          <p class="quiet">{t("championship.wizard.perRound", { time: durationText(roundMinutes(planned)) })}</p>
+          <Seg items={shareItems} value={share} onselect={(v) => pickShare(v as Share)} />
+          {#if hasPractice}
+            <div class="lbl">{t("championship.wizard.practice.title")}</div>
+            <Seg
+              items={(["real", "short", "none"] as const).map((k) => ({ value: k, label: t(`championship.wizard.practice.${k}`) }))}
+              value={practice}
+              onselect={(v) => (practice = v as PracticeChoice)}
+            />
+          {/if}
+          {#if hasQualifying}
+            <div class="lbl">{t("championship.wizard.qualifying.title")}</div>
+            <Seg
+              items={(["real", "short"] as const).map((k) => ({ value: k, label: t(`championship.wizard.qualifying.${k}`) }))}
+              value={qualifying}
+              onselect={(v) => (qualifying = v as QualifyingChoice)}
+            />
+          {/if}
+          <p class="quiet">{t("championship.wizard.perRound", { time: durationText(perRound) })}</p>
           {#if share === "custom"}
             <Slider label={t("championship.wizard.share.custom")} value={custom} min={10} max={100} step={5} display="{custom} %" oninput={(v) => (custom = v)} />
           {/if}

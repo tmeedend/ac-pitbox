@@ -4598,7 +4598,7 @@
       "decides": {
         "discipline": "It decides the seasons and formats offered next.",
         "season": "The season's ruleset: its points, its bonuses, what Pit Box judges.",
-        "weekend": "The share of the real weekend each round runs.",
+        "weekend": "How much of the real races each round runs, and its practice and qualifying.",
         "field": "How many cars, their categories and their teams.",
         "calendar": "The circuits, in the season's order."
       },
@@ -4623,7 +4623,7 @@
       "km": "{n} km",
       "laps": "{n} laps",
       "source": "Source: {source}",
-      "shareTitle": "The share of the real weekend",
+      "shareTitle": "The share of the real races",
       "share": {
         "real": "Real",
         "half": "Half",
@@ -4662,7 +4662,18 @@
       "continue": "Continue",
       "create": "Create the championship",
       "teamOf": "{car} Team",
-      "showSources": "Show the sources ({count})"
+      "showSources": "Show the sources ({count})",
+      "practice": {
+        "title": "Practice",
+        "real": "Real",
+        "short": "Short",
+        "none": "None"
+      },
+      "qualifying": {
+        "title": "Qualifying",
+        "real": "Real",
+        "short": "Short"
+      }
     },
     "home": {
       "podium": "The title podium",

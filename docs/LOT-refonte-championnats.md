@@ -184,18 +184,37 @@ règlement, chacune en barre proportionnelle à sa durée réelle (minutes, ou
 kilomètres convertis en durée estimée), avec la source sous le tableau. Puis
 **la part** :
 
-| Choix | Ce qu'il fait |
-| --- | --- |
-| Réel | 100 % des durées |
-| Moitié | 50 % |
-| Quart | 25 % |
-| Sprint express | 15 % des courses, essais retirés |
-| Sur mesure… | un curseur de 10 à 100 % |
+| Choix | Courses | Essais | Qualification |
+| --- | --- | --- | --- |
+| Réel | 100 % | réels | réelle |
+| Moitié | 50 % | courts | courte |
+| Quart | 25 % | courts | courte |
+| Sprint express | 15 % | aucun | courte |
+| Sur mesure… | un curseur de 10 à 100 % | courts | courte |
+
+**La part ne règle que les courses** (course, course sprint) : une
+qualification où l'on ne boucle pas un tour lancé n'en est plus une. Les
+essais et la qualification ont chacun leur `Seg` sous la part — essais
+réels / courts / aucun, qualification réelle / courte —, préréglé par la part
+comme au tableau, et que le joueur change à son gré.
+
+**Une durée courte se compte en tours** du circuit de la manche : 5 tours de
+qualification (un de sortie, trois lancés, un de retour), 6 tours d'essais.
+Un tour dure la longueur du tracé à 150 km/h, ou 2 min quand elle est
+illisible ; la durée s'arrondit aux 5 minutes supérieures et ne dépasse
+jamais la réelle (ou celle du format). Une qualification de 5 min à Brands
+Hatch Indy, ≈ 15 min à Spa, ≈ 45 min au Nordschleife. Comme les distances,
+ces durées se calculent par manche à la création ; « ≈ par manche » et
+chaque option de la part en font la moyenne sur les manches prévues. Plus de
+plancher « une minute » : la durée courte en tient lieu ; une course garde
+son plancher d'un tour.
 
 Les barres raccourcissent sous le geste, la durée réelle restant en pointillé
 derrière, et chaque option dit la durée de roulage d'une manche (« ≈ 1 h par
-manche »). Une qualification sur un tour reste d'un tour quelle que soit la
-part.
+manche »). Une qualification sur un tour reste d'un tour ; une qualification
+en groupes (`DISC§14.3`) ou par pilote (`DISC§11.3`) prend la durée courte
+pour chaque groupe ou chaque pilote ; l'écran d'une manche laisse saisir
+toute durée à la main.
 
 **Ce qui suit la durée** : temps qui passe, usure des pneus, consommation. Liés
 par défaut au facteur inverse de la part (×2 pour la moitié), ce qui garde la
@@ -204,7 +223,7 @@ de course ») et de `SESSION§3.3`, exposé au lieu d'être deviné. Chacun se
 détache d'un `Switch` pour rester à la vitesse réelle.
 
 Sans durées sourcées (§8), l'étape le dit en une phrase et part des durées du
-format de week-end ; la part s'applique à elles.
+format de week-end ; la part s'applique à leurs courses.
 
 ### 3.5 Étape 4 — Plateau
 

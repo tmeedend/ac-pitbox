@@ -4101,7 +4101,7 @@
       "decides": {
         "discipline": "Sie bestimmt die Saisons und Formate, die danach angeboten werden.",
         "season": "Das Reglement der Saison: Punkte, Boni, was Pit Box bewertet.",
-        "weekend": "Der Anteil des echten Wochenendes, den jeder Lauf fährt.",
+        "weekend": "Welchen Anteil der echten Rennen jede Runde fährt, dazu Training und Qualifying.",
         "field": "Wie viele Autos, ihre Kategorien und ihre Teams.",
         "calendar": "Die Strecken, in der Reihenfolge der Saison."
       },
@@ -4126,7 +4126,7 @@
       "km": "{n} km",
       "laps": "{n} Runden",
       "source": "Quelle: {source}",
-      "shareTitle": "Der Anteil des echten Wochenendes",
+      "shareTitle": "Der Anteil der echten Rennen",
       "share": {
         "real": "Echt",
         "half": "Hälfte",
@@ -4165,7 +4165,18 @@
       "continue": "Weiter",
       "create": "Meisterschaft anlegen",
       "teamOf": "Team {car}",
-      "showSources": "Quellen anzeigen ({count})"
+      "showSources": "Quellen anzeigen ({count})",
+      "practice": {
+        "title": "Training",
+        "real": "Echt",
+        "short": "Kurz",
+        "none": "Keins"
+      },
+      "qualifying": {
+        "title": "Qualifying",
+        "real": "Echt",
+        "short": "Kurz"
+      }
     },
     "home": {
       "podium": "Das Podium des Titels",

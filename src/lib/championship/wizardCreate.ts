@@ -24,13 +24,14 @@ import {
   timeMultiplier,
   type FieldPlan,
   type PlannedRound,
+  type PlannedSession,
+  type WeekendChoice,
 } from "./wizard";
 
 export interface WizardChoice {
   name: string;
   ruleset: Ruleset;
-  share: number;
-  express: boolean;
+  weekend: WeekendChoice;
   timeFollows: boolean;
   wearFollows: boolean;
   field: FieldPlan;
@@ -65,43 +66,36 @@ export async function createFromWizard(
   c.ruleset_id = w.ruleset.id;
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
 
-  // The weekend at its share: the express one without its practices.
+  // The season's weekend on the estimated lap; each round counts it again on
+  // its own track. Dropped practices leave the format.
   const kept = c.settings.format.filter(
-    (s) => !(w.express && s.kind === "practice"),
+    (s) => !(w.weekend.practice === "none" && s.kind === "practice"),
   );
-  const planned = plannedWeekend(
-    kept,
-    c.settings.conditions,
-    realWeekendOf(w.ruleset),
-    w.share,
-    false,
-  );
+  const real = realWeekendOf(w.ruleset);
+  const base = { ...c.settings.conditions };
+  const planned = plannedWeekend(kept, base, real, w.weekend);
   applySeasonFormat(
     c,
     kept.map((s, i) => ({
       ...s,
-      duration:
-        planned[i].minutes ??
-        planned[i].laps ??
-        lapsOrNull(planned[i].km) ??
-        s.duration,
+      duration: durationOf(planned[i], ESTIMATED_LAP_METRES) ?? s.duration,
     })),
   );
   const cond = c.settings.conditions;
-  cond.time_multiplier = w.timeFollows ? timeMultiplier(w.share) : 1;
+  cond.time_multiplier = w.timeFollows ? timeMultiplier(w.weekend.share) : 1;
   cond.wear_follows_time = w.timeFollows && w.wearFollows;
   if (w.realWeather) cond.weather = { type: "real" };
 
-  // The rounds; a race given as a distance is counted in laps of its track.
+  // The rounds, each weekend on its track: a race distance in its laps, a
+  // short session in its minutes (CHAMP§14.1bis).
   for (const p of w.rounds) {
     if (!p.track) continue;
     const round = addRound(c, p.track.id_interne, p.layout);
-    if (planned.some((s) => s.km !== null)) {
-      const metres = await lapLength(p.track.id_interne, p.layout);
-      planned.forEach((s, i) => {
-        if (s.km !== null) round.sessions[i].duration = lapsOn(s.km, metres);
-      });
-    }
+    const metres = await lapLength(p.track.id_interne, p.layout);
+    plannedWeekend(kept, base, real, w.weekend, metres).forEach((s, i) => {
+      const d = durationOf(s, metres);
+      if (d !== null && round.sessions[i]) round.sessions[i].duration = d;
+    });
   }
   c.settings.first_date = w.rounds.find((r) => r.track)?.real?.date ?? null;
 
@@ -165,13 +159,14 @@ export async function createFromWizard(
   return c.id;
 }
 
-/** A distance as laps of the estimated lap, for the season's own weekend;
- * each round counts it again on its track. */
-const lapsOrNull = (km: number | null) =>
-  km === null ? null : lapsOn(km, ESTIMATED_LAP_METRES);
+/** A planned session's duration on a lap of `metres`: its minutes, its
+ * laps, its distance in laps; null for a one-lap qualifying. */
+function durationOf(p: PlannedSession, metres: number): number | null {
+  return p.minutes ?? p.laps ?? (p.km === null ? null : lapsOn(p.km, metres));
+}
 
 /** The length of a track's layout in metres, else the estimated lap. */
-async function lapLength(
+export async function lapLength(
   trackId: string,
   layout: string | null,
 ): Promise<number> {

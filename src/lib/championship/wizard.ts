@@ -73,26 +73,64 @@ export function realWeekendOf(r: {
   const race = r.recommended?.race_km;
   const sprint = r.recommended?.sprint_km;
   if (race) out.push({ kind: "race", minutes: null, km: [race, race] });
-  if (sprint) out.push({ kind: "sprint_race", minutes: null, km: [sprint, sprint] });
+  if (sprint)
+    out.push({ kind: "sprint_race", minutes: null, km: [sprint, sprint] });
   return out;
 }
 
-/** The format's sessions at `share` of their length: the real weekend's,
- * matched session by session in order of kind, else the format's own. A
- * one-lap qualifying stays one lap; an express weekend drops its practices. */
+export type PracticeChoice = "real" | "short" | "none";
+export type QualifyingChoice = "real" | "short";
+
+/** What a round keeps of the real weekend (CHAMP§14.1bis): the share of its
+ * races, and its practices and qualifying, real or short. */
+export interface WeekendChoice {
+  share: number;
+  practice: PracticeChoice;
+  qualifying: QualifyingChoice;
+}
+
+/** The practices and qualifying a share presets; the player may change them. */
+export function presetOf(share: Share): {
+  practice: PracticeChoice;
+  qualifying: QualifyingChoice;
+} {
+  if (share === "real") return { practice: "real", qualifying: "real" };
+  if (share === "express") return { practice: "none", qualifying: "short" };
+  return { practice: "short", qualifying: "short" };
+}
+
+/** The laps of a short session: a qualifying's out lap, three flying laps
+ * and its in lap; a practice's six. */
+export const SHORT_LAPS = { practice: 6, qualifying: 5 } as const;
+
+/** A lap of `lapMetres` at the estimated speed, in minutes. */
+export const lapMinutes = (lapMetres: number) =>
+  (lapMetres / 1000 / ESTIMATED_KMH) * 60;
+
+/** `laps` of the track in minutes, rounded up to five, never past `real`.
+ * The epsilon keeps a float's dust (10.000000002) from adding five minutes. */
+function shortMinutes(laps: number, lapMetres: number, real: number): number {
+  const m = Math.ceil((laps * lapMinutes(lapMetres)) / 5 - 1e-9) * 5;
+  return Math.min(real, m);
+}
+
+/** The format's sessions on a track whose lap is `lapMetres` long: the races
+ * at the share of the real weekend, matched session by session in order of
+ * kind, else of the format; the practices and qualifying real, short or
+ * dropped. A one-lap qualifying stays one lap. */
 export function plannedWeekend(
   format: Session[],
   base: Pick<SeasonConditions, "practice_min" | "qualifying_min" | "race_laps">,
   real: RealSession[],
-  share: number,
-  express: boolean,
+  choice: WeekendChoice,
+  lapMetres: number = ESTIMATED_LAP_METRES,
 ): PlannedSession[] {
   const seen = new Map<SessionKind, number>();
   const planned: PlannedSession[] = [];
   for (const s of format) {
     const nth = seen.get(s.kind) ?? 0;
     seen.set(s.kind, nth + 1);
-    if (express && s.kind === "practice") continue;
+    if (choice.practice === "none" && s.kind === "practice") continue;
     const r = real.filter((x) => x.kind === s.kind)[nth];
     const p: PlannedSession = {
       kind: s.kind,
@@ -103,24 +141,51 @@ export function plannedWeekend(
       realKm: null,
     };
     if (s.kind === "one_lap_qualifying") {
-      // One lap whatever the share.
+      // One lap whatever the choice.
     } else if (isRace(s.kind)) {
       if (r?.km) {
         p.realKm = (r.km[0] + r.km[1]) / 2;
-        p.km = Math.round(p.realKm * share * 10) / 10;
+        p.km = Math.round(p.realKm * choice.share * 10) / 10;
       } else {
-        p.laps = atLeastOne((s.duration ?? base.race_laps) * share);
+        p.laps = atLeastOne((s.duration ?? base.race_laps) * choice.share);
       }
     } else {
+      const practice = s.kind === "practice";
       p.realMinutes =
         r?.minutes ??
         s.duration ??
-        (s.kind === "practice" ? base.practice_min : base.qualifying_min);
-      p.minutes = atLeastOne(p.realMinutes * share);
+        (practice ? base.practice_min : base.qualifying_min);
+      const short = practice
+        ? choice.practice === "short"
+        : choice.qualifying === "short";
+      p.minutes = short
+        ? shortMinutes(
+            practice ? SHORT_LAPS.practice : SHORT_LAPS.qualifying,
+            lapMetres,
+            p.realMinutes,
+          )
+        : p.realMinutes;
     }
     planned.push(p);
   }
   return planned;
+}
+
+/** A round's driving time averaged over the planned rounds' laps; before any
+ * round, on the estimated lap. */
+export function averageRoundMinutes(
+  format: Session[],
+  base: Pick<SeasonConditions, "practice_min" | "qualifying_min" | "race_laps">,
+  real: RealSession[],
+  choice: WeekendChoice,
+  lapMetres: number[],
+): number {
+  const laps = lapMetres.length ? lapMetres : [ESTIMATED_LAP_METRES];
+  const sum = laps.reduce(
+    (t, m) => t + roundMinutes(plannedWeekend(format, base, real, choice, m)),
+    0,
+  );
+  return Math.round(sum / laps.length);
 }
 
 /** A session's driving time in minutes, estimated where it is a distance. */

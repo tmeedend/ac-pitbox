@@ -729,7 +729,18 @@ et le détail plus bas) dès qu'elle est faite.
       n'ont de lien que pour les voitures ; un circuit « à installer » n'en a
       pas (aucun lien de circuit dans les données). Pas vu à l'écran (le
       contenu de la fenêtre de développement n'est pas lisible par la prise
-      de contrôle).
+      de contrôle). Après l'essai d'une F1 2021 (2026-12-12) : la part ne
+      règle plus que les courses ; essais et qualification ont leur choix,
+      courts en tours du circuit de chaque manche (6 et 5 tours, arrondis aux
+      5 min supérieures, plafonnés à la durée réelle). Choix
+      d'implémentation : le tour se mesure à 150 km/h comme les distances ;
+      les barres de l'étape prennent le tour moyen des manches prévues ; la
+      durée d'une manche est écrite sur ses séances sans la marquer
+      « format surchargé » (comme les distances) : changer ensuite le format
+      de la saison la remet au format. Une course sans distance sourcée
+      prend celle du conseil du règlement (305 km en Grand Prix) ; les durées
+      réelles d'essais et de qualification ne sont sourcées nulle part hors
+      Super Tourisme 1998–1999 et retombent sur celles du format.
       **Lot 7** : l'onglet **Saison**, accueil d'une saison lancée (CHAMP§14.2),
       et le calendrier en grille qui remplit la largeur, son glissé limité aux
       manches pas encore courues (CHAMP§5.7). Le tracé de la prochaine manche

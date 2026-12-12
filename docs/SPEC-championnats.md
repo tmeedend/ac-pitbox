@@ -1093,15 +1093,27 @@ championnat créé s'ouvre sur son premier onglet.
   choisie en puces, puis la fiche courte du règlement. Défaut : la saison la
   plus récente de la discipline.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
-  réelle quand elle est sourcée (§7), sinon à celle du format. **La part** —
-  réel, moitié, quart, sprint express (15 %, sans les essais), sur mesure de
-  10 à 100 % — raccourcit chaque séance, jamais sous une minute ou un tour ;
-  une qualification sur un tour reste d'un tour. Une distance se convertit en
-  tours de chaque circuit à la création ; sans longueur lisible du tracé, en
-  tours de 5 km. Une durée de roulage se dit estimée (une distance à
-  150 km/h). Le temps qui passe suit le facteur inverse de la part, arrondi
-  (×2 pour la moitié) ; l'usure et la consommation le suivent aussi, et
-  chacun se détache d'un interrupteur (`SESSION§3.3`). Défaut : la moitié.
+  réelle quand elle est sourcée (§7), sinon à celle du format ; une course
+  sans distance sourcée court celle que conseille le règlement (`DISC§3`).
+  **La part** — réel, moitié, quart, sprint express (15 %), sur mesure de
+  10 à 100 % — ne raccourcit **que les courses** (course, course sprint),
+  jamais sous un tour. **Les essais** (réels, courts, aucun) et **la
+  qualification** (réelle, courte) ont chacun leur choix, préréglé par la
+  part et modifiable : réel → réels et réelle ; moitié, quart et sur mesure →
+  courts et courte ; sprint express → aucun et courte. Une durée courte se
+  compte en tours du circuit de la manche — **6 tours d'essais, 5 de
+  qualification** (sortie, trois tours lancés, retour) —, convertie en
+  minutes arrondies aux 5 supérieures, sans jamais dépasser la durée réelle
+  (ou celle du format). Une qualification sur un tour reste d'un tour ; une
+  qualification en groupes (`DISC§14.3`) ou par pilote (`DISC§11.3`) prend la
+  durée courte pour chaque groupe ou chaque pilote. Distances et durées
+  courtes se calculent par manche, sur son circuit, à la création ; sans
+  longueur lisible du tracé, sur un tour de 5 km. Une durée de roulage se dit
+  estimée (une distance à 150 km/h), et « ≈ par manche » est la moyenne des
+  manches prévues. Le temps qui passe suit le facteur inverse de la part,
+  arrondi (×2 pour la moitié) ; l'usure et la consommation le suivent aussi,
+  et chacun se détache d'un interrupteur (`SESSION§3.3`). Défaut : la moitié.
+  Dans l'écran d'une manche, chaque durée reste libre.
 - **Plateau** : le nombre de voitures par catégorie et la taille des écuries,
   d'après le plateau réel quand il est sourcé — les voitures des écuries dans
   la catégorie que le plateau réel ne compte pas à part —, sinon dix voitures

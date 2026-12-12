@@ -4101,7 +4101,7 @@
       "decides": {
         "discipline": "Decide le stagioni e i formati proposti dopo.",
         "season": "Il regolamento della stagione: punti, bonus, ciò che Pit Box giudica.",
-        "weekend": "La parte del weekend reale che corre ogni round.",
+        "weekend": "Quanta parte delle gare reali corre ogni round, con le sue prove e qualifiche.",
         "field": "Quante auto, le loro categorie e le loro scuderie.",
         "calendar": "I circuiti, nell'ordine della stagione."
       },
@@ -4126,7 +4126,7 @@
       "km": "{n} km",
       "laps": "{n} giri",
       "source": "Fonte: {source}",
-      "shareTitle": "La parte del weekend reale",
+      "shareTitle": "La parte delle gare reali",
       "share": {
         "real": "Reale",
         "half": "Metà",
@@ -4165,7 +4165,18 @@
       "continue": "Continua",
       "create": "Crea il campionato",
       "teamOf": "Scuderia {car}",
-      "showSources": "Mostra le fonti ({count})"
+      "showSources": "Mostra le fonti ({count})",
+      "practice": {
+        "title": "Prove libere",
+        "real": "Reali",
+        "short": "Brevi",
+        "none": "Nessuna"
+      },
+      "qualifying": {
+        "title": "Qualifiche",
+        "real": "Reali",
+        "short": "Brevi"
+      }
     },
     "home": {
       "podium": "Il podio del titolo",

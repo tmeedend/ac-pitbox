@@ -4101,7 +4101,7 @@
       "decides": {
         "discipline": "Decide las temporadas y los formatos que se ofrecen después.",
         "season": "El reglamento de la temporada: puntos, bonificaciones, lo que Pit Box arbitra.",
-        "weekend": "La parte del fin de semana real que corre cada ronda.",
+        "weekend": "Qué parte de las carreras reales corre cada ronda, y sus libres y clasificación.",
         "field": "Cuántos coches, sus categorías y sus equipos.",
         "calendar": "Los circuitos, en el orden de la temporada."
       },
@@ -4126,7 +4126,7 @@
       "km": "{n} km",
       "laps": "{n} vueltas",
       "source": "Fuente: {source}",
-      "shareTitle": "La parte del fin de semana real",
+      "shareTitle": "La parte de las carreras reales",
       "share": {
         "real": "Real",
         "half": "Mitad",
@@ -4165,7 +4165,18 @@
       "continue": "Continuar",
       "create": "Crear el campeonato",
       "teamOf": "Equipo {car}",
-      "showSources": "Ver las fuentes ({count})"
+      "showSources": "Ver las fuentes ({count})",
+      "practice": {
+        "title": "Libres",
+        "real": "Reales",
+        "short": "Cortos",
+        "none": "Ninguno"
+      },
+      "qualifying": {
+        "title": "Clasificación",
+        "real": "Real",
+        "short": "Corta"
+      }
     },
     "home": {
       "podium": "El podio del título",

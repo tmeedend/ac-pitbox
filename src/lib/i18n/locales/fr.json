@@ -4598,7 +4598,7 @@
       "decides": {
         "discipline": "Elle décide des saisons et des formats proposés ensuite.",
         "season": "Le règlement de la saison : son barème, ses bonus, ce que Pit Box arbitre.",
-        "weekend": "La part du week-end réel que chaque manche court.",
+        "weekend": "Quelle part des courses réelles chaque manche court, et ses essais et sa qualification.",
         "field": "Le nombre de voitures, leurs catégories et leurs écuries.",
         "calendar": "Les circuits, dans l'ordre de la saison."
       },
@@ -4623,7 +4623,7 @@
       "km": "{n} km",
       "laps": "{n} tours",
       "source": "Source : {source}",
-      "shareTitle": "La part du week-end réel",
+      "shareTitle": "La part des courses réelles",
       "share": {
         "real": "Réel",
         "half": "Moitié",
@@ -4662,7 +4662,18 @@
       "continue": "Continuer",
       "create": "Créer le championnat",
       "teamOf": "Écurie {car}",
-      "showSources": "Voir les sources ({count})"
+      "showSources": "Voir les sources ({count})",
+      "practice": {
+        "title": "Essais",
+        "real": "Réels",
+        "short": "Courts",
+        "none": "Aucun"
+      },
+      "qualifying": {
+        "title": "Qualification",
+        "real": "Réelle",
+        "short": "Courte"
+      }
     },
     "home": {
       "podium": "Le podium du titre",

@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { Entry, RealRound, Session } from "./championship";
 import type { ModCard } from "$lib/library/library";
 import {
+  averageRoundMinutes,
   dealByCounts,
+  ESTIMATED_LAP_METRES,
+  lapMinutes,
+  presetOf,
+  SHARES,
+  type WeekendChoice,
   fieldPlanOf,
   lapsOn,
   matchTrack,
@@ -39,6 +45,9 @@ const real = [
   { kind: "race" as const, minutes: null, km: [100, 140] as [number, number] },
 ];
 const base = { practice_min: 20, qualifying_min: 15, race_laps: 10 };
+const SPA = 7004;
+const BRANDS_INDY = 1929;
+const NORDSCHLEIFE = 20832;
 
 const track = (
   id: string,
@@ -48,62 +57,116 @@ const track = (
 ) => ({ id_interne: id, display_name: name, year, layouts }) as ModCard;
 
 describe("plannedWeekend", () => {
-  it("takes the real lengths at the share, the race distances at the middle of their range", () => {
-    const w = plannedWeekend(touring, base, real, 0.5, false);
+  const realAll: WeekendChoice = {
+    share: 1,
+    practice: "real",
+    qualifying: "real",
+  };
+
+  it("the share shortens the races only, the practices and qualifying stay real when chosen so", () => {
+    const w = plannedWeekend(touring, base, real, { ...realAll, share: 0.5 });
     expect(
       w.map((p) => [p.kind, p.minutes, p.km, p.laps]),
-      "half of the real weekend",
+      "half of the races, the rest whole",
     ).toEqual([
-      ["practice", 10, null, null],
-      ["qualifying", 15, null, null],
+      ["practice", 20, null, null],
+      ["qualifying", 30, null, null],
       ["one_lap_qualifying", null, null, null],
       ["sprint_race", null, 27.5, null],
       ["race", null, 60, null],
     ]);
-    expect(
-      w[1].realMinutes,
-      "the real length stays known behind the share",
-    ).toBe(30);
+    expect(w[1].realMinutes, "the real length stays known").toBe(30);
   });
 
-  it("drops the practices of an express weekend and leaves a one-lap qualifying at one lap", () => {
-    const w = plannedWeekend(touring, base, real, 0.15, true);
+  it("a short qualifying at Spa leaves three flying laps", () => {
+    const w = plannedWeekend(
+      [s("qualifying")],
+      base,
+      [{ kind: "qualifying", minutes: 60, km: null }],
+      { ...realAll, qualifying: "short" },
+      SPA,
+    );
+    expect(w[0].minutes, "5 laps of 2.8 min, rounded up to 5 min").toBe(15);
+    const laps = Math.floor((w[0].minutes ?? 0) / lapMinutes(SPA));
+    expect(
+      laps - 2,
+      "flying laps once the out and in laps are taken",
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a short qualifying never runs longer than the real one", () => {
+    const w = plannedWeekend(
+      [s("qualifying")],
+      base,
+      [{ kind: "qualifying", minutes: 10, km: null }],
+      { ...realAll, qualifying: "short" },
+      NORDSCHLEIFE,
+    );
+    expect(w[0].minutes, "45 min of laps, 10 min real").toBe(10);
+  });
+
+  it("short sessions count laps of the round's track, rounded up to five minutes", () => {
+    const at = (metres: number) =>
+      plannedWeekend(
+        [s("practice", 90), s("qualifying", 60)],
+        base,
+        [],
+        { ...realAll, practice: "short", qualifying: "short" },
+        metres,
+      ).map((p) => p.minutes);
+    expect(at(BRANDS_INDY), "a short lap: five minutes each").toEqual([5, 5]);
+    expect(at(NORDSCHLEIFE), "6 and 5 laps of 8.3 min").toEqual([50, 45]);
+    expect(at(ESTIMATED_LAP_METRES), "without a length, 2 min laps").toEqual([
+      15, 10,
+    ]);
+  });
+
+  it("the express sprint drops the practices but keeps a short qualifying", () => {
+    const w = plannedWeekend(touring, base, real, {
+      share: SHARES.express,
+      ...presetOf("express"),
+    });
     expect(
       w.map((p) => p.kind),
       "no practice",
     ).not.toContain("practice");
+    expect(
+      w.find((p) => p.kind === "qualifying")?.minutes,
+      "5 laps of 2 min",
+    ).toBe(10);
     expect(
       w.find((p) => p.kind === "one_lap_qualifying")?.minutes,
       "still one lap",
     ).toBeNull();
   });
 
-  it("scales the format's own lengths when the season has no real weekend", () => {
-    const w = plannedWeekend(
-      [s("qualifying"), s("race", 30)],
-      base,
-      [],
-      0.25,
-      false,
-    );
-    expect(
-      w.map((p) => [p.minutes, p.laps]),
-      "the season's quali, the race's laps",
-    ).toEqual([
-      [4, null],
-      [null, 8],
-    ]);
+  it("each share presets its practices and qualifying", () => {
+    expect(presetOf("real")).toEqual({ practice: "real", qualifying: "real" });
+    for (const k of ["half", "quarter", "custom"] as const)
+      expect(presetOf(k), k).toEqual({
+        practice: "short",
+        qualifying: "short",
+      });
+    expect(presetOf("express")).toEqual({
+      practice: "none",
+      qualifying: "short",
+    });
   });
 
-  it("never shortens a session below one minute or one lap", () => {
-    const w = plannedWeekend(
-      [s("qualifying", 2), s("race", 2)],
-      base,
-      [],
-      0.1,
-      false,
-    );
-    expect(w.map((p) => p.minutes ?? p.laps)).toEqual([1, 1]);
+  it("scales the format's own race laps when the season has no real weekend", () => {
+    const w = plannedWeekend([s("race", 30)], base, [], {
+      ...realAll,
+      share: 0.25,
+    });
+    expect(w[0].laps, "a quarter of 30 laps").toBe(8);
+  });
+
+  it("never shortens a race below one lap", () => {
+    const w = plannedWeekend([s("race", 2)], base, [], {
+      ...realAll,
+      share: 0.1,
+    });
+    expect(w[0].laps).toBe(1);
   });
 });
 
@@ -113,10 +176,26 @@ describe("roundMinutes", () => {
       [s("qualifying", 30), s("race")],
       base,
       [{ kind: "race", minutes: null, km: [150, 150] }],
-      1,
-      false,
+      { share: 1, practice: "real", qualifying: "real" },
     );
     expect(roundMinutes(w), "30 min and 150 km at 150 km/h").toBe(90);
+  });
+
+  it("the time per round is the mean of the planned rounds on their tracks", () => {
+    const choice: WeekendChoice = {
+      share: 1,
+      practice: "real",
+      qualifying: "short",
+    };
+    const m = averageRoundMinutes([s("qualifying", 60)], base, [], choice, [
+      BRANDS_INDY,
+      NORDSCHLEIFE,
+    ]);
+    expect(m, "5 and 45 min").toBe(25);
+    expect(
+      averageRoundMinutes([s("qualifying", 60)], base, [], choice, []),
+      "no round yet: the estimated lap",
+    ).toBe(10);
   });
 });
 
@@ -297,10 +376,20 @@ describe("seasonBands", () => {
 
 describe("realWeekendOf", () => {
   it("an unsourced season still runs the race distance its ruleset advises", () => {
-    const real = realWeekendOf({ real: null, recommended: { race_km: 305, sprint_km: null } });
-    expect(real, "the 305 km of a Grand Prix").toEqual([{ kind: "race", minutes: null, km: [305, 305] }]);
+    const real = realWeekendOf({
+      real: null,
+      recommended: { race_km: 305, sprint_km: null },
+    });
+    expect(real, "the 305 km of a Grand Prix").toEqual([
+      { kind: "race", minutes: null, km: [305, 305] },
+    ]);
     const race: Session[] = [{ kind: "race", duration: null } as Session];
-    const [p] = plannedWeekend(race, { practice_min: 20, qualifying_min: 10, race_laps: 10 }, real, 1, false);
+    const [p] = plannedWeekend(
+      race,
+      { practice_min: 20, qualifying_min: 10, race_laps: 10 },
+      real,
+      { share: 1, practice: "real", qualifying: "real" },
+    );
     expect(p.km, "a distance, not the default laps").toBe(305);
   });
 });
