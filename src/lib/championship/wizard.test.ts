@@ -331,6 +331,97 @@ describe("the calendar", () => {
   });
 });
 
+describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", () => {
+  const round = (name: string): RealRound => ({
+    track: name,
+    layout: null,
+    date: "2021-05-23",
+  });
+  const found = (
+    name: string,
+    tracks: ModCard[],
+    aliases: Record<string, string[]> = {},
+  ) => matchTrack(round(name), tracks, 2021, aliases)?.track.id_interne ?? null;
+
+  it("a circuit installed under a name with a year is found", () => {
+    expect(
+      found("Circuit de Monaco", [track("monaco_2020", "Monaco 2020", 2020)]),
+    ).toBe("monaco_2020");
+    expect(
+      found("Autódromo Hermanos Rodríguez", [
+        track("hermanos_rodriguez1988", "Hermanos Rodriguez 1988", 1988),
+      ]),
+    ).toBe("hermanos_rodriguez1988");
+  });
+
+  it("a circuit installed under a three-letter name is found", () => {
+    expect(
+      found("Circuit de Spa-Francorchamps", [track("spa", "Spa", null)]),
+    ).toBe("spa");
+  });
+
+  it("two names starting with the same word find each other", () => {
+    expect(
+      found("Jeddah Corniche Circuit", [
+        track("jeddah21", "Jeddah 2024 - Saudi Arabian Grand Prix", 2024),
+      ]),
+    ).toBe("jeddah21");
+  });
+
+  it("a renamed circuit is found by its other names", () => {
+    const losail = track("losail", "Losail International", 2019);
+    expect(
+      found("Lusail International Circuit", [losail]),
+      "not by its words alone",
+    ).toBeNull();
+    expect(
+      found("Lusail International Circuit", [losail], {
+        "Lusail International Circuit": ["Losail"],
+      }),
+    ).toBe("losail");
+  });
+
+  it("a generic word alone never brings two circuits together", () => {
+    expect(
+      found("Circuit de Monaco", [
+        track("zandvoort", "Circuit Zandvoort", 2020),
+      ]),
+    ).toBeNull();
+    expect(
+      found("Red Bull Ring", [track("knutstorp", "Ring Knutstorp", 2020)]),
+    ).toBeNull();
+    expect(
+      found("Istanbul Park", [track("park", "Brands Hatch Park", 2020)]),
+    ).toBeNull();
+  });
+
+  it("a track without a year takes the one its name gives", () => {
+    const tracks = [track("ks_monza66", "Monza 1966 - Full Course", null), track("monza", "Monza", null)];
+    expect(found("Monza Circuit", tracks), "1966 is far from 2021").toBe("monza");
+  });
+
+  it("an edition without a year comes before one more than ten years off", () => {
+    const tracks = [
+      track("spa1988", "Spa-Francorchamps 1988", 1988),
+      track("spa", "Spa", null),
+    ];
+    expect(found("Circuit de Spa-Francorchamps", tracks)).toBe("spa");
+    expect(
+      matchTrack(
+        {
+          track: "Circuit de Spa-Francorchamps",
+          layout: null,
+          date: "1988-08-28",
+        },
+        tracks,
+        1988,
+        {},
+      )?.track.id_interne,
+      "the 1988 season takes the 1988 edition",
+    ).toBe("spa1988");
+  });
+});
+
 describe("dealByCounts", () => {
   const cats = [
     { id: "works", ai_level: [90, 100] as [number, number] },

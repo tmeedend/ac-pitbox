@@ -18,6 +18,7 @@
     listTeams,
     teamDisciplines,
     teamSeasons,
+    trackAliases,
     type PoolMode,
     type Ruleset,
     type SeasonSettings,
@@ -95,6 +96,7 @@
   let seasonsOfTeam = $state<Record<string, string[]>>({});
   let disciplinesOfTeam = $state<Record<string, string[]>>({});
   let fits = $state<Fits | null>(null);
+  let aliases = $state<Record<string, string[]>>({});
   let loaded = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -133,17 +135,19 @@
 
   onMount(async () => {
     try {
-      const [r, lib, tm, ts, td, f] = await Promise.all([
+      const [r, lib, tm, ts, td, f, al] = await Promise.all([
         listRulesets(),
         listLibrary(),
         listTeams(),
         teamSeasons(),
         teamDisciplines(),
         disciplineFits(),
+        trackAliases(),
         loadFamilies(),
       ]);
       disciplinesOfTeam = td;
       fits = f;
+      aliases = al;
       rulesets = r;
       cars = lib.filter((m) => m.kind === "Car");
       tracks = lib.filter((m) => m.kind === "Track");
@@ -310,7 +314,7 @@
   );
   const lengths = $derived(roundCounts(fullLength));
   const rounds = $derived(
-    plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, fit && fits ? { fit, fits } : undefined),
+    plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, fit && fits ? { fit, fits } : undefined, aliases),
   );
   const placed = $derived(rounds.filter((r) => r.track).length);
   const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);

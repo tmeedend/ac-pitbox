@@ -1050,6 +1050,8 @@ export const teamDisciplines = () => invoke<Record<string, string[]>>("champions
 /** The cars a generator would draw from, by id (CHAMP§14.1bis). */
 export const generatorPool = (generator: Generator) => invoke<string[]>("championship_generator_pool", { generator });
 /** What goes with each discipline, shipped data (CHAMP§14.1bis). */
+/** The other names of each real circuit, shipped data (CHAMP§14.1bis). */
+export const trackAliases = () => invoke<Record<string, string[]>>("championship_track_aliases");
 export const disciplineFits = () => invoke<import("./wizard").Fits>("championship_fits");
 export const saveTeam = (team: Team) => invoke<Team>("championship_save_team", { team });
 export const deleteTeam = (id: string) => invoke<void>("championship_delete_team", { id });

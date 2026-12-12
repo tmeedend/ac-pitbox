@@ -293,20 +293,95 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
-/** The installed track a real round ran on, by name, the closest edition to
- * the season; its layout by the source's name, else the main one. */
+/** Words that name no circuit by themselves: a match never rests on them. */
+const GENERIC = new Set([
+  "circuit",
+  "circuito",
+  "circuits",
+  "international",
+  "internacional",
+  "autodromo",
+  "autodrome",
+  "autodrom",
+  "park",
+  "raceway",
+  "speedway",
+  "motorsport",
+  "motorsports",
+  "racing",
+  "race",
+  "track",
+  "ring",
+  "grand",
+  "prix",
+  "gp",
+  "city",
+  "street",
+  "de",
+  "del",
+  "do",
+  "da",
+  "di",
+  "du",
+  "la",
+  "le",
+  "the",
+  "of",
+  "and",
+]);
+
+/** A circuit's name as the words that tell it apart: no years, numbers or
+ * generic words, accents gone. */
+function trackWords(name: string): string[] {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !/^\d+$/.test(w) && !GENERIC.has(w));
+}
+
+/** Two names of the same circuit: the shorter's words all in the other, or
+ * the same first word of at least four letters (CHAMP§14.1bis). */
+export function sameTrackName(a: string, b: string): boolean {
+  const wa = trackWords(a);
+  const wb = trackWords(b);
+  if (!wa.length || !wb.length) return false;
+  const [small, big] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
+  if (small.every((w) => big.includes(w))) return true;
+  return wa[0] === wb[0] && wa[0].length >= 4;
+}
+
+/** The year a name carries (`Monza 1966 - Full Course`), for a track the
+ * library has no year for. */
+const yearInName = (name: string): number | null => {
+  const m = /\b(19\d\d|20\d\d)\b/.exec(name);
+  return m ? Number(m[1]) : null;
+};
+
+/** The installed track a real round ran on, by its words or its other names
+ * (`aliases`, shipped), the closest edition to the season, an undated one
+ * before an edition more than `ERA_YEARS` off; its layout by the source's
+ * name, else the main one. */
 export function matchTrack(
   real: RealRound,
   tracks: ModCard[],
   season: number | null,
+  aliases: Readonly<Record<string, readonly string[]>> = {},
 ): { track: ModCard; layout: string | null } | null {
-  const want = norm(real.track);
-  const track = byYear(tracks, season).find((m) => {
-    const names = [norm(m.display_name ?? ""), norm(m.id_interne)].filter(
-      (n) => n.length >= 4,
+  const wants = [real.track, ...(aliases[real.track] ?? [])];
+  const gap = (m: ModCard) => {
+    const year = m.year ?? yearInName(m.display_name ?? m.id_interne);
+    if (season === null) return 0;
+    return year === null ? ERA_YEARS + 0.5 : Math.abs(year - season);
+  };
+  const track = [...tracks]
+    .sort((a, b) => gap(a) - gap(b))
+    .find((m) =>
+      [m.display_name ?? "", m.id_interne.replace(/^ks_/, "")].some((n) =>
+        wants.some((w) => sameTrackName(n, w)),
+      ),
     );
-    return names.some((n) => n.includes(want) || want.includes(n));
-  });
   if (!track) return null;
   const layout = real.layout
     ? track.layouts.find((l) => norm(l).includes(norm(real.layout!)))
@@ -559,6 +634,7 @@ export function plannedCalendar(
   n: number,
   season: number | null,
   accept?: { fit: Fit; fits: Fits },
+  aliases: Readonly<Record<string, readonly string[]>> = {},
 ): PlannedRound[] {
   // With the discipline's table, only its tracks on an accepted layout; too
   // few gives fewer rounds, never a track that does not go (CHAMP§14.1bis).
@@ -584,7 +660,7 @@ export function plannedCalendar(
   }
   const picked = spreadPick(real, n);
   const found = picked.map((r) => {
-    const m = matchTrack(r, tracks, season);
+    const m = matchTrack(r, tracks, season, aliases);
     if (!m || !accept || r.layout) return m;
     const l = acceptedLayout(m.track, accept.fits);
     return l === false ? null : { ...m, layout: l };

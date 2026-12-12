@@ -52,5 +52,6 @@ pub mod session_rules;
 pub mod simulate;
 pub mod standings;
 pub mod stewarding;
+pub mod track_aliases;
 pub mod validate;
 pub mod weekend;

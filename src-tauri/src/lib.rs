@@ -297,6 +297,7 @@ pub fn run() {
             commands::championship::championship_team_disciplines,
             commands::championship::championship_generator_pool,
             commands::championship::championship_fits,
+            commands::championship::championship_track_aliases,
             commands::championship::championship_save_team,
             commands::championship::championship_delete_team,
             commands::championship::championship_team_logo,

@@ -793,11 +793,11 @@ et le détail plus bas) dès qu'elle est faite.
       « Jeddah 2024 - Saudi Arabian Grand Prix », « Hermanos Rodriguez
       1988 » : une année accolée ou un nom de trois lettres), 7 ne sont pas
       installées (Bakou, Paul Ricard, Sotchi, Istanbul, COTA, Lusail, Yas
-      Marina). Proposé, pas construit : un rapprochement par mots
-      significatifs (sans années, ni « circuit », « international »,
-      « autodromo »…), plus des alias livrés par circuit pour les vrais
-      changements de nom (Lusail/Losail, Algarve/Portimão,
-      COTA/Austin, Hermanos Rodríguez/Mexico). Autre écart vu : le tracé
+      Marina). Construit dans la foulée : rapprochement par mots
+      significatifs, alias livrés (`track_aliases.json` de la crate) et
+      année lue dans le nom d'un circuit qui n'en a pas (« Monza 1966 ») ;
+      la même bibliothèque trouve désormais 15 manches sur 22, les 7 restantes
+      n'étant pas installées. Autre écart vu : le tracé
       d'un circuit trouvé est le premier de sa liste (« endurance » à Bahreïn,
       « karting » à Tor Poznań en remplacement) plutôt que celui du Grand
       Prix.

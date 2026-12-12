@@ -440,6 +440,12 @@ pub fn championship_fits() -> pitbox_championship::fits::Fits {
     pitbox_championship::fits::fits()
 }
 
+/// The other names of each real circuit (CHAMP§14.1bis), shipped data.
+#[tauri::command]
+pub fn championship_track_aliases() -> std::collections::BTreeMap<String, Vec<String>> {
+    pitbox_championship::track_aliases::track_aliases()
+}
+
 #[derive(serde::Serialize)]
 pub struct Spread {
     entries: Vec<Entry>,

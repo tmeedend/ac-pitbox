@@ -1165,7 +1165,18 @@ championnat créé s'ouvre sur son premier onglet.
   à intervalles réguliers sur la saison, chaque manche sur son circuit
   installé — la plus proche édition de la saison, son layout par le nom de la
   source —, ou sur un circuit installé pas encore pris, marqué « à la place
-  de … ». Sans calendrier réel : les circuits installés les plus proches de
+  de … ». **Un circuit installé se reconnaît par ses mots** : sans les
+  années, les numéros ni les mots génériques (circuit, international,
+  autodromo, de…), les mots du nom le plus court se retrouvent tous dans
+  l'autre, ou les deux noms commencent par le même mot d'au moins quatre
+  lettres (« Spa » pour « Circuit de Spa-Francorchamps », « Monaco 2020 »
+  pour « Circuit de Monaco ») ; un mot générique seul ne rapproche jamais
+  deux circuits. **Un circuit renommé se reconnaît aussi par ses autres
+  noms**, une table livrée (`track_aliases.json` de la crate : Lusail et
+  Losail, Algarve et Portimão…). Parmi plusieurs éditions installées, la
+  plus proche de la saison, l'année d'un circuit qui n'en a pas étant celle
+  que porte son nom (« Monza 1966 ») ; une édition sans année passe avant une
+  édition à plus de dix ans. Sans calendrier réel : les circuits installés les plus proches de
   l'année de la saison, ceux sans année ensuite. Un circuit proposé, ou mis à
   la place d'un autre, est toujours accepté par la discipline, sur un tracé
   accepté ; s'il n'y en a pas assez pour le nombre de manches, l'étape le dit
