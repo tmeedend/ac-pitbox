@@ -60,7 +60,8 @@ const KARTING_DATA: &str = include_str!("../data/karting.json");
 
 #[derive(Deserialize)]
 struct Data {
-    /// Source addresses by topic; every season of the file cites them all.
+    /// Source addresses by topic, which every season of the file cites; a
+    /// key that is a year is that season's alone (its real season, CHAMP§7).
     sources: std::collections::BTreeMap<String, Vec<String>>,
     seasons: Vec<Season>,
 }
@@ -110,6 +111,9 @@ struct Season {
     unjudged: Vec<String>,
     #[serde(default)]
     has_note: bool,
+    /// Its real weekend, field and calendar, when sourced (CHAMP§7).
+    #[serde(default)]
+    real: Option<crate::ruleset::RealSeason>,
 }
 
 fn retained(kept: &Kept, races: Option<u32>) -> Retained {
@@ -158,6 +162,7 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
         judged: s.judged,
         unjudged: s.unjudged,
         sources: sources.to_vec(),
+        real: s.real,
         ..Ruleset::default()
     }
 }
@@ -732,10 +737,23 @@ pub fn rulesets() -> &'static [Ruleset] {
     static ALL: OnceLock<Vec<Ruleset>> = OnceLock::new();
     ALL.get_or_init(|| {
         let data: Data = serde_json::from_str(GRAND_PRIX_DATA).expect("the Grand Prix data is valid");
-        let mut sources: Vec<String> = data.sources.into_values().flatten().collect();
-        // A source cited under two topics is listed once.
-        let mut seen = std::collections::HashSet::new();
-        sources.retain(|s| seen.insert(s.clone()));
+        // The topic sources every season cites, then each year's own; a
+        // source cited twice is listed once.
+        let is_year = |k: &str| k.parse::<u16>().is_ok();
+        let unique = |list: Vec<String>| {
+            let mut seen = std::collections::HashSet::new();
+            list.into_iter().filter(|s| seen.insert(s.clone())).collect::<Vec<_>>()
+        };
+        let topics: Vec<String> = data
+            .sources
+            .iter()
+            .filter(|(k, _)| !is_year(k))
+            .flat_map(|(_, v)| v.clone())
+            .collect();
+        let sources_of = |year: u16| {
+            let own = data.sources.get(&year.to_string()).cloned().unwrap_or_default();
+            unique(topics.iter().cloned().chain(own).collect())
+        };
         let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
         let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
         let gt_formats = std::mem::take(&mut gt.formats);
@@ -749,7 +767,10 @@ pub fn rulesets() -> &'static [Ruleset] {
         let formula_formats = std::mem::take(&mut formula.formats);
         data.seasons
             .into_iter()
-            .map(|s| ruleset(s, &sources))
+            .map(|s| {
+                let sources = sources_of(s.year);
+                ruleset(s, &sources)
+            })
             .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
             .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
             .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
@@ -1124,6 +1145,44 @@ mod tests {
 
     /// DISC§13: a Super Touring season each from 1994 to 1999, with the
     /// rules that set them apart.
+    /// DISC§2: the 2021 Grand Prix carries its real calendar and field, the
+    /// seasons not sourced yet none; a source under a year key is that
+    /// season's alone (CHAMP§7).
+    #[test]
+    fn the_2021_grand_prix_carries_its_real_calendar_and_field_the_2020_season_none() {
+        let y = |year| builtin_by_id(&format!("builtin-gp-{year}")).unwrap();
+        let gp = y(2021);
+        let real = gp.real.as_ref().expect("2021 is sourced");
+        assert_eq!(real.calendar.len(), 22, "twenty-two rounds");
+        let first = &real.calendar[0];
+        assert_eq!(
+            (first.track.as_str(), first.date.as_str()),
+            ("Bahrain International Circuit", "2021-03-28"),
+            "Bahrain first"
+        );
+        let last = real.calendar.last().unwrap();
+        assert_eq!(
+            (last.track.as_str(), last.date.as_str()),
+            ("Yas Marina Circuit", "2021-12-12"),
+            "Abu Dhabi last"
+        );
+        let field = real.field.as_ref().expect("2021 field");
+        assert_eq!((field.teams, field.cars_per_team), (10, 2), "ten teams of two cars");
+        assert!(field.others.is_empty(), "no other category");
+        let season_source = "https://en.wikipedia.org/wiki/2021_Formula_One_World_Championship";
+        assert!(
+            gp.sources.iter().any(|s| s == season_source),
+            "2021 cites its own sources"
+        );
+        let before = y(2020);
+        assert!(before.real.is_none(), "2020 is not sourced");
+        assert!(
+            !before.sources.iter().any(|s| s == season_source),
+            "2020 does not cite the 2021 sources"
+        );
+        assert!(!before.sources.is_empty(), "2020 still cites the topic sources");
+    }
+
     /// DISC§2: a season's real weekend, field and calendar are shipped
     /// sourced, or not at all (CHAMP§7): the 1998 and 1999 Super Touring have
     /// them, the seasons before none.

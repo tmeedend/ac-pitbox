@@ -3,7 +3,8 @@
     "Grand Prix seasons, one shipped ruleset each (docs/SPEC-disciplines.md, DISC§). Read from the embedded copy on every load, never copied to the user (CLAUDE.md, shipped tables).",
     "Scales, dropped results and race counts are exact and sourced below. Race counts from 1950 to 1960 include the Indianapolis 500, which counted for the championship.",
     "The explanation sheets are i18n keys: disciplines.grandPrix.era.y<first year of the era> and, for a season with has_note, disciplines.grandPrix.note.y<year>.",
-    "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only)."
+    "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
+    "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA)."
   ],
   "sources": {
     "points": [
@@ -51,6 +52,12 @@
     "jump_start": [
       "https://www.racefans.net/?p=416736",
       "https://www.motorsport.com/f1/news/what-f1-penalties-are-there-and-how-are-they-applied"
+    ],
+    "2021": [
+      "https://en.wikipedia.org/wiki/2021_Formula_One_World_Championship",
+      "https://api.fia.com/sites/default/files/2021_formula_1_sporting_regulations_-_iss_11-_2021-07-12.pdf",
+      "https://www.formula1.com/en/latest/article.2021-f1-grand-prix-start-times-confirmed-including-a-return-to-races.2yVK1PdBmoXkjGKdAr2C3e.html",
+      "https://speedcafe.com/?p=516142"
     ]
   },
   "seasons": [
@@ -3196,7 +3203,129 @@
         "virtual_safety_car",
         "knockout_qualifying"
       ],
-      "has_note": true
+      "has_note": true,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 45
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 10,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Bahrain International Circuit",
+            "date": "2021-03-28"
+          },
+          {
+            "track": "Imola Circuit",
+            "date": "2021-04-18"
+          },
+          {
+            "track": "Algarve International Circuit",
+            "date": "2021-05-02"
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "date": "2021-05-09"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "2021-05-23"
+          },
+          {
+            "track": "Baku City Circuit",
+            "date": "2021-06-06"
+          },
+          {
+            "track": "Circuit Paul Ricard",
+            "date": "2021-06-20"
+          },
+          {
+            "track": "Red Bull Ring",
+            "date": "2021-06-27"
+          },
+          {
+            "track": "Red Bull Ring",
+            "date": "2021-07-04"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "2021-07-18"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "2021-08-01"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "2021-08-29"
+          },
+          {
+            "track": "Circuit Zandvoort",
+            "date": "2021-09-05"
+          },
+          {
+            "track": "Monza Circuit",
+            "date": "2021-09-12"
+          },
+          {
+            "track": "Sochi Autodrom",
+            "date": "2021-09-26"
+          },
+          {
+            "track": "Istanbul Park",
+            "date": "2021-10-10"
+          },
+          {
+            "track": "Circuit of the Americas",
+            "date": "2021-10-24"
+          },
+          {
+            "track": "Autódromo Hermanos Rodríguez",
+            "date": "2021-11-07"
+          },
+          {
+            "track": "Interlagos Circuit",
+            "date": "2021-11-14"
+          },
+          {
+            "track": "Lusail International Circuit",
+            "date": "2021-11-21"
+          },
+          {
+            "track": "Jeddah Corniche Circuit",
+            "date": "2021-12-05"
+          },
+          {
+            "track": "Yas Marina Circuit",
+            "date": "2021-12-12"
+          }
+        ]
+      }
     },
     {
       "year": 2022,
