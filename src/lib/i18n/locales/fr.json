@@ -4042,7 +4042,6 @@
       "next": "Prochaine",
       "upcoming": "À venir",
       "blocked": "Impossible",
-      "runAgain": "Recourir",
       "planMissing": "Ce plan météo n'est plus dans la bibliothèque : la météo simple de l'écran de session sera utilisée.",
       "realWeatherRead": "Météo du {date}, d'après Open-Meteo.com",
       "realWeatherRetry": "Réessayer",
@@ -4245,8 +4244,7 @@
       "openRound": "Ouvrir la manche",
       "grid": "Grille · {session}",
       "notQualified": "Non qualifié",
-      "sitsOut": "Ne court pas",
-      "toRun": "Reste à courir"
+      "sitsOut": "Ne court pas"
     },
     "incidents": {
       "title": "Incidents",
@@ -4450,10 +4448,6 @@
       "byDriver": "Une séance de qualification par pilote"
     },
     "left": {
-      "run": "Courir",
-      "missing": "Pas de résultat",
-      "interrupted": "Arrêtée avant l'arrivée",
-      "simulate": "Déclarer forfait et simuler",
       "simulated": "Simulé"
     },
     "playoffs": {

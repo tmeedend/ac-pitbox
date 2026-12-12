@@ -3807,7 +3807,6 @@
       "next": "Prossimo",
       "upcoming": "In arrivo",
       "blocked": "Impossibile",
-      "runAgain": "Corri di nuovo",
       "planMissing": "Questo piano meteo non è più nella libreria: verrà usato il meteo semplice della schermata della sessione.",
       "event": "Evento",
       "name": "Nome",
@@ -3942,8 +3941,7 @@
       "openRound": "Apri il round",
       "grid": "Griglia · {session}",
       "notQualified": "Non qualificato",
-      "sitsOut": "Salta la gara",
-      "toRun": "Ancora da correre"
+      "sitsOut": "Salta la gara"
     },
     "import": {
       "title": "Importato: {name}",
@@ -4049,7 +4047,8 @@
       "clears": "Questa tappa ha dei risultati: cambiarne il formato li cancella, con le penalità, e la classifica viene ricalcolata.",
       "apply": "Applica",
       "clearAndApply": "Cancella e applica"
-    }
+    },
+    "left": {}
   },
   "linkList": {
     "title": "Elenco di link",

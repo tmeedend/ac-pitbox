@@ -690,11 +690,8 @@ pub struct ReturnView {
     pub ruleset: Ruleset,
     /// Entry id → driver category, for the badges (CHAMP§7.3).
     pub categories: BTreeMap<String, String>,
-    /// The launch's races not run to the end, by rank: the player chooses to
-    /// run them again or to simulate them (CHAMP§14.4ter).
-    pub left_races: Vec<usize>,
     /// The kinds of the round's sessions, by rank: what names a session of
-    /// the round still to run (CHAMP§14.4).
+    /// the launch (CHAMP§14.4).
     pub round_sessions: Vec<SessionKind>,
     /// The grid the launch's qualifying gives the round's next race, when
     /// Pit Box builds it (CHAMP§14.4).
@@ -807,12 +804,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         .collect();
     let over = champ.state == ChampionshipState::Finished;
     let round_index = champ.rounds.iter().position(|r| r.id == detail.round_id);
-    let left_races: Vec<usize> = round_index
-        .map(|i| pitbox_championship::simulate::left_races(&classed, &lines, i))
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|k| ran.contains(k))
-        .collect();
+
     let round_sessions = round_index
         .map(|i| {
             champ.rounds[i]
@@ -870,7 +862,6 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
             .iter()
             .filter_map(|e| Some((e.id.clone(), e.category.clone()?)))
             .collect(),
-        left_races,
         round_sessions,
         next_grid,
         ruleset,

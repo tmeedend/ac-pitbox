@@ -4042,7 +4042,6 @@
       "next": "Next",
       "upcoming": "Upcoming",
       "blocked": "Cannot run",
-      "runAgain": "Run again",
       "planMissing": "This weather plan is no longer in the library: the simple weather of the session screen will be used.",
       "realWeatherRead": "Weather of {date}, from Open-Meteo.com",
       "realWeatherRetry": "Try again",
@@ -4245,8 +4244,7 @@
       "openRound": "Open the round",
       "grid": "Grid · {session}",
       "notQualified": "Not qualified",
-      "sitsOut": "Sits the race out",
-      "toRun": "Still to run"
+      "sitsOut": "Sits the race out"
     },
     "incidents": {
       "title": "Incidents",
@@ -4450,10 +4448,6 @@
       "byDriver": "One qualifying session per driver"
     },
     "left": {
-      "run": "Run",
-      "missing": "No result",
-      "interrupted": "Stopped before the finish",
-      "simulate": "Forfeit and simulate",
       "simulated": "Simulated"
     },
     "playoffs": {

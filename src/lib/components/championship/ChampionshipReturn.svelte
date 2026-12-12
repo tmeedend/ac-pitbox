@@ -1,10 +1,12 @@
 <script lang="ts">
   // The result screen of a championship launch (CHAMP§14.4), in the place of
-  // the game's own: the sessions it ran as the championship classifies them,
-  // the races it left, the grid its qualifying gives, what the round still
-  // has to run, the points it gave and the standings before and after, and
-  // the way to the round — where penalties are added, line by line. Then the
-  // incidents the Pit Box app noted and the penalties it gave (DISC§7.3).
+  // the game's own: the round's weekend strip on top, the sessions just run
+  // put forward — it shows what is left to run —; the sessions run as the
+  // championship classifies them, the grid its qualifying gives, the points
+  // and the standings before and after, and the way to the round — where
+  // penalties are added, line by line —; the incidents the Pit Box app noted
+  // and the penalties it gave (DISC§7.3); then the round's action bar, as on
+  // the round's screen: run on, run again, or simulate (CHAMP§14.4ter).
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { fmtGap, fmtLap } from "$lib/results/returnView";
@@ -27,7 +29,14 @@
   import CategoryBadge from "./CategoryBadge.svelte";
   import { afterShell, sourcesOf } from "$lib/championship/music";
   import { reachView } from "$lib/music/context.svelte";
-  import LeftRaces from "./LeftRaces.svelte";
+  import { untrack } from "svelte";
+  import { openChampionship, opened } from "$lib/championship/open.svelte";
+  import { RoundPlay } from "$lib/championship/roundPlay.svelte";
+  import { issuesOfRound } from "$lib/championship/missing";
+  import { scrollIntoContainer } from "$lib/shell/shellScroll";
+  import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
+  import RoundAgenda from "./RoundAgenda.svelte";
+  import RoundActionBar from "./RoundActionBar.svelte";
 
   let {
     launchId,
@@ -42,10 +51,6 @@
   } = $props();
 
   let view = $state<ReturnView | null>(null);
-  /** No result is still on its way: the left races can be asked about. */
-  let settled = $state(false);
-  /** Races drawn from this screen, said as such (CHAMP§14.4ter). */
-  let simulated = $state(false);
 
   $effect(() => {
     const id = launchId;
@@ -59,12 +64,36 @@
           view = v;
           const empty = v && v.after.sessions.every((s) => !(s.round_id === v.round_id && v.sessions.includes(s.session)));
           if (v && empty && tries++ < 5) timer = setTimeout(read, 2000);
-          else settled = true;
         })
         .catch((e) => console.warn("championship return not read", e));
     };
     read();
     return () => clearTimeout(timer);
+  });
+
+  // The season, opened as on its own screen: the strip and the action bar
+  // read and change it there (CHAMP§14.3).
+  // A value, not the view: reading the view again must not open it again.
+  const championshipId = $derived(view?.championship_id ?? null);
+  $effect(() => {
+    const id = championshipId;
+    if (id) untrack(() => void openChampionship(id));
+  });
+  const season = $derived(view && opened.id === view.championship_id ? opened.view : null);
+  const round = $derived(season?.championship.rounds.find((r) => r.id === view?.round_id) ?? null);
+  const roundIndex = $derived(season && round ? season.championship.rounds.indexOf(round) : -1);
+  const status = $derived(season?.rounds.find((r) => r.round_id === view?.round_id));
+  const blocked = $derived(
+    season && view ? issuesOfRound(season.issues, view.round_id).some((i) => i.severity === "blocking") : false,
+  );
+  const play = new RoundPlay(() =>
+    season && view
+      ? { championship: view.championship_id, round: view.round_id, status, results: season.results }
+      : null,
+  );
+  // A race simulated or a start cleared from the bar: this screen's view follows.
+  $effect(() => {
+    if (season?.results) untrack(() => void reload());
   });
 
   // The result's music, or the title's once the season is over (CHAMP§14.6).
@@ -96,7 +125,24 @@
   let penalizing = $state<{ incident: Incident; entry: string } | null>(null);
 
   async function reload() {
-    view = await championshipReturn(launchId);
+    try {
+      view = await championshipReturn(launchId);
+    } catch (e) {
+      console.warn("championship return not read", e);
+    }
+  }
+
+  /** A session of the strip: its block here, or the round's screen for one
+   * this launch did not run. */
+  function showResult(rank: number) {
+    const block = document.querySelector<HTMLElement>(`[data-return-session="${rank}"]`);
+    if (block) scrollIntoContainer(block);
+    else openRound();
+  }
+
+  function openNext() {
+    const next = season?.championship.rounds[roundIndex + 1];
+    if (view && next) void openInSection("championships", view.championship_id, next.id);
   }
 
   async function cancel(id: string) {
@@ -133,28 +179,6 @@
   );
   const multiclass = $derived(view ? isMulticlass(view.ruleset) : false);
 
-  // The race left: run again from the round (CHAMP§14.4), or simulated here.
-  // Interrupted once its first car has covered a lap: a race left on its grid
-  // has no result (CHAMP§14.4ter).
-  const left = $derived(
-    view && settled
-      ? view.left_races.map((rank) => ({
-          rank,
-          label: label(rank),
-          interrupted: roundSession(rank)?.cars.some((c) => c.laps > 0) ?? false,
-        }))
-      : [],
-  );
-
-  /** The round's sessions after this launch with no result yet. */
-  const toRun = $derived.by(() => {
-    if (!view) return [];
-    const last = Math.max(...view.sessions);
-    return view.round_sessions
-      .map((_, rank) => rank)
-      .filter((rank) => rank > last && !roundSession(rank));
-  });
-
   /** The `i`-th car's best lap behind the first's, in a qualifying's order. */
   function gap(s: ScoredSession, i: number): string {
     const pole = s.cars[0]?.best_lap_ms;
@@ -172,9 +196,13 @@
 </header>
 
 {#if view}
+  {#if season && round}
+    <RoundAgenda view={season} {round} {status} bar={play.bar} lit={view.sessions} onresult={showResult} />
+  {/if}
+
   {#each ran as s (s.session)}
     {@const qualifying = s.kind !== "race" && s.kind !== "sprint_race"}
-    <section class="blk">
+    <section class="blk" data-return-session={s.session}>
       <div class="blk-h">
         <span class="blk-t">{label(s.session)}</span>
         <span class="blk-n">{t("championship.results.cars", { count: s.cars.length })}</span>
@@ -205,17 +233,6 @@
       </div>
     </section>
   {/each}
-
-  <LeftRaces
-    championshipId={view.championship_id}
-    roundId={view.round_id}
-    races={left}
-    onrerun={openRound}
-    ondone={() => {
-      simulated = true;
-      void reload();
-    }}
-  />
 
   {#if view.next_grid}
     {@const grid = view.next_grid}
@@ -251,21 +268,11 @@
     </section>
   {/if}
 
-  {#if toRun.length > 0}
-    <section class="blk">
-      <div class="blk-h">
-        <span class="blk-t">{t("championship.return.toRun")}</span>
-        <span class="blk-n">{toRun.map(label).join(" · ")}</span>
-      </div>
-    </section>
-  {/if}
-
   <section class="blk">
     <div class="blk-h">
       <span class="blk-t"
         >{t("championship.standings.drivers")}{#if shown >= 0} · {classTitle(view.ruleset, view.after.classes[shown].key)}{/if}</span
       >
-      {#if simulated}<span class="pill">{t("championship.left.simulated")}</span>{/if}
       {#if me}
         <span class="blk-n">
           {t("championship.return.you", { n: me.position, points: me.points, gained: me.gained })}
@@ -326,6 +333,21 @@
       </div>
     </section>
   {/if}
+{/if}
+
+{#if view && season && round}
+  {#if play.error}<p class="errbox">{play.error}</p>{/if}
+  <RoundActionBar
+    view={season}
+    {round}
+    {status}
+    bar={play.bar}
+    disabled={play.busy || blocked}
+    onstart={(from) => play.start(from)}
+    onskip={(first) => play.skip(first)}
+    onnext={roundIndex < season.championship.rounds.length - 1 ? openNext : undefined}
+  />
+  <SteamPrompt sequence={play.sequence} />
 {/if}
 
 {#if view && penalizing}

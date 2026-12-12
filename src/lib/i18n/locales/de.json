@@ -3807,7 +3807,6 @@
       "next": "Nächster",
       "upcoming": "Anstehend",
       "blocked": "Nicht fahrbar",
-      "runAgain": "Erneut fahren",
       "planMissing": "Dieser Wetterplan ist nicht mehr in der Bibliothek: es wird das einfache Wetter des Session-Bildschirms verwendet.",
       "event": "Event",
       "name": "Name",
@@ -3942,8 +3941,7 @@
       "openRound": "Lauf öffnen",
       "grid": "Startaufstellung · {session}",
       "notQualified": "Nicht qualifiziert",
-      "sitsOut": "Setzt aus",
-      "toRun": "Noch zu fahren"
+      "sitsOut": "Setzt aus"
     },
     "import": {
       "title": "Importiert: {name}",
@@ -4049,7 +4047,8 @@
       "clears": "Dieser Lauf hat Ergebnisse: Ein anderes Format löscht sie samt Strafen, und die Tabelle wird neu berechnet.",
       "apply": "Übernehmen",
       "clearAndApply": "Löschen und übernehmen"
-    }
+    },
+    "left": {}
   },
   "linkList": {
     "title": "Linkliste",

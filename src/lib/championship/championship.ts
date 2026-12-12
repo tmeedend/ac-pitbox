@@ -925,8 +925,6 @@ export interface ReturnView {
   ruleset: Ruleset;
   /** Entry id → driver category (CHAMP§7.3). */
   categories: Record<string, string>;
-  /** The launch's races not run to the end, by rank (CHAMP§14.4ter). */
-  left_races: number[];
   /** The kinds of the round's sessions, by rank (CHAMP§14.4). */
   round_sessions: SessionKind[];
   /** The grid the launch's qualifying gives the round's next race, when

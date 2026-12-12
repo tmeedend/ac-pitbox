@@ -3807,7 +3807,6 @@
       "next": "Próxima",
       "upcoming": "Por vir",
       "blocked": "Não pode ser disputada",
-      "runAgain": "Disputar de novo",
       "planMissing": "Este plano de clima não está mais na biblioteca: será usado o clima simples da tela da sessão.",
       "event": "Evento",
       "name": "Nome",
@@ -3942,8 +3941,7 @@
       "openRound": "Abrir a etapa",
       "grid": "Grelha · {session}",
       "notQualified": "Não qualificado",
-      "sitsOut": "Não corre",
-      "toRun": "Por correr"
+      "sitsOut": "Não corre"
     },
     "import": {
       "title": "Importado: {name}",
@@ -4049,7 +4047,8 @@
       "clears": "Esta etapa tem resultados: mudar o formato os apaga, com as penalidades, e a classificação é recalculada.",
       "apply": "Aplicar",
       "clearAndApply": "Apagar e aplicar"
-    }
+    },
+    "left": {}
   },
   "linkList": {
     "title": "Lista de links",

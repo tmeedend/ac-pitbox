@@ -3807,7 +3807,6 @@
       "next": "Siguiente",
       "upcoming": "Próxima",
       "blocked": "No se puede disputar",
-      "runAgain": "Volver a disputar",
       "planMissing": "Este plan meteorológico ya no está en la biblioteca: se usará la meteorología simple de la pantalla de sesión.",
       "event": "Evento",
       "name": "Nombre",
@@ -3942,8 +3941,7 @@
       "openRound": "Abrir la ronda",
       "grid": "Parrilla · {session}",
       "notQualified": "No clasificado",
-      "sitsOut": "No corre",
-      "toRun": "Por correr"
+      "sitsOut": "No corre"
     },
     "import": {
       "title": "Importado: {name}",
@@ -4049,7 +4047,8 @@
       "clears": "Esta ronda tiene resultados: cambiar su formato los borra, con sus sanciones, y la clasificación se recalcula.",
       "apply": "Aplicar",
       "clearAndApply": "Borrar y aplicar"
-    }
+    },
+    "left": {}
   },
   "linkList": {
     "title": "Lista de enlaces",

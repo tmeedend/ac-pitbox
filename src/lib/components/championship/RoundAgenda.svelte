@@ -51,9 +51,10 @@
     round,
     status,
     bar,
-    selected,
+    selected = null,
     onselect,
     onresult,
+    lit = [],
   }: {
     view: ChampionshipView;
     round: Round;
@@ -61,10 +62,13 @@
     /** Where the round stands: marks the next start and the one in the game. */
     bar: Bar;
     /** The day the weather and conditions blocks edit; `null` for the whole weekend. */
-    selected: number | null;
-    onselect: (day: number | null) => void;
+    selected?: number | null;
+    /** Picks a day; absent where no block edits one (the return screen). */
+    onselect?: (day: number | null) => void;
     /** Shows the result of session `rank`. */
     onresult: (rank: number) => void;
+    /** Sessions put forward: the start just back from the game (CHAMP§14.4). */
+    lit?: readonly number[];
   } = $props();
 
   const c = $derived(view.championship);
@@ -219,15 +223,19 @@
     <div class="day" class:sel={selected === d.day} class:dim={selected !== null && selected !== d.day}>
       <WeatherAmbience scenes={scenesOf(d.day, first)} />
       <div class="dh">
-        <button
-          class="pick"
-          type="button"
-          aria-pressed={selected === d.day}
-          title={t("championship.agenda.pickDay")}
-          onclick={() => onselect(selected === d.day ? null : d.day)}
-        >
-          {dayName(d.day, true)}
-        </button>
+        {#if onselect}
+          <button
+            class="pick"
+            type="button"
+            aria-pressed={selected === d.day}
+            title={t("championship.agenda.pickDay")}
+            onclick={() => onselect(selected === d.day ? null : d.day)}
+          >
+            {dayName(d.day, true)}
+          </button>
+        {:else}
+          <span class="pick">{dayName(d.day, true)}</span>
+        {/if}
         <span class="sky mono">
           <WeatherBadge weather={w} size={16} band={false} />
           <span class="wn">{skyLabel(w, first)}</span>
@@ -267,7 +275,7 @@
                   {#if at > 0}<span class="chain" aria-hidden="true"></span>{/if}
                   {#if mark === "run" || mark === "simulated"}
                     {@const place = placeOf(rank)}
-                    <button class="sess {mark}" type="button" title={t("championship.agenda.seeResult")} onclick={() => onresult(rank)}>
+                    <button class="sess {mark}" class:lit={lit.includes(rank)} type="button" title={t("championship.agenda.seeResult")} onclick={() => onresult(rank)}>
                       <span class="line">
                         <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
                         <span class="state mono">✓{#if place !== null} P{place}{/if}</span>
@@ -278,7 +286,7 @@
                       {#if mark === "simulated"}<span class="pill">{t("championship.left.simulated")}</span>{/if}
                     </button>
                   {:else}
-                    <div class="sess {mark}">
+                    <div class="sess {mark}" class:lit={lit.includes(rank)}>
                       <div class="line">
                         <span class="kind">{t(SESSION_KEYS[s.kind])}</span>
                         {#if mark === "live"}<LiveDot />{/if}
@@ -452,6 +460,9 @@
     text-align: left;
     text-transform: capitalize;
   }
+  span.pick {
+    cursor: default;
+  }
   .move {
     width: auto;
     margin-left: auto;
@@ -533,6 +544,9 @@
   }
   .sess.passed {
     opacity: 0.6;
+  }
+  .sess.lit {
+    background: var(--rosso-dim);
   }
   button.sess {
     cursor: pointer;

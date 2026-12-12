@@ -1175,19 +1175,24 @@ clôt une qualification seule (`DISC§9.2`). L'écran montre, dans l'ordre :
 
 - **le titre** : le championnat et la manche, les séances du lancement, puis
   la voiture, le circuit, la date et les conditions ;
+- **la frise du week-end** de la manche (§14.3), les séances du lancement mises
+  en avant : ce qui reste à courir s'y lit sous la même forme que sur la
+  manche ;
 - **chaque séance courue**, telle que le championnat la classe, avec ses
   noms : pour une qualification, le meilleur tour et l'écart au premier ; pour
   une course, les tours et les points ;
-- **les courses laissées** (§14.4ter) ;
+
 - **la grille que la qualification donne** à la course suivante de la manche,
   quand Pit Box la construit (§8.3), avec les voitures que le règlement en
   écarte (107 %, `DISC§9.3` ; placées d'avance, `DISC§13.3`). Quand le jeu la
   construit lui-même au lancement de cette course, rien ;
-- **ce qui reste à courir** dans la manche après ce lancement ;
+
 - **le classement** avant et après, la position dans la classe et la pastille
   de catégorie (§7.3), les points marqués ;
 - **le bloc Incidents** de chaque session (`DISC§7.3`) et les pénalités ;
-- le replay et les screenshots, comme pour toute session.
+- le replay et les screenshots, comme pour toute session ;
+- **la barre d'action** de la manche (§14.3) : le départ suivant, la séance
+  à relancer ou à simuler (§14.4ter), ou la manche suivante.
 
 Les noms sont partout ceux du championnat ; un pilote « Auto » y prend le nom
 que le jeu lui a donné dans ce lancement (celui de la livrée, le plus
@@ -1198,7 +1203,7 @@ championnat rouverte depuis l'historique garde l'écran d'une session.
 
 Les pénalités s'ajoutent depuis la manche, ligne par ligne ; l'écran de résultat
 y mène. **Recourir** un lancement remplace son résultat ; ni « Encore » ni « Modifier » de l'écran de
-résultat ne sont proposés pour un championnat, qui se relance depuis la manche.
+résultat ne sont proposés pour un championnat, qui se relance par la barre d'action de la manche.
 
 ### 14.4bis Le lancement
 
@@ -1236,10 +1241,10 @@ manche d'autres groupes ou une finale qu'il n'a pas atteinte, tirée d'office
 - ou son résultat est **interrompu** — le premier n'a pas couvert la distance
   prévue : le jeu a été quitté avant le drapeau.
 
-Elle se pose à l'écran de résultat, au retour du jeu, et sur la carte de la
-course dans l'écran de la manche tant qu'elle n'est pas tranchée. Deux voies :
-**Recourir** (le relancement du §14.4 : depuis l'écran de résultat, il mène à
-la manche, d'où une course se relance) ou **Déclarer forfait et simuler**.
+Elle se pose dans la barre d'action de la manche (§14.3), à l'écran de
+résultat comme sur la manche, tant qu'elle n'est pas tranchée. Deux voies :
+**Relancer la séance** ou **simuler** (« Simuler sans moi… » pour une course
+jamais lancée).
 Une course jamais lancée se simule aussi : c'est ainsi qu'on saute une manche.
 
 **Le tirage.** Une fonction pure de la crate, rejouable à l'identique :
