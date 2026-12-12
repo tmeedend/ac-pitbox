@@ -797,6 +797,41 @@ et le détail plus bas) dès qu'elle est faite.
       connecteur liste ces mods et propose leur classement (catégorie, année,
       famille) ; l'utilisateur valide, comme pour les lots de corrections du
       classement (lot 5 du connecteur).
+      **Les corrections vont dans la surcouche**, jamais dans le
+      `ui_track.json` ni le `ui_car.json` du mod (lecture seule).
+      **Deux sources à donner à l'assistant** (relevé du 2026-12-12) :
+      - **la liste des circuits de Breathe** (« AC Tracks Listing », une
+        feuille Google publique, la référence de la communauté) : une ligne
+        par **nom de dossier** du circuit — la clé de nos mods installés,
+        donc une correspondance exacte —, avec lien, pays, année, un code de
+        type (H historique, E ePrix, T test, SC circuit urbain, R routes,
+        FR freeroam), le nombre de layouts, et des onglets par genre : réels,
+        fictifs, routes et rues, karting, rallye, rallycross,
+        côtes / point-à-point / touge, ovales, ePrix. Beaucoup de liens sont
+        morts, et **la feuille ne dit aucune licence** : bonne pour corriger
+        sa propre bibliothèque ; la livrer dans Pit Box demande l'accord de
+        Breathe (joignable par son Discord) ;
+      - **la liste des circuits homologués par la FIA** (PDF officiel
+        `circuits_fia<date>.pdf` sur fia.com, mis à jour plusieurs fois par
+        an) : nom, pays, grade (1, 2, 3, 4, 6, plus des variantes comme 1T,
+        2+1T, 3R), longueur du tour. Le grade 1 est le seul qui permet la
+        Formule 1. Se rapproche d'un mod par le pays et la longueur du tour
+        (`ui_track.json` la donne). Faits publics, sourcés et datés :
+        livrable avec l'app comme une table de plus. Limite : seules les
+        licences en cours ; les tracés historiques et les circuits fictifs
+        n'y sont pas — pour une saison historique, c'est le calendrier réel
+        sourcé qui fait le travail.
+      **À savoir avant** : la table `fits.json` du lot 8 accepte `#oval`
+      (monoplaces américaines, stock-car) et `#karting`, mais aucune de ces
+      catégories n'existe dans la bibliothèque relevée le 2026-12-12 (on y
+      trouve #circuit, #street, #rally, #drift, #a2b, #touge, #hillclimb,
+      #freeroam, #test, #drag) : sans classement, le stock-car ne trouve que
+      des routiers et le karting rien. C'est ce que la séance doit combler
+      en premier, avec les onglets « Ovales » et « Kart » de Breathe.
+      Idée à reprendre de Content Manager : ses catégories définies par un
+      filtre (`tag:… & year>2017`) ; la table « ce qui va avec une
+      discipline » pourrait s'écrire dans le format des règles de Pit Box
+      (REGLES§), ajustable par l'utilisateur.
 
 - [ ] **Championnats (2026-11-24).** Spec : `docs/SPEC-championnats.md`
       (CHAMP§), branche `championnats`, caché dans les builds livrés
