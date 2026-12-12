@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaunchView } from "./championship";
-import { agendaDays, clock, hoursOf, sessionClocks, splitCost } from "./weekend";
+import { agendaDays, clock, daysLater, hoursOf, sessionClocks, splitCost } from "./weekend";
 
 function launch(day: number, sessions: number[], start: number, spans: [number, number, boolean?][], x = 1): LaunchView {
   return {
@@ -67,5 +67,15 @@ describe("the agenda of a weekend", () => {
     expect(splitCost(l, 2)).toBe("restart_grid");
     expect(splitCost(l, 1)).toBe("restart");
     expect(splitCost({ ...l, game_grids: [] }, 2), "a grid Pit Box already builds").toBe("restart");
+  });
+});
+
+describe("daysLater", () => {
+  // CHAMP§6: a race that ends past midnight says so — « 13:50 » the next day
+  // read as fifty minutes after a 13:00 start.
+  it("counts the midnights a clock hour of the race day has passed", () => {
+    expect(daysLater(23.9), "the same day").toBe(0);
+    expect(daysLater(37.8), "the next day").toBe(1);
+    expect(daysLater(49), "two days later").toBe(2);
   });
 });

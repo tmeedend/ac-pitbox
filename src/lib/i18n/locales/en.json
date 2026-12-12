@@ -4341,6 +4341,7 @@
       "ownTimeGridCost": "This session will be started on its own: the game restarts for it, and its grid is built by Pit Box from the earlier results instead of by the game.",
       "chain": "Chain to previous",
       "finish": "finish ≈ {time}",
+      "finishLater": "finish ≈ {time} (D+{days})",
       "addSession": "Session",
       "notRaceDay": "The weekend ends before the round's date.",
       "reading": "Reading the weekend…",

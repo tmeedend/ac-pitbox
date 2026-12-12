@@ -31,7 +31,7 @@
     sessionDays,
   } from "$lib/championship/edit";
   import { GRID_KEYS, SESSION_KEYS, sessionLabel, weekdayLabel } from "$lib/championship/labels";
-  import { agendaDays, clock, hoursOf, sessionClocks, splitCost } from "$lib/championship/weekend";
+  import { agendaDays, clock, daysLater, hoursOf, sessionClocks, splitCost } from "$lib/championship/weekend";
   import { sessionMark, type Bar, type SessionMark } from "$lib/championship/roundRun";
   import { edit } from "$lib/championship/open.svelte";
   import { intentOf, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
@@ -347,7 +347,11 @@
                           {/if}
                           {#if isRace(s.kind)}
                             <span class="calc mono">
-                              {t("championship.agenda.finish", { time: ck.end === null ? "—" : clock(ck.end) })}
+                              {#if ck.end !== null && daysLater(ck.end) > 0}
+                                {t("championship.agenda.finishLater", { time: clock(ck.end), days: daysLater(ck.end) })}
+                              {:else}
+                                {t("championship.agenda.finish", { time: ck.end === null ? "—" : clock(ck.end) })}
+                              {/if}
                             </span>
                           {/if}
                         </div>

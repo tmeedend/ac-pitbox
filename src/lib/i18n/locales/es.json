@@ -4040,7 +4040,8 @@
     "agenda": {
       "seeResult": "Ver el resultado",
       "passed": "saltada",
-      "inGroups": "En {n} grupos de {size}"
+      "inGroups": "En {n} grupos de {size}",
+      "finishLater": "llegada ≈ {time} (D+{days})"
     },
     "roundFormat": {
       "open": "Formato de la ronda…",

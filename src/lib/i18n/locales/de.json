@@ -4040,7 +4040,8 @@
     "agenda": {
       "seeResult": "Ergebnis ansehen",
       "passed": "übersprungen",
-      "inGroups": "In {n} Gruppen zu {size}"
+      "inGroups": "In {n} Gruppen zu {size}",
+      "finishLater": "Ziel ≈ {time} (T+{days})"
     },
     "roundFormat": {
       "open": "Format des Laufs…",

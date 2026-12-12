@@ -4341,6 +4341,7 @@
       "ownTimeGridCost": "Cette séance sera lancée à part : le jeu redémarre pour elle, et sa grille est faite par Pit Box d'après les résultats précédents, plus par le jeu.",
       "chain": "Enchaîner à la précédente",
       "finish": "arrivée ≈ {time}",
+      "finishLater": "arrivée ≈ {time} (J+{days})",
       "addSession": "Séance",
       "notRaceDay": "Le week-end s'arrête avant la date de la manche.",
       "reading": "Lecture du week-end…",

@@ -52,6 +52,11 @@ export function clock(hours: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** How many midnights an hour of the round's day is past: 0 the same day. */
+export function daysLater(hours: number): number {
+  return Math.max(0, Math.floor(hours / 24));
+}
+
 /** \`hh:mm\` back to hours; \`null\` when it is not one. */
 export function hoursOf(text: string): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
