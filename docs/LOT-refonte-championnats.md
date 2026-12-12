@@ -558,6 +558,14 @@ déjà cité dans `touring.json`) —, puis le Grand Prix.
 Une valeur absente ne bloque rien : l'écran retombe sur ce qu'il fait
 aujourd'hui et le dit en une phrase.
 
+**Décidé le 2026-12-12 : Pit Box ne recommande ni circuit ni voiture.**
+Aucun lien de téléchargement tenu à la main : un circuit ou une voiture
+qui manque se cherche sur le web (`CHAMP§5.2`), et une manche réelle se rapproche
+des circuits installés par ses noms et une table d'autres noms livrée
+(`track_aliases.json`, quelques dizaines de lignes). Les saisons réelles se
+remplissent **à la demande**, quand quelqu'un veut courir cette saison-là,
+pas d'avance règlement par règlement.
+
 ---
 
 ## 9. Découpage

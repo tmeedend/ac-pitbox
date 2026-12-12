@@ -5,6 +5,7 @@
   // Nothing is created before « Create » or « Save as draft ».
   import { onMount, untrack } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { webSearchUrl } from "$lib/online/outside";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
@@ -717,6 +718,10 @@
                   <span class="pill warn">{t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>
                 {:else}
                   <span class="pill ok">{t("championship.wizard.installed")}</span>
+                {/if}
+                {#if r.real && r.status !== "installed"}
+                  <!-- No hand-kept link: a web search, as for missing content (CHAMP§5.2). -->
+                  <button class="btn" type="button" onclick={() => void openUrl(webSearchUrl(r.real!.track)).catch((e) => console.error("openUrl", e))}>{t("championship.missing.search")}</button>
                 {/if}
                 {#if r.real}<span class="mono date">{r.real.date}</span>{/if}
               </li>

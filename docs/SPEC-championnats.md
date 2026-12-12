@@ -1175,7 +1175,9 @@ championnat créé s'ouvre sur son premier onglet.
   pour « Circuit de Monaco ») ; un mot générique seul ne rapproche jamais
   deux circuits. **Un circuit renommé se reconnaît aussi par ses autres
   noms**, une table livrée (`track_aliases.json` de la crate : Lusail et
-  Losail, Algarve et Portimão…). Parmi plusieurs éditions installées, la
+  Losail, Algarve et Portimão…). Une manche réelle dont le circuit n'est
+  pas installé propose une recherche web de ce circuit, comme le contenu
+  manquant (§5.2) : Pit Box ne tient aucun lien de circuit. Parmi plusieurs éditions installées, la
   plus proche de la saison, l'année d'un circuit qui n'en a pas étant celle
   que porte son nom (« Monza 1966 ») ; une édition sans année passe avant une
   édition à plus de dix ans. Sans calendrier réel : les circuits installés les plus proches de
