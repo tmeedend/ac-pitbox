@@ -336,7 +336,7 @@
           <div class="tiles">
             {#each DISCIPLINES as d (d)}
               <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)}>
-                <DisciplineCar discipline={d} />
+                <span class="tcar"><DisciplineCar discipline={d} bright={discipline === d} /></span>
                 <span class="tname">{disciplineName(d)}</span>
                 <span class="tline">{t(`championship.wizard.about.${d}`)}</span>
                 <span class="tcount mono">{shipped(d)}</span>
@@ -740,6 +740,9 @@
   .tile:disabled {
     opacity: 0.5;
     cursor: default;
+  }
+  .tcar {
+    height: 52px;
   }
   .tname {
     font-weight: 600;

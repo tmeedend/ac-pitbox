@@ -5,9 +5,9 @@
   // Field, Settings; a launched season's Season, Calendar, Field, Standings,
   // Settings.
   // A round opens on top (`nav.openPack`, CHAMP§14.3).
-  import { disciplineCar } from "$lib/championship/disciplineCars";
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
+  import DisciplineCar from "./DisciplineCar.svelte";
   import ExportDialog from "$lib/components/share/ExportDialog.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
   import { t } from "$lib/i18n/index.svelte";
@@ -79,8 +79,6 @@
       .catch((e) => console.warn("championship picture not read", e));
   });
 
-  // Its own picture, else its discipline's car (CHAMP§14.1).
-  const pic = $derived(picture ?? disciplineCar(view?.ruleset.discipline));
   const rulesetLabel = $derived(view ? rulesetName(view.ruleset) : "");
   const player = $derived(
     view && c ? view.standings.drivers.find((d) => c.entries.find((e) => e.id === d.entry_id)?.is_player) : undefined,
@@ -220,7 +218,9 @@
       <LoadingState />
     {:else}
       <section class="season">
-        {#if pic}<span class="pic" class:car={!picture} style:background-image="url('{pic}')"></span>{/if}
+        <!-- Its own picture, else its discipline's car (CHAMP§14.1). -->
+        {#if picture}<span class="pic" style:background-image="url('{picture}')"></span>
+        {:else if view?.ruleset.discipline}<span class="pic car"><DisciplineCar discipline={view.ruleset.discipline} /></span>{/if}
         <div class="info">
           <div class="meta mono">
             {t("championship.season.figures", {
@@ -353,7 +353,7 @@
     background: var(--card) center / cover no-repeat;
   }
   .pic.car {
-    background-size: 88% auto;
+    padding: 8px;
   }
   .info {
     flex: 1;

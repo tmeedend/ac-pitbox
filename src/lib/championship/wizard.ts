@@ -16,8 +16,8 @@ import type {
 } from "./championship";
 import type { ModCard } from "$lib/library/library";
 
-/** The disciplines, in the order of their tiles; each has its car drawn in
- * `assets/disciplines/<id>.png`. */
+/** The disciplines, in the order of their tiles; each has its car in
+ * `disciplineIcons.ts`. */
 export const DISCIPLINES = [
   "grand_prix",
   "formula",
