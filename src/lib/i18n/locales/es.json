@@ -3706,7 +3706,8 @@
       "entries": "Parrilla",
       "standings": "Clasificación",
       "preparation": "Preparación",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "season": "Temporada"
     },
     "season": {
       "name": "Nombre",
@@ -4164,6 +4165,13 @@
       "continue": "Continuar",
       "create": "Crear el campeonato",
       "teamOf": "Equipo {car}"
+    },
+    "home": {
+      "podium": "El podio del título",
+      "points": "{n} pts",
+      "next": "Próxima ronda · {n} de {count}",
+      "prepare": "Preparar la ronda",
+      "allStandings": "Toda la clasificación"
     }
   },
   "linkList": {

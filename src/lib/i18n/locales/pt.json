@@ -3706,7 +3706,8 @@
       "entries": "Grid",
       "standings": "Classificação",
       "preparation": "Preparação",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "season": "Temporada"
     },
     "season": {
       "name": "Nome",
@@ -4164,6 +4165,13 @@
       "continue": "Continuar",
       "create": "Criar o campeonato",
       "teamOf": "Equipa {car}"
+    },
+    "home": {
+      "podium": "O pódio do título",
+      "points": "{n} pts",
+      "next": "Próxima ronda · {n} de {count}",
+      "prepare": "Preparar a ronda",
+      "allStandings": "Classificação completa"
     }
   },
   "linkList": {

@@ -2,7 +2,8 @@
   // A championship (CHAMP§14.2): its header — name, the pill of its time
   // (CHAMP§3.2), the season's figures, the ruleset's chips, the progress — and
   // the tabs of its time, opened on the first: a draft's Preparation, Calendar,
-  // Field, Settings; a launched season's Calendar, Field, Standings, Settings.
+  // Field, Settings; a launched season's Season, Calendar, Field, Standings,
+  // Settings.
   // A round opens on top (`nav.openPack`, CHAMP§14.3).
   import { untrack } from "svelte";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
@@ -29,6 +30,7 @@
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import SettingsTab from "./SettingsTab.svelte";
   import PreparationTab from "./PreparationTab.svelte";
+  import SeasonTab from "./SeasonTab.svelte";
   import Calendar from "./Calendar.svelte";
   import Entries from "./Entries.svelte";
   import StandingsTab from "./StandingsTab.svelte";
@@ -38,7 +40,7 @@
 
   let { id }: { id: string } = $props();
 
-  type TabId = "preparation" | "calendar" | "entries" | "standings" | "settings";
+  type TabId = "preparation" | "season" | "calendar" | "entries" | "standings" | "settings";
   /** The tab chosen; `null`, the first of the season's time. */
   let tab = $state<TabId | null>(null);
   let picture = $state<string | null>(null);
@@ -89,7 +91,9 @@
   const tabs = $derived(
     c
       ? [
-          ...(c.state === "draft" ? [{ id: "preparation", label: t("championship.tab.preparation") }] : []),
+          c.state === "draft"
+            ? { id: "preparation", label: t("championship.tab.preparation") }
+            : { id: "season", label: t("championship.tab.season") },
           { id: "calendar", label: t("championship.tab.calendar"), count: c.rounds.length },
           { id: "entries", label: t("championship.tab.entries"), count: c.entries.length },
           ...(c.state === "draft" ? [] : [{ id: "standings", label: t("championship.tab.standings") }]),
@@ -258,6 +262,8 @@
 
       {#if shown === "preparation"}
         <PreparationTab {view} ontab={(x) => (tab = x)} />
+      {:else if shown === "season"}
+        <SeasonTab {view} ontab={(x) => (tab = x)} />
       {:else if shown === "calendar"}
         <Calendar {view} />
       {:else if shown === "entries"}

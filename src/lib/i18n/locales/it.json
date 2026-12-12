@@ -3706,7 +3706,8 @@
       "entries": "Schieramento",
       "standings": "Classifica",
       "preparation": "Preparazione",
-      "settings": "Impostazioni"
+      "settings": "Impostazioni",
+      "season": "Stagione"
     },
     "season": {
       "name": "Nome",
@@ -4164,6 +4165,13 @@
       "continue": "Continua",
       "create": "Crea il campionato",
       "teamOf": "Scuderia {car}"
+    },
+    "home": {
+      "podium": "Il podio del titolo",
+      "points": "{n} pt",
+      "next": "Prossimo round · {n} di {count}",
+      "prepare": "Prepara il round",
+      "allStandings": "Tutta la classifica"
     }
   },
   "linkList": {

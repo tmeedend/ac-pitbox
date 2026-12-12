@@ -3875,7 +3875,8 @@
       "entries": "Plateau",
       "standings": "Classement",
       "preparation": "Préparation",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "season": "Saison"
     },
     "season": {
       "about": "Championnat",
@@ -4661,6 +4662,13 @@
       "continue": "Continuer",
       "create": "Créer le championnat",
       "teamOf": "Écurie {car}"
+    },
+    "home": {
+      "podium": "Le podium du titre",
+      "points": "{n} pts",
+      "next": "Prochaine manche · {n} sur {count}",
+      "prepare": "Préparer la manche",
+      "allStandings": "Tout le classement"
     }
   },
   "linkList": {

@@ -4,7 +4,8 @@
   // one does not discover at the start line that a round cannot run.
   //
   // A card is dragged to its slot (CHAMP§5.7): the dates stay with the slots,
-  // the rounds take them in their new order. Mouse listeners, not native
+  // the rounds take them in their new order. Only between rounds not run yet:
+  // a round with a result keeps its date and its place (CHAMP§3.2). Mouse listeners, not native
   // HTML5 drag, which WebView2 refuses (the "no entry" cursor of the table's
   // headers, `DataTable.svelte`); a few pixels tell a drag from a click.
   import { onMount } from "svelte";
@@ -84,13 +85,20 @@
         suppressOpen = true;
         setTimeout(() => (suppressOpen = false), 0);
         const to = dragOver;
-        if (to !== null && to !== from) drop(from, to);
+        if (to !== null && to !== from && movable(from, to)) drop(from, to);
       }
       dragFrom = null;
       dragOver = null;
     }
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
+  }
+
+  /** Every slot a move would shift is free of results (CHAMP§3.2). */
+  function movable(from: number, to: number): boolean {
+    if (c.state === "finished") return false;
+    const [a, b] = from < to ? [from, to] : [to, from];
+    return c.rounds.slice(a, b + 1).every((r) => !view.locks.started_rounds.includes(r.id));
   }
 
   function drop(from: number, to: number) {
@@ -122,7 +130,7 @@
     <div
       class="slot"
       class:lifted={dragFrom === i}
-      class:over={dragOver === i && dragFrom !== null && dragFrom !== i}
+      class:over={dragOver === i && dragFrom !== null && dragFrom !== i && movable(dragFrom, i)}
       data-slot={i}
       animate:flip={{ duration: 200 }}
     >
@@ -134,7 +142,7 @@
         onopen={() => {
           if (!suppressOpen) nav.openPack = r.id;
         }}
-        onpress={(e) => startDrag(e, i)}
+        onpress={movable(i, i) ? (e) => startDrag(e, i) : undefined}
       />
     </div>
   {/each}
@@ -172,9 +180,10 @@
 {/if}
 
 <style>
+  /* The cards fill the width, however few (CHAMP§5.1). */
   .cal {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 8px;
   }
   .slot {

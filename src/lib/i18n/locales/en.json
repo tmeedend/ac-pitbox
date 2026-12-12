@@ -3875,7 +3875,8 @@
       "entries": "Field",
       "standings": "Standings",
       "preparation": "Preparation",
-      "settings": "Settings"
+      "settings": "Settings",
+      "season": "Season"
     },
     "season": {
       "about": "Championship",
@@ -4661,6 +4662,13 @@
       "continue": "Continue",
       "create": "Create the championship",
       "teamOf": "{car} Team"
+    },
+    "home": {
+      "podium": "The title podium",
+      "points": "{n} pts",
+      "next": "Next round · {n} of {count}",
+      "prepare": "Prepare the round",
+      "allStandings": "Full standings"
     }
   },
   "linkList": {

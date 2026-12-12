@@ -455,7 +455,10 @@ créneau suivant. Les dates du calendrier restent les mêmes ; seule leur
 attribution change. C'est ainsi qu'on pense un calendrier réel : échanger deux
 Grands Prix, c'est échanger leurs week-ends. Le glissé-déposé remplace les
 anciens boutons *avancer* et *reculer*, qui disparaissent de l'écran d'une
-manche (§14.3).
+manche (§14.3). **Une manche ne glisse qu'entre manches pas encore courues** :
+une manche qui a un résultat garde sa date et sa place (§3.2), et une saison
+terminée ne bouge plus. Les cartes remplissent la largeur de l'onglet, si peu
+nombreuses soient-elles.
 
 **Changer la date d'une manche la déplace**, et c'est la fonctionnalité, pas
 une anomalie : corriger Saint-Marin au 28 avril la fait remonter en R1. La
@@ -1125,7 +1128,7 @@ saison terminée.
 
 **Les onglets suivent le temps.** Brouillon : **Préparation**, **Calendrier**
 (le §5), **Plateau** (les engagés, §7), **Réglages**. Lancé ou terminé :
-**Calendrier**, **Plateau**, **Classement**, **Réglages**. **L'écran s'ouvre
+**Saison**, **Calendrier**, **Plateau**, **Classement**, **Réglages**. **L'écran s'ouvre
 toujours sur le premier onglet**, et sur le premier encore quand le temps
 change sous lui. Réglages vient en dernier : on y va pour changer quelque
 chose, pas pour savoir où en est la saison.
@@ -1141,6 +1144,14 @@ la manche 1, sans texte qui explique ce qu'il fige (§3.2 se voit ensuite aux
 champs grisés). Il est désactivé,
 avec sa raison, sans manche ou quand la manche 1 ne peut pas courir ; une
 manche suivante bloquée ne l'empêche pas.
+
+**L'onglet Saison** est l'accueil d'une saison lancée : en tête la prochaine
+manche — le tracé de son layout, son nom, sa date avec le jour, la météo de
+son jour de course, ses courses — et « Préparer la manche », le seul bouton
+plein de l'écran, qui l'ouvre ; puis le calendrier en une rangée de cartes
+(§5.1) ; puis le classement des cinq premiers, et du joueur s'il est plus
+loin, avec le lien vers l'onglet Classement. Une saison terminée montre à la
+place de la prochaine manche le podium du titre.
 
 **L'onglet Réglages** porte les réglages de saison du §5.3, en cartes à titre
 rouge. Deux sortes, que le titre distingue : celles qui disent ce qu'est le

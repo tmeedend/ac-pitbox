@@ -3706,7 +3706,8 @@
       "entries": "Starterfeld",
       "standings": "Wertung",
       "preparation": "Vorbereitung",
-      "settings": "Einstellungen"
+      "settings": "Einstellungen",
+      "season": "Saison"
     },
     "season": {
       "name": "Name",
@@ -4164,6 +4165,13 @@
       "continue": "Weiter",
       "create": "Meisterschaft anlegen",
       "teamOf": "Team {car}"
+    },
+    "home": {
+      "podium": "Das Podium des Titels",
+      "points": "{n} Pkt.",
+      "next": "Nächster Lauf · {n} von {count}",
+      "prepare": "Lauf vorbereiten",
+      "allStandings": "Ganze Wertung"
     }
   },
   "linkList": {
