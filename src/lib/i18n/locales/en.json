@@ -4065,7 +4065,16 @@
       "sessionsToCome": "Sessions to come",
       "wholeWeekend": "Whole weekend",
       "toComeOnly": "Sessions run keep their conditions: a change only reaches the sessions to come.",
-      "realWeatherReadingAt": "Weather archives for {place}, {date}…"
+      "realWeatherReadingAt": "Weather archives for {place}, {date}…",
+      "fromSeason": "Season: {value}",
+      "fromRound": "Round: {value}",
+      "thisRound": "This round: {value}",
+      "thisDay": "This day: {value}",
+      "changeForRound": "Change for this round",
+      "changeForDay": "Change for this day",
+      "backToSeason": "Back to the season",
+      "backToRound": "Back to the round",
+      "startAt": "start {time}"
     },
     "format": {
       "title": "Weekend",

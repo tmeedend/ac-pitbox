@@ -19,7 +19,6 @@
   import type { ModCard } from "$lib/library/library";
   import { dayReading, readingNeeded, runsRealWeather } from "$lib/championship/realWeather";
   import {
-    originLabelKey,
     readCondition,
     roundTag,
     setOverride,
@@ -45,7 +44,7 @@
   import { afterShell, musicOf, sourcesOf } from "$lib/championship/music";
   import { reachRound } from "$lib/music/context.svelte";
   import { libraryVersion, onLibraryChange } from "$lib/library/libraryVersion.svelte";
-  import { loadWeathers, weathers } from "$lib/championship/weatherNames.svelte";
+  import { loadWeathers, weatherName, weathers } from "$lib/championship/weatherNames.svelte";
   import SteamPrompt from "$lib/components/launch/SteamPrompt.svelte";
   import ConditionsEditor from "./ConditionsEditor.svelte";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
@@ -228,6 +227,16 @@
   }
 
   const weather = $derived(c && round ? readCondition(c.settings.conditions, round, dayEdited, "weather") : null);
+  /** The weather in a line: its sky, and under a fixed one its air and start. */
+  const weatherSummary = $derived.by(() => {
+    if (!c || !round || !weather) return "";
+    const w = weather.value as WeatherChoice;
+    if (w.type === "real") return weatherName(w);
+    const air = readCondition(c.settings.conditions, round, dayEdited, "ambient_c").value as number | null;
+    const hours = readCondition(c.settings.conditions, round, dayEdited, "time_hours").value as number;
+    const start = `${String(Math.floor(hours)).padStart(2, "0")}:${String(Math.round((hours % 1) * 60)).padStart(2, "0")}`;
+    return [weatherName(w), air !== null ? `${air} °C` : null, t("championship.round.startAt", { time: start })].filter(Boolean).join(", ");
+  });
   /** The edited day's first start — race day's for the whole weekend. */
   const startHours = $derived(
     (status?.launches ?? []).find((l) => l.day === (dayLevel ?? 0))?.start_hours ??
@@ -522,13 +531,7 @@
               <span class="blk-n">{scopeLabel}</span>
             </div>
             <fieldset class="blk-b fixed" disabled={conditionsFixed}>
-              <WeatherChoiceEditor
-                value={weather.value as WeatherChoice}
-                origin={t(originLabelKey(weather.from, level))}
-                onreset={weather.from === level ? () => setCondition("weather", undefined) : undefined}
-                onchange={(w) => setCondition("weather", w)}
-              >
-                {#snippet real()}
+                {#snippet realInfo()}
                   {#if realKept}
                     <p class="note">{t("championship.round.realWeatherRead", { date: realKept.date })}</p>
                     {#if startHour}
@@ -566,7 +569,25 @@
                     />
                   {/if}
                 {/snippet}
-              </WeatherChoiceEditor>
+              <!-- The value inherited reads as itself, with the way to change it here;
+                   a value of this round or day says so, with the way back (CHAMP§14.3). -->
+              {#if weather.from !== level}
+                <p class="inherit">
+                  {t(weather.from === "season" ? "championship.round.fromSeason" : "championship.round.fromRound", { value: weatherSummary })}
+                  <button class="link" type="button" onclick={() => setCondition("weather", $state.snapshot(weather.value) as WeatherChoice)}>
+                    {t(level === "day" ? "championship.round.changeForDay" : "championship.round.changeForRound")}
+                  </button>
+                </p>
+                {#if (weather.value as WeatherChoice).type === "real"}{@render realInfo()}{/if}
+              {:else}
+                <WeatherChoiceEditor value={weather.value as WeatherChoice} onchange={(w) => setCondition("weather", w)} real={realInfo} />
+                <p class="inherit">
+                  {t(level === "day" ? "championship.round.thisDay" : "championship.round.thisRound", { value: weatherSummary })}
+                  <button class="link" type="button" onclick={() => setCondition("weather", undefined)}>
+                    {t(level === "day" ? "championship.round.backToRound" : "championship.round.backToSeason")}
+                  </button>
+                </p>
+              {/if}
               {#if askLength}
                 <div class="length">
                   <WeatherLengthField value={weatherMinutes} onchange={(m) => setCondition("weather_minutes", m)} />
@@ -690,6 +711,13 @@
     margin-top: 4px;
     font-size: 11px;
     color: var(--muted);
+  }
+  .inherit {
+    margin: 0;
+    color: var(--txt2);
+  }
+  .inherit .link {
+    margin-left: 8px;
   }
   .note {
     font-size: 10px;

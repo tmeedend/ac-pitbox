@@ -4065,7 +4065,16 @@
       "sessionsToCome": "Séances à venir",
       "wholeWeekend": "Tout le week-end",
       "toComeOnly": "Les séances courues gardent leurs conditions : un changement ne touche que les séances à venir.",
-      "realWeatherReadingAt": "Archives météo de {place}, {date}…"
+      "realWeatherReadingAt": "Archives météo de {place}, {date}…",
+      "fromSeason": "Saison : {value}",
+      "fromRound": "Manche : {value}",
+      "thisRound": "Cette manche : {value}",
+      "thisDay": "Ce jour : {value}",
+      "changeForRound": "Changer pour cette manche",
+      "changeForDay": "Changer pour ce jour",
+      "backToSeason": "Revenir à la saison",
+      "backToRound": "Revenir à la manche",
+      "startAt": "départ {time}"
     },
     "format": {
       "title": "Week-end",

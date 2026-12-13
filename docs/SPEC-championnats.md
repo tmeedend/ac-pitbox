@@ -1410,7 +1410,10 @@ puis **la météo et les conditions**. Cliquer un jour choisit ce qu'elles
 règlent : ce jour, les autres estompés, ou le week-end entier quand aucun
 n'est choisi — « Séances à venir » une fois la manche entamée, car une séance
 courue garde les conditions qu'elle a eues. Chaque valeur dit d'où elle vient
-(saison, manche, jour). Un jour entièrement couru se lit sans se régler, et
+(saison, manche, jour). La météo héritée se lit comme sa valeur
+(« Saison : Clair, 22 °C, départ 14:00 ») avec « Changer pour cette manche »
+(ou ce jour) sur place, qui la copie pour qu'elle se règle ; une météo propre à
+la manche dit « Cette manche : … » et « Revenir à la saison ». Un jour entièrement couru se lit sans se régler, et
 le bloc météo garde sa hauteur pendant la lecture d'une météo réelle.
 **Une course sans historique ni simulation n'a pas de durée estimée.** Le
 tour se simule sur la spline de l'IA (`METEO§2.2`) ; sans spline ni rapport
