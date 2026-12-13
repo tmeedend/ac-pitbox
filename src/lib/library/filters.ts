@@ -142,8 +142,9 @@ const STATE_CHOICES: FilterChoice[] = [
 
 /** The catalogue for one library. It is NOT the same on both screens: brand,
  * year, class and driver outfit only exist for cars, which is why the pinned
- * set is stored per kind. Order here is the order of the add menu and of the
- * ghost chips. */
+ * set is stored per kind. Order here is a grouping of related questions, NOT
+ * what the user reads: the add menu and the chip row list the filters by name
+ * (`sortedByLabel`). */
 export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): FilterDef[] {
   const isCar = kind === "Car";
   const defs: FilterDef[] = [
@@ -345,6 +346,12 @@ function boolOf(key: string, ctx: FilterContext): (c: ModCard) => boolean {
     default:
       return () => false;
   }
+}
+
+/** The filters in alphabetical order of the name the user reads, in the current
+ * language: the catalogue order means nothing to anyone who does not know it. */
+export function sortedByLabel(defs: FilterDef[]): FilterDef[] {
+  return [...defs].sort((a, b) => t(a.labelKey).localeCompare(t(b.labelKey), undefined, { sensitivity: "base" }));
 }
 
 /** One suggestion line of the editor. */

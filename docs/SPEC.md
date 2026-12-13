@@ -794,7 +794,7 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 **Ce qui doit rester en place ne vit pas dans ce qui défile** : la barre de filtres et la liste sont deux frères, et seul le second défile. Un `overflow-x` et un enfant `sticky` dans la même boîte ne cohabitent pas.
 
-**La barre de filtres est une coulée unique**, plus un bloc calé à droite en haut (décompte et bascule de vue) : la recherche (largeur fixe, 300 px), `+ Filtre`, un filet vertical s'il y a des puces, les puces, et « Tout effacer » seulement quand il y a quelque chose à effacer. **Contrôles 32 px, puces 26 px** : un contrôle se manipule, une puce est l'état qui en résulte.
+**La barre de filtres est une coulée unique**, plus un bloc calé à droite en haut (décompte et bascule de vue) : la recherche (largeur fixe, 300 px), `+ Filtre`, un filet vertical s'il y a des puces, les puces **par ordre alphabétique du nom affiché** (épinglées ou non ; le menu `+ Filtre` les range de même), et « Tout effacer » seulement quand il y a quelque chose à effacer. **Contrôles 32 px, puces 26 px** : un contrôle se manipule, une puce est l'état qui en résulte.
 
 **Filtre sur la description** : texte libre, un terme par mot, ET entre eux, sur la **description effective** (§5bis.3), arbitrée côté Rust et préparée une fois par chargement (balises HTML retirées) ; rien n'est copié en base. Un mod sans description ne remonte pas.
 

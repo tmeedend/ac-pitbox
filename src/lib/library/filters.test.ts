@@ -8,7 +8,7 @@ vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
 
 // Imported after the stub is registered, `vi.mock` being hoisted above a plain
 // top-level import.
-const { buildPredicate, filterDefs, parseFilters, serializeFilters } = await import("./filters");
+const { buildPredicate, filterDefs, parseFilters, serializeFilters, sortedByLabel } = await import("./filters");
 type FilterMap = Record<string, import("./filters").FilterState>;
 
 const CAR_DEFS = filterDefs("Car");
@@ -200,5 +200,19 @@ describe("the State filter and the showcase", () => {
     expect(keep(state("review", 1), card({ id_interne: "corrected", active: true }))).toBe(true);
     expect(keep(state("review", 1), card({ active: true }))).toBe(false);
     expect(keep(state("active", 1), card({ id_interne: "corrected", active: true }))).toBe(true);
+  });
+});
+
+describe("sortedByLabel", () => {
+  it("lists the filters by name, whatever the catalogue order, without touching it", () => {
+    const keys = CAR_DEFS.map((d) => d.key);
+    const sorted = sortedByLabel(CAR_DEFS);
+    // `t` is the identity here: the name read is the label key.
+    const names = sorted.map((d) => d.labelKey);
+    expect(names, "filters are in alphabetical order of their label").toEqual(
+      [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })),
+    );
+    expect(CAR_DEFS.map((d) => d.key), "the catalogue itself is left as it was").toEqual(keys);
+    expect(sorted.length, "nothing is lost or duplicated").toBe(CAR_DEFS.length);
   });
 });

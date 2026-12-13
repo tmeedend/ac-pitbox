@@ -33,6 +33,7 @@
     ariaSummary,
     isBlank,
     UNSET_VALUE,
+    sortedByLabel,
     type ChipValue,
     type FilterDef,
     type FilterMap,
@@ -105,13 +106,14 @@
     if (defs.some((d) => d.flags)) void loadFlags();
   });
 
-  /** Épinglés d'abord, dans leur ordre, puis les filtres posés à la volée dans
-   * l'ordre du catalogue — pas dans celui où ils ont été ajoutés, qui ferait
-   * danser la rangée d'une session à l'autre. */
-  const chipKeys = $derived([
-    ...pinned.filter((k) => defs.some((d) => d.key === k)),
-    ...defs.filter((d) => !pinned.includes(d.key) && filters[d.key]).map((d) => d.key),
-  ]);
+  /** Les puces — épinglées ou posées à la volée — par ordre alphabétique du
+   * nom lu à l'écran : ni l'ordre d'épinglage ni celui du catalogue ne se
+   * devinent, et la rangée ne danse pas d'une session à l'autre. */
+  const chipKeys = $derived(
+    sortedByLabel(defs)
+      .filter((d) => pinned.includes(d.key) || filters[d.key])
+      .map((d) => d.key),
+  );
 
   /** Un filtre présent mais sans valeur ne compte pas : il se lit comme un
    * fantôme et n'écarte rien. */

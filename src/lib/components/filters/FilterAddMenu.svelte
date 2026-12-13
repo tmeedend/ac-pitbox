@@ -9,7 +9,7 @@
   // La séquence clavier complète doit marcher sans souris : « + Filtre » →
   // trois lettres → Entrée → la valeur → Entrée.
   import { t } from "$lib/i18n/index.svelte";
-  import type { FilterDef } from "$lib/library/filters";
+  import { sortedByLabel, type FilterDef } from "$lib/library/filters";
 
   interface Props {
     defs: FilterDef[];
@@ -23,7 +23,7 @@
   let activeIndex = $state(0);
   let inputEl = $state<HTMLInputElement | null>(null);
 
-  const shown = $derived(defs.filter((d) => t(d.labelKey).toLowerCase().includes(query.trim().toLowerCase())));
+  const shown = $derived(sortedByLabel(defs).filter((d) => t(d.labelKey).toLowerCase().includes(query.trim().toLowerCase())));
   const cursor = $derived(Math.min(activeIndex, Math.max(shown.length - 1, 0)));
 
   // Focus dès l'ouverture : le menu ne s'ouvre que sur un geste explicite, et

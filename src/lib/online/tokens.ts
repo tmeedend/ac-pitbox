@@ -66,7 +66,7 @@ export interface TokenLabels {
   ping?: (value: string) => string;
 }
 
-/** The catalogue of the page, in the order of the add menu. Without the
+/** The catalogue of the page (the menu lists it by name). Without the
  * yes/no chips (`bools: false`) on one's own tabs. */
 export function onlineTokenDefs(labels: TokenLabels = {}, bools = true): FilterDef[] {
   const yesNo: FilterDef[] = [
