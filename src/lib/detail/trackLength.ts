@@ -40,14 +40,14 @@ export function trackLength(raw: string | null | undefined): string | null {
   return metres === null ? s : `${metres.toLocaleString()} m`;
 }
 
-/** The length in metres: a number followed by `km` or `m` as it says, a
- * bare number by the rule above; `null` for any other unit or no length. */
+/** The length in metres: a number followed by `km` or `m`, or bare; under
+ * the threshold it is in km whatever it says (« 5.859 m », a dot for the
+ * thousands). `null` for any other unit or no length. */
 export function trackMetres(raw: string | null | undefined): number | null {
   const m = /^(\d+(?:[.,]\d+)?)\s*(km|m)?$/i.exec(raw?.trim() ?? "");
   if (!m) return null;
   const n = Number(m[1].replace(",", "."));
   if (n <= 0) return null;
-  const unit = m[2]?.toLowerCase();
-  const km = unit === "km" || (unit === undefined && n < KM_THRESHOLD);
+  const km = m[2]?.toLowerCase() === "km" || n < KM_THRESHOLD;
   return Math.round(km ? n * 1000 : n);
 }

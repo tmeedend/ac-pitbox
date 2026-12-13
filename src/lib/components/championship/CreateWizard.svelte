@@ -337,13 +337,13 @@
     const season = ruleset?.season ?? null;
     return {
       suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)).filter(inClass) : [],
-      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)).filter(inClass) : [],
+      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)) : [],
+      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)) : [],
       manual: manualPool,
     };
   });
   const poolCounts = $derived<Record<PoolChoice, number>>({
-    ...Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length])),
+    ...Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.filter(inClass).length])),
     same_car: Math.max(0, liveries.length - 1),
     category: categoryPool.filter(inClass).length,
   } as Record<PoolChoice, number>);

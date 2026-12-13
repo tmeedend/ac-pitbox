@@ -52,6 +52,13 @@ describe("trackMetres", () => {
     expect(trackMetres("5,8 KM")).toBe(5800);
   });
 
+  // Several mods write the thousands with a dot: « 5.859 m » is 5 859 m, and
+  // read as 6 m it made a 480 km race 80 000 laps.
+  it("reads a number too small for metres as km, whatever unit it says", () => {
+    expect(trackMetres("5.859 m"), "Suzuka 1988").toBe(5859);
+    expect(trackMetres("4.020m"), "Donington 2018").toBe(4020);
+  });
+
   it("reads a bare number by the threshold, and nothing it cannot", () => {
     expect(trackMetres("7004")).toBe(7004);
     expect(trackMetres("3.602"), "Laguna Seca, in km").toBe(3602);
