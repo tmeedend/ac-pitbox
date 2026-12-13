@@ -314,6 +314,13 @@ fait — en cas d'écart, la spec fait foi.
 
 ## Pistes instruites, pas encore ouvertes
 
+- **`SPEC-classes.md`** — **document de travail**, pas encore une spec : la
+  correction du classement des mods. Un catalogue fermé de classes réelles
+  (les voitures qui courent ensemble) contre lequel les règles classent, au
+  lieu d'une bibliothèque qui n'est qu'un échantillon ; le vocabulaire classe
+  / famille / type ; des libellés neutres, sans nom protégé ; les types et le
+  niveau des circuits. Une fois validé, il se fond dans `SPEC-taxonomies.md`,
+  `SPEC-regles.md`, `SPEC-championnats.md` et `SPEC-disciplines.md`.
 - **`SPEC-texture-update.md`** — les *texture updates* (un dossier de textures à
   copier dans **chaque** livrée d'une voiture), qui ne sont ni une livrée ni une
   couche telle qu'on les pose. Contient la **règle de détection mesurée** —
