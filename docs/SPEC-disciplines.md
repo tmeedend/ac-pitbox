@@ -957,7 +957,9 @@ son classement, au même barème, les saisons où elle avait sa coupe
 (1985–1989, 1992), et la C1 n'en a jamais (§12.2). **C1 ou C2** se lit sur
 les tags de la voiture : C2 si elle porte « c2 » ou « group c2 », sinon C1,
 les fichiers des mods ne disant d'ordinaire que « Group C ». Le joueur
-corrige en ajoutant le tag. La saison 1982 n'a que la C1.
+corrige en ajoutant le tag. La saison 1982 n'a que la C1. La saison 1989 porte
+sa saison réelle : huit manches de 480 km, de Suzuka à Mexico, et un plateau
+par classe.
 
 **Les équipages** : deux ou trois pilotes au championnat du monde et dans
 la série européenne, deux à quatre au nord-américain, un à trois en

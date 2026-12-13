@@ -567,6 +567,10 @@ describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", (
     ).toBe("losail");
   });
 
+  it("a mod named Dijon is found for Dijon-Prenois", () => {
+    expect(found("Dijon-Prenois", [track("dijon", "Dijon", 1989)], shippedAliases.aliases)).toBe("dijon");
+  });
+
   it("a Masaryk Circuit mod is found for Brno", () => {
     expect(found("Brno", [track("masaryk", "Masaryk Circuit", 2020)], shippedAliases.aliases)).toBe("masaryk");
   });

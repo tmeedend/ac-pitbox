@@ -1725,6 +1725,39 @@ mod tests {
         );
     }
 
+    /// DISC§12: the 1989 world sports-prototype championship, 480 km races.
+    #[test]
+    fn the_1989_group_c_season_is_eight_races_of_480_km_from_suzuka_to_mexico() {
+        let real = builtin_by_id("builtin-group-c-1989").unwrap().real.expect("1989");
+        assert_eq!(real.calendar.len(), 8);
+        assert!(
+            real.calendar.iter().all(|r| r.race_km.is_none() && r.race_minutes.is_none()),
+            "every round takes the weekend's distance"
+        );
+        let race = real.weekend.iter().find(|s| s.kind == crate::format::SessionKind::Race).unwrap();
+        assert_eq!(race.km, Some((480, 480)));
+        let round = |i: usize| (real.calendar[i].track.as_str(), real.calendar[i].date.as_str());
+        assert_eq!(round(0), ("Suzuka", "1989-04-09"));
+        assert_eq!(round(7), ("Autódromo Hermanos Rodríguez", "1989-10-29"));
+    }
+
+    #[test]
+    fn the_1989_real_field_is_16_c1_and_7_c2() {
+        let field = builtin_by_id("builtin-group-c-1989")
+            .unwrap()
+            .real
+            .and_then(|r| r.field)
+            .expect("1989 field");
+        let shape = |id: &str| {
+            let c = &field.classes[id];
+            let alone: u32 = c.others.values().sum();
+            (c.teams, alone, c.teams * c.cars_per_team + alone)
+        };
+        assert_eq!(shape("c1"), (4, 8, 16), "four pairs and eight alone");
+        assert_eq!(shape("c2"), (0, 7, 7), "all alone");
+        assert_eq!(field.classes["c1"].cars_per_team, 2);
+    }
+
     /// DISC§6.3: every ruleset says how its races start, as its series does:
     /// rolling for endurance, prototypes, GT, the American series and two
     /// cups; standing for Grand Prix, the feeder series, touring in Europe.
