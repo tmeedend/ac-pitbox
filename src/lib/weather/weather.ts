@@ -239,6 +239,11 @@ export interface WeatherArchive {
   hours: ArchiveHour[];
 }
 
+/** An example of a season drawn by round: one opening sky per round (CHAMP§14.1bis). */
+export function weatherSampleSkies(intent: WeatherIntent, count: number): Promise<WeatherCondition[]> {
+  return invoke<WeatherCondition[]>("weather_sample_skies", { intent, count });
+}
+
 /** The sessions band and the issues of the setup's plan, as the launch will see them. */
 export function weatherPreview(setup: RaceSetup): Promise<WeatherPreview> {
   return invoke<WeatherPreview>("weather_preview", { setup });

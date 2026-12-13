@@ -68,6 +68,7 @@ function choice(rounds: RealRound[]): WizardChoice {
     aiLevel: 95,
     aggression: 0,
     bandShift: 0,
+    fixed: { weather: null, airC: 22, hour: 14 },
   } as WizardChoice;
 }
 

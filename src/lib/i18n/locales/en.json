@@ -4796,7 +4796,19 @@
         "sameCountry": "same country",
         "era": "of the era",
         "fits": "goes with the discipline"
-      }
+      },
+      "weatherAbout": "What each round takes by default. A round can always have its own sky.",
+      "weatherCard": {
+        "fixed": "One sky, one temperature, one start for every round.",
+        "drawn": "Each round draws its own sky, dry, changing or wet.",
+        "real": "The real weather of each round's date, on its track."
+      },
+      "fixedSky": "Sky, for every round",
+      "drawnExample": "An example draw: each round draws its own at creation, and draws again round by round.",
+      "realExplained": "The sky and temperature of the real race day, at the track, from the weather archives. A replaced round keeps the weather of the real date, on its new track.",
+      "installNoCsp": "Without CSP: one sky per round, no rain.",
+      "installCsp": "CSP {version}: rain and changing skies.",
+      "installPure": "Pure is installed: its plans are chosen round by round."
     },
     "home": {
       "podium": "The title podium",

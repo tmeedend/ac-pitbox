@@ -1277,11 +1277,18 @@ championnat créé s'ouvre sur son premier onglet.
   recherche ouverte. Changer de longueur repart de la liste proposée, ce que
   l'étape dit dès qu'une manche a été modifiée. Quand les manches ont des
   longueurs différentes, le récapitulatif les dit (« 6 h ×5, 1 812 km, 24 h »)
-  au lieu d'une moyenne. **La météo**, trois choix : fixe (un même ciel pour
-  toutes les manches, la météo simple), tirée par manche (un plan généré par
-  intention — sec, variable, humide, `METEO§5` —, posé sur chaque manche, qui
-  le tire sur sa graine), réelle (les archives au lieu et à la date de chaque
-  manche, pour une saison historique). Pas de plan à l'échelle de la saison.
+  au lieu d'une moyenne. **La météo**, trois cartes, chacune avec un petit ciel
+  (`WeatherAmbience`) et sa phrase : fixe (un même ciel, une température de
+  l'air et une heure de départ, choisis là : les conditions par défaut de la
+  saison, §5.3 ; défaut : ceux que conseille le règlement), tirée par manche
+  (un plan généré par intention — sec, variable, humide, `METEO§5` —, posé sur
+  chaque manche, qui le tire sur sa graine ; l'étape montre un tirage
+  d'exemple, un ciel par manche, du générateur lui-même), réelle (les archives
+  au lieu et à la date de chaque manche, pour une saison datée ; une manche
+  remplacée garde la météo de sa date réelle). Pas de plan à l'échelle de la
+  saison. Une ligne dit ce que l'installation permet, d'après la détection de
+  la météo (`METEO§3`) : sans CSP un seul ciel, avec CSP la pluie, et Pure
+  dont les plans se choisissent manche par manche.
 ### 14.2 L'écran d'un championnat
 
 En-tête : nom, la pastille de son temps (§3.2) — « Brouillon », « Manche 2

@@ -198,3 +198,13 @@ pub async fn weather_preview(
 pub fn delete_weather_plan(app: AppHandle, id: String) -> Result<(), String> {
     crate::weather::plans::delete(&config_dir(&app)?, &id)
 }
+
+/// An example of a season whose rounds each draw a plan of `intent`: one
+/// opening sky per round (CHAMP§14.1bis). Pure and instant.
+#[tauri::command]
+pub fn weather_sample_skies(
+    intent: pitbox_weather::plan::WeatherIntent,
+    count: usize,
+) -> Vec<pitbox_weather::condition::WeatherCondition> {
+    pitbox_weather::generate::sample_skies(intent, count.min(64))
+}

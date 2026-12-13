@@ -4796,7 +4796,19 @@
         "sameCountry": "même pays",
         "era": "de l'époque",
         "fits": "va avec la discipline"
-      }
+      },
+      "weatherAbout": "Ce que chaque manche reprend par défaut. Une manche peut toujours avoir son propre ciel.",
+      "weatherCard": {
+        "fixed": "Un ciel, une température, un départ pour toutes les manches.",
+        "drawn": "Chaque manche tire son ciel, sec, variable ou humide.",
+        "real": "La vraie météo de la date de chaque manche, sur son circuit."
+      },
+      "fixedSky": "Ciel, pour toutes les manches",
+      "drawnExample": "Un tirage d'exemple : chaque manche tire le sien à la création, et se retire manche par manche.",
+      "realExplained": "Le ciel et la température du jour de la vraie course, sur le circuit, d'après les archives météo. Une manche remplacée garde la météo de la date réelle, sur son nouveau circuit.",
+      "installNoCsp": "Sans CSP : un seul ciel par manche, pas de pluie.",
+      "installCsp": "CSP {version} : pluie et ciel qui change.",
+      "installPure": "Pure est installé : ses plans se choisissent manche par manche."
     },
     "home": {
       "podium": "Le podium du titre",

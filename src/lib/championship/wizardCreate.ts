@@ -78,6 +78,9 @@ export interface WizardChoice {
   /** The generator's centre and aggression (CHAMP§7.1). */
   aiLevel: number;
   aggression: number;
+  /** The fixed weather: the season's default sky, air and start
+   * (CHAMP§5.3); `weather` null keeps the ruleset's. */
+  fixed: { weather: string | null; airC: number; hour: number };
   /** How far the level moves the driver categories' bands (CHAMP§14.1bis). */
   bandShift: number;
 }
@@ -144,6 +147,11 @@ async function fill(
   cond.time_multiplier = w.timeFollows ? timeMultiplier(w.weekend.share) : 1;
   cond.wear_follows_time = w.timeFollows && w.wearFollows;
   if (w.weather === "real") cond.weather = { type: "real" };
+  if (w.weather === "fixed") {
+    if (w.fixed.weather) cond.weather = { type: "simple", weather: w.fixed.weather };
+    cond.ambient_c = w.fixed.airC;
+    cond.time_hours = w.fixed.hour;
+  }
   const drawn = w.weather === "drawn" ? await drawnPlan(w.intent) : null;
 
   // The rounds, each weekend on its track: a race distance in its laps, a

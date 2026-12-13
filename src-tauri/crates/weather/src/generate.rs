@@ -94,6 +94,21 @@ pub fn generate_slots(recipe: &WeatherRecipe, seed: u64, timeline: &[SessionSpan
         .collect()
 }
 
+/// The opening sky of `count` draws of `intent`, one per seed `0..count`
+/// (CHAMP§14.1bis): an example of what a season of drawn rounds gives, shown
+/// before its rounds exist. Each round draws on its own seed at creation, so
+/// the season's real draw differs; only the walk of the intent is the same.
+pub fn sample_skies(intent: WeatherIntent, count: usize) -> Vec<crate::condition::WeatherCondition> {
+    let recipe = WeatherRecipe {
+        intent,
+        volatility: 0.5,
+        target_duration_min: None,
+    };
+    (0..count as u64)
+        .map(|i| generate_slots(&recipe, i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5EA5_0A, &[])[0].condition)
+        .collect()
+}
+
 /// A free draw changes the weather at least about once in this many minutes:
 /// a long launch is not left under one sky because the volatility is low.
 const FREE_SLOT_TYPICAL_MIN: u32 = 60;
@@ -217,6 +232,20 @@ mod tests {
     use super::*;
     use crate::condition::WeatherCondition;
     use crate::plan::SessionKind;
+
+    /// CHAMP§14.1bis: the example of a drawn season is the generator's own
+    /// walk — one sky per round, the same twice, never rain when dry.
+    #[test]
+    fn a_season_sample_is_one_sky_per_round_and_stable() {
+        let dry = sample_skies(WeatherIntent::Dry, 8);
+        assert_eq!(dry.len(), 8, "one sky per round");
+        assert_eq!(dry, sample_skies(WeatherIntent::Dry, 8), "the same example twice");
+        let rank = |c: &WeatherCondition| SEVERITY_SCALE.iter().position(|x| x == c).unwrap();
+        assert!(
+            dry.iter().all(|c| rank(c) < FIRST_RAIN_RANK),
+            "a dry season never rains"
+        );
+    }
 
     fn recipe(intent: WeatherIntent, volatility: f32) -> WeatherRecipe {
         WeatherRecipe {

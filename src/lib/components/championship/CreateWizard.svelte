@@ -146,6 +146,9 @@
   // The opponents' level and aggression; the season's advice once read.
   let aiLevel = $state(95);
   let aggression = $state(0);
+  let fixedSky = $state<string | null>(null);
+  let airC = $state(22);
+  let hour = $state(14);
   let nameTouched = $state(false);
 
   onMount(async () => {
@@ -244,6 +247,11 @@
         // The generator's defaults (CHAMP§7.1), the season's own advice.
         aiLevel = s.ai_level;
         aggression = s.aggression;
+        // The season's default conditions, which « Fixed » sets (CHAMP§5.3).
+        const w = s.conditions.weather;
+        fixedSky = w.type === "simple" ? w.weather : null;
+        airC = s.conditions.ambient_c ?? 22;
+        hour = s.conditions.time_hours;
       })
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
@@ -564,6 +572,7 @@
           liveryFacts: liveries.map((l) => ({ id: l.id, team: l.team })),
           aiLevel,
           aggression,
+          fixed: { weather: fixedSky, airC, hour },
           bandShift: aiLevel - (advised?.ai_level ?? aiLevel),
           rounds: $state.snapshot(rounds),
           weather: weatherKind,
@@ -865,7 +874,16 @@
             {gridSize}
             {tooFewPlaces}
           />
-          <SeasonWeather bind:kind={weatherKind} bind:intent dated={ruleset?.season != null} />
+          <SeasonWeather
+            bind:kind={weatherKind}
+            bind:intent
+            bind:sky={fixedSky}
+            bind:airC
+            bind:hour
+            dated={ruleset?.season != null}
+            rounds={rounds.filter((r) => r.track).length}
+            trackId={firstTrack?.id_interne ?? null}
+          />
         {/if}
       </section>
 
