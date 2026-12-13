@@ -116,9 +116,19 @@ impl Proof {
                 .iter()
                 .any(|t| *t != self.alias && car.tag_family.get(t).is_some_and(|x| x == f))
         };
+        // A `race` tag outweighs a file that says street (Kunos ships its
+        // Evora GTC as street): the guard reads the car as a race car, so a
+        // street guard no longer holds on it and two proofs split by type still
+        // exclude each other. Tags that say both (the road X-Bow R: street,
+        // race, gt4) leave the file's word. The type shown is the file's.
+        let car_type = if car.tags.contains("race") && !car.tags.contains("street") {
+            Some(CarType::Race)
+        } else {
+            car.car_type
+        };
         year(|y, b| y >= b, self.since)
             && year(|y, b| y <= b, self.until)
-            && self.car_type.is_none_or(|t| car.car_type == Some(t))
+            && self.car_type.is_none_or(|t| car_type == Some(t))
             && self.min_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p >= f64::from(m)))
             && self.below_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p < f64::from(m)))
             && self.with_family.as_deref().is_none_or(in_family)

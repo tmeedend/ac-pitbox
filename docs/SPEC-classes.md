@@ -174,7 +174,7 @@ règlement qui désignent toutes deux `group_c` (§7).
 | --- | --- | --- | --- | --- |
 | `touring_group2` | Group 2 touring | 1966–1981 | `group 2` | — |
 | `touring_group5` | Group 5 silhouette | 1976–1982 | `group 5`, `group5`, `drm` | Sport-prototypes historiques |
-| `touring_group_a` | Group A touring | 1982–1993 | `group a`, `gra` (sans preuve de rallye) ; « Group A » ou « Gr.A » dans le nom d'une voiture de course | Tourisme |
+| `touring_group_a` | Group A touring | 1982–1993 | `group a`, `gra` (sans preuve de rallye) ; `touring` sur une voiture de course de 1982 à 1992, sans preuve de rallye ni de Super Touring ; « Group A » ou « Gr.A » dans le nom d'une voiture de course | Tourisme |
 | `touring_class1` | Class 1 touring | 1993–1996 | `class 1` ; `dtm`, `itc` jusqu'en 1996 | Tourisme |
 | `super_touring` | Super Touring | 1993–2000 | `super touring`, `stw` ; `90s touring` dès 1993 ; `btcc` de 1991 à 2000 ; `touring` sur une voiture de course de 1993 à 2000, sans preuve de DTM moderne | Tourisme |
 | `touring_silhouette_modern` | Modern silhouette touring | 2000–2020 | `dtm`, `itc` dès 2000 | — |
@@ -254,6 +254,10 @@ Le premier qui répond gagne :
   de route en dernier.
 - **L'id d'une classe la prouve** quand une voiture le porte en tag (`lmgtp`),
   sauf si la classe le liste elle-même avec ses gardes.
+- **La garde de type lit le tag `race` avant le fichier** : une voiture que
+  son `ui_car.json` dit street mais que ses tags disent race, et pas street
+  (Evora GTC), est une voiture de course pour les preuves ; le type affiché
+  reste celui du fichier.
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
   rien. Tant que la déduction « à confirmer » (point 4) n'existe pas, une telle
   voiture n'a pas de classe.

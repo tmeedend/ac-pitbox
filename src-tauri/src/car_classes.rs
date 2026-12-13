@@ -315,6 +315,47 @@ mod tests {
         assert_eq!(c.as_deref(), Some("touring_group_a"));
     }
 
+    /// SPEC-classes.md section 5.4: a touring race car of 1982 to 1992 races
+    /// in Group A, even when nothing in its name says so.
+    #[test]
+    fn a_touring_race_car_of_1990_is_a_group_a() {
+        // ks_mercedes_190_evo2
+        let c = class_of(
+            "#90s touring,rwd,manual,race,touring,germany,vintage",
+            "Mercedes-Benz 190E EVO II",
+            "race",
+            Some(1990),
+            "370+bhp",
+        );
+        assert_eq!(c.as_deref(), Some("touring_group_a"), "190E EVO II");
+    }
+
+    /// SPEC-classes.md section 6: a `race` tag passes the type guard on a car
+    /// its file calls street - Kunos ships its Evora GT4 cars as street.
+    #[test]
+    fn a_street_file_tagged_race_passes_the_race_guard() {
+        // lotus_evora_gtc, lotus_evora_gx
+        for (name, bhp) in [("Lotus Evora GTC", "450bhp"), ("Lotus Evora GX", "440bhp")] {
+            let c = class_of(
+                "#GT4,rwd,semiautomatic,compressor,race,great britain",
+                name,
+                "street",
+                Some(2011),
+                bhp,
+            );
+            assert_eq!(c.as_deref(), Some("gt4"), "{name}");
+        }
+        // ktm_xbow_r: its tags say street as well, so its file has the last word
+        let c = class_of(
+            "#Supercars,rwd,manual,turbo,lightweight,street,race,trackday,gt4,austria",
+            "KTM X-Bow R",
+            "street",
+            Some(2013),
+            "300bhp",
+        );
+        assert_ne!(c.as_deref(), Some("gt4"), "X-Bow R: got {c:?}");
+    }
+
     /// SPEC-classes.md section 5.2: the type guard holds for the `gt1` to
     /// `gt4` tags as for the words of the name - a road car tagged GT1 is no
     /// GT1.

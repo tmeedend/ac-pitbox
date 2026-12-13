@@ -690,8 +690,12 @@ et le détail plus bas) dès qu'elle est faite.
       de l'ordre ; puis, à la relecture du relevé : `touring` sur une
       voiture de course de 1993 à 2000 prouve Super Touring (les VRC ERC),
       `90s touring` ne prouve rien avant 1993, « Group A » / « Gr.A » dans
-      le nom mène à Group A, et les tags `gt1` à `gt4` ont la garde de type.
-      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 70 sans
+      le nom mène à Group A, et les tags `gt1` à `gt4` ont la garde de type ;
+      enfin `touring` sur une voiture de course de 1982 à 1992 prouve Group A
+      (la 190E EVO II), et un tag `race` sans tag `street` passe la garde de
+      type (les Evora GTC et GX, street dans leur fichier ; la X-Bow R, taguée
+      des deux, reste une voiture de route).
+      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 67 sans
       classe après.
       **Pas fait, à reprendre :**
       - la déduction « à confirmer » (SPEC-classes.md section 6, point 4) :
