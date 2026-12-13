@@ -1748,7 +1748,7 @@ mod tests {
     }
 
     #[test]
-    fn the_1989_real_field_is_16_c1_and_7_c2() {
+    fn the_1989_real_field_is_24_c1_and_11_c2() {
         let field = builtin_by_id("builtin-group-c-1989")
             .unwrap()
             .real
@@ -1759,9 +1759,9 @@ mod tests {
             let alone: u32 = c.others.values().sum();
             (c.teams, alone, c.teams * c.cars_per_team + alone)
         };
-        assert_eq!(shape("c1"), (4, 8, 16), "four pairs and eight alone");
-        assert_eq!(shape("c2"), (0, 7, 7), "all alone");
-        assert_eq!(field.classes["c1"].cars_per_team, 2);
+        assert_eq!(shape("c1"), (5, 14, 24), "five pairs and fourteen alone");
+        assert_eq!(shape("c2"), (1, 9, 11), "one pair and nine alone");
+        assert!(field.classes.values().all(|c| c.cars_per_team == 2), "teams are pairs");
     }
 
     /// DISC§6.3: every ruleset says how its races start, as its series does:

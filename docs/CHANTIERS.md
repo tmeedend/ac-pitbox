@@ -232,7 +232,8 @@ et le détail plus bas) dès qu'elle est faite.
       viennent ses faits, lus dans les pages Wikipédia anglaises et
       allemandes (saisons et 24 h du Mans), les règlements officiels n'étant
       pas joignables. Ce que la lecture a corrigé : pas de points de bonus
-      pour une C2 (le « 22-17-14… » de 1989 n'était dans aucun texte), la
+      pour une C2 (le « 22-17-14… » de 1989 est dans la page anglaise, mais ses
+      classements ne le suivent pas), la
       C2 a sa coupe, classée à part ; 510 L pour 1 000 km en 1985 (la même
       baisse de 15 % qu'au Mans) ; plus de formule de consommation dès 1989.
       **Introuvable**, et donc non arbitré : l'allocation pour 1 000 km de
@@ -831,9 +832,10 @@ et le détail plus bas) dès qu'elle est faite.
       une voiture taguée « c2 » ou « group c2 » va en C2. Vu à
       l'écran : 18 Hypercar et 18 LMGT3 à l'étape plateau et au
       récapitulatif, « même époque » par défaut avec les GT3. La saison
-      réelle Groupe C 1989 est écrite. **Reste** : son plateau C1/C2 à
-      revérifier (la table des engagés en.wikipedia donne, à six manches sur
-      huit, plus de voitures que les 16 et 7 saisis) ; les autres années du
+      réelle Groupe C 1989 est écrite, 24 C1 et 11 C2 (six manches sur huit).
+      L'assistant ne dit rien d'un circuit qui a moins de places que le
+      plateau (35 voitures) : seul l'écran de manche le bloque ensuite.
+      **Reste** : les autres années du
       Groupe C ; le barème propre à la C2 de 1989 (22-17-14…, plus 2 points
       dans les dix au général), donné par la section « Points system » mais
       pas suivi par les classements de la même page — pas construit ; la

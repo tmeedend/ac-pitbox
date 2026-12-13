@@ -959,7 +959,8 @@ les tags de la voiture : C2 si elle porte « c2 » ou « group c2 », sinon C1,
 les fichiers des mods ne disant d'ordinaire que « Group C ». Le joueur
 corrige en ajoutant le tag. La saison 1982 n'a que la C1. La saison 1989 porte
 sa saison réelle : huit manches de 480 km, de Suzuka à Mexico, et un plateau
-par classe.
+par classe : 24 C1 (cinq paires, quatorze voitures seules, la Mazda 767B
+comprise) et 11 C2 (une paire, neuf seules).
 
 **Les équipages** : deux ou trois pilotes au championnat du monde et dans
 la série européenne, deux à quatre au nord-américain, un à trois en

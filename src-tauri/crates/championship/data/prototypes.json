@@ -370,8 +370,8 @@
         "real": {
           "weekend": [{ "kind": "practice" }, { "kind": "qualifying" }, { "kind": "race", "km": [480, 480] }],
           "field": { "classes": {
-            "c1": { "teams": 4, "cars_per_team": 2, "others": { "independent": 8 } },
-            "c2": { "others": { "independent": 7 } }
+            "c1": { "teams": 5, "cars_per_team": 2, "others": { "independent": 14 } },
+            "c2": { "teams": 1, "cars_per_team": 2, "others": { "independent": 9 } }
           } },
           "calendar": [
             { "track": "Suzuka", "date": "1989-04-09" },
@@ -384,7 +384,7 @@
             { "track": "Autódromo Hermanos Rodríguez", "date": "1989-10-29" }
           ]
         },
-        "sources": "de season page (best six, verified on the table; eight 480 km races, no Le Mans; C2 teams' cup); scale from the en page only, matching the de table (wins of 20); de 1992 page: the fuel formula dropped in 1989. A separate C2 scale (22-17-14…) given by one summary was not found in any page text and is left out. Real season (`real`, CHAMP§7): calendar and dates from the en season page (eight 480 km races). Weekend: practice and one qualifying, lengths not sourced. Field from the en entry table, a car counted when it ran at least 6 of the 8 rounds, whoever drove it: C1 four pairs (Jaguar, Brun, Joest, Sauber) and eight lone cars (Lloyd, Dauer, Aston Martin, Spice, Nissan, Toyota, Courage, Mazdaspeed); C2 seven lone cars (Chamberlain, Mako, PC Automotive, France Prototeam, Porto Kaleo, Roy Baker, Louis Descartes). Group C has no driver categories: `independent` is a name only."
+        "sources": "de season page (best six, verified on the table; eight 480 km races, no Le Mans; C2 teams' cup); scale from the en page only, matching the de table (wins of 20); de 1992 page: the fuel formula dropped in 1989. The en page's points section gives C2 its own scale (22-17-14-12-10-8-6-5-4-3, plus 2 points for a top-ten overall finish), but the C2 standings on the same page add up with the C1 scale: left out. Real season (`real`, CHAMP§7): calendar and dates from the en season page (eight 480 km races). Weekend: practice and one qualifying, lengths not sourced. Field from the en entry table, a car counted when it ran at least 6 of the 8 rounds, whoever drove it: C1 24 cars: five pairs (Jaguar, Brun, Joest, Sauber, Spice) and fourteen lone cars (Brun's third, Kremer, Courage, Lloyd, Dauer, Aston Martin, Team Davey, Nissan, Mussato, Alméras, Toyota, Salamin, Obermaier, and Mazdaspeed's 767B #201, classified with C1); C2 11 cars: one pair (Chamberlain) and nine lone cars (Mako, PC Automotive, France Prototeam, Porto Kaleo, Roy Baker, Louis Descartes, Tiga Race Team, Lombardi, Didier Bonnet). Group C has no driver categories: `independent` is a name only."
       },
       {
         "year": 1990,
