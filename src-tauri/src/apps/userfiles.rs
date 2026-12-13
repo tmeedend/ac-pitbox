@@ -634,4 +634,93 @@ mod tests {
         );
         assert_eq!(read(&in_game(&cfg, "cars/a_car.ini")), "layer", "and its layer");
     }
+
+    /// Rule (§8.4): after « Replace anyway » on a copy at the root of its
+    /// archive, the question about the user's edited file is still asked —
+    /// the copy and the question once took the same pending slot.
+    #[test]
+    fn replacing_anyway_a_copy_at_the_archive_root_still_asks_about_settings() {
+        let (base, conn, cfg) = setup("userfiles-root");
+        let library = cfg.library_path.clone().unwrap();
+        // A Python app (no version) delivered at the root of `sidekick.zip`.
+        let deliver = |config: &str| {
+            let root = base.join(format!("root-{config}"));
+            let app = root.join(APP);
+            std::fs::create_dir_all(&app).unwrap();
+            std::fs::write(app.join(format!("{APP}.py")), "# app").unwrap();
+            std::fs::write(app.join("config.ini"), config).unwrap();
+            let found = crate::modscan::scan_apps(&root);
+            import_apps(
+                &conn,
+                &cfg,
+                &library,
+                "sidekick.zip",
+                &root,
+                &found,
+                true,
+                ExtractionMode::InfoOnly,
+            )
+        };
+        deliver("size=1");
+        let in_lib = library.join("apps").join(APP).join("config.ini");
+        std::fs::write(&in_lib, "size=9").unwrap();
+
+        let filed = deliver("size=2");
+        assert_eq!(
+            filed.parked.len(),
+            1,
+            "another edition without a version is asked about"
+        );
+        let older = crate::pending::list(&conn, &cfg).unwrap().pop().unwrap();
+        assert_eq!(older.rel_path, APP, "parked under the app's own name");
+        crate::pending::resolve(&conn, &cfg, &older.id, crate::pending::ACTION_REPLACE_APP).unwrap();
+
+        let cards = crate::pending::list(&conn, &cfg).unwrap();
+        assert_eq!(cards.len(), 1, "the settings question is there");
+        assert_eq!(cards[0].shape, SHAPE_APP_SETTINGS);
+        assert_eq!(cards[0].files, vec!["config.ini"]);
+        assert_eq!(read(&in_lib), "size=9", "the user's file in place meanwhile");
+    }
+
+    /// Rule (§8.4): an update goes through when a file of the app is held open
+    /// (the game running), and what the app wrote is still there.
+    #[test]
+    fn an_update_goes_through_with_a_file_of_the_app_held_open() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (base, conn, cfg) = setup("userfiles-open");
+        import(&base, &conn, &cfg, "1.0", &[]);
+        app_writes(&cfg, "data/laps.json", "[71.2]");
+        // Readable by others, but neither deleted nor moved: the app folder
+        // cannot be renamed while this is open.
+        const FILE_SHARE_READ: u32 = 1;
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(in_library(&cfg, "data/laps.json"))
+            .unwrap();
+
+        let filed = import(&base, &conn, &cfg, "1.1", &[]);
+        drop(held);
+
+        assert_eq!(filed.imported.len(), 1, "the update is not dropped");
+        assert_eq!(
+            read(&in_library(&cfg, "Sidekick.lua")),
+            "-- 1.1",
+            "the update is in place"
+        );
+        assert_eq!(
+            read(&in_library(&cfg, "data/laps.json")),
+            "[71.2]",
+            "the app's file survived"
+        );
+        assert!(
+            !cfg.library_path
+                .as_ref()
+                .unwrap()
+                .join("apps")
+                .join(".Sidekick.previous")
+                .exists(),
+            "the copy set aside is gone"
+        );
+    }
 }

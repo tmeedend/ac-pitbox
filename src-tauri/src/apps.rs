@@ -545,7 +545,10 @@ fn carry_previous(
             conn,
             library,
             source_name,
-            Path::new(&id),
+            // Not the app's name alone: an app at the root of its archive is
+            // parked under that very path when its copy is asked about, and
+            // « Replace anyway » would store the question over its own row.
+            &Path::new(&id).join("settings"),
             &asked,
             owner,
             detected,

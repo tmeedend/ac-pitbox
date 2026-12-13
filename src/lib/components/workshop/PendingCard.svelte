@@ -100,7 +100,10 @@
   <!-- Le titre de l'auteur passe devant le chemin d'archive : c'est
        la seule ligne écrite pour être lue par un humain. -->
   <div class="c-head">
-    {#if f.title}
+    {#if f.shape === "appSettings"}
+      <!-- The question is about the app, not about a folder of an archive. -->
+      <span class="c-title">{f.owner_id}</span>
+    {:else if f.title}
       <span class="c-title">{f.title}</span>
     {:else if many}
       <!-- The archive paths differ from one mod to the next; the name the
@@ -141,7 +144,7 @@
       <!-- The files are the whole question: which of them the update ships
            again over what the user changed. -->
       <span class="info">
-        {t("importOverlay.pendingAppSettingsFiles", { name: f.owner_id ?? "", files: f.files.join(", ") })}
+        {t("importOverlay.pendingAppSettingsFiles", { files: f.files.join(", ") })}
       </span>
     {:else if f.skin_target}
       <span class="info">{t("importOverlay.pendingOverwrites", { name: f.skin_target })}</span>

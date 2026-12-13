@@ -1605,7 +1605,7 @@
     "pendingAppVersions": "{name} · installed: {installed} · in the archive: {incoming}",
     "pendingAppVersionUnknown": "unknown version",
     "pendingShapeAppSettings": "changed app settings",
-    "pendingAppSettingsFiles": "{name} · you changed {files}, the update ships another version",
+    "pendingAppSettingsFiles": "You changed {files}, the update ships another version",
     "pendingReadNotice": "Read {name}",
     "pendingHideNotice": "Hide notice",
     "pendingActionGame": "Add to the game",
