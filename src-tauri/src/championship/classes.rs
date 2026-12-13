@@ -53,3 +53,9 @@ pub fn classed(champ: &Championship, deduced: &BTreeMap<String, String>) -> Cham
     }
     c
 }
+
+/// The season with every entry in its class, deduced from the library now:
+/// what the standings, the grid, the launch and the simulation all read.
+pub fn with_deduced(conn: &Connection, champ: &Championship, ruleset: &Ruleset) -> Championship {
+    classed(champ, &deduced(conn, champ, ruleset))
+}

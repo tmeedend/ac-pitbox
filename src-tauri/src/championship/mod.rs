@@ -688,7 +688,7 @@ pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String>
         let lines = result_lines(conn, &champ.id)?;
         let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
         let table = standings(
-            &classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset)),
+            &classes::with_deduced(conn, &champ, &ruleset),
             &lines,
             &penalties,
             &ruleset,
@@ -847,7 +847,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
         return Ok(None);
     };
     let ruleset = season_ruleset(conn, &champ);
-    let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
+    let classed = classes::with_deduced(conn, &champ, &ruleset);
     let lines = result_lines(conn, &champ.id)?;
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let ran = detail.session_ranks();

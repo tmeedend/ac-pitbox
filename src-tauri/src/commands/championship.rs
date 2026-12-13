@@ -379,7 +379,7 @@ pub async fn championship_launch_setup(
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
         // Each entry in its class: the grid by class groups deduced ones too.
-        let classed = championship::classes::classed(&champ, &championship::classes::deduced(conn, &champ, &ruleset));
+        let classed = championship::classes::with_deduced(conn, &champ, &ruleset);
         let (setup, detail) =
             launch::build_setup(&classed, &results, &penalties, &ruleset, round, first, base, &|id| {
                 let ac = cfg.ac_install_path.as_deref()?;

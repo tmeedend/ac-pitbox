@@ -172,7 +172,7 @@ pub fn before_launch(
         return false;
     }
     // Each entry in its class: the qualifier and the fuel depend on it.
-    let champ = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
+    let champ = super::classes::with_deduced(conn, &champ, &ruleset);
     let Some(docs) = crate::media::documents_ac_dir() else {
         log::warn!("referee: no Documents\\Assetto Corsa folder, the app is not linked");
         return false;
