@@ -432,6 +432,10 @@ pub struct RealClassField {
     pub teams: u32,
     #[serde(default)]
     pub cars_per_team: u32,
+    /// The driver category of its teams' cars; without it, the first one
+    /// `others` does not name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
     #[serde(default)]
     pub others: std::collections::BTreeMap<String, u32>,
 }
@@ -470,6 +474,10 @@ impl RealField {
                 return Err(format!("unknown car class {id}"));
             }
             shape(c.teams, c.cars_per_team, &c.others).map_err(|e| format!("class {id}: {e}"))?;
+            // With no categories at all, naming one would be dropped silently.
+            if let Some(k) = c.category.as_ref().filter(|k| !categories.iter().any(|x| &x.id == *k)) {
+                return Err(format!("class {id}: unknown driver category {k}"));
+            }
         }
         Ok(())
     }

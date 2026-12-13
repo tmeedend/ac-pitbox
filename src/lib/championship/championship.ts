@@ -580,6 +580,8 @@ export interface RealField {
 export interface RealClassField {
   teams: number;
   cars_per_team: number;
+  /** Its teams' cars' driver category; else the first `others` does not name. */
+  category?: string | null;
   others: Record<string, number>;
 }
 

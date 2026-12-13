@@ -25,11 +25,10 @@ import {
   type WeatherChoice,
   type Ruleset,
 } from "./championship";
-import { dealCategories } from "./classes";
 import { drawByClass } from "./generator";
 import { addRound, applySeasonFormat, fillCrews } from "./edit";
 import {
-  dealByCounts,
+  dealField,
   fieldGroups,
   ESTIMATED_LAP_METRES,
   lapsOn,
@@ -176,15 +175,8 @@ async function fill(
   if (sameCar && w.liveries.length)
     c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));
   c.generator = generator;
-  const groups = fieldGroups(w.ruleset.categories, w.field, c.entries, classOf);
-  for (const g of groups) {
-    if (!g.inTurn) {
-      dealByCounts(g.entries, w.ruleset.categories, g.counts, w.playerCategory);
-      continue;
-    }
-    for (const e of g.entries) if (e.is_player) e.category = w.playerCategory;
-    dealCategories(g.entries, w.ruleset.categories);
-  }
+  const groups = fieldGroups(w.ruleset.categories, w.field, c.entries, classOf, w.playerCategory);
+  dealField(w.ruleset.categories, groups, w.playerCategory);
   fillCrews(c.entries, w.ruleset.crew);
 
   if (w.teams !== "none") {

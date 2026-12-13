@@ -39,6 +39,7 @@ import {
   teamChunks,
   teamedEntries,
   fieldGroups,
+  dealField,
   timeMultiplier,
 } from "./wizard";
 import { classDraws } from "./generator";
@@ -338,13 +339,57 @@ describe("fieldPlanOf", () => {
     ]);
     const car = (id: string, car_id: string, is_player = false) => ({ id, car_id, is_player }) as Entry;
     const entries = [car("me", "h", true), car("a", "g"), car("b", "g"), car("c", "h"), car("d", "h"), car("e", "h")];
-    const groups = fieldGroups([], plan, entries, classOf);
+    const groups = fieldGroups([], plan, entries, classOf, null);
     expect(
       groups.map((g) => [g.perTeam, teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0).map((x) => x.id)]),
       "the player's class first; its fourth car stays alone",
     ).toEqual([
       [3, ["me", "c", "d"]],
       [2, ["a", "b"]],
+      [3, []], // the hypercar left alone
+    ]);
+  });
+
+  it("a class's pairs take its category, even when its lone cars have the same one", () => {
+    const fia = ["platinum", "gold", "silver", "bronze"].map((id) => ({ id, ai_level: [80, 90] as [number, number] }));
+    const gt3 = { teams: 1, cars_per_team: 2, category: "bronze", others: { bronze: 2 } };
+    const plan = fieldPlanOf(fia, { teams: 0, cars_per_team: 0, others: {}, classes: { gt3 } }, 10);
+    const car = (id: string, is_player = false) => ({ id, car_id: "g", is_player, category: null }) as unknown as Entry;
+    const draw = (player: string) => {
+      const entries = [car("me", true), car("a"), car("b"), car("c"), car("extra")];
+      const groups = fieldGroups(fia, plan, entries, { g: "gt3" }, player);
+      dealField(fia, groups, player);
+      const teamed = groups.flatMap((g) => teamedEntries(g.entries, g.teamed, g.counts[""] ?? 0).map((x) => x.id));
+      return { teamed, categories: entries.map((e) => e.category) };
+    };
+    expect(draw("bronze")).toEqual({ teamed: ["me", "a"], categories: Array(5).fill("bronze") });
+    expect(draw("platinum"), "the player keeps theirs, in the pair").toEqual({
+      teamed: ["me", "a"],
+      categories: ["platinum", "bronze", "bronze", "bronze", "bronze"],
+    });
+  });
+
+  it("a player who took a lone car's category drives alone", () => {
+    const fia = ["platinum", "gold"].map((id) => ({ id, ai_level: [90, 100] as [number, number] }));
+    const hypercar = { teams: 1, cars_per_team: 2, others: { gold: 2 } };
+    const plan = fieldPlanOf(fia, { teams: 0, cars_per_team: 0, others: {}, classes: { hypercar } }, 10);
+    const car = (id: string, is_player = false) => ({ id, car_id: "h", is_player, category: null }) as unknown as Entry;
+    const entries = [car("me", true), car("a"), car("b"), car("c")];
+    const groups = fieldGroups(fia, plan, entries, { h: "hypercar" }, "gold");
+    dealField(fia, groups, "gold");
+    expect(entries.map((e) => [e.id, e.category])).toEqual([
+      ["me", "gold"],
+      ["a", "platinum"],
+      ["b", "platinum"],
+      ["c", "gold"],
+    ]);
+  });
+
+  it("a class none of whose cars are in the choice stays empty", () => {
+    const draws = classDraws(["h"], { gt3: 18, hypercar: 18 }, { h: "hypercar" }, "h");
+    expect(draws).toEqual([
+      { id: "gt3", cars: [], opponents: 18 },
+      { id: "hypercar", cars: ["h"], opponents: 17 },
     ]);
   });
 

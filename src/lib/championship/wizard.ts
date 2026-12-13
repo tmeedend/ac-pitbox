@@ -1,7 +1,7 @@
 // The creation wizard's plan (CHAMP§14.1bis): the weekend at a share of its real
 // lengths, the field's shape, the calendar matched against the installed
 // tracks. Pure: the wizard shows it, `wizardCreate.ts` writes it.
-import { setCategory } from "./classes";
+import { dealCategories, setCategory } from "./classes";
 import type {
   DriverCategory,
   Entry,
@@ -308,33 +308,61 @@ export interface FieldGroup {
   inTurn: boolean;
 }
 
-/** The field's groups (CHAMP§14.1bis): one, or one per car class, the
- * player's first. A car of no class (`classOf`, by car id) goes with the
- * first class that has cars. */
+/** The field's groups (CHAMP§14.1bis): one, or two per car class — its pairs,
+ * then its lone cars —, the player's first. A car of no class (`classOf`, by
+ * car id) goes with the first class that has cars. A player who took a lone
+ * car's category drives alone. */
 export function fieldGroups(
   categories: DriverCategory[],
   plan: FieldPlan,
   entries: Entry[],
   classOf: Readonly<Record<string, string>>,
+  playerCategory: string | null,
 ): FieldGroup[] {
   const { counts, teamed, perTeam, classes } = plan;
   if (!classes) return [{ entries, counts, teamed, perTeam, inTurn: false }];
   const first = Object.keys(counts).find((k) => counts[k] > 0);
+  const playerFirst = (a: Entry, b: Entry) => Number(b.is_player) - Number(a.is_player);
   return Object.entries(classes)
-    .map(([id, c]) => {
-      const own = entries.filter((e) => (classOf[e.car_id] ?? first) === id);
-      const inTeams = Math.min(own.length, c.teams * c.cars_per_team);
-      const real = fieldPlanOf(categories, c, 0);
-      const inTurn = Object.keys(c.others).length === 0;
-      return {
-        entries: own,
-        counts: inTurn ? { "": inTeams } : { ...real.counts, [real.teamed ?? ""]: inTeams },
-        teamed: inTurn ? "" : real.teamed,
+    .flatMap(([id, c]) => {
+      const own = entries.filter((e) => (classOf[e.car_id] ?? first) === id).sort(playerFirst);
+      const lone = Object.values(c.others).reduce((a, b) => a + b, 0);
+      const category = c.category ?? (lone ? categories.find((k) => !(k.id in c.others))?.id : undefined);
+      const paired = own
+        .filter((e) => !(e.is_player && playerCategory !== category && (playerCategory ?? "") in c.others))
+        .slice(0, c.teams * c.cars_per_team);
+      const alone = own.filter((e) => !paired.includes(e));
+      // More cars than the season ran: the extra ones take the pairs' category.
+      const aloneCounts = category
+        ? { ...c.others, [category]: (c.others[category] ?? 0) + Math.max(0, alone.length - lone) }
+        : c.others;
+      const group = (of: Entry[], by: Record<string, number>, inTeams: null | ""): FieldGroup => ({
+        entries: of,
+        counts: by,
+        teamed: inTeams,
         perTeam: c.cars_per_team || 1,
-        inTurn,
-      };
+        inTurn: Object.keys(by).length === 0,
+      });
+      return [group(paired, category ? { [category]: paired.length } : {}, null), group(alone, aloneCounts, "")];
     })
+    .filter((g) => g.entries.length)
     .sort((a, b) => Number(b.entries.some((e) => e.is_player)) - Number(a.entries.some((e) => e.is_player)));
+}
+
+/** Writes each group's driver categories on its entries (CHAMP§7.3). */
+export function dealField(
+  categories: DriverCategory[],
+  groups: FieldGroup[],
+  playerCategory: string | null,
+): void {
+  for (const g of groups) {
+    if (!g.inTurn) {
+      dealByCounts(g.entries, categories, g.counts, playerCategory);
+      continue;
+    }
+    for (const e of g.entries) if (e.is_player) e.category = playerCategory;
+    dealCategories(g.entries, categories);
+  }
 }
 
 /** The entries that go in teams: every one (`teamed` null), those of a

@@ -1691,6 +1691,35 @@ mod tests {
             f.check(&world.car_classes, &world.categories),
             Err("class gt3: unknown driver category pro".into())
         );
+        let f = field(r#"{ "gt3": { "teams": 1, "cars_per_team": 2, "category": "bronz" } }"#)
+            .field
+            .unwrap();
+        assert_eq!(
+            f.check(&world.car_classes, &world.categories),
+            Err("class gt3: unknown driver category bronz".into())
+        );
+    }
+
+    /// DISC§12: the 2024 world championship's full-season entries.
+    #[test]
+    fn the_2024_real_field_is_18_hypercar_and_18_lmgt3() {
+        let field = builtin_by_id("builtin-proto-world-2024")
+            .unwrap()
+            .real
+            .and_then(|r| r.field)
+            .expect("2024 field");
+        let shape = |id: &str| {
+            let c = &field.classes[id];
+            let alone: u32 = c.others.values().sum();
+            (c.teams, c.cars_per_team, alone, c.teams * c.cars_per_team + alone)
+        };
+        assert_eq!(shape("hypercar"), (7, 2, 4, 18), "seven pairs and four alone");
+        assert_eq!(shape("gt3"), (6, 2, 6, 18), "six pairs and six alone");
+        let of_pairs = |id: &str| field.classes[id].category.as_deref();
+        assert_eq!(
+            (of_pairs("hypercar"), of_pairs("gt3")),
+            (Some("platinum"), Some("bronze"))
+        );
     }
 
     /// DISC§6.3: every ruleset says how its races start, as its series does:

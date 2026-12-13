@@ -19,7 +19,7 @@
   } from "$lib/championship/championship";
   import { fillCrews } from "$lib/championship/edit";
   import { drawByClass, generatorOf } from "$lib/championship/generator";
-  import { fieldPlanOf } from "$lib/championship/wizard";
+  import { dealField, fieldGroups, fieldPlanOf } from "$lib/championship/wizard";
   import { edit } from "$lib/championship/open.svelte";
   import { carClassName, POOL_KEYS } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
@@ -99,7 +99,12 @@
       await edit((x) => {
         x.entries = player ? [{ ...$state.snapshot(player), car_id: playerCar }, ...entries.slice(1)] : entries;
         x.generator = g;
-        dealCategories(x.entries, view.ruleset.categories);
+        // A per-class field keeps its categories, as the creation wizard's.
+        if (plan && read) {
+          const own = x.entries.find((e) => e.is_player)?.category ?? null;
+          const drawn = { ...plan, counts: $state.snapshot(counts) };
+          dealField(view.ruleset.categories, fieldGroups(view.ruleset.categories, drawn, x.entries, read.of, own), own);
+        } else dealCategories(x.entries, view.ruleset.categories);
         fillCrews(x.entries, view.ruleset.crew);
       });
       onclose();
