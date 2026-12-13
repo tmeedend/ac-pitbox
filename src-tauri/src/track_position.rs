@@ -97,7 +97,8 @@ pub fn get(track_id: &str) -> Option<UserPosition> {
 /// Gives a track its position, or with `None` takes it back — the track then
 /// goes back to what its files say. Coordinates out of range are refused.
 pub fn save(conn: &Connection, track_id: &str, position: Option<&UserPosition>) -> Result<(), String> {
-    match position {
+    let id = key(track_id);
+    let stored = match position {
         Some(p) => {
             if !p.is_valid() {
                 return Err(crate::errors::TRACK_POSITION_INVALID.into());
@@ -108,16 +109,28 @@ pub fn save(conn: &Connection, track_id: &str, position: Option<&UserPosition>) 
                  VALUES (?1, ?2, ?3, ?4, datetime('now'))
                  ON CONFLICT(track_id) DO UPDATE SET
                    latitude = ?2, longitude = ?3, place = ?4, edited_at = datetime('now')",
-                params![key(track_id), p.latitude, p.longitude, place],
+                params![id, p.latitude, p.longitude, place],
             )
             .map_err(|e| e.to_string())?;
+            Some(UserPosition {
+                place: place.map(str::to_string),
+                ..p.clone()
+            })
         }
         None => {
-            conn.execute("DELETE FROM track_position_user WHERE track_id = ?1", [key(track_id)])
+            conn.execute("DELETE FROM track_position_user WHERE track_id = ?1", [&id])
                 .map_err(|e| e.to_string())?;
+            None
         }
+    };
+    // Only the entry written: reloading the whole table here wiped what another
+    // base had put in the mirror (the tests, one base each, ran into it).
+    if let Ok(mut m) = mirror().write() {
+        match stored {
+            Some(p) => m.insert(id, p),
+            None => m.remove(&id),
+        };
     }
-    load(conn);
     Ok(())
 }
 
@@ -210,6 +223,24 @@ mod tests {
         assert_eq!(got.place.as_deref(), Some("Biguglia, France"), "trimmed");
         save(&conn, "test_lancone_save", None).unwrap();
         assert_eq!(get("test_lancone_save"), None, "taken back");
+    }
+
+    /// A position saved through one base does not wipe the mirror of what
+    /// another base put there - the tests, one base each, ran into it.
+    #[test]
+    fn a_save_keeps_the_other_entries_of_the_mirror() {
+        let (_a, conn_a) = base("trackpos-keep-a");
+        let (_b, conn_b) = base("trackpos-keep-b");
+        let p = UserPosition {
+            latitude: 1.0,
+            longitude: 2.0,
+            place: None,
+        };
+        save(&conn_a, "test_keep_a", Some(&p)).unwrap();
+        save(&conn_b, "test_keep_b", Some(&p)).unwrap();
+        assert!(get("test_keep_a").is_some(), "the first entry survives the second save");
+        save(&conn_a, "test_keep_a", None).unwrap();
+        save(&conn_b, "test_keep_b", None).unwrap();
     }
 
     /// Coordinates out of range are refused, never stored.
