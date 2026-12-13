@@ -64,7 +64,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
-| **Refactorings reportés** | deux restent : la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), et deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`) | `docs/CHANTIERS.md` |
+| **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
 
@@ -4346,6 +4346,18 @@ et le détail plus bas) dès qu'elle est faite.
          dans un fichier de 3 000 lignes. Une petite session chacune, risque
          faible à moyen (l'import), couvertes par leurs tests (repéré le
          2026-10-10).
+      3. **Championnats (revue du 2026-12-13)**, par bénéfice sur risque :
+         `stewarding::judge` (172 lignes) fait deux choses, compter les
+         incidents puis en tirer les sanctions : une fonction pour chacune
+         (~30 min, risque faible, 600 lignes de tests) ; les étapes
+         « week-end » et « plateau » de `CreateWizard.svelte` vers leurs
+         composants, comme « saison » et « calendrier » (une session, risque
+         moyen : `create()` lit leur état, aucun test de composant, à voir à
+         l'écran) ; `grid::order_for` (103 lignes) écrit trois fois
+         l'inversion du haut de grille (quelques minutes, risque très
+         faible). Fait le même jour : « chaque inscrit dans sa classe » en une
+         fonction (`classes::with_deduced`), et le lancement d'une manche
+         vérifie la saison classée, comme l'écran.
 
       **Faits le 2026-10-10**, sans changement de comportement, un commit
       chacun : le curseur de régime mis en commun (`EngineRevControls`,
