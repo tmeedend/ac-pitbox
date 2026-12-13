@@ -1025,15 +1025,19 @@ export interface SeasonBand {
   /** A ruleset over several years with no seasons of its own (`years`): a
    * full band, picked whole. */
   whole: string | null;
-  /** Its row on the frieze: two bands that overlap in years never share one. */
+  /** Its row on the frieze: two bands that overlap in years, or whose labels
+   * would, never share one. */
   lane: number;
 }
 
 /** A discipline's dated rulesets as bands on the time axis (CHAMP§14.1bis):
  * one per era or series, and one per ruleset over several years, in order,
- * each on the first row it fits in. A ruleset of no year is not on it. */
+ * each on the first row it fits in, its label included. A ruleset of no year
+ * is not on it. `labelYears` is how many years of the axis a band's label
+ * covers, keyed like the frieze (`whole ?? key`); unknown, the band only. */
 export function seasonBands(
   rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era" | "years">[],
+  labelYears: (key: string) => number = () => 0,
 ): SeasonBand[] {
   const byKey = new Map<string, SeasonBand>();
   for (const r of rulesets) {
@@ -1064,12 +1068,21 @@ export function seasonBands(
     byKey.set(key, band);
   }
   const bands = [...byKey.values()].sort((a, b) => a.from - b.from);
+  const axisEnd = friezeAxis(bands)?.to ?? 0;
   const laneEnds: number[] = [];
   for (const b of bands) {
     b.seasons.sort((x, y) => x.year - y.year);
-    const lane = laneEnds.findIndex((end) => end < b.from);
+    // What the band takes on its row: its years, widened by its label, which
+    // runs rightwards from the band's start — leftwards from the axis' end for
+    // the last band, whose label is aligned right.
+    const label = labelYears(b.whole ?? b.key);
+    let start = b.from - 0.5;
+    let end = b.to + 0.5;
+    if (end === axisEnd) start = Math.min(start, axisEnd - label);
+    else end = Math.max(end, start + label);
+    const lane = laneEnds.findIndex((e) => e <= start);
     b.lane = lane < 0 ? laneEnds.length : lane;
-    laneEnds[b.lane] = b.to;
+    laneEnds[b.lane] = end;
   }
   return bands;
 }

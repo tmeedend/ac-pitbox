@@ -1108,10 +1108,11 @@ championnat créé s'ouvre sur son premier onglet.
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
   règlements** et **Importer un .champ**. Défaut : le Tourisme.
 - **Saison** : la frise ne montre que les règlements datés, en bandes sur
-  l'axe du temps (une par ère ou série, deux qui se chevauchent sur deux
-  rangées), chacune avec son nom, ses années et son nombre de saisons réelles
-  écrits dessous. Un règlement qui couvre plusieurs années sans saisons
-  séparées (`years` des données livrées) est une bande pleine, sans points.
+  l'axe du temps (une par ère ou série), chacune avec son nom, ses années et
+  son nombre de saisons réelles écrits dessous. Deux bandes dont les années
+  ou les étiquettes se chevaucheraient sont sur deux rangées. Un règlement
+  qui couvre plusieurs années sans saisons séparées (`years` des données
+  livrées) est une bande pleine, sans points.
   L'axe va de la première à la dernière année livrées, plus une demi-année de
   chaque côté : aucune bande n'est coupée, et l'étiquette de la dernière
   s'aligne à droite. **Une saison réelle** (qui livre son calendrier, son

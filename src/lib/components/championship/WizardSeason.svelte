@@ -45,8 +45,19 @@
   const isReal = (id: string) => !!rulesets.find((r) => r.id === id)?.real;
   // The frieze (CHAMP§14.1bis): dated rulesets only, each era a band with its
   // name, years and real seasons written under it; today's rulesets apart.
-  const bands = $derived(seasonBands(rulesets));
-  const axis = $derived(friezeAxis(bands));
+  // Labels are wider than short bands: measured, they push a band down a row
+  // rather than overlap a neighbour's. Both widths are in the same units, so
+  // their ratio holds whatever the zoom.
+  let friezeWidth = $state(0);
+  const labelWidths: Record<string, number> = $state({});
+  const LABEL_GAP = 12;
+  // The axis spans the years alone: rows do not move it.
+  const axis = $derived(friezeAxis(seasonBands(rulesets)));
+  const bands = $derived(
+    seasonBands(rulesets, (k) =>
+      axis && friezeWidth && labelWidths[k] ? ((labelWidths[k] + LABEL_GAP) / friezeWidth) * (axis.to - axis.from) : 0,
+    ),
+  );
   const at = (year: number) => (axis ? friezeAt(axis, year) : 0);
   const chosenBand = $derived(bands.find((b) => b.whole === rulesetId || b.seasons.some((s) => s.id === rulesetId)) ?? null);
   const today = $derived(rulesets.filter((r) => r.season == null && !r.years));
@@ -80,7 +91,7 @@
     <span class="realmark"><Calendar size={12} />{t("championship.wizard.legend.real")}</span>
     <span><i class="whole"></i>{t("championship.wizard.legend.whole")}</span>
   </div>
-  <div class="frieze" style:height="{lanes * LANE + 16}px">
+  <div class="frieze" style:height="{lanes * LANE + 16}px" bind:clientWidth={friezeWidth}>
     {#each bands as b (b.whole ?? b.key)}
       {@const left = at(b.from - 0.5)}
       {@const width = at(b.to + 0.5) - left}
@@ -107,7 +118,7 @@
           </span>
         {/each}
       </button>
-      <div class="under" class:last style:left={last ? null : `${left}%`} style:right={last ? "0" : null} style:top="{b.lane * LANE + 24}px" style:min-width="{width}%">
+      <div class="under" class:last style:left={last ? null : `${left}%`} style:right={last ? "0" : null} style:top="{b.lane * LANE + 24}px" style:min-width="{width}%" bind:offsetWidth={labelWidths[b.whole ?? b.key]}>
         {#if name}<span class="bname" title={name}>{name}</span>{/if}
         <span class="mono">{b.from === b.to ? b.from : `${b.from}–${b.to}`}</span>
         {#if n}<span class="realn">{t("championship.wizard.realCount", { count: n })}</span>{/if}

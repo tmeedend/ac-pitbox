@@ -724,6 +724,20 @@ describe("seasonBands", () => {
     ]);
   });
 
+  it("a band whose label would run into its neighbour's goes down a row", () => {
+    const r = (id: string, season: number, variant: string) => ({ id, season, variant, era: null });
+    const rulesets = [r("a", 2004, "a"), r("b", 2007, "b"), r("c", 2011, "c"), r("d", 2026, "d")];
+    expect(seasonBands(rulesets).map((b) => b.lane), "labels unknown: one row, the years do not overlap").toEqual([0, 0, 0, 0]);
+    expect(
+      seasonBands(rulesets, () => 5).map((b) => b.lane),
+      "five years of label: b would cover a's, c fits after a's, d's label reaches back from the end",
+    ).toEqual([0, 1, 0, 0]);
+    expect(
+      seasonBands(rulesets, (k) => (k === "d" ? 16 : 1)).map((b) => b.lane),
+      "the last band's label is aligned right: it runs leftwards into c's",
+    ).toEqual([0, 0, 0, 1]);
+  });
+
   it("a ruleset over several years is a full band, one of no year is not on the frieze", () => {
     const bands = seasonBands([
       { id: "w2024", season: 2024, variant: "world", era: null },
