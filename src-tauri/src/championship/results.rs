@@ -375,7 +375,7 @@ fn simulate_ahead(conn: &Connection, champ: &Championship, round_id: &str, now: 
     let (Some(round), Some(player)) = (champ.rounds.iter().position(|r| r.id == round_id), champ.player()) else {
         return Ok(());
     };
-    let ruleset = super::season_ruleset(conn, &champ);
+    let ruleset = super::season_ruleset(conn, champ);
     let classed = super::classes::classed(champ, &super::classes::deduced(conn, champ, &ruleset));
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let mut stored = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
