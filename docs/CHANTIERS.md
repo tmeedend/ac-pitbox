@@ -838,8 +838,7 @@ et le détail plus bas) dès qu'elle est faite.
       dans les dix au général), donné par la section « Points system » mais
       pas suivi par les classements de la même page — pas construit ; la
       déduction par la famille ne joue jamais dans l'app (on lui passe la
-      catégorie `#…`) : à décider. Le récapitulatif compte les voitures demandées, y compris
-      celles d'une classe sans voiture installée, que la liste n'aura pas.
+      catégorie `#…`) : à décider.
       **Corrigé après l'essai** : une saison réelle créée garde la date réelle
       de chaque manche ; une longueur de tracé écrite avec son unité
       (« 13.626km ») compte pour les tours ; une arrivée après minuit dit

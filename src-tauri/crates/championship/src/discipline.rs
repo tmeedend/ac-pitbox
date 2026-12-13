@@ -1731,10 +1731,16 @@ mod tests {
         let real = builtin_by_id("builtin-group-c-1989").unwrap().real.expect("1989");
         assert_eq!(real.calendar.len(), 8);
         assert!(
-            real.calendar.iter().all(|r| r.race_km.is_none() && r.race_minutes.is_none()),
+            real.calendar
+                .iter()
+                .all(|r| r.race_km.is_none() && r.race_minutes.is_none()),
             "every round takes the weekend's distance"
         );
-        let race = real.weekend.iter().find(|s| s.kind == crate::format::SessionKind::Race).unwrap();
+        let race = real
+            .weekend
+            .iter()
+            .find(|s| s.kind == crate::format::SessionKind::Race)
+            .unwrap();
         assert_eq!(race.km, Some((480, 480)));
         let round = |i: usize| (real.calendar[i].track.as_str(), real.calendar[i].date.as_str());
         assert_eq!(round(0), ("Suzuka", "1989-04-09"));
