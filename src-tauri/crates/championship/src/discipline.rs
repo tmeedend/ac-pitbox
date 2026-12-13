@@ -1715,6 +1715,9 @@ mod tests {
         };
         assert_eq!(shape("hypercar"), (7, 2, 4, 18), "seven pairs and four alone");
         assert_eq!(shape("gt3"), (6, 2, 6, 18), "six pairs and six alone");
+        let world = builtin_by_id("builtin-proto-world-2024").unwrap();
+        let named: Vec<_> = world.car_classes.iter().map(|c| c.name.as_deref()).collect();
+        assert_eq!(named, [Some("Hypercar"), Some("LMGT3")], "as the recap calls them");
         let of_pairs = |id: &str| field.classes[id].category.as_deref();
         assert_eq!(
             (of_pairs("hypercar"), of_pairs("gt3")),

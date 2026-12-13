@@ -102,7 +102,7 @@
       "inspired_by": "FIA World Endurance Championship, 2025 season: Hypercar and LMGT3, races of 6 h, 8 h, 10 h or 1812 km, and the 24 Hours of Le Mans",
       "car_classes": [
         { "id": "hypercar", "name": "Hypercar", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp"] },
-        { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze" }
+        { "id": "gt3", "name": "LMGT3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze" }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],

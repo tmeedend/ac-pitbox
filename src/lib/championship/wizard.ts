@@ -629,15 +629,17 @@ const yearGap = (year: number | null, season: number | null) =>
   year === null || season === null ? Infinity : Math.abs(year - season);
 
 /** The cars that go with the discipline, the closest to the season's year
- * first, the undated last. */
+ * first, the undated last. `also` adds cars the discipline's fit leaves out:
+ * a season's other classes (the GT3s of an endurance grid). */
 export function seasonCars<T extends CarFacts>(
   cars: T[],
   fit: Fit,
   families: CategoryFamily[],
   season: number | null,
+  also: (car: T) => boolean = () => false,
 ): T[] {
   return cars
-    .filter((c) => carFits(c, fit, families))
+    .filter((c) => also(c) || carFits(c, fit, families))
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
 }
 
@@ -651,8 +653,9 @@ export function eraCars<T extends CarFacts>(
   fit: Fit,
   families: CategoryFamily[],
   season: number | null,
+  also?: (car: T) => boolean,
 ): T[] {
-  return seasonCars(cars, fit, families, season).filter(
+  return seasonCars(cars, fit, families, season, also).filter(
     (c) => season === null || yearGap(c.year, season) <= ERA_YEARS,
   );
 }

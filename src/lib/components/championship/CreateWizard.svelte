@@ -257,14 +257,25 @@
   // car's class (CHAMP§14.1bis).
   const classRows = $derived(fieldPlan?.classes ? (ruleset?.car_classes.filter((c) => c.id in counts) ?? []) : []);
   let classOf = $state<Record<string, string>>({});
+  // The cars a tag, not only the family, puts in one of the classes.
+  let classTagged = $state<Record<string, string>>({});
   $effect(() => {
     const classes = fieldPlan?.classes ? ruleset?.car_classes : null;
     const all = cars.map((m) => m.id_interne);
     classOf = {};
+    classTagged = {};
     if (!classes) return;
     let current = true;
-    championshipCarClasses(all, $state.snapshot(classes))
-      .then((x) => current && (classOf = x))
+    const asked = $state.snapshot(classes);
+    Promise.all([
+      championshipCarClasses(all, asked),
+      championshipCarClasses(all, asked.map((k) => ({ ...k, families: [] }))),
+    ])
+      .then(([x, tagged]) => {
+        if (!current) return;
+        classOf = x;
+        classTagged = tagged;
+      })
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
   });
@@ -310,10 +321,11 @@
   });
   const lists = $derived.by(() => {
     const season = ruleset?.season ?? null;
+    const tagged = (m: ModCard) => m.id_interne in classTagged;
     return {
       suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season)) : [],
-      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season)) : [],
+      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)) : [],
+      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)) : [],
       manual: manualPool,
     };
   });
@@ -335,7 +347,10 @@
       ]),
     ) as Record<PoolChoice, number>,
   );
-  const poolChoice = $derived(chosenPool ?? defaultPool(defaultCounts, places));
+  // When every choice leaves a class empty, the one that finds the most.
+  const poolChoice = $derived(
+    chosenPool ?? defaultPool(Object.values(defaultCounts).some(Boolean) ? defaultCounts : poolCounts, places),
+  );
   const emptyClasses = $derived(classRows.filter((c) => counts[c.id] > 0 && lacks(poolIds(poolChoice), c.id)));
   const poolMode = $derived<PoolMode>(
     poolChoice === "same_car"

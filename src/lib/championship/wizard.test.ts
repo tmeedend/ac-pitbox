@@ -857,6 +857,12 @@ describe("what goes with a discipline", () => {
       eraCars(cars, GP, FAMILIES, 2021).map((c) => c.id_interne),
       "1991 is out of era",
     ).toEqual(["b"]);
+    // An endurance grid's GT3s are outside the prototypes' fit.
+    const also = (c: { id_interne: string }) => c.id_interne === "d";
+    expect(
+      eraCars(cars, GP, FAMILIES, 2021, also).map((c) => c.id_interne),
+      "a season's other class joins the pool",
+    ).toContain("d");
   });
 
   it("a field too short is said before creation", () => {
