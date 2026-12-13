@@ -5,7 +5,7 @@
     "period: the years the class exists in the real world, inclusive; `to` absent = still current. It never filters a car (a 2010 GT3 stays a GT3): it separates a name that changed meaning and suggests the cars of a season. `unsourced`: a period the working document marked '?' that no source confirmed yet - kept as written there, never invented.",
     "tags: aliases matched against a car's tags (lowercased, without '#'). name_words: whole words of the car's name. Guards on one proof: since/until (the car's year, inclusive), type (race or street: the type of the ui_car.json), min_bhp/below_bhp (the car's power), with_family (the car also carries a tag of that family), unless_family (it carries none), unless_class (no proof of that class on the car). A year or power guard on a car whose year or power is unknown gives a class 'to confirm' only (SPEC-classes.md section 6).",
     "Two classes share a proof only when a year, type or power guard separates them (SPEC-classes.md section 9.1, tested).",
-    "Periods read on 2026-12-13 from the pages under sources, where the working document had '?'. Corrected there: North American GT 1971-1994 (GTO titles every season until GTS-1 in 1995), historic sports-prototype 1966-1981 (Group 6, in two spells: 1966-1971, 1976-1981), historic GT from 1966 (Group 3; Group 4 is the GT class only from 1970), spec muscle car from 2011 (TA2 added to the 2011 season; one season summary says 2010). Formula Three from 1950, when the FIA adopted it, not 1964 (the return of the 1-litre engine): a 500 cc car of the fifties is a Formula Three too. Japanese GT from 1994, the first official season with its two classes (the association dates from 1993).",
+    "Periods read on 2026-12-13 from the pages under sources, where the working document had '?'. Corrected there: North American GT 1971-1994 (GTO titles every season until GTS-1 in 1995), historic sports-prototype 1966-1981 (Group 6, in two spells: 1966-1971, 1976-1981), historic GT from 1966 (Group 3; Group 4 is the GT class only from 1970), spec muscle car from 2011 (TA2 added to the 2011 season; one season summary says 2010), and the `trans am` proof with it: the 2010 season ran a single class of the older cars. Formula Three from 1950, when the FIA adopted it, not 1964 (the return of the 1-litre engine): a 500 cc car of the fifties is a Formula Three too. Japanese GT from 1994, the first official season with its two classes (the association dates from 1993).",
     "traits: tags that are no class (SPEC-classes.md section 6): they stay tags, declared here so a rule may produce them."
   ],
   "sources": {
@@ -113,7 +113,7 @@
     { "id": "pony_car_historic", "family": "muscle", "period": { "from": 1966, "to": 1972 },
       "tags": [{ "alias": "trans am", "until": 1972 }] },
     { "id": "muscle_spec_modern", "family": "muscle", "period": { "from": 2011 },
-      "tags": [{ "alias": "ta2" }, { "alias": "trans am", "since": 2010 }] },
+      "tags": [{ "alias": "ta2" }, { "alias": "trans am", "since": 2011 }] },
     { "id": "stock_car", "family": "stockcar", "period": { "from": 1949 },
       "tags": [{ "alias": "nascar" }, { "alias": "stock car" }, { "alias": "stockcar" }, { "alias": "arca" }] },
     { "id": "one_make_cup", "family": "cup",

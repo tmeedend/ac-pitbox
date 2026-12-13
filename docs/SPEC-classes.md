@@ -184,7 +184,7 @@ rallye sur la voiture départage.
 | id | Libellé | Famille | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- | --- |
 | `pony_car_historic` | Pony car (1966–1972) | Muscle | 1966–1972 | `trans am` jusqu'en 1972 | — |
-| `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2010 | Tourisme (TA2) |
+| `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2011 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
 | `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge`, `tt cup`, `global cup`, `super trofeo` | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
