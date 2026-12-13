@@ -105,7 +105,7 @@ pub fn sample_skies(intent: WeatherIntent, count: usize) -> Vec<crate::condition
         target_duration_min: None,
     };
     (0..count as u64)
-        .map(|i| generate_slots(&recipe, i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5EA5_0A, &[])[0].condition)
+        .map(|i| generate_slots(&recipe, i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x005E_A50A, &[])[0].condition)
         .collect()
 }
 
