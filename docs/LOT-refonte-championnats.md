@@ -449,9 +449,13 @@ alors manche par manche.
 **Sur la manche, l'héritage se lit.** « Inherited from season » devient la
 valeur : « Saison : clair, 22 °C, départ 14:00 », avec « Changer pour cette
 manche » sur place. Une manche qui a sa propre valeur dit « Cette manche : … »
-et « Revenir à la saison ». De même pour le niveau et l'agressivité des
-adversaires. Les réglages de la saison changent toutes les manches qui n'ont
-pas leur propre valeur (CHAMP§5.3).
+et « Revenir à la saison ». Les réglages de la saison changent toutes les
+manches qui n'ont pas leur propre valeur (CHAMP§5.3).
+
+Le niveau et l'agressivité des adversaires, eux, ne se règlent pas par
+manche : ils se règlent pour la saison (Réglages) et pour chaque pilote
+(Plateau). AC règle le niveau voiture par voiture, et l'onglet Plateau change
+déjà chaque pilote.
 
 ## 4. L'écran d'un championnat
 
