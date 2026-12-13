@@ -829,9 +829,9 @@ et le détail plus bas) dès qu'elle est faite.
       et `real` sur les saisons Groupe C), pas vu à l'écran. Le plateau 2024
       est écrit (18 Hypercars, 18 LMGT3, catégorie des écuries par classe) et
       une voiture taguée « c2 » ou « group c2 » va en C2. Vu à
-      l'écran : 18 et 18 à l'étape plateau et au récapitulatif. **Reste** :
-      revoir à l'écran le choix d'adversaires par défaut et le nom LMGT3,
-      corrigés après cette vue ; écrire les données du Groupe C. Le récapitulatif compte les voitures demandées, y compris
+      l'écran : 18 Hypercar et 18 LMGT3 à l'étape plateau et au
+      récapitulatif, « même époque » par défaut avec les GT3. **Reste** :
+      écrire les données du Groupe C. Le récapitulatif compte les voitures demandées, y compris
       celles d'une classe sans voiture installée, que la liste n'aura pas.
       **Corrigé après l'essai** : une saison réelle créée garde la date réelle
       de chaque manche ; une longueur de tracé écrite avec son unité
