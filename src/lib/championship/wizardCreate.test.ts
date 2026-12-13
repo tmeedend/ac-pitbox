@@ -89,4 +89,15 @@ describe("createFromWizard", () => {
       "each round on its real date",
     ).toEqual(calendar.map((r) => [r.track, r.date]));
   });
+
+  // CHAMP§7.3: the season keeps the shift of its categories' bands, and only
+  // when its ruleset has categories to move.
+  it("keeps the bands' shift only under a ruleset with driver categories", async () => {
+    const w = { ...choice([]), bandShift: -5 };
+    await createFromWizard(w, (id) => id);
+    expect((saved.at(-1)?.championship as Championship).settings.category_shift, "no category").toBe(0);
+    w.ruleset = { ...w.ruleset, categories: [{ id: "pro", ai_level: [95, 100] }] };
+    await createFromWizard(w, (id) => id);
+    expect((saved.at(-1)?.championship as Championship).settings.category_shift, "Pro moved").toBe(-5);
+  });
 });
