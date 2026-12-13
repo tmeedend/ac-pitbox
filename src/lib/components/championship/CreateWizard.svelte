@@ -5,8 +5,6 @@
   // Nothing is created before « Create » or « Save as draft ».
   import { onMount, untrack } from "svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { webSearchUrl } from "$lib/online/outside";
-  import Calendar from "@lucide/svelte/icons/calendar";
   import { t } from "$lib/i18n/index.svelte";
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
@@ -29,21 +27,13 @@
   } from "$lib/championship/championship";
   import {
     FORMAT_DISCIPLINES,
-    JUDGED_KEYS,
     SESSION_KEYS,
     TEMPLATE_KEYS,
-    UNJUDGED_KEYS,
-    bonusOf,
     carClassName,
     categoryName,
     classCountsText,
-    eraTextKey,
-    retainedText,
     realCalendarLabel,
     rulesetName,
-    seasonNoteKey,
-    teamScoringText,
-    type JudgedRule,
   } from "$lib/championship/labels";
   import { savedTeams, teamsOfDiscipline } from "$lib/championship/field";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
@@ -68,7 +58,6 @@
     presetOf,
     realWeekendOf,
     roundCounts,
-    seasonBands,
     sessionMinutes,
     teamChunks,
     timeMultiplier,
@@ -87,6 +76,9 @@
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import DisciplineCar from "./DisciplineCar.svelte";
   import CarPicker from "./CarPicker.svelte";
+  import WizardSeason from "./WizardSeason.svelte";
+  import WizardRounds from "./WizardRounds.svelte";
+  import SeasonWeather from "./SeasonWeather.svelte";
 
   let {
     onclose,
@@ -113,8 +105,6 @@
   let reached = $state(0);
   let discipline = $state("touring");
   let rulesetId = $state("");
-  let fullSheet = $state(false);
-  let showSources = $state(false);
   let share = $state<Share>("half");
   let custom = $state(50);
   // Preset by the share, changed at will (CHAMP§14.1bis).
@@ -187,9 +177,6 @@
       .join(" · ");
   }
 
-  /** A shipped season that carries its real calendar, field or lengths (CHAMP§7). */
-  const isReal = (id: string) => !!rulesets.find((r) => r.id === id)?.real;
-
   /** A discipline's default: its most recent season, else its first format. */
   function pickDiscipline(id: string) {
     discipline = id;
@@ -224,14 +211,6 @@
   /** What goes with the ruleset's discipline; none for a ruleset of the user's without one. */
   const fitOf = (r: Ruleset | null) => (r?.discipline && fits?.disciplines[r.discipline]) || null;
   const fit = $derived(fitOf(ruleset));
-
-  // Step 2: the frieze of the discipline's seasons.
-  const bands = $derived(seasonBands(ofDiscipline(discipline)));
-  const span = $derived(bands.length ? { from: Math.min(...bands.map((b) => b.from)), to: Math.max(...bands.map((b) => b.to)) } : null);
-  const at = (year: number) => (span ? ((year - span.from) / Math.max(1, span.to - span.from)) * 100 : 0);
-  const chosenBand = $derived(bands.find((b) => b.seasons.some((s) => s.id === rulesetId)) ?? null);
-  const formats = $derived(ofDiscipline(discipline).filter((r) => r.season == null));
-  const judged = $derived(ruleset ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => ruleset!.judged[k]) : []);
 
   // Step 3: the weekend at its share.
   // The weekend a new season of the ruleset starts on, as the backend copies
@@ -395,7 +374,6 @@
   const rounds = $derived(
     plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, fit && fits ? { fit, fits } : undefined, aliases),
   );
-  const placed = $derived(rounds.filter((r) => r.track).length);
   const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);
 
   // The planned rounds' laps, read once per track: short sessions and race
@@ -562,94 +540,7 @@
             </button>
           </div>
         {:else if STEPS[step] === "season"}
-          {#if span && discipline !== MINE}
-            <div class="frieze" style:height="{(Math.max(...bands.map((b) => b.lane)) + 1) * 30 + 18}px">
-              {#each bands as b (b.key)}
-                <button
-                  class="band"
-                  class:on={chosenBand?.key === b.key}
-                  type="button"
-                  style:left="{at(b.from)}%"
-                  style:width="max({at(b.to) - at(b.from)}%, 14px)"
-                  style:top="{b.lane * 30}px"
-                  title="{b.from}–{b.to}"
-                  onclick={() => pickRuleset(b.seasons[b.seasons.length - 1].id)}
-                >
-                  {#each b.seasons as s (s.id)}
-                    <i class:on={s.id === rulesetId} class:real={isReal(s.id)} style:left="{b.to === b.from ? 50 : ((s.year - b.from) / (b.to - b.from)) * 100}%"></i>
-                  {/each}
-                </button>
-              {/each}
-              <span class="axis mono"><span>{span.from}</span><span>{span.to}</span></span>
-            </div>
-            {#if bands.some((b) => b.seasons.some((s) => isReal(s.id)))}
-              <p class="legend"><i class="real"></i>{t("championship.wizard.realLegend")}</p>
-            {/if}
-          {/if}
-          <div class="chips">
-            {#each chosenBand ? chosenBand.seasons.map((s) => rulesets.find((r) => r.id === s.id)!) : discipline === MINE ? ofDiscipline(MINE) : formats as r (r.id)}
-              <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => pickRuleset(r.id)}>
-                {#if r.real}<Calendar size={12} />{/if}
-                {r.season ?? rulesetName(r)}
-              </button>
-            {/each}
-            {#if chosenBand && formats.length}
-              {#each formats as r (r.id)}
-                <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => pickRuleset(r.id)}>{rulesetName(r)}</button>
-              {/each}
-            {/if}
-          </div>
-          {#if ruleset}
-            {@const era = eraTextKey(ruleset)}
-            {@const note = seasonNoteKey(ruleset)}
-            <div class="sheet">
-              <div class="sname">
-                {rulesetName(ruleset)}
-                {#if realCalendarLabel(ruleset)}<span class="pill">{realCalendarLabel(ruleset)}</span>{/if}
-              </div>
-              {#if era}<p>{t(era)}</p>{/if}
-              {#if note}<p>{t(note)}</p>{/if}
-              <dl>
-                <dt>{t("disciplines.sheet.points")}</dt>
-                <dd class="mono">{ruleset.points.join(" · ")}</dd>
-                {#if bonusOf(ruleset, "pole") || bonusOf(ruleset, "fastest_lap")}
-                  <dt>{t("championship.wizard.bonuses")}</dt>
-                  <dd>{t("disciplines.sheet.raceBonus", { pole: bonusOf(ruleset, "pole"), fastestLap: bonusOf(ruleset, "fastest_lap") })}</dd>
-                {/if}
-                {#if ruleset.categories.length}
-                  <dt>{t("championship.wizard.categories")}</dt>
-                  <dd>{ruleset.categories.map(categoryName).join(" · ")}</dd>
-                {/if}
-                <dt>{t("disciplines.sheet.teams")}</dt>
-                <dd>{teamScoringText(ruleset)}</dd>
-                {#if judged.length}
-                  <dt>{t("disciplines.sheet.judged")}</dt>
-                  <dd>{judged.map((k) => t(JUDGED_KEYS[k])).join(" · ")}</dd>
-                {/if}
-                {#if fullSheet}
-                  <dt>{t("disciplines.sheet.retained")}</dt>
-                  <dd>{retainedText(ruleset.retained)}</dd>
-                  {#if ruleset.unjudged.length}
-                    <dt>{t("disciplines.sheet.unjudged")}</dt>
-                    <dd>{ruleset.unjudged.map((u) => t(UNJUDGED_KEYS[u] ?? u)).join(" · ")}</dd>
-                  {/if}
-                  {#if ruleset.sources.length}
-                    <dt>{t("disciplines.sheet.sources")}</dt>
-                    <dd class="sources">
-                      {#if showSources}
-                        {#each ruleset.sources as src (src)}<button class="link" type="button" onclick={() => void openUrl(src)}>{src}</button>{/each}
-                      {:else}
-                        <button class="link" type="button" onclick={() => (showSources = true)}>{t("championship.wizard.showSources", { count: ruleset.sources.length })}</button>
-                      {/if}
-                    </dd>
-                  {/if}
-                {/if}
-              </dl>
-              {#if !fullSheet}
-                <button class="link" type="button" onclick={() => (fullSheet = true)}>{t("championship.wizard.fullSheet")}</button>
-              {/if}
-            </div>
-          {/if}
+          <WizardSeason rulesets={ofDiscipline(discipline)} mine={discipline === MINE} {rulesetId} onpick={pickRuleset} />
         {:else if STEPS[step] === "weekend"}
           {#if !ruleset?.real?.weekend.length}<p class="quiet">{t("championship.wizard.noRealWeekend")}</p>{/if}
           <div class="sessions">
@@ -819,58 +710,16 @@
             />
           {/if}
         {:else}
-          {#if !ruleset?.real?.calendar.length}<p class="quiet">{t("championship.wizard.noRealCalendar")}</p>{/if}
-          <Seg
-            items={(["short", "half", "full"] as const).map((k) => ({ value: k, label: t(`championship.wizard.length.${k}`, { count: lengths[k] }) }))}
-            value={length}
-            onselect={(v) => (length = v as typeof length)}
+          <WizardRounds
+            {rounds}
+            {lengths}
+            {length}
+            onlength={(l) => (length = l)}
+            realCalendar={!!ruleset?.real?.calendar.length}
+            {gridSize}
+            {tooFewPlaces}
           />
-          {#if placed < lengths[length]}
-            <p class="warnbox">{t("championship.wizard.tracksShort", { found: placed, rounds: lengths[length] })}</p>
-          {/if}
-          {#if rounds.some((r) => tooFewPlaces(r) !== null)}
-            <p class="warnbox">{t("championship.wizard.gridTooBig", { cars: gridSize })}</p>
-          {/if}
-          <ol class="rounds">
-            {#each rounds as r, i (i)}
-              <li>
-                <span class="mono">R{i + 1}</span>
-                <span class="rt">{r.track?.display_name ?? r.track?.id_interne ?? "—"}{#if r.layout} · {r.layout}{/if}</span>
-                {#if r.status === "missing" && r.real}
-                  <span class="pill warn">{t("championship.wizard.noTrackFor", { track: r.real.track })}</span>
-                {:else if r.status === "replacement" && r.real}
-                  <span class="pill warn">{t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>
-                {:else}
-                  <span class="pill ok">{t("championship.wizard.installed")}</span>
-                {/if}
-                {#if tooFewPlaces(r) !== null}
-                  <span class="pill warn">{t("championship.wizard.roundPlaces", { places: tooFewPlaces(r) ?? 0 })}</span>
-                {/if}
-                {#if r.real && r.status !== "installed"}
-                  <!-- No hand-kept link: a web search, as for missing content (CHAMP§5.2). -->
-                  <button class="btn" type="button" onclick={() => void openUrl(webSearchUrl(r.real!.track)).catch((e) => console.error("openUrl", e))}>{t("championship.missing.search")}</button>
-                {/if}
-                {#if r.real}<span class="mono date">{r.real.date}</span>{/if}
-              </li>
-            {/each}
-          </ol>
-          <div class="lbl">{t("championship.wizard.weather")}</div>
-          <Seg
-            items={[
-              { value: "fixed", label: t("championship.wizard.weatherKind.fixed") },
-              { value: "drawn", label: t("championship.wizard.weatherKind.drawn") },
-              { value: "real", label: t("championship.wizard.weatherKind.real"), disabled: ruleset?.season == null },
-            ]}
-            value={weatherKind}
-            onselect={(v) => (weatherKind = v as WeatherKind)}
-          />
-          {#if weatherKind === "drawn"}
-            <Seg
-              items={(["dry", "overcast", "wet"] as const).map((k) => ({ value: k, label: t(`championship.wizard.intent.${k}`) }))}
-              value={intent}
-              onselect={(v) => (intent = v as WeatherIntent)}
-            />
-          {/if}
+          <SeasonWeather bind:kind={weatherKind} bind:intent dated={ruleset?.season != null} />
         {/if}
       </section>
 
@@ -1059,71 +908,6 @@
     color: var(--faint);
     font-size: 11px;
   }
-  .frieze {
-    position: relative;
-    margin: 4px 0 6px;
-  }
-  .band {
-    position: absolute;
-    height: 22px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: var(--raised);
-    cursor: pointer;
-    padding: 0;
-  }
-  .band.on {
-    border-color: var(--rosso-border);
-    background: var(--rosso-dim);
-  }
-  .band i {
-    position: absolute;
-    top: 8px;
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
-    border-radius: 50%;
-    background: var(--muted);
-  }
-  .legend {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 6px;
-    color: var(--faint);
-    font-size: 11px;
-  }
-  .legend i {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--muted);
-  }
-  .band i.on {
-    background: var(--rosso);
-    width: 8px;
-    height: 8px;
-    top: 6px;
-    margin-left: -4px;
-  }
-  /* A season without its real data: a hollow dot (CHAMP§14.1bis). */
-  .band i:not(.real) {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--muted);
-  }
-  .band i.on:not(.real) {
-    box-shadow: inset 0 0 0 1.5px var(--rosso);
-  }
-  .axis {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    justify-content: space-between;
-    color: var(--faint);
-    font-size: 11px;
-  }
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -1155,19 +939,6 @@
     height: 10px;
     border-radius: 2px;
   }
-  .sheet {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px 12px;
-    background: var(--panel);
-  }
-  .sheet p {
-    color: var(--txt2);
-    margin: 6px 0;
-  }
-  .sname {
-    font-weight: 600;
-  }
   dl {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1179,11 +950,6 @@
   }
   dd {
     margin: 0;
-  }
-  .sources {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
   }
   .link {
     background: none;
@@ -1273,32 +1039,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }
-  .rounds {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .rounds li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .rt {
-    flex: 1;
-    min-width: 0;
-  }
-  .pill.warn {
-    color: var(--yellow);
-  }
-  .pill.ok {
-    color: var(--green);
-  }
-  .date {
-    color: var(--muted);
   }
   .recap {
     border: 1px solid var(--line);
