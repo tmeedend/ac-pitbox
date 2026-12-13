@@ -170,6 +170,8 @@ Désactiver depuis cet écran est un geste ordinaire (§5) : la règle reste dan
 
 Une seule version précédente est conservée. Un historique complet serait du stockage pour un cas qui ne se présente pas.
 
+**Le catalogue des classes** (`SPEC-classes.md`) entre dans la même mise à jour : une classe corrigée reclasse la bibliothèque au démarrage. Il n'a pas encore de ligne au rapport, et le retour en arrière ne le défait pas : les classes restent celles de l'app installée.
+
 ---
 
 # 7. Interrupteur global

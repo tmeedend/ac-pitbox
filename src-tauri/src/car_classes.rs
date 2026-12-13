@@ -16,7 +16,7 @@ use pitbox_catalog::taxonomy::{family_tag, lookup};
 
 use crate::rules::Rules;
 
-const CATALOG: &str = include_str!("../rules/class-catalog.json");
+pub(crate) const CATALOG: &str = include_str!("../rules/class-catalog.json");
 
 pub fn catalog() -> &'static ClassCatalog {
     static CAT: OnceLock<ClassCatalog> = OnceLock::new();

@@ -716,15 +716,12 @@ et le détail plus bas) dès qu'elle est faite.
         forcé neuf (un id de classe, pas un tag) sans réinterpréter
         `category_user`. Le connecteur (MCP) n'expose pas encore la classe
         (`class_id`) : à faire avec l'étape 5 ;
-      - **le catalogue des classes n'est pas suivi par la mise à jour du
-        catalogue** (`catalog_update.rs` ne compare que les règles et la
-        taxonomie) : un changement de `class-catalog.json` n'atteint une
-        bibliothèque déjà classée que par un `ENGINE_VERSION` relevé. Le
-        faire entrer dans l'empreinte change `catalog-state.json` : à
-        demander avant ;
-      - la DBR1 du relevé : introuvable dans le jeu et dans la bibliothèque
-        le 2026-12-13, donc sans preuve par id ; la Lotus 3-Eleven (voiture
-        de course étiquetée `#Supercars`) n'a plus de classe.
+      - la mise à jour du catalogue suit le catalogue des classes
+        (`CatalogTexts::classes`, 2026-12-13) mais ne le met pas au rapport
+        et ne le restaure pas au retour en arrière (`shortcut:` dans
+        `catalog_update.rs`) ;
+      - la Lotus 3-Eleven (voiture de course étiquetée `#Supercars`) n'a
+        plus de classe ; la DBR1, un mod, se prouve par « DBR1 » dans son nom.
       Reste : les étapes 4 à 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais

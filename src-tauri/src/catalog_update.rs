@@ -27,19 +27,31 @@ use serde::{Deserialize, Serialize};
 
 use crate::rules::{Rules, YearToTag};
 
-/// A catalogue as the application embeds it: the two JSON texts.
+/// A catalogue as the application embeds it: its JSON texts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CatalogTexts {
     pub rules: String,
     pub taxonomy: String,
+    /// The class catalogue (SPEC-classes.md), watched so that a correction of
+    /// a class reaches the libraries already classed. Empty in a state file
+    /// written before it was watched: the first start after reads that as an
+    /// update, and reclasses once.
+    ///
+    /// shortcut: watched, not pinned - going back to the previous catalogue
+    /// keeps this build's classes (`car_classes::catalog` reads the embedded
+    /// one) and the report shows no class line; thread it through
+    /// `car_classes` if a class change ever has to be undone.
+    #[serde(default)]
+    pub classes: String,
 }
 
 impl CatalogTexts {
-    /// FNV-1a 64 over both texts, line endings ignored (a checkout with
+    /// FNV-1a 64 over the texts, line endings ignored (a checkout with
     /// `autocrlf` must not look like a new catalogue).
     pub fn fingerprint(&self) -> String {
         let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for b in self.rules.bytes().chain([0u8]).chain(self.taxonomy.bytes()) {
+        let texts = [&self.rules, &self.taxonomy, &self.classes];
+        for b in texts.iter().flat_map(|t| t.bytes().chain([0u8])) {
             if b == b'\r' {
                 continue;
             }
@@ -55,6 +67,7 @@ pub fn embedded() -> CatalogTexts {
     CatalogTexts {
         rules: crate::rules::DEFAULT_RULES.to_string(),
         taxonomy: crate::taxonomy::CATALOG.to_string(),
+        classes: crate::car_classes::CATALOG.to_string(),
     }
 }
 
@@ -673,6 +686,7 @@ mod tests {
         CatalogTexts {
             rules: rules.into(),
             taxonomy: "{}".into(),
+            classes: String::new(),
         }
     }
 
@@ -705,6 +719,38 @@ mod tests {
         assert_eq!(line.tags, ["+ lmgt3"], "the tag it gained, detailed under it");
         assert!(c.added.iter().any(|x| x.list == "country_alias" && x.key == "nippon"));
         assert!(changes(&old, &old).is_empty(), "same catalogue, nothing to say");
+    }
+
+    /// A `catalog-state.json` written before the class catalogue was watched
+    /// still reads, with no class text - and the first start after sees an
+    /// update, so the library is reclassified under this build's classes.
+    #[test]
+    fn a_state_file_without_the_class_catalogue_reads_and_updates_once() {
+        let embedded = embedded();
+        let old = serde_json::json!({
+            "current": {
+                "app_version": "0.12.0",
+                "texts": { "rules": embedded.rules, "taxonomy": embedded.taxonomy }
+            },
+            "reverted": false
+        });
+        let s: CatalogState = serde_json::from_value(old).expect("the old format reads");
+        let seen = s.current.as_ref().expect("its catalogue is kept");
+        assert_eq!(seen.texts.classes, "", "no class text before it was watched");
+        assert_eq!(
+            decide(&s, &embedded),
+            Startup::Updated {
+                before: seen.texts.clone()
+            },
+            "the class catalogue makes it an update"
+        );
+        let mut changed = embedded.clone();
+        changed.classes.push(' ');
+        assert_ne!(
+            changed.fingerprint(),
+            embedded.fingerprint(),
+            "a change of the class catalogue alone is a new catalogue"
+        );
     }
 
     #[test]
@@ -776,6 +822,7 @@ mod tests {
         let old_texts = CatalogTexts {
             rules: serde_json::to_string(&old).unwrap(),
             taxonomy: crate::taxonomy::CATALOG.to_string(),
+            classes: crate::car_classes::CATALOG.to_string(),
         };
         let state = CatalogState {
             current: Some(Seen {

@@ -53,6 +53,7 @@ pub fn published_texts() -> CatalogTexts {
     CatalogTexts {
         rules: rules.to_string(),
         taxonomy: tax.to_string(),
+        classes: crate::car_classes::CATALOG.to_string(),
     }
 }
 
