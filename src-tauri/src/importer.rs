@@ -2029,7 +2029,10 @@ mod tests {
         make_car_with_files(&src, "bg_spa", &["model.kn5"]);
         let r = import_folder_for_test(&conn, &cfg, &rules, &src, true, &[]);
         assert_eq!(r.mods[0].outcome, "IMPORT", "a different id is a mod of its own");
-        assert!(r.mods[0].conflict.is_none(), "no replacement is offered for base content");
+        assert!(
+            r.mods[0].conflict.is_none(),
+            "no replacement is offered for base content"
+        );
 
         assert!(
             resolve_conflict(&conn, &cfg, "bg_spa", "ks_spa", "replace").is_err(),
