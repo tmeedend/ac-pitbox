@@ -69,7 +69,10 @@ règlement de l'utilisateur, qui garde sa discipline et sa saison d'origine.
 **Les noms sont neutres** : « Grand Prix 1988 », « Coupe de marque — deux
 sprints ». Aucune marque déposée, aucun nom de compétition ni de constructeur,
 aucun nom de mod, aucun logo ; ces noms ne vivent que dans les sources du
-fichier de données. Les barèmes, eux, sont exacts.
+fichier de données. Les barèmes, eux, sont exacts. **Les textes d'époque font exception** (`CHAMP§14.1bis`,
+décision du 2026-12-13, `LOT-refonte-championnats.md` §11) : ils peuvent nommer
+des voitures, des marques et des championnats réels, comme les voitures
+conseillées nomment des voitures. Un nom de règlement, jamais.
 
 **Les quatre anciens règlements livrés** (*F1 moderne*, *Historique*,
 *Points de participation*, *Sans points*) sont retirés, sans migration :
