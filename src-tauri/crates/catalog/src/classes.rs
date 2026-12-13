@@ -145,8 +145,8 @@ pub struct CarFacts<'a> {
 /// `word` stands in `name` as a word of its own: "GT1" is in "MC12 GT1" and
 /// "911 GT1-98", never in "GT100".
 fn has_word(name: &str, word: &str) -> bool {
-    let name = name.to_lowercase();
-    name.match_indices(word).any(|(i, m)| {
+    let (name, word) = (name.to_lowercase(), word.to_lowercase());
+    name.match_indices(&word).any(|(i, m)| {
         let before = name[..i].chars().next_back();
         let after = name[i + m.len()..].chars().next();
         !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
@@ -228,14 +228,20 @@ impl ClassCatalog {
     }
 
     /// The class a category the user forced means (SPEC-classes.md section 6,
-    /// step 1), read through the catalogue without rewriting it: a class id,
-    /// else the first class that lists it as a proof - guards aside, a
+    /// step 1), read through the catalogue without rewriting it: the class
+    /// `computed` for the car when it lists the tag as a proof - `#gt2`, the
+    /// old category of every GTE, forced on a GTE car stays GTE -, else a
+    /// class id, else the first class that lists it - guards aside, a
     /// decision is not second-guessed on the car's year -, else a class the
     /// user made up, named by the tag itself.
-    pub fn of_decision(&self, forced: &str) -> String {
+    pub fn of_decision(&self, forced: &str, computed: Option<&str>) -> String {
         let t = family_tag(forced);
-        self.class(&t)
-            .or_else(|| self.classes.iter().find(|c| c.tags.iter().any(|p| p.alias == t)))
+        let lists = |c: &&CarClass| c.tags.iter().any(|p| p.alias == t);
+        computed
+            .and_then(|id| self.class(id))
+            .filter(lists)
+            .or_else(|| self.class(&t))
+            .or_else(|| self.classes.iter().find(lists))
             .map_or(t, |c| c.id.clone())
     }
 }

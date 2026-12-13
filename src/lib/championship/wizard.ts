@@ -645,7 +645,9 @@ export function carFits(
   const tags = familyTagsOf(car).map(familyTag);
   if (fit.tags.some((t) => tags.includes(t))) return true;
   if (!fit.families.length) return false;
-  if (car.class_family && fit.families.includes(car.class_family)) return true;
+  // The class's family, while the table still has it (`familiesOfTags`).
+  const cf = car.class_family;
+  if (cf && fit.families.includes(cf) && families.some((f) => f.id === cf)) return true;
   const lookup = familyLookup(families);
   return tags.some((t) => fit.families.includes(lookup.get(t) ?? ""));
 }

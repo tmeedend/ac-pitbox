@@ -233,8 +233,9 @@ Le premier qui répond gagne :
 
 1. **La décision du joueur** (REGLES§3, niveau 4), qui survit à tout recalcul.
    La catégorie qu'il a forcée se lit à travers les preuves du catalogue
-   (`#formula 1` → `grand_prix`), gardes ignorées ; une catégorie qu'aucune
-   classe ne reconnaît est une classe du joueur, du même nom.
+   (`#formula 1` → `grand_prix`), gardes ignorées, la classe calculée gardée
+   si elle accepte ce tag (`#gt2` forcé sur une GTE reste GTE) ; une catégorie
+   qu'aucune classe ne reconnaît est une classe du joueur, du même nom.
 2. **Un tag reconnu**, avec la garde d'année de sa classe quand elle en a une.
 3. **Un mot du nom**, entier, avec la garde de type : « GT3 » dans le nom
    d'une voiture de route (911 GT3 RS) ne fait pas une GT3.

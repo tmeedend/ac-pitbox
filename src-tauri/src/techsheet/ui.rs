@@ -157,11 +157,12 @@ pub fn parse(kind: Kind, raw: Option<&str>) -> Option<Spec> {
 /// A `specs.bhp` string as horsepower, for the power guards of the class
 /// catalogue (SPEC-classes.md section 6). Metric horsepower and kilowatts are
 /// converted; a value with no unit is taken as written. Anything else - text,
-/// an unknown unit - says nothing: no class is decided on a power guessed.
+/// wheel horsepower (the engine's is higher by a drivetrain loss no file
+/// gives), an unknown unit - says nothing: no class is decided on a guess.
 pub fn power_bhp(raw: Option<&str>) -> Option<f64> {
     match parse(Kind::Power, raw)? {
         Spec::Quantity { n, unit, .. } => match unit {
-            None | Some("bhp" | "hp" | "whp") => Some(n),
+            None | Some("bhp" | "hp") => Some(n),
             Some("ps" | "cv") => Some(n * 0.9863),
             Some("kW") => Some(n * 1.341),
             Some(_) => None,
@@ -235,6 +236,20 @@ mod tests {
         assert_eq!(parse(Kind::Weight, Some("")), None);
         assert_eq!(parse(Kind::Power, Some("0bhp")), None, "a zero fills a hole");
         assert_eq!(parse(Kind::Power, None), None);
+    }
+
+    /// SPEC-classes.md section 6: the power guards read horsepower; metric
+    /// horsepower and kilowatts are converted, and what is no engine power
+    /// is no power at all.
+    #[test]
+    fn a_power_reads_as_horsepower_or_not_at_all() {
+        let hp = |s: &str| power_bhp(Some(s)).map(f64::round);
+        assert_eq!(hp("450"), Some(450.0), "no unit: as written");
+        assert_eq!(hp("500bhp"), Some(500.0));
+        assert_eq!(hp("500 ps"), Some(493.0), "metric horsepower");
+        assert_eq!(hp("300 kW"), Some(402.0), "kilowatts");
+        assert_eq!(hp("570whp"), None, "wheel horsepower is no engine power");
+        assert_eq!(hp("n/a"), None, "text");
     }
 
     /// FICHE§9.4 — the `+` of `500+Nm` is the author's, and it stays.

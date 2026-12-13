@@ -64,7 +64,7 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
 /// the computed one.
 pub fn shown(forced: Option<&str>, computed: Option<&str>) -> Option<String> {
     forced
-        .map(|f| catalog().of_decision(f))
+        .map(|f| catalog().of_decision(f, computed))
         .or_else(|| computed.map(str::to_string))
 }
 
@@ -274,6 +274,20 @@ mod tests {
             "695bhp",
         );
         assert_eq!(c.as_deref(), Some("hypercar"));
+    }
+
+    /// SPEC-classes.md section 6, step 1: `#gt2`, the old category of every
+    /// GTE, forced on a GTE car keeps it in GTE; on a car the catalogue does
+    /// not class, it means the first class listing it.
+    #[test]
+    fn a_forced_category_keeps_the_computed_class_that_accepts_it() {
+        assert_eq!(super::shown(Some("#gt2"), Some("gte")).as_deref(), Some("gte"));
+        assert_eq!(super::shown(Some("#gt2"), None).as_deref(), Some("gt2"));
+        assert_eq!(
+            super::shown(Some("#formula 1"), Some("gte")).as_deref(),
+            Some("grand_prix"),
+            "a class that does not accept the tag gives way"
+        );
     }
 
     /// SPEC-classes.md section 6: a car nothing proves has no class - the
