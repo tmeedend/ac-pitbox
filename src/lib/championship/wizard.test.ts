@@ -43,7 +43,7 @@ import {
   defaultPlayerCategory,
   timeMultiplier,
 } from "./wizard";
-import { classDraws } from "./generator";
+import { classDraws, classTotals } from "./generator";
 
 const s = (kind: Session["kind"], duration: number | null = null): Session => ({
   kind,
@@ -408,6 +408,18 @@ describe("fieldPlanOf", () => {
       ["b", "platinum"],
       ["c", "gold"],
     ]);
+  });
+
+  it("the recap says which class will stay empty, not the number asked for", () => {
+    const counts = { gt3: 18, hypercar: 18 };
+    const classOf = { h: "hypercar", g: "gt3" };
+    expect(classTotals(["h", "g"], counts, classOf, "h")).toEqual(counts);
+    expect(classTotals(["h"], counts, classOf, "h"), "no GT3 in the choice").toEqual({ gt3: null, hypercar: 18 });
+    expect(classTotals(["g"], counts, classOf, "h"), "the player still drives in theirs").toEqual({
+      gt3: 18,
+      hypercar: 1,
+    });
+    expect(classTotals(["h"], { gt3: 0, hypercar: 18 }, classOf, "h").gt3, "none asked for").toBe(0);
   });
 
   it("a class none of whose cars are in the choice stays empty", () => {

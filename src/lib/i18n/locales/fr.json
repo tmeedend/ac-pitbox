@@ -4639,6 +4639,7 @@
       "noRealField": "Le plateau réel de cette saison n'est pas sourcé : celui du générateur sert de base.",
       "carsLabel": "Voitures",
       "noClassCar": "Aucune voiture {name} installée : la classe restera vide.",
+      "classStaysEmpty": "{name} : la classe restera vide",
       "noClassCarInPool": "Aucune voiture {name} dans ce choix d'adversaires : la classe restera vide.",
       "perTeam": "Voitures par écurie",
       "teamsTitle": "Les écuries",

@@ -4639,6 +4639,7 @@
       "noRealField": "This season's real field is not sourced: the generator's is the base.",
       "carsLabel": "Cars",
       "noClassCar": "No {name} car installed: the class will stay empty.",
+      "classStaysEmpty": "{name}: the class will stay empty",
       "noClassCarInPool": "No {name} car in this choice of opponents: the class will stay empty.",
       "perTeam": "Cars per team",
       "teamsTitle": "Teams",

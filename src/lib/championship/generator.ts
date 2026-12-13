@@ -62,6 +62,22 @@ export function classDraws(
   }));
 }
 
+/** What a per-class field will hold, as `drawByClass` draws it: a class with
+ * no car in the pool keeps the player alone, else stays empty (`null`). */
+export function classTotals(
+  pool: string[],
+  counts: Record<string, number>,
+  classOf: Readonly<Record<string, string>>,
+  playerCar: string,
+): Record<string, number | null> {
+  return Object.fromEntries(
+    classDraws(pool, counts, classOf, playerCar).map(({ id, cars, opponents }) => [
+      id,
+      cars.length || !counts[id] ? counts[id] : counts[id] - opponents || null,
+    ]),
+  );
+}
+
 /** A new entry list drawn class by class: the player, then each class's
  * opponents from its cars; a class without any stays empty. */
 export async function drawByClass(

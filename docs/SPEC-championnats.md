@@ -1153,7 +1153,8 @@ championnat créé s'ouvre sur son premier onglet.
   est par défaut celle des écuries de la classe de sa voiture (bronze en LMGT3
   2024), et la première du règlement sans plateau par classe ; il peut la
   changer. Le vivier par défaut est le premier qui n'en laisse aucune vide ; une classe sans voiture, installée ou dans le vivier choisi, est
-  signalée et reste vide, sans bloquer. « Remplir depuis la bibliothèque »,
+  signalée et reste vide, sans bloquer — le récapitulatif le dit à la place de
+  son nombre. « Remplir depuis la bibliothèque »,
   dans l'onglet Plateau, demande, tire et donne les catégories de même. Les
   voitures conseillées disent si elles sont installées. **La voiture du joueur** se choisit dans une fenêtre :
   recherche par nom, vignettes, « Correspond à la saison » coché par défaut

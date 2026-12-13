@@ -455,10 +455,14 @@ export function realWeekendText(real: RealSeason): string {
 }
 
 /** A per-class field in a line, in the ruleset's order: "19 Hypercar, 18 LMGT3". */
-export function classCountsText(counts: Record<string, number>, r: Pick<Ruleset, "car_classes">): string {
+export function classCountsText(counts: Record<string, number | null>, r: Pick<Ruleset, "car_classes">): string {
   return r.car_classes
     .filter((c) => c.id in counts)
-    .map((c) => `${counts[c.id]} ${carClassName(c)}`)
+    .map((c) =>
+      counts[c.id] === null
+        ? t("championship.wizard.classStaysEmpty", { name: carClassName(c) })
+        : `${counts[c.id]} ${carClassName(c)}`,
+    )
     .join(", ");
 }
 

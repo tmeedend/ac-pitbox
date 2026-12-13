@@ -78,6 +78,7 @@
     type WeekendChoice,
   } from "$lib/championship/wizard";
   import { createFromWizard, lapLength, type WeatherKind } from "$lib/championship/wizardCreate";
+  import { classTotals } from "$lib/championship/generator";
   import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
@@ -447,7 +448,9 @@
       case "weekend":
         return t("championship.wizard.perRound", { time: durationText(perRound) });
       case "field":
-        return classRows.length ? classCountsText(counts, ruleset) : t("championship.wizard.cars", { count: total });
+        return classRows.length
+          ? classCountsText(classTotals(poolIds(poolChoice), counts, classOf, playerCar), ruleset)
+          : t("championship.wizard.cars", { count: total });
       default:
         return t("championship.wizard.rounds", { count: rounds.length });
     }
