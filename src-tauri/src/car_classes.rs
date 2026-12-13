@@ -290,6 +290,47 @@ mod tests {
         );
     }
 
+    /// SPEC-classes.md section 5.4: a race car its author only tagged
+    /// `touring`, of the Super Touring years, is a Super Touring - the cars
+    /// the Super Touring ruleset proposes.
+    #[test]
+    fn a_touring_race_car_of_the_nineties_is_a_super_touring() {
+        // vrc_erc_1998_auriel
+        let c = class_of("race,fwd,touring", "VRC ERC - Auriel 4", "race", Some(1998), "316 bhp");
+        assert_eq!(c.as_deref(), Some("super_touring"));
+    }
+
+    /// SPEC-classes.md section 5.4: `90s touring` proves nothing before 1993,
+    /// and "Gr.A" in the name of a race car - a whole word - is Group A.
+    #[test]
+    fn a_group_a_car_of_1992_is_no_super_touring() {
+        // bmw_m3_e30_dtm
+        let c = class_of(
+            "#90s touring,rwd,manual,race,touring,germany,vintage",
+            "BMW M3 E30 Gr.A 92",
+            "race",
+            Some(1992),
+            "350+bhp",
+        );
+        assert_eq!(c.as_deref(), Some("touring_group_a"));
+    }
+
+    /// SPEC-classes.md section 5.2: the type guard holds for the `gt1` to
+    /// `gt4` tags as for the words of the name - a road car tagged GT1 is no
+    /// GT1.
+    #[test]
+    fn a_road_car_tagged_gt1_is_no_gt1() {
+        // ltkaeri_honda_s2000_gt1_amuse
+        let c = class_of(
+            "japan,manual,rwd,turbo,amuse,GT1,s2k",
+            "Honda S2000 Turbo GT1 Amuse (AP1)",
+            "street",
+            Some(2004),
+            "509 bhp",
+        );
+        assert_ne!(c.as_deref(), Some("gt1"), "got {c:?}");
+    }
+
     /// SPEC-classes.md section 6: a car nothing proves has no class - the
     /// deduction to confirm is not made (yet).
     #[test]

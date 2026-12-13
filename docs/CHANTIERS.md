@@ -687,18 +687,17 @@ et le détail plus bas) dès qu'elle est faite.
       Corrigé dans le catalogue en écrivant : `hypercar` comme preuve de
       voiture de course, `458challenge` de même, `lmp1` jusqu'en 2020 (les
       MP-H RSS de 2025 portent `lmp1` et `lmdh`), la coupe de marque en tête
-      de l'ordre. Relevé de la bibliothèque : 82 voitures sans catégorie
-      avant, 81 sans classe après.
+      de l'ordre ; puis, à la relecture du relevé : `touring` sur une
+      voiture de course de 1993 à 2000 prouve Super Touring (les VRC ERC),
+      `90s touring` ne prouve rien avant 1993, « Group A » / « Gr.A » dans
+      le nom mène à Group A, et les tags `gt1` à `gt4` ont la garde de type.
+      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 70 sans
+      classe après.
       **Pas fait, à reprendre :**
       - la déduction « à confirmer » (SPEC-classes.md section 6, point 4) :
         aujourd'hui une garde sur une année, un type ou une puissance
-        inconnus ne donne aucune classe ; une voiture que seul un tag
-        générique décrit (`touring` des VRC ERC 1994-1999) n'en a pas non
-        plus. Rallye et drift attendent leurs chantiers (décision 7 de
-        SPEC-classes.md) ;
-      - cas discutables vus au relevé, laissés tels quels faute de garde
-        prévue par la spec : Honda S2000 « GT1 Amuse » (route, tag `GT1`) en
-        `gt1`, BMW M3 E30 Gr.A 92 (`#90s touring`) en `super_touring` ;
+        inconnus ne donne aucune classe. Rallye et drift attendent leurs
+        chantiers (décision 7 de SPEC-classes.md) ;
       - **pour l'étape 5** : quand l'affichage passera de `category` à
         `class_id`, les filtres épinglés et les grilles ou sessions
         enregistrées qui mémorisent un tag (`#formula 1`) devront être
