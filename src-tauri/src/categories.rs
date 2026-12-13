@@ -182,7 +182,12 @@ fn lay(conn: &Connection, rules: &Rules, id: &str) -> Result<(), String> {
         d.as_ref(),
         &rules.track.category_allowlist,
     );
-    overlay::set_category_shown(conn, id, category.as_deref(), &categories).map_err(|e| e.to_string())
+    overlay::set_category_shown(conn, id, category.as_deref(), &categories).map_err(|e| e.to_string())?;
+    // The class follows the forced category (SPEC-classes.md section 6, step
+    // 1), and goes back to the computed one with it.
+    let forced = d.as_ref().and_then(|d| d.forced.as_deref());
+    let class = crate::car_classes::shown(forced, m.class_auto.as_deref());
+    overlay::set_class(conn, id, class.as_deref(), m.class_auto.as_deref()).map_err(|e| e.to_string())
 }
 
 /// Lays `op` on every mod of `ids`, all or nothing, and rewrites what each

@@ -100,17 +100,26 @@ export function familiesOrResidual(
   carClass: string | null | undefined,
   lookup: Map<string, string>,
   families: CategoryFamily[],
+  classFamily: string | null = null,
 ): string[] {
-  const ids = familiesOfTags(tags, lookup, families);
+  const ids = familiesOfTags(tags, lookup, families, classFamily);
   return ids.length ? ids : [residualOf(carClass)];
 }
 
-/** Families a set of tags reaches, each once, in the order of the table. */
-export function familiesOfTags(tags: string[], lookup: Map<string, string>, families: CategoryFamily[]): string[] {
+/** Families a set of tags reaches, each once, in the order of the table -
+ * plus `classFamily`, the one a car's class adds (`ModCard.class_family`,
+ * SPEC-classes.md section 6). */
+export function familiesOfTags(
+  tags: string[],
+  lookup: Map<string, string>,
+  families: CategoryFamily[],
+  classFamily: string | null = null,
+): string[] {
   const hit = new Set<string>();
   for (const tag of tags) {
     const id = lookup.get(familyTag(tag));
     if (id) hit.add(id);
   }
+  if (classFamily) hit.add(classFamily);
   return families.filter((f) => hit.has(f.id)).map((f) => f.id);
 }

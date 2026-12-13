@@ -886,7 +886,7 @@ export function buildCardIndex(
   const familyIndex = new Map<string, string[]>();
   const lookup = familyLookup(families);
   for (const c of cards) {
-    if (families.length) familyIndex.set(c.id_interne, familiesOrResidual(familyTagsOf(c), c.car_class, lookup, families));
+    if (families.length) familyIndex.set(c.id_interne, familiesOrResidual(familyTagsOf(c), c.car_class, lookup, families, c.class_family));
     if (c.description) descIndex.set(c.id_interne, c.description.replace(/<[^>]*>/g, " ").toLowerCase());
     if (c.notes_user) noteIndex.set(c.id_interne, c.notes_user.toLowerCase());
     if (!isCar) continue;

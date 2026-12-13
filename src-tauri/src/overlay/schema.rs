@@ -32,6 +32,13 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         // the backfill below wrote it.
         "category_auto TEXT",
         "categories_auto TEXT",
+        // The class of the catalogue (SPEC-classes.md section 6), beside the
+        // category and never in its place: `class_id` is what the car shows
+        // (the class the user's forced category means, else the computed
+        // one), `class_auto` what the catalogue computed. NULL until the
+        // next harmonisation (`ENGINE_VERSION` 11) writes them.
+        "class_id TEXT",
+        "class_auto TEXT",
         // Mod installé hors Pit Box, trouvé dans content/ à l'indexation (§8.2).
         "is_unmanaged INTEGER NOT NULL DEFAULT 0",
         // Where the cached spec columns came from, field → source (FICHE§6.3).

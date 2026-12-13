@@ -154,6 +154,22 @@ pub fn parse(kind: Kind, raw: Option<&str>) -> Option<Spec> {
     }
 }
 
+/// A `specs.bhp` string as horsepower, for the power guards of the class
+/// catalogue (SPEC-classes.md section 6). Metric horsepower and kilowatts are
+/// converted; a value with no unit is taken as written. Anything else - text,
+/// an unknown unit - says nothing: no class is decided on a power guessed.
+pub fn power_bhp(raw: Option<&str>) -> Option<f64> {
+    match parse(Kind::Power, raw)? {
+        Spec::Quantity { n, unit, .. } => match unit {
+            None | Some("bhp" | "hp" | "whp") => Some(n),
+            Some("ps" | "cv") => Some(n * 0.9863),
+            Some("kW") => Some(n * 1.341),
+            Some(_) => None,
+        },
+        Spec::Text(_) => None,
+    }
+}
+
 /// `acceleration`: the seconds of a 0-100, found wherever the author put them
 /// (`3.4s 0-100`, `0 - 100 kph in 3.1 s`, `3.2s 0-100, 11.2s qtr`).
 ///

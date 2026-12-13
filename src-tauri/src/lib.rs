@@ -9,6 +9,7 @@ mod backup;
 mod brands;
 mod bulk;
 mod byte_range;
+mod car_classes;
 mod cardata;
 #[cfg(debug_assertions)]
 mod catalog_replay;

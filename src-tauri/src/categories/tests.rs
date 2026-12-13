@@ -639,3 +639,49 @@ fn choosing_a_computed_value_creates_no_entry() {
     assert_eq!(l.row("car").category_source, "rules");
     assert_eq!(l.row("track").category_source, "rules");
 }
+
+/// SPEC-classes.md section 6, step 1, on a base written before the classes:
+/// the class columns appear empty, the next harmonisation fills them, and a
+/// category the user forced before classes existed (`#formula 1`, a tag) is
+/// read through the catalogue's aliases - its class is Grand Prix, while
+/// `category` and `category_user` keep what they held.
+#[test]
+fn a_category_forced_before_the_classes_is_read_as_its_class() {
+    let l = lib();
+    let rules = default_rules();
+    l.add("Car", "car", "v1", &["race", "lmh"]);
+    l.harmonize(&rules);
+    l.op(&rules, &["car"], CategoryOp::Force("#formula 1".into()));
+    l.conn.execute("ALTER TABLE mods DROP COLUMN class_id", []).unwrap();
+    l.conn.execute("ALTER TABLE mods DROP COLUMN class_auto", []).unwrap();
+    let conn = overlay::open(&l._dir.join("overlay.sqlite")).expect("opening a base without classes");
+    let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
+    assert_eq!(car.class_id, None, "nothing computed yet");
+    assert_eq!(car.category.as_deref(), Some("#formula 1"), "the category is untouched");
+
+    harmonize::harmonize_all(&conn, &l.cfg, &rules).unwrap();
+    let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
+    assert_eq!(
+        car.class_id.as_deref(),
+        Some("grand_prix"),
+        "the forced tag read as its class"
+    );
+    assert_eq!(
+        car.class_auto.as_deref(),
+        Some("hypercar"),
+        "the computed class stays known"
+    );
+    assert_eq!(
+        car.category_forced.as_deref(),
+        Some("#formula 1"),
+        "the decision is not rewritten"
+    );
+
+    apply(&conn, &rules, &["car".to_string()], &CategoryOp::Reset).unwrap();
+    let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
+    assert_eq!(
+        car.class_id.as_deref(),
+        Some("hypercar"),
+        "back to the computed class with the category"
+    );
+}

@@ -155,11 +155,11 @@ quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 | `gtp_historic` | GTP (1981–1993) | 1981–1993 | `imsa gtp` ; `gtp` avant 2000 | — |
 | `lmp900` | LMP900 | 1999–2003 | `lmp900`, `lmp675` | — |
 | `lmgtp` | LMGTP | 1999–2003 | `lmgtp` | — |
-| `lmp1` | LMP1 | 2004–2020 | `lmp1` | Prototypes d'endurance |
+| `lmp1` | LMP1 | 2004–2020 | `lmp1` jusqu'en 2020 | Prototypes d'endurance |
 | `lmp2` | LMP2 | 2004→ | `lmp2` | Prototypes d'endurance |
 | `lmp3` | LMP3 | 2015→ | `lmp3` | Prototypes d'endurance |
 | `dpi` | DPi | 2017–2022 | `dpi` | — |
-| `hypercar` | Hypercar | 2021→ | `lmh`, `lmdh` ; `gtp` dès 2023 | Prototypes d'endurance |
+| `hypercar` | Hypercar | 2021→ | `lmh`, `lmdh`, `hypercar` (voiture de course) ; `gtp` dès 2023 | Prototypes d'endurance |
 
 C1 et C2 ne sont pas des classes du catalogue : ce sont des classes de
 règlement qui désignent toutes deux `group_c` (§7).
@@ -186,7 +186,7 @@ rallye sur la voiture départage.
 | `pony_car_historic` | Pony car (1966–1972) | Muscle | 1966–1972 | `trans am` jusqu'en 1972 | — |
 | `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2011 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
-| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge`, `tt cup`, `global cup`, `super trofeo` | Coupe de marque |
+| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
 | `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` (famille kart) | Karting |
 | `kart_spec` | Spec kart | Kart | — | à définir | Karting |
@@ -232,6 +232,9 @@ et les libellés les séparent. Une classe de route ne suffit pas à un plateau
 Le premier qui répond gagne :
 
 1. **La décision du joueur** (REGLES§3, niveau 4), qui survit à tout recalcul.
+   La catégorie qu'il a forcée se lit à travers les preuves du catalogue
+   (`#formula 1` → `grand_prix`), gardes ignorées ; une catégorie qu'aucune
+   classe ne reconnaît est une classe du joueur, du même nom.
 2. **Un tag reconnu**, avec la garde d'année de sa classe quand elle en a une.
 3. **Un mot du nom**, entier, avec la garde de type : « GT3 » dans le nom
    d'une voiture de route (911 GT3 RS) ne fait pas une GT3.
@@ -240,6 +243,21 @@ Le premier qui répond gagne :
 5. **Sinon aucune classe** : la voiture va dans l'entrée calculée de son type
    (TAXO§6.1).
 
+- **Deux classes prouvées au même niveau** : la première dans l'ordre du
+  catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
+  Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
+  de route en dernier.
+- **L'id d'une classe la prouve** quand une voiture le porte en tag (`lmgtp`),
+  sauf si la classe le liste elle-même avec ses gardes.
+- **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
+  rien. Tant que la déduction « à confirmer » (point 4) n'existe pas, une telle
+  voiture n'a pas de classe.
+- **La classe s'ajoute à la catégorie, elle ne la remplace pas** : la catégorie
+  calculée et celle que le joueur a forcée gardent leur sens ; la classe est
+  calculée à côté.
+- **La famille d'une classe s'ajoute aux familles que donnent les tags**, sauf
+  Classic, qui se lit sur l'année seule (TAXO§7.3) : une classe de route
+  ancienne ne rend pas une voiture Classic.
 - **Un tag qui mène à deux classes selon l'année**, sur une voiture sans année
   connue, ne donne qu'une classe « à confirmer », jamais un choix arbitraire.
   De même pour `gt2` de 2019 à 2023 sans puissance connue.
@@ -355,7 +373,8 @@ fictif n'en a pas.
 1. Valider ce document : fait (2026-12-13).
 2. Le catalogue des classes en données, et les contrôles du §9.1 : fait
    (2026-12-13).
-3. Les règles réécrites contre le catalogue, avec les corrections du §1.
+3. Les règles réécrites contre le catalogue, avec les corrections du §1 :
+   fait (2026-12-13), sauf la déduction « à confirmer » (§6, point 4).
 4. Le corpus de cas, depuis la bibliothèque de référence.
 5. Les libellés (i18n) : classe, type, type de circuit.
 6. Les circuits : types et niveau.

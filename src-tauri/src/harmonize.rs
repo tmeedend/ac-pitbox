@@ -18,12 +18,14 @@ fn is_empty(c: Option<&str>) -> bool {
 
 /// What a mod itself says, besides its tags, name and class: the values the
 /// rules may complete, never overwrite. The year is the best one known (the
-/// user's correction, else the file's, else the game's table).
+/// user's correction, else the file's, else the game's table); the power is
+/// the file's (`techsheet::ui::power_bhp`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FileValues<'a> {
     pub country: Option<&'a str>,
     pub brand: Option<&'a str>,
     pub year: Option<i64>,
+    pub bhp: Option<f64>,
 }
 
 /// Computes the harmonisation from the mod's raw values.
@@ -44,10 +46,22 @@ pub fn compute(
         country: native_country,
         brand: native_brand,
         year,
+        bhp,
     } = own;
     match kind {
         ModKind::Car => {
             let mut h = rules::apply_car(rules, raw_tags, name, class, is_empty(native_country), year);
+            h.class_id = crate::car_classes::classify(
+                rules,
+                &crate::car_classes::Car {
+                    raw_tags,
+                    rule_tags: &h.tags_from_rule,
+                    name,
+                    car_type: h.car_class.as_deref(),
+                    year,
+                    bhp,
+                },
+            );
             h.brand = h
                 .brand
                 .take()
@@ -109,6 +123,9 @@ pub fn store(
         &h.tags_from_rule,
     )?;
     overlay::set_category_auto(conn, id, h.category.as_deref(), &h.categories)?;
+    let forced = decision.as_ref().and_then(|d| d.forced.as_deref());
+    let class = crate::car_classes::shown(forced, h.class_id.as_deref());
+    overlay::set_class(conn, id, class.as_deref(), h.class_id.as_deref())?;
     // A car's spec fields and country are one source among others on its tech
     // sheet (FICHE§6.2), which then rewrites the spec columns from all of them.
     if is_car {
@@ -368,6 +385,7 @@ pub fn read_and_compute(
             country: ui.country.as_deref(),
             brand: ui.brand.as_deref(),
             year: m.year,
+            bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
         },
     );
     Some((ui, h))
@@ -438,16 +456,19 @@ pub fn snapshot_fired(
         };
         let country = final_country(rules, &h, native.as_deref());
         h.tags_from_rule.sort();
-        // What the library reads a car's families from (`familyTagsOf`), as it does.
-        let families: std::collections::BTreeSet<&String> = if m.kind == "Car" {
+        // What the library reads a car's families from (`familiesOfTags`), as
+        // it does: its tags, and its class (SPEC-classes.md section 6).
+        let families: std::collections::BTreeSet<String> = if m.kind == "Car" {
+            let class = crate::car_classes::shown(m.category_forced.as_deref(), h.class_id.as_deref());
             family_tags(&m.tags_from_mod, &h, &m.tags_manual)
-                .filter_map(|t| owner.get(&pitbox_catalog::taxonomy::family_tag(t)))
+                .filter_map(|t| owner.get(&pitbox_catalog::taxonomy::family_tag(t)).cloned())
+                .chain(crate::car_classes::family_in(rules, class.as_deref()))
                 .collect()
         } else {
             Default::default()
         };
         let line = serde_json::to_string(&(&h, country, &families)).unwrap_or_default();
-        of_families.insert(m.id_interne.clone(), families.iter().map(|f| (*f).clone()).collect());
+        of_families.insert(m.id_interne.clone(), families);
         fired.insert(m.id_interne.clone(), std::mem::take(&mut h.fired));
         out.insert(m.id_interne, line);
     }

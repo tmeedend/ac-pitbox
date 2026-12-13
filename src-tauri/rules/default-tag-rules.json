@@ -326,7 +326,23 @@
         "id": "pitbox.name.auriel-90",
         "name_contains": "auriel 90",
         "add": [
-          "#imsa gto"
+          "gto_north_america"
+        ]
+      },
+      {
+        "id": "pitbox.name.huracan-st",
+        "name_contains": "huracan st",
+        "whole_word": true,
+        "add": [
+          "one_make_cup"
+        ]
+      },
+      {
+        "id": "pitbox.name.f1-gtr",
+        "name_contains": "f1 gtr",
+        "whole_word": true,
+        "add": [
+          "gt1"
         ]
       },
       {
@@ -515,7 +531,7 @@
         "set_class": "race",
         "add": [
           "#formula 2",
-          "openwheeler",
+          "open wheeler",
           "singleseater"
         ]
       },
@@ -527,7 +543,7 @@
         "set_class": "race",
         "add": [
           "#formula 1",
-          "openwheeler",
+          "open wheeler",
           "singleseater"
         ]
       },
@@ -777,15 +793,6 @@
         ]
       },
       {
-        "id": "pitbox.car-merge.vintage-gt",
-        "from": [
-          "vintage gt"
-        ],
-        "to": [
-          "#vintage gt"
-        ]
-      },
-      {
         "id": "pitbox.car-merge.vintage-racecar",
         "from": [
           "vintage racecar",
@@ -911,7 +918,7 @@
         ],
         "to": [
           "#formula 1",
-          "openwheeler",
+          "open wheeler",
           "singleseater"
         ]
       },
@@ -924,7 +931,7 @@
         ],
         "to": [
           "#formula 2",
-          "openwheeler",
+          "open wheeler",
           "singleseater"
         ]
       },
@@ -937,7 +944,7 @@
         ],
         "to": [
           "#formula 3",
-          "openwheeler",
+          "open wheeler",
           "singleseater"
         ]
       },
@@ -1124,7 +1131,7 @@
           "open wheeler"
         ],
         "to": [
-          "openwheeler"
+          "open wheeler"
         ]
       },
       {

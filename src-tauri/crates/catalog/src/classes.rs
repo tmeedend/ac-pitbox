@@ -3,13 +3,15 @@
 //!
 //! A catalogue in the sense of REGLES§2, shipped as `rules/class-catalog.json`
 //! next to the taxonomy and rules catalogues: embedded, never copied to the
-//! user. Nothing reads it yet - the engine moves onto it at step 3 of the
-//! SPEC-classes.md section 12 schedule. The tests below are the checks of its
-//! section 9.1, which read no mod.
+//! user. `ClassCatalog::classify` is the engine (section 6, steps 2 and 3);
+//! the application reads it through `car_classes.rs`. The tests below are the
+//! checks of section 9.1, which read no mod.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
+
+use crate::taxonomy::family_tag;
 
 /// A class's label is the i18n key `carClasses.<id>`, in every locale.
 pub const LABEL_PREFIX: &str = "carClasses.";
@@ -99,6 +101,143 @@ impl Proof {
             || other.below_bhp.zip(self.min_bhp).is_some_and(|(b, m)| b <= m);
         years || types || power
     }
+
+    /// The car meets every guard. A guard on what the car does not say (its
+    /// year, type or power unknown) is not met: such a car is never classed
+    /// on a guess (SPEC-classes.md section 6).
+    fn holds(&self, car: &CarFacts, cat: &ClassCatalog) -> bool {
+        let year = |f: fn(i64, i64) -> bool, bound: Option<u16>| {
+            bound.is_none_or(|b| car.year.is_some_and(|y| f(y, i64::from(b))))
+        };
+        // The proof's own tag does not count: `gra` is both a Group A proof and
+        // a tag of the Rally family, and "no rally proof" means no OTHER one.
+        let in_family = |f: &str| {
+            car.tags
+                .iter()
+                .any(|t| *t != self.alias && car.tag_family.get(t).is_some_and(|x| x == f))
+        };
+        year(|y, b| y >= b, self.since)
+            && year(|y, b| y <= b, self.until)
+            && self.car_type.is_none_or(|t| car.car_type == Some(t))
+            && self.min_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p >= f64::from(m)))
+            && self.below_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p < f64::from(m)))
+            && self.with_family.as_deref().is_none_or(in_family)
+            && !self.unless_family.as_deref().is_some_and(in_family)
+            && !self.unless_class.as_deref().is_some_and(|c| cat.proven(c, car))
+    }
+}
+
+/// What a car says, as the classification reads it.
+pub struct CarFacts<'a> {
+    /// Every tag of the car - its file's and what the rules made of them -
+    /// as [`family_tag`] spells them.
+    pub tags: BTreeSet<String>,
+    pub name: &'a str,
+    pub car_type: Option<CarType>,
+    /// The best year known (the user's correction, the file's, the game's).
+    pub year: Option<i64>,
+    pub bhp: Option<f64>,
+    /// A tag ([`family_tag`]) → the taxonomy family it belongs to, for the family
+    /// guards and the Misc class.
+    pub tag_family: &'a BTreeMap<String, String>,
+}
+
+/// `word` stands in `name` as a word of its own: "GT1" is in "MC12 GT1" and
+/// "911 GT1-98", never in "GT100".
+fn has_word(name: &str, word: &str) -> bool {
+    let name = name.to_lowercase();
+    name.match_indices(word).any(|(i, m)| {
+        let before = name[..i].chars().next_back();
+        let after = name[i + m.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
+}
+
+impl ClassCatalog {
+    pub fn class(&self, id: &str) -> Option<&CarClass> {
+        self.classes.iter().find(|c| c.id == id)
+    }
+
+    /// The family a class files a car under - none for a class the user made
+    /// up, which the catalogue does not know.
+    pub fn family_of(&self, id: &str) -> Option<&str> {
+        self.class(id).map(|c| c.family.as_str())
+    }
+
+    /// The tag proofs of a class: its own, its id when it does not list it
+    /// itself (what lets a rule name a class outright), and its family's tags.
+    fn tag_proofs<'a>(&'a self, c: &'a CarClass, car: &CarFacts) -> Vec<Proof> {
+        let mut out = c.tags.clone();
+        if !c.tags.iter().any(|p| p.alias == c.id) {
+            out.push(Proof {
+                alias: c.id.clone(),
+                ..Default::default()
+            });
+        }
+        if let Some(f) = &c.tags_of_family {
+            out.extend(
+                car.tags
+                    .iter()
+                    .filter(|t| car.tag_family.get(*t) == Some(f))
+                    .map(|t| Proof {
+                        alias: t.clone(),
+                        ..Default::default()
+                    }),
+            );
+        }
+        out
+    }
+
+    /// Some proof of `class` holds on the car, ignoring that class's own
+    /// `unless_class` (one level is all the catalogue uses).
+    fn proven(&self, class: &str, car: &CarFacts) -> bool {
+        let Some(c) = self.class(class) else { return false };
+        let plain = |p: &Proof| Proof {
+            unless_class: None,
+            ..p.clone()
+        };
+        self.tag_proofs(c, car)
+            .iter()
+            .any(|p| car.tags.contains(&p.alias) && plain(p).holds(car, self))
+            || c.name_words
+                .iter()
+                .any(|p| has_word(car.name, &p.alias) && plain(p).holds(car, self))
+    }
+
+    /// The class of a car from what it says (SPEC-classes.md section 6, steps
+    /// 2 and 3): a recognised tag with its guards, else a word of its name
+    /// with its guards, else none. When several classes are proven, **the
+    /// first in the catalogue wins**: its order is a priority (the one-make
+    /// cup first - a "GT3 Cup" tagged `gt3` is a cup car -, the road classes
+    /// last - the content categories every mod copies).
+    pub fn classify(&self, car: &CarFacts) -> Option<&str> {
+        let by_tag = self.classes.iter().find(|c| {
+            self.tag_proofs(c, car)
+                .iter()
+                .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+        });
+        by_tag
+            .or_else(|| {
+                self.classes.iter().find(|c| {
+                    c.name_words
+                        .iter()
+                        .any(|p| has_word(car.name, &p.alias) && p.holds(car, self))
+                })
+            })
+            .map(|c| c.id.as_str())
+    }
+
+    /// The class a category the user forced means (SPEC-classes.md section 6,
+    /// step 1), read through the catalogue without rewriting it: a class id,
+    /// else the first class that lists it as a proof - guards aside, a
+    /// decision is not second-guessed on the car's year -, else a class the
+    /// user made up, named by the tag itself.
+    pub fn of_decision(&self, forced: &str) -> String {
+        let t = family_tag(forced);
+        self.class(&t)
+            .or_else(|| self.classes.iter().find(|c| c.tags.iter().any(|p| p.alias == t)))
+            .map_or(t, |c| c.id.clone())
+    }
 }
 
 #[cfg(test)]
@@ -177,23 +316,6 @@ mod tests {
         "chevrolet",
     ];
 
-    /// Rule outputs that are not, today, a class, a trait, a family tag or
-    /// a declared technical field: the work of step 3 (SPEC-classes.md section 12).
-    /// This list may only shrink - a new gap fails, and so does a gap fixed
-    /// but still listed.
-    const KNOWN_GAPS: &[&str] = &[
-        "gt",
-        "imsa gto",
-        "jdm",
-        "openwheeler",
-        "truck",
-        "utility",
-        "vintage",
-        "vintage gt",
-        "vintage racecar",
-        "wsc60",
-    ];
-
     fn catalog() -> ClassCatalog {
         serde_json::from_str(CATALOG).expect("class-catalog.json parses")
     }
@@ -208,10 +330,6 @@ mod tests {
         key.split('.').fold(&v, |v, k| &v[k]).as_str().map(str::to_owned)
     }
 
-    fn norm(tag: &str) -> String {
-        tag.trim().trim_start_matches('#').to_lowercase()
-    }
-
     /// Every proof of the catalogue, with its kind and class; `tags_of_family`
     /// expanded to the family's tags.
     fn all_proofs(cat: &ClassCatalog, tax: &TaxonomyTables) -> Vec<(&'static str, String, Proof)> {
@@ -219,6 +337,18 @@ mod tests {
         for c in &cat.classes {
             for p in &c.tags {
                 out.push(("tag", c.id.clone(), p.clone()));
+            }
+            // Its id, which proves a class that does not list it (`classify`).
+            if !c.tags.iter().any(|p| p.alias == c.id) {
+                let alias = c.id.clone();
+                out.push((
+                    "tag",
+                    c.id.clone(),
+                    Proof {
+                        alias,
+                        ..Default::default()
+                    },
+                ));
             }
             for p in &c.name_words {
                 out.push(("word", c.id.clone(), p.clone()));
@@ -234,7 +364,7 @@ mod tests {
                         "tag",
                         c.id.clone(),
                         Proof {
-                            alias: norm(t),
+                            alias: family_tag(t),
                             ..Default::default()
                         },
                     ));
@@ -359,16 +489,15 @@ mod tests {
     }
 
     /// SPEC-classes.md section 9.1: every output of a shipped car rule is a declared
-    /// class, trait, family tag or technical field - except the known gaps,
-    /// which may only shrink.
+    /// class, trait, family tag or technical field.
     #[test]
-    fn every_shipped_rule_output_is_declared_but_the_known_gaps() {
+    fn every_shipped_rule_output_is_declared() {
         let (cat, tax) = (catalog(), taxonomy());
         let rules: Value = serde_json::from_str(RULES).expect("default-tag-rules.json parses");
         let car = &rules["car"];
         let mut declared: BTreeSet<String> = cat.classes.iter().map(|c| c.id.clone()).collect();
         declared.extend(cat.traits.iter().cloned());
-        declared.extend(tax.families.iter().flat_map(|f| f.tags.iter().map(|t| norm(t))));
+        declared.extend(tax.families.iter().flat_map(|f| f.tags.iter().map(|t| family_tag(t))));
 
         let mut gaps = BTreeSet::new();
         let list = |k: &str| car[k].as_array().cloned().unwrap_or_default();
@@ -380,8 +509,8 @@ mod tests {
         ] {
             for rule in list(kind) {
                 for out in rule[field].as_array().into_iter().flatten().filter_map(Value::as_str) {
-                    if !declared.contains(&norm(out)) {
-                        gaps.insert(norm(out));
+                    if !declared.contains(&family_tag(out)) {
+                        gaps.insert(family_tag(out));
                     }
                 }
             }
@@ -403,13 +532,9 @@ mod tests {
             }
         }
 
-        let known: BTreeSet<String> = KNOWN_GAPS.iter().map(|s| s.to_string()).collect();
-        let new: Vec<_> = gaps.difference(&known).collect();
-        let fixed: Vec<_> = known.difference(&gaps).collect();
         assert!(
-            new.is_empty(),
-            "rule outputs neither class, trait nor family tag: {new:?}"
+            gaps.is_empty(),
+            "rule outputs neither class, trait nor family tag: {gaps:?}"
         );
-        assert!(fixed.is_empty(), "gaps fixed, remove them from KNOWN_GAPS: {fixed:?}");
     }
 }

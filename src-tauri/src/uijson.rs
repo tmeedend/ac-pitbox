@@ -29,6 +29,9 @@ pub struct UiInfo {
     /// The author's page, when the file gives one — a way back to the mod
     /// once its files are gone (ESPACE§7.1).
     pub url: Option<String>,
+    /// `specs.bhp` as written: the power the class catalogue's guards read
+    /// (`techsheet::ui::power_bhp`).
+    pub bhp: Option<String>,
 }
 
 /// Lit un fichier texte en tolérant les mods dont l'encodage n'est pas de
@@ -162,6 +165,7 @@ fn parse(path: &Path) -> Option<UiInfo> {
         country: v.get("country").and_then(as_string),
         tags,
         url: v.get("url").and_then(as_string),
+        bhp: v.get("specs").and_then(|s| s.get("bhp")).and_then(as_string),
     })
 }
 

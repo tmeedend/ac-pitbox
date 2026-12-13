@@ -198,6 +198,7 @@ pub fn build_from_folder(root: &Path, rules: &Rules, dir: &Path) -> Survey {
                 country: ui.country.as_deref(),
                 brand: ui.brand.as_deref(),
                 year: ui.year,
+                bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
             },
         );
         if is_car {
@@ -269,6 +270,7 @@ impl Known {
         let families: BTreeSet<String> = if is_car {
             crate::harmonize::family_tags(&ui.tags, &h, &[])
                 .filter_map(|t| self.family_of(t).cloned())
+                .chain(crate::car_classes::family_in(rules, h.class_id.as_deref()))
                 .collect()
         } else {
             BTreeSet::new()
