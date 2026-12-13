@@ -449,7 +449,6 @@ pub fn snapshot_fired(
     let mut out = std::collections::BTreeMap::new();
     let mut fired = Fired::new();
     let mut of_families = FamiliesOf::new();
-    let owner = pitbox_catalog::taxonomy::lookup(&rules.car.category_families);
     for m in overlay::list_mods(conn)? {
         let Some((mut h, native)) = recompute_for(conn, cfg, rules, &m) else {
             continue;
@@ -460,10 +459,13 @@ pub fn snapshot_fired(
         // it does: its tags, and its class (SPEC-classes.md section 6).
         let families: std::collections::BTreeSet<String> = if m.kind == "Car" {
             let class = crate::car_classes::shown(m.category_forced.as_deref(), h.class_id.as_deref());
-            family_tags(&m.tags_from_mod, &h, &m.tags_manual)
-                .filter_map(|t| owner.get(&pitbox_catalog::taxonomy::family_tag(t)).cloned())
-                .chain(crate::car_classes::family_in(rules, class.as_deref()))
-                .collect()
+            crate::car_classes::families(
+                rules,
+                family_tags(&m.tags_from_mod, &h, &m.tags_manual),
+                class.as_deref(),
+            )
+            .into_iter()
+            .collect()
         } else {
             Default::default()
         };

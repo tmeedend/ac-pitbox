@@ -90,32 +90,12 @@ pub(super) fn family_tags_of(m: &ModRow, forced: Option<&str>) -> Vec<String> {
 /// computed one. The twin of `familiesOfTags` (`families.ts`).
 pub(super) fn families_of_car(rules: &Rules, m: &ModRow, forced: Option<&str>) -> Vec<String> {
     let class = crate::car_classes::shown(forced, m.class_auto.as_deref());
-    with_class_family(rules, families_of(rules, &family_tags_of(m, forced)), class.as_deref())
-}
-
-/// `ids` and the family of `class`, each once, in the table's order.
-pub(super) fn with_class_family(rules: &Rules, mut ids: Vec<String>, class: Option<&str>) -> Vec<String> {
-    if let Some(f) = crate::car_classes::family_in(rules, class) {
-        if !ids.contains(&f) {
-            ids.push(f);
-        }
-    }
-    let rank = |id: &String| rules.car.category_families.iter().position(|f| &f.id == id);
-    ids.sort_by_key(rank);
-    ids
+    crate::car_classes::families(rules, &family_tags_of(m, forced), class.as_deref())
 }
 
 /// The families a set of tags reaches, each once, in the table's order.
 pub(super) fn families_of(rules: &Rules, tags: &[String]) -> Vec<String> {
-    let owner = lookup(&rules.car.category_families);
-    let hit: BTreeSet<&String> = tags.iter().filter_map(|t| owner.get(&family_tag(t))).collect();
-    rules
-        .car
-        .category_families
-        .iter()
-        .filter(|f| hit.contains(&f.id))
-        .map(|f| f.id.clone())
-        .collect()
+    crate::car_classes::families(rules, tags, None)
 }
 
 /// A shipped family has no name of its own (the interface translates its id):

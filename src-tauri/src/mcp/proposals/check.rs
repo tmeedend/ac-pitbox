@@ -21,9 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use pitbox_catalog::taxonomy::{family_tag, lookup};
 
 use super::{Effect, LineKind, ModFix};
-use crate::mcp::classification::{
-    families_of, families_of_car, family_tags_of, forced_categories, load, with_class_family, Loaded,
-};
+use crate::mcp::classification::{families_of, families_of_car, family_tags_of, forced_categories, load, Loaded};
 use crate::mcp::{short, Context, ToolError};
 use crate::overlay::{self, ModRow};
 
@@ -556,9 +554,5 @@ fn families_after(env: &Env, m: &ModRow, year: Option<i64>, forced: Option<&str>
     // alone that would move the car to another class (a `gt2` of 2010 or 2011)
     // is not seen here; recompute the class when a proposal edits years often.
     let class = crate::car_classes::shown(forced.or(own), m.class_auto.as_deref());
-    with_class_family(
-        &env.loaded.rules,
-        families_of(&env.loaded.rules, &tags),
-        class.as_deref(),
-    )
+    crate::car_classes::families(&env.loaded.rules, &tags, class.as_deref())
 }

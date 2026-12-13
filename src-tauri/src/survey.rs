@@ -268,10 +268,13 @@ impl Known {
         // Families as the library reads them (`harmonize::family_tags`) - but
         // never from the tags the user typed: those are his.
         let families: BTreeSet<String> = if is_car {
-            crate::harmonize::family_tags(&ui.tags, &h, &[])
-                .filter_map(|t| self.family_of(t).cloned())
-                .chain(crate::car_classes::family_in(rules, h.class_id.as_deref()))
-                .collect()
+            crate::car_classes::families(
+                rules,
+                crate::harmonize::family_tags(&ui.tags, &h, &[]),
+                h.class_id.as_deref(),
+            )
+            .into_iter()
+            .collect()
         } else {
             BTreeSet::new()
         };

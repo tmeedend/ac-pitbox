@@ -89,6 +89,27 @@ pub fn family_in(rules: &Rules, class_id: Option<&str>) -> Option<String> {
         .then(|| f.to_string())
 }
 
+/// A car's families (SPEC-classes.md section 6): those its tags reach and the
+/// one its class adds, each once, in the families table's order - the twin of
+/// `familiesOfTags` (`families.ts`). Which tags count is the caller's: the
+/// library also reads the category the user forced, the survey never the tags
+/// the user typed.
+pub fn families<'a>(rules: &Rules, tags: impl IntoIterator<Item = &'a String>, class: Option<&str>) -> Vec<String> {
+    let owner = lookup(&rules.car.category_families);
+    let mut hit: BTreeSet<String> = tags
+        .into_iter()
+        .filter_map(|t| owner.get(&family_tag(t)).cloned())
+        .collect();
+    hit.extend(family_in(rules, class));
+    rules
+        .car
+        .category_families
+        .iter()
+        .filter(|f| hit.contains(&f.id))
+        .map(|f| f.id.clone())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use crate::harmonize::{compute, FileValues};
