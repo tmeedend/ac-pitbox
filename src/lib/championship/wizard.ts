@@ -308,6 +308,25 @@ export interface FieldGroup {
   inTurn: boolean;
 }
 
+/** The category a class's pairs take (CHAMP§7): its own, else the first its
+ * lone cars do not name; none when the class deals them in turn. */
+export function pairCategory(categories: DriverCategory[], c: RealClassField): string | undefined {
+  if (c.category) return c.category;
+  if (!Object.values(c.others).some(Boolean)) return undefined;
+  return categories.find((k) => !(k.id in c.others))?.id;
+}
+
+/** The player's category until they pick one: in a per-class field their
+ * class's pairs', else the ruleset's first. */
+export function defaultPlayerCategory(
+  categories: DriverCategory[],
+  plan: FieldPlan | null,
+  classId: string | undefined,
+): string | null {
+  const c = plan?.classes?.[classId ?? ""];
+  return (c && pairCategory(categories, c)) ?? categories[0]?.id ?? null;
+}
+
 /** The field's groups (CHAMP§14.1bis): one, or two per car class — its pairs,
  * then its lone cars —, the player's first. A car of no class (`classOf`, by
  * car id) goes with the first class that has cars. A player who took a lone
@@ -327,7 +346,7 @@ export function fieldGroups(
     .flatMap(([id, c]) => {
       const own = entries.filter((e) => (classOf[e.car_id] ?? first) === id).sort(playerFirst);
       const lone = Object.values(c.others).reduce((a, b) => a + b, 0);
-      const category = c.category ?? (lone ? categories.find((k) => !(k.id in c.others))?.id : undefined);
+      const category = pairCategory(categories, c);
       const paired = own
         .filter((e) => !(e.is_player && playerCategory !== category && (playerCategory ?? "") in c.others))
         .slice(0, c.teams * c.cars_per_team);

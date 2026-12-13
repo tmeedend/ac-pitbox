@@ -4684,6 +4684,7 @@
       "noCarFits": "No car found",
       "suggestedCar": "Suggested",
       "pickCount": "Take {count}",
+      "playerCategory": "Your category",
       "poolTitle": "Opponents",
       "pool": {
         "suggested": "Suggested cars",

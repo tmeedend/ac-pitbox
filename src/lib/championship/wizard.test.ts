@@ -40,6 +40,7 @@ import {
   teamedEntries,
   fieldGroups,
   dealField,
+  defaultPlayerCategory,
   timeMultiplier,
 } from "./wizard";
 import { classDraws } from "./generator";
@@ -367,6 +368,30 @@ describe("fieldPlanOf", () => {
       teamed: ["me", "a"],
       categories: ["platinum", "bronze", "bronze", "bronze", "bronze"],
     });
+  });
+
+  it("the player's category defaults to their class's pairs', not to the first", () => {
+    const fia = ["platinum", "gold", "silver", "bronze"].map((id) => ({ id, ai_level: [80, 90] as [number, number] }));
+    const plan = fieldPlanOf(
+      fia,
+      {
+        teams: 0,
+        cars_per_team: 0,
+        others: {},
+        classes: {
+          hypercar: { teams: 7, cars_per_team: 2, category: "platinum", others: { gold: 4 } },
+          gt3: { teams: 6, cars_per_team: 2, category: "bronze", others: { bronze: 6 } },
+          lmp2: { teams: 1, cars_per_team: 2, others: { platinum: 1 } },
+          open: { teams: 1, cars_per_team: 2, others: {} },
+        },
+      },
+      10,
+    );
+    const of = (classId: string | undefined) => defaultPlayerCategory(fia, plan, classId);
+    expect([of("hypercar"), of("gt3")]).toEqual(["platinum", "bronze"]);
+    expect(of("lmp2"), "no category of its own: the first its lone cars leave").toBe("gold");
+    expect([of("open"), of(undefined)], "nothing says: the first").toEqual(["platinum", "platinum"]);
+    expect(defaultPlayerCategory(fia, fieldPlanOf(fia, null, 10), undefined), "one field").toBe("platinum");
   });
 
   it("a player who took a lone car's category drives alone", () => {

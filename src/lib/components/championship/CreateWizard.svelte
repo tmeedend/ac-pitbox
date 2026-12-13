@@ -52,6 +52,7 @@
     SHARES,
     eraCars,
     fieldPlanOf,
+    defaultPlayerCategory,
     fieldShortfall,
     seasonCars,
     POOL_CHOICES,
@@ -125,7 +126,8 @@
   let teamsMode = $state<"create" | "saved" | "none">("create");
   let picked = $state<string[]>([]);
   let playerCar = $state("");
-  let playerCategory = $state<string | null>(null);
+  // `null`: the default, which follows the player's car's class.
+  let chosenCategory = $state<string | null>(null);
   let length = $state<"short" | "half" | "full">("full");
   // The opponents' pool, the player's car picker, the saved teams of every
   // discipline, and the season's weather (CHAMP§14.1bis).
@@ -208,7 +210,7 @@
     const fit = fitOf(r);
     const fitting = fit ? seasonCars(cars, fit, categoryFamilies(), r.season) : [];
     playerCar = suggested[0] ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
-    playerCategory = r.categories[0]?.id ?? null;
+    chosenCategory = null;
     chosenPool = null;
     manualPool = [];
     weatherKind = "fixed";
@@ -279,6 +281,14 @@
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
   });
+  const playerCategory = $derived(
+    chosenCategory ??
+      defaultPlayerCategory(
+        ruleset?.categories ?? [],
+        fieldPlan,
+        classOf[playerCar] ?? classRows.find((c) => counts[c.id] > 0)?.id,
+      ),
+  );
   const bars = $derived.by(() => {
     if (fieldPlan?.classes) {
       const chunks = classRows.flatMap((k) => {
@@ -774,10 +784,11 @@
             <p class="quiet">{t("championship.wizard.poolFound", { found, places: total - 1 })}</p>
           {/if}
           {#if ruleset && ruleset.categories.length > 1}
+            <div class="lbl">{t("championship.wizard.playerCategory")}</div>
             <Seg
               items={ruleset.categories.map((k) => ({ value: k.id, label: categoryName(k) }))}
               value={playerCategory ?? ""}
-              onselect={(v) => (playerCategory = v)}
+              onselect={(v) => (chosenCategory = v)}
             />
           {/if}
         {:else}
