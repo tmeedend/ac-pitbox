@@ -834,7 +834,9 @@ pub fn get_history(conn: &Connection, mod_id: &str) -> rusqlite::Result<Vec<Hist
 }
 
 /// Rapprochement flou : mods de même type ayant le même brand+name normalisé
-/// mais un `id_interne` différent (§4.2 « match flou »).
+/// mais un `id_interne` différent (§4.2 « match flou »). Le contenu de base
+/// (`is_stock`) n'est jamais candidat : une voiture qui porte le nom d'une
+/// Kunos sous un autre identifiant est un autre mod, pas un remplacement (§4.4).
 pub fn find_fuzzy(
     conn: &Connection,
     kind: &str,
@@ -843,7 +845,7 @@ pub fn find_fuzzy(
     exclude_id: &str,
 ) -> rusqlite::Result<Vec<ModRow>> {
     let sql = format!(
-        "{MOD_SELECT} WHERE m.kind = ?1 AND m.id_interne <> ?2
+        "{MOD_SELECT} WHERE m.kind = ?1 AND m.id_interne <> ?2 AND m.is_stock = 0
          AND LOWER(TRIM(COALESCE(m.brand,''))) = LOWER(TRIM(?3))
          AND LOWER(TRIM(COALESCE(m.display_name,''))) = LOWER(TRIM(?4))"
     );
