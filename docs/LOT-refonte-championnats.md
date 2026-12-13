@@ -7,7 +7,7 @@ reste est l'ordre dans lequel les écrans montrent ce qui existe déjà, et ce
 qu'ils laissent faire selon le moment de la saison.
 
 **Maquette** : `maquettes/pitbox-championnats-refonte.html` (2026-12-11),
-quatre écrans interactifs. **Elle apporte l'UX, jamais l'UI** : disposition,
+quatre écrans interactifs, plus trois pour l'assistant le 2026-12-13 (§3.8). **Elle apporte l'UX, jamais l'UI** : disposition,
 ordre de lecture, ce qui est groupé avec quoi, quel geste fait quoi. Ses
 couleurs sont des valeurs en dur recopiées des jetons de `global.css` ; ses
 contrôles sont du HTML nu qui imite nos composants ; sa météo est un dessin
@@ -338,6 +338,121 @@ tire sur sa graine), **réelle** (les archives au lieu et à la date de chaque
 manche, pour une saison datée). Pas de plan à l'échelle de la saison : un
 plan se choisit par manche.
 
+### 3.8 Deuxième passe (lot 9, 2026-12-13)
+
+Maquette : écrans 5 à 7 de `maquettes/pitbox-championnats-refonte.html`.
+
+Constat, essai de Théo sur le championnat du monde 2024 et le Groupe C : on ne
+comprend pas les points de la frise ; on ne voit pas où sont les saisons
+réelles sans ouvrir chaque époque ; 2024 disparaît dès qu'on ouvre une autre
+époque, et les règlements sans année s'affichent sous chacune ; la dernière
+époque est coupée au bord droit. Au plateau, les barrettes n'ont pas de
+légende, la classe de la voiture du joueur n'est écrite nulle part, et les
+catégories de pilote sont quatre boutons sans explication. Au calendrier, les
+layouts s'affichent par leur nom de dossier (`acf_chicane_24h`, `a`), « ≈ 5 h
+06 par manche » ne veut rien dire en endurance, et rien ne se change avant la
+création. La météo de saison est trois boutons nus, puis « Inherited from
+season » sur la manche. Le niveau et l'agressivité des adversaires ne sont
+pas dans l'assistant.
+
+**La frise (étape Saison).**
+
+- Elle ne montre que des saisons datées. Chaque époque est une bande, avec son
+  nom, ses années et son nombre de saisons réelles écrits dessous. Un
+  règlement qui couvre plusieurs années sans saisons séparées (Monde
+  2014–2016) est une bande pleine, sans points.
+- **Une saison réelle se voit sur la frise même** : l'icône calendrier en
+  `--rosso-bright` à la place du point. Une légende au-dessus dit les trois
+  signes (une saison, une saison réelle, un règlement sur plusieurs années).
+- Les **règlements sans année** quittent les puces des années : une ligne à
+  part sous la frise, « Règlements d'aujourd'hui ».
+- La frise ne coupe jamais une époque : l'axe va de la première à la dernière
+  année livrées, plus une demi-année de chaque côté ; l'étiquette de la
+  dernière bande s'aligne à droite.
+- Choisir une époque choisit sa saison réelle la plus récente, sinon sa
+  dernière saison. Une saison sans calendrier réel le dit dans sa fiche
+  (« pas de calendrier réel : Pit Box propose des circuits de l'époque »).
+
+**L'époque se raconte.** Sous la frise, un encadré par époque : trois phrases
+(la règle, ce qu'elle a produit, comment l'époque finit), les voitures qui
+l'ont marquée, et ce qui la rend différente à courir. Un texte par époque, pas
+par saison. Ce sont des textes livrés, en clés i18n, écrits et sourcés comme
+les données de saison, époque par époque, à la demande. Sans texte, l'encadré
+n'apparaît pas. Ils peuvent nommer des voitures, des marques et des championnats réels
+(décision au §11) ; un nom de règlement, jamais.
+
+**Le plateau (étape Plateau).**
+
+- Une saison réelle rappelle son plateau en une ligne (« Plateau réel 2024 :
+  18 Hypercar (7 équipes de deux voitures, 4 voitures seules) et 18 LMGT3 »)
+  et propose « Revenir au plateau réel » dès qu'un nombre change.
+- Une ligne par classe : sa couleur, son nom, une phrase qui dit ce que c'est,
+  le `NumberStepper`, les barrettes groupées par écurie, et le vivier sous les
+  barrettes (« 12 voitures installées · 7 équipes de deux, 4 seules »). Une
+  classe sans voiture installée le dit là, en `--yellow`, avec une recherche
+  web comme pour une manche manquante. Les couleurs de classe se distinguent
+  aussi par la clarté (`--txt`, puis `--blue`, puis `--orange`).
+- La voiture du joueur porte sa classe.
+- **La catégorie de pilote s'explique** : sous le `Seg`, un encadré en deux
+  colonnes. « En vrai » : la FIA classe chaque pilote selon son niveau, et ce
+  que la catégorie impose dans la discipline (en LMGT3, un Bronze par
+  équipage, qui qualifie la voiture), puis une ligne par catégorie. « Dans Pit
+  Box » : la catégorie règle le niveau des pilotes IA et leur pastille
+  (CHAMP§7.3), et la catégorie du joueur dit avec quelles voitures du plateau
+  il roule. Les textes sont ceux de l'infobulle de la pastille.
+- Les choix d'adversaires à zéro sont grisés ; une ligne sous la rangée dit
+  ce que donne le choix courant (« 44 voitures de 2019 à 2026, rangées dans
+  leur catégorie »), ou pourquoi il est vide.
+- **Le niveau et l'agressivité des adversaires** entrent dans l'étape : les
+  deux réglages du générateur (CHAMP§7.1, niveau central et agressivité),
+  chacun en curseur avec un mot (Débutant, Intermédiaire, Confirmé, Très
+  rapide ; prudents, normaux, combatifs). Avec des catégories, le niveau
+  décale toutes les plages ensemble et montre celles qui en résultent
+  (« Platinum 95–100 · Gold 90–95… ») ; sans catégories, c'est le centre du
+  générateur. Défaut : celui du générateur aujourd'hui.
+
+**Les manches (étape Calendrier).**
+
+- Chaque ligne : le circuit, le **nom d'affichage du layout** (jamais le nom
+  de dossier, rien pour le layout principal), la longueur de sa course (6 h,
+  24 h, 1 812 km, ou la durée estimée), l'état, la date, puis `Changer` et
+  `×`.
+- `Changer` ouvre sous la ligne une recherche et des suggestions, prises au
+  même filtre que le calendrier proposé (§3.7), chacune avec sa raison
+  (« même région », « déjà au calendrier »). La manche garde sa date et sa
+  référence réelle (« à la place de Lusail International Circuit »).
+- Une manche dont le circuit manque a une bande `--yellow` sous sa ligne :
+  « Choisir un autre circuit », « Chercher sur le web ».
+- `×` retire la manche ; « + Ajouter une manche » en ajoute une à la fin,
+  datée à la cadence de la saison, recherche ouverte.
+- Court, moitié et saison complète restent le point de départ ; en changer
+  repart de la liste proposée, ce que le libellé dit si des manches ont été
+  modifiées.
+- Le récapitulatif dit les longueurs (« 6 h ×5, 1 812 km, 24 h, 8 h ») quand
+  les manches ont chacune la leur, au lieu d'une moyenne.
+
+**La météo de saison.** Trois cartes au lieu de trois boutons, chacune avec un
+petit ciel (le composant de §1.3, en petit) et une phrase. Sous la carte
+choisie, son panneau :
+
+- **Fixe** : le ciel, la température de l'air et l'heure de départ, choisis
+  maintenant. Ce sont les conditions par défaut de la saison (CHAMP§5.3).
+- **Tirée** : un tirage d'exemple, une case par manche (ciel, température),
+  qui se tire à la création et se retire manche par manche.
+- **Réelle** : une phrase ; seulement pour une saison datée. Une manche
+  remplacée garde la météo de la date réelle, sur son nouveau circuit.
+
+Une ligne finale dit ce que l'installation permet, d'après la détection que
+la météo fait déjà (METEO§3) : CSP, et Pure dont les plans se choisissent
+alors manche par manche.
+
+**Sur la manche, l'héritage se lit.** « Inherited from season » devient la
+valeur : « Saison : clair, 22 °C, départ 14:00 », avec « Changer pour cette
+manche » sur place. Une manche qui a sa propre valeur dit « Cette manche : … »
+et « Revenir à la saison ». De même pour le niveau et l'agressivité des
+adversaires. Les réglages de la saison changent toutes les manches qui n'ont
+pas leur propre valeur (CHAMP§5.3).
+
 ## 4. L'écran d'un championnat
 
 ### 4.1 Les onglets suivent le temps
@@ -588,6 +703,10 @@ Dans cet ordre ; chaque lot se livre seul.
    sans le dire, la table des disciplines, le calendrier filtré, la voiture
    et les adversaires dans l'assistant, les écuries par discipline, la météo
    en trois choix.
+9. **L'assistant, deuxième passe** (§3.8) : la frise et ses saisons réelles,
+   le plateau expliqué (classes, catégories, niveau des adversaires), les
+   manches modifiables, la météo en cartes, l'héritage lisible sur la manche.
+   Les textes d'époque viennent ensuite, époque par époque.
 
 ---
 
@@ -617,3 +736,8 @@ Dans cet ordre ; chaque lot se livre seul.
   séance simulée compte comme un résultat.
 - La part « Sprint express » (§3.4) à 15 % est un choix de maquette ; à ajuster
   après un essai en jeu.
+- **Les noms réels dans les textes d'époque** (§3.8) : une marque, une voiture
+  ou un championnat réel n'entre jamais dans le nom d'un règlement livré.
+  **Décidé (Théo, 2026-12-13)** : les textes d'époque peuvent en contenir,
+  comme `suggested_cars` nomme des voitures ; les noms de règlements restent
+  sans nom réel.
