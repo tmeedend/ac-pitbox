@@ -127,7 +127,8 @@ dans le fichier de données, avec ses sources.
 | `american_openwheel` | American open-wheel | 1979→ ? | `indycar`, `champcar`, `cart`, `indy` | Monoplaces américaines |
 
 Les auteurs numérotent eux-mêmes les échelons sans nom de série (« Formula
-RSS 2/3/4 ») : c'est le modèle des libellés.
+RSS 2/3/4 ») : c'est le modèle des libellés. L'infobulle d'une classe dit à
+quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 
 ### 5.2 GT
 
@@ -136,13 +137,13 @@ RSS 2/3/4 ») : c'est le modèle des libellés.
 | `gt_historic` | Historic GT (Group 3/4) | 1960–1981 ? | `group 3`, `group 4` | Sport-prototypes historiques |
 | `gt1` | GT1 | 1994–2012 | `gt1`, `lmgt1` ; « GT1 » dans le nom d'une voiture de course | — |
 | `gt2` | GT2 | 1994–2010 | `gt2`, `n-gt`, `ngt` avant 2011 | — |
-| `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018 | Prototypes d'endurance |
-| `gt2_modern` | GT2 (2019→) | 2019→ | `gt2` dès 2019 ? | — |
+| `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018, et jusqu'en 2023 sous 600 ch | Prototypes d'endurance |
+| `gt2_modern` | GT2 (2019→) | 2019→ | `gt2` dès 2019 à 600 ch ou plus, toujours dès 2024 | — |
 | `gt3` | GT3 | 2006→ | `gt3` ; `#GTE-GT3` sans preuve de GTE ; « GT3 » dans le nom d'une voiture de course | GT, Prototypes d'endurance |
 | `gt4` | GT4 | 2007→ | `gt4` ; « GT4 » dans le nom d'une voiture de course | GT |
-| `gt_japan_500` | GT 500 (Japan) | 1994→ ? | `gt500`, `sgt500`, `jgtc` | — |
-| `gt_japan_300` | GT 300 (Japan) | 1994→ ? | `gt300` | — |
-| `gto_north_america` | GTO (North America) | 1975–1993 ? | `imsa gto` | — |
+| `gt_japan_500` | Japanese GT (top class) | 1994→ ? | `gt500`, `sgt500`, `jgtc` | — |
+| `gt_japan_300` | Japanese GT (second class) | 1994→ ? | `gt300` | — |
+| `gto_north_america` | North American GT (1975–1993) | 1975–1993 ? | `imsa gto` | — |
 
 ### 5.3 Prototypes
 
@@ -196,7 +197,8 @@ marque ajoute « même modèle » dans son règlement (§7).
 ### 5.6 Rallye et drift
 
 Hors du cadre des championnats (`SPEC-disciplines.md`, en tête) : leurs
-classes ne servent qu'au filtre et s'écrivent quand leur chantier s'ouvre.
+classes s'écrivent quand leur chantier s'ouvre. D'ici là, leurs tags restent
+des tags.
 Pressenties : Group 4 rally, Group B, Group A rally, World Rally Car
 (1997–2021), Rally1, Rally2, kit car, rallycross, drift.
 
@@ -240,6 +242,9 @@ Le premier qui répond gagne :
 
 - **Un tag qui mène à deux classes selon l'année**, sur une voiture sans année
   connue, ne donne qu'une classe « à confirmer », jamais un choix arbitraire.
+  De même pour `gt2` de 2019 à 2023 sans puissance connue.
+- **Le joueur peut créer une classe**, comme une catégorie aujourd'hui ; elle
+  remonte par le relevé comme ses autres décisions.
 - **Les traits ne sont pas des classes** : `endurance`, `lightweight`,
   `trackday`, `hybrid`… restent des tags, déclarés comme traits dans le
   catalogue.
@@ -266,8 +271,9 @@ l'échelle des grades de circuit et de licence de la FIA (1, 2, 3 kg/ch). Une
 donnée du mod, pas une invention : absente ou aberrante, rien n'est déduit.
 
 La composition d'un plateau (adversaires, grille proposée) préfère, dans une
-même classe, des voitures proches en kg/ch. L'écart toléré, et s'il faut une
-échelle affichée, se mesurent sur les relevés (§11).
+même classe, des voitures à ± 15 % du kg/ch de la voiture du joueur. **Pas
+d'échelle affichée ni de réglage** : la mesure sert à choisir, pas à montrer.
+Les 15 % sont un point de départ, ajusté sur la bibliothèque de référence.
 
 ## 9. Garder le catalogue juste sans avoir tous les mods
 
@@ -327,25 +333,26 @@ fictif n'en a pas.
 - Une discipline déclare dans `fits.json` un niveau minimal à côté des types
   acceptés (le Grand Prix actuel veut International). Une saison historique
   garde d'abord son calendrier réel.
+- **Le grade réel ne s'affiche pas**, même pour un circuit reconnu : c'est un
+  fait daté qu'il faudrait tenir à jour.
 
-## 11. Questions ouvertes
+## 11. Décisions (2026-12-13)
 
-1. Les échelons de monoplace : « Formula tier 2/3/4 », ou « Formula 2/3/4 »,
-   désignations anciennes mais aussi noms de championnats actuels.
-2. Les libellés de GT 500/300 et de GTO.
-3. Départager GTE et GT2 moderne de 2019 à 2023, où `gt2` désigne les deux.
-4. Le niveau de performance : un écart relatif (± N %) ou une échelle
-   affichée.
-5. Le grade réel d'un circuit reconnu sur sa fiche, à titre d'information,
-   avec source et date : oui ou non.
-6. Les classes créées par le joueur : gardées comme les catégories
-   aujourd'hui, et remontées par le relevé.
-7. Rallye et drift : leurs classes maintenant pour le filtre, ou avec leurs
-   chantiers.
+1. Échelons de monoplace : « Formula tier 2/3/4 », expliqués par l'infobulle
+   (§5.1).
+2. GT500, GT300 et GTO, classes d'une seule série : « Japanese GT (top
+   class) », « Japanese GT (second class) », « North American GT (1975–1993) »
+   (§5.2).
+3. GTE ou GT2 moderne de 2019 à 2023 : la puissance du mod départage, au seuil
+   de 600 ch ; sans puissance, « à confirmer » (§5.2, §6).
+4. Niveau de performance : ± 15 % de kg/ch, sans échelle affichée (§8).
+5. Grade réel d'un circuit : pas affiché (§10.2).
+6. Classes créées par le joueur : oui (§6).
+7. Rallye et drift : plus tard, avec leurs chantiers (§5.6).
 
 ## 12. Déroulé
 
-1. Valider ce document : vocabulaire, noms, catalogue.
+1. Valider ce document : fait (2026-12-13).
 2. Le catalogue des classes en données, et les contrôles du §9.1.
 3. Les règles réécrites contre le catalogue, avec les corrections du §1.
 4. Le corpus de cas, depuis la bibliothèque de référence.
