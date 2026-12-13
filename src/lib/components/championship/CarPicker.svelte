@@ -18,6 +18,8 @@
     fit: Fit | null;
     families: CategoryFamily[];
     season: number | null;
+    /** Cars that go with the season beyond its discipline's fit. */
+    also?: (car: ModCard) => boolean;
     /** The ruleset's suggested cars that are installed, shown first. */
     suggested: string[];
     selected: string[];
@@ -26,7 +28,7 @@
     onpick: (ids: string[]) => void;
     onclose: () => void;
   }
-  const { cars, fit, families, season, suggested, selected, multiple = false, onpick, onclose }: Props = $props();
+  const { cars, fit, families, season, also, suggested, selected, multiple = false, onpick, onclose }: Props = $props();
 
   let query = $state("");
   let fitsOnly = $state(true);
@@ -41,7 +43,7 @@
   const name = (c: ModCard) => c.display_name ?? c.id_interne;
   const list = $derived.by(() => {
     const base =
-      fitsOnly && fit ? seasonCars(cars, fit, families, season) : [...cars].sort((a, b) => name(a).localeCompare(name(b)));
+      fitsOnly && fit ? seasonCars(cars, fit, families, season, also) : [...cars].sort((a, b) => name(a).localeCompare(name(b)));
     const first = base.filter((c) => suggested.includes(c.id_interne));
     const rest = base.filter((c) => !suggested.includes(c.id_interne));
     return [...first, ...rest].filter((c) => matchesQuery(c, query));

@@ -830,8 +830,15 @@ et le détail plus bas) dès qu'elle est faite.
       est écrit (18 Hypercars, 18 LMGT3, catégorie des écuries par classe) et
       une voiture taguée « c2 » ou « group c2 » va en C2. Vu à
       l'écran : 18 Hypercar et 18 LMGT3 à l'étape plateau et au
-      récapitulatif, « même époque » par défaut avec les GT3. **Reste** :
-      écrire les données du Groupe C. Le récapitulatif compte les voitures demandées, y compris
+      récapitulatif, « même époque » par défaut avec les GT3. La saison
+      réelle Groupe C 1989 est écrite. **Reste** : son plateau C1/C2 à
+      revérifier (la table des engagés en.wikipedia donne, à six manches sur
+      huit, plus de voitures que les 16 et 7 saisis) ; les autres années du
+      Groupe C ; le barème propre à la C2 de 1989 (22-17-14…, plus 2 points
+      dans les dix au général), donné par la section « Points system » mais
+      pas suivi par les classements de la même page — pas construit ; la
+      déduction par la famille ne joue jamais dans l'app (on lui passe la
+      catégorie `#…`) : à décider. Le récapitulatif compte les voitures demandées, y compris
       celles d'une classe sans voiture installée, que la liste n'aura pas.
       **Corrigé après l'essai** : une saison réelle créée garde la date réelle
       de chaque manche ; une longueur de tracé écrite avec son unité

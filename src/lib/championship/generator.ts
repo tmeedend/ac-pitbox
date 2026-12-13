@@ -78,6 +78,20 @@ export function classTotals(
   );
 }
 
+/** The classes whose cars will repeat: fewer to draw from than their places.
+ * `liveries`: in « same car », what the player's car offers instead. */
+export function classRepeats(
+  pool: string[],
+  counts: Record<string, number>,
+  classOf: Readonly<Record<string, string>>,
+  playerCar: string,
+  liveries?: number,
+): { id: string; found: number; places: number }[] {
+  return classDraws(pool, counts, classOf, playerCar)
+    .map(({ id, cars, opponents }) => ({ id, found: cars.length && (liveries ?? cars.length), places: opponents }))
+    .filter((c) => c.found > 0 && c.found < c.places);
+}
+
 /** A new entry list drawn class by class: the player, then each class's
  * opponents from its cars; a class without any stays empty. */
 export async function drawByClass(

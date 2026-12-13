@@ -1165,7 +1165,9 @@ championnat créé s'ouvre sur son premier onglet.
   saison) ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
-  classes (les GT3 d'une grille d'endurance). **Chaque choix dit ce qu'il trouve** dans son
+  classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
+  voiture du joueur, et ne comptent que les voitures d'une classe ; une classe
+  qui a moins de voitures que de places dit qu'elles se répéteront. **Chaque choix dit ce qu'il trouve** dans son
   libellé (« Même voiture · 12 livrées », « Même époque · 0 »), compté à
   l'ouverture de l'étape et quand la voiture du joueur change. **Le défaut
   n'est jamais un choix vide** : le premier, dans cet ordre, qui remplit les

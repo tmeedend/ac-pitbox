@@ -78,7 +78,7 @@
     type WeekendChoice,
   } from "$lib/championship/wizard";
   import { createFromWizard, lapLength, type WeatherKind } from "$lib/championship/wizardCreate";
-  import { classTotals } from "$lib/championship/generator";
+  import { classRepeats, classTotals } from "$lib/championship/generator";
   import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import Seg from "$lib/components/ui/Seg.svelte";
@@ -330,20 +330,22 @@
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
   });
+  // In a per-class season, a car of no class is never drawn: not counted either.
+  const tagged = (m: ModCard) => m.id_interne in classTagged;
+  const inClass = (id: string) => !classRows.length || id in classOf;
   const lists = $derived.by(() => {
     const season = ruleset?.season ?? null;
-    const tagged = (m: ModCard) => m.id_interne in classTagged;
     return {
       suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)) : [],
-      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)) : [],
+      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)).filter(inClass) : [],
+      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)).filter(inClass) : [],
       manual: manualPool,
     };
   });
   const poolCounts = $derived<Record<PoolChoice, number>>({
     ...Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length])),
     same_car: Math.max(0, liveries.length - 1),
-    category: categoryPool.length,
+    category: categoryPool.filter(inClass).length,
   } as Record<PoolChoice, number>);
   const places = $derived(total - 1);
   const poolIds = (k: PoolChoice) => (k === "same_car" ? [playerCar] : k === "category" ? categoryPool : lists[k]);
@@ -363,6 +365,9 @@
     chosenPool ?? defaultPool(Object.values(defaultCounts).some(Boolean) ? defaultCounts : poolCounts, places),
   );
   const emptyClasses = $derived(classRows.filter((c) => counts[c.id] > 0 && lacks(poolIds(poolChoice), c.id)));
+  const repeatingClasses = $derived(
+    classRepeats(poolIds(poolChoice), counts, classOf, playerCar, poolChoice === "same_car" ? poolCounts.same_car : undefined),
+  );
   const poolMode = $derived<PoolMode>(
     poolChoice === "same_car"
       ? { type: "same_car" }
@@ -774,6 +779,12 @@
             {#each emptyClasses as c (c.id)}
               <p class="warnbox">{t(lacks(installed, c.id) ? "championship.wizard.noClassCar" : "championship.wizard.noClassCarInPool", { name: carClassName(c) })}</p>
             {/each}
+            {#each classRows as c (c.id)}
+              {@const short = repeatingClasses.find((x) => x.id === c.id)}
+              {#if short}
+                <p class="warnbox">{t("championship.wizard.classRepeats", { name: carClassName(c), found: short.found, places: short.places })}</p>
+              {/if}
+            {/each}
           {:else if shortfall}
             <div class="warnbox short">
               <span>{t(shortfall.kind === "empty" ? "championship.wizard.poolEmpty" : "championship.wizard.poolRepeats", { found: shortfall.found, places: shortfall.places })}</span>
@@ -891,6 +902,7 @@
     {fit}
     families={categoryFamilies()}
     season={ruleset.season}
+    also={tagged}
     suggested={installedSuggested(ruleset)}
     selected={picking === "player" ? [playerCar] : manualPool}
     multiple={picking === "pool"}

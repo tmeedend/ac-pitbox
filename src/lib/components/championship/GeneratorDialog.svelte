@@ -19,7 +19,7 @@
   } from "$lib/championship/championship";
   import { fillCrews } from "$lib/championship/edit";
   import { drawByClass, generatorOf } from "$lib/championship/generator";
-  import { dealField, fieldGroups, fieldPlanOf } from "$lib/championship/wizard";
+  import { dealField, defaultPlayerCategory, fieldGroups, fieldPlanOf } from "$lib/championship/wizard";
   import { edit } from "$lib/championship/open.svelte";
   import { carClassName, POOL_KEYS } from "$lib/championship/labels";
   import Modal from "$lib/components/ui/Modal.svelte";
@@ -53,8 +53,9 @@
       ),
     ),
   );
+  const poolMode = $derived<PoolMode>(mode === "manual" ? { type: "manual", car_ids: manual } : ({ type: mode } as PoolMode));
   const generator = $derived<Generator>({
-    mode: mode === "manual" ? { type: "manual", car_ids: manual } : ({ type: mode } as PoolMode),
+    mode: poolMode,
     opponents: plan ? Math.max(0, Object.values(counts).reduce((a, b) => a + b, 0) - 1) : opponents,
     player_car: playerCar,
     player_skin: c.entries.find((e) => e.is_player && e.car_id === playerCar)?.skin ?? null,
@@ -68,7 +69,9 @@
   let shown = $state<Awaited<ReturnType<typeof readPool>> | null>(null);
   $effect(() => {
     if (!plan) return;
-    const g = $state.snapshot(generator);
+    // Not `generator`: a class's count does not change the pool, and reading it
+    // costs every car's liveries.
+    const g: Generator = { mode: $state.snapshot(poolMode), opponents: 0, player_car: playerCar, player_skin: null };
     let current = true;
     readPool(g)
       .then((x) => current && (shown = x))
@@ -101,7 +104,9 @@
         x.generator = g;
         // A per-class field keeps its categories, as the creation wizard's.
         if (plan && read) {
-          const own = x.entries.find((e) => e.is_player)?.category ?? null;
+          const own =
+            x.entries.find((e) => e.is_player)?.category ??
+            defaultPlayerCategory(view.ruleset.categories, plan, read.of[playerCar] ?? classes.find((k) => counts[k.id] > 0)?.id);
           const drawn = { ...plan, counts: $state.snapshot(counts) };
           dealField(view.ruleset.categories, fieldGroups(view.ruleset.categories, drawn, x.entries, read.of, own), own);
         } else dealCategories(x.entries, view.ruleset.categories);

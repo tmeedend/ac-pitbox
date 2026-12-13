@@ -43,7 +43,7 @@ import {
   defaultPlayerCategory,
   timeMultiplier,
 } from "./wizard";
-import { classDraws, classTotals } from "./generator";
+import { classDraws, classRepeats, classTotals } from "./generator";
 
 const s = (kind: Session["kind"], duration: number | null = null): Session => ({
   kind,
@@ -408,6 +408,17 @@ describe("fieldPlanOf", () => {
       ["b", "platinum"],
       ["c", "gold"],
     ]);
+  });
+
+  it("a class with fewer cars than places says they repeat", () => {
+    const counts = { gt3: 18, hypercar: 18 };
+    const classOf = { h: "hypercar", g: "gt3" };
+    expect(classRepeats(["h", "g"], counts, classOf, "h")).toEqual([
+      { id: "gt3", found: 1, places: 18 },
+      { id: "hypercar", found: 1, places: 17 },
+    ]);
+    expect(classRepeats(["h"], counts, classOf, "h", 20), "enough liveries in the same car").toEqual([]);
+    expect(classRepeats([], counts, classOf, "h"), "an empty class is said otherwise").toEqual([]);
   });
 
   it("the recap says which class will stay empty, not the number asked for", () => {
