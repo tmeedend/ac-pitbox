@@ -4734,7 +4734,53 @@
       "today": "Rulesets of today",
       "eraCars": "On the grid",
       "eraDifferent": "What makes it different",
-      "sheetNoRealCalendar": "No real calendar: Pit Box offers tracks of the era."
+      "sheetNoRealCalendar": "No real calendar: Pit Box offers tracks of the era.",
+      "realField": "Real field {year}: {shape}.",
+      "realClass": "{count} {name} ({teams} teams of {size}, {alone} alone)",
+      "backToRealField": "Back to the real field",
+      "classInstalled": "{count} car(s) installed",
+      "classShape": "{teams} team(s) of {size}, {alone} alone",
+      "searchClass": "Search {name} cars on the web",
+      "barsLegend": "A bar: a car. Bars side by side: a team. You count in your car's class.",
+      "opponentsTitle": "Opponents' level",
+      "level": {
+        "title": "Level",
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "confirmed": "Experienced",
+        "veryFast": "Very fast",
+        "bands": "Each driver category keeps its gap, the whole field moves:"
+      },
+      "aggression": {
+        "title": "Aggression",
+        "careful": "careful",
+        "normal": "normal",
+        "combative": "combative"
+      },
+      "poolGives": {
+        "plain": "{count} cars",
+        "plainYears": "{count} cars from {from} to {to}",
+        "byClass": "{count} cars, each in its class",
+        "byClassYears": "{count} cars from {from} to {to}, each in its class",
+        "liveries": "{count} other liveries of your car"
+      },
+      "poolWhyEmpty": {
+        "suggested": "None of the suggested cars is installed.",
+        "same_car": "Your car has no other livery.",
+        "era": "No installed car of the discipline within ten years of the season.",
+        "family": "No installed car goes with the discipline.",
+        "category": "No other installed car in your car's category.",
+        "manual": "No car picked yet."
+      },
+      "cat": {
+        "real": "In reality",
+        "realText": "The FIA rates each driver by level and results.",
+        "crewRequires": "In {cls}, each crew counts a {cat} driver.",
+        "qualifies": "In {cls}, the {cat} driver qualifies the car.",
+        "pitbox": "In Pit Box",
+        "pitboxText": "The category sets the AI drivers' level, and their badge shows it everywhere: field, grid, standings.",
+        "yours": "You drive in {cat}: it says which cars of the field you run with."
+      }
     },
     "home": {
       "podium": "The title podium",
@@ -4742,6 +4788,35 @@
       "next": "Next round · {n} of {count}",
       "prepare": "Prepare the round",
       "allStandings": "Full standings"
+    },
+    "classAbout": {
+      "hypercar": "The top prototypes of endurance, hybrid or not, balanced against each other.",
+      "gt3": "Race versions of road GTs, balanced against each other.",
+      "lmp1": "The fastest prototypes of their time, works hybrids and privateers.",
+      "lmp2": "Prototypes on one spec engine, for privateer teams.",
+      "lmp2_pro_am": "LMP2 cars whose crews count an amateur.",
+      "lmp3": "Entry-level prototypes, slower and cheaper.",
+      "gtp": "The top prototypes of the American series, hybrid.",
+      "gtd_pro": "GT3 cars driven by professional crews.",
+      "gtd": "GT3 cars whose crews mix pros and amateurs.",
+      "gte_pro": "Works GTs, close to the road car but heavily developed.",
+      "gte_am": "The same GTs, a season older, with amateur crews.",
+      "c1": "Group C prototypes under a fuel allowance, the fastest of their time.",
+      "c2": "Lighter, cheaper Group C prototypes for private teams.",
+      "gt_over_2000": "Grand tourers over two litres.",
+      "gt_2000": "Grand tourers up to two litres.",
+      "gt_1300": "Small grand tourers up to 1.3 litres.",
+      "p_over_2000": "Prototypes over two litres, the fastest of the field.",
+      "p_2000": "Prototypes up to two litres.",
+      "s_over_2000": "Sports cars over two litres.",
+      "s_2000": "Sports cars up to two litres.",
+      "s_1300": "Small sports cars up to 1.3 litres.",
+      "p_3000": "Prototypes up to three litres.",
+      "s_5000": "Sports cars up to five litres, built in a minimum number.",
+      "s_3000": "Sports prototypes up to three litres.",
+      "gt": "Grand tourers racing beside the prototypes.",
+      "g5_over_2000": "Silhouettes over two litres: road shapes over racing mechanics.",
+      "g5_2000": "Silhouettes up to two litres."
     }
   },
   "linkList": {

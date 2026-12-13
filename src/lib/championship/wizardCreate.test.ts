@@ -65,6 +65,9 @@ function choice(rounds: RealRound[]): WizardChoice {
     })),
     weather: "fixed",
     intent: "dry",
+    aiLevel: 95,
+    aggression: 0,
+    bandShift: 0,
   } as WizardChoice;
 }
 

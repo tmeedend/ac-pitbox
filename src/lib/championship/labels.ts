@@ -484,6 +484,26 @@ export function realFieldText(f: RealField, r: Ruleset): string {
   return [t("championship.field.teamsOf", { count: f.teams, size: f.cars_per_team }), ...others].join(" · ");
 }
 
+/** A real field in a sentence (CHAMP§14.1bis): each class with its teams and
+ * its cars alone, else as `realFieldText`. */
+export function realFieldLine(f: RealField, r: Ruleset): string {
+  if (!f.classes || !Object.keys(f.classes).length) return realFieldText(f, r);
+  return r.car_classes
+    .filter((k) => f.classes![k.id])
+    .map((k) => {
+      const c = f.classes![k.id];
+      const alone = Object.values(c.others).reduce((a, b) => a + b, 0);
+      return t("championship.wizard.realClass", {
+        count: c.teams * c.cars_per_team + alone,
+        name: carClassName(k),
+        teams: c.teams,
+        size: c.cars_per_team,
+        alone,
+      });
+    })
+    .join(", ");
+}
+
 export function retainedText(r: Retained): string {
   if (r.kind === "best") return t("disciplines.sheet.retainedBest", { n: r.n, of: r.of });
   if (r.kind === "halves")

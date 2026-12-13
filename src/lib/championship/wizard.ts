@@ -18,6 +18,7 @@ import type {
 } from "./championship";
 import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
+import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
 import {
   familyLookup,
   familyTag,
@@ -1000,4 +1001,27 @@ export function bandPick(band: Pick<SeasonBand, "seasons" | "whole">, isReal: (i
   if (band.whole) return band.whole;
   const real = band.seasons.filter((s) => isReal(s.id));
   return (real[real.length - 1] ?? band.seasons[band.seasons.length - 1])?.id ?? null;
+}
+
+/** The driver categories' bands moved by `shift` together (CHAMP§14.1bis):
+ * each keeps its gap to the others, within the game's range of AI levels. */
+export function shiftedBands(categories: DriverCategory[], shift: number): DriverCategory[] {
+  const clamp = (n: number) => Math.max(AI_LEVEL_MIN, Math.min(AI_LEVEL_MAX, n));
+  return categories.map((c) => ({ ...c, ai_level: [clamp(c.ai_level[0] + shift), clamp(c.ai_level[1] + shift)] }));
+}
+
+/** The word of an AI level, from beginner to very fast. */
+export function levelWord(level: number): "beginner" | "intermediate" | "confirmed" | "veryFast" {
+  return level < 82 ? "beginner" : level < 89 ? "intermediate" : level < 95 ? "confirmed" : "veryFast";
+}
+
+/** The word of an aggression: careful, normal or combative. */
+export function aggressionWord(aggression: number): "careful" | "normal" | "combative" {
+  return aggression < 34 ? "careful" : aggression < 67 ? "normal" : "combative";
+}
+
+/** The years a pool's cars span, `null` when none is dated. */
+export function poolYears(cars: readonly Pick<ModCard, "year">[]): [number, number] | null {
+  const years = cars.flatMap((m) => (m.year ? [m.year] : []));
+  return years.length ? [Math.min(...years), Math.max(...years)] : null;
 }

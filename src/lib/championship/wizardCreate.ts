@@ -36,6 +36,7 @@ import {
   realWeekendOf,
   roundEvent,
   roundWeekend,
+  shiftedBands,
   teamChunks,
   teamedEntries,
   teamNameOf,
@@ -73,6 +74,11 @@ export interface WizardChoice {
   weather: WeatherKind;
   /** The drawn plan's intent. */
   intent: WeatherIntent;
+  /** The generator's centre and aggression (CHAMP§7.1). */
+  aiLevel: number;
+  aggression: number;
+  /** How far the level moves the driver categories' bands (CHAMP§14.1bis). */
+  bandShift: number;
 }
 
 /** Team colours, in turn: data of the user's teams, not of the interface. */
@@ -115,6 +121,8 @@ async function fill(
 ): Promise<void> {
   c.ruleset_id = w.ruleset.id;
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
+  c.settings.ai_level = w.aiLevel;
+  c.settings.aggression = w.aggression;
 
   // The season's weekend on the estimated lap; each round counts it again on
   // its own track. Dropped practices leave the format.
@@ -175,8 +183,10 @@ async function fill(
   if (sameCar && w.liveries.length)
     c.entries.forEach((e, k) => (e.skin = w.liveries[k % w.liveries.length]));
   c.generator = generator;
-  const groups = fieldGroups(w.ruleset.categories, w.field, c.entries, classOf, w.playerCategory);
-  dealField(w.ruleset.categories, groups, w.playerCategory);
+  // Each opponent at the middle of its category's band, moved by the level.
+  const categories = shiftedBands(w.ruleset.categories, w.bandShift);
+  const groups = fieldGroups(categories, w.field, c.entries, classOf, w.playerCategory);
+  dealField(categories, groups, w.playerCategory);
   fillCrews(c.entries, w.ruleset.crew);
 
   if (w.teams !== "none") {

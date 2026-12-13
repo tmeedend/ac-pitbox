@@ -4734,7 +4734,53 @@
       "today": "Règlements d'aujourd'hui",
       "eraCars": "Sur la grille",
       "eraDifferent": "Ce qui la rend différente",
-      "sheetNoRealCalendar": "Pas de calendrier réel : Pit Box propose des circuits de l'époque."
+      "sheetNoRealCalendar": "Pas de calendrier réel : Pit Box propose des circuits de l'époque.",
+      "realField": "Plateau réel {year} : {shape}.",
+      "realClass": "{count} {name} ({teams} équipes de {size}, {alone} seules)",
+      "backToRealField": "Revenir au plateau réel",
+      "classInstalled": "{count} voiture(s) installée(s)",
+      "classShape": "{teams} équipe(s) de {size}, {alone} seule(s)",
+      "searchClass": "Chercher des {name} sur le web",
+      "barsLegend": "Un trait : une voiture. Des traits rapprochés : une équipe. Vous comptez dans la classe de votre voiture.",
+      "opponentsTitle": "Niveau des adversaires",
+      "level": {
+        "title": "Niveau",
+        "beginner": "Débutant",
+        "intermediate": "Intermédiaire",
+        "confirmed": "Confirmé",
+        "veryFast": "Très rapide",
+        "bands": "Chaque catégorie de pilote garde son écart, tout le plateau bouge :"
+      },
+      "aggression": {
+        "title": "Agressivité",
+        "careful": "prudents",
+        "normal": "normaux",
+        "combative": "combatifs"
+      },
+      "poolGives": {
+        "plain": "{count} voitures",
+        "plainYears": "{count} voitures de {from} à {to}",
+        "byClass": "{count} voitures, rangées dans leur classe",
+        "byClassYears": "{count} voitures de {from} à {to}, rangées dans leur classe",
+        "liveries": "{count} autres livrées de votre voiture"
+      },
+      "poolWhyEmpty": {
+        "suggested": "Aucune des voitures conseillées n'est installée.",
+        "same_car": "Votre voiture n'a pas d'autre livrée.",
+        "era": "Aucune voiture installée de la discipline à dix ans de la saison.",
+        "family": "Aucune voiture installée ne va avec la discipline.",
+        "category": "Aucune autre voiture installée dans la catégorie de votre voiture.",
+        "manual": "Aucune voiture choisie pour l'instant."
+      },
+      "cat": {
+        "real": "En vrai",
+        "realText": "La FIA classe chaque pilote selon son niveau et ses résultats.",
+        "crewRequires": "En {cls}, chaque équipage compte un pilote {cat}.",
+        "qualifies": "En {cls}, le pilote {cat} qualifie la voiture.",
+        "pitbox": "Dans Pit Box",
+        "pitboxText": "La catégorie règle le niveau des pilotes IA, et leur pastille la montre partout : plateau, grille, classement.",
+        "yours": "Vous roulez en {cat} : elle dit avec quelles voitures du plateau vous roulez."
+      }
     },
     "home": {
       "podium": "Le podium du titre",
@@ -4742,6 +4788,35 @@
       "next": "Prochaine manche · {n} sur {count}",
       "prepare": "Préparer la manche",
       "allStandings": "Tout le classement"
+    },
+    "classAbout": {
+      "hypercar": "Les prototypes de tête de l’endurance, hybrides ou non, équilibrés entre eux.",
+      "gt3": "Des GT de route préparées pour la course, équilibrées entre elles.",
+      "lmp1": "Les prototypes les plus rapides de leur temps, hybrides d’usine et privés.",
+      "lmp2": "Des prototypes à moteur unique, pour les équipes privées.",
+      "lmp2_pro_am": "Des LMP2 dont l’équipage compte un amateur.",
+      "lmp3": "Des prototypes d’accès, plus lents et moins chers.",
+      "gtp": "Les prototypes de tête de la série américaine, hybrides.",
+      "gtd_pro": "Des GT3 aux équipages professionnels.",
+      "gtd": "Des GT3 aux équipages mêlant pros et amateurs.",
+      "gte_pro": "Des GT d’usine, proches de la voiture de route mais très développées.",
+      "gte_am": "Les mêmes GT, d’une saison plus anciennes, aux équipages amateurs.",
+      "c1": "Des prototypes Groupe C sous allocation de carburant, les plus rapides de leur temps.",
+      "c2": "Des prototypes Groupe C plus légers et moins chers, pour les équipes privées.",
+      "gt_over_2000": "Des grand tourisme de plus de deux litres.",
+      "gt_2000": "Des grand tourisme jusqu’à deux litres.",
+      "gt_1300": "De petits grand tourisme jusqu’à 1,3 litre.",
+      "p_over_2000": "Des prototypes de plus de deux litres, les plus rapides du plateau.",
+      "p_2000": "Des prototypes jusqu’à deux litres.",
+      "s_over_2000": "Des voitures de sport de plus de deux litres.",
+      "s_2000": "Des voitures de sport jusqu’à deux litres.",
+      "s_1300": "De petites voitures de sport jusqu’à 1,3 litre.",
+      "p_3000": "Des prototypes jusqu’à trois litres.",
+      "s_5000": "Des voitures de sport jusqu’à cinq litres, construites à un minimum d’exemplaires.",
+      "s_3000": "Des sport-prototypes jusqu’à trois litres.",
+      "gt": "Des grand tourisme qui courent aux côtés des prototypes.",
+      "g5_over_2000": "Des silhouettes de plus de deux litres : la forme d’une voiture de route sur une mécanique de course.",
+      "g5_2000": "Des silhouettes jusqu’à deux litres."
     }
   },
   "linkList": {

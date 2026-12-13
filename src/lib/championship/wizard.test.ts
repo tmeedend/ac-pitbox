@@ -36,6 +36,10 @@ import {
   roundWeekend,
   roundMinutes,
   seasonBands,
+  shiftedBands,
+  levelWord,
+  aggressionWord,
+  poolYears,
   bandPick,
   friezeAt,
   friezeAxis,
@@ -1179,5 +1183,37 @@ describe("the 2024 world championship in the wizard (DISC§12, CHAMP§7)", () =>
       shippedAliases.aliases,
     );
     expect(m?.track.id_interne).toBe("rt_le_mans");
+  });
+});
+
+describe("the opponents' level and aggression", () => {
+  const categories = [
+    { id: "platinum", ai_level: [95, 100] as [number, number] },
+    { id: "gold", ai_level: [90, 95] as [number, number] },
+    { id: "bronze", ai_level: [80, 85] as [number, number] },
+  ];
+
+  it("the level shifts every band together, each keeping its gap", () => {
+    expect(shiftedBands(categories, -5).map((c) => c.ai_level), "five down").toEqual([
+      [90, 95],
+      [85, 90],
+      [75, 80],
+    ]);
+    expect(shiftedBands(categories, 0), "no shift, the ruleset's bands").toEqual(categories);
+  });
+
+  it("a band shifted past the game's range stops at its bound", () => {
+    expect(shiftedBands(categories, 3)[0].ai_level, "the top stops at 100").toEqual([98, 100]);
+    expect(shiftedBands(categories, -12)[2].ai_level, "the bottom stops at 70").toEqual([70, 73]);
+  });
+
+  it("a level and an aggression each say their word", () => {
+    expect([75, 85, 92, 97].map(levelWord)).toEqual(["beginner", "intermediate", "confirmed", "veryFast"]);
+    expect([0, 50, 90].map(aggressionWord)).toEqual(["careful", "normal", "combative"]);
+  });
+
+  it("a pool's years run from its oldest dated car to its newest", () => {
+    expect(poolYears([{ year: 2021 }, { year: null }, { year: 2019 }]), "the undated left out").toEqual([2019, 2021]);
+    expect(poolYears([{ year: null }]), "none dated").toBeNull();
   });
 });

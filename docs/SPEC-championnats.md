@@ -1202,6 +1202,28 @@ championnat créé s'ouvre sur son premier onglet.
   celle du joueur, en reprenant au début ; puis les livrées restantes à la
   suite. Choisir une livrée d'une vraie écurie de la saison place donc les
   écuries qui la suivent dans les dossiers, souvent celles de la même série.
+  **Le plateau s'explique.** Une saison au plateau réel le rappelle en une
+  ligne (chaque classe avec ses équipes et ses voitures seules) et propose
+  « Revenir au plateau réel » dès qu'un nombre en diffère. Une ligne par
+  classe : sa couleur (`--txt`, `--blue`, `--orange`, distinctes aussi par
+  la clarté), son nom, une phrase qui dit ce qu'elle est quand elle est
+  écrite, son nombre, ses barrettes groupées par écurie et, dessous, les
+  voitures installées de la classe et la forme qu'elle prend ; une classe sans
+  voiture installée le dit là, en jaune, avec une recherche web. La voiture du
+  joueur porte sa classe. Sous la catégorie du joueur, un encadré en deux
+  colonnes : en vrai (le classement FIA des pilotes, ce que les classes du
+  règlement imposent — un pilote d'une catégorie par équipage, celui qui
+  qualifie —, une ligne par catégorie, les textes de l'infobulle de sa
+  pastille) et dans Pit Box (le niveau des IA et leur pastille, la catégorie
+  du joueur). Un choix d'adversaires qui ne trouve rien est grisé (sauf « À la
+  main ») ; une ligne sous la rangée dit ce que donne le choix courant (le
+  nombre de voitures, leurs années) ou pourquoi il est vide. **Le niveau et
+  l'agressivité des adversaires** (§7.1) sont deux curseurs, chacun avec son
+  mot (Débutant, Intermédiaire, Confirmé, Très rapide ; prudents, normaux,
+  combatifs) ; leur défaut est celui que le règlement conseille à la saison.
+  Avec des catégories de pilote, le niveau décale toutes les plages ensemble
+  (bornées de 70 à 100) et les montre ; chaque adversaire est créé au milieu
+  de la plage décalée de sa catégorie, et la saison prend le niveau choisi.
 - **Ce qui va avec une discipline** est une table des données livrées
   (`fits.json` de la crate) : les catégories de circuit acceptées, les
   familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les
