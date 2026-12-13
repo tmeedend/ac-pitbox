@@ -78,7 +78,8 @@
     { "id": "gto_north_america", "family": "gt", "period": { "from": 1971, "to": 1994 },
       "tags": [{ "alias": "imsa gto" }] },
 
-    { "id": "sports_car_historic", "family": "prototype", "period": { "from": 1953, "to": 1961 }, "car_ids": ["ks_porsche_718_spyder_rs"] },
+    { "id": "sports_car_historic", "family": "prototype", "period": { "from": 1953, "to": 1961 }, "car_ids": ["ks_porsche_718_spyder_rs"],
+      "name_words": [{ "alias": "dbr1" }] },
     { "id": "sports_prototype_historic", "family": "prototype", "period": { "from": 1966, "to": 1981 },
       "car_ids": ["ks_ford_gt40", "ks_ferrari_330_p4", "ks_porsche_908_lh", "ks_porsche_917_k"],
       "tags": [{ "alias": "group 6" }] },

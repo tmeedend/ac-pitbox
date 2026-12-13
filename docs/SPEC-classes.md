@@ -153,7 +153,7 @@ Amuse ») n'est pas une GT1.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `sports_car_historic` | Historic sports car | 1953–1961 | la 718 RS 60 de Kunos | Sport-prototypes historiques |
+| `sports_car_historic` | Historic sports car | 1953–1961 | la 718 RS 60 de Kunos ; « DBR1 » dans le nom (un mod n'a pas d'id stable) | Sport-prototypes historiques |
 | `sports_prototype_historic` | Historic sports-prototype | 1966–1981 | `group 6` ; les GT40, 330 P4, 908 LH et 917 K de Kunos | Sport-prototypes historiques |
 | `group7_north_america` | Group 7 (North America) | 1966–1974 | `can-am`, `group 7` ; la 917/30 de Kunos | Sport-prototypes historiques |
 | `group_c` | Group C | 1982–1993 | `group c`, `proto c`, `prototypes group c`, `c1`, `c2` | Prototypes d'endurance |

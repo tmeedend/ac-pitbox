@@ -515,6 +515,18 @@ mod tests {
         assert_eq!(c.as_deref(), Some("sports_car_historic"));
     }
 
+    /// SPEC-classes.md section 5.3: a mod has no stable id, its name proves
+    /// the DBR1 - a race car only, whose file gives no type. Names as the user
+    /// described the two mods (`aston_martin_dbr1_'58`, `_us`), not installed
+    /// in the library surveyed.
+    #[test]
+    fn the_dbr1_is_known_by_its_name() {
+        for name in ["Aston Martin DBR1/3 Early", "Aston Martin DBR1/3 Late"] {
+            let c = class_of("", name, "", None, "");
+            assert_eq!(c.as_deref(), Some("sports_car_historic"), "{name}");
+        }
+    }
+
     /// SPEC-classes.md section 5.7: a race car never lands in a road class -
     /// it goes where its proofs lead, or nowhere.
     #[test]
