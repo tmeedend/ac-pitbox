@@ -252,8 +252,8 @@
   },
   "group_c": {
     "car_classes": [
-      { "id": "c1", "families": ["prototype"], "tags": ["group c"] },
-      { "id": "c2", "families": ["prototype"], "tags": ["group c"] }
+      { "id": "c1", "families": ["prototype"], "tags": ["group c", "prototypes group c"] },
+      { "id": "c2", "families": ["prototype"], "tags": ["group c", "prototypes group c", "c2", "group c2"] }
     ],
     "$classified": "Overall, as in period. `class_classifications` lists the classes that also get a table of their own, at the overall scale: the C2 cup of the season. The cup's own scale is never stated; the 1988 cup's round scores (20, 30, 40, 60) match the overall scale, so Pit Box uses it every year.",
     "$fuel": "Litres for the whole race, per class: `per_1000_km`, and `per_24h` for Le Mans. `max_refuels_per_1000_km` only where the season had it. The start fuel counts. A null figure judges nothing for that race. 600 L for 1000 km was the 100 L tank plus five refuels; 1985 cut 15 % (600 to 510, 2600 to 2210 at Le Mans: the same 15 %). The championship dropped the fuel formula in 1989; 3.5 L normally aspirated engines were never fuel-limited.",

@@ -50,17 +50,35 @@ pub fn category_of_level(categories: &[DriverCategory], level: u32) -> Option<&s
         .map(|c| c.id.as_str())
 }
 
-/// The class a car falls in: the first whose tags it carries, else the first
-/// of its family. Tags first, since one family can hold several classes (GT3
-/// and GT4 are both `gt`).
+/// The class a car falls in, by its tags first, since one family can hold
+/// several classes (GT3 and GT4 are both `gt`): among the classes whose tags it
+/// carries, the most precise — matched on a tag no other class lists — else the
+/// first. Without a tag, the first of its family.
 pub fn deduce_car_class<'a>(classes: &'a [CarClass], family: Option<&str>, tags: &[String]) -> Option<&'a str> {
-    let has_tag = |c: &CarClass| c.tags.iter().any(|t| tags.iter().any(|x| x.eq_ignore_ascii_case(t)));
-    let in_family = |c: &CarClass| family.is_some_and(|f| c.families.iter().any(|x| x.eq_ignore_ascii_case(f)));
-    classes
+    let carried: Vec<String> = tags.iter().map(|t| compared(t)).collect();
+    let carries = |t: &String| carried.contains(&compared(t));
+    let listed = |t: &String| {
+        let t = compared(t);
+        classes
+            .iter()
+            .filter(|c| c.tags.iter().any(|x| compared(x) == t))
+            .count()
+    };
+    let tagged: Vec<&CarClass> = classes.iter().filter(|c| c.tags.iter().any(carries)).collect();
+    let in_family = |c: &&CarClass| family.is_some_and(|f| c.families.iter().any(|x| x.eq_ignore_ascii_case(f)));
+    tagged
         .iter()
-        .find(|c| has_tag(c))
-        .or_else(|| classes.iter().find(|c| in_family(c)))
+        .find(|c| c.tags.iter().any(|t| carries(t) && listed(t) == 1))
+        .or_else(|| tagged.first())
+        .copied()
+        .or_else(|| classes.iter().find(in_family))
         .map(|c| c.id.as_str())
+}
+
+/// A tag as it is compared: the rules write theirs with a `#` and in lower
+/// case, the mods' files do neither.
+fn compared(tag: &str) -> String {
+    tag.trim().trim_start_matches('#').to_lowercase()
 }
 
 /// One table of a multiclass season: a car class, a category, or both.
@@ -119,6 +137,33 @@ mod tests {
             qualifying_category: None,
             crew_requires: None,
         }
+    }
+
+    fn tags(of: &[&str]) -> Vec<String> {
+        of.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// DISC§12: a Group C car is a C1 unless a tag says C2 — among the classes
+    /// that take it, the most precise wins, not the first listed.
+    #[test]
+    fn a_group_c_car_tagged_c2_goes_to_c2_and_to_c1_otherwise() {
+        let rules = crate::ruleset::builtin_by_id("builtin-group-c-1985").unwrap();
+        // As the Kunos 962C reads: its file's tags, then the rules'.
+        let car = |extra: &[&str]| {
+            let mut t = tags(&["#Proto C", "prototype C", "#prototypes group c", "prototype"]);
+            t.extend(tags(extra));
+            deduce_car_class(&rules.car_classes, None, &t).map(str::to_string)
+        };
+        assert_eq!(car(&[]).as_deref(), Some("c1"), "by default");
+        for c2 in ["c2", "#C2", "group c2", "#Group C2"] {
+            assert_eq!(car(&[c2]).as_deref(), Some("c2"), "{c2}");
+        }
+        let first = crate::ruleset::builtin_by_id("builtin-group-c-1982").unwrap();
+        assert_eq!(
+            deduce_car_class(&first.car_classes, None, &tags(&["c2", "group c"])),
+            Some("c1"),
+            "1982 has no C2"
+        );
     }
 
     /// CHAMP§7.3: tags first, since GT3 and GT4 share the family gt; the

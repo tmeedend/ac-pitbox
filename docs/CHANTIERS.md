@@ -826,10 +826,12 @@ et le détail plus bas) dès qu'elle est faite.
       moitié, Le Mans court environ 12 h au barème des 24 h, le Qatar 906 km
       à celui des 1 812 km. Le plateau réel par
       classe de voitures est prêt (2026-12-13 : `real.field.classes`, CHAMP§7,
-      et `real` sur les saisons Groupe C), pas vu à l'écran. **Reste** : écrire
-      les données du championnat du monde 2024 (19 Hypercars, 18 LMGT3) et du
-      Groupe C ; les classes C1 et C2 ont le même tag, une voiture est donc
-      toujours déduite C1.
+      et `real` sur les saisons Groupe C), pas vu à l'écran. Le plateau 2024
+      est écrit (18 Hypercars, 18 LMGT3, catégorie des écuries par classe) et
+      une voiture taguée « c2 » ou « group c2 » va en C2. **Reste** : voir
+      l'étape plateau et le récapitulatif 2024 à l'écran ; écrire les données
+      du Groupe C. Le récapitulatif compte les voitures demandées, y compris
+      celles d'une classe sans voiture installée, que la liste n'aura pas.
       **Corrigé après l'essai** : une saison réelle créée garde la date réelle
       de chaque manche ; une longueur de tracé écrite avec son unité
       (« 13.626km ») compte pour les tours ; une arrivée après minuit dit

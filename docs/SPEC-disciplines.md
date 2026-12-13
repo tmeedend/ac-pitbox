@@ -954,7 +954,10 @@ saisons : des championnats l'utilisent. Les LMP2, qui ne courent plus que les
 règlements actuels et celui de 2014–2016 : points, pole et meilleur tour se jugent dans la classe
 (§4.4). **Le Groupe C classe au général**, comme à l'époque ; la C2 a aussi
 son classement, au même barème, les saisons où elle avait sa coupe
-(1985–1989, 1992), et la C1 n'en a jamais (§12.2).
+(1985–1989, 1992), et la C1 n'en a jamais (§12.2). **C1 ou C2** se lit sur
+les tags de la voiture : C2 si elle porte « c2 » ou « group c2 », sinon C1,
+les fichiers des mods ne disant d'ordinaire que « Group C ». Le joueur
+corrige en ajoutant le tag. La saison 1982 n'a que la C1.
 
 **Les équipages** : deux ou trois pilotes au championnat du monde et dans
 la série européenne, deux à quatre au nord-américain, un à trois en
@@ -1008,6 +1011,10 @@ sont arbitrés comme ailleurs (§6).
 
 ### 12.2 Ce que le modèle ajoute
 
+- **La classe d'une voiture** se déduit de ses tags (casse et `#` ignorés) :
+  quand plusieurs classes l'acceptent, celle dont un tag propre — qu'aucune
+  autre ne liste — correspond, sinon la première. Sans tag reconnu, la
+  première classe de sa famille.
 - **La grille par classe** : une règle de grille nouvelle (`CHAMP§8.3`).
   Les classes partent dans l'ordre du règlement (la plus rapide devant), et
   chacune dans l'ordre de sa qualification ; un pilote sans temps part en
