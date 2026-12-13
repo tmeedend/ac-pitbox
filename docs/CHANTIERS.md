@@ -694,8 +694,15 @@ et le détail plus bas) dès qu'elle est faite.
       enfin `touring` sur une voiture de course de 1982 à 1992 prouve Group A
       (la 190E EVO II), et un tag `race` sans tag `street` passe la garde de
       type (les Evora GTC et GX, street dans leur fichier ; la X-Bow R, taguée
-      des deux, reste une voiture de route).
-      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 67 sans
+      des deux, reste une voiture de route). Après le relevé sur la vraie
+      bibliothèque (432 voitures, 63 sans classe) : les voitures Kunos se
+      prouvent par leur id (GT40, 330 P4, 908 LH, 917 K, 917/30, 935/78,
+      911 Carrera RSR, Alfa GTA, 718 RS 60), une classe des voitures de sport
+      de 1953 à 1961 (`sports_car_historic`), le Groupe 2 dès 1959 (sa
+      source), et une voiture de course n'entre plus dans une classe de route
+      (sauf les hypercars de piste ; un type inconnu y entre). `ENGINE_VERSION`
+      12 reclasse les bibliothèques classées par la version 11.
+      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 64 sans
       classe après.
       **Pas fait, à reprendre :**
       - la déduction « à confirmer » (SPEC-classes.md section 6, point 4) :
@@ -707,7 +714,17 @@ et le détail plus bas) dès qu'elle est faite.
         enregistrées qui mémorisent un tag (`#formula 1`) devront être
         traduits à la lecture ; et il faudra décider où s'écrit un choix
         forcé neuf (un id de classe, pas un tag) sans réinterpréter
-        `category_user`.
+        `category_user`. Le connecteur (MCP) n'expose pas encore la classe
+        (`class_id`) : à faire avec l'étape 5 ;
+      - **le catalogue des classes n'est pas suivi par la mise à jour du
+        catalogue** (`catalog_update.rs` ne compare que les règles et la
+        taxonomie) : un changement de `class-catalog.json` n'atteint une
+        bibliothèque déjà classée que par un `ENGINE_VERSION` relevé. Le
+        faire entrer dans l'empreinte change `catalog-state.json` : à
+        demander avant ;
+      - la DBR1 du relevé : introuvable dans le jeu et dans la bibliothèque
+        le 2026-12-13, donc sans preuve par id ; la Lotus 3-Eleven (voiture
+        de course étiquetée `#Supercars`) n'a plus de classe.
       Reste : les étapes 4 à 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais

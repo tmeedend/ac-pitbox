@@ -51,7 +51,11 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 /// 11 — a car gets its class of the catalogue (SPEC-classes.md section 6),
 ///     stored beside its category (`mods.class_id`, `mods.class_auto`): the
 ///     bump computes it for the cars already in the library.
-pub const ENGINE_VERSION: u32 = 11;
+/// 12 — the class catalogue changed since (Kunos cars known by their id, race
+///     cars kept out of the road classes, the VRC ERC, the Evora GT4…): the
+///     catalogue update only watches the rules and the taxonomy, so the bump
+///     is what reclasses a library classed by version 11.
+pub const ENGINE_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {

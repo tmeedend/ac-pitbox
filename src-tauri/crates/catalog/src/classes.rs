@@ -44,6 +44,10 @@ pub struct CarClass {
     /// Every tag of that taxonomy family is a proof (the Misc class).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags_of_family: Option<String>,
+    /// Folder ids of Kunos cars, the same for every player: the surest proof,
+    /// read before any tag (SPEC-classes.md section 6).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub car_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -128,7 +132,12 @@ impl Proof {
         };
         year(|y, b| y >= b, self.since)
             && year(|y, b| y <= b, self.until)
-            && self.car_type.is_none_or(|t| car_type == Some(t))
+            // `street` keeps race cars out of the road classes; a car whose
+            // type is unknown stays in, as it did before the guard.
+            && self.car_type.is_none_or(|t| match t {
+                CarType::Race => car_type == Some(CarType::Race),
+                CarType::Street => car_type != Some(CarType::Race),
+            })
             && self.min_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p >= f64::from(m)))
             && self.below_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p < f64::from(m)))
             && self.with_family.as_deref().is_none_or(in_family)
@@ -139,6 +148,8 @@ impl Proof {
 
 /// What a car says, as the classification reads it.
 pub struct CarFacts<'a> {
+    /// The car's folder id (`ks_ford_gt40`), for the `car_ids` proofs.
+    pub id: &'a str,
     /// Every tag of the car - its file's and what the rules made of them -
     /// as [`family_tag`] spells them.
     pub tags: BTreeSet<String>,
@@ -206,27 +217,33 @@ impl ClassCatalog {
             unless_class: None,
             ..p.clone()
         };
-        self.tag_proofs(c, car)
-            .iter()
-            .any(|p| car.tags.contains(&p.alias) && plain(p).holds(car, self))
+        c.car_ids.iter().any(|i| i == car.id)
+            || self
+                .tag_proofs(c, car)
+                .iter()
+                .any(|p| car.tags.contains(&p.alias) && plain(p).holds(car, self))
             || c.name_words
                 .iter()
                 .any(|p| has_word(car.name, &p.alias) && plain(p).holds(car, self))
     }
 
     /// The class of a car from what it says (SPEC-classes.md section 6, steps
-    /// 2 and 3): a recognised tag with its guards, else a word of its name
-    /// with its guards, else none. When several classes are proven, **the
-    /// first in the catalogue wins**: its order is a priority (the one-make
-    /// cup first - a "GT3 Cup" tagged `gt3` is a cup car -, the road classes
-    /// last - the content categories every mod copies).
+    /// 2 and 3): its Kunos folder id, else a recognised tag with its guards,
+    /// else a word of its name with its guards, else none. When several
+    /// classes are proven, **the first in the catalogue wins**: its order is a
+    /// priority (the one-make cup first - a "GT3 Cup" tagged `gt3` is a cup
+    /// car -, the road classes last - the content categories every mod copies).
     pub fn classify(&self, car: &CarFacts) -> Option<&str> {
-        let by_tag = self.classes.iter().find(|c| {
-            self.tag_proofs(c, car)
-                .iter()
-                .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
-        });
-        by_tag
+        let by_id = self.classes.iter().find(|c| c.car_ids.iter().any(|i| i == car.id));
+        let by_tag = || {
+            self.classes.iter().find(|c| {
+                self.tag_proofs(c, car)
+                    .iter()
+                    .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+            })
+        };
+        by_id
+            .or_else(by_tag)
             .or_else(|| {
                 self.classes.iter().find(|c| {
                     c.name_words
@@ -368,6 +385,16 @@ mod tests {
             }
             for p in &c.name_words {
                 out.push(("word", c.id.clone(), p.clone()));
+            }
+            for id in &c.car_ids {
+                out.push((
+                    "id",
+                    c.id.clone(),
+                    Proof {
+                        alias: id.clone(),
+                        ..Default::default()
+                    },
+                ));
             }
             if let Some(f) = &c.tags_of_family {
                 let fam = tax

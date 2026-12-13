@@ -134,7 +134,7 @@ quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` | Sport-prototypes historiques |
+| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` ; la 911 Carrera RSR 3.0 de Kunos | Sport-prototypes historiques |
 | `gt1` | GT1 | 1994–2012 | `gt1`, `lmgt1` ; « GT1 » dans le nom d'une voiture de course | — |
 | `gt2` | GT2 | 1994–2010 | `n-gt`, `ngt` ; `gt2` avant 2011 | — |
 | `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018, et jusqu'en 2023 sous 600 ch | Prototypes d'endurance |
@@ -153,8 +153,9 @@ Amuse ») n'est pas une GT1.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `sports_prototype_historic` | Historic sports-prototype | 1966–1981 | `group 6` | Sport-prototypes historiques |
-| `group7_north_america` | Group 7 (North America) | 1966–1974 | `can-am`, `group 7` | Sport-prototypes historiques |
+| `sports_car_historic` | Historic sports car | 1953–1961 | la 718 RS 60 de Kunos | Sport-prototypes historiques |
+| `sports_prototype_historic` | Historic sports-prototype | 1966–1981 | `group 6` ; les GT40, 330 P4, 908 LH et 917 K de Kunos | Sport-prototypes historiques |
+| `group7_north_america` | Group 7 (North America) | 1966–1974 | `can-am`, `group 7` ; la 917/30 de Kunos | Sport-prototypes historiques |
 | `group_c` | Group C | 1982–1993 | `group c`, `proto c`, `prototypes group c`, `c1`, `c2` | Prototypes d'endurance |
 | `gtp_historic` | GTP (1981–1993) | 1981–1993 | `imsa gtp` ; `gtp` avant 2000 | — |
 | `lmp900` | LMP900 | 1999–2003 | `lmp900`, `lmp675` | — |
@@ -172,8 +173,8 @@ règlement qui désignent toutes deux `group_c` (§7).
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `touring_group2` | Group 2 touring | 1966–1981 | `group 2` | — |
-| `touring_group5` | Group 5 silhouette | 1976–1982 | `group 5`, `group5`, `drm` | Sport-prototypes historiques |
+| `touring_group2` | Group 2 touring | 1959–1981 | `group 2` ; l'Alfa Romeo GTA de Kunos | — |
+| `touring_group5` | Group 5 silhouette | 1976–1982 | `group 5`, `group5`, `drm` ; la 935/78 de Kunos | Sport-prototypes historiques |
 | `touring_group_a` | Group A touring | 1982–1993 | `group a`, `gra` (sans preuve de rallye) ; `touring` sur une voiture de course de 1982 à 1992, sans preuve de rallye ni de Super Touring ; « Group A » ou « Gr.A » dans le nom d'une voiture de course | Tourisme |
 | `touring_class1` | Class 1 touring | 1993–1996 | `class 1` ; `dtm`, `itc` jusqu'en 1996 | Tourisme |
 | `super_touring` | Super Touring | 1993–2000 | `super touring`, `stw` ; `90s touring` dès 1993 ; `btcc` de 1991 à 2000 ; `touring` sur une voiture de course de 1993 à 2000, sans preuve de DTM moderne | Tourisme |
@@ -209,18 +210,21 @@ Pressenties : Group 4 rally, Group B, Group A rally, World Rally Car
 ### 5.7 Voitures de route
 
 Les catégories de contenu de Kunos, que la plupart des mods recopient. Ce ne
-sont pas des noms protégés.
+sont pas des noms protégés. **Une voiture de course n'entre dans aucune**
+(une 911 Carrera RSR étiquetée `Vintage Touring` va où ses preuves la mènent,
+ou nulle part), sauf dans les hypercars de piste, qui sont des voitures de
+course ; une voiture dont le fichier ne dit pas le type y entre.
 
 | id | Libellé | Famille | Preuves |
 | --- | --- | --- | --- |
 | `road_small_sports` | Small sports | Sportscars | `small sports` |
 | `road_sports` | Sports cars | Sportscars | `sportscars`, `sportscar` |
 | `road_super` | Supercars | Supercar | `supercars`, `supercar` |
-| `road_hyper` | Road hypercars | Supercar | `hypercars`, `hypercar` (voiture de route) |
+| `road_hyper` | Road hypercars | Supercar | `hypercars`, `hypercar` |
 | `road_hyper_track` | Track hypercars | Supercar | `hypercars r` |
 | `road_hot_hatch` | Hot hatch | Hatchback | `hot hatch`, `hothatch`, `hot hatchback` |
 | `road_tuned` | Tuned | Tuner | `tuned`, `street-spec`, `wangan` |
-| `road_vintage_gt` | Vintage GT | Classic | `vintage gt` (voiture de route) |
+| `road_vintage_gt` | Vintage GT | Classic | `vintage gt` |
 | `road_vintage_super` | Vintage supercars | Classic | `vintage supercars` |
 | `road_vintage_touring` | Vintage touring | Classic | `vintage touring` |
 | `traffic` | Traffic | Traffic | `traffic`, `traffic-jp` |
@@ -240,7 +244,9 @@ Le premier qui répond gagne :
    (`#formula 1` → `grand_prix`), gardes ignorées, la classe calculée gardée
    si elle accepte ce tag (`#gt2` forcé sur une GTE reste GTE) ; une catégorie
    qu'aucune classe ne reconnaît est une classe du joueur, du même nom.
-2. **Un tag reconnu**, avec la garde d'année de sa classe quand elle en a une.
+2. **Un tag reconnu**, avec la garde d'année de sa classe quand elle en a une ;
+   avant lui, **l'id d'une voiture Kunos**, le même chez tous les joueurs,
+   quand ses tags ne prouvent rien (la GT40, la 917 K).
 3. **Un mot du nom**, entier, avec la garde de type : « GT3 » dans le nom
    d'une voiture de route (911 GT3 RS) ne fait pas une GT3.
 4. **Une déduction « à confirmer »** : type, année et specs donnent une classe

@@ -809,6 +809,7 @@ impl Filing<'_> {
             name,
             &class,
             harmonize::FileValues {
+                car_id: id_interne,
                 country: ui.country.as_deref(),
                 brand: ui.brand.as_deref(),
                 year: ui.year,

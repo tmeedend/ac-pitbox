@@ -226,6 +226,7 @@ pub fn index_stock_content(
                 &name,
                 &class,
                 harmonize::FileValues {
+                    car_id: &id,
                     country: ui.country.as_deref(),
                     brand: ui.brand.as_deref(),
                     year,

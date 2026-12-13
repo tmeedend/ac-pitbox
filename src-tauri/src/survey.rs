@@ -195,6 +195,7 @@ pub fn build_from_folder(root: &Path, rules: &Rules, dir: &Path) -> Survey {
             &name,
             &class,
             crate::harmonize::FileValues {
+                car_id: &id,
                 country: ui.country.as_deref(),
                 brand: ui.brand.as_deref(),
                 year: ui.year,

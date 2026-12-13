@@ -25,6 +25,8 @@ pub fn catalog() -> &'static ClassCatalog {
 
 /// What a car says, as `harmonize::compute` hands it over.
 pub struct Car<'a> {
+    /// The car's folder id, for the Kunos cars the catalogue knows by it.
+    pub id: &'a str,
     pub raw_tags: &'a [String],
     pub rule_tags: &'a [String],
     pub name: &'a str,
@@ -50,6 +52,7 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
         _ => None,
     };
     let facts = CarFacts {
+        id: car.id,
         tags,
         name: car.name,
         car_type,
@@ -120,8 +123,14 @@ mod tests {
     /// `ui_car.json` says - every case below copies a real one of the library
     /// (its folder name in the comment), never made-up metadata.
     fn class_of(tags: &str, name: &str, class: &str, year: Option<i64>, bhp: &str) -> Option<String> {
+        kunos_class_of("", tags, name, class, year, bhp)
+    }
+
+    /// `class_of` for a car known by its folder id too (a Kunos car).
+    fn kunos_class_of(id: &str, tags: &str, name: &str, class: &str, year: Option<i64>, bhp: &str) -> Option<String> {
         let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
         let own = FileValues {
+            car_id: id,
             year,
             bhp: crate::techsheet::ui::power_bhp(Some(bhp)),
             ..Default::default()
@@ -429,5 +438,148 @@ mod tests {
             None,
             "a class of the user's has no family"
         );
+    }
+
+    /// SPEC-classes.md section 6: a Kunos car the same for every player is
+    /// known by its folder id - the historic sports-prototypes whose tags
+    /// prove nothing.
+    #[test]
+    fn a_kunos_historic_prototype_is_known_by_its_id() {
+        for (id, tags, name, year, bhp, class) in [
+            (
+                "ks_ford_gt40",
+                "#Vintage GT,vintage,race,usa",
+                "Ford GT40",
+                1966,
+                "430bhp",
+                "sports_prototype_historic",
+            ),
+            (
+                "ks_ferrari_330_p4",
+                "rwd,manual,lightweight,vintage,race,trackday,historic",
+                "Ferrari 330 P4",
+                1967,
+                "450bhp",
+                "sports_prototype_historic",
+            ),
+            (
+                "ks_porsche_908_lh",
+                "#Vintage GT,rwd,manual,vintage,race,germany",
+                "Porsche 908 LH",
+                1968,
+                "350bhp",
+                "sports_prototype_historic",
+            ),
+            (
+                "ks_porsche_917_k",
+                "#Vintage GT,rwd,manual,vintage,race,germany",
+                "Porsche 917 K",
+                1970,
+                "600hp",
+                "sports_prototype_historic",
+            ),
+            (
+                "ks_porsche_917_30",
+                "#Vintage Can Am,manual,turbo,vintage,race,germany",
+                "Porsche 917/30 Spyder",
+                1973,
+                "1200bhp",
+                "group7_north_america",
+            ),
+            (
+                "ks_porsche_935_78_moby_dick",
+                "#Vintage GT,manual,turbo,vintage,race,germany",
+                "Porsche 935/78 'Moby Dick'",
+                1978,
+                "845bhp",
+                "touring_group5",
+            ),
+        ] {
+            let c = kunos_class_of(id, tags, name, "race", Some(year), bhp);
+            assert_eq!(c.as_deref(), Some(class), "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.3: the sports cars of 1953 to 1961 have a
+    /// class of their own.
+    #[test]
+    fn the_718_rs_60_is_a_sports_car_of_its_era() {
+        let c = kunos_class_of(
+            "ks_porsche_718_spyder_rs",
+            "#Vintage Touring,rwd,manual,race,vintage,germany",
+            "Porsche 718 RS 60 Spyder",
+            "race",
+            Some(1960),
+            "150hp",
+        );
+        assert_eq!(c.as_deref(), Some("sports_car_historic"));
+    }
+
+    /// SPEC-classes.md section 5.7: a race car never lands in a road class -
+    /// it goes where its proofs lead, or nowhere.
+    #[test]
+    fn a_race_car_never_lands_in_a_road_class() {
+        let rsr = kunos_class_of(
+            "ks_porsche_911_carrera_rsr",
+            "#Vintage Touring,rwd,manual,race,vintage,germany",
+            "Porsche 911 Carrera RSR 3.0",
+            "race",
+            Some(1974),
+            "330bhp",
+        );
+        assert_eq!(rsr.as_deref(), Some("gt_historic"), "911 Carrera RSR 3.0");
+        let gta = kunos_class_of(
+            "ks_alfa_romeo_gta",
+            "#Vintage Touring,rwd,manual,race,italy,vintage",
+            "Alfa Romeo GTA",
+            "race",
+            Some(1965),
+            "170bhp",
+        );
+        assert_eq!(gta.as_deref(), Some("touring_group2"), "Alfa Romeo GTA");
+        for (id, tags, name, year, bhp) in [
+            (
+                "ks_ford_escort_mk1",
+                "#Vintage Touring,vintage,rwd,race,gt,great britain",
+                "Ford Escort RS1600",
+                1968,
+                "260+bhp",
+            ),
+            (
+                "shelby_cobra_427sc",
+                "#Vintage Supercars,rwd,manual,lightweight,vintage,race,usa",
+                "Shelby Cobra 427 S/C",
+                1965,
+                "500bhp",
+            ),
+        ] {
+            let c = kunos_class_of(id, tags, name, "race", Some(year), bhp);
+            assert_eq!(c, None, "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.7: the road guard keeps race cars out, not
+    /// cars whose file gives no type; and the track hypercars, race cars in
+    /// their files, keep the class made for them.
+    #[test]
+    fn a_car_of_unknown_type_and_a_track_hypercar_keep_their_road_class() {
+        // ddm_mazda_fc3s_re: no "class" in its file
+        let fc = class_of(
+            "ddm,mazda,re amemiya,rx7,fc3s,turbo,sport,street,jdm,rotor,r class",
+            "RE Amemiya Furinkazan μ FC",
+            "",
+            Some(1990),
+            "460 bhp",
+        );
+        assert_eq!(fc.as_deref(), Some("road_sports"), "FC3S");
+        let fxx = kunos_class_of(
+            "ks_ferrari_fxx_k",
+            "#Hypercars R,rwd,race,sequential,italy",
+            "Ferrari FXX K",
+            "race",
+            Some(2015),
+            "1050bhp",
+        );
+        assert_eq!(fxx.as_deref(), Some("road_hyper_track"), "FXX K");
     }
 }

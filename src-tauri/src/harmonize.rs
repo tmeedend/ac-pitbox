@@ -22,6 +22,9 @@ fn is_empty(c: Option<&str>) -> bool {
 /// the file's (`techsheet::ui::power_bhp`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FileValues<'a> {
+    /// The car's folder id (`ks_ford_gt40`): the class catalogue proves a
+    /// few Kunos cars by it (SPEC-classes.md section 6).
+    pub car_id: &'a str,
     pub country: Option<&'a str>,
     pub brand: Option<&'a str>,
     pub year: Option<i64>,
@@ -43,6 +46,7 @@ pub fn compute(
     own: FileValues,
 ) -> Harmonized {
     let FileValues {
+        car_id,
         country: native_country,
         brand: native_brand,
         year,
@@ -54,6 +58,7 @@ pub fn compute(
             h.class_id = crate::car_classes::classify(
                 rules,
                 &crate::car_classes::Car {
+                    id: car_id,
                     raw_tags,
                     rule_tags: &h.tags_from_rule,
                     name,
@@ -382,6 +387,7 @@ pub fn read_and_compute(
         &name,
         &class,
         FileValues {
+            car_id: &m.id_interne,
             country: ui.country.as_deref(),
             brand: ui.brand.as_deref(),
             year: m.year,
