@@ -3982,7 +3982,8 @@
       "rule107": "{percent} % rule",
       "spread": "Spread over the weekend",
       "backToDraft": "Back to draft",
-      "roundOf": "Round {n} of {count}"
+      "roundOf": "Round {n} of {count}",
+      "categoryShift": "Driver category bands"
     },
     "chip": {
       "pole": "Pole +{n}",

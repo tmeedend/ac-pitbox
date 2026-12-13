@@ -127,6 +127,7 @@ async function fill(
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
   c.settings.ai_level = w.aiLevel;
   c.settings.aggression = w.aggression;
+  c.settings.category_shift = w.bandShift;
 
   // The season's weekend on the estimated lap; each round counts it again on
   // its own track. Dropped practices leave the format.

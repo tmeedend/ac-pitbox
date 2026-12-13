@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Championship, Round, Ruleset, Session } from "./championship";
 import {
+  addEntry,
   addRound,
   addDays,
   addSession,
   applySeasonFormat,
   emptyRuleset,
   fillCrews,
+  setCategoryShift,
   movableDays,
   moveDay,
   moveToSlot,
@@ -351,6 +353,29 @@ describe("templateOf", () => {
     const own = structuredClone(gp);
     own[0].duration = 45;
     expect(templateOf(own, templates)).toBeNull();
+  });
+});
+
+describe("the categories' bands moved for the season (CHAMP§14.1bis)", () => {
+  it("moves every AI driver's level with the bands, never the player's, within the game's range", () => {
+    const c = season();
+    c.settings.category_shift = -2;
+    const mates = [
+      { name: "", ai_level: 72, human: false },
+      { name: "", ai_level: null, human: true },
+    ];
+    c.entries = [
+      { ...addEntry(c, "a"), is_player: true, ai_level: 90 },
+      { ...addEntry(c, "b"), ai_level: 88, crew: mates },
+      { ...addEntry(c, "c"), ai_level: null },
+    ];
+    setCategoryShift(c, -5);
+    expect(c.settings.category_shift, "the season keeps the shift").toBe(-5);
+    expect(c.entries[0].ai_level, "the player's own level").toBe(90);
+    expect(c.entries[1].ai_level, "down by the 3 the bands moved").toBe(85);
+    expect(c.entries[1].crew[0].ai_level, "held at the game's lowest level").toBe(70);
+    expect(c.entries[1].crew[1].ai_level, "a human teammate has none").toBeNull();
+    expect(c.entries[2].ai_level, "the season's level, untouched").toBeNull();
   });
 });
 

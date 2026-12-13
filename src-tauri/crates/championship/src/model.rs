@@ -83,6 +83,10 @@ pub struct SeasonSettings {
     /// The qualifying session of an AI teammate of the player's car, under a
     /// ruleset that qualifies by driver (DISC§11.3).
     pub teammate_qualifying: crate::crew::TeammateQualifying,
+    /// How far the driver categories' AI bands are moved from the ruleset's
+    /// (CHAMP§14.1bis): every band together, within the game's range. 0 in a
+    /// season saved before it.
+    pub category_shift: i32,
 }
 
 impl Default for SeasonSettings {
@@ -103,6 +107,7 @@ impl Default for SeasonSettings {
             first_date: None,
             cadence_days: crate::calendar::DEFAULT_CADENCE_DAYS,
             teammate_qualifying: Default::default(),
+            category_shift: 0,
         }
     }
 }
@@ -145,6 +150,7 @@ struct SettingsRest {
     first_date: Option<String>,
     cadence_days: u32,
     teammate_qualifying: crate::crew::TeammateQualifying,
+    category_shift: i32,
 }
 
 impl Default for SettingsRest {
@@ -164,6 +170,7 @@ impl Default for SettingsRest {
             first_date: d.first_date,
             cadence_days: d.cadence_days,
             teammate_qualifying: d.teammate_qualifying,
+            category_shift: d.category_shift,
         }
     }
 }
@@ -192,6 +199,7 @@ impl From<SettingsIn> for SeasonSettings {
             first_date: r.first_date,
             cadence_days: r.cadence_days,
             teammate_qualifying: r.teammate_qualifying,
+            category_shift: r.category_shift,
         }
     }
 }

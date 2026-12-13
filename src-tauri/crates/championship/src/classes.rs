@@ -50,6 +50,20 @@ pub fn category_of_level(categories: &[DriverCategory], level: u32) -> Option<&s
         .map(|c| c.id.as_str())
 }
 
+/// The game's range of AI levels (the session screen's `AI_LEVEL_MIN`/`MAX`).
+pub const AI_LEVEL_MIN: i64 = 70;
+pub const AI_LEVEL_MAX: i64 = 100;
+
+/// Moves every category's band by `shift` together, within the game's range
+/// (CHAMP§14.1bis). The Rust twin of `shiftedBands` in
+/// `src/lib/championship/wizard.ts`.
+pub fn shift_categories(categories: &mut [DriverCategory], shift: i32) {
+    let moved = |n: u32| (i64::from(n) + i64::from(shift)).clamp(AI_LEVEL_MIN, AI_LEVEL_MAX) as u32;
+    for c in categories {
+        c.ai_level = [moved(c.ai_level[0]), moved(c.ai_level[1])];
+    }
+}
+
 /// The class a car falls in, by its tags first, since one family can hold
 /// several classes (GT3 and GT4 are both `gt`): among the classes whose tags it
 /// carries, the most precise — matched on a tag no other class lists — else the
@@ -187,5 +201,37 @@ mod tests {
             None,
             "outside every class"
         );
+    }
+
+    /// CHAMP§14.1bis: the bands move together and stay in the game's range.
+    #[test]
+    fn shifting_the_categories_moves_every_band_within_the_game_range() {
+        let mut cats = vec![
+            DriverCategory {
+                id: "pro".into(),
+                name: None,
+                ai_level: [95, 100],
+            },
+            DriverCategory {
+                id: "bronze".into(),
+                name: None,
+                ai_level: [72, 85],
+            },
+        ];
+        shift_categories(&mut cats, -4);
+        assert_eq!(cats[0].ai_level, [91, 96], "moved down by 4");
+        assert_eq!(cats[1].ai_level, [70, 81], "held at the game's lowest level");
+        shift_categories(&mut cats, 10);
+        assert_eq!(cats[0].ai_level, [100, 100], "held at the game's highest level");
+    }
+
+    /// A season saved before the shift existed reads with its bands as the
+    /// ruleset gives them.
+    #[test]
+    fn a_season_saved_before_the_shift_reads_it_as_zero() {
+        let s: crate::model::SeasonSettings =
+            serde_json::from_value(serde_json::json!({ "ai_level": 90, "aggression": 20 })).unwrap();
+        assert_eq!(s.category_shift, 0, "no shift");
+        assert_eq!(s.ai_level, 90, "the rest as saved");
     }
 }

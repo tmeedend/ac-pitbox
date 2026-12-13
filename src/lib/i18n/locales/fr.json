@@ -3982,7 +3982,8 @@
       "rule107": "Règle des {percent} %",
       "spread": "Étaler sur le week-end",
       "backToDraft": "Revenir au brouillon",
-      "roundOf": "Manche {n} sur {count}"
+      "roundOf": "Manche {n} sur {count}",
+      "categoryShift": "Plages des catégories de pilote"
     },
     "chip": {
       "pole": "Pole +{n}",

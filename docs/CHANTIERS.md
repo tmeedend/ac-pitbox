@@ -826,15 +826,13 @@ et le détail plus bas) dès qu'elle est faite.
       70–100 ; suggestions d'une manche classées même pays, même époque,
       places suffisantes, déjà au calendrier ; une manche ajoutée tombe
       14 jours après la dernière ; heure de départ 8 h–20 h, air 5–40 °C.
-      **Reste** : écrire les textes d'époque ; le décalage du niveau n'est
-      appliqué qu'à la création (niveaux des adversaires dans les plages
-      décalées), pas enregistré dans la saison : l'onglet Plateau signalera
-      ces adversaires « hors plage » et la déduction de catégorie d'un
-      équipage relit les plages non décalées — à décider (un décalage
-      enregistré dans les réglages de la saison) ; niveau et agressivité
-      **par manche** (point 6 du lot) pas faits, le modèle n'a pas de
-      surcharge d'IA par manche ; le tirage d'exemple montre des ciels sans
-      températures ; rien vu à l'écran.
+      Le décalage des plages s'enregistre dans la saison (`category_shift`,
+      0 par défaut) et la saison se lit avec ses plages décalées côté Rust
+      (`season_ruleset`), d'où l'onglet Plateau et la catégorie d'un
+      coéquipier ; son curseur est aussi dans l'onglet Réglages, en écart
+      signé avec les plages dessous, et y déplace le niveau des pilotes IA.
+      **Reste** : écrire les textes d'époque ; le tirage d'exemple montre des
+      ciels sans températures ; rien vu à l'écran.
       **Lot 5, Grand Prix 2021** (2026-12-12) : week-end, plateau (dix
       écuries de deux) et calendrier de 22 manches sourcés ; une clé de
       source qui est une année ne vaut que pour cette saison. Essayé sur une

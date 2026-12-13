@@ -366,7 +366,7 @@ pub async fn championship_launch_setup(
     let config_dir = super::weather::config_dir(&app)?;
     read_off_window(app, move |conn, cfg| {
         let champ = championship::load(conn, &championship_id)?;
-        let ruleset = championship::ruleset_of(conn, &champ.ruleset_id);
+        let ruleset = championship::season_ruleset(conn, &champ);
         let results = championship::result_lines(conn, &champ.id)?;
         let penalties = crate::overlay::list_championship_penalties(conn, &champ.id).map_err(db_err)?;
         let issues = pitbox_championship::validate::validate(&champ, &AppLibrary::new(conn, cfg), &ruleset, &results);

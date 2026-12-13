@@ -81,6 +81,16 @@ pub fn ruleset_of(conn: &Connection, id: &str) -> Ruleset {
     ruleset::builtin_by_id(&ruleset::default_id()).expect("the default ruleset is built in")
 }
 
+/// The ruleset a season runs under: its own, the driver categories' bands
+/// moved by the season's `category_shift` (CHAMP§14.1bis). Every reading of a
+/// season goes through it, so the Entries tab, the categories deduced for a
+/// crew and the launch all see the same bands.
+pub fn season_ruleset(conn: &Connection, champ: &Championship) -> Ruleset {
+    let mut r = ruleset_of(conn, &champ.ruleset_id);
+    pitbox_championship::classes::shift_categories(&mut r.categories, champ.settings.category_shift);
+    r
+}
+
 /// Every ruleset, the built-in ones first.
 pub fn rulesets(conn: &Connection) -> Result<Vec<Ruleset>, String> {
     let mut out = ruleset::builtins();
@@ -548,7 +558,7 @@ pub fn draft_issues(
 /// folders and every launch's weather context.
 pub fn view(conn: &Connection, places: &Places, id: &str) -> Result<ChampionshipView, String> {
     let champ = load(conn, id)?;
-    let ruleset = ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = season_ruleset(conn, &champ);
     let results = overlay::list_championship_results(conn, id).map_err(|e| e.to_string())?;
     let penalties = overlay::list_championship_penalties(conn, id).map_err(|e| e.to_string())?;
     let lines: Vec<ResultLine> = results.iter().map(|s| s.line.clone()).collect();
@@ -674,7 +684,7 @@ pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<ListItem>, String>
     let mut out = Vec::new();
     for summary in overlay::list_championships(conn).map_err(|e| e.to_string())? {
         let champ = load(conn, &summary.id)?;
-        let ruleset = ruleset_of(conn, &champ.ruleset_id);
+        let ruleset = season_ruleset(conn, &champ);
         let lines = result_lines(conn, &champ.id)?;
         let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
         let table = standings(
@@ -836,7 +846,7 @@ pub fn return_view(conn: &Connection, data_dir: &Path, launch_id: i64) -> Result
     let Ok(champ) = load(conn, &detail.championship_id) else {
         return Ok(None);
     };
-    let ruleset = ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = season_ruleset(conn, &champ);
     let classed = classes::classed(&champ, &classes::deduced(conn, &champ, &ruleset));
     let lines = result_lines(conn, &champ.id)?;
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
@@ -994,6 +1004,31 @@ mod tests {
         assert_eq!(grid.race, 2, "the race after the qualifying");
         assert_eq!(grid.order, ["a", "me"], "in qualifying order, the slow car left out");
         assert_eq!(grid.not_qualified, ["slow"], "beyond 107 % of the pole");
+    }
+
+    /// CHAMP§14.1bis: a season reads its ruleset with the categories' bands
+    /// moved by its shift, so the Entries tab sees the bands the field was
+    /// dealt in; the ruleset itself is unchanged.
+    #[test]
+    fn a_season_reads_its_categories_moved_by_its_shift() {
+        let dir = crate::testutil::temp_dir("champ-shift");
+        let conn = overlay::open(&dir.join("o.sqlite")).unwrap();
+        let mut c = create(&conn, "Season").unwrap();
+        c.ruleset_id = "builtin-proto-european".into();
+        let band = |r: &Ruleset| r.categories.iter().find(|k| k.id == "bronze").unwrap().ai_level;
+        let own = band(&ruleset_of(&conn, &c.ruleset_id));
+        assert_eq!(band(&season_ruleset(&conn, &c)), own, "no shift: the ruleset's bands");
+        c.settings.category_shift = -3;
+        assert_eq!(
+            band(&season_ruleset(&conn, &c)),
+            [own[0] - 3, own[1] - 3],
+            "moved down by 3"
+        );
+        assert_eq!(
+            band(&ruleset_of(&conn, &c.ruleset_id)),
+            own,
+            "the ruleset is left as it is"
+        );
     }
 
     fn ruleset_of_builtin() -> Ruleset {

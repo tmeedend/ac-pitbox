@@ -167,7 +167,7 @@ pub fn before_launch(
     let Ok(champ) = super::load(conn, &detail.championship_id) else {
         return false;
     };
-    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = super::season_ruleset(conn, &champ);
     if !app_needed(&ruleset, &champ) {
         return false;
     }
