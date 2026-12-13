@@ -330,6 +330,15 @@ mod tests {
         assert_eq!(c.as_deref(), Some("touring_group_a"), "190E EVO II");
     }
 
+    /// SPEC-classes.md section 5.4: a BTCC car of 1991 stays a Super Touring
+    /// though its `touring` tag would make it a Group A - no installed car has
+    /// this shape, hence a made-up one.
+    #[test]
+    fn a_btcc_touring_car_of_1991_is_a_super_touring() {
+        let c = class_of("btcc,touring,race", "Saloon 1991", "race", Some(1991), "270bhp");
+        assert_eq!(c.as_deref(), Some("super_touring"), "got {c:?}");
+    }
+
     /// SPEC-classes.md section 6: a `race` tag passes the type guard on a car
     /// its file calls street - Kunos ships its Evora GT4 cars as street.
     #[test]
