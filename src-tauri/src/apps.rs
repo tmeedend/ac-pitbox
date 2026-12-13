@@ -14,9 +14,12 @@ use serde::Serialize;
 use crate::config::AppConfig;
 use crate::modscan::FoundApp;
 use crate::overlay::PendingFolderRow;
-use crate::pending::{ACTION_DISCARD, ACTION_REPLACE_APP, SHAPE_OLDER_APP};
+use crate::pending::{ACTION_DISCARD, ACTION_REPLACE_APP, SHAPE_APP_SETTINGS, SHAPE_OLDER_APP};
 use crate::resources::{self, ExtractionMode};
 use crate::{activation, overlay};
+
+mod userfiles;
+pub(crate) use userfiles::{rescue_written_files, settle_before_layer_change};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AppImported {
@@ -25,6 +28,22 @@ pub struct AppImported {
     pub resources_extracted: usize,
     /// The app was in the showcase and got its files back (ESPACE§5.6).
     pub rehydrated: bool,
+    /// An update (§8.4): the files of the previous copy the app wrote or the
+    /// user edited, carried into the new one. Relative paths, `/`.
+    pub settings_kept: Vec<String>,
+    /// An update of an app imported before its files were fingerprinted: the
+    /// previous copy's files the new one replaced, nothing telling an author's
+    /// file from an edited one.
+    pub settings_replaced: Vec<String>,
+    /// Edited files the new copy ships again: the user's stay in place, and a
+    /// pending question offers the new copy's ([`SHAPE_APP_SETTINGS`]).
+    pub settings_asked: Vec<String>,
+    /// Where the previous copy went: `Some(true)` the recycle bin,
+    /// `Some(false)` deleted (the bin refused), `None` no previous copy.
+    pub previous_recycled: Option<bool>,
+    /// The pending question about `settings_asked`, for the batch's count.
+    #[serde(skip)]
+    pub settings_pending: Option<String>,
 }
 
 /// What an import did with the apps an archive delivered.
@@ -124,8 +143,12 @@ pub(crate) fn app_link(cfg: &AppConfig, id: &str, lang: &str) -> Option<PathBuf>
 /// release, and importing the car again silently took the app back to that
 /// edition. `root` is where the archive was extracted, to name the parked
 /// copy by its path in the archive.
+// `cfg` joined `library` for what a layered app wrote in the game (§8.4); the
+// importer passes `library` apart everywhere, like `file_tail`.
+#[allow(clippy::too_many_arguments)]
 pub fn import_apps(
     conn: &Connection,
+    cfg: &AppConfig,
     library: &Path,
     source_name: &str,
     root: &Path,
@@ -136,7 +159,7 @@ pub fn import_apps(
     let mut filed = AppsFiled::default();
     for app in apps {
         let held = held_copy(conn, library, &app.name);
-        if held.is_some_and(|existing| !may_replace(&app.dir, &existing)) {
+        if held.is_some_and(|existing| !may_replace(conn, &app.name, &app.dir, &existing)) {
             // Parking failed (disk): the app the user has stays as it is,
             // which is the safe side of the two.
             if let Some(id) = park_copy(conn, library, source_name, root, app, copy) {
@@ -144,9 +167,10 @@ pub fn import_apps(
             }
             continue;
         }
-        filed
-            .imported
-            .extend(store_app(conn, library, source_name, app, copy, mode));
+        if let Some(imported) = store_app(conn, cfg, library, source_name, app, copy, mode) {
+            filed.parked.extend(imported.settings_pending.clone());
+            filed.imported.push(imported);
+        }
     }
     filed
 }
@@ -174,12 +198,27 @@ fn held_copy(conn: &Connection, library: &Path, id: &str) -> Option<PathBuf> {
 
 /// Whether `incoming` may replace the app held at `existing` without asking:
 /// a version known to be newer, or the very same files (a plain reimport).
-fn may_replace(incoming: &Path, existing: &Path) -> bool {
+///
+/// "The same files" is measured against what the app was imported with, when
+/// that was recorded: the folder itself holds what the app wrote since, and
+/// reimporting the very archive was asked about as if it were another
+/// edition. Files the incoming copy has beyond the record are the annexes the
+/// import moves to the resources (§4.5.2).
+fn may_replace(conn: &Connection, id: &str, incoming: &Path, existing: &Path) -> bool {
     let (new, old) = (manifest_version(incoming), manifest_version(existing));
     if let (Some(new), Some(old)) = (&new, &old) {
         if crate::cup::compare_versions(Some(new), Some(old)) == Ordering::Greater {
             return true;
         }
+    }
+    if let Ok(Some(shipped)) = overlay::shipped_app_files(conn, id) {
+        return match userfiles::fingerprint(incoming) {
+            Ok(prints) => shipped.iter().all(|(path, print)| prints.get(path) == Some(print)),
+            Err(e) => {
+                log::warn!("may_replace {id}: fingerprint: {e}");
+                false
+            }
+        };
     }
     match crate::identity::content_differs(incoming, existing) {
         Ok(differs) => !differs,
@@ -268,7 +307,7 @@ pub fn replace_with_parked(
         name: id.to_string(),
         dir: parked.to_path_buf(),
     };
-    store_app(conn, library, &row.archive, &app, false, mode).ok_or(crate::errors::PENDING_APP_NOT_REPLACED)?;
+    store_app(conn, cfg, library, &row.archive, &app, false, mode).ok_or(crate::errors::PENDING_APP_NOT_REPLACED)?;
     // Same best effort as an import's activation: the copy is in place either
     // way, and an unconfigured game folder is no reason to undo it.
     if let Err(e) = activate_app(conn, cfg, id) {
@@ -280,8 +319,15 @@ pub fn replace_with_parked(
 /// Stores one app in the library, in place of the copy already there, and
 /// records it (§8.4). `None` when it could not be stored or recorded — the
 /// cause is logged, and the rest of the batch goes on.
+///
+/// **What the app wrote in its folder survives an update** (§8.4): the
+/// previous copy is set aside, the new one stored, and the previous copy's
+/// files carried over by [`userfiles::carry_over`] before it goes to the
+/// recycle bin. Whatever goes wrong before the new copy is in place, the
+/// previous one is put back.
 fn store_app(
     conn: &Connection,
+    cfg: &AppConfig,
     library: &Path,
     source_name: &str,
     app: &FoundApp,
@@ -298,8 +344,9 @@ fn store_app(
         .filter(|dir| dir.starts_with(library));
     let freed = freed_dir.as_deref().and_then(crate::skeleton::read_manifest);
     let dest = freed_dir.unwrap_or_else(|| library.join("apps").join(&app.name));
-    // Ré-import : on remplace les fichiers existants (les ressources déjà
-    // extraites, elles, sont conservées — dossier séparé, mod-level).
+    let previous = set_previous_aside(conn, cfg, library, &app.name).ok()?;
+    // What stays at `dest` is a showcase skeleton, or a folder no row names:
+    // nothing of the user's.
     if dest.exists() {
         if let Err(e) = std::fs::remove_dir_all(&dest) {
             log::warn!("store_app {}: clear previous copy: {e}", app.name);
@@ -315,8 +362,15 @@ fn store_app(
         if let Some(manifest) = &freed {
             crate::skeleton::restore_manifest(&dest, manifest);
         }
+        if let Some(previous) = &previous {
+            put_previous_back(conn, cfg, &app.name, previous, &dest);
+        }
         return None;
     };
+    // What the archive shipped, before anything of the previous copy joins it.
+    let prints = userfiles::fingerprint(&dest)
+        .inspect_err(|e| log::warn!("store_app {}: fingerprint: {e}", app.name))
+        .ok();
     // A known id keeps its row (`insert_app`): an app in the showcase
     // comes back with its name and note, complete again (ESPACE§5.6).
     if let Err(e) = overlay::insert_app(
@@ -327,16 +381,221 @@ fn store_app(
         &Local::now().to_rfc3339(),
     ) {
         log::warn!("import_apps {}: not recorded: {e}", app.name);
+        if let Some(previous) = &previous {
+            put_previous_back(conn, cfg, &app.name, previous, &dest);
+        }
         return None;
     }
     if let Some(manifest) = &freed {
         crate::skeleton::warn_missing(&app.name, &dest, manifest);
     }
-    Some(AppImported {
+    let mut imported = AppImported {
         name: app.name.clone(),
         resources_extracted,
         rehydrated: freed.is_some(),
-    })
+        settings_kept: Vec::new(),
+        settings_replaced: Vec::new(),
+        settings_asked: Vec::new(),
+        previous_recycled: None,
+        settings_pending: None,
+    };
+    if let Some(previous) = previous {
+        carry_previous(
+            conn,
+            library,
+            source_name,
+            &dest,
+            &previous.aside,
+            prints.as_ref(),
+            &mut imported,
+        );
+    }
+    // Recorded once the previous record has served: it is what the carrying
+    // compared the previous copy with. Without a fingerprint the record is
+    // emptied: the previous edition's, kept, would make every file this one
+    // changed look edited by the user at the next update.
+    let empty = userfiles::Prints::new();
+    if let Err(e) = overlay::record_shipped_app_files(conn, &app.name, prints.as_ref().unwrap_or(&empty)) {
+        log::warn!("store_app {}: shipped files not recorded: {e}", app.name);
+    }
+    Some(imported)
+}
+
+/// The previous copy of an app, set aside while the new one is stored.
+struct Previous {
+    /// Where it was, and goes back if the new copy cannot be stored.
+    held: PathBuf,
+    aside: PathBuf,
+    /// Its tree in the game was taken down: a failed update lays it again.
+    was_laid: bool,
+}
+
+/// The previous copy of app `id`, moved next to where it was. `Ok(None)` when
+/// there is none; `Err` when it could not be set aside — the update is then
+/// given up (logged), the app the user has being the safe side.
+///
+/// What a layered app wrote in the game goes back to its library folder first,
+/// and the game tree comes down: built on the previous copy's files, it would
+/// otherwise be taken for the app's own writing at the next activation.
+fn set_previous_aside(conn: &Connection, cfg: &AppConfig, library: &Path, id: &str) -> Result<Option<Previous>, ()> {
+    let Some(held) = held_copy(conn, library, id) else {
+        return Ok(None);
+    };
+    let tree = userfiles::laid_tree(cfg, id);
+    if let Some(tree) = &tree {
+        rescue_written_files(conn, cfg, id);
+        if let Err(e) = crate::deploy::remove_deployment(tree) {
+            log::warn!("store_app {id}: game folder not taken down: {e}");
+            return Err(());
+        }
+    }
+    let aside = library.join("apps").join(format!(".{id}.previous"));
+    // Left by an update that stopped half way: already carried, or unwanted.
+    if aside.exists() {
+        if let Err(e) = crate::maintenance::trash_or_delete(&aside) {
+            log::warn!("store_app {id}: stale previous copy: {e}");
+            return Err(());
+        }
+    }
+    // A file of it held open (the game running) refuses the move: a copy is
+    // then set aside, and the folder cleared as far as it goes, as an update
+    // always did.
+    if let Err(e) = std::fs::rename(&held, &aside) {
+        log::warn!("store_app {id}: previous copy not moved ({e}), copied aside");
+        if let Err(e) = crate::archive::copy_dir(&held, &aside) {
+            log::warn!("store_app {id}: previous copy not set aside: {e}");
+            return Err(());
+        }
+        if let Err(e) = std::fs::remove_dir_all(&held) {
+            log::warn!("store_app {id}: previous copy not cleared: {e}");
+        }
+    }
+    Ok(Some(Previous {
+        held,
+        aside,
+        was_laid: tree.is_some(),
+    }))
+}
+
+/// The new copy could not be stored: the previous one goes back where it was,
+/// and in the game if it was laid there.
+fn put_previous_back(conn: &Connection, cfg: &AppConfig, id: &str, previous: &Previous, dest: &Path) {
+    // Only a half-written new copy can be at `dest` now.
+    if dest.exists() {
+        if let Err(e) = std::fs::remove_dir_all(dest) {
+            log::warn!("store_app {id}: half-stored copy left: {e}");
+        }
+    }
+    if let Err(e) = std::fs::rename(&previous.aside, &previous.held) {
+        log::warn!(
+            "store_app {id}: previous copy left at {}: {e}",
+            previous.aside.display()
+        );
+        return;
+    }
+    if previous.was_laid {
+        if let Err(e) = activate_app(conn, cfg, id) {
+            log::warn!("store_app {id}: previous copy not laid again: {e}");
+        }
+    }
+}
+
+/// Carries the previous copy's files into the new one, asks about the edited
+/// ones it ships again, and sends the previous copy to the recycle bin (§8.4).
+fn carry_previous(
+    conn: &Connection,
+    library: &Path,
+    source_name: &str,
+    dest: &Path,
+    aside: &Path,
+    prints: Option<&userfiles::Prints>,
+    imported: &mut AppImported,
+) {
+    let id = imported.name.clone();
+    // What the previous copy was imported with; `None` before the fingerprints.
+    let shipped = overlay::shipped_app_files(conn, &id)
+        .inspect_err(|e| log::warn!("store_app {id}: shipped files: {e}"))
+        .ok()
+        .flatten();
+    let asked = library.join("apps").join(format!(".{id}.settings"));
+    if asked.exists() {
+        if let Err(e) = std::fs::remove_dir_all(&asked) {
+            log::warn!("store_app {id}: stale settings: {e}");
+        }
+    }
+    // Without the new copy's fingerprint nothing can be compared: carrying
+    // blindly could put old files over the new script. The previous copy is
+    // in the recycle bin, and the log says so.
+    match prints.map(|p| userfiles::carry_over(aside, dest, shipped.as_ref(), p, &asked)) {
+        Some(Ok(carried)) => {
+            imported.settings_kept = carried.kept;
+            imported.settings_replaced = carried.replaced;
+            imported.settings_asked = carried.conflicts;
+        }
+        Some(Err(e)) => log::warn!("store_app {id}: previous copy not read, nothing carried: {e}"),
+        None => log::warn!("store_app {id}: new copy not fingerprinted, nothing carried"),
+    }
+    if !imported.settings_asked.is_empty() {
+        let detected = crate::pending::Detected {
+            shape: SHAPE_APP_SETTINGS.into(),
+            ..Default::default()
+        };
+        let owner = Some((id.as_str(), crate::extras::OwnerKind::App));
+        imported.settings_pending = crate::pending::park(
+            conn,
+            library,
+            source_name,
+            Path::new(&id),
+            &asked,
+            owner,
+            detected,
+            false,
+            0,
+        );
+        if imported.settings_pending.is_none() {
+            // The user's files are in place; only the new copy's are lost,
+            // and the archive still has them.
+            log::warn!("store_app {id}: settings question not parked");
+        }
+    }
+    if asked.exists() {
+        let _ =
+            std::fs::remove_dir_all(&asked).inspect_err(|e| log::warn!("store_app {id}: settings folder left: {e}"));
+    }
+    imported.previous_recycled = crate::maintenance::trash_or_delete(aside)
+        .inspect_err(|e| log::warn!("store_app {id}: previous copy left at {}: {e}", aside.display()))
+        .ok();
+}
+
+/// "Take the new version's" on a settings question (§8.4): the files the new
+/// copy shipped replace the user's in the app's library folder. A layered app
+/// is taken out of the game for it, then laid again: its tree holds the
+/// user's files, and would be taken for the app's own writing.
+pub fn take_new_settings(
+    conn: &Connection,
+    cfg: &AppConfig,
+    row: &PendingFolderRow,
+    parked: &Path,
+) -> Result<(), String> {
+    let id = row.owner_id.as_deref().ok_or(crate::errors::PENDING_UNKNOWN_ACTION)?;
+    let dir = app_folder_path(conn, cfg, id)?;
+    let active = is_app_active(cfg, id);
+    if active {
+        deactivate_app(conn, cfg, id)?;
+    }
+    let files = walkdir::WalkDir::new(parked).into_iter().filter_map(Result::ok);
+    for entry in files.filter(|e| e.file_type().is_file()) {
+        let rel = entry.path().strip_prefix(parked).unwrap_or(entry.path());
+        let dest = dir.join(rel);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::copy(entry.path(), &dest).map_err(|e| e.to_string())?;
+    }
+    if active {
+        activate_app(conn, cfg, id)?;
+    }
+    Ok(())
 }
 
 /// Dossier bibliothèque d'une app, pour l'ouvrir dans l'explorateur.
@@ -418,6 +677,7 @@ pub fn activate_app(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<(), 
         if activation::is_junction(&link) {
             activation::remove_junction(&link)?;
         } else if crate::deploy::is_deployed(&link) {
+            rescue_written_files(conn, cfg, id);
             crate::deploy::remove_deployment(&link)?;
         } else {
             return Err(crate::errors::REAL_APP_FOLDER_EXISTS.into());
@@ -480,6 +740,7 @@ pub fn deactivate_app(conn: &Connection, cfg: &AppConfig, id: &str) -> Result<()
             return activation::remove_junction(&link);
         }
         if crate::deploy::is_deployed(&link) {
+            rescue_written_files(conn, cfg, id);
             return crate::deploy::remove_deployment(&link);
         }
         if link.exists() {
@@ -533,6 +794,7 @@ mod tests {
 
         let res = import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myapp.7z",
             &base.join("src"),
@@ -583,6 +845,7 @@ mod tests {
 
         import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myluaapp.7z",
             &base.join("src"),
@@ -627,6 +890,7 @@ mod tests {
         let found = modscan::scan_apps(&base.join("src"));
         import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myapp.7z",
             &base.join("src"),
@@ -673,6 +937,7 @@ mod tests {
         let found = modscan::scan_apps(&base.join("src"));
         import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "camtool.7z",
             &base.join("src"),
@@ -757,6 +1022,7 @@ mod tests {
         let found = modscan::scan_apps(&base.join("src"));
         import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myluaapp.7z",
             &base.join("src"),
@@ -801,6 +1067,7 @@ mod tests {
         let found = modscan::scan_apps(&base.join("src"));
         let back = import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myluaapp.7z",
             &base.join("src"),
@@ -824,6 +1091,7 @@ mod tests {
 
         let again = import_apps(
             &conn,
+            &AppConfig::default(),
             &library,
             "myluaapp.7z",
             &base.join("src"),
@@ -877,7 +1145,16 @@ mod tests {
         }
         let found = modscan::scan_apps(&root);
         let library = cfg.library_path.as_ref().unwrap();
-        let filed = import_apps(conn, library, archive, &root, &found, true, ExtractionMode::InfoOnly);
+        let filed = import_apps(
+            conn,
+            cfg,
+            library,
+            archive,
+            &root,
+            &found,
+            true,
+            ExtractionMode::InfoOnly,
+        );
         for a in &filed.imported {
             activate_app(conn, cfg, &a.name).unwrap();
         }

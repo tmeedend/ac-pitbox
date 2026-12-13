@@ -127,6 +127,15 @@ fn same_bytes(a: &Path, b: &Path, buf: &mut [Vec<u8>; 2]) -> std::io::Result<boo
     }
 }
 
+/// Whether two files hold the same bytes: the sizes first, then the bytes up to
+/// the first difference.
+pub fn same_content(a: &Path, b: &Path) -> std::io::Result<bool> {
+    if std::fs::metadata(a)?.len() != std::fs::metadata(b)?.len() {
+        return Ok(false);
+    }
+    same_bytes(a, b, &mut [vec![0u8; 64 * 1024], vec![0u8; 64 * 1024]])
+}
+
 /// Whether the incoming folder holds anything the existing one does not: a file
 /// more, a file less, one of another size, or - same path, same size - other
 /// bytes. The check an equal [`content_signature`] must pass before a

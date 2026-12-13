@@ -280,6 +280,18 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             imported_at    TEXT NOT NULL
         );
 
+        -- What an app's archive shipped, file by file (§8.4): at its next
+        -- update, a file whose bytes no longer match was changed by the app or
+        -- the user, and is kept instead of being replaced unasked. `path` is
+        -- relative to the app's folder, lower case, `/`.
+        CREATE TABLE IF NOT EXISTS app_shipped_files (
+            app_id TEXT NOT NULL,
+            path   TEXT NOT NULL,
+            size   INTEGER NOT NULL,
+            sha256 TEXT NOT NULL,
+            PRIMARY KEY (app_id, path)
+        );
+
         -- Suivi d'usage propre à l'app (§6) : marqueur « déjà essayé » définitif
         -- posé au lancement d'une session. Fiabilise les faux zéros de CM.
         CREATE TABLE IF NOT EXISTS usage (

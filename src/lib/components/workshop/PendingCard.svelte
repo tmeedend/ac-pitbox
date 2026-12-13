@@ -76,6 +76,8 @@
     other: "importOverlay.pendingActionOtherHint",
     discard: "importOverlay.pendingActionDiscardHint",
     replaceApp: "importOverlay.pendingActionReplaceAppHint",
+    keepSettings: "importOverlay.pendingActionKeepSettingsHint",
+    takeNewSettings: "importOverlay.pendingActionTakeNewSettingsHint",
   };
   const SHAPE_LABEL: Record<string, string> = {
     jsgme: "importOverlay.pendingShapeJsgme",
@@ -84,6 +86,7 @@
     documents: "importOverlay.pendingShapeDocuments",
     unknown: "importOverlay.pendingShapeUnknown",
     olderApp: "importOverlay.pendingShapeOlderApp",
+    appSettings: "importOverlay.pendingShapeAppSettings",
   };
 </script>
 
@@ -133,6 +136,12 @@
           installed: f.installed_version ?? t("importOverlay.pendingAppVersionUnknown"),
           incoming: f.incoming_version ?? t("importOverlay.pendingAppVersionUnknown"),
         })}
+      </span>
+    {:else if f.shape === "appSettings"}
+      <!-- The files are the whole question: which of them the update ships
+           again over what the user changed. -->
+      <span class="info">
+        {t("importOverlay.pendingAppSettingsFiles", { name: f.owner_id ?? "", files: f.files.join(", ") })}
       </span>
     {:else if f.skin_target}
       <span class="info">{t("importOverlay.pendingOverwrites", { name: f.skin_target })}</span>

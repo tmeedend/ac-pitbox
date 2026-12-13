@@ -153,6 +153,7 @@ fn source(root: &Path) -> Install {
         let found = crate::modscan::scan_apps(&src.root.join("appsrc"));
         crate::apps::import_apps(
             &conn,
+            &crate::config::AppConfig::default(),
             src.library(),
             "timer.7z",
             &src.root.join("appsrc"),

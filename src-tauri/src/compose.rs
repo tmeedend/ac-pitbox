@@ -301,6 +301,9 @@ fn recompose_app(conn: &Connection, cfg: &AppConfig, app: &overlay::AppRow) -> R
     if link.exists() && !is_junction(&link) && !deploy::is_deployed(&link) {
         return Err(crate::errors::REAL_APP_FOLDER_EXISTS.into());
     }
+    // The tree is rebuilt from the library: what the app wrote in it goes
+    // there first (§8.4).
+    crate::apps::rescue_written_files(conn, cfg, &app.id);
     clear_link(&link)?;
 
     let layers = overlay::active_layers(conn, &app.id, HostKind::App).map_err(|e| e.to_string())?;
@@ -321,11 +324,22 @@ fn recompose_app(conn: &Connection, cfg: &AppConfig, app: &overlay::AppRow) -> R
 
 // --- Actions couche (recomposent après coup) --------------------------------
 
+/// A layer of an app is about to change: what the app wrote in its tree in the
+/// game is kept first (§8.4, `apps::settle_before_layer_change`). The tree of
+/// a car or a track holds nothing the game writes.
+fn settle_app_host(conn: &Connection, cfg: &AppConfig, layer: &LayerRow) -> Result<(), String> {
+    if HostKind::parse(&layer.parent_kind) == HostKind::App {
+        crate::apps::settle_before_layer_change(conn, cfg, &layer.parent_id)?;
+    }
+    Ok(())
+}
+
 /// Active/désactive une couche puis recompose son parent (§4.4).
 pub fn set_layer_active(conn: &Connection, cfg: &AppConfig, layer_id: &str, active: bool) -> Result<(), String> {
     let layer = overlay::get_layer(conn, layer_id)
         .map_err(|e| e.to_string())?
         .ok_or(crate::errors::LAYER_NOT_FOUND)?;
+    settle_app_host(conn, cfg, &layer)?;
     overlay::set_layer_active(conn, layer_id, active).map_err(|e| e.to_string())?;
     recompose(conn, cfg, &layer.parent_id)
 }
@@ -348,6 +362,7 @@ pub fn reorder_layer(conn: &Connection, cfg: &AppConfig, layer_id: &str, directi
         _ => return Err(format!("direction inconnue : {direction}")),
     };
     if let Some(other) = other {
+        settle_app_host(conn, cfg, &layer)?;
         overlay::set_layer_priority(conn, &layer.id, other.priority).map_err(|e| e.to_string())?;
         overlay::set_layer_priority(conn, &other.id, layer.priority).map_err(|e| e.to_string())?;
         recompose(conn, cfg, &layer.parent_id)?;
@@ -359,6 +374,7 @@ pub fn reorder_layer(conn: &Connection, cfg: &AppConfig, layer_id: &str, directi
 pub fn remove_layer(conn: &Connection, cfg: &AppConfig, layer_id: &str) -> Result<(), String> {
     let layer = overlay::get_layer(conn, layer_id).map_err(|e| e.to_string())?;
     if let Some(layer) = &layer {
+        settle_app_host(conn, cfg, layer)?;
         if let Some(dir) = crate::libpath::resolve(cfg.library_path.as_deref(), &layer.library_path) {
             let _ = std::fs::remove_dir_all(dir);
         }

@@ -1227,7 +1227,7 @@ fn file_tail(
     if !apps.is_empty() {
         // An app the library holds in a newer or unknown edition is parked
         // and asked, never replaced unasked (§8.4).
-        let filed = crate::apps::import_apps(conn, library, name, root, apps, copy, res_mode);
+        let filed = crate::apps::import_apps(conn, cfg, library, name, root, apps, copy, res_mode);
         result.pending += filed.parked.len();
         result.apps = filed.imported;
         auto_activate_apps(conn, cfg, &result.apps);

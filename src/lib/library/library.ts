@@ -338,6 +338,17 @@ export interface AppImported {
   resources_extracted: number;
   /** It was without its files and got them back (ESPACE§5.6). */
   rehydrated: boolean;
+  /** An update (§8.4): the files the app wrote, carried into the new copy. */
+  settings_kept: string[];
+  /** An update of an app imported before its files were fingerprinted: the
+   * previous copy's files the new one replaced. */
+  settings_replaced: string[];
+  /** Edited files the update ships again: the user's stay, a pending
+   * question offers the update's. */
+  settings_asked: string[];
+  /** Where the previous copy went: the recycle bin (`true`), deleted
+   * (`false`), or there was none (`null`). */
+  previous_recycled: boolean | null;
 }
 
 /** Mod « autre » importé — type non reconnu, jamais perdu (§7.3). */

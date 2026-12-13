@@ -80,8 +80,57 @@ pub fn app_exists(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     Ok(n > 0)
 }
 
+/// One file an app's archive shipped (§8.4): its size and SHA-256.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShippedFile {
+    pub size: u64,
+    pub sha256: String,
+}
+
+/// What app `id` was last imported with, by normalised path (lower case, `/`).
+/// `None` for an app imported before the fingerprints existed: nothing tells
+/// its shipped files from the ones it wrote.
+pub fn shipped_app_files(
+    conn: &Connection,
+    id: &str,
+) -> rusqlite::Result<Option<std::collections::BTreeMap<String, ShippedFile>>> {
+    let mut stmt = conn.prepare("SELECT path, size, sha256 FROM app_shipped_files WHERE app_id = ?1")?;
+    let rows = stmt.query_map([id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            ShippedFile {
+                size: r.get::<_, i64>(1)? as u64,
+                sha256: r.get(2)?,
+            },
+        ))
+    })?;
+    let files = rows.collect::<rusqlite::Result<std::collections::BTreeMap<_, _>>>()?;
+    // An app always ships at least its script: no row means never recorded.
+    Ok((!files.is_empty()).then_some(files))
+}
+
+/// Replaces what app `id` is recorded as shipping, in one transaction: a half
+/// written list would make shipped files look like files the app wrote.
+pub fn record_shipped_app_files(
+    conn: &Connection,
+    id: &str,
+    files: &std::collections::BTreeMap<String, ShippedFile>,
+) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM app_shipped_files WHERE app_id = ?1", [id])?;
+    {
+        let mut stmt =
+            tx.prepare("INSERT INTO app_shipped_files (app_id, path, size, sha256) VALUES (?1, ?2, ?3, ?4)")?;
+        for (path, f) in files {
+            stmt.execute(params![id, path, f.size as i64, f.sha256])?;
+        }
+    }
+    tx.commit()
+}
+
 pub fn delete_app(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM apps WHERE id = ?1", [id])?;
+    conn.execute("DELETE FROM app_shipped_files WHERE app_id = ?1", [id])?;
     conn.execute("DELETE FROM extra_links WHERE mod_id = ?1", [id])?;
     clear_forced_extras(conn, id)?;
     Ok(())

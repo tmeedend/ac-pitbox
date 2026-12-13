@@ -1172,7 +1172,7 @@ fn file_nested_mods(
     if !apps.is_empty() {
         // Same rule as at the first level (§8.4): an app held in a newer or
         // unknown edition is parked and asked.
-        let filed = crate::apps::import_apps(f.conn, f.library, f.archive_name, root, apps, false, f.res_mode);
+        let filed = crate::apps::import_apps(f.conn, f.cfg, f.library, f.archive_name, root, apps, false, f.res_mode);
         result.pending += filed.parked.len();
         let imported_apps = filed.imported;
         auto_activate_apps(f.conn, f.cfg, &imported_apps);

@@ -8,11 +8,28 @@ import { invoke } from "@tauri-apps/api/core";
 
 /** Formes reconnues — miroir des constantes de `pending.rs`. Elles ne décident
  * de rien : elles choisissent ce qu'on montre et ce qu'on pré-remplit. */
-export type PendingShape = "jsgme" | "gameTree" | "skinVariant" | "documents" | "unknown" | "olderApp";
+export type PendingShape =
+  | "jsgme"
+  | "gameTree"
+  | "skinVariant"
+  | "documents"
+  | "unknown"
+  | "olderApp"
+  | "appSettings";
 
 /** Sorts possibles. `discard` est le seul qui supprime — voir §4.5.3.
- * `replaceApp` n'est offert qu'à une copie d'app non plus récente (§8.4). */
-export type PendingAction = "game" | "layer" | "resources" | "other" | "discard" | "replaceApp";
+ * `replaceApp` n'est offert qu'à une copie d'app non plus récente (§8.4) ;
+ * `keepSettings` / `takeNewSettings`, qu'aux réglages d'app modifiés qu'une
+ * mise à jour relivre (§8.4). */
+export type PendingAction =
+  | "game"
+  | "layer"
+  | "resources"
+  | "other"
+  | "discard"
+  | "replaceApp"
+  | "keepSettings"
+  | "takeNewSettings";
 
 export interface PendingFolder {
   id: string;
@@ -46,6 +63,8 @@ export interface PendingFolder {
   /** `olderApp` only: the `VERSION` of each copy, `null` when it does not say. */
   incoming_version: string | null;
   installed_version: string | null;
+  /** `appSettings` only: the files in question, relative to the app's folder. */
+  files: string[];
 }
 
 /** i18n key of each answer's label — shared by the question and the import
@@ -57,6 +76,8 @@ export const PENDING_ACTION_LABEL: Record<PendingAction, string> = {
   other: "importOverlay.pendingActionOther",
   discard: "importOverlay.pendingActionDiscard",
   replaceApp: "importOverlay.pendingActionReplaceApp",
+  keepSettings: "importOverlay.pendingActionKeepSettings",
+  takeNewSettings: "importOverlay.pendingActionTakeNewSettings",
 };
 
 export function listPendingFolders(): Promise<PendingFolder[]> {
@@ -95,10 +116,11 @@ export function folderName(relPath: string): string {
  * `null` = never grouped. A folder that replaces base-game files stays alone:
  * that answer changes every session, not one mod (§4.6bis), and it is read
  * against its own count of replaced files. Nor is an older copy of an app:
- * two of them are two editions, and only one can replace the app.
+ * two of them are two editions, and only one can replace the app. Nor the
+ * edited settings of an app: each names its own files.
  */
 export function groupKey(f: PendingFolder): string | null {
-  if (f.replaced > 0 || f.shape === "olderApp") return null;
+  if (f.replaced > 0 || f.shape === "olderApp" || f.shape === "appSettings") return null;
   return [
     folderName(f.rel_path).toLowerCase(),
     f.title ?? "",

@@ -185,7 +185,9 @@ selon qu'il porte ou non un arbre de jeu.
 | **Garder sans installer** | ressources du propriétaire | rien à défaire |
 | **Garder à part** | entrée « autre mod » | écran « Autres mods » |
 | **Ne pas importer** | supprimé, journalisé `userDiscarded` | l'archive source, si conservée |
-| **Remplacer quand même** (app déjà installée seulement) | à la place de l'app de la bibliothèque | réimporter l'archive de l'autre copie |
+| **Remplacer quand même** (app déjà installée seulement) | à la place de l'app de la bibliothèque, ce que l'app a écrit repris | réimporter l'archive de l'autre copie |
+| **Garder les miens** (réglages d'app modifiés seulement) | les fichiers de l'utilisateur restent, ceux de la mise à jour sont écartés | réimporter l'archive de la mise à jour |
+| **Prendre ceux de la mise à jour** (réglages d'app modifiés seulement) | à la place des fichiers de l'utilisateur, dans le dossier de l'app | l'ancienne copie de l'app, dans la corbeille |
 
 **« Ajouter au dossier du mod » n'apparaît que pour une variante de livrées** —
 le seul cas où on sait *où* les fichiers vont dedans, la structure `skins/<nom>`

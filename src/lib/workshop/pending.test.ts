@@ -21,6 +21,7 @@ function folder(id: string, relPath: string, over: Partial<PendingFolder> = {}):
     previous: null,
     incoming_version: null,
     installed_version: null,
+    files: [],
     ...over,
   };
 }
@@ -53,6 +54,22 @@ describe("groupPending", () => {
     const older: Partial<PendingFolder> = { shape: "olderApp", owner_kind: "apps", actions: ["discard", "replaceApp"] };
     const groups = groupPending(
       [folder("a", "apps/lua/RSS_Settings", { ...older }), folder("b", "apps/lua/RSS_Settings", { ...older })],
+      new Set(),
+    );
+    expect(groups).toHaveLength(2);
+  });
+
+  // Rule (§8.4): the edited settings of two apps name their own files — one
+  // answer for both would decide about files the user did not read.
+  it("never groups the edited settings of apps", () => {
+    const settings: Partial<PendingFolder> = {
+      shape: "appSettings",
+      owner_kind: "apps",
+      actions: ["keepSettings", "takeNewSettings"],
+      suggestion: "keepSettings",
+    };
+    const groups = groupPending(
+      [folder("a", "Sidekick", { ...settings, files: ["config.ini"] }), folder("b", "Sidekick", { ...settings, files: ["config.ini"] })],
       new Set(),
     );
     expect(groups).toHaveLength(2);

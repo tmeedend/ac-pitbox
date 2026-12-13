@@ -84,6 +84,9 @@ pub(super) const TABLES: &[(&str, Out, In)] = &[
     // What the mods said when the corrections were made (§6.6): read on this
     // machine's files, stamped again on arrival.
     ("override_seen", Out::Exclude, In::Skip),
+    // What an app's archive shipped (§8.4): its files leave as a skeleton,
+    // and the import that brings them back records them again.
+    ("app_shipped_files", Out::Exclude, In::Skip),
     ("profiles", Out::Profiles, In::Profiles),
     ("profile_entries", Out::Profiles, In::Profiles),
     ("profile_extra_entries", Out::Profiles, In::Profiles),

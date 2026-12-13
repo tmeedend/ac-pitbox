@@ -307,6 +307,31 @@
     </div>
   {/each}
 
+  {#each a.apps ?? [] as app}
+    <!-- An update keeps what the app wrote in its folder (§8.4): said here,
+         since nothing was asked — or only about the files both sides changed. -->
+    {#if app.settings_kept?.length}
+      <div class="r-line shared">
+        {t("importOverlay.appSettingsKept", { name: app.name, files: app.settings_kept.join(", ") })}
+      </div>
+    {/if}
+    {#if app.settings_replaced?.length}
+      <div class="r-line shared">
+        {t(
+          app.previous_recycled === false
+            ? "importOverlay.appSettingsReplacedDeleted"
+            : "importOverlay.appSettingsReplaced",
+          { name: app.name, files: app.settings_replaced.join(", ") },
+        )}
+      </div>
+    {/if}
+    {#if app.settings_asked?.length}
+      <div class="r-line shared">
+        {t("importOverlay.appSettingsAsked", { name: app.name, files: app.settings_asked.join(", ") })}
+      </div>
+    {/if}
+  {/each}
+
   <!-- What came back from the showcase (ESPACE§5.6) is counted apart from
        what is new: one app recovered is not also "one app imported". -->
   {@const newApps = (a.apps ?? []).filter((x) => !x.rehydrated).length}

@@ -62,6 +62,10 @@ pub const SHAPE_UNKNOWN: &str = "unknown";
 /// known to be newer (§8.4): not an author's offer, but parked the same way,
 /// because which of the two copies to keep is the user's call.
 pub const SHAPE_OLDER_APP: &str = "olderApp";
+/// The files of an app the user edited (or the app wrote) and its update ships
+/// again (§8.4): the user's stay in place, the update's are parked here until
+/// the user picks one of the two.
+pub const SHAPE_APP_SETTINGS: &str = "appSettings";
 
 /// Sorts possibles d'un dossier proposé.
 pub const ACTION_DISCARD: &str = "discard";
@@ -71,6 +75,10 @@ pub const ACTION_LAYER: &str = "layer";
 pub const ACTION_OTHER: &str = "other";
 /// Only for [`SHAPE_OLDER_APP`]: the parked copy replaces the app's.
 pub const ACTION_REPLACE_APP: &str = "replaceApp";
+/// Only for [`SHAPE_APP_SETTINGS`]: the user's files stay, the update's go.
+pub const ACTION_KEEP_SETTINGS: &str = "keepSettings";
+/// Only for [`SHAPE_APP_SETTINGS`]: the update's files replace the user's.
+pub const ACTION_TAKE_NEW_SETTINGS: &str = "takeNewSettings";
 
 /// Un dossier proposé, tel que l'écran d'arbitrage le montre. Taille et nombre
 /// de fichiers sont **lus en direct sur disque**, comme les ressources et les
@@ -115,6 +123,9 @@ pub struct PendingFolder {
     /// read live like the weight. `None` when that copy does not say.
     pub incoming_version: Option<String>,
     pub installed_version: Option<String>,
+    /// [`SHAPE_APP_SETTINGS`] only: the files in question, relative to the
+    /// app's folder, read live like the weight.
+    pub files: Vec<String>,
 }
 
 /// A proposed folder given the answer remembered for it (§4.6ter), as the
@@ -503,11 +514,17 @@ fn actions_for(row: &PendingFolderRow, has_game_tree: bool) -> (String, Vec<Stri
 
 fn to_card(conn: &Connection, cfg: &AppConfig, row: PendingFolderRow) -> PendingFolder {
     let dir = crate::libpath::resolve(cfg.library_path.as_deref(), &row.library_path);
+    let is_settings = row.shape == SHAPE_APP_SETTINGS;
     let (file_count, size_bytes) = dir.as_deref().map(weigh).unwrap_or((0, 0));
     let (suggestion, actions, previous, incoming_version, installed_version) = if row.shape == SHAPE_OLDER_APP {
         let older = crate::apps::OlderCopy::read(conn, cfg, &row, dir.as_deref());
         let (suggestion, actions) = older.actions();
         (suggestion, actions, None, older.incoming, older.installed)
+    } else if row.shape == SHAPE_APP_SETTINGS {
+        // Keeping is what is already on disk, hence the suggestion; never
+        // remembered, the next update compares afresh (§8.4).
+        let actions = vec![ACTION_KEEP_SETTINGS.into(), ACTION_TAKE_NEW_SETTINGS.into()];
+        (ACTION_KEEP_SETTINGS.into(), actions, None, None, None)
     } else {
         // Lu sur disque comme le poids (§4.5.5), et non depuis la forme
         // mémorisée : c'est l'arbre réel qui décide de ce qu'on peut faire du
@@ -537,7 +554,29 @@ fn to_card(conn: &Connection, cfg: &AppConfig, row: PendingFolderRow) -> Pending
         previous,
         incoming_version,
         installed_version,
+        files: if is_settings {
+            dir.as_deref().map(listed_files).unwrap_or_default()
+        } else {
+            Vec::new()
+        },
     }
+}
+
+/// The files under `dir`, relative and with `/`, sorted.
+fn listed_files(dir: &Path) -> Vec<String> {
+    let mut files: Vec<String> = walkdir::WalkDir::new(dir)
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_file())
+        .filter_map(|e| {
+            e.path()
+                .strip_prefix(dir)
+                .ok()
+                .map(|r| r.to_string_lossy().replace('\\', "/"))
+        })
+        .collect();
+    files.sort();
+    files
 }
 
 pub fn list(conn: &Connection, cfg: &AppConfig) -> Result<Vec<PendingFolder>, String> {
@@ -662,13 +701,17 @@ pub fn resolve(conn: &Connection, cfg: &AppConfig, id: &str, action: &str) -> Re
         ACTION_LAYER => into_layer(conn, cfg, &row, library, &dir)?,
         ACTION_OTHER => into_other(conn, cfg, &row, library, &dir)?,
         ACTION_REPLACE_APP if row.shape == SHAPE_OLDER_APP => crate::apps::replace_with_parked(conn, cfg, &row, &dir)?,
+        ACTION_KEEP_SETTINGS if row.shape == SHAPE_APP_SETTINGS => discard(conn, &row, &dir)?,
+        ACTION_TAKE_NEW_SETTINGS if row.shape == SHAPE_APP_SETTINGS => {
+            crate::apps::take_new_settings(conn, cfg, &row, &dir)?
+        }
         _ => return Err(crate::errors::PENDING_UNKNOWN_ACTION.into()),
     }
 
     let _ = std::fs::remove_dir_all(&dir);
-    // An older copy of an app is never answered for good: the next archive
-    // may deliver yet another edition, compared afresh (§8.4).
-    if row.shape != SHAPE_OLDER_APP {
+    // An older copy of an app, or its edited settings, are never answered
+    // for good: the next archive is compared afresh (§8.4).
+    if row.shape != SHAPE_OLDER_APP && row.shape != SHAPE_APP_SETTINGS {
         if let (Some(owner), Some(kind)) = (&row.owner_id, &row.owner_kind) {
             remember(conn, owner, kind, &leaf_name(&row.rel_path), action);
         }
