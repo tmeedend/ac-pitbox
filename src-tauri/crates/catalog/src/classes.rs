@@ -26,6 +26,7 @@ pub struct ClassCatalog {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CarClass {
     /// Stable, never renamed; the label is the i18n key `carClasses.<id>`.
     pub id: String,
@@ -44,6 +45,7 @@ pub struct CarClass {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Period {
     pub from: u16,
     /// Inclusive; absent = still current.
@@ -63,6 +65,7 @@ pub enum CarType {
 
 /// One proof and its guards (SPEC-classes.md section 6). Every guard narrows it.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Proof {
     /// Lowercased, without `#`.
     pub alias: String,
@@ -327,9 +330,10 @@ mod tests {
         );
     }
 
-    /// SPEC-classes.md section 4: no shipped class label carries a protected name.
+    /// SPEC-classes.md section 4: no shipped label of a class, a family or a
+    /// track type carries a protected name.
     #[test]
-    fn no_shipped_class_label_carries_a_protected_name() {
+    fn no_shipped_label_carries_a_protected_name() {
         let words = |s: &str| {
             format!(
                 " {} ",
@@ -337,11 +341,18 @@ mod tests {
                     .replace(|c: char| !c.is_alphanumeric() && c != '-', " ")
             )
         };
-        for c in &catalog().classes {
-            for (name, locale) in [("fr", FR), ("en", EN)] {
-                let l = words(&label(locale, &c.id).unwrap_or_default());
-                for p in PROTECTED_NAMES {
-                    assert!(!l.contains(&format!(" {p} ")), "{name} label of {} carries `{p}`", c.id);
+        for (name, locale) in [("fr", FR), ("en", EN)] {
+            let v: Value = serde_json::from_str(locale).expect("locale parses");
+            for group in ["carClasses", "families", "trackCategories"] {
+                let labels = v[group].as_object().unwrap_or_else(|| panic!("{name} has {group}"));
+                for (key, l) in labels {
+                    let l = words(l.as_str().unwrap_or_default());
+                    for p in PROTECTED_NAMES {
+                        assert!(
+                            !l.contains(&format!(" {p} ")),
+                            "{name} label {group}.{key} carries `{p}`"
+                        );
+                    }
                 }
             }
         }
