@@ -4780,6 +4780,22 @@
         "pitbox": "In Pit Box",
         "pitboxText": "The category sets the AI drivers' level, and their badge shows it everywhere: field, grid, standings.",
         "yours": "You drive in {cat}: it says which cars of the field you run with."
+      },
+      "hoursOnly": "{h} h",
+      "change": "Change",
+      "removeRound": "Remove the round",
+      "addRound": "+ Add a round",
+      "lengthResets": "Rounds changed by hand: another length starts again from the proposed list.",
+      "noTrackYet": "No track yet.",
+      "otherTrack": "Choose another track",
+      "searchReal": "Search {track} on the web",
+      "searchTracks": "Search your tracks",
+      "noSuggestion": "No installed track goes with the discipline under this name.",
+      "why": {
+        "inCalendar": "already in the calendar",
+        "sameCountry": "same country",
+        "era": "of the era",
+        "fits": "goes with the discipline"
       }
     },
     "home": {

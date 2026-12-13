@@ -577,6 +577,9 @@ export interface PlannedRound {
   /** `replacement`: an installed track in place of the real one;
    * `missing`: no accepted track left to stand for it. */
   status: "installed" | "replacement" | "missing";
+  /** A round added by hand: its date, at the season's cadence; else the
+   * real round's. */
+  date?: string | null;
 }
 
 /** What one discipline accepts (`fits.json` of the crate, CHAMP§14.1bis). */
@@ -821,14 +824,7 @@ export function plannedCalendar(
     const l = accept ? acceptedLayout(m, accept.fits) : mainLayout(m);
     return l === false ? null : l;
   };
-  const candidates = accept
-    ? tracks.filter(
-        (m) =>
-          trackFits(m, accept.fit, accept.fits) &&
-          acceptedLayout(m, accept.fits) !== false,
-      )
-    : tracks;
-  const sorted = byYear(candidates, season);
+  const sorted = calendarCandidates(tracks, season, accept);
   if (real.length === 0) {
     return sorted.slice(0, n).map((m) => ({
       track: m,
@@ -862,6 +858,101 @@ export function plannedCalendar(
       status: "replacement",
     };
   });
+}
+
+/** The tracks a round may run on (CHAMP§14.1bis): with the discipline's
+ * table, only its tracks on an accepted layout; the closest to the season's
+ * year first, those of no year last. */
+export function calendarCandidates(
+  tracks: ModCard[],
+  season: number | null,
+  accept?: { fit: Fit; fits: Fits },
+): ModCard[] {
+  const candidates = accept
+    ? tracks.filter((m) => trackFits(m, accept.fit, accept.fits) && acceptedLayout(m, accept.fits) !== false)
+    : tracks;
+  return byYear(candidates, season);
+}
+
+/** A track offered to a round, and why. */
+export interface RoundSuggestion {
+  track: ModCard;
+  why: "inCalendar" | "sameCountry" | "era" | "fits";
+}
+
+/** The tracks offered in place of round `index` (CHAMP§14.1bis): the
+ * calendar's own filter, those matching `query` by name, the ones not in
+ * the calendar yet first, those of the round's country before the others. */
+export function roundSuggestions(
+  candidates: ModCard[],
+  rounds: readonly Pick<PlannedRound, "track">[],
+  index: number,
+  season: number | null,
+  query: string,
+  limit = 6,
+): RoundSuggestion[] {
+  const q = norm(query.trim());
+  const used = new Set(rounds.flatMap((r, i) => (i !== index && r.track ? [r.track.id_interne] : [])));
+  const country = rounds[index]?.track?.country ?? null;
+  const why = (m: ModCard): RoundSuggestion["why"] =>
+    used.has(m.id_interne)
+      ? "inCalendar"
+      : country && m.country === country
+        ? "sameCountry"
+        : season !== null && m.year !== null && Math.abs(m.year - season) <= ERA_YEARS
+          ? "era"
+          : "fits";
+  const rank = { sameCountry: 0, era: 1, fits: 2, inCalendar: 3 } as const;
+  return candidates
+    .filter((m) => m.id_interne !== rounds[index]?.track?.id_interne)
+    .filter((m) => !q || norm(`${m.display_name ?? ""} ${m.id_interne}`).includes(q))
+    .map((m) => ({ track: m, why: why(m) }))
+    .sort((a, b) => rank[a.why] - rank[b.why])
+    .slice(0, limit);
+}
+
+/** Round `index` on another track (CHAMP§14.1bis): it keeps its date and
+ * the real round it stands for, said « in place of » unless it is that
+ * very track. */
+export function replaceRound(
+  rounds: PlannedRound[],
+  index: number,
+  track: ModCard,
+  layout: string | null,
+): PlannedRound[] {
+  return rounds.map((r, i) => {
+    if (i !== index) return r;
+    const same = r.real ? sameTrackName(r.real.track, track.display_name ?? track.id_interne) : true;
+    return { ...r, track, layout, status: same ? "installed" : "replacement" };
+  });
+}
+
+/** A round's date: its own, else its real round's. */
+export const roundDate = (r: Pick<PlannedRound, "date" | "real">): string | null => r.date ?? r.real?.date ?? null;
+
+/** `YYYY-MM-DD` plus `days`. */
+function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The calendar with a round added at its end, of no track yet, dated at
+ * the season's cadence after the last dated round; undated when none is. */
+export function addPlannedRound(rounds: PlannedRound[], cadenceDays: number): PlannedRound[] {
+  const last = [...rounds].reverse().map(roundDate).find((d) => d !== null) ?? null;
+  return [
+    ...rounds,
+    { track: null, layout: null, real: null, status: "missing", date: last ? addDays(last, cadenceDays) : null },
+  ];
+}
+
+/** The rounds' race lengths in a line (« 6 h ×5, 1 812 km, 24 h »): each
+ * length once, in the order it first comes, with how many rounds run it. */
+export function lengthsRecap(lengths: readonly string[]): string {
+  const counted = new Map<string, number>();
+  for (const l of lengths) counted.set(l, (counted.get(l) ?? 0) + 1);
+  return [...counted].map(([l, n]) => (n > 1 ? `${l} ×${n}` : l)).join(", ");
 }
 
 /** The three calendar lengths offered: short, half the season, all of it. */
@@ -910,13 +1001,14 @@ export const ESTIMATED_LAP_METRES =
  * such layout, the places are the first one's, as the season's check reads
  * them. */
 export function layoutFacts(
-  layouts: Pick<LayoutItem, "id" | "length" | "pit_boxes">[],
+  layouts: (Pick<LayoutItem, "id" | "length" | "pit_boxes"> & Partial<Pick<LayoutItem, "name">>)[],
   layout: string | null,
-): { metres: number; pitBoxes: number | null } {
+): { metres: number; pitBoxes: number | null; name: string | null } {
   const exact = layouts.find((x) => x.id === (layout ?? ""));
   return {
     metres: trackMetres(exact?.length) ?? ESTIMATED_LAP_METRES,
     pitBoxes: (exact ?? layouts[0])?.pit_boxes ?? null,
+    name: exact?.name ?? null,
   };
 }
 

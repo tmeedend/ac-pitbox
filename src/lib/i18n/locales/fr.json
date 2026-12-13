@@ -4780,6 +4780,22 @@
         "pitbox": "Dans Pit Box",
         "pitboxText": "La catégorie règle le niveau des pilotes IA, et leur pastille la montre partout : plateau, grille, classement.",
         "yours": "Vous roulez en {cat} : elle dit avec quelles voitures du plateau vous roulez."
+      },
+      "hoursOnly": "{h} h",
+      "change": "Changer",
+      "removeRound": "Retirer la manche",
+      "addRound": "+ Ajouter une manche",
+      "lengthResets": "Manches modifiées : une autre longueur repart de la liste proposée.",
+      "noTrackYet": "Pas encore de circuit.",
+      "otherTrack": "Choisir un autre circuit",
+      "searchReal": "Chercher {track} sur le web",
+      "searchTracks": "Chercher dans vos circuits",
+      "noSuggestion": "Aucun circuit installé de ce nom ne va avec la discipline.",
+      "why": {
+        "inCalendar": "déjà au calendrier",
+        "sameCountry": "même pays",
+        "era": "de l'époque",
+        "fits": "va avec la discipline"
       }
     },
     "home": {

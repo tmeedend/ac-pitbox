@@ -1264,7 +1264,20 @@ championnat créé s'ouvre sur son premier onglet.
   accepté ; s'il n'y en a pas assez pour le nombre de manches, l'étape le dit
   et le calendrier a moins de manches plutôt qu'un circuit qui ne va pas. La
   première date est celle de la première manche réelle, la suite à la cadence
-  de la saison (§5.6). **La météo**, trois choix : fixe (un même ciel pour
+  de la saison (§5.6). **Chaque ligne** dit le circuit, le nom d'affichage du
+  layout (jamais son nom de dossier ; rien pour le layout principal), la
+  longueur de sa course (sa durée ou sa distance, à la part choisie), son état
+  et sa date, puis « Changer » et « × ». « Changer » ouvre sous la ligne une
+  recherche et des suggestions prises au même filtre que la liste proposée,
+  chacune avec sa raison (même pays, de l'époque, va avec la discipline, déjà
+  au calendrier — en dernier) ; la manche garde sa date et la manche réelle
+  qu'elle remplace. Une manche sans circuit a une bande jaune (choisir un
+  autre circuit, chercher sur le web). « × » retire la manche ; « + Ajouter
+  une manche » en ajoute une à la fin, datée à la cadence après la dernière,
+  recherche ouverte. Changer de longueur repart de la liste proposée, ce que
+  l'étape dit dès qu'une manche a été modifiée. Quand les manches ont des
+  longueurs différentes, le récapitulatif les dit (« 6 h ×5, 1 812 km, 24 h »)
+  au lieu d'une moyenne. **La météo**, trois choix : fixe (un même ciel pour
   toutes les manches, la météo simple), tirée par manche (un plan généré par
   intention — sec, variable, humide, `METEO§5` —, posé sur chaque manche, qui
   le tire sur sa graine), réelle (les archives au lieu et à la date de chaque

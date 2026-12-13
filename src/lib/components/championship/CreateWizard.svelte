@@ -55,6 +55,12 @@
     type Fits,
     type PoolChoice,
     plannedCalendar,
+    calendarCandidates,
+    acceptedLayout,
+    mainLayout,
+    roundWeekend,
+    lengthsRecap,
+    type PlannedRound,
     averageRoundMinutes,
     ESTIMATED_LAP_METRES,
     plannedWeekend,
@@ -211,6 +217,7 @@
     chosenCategory = null;
     chosenPool = null;
     manualPool = [];
+    edited = null;
     weatherKind = "fixed";
     if (!nameTouched) name = rulesetName(r);
   }
@@ -415,15 +422,25 @@
     ruleset?.real?.calendar.length || (ruleset?.retained.kind === "best" ? ruleset.retained.of : 0) || 10,
   );
   const lengths = $derived(roundCounts(fullLength));
-  const rounds = $derived(
-    plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, fit && fits ? { fit, fits } : undefined, aliases),
+  const accept = $derived(fit && fits ? { fit, fits } : undefined);
+  const proposed = $derived(
+    plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, accept, aliases),
   );
+  // The rounds changed by hand (CHAMP§14.1bis); `null`: the proposed list.
+  let edited = $state<PlannedRound[] | null>(null);
+  const rounds = $derived(edited ?? proposed);
+  const candidates = $derived(calendarCandidates(tracks, ruleset?.season ?? null, accept));
+  function layoutFor(m: ModCard): string | null {
+    const l = fits && accept ? acceptedLayout(m, fits) : mainLayout(m);
+    return l === false ? null : l;
+  }
   const firstTrack = $derived(rounds.find((r) => r.track)?.track ?? null);
 
   // The planned rounds' laps, read once per track: short sessions and race
   // distances are counted on them (CHAMP§14.1bis).
   let lapByTrack = $state<Record<string, number>>({});
   let pitsByTrack = $state<Record<string, number | null>>({});
+  let layoutNames = $state<Record<string, string | null>>({});
   const trackKey = (r: { track: { id_interne: string } | null; layout: string | null }) => `${r.track?.id_interne}|${r.layout ?? ""}`;
   $effect(() => {
     for (const r of rounds) {
@@ -433,6 +450,7 @@
       trackFacts(r.track.id_interne, r.layout).then((f) => {
         lapByTrack[key] = f.metres;
         pitsByTrack[key] = f.pitBoxes;
+        layoutNames[key] = f.name;
       });
     }
   });
@@ -449,6 +467,29 @@
   const perRound = $derived(averageRoundMinutes(format, baseLengths, real, choice, roundLaps));
   const hasPractice = $derived(format.some((x) => x.kind === "practice"));
   const hasQualifying = $derived(format.some((x) => x.kind === "qualifying" || x.kind === "qualifying_by_exit"));
+  // Each round's race length (CHAMP§14.1bis): its own when the real round
+  // has one, else the season's at its share, on its track.
+  function raceLength(r: PlannedRound): string | null {
+    if (!r.track) return null;
+    const lap = lapByTrack[trackKey(r)] ?? ESTIMATED_LAP_METRES;
+    const race = plannedWeekend(format, baseLengths, roundWeekend(real, r.real), choice, lap).findLast(
+      (p) => p.kind === "race" || p.kind === "sprint_race",
+    );
+    if (!race) return null;
+    if (race.km !== null) return t("championship.wizard.km", { n: race.km.toLocaleString() });
+    if (race.minutes !== null) return lengthText(race.minutes);
+    return race.laps !== null ? t("championship.wizard.laps", { n: race.laps }) : null;
+  }
+  const lengthText = (minutes: number) =>
+    minutes % 60 === 0 ? t("championship.wizard.hoursOnly", { h: minutes / 60 }) : durationText(minutes);
+  // The main layout says nothing; an unread name is not replaced by its folder.
+  function layoutName(r: PlannedRound): string | null {
+    if (!r.track || !r.layout || r.layout === mainLayout(r.track)) return null;
+    return layoutNames[trackKey(r)] ?? null;
+  }
+  // Rounds of their own lengths are said length by length, not averaged.
+  const roundLengths = $derived(rounds.flatMap((r) => raceLength(r) ?? []));
+  const ownLengths = $derived(new Set(roundLengths).size > 1);
   function pickShare(k: Share) {
     share = k;
     ({ practice, qualifying } = presetOf(k));
@@ -486,7 +527,7 @@
       case "season":
         return rulesetName(ruleset);
       case "weekend":
-        return t("championship.wizard.perRound", { time: durationText(perRound) });
+        return ownLengths ? lengthsRecap(roundLengths) : t("championship.wizard.perRound", { time: durationText(perRound) });
       case "field":
         return classRows.length
           ? classCountsText(classSizes, ruleset)
@@ -806,9 +847,20 @@
         {:else}
           <WizardRounds
             {rounds}
+            edited={edited !== null}
+            onchange={(r) => (edited = r)}
             {lengths}
             {length}
-            onlength={(l) => (length = l)}
+            onlength={(l) => {
+              length = l;
+              edited = null;
+            }}
+            {candidates}
+            season={ruleset?.season ?? null}
+            cadence={advised?.cadence_days ?? 14}
+            {layoutFor}
+            {layoutName}
+            {raceLength}
             realCalendar={!!ruleset?.real?.calendar.length}
             {gridSize}
             {tooFewPlaces}

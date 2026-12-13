@@ -36,6 +36,7 @@ import {
   realWeekendOf,
   roundEvent,
   roundWeekend,
+  roundDate,
   shiftedBands,
   teamChunks,
   teamedEntries,
@@ -150,8 +151,9 @@ async function fill(
   for (const p of w.rounds) {
     if (!p.track) continue;
     const round = addRound(c, p.track.id_interne, p.layout);
-    // A real round on its real date; the others are dated on save (CHAMP§5.6).
-    round.date = p.real?.date || null;
+    // A real round on its real date, an added one at the cadence; the others
+    // are dated on save (CHAMP§5.6).
+    round.date = roundDate(p);
     // The plan is the round's, drawn on its own seed (METEO§5.5).
     if (drawn) round.overrides.weather = drawn;
     const { metres } = await trackFacts(p.track.id_interne, p.layout);
@@ -162,7 +164,8 @@ async function fill(
       if (d !== null && round.sessions[i]) round.sessions[i].duration = d;
     });
   }
-  c.settings.first_date = w.rounds.find((r) => r.track)?.real?.date ?? null;
+  const first = w.rounds.find((r) => r.track);
+  c.settings.first_date = first ? roundDate(first) : null;
 
   // The field: the player's car against the pool, dealt over the categories.
   const total = Object.values(w.field.counts).reduce((a, b) => a + b, 0);

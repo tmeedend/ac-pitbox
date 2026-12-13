@@ -36,6 +36,10 @@ import {
   roundWeekend,
   roundMinutes,
   seasonBands,
+  replaceRound,
+  addPlannedRound,
+  roundSuggestions,
+  lengthsRecap,
   shiftedBands,
   levelWord,
   aggressionWord,
@@ -50,6 +54,7 @@ import {
   dealField,
   defaultPlayerCategory,
   timeMultiplier,
+  type PlannedRound,
 } from "./wizard";
 import { classDraws, classRepeats, classTotals } from "./generator";
 
@@ -285,16 +290,16 @@ describe("roundMinutes", () => {
 
 describe("a round's layout (CHAMP§14.1bis)", () => {
   const layouts = [
-    { id: "gp", length: "3908", pit_boxes: 24 },
-    { id: "indy", length: "1929", pit_boxes: 16 },
+    { id: "gp", length: "3908", pit_boxes: 24, name: "Grand Prix" },
+    { id: "indy", length: "1929", pit_boxes: 16, name: "Indy" },
   ];
 
-  it("gives its lap and its places", () => {
-    expect(layoutFacts(layouts, "indy")).toEqual({ metres: 1929, pitBoxes: 16 });
+  it("gives its lap, its places and its display name", () => {
+    expect(layoutFacts(layouts, "indy")).toEqual({ metres: 1929, pitBoxes: 16, name: "Indy" });
   });
 
   it("with no layout chosen starts as many cars as the first, as the season's check reads it", () => {
-    expect(layoutFacts(layouts, null)).toEqual({ metres: ESTIMATED_LAP_METRES, pitBoxes: 24 });
+    expect(layoutFacts(layouts, null)).toEqual({ metres: ESTIMATED_LAP_METRES, pitBoxes: 24, name: null });
     expect(layoutFacts([], null).pitBoxes, "nothing said, nothing judged").toBeNull();
   });
 });
@@ -1215,5 +1220,59 @@ describe("the opponents' level and aggression", () => {
   it("a pool's years run from its oldest dated car to its newest", () => {
     expect(poolYears([{ year: 2021 }, { year: null }, { year: 2019 }]), "the undated left out").toEqual([2019, 2021]);
     expect(poolYears([{ year: null }]), "none dated").toBeNull();
+  });
+});
+
+describe("the calendar's rounds, changed by hand", () => {
+  const lusail = { track: "Lusail International Circuit", layout: null, date: "2024-03-02" };
+  const imola = { track: "Imola", layout: null, date: "2024-04-21" };
+  const planned = (): PlannedRound[] => [
+    { track: track("losail", "Losail", 2020), layout: null, real: lusail, status: "installed" },
+    { track: track("imola", "Imola", 2020), layout: null, real: imola, status: "installed" },
+  ];
+
+  it("a replaced round keeps its date and the real round it stands for", () => {
+    const [r] = replaceRound(planned(), 0, track("bahrain", "Bahrain", 2020), "gp");
+    expect(r.real, "the real round kept: its date, its name").toEqual(lusail);
+    expect([r.track?.id_interne, r.layout, r.status], "on the new track, in place of the real one").toEqual([
+      "bahrain",
+      "gp",
+      "replacement",
+    ]);
+  });
+
+  it("a round put back on its real track is no longer a replacement", () => {
+    const moved = replaceRound(planned(), 1, track("monza", "Monza", 2020), null);
+    expect(replaceRound(moved, 1, track("imola2", "Imola", 2022), null)[1].status).toBe("installed");
+  });
+
+  it("an added round comes last, dated at the season's cadence, of no track yet", () => {
+    const rounds = addPlannedRound(planned(), 14);
+    expect(rounds.length).toBe(3);
+    expect(rounds[2], "after Imola's 21 April").toEqual({
+      track: null,
+      layout: null,
+      real: null,
+      status: "missing",
+      date: "2024-05-05",
+    });
+    expect(addPlannedRound([], 14)[0].date, "no dated round, no date").toBeNull();
+  });
+
+  it("the suggestions skip the round's own track and put those already in the calendar last", () => {
+    const candidates = [track("imola", "Imola", 2020), track("monza", "Monza", 1990), track("spa", "Spa", 2021)];
+    const got = roundSuggestions(candidates, planned(), 0, 2024, "");
+    expect(got.map((x) => [x.track.id_interne, x.why])).toEqual([
+      ["spa", "era"],
+      ["monza", "fits"],
+      ["imola", "inCalendar"],
+    ]);
+    expect(roundSuggestions(candidates, planned(), 0, 2024, "mon").map((x) => x.track.id_interne), "by name").toEqual([
+      "monza",
+    ]);
+  });
+
+  it("the lengths' recap says each length once with its count", () => {
+    expect(lengthsRecap(["6 h", "6 h", "1 812 km", "6 h", "24 h"])).toBe("6 h ×3, 1 812 km, 24 h");
   });
 });
