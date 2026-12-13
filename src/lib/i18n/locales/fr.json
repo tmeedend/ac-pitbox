@@ -4717,6 +4717,8 @@
         "overcast": "Pit Box · variable",
         "wet": "Pit Box · humide"
       },
+      "gridTooBig": "Plateau de {cars} voitures : les manches sur un circuit qui a moins de places au départ ne pourront pas être lancées.",
+      "roundPlaces": "{places} places",
       "liveryCount": "{count} livrées",
       "takePool": "Prendre {choice} ({count} voitures)",
       "playerLivery": "Ta livrée",

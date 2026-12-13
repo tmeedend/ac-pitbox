@@ -2,7 +2,6 @@
 // ruleset's advice, the weekend at its share, the rounds, the field and its
 // teams. Nothing is created before this, and this is all of it.
 import { t } from "$lib/i18n/index.svelte";
-import { trackMetres } from "$lib/detail/trackLength";
 import { getModDetail } from "$lib/library/library";
 import {
   listWeatherPlans,
@@ -31,6 +30,7 @@ import {
   dealField,
   fieldGroups,
   ESTIMATED_LAP_METRES,
+  layoutFacts,
   lapsOn,
   plannedWeekend,
   realWeekendOf,
@@ -146,7 +146,7 @@ async function fill(
     round.date = p.real?.date || null;
     // The plan is the round's, drawn on its own seed (METEO§5.5).
     if (drawn) round.overrides.weather = drawn;
-    const metres = await lapLength(p.track.id_interne, p.layout);
+    const { metres } = await trackFacts(p.track.id_interne, p.layout);
     // A round of its own length runs it, and scores at its event (CHAMP§7).
     round.event = roundEvent(w.ruleset.events, p.real) ?? round.event;
     plannedWeekend(kept, base, roundWeekend(real, p.real), w.weekend, metres).forEach((s, i) => {
@@ -229,18 +229,18 @@ function durationOf(p: PlannedSession, metres: number): number | null {
   return p.minutes ?? p.laps ?? (p.km === null ? null : lapsOn(p.km, metres));
 }
 
-/** The length of a track's layout in metres, else the estimated lap. */
-export async function lapLength(
+/** An installed track's layout: its lap, the estimated one if unread, and
+ * the cars it can start. */
+export async function trackFacts(
   trackId: string,
   layout: string | null,
-): Promise<number> {
+): Promise<ReturnType<typeof layoutFacts>> {
   try {
     const detail = await getModDetail(trackId);
-    const l = detail?.track?.layouts.find((x) => x.id === (layout ?? ""));
-    return trackMetres(l?.length) ?? ESTIMATED_LAP_METRES;
+    return layoutFacts(detail?.track?.layouts ?? [], layout);
   } catch (e) {
-    console.warn("track length not read", e);
-    return ESTIMATED_LAP_METRES;
+    console.warn("track not read", e);
+    return layoutFacts([], layout);
   }
 }
 

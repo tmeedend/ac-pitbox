@@ -77,7 +77,7 @@
     type Share,
     type WeekendChoice,
   } from "$lib/championship/wizard";
-  import { createFromWizard, lapLength, type WeatherKind } from "$lib/championship/wizardCreate";
+  import { createFromWizard, trackFacts, type WeatherKind } from "$lib/championship/wizardCreate";
   import { classRepeats, classTotals } from "$lib/championship/generator";
   import type { WeatherIntent } from "$lib/weather/weather";
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
@@ -401,13 +401,17 @@
   // The planned rounds' laps, read once per track: short sessions and race
   // distances are counted on them (CHAMP§14.1bis).
   let lapByTrack = $state<Record<string, number>>({});
+  let pitsByTrack = $state<Record<string, number | null>>({});
   const trackKey = (r: { track: { id_interne: string } | null; layout: string | null }) => `${r.track?.id_interne}|${r.layout ?? ""}`;
   $effect(() => {
     for (const r of rounds) {
       const key = trackKey(r);
       if (!r.track || key in untrack(() => lapByTrack)) continue;
       lapByTrack[key] = ESTIMATED_LAP_METRES;
-      lapLength(r.track.id_interne, r.layout).then((m) => (lapByTrack[key] = m));
+      trackFacts(r.track.id_interne, r.layout).then((f) => {
+        lapByTrack[key] = f.metres;
+        pitsByTrack[key] = f.pitBoxes;
+      });
     }
   });
   const roundLaps = $derived(
@@ -441,6 +445,15 @@
     { value: "custom", label: t("championship.wizard.share.custom") },
   ]);
 
+  // The cars the season's list will hold, against each round's places
+  // (CHAMP§14.1bis): the season's check blocks a round that has fewer.
+  const classSizes = $derived(classTotals(poolIds(poolChoice), counts, classOf, playerCar));
+  const gridSize = $derived(classRows.length ? Object.values(classSizes).reduce<number>((a, n) => a + (n ?? 0), 0) : total);
+  function tooFewPlaces(r: (typeof rounds)[number]): number | null {
+    const n = r.track ? pitsByTrack[trackKey(r)] : null;
+    return n != null && n < gridSize ? n : null;
+  }
+
   // The steps' summaries on the left, and the recap on the right.
   function summary(i: number): string {
     if (i > reached) return t("championship.wizard.toCome");
@@ -454,7 +467,7 @@
         return t("championship.wizard.perRound", { time: durationText(perRound) });
       case "field":
         return classRows.length
-          ? classCountsText(classTotals(poolIds(poolChoice), counts, classOf, playerCar), ruleset)
+          ? classCountsText(classSizes, ruleset)
           : t("championship.wizard.cars", { count: total });
       default:
         return t("championship.wizard.rounds", { count: rounds.length });
@@ -815,6 +828,9 @@
           {#if placed < lengths[length]}
             <p class="warnbox">{t("championship.wizard.tracksShort", { found: placed, rounds: lengths[length] })}</p>
           {/if}
+          {#if rounds.some((r) => tooFewPlaces(r) !== null)}
+            <p class="warnbox">{t("championship.wizard.gridTooBig", { cars: gridSize })}</p>
+          {/if}
           <ol class="rounds">
             {#each rounds as r, i (i)}
               <li>
@@ -826,6 +842,9 @@
                   <span class="pill warn">{t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>
                 {:else}
                   <span class="pill ok">{t("championship.wizard.installed")}</span>
+                {/if}
+                {#if tooFewPlaces(r) !== null}
+                  <span class="pill warn">{t("championship.wizard.roundPlaces", { places: tooFewPlaces(r) ?? 0 })}</span>
                 {/if}
                 {#if r.real && r.status !== "installed"}
                   <!-- No hand-kept link: a web search, as for missing content (CHAMP§5.2). -->

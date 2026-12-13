@@ -21,6 +21,7 @@ import {
   type Fits,
   dealByCounts,
   ESTIMATED_LAP_METRES,
+  layoutFacts,
   lapMinutes,
   presetOf,
   SHARES,
@@ -272,6 +273,22 @@ describe("roundMinutes", () => {
       averageRoundMinutes([s("qualifying", 60)], base, [], choice, []),
       "no round yet: the estimated lap",
     ).toBe(10);
+  });
+});
+
+describe("a round's layout (CHAMP§14.1bis)", () => {
+  const layouts = [
+    { id: "gp", length: "3908", pit_boxes: 24 },
+    { id: "indy", length: "1929", pit_boxes: 16 },
+  ];
+
+  it("gives its lap and its places", () => {
+    expect(layoutFacts(layouts, "indy")).toEqual({ metres: 1929, pitBoxes: 16 });
+  });
+
+  it("with no layout chosen starts as many cars as the first, as the season's check reads it", () => {
+    expect(layoutFacts(layouts, null)).toEqual({ metres: ESTIMATED_LAP_METRES, pitBoxes: 24 });
+    expect(layoutFacts([], null).pitBoxes, "nothing said, nothing judged").toBeNull();
   });
 });
 

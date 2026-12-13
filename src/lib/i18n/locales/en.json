@@ -4717,6 +4717,8 @@
         "overcast": "Pit Box · changeable",
         "wet": "Pit Box · wet"
       },
+      "gridTooBig": "{cars}-car field: rounds on a circuit with fewer starting places cannot be launched.",
+      "roundPlaces": "{places} places",
       "liveryCount": "{count} liveries",
       "takePool": "Take {choice} ({count} cars)",
       "playerLivery": "Your livery",

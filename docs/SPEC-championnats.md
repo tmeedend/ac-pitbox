@@ -1199,7 +1199,10 @@ championnat créé s'ouvre sur son premier onglet.
   (drift, freeroam, 2way, drag, touge). Une voiture va avec la discipline si
   elle porte un des tags ou appartient à une des familles.
 - **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
-  sinon les résultats retenus, sinon dix manches). Le calendrier réel est pris
+  sinon les résultats retenus, sinon dix manches). Une manche dont le tracé a
+  moins de places au départ que le plateau le dit, sur sa ligne et au-dessus
+  de la liste ; créer reste permis, la manche est bloquée au lancement
+  (`GridExceedsTrack`). Le calendrier réel est pris
   à intervalles réguliers sur la saison, chaque manche sur son circuit
   installé — la plus proche édition de la saison, son layout par le nom de la
   source, sinon son layout par défaut, sinon celui dont le nom dit Grand Prix

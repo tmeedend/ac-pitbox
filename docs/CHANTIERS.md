@@ -833,8 +833,8 @@ et le détail plus bas) dès qu'elle est faite.
       l'écran : 18 Hypercar et 18 LMGT3 à l'étape plateau et au
       récapitulatif, « même époque » par défaut avec les GT3. La saison
       réelle Groupe C 1989 est écrite, 24 C1 et 11 C2 (six manches sur huit).
-      L'assistant ne dit rien d'un circuit qui a moins de places que le
-      plateau (35 voitures) : seul l'écran de manche le bloque ensuite.
+      L'assistant signale au calendrier les circuits qui ont moins de places
+      que le plateau (35 voitures), sans le réduire.
       **Reste** : les autres années du
       Groupe C ; le barème propre à la C2 de 1989 (22-17-14…, plus 2 points
       dans les dix au général), donné par la section « Points system » mais

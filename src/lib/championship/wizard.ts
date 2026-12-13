@@ -16,7 +16,8 @@ import type {
   Session,
   SessionKind,
 } from "./championship";
-import type { ModCard } from "$lib/library/library";
+import type { LayoutItem, ModCard } from "$lib/library/library";
+import { trackMetres } from "$lib/detail/trackLength";
 import {
   familyLookup,
   familyTag,
@@ -903,6 +904,20 @@ export function dealByCounts(
  * known: the estimated lap at the estimated speed. */
 export const ESTIMATED_LAP_METRES =
   (ESTIMATED_KMH * 1000 * ESTIMATED_LAP_MINUTES) / 60;
+
+/** A layout's lap and the cars it can start, `null` when it says none. With no
+ * such layout, the places are the first one's, as the season's check reads
+ * them. */
+export function layoutFacts(
+  layouts: Pick<LayoutItem, "id" | "length" | "pit_boxes">[],
+  layout: string | null,
+): { metres: number; pitBoxes: number | null } {
+  const exact = layouts.find((x) => x.id === (layout ?? ""));
+  return {
+    metres: trackMetres(exact?.length) ?? ESTIMATED_LAP_METRES,
+    pitBoxes: (exact ?? layouts[0])?.pit_boxes ?? null,
+  };
+}
 
 export interface SeasonBand {
   /** The era or series: a ruleset's variant, else its era. */
