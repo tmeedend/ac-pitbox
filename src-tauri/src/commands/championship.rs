@@ -369,7 +369,10 @@ pub async fn championship_launch_setup(
         let ruleset = championship::season_ruleset(conn, &champ);
         let results = championship::result_lines(conn, &champ.id)?;
         let penalties = crate::overlay::list_championship_penalties(conn, &champ.id).map_err(db_err)?;
-        let issues = pitbox_championship::validate::validate(&champ, &AppLibrary::new(conn, cfg), &ruleset, &results);
+        // Each entry in its class: the grid by class groups deduced ones too,
+        // and the check reads the season as the championship screen does.
+        let classed = championship::classes::with_deduced(conn, &champ, &ruleset);
+        let issues = pitbox_championship::validate::validate(&classed, &AppLibrary::new(conn, cfg), &ruleset, &results);
         if pitbox_championship::validate::blocks_round(&issues, &round_id) {
             return Err(crate::errors::CHAMPIONSHIP_ROUND_BLOCKED.into());
         }
@@ -378,8 +381,6 @@ pub async fn championship_launch_setup(
             .iter()
             .position(|r| r.id == round_id)
             .ok_or(crate::errors::CHAMPIONSHIP_ROUND_MISSING)?;
-        // Each entry in its class: the grid by class groups deduced ones too.
-        let classed = championship::classes::with_deduced(conn, &champ, &ruleset);
         let (setup, detail) =
             launch::build_setup(&classed, &results, &penalties, &ruleset, round, first, base, &|id| {
                 let ac = cfg.ac_install_path.as_deref()?;
