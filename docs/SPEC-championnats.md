@@ -1101,14 +1101,27 @@ championnat créé s'ouvre sur son premier onglet.
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
   règlements** et **Importer un .champ**. Défaut : le Tourisme.
-- **Saison** : les saisons livrées en bandes sur l'axe du temps (une par ère
-  ou série, deux qui se chevauchent sur deux rangées), les années de la bande
-  choisie en puces, puis la fiche courte du règlement. **Une saison réelle**
-  (qui livre son calendrier, son plateau ou ses durées, §7) a un point plein
-  dans la bande et une icône calendrier sur sa puce, les autres un point creux,
-  avec une légende sous la frise ; la fiche et le récapitulatif disent
-  « Calendrier réel <année> » quand son calendrier est livré. Défaut : la
-  saison la plus récente de la discipline.
+- **Saison** : la frise ne montre que les règlements datés, en bandes sur
+  l'axe du temps (une par ère ou série, deux qui se chevauchent sur deux
+  rangées), chacune avec son nom, ses années et son nombre de saisons réelles
+  écrits dessous. Un règlement qui couvre plusieurs années sans saisons
+  séparées (`years` des données livrées) est une bande pleine, sans points.
+  L'axe va de la première à la dernière année livrées, plus une demi-année de
+  chaque côté : aucune bande n'est coupée, et l'étiquette de la dernière
+  s'aligne à droite. **Une saison réelle** (qui livre son calendrier, son
+  plateau ou ses durées, §7) a l'icône calendrier à la place de son point, sur
+  la frise comme sur sa puce ; une légende au-dessus dit les trois signes.
+  Choisir une bande choisit sa saison réelle la plus récente, sinon sa
+  dernière saison ; ses années viennent en puces. Les règlements sans année
+  sont à part sous la fiche, « Règlements d'aujourd'hui ». Sous la frise,
+  l'encadré de l'époque choisie (son titre, son histoire, les voitures qui
+  l'ont marquée, ce qui la rend différente à courir), des textes livrés époque
+  par époque (`eras.<discipline>.<époque>`) : sans texte, pas d'encadré. Ils
+  peuvent nommer des voitures, des marques et des championnats réels ; un nom
+  de règlement, jamais. La fiche du règlement dit « Calendrier réel <année> »
+  quand son calendrier est livré, et qu'une saison n'en a pas (Pit Box
+  propose alors des circuits de l'époque). Défaut : la saison la plus récente
+  de la discipline.
 - **Week-end et durées** : les séances du format conseillé, à la longueur
   réelle quand elle est sourcée (§7), sinon à celle du format ; une course
   sans distance sourcée court celle que conseille le règlement (`DISC§3`).

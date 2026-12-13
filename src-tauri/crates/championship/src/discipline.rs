@@ -292,6 +292,9 @@ struct ProtoFormat {
     recommended: Recommended,
     judged: Judged,
     unjudged: Vec<String>,
+    /// A past period's years (CHAMP§14.1bis).
+    #[serde(default)]
+    years: Option<[u16; 2]>,
 }
 
 /// One season of the world championship (DISC§12): what changes from year to
@@ -391,6 +394,7 @@ fn proto_ruleset(f: ProtoFormat, data: &ProtoData) -> Ruleset {
         car_classes: f.car_classes,
         overall_classification: f.overall_classification,
         variant: Some(f.id),
+        years: f.years,
         recommended: Some(f.recommended),
         judged: f.judged,
         unjudged: f.unjudged,
@@ -715,6 +719,9 @@ struct FormulaFormat {
     unjudged: Vec<String>,
     /// Keys of the data's `cars`.
     cars: Vec<String>,
+    /// A historic period's years (CHAMP§14.1bis).
+    #[serde(default)]
+    years: Option<[u16; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -742,6 +749,7 @@ fn formula_ruleset(f: FormulaFormat, data: &FormulaData) -> Ruleset {
         builtin: true,
         discipline: Some(FORMULA.into()),
         variant: Some(f.id),
+        years: f.years,
         recommended: Some(f.recommended),
         judged: f.judged,
         unjudged: f.unjudged,
@@ -884,6 +892,38 @@ fn shipped() -> Vec<Ruleset> {
 mod tests {
     use super::*;
     use crate::ruleset::builtin_by_id;
+
+    /// CHAMP§14.1bis: a past period of no single season carries its years,
+    /// a season and a format of today none.
+    #[test]
+    fn a_past_period_carries_its_years_and_a_season_none() {
+        let all = rulesets();
+        let years = |id: &str| all.iter().find(|r| r.id.ends_with(id)).map(|r| r.years);
+        assert_eq!(
+            years("proto-world_2014_2016"),
+            Some(Some([2014, 2016])),
+            "a period of the world championship"
+        );
+        assert_eq!(
+            years("stock-car-y2004_2006"),
+            Some(Some([2004, 2006])),
+            "a stock car period"
+        );
+        assert_eq!(
+            years("formula-f2_2006"),
+            Some(Some([2006, 2011])),
+            "a historic Formula 2"
+        );
+        assert_eq!(years("formula-f2"), Some(None), "the Formula 2 of today");
+        assert!(
+            all.iter().filter(|r| r.season.is_some()).all(|r| r.years.is_none()),
+            "a season is dated by its year alone"
+        );
+        assert!(
+            all.iter().filter_map(|r| r.years).all(|[a, b]| a <= b),
+            "years in order"
+        );
+    }
 
     /// DISC§9: every season from 1950 to 2027, one ruleset each, in order.
     #[test]

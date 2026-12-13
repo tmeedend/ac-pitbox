@@ -189,6 +189,7 @@
   "historic": [
     {
       "id": "world_2014_2016",
+      "years": [2014, 2016],
       "inspired_by": "FIA World Endurance Championship, 2014 to 2016 seasons: LMP1, LMP2, LMGTE Pro and LMGTE Am, six-hour races and the 24 Hours of Le Mans at double points",
       "car_classes": [
         { "id": "lmp1", "name": "LMP1", "families": ["prototype"], "tags": ["lmp1"] },

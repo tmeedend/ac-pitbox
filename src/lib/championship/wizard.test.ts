@@ -36,6 +36,9 @@ import {
   roundWeekend,
   roundMinutes,
   seasonBands,
+  bandPick,
+  friezeAt,
+  friezeAxis,
   spreadPick,
   teamChunks,
   teamedEntries,
@@ -710,6 +713,47 @@ describe("seasonBands", () => {
       ["super_touring", 1994, 1999, 1],
       ["ta2", 2010, 2010, 0],
     ]);
+  });
+
+  it("a ruleset over several years is a full band, one of no year is not on the frieze", () => {
+    const bands = seasonBands([
+      { id: "w2024", season: 2024, variant: "world", era: null },
+      { id: "w14", season: null, variant: "world_2014_2016", era: null, years: [2014, 2016] },
+      { id: "today", season: null, variant: "european", era: null },
+    ]);
+    expect(
+      bands.map((b) => [b.key, b.from, b.to, b.whole, b.seasons.length]),
+      "the period, then the season; today's ruleset left out",
+    ).toEqual([
+      ["world_2014_2016", 2014, 2016, "w14", 0],
+      ["world", 2024, 2024, null, 1],
+    ]);
+  });
+});
+
+describe("the frieze's axis", () => {
+  it("runs from the first to the last year, half a year more on each side", () => {
+    expect(friezeAxis([{ from: 1982, to: 1992 }, { from: 2014, to: 2024 }])).toEqual({ from: 1981.5, to: 2024.5 });
+    expect(friezeAxis([]), "no band, no axis").toBeNull();
+  });
+
+  it("never cuts a band: the first starts at 0 %, the last ends at 100 %", () => {
+    const axis = friezeAxis([{ from: 1982, to: 1992 }, { from: 2024, to: 2024 }])!;
+    expect(friezeAt(axis, 1982 - 0.5), "the first band's left edge").toBe(0);
+    expect(friezeAt(axis, 2024 + 0.5), "the last band's right edge").toBe(100);
+    const one = friezeAxis([{ from: 2024, to: 2024 }])!;
+    expect(friezeAt(one, 2024), "a single year sits in the middle").toBe(50);
+  });
+
+  it("picking a band picks its most recent real season, else its last season, else the whole ruleset", () => {
+    const seasons = [
+      { year: 1990, id: "a" },
+      { year: 1991, id: "b" },
+      { year: 1992, id: "c" },
+    ];
+    expect(bandPick({ seasons, whole: null }, (id) => id === "b"), "the real 1991").toBe("b");
+    expect(bandPick({ seasons, whole: null }, () => false), "the last season").toBe("c");
+    expect(bandPick({ seasons: [], whole: "w" }, () => false), "a ruleset over several years").toBe("w");
   });
 });
 

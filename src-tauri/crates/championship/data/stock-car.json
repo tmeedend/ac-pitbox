@@ -59,6 +59,7 @@
     },
     {
       "id": "y1975_2003",
+      "years": [1975, 2003],
       "name": "Stock car — 1975–2003",
       "car_families": [
         "stockcar"
@@ -84,6 +85,7 @@
     },
     {
       "id": "y2004_2006",
+      "years": [2004, 2006],
       "name": "Stock car — 2004–2006",
       "car_families": [
         "stockcar"
@@ -120,6 +122,7 @@
     },
     {
       "id": "y2007_2010",
+      "years": [2007, 2010],
       "name": "Stock car — 2007–2010",
       "car_families": [
         "stockcar"
@@ -155,6 +158,7 @@
     },
     {
       "id": "y2011_2013",
+      "years": [2011, 2013],
       "name": "Stock car — 2011–2013",
       "car_families": [
         "stockcar"
@@ -203,6 +207,7 @@
     },
     {
       "id": "y2014_2016",
+      "years": [2014, 2016],
       "name": "Stock car — 2014–2016",
       "car_families": [
         "stockcar"
@@ -272,6 +277,7 @@
     },
     {
       "id": "y2017_2025",
+      "years": [2017, 2025],
       "name": "Stock car — 2017–2025",
       "car_families": [
         "stockcar"
@@ -357,6 +363,7 @@
     },
     {
       "id": "y2026",
+      "years": [2026, 2026],
       "name": "Stock car — 2026",
       "car_families": [
         "stockcar"

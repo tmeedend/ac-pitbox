@@ -924,26 +924,42 @@ export interface SeasonBand {
   key: string;
   from: number;
   to: number;
-  /** Its seasons' rulesets, by year. */
+  /** Its seasons' rulesets, by year; none for a ruleset over several years. */
   seasons: { year: number; id: string }[];
+  /** A ruleset over several years with no seasons of its own (`years`): a
+   * full band, picked whole. */
+  whole: string | null;
   /** Its row on the frieze: two bands that overlap in years never share one. */
   lane: number;
 }
 
-/** A discipline's shipped seasons as bands on the time axis (CHAMP§14.1bis):
- * one per era or series, in order, each on the first row it fits in. */
+/** A discipline's dated rulesets as bands on the time axis (CHAMP§14.1bis):
+ * one per era or series, and one per ruleset over several years, in order,
+ * each on the first row it fits in. A ruleset of no year is not on it. */
 export function seasonBands(
-  rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era">[],
+  rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era" | "years">[],
 ): SeasonBand[] {
   const byKey = new Map<string, SeasonBand>();
   for (const r of rulesets) {
-    if (r.season == null) continue;
+    if (r.season == null) {
+      if (r.years)
+        byKey.set(`whole:${r.id}`, {
+          key: r.variant ?? r.id,
+          from: r.years[0],
+          to: r.years[1],
+          seasons: [],
+          whole: r.id,
+          lane: 0,
+        });
+      continue;
+    }
     const key = r.variant ?? r.era ?? "";
     const band = byKey.get(key) ?? {
       key,
       from: r.season,
       to: r.season,
       seasons: [],
+      whole: null,
       lane: 0,
     };
     band.from = Math.min(band.from, r.season);
@@ -960,4 +976,28 @@ export function seasonBands(
     laneEnds[b.lane] = b.to;
   }
   return bands;
+}
+
+/** The frieze's axis: the first to the last year shipped, half a year more on
+ * each side, so that no band is ever cut at an edge (CHAMP§14.1bis). */
+export function friezeAxis(bands: readonly Pick<SeasonBand, "from" | "to">[]): { from: number; to: number } | null {
+  if (bands.length === 0) return null;
+  return {
+    from: Math.min(...bands.map((b) => b.from)) - 0.5,
+    to: Math.max(...bands.map((b) => b.to)) + 0.5,
+  };
+}
+
+/** Where a year sits on the axis, in percent; a band spans its first year's
+ * `year - 0.5` to its last's `year + 0.5`. */
+export function friezeAt(axis: { from: number; to: number }, year: number): number {
+  return ((year - axis.from) / (axis.to - axis.from)) * 100;
+}
+
+/** The ruleset picking a band picks: the whole ruleset, else its most recent
+ * real season, else its last season. */
+export function bandPick(band: Pick<SeasonBand, "seasons" | "whole">, isReal: (id: string) => boolean): string | null {
+  if (band.whole) return band.whole;
+  const real = band.seasons.filter((s) => isReal(s.id));
+  return (real[real.length - 1] ?? band.seasons[band.seasons.length - 1])?.id ?? null;
 }

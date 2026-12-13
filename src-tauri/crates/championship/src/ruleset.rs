@@ -353,6 +353,11 @@ pub struct Ruleset {
     /// The real season the ruleset is, kept by a copy (DISC§2).
     #[serde(default)]
     pub season: Option<u16>,
+    /// The years a format of no single season covers (`[2014, 2016]`): a
+    /// band of its own on the wizard's frieze (CHAMP§14.1bis); `None` for a
+    /// season, a format of today, or the user's own.
+    #[serde(default)]
+    pub years: Option<[u16; 2]>,
     /// The era's id in the discipline's data (`1981-1990`).
     #[serde(default)]
     pub era: Option<String>,
@@ -614,6 +619,7 @@ impl Default for Ruleset {
             crew: None,
             qualifying_by_driver: false,
             season: None,
+            years: None,
             era: None,
             has_note: false,
             recommended: None,
@@ -1018,6 +1024,17 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(r.real, None, "no real season");
+    }
+
+    /// CHAMP§14.1bis: a user's ruleset saved before the frieze's years reads
+    /// with none, a band of no year.
+    #[test]
+    fn a_ruleset_saved_before_its_years_reads_with_none() {
+        let r: Ruleset = serde_json::from_value(serde_json::json!({
+            "id": "mine", "name": "Mine", "points": [10, 6]
+        }))
+        .unwrap();
+        assert_eq!(r.years, None, "no years");
     }
 
     /// CHAMP§7: a real round may carry its own race length; one saved

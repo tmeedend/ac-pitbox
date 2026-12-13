@@ -88,6 +88,7 @@
     },
     {
       "id": "f2_2005",
+      "years": [2005, 2005],
       "points": [10, 8, 6, 5, 4, 3, 2, 1],
       "sprint_points": [6, 5, 4, 3, 2, 1],
       "race_bonuses": [{ "pole": 2, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
@@ -103,6 +104,7 @@
     },
     {
       "id": "f2_2006",
+      "years": [2006, 2011],
       "points": [10, 8, 6, 5, 4, 3, 2, 1],
       "sprint_points": [6, 5, 4, 3, 2, 1],
       "race_bonuses": [{ "pole": 2, "fastest_lap": 1 }, { "pole": 0, "fastest_lap": 1 }],
@@ -118,6 +120,7 @@
     },
     {
       "id": "f2_2012",
+      "years": [2012, 2016],
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
@@ -129,6 +132,7 @@
     },
     {
       "id": "f2_2017",
+      "years": [2017, 2020],
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
@@ -140,6 +144,7 @@
     },
     {
       "id": "f3_2016",
+      "years": [2016, 2018],
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "sprint_points": [15, 12, 10, 8, 6, 4, 2, 1],
       "race_bonuses": [{ "pole": 4, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }],
@@ -151,6 +156,7 @@
     },
     {
       "id": "f3_2021",
+      "years": [2021, 2021],
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
       "sprint_points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1],
       "race_bonuses": [{ "pole": 0, "fastest_lap": 2 }, { "pole": 0, "fastest_lap": 2 }, { "pole": 4, "fastest_lap": 2 }],

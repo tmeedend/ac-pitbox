@@ -272,6 +272,13 @@ export function bonusOf(r: Ruleset, k: "pole" | "fastest_lap"): number {
   return k === "pole" ? r.pole_points : r.fastest_lap_points;
 }
 
+/** A shipped text that may not be written yet: `null` when its key is
+ * missing (`t` would show the key itself). */
+export function optionalText(key: string): string | null {
+  const s = t(key);
+  return s === key ? null : s;
+}
+
 /** The explanation of a built-in ruleset (DISC§2): a Grand Prix season's era,
  * its text under the era's first year, or a format's own. `null` for a
  * ruleset of no discipline. */

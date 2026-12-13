@@ -4724,7 +4724,17 @@
       "playerLivery": "Ta livrée",
       "realSeason": "1 saison réelle",
       "realSeasons": "{count} saisons réelles",
-      "realLegend": "Saison réelle : calendrier, plateau et durées"
+      "realLegend": "Saison réelle : calendrier, plateau et durées",
+      "legend": {
+        "season": "une saison",
+        "real": "saison réelle",
+        "whole": "un règlement sur plusieurs années"
+      },
+      "realCount": "{count} saison(s) réelle(s)",
+      "today": "Règlements d'aujourd'hui",
+      "eraCars": "Sur la grille",
+      "eraDifferent": "Ce qui la rend différente",
+      "sheetNoRealCalendar": "Pas de calendrier réel : Pit Box propose des circuits de l'époque."
     },
     "home": {
       "podium": "Le podium du titre",

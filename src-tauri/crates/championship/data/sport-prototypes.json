@@ -63,6 +63,7 @@
   "rulesets": [
     {
       "id": "gt_1962_1965",
+      "years": [1962, 1965],
       "name": "Sports prototypes — GT by capacity 1962–1965",
       "points": [9, 6, 4, 3, 2, 1],
       "events": [
@@ -87,6 +88,7 @@
     },
     {
       "id": "prototypes_1966_1967",
+      "years": [1966, 1967],
       "name": "Sports prototypes — prototypes by capacity 1966–1967",
       "points": [9, 6, 4, 3, 2, 1],
       "retained": { "kind": "best", "n": 5, "of": 8 },
@@ -108,6 +110,7 @@
     },
     {
       "id": "prototypes_3l_1968_1969",
+      "years": [1968, 1969],
       "name": "Sports prototypes — 3-litre prototypes 1968–1969",
       "points": [9, 6, 4, 3, 2, 1],
       "events": [{ "id": "500km", "race_km": 500, "points_factor": 0.5 }],
@@ -131,6 +134,7 @@
     },
     {
       "id": "sport_5l_1970_1971",
+      "years": [1970, 1971],
       "name": "Sports prototypes — 5-litre sports cars 1970–1971",
       "points": [9, 6, 4, 3, 2, 1],
       "retained": { "kind": "best", "n": 7, "of": 10 },
@@ -150,6 +154,7 @@
     },
     {
       "id": "sport_3l_1972_1975",
+      "years": [1972, 1975],
       "name": "Sports prototypes — 3-litre sports cars 1972–1975",
       "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
       "retained": { "kind": "best", "n": 7, "of": 10 },
@@ -167,6 +172,7 @@
     },
     {
       "id": "silhouettes_1976_1981",
+      "years": [1976, 1981],
       "name": "Sports prototypes — silhouettes 1976–1981",
       "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
       "retained": { "kind": "best", "n": 8, "of": 11 },
@@ -184,6 +190,7 @@
     },
     {
       "id": "group_7_1966_1974",
+      "years": [1966, 1974],
       "name": "Sports prototypes — North American Group 7 1966–1974",
       "points": [20, 15, 12, 10, 8, 6, 4, 3, 2, 1],
       "team": { "best_per_session": null, "no_standings": true },

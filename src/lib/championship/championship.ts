@@ -536,6 +536,8 @@ export interface Ruleset {
   /** One qualifying session per driver, the grid at the average (DISC§11.3). */
   qualifying_by_driver?: boolean;
   season: number | null;
+  /** The years a ruleset of no single season covers (CHAMP§14.1bis). */
+  years?: [number, number] | null;
   era: string | null;
   has_note: boolean;
   recommended: Recommended | null;

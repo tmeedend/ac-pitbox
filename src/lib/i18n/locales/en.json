@@ -4724,7 +4724,17 @@
       "playerLivery": "Your livery",
       "realSeason": "1 real season",
       "realSeasons": "{count} real seasons",
-      "realLegend": "Real season: calendar, field and lengths"
+      "realLegend": "Real season: calendar, field and lengths",
+      "legend": {
+        "season": "a season",
+        "real": "real season",
+        "whole": "a ruleset over several years"
+      },
+      "realCount": "{count} real season(s)",
+      "today": "Rulesets of today",
+      "eraCars": "On the grid",
+      "eraDifferent": "What makes it different",
+      "sheetNoRealCalendar": "No real calendar: Pit Box offers tracks of the era."
     },
     "home": {
       "podium": "The title podium",
