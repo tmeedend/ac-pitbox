@@ -210,7 +210,7 @@ export function carFacts(card: ModCard, families: CategoryFamily[]): CarFacts {
   const lookup = familyLookup(families);
   return {
     brand: card.brand,
-    families: familiesOfTags(familyTagsOf(card), lookup, families),
+    families: familiesOfTags(familyTagsOf(card), lookup, families, card.class_family),
     country: card.country,
   };
 }

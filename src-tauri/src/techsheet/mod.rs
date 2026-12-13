@@ -18,7 +18,7 @@
 pub mod physics;
 pub mod report;
 mod store;
-mod ui;
+pub(crate) mod ui;
 
 #[cfg(test)]
 mod measure;

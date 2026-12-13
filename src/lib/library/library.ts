@@ -52,6 +52,14 @@ export interface ModCard {
   categories_removed: string[];
   /** Where the category comes from: `"manual"` once decided by the user. */
   category_source: "rules" | "manual";
+  /** A car: its class of the catalogue (SPEC-classes.md section 6), the one
+   * its forced category means, else the computed one. Beside `category`,
+   * never in its place. */
+  class_id: string | null;
+  /** The class the catalogue computed, before the user's decision. */
+  class_auto: string | null;
+  /** The family the class adds to those of the car's tags (never Classic). */
+  class_family: string | null;
   year: number | null;
   car_class: string | null;
   category: string | null;

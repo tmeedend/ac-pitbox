@@ -15,7 +15,7 @@ use pitbox_catalog::rules::Origin;
 use pitbox_catalog::rules::Rule;
 use serde::{Deserialize, Serialize};
 
-use super::classification::{families_of, family_tags_of, forced_categories, load, same, Loaded};
+use super::classification::{families_of_car, forced_categories, load, same, Loaded};
 use super::closest::closest_mods;
 use super::{short, short_opt, Context, Page, PageRequest, ToolError};
 use crate::overlay;
@@ -188,7 +188,7 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
         values.extend(track_category_traces(&m, decision.as_ref()));
     }
     let families = if is_car {
-        families_of(&loaded.rules, &family_tags_of(&m, forced))
+        families_of_car(&loaded.rules, &m, forced)
     } else {
         Vec::new()
     };

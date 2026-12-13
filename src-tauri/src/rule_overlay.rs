@@ -463,11 +463,21 @@ mod tests {
     }
 
     /// The manifest and the catalogue name their rules the same way - that is
-    /// the only link between a copied rule and the shipped one.
+    /// the only link between a copied rule and the shipped one. A rule the
+    /// catalogue retired on purpose is named here: an edited copy of it
+    /// migrates to a fork that stands as the user's own (`switched_off`).
     #[test]
     fn the_manifest_carries_the_catalogue_ids() {
+        // `#vintage gt` is no class, trait or family tag (SPEC-classes.md
+        // section 9.1): retired with the classes, step 3.
+        const RETIRED: &[&str] = &["pitbox.car-merge.vintage-gt"];
         let (m, c) = (pre_layer_rules(), default_rules());
-        for r in &m.car.tag_merge {
+        for r in m
+            .car
+            .tag_merge
+            .iter()
+            .filter(|r| !r.id.as_deref().is_some_and(|id| RETIRED.contains(&id)))
+        {
             assert!(
                 c.car.tag_merge.iter().any(|x| x.id == r.id),
                 "manifest id {:?} unknown to the catalogue",

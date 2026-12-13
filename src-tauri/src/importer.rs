@@ -1286,6 +1286,9 @@ pub fn resolve_conflict(
         }
         "replace" => {
             if let Some(old) = crate::overlay::get_mod(conn, old_id).map_err(|e| e.to_string())? {
+                if old.is_stock {
+                    return Err(format!("{old_id} is base content: it is never replaced (§4.4)"));
+                }
                 let kind = ModKind::from_column(&old.kind);
                 // Supprime les fichiers bibliothèque de l'ancien mod.
                 if let Some(lib) = &cfg.library_path {
@@ -2000,6 +2003,44 @@ mod tests {
         assert!(
             crate::overlay::get_mod(&conn, "ks_spa").unwrap().unwrap().is_stock,
             "reste contenu de base"
+        );
+    }
+
+    #[test]
+    fn a_car_named_like_base_content_under_another_id_is_a_separate_mod() {
+        // §4.4 / §4.2: only the same id makes a layer of the base content. A mod
+        // that merely carries a Kunos car's brand and name (`bg_la_ferrari` vs
+        // `ks_spa`) was offered as its replacement by the fuzzy match, and
+        // "replace" would have deleted the base entry from the overlay.
+        let base = crate::testutil::temp_dir("import");
+        let library = base.join("library");
+        std::fs::create_dir_all(&library).unwrap();
+        let conn = crate::overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            library_path: Some(library.clone()),
+            ..Default::default()
+        };
+        let rules = crate::rules::default_rules();
+
+        let now = chrono::Local::now().to_rfc3339();
+        crate::overlay::upsert_stock_mod(&conn, "ks_spa", "Car", Some("B"), Some("Spa Test"), &now, false).unwrap();
+
+        let src = base.join("src");
+        make_car_with_files(&src, "bg_spa", &["model.kn5"]);
+        let r = import_folder_for_test(&conn, &cfg, &rules, &src, true, &[]);
+        assert_eq!(r.mods[0].outcome, "IMPORT", "a different id is a mod of its own");
+        assert!(
+            r.mods[0].conflict.is_none(),
+            "no replacement is offered for base content"
+        );
+
+        assert!(
+            resolve_conflict(&conn, &cfg, "bg_spa", "ks_spa", "replace").is_err(),
+            "replace refuses base content even when asked directly"
+        );
+        assert!(
+            crate::overlay::get_mod(&conn, "ks_spa").unwrap().is_some(),
+            "the base entry is still there"
         );
     }
 

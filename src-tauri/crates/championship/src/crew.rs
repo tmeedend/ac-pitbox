@@ -316,4 +316,26 @@ mod tests {
             "its own driver, not the second's"
         );
     }
+
+    /// CHAMP§14.1bis: a season whose bands are moved deduces a teammate's
+    /// category from the moved bands, as the wizard dealt the levels.
+    #[test]
+    fn a_teammate_falls_in_the_category_of_the_shifted_band() {
+        let mut ruleset = crate::ruleset::builtin_by_id("builtin-proto-european").unwrap();
+        let bronze = ruleset.categories.iter().find(|c| c.id == "bronze").unwrap().ai_level[0];
+        let mut gt = crewed("gt", false, Some(97), &[(Some(bronze - 5), false), (Some(99), false)]);
+        gt.car_class = Some("gt3".into());
+        assert_ne!(
+            driver_category(&ruleset, &gt, 1, 90),
+            Some("bronze"),
+            "below the ruleset's Bronze band"
+        );
+        crate::classes::shift_categories(&mut ruleset.categories, -5);
+        assert_eq!(
+            driver_category(&ruleset, &gt, 1, 90),
+            Some("bronze"),
+            "Bronze once the bands are moved down by 5"
+        );
+        assert_eq!(imposed_driver(&ruleset, &gt, 90), Some(1), "so it qualifies the car");
+    }
 }

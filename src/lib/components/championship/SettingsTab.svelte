@@ -11,15 +11,23 @@
   // stretched to match by its description field, the only one that can grow
   // without looking empty.
   import { i18n, t } from "$lib/i18n/index.svelte";
-  import type { ChampionshipView, TeammateQualifying, Template } from "$lib/championship/championship";
-  import { templateSessions } from "$lib/championship/championship";
+  import type { ChampionshipView, DriverCategory, TeammateQualifying, Template } from "$lib/championship/championship";
+  import { listRulesets, templateSessions } from "$lib/championship/championship";
+  import { shiftedBands } from "$lib/championship/wizard";
+  import Slider from "$lib/components/ui/Slider.svelte";
   import { weekendTemplates } from "$lib/championship/templates.svelte";
-  import { applySeasonFormat, regenerateDates, setSeasonCondition, templateOf } from "$lib/championship/edit";
+  import {
+    applySeasonFormat,
+    regenerateDates,
+    setCategoryShift,
+    setSeasonCondition,
+    templateOf,
+  } from "$lib/championship/edit";
   import DateInput from "$lib/components/ui/DateInput.svelte";
   import NumberStepper from "$lib/components/ui/NumberStepper.svelte";
   import { RULESETS_SCREEN, applyAdvice, edit } from "$lib/championship/open.svelte";
   import { nav } from "$lib/shell/nav.svelte";
-  import { TEMPLATE_KEYS, TEMPLATES, rulesetName, transposedText } from "$lib/championship/labels";
+  import { TEMPLATE_KEYS, TEMPLATES, categoryName, rulesetName, transposedText } from "$lib/championship/labels";
   import { AGGRESSION_MAX, AGGRESSION_MIN, AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/launch";
   import CenterSpread from "$lib/components/launch/CenterSpread.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
@@ -55,6 +63,22 @@
   const frozen = $derived(view.locks.season ? t("championship.frozen.season") : null);
   /** Restoring every advised setting would rewrite the frozen format. */
   const restoreFrozen = $derived(frozen && view.drift.includes("format") ? frozen : null);
+
+  /** CHAMP§14.1bis: the ruleset's own category bands — the view carries them
+   * already moved by the season's shift, which the slider sets again. */
+  let ownBands = $state<DriverCategory[]>([]);
+  $effect(() => {
+    const id = c.ruleset_id;
+    listRulesets()
+      .then((all) => (ownBands = all.find((r) => r.id === id)?.categories ?? []))
+      .catch(() => (ownBands = []));
+  });
+  const shift = $derived(c.settings.category_shift ?? 0);
+  /** The value while the hand drags; the season is saved once it lets go. */
+  let shiftDraft = $state<number | null>(null);
+  const shown = $derived(shiftDraft ?? shift);
+  /** The top band reaches the game's bounds at either end. */
+  const topLower = $derived(Math.max(...ownBands.map((k) => k.ai_level[0])));
 
   /** The template the season's weekend is, shown in the picker. */
   const currentTemplate = $derived(templateOf(view.championship.settings.format, weekendTemplates()));
@@ -293,6 +317,25 @@
               })}
           />
         </div>
+        {#if ownBands.length}
+          <div class="blk-b">
+            <Slider
+              label={t("championship.season.categoryShift")}
+              value={shown}
+              min={AI_LEVEL_MIN - topLower}
+              max={AI_LEVEL_MAX - topLower}
+              display={shown > 0 ? `+${shown}` : String(shown)}
+              resetTo={0}
+              oninput={(v) => (shiftDraft = v)}
+              oncommit={(v) => void edit((x) => setCategoryShift(x, v)).finally(() => (shiftDraft = null))}
+            />
+            <p class="note mono">
+              {shiftedBands(ownBands, shown)
+                .map((k) => `${categoryName(k)} ${k.ai_level[0]}–${k.ai_level[1]}`)
+                .join(" · ")}
+            </p>
+          </div>
+        {/if}
       </section>
 
       <section class="blk card">

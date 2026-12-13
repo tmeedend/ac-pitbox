@@ -633,10 +633,10 @@ type CarFacts = Pick<
   ModCard,
   "id_interne" | "year" | "tags_from_mod" | "tags_from_rule" | "tags_manual"
 > &
-  Partial<Pick<ModCard, "category_forced">>;
+  Partial<Pick<ModCard, "category_forced" | "class_family">>;
 
 /** A car goes with the discipline: one of its tags, or one of its families
- * (TAXO§3.2), as the library reads them. */
+ * (TAXO§3.2), as the library reads them - its class's family included. */
 export function carFits(
   car: CarFacts,
   fit: Fit,
@@ -645,6 +645,9 @@ export function carFits(
   const tags = familyTagsOf(car).map(familyTag);
   if (fit.tags.some((t) => tags.includes(t))) return true;
   if (!fit.families.length) return false;
+  // The class's family, while the table still has it (`familiesOfTags`).
+  const cf = car.class_family;
+  if (cf && fit.families.includes(cf) && families.some((f) => f.id === cf)) return true;
   const lookup = familyLookup(families);
   return tags.some((t) => fit.families.includes(lookup.get(t) ?? ""));
 }

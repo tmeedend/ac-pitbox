@@ -812,6 +812,7 @@ impl Filing<'_> {
                 country: ui.country.as_deref(),
                 brand: ui.brand.as_deref(),
                 year: ui.year,
+                bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
             },
         );
         harmonize::store(conn, id_interne, &h, ui.country.as_deref(), self.rules).map_err(|e| said(e.to_string()))?;

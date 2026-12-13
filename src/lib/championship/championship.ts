@@ -186,6 +186,10 @@ export interface SeasonSettings {
   cadence_days?: number;
   /** How an AI teammate of the player's car qualifies (DISC§11.3). */
   teammate_qualifying?: TeammateQualifying;
+  /** How far the driver categories' bands are moved from the ruleset's
+   * (CHAMP§14.1bis); absent in a season saved before it: 0. The season's
+   * view carries its ruleset with the bands already moved. */
+  category_shift?: number;
 }
 
 export interface Round {

@@ -3,9 +3,11 @@
     "The closed catalogue of car classes (docs/SPEC-classes.md section 5): the only vocabulary of class for the taxonomy, the rules, the rulesets and fits.json. A catalogue in the sense of REGLES§2: shipped, embedded, never copied to the user; the user's decisions will sit in an overlay on top.",
     "An id is stable: never renamed, like a shipped rule id. The label is the i18n key carClasses.<id> (fr and en at least), neutral: no series, championship, organiser or make (SPEC-classes.md section 4). Real names live only in the aliases below and in the sources.",
     "period: the years the class exists in the real world, inclusive; `to` absent = still current. It never filters a car (a 2010 GT3 stays a GT3): it separates a name that changed meaning and suggests the cars of a season. `unsourced`: a period the working document marked '?' that no source confirmed yet - kept as written there, never invented.",
-    "tags: aliases matched against a car's tags (lowercased, without '#'). name_words: whole words of the car's name. Guards on one proof: since/until (the car's year, inclusive), type (race or street: the type of the ui_car.json), min_bhp/below_bhp (the car's power), with_family (the car also carries a tag of that family), unless_family (it carries none), unless_class (no proof of that class on the car). A year or power guard on a car whose year or power is unknown gives a class 'to confirm' only (SPEC-classes.md section 6).",
+    "tags: aliases matched against a car's tags (lowercased, without '#'). name_words: whole words of the car's name. Guards on one proof: since/until (the car's year, inclusive), type (race or street: the type of the ui_car.json), min_bhp/below_bhp (the car's power), with_family (the car also carries a tag of that family), unless_family (it carries none), unless_class (no proof of that class on the car). A year or power guard on a car whose year or power is unknown gives a class 'to confirm' only (SPEC-classes.md section 6) - not made yet: until then, no class.",
     "Two classes share a proof only when a year, type or power guard separates them (SPEC-classes.md section 9.1, tested).",
     "Periods read on 2026-12-13 from the pages under sources, where the working document had '?'. Corrected there: North American GT 1971-1994 (GTO titles every season until GTS-1 in 1995), historic sports-prototype 1966-1981 (Group 6, in two spells: 1966-1971, 1976-1981), historic GT from 1966 (Group 3; Group 4 is the GT class only from 1970), spec muscle car from 2011 (TA2 added to the 2011 season; one season summary says 2010), and the `trans am` proof with it: the 2010 season ran a single class of the older cars. Formula Three from 1950, when the FIA adopted it, not 1964 (the return of the 1-litre engine): a 500 cc car of the fifties is a Formula Three too. Japanese GT from 1994, the first official season with its two classes (the association dates from 1993).",
+    "Order is priority: when several classes are proven on one car, the first listed wins (SPEC-classes.md section 6). The one-make cup comes first (a 'GT3 Cup' tagged gt3 is a cup car), the road classes last (the content categories every mod copies).",
+    "A class id is a proof of its class too, unless the class lists it with guards: what lets a rule name a class outright (the one-make cup of a car known by its name).",
     "traits: tags that are no class (SPEC-classes.md section 6): they stay tags, declared here so a rule may produce them."
   ],
   "sources": {
@@ -26,6 +28,9 @@
     "muscle_spec_modern": ["https://en.wikipedia.org/wiki/2011_Trans-Am_Series", "https://en.wikipedia.org/wiki/Trans-Am_Series"]
   },
   "classes": [
+    { "id": "one_make_cup", "family": "cup",
+      "tags": [{ "alias": "cup" }, { "alias": "porsche cup" }, { "alias": "458challenge", "type": "race" }, { "alias": "tt cup" }, { "alias": "global cup" }, { "alias": "super trofeo" }] },
+
     { "id": "grand_prix", "family": "openwheel", "period": { "from": 1950 },
       "tags": [{ "alias": "f1" }, { "alias": "formula 1" }, { "alias": "gp" }, { "alias": "grand prix" }] },
     { "id": "formula_tier2", "family": "openwheel", "period": { "from": 1967 },
@@ -44,26 +49,26 @@
     { "id": "gt_historic", "family": "gt", "period": { "from": 1966, "to": 1981 },
       "tags": [{ "alias": "group 3" }, { "alias": "group 4" }] },
     { "id": "gt1", "family": "gt", "period": { "from": 1994, "to": 2012 },
-      "tags": [{ "alias": "gt1" }, { "alias": "lmgt1" }],
+      "tags": [{ "alias": "gt1", "type": "race" }, { "alias": "lmgt1" }],
       "name_words": [{ "alias": "gt1", "type": "race" }] },
     { "id": "gt2", "family": "gt", "period": { "from": 1994, "to": 2010 },
-      "tags": [{ "alias": "gt2", "until": 2010 }, { "alias": "n-gt" }, { "alias": "ngt" }] },
+      "tags": [{ "alias": "gt2", "type": "race", "until": 2010 }, { "alias": "n-gt" }, { "alias": "ngt" }] },
     { "id": "gte", "family": "gt", "period": { "from": 2011, "to": 2023 },
       "tags": [
         { "alias": "lm-gte" }, { "alias": "gte" },
-        { "alias": "gt2", "since": 2011, "until": 2018 },
-        { "alias": "gt2", "since": 2019, "until": 2023, "below_bhp": 600 }
+        { "alias": "gt2", "type": "race", "since": 2011, "until": 2018 },
+        { "alias": "gt2", "type": "race", "since": 2019, "until": 2023, "below_bhp": 600 }
       ] },
     { "id": "gt2_modern", "family": "gt", "period": { "from": 2019 },
       "tags": [
-        { "alias": "gt2", "since": 2019, "until": 2023, "min_bhp": 600 },
-        { "alias": "gt2", "since": 2024 }
+        { "alias": "gt2", "type": "race", "since": 2019, "until": 2023, "min_bhp": 600 },
+        { "alias": "gt2", "type": "race", "since": 2024 }
       ] },
     { "id": "gt3", "family": "gt", "period": { "from": 2006 },
-      "tags": [{ "alias": "gt3" }, { "alias": "gte-gt3", "unless_class": "gte" }],
+      "tags": [{ "alias": "gt3", "type": "race" }, { "alias": "gte-gt3", "unless_class": "gte" }],
       "name_words": [{ "alias": "gt3", "type": "race" }] },
     { "id": "gt4", "family": "gt", "period": { "from": 2007 },
-      "tags": [{ "alias": "gt4" }],
+      "tags": [{ "alias": "gt4", "type": "race" }],
       "name_words": [{ "alias": "gt4", "type": "race" }] },
     { "id": "gt_japan_500", "family": "gt", "period": { "from": 1994 },
       "tags": [{ "alias": "gt500" }, { "alias": "sgt500" }, { "alias": "jgtc" }] },
@@ -85,7 +90,7 @@
     { "id": "lmgtp", "family": "prototype", "period": { "from": 1999, "to": 2003 },
       "tags": [{ "alias": "lmgtp" }] },
     { "id": "lmp1", "family": "prototype", "period": { "from": 2004, "to": 2020 },
-      "tags": [{ "alias": "lmp1" }] },
+      "tags": [{ "alias": "lmp1", "until": 2020 }] },
     { "id": "lmp2", "family": "prototype", "period": { "from": 2004 },
       "tags": [{ "alias": "lmp2" }] },
     { "id": "lmp3", "family": "prototype", "period": { "from": 2015 },
@@ -93,18 +98,21 @@
     { "id": "dpi", "family": "prototype", "period": { "from": 2017, "to": 2022 },
       "tags": [{ "alias": "dpi" }] },
     { "id": "hypercar", "family": "prototype", "period": { "from": 2021 },
-      "tags": [{ "alias": "lmh" }, { "alias": "lmdh" }, { "alias": "gtp", "since": 2023 }] },
+      "tags": [{ "alias": "hypercar", "type": "race" }, { "alias": "lmh" }, { "alias": "lmdh" }, { "alias": "gtp", "since": 2023 }] },
 
     { "id": "touring_group2", "family": "touring", "period": { "from": 1966, "to": 1981 },
       "tags": [{ "alias": "group 2" }] },
     { "id": "touring_group5", "family": "touring", "period": { "from": 1976, "to": 1982 },
       "tags": [{ "alias": "group 5" }, { "alias": "group5" }, { "alias": "drm" }] },
     { "id": "touring_group_a", "family": "touring", "period": { "from": 1982, "to": 1993 },
-      "tags": [{ "alias": "group a", "unless_family": "rally" }, { "alias": "gra", "unless_family": "rally" }] },
+      "tags": [{ "alias": "group a", "unless_family": "rally" }, { "alias": "gra", "unless_family": "rally" },
+        { "alias": "touring", "type": "race", "since": 1982, "until": 1992, "unless_family": "rally", "unless_class": "super_touring" }],
+      "name_words": [{ "alias": "group a", "type": "race" }, { "alias": "gr.a", "type": "race" }] },
     { "id": "touring_class1", "family": "touring", "period": { "from": 1993, "to": 1996 },
       "tags": [{ "alias": "class 1" }, { "alias": "dtm", "until": 1996 }, { "alias": "itc", "until": 1996 }] },
     { "id": "super_touring", "family": "touring", "period": { "from": 1993, "to": 2000 },
-      "tags": [{ "alias": "super touring" }, { "alias": "stw" }, { "alias": "90s touring" }, { "alias": "btcc", "since": 1991, "until": 2000 }] },
+      "tags": [{ "alias": "super touring" }, { "alias": "stw" }, { "alias": "90s touring", "since": 1993 }, { "alias": "btcc", "since": 1991, "until": 2000 },
+        { "alias": "touring", "type": "race", "since": 1993, "until": 2000, "unless_class": "touring_silhouette_modern" }] },
     { "id": "touring_silhouette_modern", "family": "touring", "period": { "from": 2000, "to": 2020 },
       "tags": [{ "alias": "dtm", "since": 2000 }, { "alias": "itc", "since": 2000 }] },
     { "id": "touring_modern", "family": "touring", "period": { "from": 2015 },
@@ -116,8 +124,6 @@
       "tags": [{ "alias": "ta2" }, { "alias": "trans am", "since": 2011 }] },
     { "id": "stock_car", "family": "stockcar", "period": { "from": 1949 },
       "tags": [{ "alias": "nascar" }, { "alias": "stock car" }, { "alias": "stockcar" }, { "alias": "arca" }] },
-    { "id": "one_make_cup", "family": "cup",
-      "tags": [{ "alias": "cup" }, { "alias": "porsche cup" }, { "alias": "458challenge" }, { "alias": "tt cup" }, { "alias": "global cup" }, { "alias": "super trofeo" }] },
     { "id": "kart_shifter", "family": "kart",
       "tags": [{ "alias": "kz", "with_family": "kart" }, { "alias": "shifter", "with_family": "kart" }] },
     { "id": "kart_direct", "family": "kart",
@@ -142,5 +148,8 @@
       "tags": [{ "alias": "suv" }, { "alias": "offroad" }, { "alias": "pickup" }] },
     { "id": "misc", "family": "misc", "tags_of_family": "misc" }
   ],
-  "traits": ["endurance", "hybrid", "lightweight", "police", "taxi", "trackday"]
+  "traits": [
+    "endurance", "gt", "hybrid", "jdm", "lightweight", "police", "taxi", "trackday", "truck", "utility", "vintage",
+    "vintage racecar", "wsc60"
+  ]
 }

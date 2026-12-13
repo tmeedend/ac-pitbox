@@ -229,6 +229,7 @@ pub fn index_stock_content(
                     country: ui.country.as_deref(),
                     brand: ui.brand.as_deref(),
                     year,
+                    bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
                 },
             );
             harmonize::store(conn, &id, &h, ui.country.as_deref(), rules).map_err(|e| e.to_string())?;

@@ -665,7 +665,13 @@ au milieu de sa plage, et le joueur garde la sienne. Le niveau reste
 modifiable : un niveau hors de la plage de sa catégorie est signalé, jamais
 corrigé. Les plages sont celles du règlement, et à défaut : Pro de 95 à 100,
 Gold de 90 à 95, Silver de 85 à 90, Bronze de 80 à 85, la borne commune allant
-à la catégorie du dessus.
+à la catégorie du dessus. **Une saison peut décaler toutes les plages
+ensemble** (bornées de 70 à 100) : choisi à la création (§14.1bis) ou dans
+l'onglet Réglages, le décalage s'enregistre dans la saison (0 pour une saison
+qui n'en a pas), et tout ce qui lit une plage — le signalement hors plage, la
+catégorie déduite d'un coéquipier, le générateur — lit la plage décalée. Le
+changer dans les Réglages déplace d'autant le niveau de chaque pilote IA, le
+joueur et les coéquipiers humains exceptés, pour qu'il reste dans sa plage.
 
 **Une catégorie se voit partout où un pilote apparaît** — engagés, grille,
 classement, résultat — par une pastille, et une infobulle dit ce qu'elle
@@ -1223,7 +1229,8 @@ championnat créé s'ouvre sur son premier onglet.
   combatifs) ; leur défaut est celui que le règlement conseille à la saison.
   Avec des catégories de pilote, le niveau décale toutes les plages ensemble
   (bornées de 70 à 100) et les montre ; chaque adversaire est créé au milieu
-  de la plage décalée de sa catégorie, et la saison prend le niveau choisi.
+  de la plage décalée de sa catégorie, et la saison prend le niveau choisi et
+  garde le décalage (§7.3).
 - **Ce qui va avec une discipline** est une table des données livrées
   (`fits.json` de la crate) : les catégories de circuit acceptées, les
   familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les

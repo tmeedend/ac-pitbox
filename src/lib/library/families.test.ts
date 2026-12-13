@@ -47,6 +47,18 @@ describe("families", () => {
     expect(residualOf("kart")).toBe(RESIDUAL_NONE);
   });
 
+  // SPEC-classes.md section 6: the family of a car's class adds to those of its
+  // tags, once - and a family the table no longer has reaches no car.
+  it("adds the family of the class to those of the tags", () => {
+    const fams = [{ id: "prototype", tags: ["lmp1"] }, { id: "gt", tags: ["gt3"] }];
+    const lookup = familyLookup(fams);
+    expect(familiesOfTags(["rwd"], lookup, fams, "gt"), "from the class alone").toEqual(["gt"]);
+    expect(familiesOfTags(["gt3"], lookup, fams, "gt"), "once").toEqual(["gt"]);
+    expect(familiesOfTags(["lmp1"], lookup, fams, "gt"), "in the table's order").toEqual(["prototype", "gt"]);
+    expect(familiesOfTags(["rwd"], lookup, fams, "deleted"), "a family the table lacks").toEqual([]);
+    expect(familiesOrResidual(["rwd"], "race", lookup, fams, "gt"), "no residual").toEqual(["gt"]);
+  });
+
   // The same tag reaches a car as `#rally` through a rule and as `rally` from
   // its file: a tile count must not depend on where the tag came from.
   it("compares tags without case and without their leading #", () => {

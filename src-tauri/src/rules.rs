@@ -48,7 +48,10 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 ///     `Venezuela, {Bolivarian Republic of}`, with their flags.
 /// 10 — `Fictional` is a country of the app (TAXO§7.5): `fictional`, however
 ///     written, lands on it.
-pub const ENGINE_VERSION: u32 = 10;
+/// 11 — a car gets its class of the catalogue (SPEC-classes.md section 6),
+///     stored beside its category (`mods.class_id`, `mods.class_auto`): the
+///     bump computes it for the cars already in the library.
+pub const ENGINE_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {
@@ -482,6 +485,9 @@ pub struct Harmonized {
     /// Vide pour une voiture (qui n'a qu'une catégorie unique via `category`).
     pub categories: Vec<String>,
     pub car_class: Option<String>,
+    /// The class of the catalogue the car's tags and name prove
+    /// (SPEC-classes.md section 6), before the user's decision is laid on it.
+    pub class_id: Option<String>,
     /// Marque corrigée (brand_fix), si applicable.
     pub brand: Option<String>,
     /// Pays extrait, uniquement si le champ natif était vide.

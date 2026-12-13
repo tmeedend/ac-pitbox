@@ -57,7 +57,7 @@
   let overlay = $state<FamilyOverlay>({});
   /** Tags of every car, all origins merged — what the index reads — and its
    * class, which tells apart the cars no family reaches. */
-  let cars = $state<{ tags: string[]; cls: string | null | undefined }[]>([]);
+  let cars = $state<{ tags: string[]; cls: string | null | undefined; classFamily: string | null }[]>([]);
   let loading = $state(true);
   let error = $state("");
   let open = $state<string | null>(null);
@@ -72,7 +72,9 @@
       families = view.effective.families;
       shipped = view.catalog.families;
       overlay = view.overlay.families;
-      cars = cards.filter((c) => c.kind === "Car").map((c) => ({ tags: familyTagsOf(c), cls: c.car_class }));
+      cars = cards
+        .filter((c) => c.kind === "Car")
+        .map((c) => ({ tags: familyTagsOf(c), cls: c.car_class, classFamily: c.class_family }));
     } catch (e) {
       error = errorText(e);
     } finally {
@@ -107,8 +109,8 @@
   const counts = $derived.by(() => {
     const m = new Map<string, number>();
     const residual = new Map<string, number>();
-    for (const { tags, cls } of cars) {
-      const ids = familiesOfTags(tags, lookup, families);
+    for (const { tags, cls, classFamily } of cars) {
+      const ids = familiesOfTags(tags, lookup, families, classFamily);
       if (!ids.length) residual.set(residualOf(cls), (residual.get(residualOf(cls)) ?? 0) + 1);
       for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1);
     }

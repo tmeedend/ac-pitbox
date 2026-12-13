@@ -127,6 +127,9 @@ async function fill(
   c.settings = await applyRecommended(w.ruleset.id, c.settings);
   c.settings.ai_level = w.aiLevel;
   c.settings.aggression = w.aggression;
+  // Without categories there is no band to move: a level away from the advised
+  // one would otherwise move the bands of a ruleset chosen later.
+  c.settings.category_shift = w.ruleset.categories.length ? w.bandShift : 0;
 
   // The season's weekend on the estimated lap; each round counts it again on
   // its own track. Dropped practices leave the format.

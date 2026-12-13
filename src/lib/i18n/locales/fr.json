@@ -3982,7 +3982,8 @@
       "rule107": "Règle des {percent} %",
       "spread": "Étaler sur le week-end",
       "backToDraft": "Revenir au brouillon",
-      "roundOf": "Manche {n} sur {count}"
+      "roundOf": "Manche {n} sur {count}",
+      "categoryShift": "Plages des catégories de pilote"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4897,15 +4898,15 @@
       "hypercar": "Les prototypes de tête de l’endurance, hybrides ou non, équilibrés entre eux.",
       "gt3": "Des GT de route préparées pour la course, équilibrées entre elles.",
       "lmp1": "Les prototypes les plus rapides de leur temps, hybrides d’usine et privés.",
-      "lmp2": "Des prototypes à moteur unique, pour les équipes privées.",
+      "lmp2": "Des prototypes pour les équipes privées, moins rapides que les LMP1.",
       "lmp2_pro_am": "Des LMP2 dont l’équipage compte un amateur.",
       "lmp3": "Des prototypes d’accès, plus lents et moins chers.",
       "gtp": "Les prototypes de tête de la série américaine, hybrides.",
       "gtd_pro": "Des GT3 aux équipages professionnels.",
       "gtd": "Des GT3 aux équipages mêlant pros et amateurs.",
       "gte_pro": "Des GT d’usine, proches de la voiture de route mais très développées.",
-      "gte_am": "Les mêmes GT, d’une saison plus anciennes, aux équipages amateurs.",
-      "c1": "Des prototypes Groupe C sous allocation de carburant, les plus rapides de leur temps.",
+      "gte_am": "Les mêmes GT, dans leur version de l'année précédente, aux équipages mêlant pros et amateurs.",
+      "c1": "Les prototypes Groupe C des constructeurs, les plus rapides de leur temps.",
       "c2": "Des prototypes Groupe C plus légers et moins chers, pour les équipes privées.",
       "gt_over_2000": "Des grand tourisme de plus de deux litres.",
       "gt_2000": "Des grand tourisme jusqu’à deux litres.",

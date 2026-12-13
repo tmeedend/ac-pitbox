@@ -127,6 +127,14 @@ pub struct ModRow {
     /// Where the category comes from (REGLES§3): `"manual"` once the user
     /// decided something on it, `"rules"` otherwise.
     pub category_source: String,
+    /// A car: its class of the catalogue (SPEC-classes.md section 6) - the
+    /// one its forced category means, else the computed one. Beside the
+    /// category, never in its place.
+    pub class_id: Option<String>,
+    /// The class the catalogue computed, before the user's decision.
+    pub class_auto: Option<String>,
+    /// The family the class adds to the car's own (`car_classes::family_of`).
+    pub class_family: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -575,7 +583,8 @@ pub(super) const MOD_SELECT: &str = r#"
            -- category, so the shown one is the computed one.
            CASE WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
            COALESCE(m.categories_auto, m.categories) AS categories_auto,
-           cu.forced, cu.added, cu.removed
+           cu.forced, cu.added, cu.removed,
+           m.class_id, m.class_auto
     FROM mods m
     LEFT JOIN category_user cu ON cu.mod_id = m.id_interne
 "#;
@@ -644,6 +653,13 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         categories_added: json_arr(&added),
         categories_removed: json_arr(&removed),
         category_forced: forced,
+        class_family: row
+            .get::<_, Option<String>>(47)?
+            .as_deref()
+            .and_then(crate::car_classes::family_of)
+            .map(str::to_string),
+        class_id: row.get(47)?,
+        class_auto: row.get(48)?,
     })
 }
 
@@ -818,7 +834,9 @@ pub fn get_history(conn: &Connection, mod_id: &str) -> rusqlite::Result<Vec<Hist
 }
 
 /// Rapprochement flou : mods de même type ayant le même brand+name normalisé
-/// mais un `id_interne` différent (§4.2 « match flou »).
+/// mais un `id_interne` différent (§4.2 « match flou »). Le contenu de base
+/// (`is_stock`) n'est jamais candidat : une voiture qui porte le nom d'une
+/// Kunos sous un autre identifiant est un autre mod, pas un remplacement (§4.4).
 pub fn find_fuzzy(
     conn: &Connection,
     kind: &str,
@@ -827,7 +845,7 @@ pub fn find_fuzzy(
     exclude_id: &str,
 ) -> rusqlite::Result<Vec<ModRow>> {
     let sql = format!(
-        "{MOD_SELECT} WHERE m.kind = ?1 AND m.id_interne <> ?2
+        "{MOD_SELECT} WHERE m.kind = ?1 AND m.id_interne <> ?2 AND m.is_stock = 0
          AND LOWER(TRIM(COALESCE(m.brand,''))) = LOWER(TRIM(?3))
          AND LOWER(TRIM(COALESCE(m.display_name,''))) = LOWER(TRIM(?4))"
     );

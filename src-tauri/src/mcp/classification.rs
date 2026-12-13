@@ -85,6 +85,26 @@ pub(super) fn family_tags_of(m: &ModRow, forced: Option<&str>) -> Vec<String> {
         .collect()
 }
 
+/// A car's families: those its tags reach (`family_tags_of`), and the one its
+/// class adds (SPEC-classes.md section 6) - the class `forced` means, else the
+/// computed one. The twin of `familiesOfTags` (`families.ts`).
+pub(super) fn families_of_car(rules: &Rules, m: &ModRow, forced: Option<&str>) -> Vec<String> {
+    let class = crate::car_classes::shown(forced, m.class_auto.as_deref());
+    with_class_family(rules, families_of(rules, &family_tags_of(m, forced)), class.as_deref())
+}
+
+/// `ids` and the family of `class`, each once, in the table's order.
+pub(super) fn with_class_family(rules: &Rules, mut ids: Vec<String>, class: Option<&str>) -> Vec<String> {
+    if let Some(f) = crate::car_classes::family_in(rules, class) {
+        if !ids.contains(&f) {
+            ids.push(f);
+        }
+    }
+    let rank = |id: &String| rules.car.category_families.iter().position(|f| &f.id == id);
+    ids.sort_by_key(rank);
+    ids
+}
+
 /// The families a set of tags reaches, each once, in the table's order.
 pub(super) fn families_of(rules: &Rules, tags: &[String]) -> Vec<String> {
     let owner = lookup(&rules.car.category_families);
@@ -126,8 +146,7 @@ pub fn car_families(ctx: &Context, loaded: &Loaded, cars: &[&ModRow]) -> Result<
     let forced = forced_categories(ctx)?;
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for m in cars {
-        let tags = family_tags_of(m, forced.get(&m.id_interne).map(String::as_str));
-        for id in families_of(&loaded.rules, &tags) {
+        for id in families_of_car(&loaded.rules, m, forced.get(&m.id_interne).map(String::as_str)) {
             *by.entry(id).or_default() += 1;
         }
     }
@@ -450,8 +469,9 @@ pub fn list_unresolved(ctx: &Context, page: PageRequest) -> Result<Unresolved, T
     let mut orphan_tags: BTreeMap<String, usize> = BTreeMap::new();
     let (mut road, mut race, mut none) = (Vec::new(), Vec::new(), Vec::new());
     for m in &cars {
-        let tags = family_tags_of(m, forced.get(&m.id_interne).map(String::as_str));
-        if families_of(&loaded.rules, &tags).is_empty() {
+        let own_forced = forced.get(&m.id_interne).map(String::as_str);
+        let tags = family_tags_of(m, own_forced);
+        if families_of_car(&loaded.rules, m, own_forced).is_empty() {
             let car = CarRef {
                 id: m.id_interne.clone(),
                 name: short(m.display_name.as_deref().unwrap_or(&m.id_interne)),

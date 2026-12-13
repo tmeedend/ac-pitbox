@@ -17,6 +17,7 @@ import type {
   SessionKind,
   Template,
 } from "./championship";
+import { clampAiLevel } from "$lib/launch/opponent";
 
 /** A fresh id: random, never reused, never colliding with an imported season. */
 export function newId(prefix: string): string {
@@ -426,6 +427,18 @@ export function fillCrews(entries: Pick<Entry, "crew">[], size: Ruleset["crew"])
   for (const e of entries) {
     while (e.crew.length + 1 < size.min) e.crew.push({ name: "", ai_level: null, human: false });
   }
+}
+
+/** Moves the driver categories' bands to `shift` (CHAMP§14.1bis), and every
+ * AI driver's own level with them, so each stays in its category's band. */
+export function setCategoryShift(c: Championship, shift: number): void {
+  const delta = shift - (c.settings.category_shift ?? 0);
+  const moved = (l: number | null) => (l === null ? null : clampAiLevel(l + delta));
+  for (const e of c.entries) {
+    if (!e.is_player) e.ai_level = moved(e.ai_level);
+    for (const m of e.crew) if (!m.human) m.ai_level = moved(m.ai_level);
+  }
+  c.settings.category_shift = shift;
 }
 
 /** The player's line: only one. */

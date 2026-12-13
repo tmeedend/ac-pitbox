@@ -138,6 +138,16 @@ pub fn set_category_auto(
 
 /// What the screens show: the computed category with the user's decision laid
 /// on it (`categories::resolve`).
+/// The class a car shows and the one the catalogue computed
+/// (SPEC-classes.md section 6). `NULL` both for a track.
+pub fn set_class(conn: &Connection, id: &str, shown: Option<&str>, auto: Option<&str>) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE mods SET class_id = ?2, class_auto = ?3 WHERE id_interne = ?1",
+        params![id, shown, auto],
+    )?;
+    Ok(())
+}
+
 pub fn set_category_shown(
     conn: &Connection,
     id: &str,

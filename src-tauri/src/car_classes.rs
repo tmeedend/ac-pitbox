@@ -1,0 +1,412 @@
+//! The class of a car (SPEC-classes.md sections 5 and 6): the shipped class
+//! catalogue, and what the application reads through it.
+//!
+//! The catalogue is its own file, `rules/class-catalog.json`, embedded and read
+//! on every start, never copied to the user (REGLES§2) - like the taxonomy
+//! catalogue. The class lives beside the category, never in its place
+//! (`mods.class_id`): `category` and `category_user` keep the meaning they had,
+//! and a category the user forced is read through the catalogue's aliases, not
+//! rewritten.
+
+use std::collections::BTreeSet;
+use std::sync::OnceLock;
+
+use pitbox_catalog::classes::{CarFacts, CarType, ClassCatalog};
+use pitbox_catalog::taxonomy::{family_tag, lookup};
+
+use crate::rules::Rules;
+
+const CATALOG: &str = include_str!("../rules/class-catalog.json");
+
+pub fn catalog() -> &'static ClassCatalog {
+    static CAT: OnceLock<ClassCatalog> = OnceLock::new();
+    CAT.get_or_init(|| serde_json::from_str(CATALOG).expect("the embedded class catalogue must be valid"))
+}
+
+/// What a car says, as `harmonize::compute` hands it over.
+pub struct Car<'a> {
+    pub raw_tags: &'a [String],
+    pub rule_tags: &'a [String],
+    pub name: &'a str,
+    /// `race` or `street`, as the rules settled it.
+    pub car_type: Option<&'a str>,
+    pub year: Option<i64>,
+    pub bhp: Option<f64>,
+}
+
+/// The class the catalogue gives a car from its tags (its file's and the
+/// rules') and its name - steps 2 and 3 of SPEC-classes.md section 6.
+pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
+    let tag_family = lookup(&rules.car.category_families);
+    let tags: BTreeSet<String> = car
+        .raw_tags
+        .iter()
+        .chain(car.rule_tags)
+        .map(|t| family_tag(t))
+        .collect();
+    let car_type = match car.car_type {
+        Some("race") => Some(CarType::Race),
+        Some("street") => Some(CarType::Street),
+        _ => None,
+    };
+    let facts = CarFacts {
+        tags,
+        name: car.name,
+        car_type,
+        year: car.year,
+        bhp: car.bhp,
+        tag_family: &tag_family,
+    };
+    catalog().classify(&facts).map(str::to_string)
+}
+
+/// The class a car shows: the one its forced category means (step 1), else
+/// the computed one.
+pub fn shown(forced: Option<&str>, computed: Option<&str>) -> Option<String> {
+    forced
+        .map(|f| catalog().of_decision(f, computed))
+        .or_else(|| computed.map(str::to_string))
+}
+
+/// The family a class adds to a car's own (SPEC-classes.md section 6): none
+/// for a class the user made up, and never Classic, which is read on the year
+/// alone (TAXO§7.3) - the vintage road classes belong to it in the catalogue,
+/// they do not make a car Classic.
+pub fn family_of(class_id: &str) -> Option<&'static str> {
+    catalog().family_of(class_id).filter(|f| *f != "classic")
+}
+
+/// `family_of`, when the families table in force has it: a family the user
+/// deleted - or one an older catalogue did not have yet - reaches no car,
+/// as `familiesOfTags` reads it on the front.
+pub fn family_in(rules: &Rules, class_id: Option<&str>) -> Option<String> {
+    let f = family_of(class_id?)?;
+    rules
+        .car
+        .category_families
+        .iter()
+        .any(|x| x.id == f)
+        .then(|| f.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::harmonize::{compute, FileValues};
+    use crate::modscan::ModKind;
+    use crate::rules::default_rules;
+
+    /// The class the shipped rules and catalogue give a car, from what its
+    /// `ui_car.json` says - every case below copies a real one of the library
+    /// (its folder name in the comment), never made-up metadata.
+    fn class_of(tags: &str, name: &str, class: &str, year: Option<i64>, bhp: &str) -> Option<String> {
+        let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+        let own = FileValues {
+            year,
+            bhp: crate::techsheet::ui::power_bhp(Some(bhp)),
+            ..Default::default()
+        };
+        compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id
+    }
+
+    /// SPEC-classes.md section 1: a GT2 of 2011 races in GTE, the class the
+    /// ACO renamed GT2 to that year - not in GT2, and not in the `#GTE-GT3`
+    /// mix its author filed it under.
+    #[test]
+    fn a_gt2_of_2011_races_in_gte() {
+        // ferrari_458_gt2
+        let c = class_of(
+            "#GTE-GT3,rwd,race,sequential,gt,gt2,italy",
+            "Ferrari 458 GT2",
+            "race",
+            Some(2011),
+            "470bhp",
+        );
+        assert_eq!(c.as_deref(), Some("gte"), "458 GT2");
+        // ks_corvette_c7r
+        let c = class_of(
+            "#GTE-GT3,rwd,sequential,race,gt,gt2,usa",
+            "Chevrolet Corvette C7R",
+            "race",
+            Some(2014),
+            "495+bhp",
+        );
+        assert_eq!(c.as_deref(), Some("gte"), "Corvette C7R");
+        // ks_porsche_911_rsr_2017
+        let c = class_of(
+            "#GTE-GT3,rwd,race,sequential,gt,gt2,germany",
+            "Porsche 911 RSR 2017",
+            "race",
+            Some(2017),
+            "510hp",
+        );
+        assert_eq!(c.as_deref(), Some("gte"), "911 RSR");
+    }
+
+    /// SPEC-classes.md section 1: the Huracán Super Trofeo races in its
+    /// one-make cup, not with the GT3 its `#GTE-GT3` tag puts it beside.
+    #[test]
+    fn the_huracan_super_trofeo_races_in_a_one_make_cup() {
+        // ks_lamborghini_huracan_st
+        let c = class_of(
+            "#GTE-GT3,sequential,rwd,race,gt,italy",
+            "Lamborghini Huracan ST",
+            "race",
+            Some(2015),
+            "620bhp",
+        );
+        assert_eq!(c.as_deref(), Some("one_make_cup"));
+        // ks_porsche_911_gt3_cup_2017
+        let c = class_of(
+            "#Porsche Cup,rwd,race,sequential,germany",
+            "Porsche 911 GT3 Cup 2017",
+            "race",
+            Some(2017),
+            "485hp",
+        );
+        assert_eq!(
+            c.as_deref(),
+            Some("one_make_cup"),
+            "a Porsche Cup is a one-make cup too"
+        );
+    }
+
+    /// SPEC-classes.md section 1: a road car whose name says GT3 is no GT3 -
+    /// a name word only proves a class of its own type.
+    #[test]
+    fn a_road_911_gt3_rs_is_no_gt3() {
+        // ks_porsche_911_gt3_rs
+        let c = class_of(
+            "#Supercars,rwd,semiautomatic,street,trackday,supercar,germany",
+            "Porsche 911 GT3 RS",
+            "street",
+            Some(2015),
+            "500hp",
+        );
+        assert_eq!(c.as_deref(), Some("road_super"));
+        // ferrari_458_s3: `#458challenge` is a race proof, the road car keeps its class.
+        let c = class_of(
+            "#458challenge,rwd,semiautomatic,street,supercar,italy",
+            "Ferrari 458 Italia Stage 3",
+            "street",
+            Some(2009),
+            "570bhp",
+        );
+        assert_eq!(c.as_deref(), Some("road_super"), "a road 458 is no cup car");
+    }
+
+    /// SPEC-classes.md section 1: the GT1 cars are found by their name, when
+    /// their author filed them under `#Vintage GT` with the Group 5 and Can-Am
+    /// cars.
+    #[test]
+    fn the_gt1_cars_are_found_by_their_name() {
+        // ks_maserati_mc12_gt1
+        let c = class_of(
+            "#Vintage GT,rwd,race,sequential,gt,vintage,italy",
+            "Maserati MC12 GT1",
+            "race",
+            Some(2004),
+            "580bhp",
+        );
+        assert_eq!(c.as_deref(), Some("gt1"), "MC12 GT1");
+        // ks_porsche_911_gt1
+        let c = class_of(
+            "#Vintage GT,rwd,race,sequential,gt,vintage,germany",
+            "Porsche 911 GT1-98",
+            "race",
+            Some(1997),
+            "600hp",
+        );
+        assert_eq!(c.as_deref(), Some("gt1"), "911 GT1-98");
+        // ks_mclaren_f1_gtr: no "GT1" in its name, a rule of its own.
+        let c = class_of(
+            "#Vintage GT,rwd,race,manual,gt,vintage,great britain",
+            "McLaren F1 GTR",
+            "race",
+            Some(1997),
+            "595bhp",
+        );
+        assert_eq!(c.as_deref(), Some("gt1"), "F1 GTR");
+        // rss_gt_lanzo_v12: a fictional GT1 with no year.
+        let c = class_of(
+            "rwd,sequential,race,GT,Italy,#Vintage GT,RSS,vintage",
+            "GT Lanzo V12",
+            "race",
+            None,
+            "603 bhp",
+        );
+        assert_eq!(c.as_deref(), Some("gt1"), "GT Lanzo V12");
+    }
+
+    /// SPEC-classes.md section 1: the tags the rules produced and no table
+    /// knew (`openwheeler`) - an F1 of 1968 reaches its class through them.
+    #[test]
+    fn a_tag_the_rules_produce_leads_to_a_class() {
+        // gpl68_honda_ra301
+        let c = class_of(
+            "rwd,race,manual,F1,singleseater,vintage,Japan,gpl68",
+            "GPC68 Honda RA301",
+            "race",
+            Some(1968),
+            "420 bhp",
+        );
+        assert_eq!(c.as_deref(), Some("grand_prix"));
+        // vrc_pt_project8: a tag that is a class id is a proof of it.
+        let c = class_of(
+            "rwd,race,lmgtp",
+            "VRC Prototype - Bradley Project 8",
+            "race",
+            Some(2003),
+            "615bhp",
+        );
+        assert_eq!(c.as_deref(), Some("lmgtp"));
+    }
+
+    /// SPEC-classes.md section 5: a prototype of 2025 its author tagged both
+    /// `lmp1` and `lmdh` is a Hypercar - LMP1 ended in 2020.
+    #[test]
+    fn an_lmp1_tag_proves_nothing_after_2020() {
+        // rss_mph_bayer_hybrid_v8
+        let c = class_of(
+            "rwd,race,sequential,lmp1,lmdh,germany,RSS,prototype,hybrid",
+            "MP-H Bayer Hybrid V8",
+            "race",
+            Some(2025),
+            "695bhp",
+        );
+        assert_eq!(c.as_deref(), Some("hypercar"));
+    }
+
+    /// SPEC-classes.md section 6, step 1: `#gt2`, the old category of every
+    /// GTE, forced on a GTE car keeps it in GTE; on a car the catalogue does
+    /// not class, it means the first class listing it.
+    #[test]
+    fn a_forced_category_keeps_the_computed_class_that_accepts_it() {
+        assert_eq!(super::shown(Some("#gt2"), Some("gte")).as_deref(), Some("gte"));
+        assert_eq!(super::shown(Some("#gt2"), None).as_deref(), Some("gt2"));
+        assert_eq!(
+            super::shown(Some("#formula 1"), Some("gte")).as_deref(),
+            Some("grand_prix"),
+            "a class that does not accept the tag gives way"
+        );
+    }
+
+    /// SPEC-classes.md section 5.4: a race car its author only tagged
+    /// `touring`, of the Super Touring years, is a Super Touring - the cars
+    /// the Super Touring ruleset proposes.
+    #[test]
+    fn a_touring_race_car_of_the_nineties_is_a_super_touring() {
+        // vrc_erc_1998_auriel
+        let c = class_of("race,fwd,touring", "VRC ERC - Auriel 4", "race", Some(1998), "316 bhp");
+        assert_eq!(c.as_deref(), Some("super_touring"));
+    }
+
+    /// SPEC-classes.md section 5.4: `90s touring` proves nothing before 1993,
+    /// and "Gr.A" in the name of a race car - a whole word - is Group A.
+    #[test]
+    fn a_group_a_car_of_1992_is_no_super_touring() {
+        // bmw_m3_e30_dtm
+        let c = class_of(
+            "#90s touring,rwd,manual,race,touring,germany,vintage",
+            "BMW M3 E30 Gr.A 92",
+            "race",
+            Some(1992),
+            "350+bhp",
+        );
+        assert_eq!(c.as_deref(), Some("touring_group_a"));
+    }
+
+    /// SPEC-classes.md section 5.4: a touring race car of 1982 to 1992 races
+    /// in Group A, even when nothing in its name says so.
+    #[test]
+    fn a_touring_race_car_of_1990_is_a_group_a() {
+        // ks_mercedes_190_evo2
+        let c = class_of(
+            "#90s touring,rwd,manual,race,touring,germany,vintage",
+            "Mercedes-Benz 190E EVO II",
+            "race",
+            Some(1990),
+            "370+bhp",
+        );
+        assert_eq!(c.as_deref(), Some("touring_group_a"), "190E EVO II");
+    }
+
+    /// SPEC-classes.md section 5.4: a BTCC car of 1991 stays a Super Touring
+    /// though its `touring` tag would make it a Group A - no installed car has
+    /// this shape, hence a made-up one.
+    #[test]
+    fn a_btcc_touring_car_of_1991_is_a_super_touring() {
+        let c = class_of("btcc,touring,race", "Saloon 1991", "race", Some(1991), "270bhp");
+        assert_eq!(c.as_deref(), Some("super_touring"), "got {c:?}");
+    }
+
+    /// SPEC-classes.md section 6: a `race` tag passes the type guard on a car
+    /// its file calls street - Kunos ships its Evora GT4 cars as street.
+    #[test]
+    fn a_street_file_tagged_race_passes_the_race_guard() {
+        // lotus_evora_gtc, lotus_evora_gx
+        for (name, bhp) in [("Lotus Evora GTC", "450bhp"), ("Lotus Evora GX", "440bhp")] {
+            let c = class_of(
+                "#GT4,rwd,semiautomatic,compressor,race,great britain",
+                name,
+                "street",
+                Some(2011),
+                bhp,
+            );
+            assert_eq!(c.as_deref(), Some("gt4"), "{name}");
+        }
+        // ktm_xbow_r: its tags say street as well, so its file has the last word
+        let c = class_of(
+            "#Supercars,rwd,manual,turbo,lightweight,street,race,trackday,gt4,austria",
+            "KTM X-Bow R",
+            "street",
+            Some(2013),
+            "300bhp",
+        );
+        assert_ne!(c.as_deref(), Some("gt4"), "X-Bow R: got {c:?}");
+    }
+
+    /// SPEC-classes.md section 5.2: the type guard holds for the `gt1` to
+    /// `gt4` tags as for the words of the name - a road car tagged GT1 is no
+    /// GT1.
+    #[test]
+    fn a_road_car_tagged_gt1_is_no_gt1() {
+        // ltkaeri_honda_s2000_gt1_amuse
+        let c = class_of(
+            "japan,manual,rwd,turbo,amuse,GT1,s2k",
+            "Honda S2000 Turbo GT1 Amuse (AP1)",
+            "street",
+            Some(2004),
+            "509 bhp",
+        );
+        assert_ne!(c.as_deref(), Some("gt1"), "got {c:?}");
+    }
+
+    /// SPEC-classes.md section 6: a car nothing proves has no class - the
+    /// deduction to confirm is not made (yet).
+    #[test]
+    fn a_car_nothing_proves_has_no_class() {
+        // ks_audi_tt_vln
+        let c = class_of(
+            "sequential,fwd,gt,race,germany",
+            "Audi TT RS (VLN)",
+            "race",
+            Some(2015),
+            "390bhp",
+        );
+        assert_eq!(c, None);
+    }
+
+    /// TAXO§7.3: Classic is read on the year, never on a class - a vintage
+    /// road class adds no family.
+    #[test]
+    fn a_class_never_makes_a_car_classic() {
+        assert_eq!(super::catalog().family_of("road_vintage_gt"), Some("classic"));
+        assert_eq!(super::family_of("road_vintage_gt"), None);
+        assert_eq!(super::family_of("gt3"), Some("gt"));
+        assert_eq!(
+            super::family_of("my own class"),
+            None,
+            "a class of the user's has no family"
+        );
+    }
+}

@@ -218,7 +218,7 @@ pub fn record(
     let now = super::now();
     let seed = seed_of(launch);
     let mut lines = lines_of(&champ, &detail, result);
-    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = super::season_ruleset(conn, &champ);
     if ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(&ruleset) {
         simulate_teammates(
             &mut lines,
@@ -342,7 +342,7 @@ pub fn simulate(conn: &Connection, championship_id: &str, round_id: &str, rank: 
     if !is_race {
         return Err(format!("round {round_id}: session {rank} is not a race"));
     }
-    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = super::season_ruleset(conn, &champ);
     let classed = super::classes::classed(&champ, &super::classes::deduced(conn, &champ, &ruleset));
     let results = super::result_lines(conn, &champ.id)?;
     if race_run(&classed, &results, round, rank) == RaceRun::Complete {
@@ -375,7 +375,7 @@ fn simulate_ahead(conn: &Connection, champ: &Championship, round_id: &str, now: 
     let (Some(round), Some(player)) = (champ.rounds.iter().position(|r| r.id == round_id), champ.player()) else {
         return Ok(());
     };
-    let ruleset = super::ruleset_of(conn, &champ.ruleset_id);
+    let ruleset = super::season_ruleset(conn, champ);
     let classed = super::classes::classed(champ, &super::classes::deduced(conn, champ, &ruleset));
     let penalties = overlay::list_championship_penalties(conn, &champ.id).map_err(|e| e.to_string())?;
     let mut stored = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;

@@ -54,11 +54,11 @@ et le détail plus bas) dès qu'elle est faite.
 | **Plans météo** | cœur pur (crate `weather/`), lancement, écran (Simple / Plan / Live, éditeur), plans Pure et historique de ce qui est tombé faits ; reste un premier lancement réel (plan Pit Box, plan Pure, météo réelle) | `docs/SPEC-meteo.md`, `docs/CHANTIERS.md` |
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
-| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1998–1999, Grand Prix 1990, 1991, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) sur `claude/lot9-assistant-deuxieme-passe`, non fusionné, textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
+| **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1998–1999, Grand Prix 1990, 1991, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit, pas vu en jeu ; l'allure et la radio restent), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, qualifications éliminatoire et sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
-| **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étape 2 faite (catalogue en données, contrôles sans bibliothèque, 2026-12-13) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
+| **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 et 3 faites (catalogue en données ; chaque voiture a sa classe, `mods.class_id`, 2026-12-13) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -664,14 +664,51 @@ et le détail plus bas) dès qu'elle est faite.
       livrée, `src-tauri/rules/class-catalog.json` (ids, famille, période
       sourcée, preuves et leurs gardes, traits), ses types dans
       `crates/catalog/src/classes.rs`, libellés `carClasses.<id>` en fr et
-      en. Rien ne le lit encore. Les contrôles de la section 9.1 de SPEC-classes sont
+      en. Les contrôles de la section 9.1 de SPEC-classes sont
       des tests de la crate ; celui des sorties de règle tient la liste des
       écarts actuels (`KNOWN_GAPS` : `gt`, `imsa gto`, `jdm`,
       `openwheeler`, `truck`, `utility`, `vintage`, `vintage gt`,
       `vintage racecar`, `wsc60`), qui ne peut que rétrécir. Pas encore de
       surcouche : elle viendra avec les classes créées par le joueur. Les
       sorties des règles de circuit ne sont pas contrôlées (types de
-      circuit : étape 6). Reste : les étapes 3 à 8.
+      circuit : étape 6).
+      **Étape 3 faite** (2026-12-13) : chaque voiture reçoit sa classe
+      (`car_classes.rs`, moteur dans `classes.rs`), rangée à côté de la
+      catégorie dans deux colonnes neuves, `mods.class_id` (affichée) et
+      `mods.class_auto` (calculée) ; `category` et `category_user` ne
+      changent pas de sens, la catégorie forcée se lit à travers les
+      preuves. `ENGINE_VERSION` 11 calcule les classes de la bibliothèque
+      au démarrage. `KNOWN_GAPS` vidé : traits déclarés, `openwheeler` →
+      `open wheeler`, `auriel-90` produit `gto_north_america`, règles neuves
+      pour la Huracán ST et la F1 GTR, `pitbox.car-merge.vintage-gt` retirée
+      (sa sortie n'est ni classe, ni trait, ni tag de famille ; le test du
+      manifeste des copies d'avant la surcouche la nomme). Les familles
+      lisent la classe (`class_family`) en plus des tags, jamais Classic.
+      Corrigé dans le catalogue en écrivant : `hypercar` comme preuve de
+      voiture de course, `458challenge` de même, `lmp1` jusqu'en 2020 (les
+      MP-H RSS de 2025 portent `lmp1` et `lmdh`), la coupe de marque en tête
+      de l'ordre ; puis, à la relecture du relevé : `touring` sur une
+      voiture de course de 1993 à 2000 prouve Super Touring (les VRC ERC),
+      `90s touring` ne prouve rien avant 1993, « Group A » / « Gr.A » dans
+      le nom mène à Group A, et les tags `gt1` à `gt4` ont la garde de type ;
+      enfin `touring` sur une voiture de course de 1982 à 1992 prouve Group A
+      (la 190E EVO II), et un tag `race` sans tag `street` passe la garde de
+      type (les Evora GTC et GX, street dans leur fichier ; la X-Bow R, taguée
+      des deux, reste une voiture de route).
+      Relevé de la bibliothèque : 82 voitures sans catégorie avant, 67 sans
+      classe après.
+      **Pas fait, à reprendre :**
+      - la déduction « à confirmer » (SPEC-classes.md section 6, point 4) :
+        aujourd'hui une garde sur une année, un type ou une puissance
+        inconnus ne donne aucune classe. Rallye et drift attendent leurs
+        chantiers (décision 7 de SPEC-classes.md) ;
+      - **pour l'étape 5** : quand l'affichage passera de `category` à
+        `class_id`, les filtres épinglés et les grilles ou sessions
+        enregistrées qui mémorisent un tag (`#formula 1`) devront être
+        traduits à la lecture ; et il faudra décider où s'écrit un choix
+        forcé neuf (un id de classe, pas un tag) sans réinterpréter
+        `category_user`.
+      Reste : les étapes 4 à 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la
@@ -826,15 +863,13 @@ et le détail plus bas) dès qu'elle est faite.
       70–100 ; suggestions d'une manche classées même pays, même époque,
       places suffisantes, déjà au calendrier ; une manche ajoutée tombe
       14 jours après la dernière ; heure de départ 8 h–20 h, air 5–40 °C.
-      **Reste** : écrire les textes d'époque ; le décalage du niveau n'est
-      appliqué qu'à la création (niveaux des adversaires dans les plages
-      décalées), pas enregistré dans la saison : l'onglet Plateau signalera
-      ces adversaires « hors plage » et la déduction de catégorie d'un
-      équipage relit les plages non décalées — à décider (un décalage
-      enregistré dans les réglages de la saison) ; niveau et agressivité
-      **par manche** (point 6 du lot) pas faits, le modèle n'a pas de
-      surcharge d'IA par manche ; le tirage d'exemple montre des ciels sans
-      températures ; rien vu à l'écran.
+      Le décalage des plages s'enregistre dans la saison (`category_shift`,
+      0 par défaut) et la saison se lit avec ses plages décalées côté Rust
+      (`season_ruleset`), d'où l'onglet Plateau et la catégorie d'un
+      coéquipier ; son curseur est aussi dans l'onglet Réglages, en écart
+      signé avec les plages dessous, et y déplace le niveau des pilotes IA.
+      **Reste** : écrire les textes d'époque ; le tirage d'exemple montre des
+      ciels sans températures ; rien vu à l'écran.
       **Lot 5, Grand Prix 2021** (2026-12-12) : week-end, plateau (dix
       écuries de deux) et calendrier de 22 manches sourcés ; une clé de
       source qui est une année ne vaut que pour cette saison. Essayé sur une

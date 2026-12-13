@@ -3982,7 +3982,8 @@
       "rule107": "{percent} % rule",
       "spread": "Spread over the weekend",
       "backToDraft": "Back to draft",
-      "roundOf": "Round {n} of {count}"
+      "roundOf": "Round {n} of {count}",
+      "categoryShift": "Driver category bands"
     },
     "chip": {
       "pole": "Pole +{n}",
@@ -4897,15 +4898,15 @@
       "hypercar": "The top prototypes of endurance, hybrid or not, balanced against each other.",
       "gt3": "Race versions of road GTs, balanced against each other.",
       "lmp1": "The fastest prototypes of their time, works hybrids and privateers.",
-      "lmp2": "Prototypes on one spec engine, for privateer teams.",
+      "lmp2": "Prototypes for privateer teams, slower than the LMP1s.",
       "lmp2_pro_am": "LMP2 cars whose crews count an amateur.",
       "lmp3": "Entry-level prototypes, slower and cheaper.",
       "gtp": "The top prototypes of the American series, hybrid.",
       "gtd_pro": "GT3 cars driven by professional crews.",
       "gtd": "GT3 cars whose crews mix pros and amateurs.",
       "gte_pro": "Works GTs, close to the road car but heavily developed.",
-      "gte_am": "The same GTs, a season older, with amateur crews.",
-      "c1": "Group C prototypes under a fuel allowance, the fastest of their time.",
+      "gte_am": "The same GTs, in the previous year's version, with crews mixing pros and amateurs.",
+      "c1": "The manufacturers' Group C prototypes, the fastest of their time.",
       "c2": "Lighter, cheaper Group C prototypes for private teams.",
       "gt_over_2000": "Grand tourers over two litres.",
       "gt_2000": "Grand tourers up to two litres.",
