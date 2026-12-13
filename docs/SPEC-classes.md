@@ -111,20 +111,20 @@ elle existe dans le monde réel) et ses **preuves** (§6). La période ne filtre
 pas une voiture — une GT3 de 2010 reste une GT3 — : elle départage un nom qui
 a changé de sens et sert à proposer les voitures d'une saison.
 
-Une période suivie de « ? » est à sourcer, comme les faits des règlements :
-dans le fichier de données, avec ses sources.
+Les périodes sont sourcées comme les faits des règlements : dans le fichier
+de données (`src-tauri/rules/class-catalog.json`), avec ses sources.
 
 ### 5.1 Monoplaces (Openwheel)
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
 | `grand_prix` | Grand Prix | 1950→ | `f1`, `formula 1`, `gp`, `grand prix` | Grand Prix |
-| `formula_tier2` | Formula tier 2 | 1967→ ? | `formula 2`, `f2`, `f3000`, `gp2` | Formules de promotion |
-| `formula_tier3` | Formula tier 3 | 1964→ ? | `formula 3`, `f3` | Formules de promotion |
-| `formula_regional` | Regional formula | 2018→ ? | `formula regional` | Formules de promotion |
-| `formula_tier4` | Formula tier 4 | 2014→ ? | `formula 4`, `f4` | Formules de promotion |
-| `formula_entry` | Entry-level formula | 1967→ ? | `formula ford`, `skipbarber`, `f2000` | — |
-| `american_openwheel` | American open-wheel | 1979→ ? | `indycar`, `champcar`, `cart`, `indy` | Monoplaces américaines |
+| `formula_tier2` | Formula tier 2 | 1967→ | `formula 2`, `f2`, `f3000`, `gp2` | Formules de promotion |
+| `formula_tier3` | Formula tier 3 | 1950→ | `formula 3`, `f3` | Formules de promotion |
+| `formula_regional` | Regional formula | 2018→ | `formula regional` | Formules de promotion |
+| `formula_tier4` | Formula tier 4 | 2014→ | `formula 4`, `f4` | Formules de promotion |
+| `formula_entry` | Entry-level formula | 1967→ | `formula ford`, `skipbarber`, `f2000` | — |
+| `american_openwheel` | American open-wheel | 1979→ | `indycar`, `champcar`, `cart`, `indy` | Monoplaces américaines |
 
 Les auteurs numérotent eux-mêmes les échelons sans nom de série (« Formula
 RSS 2/3/4 ») : c'est le modèle des libellés. L'infobulle d'une classe dit à
@@ -134,22 +134,22 @@ quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `gt_historic` | Historic GT (Group 3/4) | 1960–1981 ? | `group 3`, `group 4` | Sport-prototypes historiques |
+| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` | Sport-prototypes historiques |
 | `gt1` | GT1 | 1994–2012 | `gt1`, `lmgt1` ; « GT1 » dans le nom d'une voiture de course | — |
-| `gt2` | GT2 | 1994–2010 | `gt2`, `n-gt`, `ngt` avant 2011 | — |
+| `gt2` | GT2 | 1994–2010 | `n-gt`, `ngt` ; `gt2` avant 2011 | — |
 | `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018, et jusqu'en 2023 sous 600 ch | Prototypes d'endurance |
 | `gt2_modern` | GT2 (2019→) | 2019→ | `gt2` dès 2019 à 600 ch ou plus, toujours dès 2024 | — |
 | `gt3` | GT3 | 2006→ | `gt3` ; `#GTE-GT3` sans preuve de GTE ; « GT3 » dans le nom d'une voiture de course | GT, Prototypes d'endurance |
 | `gt4` | GT4 | 2007→ | `gt4` ; « GT4 » dans le nom d'une voiture de course | GT |
-| `gt_japan_500` | Japanese GT (top class) | 1994→ ? | `gt500`, `sgt500`, `jgtc` | — |
-| `gt_japan_300` | Japanese GT (second class) | 1994→ ? | `gt300` | — |
-| `gto_north_america` | North American GT (1975–1993) | 1975–1993 ? | `imsa gto` | — |
+| `gt_japan_500` | Japanese GT (top class) | 1994→ | `gt500`, `sgt500`, `jgtc` | — |
+| `gt_japan_300` | Japanese GT (second class) | 1994→ | `gt300` | — |
+| `gto_north_america` | North American GT (1971–1994) | 1971–1994 | `imsa gto` | — |
 
 ### 5.3 Prototypes
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `sports_prototype_historic` | Historic sports-prototype | 1962–1981 ? | `group 6` | Sport-prototypes historiques |
+| `sports_prototype_historic` | Historic sports-prototype | 1966–1981 | `group 6` | Sport-prototypes historiques |
 | `group7_north_america` | Group 7 (North America) | 1966–1974 | `can-am`, `group 7` | Sport-prototypes historiques |
 | `group_c` | Group C | 1982–1993 | `group c`, `proto c`, `prototypes group c`, `c1`, `c2` | Prototypes d'endurance |
 | `gtp_historic` | GTP (1981–1993) | 1981–1993 | `imsa gtp` ; `gtp` avant 2000 | — |
@@ -168,12 +168,12 @@ règlement qui désignent toutes deux `group_c` (§7).
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `touring_group2` | Group 2 touring | 1966–1981 ? | `group 2` | — |
+| `touring_group2` | Group 2 touring | 1966–1981 | `group 2` | — |
 | `touring_group5` | Group 5 silhouette | 1976–1982 | `group 5`, `group5`, `drm` | Sport-prototypes historiques |
-| `touring_group_a` | Group A touring | 1982–1993 ? | `group a`, `gra` (sans preuve de rallye) | Tourisme |
+| `touring_group_a` | Group A touring | 1982–1993 | `group a`, `gra` (sans preuve de rallye) | Tourisme |
 | `touring_class1` | Class 1 touring | 1993–1996 | `class 1` ; `dtm`, `itc` jusqu'en 1996 | Tourisme |
 | `super_touring` | Super Touring | 1993–2000 | `super touring`, `stw`, `90s touring` ; `btcc` de 1991 à 2000 | Tourisme |
-| `touring_silhouette_modern` | Modern silhouette touring | 2000–2020 ? | `dtm`, `itc` dès 2000 | — |
+| `touring_silhouette_modern` | Modern silhouette touring | 2000–2020 | `dtm`, `itc` dès 2000 | — |
 | `touring_modern` | Modern touring (2.0 turbo) | 2015→ | `tcr`, `wtcr` | — |
 
 `group a` mène aussi au rallye (§5.6) : c'est la même homologation. Un tag de
@@ -184,11 +184,11 @@ rallye sur la voiture départage.
 | id | Libellé | Famille | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- | --- |
 | `pony_car_historic` | Pony car (1966–1972) | Muscle | 1966–1972 | `trans am` jusqu'en 1972 | — |
-| `muscle_spec_modern` | Spec muscle car | Muscle | 2010→ ? | `ta2` ; `trans am` dès 2010 | Tourisme (TA2) |
+| `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2010 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
 | `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge`, `tt cup`, `global cup`, `super trofeo` | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
-| `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` | Karting |
+| `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` (famille kart) | Karting |
 | `kart_spec` | Spec kart | Kart | — | à définir | Karting |
 
 Les générations de stock-car sont des règlements, pas des classes. La coupe de
@@ -341,7 +341,7 @@ fictif n'en a pas.
 1. Échelons de monoplace : « Formula tier 2/3/4 », expliqués par l'infobulle
    (§5.1).
 2. GT500, GT300 et GTO, classes d'une seule série : « Japanese GT (top
-   class) », « Japanese GT (second class) », « North American GT (1975–1993) »
+   class) », « Japanese GT (second class) », « North American GT (1971–1994) »
    (§5.2).
 3. GTE ou GT2 moderne de 2019 à 2023 : la puissance du mod départage, au seuil
    de 600 ch ; sans puissance, « à confirmer » (§5.2, §6).
@@ -353,7 +353,8 @@ fictif n'en a pas.
 ## 12. Déroulé
 
 1. Valider ce document : fait (2026-12-13).
-2. Le catalogue des classes en données, et les contrôles du §9.1.
+2. Le catalogue des classes en données, et les contrôles du §9.1 : fait
+   (2026-12-13).
 3. Les règles réécrites contre le catalogue, avec les corrections du §1.
 4. Le corpus de cas, depuis la bibliothèque de référence.
 5. Les libellés (i18n) : classe, type, type de circuit.
