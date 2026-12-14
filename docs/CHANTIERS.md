@@ -722,7 +722,18 @@ et le détail plus bas) dès qu'elle est faite.
         `catalog_update.rs`) ;
       - la Lotus 3-Eleven (voiture de course étiquetée `#Supercars`) n'a
         plus de classe ; la DBR1, un mod, se prouve par « DBR1 » dans son nom.
-      Reste : les étapes 4 à 8.
+      **Relevé v12 corrigé** (2026-12-14) : la Formula Abarth et l'Abarth 500
+      Assetto Corse de Kunos par leur id (`formula_tier4`, `one_make_cup`),
+      « Formula Americas » (RSS) et « Formula Alpha » (VRC) par le nom, la
+      Legends Car en `stock_car_short_oval` (DISC§16.1 la nomme) ; la Spec
+      Racer Ford reste sans classe, aucune discipline ne la court.
+      **Étape 4 faite** (2026-12-14) : les tests de `car_classes.rs`, un par
+      piège du §1 (GT3 RS de route, 458 GT2, LMGTP de 2003, Huracán ST, les
+      GT1 par le nom, `openwheeler`, `#GTE-GT3`) et un par voiture du relevé
+      v12, tiennent lieu de corpus ; les cas du §1 qui touchent les
+      règlements (Hypercar et `lmgtp`, GTE Pro et `gte-gt3`) et les circuits
+      s'écrivent avec les étapes 7 et 6.
+      Reste : les étapes 5 à 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la
