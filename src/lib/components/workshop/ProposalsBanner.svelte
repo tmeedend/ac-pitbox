@@ -81,6 +81,14 @@
           <button type="button" class="btn" disabled={proposals.busy} onclick={() => void acceptLines(b.id)}>
             {t("proposals.acceptAll")}
           </button>
+          <button
+            type="button"
+            class="btn"
+            disabled={proposals.busy}
+            onclick={() => void ignoreLines(b.id, b.lines.filter((l) => l.status === "pending").map((l) => l.id))}
+          >
+            {t("proposals.ignoreAll")}
+          </button>
         {/if}
         {#if totals.accepted}
           <button type="button" class="btn" disabled={proposals.busy} onclick={() => void cancelBatch(b.id)}>

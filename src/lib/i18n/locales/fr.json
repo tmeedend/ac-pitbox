@@ -2586,6 +2586,7 @@
     "title": "{client} propose {count} corrections",
     "reclassified": "{count} mods reclassés",
     "acceptAll": "Tout appliquer",
+    "ignoreAll": "Tout ignorer",
     "accept": "Accepter",
     "ignore": "Ignorer",
     "cancelBatch": "Annuler le lot",
@@ -2600,8 +2601,8 @@
       "name_rule": "Règle",
       "new_family": "Nouvelle famille"
     },
-    "enters": "entre dans {family}",
-    "leaves": "sort de {family}",
+    "enters": "rejoint la famille {family}",
+    "leaves": "quitte la famille {family}",
     "fixBrand": "marque {value}",
     "fixCountry": "pays {value}",
     "fixYear": "année {value}",

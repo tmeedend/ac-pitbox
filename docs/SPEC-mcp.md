@@ -509,14 +509,14 @@ corrige rien : il crée un **lot en attente**.
 
 - **Une correction d'année change peut-être de famille.** Une voiture de 1989
   corrigée en 1995 sort de Classic ; l'inverse y entre. La proposition
-  l'annonce dans sa ligne (« sort de Classic ») et l'effet mesuré du lot la
+  l'annonce dans sa ligne (« quitte la famille Classic ») et l'effet mesuré du lot la
   compte, puisque la voiture est reclassée.
 
 - **Un lot, jamais une écriture directe.** Il est marqué « proposé par »
   suivi du nom du client, et s'affiche dans le bandeau des fusions proposées
   de Classement (`TAXO§7.2`) avec son **effet mesuré** (« 23 corrections · 41
   voitures reclassées ») et son détail par type de ligne. L'utilisateur accepte
-  ou ignore **ligne par ligne**, ou fait « Tout appliquer ». Les lignes
+  ou ignore **ligne par ligne**, ou fait « Tout appliquer » ou « Tout ignorer ». Les lignes
   appliquées deviennent des décisions de l'utilisateur dans sa surcouche
   (`REGLES§2`), avec leur provenance, et **le lot s'annule d'un clic**. Une
   notification dans la pile (`§4.2bis`) annonce son arrivée.

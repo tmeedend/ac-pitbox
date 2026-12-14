@@ -2586,6 +2586,7 @@
     "title": "{client} proposes {count} corrections",
     "reclassified": "{count} mods reclassified",
     "acceptAll": "Apply all",
+    "ignoreAll": "Ignore all",
     "accept": "Accept",
     "ignore": "Ignore",
     "cancelBatch": "Undo the batch",
@@ -2600,8 +2601,8 @@
       "name_rule": "Rule",
       "new_family": "New family"
     },
-    "enters": "enters {family}",
-    "leaves": "leaves {family}",
+    "enters": "joins the {family} family",
+    "leaves": "leaves the {family} family",
     "fixBrand": "brand {value}",
     "fixCountry": "country {value}",
     "fixYear": "year {value}",
