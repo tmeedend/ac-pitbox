@@ -3,6 +3,7 @@
 //! this file only reads and writes the rows.
 
 use super::*;
+use rusqlite::OptionalExtension;
 
 /// What the user decided on one mod's category.
 ///
@@ -144,6 +145,28 @@ pub fn set_category_auto(
 
 /// What the screens show: the computed category with the user's decision laid
 /// on it (`categories::resolve`).
+/// Converts one car's category forced before the classes into its class, when
+/// it has none yet (`overlay::schema::convert_forced_categories`, for the car
+/// whose computed class was not known at migration).
+pub fn convert_forced_category(conn: &Connection, id: &str, computed: Option<&str>) -> rusqlite::Result<()> {
+    let forced: Option<String> = conn
+        .query_row(
+            "SELECT forced FROM category_user WHERE mod_id = ?1 AND class_forced IS NULL",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()?
+        .flatten();
+    if let Some(forced) = forced {
+        let class = crate::car_classes::catalog().of_decision(&forced, computed);
+        conn.execute(
+            "UPDATE category_user SET class_forced = ?2 WHERE mod_id = ?1 AND class_forced IS NULL",
+            params![id, class],
+        )?;
+    }
+    Ok(())
+}
+
 /// The class a car shows and the one the catalogue computed
 /// (SPEC-classes.md section 6). `NULL` both for a track.
 pub fn set_class(conn: &Connection, id: &str, shown: Option<&str>, auto: Option<&str>) -> rusqlite::Result<()> {

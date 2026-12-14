@@ -226,10 +226,9 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         [],
     );
     // The class the user filed a car under, in an id of the class catalogue
-    // (SPEC-classes.md section 6, step 1), beside `forced`, the category of
-    // before the classes: that one is read through the catalogue's aliases and
-    // never rewritten, this one takes the choices made since. Empty for the
-    // rows before.
+    // (SPEC-classes.md section 6), beside `forced`, the category of before the
+    // classes: that one is copied here once (below) and never read again.
+    // Empty for the rows before.
     let _ = conn.execute("ALTER TABLE category_user ADD COLUMN class_forced TEXT", []);
     convert_forced_categories(conn);
     super::championships::migrate_session_ranks(conn)?;
@@ -238,9 +237,11 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
 
 /// Copies the category a car was forced into before the classes (`forced`,
 /// a `#tag`) into the class the catalogue's aliases give it (`class_forced`),
-/// for every row that has no class yet. Idempotent by that condition, and run
-/// at each start: a row brought in later by a merge of two bases
-/// (`transfer::fusion`) is converted too. `forced` is no longer read nor
+/// for every row that has no class yet and whose car already has its computed
+/// class (an alias several classes list is settled by it; a car not computed
+/// yet is converted by `harmonize::store`, which knows the fresh one).
+/// Idempotent by that condition, and run at each start: a row brought in later
+/// by a merge of two bases (`transfer::fusion`) is converted too. `forced` is no longer read nor
 /// written, and stays in the table (nothing is dropped). A tag that leads to no
 /// class of the catalogue becomes a class of the user's, named by the tag.
 fn convert_forced_categories(conn: &Connection) {
@@ -248,7 +249,7 @@ fn convert_forced_categories(conn: &Connection) {
         .prepare(
             "SELECT cu.mod_id, cu.forced, m.class_auto FROM category_user cu
              LEFT JOIN mods m ON m.id_interne = cu.mod_id
-             WHERE cu.forced IS NOT NULL AND cu.class_forced IS NULL",
+             WHERE cu.forced IS NOT NULL AND cu.class_forced IS NULL AND m.class_auto IS NOT NULL",
         )
         .and_then(|mut s| {
             s.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))

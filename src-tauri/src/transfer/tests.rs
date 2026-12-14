@@ -1151,6 +1151,8 @@ fn an_export_with_a_category_forced_before_the_classes_arrives_as_a_class() {
         &Choices::default(),
     )
     .unwrap();
+    // The arrival re-harmonizes, which knows the computed class the tag is read by.
+    crate::harmonize::harmonize_all(&dest.conn(), &dest.cfg, &crate::rules::default_rules()).unwrap();
     let d = overlay::get_category_decision(&dest.conn(), "lanzo")
         .unwrap()
         .expect("the decision came");

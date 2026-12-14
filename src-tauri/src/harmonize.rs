@@ -116,6 +116,9 @@ pub fn store(
     // here like the country: no recomputation - an import, a version change,
     // new rules - can undo it (REGLES§3 level 4). The computed result is kept
     // beside it.
+    if is_car {
+        overlay::convert_forced_category(conn, id, h.class_id.as_deref())?;
+    }
     let decision = overlay::get_category_decision(conn, id)?;
     let (category, categories) = crate::categories::shown(
         is_car,

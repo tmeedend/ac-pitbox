@@ -656,12 +656,17 @@ fn a_category_forced_before_the_classes_becomes_its_class_once() {
     let conn = overlay::open(&path).expect("opening a base without classes");
     let d = overlay::get_category_decision(&conn, "car").unwrap().expect("the row");
     assert_eq!(
+        d.class_forced, None,
+        "the computed class is not known yet: the harmonisation converts it"
+    );
+
+    harmonize::harmonize_all(&conn, &l.cfg, &rules).unwrap();
+    let d = overlay::get_category_decision(&conn, "car").unwrap().expect("the row");
+    assert_eq!(
         d.class_forced.as_deref(),
         Some("grand_prix"),
         "the forced tag, as its class"
     );
-
-    harmonize::harmonize_all(&conn, &l.cfg, &rules).unwrap();
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
     assert_eq!(
         car.class_id.as_deref(),
@@ -729,6 +734,7 @@ fn a_base_from_before_the_class_column_reads_its_decisions() {
     {
         let conn = overlay::open(&path).unwrap();
         overlay::upsert_mod(&conn, "car", "Car", None, Some("car"), "h", None, &now).unwrap();
+        overlay::set_class(&conn, "car", Some("hypercar"), Some("hypercar")).unwrap();
         conn.execute(
             "INSERT INTO category_user (mod_id, forced, added, removed, edited_at)
              VALUES ('car', '#formula 1', '[]', '[]', ?1)",
