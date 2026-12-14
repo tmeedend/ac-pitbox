@@ -944,7 +944,7 @@ n'est pas calculé.
 | --- | --- | --- |
 | Manches | cinq week-ends de deux courses d'une heure | trois courses de 3 h, une de 1000 km, les 24 Heures de Spa |
 | Barème | course qualificative 8-6-4-3-2-1, course principale 25-18-15-12-10-8-6-4-2-1 | 3 h : 25-18-15-12-10-8-6-4-2-1 ; 1000 km : 33-24-19-15-12-9-6-4-2-1 ; 24 h : 12-9-7-6-5-4-3-2-1 après 6 h et 12 h, puis le barème des 3 h |
-| Pole | un point, au poleman de la course qualificative | un point, au plus rapide de la **dernière** des trois qualifications, et non à la voiture en pole (le calcul ne connaît pas d'autre règle) |
+| Pole | un point, au poleman de la course qualificative | un point, à la voiture en pole |
 | Grille | la course principale part sur l'arrivée de la qualificative | au meilleur tour des trois qualifications de 15 min, une par pilote |
 | Équipages | deux pilotes | trois ou quatre |
 | Catégories | Pro, Silver, Pro/Am, Am | Pro, Pro/Am, Am |

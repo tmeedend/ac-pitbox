@@ -2,7 +2,7 @@
   "$comment": [
     "GT rulesets (docs/SPEC-disciplines.md, DISC§11): `formats` are the current championships (sprint, endurance), `seasons` the past ones, each a ruleset as written with its own sources and real season. Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
     "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
-    "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) follows from the 25 minutes each of the two drivers had to drive to score; the knockout qualifying is one session; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the fastest of the last one, the scoring knowing no other.",
+    "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) follows from the 25 minutes each of the two drivers had to drive to score; the knockout qualifying is one session; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
     "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit, the mandatory stops of the 3 h and 1000 km and the minimum stop time were not found for 2016: not judged.",
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
@@ -314,7 +314,6 @@
       "season": 2016,
       "categories": [
         { "id": "pro", "ai_level": [95, 100] },
-        { "id": "silver", "ai_level": [90, 95] },
         { "id": "pro_am", "ai_level": [85, 90] },
         { "id": "am", "ai_level": [80, 85] }
       ],

@@ -936,6 +936,43 @@ pub(crate) mod tests {
         );
     }
 
+    /// DISC§11.4: by driver, a pole point goes to the car the grid puts first,
+    /// the best lap of all the sessions, not to the fastest of the last one.
+    #[test]
+    fn by_driver_the_pole_point_goes_to_the_best_lap_of_the_sessions() {
+        use crate::model::Session;
+        let mut r = round("r1");
+        r.sessions = vec![
+            Session::new(SessionKind::Qualifying, None),
+            Session::new(SessionKind::Qualifying, None),
+            Session::new(SessionKind::Race, None),
+        ];
+        let c = champ(vec![entry("a", None), entry("b", None)], vec![r]);
+        let quali = |session, times: [u32; 2]| {
+            race("r1", &["a", "b"]).into_iter().zip(times).map(move |(mut l, ms)| {
+                l.session = session;
+                l.kind = SessionKind::Qualifying;
+                l.best_lap_ms = Some(ms);
+                l
+            })
+        };
+        // b is fastest in the last session, a over the two.
+        let mut results: Vec<ResultLine> = quali(0, [90_000, 92_000]).chain(quali(1, [99_000, 93_000])).collect();
+        results.extend(race("r1", &["a", "b"]));
+        let r = Ruleset {
+            points: vec![0.0],
+            pole_points: 1,
+            qualifying_by_driver: true,
+            ..Ruleset::default()
+        };
+        let s = standings(&c, &results, &[], &r, false);
+        assert_eq!(
+            (points_of(&s, "a"), points_of(&s, "b")),
+            (1.0, 0.0),
+            "the car on pole only"
+        );
+    }
+
     /// DISC§10.2: the most laps led of a race scores, at equal laps the better
     /// placed; nobody when no lap was counted.
     #[test]

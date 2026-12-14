@@ -454,8 +454,21 @@ fn award_round_bonuses(sessions: &mut [ScoredSession], round: &Round, ruleset: &
             .iter()
             .position(|s| s.round_id == round_id && s.kind.determines() == Determines::Points);
         if let (Some(q), Some(r)) = (last_quali, race) {
-            if let Some(pole) = sessions[q].cars.iter().find(|c| c.position == 1 && !c.disqualified) {
-                let pole = pole.entry_id.clone();
+            // DISC§11.4: by driver, the pole is the best lap of the sessions,
+            // as the grid takes it.
+            let pole = if ruleset.qualifying_by_driver {
+                sessions
+                    .iter()
+                    .filter(|s| s.round_id == round_id && s.kind.is_qualifying())
+                    .flat_map(|s| s.cars.iter().filter(|c| !c.disqualified))
+                    .filter_map(|c| Some((c.best_lap_ms?, c.entry_id.clone())))
+                    .min()
+                    .map(|(_, id)| id)
+            } else {
+                let first = sessions[q].cars.iter().find(|c| c.position == 1 && !c.disqualified);
+                first.map(|c| c.entry_id.clone())
+            };
+            if let Some(pole) = pole {
                 if let Some(c) = sessions[r].cars.iter_mut().find(|c| c.entry_id == pole) {
                     c.points += f64::from(ruleset.pole_points);
                 }

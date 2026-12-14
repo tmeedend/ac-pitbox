@@ -616,8 +616,7 @@ et le détail plus bas) dès qu'elle est faite.
       du GT européen 2016 (livré en deux saisons, DISC§11.4) et les autres
       séries du même genre ; une liste d'engagés par coupe est à prévoir avec.
       Restent aussi des saisons GT livrées : l'assistant à regarder à l'écran
-      avec 2003 et 2016, et le point de pole de l'endurance, donné au plus
-      rapide de la dernière qualification et non à la voiture en pole.
+      avec 2003 et 2016.
 
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en
