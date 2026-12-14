@@ -74,3 +74,23 @@ export const yearInName = (name: string): number | null => {
   const m = /\b(19\d\d|20\d\d)\b/.exec(name);
   return m ? Number(m[1]) : null;
 };
+
+/** Among `layouts`, the one a season takes when its source names none
+ * (CHAMP§14.1bis): the default (`""`, returned as `null`), else the Grand
+ * Prix one, else the full one, else the first. */
+export function preferredLayout(layouts: string[]): string | null {
+  if (layouts.length === 0 || layouts.includes("")) return null;
+  const words = (l: string) => l.toLowerCase().split(/[^a-z0-9]+/);
+  const says = (l: string, ...w: string[]) => {
+    const ws = words(l);
+    return (
+      w.some((x) => ws.includes(x)) ||
+      (ws.includes("grand") && ws.includes("prix"))
+    );
+  };
+  return (
+    layouts.find((l) => says(l, "gp", "grandprix")) ??
+    layouts.find((l) => words(l).includes("full")) ??
+    layouts[0]
+  );
+}

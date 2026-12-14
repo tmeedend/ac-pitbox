@@ -20,7 +20,7 @@ import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
 import { trackLevelRank } from "$lib/library/carClasses";
-import { sameTrackName, yearInName } from "./trackNames";
+import { preferredLayout, sameTrackName, yearInName } from "./trackNames";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -473,26 +473,6 @@ export function matchTrack(
 /** A track's main layout: none named when it has one, else its first. */
 export const mainLayout = (m: Pick<ModCard, "layouts">): string | null =>
   preferredLayout(m.layouts);
-
-/** Among `layouts`, the one a season takes when its source names none
- * (CHAMP§14.1bis): the default (`""`, returned as `null`), else the Grand
- * Prix one, else the full one, else the first. */
-function preferredLayout(layouts: string[]): string | null {
-  if (layouts.length === 0 || layouts.includes("")) return null;
-  const words = (l: string) => l.toLowerCase().split(/[^a-z0-9]+/);
-  const says = (l: string, ...w: string[]) => {
-    const ws = words(l);
-    return (
-      w.some((x) => ws.includes(x)) ||
-      (ws.includes("grand") && ws.includes("prix"))
-    );
-  };
-  return (
-    layouts.find((l) => says(l, "gp", "grandprix")) ??
-    layouts.find((l) => words(l).includes("full")) ??
-    layouts[0]
-  );
-}
 
 export interface PlannedRound {
   track: ModCard | null;
