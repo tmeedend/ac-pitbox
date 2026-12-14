@@ -146,3 +146,30 @@ describe("a Category filter saved before the classes", () => {
     });
   });
 });
+
+// SPEC-classes.md 10.2: a track's level is on the card and in the filter, and
+// the column sorts as a ladder, International first.
+describe("a track's level in the screens", () => {
+  const tracks = [
+    card({ id_interne: "club", kind: "Track", track_level: "club" }),
+    card({ id_interne: "intl", kind: "Track", track_level: "international" }),
+    card({ id_interne: "stage", kind: "Track", track_level: null }),
+  ];
+
+  it("filters the library by level, and offers only the levels that exist", () => {
+    const defs = filterDefs("Track");
+    const index = buildCardIndex(tracks, defs, false, () => false);
+    const def = defs.find((d) => d.key === "trackLevel");
+    if (!def) throw new Error("no level filter");
+    expect(optionsOf(def, tracks, index.ctx).map((o) => o.value).sort()).toEqual(["club", "international"]);
+    const filters: FilterMap = { trackLevel: { type: "val", values: [{ value: "international", sign: 1 }], op: "and" } };
+    expect(tracks.filter(buildPredicate(defs, filters, index.ctx)).map((c) => c.id_interne)).toEqual(["intl"]);
+  });
+
+  it("sorts International before National before Club, a track without level last", () => {
+    const column = columnsFor("Track").find((c) => c.key === "level");
+    if (!column?.sortValue) throw new Error("no level column");
+    const sorted = [...tracks].sort((a, b) => Number(column.sortValue!(a)) - Number(column.sortValue!(b)));
+    expect(sorted.map((c) => c.id_interne)).toEqual(["intl", "club", "stage"]);
+  });
+});

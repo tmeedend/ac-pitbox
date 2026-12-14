@@ -313,6 +313,9 @@ pub struct TrackSummary {
     pub name: String,
     pub country: Option<String>,
     pub categories: Vec<String>,
+    /// `international`, `national` or `club`, from the largest layout
+    /// (SPEC-classes.md 10.2); absent for a stage or a road.
+    pub level: Option<String>,
     pub tags: Vec<String>,
     /// Layout ids; empty for a track without layouts.
     pub layouts: Vec<String>,
@@ -325,6 +328,8 @@ pub struct TrackQuery {
     pub text: Option<String>,
     pub country: Option<String>,
     pub category: Option<String>,
+    /// `international`, `national` or `club`.
+    pub level: Option<String>,
     pub tags: Vec<String>,
     /// At least this many places on the grid, on one layout at least.
     pub min_pit_boxes: Option<u32>,
@@ -338,6 +343,7 @@ fn track_summary(m: &ModRow) -> TrackSummary {
         name: name_of(m),
         country: short_opt(m.country.as_deref()),
         categories: m.categories.iter().map(|c| short(c)).collect(),
+        level: m.track_level.clone(),
         tags: tags_of(m),
         layouts: m.layouts.clone(),
         available: !m.showcase,
@@ -351,6 +357,7 @@ fn track_row_matches(m: &ModRow, q: &TrackQuery) -> bool {
         && q.category
             .as_deref()
             .is_none_or(|c| m.categories.iter().any(|mc| same(Some(mc), c)))
+        && q.level.as_deref().is_none_or(|l| same(m.track_level.as_deref(), l))
         && has_tags(m, &q.tags)
 }
 

@@ -99,6 +99,9 @@ export interface FilterDef {
    * a tag (`#gt3`) is read back as its class (`parseFilters`).
    */
   classes?: boolean;
+  /** The values are the level of a track, named by the screen
+   * (`withClassLabels`). */
+  levels?: boolean;
   /** The values are the type of a car, `race` or `street`, named by the screen
    * (`withClassLabels`). */
   carTypes?: boolean;
@@ -209,6 +212,7 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
     { key: "author", labelKey: "library.filterAuthor", type: "val" },
     { key: "country", labelKey: "library.filterCountry", type: "val", flags: true, unsetLabelKey: "index.unset" },
   );
+  if (!isCar) defs.push({ key: "trackLevel", labelKey: "library.filterLevel", type: "val", levels: true });
   if (isCar) {
     defs.push(
       { key: "year", labelKey: "library.filterYear", type: "range" },
@@ -329,6 +333,8 @@ function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] 
       return (c) => one(c.country);
     case "carClass":
       return (c) => one(c.car_class);
+    case "trackLevel":
+      return (c) => one(c.track_level);
     case "tag":
       return ctx.tagsOf;
     case "state":

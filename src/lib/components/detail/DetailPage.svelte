@@ -40,7 +40,7 @@
   import { setEntityNote } from "$lib/detail/userMeta";
   import { saveTechSheet } from "$lib/detail/techSheet";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
-  import { className } from "$lib/library/carClasses.svelte";
+  import { className, trackLevelLabel } from "$lib/library/carClasses.svelte";
   import { classIdOfName } from "$lib/library/carClasses";
   import type { FicheIdentity, IdentityPatch } from "$lib/detail/identityEdit";
   import LayerDetail from "./LayerDetail.svelte";
@@ -823,6 +823,7 @@
       ? [d.brand, d.year ? String(d.year) : null, d.car_class ? d.car_class.toUpperCase() : null]
       : [
           trackLength(layouts[previewLayout]?.length),
+          d.track_level ? trackLevelLabel(d.track_level) : null,
           layouts.length > 1 ? t("detail.layoutCount", { count: layouts.length }) : null,
           d.year ? String(d.year) : null,
         ];

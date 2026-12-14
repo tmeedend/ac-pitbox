@@ -56,7 +56,11 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 ///     while the catalogue update did not watch it yet: the bump reclasses a
 ///     library classed by version 11. A class change reaches the libraries by
 ///     the catalogue update since (`CatalogTexts::classes`), with no bump.
-pub const ENGINE_VERSION: u32 = 12;
+/// 13 — a track tagged with a type that excludes `circuit` (touge, freeroam,
+///     hillclimb, rally, a2b) keeps it only if a layout proves it, and a track
+///     gets a level (SPEC-classes.md section 10): the bump reads the layouts
+///     of the tracks already in the library.
+pub const ENGINE_VERSION: u32 = 13;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {
@@ -493,6 +497,9 @@ pub struct Harmonized {
     /// The class of the catalogue the car's tags and name prove
     /// (SPEC-classes.md section 6), before the user's decision is laid on it.
     pub class_id: Option<String>,
+    /// A track: its level, `international`, `national` or `club`
+    /// (SPEC-classes.md 10.2), from its layouts. Never a user's decision.
+    pub track_level: Option<String>,
     /// Marque corrigée (brand_fix), si applicable.
     pub brand: Option<String>,
     /// Pays extrait, uniquement si le champ natif était vide.
@@ -729,7 +736,7 @@ fn apply_year(c: &CarRules, raw_tags: &[String], year: Option<i64>, out: &mut BT
 /// Harmonises a track (tag_merge only; no class, no specs). Categories
 /// (§5): the subset of its tags found in the allowlist, ordered by
 /// priority — multi-valued.
-pub fn apply_track(rules: &Rules, raw_tags: &[String]) -> Harmonized {
+pub fn apply_track(rules: &Rules, raw_tags: &[String], layouts: &[crate::track_level::LayoutFacts]) -> Harmonized {
     let t = &rules.track;
     let known = known_track_tags(t);
     let mut out: BTreeSet<String> = BTreeSet::new();
@@ -747,6 +754,13 @@ pub fn apply_track(rules: &Rules, raw_tags: &[String]) -> Harmonized {
         } else {
             h.unrecognized.push(tag);
         }
+    }
+    // A track that also carries a type excluding it is a circuit only if one
+    // of its layouts says so (SPEC-classes.md 10.1): `circuit` written by the
+    // author of a mountain road is "a place to drive", not a circuit.
+    if !crate::track_level::keeps_circuit(&out, layouts) {
+        out.remove("#circuit");
+        out.remove("circuit");
     }
     // Catégories = tags ∩ liste blanche, dans l'ordre de priorité de la liste.
     // Le tag « nu » (ex. "drift") est promu en tag `#` (ex. "#drift") dans
@@ -839,7 +853,7 @@ mod tests {
         let rules = track_rules(&["#rally", "#drift", "#circuit"]);
         // Tags en désordre, casse variée, avec/sans # : ressortent ordonnés
         // selon la liste blanche (priorité), pas selon l'ordre des tags.
-        let h = apply_track(&rules, &["circuit".into(), "Drift".into(), "gt".into()]);
+        let h = apply_track(&rules, &["circuit".into(), "Drift".into(), "gt".into()], &[]);
         assert_eq!(h.categories, vec!["#drift".to_string(), "#circuit".to_string()]);
         assert_eq!(h.category.as_deref(), Some("#drift")); // principale = la + prioritaire
                                                            // Les catégories sont promues en tags `#` ; le tag hors liste est conservé.
@@ -853,7 +867,7 @@ mod tests {
     #[test]
     fn track_tag_outside_vocabulary_is_not_promoted() {
         let rules = track_rules(&["#circuit"]);
-        let h = apply_track(&rules, &tags(&["circuit", "gt"]));
+        let h = apply_track(&rules, &tags(&["circuit", "gt"]), &[]);
         assert!(
             h.tags_from_rule.contains(&"#circuit".to_string()),
             "known category kept"
@@ -871,7 +885,7 @@ mod tests {
     #[test]
     fn track_allowlist_category_survives_without_merge_rule() {
         let rules = track_rules(&["#oval"]);
-        let h = apply_track(&rules, &tags(&["oval"]));
+        let h = apply_track(&rules, &tags(&["oval"]), &[]);
         assert_eq!(
             h.categories,
             vec!["#oval".to_string()],
@@ -919,7 +933,7 @@ mod tests {
     #[test]
     fn track_without_allowed_tag_has_no_category() {
         let rules = track_rules(&["#rally", "#circuit"]);
-        let h = apply_track(&rules, &["gt".into(), "fun".into()]);
+        let h = apply_track(&rules, &["gt".into(), "fun".into()], &[]);
         assert!(h.categories.is_empty());
         assert_eq!(h.category, None);
     }
@@ -1125,7 +1139,7 @@ mod tests {
             "{:?}",
             h.fired
         );
-        let t = apply_track(&rules, &["hillclimb".into()]);
+        let t = apply_track(&rules, &["hillclimb".into()], &[]);
         assert!(
             t.fired.contains(&"track-category:#hillclimb".to_string()),
             "{:?}",

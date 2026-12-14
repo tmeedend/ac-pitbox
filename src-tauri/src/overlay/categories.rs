@@ -159,6 +159,15 @@ pub fn set_class(conn: &Connection, id: &str, shown: Option<&str>, auto: Option<
     Ok(())
 }
 
+/// A track's level, computed from its layouts (SPEC-classes.md 10.2).
+pub fn set_track_level(conn: &Connection, id: &str, level: Option<&str>) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE mods SET track_level = ?2 WHERE id_interne = ?1",
+        params![id, level],
+    )?;
+    Ok(())
+}
+
 pub fn set_category_shown(
     conn: &Connection,
     id: &str,

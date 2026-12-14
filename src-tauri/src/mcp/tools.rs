@@ -512,7 +512,8 @@ pub fn tools() -> Vec<ToolSpec> {
             description: "Installed tracks matching every filter given, with their layout ids.",
             schema: object(
                 with_page(json!({
-                    "text": text, "country": { "type": "string" }, "category": { "type": "string" }, "tags": tags,
+                    "text": text, "country": { "type": "string" }, "category": { "type": "string" },
+                    "level": { "type": "string", "enum": ["international", "national", "club"], "description": "The level of the track, from its largest layout." }, "tags": tags,
                     "min_pit_boxes": { "type": "integer", "description": "Room for at least this many cars on one layout." }
                 })),
                 &[],

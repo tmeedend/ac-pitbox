@@ -106,6 +106,7 @@ mod testutil;
 mod thumb_presets;
 mod thumbnails;
 mod timing;
+mod track_level;
 mod track_position;
 mod trackstates;
 mod transfer;

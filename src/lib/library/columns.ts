@@ -8,7 +8,7 @@ import { fmtSize } from "$lib/format";
 import { StorageKey, kindKey } from "$lib/storage";
 import { peekUiPref } from "$lib/uiPrefs.svelte";
 import { withoutBrand } from "./displayName";
-import { carTypeNameOf, classNameOf } from "./carClasses";
+import { carTypeNameOf, classNameOf, trackLevelNameOf, trackLevelRank } from "./carClasses";
 import { choiceLabel, isDerived } from "$lib/detail/techSheet";
 
 // `kindKey` a déménagé dans storage.ts (il ne servait qu'à bâtir des clés) ;
@@ -197,6 +197,14 @@ const TRACK_COLUMNS: ColumnDef[] = [
     // Multi-valué (§5), ordonné par priorité ; la 1ʳᵉ = catégorie principale (tri).
     value: (c) => (c.categories.length ? c.categories.join(" · ") : DASH),
     sortValue: (c) => c.categories[0] ?? "",
+  },
+  {
+    key: "level",
+    labelKey: "columns.level",
+    sortable: true,
+    defaultVisible: false,
+    value: (c) => (c.track_level ? trackLevelNameOf(c.track_level, t) : DASH),
+    sortValue: (c) => trackLevelRank(c.track_level),
   },
   {
     key: "layouts",

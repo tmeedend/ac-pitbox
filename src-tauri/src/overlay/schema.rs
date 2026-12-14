@@ -39,6 +39,11 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         // next harmonisation (`ENGINE_VERSION` 11) writes them.
         "class_id TEXT",
         "class_auto TEXT",
+        // A track's level (SPEC-classes.md 10.2), computed from its layouts:
+        // `international`, `national` or `club`. NULL for a car, a track
+        // without a grade, and until the next harmonisation (`ENGINE_VERSION`
+        // 13) wrote it.
+        "track_level TEXT",
         // Mod installé hors Pit Box, trouvé dans content/ à l'indexation (§8.2).
         "is_unmanaged INTEGER NOT NULL DEFAULT 0",
         // Where the cached spec columns came from, field → source (FICHE§6.3).

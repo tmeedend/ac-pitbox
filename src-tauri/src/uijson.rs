@@ -32,6 +32,9 @@ pub struct UiInfo {
     /// `specs.bhp` as written: the power the class catalogue's guards read
     /// (`techsheet::ui::power_bhp`).
     pub bhp: Option<String>,
+    /// A track: what each of its layouts says (SPEC-classes.md section 10).
+    /// Empty for a car.
+    pub layouts: Vec<crate::track_level::LayoutFacts>,
 }
 
 /// Lit un fichier texte en tolérant les mods dont l'encodage n'est pas de
@@ -166,6 +169,7 @@ fn parse(path: &Path) -> Option<UiInfo> {
         tags,
         url: v.get("url").and_then(as_string),
         bhp: v.get("specs").and_then(|s| s.get("bhp")).and_then(as_string),
+        layouts: Vec::new(),
     })
 }
 
@@ -237,7 +241,28 @@ pub fn read_car(car_dir: &Path) -> Option<UiInfo> {
 }
 
 pub fn read_track(track_dir: &Path) -> Option<UiInfo> {
-    parse(&track_ui_path(track_dir)?)
+    let mut info = parse(&track_ui_path(track_dir)?)?;
+    info.layouts = read_layouts(track_dir);
+    Some(info)
+}
+
+/// What each layout of a track says of itself: its name, its length and its
+/// places (SPEC-classes.md section 10). Read-only, like everything here.
+pub fn read_layouts(track_dir: &Path) -> Vec<crate::track_level::LayoutFacts> {
+    layout_dirs(track_dir)
+        .into_iter()
+        .filter_map(|(dir, _)| {
+            let v = read_ui_json(&dir.join("ui_track.json"))?;
+            Some(crate::track_level::LayoutFacts {
+                name: v.get("name").and_then(as_string).unwrap_or_default(),
+                length_m: v
+                    .get("length")
+                    .and_then(as_string)
+                    .and_then(|l| crate::track_level::length_metres(&l)),
+                pit_boxes: pit_boxes(&v),
+            })
+        })
+        .collect()
 }
 
 /// Nom lisible d'un showroom (`content/showroom/<id>/ui/ui_showroom.json`) —

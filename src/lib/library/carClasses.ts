@@ -29,6 +29,19 @@ export function carTypeNameOf(value: string, translate: (key: string) => string)
   return label === key ? value : label;
 }
 
+/** The level of a track (SPEC-classes.md 10.2): International, National or Club. */
+export function trackLevelNameOf(id: string, translate: (key: string) => string): string {
+  const key = `trackLevel.${id}`;
+  const label = translate(key);
+  return label === key ? id : label;
+}
+
+/** Levels from the highest, for a sort that reads as a ladder. */
+export const trackLevelRank = (id: string | null): number => {
+  const rank = ["international", "national", "club"].indexOf(id ?? "");
+  return rank < 0 ? 3 : rank;
+};
+
 /** The class a name typed or picked means: the one whose name it is, else the
  * text itself - a class of the user's, which the backend files by its slug. */
 export function classIdOfName(name: string, ids: string[], translate: (key: string) => string): string {

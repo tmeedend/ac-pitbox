@@ -29,6 +29,8 @@ pub struct FileValues<'a> {
     pub brand: Option<&'a str>,
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    /// A track: what each layout says (SPEC-classes.md section 10).
+    pub layouts: &'a [crate::track_level::LayoutFacts],
 }
 
 /// Computes the harmonisation from the mod's raw values.
@@ -51,6 +53,7 @@ pub fn compute(
         brand: native_brand,
         year,
         bhp,
+        layouts,
     } = own;
     match kind {
         ModKind::Car => {
@@ -85,7 +88,11 @@ pub fn compute(
             }
             h
         }
-        ModKind::Track => rules::apply_track(rules, raw_tags),
+        ModKind::Track => {
+            let mut h = rules::apply_track(rules, raw_tags, layouts);
+            h.track_level = crate::track_level::level_of(&h.categories, layouts).map(|l| l.id().to_string());
+            h
+        }
     }
 }
 
@@ -128,6 +135,7 @@ pub fn store(
         &h.tags_from_rule,
     )?;
     overlay::set_category_auto(conn, id, h.category.as_deref(), &h.categories)?;
+    overlay::set_track_level(conn, id, h.track_level.as_deref())?;
     let class = crate::car_classes::shown(
         decision.as_ref().and_then(|d| d.forced.as_deref()),
         decision.as_ref().and_then(|d| d.class_forced.as_deref()),
@@ -397,6 +405,7 @@ pub fn read_and_compute(
             brand: ui.brand.as_deref(),
             year: m.year,
             bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+            layouts: &ui.layouts,
         },
     );
     Some((ui, h))
@@ -954,6 +963,123 @@ mod tests {
             Some("France"),
             "a track keeps the country of its own ui_track.json, read up to the quote"
         );
+    }
+
+    /// SPEC-classes.md section 10: the layouts of a track are read from its
+    /// folders - a mountain road tagged `circuit` by its author is not a
+    /// circuit, a circuit has the level its largest layout gives.
+    #[test]
+    fn a_track_is_typed_and_graded_from_its_layouts() {
+        let base = crate::testutil::temp_dir("harmo-track-level");
+        let lib = base.join("lib");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        // (id, [(layout folder, ui_track.json)]): `ui/<layout>/ui_track.json`.
+        let tracks: [(&str, &[(&str, &str)]); 2] = [
+            (
+                "mulholland",
+                &[(
+                    "east",
+                    r#"{"name":"Mulholland Drive","length":"1900","pitboxes":21,"tags":["hillclimb","circuit"]}"#,
+                )],
+            ),
+            (
+                "spa_like",
+                &[
+                    (
+                        "short",
+                        r#"{"name":"Spa Short","length":"2100m","pitboxes":"24","tags":["circuit"]}"#,
+                    ),
+                    (
+                        "gp",
+                        r#"{"name":"Spa GP","length":"7.004m","pitboxes":24,"tags":["circuit"]}"#,
+                    ),
+                ],
+            ),
+        ];
+        for (id, layouts) in tracks {
+            let dir = lib.join("tracks").join(id).join("v");
+            for (layout, json) in layouts {
+                std::fs::create_dir_all(dir.join("ui").join(layout)).unwrap();
+                std::fs::write(dir.join("ui").join(layout).join("ui_track.json"), json).unwrap();
+            }
+            overlay::upsert_mod(&conn, id, "Track", None, Some(id), "h", None, &now).unwrap();
+            let vid = format!("{id}_v");
+            overlay::insert_version(
+                &conn,
+                &vid,
+                id,
+                Some("1.0"),
+                None,
+                &now,
+                &dir.to_string_lossy(),
+                None,
+                "sig",
+                &[],
+                &[],
+                &[],
+                &[],
+                None,
+            )
+            .unwrap();
+            overlay::set_active_version(&conn, id, &vid).unwrap();
+        }
+        let cfg = AppConfig {
+            library_path: Some(lib.clone()),
+            ..Default::default()
+        };
+        harmonize_all(&conn, &cfg, &rules::default_rules()).unwrap();
+
+        let row = |id: &str| {
+            overlay::list_mods(&conn)
+                .unwrap()
+                .into_iter()
+                .find(|m| m.id_interne == id)
+                .unwrap()
+        };
+        let road = row("mulholland");
+        assert!(
+            !road.categories.contains(&"#circuit".to_string()),
+            "no layout proves it: {:?}",
+            road.categories
+        );
+        assert!(
+            road.categories.contains(&"#hillclimb".to_string()),
+            "the type that excludes it stays"
+        );
+        assert_eq!(road.track_level, None, "a hillclimb has no grade");
+        let circuit = row("spa_like");
+        assert!(
+            circuit.categories.contains(&"#circuit".to_string()),
+            "nothing excludes it"
+        );
+        assert_eq!(
+            circuit.track_level.as_deref(),
+            Some("international"),
+            "the largest layout: 7 km, 24 places"
+        );
+    }
+
+    /// A base from before the level column reads without it, and the column
+    /// is added on open: nothing is lost, the level comes at the next
+    /// harmonisation.
+    #[test]
+    fn a_base_from_before_the_track_level_reads_its_tracks() {
+        let base = crate::testutil::temp_dir("harmo-old-level");
+        let path = base.join("overlay.sqlite");
+        let now = chrono::Local::now().to_rfc3339();
+        {
+            let conn = overlay::open(&path).unwrap();
+            overlay::upsert_mod(&conn, "old_track", "Track", None, Some("Old"), "h", None, &now).unwrap();
+            conn.execute("ALTER TABLE mods DROP COLUMN track_level", []).unwrap();
+        }
+        let conn = overlay::open(&path).unwrap();
+        let row = overlay::list_mods(&conn)
+            .unwrap()
+            .into_iter()
+            .next()
+            .expect("the track is still listed");
+        assert_eq!(row.track_level, None, "no level until the next harmonisation");
     }
 
     /// A track declares a country like a car does, and writes it just as

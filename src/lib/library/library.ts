@@ -61,6 +61,9 @@ export interface ModCard {
   class_auto: string | null;
   /** The family the class adds to those of the car's tags (never Classic). */
   class_family: string | null;
+  /** A track: `international`, `national` or `club`, from its largest layout
+   * (SPEC-classes.md 10.2); `null` for a stage, a road or a car. */
+  track_level: string | null;
   year: number | null;
   car_class: string | null;
   category: string | null;

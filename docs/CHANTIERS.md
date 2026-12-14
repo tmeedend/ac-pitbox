@@ -746,7 +746,14 @@ et le détail plus bas) dès qu'elle est faite.
       l'étape 8). Observation hors périmètre : les Formula RSS 2/3/4 portent
       le tag `gp`, qui prouve `grand_prix`. Les traductions it/de/es/pt des
       nouvelles clés restent à faire (le repli est l'anglais).
-      Reste : les étapes 6 à 8.
+      **Étape 6 faite** (2026-12-14) : `circuit` ne s'écrit plus sur un circuit
+      qui porte un type d'exclusion sans qu'un nom de layout le dise ; niveau
+      International / National / Club (colonne `mods.track_level`, moteur 13)
+      en sous-titre de fiche, colonne et filtre ; seuils et mesures au §10 de
+      `SPEC-classes.md`. Les places au stand ne prouvent pas un circuit
+      (mesuré). Un circuit dont l'auteur écrit la même longueur partout est
+      classé Club.
+      Reste : les étapes 7 et 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la

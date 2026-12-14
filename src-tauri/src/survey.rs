@@ -200,6 +200,7 @@ pub fn build_from_folder(root: &Path, rules: &Rules, dir: &Path) -> Survey {
                 brand: ui.brand.as_deref(),
                 year: ui.year,
                 bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+                layouts: &ui.layouts,
             },
         );
         if is_car {

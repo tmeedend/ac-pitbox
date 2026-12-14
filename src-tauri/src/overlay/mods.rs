@@ -137,6 +137,9 @@ pub struct ModRow {
     pub class_auto: Option<String>,
     /// The family the class adds to the car's own (`car_classes::family_of`).
     pub class_family: Option<String>,
+    /// A track: its level, `international`, `national` or `club`
+    /// (SPEC-classes.md 10.2).
+    pub track_level: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -586,7 +589,7 @@ pub(super) const MOD_SELECT: &str = r#"
            CASE WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
            COALESCE(m.categories_auto, m.categories) AS categories_auto,
            cu.forced, cu.added, cu.removed,
-           m.class_id, m.class_auto, cu.class_forced
+           m.class_id, m.class_auto, cu.class_forced, m.track_level
     FROM mods m
     LEFT JOIN category_user cu ON cu.mod_id = m.id_interne
 "#;
@@ -664,6 +667,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         class_id: row.get(47)?,
         class_auto: row.get(48)?,
         class_forced,
+        track_level: row.get(50)?,
     })
 }
 

@@ -562,6 +562,7 @@ mod tests {
             class_id: None,
             class_auto: None,
             class_family: None,
+            track_level: None,
         }
     }
 

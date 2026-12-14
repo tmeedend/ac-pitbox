@@ -367,8 +367,17 @@ non.
   devient « Track type ».
 - **`circuit` ne vient plus du seul tag d'auteur.** Un circuit qui porte un
   type d'exclusion (touge, freeroam, hillclimb, rally, a2b) ne reçoit
-  `circuit` que si un layout le prouve, par son nom ou ses places au stand.
-  La règle exacte se mesure sur les relevés.
+  `circuit` que si **le nom d'un layout** dit un circuit (« circuit »,
+  « raceway », « speedway », « autodrome », « grand prix ») sans dire
+  l'inverse (touge, freeroam, hillclimb, rally, stage, traffic, pursuit,
+  tourist, downhill) : « Ebisu Circuit (Touge course) » n'en est pas un.
+  Mesuré sur la bibliothèque de référence (149 circuits, 392 layouts) : 28
+  circuits portent à la fois `circuit` et un type d'exclusion (cols,
+  spéciales, routes en liberté) et **aucun** n'est prouvé par un nom. **Les
+  places au stand ne prouvent rien** : ces 28 en déclarent de 16 à 107 (une
+  carte en liberté 75, une autoroute 107), les vrais circuits de 18 à 60 ;
+  aucun seuil ne les sépare. Le type d'exclusion reste, et devient la
+  catégorie principale du circuit.
 
 ### 10.2 Le niveau d'un circuit
 
@@ -376,9 +385,32 @@ Inspiré des grades de la FIA, pas copié : le grade réel est un critère de
 sécurité, sans objet dans le jeu, et un fait daté qui expire ; un circuit
 fictif n'en a pas.
 
-- Pit Box déduit un **niveau** de ce que dit le mod : la longueur et le nombre
-  de places au stand de son plus grand layout. Trois niveaux, International,
-  National et Club ; seuils à mesurer.
+- Pit Box déduit un **niveau** de ce que dit le mod : la longueur de son plus
+  grand layout (le plus long) et le nombre de places au stand. Trois niveaux,
+  International, National et Club, aux seuils mesurés sur la bibliothèque de
+  référence :
+
+  | Niveau | Longueur du plus grand layout | Places au stand |
+  | --- | --- | --- |
+  | **International** | 4 km et plus | 16 et plus |
+  | **National** | entre les deux | |
+  | **Club** | moins de 2,5 km | **ou** moins de 12 |
+
+  Sur les 112 circuits gradués de la bibliothèque de référence : 83
+  International, 19 National, 10 Club. Les places sont **le maximum que
+  déclare un layout** du mod : le stand appartient au circuit, et un layout
+  court du même mod en déclare souvent moins (Heartland : 8 sur l'autocross,
+  30 sur le grand prix).
+- **Pas de niveau** pour une spéciale, une route ou une ligne droite (touge,
+  freeroam, hillclimb, rally, a2b, drag) ni quand aucun layout ne donne de
+  longueur. Un auteur qui écrit la même longueur pour tout (`1000`) fait un
+  Club : la donnée du mod fait foi, Pit Box ne la corrige pas.
+- Le niveau se **calcule**, il ne se saisit pas (aucune décision du joueur) ;
+  il s'affiche dans le sous-titre de la fiche du circuit, en colonne
+  (masquée par défaut) et en filtre « Niveau ». Les longueurs s'écrivent de
+  toutes les façons (`4300m`, `6.213km`, `4.300`, `1.350 Miles`, `5,5km`,
+  `6460m / 4,014mi`) : un nombre sans unité sous 100 est en kilomètres, un
+  point suivi de trois chiffres un séparateur de milliers.
 - Une discipline déclare dans `fits.json` un niveau minimal à côté des types
   acceptés (le Grand Prix actuel veut International). Une saison historique
   garde d'abord son calendrier réel.
@@ -411,6 +443,6 @@ fictif n'en a pas.
    étapes 6 et 7.
 5. Les libellés (i18n) : classe, type, type de circuit, et l'affichage passé à
    la classe : fait (2026-12-14).
-6. Les circuits : types et niveau.
+6. Les circuits : types et niveau : fait (2026-12-14).
 7. Les règlements et `fits.json` sur les classes.
 8. La grille proposée (`CHANTIERS.md`), qui attendait ce chantier.

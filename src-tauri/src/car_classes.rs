@@ -172,6 +172,7 @@ mod tests {
             car_id: id,
             year,
             bhp: crate::techsheet::ui::power_bhp(Some(bhp)),
+            layouts: &[],
             ..Default::default()
         };
         compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id

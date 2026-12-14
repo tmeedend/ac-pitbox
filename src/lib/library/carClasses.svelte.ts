@@ -4,7 +4,7 @@
 // picker offers is `listCategoryChoices("Car")`.
 import { t } from "$lib/i18n/index.svelte";
 import { invokeSafe } from "$lib/invokeSafe";
-import { carTypeNameOf, classNameOf, type ClassAliases } from "./carClasses";
+import { carTypeNameOf, classNameOf, trackLevelNameOf, type ClassAliases } from "./carClasses";
 
 let aliases = $state<ClassAliases>({});
 let loading: Promise<void> | null = null;
@@ -27,14 +27,23 @@ export const className = (id: string): string => classNameOf(id, t);
 
 /** The type of a car (the `class` of its `ui_car.json`): road car or race car. */
 export const carTypeLabel = (value: string): string => carTypeNameOf(value, t);
+export const trackLevelLabel = (id: string): string => trackLevelNameOf(id, t);
 
 /**
  * The filter catalogue with the class and the type of a car named in the user's
  * language, like `withCountryLabels`: a hook on the definition, because
  * `filters.ts` stays free of this module - its tests do not compile runes.
  */
-export function withClassLabels<D extends { classes?: boolean; carTypes?: boolean; labelOf?: (v: string) => string }>(
+export function withClassLabels<
+  D extends { classes?: boolean; carTypes?: boolean; levels?: boolean; labelOf?: (v: string) => string },
+>(
   defs: D[],
 ): D[] {
-  return defs.map((d) => (d.classes ? { ...d, labelOf: className } : d.carTypes ? { ...d, labelOf: carTypeLabel } : d));
+  return defs.map((d) => (d.classes
+      ? { ...d, labelOf: className }
+      : d.carTypes
+        ? { ...d, labelOf: carTypeLabel }
+        : d.levels
+          ? { ...d, labelOf: trackLevelLabel }
+          : d));
 }
