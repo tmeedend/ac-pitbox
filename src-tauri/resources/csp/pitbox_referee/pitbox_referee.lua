@@ -37,6 +37,9 @@ local JUMP_M = 0.5
 local PIT_MARGIN_KMH = 2
 -- Fuel added at a stop below this is the gauge's noise.
 local REFUEL_L = 0.5
+-- What Pit Box adds at the finish for tyres changed where it is banned
+-- (`stewarding::DRIVE_THROUGH_SECONDS`): said in the race, judged after it.
+local TYRE_CHANGE_S = 20
 -- The track is wet from here: DRS stays shut, the compound rule is off.
 local WET = 0.1
 -- How far along the lap one DRS zone runs, at most: the decision taken when
@@ -153,6 +156,11 @@ local function stateOf(i, car)
       pending = 0,
       fuel = car.fuel,
       compound = car.compoundIndex,
+      -- The compounds raced on, the start's included (DISC§6, two dry
+      -- compounds), and whether tyres changed where it is banned.
+      compounds = { [car.compoundIndex] = true },
+      compoundCount = 1,
+      tyresChanged = false,
       grid = car.splinePosition,
       jump = 0,
       drsFrom = nil,
@@ -687,6 +695,35 @@ local function jumped(car, distance)
   end
 end
 
+-- The tyre rules (DISC§6), judged by Pit Box after the race from the
+-- compounds the journal notes: said to the player in the race, so that the
+-- sanction never comes as a surprise. A race noted wet runs free of the
+-- compound rule, as `stewarding` judges it.
+local function compoundsOwed(s)
+  return rules.two_dry_compounds and not wetNoted and s.compoundCount < 2
+end
+
+local function tyresAtEntry(car, s)
+  if rules.tyre_change_banned and not s.tyresChanged then
+    tell(car, string.format('No tyre changes: a change costs +%d s at the finish', TYRE_CHANGE_S))
+  end
+  if compoundsOwed(s) then tell(car, 'Two dry compounds: fit the other compound at this stop') end
+end
+
+local function tyresAtExit(car, s)
+  local owed = compoundsOwed(s)
+  if not s.compounds[car.compoundIndex] then
+    s.compounds[car.compoundIndex] = true
+    s.compoundCount = s.compoundCount + 1
+  end
+  if owed and not compoundsOwed(s) then tell(car, 'Two dry compounds: done') end
+  if rules.tyre_change_banned and car.compoundIndex ~= s.compound and not s.tyresChanged then
+    s.tyresChanged = true
+    s.dueSeconds = s.dueSeconds + TYRE_CHANGE_S
+    tell(car, string.format('Tyres changed: +%d s at the finish', TYRE_CHANGE_S))
+  end
+end
+
 -- Rolling start, stage ends and the safety car (DISC§6.3, DISC§6.4, DISC§4.8):
 -- one mechanism. The AI are held at one pace, each car keeping its gap to the
 -- one it follows, then released together when the leader crosses the line.
@@ -986,6 +1023,7 @@ local function watch(i)
     s.jump = math.max(s.jump, math.min(ahead(s.grid, car.splinePosition), ahead(car.splinePosition, s.grid)))
   elseif race and sim.isSessionStarted and not started then
     note(car, 'race_start', { compound = car.compoundIndex })
+    s.compounds, s.compoundCount = { [car.compoundIndex] = true }, 1
     if rules.fuel then startFuel(i, car, s) end
     if rules.jump_start and not rules.rolling_start and s.jump > JUMP_M then jumped(car, s.jump) end
   end
@@ -1055,6 +1093,7 @@ local function watch(i)
 
   -- The allocation left, said as the player enters the pit lane.
   if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then tellFuel(car, s.allocation) end
+  if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
 
   -- A pit stop: what the car had when it stopped, and when it left. Fuel
   -- added where refuelling is banned, or beyond the allocation, is put back.
@@ -1081,6 +1120,7 @@ local function watch(i)
       compound_after = car.compoundIndex,
       reverted = reverted,
     })
+    if race then tyresAtExit(car, s) end
   end
   s.inPit = car.isInPit
 
@@ -1246,6 +1286,10 @@ windows.install({
   pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
   oneLap = onelap.status,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  compoundsOwed = function()
+    local s = was[0]
+    return s ~= nil and isRace() and compoundsOwed(s)
+  end,
   gapAhead = gapAhead,
   gapBehind = function(car)
     for j = 0, sim.carsCount - 1 do

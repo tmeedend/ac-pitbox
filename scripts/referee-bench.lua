@@ -946,5 +946,64 @@ case('an ordinary qualifying holds nobody', function()
   check(calls(w, 'setAITimeToStart', 1) == '' and #w.events('one_lap', 0) == 0, 'everyone drives as they will')
 end)
 
+-- DISC§6: the tyre rules Pit Box judges after the race, said in it. A stop
+-- of the player that puts on compound `to`.
+local function compoundStop(w, to)
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane = true end)
+  w.frame(function() car.isInPit = true end)
+  w.frame(function() car.compoundIndex = to end)
+  w.frame(function() car.isInPit = false end)
+  w.frame(function() car.isInPitlane = false end)
+end
+
+case('tyres changed where it is banned: warned at the pit entry, the time said at the exit', function()
+  local w = game({ sanctions = { tyre_change_banned = true } }, { sessions = race, cars = { {} } })
+  w.start()
+  compoundStop(w, 0)
+  check(w.said('No tyre changes: a change costs %+20 s'), 'warned on entering the pit lane')
+  check(not w.said('Tyres changed'), 'the same compound: nothing owed')
+  compoundStop(w, 1)
+  check(w.said('Tyres changed: %+20 s at the finish'), 'a new compound: the time said')
+  compoundStop(w, 0)
+  local said = 0
+  for _, m in ipairs(w.messages) do
+    if m:find('Tyres changed', 1, true) then said = said + 1 end
+  end
+  check(said == 1, 'judged once a race, as Pit Box does')
+end)
+
+case('two dry compounds: reminded at each stop until the second is on', function()
+  local w = game({ sanctions = { two_dry_compounds = true } }, { sessions = race, cars = { {} } })
+  w.start()
+  compoundStop(w, 0)
+  check(w.said('Two dry compounds: fit the other compound'), 'reminded on entering the pit lane')
+  compoundStop(w, 2)
+  check(w.said('Two dry compounds: done'), 'the second on: said done')
+  local n = #w.messages
+  compoundStop(w, 0)
+  check(#w.messages == n, 'nothing more said once done')
+end)
+
+case('a wet race owes no second compound', function()
+  local w = game({ sanctions = { two_dry_compounds = true } }, { sessions = race, cars = { {} } })
+  w.sim.rainWetness = 0.5
+  w.start()
+  w.frame()
+  compoundStop(w, 0)
+  check(not w.said('Two dry compounds'), 'the rule is off in the wet')
+end)
+
+case('race control shows the second compound due and the tyre time owed', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { two_dry_compounds = true, tyre_change_banned = true } },
+    { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  check(window(windowRace):find('2ND COMPOUND DUE', 1, true) ~= nil, 'due before the stop')
+  compoundStop(w, 1)
+  local texts = window(windowRace)
+  check(texts:find('2ND COMPOUND DUE', 1, true) == nil, 'gone once fitted')
+  check(texts:find('+20 S AT THE FINISH', 1, true) ~= nil, 'the tyre change owed')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

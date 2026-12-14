@@ -343,8 +343,8 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
-| Changement de pneus interdit | relève le changement de gomme au stand : un drive-through en temps (20 s) | au retour |
-| Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; une seule gomme, sur piste restée sèche, disqualifie | au retour |
+| Changement de pneus interdit | avertit le joueur à l'entrée des stands ; relève le changement de gomme au stand, annonce les 20 s (un drive-through en temps) et les compte dans la direction de course, une fois par course | pendant, temps ajouté au retour |
+| Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; tant qu'il n'en a couru qu'une sur piste sèche, le lui rappelle à chaque entrée aux stands et dans la direction de course, puis dit la règle tenue ; une seule gomme, sur piste restée sèche, disqualifie | pendant, disqualification au retour |
 | Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |

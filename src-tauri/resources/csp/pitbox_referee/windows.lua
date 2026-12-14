@@ -303,6 +303,8 @@ function windowRace()
     if s.pending > 0 then owed(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
     for _, sec in ipairs(s.stopAndGo) do owed('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
     if (s.dueSeconds or 0) > 0 then owed('+' .. s.dueSeconds .. ' S AT THE FINISH', C.orange) end
+    -- Not a penalty yet: what disqualifies at the finish unless done.
+    if app.compoundsOwed and app.compoundsOwed() then owed('2ND COMPOUND DUE', C.yellow) end
   end
   if x == 14 then text('NO PENALTY', 10, 14, y + 2, C.faint, BOLD) end
 end
