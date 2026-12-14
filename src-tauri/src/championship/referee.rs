@@ -215,10 +215,7 @@ fn sanctions_of(
     let judged = ruleset.judged_for(event);
     let mut sanctions = stewarding::sanctions(&judged, ruleset.season);
     // The share of the written race that is played.
-    let played = match (race_minutes, ruleset.reference_minutes(event)) {
-        (Some(real), Some(written)) if real > 0.0 && written > 0 => Some(f64::from(real) / f64::from(written)),
-        _ => None,
-    };
+    let played = ruleset.played_share(event, race_minutes);
     if let Some(share) = played {
         sanctions.fit(share);
     }

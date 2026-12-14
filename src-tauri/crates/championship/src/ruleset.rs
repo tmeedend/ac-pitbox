@@ -741,6 +741,15 @@ impl Ruleset {
             .or_else(|| self.recommended.as_ref()?.race_minutes)
     }
 
+    /// The share of the written race a race of `race_minutes` plays, to which
+    /// the judged minutes are brought (DISC§6.1); `None` keeps them as written.
+    pub fn played_share(&self, event: Option<&str>, race_minutes: Option<f32>) -> Option<f64> {
+        match (race_minutes, self.reference_minutes(event)) {
+            (Some(real), Some(written)) if real > 0.0 && written > 0 => Some(f64::from(real) / f64::from(written)),
+            _ => None,
+        }
+    }
+
     /// The points of a race finish: the race `race` (0-based) of a round of
     /// `races` races, in a field of `field` cars. A position the scale does
     /// not reach scores nothing, unless the ruleset's reach says otherwise;
