@@ -38,6 +38,18 @@ local DRS_FROM, DRS_TO, DRS_GAP_S = 0.10, 0.25, 1.5
 local MESSAGE_S = 6
 -- The AI that stops on the track, when, and for how long.
 local STOPPER, STOP_SHARE, STOP_S = 6, 0.55, 25
+-- A session other than a race: its minutes when the weekend does not say;
+-- each AI out of its box at its time, one after another, for an out lap and
+-- three timed laps, then in; the player's own run, an out lap and three
+-- timed laps (a single one in a one-lap qualifying).
+local QUALI_MIN = 15
+local AI_OUT_S, AI_GAP_S, RUN_LAPS = 10, 20, 4
+-- A lap with more wheels off than this does not count, as in AC.
+local WHEELS_OFF = 2
+
+local function isRace(kind)
+  return kind == 'race' or kind == 'sprint_race'
+end
 
 local DT = toy.DT
 
@@ -59,14 +71,24 @@ end
 -- one frame; `race.timeline` holds what happened, as the page lists it.
 -- `opts`, all optional: the track's length and its pit lane's ends, as
 -- shares of the lap (`track_m`, `lane_in`, `lane_out`: a real track's, on
--- the live bench); what the game kept between sessions (`stored`, `places`).
+-- the live bench); what the game kept between sessions (`stored`, `places`);
+-- the weekend's sessions (`weekend`, each `{ kind, minutes, laps }`, the
+-- kinds of the job) and the one run (`session`, 0-based), a lone race of the
+-- profile's laps by default.
 function toy.race(path, stand_in, profile, driver, opts)
   opts = opts or {}
   local TRACK_M = opts.track_m or toy.TRACK_M
   local LANE_IN, LANE_OUT = opts.lane_in or toy.LANE_IN, opts.lane_out or toy.LANE_OUT
   local SessionType = stand_in.SessionType
   local s = profile.sanctions
-  local laps = profile.race.laps + (s.rolling_start and 1 or 0)
+  local weekend = opts.weekend or { { kind = 'race' } }
+  local index = opts.session or 0
+  local here = assert(weekend[index + 1], 'no session ' .. index)
+  -- A race starts on the grid at the lights; any other session in the pits,
+  -- open from its first second, over at its time.
+  local racing = isRace(here.kind)
+  local laps = racing and (here.laps or profile.race.laps) + (s.rolling_start and 1 or 0) or 0
+  local endsAt = not racing and (here.minutes or QUALI_MIN) * 60000 or nil
   local n = profile.race.cars
   local cars = {}
   for i = 1, n do cars[i] = { fuel = START_FUEL, name = i == 1 and 'Player' or ('AI ' .. (i - 1)) } end
@@ -74,14 +96,28 @@ function toy.race(path, stand_in, profile, driver, opts)
   -- The championship around the race is made up — the cars' points down
   -- the field, a touring scale with its lap led —: the page shows what the
   -- windows make of a table, not a season.
-  local context = { cars = {}, pay = { { places = {}, lap_led = 1 } } }
+  -- The other sessions pay nothing here.
+  local context = { cars = {}, pay = {} }
+  local sessions, kinds = {}, {}
+  for k, e in ipairs(weekend) do
+    local race = isRace(e.kind)
+    context.pay[k] = { places = {}, lap_led = race and 1 or 0 }
+    kinds[k] = { e.kind, k }
+    sessions[k] = {
+      type = race and SessionType.Race or e.kind:find('qualifying') and SessionType.Qualify or SessionType.Practice,
+      laps = k == index + 1 and laps or race and (e.laps or profile.race.laps) or 0,
+    }
+  end
   for i = 0, n - 1 do
     context.cars[i + 1] = { name = cars[i + 1].name, points = 60 - 6 * ((i + 3) % n), position = (i + 3) % n + 1 }
-    context.pay[1].places[i + 1] = ({ 15, 12, 10, 8, 6, 5, 4, 3, 2, 1 })[i + 1] or 0
+    for k, e in ipairs(weekend) do
+      if isRace(e.kind) then context.pay[k].places[i + 1] = ({ 15, 12, 10, 8, 6, 5, 4, 3, 2, 1 })[i + 1] or 0 end
+    end
   end
-  local job = { sanctions = s, sessions = { { 'race', 1 } }, context = context }
+  local job = { sanctions = s, sessions = kinds, context = context }
   local w = stand_in.game(path, job, {
-    sessions = { { type = SessionType.Race, laps = laps } },
+    sessions = sessions,
+    session = index,
     cars = cars,
     trackLengthM = TRACK_M,
     windows = true,
@@ -91,6 +127,7 @@ function toy.race(path, stand_in, profile, driver, opts)
 
   local race = {
     w = w, job = job, s = s, n = n, laps = laps, profile = profile,
+    racing = racing, kind = here.kind, ends_at = endsAt,
     track_m = TRACK_M, lane_in = LANE_IN, lane_out = LANE_OUT,
     timeline = {},
     -- When the player's lap count changed, for the screen's lap.
@@ -106,8 +143,9 @@ function toy.race(path, stand_in, profile, driver, opts)
     grid = { 1, 2, 3, 0, 4, 5, 6, 7 },
     frames = 0,
     finished = false,
-    -- Laps behind the safety car take nearly twice as long.
-    limit = (laps + 12) * profile.race.lap_s / DT,
+    -- Laps behind the safety car take nearly twice as long; a timed session
+    -- ends with the lap each car is on.
+    limit = racing and (laps + 12) * profile.race.lap_s / DT or (endsAt / 1000 + 3 * profile.race.lap_s) / DT,
   }
   local timeline = race.timeline
   local function add(kind, car, text)
@@ -131,6 +169,11 @@ function toy.race(path, stand_in, profile, driver, opts)
       local c = w.cars[i]
       c.splinePosition = (TRACK_M - 10 - (slot - 1) * 8) / TRACK_M
       c.racePosition = slot
+      if not racing then
+        -- In its box, along the lane past the line; the AI out one by one.
+        c.splinePosition = (8 + (slot - 1) * 12) / TRACK_M
+        c.isInPit, c.isInPitlane = true, true
+      end
       m[i] = {
         base = TRACK_M / (profile.race.lap_s * (1 + 0.006 * slot)),
         top = math.huge,
@@ -142,6 +185,10 @@ function toy.race(path, stand_in, profile, driver, opts)
         drsShut = false,
         stopped = nil,
       }
+      if not racing then
+        m[i].pit, m[i].armed = 'box', true
+        m[i].hold = i == 0 and math.huge or AI_OUT_S + (slot - 1) * AI_GAP_S
+      end
     end
   end
   local stopperDone = false
@@ -180,6 +227,11 @@ function toy.race(path, stand_in, profile, driver, opts)
       elseif name == 'overrideAIRequestedFuel' then
         m[i].request = v
         add('call', i, string.format('asks for %.1f L at its stop', v))
+      elseif name == 'setAITimeToStart' then
+        -- Seconds before the AI drives out of its box (a one-lap qualifying
+        -- holds them all there).
+        if m[i].pit == 'box' then m[i].hold = v end
+        add('call', i, v >= 1e5 and 'held in its box' or string.format('out of its box in %.0f s', v))
       elseif name == 'setAILevel' then
         add('call', i, string.format('level %.2f', v))
       elseif name == 'setCarAutopilot' then
@@ -277,7 +329,10 @@ function toy.race(path, stand_in, profile, driver, opts)
   local lastLap = 0
   function race.step()
     race.frames = race.frames + 1
-    local started = w.sim.currentSessionTime >= toy.START_MS
+    local now = w.sim.currentSessionTime
+    local started = not racing or now >= toy.START_MS
+    -- A timed session past its time: no one goes out, each lap the last.
+    local over = not racing and now >= endsAt
     local leaderDone = false
     for i = 0, n - 1 do
       if w.cars[i].isRaceFinished then leaderDone = true end
@@ -295,8 +350,14 @@ function toy.race(path, stand_in, profile, driver, opts)
       elseif c.isRaceFinished then
         v = 0
       elseif k.pit == 'box' then
+        -- Out of the pits in a timed session: the player when their driver
+        -- goes, an AI at its time (`setAITimeToStart`); none once it is over.
+        if not racing and i == 0 and driver.leave(race) then k.hold = 0 end
+        if over then k.hold = math.huge end
         k.hold = k.hold - DT
-        if k.hold <= 0 then
+        if k.hold <= 0 and not racing then
+          c.isInPit, k.pit, k.lapStart, k.outLap, k.ran = false, 'out', now, true, true
+        elseif k.hold <= 0 then
           -- The service: fuel and four new tyres; the player's compound changes.
           c.isInPit, k.pit = false, 'out'
           if i == 0 then
@@ -314,6 +375,8 @@ function toy.race(path, stand_in, profile, driver, opts)
         if k.stopped <= 0 then k.stopped = false end
       else
         v = k.base
+        -- A timed lap is never quite the one before.
+        if not racing then v = v * (1 + 0.004 * math.sin(c.lapCount * 1.7 + i * 2.3)) end
         if i == 0 then
           v = driver.speed(race, v)
         else
@@ -339,7 +402,14 @@ function toy.race(path, stand_in, profile, driver, opts)
         if k.armed then
           c.lapCount = c.lapCount + 1
           c.previousLapTimeMs = w.sim.currentSessionTime - k.lapStart
-          if leaderDone or c.lapCount >= laps then c.isRaceFinished = true end
+          -- The lap out of the pits never counts, nor one with wheels off.
+          c.isLastLapValid = not (k.cut or k.outLap)
+          if c.isLastLapValid and (c.bestLapTimeMs == 0 or c.previousLapTimeMs < c.bestLapTimeMs) then
+            c.bestLapTimeMs = c.previousLapTimeMs
+          end
+          k.cut, k.outLap = false, false
+          if racing and (leaderDone or c.lapCount >= laps) then c.isRaceFinished = true end
+          if over then c.isRaceFinished = true end
         end
         k.armed, k.lapStart = true, w.sim.currentSessionTime
         if k.pit == 'in' then
@@ -347,7 +417,10 @@ function toy.race(path, stand_in, profile, driver, opts)
             k.pit, k.through = 'out', false
           else
             k.pit, c.isInPit, c.speedKmh = 'box', true, 0
-            if i == 0 then
+            -- A run over: in the box until the player drives out again.
+            if not racing then
+              k.hold = math.huge
+            elseif i == 0 then
               k.hold = playerHold()
             else
               k.hold = math.max(k.hold, 3)
@@ -364,12 +437,15 @@ function toy.race(path, stand_in, profile, driver, opts)
         local go = false
         if i == 0 then
           go = driver.pits(race)
-          if go and race.dtPending > 0 then
+          -- Penalties and stops are a race's: a timed run only comes in.
+          if racing and go and race.dtPending > 0 then
             race.dtPending = race.dtPending - 1
             k.through = not race.sgPending[1]
-          elseif go then
+          elseif racing and go then
             race.stopsDone, k.speeding = race.stopsDone + 1, true
           end
+        elseif not racing then
+          go = c.lapCount >= RUN_LAPS
         else
           go = k.want > 0 or c.fuel < 2 * TRACK_M / 1000 * BURN
           if go then
@@ -385,6 +461,7 @@ function toy.race(path, stand_in, profile, driver, opts)
       end
 
       if i == 0 and started then driver.incidents(race) end
+      if c.wheelsOutside > WHEELS_OFF then k.cut = true end
 
       -- DRS: an AI close behind another opens it in the zone, unless shut.
       if i ~= 0 then
@@ -398,10 +475,16 @@ function toy.race(path, stand_in, profile, driver, opts)
       end
     end
 
-    -- The order: laps and progress, the finished first in their order.
+    -- The order: laps and progress, the finished first in their order; in
+    -- a timed session, the best laps, the cars without one after.
     local order = {}
     for i = 0, n - 1 do order[#order + 1] = i end
-    table.sort(order, function(a, b) return progress(a) > progress(b) end)
+    if racing then
+      table.sort(order, function(a, b) return progress(a) > progress(b) end)
+    else
+      local function best(i) return w.cars[i].bestLapTimeMs > 0 and w.cars[i].bestLapTimeMs or math.huge end
+      table.sort(order, function(a, b) return best(a) < best(b) or best(a) == best(b) and a < b end)
+    end
     for p, i in ipairs(order) do w.cars[i].racePosition = p end
 
     w.sim.isSessionStarted = started
@@ -412,9 +495,11 @@ function toy.race(path, stand_in, profile, driver, opts)
       lastLap = w.cars[0].lapCount
       race.lapsAt[#race.lapsAt + 1] = { t = w.sim.currentSessionTime, lap = lastLap }
     end
+    -- Every car past the flag; in a timed session over, or in its box.
     local finished = true
     for i = 0, n - 1 do
-      if not w.cars[i].isRaceFinished then finished = false end
+      local done = w.cars[i].isRaceFinished or not racing and m[i].pit == 'box' and w.sim.currentSessionTime >= endsAt
+      if not done then finished = false end
     end
     race.finished = finished
     return finished
@@ -422,7 +507,7 @@ function toy.race(path, stand_in, profile, driver, opts)
 
   -- The race's end in the timeline, and the journal as the page shows it.
   function race.close()
-    add('end', 0, race.finished and 'race over' or 'time out: the race did not finish')
+    add('end', 0, race.finished and (racing and 'race over' or 'session over') or 'time out: the race did not finish')
     local journal = {}
     for k, e in ipairs(w.journal and w.journal.events or {}) do
       journal[k] = { t = e.time_ms, lap = e.lap, car = e.car, kind = e.kind, reason = e.reason }
@@ -444,6 +529,12 @@ function toy.follow(race, v)
   local leader = race.w.cars[race.grid[1]]
   if race.s.rolling_start and leader.lapCount == 0 and leader.splinePosition > 0.985 then v = 150 / 3.6 end
   return v
+end
+
+-- The player's run in a timed session is over: an out lap and the timed
+-- laps, a single one in a one-lap qualifying.
+function toy.runDone(race)
+  return race.w.cars[0].lapCount >= (race.kind == 'one_lap_qualifying' and 2 or RUN_LAPS)
 end
 
 -- The scripted player, each step tripping one rule when its profile has it:
@@ -469,9 +560,14 @@ toy.scripted = {
   lane = function(race)
     return race.m[0].speeding and PLAYER.lane_kmh or toy.LANE_KMH
   end,
-  -- Owing a penalty, or its own stop due.
+  -- Owing a penalty, or its own stop due; in a timed session, its run done.
   pits = function(race)
+    if not race.racing then return toy.runDone(race) end
     return race.dtPending > 0 or race.stopDue()
+  end,
+  -- Out of the pits three seconds in, once.
+  leave = function(race)
+    return not race.m[0].ran and race.w.sim.currentSessionTime >= 3000
   end,
   incidents = function(race)
     local w, k = race.w, race.m[0]

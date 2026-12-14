@@ -11,9 +11,14 @@
 -- of its windows is and whether it is open — is kept in <state file> and
 -- read at each race, as CSP does.
 -- Commands, one per line on stdin:
---   load <profile id> [<m> <in> <out> <side>]  a new race of that profile, on a track of that
+--   load <profile id> [<m> <in> <out> <side> [<session> <weekend>]]
+--                                           a new session of that profile, on a track of that
 --                                           length whose pit lane runs from share <in> of the
---                                           lap to share <out>, on its <side> (1 right, -1 left)
+--                                           lap to share <out>, on its <side> (1 right, -1 left);
+--                                           <weekend> its sessions, `kind:length` comma-separated
+--                                           (laps for a race, minutes otherwise), <session> the
+--                                           one run, 0-based; without them, a lone race of the
+--                                           profile
 --   driver live|script                      car 0 driven by the player, or by the script of referee-toy.lua
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
@@ -132,9 +137,14 @@ local live = {
     local limit = race.w.sim.speedLimitKmh > 0 and race.w.sim.speedLimitKmh or 80
     return dynamics(race, input.lim and limit / 3.6 or 120 / 3.6) * 3.6
   end,
+  -- Out of the box with the throttle, in a timed session.
+  leave = function(race)
+    return race.autopilot and not race.m[0].ran or input.thr > 0.3
+  end,
   -- Into the pit lane when keeping to its side at its entry.
   pits = function(race)
-    local go = race.autopilot and (race.dtPending > 0 or race.stopDue()) or (not race.autopilot and car.x * race.pit_side > 0.5)
+    local auto = race.racing and (race.dtPending > 0 or race.stopDue()) or not race.racing and toy.runDone(race)
+    local go = race.autopilot and auto or (not race.autopilot and car.x * race.pit_side > 0.5)
     if go then car.x = 0 end
     return go
   end,
@@ -175,11 +185,25 @@ local function announce()
   local p = race.profile
   out({ type = 'loaded', id = p.id, rulesets = p.rulesets, rules = p.rules, laps = race.laps,
     track_m = race.track_m, lane_in = race.lane_in, lane_out = race.lane_out, pit_side = race.pit_side,
-    pit_kmh = race.w.sim.speedLimitKmh, start_ms = toy.START_MS, rolling = race.s.rolling_start or false })
+    pit_kmh = race.w.sim.speedLimitKmh, session = race.w.sim.currentSessionIndex, kind = race.kind,
+    -- The lights: a race's only.
+    start_ms = race.racing and toy.START_MS or false, rolling = race.s.rolling_start or false })
 end
 
-local function load(id, m, lane_in, lane_out, side)
+-- `kind:length,…` as the toy's weekend: laps for a race, minutes otherwise.
+local function weekendOf(spec)
+  if not spec then return nil end
+  local list = {}
+  for kind, n in spec:gmatch('([%a_]+):(%d+)') do
+    local race = kind == 'race' or kind == 'sprint_race'
+    list[#list + 1] = { kind = kind, laps = race and tonumber(n) or nil, minutes = not race and tonumber(n) or nil }
+  end
+  return #list > 0 and list or nil
+end
+
+local function load(id, m, lane_in, lane_out, side, session, spec)
   local p = assert(profiles[id], 'no profile ' .. tostring(id))
+  local weekend = weekendOf(spec)
   car = { v = 0, x = 0, cool = 0 }
   m, lane_in, lane_out = tonumber(m), tonumber(lane_in), tonumber(lane_out)
   -- The toy enters the pit lane before the line and leaves it after: a lane
@@ -188,6 +212,7 @@ local function load(id, m, lane_in, lane_out, side)
   race = toy.race(SCRIPT, stand_in, p, driver, {
     track_m = m and m > 500 and m or nil, lane_in = lane_in, lane_out = lane_out,
     stored = kept.stored, places = kept.places,
+    weekend = weekend, session = weekend and tonumber(session) or nil,
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
@@ -254,8 +279,8 @@ local function report()
   seenEvents = #events
   out({
     type = 'frame', t = w.sim.currentSessionTime, started = w.sim.isSessionStarted, lap = w.cars[0].lapCount,
-    laps = race.laps, finished = race.finished, phase = phase or false, autopilot = race.autopilot or false,
-    limiter = input.lim, driver = mode, cars = cars, windows = changed, rows = rows,
+    laps = race.laps, ends_at = race.ends_at or false, finished = race.finished, phase = phase or false,
+    autopilot = race.autopilot or false, limiter = input.lim, driver = mode, cars = cars, windows = changed, rows = rows,
   })
 end
 

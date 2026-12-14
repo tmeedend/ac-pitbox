@@ -9,8 +9,8 @@
 //   GET  /        the page (referee-live.html), and /road.js its view of the race
 //   GET  /events  the engine's lines, as server-sent events
 //   POST /cmd     command lines for the engine (referee-live.lua says which)
-//   GET  /setup   the rulesets (discipline, season, profile, the installed
-//                 tracks of their real calendar) and the installed tracks
+//   GET  /setup   the rulesets (discipline, season, profile, weekend, the
+//                 installed tracks of their real calendar) and the installed tracks
 //   GET  /track?id=&layout=  a track's shape (referee-track.mjs)
 //   GET|POST /prefs          the page's own settings, kept between runs
 
@@ -46,6 +46,7 @@ const rulesets = JSON.parse(readFileSync(join(profiles, "rulesets.json"), "utf8"
   discipline: r.discipline,
   season: r.season,
   profile: r.profile,
+  weekend: r.weekend,
   rounds: r.calendar
     .map((round) => {
       const hit = matchRound(round, tracks, r.season, aliases);

@@ -10,8 +10,9 @@
 //!   for the simulated race of `scripts/referee-toy.lua` — a Lua table, as
 //!   plain LuaJIT reads no JSON;
 //! - `<profiles>/rulesets.json`: each ruleset and event, its discipline, its
-//!   season, its real calendar and its profile, for the live bench to choose
-//!   a discipline and its circuit (`scripts/referee-live.mjs`).
+//!   season, its real calendar, its weekend and its profile, for the live
+//!   bench to choose a discipline, its circuit and a session
+//!   (`scripts/referee-live.mjs`).
 //!
 //! `cargo run -p pitbox-championship --example referee_profiles -- <matrix> <profiles>`,
 //! or `npm run referee:race`, which runs both (docs/essais-championnats/).
@@ -25,6 +26,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use pitbox_championship::format::{SessionKind, Template};
 use pitbox_championship::ruleset::{builtins, RealRound, Ruleset};
 use pitbox_championship::stewarding::{self, CarFuel, Lapped, Sanctions, Seat, StopSanction};
 use serde::Serialize;
@@ -49,7 +51,43 @@ struct Entry<'a> {
     discipline: Option<&'a str>,
     season: Option<u16>,
     calendar: &'a [RealRound],
+    weekend: Vec<WeekendSession>,
     profile: String,
+}
+
+/// A session of the weekend the live bench offers: its kind, and its length
+/// in minutes when the real season says so.
+#[derive(Serialize)]
+struct WeekendSession {
+    kind: SessionKind,
+    minutes: Option<u32>,
+}
+
+/// The weekend of a ruleset: the real season's when sourced, else the one
+/// it advises (`Recommended::template`), else a Grand Prix's.
+fn weekend_of(ruleset: &Ruleset) -> Vec<WeekendSession> {
+    if let Some(real) = ruleset.real.as_ref().filter(|r| !r.weekend.is_empty()) {
+        return real
+            .weekend
+            .iter()
+            .map(|s| WeekendSession {
+                kind: s.kind,
+                minutes: s.minutes,
+            })
+            .collect();
+    }
+    let template = ruleset
+        .recommended
+        .as_ref()
+        .map_or(Template::GrandPrix, |r| r.template());
+    template
+        .sessions()
+        .into_iter()
+        .map(|s| WeekendSession {
+            kind: s.kind,
+            minutes: if s.kind.is_race() { None } else { s.duration },
+        })
+        .collect()
 }
 
 #[derive(Serialize)]
@@ -125,12 +163,16 @@ fn main() {
             discipline: ruleset.discipline.as_deref(),
             season: ruleset.season,
             calendar: ruleset.real.as_ref().map_or(&[][..], |r| &r.calendar[..]),
+            weekend: weekend_of(ruleset),
             profile: id_of[key].clone(),
         })
         .collect();
     let path = dir.join("rulesets.json");
-    std::fs::write(&path, serde_json::to_string_pretty(&entries).expect("rulesets serialize"))
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&entries).expect("rulesets serialize"),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     std::fs::write(&matrix_path, matrix(&profiles, &ids)).unwrap_or_else(|e| panic!("{}: {e}", matrix_path.display()));
     println!(
         "{} profiles for {} built-in rulesets: {}",

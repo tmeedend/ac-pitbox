@@ -60,6 +60,15 @@ regarde. Le banc n'est pas livré avec Pit Box.
   installé qui a une ligne d'IA, ou sur l'anneau du jouet. Le dossier d'AC est
   celui de la variable `AC_DIR`, sinon celui des réglages de Pit Box ; le banc
   ne lit que la ligne d'IA et celle des stands, et n'écrit rien dans le jeu.
+- **On choisit la session**, parmi celles du week-end de la saison (le vrai
+  quand il est sourcé, sinon celui que le règlement conseille), avec sa durée
+  comme dans CM : des minutes, des tours pour une course. L'app voit ce que le
+  jeu lui montrerait : le type de la session, son rang dans le week-end, les
+  sessions du travail. Hors course, chacun part de son stand, les IA l'une
+  après l'autre pour un tour de lancement et trois tours chronométrés, et le
+  classement suit le meilleur tour ; un tour hors piste ne compte pas.
+  « Next session » passe à la suivante. Chaque session repart d'une app
+  neuve : en jeu, la même app enchaîne les sessions d'un lancement.
 - **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à
   leur taille sur un écran 1920 × 1080 : leurs boutons, cases et curseurs
   fonctionnent (« Call the safety car », « Autopilot », les échelles des
@@ -87,7 +96,8 @@ regarde. Le banc n'est pas livré avec Pit Box.
 
 **Il montre ce que l'app décide et quand, pas ce que le jeu en fait** : les
 voitures sont un jouet (vitesses franches, IA obéissantes, qui suivent le
-circuit sans le piloter).
+circuit sans le piloter, un tour en une minute et demie quel que soit le
+circuit ; la grille d'une course ne vient pas de sa qualification).
 **L'apparence des fenêtres** est calée sur une capture du jeu ; **celle de la
 bannière** reste approchée, faute de capture.
 
