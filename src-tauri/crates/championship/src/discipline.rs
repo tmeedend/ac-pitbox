@@ -1076,6 +1076,61 @@ mod tests {
         assert_eq!((cars("gt1"), cars("gt2")), (18, 19), "Barcelona's entry list");
     }
 
+    // DISC§11.4: two seasons with a title each, their lengths, scales and fields.
+    #[test]
+    fn the_gt_europe_seasons_of_2016_are_shipped_as_they_ran() {
+        let total = |r: &Ruleset| {
+            let c = &r.real.as_ref().unwrap().field.as_ref().unwrap().classes["gt3"];
+            c.teams * c.cars_per_team + c.others.values().sum::<u32>()
+        };
+
+        let sprint = builtin_by_id("builtin-gt-europe-sprint-2016").unwrap();
+        assert_eq!(sprint.real.as_ref().unwrap().calendar.len(), 5, "five sprint rounds");
+        assert_eq!(
+            sprint.points_by_race[0],
+            [8.0, 6.0, 4.0, 3.0, 2.0, 1.0],
+            "qualifying race"
+        );
+        assert_eq!(sprint.points_by_race[1], sprint.points, "main race");
+        assert_eq!(
+            (sprint.pole_points, sprint.qualifying_points),
+            (1, 0),
+            "one pole point a round"
+        );
+        assert_eq!(sprint.recommended.as_ref().unwrap().format, "touring_two_races");
+        assert_eq!(
+            crate::format::Template::TouringTwoRaces.sessions()[3].grid,
+            Some(crate::grid::GridRule::PreviousRaceOrder),
+            "the main race starts on the qualifying race's finish"
+        );
+        assert_eq!(total(&sprint), 39, "Misano's entry list");
+
+        let endurance = builtin_by_id("builtin-gt-europe-endurance-2016").unwrap();
+        let calendar = &endurance.real.as_ref().unwrap().calendar;
+        let events: Vec<&str> = calendar
+            .iter()
+            .map(|round| {
+                let event = endurance.events.iter().find(|e| {
+                    (e.race_minutes.is_some() && e.race_minutes == round.race_minutes)
+                        || (e.race_km.is_some() && e.race_km == round.race_km)
+                });
+                event.map(|e| e.id.as_str()).unwrap_or("none")
+            })
+            .collect();
+        assert_eq!(events, ["3h", "3h", "1000km", "24h", "3h"], "each round has its event");
+        assert_eq!(endurance.event(Some("1000km")).unwrap().points[0], 33.0);
+        let spa = endurance.event(Some("24h")).unwrap();
+        assert_eq!(
+            spa.intermediate[0].points,
+            [12.0, 9.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0]
+        );
+        assert_eq!(spa.intermediate.len(), 2, "after 6 and 12 hours");
+        assert_eq!(total(&endurance), 57, "Monza's entry list");
+        for r in [&sprint, &endurance] {
+            assert!(r.overall_classification, "each season has its own title");
+        }
+    }
+
     /// The facts that set the eras apart (DISC§9.1), read back from the data.
     #[test]
     fn the_seasons_carry_their_rules() {

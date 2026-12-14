@@ -4011,7 +4011,7 @@
       "oneMakeDouble": "Coupe, deux courses",
       "oneMakeDoubleTwoPractices": "Coupe, deux essais, deux courses",
       "oneMakeReverseGrid": "Coupe, seconde course inversée",
-      "touringTwoRaces": "Tourisme, deux courses, la seconde sur l'arrivée de la première",
+      "touringTwoRaces": "Deux courses, la seconde sur l'arrivée de la première",
       "touringSprintFeature": "Tourisme, sprint et course principale",
       "touringTwoStage": "Tourisme, qualification à deux étages",
       "sprintFeatureTop10": "Sprint et course principale, dix premiers inversés",
@@ -4444,7 +4444,8 @@
       "independent": "Indépendant",
       "rookie": "Débutant",
       "regular": "Confirmé",
-      "proAm": "Pro/Am"
+      "proAm": "Pro/Am",
+      "am": "Am"
     },
     "categoryHint": {
       "pro": "Un pilote professionnel : pilote d'usine, parmi les plus rapides du plateau.",
@@ -4456,7 +4457,8 @@
       "independent": "Un indépendant : une équipe privée, avec son propre classement.",
       "rookie": "Un débutant : dans sa première saison à ce niveau, avec son propre classement.",
       "regular": "Un pilote au-delà de sa première saison à ce niveau.",
-      "proAm": "Un pilote amateur, avec son propre classement."
+      "proAm": "Un pilote amateur, avec son propre classement.",
+      "am": "Un équipage entièrement amateur, avec son propre classement."
     },
     "categoryBand": "Niveau d'IA conseillé : {min} à {max}",
     "balance": {
@@ -5083,7 +5085,7 @@
       "oneMakeReverseGrid": "Week-end de coupe, deux courses, la seconde inversée",
       "endurance": "Week-end d'endurance : trois qualifications, une par pilote, puis la course le lendemain",
       "enduranceSingle": "Week-end d'endurance : un essai, une qualification, la course",
-      "touringTwoRaces": "Week-end de tourisme, deux courses, la seconde partant sur l'arrivée de la première",
+      "touringTwoRaces": "Week-end à deux courses, la seconde partant sur l'arrivée de la première",
       "touringSprintFeature": "Week-end de tourisme : une qualification sur un tour pour le sprint, une qualification pour la course principale",
       "touringSingle": "Une qualification, une course",
       "touringTwoStage": "Qualification à deux étages : tour lancé pour les 16 premiers, course qualificative pour les suivants, deux courses",
@@ -5102,7 +5104,7 @@
     },
     "grid": {
       "qualifying": "Qualification",
-      "bestOfTwoQualifying": "Meilleure des deux qualifications",
+      "bestOfTwoQualifying": "Meilleur temps des qualifications",
       "averageQualifying": "Moyenne des qualifications, une par pilote",
       "byClass": "Par classe : chaque classe derrière la précédente, dans l'ordre de la qualification"
     },
@@ -5139,7 +5141,9 @@
       "leMansStart": "Départ en épi, pilotes courant vers leur voiture (départ arrêté à la place)",
       "hillClimbs": "Courses de côte (laissées hors du calendrier)",
       "successBallast": "Lest au succès",
-      "drivingTimes": "Temps de conduite des pilotes"
+      "drivingTimes": "Temps de conduite des pilotes",
+      "enduranceStops": "Arrêts obligatoires des courses de 3 h et de 1000 km",
+      "minStopTime": "Temps minimum d'arrêt au stand"
     },
     "oneMakeCup": {
       "name": "Coupe de marque",
@@ -5170,20 +5174,28 @@
       "variant": {
         "sprint": "GT — sprint",
         "endurance": "GT — endurance",
-        "gt_world": "GT mondial"
+        "gt_world": "GT mondial",
+        "gt_europe_sprint": "GT européen — sprint",
+        "gt_europe_endurance": "GT européen — endurance"
       },
       "sheet": {
         "sprint": "Deux courses d'une heure par manche, deux pilotes par voiture, chaque course depuis sa qualification. Un arrêt obligatoire avec changement de pilote, entrée au stand entre la 25e et la 35e minute ; les Bronze passent au moins 80 s dans la voie des stands. Hors de la fenêtre : un stop-and-go ; un arrêt court coûte 10 s plus le temps manquant, sauf une première fois à moins d'une seconde. Barème à demi-points, un point au plus rapide de chaque qualification. Sur une course plus courte, la fenêtre garde sa part de la course.",
         "endurance": "Trois ou quatre pilotes par voiture, une séance de qualification par pilote, la grille à la moyenne de leurs temps et le point de qualification au meilleur temps moyen. Chaque manche choisit son épreuve : le 3 h (deux arrêts avec changement de pilote, relais de 64 min au plus), le 6 h (son barème, relais de 60 min, 140 min au plus par pilote) ou le 24 h (son barème, des points à six et douze heures, un arrêt de 5 min entre la 11e et la 22e heure, relais de 60 min, 3 h d'affilée au plus, de 2 h à 11 h par pilote). Sur une course plus courte, les fenêtres et les temps de conduite gardent leur part de la course.",
-        "gt_world": "Deux classes titrées séparément, GT et N-GT, pilotes et écuries. Les huit premiers de chaque classe marquent 10-8-6-5-4-3-2-1, sans point de pole. Courses de 500 km ou trois heures au plus, la grille au meilleur tour des deux qualifications. Les 24 Heures de Spa attribuent aussi la moitié des points après 6 et 12 heures. Deux à quatre pilotes par voiture."
+        "gt_world": "Deux classes titrées séparément, GT et N-GT, pilotes et écuries. Les huit premiers de chaque classe marquent 10-8-6-5-4-3-2-1, sans point de pole. Courses de 500 km ou trois heures au plus, la grille au meilleur tour des deux qualifications. Les 24 Heures de Spa attribuent aussi la moitié des points après 6 et 12 heures. Deux à quatre pilotes par voiture.",
+        "gt_europe_sprint": "Deux courses d'une heure par manche : la course qualificative, puis la course principale, qui part sur son arrivée. La qualificative paie 8-6-4-3-2-1 aux six premiers, plus un point au poleman ; la principale 25-18-15-12-10-8-6-4-2-1 aux dix premiers. Deux pilotes par voiture, avec un arrêt et un changement de pilote entre la 25e et la 35e minute. Catégories Pro, Silver, Pro/Am et Am.",
+        "gt_europe_endurance": "Cinq courses : trois heures à Monza, Silverstone et au Nürburgring, 1000 km au Paul Ricard, 24 heures à Spa. Barème 25-18-15-12-10-8-6-4-2-1, porté à 33-24-19-15-12-9-6-4-2-1 aux 1000 km ; à Spa, 12-9-7-6-5-4-3-2-1 après 6 et 12 heures en plus de l'arrivée. Un point pour la pole. Trois ou quatre pilotes par voiture, trois qualifications de 15 minutes, une par pilote. Catégories Pro, Pro/Am et Am."
       },
       "short": {
         "sprint": "Sprint",
         "endurance": "Endurance",
-        "gt_world": "Monde"
+        "gt_world": "Monde",
+        "gt_europe_sprint": "Europe sprint",
+        "gt_europe_endurance": "Europe endurance"
       },
       "season": {
-        "gt_world": "GT mondial {year}"
+        "gt_world": "GT mondial {year}",
+        "gt_europe_sprint": "GT européen — sprint {year}",
+        "gt_europe_endurance": "GT européen — endurance {year}"
       }
     },
     "prototypes": {
@@ -5472,6 +5484,18 @@
         "story": "La FIA reprend en 1997 le championnat GT de la BPR et fixe ses courses à 500 km. En 2003, il se court en deux classes titrées séparément : les GT, la catégorie reine, et les N-GT, plus proches de la série. Dix manches, dont les 24 Heures de Spa ; Bobbi et Biagi, sur la Ferrari 550 de BMS Scuderia Italia, prennent le titre GT, Lieb et Ortelli, sur la Porsche de Freisinger, celui des N-GT.",
         "cars": "En GT : Ferrari 550 Maranello, Chrysler Viper GTS-R, Lister Storm, Saleen S7-R. En N-GT : Porsche 911 GT3, Ferrari 360 Modena.",
         "different": "Un podium pèse moins qu'aujourd'hui sur le titre : dix points au vainqueur, huit au deuxième, six au troisième, et rien pour la pole. La grille se joue sur le meilleur tour de deux qualifications. Aux 24 Heures de Spa, mener à la sixième et à la douzième heure rapporte déjà des points. En 2003, les trois premiers embarquaient du lest à la manche suivante : Pit Box ne le reproduit pas."
+      },
+      "gt_europe_sprint": {
+        "title": "GT3 — sprint (2016)",
+        "story": "En 2016, le championnat européen de GT3 réunit sous un même nom sa coupe sprint et sa coupe d'endurance, et couronne aussi un champion général sur l'addition des deux, que Pit Box ne calcule pas. La coupe sprint compte cinq manches, de Misano à Barcelone ; Enzo Ide la remporte sur l'Audi de WRT.",
+        "cars": "Audi R8 LMS, Mercedes-AMG GT3, Bentley Continental GT3, BMW M6 GT3, Lamborghini Huracán GT3, McLaren 650S GT3, Ferrari 488 GT3, Nissan GT-R Nismo GT3.",
+        "different": "La course du samedi n'est pas un prologue : elle paie des points et donne la grille du dimanche. La qualification réelle se joue en trois parties à élimination : Pit Box n'en court qu'une."
+      },
+      "gt_europe_endurance": {
+        "title": "GT3 — endurance (2016)",
+        "story": "La coupe d'endurance du championnat européen de GT3 2016 va de Monza au Nürburgring en passant par les 24 Heures de Spa, et compte aussi pour un champion général que Pit Box ne calcule pas. Rob Bell, Côme Ledogar et Shane van Gisbergen la remportent sur la McLaren de Garage 59.",
+        "cars": "Onze constructeurs : Mercedes-AMG, Audi, Bentley, Lamborghini, Ferrari, BMW, Jaguar, Nissan, Aston Martin, McLaren et Porsche.",
+        "different": "Trois formats sous un même titre. La grille va au meilleur tour des trois qualifications ; le point de pole de Pit Box va au plus rapide de la dernière. Aux 24 Heures, un arrêt technique de cinq minutes au moins est à faire avant la 22e heure. La limite des relais et les arrêts obligatoires des autres courses ne sont pas jugés."
       }
     }
   }

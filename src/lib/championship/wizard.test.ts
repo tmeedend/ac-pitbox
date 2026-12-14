@@ -1364,3 +1364,19 @@ describe("the GT world season of 2003", () => {
     expect(plan.every((r) => r.status === "installed"), "none stood in").toBe(true);
   });
 });
+
+describe("the GT Europe seasons of 2016", () => {
+  // CHAMP§14.1bis: both calendars find their circuits in a library.
+  it.each([
+    ["europe-sprint-2016", ["Misano World Circuit", "Brands Hatch", "Nurburgring", "Hungaroring", "Barcelona"]],
+    ["europe-endurance-2016", ["Monza", "Silverstone", "Paul Ricard", "Spa", "Nurburgring"]],
+  ])("%s finds its five circuits", (id, names) => {
+    const library = names.map((name, i) => track(`t${i}`, name, null));
+    const season = shippedGt.seasons.find((s) => s.id === id)!;
+    const plan = plannedCalendar(
+      season.real.calendar as RealRound[], library, 5, 2016, undefined, shippedAliases.aliases,
+    );
+    expect(plan.map((r) => r.track?.display_name)).toEqual(names);
+    expect(plan.every((r) => r.status === "installed"), "none stood in").toBe(true);
+  });
+});

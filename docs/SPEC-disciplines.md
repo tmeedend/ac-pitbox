@@ -923,9 +923,12 @@ Superpole, et la fiche le dit.
 ### 11.4 Les saisons passées
 
 Chaque saison est un règlement, avec son calendrier, son plateau et son
-week-end réels. **Une seule à ce jour : GT mondial 2003**, sous un nom neutre
-(§2) ; aucun règlement ne couvre une ère, le barème et les points de Spa ayant
-changé presque chaque année de 2000 à 2004.
+week-end réels, sous un nom neutre (§2) : **GT mondial 2003, GT européen —
+sprint 2016 et GT européen — endurance 2016**. Aucun règlement ne couvre une
+ère, le barème et les points de Spa ayant changé presque chaque année de 2000 à
+2004. Une saison n'a qu'un format de week-end, d'où deux saisons pour 2016,
+chacune avec son titre : le classement général qui additionnait les deux coupes
+n'est pas calculé.
 
 | Point | 2003 |
 | --- | --- |
@@ -936,6 +939,18 @@ changé presque chaque année de 2000 à 2004.
 | Équipages | de deux à quatre pilotes |
 | Plateau | Barcelone : 18 GT (5 écuries de deux, 8 voitures seules), 19 N-GT (6 écuries de deux, 7 seules) |
 | Non arbitré | le lest au succès (la règle de retrait n'est pas connue, et le modèle n'a qu'un barème de lest pour toutes les classes) ; la limite de trois heures d'affilée aux 24 h (une seule mention de presse) |
+
+| Point | Sprint 2016 | Endurance 2016 |
+| --- | --- | --- |
+| Manches | cinq week-ends de deux courses d'une heure | trois courses de 3 h, une de 1000 km, les 24 Heures de Spa |
+| Barème | course qualificative 8-6-4-3-2-1, course principale 25-18-15-12-10-8-6-4-2-1 | 3 h : 25-18-15-12-10-8-6-4-2-1 ; 1000 km : 33-24-19-15-12-9-6-4-2-1 ; 24 h : 12-9-7-6-5-4-3-2-1 après 6 h et 12 h, puis le barème des 3 h |
+| Pole | un point, au poleman de la course qualificative | un point, au plus rapide de la **dernière** des trois qualifications, et non à la voiture en pole (le calcul ne connaît pas d'autre règle) |
+| Grille | la course principale part sur l'arrivée de la qualificative | au meilleur tour des trois qualifications de 15 min, une par pilote |
+| Équipages | deux pilotes | trois ou quatre |
+| Catégories | Pro, Silver, Pro/Am, Am | Pro, Pro/Am, Am |
+| Arrêts | un avec changement de pilote, de la 25e à la 35e minute (chacun devant conduire 25 min pour marquer) | aux 24 h seulement, un arrêt technique de 5 min au moins avant la 22e heure |
+| Plateau | Misano, 39 voitures, les comptes par catégorie exacts, 13 écuries de deux et les autres voitures seules | Monza, 57 voitures, même règle |
+| Non arbitré | la qualification à élimination (une seule séance) | la durée maximale d'un relais, les arrêts obligatoires des 3 h et des 1000 km, le temps minimum d'arrêt |
 
 ## 12. La discipline Prototypes d'endurance
 

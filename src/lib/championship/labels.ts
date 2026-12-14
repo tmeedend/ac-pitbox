@@ -447,6 +447,8 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   hill_climbs: "disciplines.unjudged.hillClimbs",
   success_ballast: "disciplines.unjudged.successBallast",
   driving_times: "disciplines.unjudged.drivingTimes",
+  endurance_stops: "disciplines.unjudged.enduranceStops",
+  min_stop_time: "disciplines.unjudged.minStopTime",
 };
 
 /** The advised value of one season setting, in words. */
@@ -625,6 +627,7 @@ const CATEGORY_KEYS: Record<string, [string, string]> = {
   rookie: ["championship.category.rookie", "championship.categoryHint.rookie"],
   regular: ["championship.category.regular", "championship.categoryHint.regular"],
   pro_am: ["championship.category.proAm", "championship.categoryHint.proAm"],
+  am: ["championship.category.am", "championship.categoryHint.am"],
 };
 
 /** A category's name: the user's own, else the built-in one's in the player's language. */

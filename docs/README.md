@@ -151,11 +151,6 @@ là pour se vider, et il est vide.
   règlements (durées réelles, plateau, calendrier). Pas d'étiquette tant que le
   code n'y renvoie pas. Maquette : `maquettes/pitbox-championnats-refonte.html`.
 
-- **`LOT-saisons-gt.md`** — **deux saisons GT historiques** (2026-12-14), à
-  construire : le championnat du monde GT 2003 et le GT européen 2016, avec
-  les faits sourcés à reporter dans les données livrées. Disparaît quand le lot
-  est fait.
-
 - **`SPEC-disciplines.md`** (`DISC§`) — **les disciplines et leurs
   règlements** : un règlement par saison réelle, groupé par ère, avec ce qui
   fait foi (barème, résultats retenus, transposés quand le calendrier diffère),
