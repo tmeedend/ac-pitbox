@@ -858,6 +858,21 @@ mod tests {
         assert!(!h.tags_from_rule.contains(&"drift".to_string()));
     }
 
+    // SPEC-classes.md section 10.1: a city to drive around in ("Free to roam",
+    // as RealMonaco writes it) is a freeroam, not a circuit, whatever else its
+    // author tagged.
+    #[test]
+    fn a_track_tagged_free_to_roam_is_a_freeroam_and_no_circuit() {
+        let rules = default_rules();
+        let city = [crate::track_level::LayoutFacts {
+            name: "rm".into(),
+            length_m: Some(3000.0),
+            pit_boxes: Some(20),
+        }];
+        let h = apply_track(&rules, &tags(&["Free to roam", "circuit", "Monaco"]), &city);
+        assert_eq!(h.categories, ["#freeroam"], "the city is a freeroam only");
+    }
+
     // §5 — Closed vocabulary: a tag no rule can produce is not promoted to a
     // rule tag. It is not lost, it stays the mod's raw file tag.
     #[test]

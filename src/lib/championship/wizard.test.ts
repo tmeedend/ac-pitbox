@@ -1044,7 +1044,7 @@ describe("what goes with a discipline", () => {
     const recognized = recognizedCircuits(calendar, shippedAliases.aliases);
     const gt = FITS.disciplines.gt;
     const national = (name: string) => ({ id_interne: name, display_name: name, categories: ["#circuit"], track_level: "national" });
-    it.each(["Jeddah 2024 - Saudi Arabian Grand Prix", "Adelaide 1988", "Phoenix 1991", "RealMonaco", "Monaco 1966", "Monaco 1992 ASR"])(
+    it.each(["Jeddah 2024 - Saudi Arabian Grand Prix", "Adelaide 1988", "Phoenix 1991", "Monaco 1966", "Monaco 1992 ASR"])(
       "%s",
       (name) => {
         expect(trackFits(national(name), gt, FITS), "without the calendar").toBe(true);

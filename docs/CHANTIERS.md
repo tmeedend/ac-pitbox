@@ -780,7 +780,8 @@ et le détail plus bas) dès qu'elle est faite.
       **Relevé v13 corrigé** (2026-12-14) : plus de niveau sans type ni sous un
       type d'exclusion, même posé par le joueur (`ENGINE_VERSION` 14) ; le
       niveau minimal ne touche pas un circuit d'un calendrier réel livré
-      (`recognizedCircuits`). Long Beach et Toronto, nommés par aucun
+      (`recognizedCircuits`) ; « free to roam » devient `freeroam`
+      (RealMonaco n'est pas un circuit). Long Beach et Toronto, nommés par aucun
       calendrier livré, restent soumis au niveau.
       **Restes de l'étape 7 à ne pas oublier** : les restrictions par
       cylindrée et « même modèle » ne sont pas faites (Sport-prototypes

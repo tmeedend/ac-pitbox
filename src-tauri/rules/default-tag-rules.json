@@ -1443,7 +1443,9 @@
       {
         "id": "pitbox.track-merge.freeroam",
         "from": [
-          "freeroam"
+          "freeroam",
+          "free roam",
+          "free to roam"
         ],
         "to": [
           "#freeroam"

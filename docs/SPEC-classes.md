@@ -385,6 +385,9 @@ non.
 - La liste ne change pas (circuit, street, oval, karting, rallycross,
   hillclimb, rally, touge, drift, drag, a2b, freeroam, test) ; son libellé
   devient « Track type ».
+- **Les tags « freeroam », « free roam » et « free to roam » donnent le type
+  `freeroam`** : une ville où rouler librement (RealMonaco) n'est pas un
+  circuit de championnat.
 - **`circuit` ne vient plus du seul tag d'auteur.** Un circuit qui porte un
   type d'exclusion (touge, freeroam, hillclimb, rally, a2b) ne reçoit
   `circuit` que si **le nom d'un layout** dit un circuit (« circuit »,
