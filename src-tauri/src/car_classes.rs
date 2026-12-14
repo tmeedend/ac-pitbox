@@ -63,14 +63,10 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
     catalog().classify(&facts).map(str::to_string)
 }
 
-/// The class a car shows (step 1): the class the user filed it under, else
-/// the one the category they forced before the classes means - read through
-/// the catalogue's aliases, never rewritten -, else the computed one.
-pub fn shown(forced: Option<&str>, class_forced: Option<&str>, computed: Option<&str>) -> Option<String> {
-    class_forced
-        .map(str::to_string)
-        .or_else(|| forced.map(|f| catalog().of_decision(f, computed)))
-        .or_else(|| computed.map(str::to_string))
+/// The class a car shows: the class the user filed it under, else the
+/// computed one.
+pub fn shown(class_forced: Option<&str>, computed: Option<&str>) -> Option<String> {
+    class_forced.or(computed).map(str::to_string)
 }
 
 /// A class's name in English, for what is read by a model rather than shown on
@@ -393,23 +389,28 @@ mod tests {
         assert_eq!(c.as_deref(), Some("hypercar"));
     }
 
-    /// SPEC-classes.md section 6, step 1: `#gt2`, the old category of every
-    /// GTE, forced on a GTE car keeps it in GTE; on a car the catalogue does
-    /// not class, it means the first class listing it.
+    /// SPEC-classes.md section 6: `#gt2`, the old category of every GTE, forced
+    /// on a GTE car means GTE; on a car the catalogue does not class, the first
+    /// class listing it. This is what converts a category forced before the
+    /// classes (`overlay::schema`).
     #[test]
-    fn a_forced_category_keeps_the_computed_class_that_accepts_it() {
-        assert_eq!(super::shown(Some("#gt2"), None, Some("gte")).as_deref(), Some("gte"));
-        assert_eq!(super::shown(Some("#gt2"), None, None).as_deref(), Some("gt2"));
+    fn a_category_forced_before_the_classes_means_the_computed_class_that_accepts_it() {
+        let of = |forced: &str, computed: Option<&str>| super::catalog().of_decision(forced, computed);
+        assert_eq!(of("#gt2", Some("gte")), "gte");
+        assert_eq!(of("#gt2", None), "gt2");
         assert_eq!(
-            super::shown(Some("#formula 1"), None, Some("gte")).as_deref(),
-            Some("grand_prix"),
+            of("#formula 1", Some("gte")),
+            "grand_prix",
             "a class that does not accept the tag gives way"
         );
-        assert_eq!(
-            super::shown(Some("#formula 1"), Some("gt3"), Some("gte")).as_deref(),
-            Some("gt3"),
-            "the class filed since wins over the category forced before"
-        );
+    }
+
+    /// The class the user filed a car under wins over the computed one.
+    #[test]
+    fn the_class_filed_wins_over_the_computed_one() {
+        assert_eq!(super::shown(Some("gt3"), Some("gte")).as_deref(), Some("gt3"));
+        assert_eq!(super::shown(None, Some("gte")).as_deref(), Some("gte"));
+        assert_eq!(super::shown(None, None), None);
     }
 
     /// SPEC-classes.md section 5.4: a race car its author only tagged

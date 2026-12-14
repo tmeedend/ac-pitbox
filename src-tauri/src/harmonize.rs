@@ -137,7 +137,6 @@ pub fn store(
     overlay::set_category_auto(conn, id, h.category.as_deref(), &h.categories)?;
     overlay::set_track_level(conn, id, h.track_level.as_deref())?;
     let class = crate::car_classes::shown(
-        decision.as_ref().and_then(|d| d.forced.as_deref()),
         decision.as_ref().and_then(|d| d.class_forced.as_deref()),
         h.class_id.as_deref(),
     );
@@ -310,25 +309,22 @@ fn rule_outputs(rules: &Rules) -> Outputs {
     out
 }
 
-/// The computed categories a decision of the user's hides on this mod: a car's
-/// when it was forced elsewhere, a track's when they were taken off.
+/// The computed categories a decision of the user's hides on this mod: a
+/// track's when they were taken off. A car has no category.
 fn masked_categories(conn: &Connection, m: &overlay::ModRow, h: &Harmonized) -> BTreeSet<String> {
+    if ModKind::from_column(&m.kind) == ModKind::Car {
+        return BTreeSet::new();
+    }
     let Ok(Some(d)) = overlay::get_category_decision(conn, &m.id_interne) else {
         return BTreeSet::new();
     };
-    let computed: Vec<&String> = h.category.iter().chain(&h.categories).collect();
-    let hidden = |c: &&String| match (&d.class_forced, &d.forced, ModKind::from_column(&m.kind)) {
-        // Filed under a class: what the rules compute hides unless it leads there.
-        (Some(class), _, ModKind::Car) => crate::car_classes::catalog().of_decision(c, None) != *class,
-        (None, Some(f), ModKind::Car) => crate::categories::key(f) != crate::categories::key(c),
-        _ => d
-            .removed
-            .iter()
-            .any(|r| crate::categories::key(r) == crate::categories::key(c)),
-    };
-    computed
+    h.categories
         .iter()
-        .filter(|c| hidden(c))
+        .filter(|c| {
+            d.removed
+                .iter()
+                .any(|r| crate::categories::key(r) == crate::categories::key(c))
+        })
         .map(|c| crate::categories::key(c))
         .collect()
 }
@@ -478,11 +474,7 @@ pub fn snapshot_fired(
         // What the library reads a car's families from (`familiesOfTags`), as
         // it does: its tags, and its class (SPEC-classes.md section 6).
         let families: std::collections::BTreeSet<String> = if m.kind == "Car" {
-            let class = crate::car_classes::shown(
-                m.category_forced.as_deref(),
-                m.class_forced.as_deref(),
-                h.class_id.as_deref(),
-            );
+            let class = crate::car_classes::shown(m.class_forced.as_deref(), h.class_id.as_deref());
             crate::car_classes::families(
                 rules,
                 family_tags(&m.tags_from_mod, &h, &m.tags_manual),

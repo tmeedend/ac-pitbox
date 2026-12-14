@@ -761,7 +761,12 @@ et le détail plus bas) dès qu'elle est faite.
       lancement et de l'assistant. Hors fait : cylindrée et « même modèle »
       (pas de donnée / pas de besoin), éditeur de règlement qui ne sait pas
       désigner une classe du catalogue, ±15 % dans le générateur Rust.
-      Reste : l'étape 8.
+      **Étape 8 faite** (2026-12-14) : `category` et `category_auto` ne sont
+      plus calculées, écrites ni lues pour une voiture ; `category_user.forced`
+      copié une fois dans `class_forced` (`migrate()`, idempotent) ; la
+      correction `family` du connecteur devient `class`. Les colonnes restent
+      dans la base (pas de `DROP`). Reste : les revues, `npm run verify`, le
+      push et le relevé final.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la

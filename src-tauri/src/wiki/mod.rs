@@ -307,7 +307,7 @@ fn subject_of(conn: &Connection, ac_install: Option<&std::path::Path>, mod_key: 
         brand: row.brand.clone(),
         name: Some(name),
         year: row.year,
-        category: row.category.clone(),
+        category: row.class_id.clone(),
     }))
 }
 

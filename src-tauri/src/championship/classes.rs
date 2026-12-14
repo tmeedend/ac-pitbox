@@ -43,7 +43,7 @@ fn class_of(conn: &Connection, car_id: &str, classes: &[CarClass]) -> Option<Str
     let car = CarFacts {
         class_id: row.class_id.as_deref(),
         year: row.year,
-        family: row.category.as_deref(),
+        family: row.class_family.as_deref(),
         tags: &tags,
     };
     deduce_car_class(classes, &car).map(str::to_string)

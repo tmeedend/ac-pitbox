@@ -859,7 +859,7 @@ export interface CarLabel {
   name: string;
   brand: string | null;
   car_class: string | null;
-  category: string | null;
+  class_id: string | null;
   skins: string[];
 }
 

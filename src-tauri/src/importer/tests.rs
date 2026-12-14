@@ -1014,7 +1014,7 @@ fn full_import_pipeline() {
 
     // Harmonisation (§5) : gt3 -> #gt3 (catégorie), turbo -> aspiration,
     // italy -> pays ; les tags techniques/pays sont retirés du vocabulaire.
-    assert_eq!(mods[0].category.as_deref(), Some("#gt3"));
+    assert_eq!(mods[0].category, None, "a car has no category, it has a class");
     assert!(mods[0].tags_from_rule.contains(&"#gt3".to_string()));
     assert_eq!(mods[0].aspiration.as_deref(), Some("TURBO"));
     assert_eq!(mods[0].country.as_deref(), Some("Italy"));

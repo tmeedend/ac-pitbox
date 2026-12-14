@@ -97,7 +97,7 @@ pub fn library_overview(ctx: &Context) -> Result<Overview, ToolError> {
         .map(crate::car_classes::english_label)
         .collect();
     let track_tags: Vec<String> = tracks.iter().flat_map(|m| tags_of(m)).collect();
-    let car_families = super::classification::car_families(ctx, &super::classification::load(ctx), &cars)?;
+    let car_families = super::classification::car_families(&super::classification::load(ctx), &cars);
     Ok(Overview {
         cars: cars.len(),
         tracks: tracks.len(),

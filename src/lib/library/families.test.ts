@@ -20,10 +20,10 @@ const FAMILIES = [
 ];
 
 describe("families", () => {
-  // REGLES§3 level 4: a category forced on a car is in no rule's output, and
-  // still reaches the families that declare it.
-  it("reads a forced category along with the tags", () => {
-    const car = { tags_from_mod: [], tags_from_rule: [], tags_manual: [], category_forced: "#hot_rods" };
+  // A car has no forced category any more (it has a class): its families come
+  // from its three origins of tags, and a tag the user typed reaches them.
+  it("reads the tags the user typed along with the others", () => {
+    const car = { tags_from_mod: [], tags_from_rule: [], tags_manual: ["#hot_rods"] };
     const fams = [{ id: "hotrod", tags: ["hot_rods"] }];
     expect(familiesOfTags(familyTagsOf(car), familyLookup(fams), fams)).toEqual(["hotrod"]);
   });

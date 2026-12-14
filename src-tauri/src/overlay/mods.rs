@@ -12,6 +12,7 @@ pub struct ModRow {
     pub display_name: Option<String>,
     pub year: Option<i64>,
     pub car_class: Option<String>,
+    /// A track's main category; a car has none (it has a class, `class_id`).
     pub category: Option<String>,
     /// Catégories de circuit (§5), multi-valué, ordonnées par priorité.
     /// Vide pour une voiture (qui utilise `category`).
@@ -118,8 +119,6 @@ pub struct ModRow {
     pub category_auto: Option<String>,
     /// The same for a track's categories.
     pub categories_auto: Vec<String>,
-    /// A car: the category the user forced. `category` already is it.
-    pub category_forced: Option<String>,
     /// A car: the class the user filed it under (`class_id` already is it).
     pub class_forced: Option<String>,
     /// A track: the categories the user added to the computed list.
@@ -538,7 +537,9 @@ pub(super) const MOD_SELECT: &str = r#"
                       WHERE u.mod_id = m.id_interne AND u.field = 'year')
                 ELSE m.year END AS year,
            m.car_class,
-           m.category,
+           -- A car has a class, no category: whatever an older version left in
+           -- the column is never read.
+           CASE WHEN m.kind = 'Car' THEN NULL ELSE m.category END AS category,
            CASE WHEN EXISTS (SELECT 1 FROM tech_user u WHERE u.mod_id = m.id_interne AND u.field = 'country')
                 THEN (SELECT json_extract(u.value, '$') FROM tech_user u
                       WHERE u.mod_id = m.id_interne AND u.field = 'country')
@@ -586,9 +587,10 @@ pub(super) const MOD_SELECT: &str = r#"
            EXISTS (SELECT 1 FROM tech_user u WHERE u.mod_id = m.id_interne AND u.field = 'year') AS year_edited,
            -- Not yet written (`categories_auto` NULL) = nothing was laid on the
            -- category, so the shown one is the computed one.
-           CASE WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
+           CASE WHEN m.kind = 'Car' THEN NULL
+                WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
            COALESCE(m.categories_auto, m.categories) AS categories_auto,
-           cu.forced, cu.added, cu.removed,
+           cu.added, cu.removed,
            m.class_id, m.class_auto, cu.class_forced, m.track_level
     FROM mods m
     LEFT JOIN category_user cu ON cu.mod_id = m.id_interne
@@ -601,10 +603,9 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
     let layouts: String = row.get(24)?;
     let csp_features: String = row.get(25)?;
     let categories: String = row.get(30)?;
-    let forced: Option<String> = row.get(44)?;
-    let class_forced: Option<String> = row.get(49)?;
-    let added: String = row.get::<_, Option<String>>(45)?.unwrap_or_else(|| "[]".into());
-    let removed: String = row.get::<_, Option<String>>(46)?.unwrap_or_else(|| "[]".into());
+    let class_forced: Option<String> = row.get(48)?;
+    let added: String = row.get::<_, Option<String>>(44)?.unwrap_or_else(|| "[]".into());
+    let removed: String = row.get::<_, Option<String>>(45)?.unwrap_or_else(|| "[]".into());
     Ok(ModRow {
         id_interne: row.get(0)?,
         kind: row.get(1)?,
@@ -650,7 +651,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         year_edited: row.get::<_, i64>(41)? != 0,
         category_auto: row.get(42)?,
         categories_auto: json_arr(&row.get::<_, String>(43)?),
-        category_source: if forced.is_some() || class_forced.is_some() || added != "[]" || removed != "[]" {
+        category_source: if class_forced.is_some() || added != "[]" || removed != "[]" {
             "manual"
         } else {
             "rules"
@@ -658,16 +659,15 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         .to_string(),
         categories_added: json_arr(&added),
         categories_removed: json_arr(&removed),
-        category_forced: forced,
         class_family: row
-            .get::<_, Option<String>>(47)?
+            .get::<_, Option<String>>(46)?
             .as_deref()
             .and_then(crate::car_classes::family_of)
             .map(str::to_string),
-        class_id: row.get(47)?,
-        class_auto: row.get(48)?,
+        class_id: row.get(46)?,
+        class_auto: row.get(47)?,
         class_forced,
-        track_level: row.get(50)?,
+        track_level: row.get(49)?,
     })
 }
 

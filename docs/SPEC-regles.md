@@ -59,7 +59,7 @@ C'est la même forme que la résolution des taxonomies (TAXO§2) : une valeur d�
 
 **Traçabilité obligatoire.** Chaque valeur dérivée retient d'où elle vient : `{ value, source: 'raw' | 'catalog' | 'user' | 'manual', ruleId? }`. C'est ce qui permet d'expliquer « pourquoi cette voiture est classée Drift » sur la fiche d'un mod, et de rendre le rapport de §6 possible.
 
-**La catégorie en est le premier cas de niveau 4.** Forcer la catégorie d'une voiture ou d'un circuit est une correction manuelle sur un mod précis : elle l'emporte sur les règles, et **aucun recalcul ne la défait** — import ou mise à jour du mod, changement de version active, « réappliquer les règles », mise à jour du moteur. La valeur affichée porte `source: 'manual'` ; ce que les règles calculent reste connu à côté, et c'est là qu'on revient. La règle « une catégorie, c'est ce que les règles savent produire » protège contre les auteurs de mods, pas contre l'utilisateur.
+**La catégorie en est le premier cas de niveau 4.** Forcer la classe d'une voiture ou les catégories d'un circuit est une correction manuelle sur un mod précis : elle l'emporte sur les règles, et **aucun recalcul ne la défait** — import ou mise à jour du mod, changement de version active, « réappliquer les règles », mise à jour du moteur. La valeur affichée porte `source: 'manual'` ; ce que les règles calculent reste connu à côté, et c'est là qu'on revient. La règle « une catégorie, c'est ce que les règles savent produire » protège contre les auteurs de mods, pas contre l'utilisateur.
 
 - **Une voiture a un forçage, une valeur : une classe** (`SPEC-classes.md` §3). Choisir la classe que le calcul donne déjà **n'enregistre rien** (et un forçage d'avant les classes, `#tag`, se lit par les alias du catalogue sans être réécrit). Une classe inconnue du catalogue est une classe du joueur : elle apparaît dans le filtre Classe et compte pour la composition de grille.
 - **Un circuit a des deltas** sur la liste calculée, `{ added, removed }` : une liste n'est pas une valeur à figer, une règle qui trouve plus tard une autre catégorie doit encore l'atteindre. Les catégories ajoutées se rangent selon l'ordre de Familles › Circuits (le rang 1 reste la catégorie principale), une catégorie que cette liste ne connaît pas vient après. Ajouter une catégorie déjà calculée ne fait rien ; retirer puis rajouter la même s'annule.
@@ -240,7 +240,7 @@ Une règle du catalogue qui affiche `—` est soit inutile pour cette bibliothè
 
 Recalculé à la volée après chaque changement, pas au lancement seulement.
 
-**Une règle surchargée ne doit pas paraître inutile.** Le compteur distingue, parmi les mods qu'une règle affecte, ceux où une catégorie décidée par l'utilisateur masque son résultat (une voiture forcée ailleurs que dans la catégorie que la règle produit, un circuit dont l'utilisateur a retiré cette catégorie) : ce second nombre s'affiche à côté du premier, avec le fanion.
+**Une règle surchargée ne doit pas paraître inutile.** Le compteur distingue, parmi les mods qu'une règle affecte, ceux où une décision de l'utilisateur masque son résultat (un circuit dont l'utilisateur a retiré la catégorie que la règle produit ; une voiture n'a plus de catégorie, sa classe se règle par le catalogue) : ce second nombre s'affiche à côté du premier, avec le fanion.
 
 ---
 

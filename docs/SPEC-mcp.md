@@ -288,7 +288,7 @@ championnats ; et, depuis le lot 5, **ce qui explique le rangement** : les
 valeurs brutes que les fichiers des mods déclarent (marque, pays, classe,
 tags), les alias de marque et de pays, les familles et leurs tags, les règles
 de classement avec leur compteur d'effet, et les décisions de l'utilisateur
-sur le classement (une catégorie forcée, une marque corrigée à la main, ce
+sur le classement (une classe forcée, une marque corrigée à la main, ce
 qu'il a choisi d'ignorer).
 
 **Ne part jamais** : un chemin de la machine, le nom du joueur, son
@@ -522,14 +522,14 @@ corrige rien : il crée un **lot en attente**.
   notification dans la pile (`§4.2bis`) annonce son arrivée.
 - **Les types de ligne** : `brand_alias` ; `country_alias` ; `family_tag`, le
   rattachement d'un tag à une famille ; `mod_fix`, une correction sur un mod
-  précis (marque, pays, année, famille forcée, catégories de circuit ajoutées
+  précis (marque, pays, année, classe forcée, catégories de circuit ajoutées
   ou retirées). Le rangement d'un pays sous « Fictif » — `TAXO§7.5` refuse de
   le présélectionner, et une proposition que l'utilisateur valide est
   exactement ce qu'il faut — est un `country_alias` dont la cible est
   « Fictional » : la même décision, le même retour en arrière.
 - **Ce que l'IA reçoit** : le lot s'enregistre ligne par ligne. Une ligne
   refusée revient avec son code (`UnknownBrand`, `UnknownCountry`,
-  `UnknownFamily`, `UnknownTag`, `TagOwned`, `UnknownId`, `SameValue`,
+  `UnknownFamily`, `UnknownClass`, `NotACar`, `UnknownTag`, `TagOwned`, `UnknownId`, `SameValue`,
   `AlreadyDone`, `Ignored`, `Duplicate`, `CountryTableNotLoaded`…) et ses
   voisines sont gardées ; seul un lot de plus de 200 lignes est refusé en bloc.
   Sans aucune ligne valable, rien n'est enregistré.

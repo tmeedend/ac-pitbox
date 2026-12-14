@@ -706,7 +706,6 @@ pub fn apply_car(
 
     apply_year(c, raw_tags, year, &mut out, &mut h);
 
-    h.category = pick_category(&out);
     h.tags_from_rule = out.into_iter().collect();
     h
 }
@@ -805,11 +804,6 @@ fn track_categories(allowlist: &[String], tags: &BTreeSet<String>) -> Vec<String
             }
         })
         .collect()
-}
-
-/// Catégorie = premier tag `#` (convention CM, §5). Utilisé pour les voitures.
-fn pick_category(tags: &BTreeSet<String>) -> Option<String> {
-    tags.iter().find(|t| t.starts_with('#')).cloned()
 }
 
 #[cfg(test)]
@@ -913,8 +907,10 @@ mod tests {
     fn car_unknown_hash_tag_is_not_a_category() {
         let rules = car_rules(vec![merge(&["gt3"], &["#gt3"])]);
         let h = apply_car(&rules, &tags(&["#homemade"]), "Some Car", "", false, None);
-        assert_eq!(h.category, None, "undeclared category refused");
-        assert!(h.tags_from_rule.is_empty(), "nothing promoted");
+        assert!(
+            h.tags_from_rule.is_empty(),
+            "undeclared category refused: nothing promoted"
+        );
     }
 
     // §5 — A file already spelling the canonical form matches no merge rule
@@ -923,11 +919,7 @@ mod tests {
     fn car_canonical_tag_survives_without_merge_rule() {
         let rules = car_rules(vec![merge(&["gt3"], &["#gt3"])]);
         let h = apply_car(&rules, &tags(&["#gt3"]), "Some Car", "", false, None);
-        assert_eq!(
-            h.category.as_deref(),
-            Some("#gt3"),
-            "canonical tag recognised as itself"
-        );
+        assert_eq!(h.tags_from_rule, ["#gt3"], "canonical tag recognised as itself");
     }
 
     #[test]

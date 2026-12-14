@@ -59,7 +59,7 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // A row with a decision is left out - its `category` is already laid on.
     if let Err(e) = conn.execute(
         "UPDATE mods SET category_auto = category, categories_auto = categories
-         WHERE categories_auto IS NULL AND id_interne NOT IN (SELECT mod_id FROM category_user)",
+         WHERE categories_auto IS NULL AND kind = 'Track' AND id_interne NOT IN (SELECT mod_id FROM category_user)",
         [],
     ) {
         log::warn!("category backfill failed: {e}");
@@ -231,8 +231,44 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // never rewritten, this one takes the choices made since. Empty for the
     // rows before.
     let _ = conn.execute("ALTER TABLE category_user ADD COLUMN class_forced TEXT", []);
+    convert_forced_categories(conn);
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
+}
+
+/// Copies the category a car was forced into before the classes (`forced`,
+/// a `#tag`) into the class the catalogue's aliases give it (`class_forced`),
+/// for every row that has no class yet. Idempotent by that condition, and run
+/// at each start: a row brought in later by a merge of two bases
+/// (`transfer::fusion`) is converted too. `forced` is no longer read nor
+/// written, and stays in the table (nothing is dropped). A tag that leads to no
+/// class of the catalogue becomes a class of the user's, named by the tag.
+fn convert_forced_categories(conn: &Connection) {
+    let rows: Vec<(String, String, Option<String>)> = match conn
+        .prepare(
+            "SELECT cu.mod_id, cu.forced, m.class_auto FROM category_user cu
+             LEFT JOIN mods m ON m.id_interne = cu.mod_id
+             WHERE cu.forced IS NOT NULL AND cu.class_forced IS NULL",
+        )
+        .and_then(|mut s| {
+            s.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .and_then(|rows| rows.collect())
+        }) {
+        Ok(rows) => rows,
+        Err(e) => {
+            log::warn!("forced category conversion: unreadable ({e})");
+            return;
+        }
+    };
+    for (id, forced, computed) in rows {
+        let class = crate::car_classes::catalog().of_decision(&forced, computed.as_deref());
+        if let Err(e) = conn.execute(
+            "UPDATE category_user SET class_forced = ?2 WHERE mod_id = ?1 AND class_forced IS NULL",
+            params![id, class],
+        ) {
+            log::warn!("forced category conversion: {id} ({e})");
+        }
+    }
 }
 
 pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {

@@ -101,7 +101,7 @@ impl Calibration<'_> {
             let (query, outcome) = if m.kind == "Track" {
                 self.one_track(&m.id_interne, &display_name)
             } else {
-                self.one_car(m.brand.clone(), &display_name, m.year, m.category.clone())
+                self.one_car(m.brand.clone(), &display_name, m.year, m.class_id.clone())
             };
 
             rows.push(Row {

@@ -44,8 +44,6 @@ export interface ModCard {
   category_auto: string | null;
   /** The same for a track's categories. */
   categories_auto: string[];
-  /** A car: the category the user forced. `category` already is it. */
-  category_forced: string | null;
   /** A track: the categories the user added to the computed list. */
   categories_added: string[];
   /** A track: the computed categories the user took off. */

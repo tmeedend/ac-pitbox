@@ -18,7 +18,8 @@ pub enum PoolMode {
     SameCar,
     /// The player's brand and class.
     SameBrandClass,
-    /// The player's category (the `#` tag of the library).
+    /// The player's class (stored as `same_category`, from when it was the
+    /// `#` category of the library).
     SameCategory,
     Manual {
         car_ids: Vec<String>,
@@ -47,7 +48,7 @@ pub fn pool<'a>(g: &Generator, cars: &'a [(String, CarLabel)]) -> Vec<&'a (Strin
             PoolMode::SameBrandClass => {
                 same(&c.brand, player.map(|p| &p.brand)) && same(&c.car_class, player.map(|p| &p.car_class))
             }
-            PoolMode::SameCategory => same(&c.category, player.map(|p| &p.category)),
+            PoolMode::SameCategory => same(&c.class_id, player.map(|p| &p.class_id)),
             PoolMode::Manual { car_ids } => car_ids.iter().any(|x| x.eq_ignore_ascii_case(id)),
         })
         .collect()
@@ -111,7 +112,7 @@ mod tests {
             name: brand.into(),
             brand: Some(brand.into()),
             car_class: Some(class.into()),
-            category: Some("#gt3".into()),
+            class_id: Some("gt3".into()),
             skins: skins.iter().map(|s| s.to_string()).collect(),
         }
     }
@@ -155,15 +156,15 @@ mod tests {
 
     /// An empty pool gives the player alone, never a grid drawn from the whole library.
     /// CHAMP§14.1bis, the Grand Prix 2021 case: no suggested car installed,
-    /// the player's car has no category, so its category's pool is empty —
-    /// what the wizard must say before creating a field of one.
+    /// the player's car has no class, so its class's pool is empty — what the
+    /// wizard must say before creating a field of one.
     #[test]
-    fn a_player_car_without_a_category_draws_no_one_from_its_category() {
+    fn a_player_car_without_a_class_draws_no_one_from_its_class() {
         let mut lib = cars();
         lib.push((
             "f1_2021".into(),
             CarLabel {
-                category: None,
+                class_id: None,
                 ..car("Mercedes", "race", &["44"])
             },
         ));

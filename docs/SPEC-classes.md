@@ -80,9 +80,19 @@ garde un seul sens :
   champ de tags, adversaires (« même classe »), connecteur.
 - **Le choix forcé d'une voiture s'écrit en classe**, dans une colonne neuve de
   `category_user` (`class_forced`, vide par défaut). L'ancien choix (`forced`)
-  se lit par les alias du catalogue, sans être réécrit ; « revenir au calcul »
-  efface les deux. Choisir la classe que le calcul donne n'enregistre rien,
-  sauf quand un ancien `forced` existe encore : il faut alors le remplacer.
+  est **copié une fois** dans `class_forced` par les alias du catalogue, à
+  l'ouverture de la base (`migrate()`), et n'est plus lu ni écrit ; la colonne
+  reste dans la table (aucun `DROP`). Une base fusionnée (import d'un
+  `.pitbox` d'avant) est convertie de la même façon, au démarrage suivant ou
+  à l'ouverture de l'export. « Revenir au calcul » efface le choix ; choisir
+  la classe que le calcul donne n'enregistre rien.
+- **Une voiture n'a plus de catégorie** : `category` et `category_auto` ne
+  sont plus calculées, écrites ni lues pour une voiture (la lecture de la
+  base les rend vides, quoi qu'une version plus ancienne y ait laissé), ni
+  dans l'export `.pitbox`, ni dans le connecteur (un relevé liste la classe).
+  Les colonnes de circuit (`categories`, `categories_auto`) sont inchangées.
+  Un tirage « même catégorie » d'un championnat enregistré garde son nom
+  (`same_category`) et se lit « même classe ».
 - **Un filtre épinglé, une grille ou une session enregistrée qui retient un tag
   de catégorie** (`#gt3`) le relit comme la classe que les alias du catalogue
   lui donnent ; un tag qui ne mène à aucune classe devient un filtre de tag.
@@ -461,4 +471,6 @@ fictif n'en a pas.
    15 % de son kg/ch (écran de lancement et assistant de championnat ; le
    tirage du générateur côté Rust n'en tient pas compte, il ne lit pas les
    fiches techniques).
-8. La grille proposée (`CHANTIERS.md`), qui attendait ce chantier.
+8. Le nettoyage : plus de catégorie de voiture ; l'ancien choix forcé
+   converti en classe : fait (2026-12-14).
+9. La grille proposée (`CHANTIERS.md`), qui attendait ce chantier.

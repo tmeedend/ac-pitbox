@@ -6,19 +6,18 @@ use super::*;
 
 /// What the user decided on one mod's category.
 ///
-/// A car carries one `forced` category; a track carries deltas on its computed
-/// list. Both shapes live in one row because a mod has only one kind, and the
-/// other fields stay empty.
+/// A car carries one class it was filed under; a track carries deltas on its
+/// computed list. Both shapes live in one row because a mod has only one kind,
+/// and the other fields stay empty.
+///
+/// The `forced` column, the category forced before the classes, is no longer
+/// read: `overlay::schema::migrate` copies it into `class_forced` (once, while
+/// that one is empty) and nothing writes it again.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CategoryDecision {
     pub mod_id: String,
-    /// A car: the category the user filed it under (`#tag`), before the
-    /// classes. Read through the class catalogue's aliases, never rewritten
-    /// (SPEC-classes.md section 6).
-    #[serde(default)]
-    pub forced: Option<String>,
     /// A car: the class the user filed it under, an id of the class catalogue
-    /// or the name of a class of the user's. Wins over `forced`.
+    /// or the name of a class of the user's.
     #[serde(default)]
     pub class_forced: Option<String>,
     /// A track: categories added to the computed list.
@@ -39,7 +38,7 @@ impl CategoryDecision {
 
     /// Nothing decided: the row is not kept.
     pub fn is_empty(&self) -> bool {
-        self.forced.is_none() && self.class_forced.is_none() && self.added.is_empty() && self.removed.is_empty()
+        self.class_forced.is_none() && self.added.is_empty() && self.removed.is_empty()
     }
 }
 
@@ -48,14 +47,13 @@ fn decision_row(row: &rusqlite::Row) -> rusqlite::Result<CategoryDecision> {
     let removed: String = row.get(3)?;
     Ok(CategoryDecision {
         mod_id: row.get(0)?,
-        forced: row.get(1)?,
-        class_forced: row.get(4)?,
+        class_forced: row.get(1)?,
         added: json_arr(&added),
         removed: json_arr(&removed),
     })
 }
 
-const DECISION_COLUMNS: &str = "mod_id, forced, added, removed, class_forced";
+const DECISION_COLUMNS: &str = "mod_id, class_forced, added, removed";
 
 pub fn get_category_decision(conn: &Connection, id: &str) -> rusqlite::Result<Option<CategoryDecision>> {
     use rusqlite::OptionalExtension;
@@ -80,11 +78,10 @@ pub fn set_category_decision(conn: &Connection, d: &CategoryDecision) -> rusqlit
         return Ok(());
     }
     conn.execute(
-        "INSERT OR REPLACE INTO category_user (mod_id, forced, added, removed, edited_at, class_forced)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT OR REPLACE INTO category_user (mod_id, added, removed, edited_at, class_forced)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
             d.mod_id,
-            d.forced,
             serde_json::to_string(&d.added).unwrap_or_else(|_| "[]".into()),
             serde_json::to_string(&d.removed).unwrap_or_else(|_| "[]".into()),
             chrono::Local::now().to_rfc3339(),
@@ -98,8 +95,6 @@ pub fn set_category_decision(conn: &Connection, d: &CategoryDecision) -> rusqlit
 /// the rules can produce.
 #[derive(Debug, Default)]
 pub struct DecidedCategories {
-    /// The categories cars were forced into.
-    pub forced: std::collections::BTreeSet<String>,
     /// The classes cars were filed under.
     pub classes: std::collections::BTreeSet<String>,
     /// The categories added to tracks.
@@ -109,21 +104,21 @@ pub struct DecidedCategories {
 pub fn decided_categories(conn: &Connection) -> rusqlite::Result<DecidedCategories> {
     let mut out = DecidedCategories::default();
     for d in list_category_decisions(conn)? {
-        out.forced.extend(d.forced);
         out.classes.extend(d.class_forced);
         out.added.extend(d.added);
     }
     Ok(out)
 }
 
-/// Keeps what is shown as the computed category of a mod whose computed one
-/// was never written (a mod not harmonised yet, a base not backfilled): the
-/// shown category IS the computed one until a decision is laid on it, so this
-/// is called before the first decision, never after.
+/// Keeps what is shown as the computed categories of a track whose computed
+/// ones were never written (a track not harmonised yet, a base not
+/// backfilled): the shown list IS the computed one until a decision is laid on
+/// it, so this is called before the first decision, never after. A car has no
+/// category any more (it has a class).
 pub fn ensure_category_auto(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE mods SET category_auto = category, categories_auto = categories
-         WHERE id_interne = ?1 AND categories_auto IS NULL",
+         WHERE id_interne = ?1 AND categories_auto IS NULL AND kind = 'Track'",
         [id],
     )?;
     Ok(())

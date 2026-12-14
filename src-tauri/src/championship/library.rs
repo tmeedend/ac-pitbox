@@ -43,7 +43,9 @@ pub struct CarLabel {
     pub name: String,
     pub brand: Option<String>,
     pub car_class: Option<String>,
-    pub category: Option<String>,
+    /// The class the car is in (SPEC-classes.md section 6): what "the player's
+    /// category" of a generator means.
+    pub class_id: Option<String>,
     pub skins: Vec<String>,
 }
 
@@ -192,7 +194,7 @@ impl<'a> AppLibrary<'a> {
             name: m.display_name.clone().unwrap_or_else(|| m.id_interne.clone()),
             brand: m.brand.clone(),
             car_class: m.car_class.clone(),
-            category: m.category.clone(),
+            class_id: m.class_id.clone(),
             skins,
         }
     }

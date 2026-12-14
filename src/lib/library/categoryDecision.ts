@@ -2,7 +2,7 @@
 // bridge to the two commands, and what the pickers and the tag field do with a
 // text. The decision itself - what it means, how it is laid on the computed
 // category - is the backend's (`categories.rs`); the fields it leaves on a
-// card (`category_forced`, `categories_added`, `category_auto`…) are what the
+// card (`class_forced`, `categories_added`, `categories_auto`…) are what the
 // screens read.
 import { invoke } from "@tauri-apps/api/core";
 import type { ModKind } from "./library";

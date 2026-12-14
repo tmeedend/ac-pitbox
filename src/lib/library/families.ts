@@ -45,18 +45,15 @@ export function familyLookup(families: CategoryFamily[]): Map<string, string> {
 
 /**
  * What a car's families are read from: its tags - the file's, the rules',
- * the user's (`modTags`) - and the category the user forced. **Not its class**:
+ * the user's (`modTags`). **Not its class**:
  * `street` and `race` are the two values of the class filter, no longer
  * families (TAXO§7.3). A car no family reaches is told apart by its class in
  * the computed entries below.
  */
 export function familyTagsOf(
-  c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual"> & Partial<Pick<ModCard, "category_forced">>,
+  c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual">,
 ): string[] {
-  const tags = modTags(c);
-  // A category the user forced counts for the families that declare it, like
-  // any tag the rules produce: it is not in `tags_from_rule`, being no rule's.
-  return c.category_forced ? [...tags, c.category_forced] : tags;
+  return modTags(c);
 }
 
 /**

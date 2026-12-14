@@ -100,7 +100,8 @@ pub fn deduce_car_class<'a>(classes: &'a [CarClass], car: &CarFacts) -> Option<&
         .iter()
         .filter(|c| {
             car.class_id.is_some_and(|id| c.classes.iter().any(|x| x == id))
-                && c.years.is_none_or(|[from, to]| car.year.is_some_and(|y| (from..=to).contains(&y)))
+                && c.years
+                    .is_none_or(|[from, to]| car.year.is_some_and(|y| (from..=to).contains(&y)))
                 && (c.tags.is_empty() || c.tags.iter().any(carries))
         })
         .collect();
@@ -240,7 +241,10 @@ mod tests {
         }
         let first = crate::ruleset::builtin_by_id("builtin-group-c-1982").unwrap();
         assert_eq!(
-            deduce_car_class(&first.car_classes, &facts(Some("group_c"), Some(1983), &tags(&["c2", "group c"]))),
+            deduce_car_class(
+                &first.car_classes,
+                &facts(Some("group_c"), Some(1983), &tags(&["c2", "group c"]))
+            ),
             Some("c1"),
             "1982 has no C2"
         );
@@ -263,7 +267,11 @@ mod tests {
             deduce_car_class(&classes, &car).map(str::to_string)
         };
         assert_eq!(deduced("gt", &["GT4"]).as_deref(), Some("gt4"), "the tag wins");
-        assert_eq!(deduced("gt", &[]).as_deref(), Some("gt3"), "the family alone: the first");
+        assert_eq!(
+            deduced("gt", &[]).as_deref(),
+            Some("gt3"),
+            "the family alone: the first"
+        );
         assert_eq!(deduced("cup", &[]), None, "outside every class");
     }
 
@@ -272,9 +280,20 @@ mod tests {
     #[test]
     fn two_classes_designating_the_same_catalogue_class_give_the_car_to_the_first() {
         let classes = [designating("gtd_pro", &["gt3"]), designating("gtd", &["gt3"])];
-        assert_eq!(deduce_car_class(&classes, &facts(Some("gt3"), None, &[])), Some("gtd_pro"));
-        assert_eq!(deduce_car_class(&classes, &facts(Some("gt4"), None, &[])), None, "another class");
-        assert_eq!(deduce_car_class(&classes, &facts(None, None, &tags(&["gt3"]))), None, "no class, no tag reading");
+        assert_eq!(
+            deduce_car_class(&classes, &facts(Some("gt3"), None, &[])),
+            Some("gtd_pro")
+        );
+        assert_eq!(
+            deduce_car_class(&classes, &facts(Some("gt4"), None, &[])),
+            None,
+            "another class"
+        );
+        assert_eq!(
+            deduce_car_class(&classes, &facts(None, None, &tags(&["gt3"]))),
+            None,
+            "no class, no tag reading"
+        );
     }
 
     /// A class that sets years never takes a car outside them, nor one whose
@@ -286,9 +305,20 @@ mod tests {
             ..designating("eighties", &["gt2"])
         };
         let classes = [eighties];
-        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), Some(1990), &[])), Some("eighties"));
-        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), Some(2005), &[])), None, "too late");
-        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), None, &[])), None, "undated");
+        assert_eq!(
+            deduce_car_class(&classes, &facts(Some("gt2"), Some(1990), &[])),
+            Some("eighties")
+        );
+        assert_eq!(
+            deduce_car_class(&classes, &facts(Some("gt2"), Some(2005), &[])),
+            None,
+            "too late"
+        );
+        assert_eq!(
+            deduce_car_class(&classes, &facts(Some("gt2"), None, &[])),
+            None,
+            "undated"
+        );
     }
 
     /// A season saved before the catalogue names tags and families: it keeps
@@ -296,7 +326,10 @@ mod tests {
     #[test]
     fn a_class_by_tags_still_takes_its_cars_beside_one_by_catalogue() {
         let classes = [designating("gt3", &["gt3"]), class("own", &["special"], &[])];
-        assert_eq!(deduce_car_class(&classes, &facts(None, None, &tags(&["Special"]))), Some("own"));
+        assert_eq!(
+            deduce_car_class(&classes, &facts(None, None, &tags(&["Special"]))),
+            Some("own")
+        );
         assert_eq!(deduce_car_class(&classes, &facts(Some("gt3"), None, &[])), Some("gt3"));
     }
 

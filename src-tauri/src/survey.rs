@@ -48,7 +48,7 @@ pub struct ModLine {
     pub brand: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub country: Option<String>,
-    /// A car's `#` category, or a track's categories.
+    /// A car's class (an id of the catalogue), or a track's categories.
     pub categories: Vec<String>,
     /// Cars only: the families its tags reach (INDEX§6.1).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -304,7 +304,7 @@ impl Known {
             brand: if is_car { h.brand.clone() } else { None },
             country,
             categories: if is_car {
-                h.category.iter().cloned().collect()
+                h.class_id.iter().cloned().collect()
             } else {
                 h.categories.clone()
             },
@@ -572,7 +572,11 @@ mod tests {
         );
         assert_eq!(s.source, "folder");
         assert_eq!(s.cars[0].id, "rss_gtm_lanzo_v8");
-        assert_eq!(s.cars[0].categories, ["#gt3"], "classified by the real engine");
+        assert_eq!(
+            s.cars[0].categories,
+            ["gt3"],
+            "classed by the real engine: a car lists its class"
+        );
         assert_eq!(s.summary.unrecognized_tags[0].value, "weirdtag");
         assert!(root.join("RSS GT-M Lanzo V8").is_dir(), "nothing moved");
 

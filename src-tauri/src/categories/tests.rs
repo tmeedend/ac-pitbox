@@ -26,17 +26,16 @@ fn a_known_tag_keeps_its_spelling_and_a_new_one_is_slugged() {
     assert_eq!(canonical("Hot Rods", &known).as_deref(), Some("#hot_rods"));
 }
 
-fn car_decision(id: &str, forced: Option<&str>) -> CategoryDecision {
+fn car_decision(id: &str, class: Option<&str>) -> CategoryDecision {
     CategoryDecision {
-        forced: forced.map(str::to_string),
+        class_forced: class.map(str::to_string),
         ..CategoryDecision::new(id)
     }
 }
 
-/// SPEC-classes.md section 6, step 1: filing a car under the class the rules
-/// compute stores nothing - the car follows them again - unless it still
-/// carries a category forced before the classes, which only an explicit choice
-/// outweighs; and that category is never rewritten.
+/// SPEC-classes.md section 6: filing a car under the class the rules compute
+/// stores nothing - the car follows them again - and that clears a choice made
+/// before.
 #[test]
 fn filing_a_car_under_its_computed_class_stores_nothing() {
     let auto = vec!["gt3".to_string()];
@@ -52,17 +51,12 @@ fn filing_a_car_under_its_computed_class_stores_nothing() {
     let d = decide(
         true,
         &auto,
-        car_decision("c", Some("#custom")),
+        car_decision("c", Some("gt4")),
         &CategoryOp::Force("gt3".into()),
         &[],
     )
     .unwrap();
-    assert_eq!(d.class_forced.as_deref(), Some("gt3"), "explicit over the old category");
-    assert_eq!(
-        d.forced.as_deref(),
-        Some("#custom"),
-        "the old category is not rewritten"
-    );
+    assert!(d.is_empty(), "back to the computed class clears the choice");
     let d = decide(
         true,
         &auto,
@@ -78,12 +72,8 @@ fn filing_a_car_under_its_computed_class_stores_nothing() {
     );
     let d = decide(true, &auto, d, &CategoryOp::Reset, &[]).unwrap();
     assert!(d.is_empty(), "reset forgets it");
-    let both = CategoryDecision {
-        class_forced: Some("gt4".into()),
-        ..car_decision("c", Some("#custom"))
-    };
-    let d = decide(true, &auto, both, &CategoryOp::Reset, &[]).unwrap();
-    assert!(d.is_empty(), "back to computed forgets both");
+    let d = decide(true, &auto, car_decision("c", Some("gt4")), &CategoryOp::Reset, &[]).unwrap();
+    assert!(d.is_empty(), "back to computed forgets the choice");
 }
 
 /// A car takes a force, a track takes deltas: the wrong gesture is refused.
@@ -140,7 +130,11 @@ fn nothing_decided_nothing_touched() {
     assert_eq!(all, auto, "same order, same spelling");
     assert_eq!(main.as_deref(), Some("#Rally"));
     let (car, none) = shown(true, Some("#GT3"), &[], None, &order);
-    assert_eq!((car.as_deref(), none.len()), (Some("#GT3"), 0));
+    assert_eq!(
+        (car.as_deref(), none.len()),
+        (None, 0),
+        "a car has a class, no category"
+    );
 }
 
 // --- on a base ----------------------------------------------------------------
@@ -233,7 +227,7 @@ fn a_decision_survives_every_recomputation() {
     l.add("Car", "car", "v1", &["#gt3"]);
     l.add("Track", "track", "v1", &["drift", "touge"]);
     l.harmonize(&rules);
-    assert_eq!(l.row("car").category.as_deref(), Some("#gt3"), "computed to begin with");
+    assert_eq!(l.row("car").category, None, "a car has no category, it has a class");
     assert_eq!(l.row("track").categories, ["#touge", "#drift"]);
 
     l.op(&rules, &["car"], CategoryOp::Force("hot_rods".into()));
@@ -242,11 +236,6 @@ fn a_decision_survives_every_recomputation() {
     let car = l.row("car");
     assert_eq!(car.class_id.as_deref(), Some("hot_rods"));
     assert_eq!(car.category_source, "manual");
-    assert_eq!(
-        car.category_auto.as_deref(),
-        Some("#gt3"),
-        "the computed category stays known"
-    );
     assert_eq!(l.row("track").categories, ["#rally", "#drift"]);
 
     // An import or an update of the mod: the harmonisation stores a new result.
@@ -269,7 +258,6 @@ fn a_decision_survives_every_recomputation() {
     );
     harmonize::store(&l.conn, "track", &h, None, &rules).unwrap();
     assert_eq!(l.row("car").class_id.as_deref(), Some("hot_rods"), "update");
-    assert_eq!(l.row("car").category_auto.as_deref(), Some("#gt4"));
     assert_eq!(l.row("track").categories, ["#rally", "#rallycross", "#drift"], "update");
 
     // Another version becomes the active one: its tags go through the rules.
@@ -280,7 +268,6 @@ fn a_decision_survives_every_recomputation() {
         harmonize::harmonize_mod(&l.conn, &l.cfg, &rules, id).unwrap();
     }
     assert_eq!(l.row("car").class_id.as_deref(), Some("hot_rods"), "version change");
-    assert_eq!(l.row("car").category_auto.as_deref(), Some("#lmp1"));
     assert_eq!(l.row("track").categories, ["#rally", "#oval"], "version change");
 
     // The rules change and are re-applied to the library.
@@ -292,7 +279,6 @@ fn a_decision_survives_every_recomputation() {
     });
     l.harmonize(&other);
     assert_eq!(l.row("car").class_id.as_deref(), Some("hot_rods"), "re-applied rules");
-    assert_eq!(l.row("car").category_auto.as_deref(), Some("#sportscars"));
     assert_eq!(l.row("track").categories, ["#rally", "#oval"], "re-applied rules");
 }
 
@@ -401,27 +387,28 @@ fn a_library_without_decisions_is_classified_exactly_as_before() {
 }
 
 /// REGLES§8.3: a rule whose result a decision hides is counted apart, so an
-/// overridden rule does not look useless.
+/// overridden rule does not look useless. Only a track's categories are
+/// hidden: a car has none.
 #[test]
 fn an_overridden_rule_counts_apart_the_mods_where_it_is_masked() {
     let l = lib();
     let mut rules = default_rules();
-    rules.car.tag_merge.push(TagMerge {
+    rules.track.tag_merge.push(TagMerge {
         id: Some("t.merge".into()),
-        from: vec!["gtthree".into()],
-        to: vec!["#gt3".into()],
+        from: vec!["driftish".into()],
+        to: vec!["#drift".into()],
     });
-    l.add("Car", "forced", "v1", &["gtthree"]);
-    l.add("Car", "followed", "v1", &["gtthree"]);
+    l.add("Track", "hidden", "v1", &["driftish"]);
+    l.add("Track", "followed", "v1", &["driftish"]);
     l.harmonize(&rules);
-    l.op(&rules, &["forced"], CategoryOp::Force("hot_rods".into()));
+    l.op(&rules, &["hidden"], CategoryOp::Remove("#drift".into()));
 
     let fx = harmonize::effects(&l.conn, &l.cfg, &rules).unwrap();
     assert_eq!(fx.get("t.merge").copied(), Some(2), "it acts on both");
     assert_eq!(fx.masked("t.merge"), 1, "and one of them has it hidden");
 
-    // Filing the car under the class the rule leads to hides nothing.
-    l.op(&rules, &["forced"], CategoryOp::Force("gt3".into()));
+    // Putting the category back hides nothing.
+    l.op(&rules, &["hidden"], CategoryOp::Add("#drift".into()));
     let fx = harmonize::effects(&l.conn, &l.cfg, &rules).unwrap();
     assert_eq!(fx.masked("t.merge"), 0);
 }
@@ -469,11 +456,7 @@ fn an_older_base_gains_the_table_and_the_computed_columns() {
     }
     let conn = overlay::open(&path).expect("opening an older base");
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
-    assert_eq!(
-        car.category_auto.as_deref(),
-        Some("#gt3"),
-        "copied from what was computed"
-    );
+    assert_eq!(car.category_auto, None, "a car has no computed category to copy");
     let track = overlay::get_mod(&conn, "track").unwrap().unwrap();
     assert_eq!(track.categories_auto, ["#drift"]);
     assert_eq!(car.category_source, "rules");
@@ -531,7 +514,7 @@ fn a_decision_survives_the_real_import_of_an_update() {
     assert_eq!(import(), ["IMPORT", "IMPORT"]);
     let conn = db.0.lock().unwrap();
     let row = |id: &str| overlay::get_mod(&conn, id).unwrap().unwrap();
-    assert_eq!(row("rcar").category.as_deref(), Some("#gt3"), "computed to begin with");
+    assert_eq!(row("rcar").category, None, "a car has no category, it has a class");
     apply(
         &conn,
         &rules,
@@ -565,11 +548,6 @@ fn a_decision_survives_the_real_import_of_an_update() {
     let conn = db.0.lock().unwrap();
     let car = overlay::get_mod(&conn, "rcar").unwrap().unwrap();
     assert_eq!(car.class_id.as_deref(), Some("hot_rods"), "the class filed stays");
-    assert_eq!(
-        car.category_auto.as_deref(),
-        Some("#gt4"),
-        "the update's own result is computed beside it"
-    );
     let track = overlay::get_mod(&conn, "rtrack").unwrap().unwrap();
     assert_eq!(
         track.categories,
@@ -621,11 +599,6 @@ fn a_decision_survives_the_pass_of_a_new_engine() {
     let car = l.row("car");
     assert_eq!(car.class_id.as_deref(), Some("hot_rods"), "the class filed stays");
     assert_eq!(
-        car.category_auto.as_deref(),
-        Some("#gt4"),
-        "the new engine computed another category"
-    );
-    assert_eq!(
         l.row("track").categories,
         ["#drift"],
         "the taken-off category stays off"
@@ -658,48 +631,73 @@ fn choosing_a_computed_value_creates_no_entry() {
     assert_eq!(l.row("track").category_source, "rules");
 }
 
-/// SPEC-classes.md section 6, step 1, on a base written before the classes:
-/// the class columns appear empty, the next harmonisation fills them, and a
-/// category the user forced before classes existed (`#formula 1`, a tag) is
-/// read through the catalogue's aliases - its class is Grand Prix, while
-/// `category` and `category_user` keep what they held.
+/// SPEC-classes.md section 6, on a base written before the classes: the class
+/// columns appear empty, and a category the user forced before classes existed
+/// (`#formula 1`, a tag) is copied once into `class_forced` through the
+/// catalogue's aliases - its class is Grand Prix - when the base opens, again
+/// and again without change; `forced` itself is no longer read.
 #[test]
-fn a_category_forced_before_the_classes_is_read_as_its_class() {
+fn a_category_forced_before_the_classes_becomes_its_class_once() {
     let l = lib();
     let rules = default_rules();
     l.add("Car", "car", "v1", &["race", "lmh"]);
     l.harmonize(&rules);
     // A decision of before the classes, written as that version wrote it.
-    let old = CategoryDecision {
-        forced: Some("#formula 1".into()),
-        ..CategoryDecision::new("car")
-    };
-    overlay::set_category_decision(&l.conn, &old).unwrap();
+    l.conn
+        .execute(
+            "INSERT INTO category_user (mod_id, forced, added, removed, edited_at)
+             VALUES ('car', '#formula 1', '[]', '[]', '2026-01-01')",
+            [],
+        )
+        .unwrap();
     l.conn.execute("ALTER TABLE mods DROP COLUMN class_id", []).unwrap();
     l.conn.execute("ALTER TABLE mods DROP COLUMN class_auto", []).unwrap();
-    let conn = overlay::open(&l._dir.join("overlay.sqlite")).expect("opening a base without classes");
-    let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
-    assert_eq!(car.class_id, None, "nothing computed yet");
+    let path = l._dir.join("overlay.sqlite");
+    let conn = overlay::open(&path).expect("opening a base without classes");
+    let d = overlay::get_category_decision(&conn, "car").unwrap().expect("the row");
+    assert_eq!(
+        d.class_forced.as_deref(),
+        Some("grand_prix"),
+        "the forced tag, as its class"
+    );
 
     harmonize::harmonize_all(&conn, &l.cfg, &rules).unwrap();
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
     assert_eq!(
         car.class_id.as_deref(),
         Some("grand_prix"),
-        "the forced tag read as its class"
+        "the conversion is what shows"
     );
     assert_eq!(
         car.class_auto.as_deref(),
         Some("hypercar"),
         "the computed class stays known"
     );
+
+    // A second opening changes nothing, and the old column is left as it was.
+    drop(conn);
+    let conn = overlay::open(&path).unwrap();
+    let kept: Option<String> = conn
+        .query_row("SELECT forced FROM category_user WHERE mod_id = 'car'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
     assert_eq!(
-        car.category_forced.as_deref(),
+        kept.as_deref(),
         Some("#formula 1"),
-        "the decision is not rewritten"
+        "nothing dropped, nothing rewritten"
+    );
+    assert_eq!(
+        overlay::get_category_decision(&conn, "car")
+            .unwrap()
+            .unwrap()
+            .class_forced
+            .as_deref(),
+        Some("grand_prix")
     );
 
-    // An explicit choice outweighs it, even of the class computed...
+    // Back to the class computed forgets the choice for good: the old column
+    // does not bring it back at the next start.
     apply(
         &conn,
         &rules,
@@ -708,29 +706,21 @@ fn a_category_forced_before_the_classes_is_read_as_its_class() {
     )
     .unwrap();
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
-    assert_eq!(car.class_id.as_deref(), Some("hypercar"), "the choice wins");
-    assert_eq!(
-        car.category_forced.as_deref(),
-        Some("#formula 1"),
-        "the old one stays as it was"
-    );
-
-    // ...and "back to computed" forgets both.
-    apply(&conn, &rules, &["car".to_string()], &CategoryOp::Reset).unwrap();
-    let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
-    assert_eq!(
-        car.class_id.as_deref(),
-        Some("hypercar"),
-        "back to the computed class with the category"
-    );
+    assert_eq!(car.class_id.as_deref(), Some("hypercar"), "back to the computed class");
     assert!(
         overlay::get_category_decision(&conn, "car").unwrap().is_none(),
         "no row left"
     );
+    drop(conn);
+    let conn = overlay::open(&path).unwrap();
+    assert!(
+        overlay::get_category_decision(&conn, "car").unwrap().is_none(),
+        "not converted again"
+    );
 }
 
-/// SPEC-classes.md section 6, step 1: a base whose `category_user` has no
-/// `class_forced` yet gains it empty, and its rows read as before.
+/// SPEC-classes.md section 6: a base whose `category_user` has no `class_forced`
+/// yet gains it, and its rows read as the class they meant.
 #[test]
 fn a_base_from_before_the_class_column_reads_its_decisions() {
     let dir = crate::testutil::temp_dir("categories-class-column");
@@ -750,8 +740,11 @@ fn a_base_from_before_the_class_column_reads_its_decisions() {
     }
     let conn = overlay::open(&path).expect("opening a base without the class column");
     let d = overlay::get_category_decision(&conn, "car").unwrap().expect("the row");
-    assert_eq!(d.forced.as_deref(), Some("#formula 1"), "what was decided");
-    assert_eq!(d.class_forced, None, "nothing filed since");
+    assert_eq!(
+        d.class_forced.as_deref(),
+        Some("grand_prix"),
+        "what was decided, as its class"
+    );
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
     assert_eq!(car.category_source, "manual");
 }

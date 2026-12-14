@@ -24,7 +24,8 @@ pub struct CarSubject {
     pub brand: Option<String>,
     pub name: Option<String>,
     pub year: Option<i64>,
-    /// The mod's main category (`#traffic`, `#gt3`…). Some packs bury the real
+    /// The car's class (`traffic`, `gt3`…; a category before the classes, a
+    /// `#` is ignored when comparing). Some packs bury the real
     /// model behind a prefix that only that category identifies — see
     /// `Cleaner::clean_in_category`.
     pub category: Option<String>,

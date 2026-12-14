@@ -70,8 +70,9 @@ pub struct ModFix {
     /// A country of the game, or "Fictional".
     pub country: Option<String>,
     pub year: Option<i64>,
-    /// A car: the family it is filed under whatever its tags say.
-    pub family: Option<String>,
+    /// A car: the class it is filed under (an id of the catalogue), whatever
+    /// the rules compute.
+    pub class: Option<String>,
     /// A track: categories added to, and taken off, the computed list.
     pub add_categories: Vec<String>,
     pub remove_categories: Vec<String>,
@@ -133,7 +134,6 @@ pub struct Was<T> {
 /// A mod's category decision, as it was.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CategoryState {
-    pub forced: Option<String>,
     /// Absent from a batch written before the classes.
     #[serde(default)]
     pub class_forced: Option<String>,

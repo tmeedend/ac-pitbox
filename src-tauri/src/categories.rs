@@ -4,23 +4,22 @@
 //! Two shapes, one table (`overlay::category_user`):
 //!
 //! - **A car** is filed under one class of the catalogue (SPEC-classes.md
-//!   section 6, step 1): the user picks one, and it is stored in `class_forced`,
-//!   an id of the catalogue or the name of a class of their own. Choosing the
-//!   class computed already stores nothing - the car is followed by the rules
-//!   again - unless the car still carries `forced`, the category forced before
-//!   the classes: that one is read through the catalogue's aliases and never
-//!   rewritten, so only the explicit choice can outweigh it, and "back to
-//!   computed" forgets both.
+//!   section 6): the user picks one, and it is stored in `class_forced`, an id
+//!   of the catalogue or the name of a class of their own. Choosing the class
+//!   computed stores nothing - the car is followed by the rules again. A car
+//!   has no category any more: the one forced before the classes was copied
+//!   into `class_forced` once (`overlay::schema`) and is no longer read.
 //! - **A track** has an ordered list. The user's decision is deltas on the
 //!   computed list (`added`, `removed`), because a list is not a value to pin:
 //!   a rule that later finds another category must still reach the track.
 //!
-//! What the screens read (`mods.category`, `mods.categories`) is the computed
-//! result with the decision laid on it, written by [`shown`] at the two moments
-//! either side can change: the harmonisation (`harmonize::store`) and the
-//! decision itself ([`apply`]). The computed result is kept beside it
+//! What the screens read of a track (`mods.category`, `mods.categories`) is the
+//! computed result with the decision laid on it, written by [`shown`] at the
+//! two moments either side can change: the harmonisation (`harmonize::store`)
+//! and the decision itself ([`apply`]). The computed result is kept beside it
 //! (`category_auto`, `categories_auto`), for "back to computed" and for the
-//! Rules screen's counters.
+//! Rules screen's counters. A car's class (`mods.class_id`, `class_auto`) works
+//! the same way.
 
 use std::collections::BTreeSet;
 
@@ -84,12 +83,6 @@ fn canonical(raw: &str, known: &[String]) -> Option<String> {
         .or_else(|| slug_tag(raw))
 }
 
-/// A car's category: the forced one, else the computed one - the category of
-/// before the classes, still computed beside the class.
-fn shown_car(auto: Option<&str>, d: Option<&CategoryDecision>) -> Option<String> {
-    d.and_then(|d| d.forced.clone()).or_else(|| auto.map(str::to_string))
-}
-
 /// A track's categories: the computed list less what was taken off, plus what
 /// was added, in the order of Familles › Circuits (`order`, the rules'
 /// allowlist) - the first stays the main category. A category the list does
@@ -107,8 +100,9 @@ fn shown_track(auto: &[String], d: Option<&CategoryDecision>, order: &[String]) 
     out
 }
 
-/// What the screens show for a mod: the computed category with its decision
-/// laid on. `(category, categories)`; a car has no `categories`.
+/// What the screens show for a track: the computed categories with its
+/// decision laid on. `(category, categories)`; a car has neither (it has a
+/// class).
 ///
 /// **Nothing decided, nothing touched**: the computed result goes through as it
 /// is, spelling and order included - a library with no decision is classified
@@ -120,16 +114,14 @@ pub fn shown(
     d: Option<&CategoryDecision>,
     order: &[String],
 ) -> (Option<String>, Vec<String>) {
-    if d.is_none() {
-        let categories = if is_car { Vec::new() } else { auto_categories.to_vec() };
-        return (auto_category.map(str::to_string), categories);
-    }
     if is_car {
-        (shown_car(auto_category, d), Vec::new())
-    } else {
-        let list = shown_track(auto_categories, d, order);
-        (list.first().cloned(), list)
+        return (None, Vec::new());
     }
+    if d.is_none() {
+        return (auto_category.map(str::to_string), auto_categories.to_vec());
+    }
+    let list = shown_track(auto_categories, d, order);
+    (list.first().cloned(), list)
 }
 
 /// Lays one gesture on a decision. `auto` is the computed list (a car's
@@ -147,10 +139,8 @@ fn decide(
         CategoryOp::Reset => d = CategoryDecision::new(&d.mod_id),
         CategoryOp::Force(raw) if is_car => {
             let t = tag(raw)?;
-            // The class the rules compute is no decision: the car follows
-            // them - but a category forced before the classes only gives way
-            // to an explicit choice, even of that class.
-            d.class_forced = (!computed(&t) || d.forced.is_some()).then(|| family_tag(&t));
+            // The class the rules compute is no decision: the car follows them.
+            d.class_forced = (!computed(&t)).then(|| family_tag(&t));
         }
         CategoryOp::Add(raw) if !is_car => {
             let t = tag(raw)?;
@@ -184,22 +174,23 @@ fn lay(conn: &Connection, rules: &Rules, id: &str) -> Result<(), String> {
         return Ok(());
     };
     let d = overlay::get_category_decision(conn, id).map_err(|e| e.to_string())?;
+    if ModKind::from_column(&m.kind) == ModKind::Car {
+        // The class follows the user's decision (SPEC-classes.md section 6),
+        // and goes back to the computed one with it.
+        let class = crate::car_classes::shown(
+            d.as_ref().and_then(|d| d.class_forced.as_deref()),
+            m.class_auto.as_deref(),
+        );
+        return overlay::set_class(conn, id, class.as_deref(), m.class_auto.as_deref()).map_err(|e| e.to_string());
+    }
     let (category, categories) = shown(
-        ModKind::from_column(&m.kind) == ModKind::Car,
+        false,
         m.category_auto.as_deref(),
         &m.categories_auto,
         d.as_ref(),
         &rules.track.category_allowlist,
     );
-    overlay::set_category_shown(conn, id, category.as_deref(), &categories).map_err(|e| e.to_string())?;
-    // The class follows the user's decision (SPEC-classes.md section 6, step
-    // 1), and goes back to the computed one with it.
-    let class = crate::car_classes::shown(
-        d.as_ref().and_then(|d| d.forced.as_deref()),
-        d.as_ref().and_then(|d| d.class_forced.as_deref()),
-        m.class_auto.as_deref(),
-    );
-    overlay::set_class(conn, id, class.as_deref(), m.class_auto.as_deref()).map_err(|e| e.to_string())
+    overlay::set_category_shown(conn, id, category.as_deref(), &categories).map_err(|e| e.to_string())
 }
 
 /// Lays `op` on every mod of `ids`, all or nothing, and rewrites what each
@@ -247,12 +238,7 @@ pub fn vocabulary(conn: &Connection, rules: &Rules, kind: ModKind) -> rusqlite::
         ModKind::Car => {
             let cat = crate::car_classes::catalog();
             let mut out: Vec<String> = cat.classes.iter().map(|c| c.id.clone()).collect();
-            let own: BTreeSet<String> = decided
-                .classes
-                .into_iter()
-                .chain(decided.forced.iter().map(|f| cat.of_decision(f, None)))
-                .filter(|c| cat.class(c).is_none())
-                .collect();
+            let own: BTreeSet<String> = decided.classes.into_iter().filter(|c| cat.class(c).is_none()).collect();
             out.extend(own);
             out
         }

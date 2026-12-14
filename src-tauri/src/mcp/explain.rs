@@ -15,7 +15,7 @@ use pitbox_catalog::rules::Origin;
 use pitbox_catalog::rules::Rule;
 use serde::{Deserialize, Serialize};
 
-use super::classification::{families_of_car, forced_categories, load, same, Loaded};
+use super::classification::{families_of_car, load, same, Loaded};
 use super::closest::closest_mods;
 use super::{short, short_opt, Context, Page, PageRequest, ToolError};
 use crate::overlay;
@@ -162,8 +162,6 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
             ToolError::about("UnknownId", short(id)).closest(closest_mods(ctx.conn, &["Car", "Track"], id))
         })?;
     let is_car = m.kind == "Car";
-    let forced = forced_categories(ctx)?;
-    let forced = forced.get(&m.id_interne).map(String::as_str);
     let user_filed = m.category_source == "manual";
     let decision = overlay::get_category_decision(ctx.conn, &m.id_interne).map_err(ToolError::internal)?;
     let read = crate::harmonize::read_and_compute(ctx.conn, ctx.cfg, &loaded.rules, &m);
@@ -193,7 +191,7 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
         values.extend(track_category_traces(&m, decision.as_ref()));
     }
     let families = if is_car {
-        families_of_car(&loaded.rules, &m, forced)
+        families_of_car(&loaded.rules, &m)
     } else {
         Vec::new()
     };

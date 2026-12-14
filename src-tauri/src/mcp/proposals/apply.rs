@@ -57,7 +57,7 @@ fn write_line(dir: &Path, conn: &Connection, kind: &LineKind) -> Result<Undo, St
             crate::rules::save_taxonomy_in(dir, tax)?;
             Ok(Undo::Tag { previous })
         }
-        LineKind::ModFix(fix) => write_mod_fix(conn, dir, fix).map(Undo::Mod),
+        LineKind::ModFix(fix) => write_mod_fix(conn, fix).map(Undo::Mod),
         LineKind::NameRule {
             name_contains,
             whole_word,
@@ -106,7 +106,7 @@ fn write_line(dir: &Path, conn: &Connection, kind: &LineKind) -> Result<Undo, St
     }
 }
 
-fn write_mod_fix(conn: &Connection, dir: &Path, fix: &ModFix) -> Result<ModUndo, String> {
+fn write_mod_fix(conn: &Connection, fix: &ModFix) -> Result<ModUndo, String> {
     let id = fix.mod_id.as_str();
     let mut undo = ModUndo::default();
     if let Some(brand) = &fix.brand {
@@ -134,7 +134,7 @@ fn write_mod_fix(conn: &Connection, dir: &Path, fix: &ModFix) -> Result<ModUndo,
         }
     }
     techsheet::save_user(conn, id, edits)?;
-    if fix.family.is_some() || !fix.add_categories.is_empty() || !fix.remove_categories.is_empty() {
+    if fix.class.is_some() || !fix.add_categories.is_empty() || !fix.remove_categories.is_empty() {
         let mut d = overlay::get_category_decision(conn, id)
             .map_err(|e| e.to_string())?
             .unwrap_or(overlay::CategoryDecision {
@@ -143,22 +143,17 @@ fn write_mod_fix(conn: &Connection, dir: &Path, fix: &ModFix) -> Result<ModUndo,
             });
         undo.decision = Some(Was {
             was: Some(CategoryState {
-                forced: d.forced.clone(),
                 class_forced: d.class_forced.clone(),
                 added: d.added.clone(),
                 removed: d.removed.clone(),
             }),
         });
-        if let Some(family) = &fix.family {
-            let rules = crate::rules::load_from_dir(dir);
-            let tag = rules
-                .car
-                .category_families
-                .iter()
-                .find(|f| &f.id == family)
-                .and_then(|f| f.tags.first())
-                .ok_or_else(|| format!("family {family} has no tag"))?;
-            d.forced = Some(format!("#{}", family_tag(tag)));
+        if let Some(class) = &fix.class {
+            // The class the rules compute is no decision: the car follows them.
+            let computed = overlay::get_mod(conn, id)
+                .map_err(|e| e.to_string())?
+                .and_then(|m| m.class_auto);
+            d.class_forced = (computed.as_deref() != Some(class.as_str())).then(|| class.clone());
         }
         for c in &fix.add_categories {
             if !d.added.contains(c) {
@@ -255,7 +250,6 @@ fn undo_mod_fix(conn: &Connection, id: &str, u: &ModUndo) -> Result<(), String> 
     techsheet::save_user(conn, id, edits)?;
     if let Some(Was { was }) = &u.decision {
         let CategoryState {
-            forced,
             class_forced,
             added,
             removed,
@@ -264,7 +258,6 @@ fn undo_mod_fix(conn: &Connection, id: &str, u: &ModUndo) -> Result<(), String> 
             conn,
             &overlay::CategoryDecision {
                 mod_id: id.to_string(),
-                forced,
                 class_forced,
                 added,
                 removed,

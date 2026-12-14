@@ -261,6 +261,50 @@ fn an_ignored_line_does_not_come_back() {
     assert_eq!(again.refused[0].code, "Ignored", "refused, and the answer says why");
 }
 
+/// SPEC-classes.md section 6: a correction files a car under a class of the
+/// catalogue; accepting writes the user's own choice, cancelling puts it back,
+/// and an unknown class or a track is refused. A batch written before the
+/// classes, which carried the category forced, still reads.
+#[test]
+fn a_fix_files_a_car_under_a_class_and_can_be_cancelled() {
+    let (base, conn) = library();
+    let fix = |mod_id: &str, class: &str| {
+        lines(vec![LineKind::ModFix(ModFix {
+            mod_id: mod_id.into(),
+            class: Some(class.into()),
+            ..Default::default()
+        })])
+    };
+    run(&base, &conn, |ctx| {
+        let r = propose_classification(ctx, "Claude", &fix("old_car", "nosuchclass")).unwrap();
+        assert_eq!(r.refused[0].code, "UnknownClass");
+        let r = propose_classification(ctx, "Claude", &fix("ks_monza", "gt3")).unwrap();
+        assert_eq!(r.refused[0].code, "NotACar");
+    });
+    let id = run(&base, &conn, |ctx| {
+        propose_classification(ctx, "Claude", &fix("old_car", "hypercar"))
+            .unwrap()
+            .id
+            .unwrap()
+    });
+    let cfg = AppConfig::default();
+    assert_eq!(apply::accept(&base, &conn, &cfg, &id, None).unwrap(), 1);
+    let d = crate::overlay::get_category_decision(&conn, "old_car")
+        .unwrap()
+        .expect("a decision");
+    assert_eq!(d.class_forced.as_deref(), Some("hypercar"), "the car is filed under it");
+    apply::cancel(&base, &conn, &cfg, &id).unwrap();
+    assert!(
+        crate::overlay::get_category_decision(&conn, "old_car")
+            .unwrap()
+            .is_none(),
+        "back to the computed class"
+    );
+    let old: CategoryState =
+        serde_json::from_str(r##"{"forced":"#gt3","added":[],"removed":[]}"##).expect("an older batch reads");
+    assert_eq!(old.class_forced, None, "the old category is not carried over");
+}
+
 /// MCP§9 (5.2): accepting writes the user's own decisions, and cancelling the
 /// batch puts every one back.
 #[test]

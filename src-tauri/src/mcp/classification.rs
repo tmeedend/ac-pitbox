@@ -62,35 +62,24 @@ pub(super) fn same(a: &str, b: &str) -> bool {
     crate::rules::fold(a) == crate::rules::fold(b)
 }
 
-/// Mod id → the category the user forced a car under (`#tag`).
-pub(super) fn forced_categories(ctx: &Context) -> Result<BTreeMap<String, String>, ToolError> {
-    Ok(overlay::list_category_decisions(ctx.conn)
-        .map_err(ToolError::internal)?
-        .into_iter()
-        .filter_map(|d| d.forced.map(|f| (d.mod_id, f)))
-        .collect())
-}
-
-/// What a car's families are read from: its three origins of tags and the
-/// category the user forced — the twin of `familyTagsOf` (`families.ts`). Not
-/// its class: that is a filter of its own, and the two residual entries
-/// (TAXO§6.1).
-pub(super) fn family_tags_of(m: &ModRow, forced: Option<&str>) -> Vec<String> {
+/// What a car's families are read from: its three origins of tags — the twin
+/// of `familyTagsOf` (`families.ts`). Not its class: that is a filter of its
+/// own, and the two residual entries (TAXO§6.1).
+pub(super) fn family_tags_of(m: &ModRow) -> Vec<String> {
     m.tags_from_mod
         .iter()
         .chain(&m.tags_from_rule)
         .chain(&m.tags_manual)
         .cloned()
-        .chain(forced.map(str::to_string))
         .collect()
 }
 
 /// A car's families: those its tags reach (`family_tags_of`), and the one its
-/// class adds (SPEC-classes.md section 6) - the class `forced` means, else the
-/// computed one. The twin of `familiesOfTags` (`families.ts`).
-pub(super) fn families_of_car(rules: &Rules, m: &ModRow, forced: Option<&str>) -> Vec<String> {
-    let class = crate::car_classes::shown(forced, m.class_forced.as_deref(), m.class_auto.as_deref());
-    crate::car_classes::families(rules, &family_tags_of(m, forced), class.as_deref())
+/// class adds (SPEC-classes.md section 6) - the class the user filed it under,
+/// else the computed one. The twin of `familiesOfTags` (`families.ts`).
+pub(super) fn families_of_car(rules: &Rules, m: &ModRow) -> Vec<String> {
+    let class = crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref());
+    crate::car_classes::families(rules, &family_tags_of(m), class.as_deref())
 }
 
 /// The families a set of tags reaches, each once, in the table's order.
@@ -122,11 +111,10 @@ pub struct FamilyCount {
 
 /// Each family and the cars it reaches. A car counts in every family it
 /// reaches (TAXO§7.3); one that reaches none counts nowhere.
-pub fn car_families(ctx: &Context, loaded: &Loaded, cars: &[&ModRow]) -> Result<Vec<FamilyCount>, ToolError> {
-    let forced = forced_categories(ctx)?;
+pub fn car_families(loaded: &Loaded, cars: &[&ModRow]) -> Vec<FamilyCount> {
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for m in cars {
-        for id in families_of_car(&loaded.rules, m, forced.get(&m.id_interne).map(String::as_str)) {
+        for id in families_of_car(&loaded.rules, m) {
             *by.entry(id).or_default() += 1;
         }
     }
@@ -142,7 +130,7 @@ pub fn car_families(ctx: &Context, loaded: &Loaded, cars: &[&ModRow]) -> Result<
         })
         .collect();
     out.sort_by(|a, b| b.cars.cmp(&a.cars).then_with(|| a.id.cmp(&b.id)));
-    Ok(out)
+    out
 }
 
 // --- get_taxonomy -----------------------------------------------------------------
@@ -285,9 +273,9 @@ fn country_entries(loaded: &Loaded, mods: &[ModRow]) -> Vec<Entry> {
         .collect()
 }
 
-fn family_entries(ctx: &Context, loaded: &Loaded, mods: &[ModRow]) -> Result<Vec<Entry>, ToolError> {
+fn family_entries(loaded: &Loaded, mods: &[ModRow]) -> Result<Vec<Entry>, ToolError> {
     let cars: Vec<&ModRow> = mods.iter().filter(|m| m.kind == "Car").collect();
-    let counts: BTreeMap<String, usize> = car_families(ctx, loaded, &cars)?
+    let counts: BTreeMap<String, usize> = car_families(loaded, &cars)
         .into_iter()
         .map(|f| (f.id, f.cars))
         .collect();
@@ -365,7 +353,7 @@ pub fn get_taxonomy(ctx: &Context, q: &TaxonomyQuery) -> Result<Taxonomy, ToolEr
             country_entries(&loaded, &mods),
             loaded.overlay.ignored_countries.clone(),
         ),
-        "family" => (family_entries(ctx, &loaded, &mods)?, Vec::new()),
+        "family" => (family_entries(&loaded, &mods)?, Vec::new()),
         "track_category" => (track_category_entries(&loaded, &mods), Vec::new()),
         other => return Err(ToolError::about("InvalidArguments", format!("kind: {}", short(other)))),
     };
@@ -442,16 +430,14 @@ pub fn list_unresolved(ctx: &Context, page: PageRequest) -> Result<Unresolved, T
     let loaded = load(ctx);
     let mods = overlay::list_mods(ctx.conn).map_err(ToolError::internal)?;
     let cars: Vec<&ModRow> = mods.iter().filter(|m| m.kind == "Car").collect();
-    let forced = forced_categories(ctx)?;
     let owner = lookup(&loaded.rules.car.category_families);
     let (countries_checked, unknown_countries) = unknown_countries(&loaded, &mods);
 
     let mut orphan_tags: BTreeMap<String, usize> = BTreeMap::new();
     let (mut road, mut race, mut none) = (Vec::new(), Vec::new(), Vec::new());
     for m in &cars {
-        let own_forced = forced.get(&m.id_interne).map(String::as_str);
-        let tags = family_tags_of(m, own_forced);
-        if families_of_car(&loaded.rules, m, own_forced).is_empty() {
+        let tags = family_tags_of(m);
+        if families_of_car(&loaded.rules, m).is_empty() {
             let car = CarRef {
                 id: m.id_interne.clone(),
                 name: short(m.display_name.as_deref().unwrap_or(&m.id_interne)),

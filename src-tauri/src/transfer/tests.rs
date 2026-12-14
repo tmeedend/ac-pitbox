@@ -1089,6 +1089,78 @@ fn an_export_from_an_older_pit_box_is_brought_up_to_date() {
     );
 }
 
+/// Rule (EXPORT R4, SPEC-classes.md section 6): an export made before the
+/// classes holds the category the user forced on a car (`forced`) and no
+/// `class_forced`. It imports, and the choice arrives as the class it means.
+#[test]
+fn an_export_with_a_category_forced_before_the_classes_arrives_as_a_class() {
+    let root = crate::testutil::temp_dir("transfer-forced-category");
+    let src = Install::new(&root, "source", &[]);
+    car(&src.root.join("in/lanzo"), "Lanzo");
+    src.import_folder(&src.root.join("in"));
+    let file = root.join("library.pitbox");
+    export(
+        &src.db,
+        &src.cfg,
+        &src.places,
+        &[Part::Library],
+        &Thumbs::default(),
+        &file,
+    )
+    .unwrap();
+
+    let old = root.join("old.pitbox");
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(&old).unwrap());
+    for (name, bytes) in entries(&file) {
+        let bytes = if name == DATABASE_ENTRY {
+            let tmp = root.join("old.sqlite");
+            std::fs::write(&tmp, &bytes).unwrap();
+            {
+                let c = Connection::open(&tmp).unwrap();
+                c.execute("DROP TABLE category_user", []).unwrap();
+                c.execute(
+                    "CREATE TABLE category_user (mod_id TEXT PRIMARY KEY, forced TEXT,
+                     added TEXT NOT NULL DEFAULT '[]', removed TEXT NOT NULL DEFAULT '[]',
+                     edited_at TEXT NOT NULL)",
+                    [],
+                )
+                .unwrap();
+                c.execute(
+                    "INSERT INTO category_user VALUES ('lanzo', '#formula 1', '[]', '[]', '2026-01-01')",
+                    [],
+                )
+                .unwrap();
+            }
+            std::fs::read(&tmp).unwrap()
+        } else {
+            bytes
+        };
+        zip.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut zip, &bytes).unwrap();
+    }
+    zip.finish().unwrap();
+
+    let dest = Install::new(&root, "dest", &[]);
+    import(
+        &dest.db,
+        &dest.cfg,
+        &dest.places,
+        &crate::rules::default_rules(),
+        &old,
+        &[Part::Library],
+        &Choices::default(),
+    )
+    .unwrap();
+    let d = overlay::get_category_decision(&dest.conn(), "lanzo")
+        .unwrap()
+        .expect("the decision came");
+    assert_eq!(
+        d.class_forced.as_deref(),
+        Some("grand_prix"),
+        "the forced tag, as its class"
+    );
+}
+
 /// Rule (EXPORT R4, REGLES§3 level 4): an export made before the category
 /// decisions lent `category` to the game's own content, and has neither
 /// `category_user` nor the columns that keep the computed category. It imports

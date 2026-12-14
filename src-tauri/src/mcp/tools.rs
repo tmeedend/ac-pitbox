@@ -166,11 +166,11 @@ fn proposal_schema(update: bool) -> Value {
             { "type": "object", "description": "A tag that belongs to a car family (get_taxonomy family; list_unresolved lists the tags without one). A tag already in another family is refused.",
               "properties": { "type": { "const": "family_tag" }, "tag": text("A tag some car carries."), "family": text("A family id.") },
               "required": ["type", "tag", "family"] },
-            { "type": "object", "description": "A correction on one mod (search_cars, search_tracks). A brand is corrected here, never by a rule. A year across the Classic threshold changes the car's family: the answer says so.",
+            { "type": "object", "description": "A correction on one mod (search_cars, search_tracks). A brand is corrected here, never by a rule. A year across the Classic threshold changes the car's family, and so does a class: the answer says so.",
               "properties": {
                   "type": { "const": "mod_fix" }, "mod_id": text("A car or track id."),
                   "brand": text("Cars: a brand the library has."), "country": text("A country of the game's table, or Fictional."),
-                  "year": { "type": "integer" }, "family": text("Cars: a family id; files the car under it whatever its tags say."),
+                  "year": { "type": "integer" }, "class": text("Cars: a class id of the catalogue (library_overview lists them); files the car under it whatever the rules compute."),
                   "add_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: categories to add." },
                   "remove_categories": { "type": "array", "items": { "type": "string" }, "description": "Tracks: computed categories to take off." }
               },

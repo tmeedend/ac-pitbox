@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use pitbox_catalog::taxonomy::{family_tag, lookup};
 
 use super::{Effect, LineKind, ModFix};
-use crate::mcp::classification::{families_of, families_of_car, family_tags_of, forced_categories, load, Loaded};
+use crate::mcp::classification::{families_of, families_of_car, family_tags_of, load, Loaded};
 use crate::mcp::{short, Context, ToolError};
 use crate::overlay::{self, ModRow};
 
@@ -30,7 +30,6 @@ const SAMPLE: usize = 10;
 pub struct Env {
     loaded: Loaded,
     mods: Vec<ModRow>,
-    forced: BTreeMap<String, String>,
     /// The game's countries, folded → their name; empty when the table is not
     /// loaded (no install configured).
     countries: BTreeMap<String, String>,
@@ -46,7 +45,6 @@ impl Env {
         Ok(Self {
             loaded: load(ctx),
             mods: overlay::list_mods(ctx.conn).map_err(ToolError::internal)?,
-            forced: forced_categories(ctx)?,
             countries,
         })
     }
@@ -89,6 +87,14 @@ impl Env {
             .map(str::to_string)
     }
 
+    /// A class of the catalogue, by its id.
+    fn class_exists(&self, id: &str) -> Result<&'static str, ToolError> {
+        crate::car_classes::catalog()
+            .class(id)
+            .map(|c| c.id.as_str())
+            .ok_or_else(|| ToolError::about("UnknownClass", short(id)))
+    }
+
     fn family_exists(&self, id: &str) -> Result<&str, ToolError> {
         self.loaded
             .rules
@@ -101,11 +107,7 @@ impl Env {
     }
 
     fn families_now(&self, m: &ModRow) -> Vec<String> {
-        families_of_car(
-            &self.loaded.rules,
-            m,
-            self.forced.get(&m.id_interne).map(String::as_str),
-        )
+        families_of_car(&self.loaded.rules, m)
     }
 }
 
@@ -242,11 +244,7 @@ fn family_tag_line(env: &Env, tag: &str, family: &str) -> Result<(LineKind, Effe
     }
     let carrying: Vec<&ModRow> = env
         .cars()
-        .filter(|m| {
-            family_tags_of(m, env.forced.get(&m.id_interne).map(String::as_str))
-                .iter()
-                .any(|t| family_tag(t) == tag)
-        })
+        .filter(|m| family_tags_of(m).iter().any(|t| family_tag(t) == tag))
         .collect();
     if carrying.is_empty() {
         return Err(ToolError::about("UnknownTag", short(&tag)));
@@ -297,28 +295,18 @@ fn mod_fix(env: &Env, fix: &ModFix) -> Result<(LineKind, Effect), ToolError> {
             changes += 1;
         }
     }
-    let forced_tag = match &fix.family {
+    let forced_class = match &fix.class {
         None => None,
-        Some(f) => {
+        Some(c) => {
             if !is_car {
                 return Err(ToolError::about("NotACar", short(&fix.mod_id)));
             }
-            let id = env.family_exists(f)?.to_string();
-            let tag = env
-                .loaded
-                .rules
-                .car
-                .category_families
-                .iter()
-                .find(|x| x.id == id)
-                .and_then(|x| x.tags.first())
-                .map(|t| format!("#{}", family_tag(t)))
-                .ok_or_else(|| ToolError::about("FamilyWithoutTag", id.clone()))?;
-            if env.forced.get(&m.id_interne) != Some(&tag) {
+            let id = env.class_exists(c)?;
+            if m.class_id.as_deref() != Some(id) {
                 changes += 1;
             }
-            out.family = Some(id);
-            Some(tag)
+            out.class = Some(id.to_string());
+            Some(id)
         }
     };
     if !fix.add_categories.is_empty() || !fix.remove_categories.is_empty() {
@@ -344,7 +332,7 @@ fn mod_fix(env: &Env, fix: &ModFix) -> Result<(LineKind, Effect), ToolError> {
         let code = if fix.brand.is_none()
             && fix.country.is_none()
             && fix.year.is_none()
-            && fix.family.is_none()
+            && fix.class.is_none()
             && fix.add_categories.is_empty()
             && fix.remove_categories.is_empty()
         {
@@ -355,9 +343,9 @@ fn mod_fix(env: &Env, fix: &ModFix) -> Result<(LineKind, Effect), ToolError> {
         return Err(ToolError::about(code, short(&fix.mod_id)));
     }
     let mut effect = effect_of(std::iter::once(m));
-    if is_car && (fix.year.is_some() || forced_tag.is_some()) {
+    if is_car && (fix.year.is_some() || forced_class.is_some()) {
         let before = env.families_now(m);
-        let after = families_after(env, m, fix.year, forced_tag.as_deref());
+        let after = families_after(env, m, fix.year, forced_class);
         effect.enters = after.iter().filter(|f| !before.contains(f)).cloned().collect();
         effect.leaves = before.iter().filter(|f| !after.contains(f)).cloned().collect();
     }
@@ -451,7 +439,6 @@ fn name_rule(env: &Env, text: &str, whole_word: bool, add: &[String]) -> Result<
             continue;
         }
         ids.push(m.id_interne.clone());
-        let own = env.forced.get(&m.id_interne).map(String::as_str);
         let families = |rule_tags: &[String]| {
             let all: Vec<String> = m
                 .tags_from_mod
@@ -459,7 +446,6 @@ fn name_rule(env: &Env, text: &str, whole_word: bool, add: &[String]) -> Result<
                 .chain(rule_tags)
                 .chain(&m.tags_manual)
                 .cloned()
-                .chain(own.map(str::to_string))
                 .collect();
             families_of(&env.loaded.rules, &all)
         };
@@ -512,11 +498,10 @@ fn new_family(env: &Env, id: &str, name: &str, icon: &str, tags: &[String]) -> R
     if let Some(t) = tags.iter().find(|t| owners.contains_key(*t)) {
         return Err(ToolError::about("TagOwned", short(t)));
     }
-    let effect = effect_of(env.cars().filter(|m| {
-        family_tags_of(m, env.forced.get(&m.id_interne).map(String::as_str))
-            .iter()
-            .any(|t| tags.contains(&family_tag(t)))
-    }));
+    let effect = effect_of(
+        env.cars()
+            .filter(|m| family_tags_of(m).iter().any(|t| tags.contains(&family_tag(t)))),
+    );
     Ok((
         LineKind::NewFamily {
             family_id: id,
@@ -528,10 +513,10 @@ fn new_family(env: &Env, id: &str, name: &str, icon: &str, tags: &[String]) -> R
     ))
 }
 
-/// The families a car would reach with another year and/or another forced
-/// category: its rule tags are drawn again from its file tags (the year rules
+/// The families a car would reach with another year and/or another class: its
+/// rule tags are drawn again from its file tags (the year rules
 /// read the year, TAXO§7.3).
-fn families_after(env: &Env, m: &ModRow, year: Option<i64>, forced: Option<&str>) -> Vec<String> {
+fn families_after(env: &Env, m: &ModRow, year: Option<i64>, class: Option<&str>) -> Vec<String> {
     let year = year.or(m.year);
     let h = crate::rules::apply_car(
         &env.loaded.rules,
@@ -541,18 +526,18 @@ fn families_after(env: &Env, m: &ModRow, year: Option<i64>, forced: Option<&str>
         false,
         year,
     );
-    let own = env.forced.get(&m.id_interne).map(String::as_str);
     let tags: Vec<String> = m
         .tags_from_mod
         .iter()
         .chain(&h.tags_from_rule)
         .chain(&m.tags_manual)
         .cloned()
-        .chain(forced.or(own).map(str::to_string))
         .collect();
-    // shortcut: the class is the one shown, or the one `forced` means - a year
-    // alone that would move the car to another class (a `gt2` of 2010 or 2011)
-    // is not seen here; recompute the class when a proposal edits years often.
-    let class = crate::car_classes::shown(forced.or(own), m.class_forced.as_deref(), m.class_auto.as_deref());
+    // shortcut: the class is the one chosen, else the one shown - a year alone
+    // that would move the car to another class (a `gt2` of 2010 or 2011) is not
+    // seen here; recompute the class when a proposal edits years often.
+    let class = class
+        .map(str::to_string)
+        .or_else(|| crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref()));
     crate::car_classes::families(&env.loaded.rules, &tags, class.as_deref())
 }
