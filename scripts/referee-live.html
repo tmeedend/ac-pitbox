@@ -58,18 +58,27 @@ tr.call td.x{color:#7aa7d9}tr.event td.x{color:#999}tr.message td.x{color:#fff}t
 .over{color:#ff7b6b;margin-left:8px}
 body.player tr.call,body.player tr.event{display:none}
 ul{margin:4px 0;padding-left:18px}
+.below{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.below canvas{flex:none;background:#181818;border-radius:6px}
+.below table{margin-top:0}
+select.wide{max-width:420px}
 </style></head><body><main>
 <h1>Pit Box referee — live bench</h1>
 <p class="muted small">The app's own script runs here in LuaJIT, the Lua of CSP, against a stand-in of the game: a toy
-race of 8 cars on a straight 4 km loop, the AI doing at once what the app asks. It shows what the app decides and when —
-not what the game does with it. Nothing is recorded: the race runs as you watch it. Drive car 0 with
-<kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, ZQSD on an AZERTY keyboard) and
-<kbd>L</kbd> for the pit limiter, or an Xbox controller (RT, LT, left stick, Y); click the screen first. Keep left at the
-pit sign to take the pit lane; off the tarmac, your four wheels are out. The app's windows show what its script draws
-now, at their size on a 1920×1080 screen: their buttons and boxes work. The red strip at the right edge is the game's app
-bar: point at it to open or close Pit Box's windows. A window moves by its title bar (Pit Box's own by any point). Text
-is measured by the browser, in the game by DirectWrite: widths may differ a little. The banner's look is approached.</p>
-<div class="bar"><select id="profile"></select><button id="restart">Restart</button></div>
+race of 8 cars on a track of your Assetto Corsa install, the AI doing at once what the app asks. It shows what the app
+decides and when — not what the game does with it. Nothing is recorded: the race runs as you watch it. Pick a
+discipline, a season and a circuit — those of its real calendar you have installed come first. Drive car 0 with
+<kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, ZQSD on an
+AZERTY keyboard) and <kbd>L</kbd> for the pit limiter, or an Xbox controller (RT, LT, left stick, Y); click the screen
+first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The app's windows
+show what its script draws now, at their size on a 1920×1080 screen: their buttons and boxes work. The red strip at the
+right edge is the game's app bar: point at it to open or close Pit Box's windows. A window moves by its title bar (Pit
+Box's own by any point). As in the game, the bench keeps which windows are open and where between its runs. Text is
+measured by the browser, in the game by DirectWrite: widths may differ a little. The banner's look is approached.</p>
+<div class="bar">
+  <select id="discipline"></select><select id="ruleset" class="wide"></select><select id="track" class="wide"></select>
+  <button id="restart">Restart</button>
+</div>
 <div id="about" class="small"></div>
 <div class="bar">
   <button id="play">Pause</button><button id="step">+0.1 s</button>
@@ -89,18 +98,23 @@ is measured by the browser, in the game by DirectWrite: widths may differ a litt
   <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
   <div class="appbar"><div class="list" id="applist"></div><div class="hot"></div><div class="strip"></div></div>
 </div></div>
-<table id="rows"></table>
+<div class="below"><canvas id="map" width="300" height="300"></canvas><table id="rows"></table></div>
 </main>
+<script src="/road.js"></script>
 <script>
 const SHOWN_MS = 6000, DT_MS = 100;
 const $ = (id) => document.getElementById(id);
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const text = (el, s) => { el.textContent = s; return el; };
+const option = (value, label) => { const o = document.createElement("option"); o.value = value; o.textContent = label; return o; };
 
-// What the engine said: its windows and profiles, the race's last two frames
-// (the road is drawn between them), each window as last drawn, the banners.
+// What the engine said: its windows, the race's last two frames (the road is
+// drawn between them), each window as last drawn, the banners.
 let hello = null, prev = null, cur = null, wins = {}, banners = [], T = 0;
 let playing = true, owed = 0, waiting = false, lastAt = performance.now(), error = null;
+// What the server knows of the install (rulesets and tracks), the page's
+// settings as last kept.
+let setup = { rulesets: [], tracks: [] }, prefs = {};
 
 // To the engine (referee-live.lua lists the commands): in order, one request
 // at a time, so a press never overtakes the frame before it.
@@ -110,48 +124,151 @@ function cmd(...lines) {
 }
 function showError(m) { error = m; renderState(); }
 
-const events = new EventSource("/events");
-events.onmessage = (e) => {
-  const o = JSON.parse(e.data);
-  if (o.type === "hello") {
-    hello = o;
-    $("profile").replaceChildren(...o.profiles.map((p) => {
-      const el = document.createElement("option");
-      el.value = p.id;
-      el.textContent = `${p.id} — ${p.rulesets.length} ruleset(s): ${p.rulesets.slice(0, 3).join(", ")}${p.rulesets.length > 3 ? "…" : ""}`;
-      return el;
-    }));
-    buildBar();
-    // A page that connects mid-race: everything again.
-    cmd(`test ${$("test").checked ? 1 : 0}`, `driver ${$("driver").value}`, "sync");
-  } else if (o.type === "loaded") {
-    $("profile").value = o.id;
-    const about = $("about");
-    const ul = document.createElement("ul");
-    for (const r of o.rules) ul.append(text(document.createElement("li"), r));
-    if (!o.rules.length) ul.append(text(document.createElement("li"), "Nothing for the app."));
-    about.replaceChildren(text(document.createElement("div"), o.rulesets.join(" · ")), ul);
-    $("rows").replaceChildren();
-    banners = []; prev = cur = null; wins = {}; error = null;
-  } else if (o.type === "frame") {
-    waiting = false;
-    o.at = performance.now();
-    prev = cur && cur.t < o.t ? cur : prev;
-    cur = o;
-    T = o.t;
-    // Only the windows whose drawing changed come: redrawn then, so that a
-    // window at rest keeps its hover and its press.
-    const changed = Object.keys(o.windows).length > 0;
-    Object.assign(wins, o.windows);
-    addRows(o.rows);
-    if (changed) drawWindows();
-    renderState();
-  } else if (o.type === "error") {
-    waiting = false;
-    showError(o.message);
+// The page's settings, kept by the server between runs (bench-prefs.json):
+// the choices, the playback, where the manifest's windows are.
+let saving = null;
+function savePrefs() {
+  clearTimeout(saving);
+  saving = setTimeout(() => {
+    prefs = {
+      discipline: $("discipline").value, ruleset: $("ruleset").value, track: $("track").value,
+      speed: $("speed").value, driver: $("driver").value, test: $("test").checked, only: $("only").checked,
+      banners: document.querySelector("input[name=mode]:checked").value,
+      pos: ui.pos, folded: [...ui.folded],
+    };
+    fetch("/prefs", { method: "POST", body: JSON.stringify(prefs) }).catch((e) => showError(`settings not kept: ${e}`));
+  }, 300);
+}
+
+// Discipline → season → circuit. A discipline's id as a label: `grand_prix` → "Grand prix".
+const disciplineName = (d) => (d ? d.length <= 2 ? d.toUpperCase() : d[0].toUpperCase() + d.slice(1).replace(/_/g, " ") : "Other");
+// A season by its name: kept in the settings, which a new ruleset must not shift.
+const rulesetOf = () => setup.rulesets.find((r) => r.label === $("ruleset").value);
+function fillRulesets(keep) {
+  const d = $("discipline").value;
+  $("ruleset").replaceChildren(...setup.rulesets.flatMap((r) => (disciplineName(r.discipline) === d ? [option(r.label, r.label + (r.rounds.length ? `  · ${r.rounds.length} round(s) installed` : ""))] : [])));
+  if (keep != null && [...$("ruleset").options].some((o) => o.value === String(keep))) $("ruleset").value = keep;
+}
+// A season's circuits: the rounds of its calendar installed, then every
+// installed track, then the toy's ring.
+function fillTracks(keep) {
+  const r = rulesetOf(), select = $("track");
+  const groups = [];
+  if (r && r.rounds.length) {
+    const g = document.createElement("optgroup");
+    g.label = `${r.label}: its real calendar, installed`;
+    for (const round of r.rounds) g.append(option(`${round.track}|${round.layout}`, `${round.date} — ${round.real}`));
+    groups.push(g);
   }
-};
-events.onerror = () => showError("no engine: is `npm run referee:live` running?");
+  const all = document.createElement("optgroup");
+  all.label = "Installed tracks with an AI line";
+  for (const t of setup.tracks) all.append(option(`${t.id}|${t.layout}`, t.name));
+  groups.push(all);
+  select.replaceChildren(...groups, option("toy", "The toy's ring (4 km)"));
+  const values = [...select.options].map((o) => o.value);
+  // Kept, else the first round of the calendar, else Monza, which every AC has.
+  select.value = values.includes(keep) ? keep : r && r.rounds.length ? values[0] : values.includes("monza|") ? "monza|" : values[0];
+}
+
+// A track's shape, from the server; null for the toy's ring.
+async function shapeOf(choice) {
+  if (!choice || choice === "toy") return null;
+  const [id, layout] = choice.split("|");
+  const res = await fetch(`/track?id=${encodeURIComponent(id)}&layout=${encodeURIComponent(layout)}`);
+  const s = await res.json();
+  if (!res.ok || !s || s.error) throw new Error(s && s.error ? s.error : `no track ${choice}`);
+  return s;
+}
+
+// A new race: the season's profile on the chosen circuit.
+async function startRace() {
+  const r = rulesetOf();
+  if (!r) return;
+  owed = 0;
+  let shape;
+  try {
+    shape = Road.use(await shapeOf($("track").value));
+  } catch (e) {
+    showError(String(e.message ?? e));
+    shape = Road.use(null);
+  }
+  const pit = shape.pit;
+  // Who drives and the test mode with the race itself: a page that reconnected
+  // before this one may have left the engine with its own.
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`,
+    shape.toy ? `load ${r.profile} 0 0 0 ${pit.side}` : `load ${r.profile} ${shape.length} ${pit.lane_in} ${pit.lane_out} ${pit.side}`);
+  savePrefs();
+  $("screen").focus();
+}
+
+async function init() {
+  [setup, prefs] = await Promise.all([fetch("/setup").then((r) => r.json()), fetch("/prefs").then((r) => r.json())]);
+  const names = [...new Set(setup.rulesets.map((r) => disciplineName(r.discipline)))].sort();
+  $("discipline").replaceChildren(...names.map((d) => option(d, d)));
+  // The first time: the Grand Prix, the discipline with the most real calendars.
+  $("discipline").value = names.includes(prefs.discipline) ? prefs.discipline : names.includes("Grand prix") ? "Grand prix" : names[0];
+  fillRulesets(prefs.ruleset);
+  fillTracks(prefs.track);
+  for (const [id, v] of [["speed", prefs.speed], ["driver", prefs.driver]]) if (v) $(id).value = v;
+  if (prefs.test != null) $("test").checked = prefs.test;
+  if (prefs.only != null) $("only").checked = prefs.only;
+  document.body.classList.toggle("player", $("only").checked);
+  const mode = document.querySelector(`input[name=mode][value="${prefs.banners}"]`);
+  if (mode) mode.checked = true;
+  ui.pos = prefs.pos || {};
+  ui.folded = new Set(prefs.folded || []);
+  // The circuit drawn before the engine says which race it runs: the one kept.
+  try {
+    Road.use(await shapeOf($("track").value));
+  } catch {
+    Road.use(null);
+  }
+  listen();
+}
+
+function listen() {
+  const events = new EventSource("/events");
+  events.onmessage = (e) => {
+    const o = JSON.parse(e.data);
+    if (o.type === "hello") {
+      hello = o;
+      buildBar();
+      // A page that connects mid-race: everything again.
+      cmd(`test ${$("test").checked ? 1 : 0}`, `driver ${$("driver").value}`, "sync");
+    } else if (o.type === "idle") {
+      startRace();
+    } else if (o.type === "loaded") {
+      Road.pitKmh = o.pit_kmh;
+      const about = $("about");
+      const ul = document.createElement("ul");
+      for (const r of o.rules) ul.append(text(document.createElement("li"), r));
+      if (!o.rules.length) ul.append(text(document.createElement("li"), "Nothing for the app."));
+      const shape = Road.shape;
+      const where = shape && !shape.toy ? `${$("track").selectedOptions[0]?.textContent ?? shape.id}: ${shape.length} m, pit lane on the ${shape.pit.side > 0 ? "right" : "left"}` : "the toy's ring, 4 km";
+      about.replaceChildren(text(document.createElement("div"), `${o.id} · ${o.rulesets.join(" · ")} — ${where}`), ul);
+      $("rows").replaceChildren();
+      banners = []; prev = cur = null; wins = {}; error = null;
+      drawWindows();
+    } else if (o.type === "frame") {
+      waiting = false;
+      o.at = performance.now();
+      prev = cur && cur.t < o.t ? cur : prev;
+      cur = o;
+      T = o.t;
+      // Only the windows whose drawing changed come: redrawn then, so that a
+      // window at rest keeps its hover and its press.
+      const changed = Object.keys(o.windows).length > 0;
+      Object.assign(wins, o.windows);
+      addRows(o.rows);
+      if (changed) drawWindows();
+      renderState();
+    } else if (o.type === "error") {
+      waiting = false;
+      showError(o.message);
+    }
+  };
+  events.onerror = () => showError("no engine: is `npm run referee:live` running?");
+}
 
 function addRows(rows) {
   const table = $("rows");
@@ -233,6 +350,8 @@ addEventListener("pointermove", (e) => {
 addEventListener("pointerup", () => {
   // Pit Box's own window: the app keeps its place (the stand-in's), so it is told.
   if (drag && drag.own && ui.pos[drag.id]) { cmd(`move ${drag.id} ${ui.pos[drag.id].join(" ")}`); delete ui.pos[drag.id]; }
+  // The manifest's: the bench keeps their place, as the game does.
+  else if (drag) savePrefs();
   drag = null;
 });
 
@@ -248,7 +367,7 @@ function buildBar() {
   });
   const reset = text(document.createElement("div"), "Default layout");
   reset.className = "app reset";
-  reset.onclick = () => { ui.pos = {}; ui.folded.clear(); ui.z = {}; drawWindows(); };
+  reset.onclick = () => { ui.pos = {}; ui.folded.clear(); ui.z = {}; drawWindows(); savePrefs(); };
   list.append(reset);
 }
 
@@ -293,7 +412,7 @@ function drawWindows() {
     const ctl = document.createElement("span");
     ctl.className = "ctl";
     for (const [glyph, act] of [
-      [folded ? "⌃" : "⌄", () => { folded ? ui.folded.delete(win.id) : ui.folded.add(win.id); drawWindows(); }],
+      [folded ? "⌃" : "⌄", () => { folded ? ui.folded.delete(win.id) : ui.folded.add(win.id); drawWindows(); savePrefs(); }],
       ["✕", () => cmd(`open ${win.id} 0`)],
     ]) {
       const b = text(document.createElement("span"), glyph);
@@ -321,6 +440,7 @@ function drawWindows() {
     $("stage").append(div);
   }
 }
+
 
 // The player's controls: the keyboard while the screen has the focus, or the
 // first controller (the standard mapping: RT, LT, left stick, Y).
@@ -350,84 +470,22 @@ function controls() {
   return { thr, brk, steer, lim: limiter };
 }
 
-// The road, in the look of the racing games of the 16-bit consoles: a
-// straight 4 km loop seen from behind car 0, the cars as boxes, the pit lane
-// on the left from its sign to the line. A decor to drive by: the race is the
-// engine's.
-const ROAD_M = 6, CAM_BACK = 10, CAM_H = 2.2, FOCAL = 900, HORIZON = 470, FAR = 700;
-const COLOURS = ["#e8e8e8", "#e3342f", "#3490dc", "#38c172", "#ffed4a", "#9561e2", "#f6993f", "#4dc0b5"];
+// The cars between the last two frames: the engine runs at 10 frames a
+// second, the screen at its own rate.
 function lerpCars() {
   if (!cur) return null;
   if (!prev || !playing) return cur.cars;
   const a = Math.min(1, (performance.now() - cur.at) / Math.max(1, cur.at - prev.at));
   return cur.cars.map((c, i) => {
     const p = prev.cars[i];
-    return p ? { ...c, p: p.p + (c.p - p.p) * a, x: p.x + (c.x - p.x) * a } : c;
+    // Across the pit lane's entry, no blend between the track and the lane.
+    return p && p.lane === c.lane ? { ...c, p: p.p + (c.p - p.p) * a, x: p.x + (c.x - p.x) * a } : c;
   });
 }
-function drawRoad() {
-  const g = $("road").getContext("2d");
-  const sky = g.createLinearGradient(0, 0, 0, HORIZON);
-  sky.addColorStop(0, "#2d6db5"); sky.addColorStop(1, "#a9d0f0");
-  g.fillStyle = sky; g.fillRect(0, 0, 1920, HORIZON);
-  g.fillStyle = "#4f8a3c"; g.fillRect(0, HORIZON, 1920, 1080 - HORIZON);
-  const cars = lerpCars();
-  if (!cars || !hello) return;
-  const L = hello.track_m, me = cars[0];
-  const meX = me.lane ? -1.7 : me.x;
-  const camZ = me.p * L - CAM_BACK, camX = meX * ROAD_M;
-  const project = (z, xm) => ({ y: HORIZON + (CAM_H * FOCAL) / z, x: 960 + ((xm - camX) * FOCAL) / z, s: FOCAL / z });
-  // Lap share at a distance ahead, 0 to 1.
-  const share = (z) => (((camZ + z) / L) % 1 + 1) % 1;
-  const inLane = (f) => f >= hello.lane_in - 0.02 || f < hello.lane_out;
-  for (let z = FAR; z > 1; z -= z > 100 ? 8 : 2) {
-    const z2 = z - (z > 100 ? 8 : 2);
-    if (z2 <= 1) break;
-    const a = project(z, 0), b = project(Math.max(z2, 1.01), 0);
-    const stripe = Math.floor((camZ + z) / 10) % 2 === 0;
-    const f = share(z);
-    g.fillStyle = stripe ? "#4f8a3c" : "#46803a";
-    g.fillRect(0, a.y, 1920, b.y - a.y + 1);
-    const band = (x0, x1, colour) => {
-      const p0 = project(z, x0), p1 = project(z, x1), q0 = project(Math.max(z2, 1.01), x0), q1 = project(Math.max(z2, 1.01), x1);
-      g.fillStyle = colour;
-      g.beginPath(); g.moveTo(p0.x, a.y); g.lineTo(p1.x, a.y); g.lineTo(q1.x, b.y); g.lineTo(q0.x, b.y); g.fill();
-    };
-    if (inLane(f)) band(-ROAD_M * 2.4, -ROAD_M * 1.15, stripe ? "#5d5d62" : "#58585d");
-    band(-ROAD_M, ROAD_M, stripe ? "#6b6b70" : "#666669");
-    band(-ROAD_M * 1.15, -ROAD_M, stripe ? "#e3342f" : "#f4f4f4");
-    band(ROAD_M, ROAD_M * 1.15, stripe ? "#e3342f" : "#f4f4f4");
-    // The line, every lap.
-    if (f < 3 / L) band(-ROAD_M, ROAD_M, "#f4f4f4");
-  }
-  // The pit lane's sign: keep left here for the pits.
-  const signZ = ((hello.lane_in * L - camZ) % L + L) % L;
-  if (signZ > 2 && signZ < FAR) {
-    const p = project(signZ, -ROAD_M * 1.6);
-    g.fillStyle = "#1f4fa8"; g.fillRect(p.x - 1.6 * p.s, p.y - 3.4 * p.s, 3.2 * p.s, 1.6 * p.s);
-    g.fillStyle = "#fff"; g.font = `700 ${Math.max(6, 1.1 * p.s)}px system-ui`; g.textAlign = "center";
-    g.fillText("PIT ←", p.x, p.y - 2.2 * p.s);
-  }
-  // The cars, the farthest first.
-  const drawn = cars.map((c, i) => {
-    let d = ((c.p - me.p) % 1) * L;
-    if (i !== 0 && d < -L / 2) d += L;
-    if (i !== 0 && d > L / 2) d -= L;
-    return { c, i, z: d + CAM_BACK };
-  }).filter((o) => o.z > 1.5 && o.z < FAR).sort((a, b) => b.z - a.z);
-  for (const { c, i, z } of drawn) {
-    const p = project(z, (c.lane ? -1.7 : c.x) * ROAD_M);
-    const w = 1.9 * p.s, h = 1.1 * p.s;
-    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(p.x - w / 2, p.y - 0.1 * p.s, w, 0.2 * p.s);
-    g.fillStyle = COLOURS[i % COLOURS.length]; g.fillRect(p.x - w / 2, p.y - h, w, h * 0.75);
-    g.fillStyle = "#222"; g.fillRect(p.x - w / 2, p.y - h * 0.3, w * 0.22, h * 0.3); g.fillRect(p.x + w / 2 - w * 0.22, p.y - h * 0.3, w * 0.22, h * 0.3);
-    g.fillStyle = "#c00"; g.fillRect(p.x - w * 0.42, p.y - h * 0.62, w * 0.16, h * 0.1); g.fillRect(p.x + w * 0.26, p.y - h * 0.62, w * 0.16, h * 0.1);
-    if (i !== 0 && z > 8) {
-      g.fillStyle = "#fff"; g.font = `600 ${Math.max(10, 0.5 * p.s)}px system-ui`; g.textAlign = "center";
-      g.fillText(`P${c.pos}`, p.x, p.y - h - 0.2 * p.s);
-    }
-  }
+function drawHud(cars) {
   const hud = $("hud");
+  if (!cars) return hud.replaceChildren();
+  const me = cars[0];
   hud.replaceChildren(text(document.createElement("div"), `P${me.pos}  ${Math.round(me.v)} km/h${me.lane ? "  · pit lane" : ""}`));
   if (limiter) hud.append(text(document.createElement("div"), "LIMITER")), (hud.lastChild.className = "lim");
 }
@@ -447,7 +505,10 @@ function loop(at) {
     waiting = true;
     cmd(`input ${c.thr.toFixed(2)} ${c.brk.toFixed(2)} ${c.steer.toFixed(2)} ${c.lim ? 1 : 0}`, `tick ${n}`);
   }
-  drawRoad();
+  const cars = lerpCars();
+  Road.draw($("road").getContext("2d"), cars);
+  Road.map($("map").getContext("2d"), cars);
+  drawHud(cars);
   if (cur) renderState();
   requestAnimationFrame(loop);
 }
@@ -456,11 +517,16 @@ function fit() { $("stage").style.transform = `scale(${scale()})`; }
 addEventListener("resize", fit);
 $("play").onclick = () => { playing = !playing; text($("play"), playing ? "Pause" : "Play"); owed = 0; };
 $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} ${c.steer} ${c.lim ? 1 : 0}`, "tick 1"); };
-$("restart").onclick = () => { owed = 0; cmd(`load ${$("profile").value}`); $("screen").focus(); };
-$("profile").onchange = () => { owed = 0; cmd(`load ${$("profile").value}`); $("screen").focus(); };
-$("driver").onchange = (e) => cmd(`driver ${e.target.value}`);
-$("test").onchange = (e) => cmd(`test ${e.target.checked ? 1 : 0}`);
-$("only").onchange = (e) => document.body.classList.toggle("player", e.target.checked);
+$("restart").onclick = startRace;
+$("discipline").onchange = () => { fillRulesets(); fillTracks(); startRace(); };
+$("ruleset").onchange = () => { fillTracks(); startRace(); };
+$("track").onchange = startRace;
+$("speed").onchange = savePrefs;
+$("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
+$("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };
+$("only").onchange = (e) => { document.body.classList.toggle("player", e.target.checked); savePrefs(); };
+for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = () => { renderState(); savePrefs(); };
 fit();
+init().catch((e) => showError(String(e.message ?? e)));
 requestAnimationFrame(loop);
 </script></body></html>

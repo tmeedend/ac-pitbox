@@ -7,8 +7,11 @@
 //!   profiles that run it, then each profile, its rulesets and its rules;
 //! - `<profiles>/<id>.lua`: each profile's sanctions as the app reads them in
 //!   its job, for a race of `RACE_LAPS` laps of `LAP_S` seconds, and that race,
-//!   for the simulated race of `scripts/referee-race.lua` — a Lua table, as
-//!   plain LuaJIT reads no JSON.
+//!   for the simulated race of `scripts/referee-toy.lua` — a Lua table, as
+//!   plain LuaJIT reads no JSON;
+//! - `<profiles>/rulesets.json`: each ruleset and event, its discipline, its
+//!   season, its real calendar and its profile, for the live bench to choose
+//!   a discipline and its circuit (`scripts/referee-live.mjs`).
 //!
 //! `cargo run -p pitbox-championship --example referee_profiles -- <matrix> <profiles>`,
 //! or `npm run referee:race`, which runs both (docs/essais-championnats/).
@@ -22,7 +25,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use pitbox_championship::ruleset::{builtins, Ruleset};
+use pitbox_championship::ruleset::{builtins, RealRound, Ruleset};
 use pitbox_championship::stewarding::{self, CarFuel, Lapped, Sanctions, Seat, StopSanction};
 use serde::Serialize;
 
@@ -37,6 +40,16 @@ struct Race {
     laps: u32,
     lap_s: u32,
     cars: usize,
+}
+
+/// A ruleset or one of its events, as the live bench lists them.
+#[derive(Serialize)]
+struct Entry<'a> {
+    label: String,
+    discipline: Option<&'a str>,
+    season: Option<u16>,
+    calendar: &'a [RealRound],
+    profile: String,
 }
 
 #[derive(Serialize)]
@@ -61,14 +74,18 @@ fn main() {
     // order they are first met.
     let mut profiles: Vec<(Sanctions, Vec<String>)> = Vec::new();
     let mut by_json: BTreeMap<String, usize> = BTreeMap::new();
-    for ruleset in builtins() {
+    let rulesets = builtins();
+    // Each label, its ruleset and the key of its sanctions.
+    let mut labels: Vec<(String, &Ruleset, String)> = Vec::new();
+    for ruleset in &rulesets {
         for event in std::iter::once(None).chain(ruleset.events.iter().map(|e| Some(e.id.as_str()))) {
-            let sanctions = sanctions_of(&ruleset, event);
+            let sanctions = sanctions_of(ruleset, event);
             let label = match event {
                 Some(e) => format!("{} [{e}]", ruleset.name),
                 None => ruleset.name.clone(),
             };
             let key = serde_json::to_string(&sanctions).expect("sanctions serialize");
+            labels.push((label.clone(), ruleset, key.clone()));
             match by_json.get(&key) {
                 Some(&k) => profiles[k].1.push(label),
                 None => {
@@ -96,6 +113,24 @@ fn main() {
         std::fs::write(&path, format!("return {}\n", lua(&value)))
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
+    let id_of: BTreeMap<String, &String> = profiles
+        .iter()
+        .zip(&ids)
+        .map(|((sanctions, _), id)| (serde_json::to_string(sanctions).expect("sanctions serialize"), id))
+        .collect();
+    let entries: Vec<Entry> = labels
+        .iter()
+        .map(|(label, ruleset, key)| Entry {
+            label: label.clone(),
+            discipline: ruleset.discipline.as_deref(),
+            season: ruleset.season,
+            calendar: ruleset.real.as_ref().map_or(&[][..], |r| &r.calendar[..]),
+            profile: id_of[key].clone(),
+        })
+        .collect();
+    let path = dir.join("rulesets.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&entries).expect("rulesets serialize"))
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     std::fs::write(&matrix_path, matrix(&profiles, &ids)).unwrap_or_else(|e| panic!("{}: {e}", matrix_path.display()));
     println!(
         "{} profiles for {} built-in rulesets: {}",

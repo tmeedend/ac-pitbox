@@ -212,6 +212,8 @@ local function game(path, job, opts)
       for k, v in pairs(defaults) do t[k] = v end
       -- What the player's game kept from an earlier version of the app.
       for k, v in pairs(opts.stored or {}) do t[k] = v end
+      -- For a bench that keeps it between its races, as the game does.
+      w.storage = t
       return t
     end,
     getAppWindows = function()
@@ -225,7 +227,11 @@ local function game(path, job, opts)
       local id = name:match('_([%w]+)$')
       for _, def in ipairs(manifestWindows(path)) do
         if def.id == id then
-          local s = w.windows[id] or { open = false, x = 0, y = 0, w = def.w, h = def.h }
+          -- Where the game kept it from an earlier session (`opts.places`).
+          local kept = opts.places and opts.places[id]
+          local s = w.windows[id]
+            or (kept and { open = kept.open, x = kept.x, y = kept.y, w = kept.w, h = kept.h })
+            or { open = false, x = 0, y = 0, w = def.w, h = def.h }
           w.windows[id] = s
           return {
             visible = function() return s.open end,

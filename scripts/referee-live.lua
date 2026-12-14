@@ -6,9 +6,14 @@
 --
 -- Started by `npm run referee:live` (scripts/referee-live.mjs), which carries
 -- the page's commands here and these lines to the page:
---   luajit scripts/referee-live.lua <pitbox_referee.lua> <profiles dir> <profile id>...
+--   luajit scripts/referee-live.lua <pitbox_referee.lua> <profiles dir> <state file> <profile id>...
+-- What the game keeps between sessions — the app's `ac.storage`, where each
+-- of its windows is and whether it is open — is kept in <state file> and
+-- read at each race, as CSP does.
 -- Commands, one per line on stdin:
---   load <profile id>                       a new race of that profile
+--   load <profile id> [<m> <in> <out> <side>]  a new race of that profile, on a track of that
+--                                           length whose pit lane runs from share <in> of the
+--                                           lap to share <out>, on its <side> (1 right, -1 left)
 --   driver live|script                      car 0 driven by the player, or by the script of referee-toy.lua
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
@@ -17,14 +22,14 @@
 --   press <window id> <label>               the player presses a button or a checkbox of a window
 --   sync                                    everything again, for a page that just connected
 --   tick <frames>                           that many frames of the race, then one report
--- On stdout, one JSON object per line: `hello` once, `loaded`, `frame`, `error`.
+-- On stdout, one JSON object per line: `hello` once, `idle` (no race yet), `loaded`, `frame`, `error`.
 
-local SCRIPT, DIR = arg[1], arg[2]
-local IDS = { select(3, ...) }
+local SCRIPT, DIR, STATE = arg[1], arg[2], arg[3]
+local IDS = { select(4, ...) }
 local HERE = arg[0]:match('^(.*[/\\])') or ''
 local stand_in = dofile(HERE .. 'referee-game.lua')
 local toy = dofile(HERE .. 'referee-toy.lua')
-local DT, TRACK_M = toy.DT, toy.TRACK_M
+local DT = toy.DT
 
 local WINDOWS = stand_in.manifestWindows(SCRIPT)
 
@@ -46,8 +51,46 @@ for k, def in ipairs(WINDOWS) do windows[k] = { id = def.id, name = def.title, w
 -- (the app opens its own itself).
 local input = { thr = 0, brk = 0, steer = 0, lim = false }
 local mode, test = 'live', false
-local opened = { main = true, test = true }
 local press = {}
+
+-- A plain value as a Lua literal, for the state file.
+local function literal(v)
+  if type(v) == 'table' then
+    local keys, parts = {}, {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    for _, k in ipairs(keys) do parts[#parts + 1] = '[' .. literal(k) .. '] = ' .. literal(v[k]) end
+    return '{' .. table.concat(parts, ', ') .. '}'
+  end
+  return type(v) == 'string' and string.format('%q', v) or tostring(v)
+end
+-- What the game kept: `stored` (the app's), `places` (its windows), `opened`
+-- (the manifest's windows the player opened from the app bar).
+local kept = { stored = {}, places = {}, opened = { main = true, test = true } }
+do
+  local ok, read = pcall(dofile, STATE)
+  if ok and type(read) == 'table' then
+    for k, v in pairs(read) do kept[k] = v end
+  end
+end
+local opened = kept.opened
+local keptText = literal(kept)
+-- Written when it changed, as the game keeps it when the player leaves.
+local function keep(w)
+  kept.stored = w.storage or kept.stored
+  kept.places = {}
+  for id, s in pairs(w.windows) do kept.places[id] = { open = s.open, x = s.x, y = s.y, w = s.w, h = s.h } end
+  local text = literal(kept)
+  if text == keptText then return end
+  local f = io.open(STATE, 'w')
+  if not f then
+    out({ type = 'error', message = 'cannot write ' .. STATE })
+    return
+  end
+  f:write('return ', text, '\n')
+  f:close()
+  keptText = text
+end
 
 -- Where AI `i` runs across the track, -1 to 1: where the app puts it, else
 -- its own line, left, middle or right, so that the player can pass.
@@ -85,11 +128,13 @@ local live = {
   end,
   lane = function(race)
     if race.autopilot then return toy.LANE_KMH end
-    return dynamics(race, input.lim and toy.LANE_KMH / 3.6 or 120 / 3.6) * 3.6
+    -- The limiter holds the game's pit lane limit, as AC's does.
+    local limit = race.w.sim.speedLimitKmh > 0 and race.w.sim.speedLimitKmh or 80
+    return dynamics(race, input.lim and limit / 3.6 or 120 / 3.6) * 3.6
   end,
-  -- Into the pit lane when keeping to the left at its entry.
+  -- Into the pit lane when keeping to its side at its entry.
   pits = function(race)
-    local go = race.autopilot and (race.dtPending > 0 or race.stopDue()) or (not race.autopilot and car.x < -0.5)
+    local go = race.autopilot and (race.dtPending > 0 or race.stopDue()) or (not race.autopilot and car.x * race.pit_side > 0.5)
     if go then car.x = 0 end
     return go
   end,
@@ -105,7 +150,7 @@ local live = {
     if car.cool > 0 then return end
     for j = 1, race.n - 1 do
       local o = w.cars[j]
-      local d = ((o.splinePosition - c.splinePosition + 0.5) % 1 - 0.5) * TRACK_M
+      local d = ((o.splinePosition - c.splinePosition + 0.5) % 1 - 0.5) * race.track_m
       -- Only into a car ahead: AC's AI brakes for the player, it does not
       -- run into it from behind.
       if not o.isInPitlane and d > 0 and d < 4.5 and math.abs(car.x - aiX(race, j)) < 0.35 then
@@ -128,13 +173,23 @@ local race, seenRows, seenEvents, phase, sent = nil, 0, 0, nil, {}
 -- The race the page shows: its profile and rules.
 local function announce()
   local p = race.profile
-  out({ type = 'loaded', id = p.id, rulesets = p.rulesets, rules = p.rules, laps = race.laps })
+  out({ type = 'loaded', id = p.id, rulesets = p.rulesets, rules = p.rules, laps = race.laps,
+    track_m = race.track_m, lane_in = race.lane_in, lane_out = race.lane_out, pit_side = race.pit_side,
+    pit_kmh = race.w.sim.speedLimitKmh })
 end
 
-local function load(id)
+local function load(id, m, lane_in, lane_out, side)
   local p = assert(profiles[id], 'no profile ' .. tostring(id))
   car = { v = 0, x = 0, cool = 0 }
-  race = toy.race(SCRIPT, stand_in, p, driver)
+  m, lane_in, lane_out = tonumber(m), tonumber(lane_in), tonumber(lane_out)
+  -- The toy enters the pit lane before the line and leaves it after: a lane
+  -- that does not cross the line keeps the toy's own.
+  if not (lane_in and lane_out and lane_in > 0.5 and lane_out < 0.5) then lane_in, lane_out = nil, nil end
+  race = toy.race(SCRIPT, stand_in, p, driver, {
+    track_m = m and m > 500 and m or nil, lane_in = lane_in, lane_out = lane_out,
+    stored = kept.stored, places = kept.places,
+  })
+  race.pit_side = tonumber(side) == 1 and 1 or -1
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
   announce()
 end
@@ -205,7 +260,7 @@ local function report()
 end
 
 local commands = {
-  load = function(id) load(id) end,
+  load = load,
   driver = function(m)
     mode = m == 'script' and 'script' or 'live'
     -- Taken over at the speed it runs, in the middle of the track.
@@ -228,6 +283,8 @@ local commands = {
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   -- A page (re)connected: every window and the whole timeline again.
   sync = function()
+    -- No race yet: the page chooses one.
+    if not race then return out({ type = 'idle' }) end
     sent, seenRows = {}, 0
     announce()
   end,
@@ -239,10 +296,7 @@ local commands = {
   end,
 }
 
-out({ type = 'hello', profiles = list, windows = windows, track_m = TRACK_M,
-  lane_in = toy.LANE_IN, lane_out = toy.LANE_OUT })
-load(IDS[1])
-report()
+out({ type = 'hello', profiles = list, windows = windows })
 for line in io.lines() do
   local words = {}
   for word in line:gmatch('%S+') do words[#words + 1] = word end
@@ -252,9 +306,10 @@ for line in io.lines() do
     local ok, err = pcall(command, unpack(words))
     if not ok then
       out({ type = 'error', message = tostring(err) })
-    elseif name ~= 'input' and name ~= 'driver' then
+    elseif race and name ~= 'input' and name ~= 'driver' then
       local fine, failure = pcall(report)
       if not fine then out({ type = 'error', message = tostring(failure) }) end
+      keep(race.w)
     end
   end
 end

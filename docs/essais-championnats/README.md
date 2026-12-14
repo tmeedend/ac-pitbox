@@ -10,7 +10,8 @@ emploie reste à voir en jeu. Ce dossier sert à le faire en peu d'essais.
 | --- | --- |
 | `README.md` | ce plan : les essais, leur ordre, ce que chacun doit montrer, le relevé des passages |
 | `matrice.md` | généré, versionné : les règlements livrés regroupés en profils, et le plus petit jeu d'essais qui voit toutes les règles |
-| `apercu/profiles/` | généré, non versionné : le travail de chaque profil, que lisent la course de contrôle et le banc en direct |
+| `apercu/profiles/` | généré, non versionné : le travail de chaque profil, que lisent la course de contrôle et le banc en direct, et `rulesets.json`, chaque règlement avec son profil et son vrai calendrier |
+| `apercu/bench-state.lua`, `apercu/bench-prefs.json` | non versionnés : ce que le banc en direct garde d'un lancement à l'autre |
 
 ## Pourquoi une poignée d'essais suffit
 
@@ -50,22 +51,39 @@ regarde. Le banc n'est pas livré avec Pit Box.
 - **On pilote la voiture 0** au clavier (flèches, ou ZQSD sur un clavier
   AZERTY, `L` pour le limiteur) ou à la manette Xbox (RT, LT, stick gauche,
   Y), après un clic sur l'écran ; ou on la confie au joueur scripté. Les
-  stands se prennent en serrant à gauche au panneau « PIT », la sortie de piste
-  se fait en quittant le bitume, un contact en touchant la voiture devant.
+  stands se prennent en serrant du côté des garages au panneau « PIT », la
+  sortie de piste se fait en quittant le bitume, un contact en touchant la
+  voiture devant. Le limiteur tient la limite de la voie que donne le jeu.
+- **On choisit la discipline, puis la saison** : la course est celle de son
+  profil, sur une manche de **son vrai calendrier** quand le circuit est
+  installé (les saisons qui en ont un), sinon sur n'importe quel circuit
+  installé qui a une ligne d'IA, ou sur l'anneau du jouet. Le dossier d'AC est
+  celui de la variable `AC_DIR`, sinon celui des réglages de Pit Box ; le banc
+  ne lit que la ligne d'IA et celle des stands, et n'écrit rien dans le jeu.
 - **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à
   leur taille sur un écran 1920 × 1080 : leurs boutons et cases fonctionnent
   (« Call the safety car », « Autopilot »…). La barre rouge au bord droit est
   celle du jeu, avec les seules apps de Pit Box ; une fenêtre se déplace par sa
   barre de titre (celles de Pit Box, qui n'en ont pas, par n'importe quel
   point), celles du manifeste se replient et se ferment par leurs boutons.
-- **La route** est un décor dans le style des jeux de course 16 bits : une
-  boucle droite de 4 km, les voitures en boîtes. La course est celle du jouet.
+- **La route** est celle du circuit, vue de derrière la voiture, en aplats :
+  les virages, le relief, des arbres et des tribunes semés au hasard (toujours
+  les mêmes pour un circuit). **La voie des stands** se voit comme telle : la
+  zone hachurée de l'entrée, les lignes et panneaux du limiteur, le muret, les
+  garages aux couleurs des équipes. Une carte vue de haut montre tout le
+  circuit, la voie des stands en jaune et chaque voiture.
+- **Il se souvient**, comme le jeu : les fenêtres de l'app gardent leur place
+  et leur état d'un lancement à l'autre (une fenêtre du manifeste fermée,
+  « Pit Box Referee » ou sa fenêtre de test, le reste) ; celles qui dépendent
+  du règlement s'ouvrent selon lui, comme en jeu. La page garde la discipline,
+  la saison, le circuit et la lecture.
 - La lecture va de ×1 à ×60, avec pause et pas d'un dixième ; on change de
-  profil ou on recommence à tout moment, et une page rechargée reprend la
-  course où elle en est.
+  saison ou de circuit, ou on recommence, à tout moment, et une page
+  rechargée reprend la course où elle en est.
 
 **Il montre ce que l'app décide et quand, pas ce que le jeu en fait** : les
-voitures sont un jouet (vitesses franches, IA obéissantes, une piste droite).
+voitures sont un jouet (vitesses franches, IA obéissantes, qui suivent le
+circuit sans le piloter).
 **L'apparence des fenêtres** est calée sur une capture du jeu ; **celle de la
 bannière** reste approchée, faute de capture.
 

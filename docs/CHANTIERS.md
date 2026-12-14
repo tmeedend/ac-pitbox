@@ -428,7 +428,9 @@ et le détail plus bas) dès qu'elle est faite.
       l'app) et donne **8 essais qui voient chaque règle et ses variantes**
       (`docs/essais-championnats/`, avec le plan des essais), puis court une course
       simulée par profil (regardée et pilotée depuis 2026-12-14 sur le banc en
-      direct, `npm run referee:live`). La première chronologie a trouvé deux écarts, corrigés
+      direct, `npm run referee:live`, sur les vrais circuits du calendrier
+      d'une saison depuis le même jour ; reste au banc la météo du jour de la
+      manche, reportée). La première chronologie a trouvé deux écarts, corrigés
       (2026-12-10) : une fenêtre d'arrêt ouverte avant la fin du tour de
       formation appelait les IA au stand pendant ce tour ; une étape finie
       sous la voiture de sécurité était neutralisée à nouveau dès la relance

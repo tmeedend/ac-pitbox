@@ -1,7 +1,8 @@
 -- The toy race the Pit Box app (src-tauri/resources/csp/pitbox_referee) runs
--- in outside the game, shared by its recorded run (referee-race.lua) and its
+-- in outside the game, shared by its check run (referee-race.lua) and its
 -- live bench (referee-live.lua): the stand-in game of referee-game.lua, eight
--- cars on a track of `TRACK_M`, the app's script updated every `DT`.
+-- cars on a loop of `toy.TRACK_M` or a real track's length, the app's script
+-- updated every `DT`.
 --
 -- The cars are a toy: steady speeds, no acceleration, a pit lane at the
 -- line, the AI doing what the app asks at once. The race only exercises the
@@ -35,7 +36,7 @@ local MESSAGE_S = 6
 -- The AI that stops on the track, when, and for how long.
 local STOPPER, STOP_SHARE, STOP_S = 6, 0.55, 25
 
-local TRACK_M, DT = toy.TRACK_M, toy.DT
+local DT = toy.DT
 
 -- What the journal shows of an event, past its kind, car and times.
 local function fields(e)
@@ -53,7 +54,13 @@ end
 -- A race of `profile` (a file of `referee_profiles`) with the app's script at
 -- `path` in the stand-in game, car 0 driven by `driver`. `race.step()` runs
 -- one frame; `race.timeline` holds what happened, as the page lists it.
-function toy.race(path, stand_in, profile, driver)
+-- `opts`, all optional: the track's length and its pit lane's ends, as
+-- shares of the lap (`track_m`, `lane_in`, `lane_out`: a real track's, on
+-- the live bench); what the game kept between sessions (`stored`, `places`).
+function toy.race(path, stand_in, profile, driver, opts)
+  opts = opts or {}
+  local TRACK_M = opts.track_m or toy.TRACK_M
+  local LANE_IN, LANE_OUT = opts.lane_in or toy.LANE_IN, opts.lane_out or toy.LANE_OUT
   local SessionType = stand_in.SessionType
   local s = profile.sanctions
   local laps = profile.race.laps + (s.rolling_start and 1 or 0)
@@ -75,10 +82,13 @@ function toy.race(path, stand_in, profile, driver)
     cars = cars,
     trackLengthM = TRACK_M,
     windows = true,
+    stored = opts.stored,
+    places = opts.places,
   })
 
   local race = {
     w = w, job = job, s = s, n = n, laps = laps, profile = profile,
+    track_m = TRACK_M, lane_in = LANE_IN, lane_out = LANE_OUT,
     timeline = {},
     -- When the player's lap count changed, for the screen's lap.
     lapsAt = { { t = 0, lap = 0 } },
@@ -343,12 +353,12 @@ function toy.race(path, stand_in, profile, driver)
           end
         end
       end
-      if k.pit == 'out' and c.splinePosition >= toy.LANE_OUT and c.splinePosition < 0.5 then
+      if k.pit == 'out' and c.splinePosition >= LANE_OUT and c.splinePosition < 0.5 then
         k.pit, c.isInPitlane, k.speeding = nil, false, false
       end
       -- Into the pit lane: owing a penalty or its own stop due (the player,
       -- as its driver decides), called or low on fuel (an AI).
-      if not k.pit and not c.isRaceFinished and before < toy.LANE_IN and c.splinePosition >= toy.LANE_IN then
+      if not k.pit and not c.isRaceFinished and before < LANE_IN and c.splinePosition >= LANE_IN then
         local go = false
         if i == 0 then
           go = driver.pits(race)
