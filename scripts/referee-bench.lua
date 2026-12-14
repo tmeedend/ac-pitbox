@@ -318,6 +318,25 @@ case('without physics access a rolling start judges nobody', function()
   check(#w.events('jump_start', 0) == 0, 'the AI were not held: nobody judged')
 end)
 
+-- Seen in the game: the green came while the player drove through the pit
+-- lane, and that very passage counted as serving the drive-through.
+case('a drive-through called in the pit lane is served by the next passage', function()
+  local w = game({ sanctions = { rolling_start = true, jump_start = 'drive_through' } },
+    { sessions = race, cars = { {}, {}, {} } })
+  for i = 0, 2 do w.cars[i].splinePosition = 0.5 - i * 0.004 end
+  w.start()
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].splinePosition = true, 0.6 end)
+  w.frame(function()
+    for i = 0, 2 do w.cars[i].lapCount = 1 end
+  end)
+  check(#w.events('drive_through', 0) == 1, 'ahead of the field at the green')
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(#w.events('drive_through_served', 0) == 0, 'not served by the passage it was called in')
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  check(#w.events('drive_through_served', 0) == 1, 'served by the next one')
+end)
+
 -- DISC§6.4: a stage end brings the safety car out, in the default variant
 -- when the ruleset has none.
 local function cautions(w)

@@ -1132,13 +1132,16 @@ local function watch(i)
     s.enteredClosed = true
     tell(car, 'Pits closed under the safety car')
   end
+  -- What was owed on the way in: a penalty called while already in the lane
+  -- is served by a later passage, not by this one.
+  if car.isInPitlane and not s.inPitlane then s.owed = s.pending end
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
     local limit = sim.speedLimitKmh > 0 and sim.speedLimitKmh or 80
     if car.speedKmh > limit + PIT_MARGIN_KMH then s.speeding = true end
   elseif s.inPitlane then
     note(car, 'pit_lane', { top_kmh = s.pitlaneTop })
-    if s.pending > 0 then
+    if s.pending > 0 and (s.owed or 0) > 0 then
       s.pending = s.pending - 1
       note(car, 'drive_through_served', {})
     end
