@@ -552,16 +552,28 @@ button{cursor:pointer}button:hover{border-color:#888}
 /* A CSP app window, from a capture in the game (CSP, 2026-12-10): one warm
    dark grey, no title bar of its own, white Segoe UI text. */
 .cspwin{position:absolute;background:rgb(48,48,42);color:#fff;overflow:hidden;border-radius:2px}
-.cspwin .head{position:relative;height:22px;padding-left:28px;font-size:13px;line-height:20px}
+.cspwin .head{position:relative;height:22px;padding-left:28px;font-size:13px;line-height:20px;cursor:move;user-select:none}
 .cspwin .head::before{content:"";position:absolute;left:12px;top:5px;width:14px;height:9px;
   background:linear-gradient(135deg,transparent 30%,#fff 30% 50%,transparent 50% 62%,#f1151f 62% 85%,transparent 85%)}
-.cspwin .ctl{position:absolute;right:12px;top:0;color:#ddd;font-size:12px;letter-spacing:12px}
+.cspwin .ctl{position:absolute;right:6px;top:0;color:#ddd;font-size:12px;display:flex}
+.cspwin .ctl span{padding:0 7px;cursor:pointer}.cspwin .ctl span:hover{background:rgb(74,74,66);color:#fff}
 .cspwin .body{padding:7px 23px;font-size:14.4px;line-height:18.5px;white-space:pre}
 .cspwin .btn{display:inline-block;background:rgb(74,74,66);padding:1px 8px;margin:2px 0}
 .cspwin .other{color:#e8c33b;font-style:italic}
 /* The app's own windows (DISC§6.5): no background of the game's, every
    rectangle and text where the script draws it. */
-.pbwin{position:absolute;overflow:hidden}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
+.pbwin{position:absolute;overflow:hidden;cursor:move;user-select:none}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
+.banner{z-index:900}
+/* The game's app bar: a red strip at the right edge, the apps' list opening at
+   the pointer. Only Pit Box's apps are in it. */
+.appbar{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1000;display:flex;align-items:stretch}
+.appbar .hot{width:36px}.appbar .strip{width:8px;min-height:420px;background:#c4161c}
+.appbar .list{display:none;background:rgba(20,20,20,.94);padding:10px 0;min-width:320px}
+.appbar:hover .list{display:block}
+.app{display:flex;gap:12px;align-items:center;padding:9px 18px;font-size:20px;color:#fff;cursor:pointer}
+.app::before{content:"";flex:none;width:12px;height:12px;border:2px solid #c4161c}
+.app.on::before{background:#c4161c}.app.off{color:#777;cursor:default}.app:hover:not(.off){background:#333}
+.app.reset{margin-top:6px;border-top:1px solid #444;color:#bbb}.app.reset::before{display:none}
 table{border-collapse:collapse;width:100%;margin-top:12px}
 td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top;cursor:pointer}
 td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
@@ -577,14 +589,16 @@ too fast in the pit lane; an AI stops on the track past half the race. It shows 
 the game does with it. The app's windows show what its script really draws, at their size on a 1920×1080 screen, in
 the look of a CSP window taken from a capture in the game; the windows the app opens itself (race control, qualifying,
 championship, pit board, pit stop) in Pit Box's look, where its default layout puts them, while they are open, around a
-made-up championship table. Text is measured here by the browser, in the game by DirectWrite: widths may differ a little.
+made-up championship table. Text is measured here by the browser, in the game by DirectWrite: widths may differ a little. The red strip at the right
+edge of the screen is the game's app bar: point at it for Pit Box's apps, click one to close or reopen it. A window moves
+by its title bar (Pit Box's own, which have none, by any point); the others fold and close by their buttons.
 The game's banner shows only what the race control window could not: closed, it falls back on the banner. Its look is
 approached, and whether CSP replaces a banner or queues the next one is to see there: both are here.</p>
 <div class="bar"><select id="profile"></select></div>
 <div id="about" class="small"></div>
 <div class="bar">
   <button id="play">Play</button>
-  <select id="speed"><option value="1">×1</option><option value="10" selected>×10</option><option value="30">×30</option><option value="60">×60</option></select>
+  <select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="5">×5</option><option value="10" selected>×10</option><option value="30">×30</option><option value="60">×60</option></select>
   <button id="prev">◀ message</button><button id="next">message ▶</button>
   <input id="seek" type="range" min="0" step="100" value="0">
   <span id="clock" class="chip"></span>
@@ -598,6 +612,7 @@ approached, and whether CSP replaces a banner or queues the next one is to see t
 <div class="bar small" id="state"></div>
 <div class="screen" id="screen"><div class="stage" id="stage">
   <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
+  <div class="appbar"><div class="list" id="applist"></div><div class="hot"></div><div class="strip"></div></div>
 </div></div>
 <table id="rows"></table>
 </main>
@@ -654,6 +669,8 @@ function load(k) {
     table.append(tr);
   }
   $("seek").max = race.duration;
+  ui.dismissed = {};
+  buildBar();
   seek(0);
 }
 
@@ -676,14 +693,87 @@ function banner() {
 }
 
 // The app's windows at T: what their function drew last, recorded from the
-// script itself. Those the app opens itself where its default layout puts
-// them, while they are open; the others at the right of the screen, side by
-// side — in the game, where the player put them.
+// script itself. The red strip at the right edge is the game's app bar and
+// lists them all: the three of the manifest, which the player opens from it,
+// and Pit Box's own, which the app opens while their phase lasts (a click
+// closes one until its next opening). A window moves by its title bar — Pit
+// Box's own, which has none (NO_TITLE_BAR), by any point — and the manifest's
+// fold and close by their buttons. Where they start: where the app opens its
+// own, and, for the others, clear of them.
 const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif" };
-function drawOwn(shot) {
+const HOME = { "Pit Box Referee": [1540, 770], "Pit Box Referee - test": [370, 430], "Pit Box - Settings": [1150, 340] };
+const ui = { opened: new Set(["Pit Box Referee", "Pit Box Referee - test"]), folded: new Set(), dismissed: {}, pos: {}, z: {}, top: 10 };
+let drag = null, barItems = [];
+const shotMode = () => ($("test").checked ? "test" : "release");
+const scale = () => $("screen").clientWidth / 1920;
+
+// What a window drew last at T, and when the opening it belongs to began.
+function shotAt(win) {
+  let last = null, run = 0, was = false;
+  for (const s of win[shotMode()]) {
+    if (s.t > T) break;
+    if (s.open && !was) run = s.t;
+    was = !!s.open;
+    last = s;
+  }
+  return { last, run };
+}
+function shown(win) {
+  const { last, run } = shotAt(win);
+  return win.own ? !!(last && last.open) && ui.dismissed[win.name] !== run : ui.opened.has(win.name);
+}
+// The app bar's click: Pit Box's own window the app has open closes, and
+// reopens; the others open and close.
+function toggle(win) {
+  if (win.own) {
+    const { last, run } = shotAt(win);
+    if (!(last && last.open)) return;
+    if (ui.dismissed[win.name] === run) delete ui.dismissed[win.name];
+    else ui.dismissed[win.name] = run;
+  } else if (ui.opened.has(win.name)) ui.opened.delete(win.name);
+  else { ui.opened.add(win.name); ui.z[win.name] = ++ui.top; }
+  render();
+}
+// Dragged from (x, y): the pointer's offset in the 1920×1080 screen. The
+// window is redrawn every frame, so the move is kept in the document's
+// listeners, not in the element's.
+function grab(e, name, x, y) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  ui.z[name] = ++ui.top;
+  drag = { name, dx: e.clientX / scale() - x, dy: e.clientY / scale() - y };
+}
+addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+  ui.pos[drag.name] = [clamp(e.clientX / scale() - drag.dx, 1880), clamp(e.clientY / scale() - drag.dy, 1058)];
+  render();
+});
+addEventListener("pointerup", () => (drag = null));
+
+function buildBar() {
+  const list = $("applist");
+  list.replaceChildren();
+  barItems = race.windows.map((win) => {
+    const el = text(document.createElement("div"), win.name);
+    el.className = "app";
+    if (win.own) el.title = "The app opens it while its phase lasts";
+    el.onclick = () => toggle(win);
+    list.append(el);
+    return { win, el };
+  });
+  const reset = text(document.createElement("div"), "Default layout");
+  reset.className = "app reset";
+  reset.onclick = () => { ui.pos = {}; ui.folded.clear(); ui.dismissed = {}; ui.z = {}; render(); };
+  list.append(reset);
+}
+
+function drawOwn(win, shot) {
+  const [x, y] = ui.pos[win.name] || [shot.x, shot.y];
   const div = document.createElement("div");
   div.className = "pbwin";
-  Object.assign(div.style, { left: `${shot.x}px`, top: `${shot.y}px`, width: `${shot.w}px`, height: `${shot.h}px` });
+  Object.assign(div.style, { left: `${x}px`, top: `${y}px`, width: `${shot.w}px`, height: `${shot.h}px`, zIndex: ui.z[win.name] || 1 });
+  div.onpointerdown = (e) => grab(e, win.name, x, y);
   for (const it of shot.items) {
     const el = document.createElement("div");
     if (it[0] === "rect") {
@@ -702,28 +792,37 @@ function drawOwn(shot) {
 }
 function drawWindows() {
   for (const old of document.querySelectorAll(".cspwin,.pbwin")) old.remove();
-  const mode = $("test").checked ? "test" : "release";
-  let right = 40;
+  for (const { win, el } of barItems) {
+    el.classList.toggle("on", shown(win));
+    el.classList.toggle("off", win.own && !(shotAt(win).last || {}).open);
+  }
   for (const win of race.windows) {
-    let last = null;
-    for (const s of win[mode]) if (s.t <= T) last = s;
-    if (win.own) {
-      if (last && last.open) drawOwn(last);
-      continue;
-    }
+    if (!shown(win)) continue;
+    const { last } = shotAt(win);
+    if (win.own) { drawOwn(win, last); continue; }
+    const folded = ui.folded.has(win.name);
+    const [x, y] = ui.pos[win.name] || HOME[win.name] || [40, 40];
     const div = document.createElement("div");
     div.className = "cspwin";
-    Object.assign(div.style, { width: `${win.w}px`, height: `${win.h}px`, right: `${right}px`, bottom: "160px" });
-    right += win.w + 20;
+    Object.assign(div.style, { width: `${win.w}px`, height: folded ? "22px" : `${win.h}px`, left: `${x}px`, top: `${y}px`, zIndex: ui.z[win.name] || 1 });
     const head = text(document.createElement("div"), win.name);
     head.className = "head";
-    head.append(text(document.createElement("span"), "⌄✕"));
-    head.lastChild.className = "ctl";
+    head.onpointerdown = (e) => grab(e, win.name, x, y);
+    const ctl = document.createElement("span");
+    ctl.className = "ctl";
+    for (const [glyph, act] of [
+      [folded ? "⌃" : "⌄", () => (folded ? ui.folded.delete(win.name) : ui.folded.add(win.name))],
+      ["✕", () => ui.opened.delete(win.name)],
+    ]) {
+      const b = text(document.createElement("span"), glyph);
+      // On press, not on click: the window is redrawn every frame, and a click needs the same element at both ends.
+      b.onpointerdown = (e) => { e.stopPropagation(); act(); render(); };
+      ctl.append(b);
+    }
+    head.append(ctl);
     const body = document.createElement("div");
     body.className = "body";
-    let shot = null;
-    for (const s of win[mode]) if (s.t <= T) shot = s;
-    for (const [kind, s, ...rest] of shot ? shot.items : []) {
+    for (const [kind, s, ...rest] of last ? last.items : []) {
       const line = document.createElement("div");
       if (kind === "button") line.append(text(document.createElement("span"), s)), (line.firstChild.className = "btn");
       else if (kind === "other") text(line, `${s}: not drawn here yet`), (line.className = "other");

@@ -38,7 +38,11 @@ diff ce qui change pour l'app en jeu.
 la bannière « Pit Box » pendant ses 6 s, les fenêtres de l'app avec ce que son
 script y dessine vraiment, avec ou sans le mode test, à leur taille sur un écran
 1920 × 1080, l'état de la course (formation, voiture de sécurité), et
-la chronologie complète (messages, journal, appels au jeu). Le joueur y suit un
+la chronologie complète (messages, journal, appels au jeu). La barre rouge au bord
+droit de l'écran est celle du jeu, avec les seules apps de Pit Box : un clic ferme
+ou rouvre une fenêtre ; elles se déplacent à la souris (par leur barre de titre,
+ou n'importe où pour celles de Pit Box, qui n'en ont pas) et les trois du manifeste
+se replient et se ferment par leurs boutons. La lecture va de ×1 à ×60. Le joueur y suit un
 script qui déclenche chaque règle une fois (départ anticipé, quatre sorties,
 un contact, un arrêt trop rapide dans la voie des stands), et une IA s'arrête
 en piste après la mi-course. **Il montre ce que l'app décide et quand, pas ce
