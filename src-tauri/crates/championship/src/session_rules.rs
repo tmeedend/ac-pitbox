@@ -39,8 +39,16 @@ pub struct SessionRules {
 }
 
 /// The rules of the session of rank `rank` in `round`, in a field of `field`
-/// cars. A practice has none.
-pub fn session_rules(ruleset: &Ruleset, round: &Round, rank: usize, field: u32) -> SessionRules {
+/// cars. A practice has none. `race_minutes`: the race's estimated length,
+/// to which the stop window and the driving times are brought as the launch
+/// brings them (DISC§6.1); `None` says them as written.
+pub fn session_rules(
+    ruleset: &Ruleset,
+    round: &Round,
+    rank: usize,
+    field: u32,
+    race_minutes: Option<f32>,
+) -> SessionRules {
     let Some(kind) = round.sessions.get(rank).map(|s| s.kind) else {
         return SessionRules::default();
     };
@@ -64,6 +72,9 @@ pub fn session_rules(ruleset: &Ruleset, round: &Round, rank: usize, field: u32) 
     }
     let judged = ruleset.judged_for(round.event.as_deref());
     let mut sanctions = stewarding::sanctions(&judged, ruleset.season);
+    if let Some(share) = ruleset.played_share(round.event.as_deref(), race_minutes) {
+        sanctions.fit(share);
+    }
     if main {
         sanctions.stages = ruleset.stages.iter().map(|s| s.at_share).collect();
     } else {
@@ -99,17 +110,17 @@ mod tests {
     fn a_touring_weekend_says_each_session_its_rules() {
         let touring = builtin_by_id("builtin-touring-1998").unwrap();
         let r = touring_round();
-        let practice = session_rules(&touring, &r, rank(&r, SessionKind::Practice), 10);
+        let practice = session_rules(&touring, &r, rank(&r, SessionKind::Practice), 10, None);
         assert_eq!(practice, SessionRules::default(), "a practice has no rule to say");
 
-        let quali = session_rules(&touring, &r, rank(&r, SessionKind::Qualifying), 10);
+        let quali = session_rules(&touring, &r, rank(&r, SessionKind::Qualifying), 10, None);
         assert_eq!(quali.counts, Some(Counts::BestLap), "the qualifying: the best lap");
         assert!(quali.sanctions.is_none(), "nothing judged outside a race");
-        let one = session_rules(&touring, &r, rank(&r, SessionKind::OneLapQualifying), 10);
+        let one = session_rules(&touring, &r, rank(&r, SessionKind::OneLapQualifying), 10, None);
         assert_eq!(one.counts, Some(Counts::OneFlyingLap), "the one lap: one flying lap");
 
-        let sprint = session_rules(&touring, &r, rank(&r, SessionKind::SprintRace), 10);
-        let feature = session_rules(&touring, &r, rank(&r, SessionKind::Race), 10);
+        let sprint = session_rules(&touring, &r, rank(&r, SessionKind::SprintRace), 10, None);
+        let feature = session_rules(&touring, &r, rank(&r, SessionKind::Race), 10, None);
         assert!(
             sprint.sanctions.as_ref().unwrap().mandatory_stop.is_none(),
             "no stop in the sprint"
@@ -137,11 +148,46 @@ mod tests {
         gp.fastest_lap_points = 1;
         gp.fastest_lap_within = Some(10);
         let r = touring_round();
-        let race = session_rules(&gp, &r, rank(&r, SessionKind::Race), 20);
+        let race = session_rules(&gp, &r, rank(&r, SessionKind::Race), 20, None);
         assert_eq!(
             (race.fastest_lap, race.fastest_lap_within),
             (1, Some(10)),
             "one point, from the top ten"
+        );
+    }
+
+    /// DISC§6.1, DISC§7.5: a shortened race says its stop window and driving
+    /// times at the share the launch brings them to, not as written.
+    #[test]
+    fn a_shortened_race_says_its_minutes_as_the_launch_brings_them() {
+        let mut rs = builtin_by_id("builtin-touring-1998").unwrap();
+        rs.recommended.get_or_insert_with(Default::default).race_minutes = Some(60);
+        rs.judged.mandatory_stop = true;
+        rs.judged.params.stop_from_percent = None;
+        rs.judged.params.stop_to_percent = None;
+        rs.judged.params.stop_from_minute = Some(20);
+        rs.judged.params.stop_to_minute = Some(40);
+        rs.judged.driving_times = true;
+        rs.judged.params.max_stint_minutes = Some(30);
+        let r = touring_round();
+        let race = rank(&r, SessionKind::Race);
+        let half = session_rules(&rs, &r, race, 10, Some(30.0)).sanctions.unwrap();
+        let stop = half.mandatory_stop.unwrap();
+        assert_eq!(
+            (stop.from_ms, stop.to_ms),
+            (10 * 60_000, 20 * 60_000),
+            "half the race: half the window"
+        );
+        assert_eq!(
+            half.driving.unwrap().max_stint_ms,
+            Some(15 * 60_000),
+            "and half the stint"
+        );
+        let written = session_rules(&rs, &r, race, 10, None).sanctions.unwrap();
+        assert_eq!(
+            written.mandatory_stop.unwrap().from_ms,
+            20 * 60_000,
+            "no estimate: as written"
         );
     }
 }

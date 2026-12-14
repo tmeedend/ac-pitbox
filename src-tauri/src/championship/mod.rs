@@ -496,6 +496,7 @@ fn round_views(
                 RoundState::Upcoming
             };
             let score = me.and_then(|d| d.rounds.iter().find(|s| s.round_id == r.id));
+            let session_rules = round_session_rules(ruleset, champ, r, &launches);
             RoundView {
                 round_id: r.id.clone(),
                 state,
@@ -504,12 +505,48 @@ fn round_views(
                 player_points: score.map_or(0.0, |s| s.points),
                 drawn_reversals: drawn_reversals(champ, r),
                 left_races: pitbox_championship::simulate::left_races(champ, lines, i),
-                session_rules: (0..r.sessions.len())
-                    .map(|rank| session_rules(ruleset, r, rank, champ.entries.len() as u32))
-                    .collect(),
+                session_rules,
             }
         })
         .collect()
+}
+
+/// The rules of each session of round `r`, its minutes at the length of the
+/// launch that runs it (DISC§7.5).
+fn round_session_rules(
+    ruleset: &Ruleset,
+    champ: &Championship,
+    r: &Round,
+    launches: &[LaunchView],
+) -> Vec<SessionRules> {
+    (0..r.sessions.len())
+        .map(|rank| {
+            session_rules(
+                ruleset,
+                r,
+                rank,
+                champ.entries.len() as u32,
+                race_minutes_of(launches, rank),
+            )
+        })
+        .collect()
+}
+
+/// The race of the launch that runs session `rank`, in minutes, as the
+/// launch estimates it (`weather::plans::race_minutes`): the round page says
+/// the regulation's minutes at the length the launch will bring them to.
+fn race_minutes_of(launches: &[LaunchView], rank: usize) -> Option<f32> {
+    let launch = launches.iter().find(|l| l.sessions.contains(&rank))?;
+    // A length the driver typed is the weather's, not an estimate the launch reads.
+    if launch.open_length {
+        return None;
+    }
+    launch
+        .timeline
+        .iter()
+        .rfind(|s| s.kind == pitbox_weather::plan::SessionKind::Race)
+        .map(|s| s.duration_min)
+        .filter(|m| *m > 0.0)
 }
 
 /// Which launches of a round, by whether each has run, the player went past:

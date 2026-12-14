@@ -47,7 +47,12 @@ export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
           }
         : {
             key: "championship.rules.stopMinutes",
-            params: { from: stop.from_ms / 60000, to: stop.to_ms / 60000, seconds: stop.min_ms / 1000 },
+            // Brought to a shortened race, a window falls between two minutes.
+            params: {
+              from: Math.round(stop.from_ms / 60000),
+              to: Math.round(stop.to_ms / 60000),
+              seconds: stop.min_ms / 1000,
+            },
           },
     );
   }
@@ -70,6 +75,17 @@ export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
     out.push({ key: LAPPED_KEYS[s.safety_car.lapped ?? "stay"] });
   }
   return out;
+}
+
+/** A line's numbers as `locale` writes them (0,8 in French), to one decimal;
+ * no grouping, a lap number is not a quantity. */
+export function localParams(
+  params: Record<string, number> | undefined,
+  locale: string,
+): Record<string, string> | undefined {
+  if (!params) return undefined;
+  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
+  return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, fmt.format(v)]));
 }
 
 const JUMP_START_KEYS: Record<NonNullable<RaceSanctions["jump_start"]>, string> = {

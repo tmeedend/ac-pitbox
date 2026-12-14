@@ -678,6 +678,11 @@ de ses règles, en phrases courtes :
   gommes, carburant alloué, temps de conduite, voiture de sécurité ;
 - un essai libre n'en a pas.
 
+Les minutes du règlement (fenêtre d'arrêt, temps de conduite) sont dites à la
+longueur de course estimée du lancement, comme l'app en jeu les tient (§6.1) ;
+sans estimation, telles qu'écrites. Les nombres s'écrivent à la façon de la
+langue du joueur.
+
 Ce que le sprint n'a pas (l'arrêt obligatoire, les deux gommes) n'est dit que
 sous la course principale, comme l'app le tient en jeu. La règle de grille
 d'une course a déjà son réglage sur la même ligne : la liste ne la répète

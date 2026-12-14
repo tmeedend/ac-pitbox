@@ -6,7 +6,7 @@ vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
 vi.mock("$lib/weather/plans", () => ({ ISSUE_KEYS: {} }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-const { ruleLines } = await import("./sessionRules");
+const { localParams, ruleLines } = await import("./sessionRules");
 import type { RaceSanctions, SessionRules } from "./championship";
 
 const none: SessionRules = {
@@ -123,6 +123,23 @@ describe("ruleLines", () => {
     ]);
     const unset = { ...none, sanctions: { ...judgedNothing, driving: {} } };
     expect(keys(unset), "no limit set: the rule's name alone").toEqual(["disciplines.judged.drivingTimes"]);
+  });
+
+  it("writes a line's numbers as the player's language does", () => {
+    expect(localParams({ seconds: 0.8, lap: 1440 }, "fr"), "a decimal comma, no grouping").toEqual({
+      seconds: "0,8",
+      lap: "1440",
+    });
+    expect(localParams({ seconds: 0.8 }, "en")).toEqual({ seconds: "0.8" });
+    expect(localParams(undefined, "fr")).toBeUndefined();
+  });
+
+  it("rounds a stop window brought to a shortened race to the minute", () => {
+    const race: SessionRules = {
+      ...none,
+      sanctions: { ...judgedNothing, mandatory_stop: { from_ms: 9.6 * 60000, to_ms: 19.2 * 60000, min_ms: 60000, min_tyres: 0 } },
+    };
+    expect(ruleLines(race)[0].params).toEqual({ from: 10, to: 19, seconds: 60 });
   });
 
   it("counts the stages with the last one", () => {
