@@ -174,7 +174,11 @@ function toy.race(path, stand_in, profile, driver)
         add('call', 0, 'autopilot ' .. tostring(i))
       elseif name == 'setDriverName' then
         add('call', 0, 'renamed ' .. tostring(i))
-      elseif name ~= 'allowCarDRS' and name ~= 'setAISplineOffset' and name ~= 'setVisible' then
+      elseif name == 'setAISplineOffset' then
+        -- Where the AI runs across the track, -1 to 1: two files at a
+        -- rolling start; 0 gives it back its own line (`setFile` in the app).
+        m[i].file = v ~= 0 and v or nil
+      elseif name ~= 'allowCarDRS' and name ~= 'setVisible' then
         add('call', i, name .. ' ' .. tostring(v))
       end
     end
@@ -416,6 +420,62 @@ function toy.race(path, stand_in, profile, driver)
 
   return race
 end
+
+-- The player's pace while the app holds the AI: behind the car ahead in the
+-- race, as the app asks, the pace itself when leading the queue; and the
+-- green taken early at a rolling start. `v` otherwise. What the autopilot
+-- of the live bench does too.
+function toy.follow(race, v)
+  if not race.anyHeld() then return v end
+  local _, gap = race.ahead(0, true)
+  v = (90 + (gap < math.huge and math.max(-30, math.min(40, (gap - 15) * 0.5)) or 0)) / 3.6
+  local leader = race.w.cars[race.grid[1]]
+  if race.s.rolling_start and leader.lapCount == 0 and leader.splinePosition > 0.985 then v = 150 / 3.6 end
+  return v
+end
+
+-- The scripted player, each step tripping one rule when its profile has it:
+-- a metre forward before the lights of a standing start, four wheels off at
+-- mid-lap on racing laps 2 to 5, a touch with the car ahead on lap 3, the
+-- pit lane at 95 km/h on its own stop.
+local PLAYER = {
+  creep_m = 1,
+  offs = { [2] = true, [3] = true, [4] = true, [5] = true },
+  contact_lap = 3,
+  lane_kmh = 95,
+}
+toy.scripted = {
+  creep = function(race)
+    local k = race.m[0]
+    if not race.s.rolling_start and race.w.sim.currentSessionTime > 1500 and not k.crept then
+      k.crept = true
+      return PLAYER.creep_m
+    end
+    return 0
+  end,
+  speed = toy.follow,
+  lane = function(race)
+    return race.m[0].speeding and PLAYER.lane_kmh or toy.LANE_KMH
+  end,
+  -- Owing a penalty, or its own stop due.
+  pits = function(race)
+    return race.dtPending > 0 or race.stopDue()
+  end,
+  incidents = function(race)
+    local w, k = race.w, race.m[0]
+    local c = w.cars[0]
+    local racing = c.lapCount - (race.s.rolling_start and 1 or 0)
+    if PLAYER.offs[racing] and c.splinePosition > 0.5 and c.splinePosition < 0.505 then
+      c.wheelsOutside = 4
+    end
+    if racing == PLAYER.contact_lap and not k.touched and c.splinePosition > 0.3 then
+      local j = race.ahead(0)
+      k.touched = true
+      c.collidedWith, c.collisionDepth = j + 1, 0.05
+      w.cars[j].collidedWith, w.cars[j].collisionDepth = 1, 0.05
+    end
+  end,
+}
 
 -- A Lua value as JSON: lists are the tables with a first element, or none.
 function toy.json(v)

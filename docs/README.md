@@ -400,8 +400,9 @@ dans un commentaire de code.
   - **`essais-championnats/matrice.md`** — générée par `npm run referee:race` :
     les règlements livrés regroupés en profils (le même travail pour l'app), le
     plus petit jeu d'essais qui voit toutes les règles ;
-  - `essais-championnats/apercu/` — générée, non versionnée : l'affichage en
-    jeu de chaque profil rejoué hors du jeu, sur une course simulée.
+  - `essais-championnats/apercu/` — générée, non versionnée : le travail de
+    chaque profil, que lisent la course de contrôle et le banc en direct
+    (`npm run referee:live`).
 - **`controller-onboarding-design.md`** — choix du périphérique de contrôle.
   Part d'un bug réel (des éléments d'interface se déplaçaient seuls, volant
   branché) : `mapping === "standard"` est *déclaré* par le périphérique, pas

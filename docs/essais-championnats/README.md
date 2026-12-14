@@ -10,7 +10,7 @@ emploie reste à voir en jeu. Ce dossier sert à le faire en peu d'essais.
 | --- | --- |
 | `README.md` | ce plan : les essais, leur ordre, ce que chacun doit montrer, le relevé des passages |
 | `matrice.md` | généré, versionné : les règlements livrés regroupés en profils, et le plus petit jeu d'essais qui voit toutes les règles |
-| `apercu/index.html` | généré, non versionné : l'affichage en jeu de chaque profil, rejoué sur une course simulée |
+| `apercu/profiles/` | généré, non versionné : le travail de chaque profil, que lisent la course de contrôle et le banc en direct |
 
 ## Pourquoi une poignée d'essais suffit
 
@@ -20,35 +20,54 @@ Une discipline n'est qu'un jeu de paramètres : l'app reçoit le même travail
 variantes** (`matrice.md`, premier tableau). Ce qui n'est pas en jeu — points,
 grilles, week-ends, jugement au retour — est couvert par les tests Rust.
 
-## Générer la matrice et l'aperçu
+## Générer la matrice, courir chaque profil
 
 ```powershell
-$env:LUAJIT = "C:\chemin\vers\luajit.exe"; npm run referee:race
+npm run referee:race
 ```
 
-L'aperçu s'ouvre dans le navigateur intégré de Claude par la configuration
-« aperçu des essais de championnat » de `.claude/launch.json` (un serveur local,
-le fichier seul n'y étant pas affiché), ou dans tout navigateur.
+Écrit la matrice, puis court une course simulée par profil avec LuaJIT (celui
+de la variable `LUAJIT`, sinon du PATH ; sans lui, seule la matrice est
+écrite) : le joueur y suit un script qui déclenche chaque règle une fois
+(départ anticipé, quatre sorties, un contact, un arrêt trop rapide dans la voie
+des stands), une IA s'arrête en piste après la mi-course, et le script de l'app
+doit finir chaque course sans erreur. **À relancer après tout changement d'un
+règlement livré ou de l'app** : la matrice versionnée montre alors dans le diff
+ce qui change pour l'app en jeu.
 
-Sans LuaJIT, seule la matrice est écrite. **À relancer après tout changement
-d'un règlement livré ou de l'app** : la matrice versionnée montre alors dans le
-diff ce qui change pour l'app en jeu.
+## Le banc en direct
 
-**L'aperçu** rejoue, pour chaque profil, une course de 8 voitures hors du jeu :
-la bannière « Pit Box » pendant ses 6 s, les fenêtres de l'app avec ce que son
-script y dessine vraiment, avec ou sans le mode test, à leur taille sur un écran
-1920 × 1080, l'état de la course (formation, voiture de sécurité), et
-la chronologie complète (messages, journal, appels au jeu). La barre rouge au bord
-droit de l'écran est celle du jeu, avec les seules apps de Pit Box : un clic ferme
-ou rouvre une fenêtre ; elles se déplacent à la souris (par leur barre de titre,
-ou n'importe où pour celles de Pit Box, qui n'en ont pas) et les trois du manifeste
-se replient et se ferment par leurs boutons. La lecture va de ×1 à ×60. Le joueur y suit un
-script qui déclenche chaque règle une fois (départ anticipé, quatre sorties,
-un contact, un arrêt trop rapide dans la voie des stands), et une IA s'arrête
-en piste après la mi-course. **Il montre ce que l'app décide et quand, pas ce
-que le jeu en fait** : les voitures sont un jouet (vitesses constantes, IA
-obéissantes). **L'apparence des fenêtres** est calée sur une capture du jeu ;
-**celle de la bannière** reste approchée, faute de capture.
+```powershell
+npm run referee:live
+```
+
+puis http://localhost:4173 (dans Claude : la configuration « banc de l'arbitre
+en direct » de `.claude/launch.json`). **Le script même de l'app** tourne dans
+LuaJIT, le Lua de CSP, contre un simulacre du jeu (`scripts/referee-game.lua`) :
+rien n'est réécrit, rien n'est enregistré, la course avance pendant qu'on la
+regarde. Le banc n'est pas livré avec Pit Box.
+
+- **On pilote la voiture 0** au clavier (flèches, ou ZQSD sur un clavier
+  AZERTY, `L` pour le limiteur) ou à la manette Xbox (RT, LT, stick gauche,
+  Y), après un clic sur l'écran ; ou on la confie au joueur scripté. Les
+  stands se prennent en serrant à gauche au panneau « PIT », la sortie de piste
+  se fait en quittant le bitume, un contact en touchant la voiture devant.
+- **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à
+  leur taille sur un écran 1920 × 1080 : leurs boutons et cases fonctionnent
+  (« Call the safety car », « Autopilot »…). La barre rouge au bord droit est
+  celle du jeu, avec les seules apps de Pit Box ; une fenêtre se déplace par sa
+  barre de titre (celles de Pit Box, qui n'en ont pas, par n'importe quel
+  point), celles du manifeste se replient et se ferment par leurs boutons.
+- **La route** est un décor dans le style des jeux de course 16 bits : une
+  boucle droite de 4 km, les voitures en boîtes. La course est celle du jouet.
+- La lecture va de ×1 à ×60, avec pause et pas d'un dixième ; on change de
+  profil ou on recommence à tout moment, et une page rechargée reprend la
+  course où elle en est.
+
+**Il montre ce que l'app décide et quand, pas ce que le jeu en fait** : les
+voitures sont un jouet (vitesses franches, IA obéissantes, une piste droite).
+**L'apparence des fenêtres** est calée sur une capture du jeu ; **celle de la
+bannière** reste approchée, faute de capture.
 
 ## Le mode test
 

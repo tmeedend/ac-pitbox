@@ -31,6 +31,6 @@ vite.config.ts.timestamp-*
 # (CLAUDE.md, « Chantiers longs derrière un drapeau »).
 /docs/story/private/
 
-# `npm run referee:race` : l'aperçu de l'app Pit Box en jeu, régénéré à la demande
-# (docs/essais-championnats/README.md) ; la matrice, elle, est versionnée.
+# `npm run referee:race` : les profils des essais de l'app Pit Box en jeu, régénérés
+# à la demande (docs/essais-championnats/README.md) ; la matrice, elle, est versionnée.
 /docs/essais-championnats/apercu/

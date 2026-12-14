@@ -165,8 +165,10 @@ dans `scripts/referee-game.lua`, partagé avec **`npm run referee:race`**, un
 outil qui prépare les essais en jeu (pas une porte) : il regroupe les
 règlements livrés qui envoient le même job à l'app en profils, écrit la
 matrice des règles et le plus petit jeu d'essais qui les voit toutes, puis
-court une course simulée par profil et en rend la chronologie (messages du
-joueur, journal, appels au jeu) dans `docs/essais-championnats/`, avec le plan des essais.
+court une course simulée par profil (`scripts/referee-toy.lua`) ; et avec
+**`npm run referee:live`**, le banc en direct : la même course, pilotée au
+clavier ou à la manette, les fenêtres de l'app dessinées et cliquables
+(`docs/essais-championnats/README.md`).
 
 ## CI et compilation
 
