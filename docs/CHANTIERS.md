@@ -736,8 +736,7 @@ et le détail plus bas) dès qu'elle est faite.
         (`CatalogTexts::classes`, 2026-12-13) mais ne le met pas au rapport
         et ne le restaure pas au retour en arrière (`shortcut:` dans
         `catalog_update.rs`) ;
-      - la Lotus 3-Eleven (voiture de course étiquetée `#Supercars`) n'a
-        plus de classe ; la DBR1, un mod, se prouve par « DBR1 » dans son nom.
+      - la DBR1, un mod, se prouve par « DBR1 » dans son nom.
       **Relevé v12 corrigé** (2026-12-14) : la Formula Abarth et l'Abarth 500
       Assetto Corse de Kunos par leur id (`formula_tier4`, `one_make_cup`),
       « Formula Americas » (RSS) et « Formula Alpha » (VRC) par le nom, la
@@ -788,6 +787,12 @@ et le détail plus bas) dès qu'elle est faite.
       (`recognizedCircuits`) ; « free to roam » devient `freeroam`
       (RealMonaco n'est pas un circuit). Long Beach et Toronto, nommés par aucun
       calendrier livré, restent soumis au niveau.
+      **Voitures sans classe, suite** (2026-12-14) : 49 avant ; classes neuves
+      (rallye groupe B et A, track day, drift, voitures courantes), Cobra par
+      son id, Caterham de course et Spec Racer Ford en coupe de marque
+      (`SPEC-classes.md`). Restent sans classe à dessein le TT RS VLN et les
+      MR-S DDM ; les autres, des voitures de route, attendent la
+      déduction « à confirmer ».
       **Restes de l'étape 7 à ne pas oublier** : les restrictions par
       cylindrée et « même modèle » ne sont pas faites (Sport-prototypes
       historiques et Coupe de marque restent sans elles : une voiture de la
