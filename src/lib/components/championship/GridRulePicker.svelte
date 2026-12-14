@@ -2,7 +2,8 @@
   // A race's grid rule (CHAMP§8.1): the qualifying (the default, and the
   // game's own grid), the standings, reversed, the previous race's order or
   // its first N reversed, fixed or drawn between two bounds (DISC§10.2), a
-  // draw, each car's second best qualifying lap (DISC§14.3) — and, in a
+  // draw, each car's second best qualifying lap (DISC§14.3), a knockout
+  // (DISC§9.4) — and, in a
   // round, the result of one given earlier session, its first N reversed
   // (DISC§14.2), a heat or the final of the heats (DISC§14.4) — a heat
   // against a second group, a share of the heats' best, the repechage, the
@@ -39,6 +40,7 @@
     if (type === "reverse_top_of_previous_race") onchange({ type, n: 8 });
     else if (type === "reverse_drawn_top_of_previous_race") onchange({ type, min: 4, max: 6 });
     else if (type === "two_stage_qualifying" || type === "qualifying_after_top") onchange({ type, top: 16 });
+    else if (type === "knockout") onchange({ type, last: 10 });
     else if (type === "fixed") onchange({ type, entry_ids: [] });
     else if (type === "session_result") onchange({ type, session: sessions.at(-1)?.rank ?? 0 });
     else if (type === "reverse_grid_of") onchange({ type, session: races.at(-1)?.rank ?? 0 });
@@ -82,6 +84,16 @@
       variant="compact"
       width={60}
       onchange={(n: number) => onchange({ type, top: n })}
+    />
+  {/if}
+  {#if rule?.type === "knockout"}
+    <NumberStepper
+      value={rule.last}
+      min={1}
+      max={40}
+      variant="compact"
+      width={60}
+      onchange={(n: number) => onchange({ type: "knockout", last: n })}
     />
   {/if}
   {#if rule?.type === "reverse_top_of_previous_race"}

@@ -18,6 +18,7 @@
 //! - `standings`: drivers' and teams' standings, computed, never stored.
 //! - `playoffs`: the final phase of a season, applied to the standings.
 //! - `grid`: the starting grid of a race whose grid Pit Box builds.
+//! - `knockout`: knockout qualifying, its stages, who runs each, its grid.
 //! - `hierarchy`: ballast and restrictor spread over the teams.
 //! - `validate`: what keeps a round from running, as data rather than sentences.
 //! - `classes`: car classes and driver categories of a multiclass season.
@@ -42,6 +43,7 @@ pub mod format;
 pub mod grid;
 mod heats;
 pub mod hierarchy;
+pub mod knockout;
 pub mod lock;
 pub mod model;
 pub mod playoffs;

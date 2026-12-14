@@ -10,10 +10,12 @@ use crate::model::SeasonSettings;
 use crate::ruleset::Recommended;
 
 /// The weekends a ruleset may advise (`Recommended::format`).
-pub const ADVISED_FORMATS: [&str; 25] = [
+pub const ADVISED_FORMATS: [&str; 27] = [
     "grand_prix",
     "grand_prix_two_qualifying",
     "grand_prix_or_sprint",
+    "grand_prix_knockout",
+    "grand_prix_knockout_or_sprint",
     "one_make_single",
     "one_make_double",
     "one_make_double_two_practices",
@@ -69,6 +71,7 @@ impl Recommended {
     pub fn template(&self) -> Template {
         match self.format.as_str() {
             "grand_prix_two_qualifying" => Template::GrandPrixTwoQualifying,
+            "grand_prix_knockout" | "grand_prix_knockout_or_sprint" => Template::GrandPrixKnockout,
             "one_make_double" => Template::OneMakeDouble,
             "one_make_double_two_practices" => Template::OneMakeDoubleTwoPractices,
             "one_make_reverse_grid" => Template::OneMakeReverseGrid,
@@ -98,8 +101,16 @@ impl Recommended {
     /// sprints follows it with the Sprint weekend too.
     fn templates(&self) -> Vec<Template> {
         let mut out = vec![self.template()];
-        if self.format == "grand_prix_or_sprint" {
+        if matches!(
+            self.format.as_str(),
+            "grand_prix_or_sprint" | "grand_prix_knockout_or_sprint"
+        ) {
             out.push(Template::Sprint);
+        }
+        // A season made before the knockout was run (DISC§9.4) keeps its
+        // single qualifying without being told it drifts.
+        if self.format.starts_with("grand_prix_knockout") {
+            out.extend([Template::GrandPrix, Template::GrandPrixRaceApart]);
         }
         out
     }
@@ -177,7 +188,17 @@ mod tests {
     #[test]
     fn a_new_season_starts_on_the_advised_weekend() {
         let gp = advice(2021);
-        assert_eq!(gp.format, "grand_prix_or_sprint", "the case the wizard missed");
+        assert_eq!(gp.format, "grand_prix_knockout_or_sprint", "a choice of two weekends");
+        let own = Recommended {
+            format: "grand_prix_or_sprint".into(),
+            rule_107: false,
+            ..gp.clone()
+        };
+        assert_eq!(
+            own.template(),
+            Template::GrandPrix,
+            "the case the wizard missed: an advice that names no template of its own"
+        );
         let s = advised(Some(&gp));
         let kinds: Vec<_> = s.format.iter().map(|x| x.kind).collect();
         let expected: Vec<_> = gp.template().sessions().iter().map(|x| x.kind).collect();

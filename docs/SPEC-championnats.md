@@ -520,6 +520,7 @@ posée avant la fin calculée du lancement précédent du même jour est signal�
 | Grand Prix, trois essais | EL1 ven. 11 h 30, EL2 ven. 15 h, EL3 sam. 11 h 30, qualification sam. 15 h, course dim. 15 h |
 | Grand Prix à deux qualifications | essais ven. 10 h + qualification ; qualification sam. 13 h ; course dim. 14 h, grille au meilleur temps des deux (`DISC§9.2`) |
 | Grand Prix, course à part | essais sam. 11 h + qualification ; course dim. 14 h, grille construite par Pit Box (`DISC§9.3`) |
+| Grand Prix, qualification éliminatoire | trois essais ven. et sam. ; Q1, Q2, Q3 sam. 16 h, chacune son lancement ; course dim. 15 h, grille construite par Pit Box (`DISC§9.4`) |
 | Sprint | essais sam. 11 h + qualification + sprint ; course dim. 14 h |
 | Sprint moderne | EL1 ven. 12 h 30, qualification sprint ven. 16 h 30, sprint sam. 11 h, qualification sam. 15 h, course dim. 14 h ; chaque course part de sa qualification (`GridRule::SessionResult`) |
 | Course seule | course |
@@ -1603,8 +1604,8 @@ rétro-concevoir le stockage de CM, non documenté et susceptible de changer à
 chaque version, pour un bénéfice qui concerne une poignée de gens. L'import
 porte la définition ; la saison se recommence.
 
-**Ce que l'arbitrage laisse hors v1** : voiture de sécurité, qualifications
-éliminatoire et sur un tour (`DISC§13`).
+**Ce que l'arbitrage laisse hors v1** : voiture de sécurité virtuelle,
+qualification éliminatoire des prototypes (`DISC§19`).
 
 **Le lien avec le Story Mode.** Une histoire pourra référencer un championnat —
 « la saison 1982 se court, finis dans les trois premiers » — au lieu de

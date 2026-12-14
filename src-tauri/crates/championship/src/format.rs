@@ -63,6 +63,9 @@ pub enum Template {
     /// The Grand Prix with its race in a launch of its own, so that Pit Box
     /// builds the grid and can apply the 107 % rule (DISC§9.3).
     GrandPrixRaceApart,
+    /// Three practices, then a knockout qualifying (DISC§9.4): Q1, Q2 and Q3,
+    /// each in its own launch, the race on the grid Pit Box builds from them.
+    GrandPrixKnockout,
     Sprint,
     /// FP1 and the sprint qualifying on Friday, the sprint and the qualifying
     /// on Saturday, the race on Sunday.
@@ -199,11 +202,12 @@ fn sprint_feature(n: u32) -> Vec<Session> {
 }
 
 impl Template {
-    pub const ALL: [Template; 27] = [
+    pub const ALL: [Template; 28] = [
         Template::GrandPrix,
         Template::GrandPrixThreePractices,
         Template::GrandPrixTwoQualifying,
         Template::GrandPrixRaceApart,
+        Template::GrandPrixKnockout,
         Template::Sprint,
         Template::ModernSprint,
         Template::RaceOnly,
@@ -254,6 +258,27 @@ impl Template {
                 on(Practice, -1, Some(11.0)),
                 session(Qualifying, None),
                 on(Race, 0, Some(14.0)),
+            ],
+            // Q1 18 min, Q2 15, Q3 12, seven minutes apart, as a modern
+            // Saturday runs them; each stage its own launch (Quick Drive runs
+            // one qualifying per launch), the race in its own.
+            Template::GrandPrixKnockout => vec![
+                on(Practice, -2, Some(13.5)),
+                on(Practice, -2, Some(17.0)),
+                on(Practice, -1, Some(12.5)),
+                Session {
+                    duration: Some(18),
+                    ..on(Qualifying, -1, Some(16.0))
+                },
+                Session {
+                    duration: Some(15),
+                    ..on(Qualifying, -1, Some(16.0 + 25.0 / 60.0))
+                },
+                Session {
+                    duration: Some(12),
+                    ..on(Qualifying, -1, Some(16.0 + 47.0 / 60.0))
+                },
+                with_grid(on(Race, 0, Some(15.0)), GridRule::Knockout { last: 10 }),
             ],
             Template::Sprint => vec![
                 on(Practice, -1, Some(11.0)),
@@ -540,6 +565,7 @@ impl Template {
             ]],
             Template::Oval => vec![vec![s(Practice), s(QualifyingByExit), s(Race)]],
             Template::GrandPrixThreePractices
+            | Template::GrandPrixKnockout
             | Template::ModernSprint
             | Template::OneMakeDouble
             | Template::OneMakeDoubleTwoPractices

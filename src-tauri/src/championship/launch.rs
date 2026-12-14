@@ -14,6 +14,7 @@ use pitbox_championship::calendar;
 use pitbox_championship::conditions::{Resolved, WeatherChoice};
 use pitbox_championship::format::{quick_drive_shape, QuickDriveShape, SessionKind};
 use pitbox_championship::grid::{race_grid, starters, RaceGrid};
+use pitbox_championship::knockout;
 use pitbox_championship::model::{Championship, Entry, Penalty, ResultLine, Round, Session};
 use pitbox_championship::ruleset::Ruleset;
 use pitbox_championship::weekend;
@@ -40,8 +41,9 @@ pub struct LaunchDetail {
     #[serde(default)]
     pub in_round: bool,
     /// The race is a heat of another group, or a final the player did not
-    /// reach (DISC§14.4): the game needs their car, sent at the back, but
-    /// their line of that race is no result.
+    /// reach (DISC§14.4), or the qualifying a stage of a knockout the player
+    /// is out of (DISC§9.4): the game needs their car, but their line of that
+    /// session is no result.
     #[serde(default)]
     pub player_not_starting: bool,
     /// The formation laps of a rolling start the race was lengthened by
@@ -150,11 +152,21 @@ pub fn build_setup(
     let grid = shape
         .race
         .map(|s| race_grid(champ, results, penalties, ruleset, (round, launch.sessions[s])));
+    // A stage of a knockout after its first (DISC§9.4): only the cars still
+    // in are sent. A launch with a race has its own starters.
+    let runners = match (shape.race, shape.qualifying) {
+        (None, Some(q)) => knockout::runners(champ, results, penalties, ruleset, (round, launch.sessions[q])),
+        _ => None,
+    };
     let player_not_starting = shape
         .race
         .and_then(|s| starters(champ, results, penalties, ruleset, (round, launch.sessions[s])))
+        .or_else(|| runners.clone())
         .is_some_and(|cars| !cars.contains(&player.id));
-    let (opponents, start_position) = grid_order(champ, player, grid);
+    let (mut opponents, start_position) = grid_order(champ, player, grid);
+    if let Some(cars) = &runners {
+        opponents.retain(|e| cars.contains(&e.id));
+    }
     let mut setup = match base {
         Value::Object(map) => map,
         _ => serde_json::Map::new(),
@@ -714,6 +726,47 @@ mod tests {
         assert_eq!(setup["qualify_enabled"], false, "a Race, not a Weekend");
         assert_eq!(setup["start_position"], 3, "the sprint winner starts last");
         assert_eq!(detail.entries, ["me", "b", "a"], "reversed");
+    }
+
+    /// DISC§9.4: a knockout's second stage is sent only the cars the first
+    /// let through; the player, knocked out, still drives — the game needs
+    /// their car — and their line is no result.
+    #[test]
+    fn a_knockout_stage_is_sent_only_the_cars_still_in() {
+        let mut c = champ(Template::GrandPrixKnockout);
+        c.entries.extend(["c", "d"].map(|id| entry(id, false)));
+        let q1: Vec<ResultLine> = ["a", "b", "c", "d", "me"]
+            .iter()
+            .enumerate()
+            .map(|(i, id)| ResultLine {
+                round_id: "r1".into(),
+                session: 3,
+                kind: SessionKind::Qualifying,
+                entry_id: (*id).into(),
+                position: i as u32 + 1,
+                laps: 3,
+                best_lap_ms: Some(90_000 + i as u32 * 100),
+                total_ms: 0,
+                dnf: false,
+                laps_led: 0,
+                lap_ends_ms: Vec::new(),
+                second_best_lap_ms: None,
+            })
+            .collect();
+        c.rounds[0].sessions[6].grid = Some(GridRule::Knockout { last: 1 });
+        let (_, detail) = build_setup(&c, &q1, &[], &f1(), 0, 4, json!({}), &no_plans).unwrap();
+        assert_eq!(
+            detail.entries,
+            ["me", "a", "b", "c"],
+            "the first three of five, and the player"
+        );
+        assert!(
+            detail.player_not_starting,
+            "the player is out: their Q2 counts for nothing"
+        );
+        let (_, q1_detail) = build_setup(&c, &[], &[], &f1(), 0, 3, json!({}), &no_plans).unwrap();
+        assert_eq!(q1_detail.entries.len(), 5, "Q1: everyone");
+        assert!(!q1_detail.player_not_starting);
     }
 
     /// CHAMP§6.3: each launch is sent on its day of the weekend — a sprint

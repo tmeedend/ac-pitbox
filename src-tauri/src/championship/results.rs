@@ -91,10 +91,13 @@ pub fn lines_of(champ: &Championship, detail: &LaunchDetail, result: &SessionRes
             continue;
         }
         let (kind, session) = detail.sessions[slot];
-        // DISC§14.4: a race the player drove only because the game needs
-        // their car is no result of theirs; the cars behind move up.
+        // DISC§14.4, DISC§9.4: a race, or a knockout stage (a launch with no
+        // race), the player drove only because the game needs their car is no
+        // result of theirs; the cars behind move up. A heat's own qualifying
+        // still counts.
         let is_player = |car: usize| who.get(car).and_then(Option::as_ref) == detail.entries.first();
-        let dropped = (detail.player_not_starting && kind.is_race())
+        let stage_only = kind.is_qualifying() && !detail.sessions.iter().any(|(k, _)| k.is_race());
+        let dropped = (detail.player_not_starting && (kind.is_race() || stage_only))
             .then(|| outcome.standings.iter().find(|s| is_player(s.car)).map(|s| s.position))
             .flatten();
         for s in &outcome.standings {
@@ -727,6 +730,20 @@ mod tests {
             lines.iter().filter(|l| l.session == 1).count(),
             3,
             "the qualifying counts"
+        );
+
+        // DISC§9.4: a knockout stage, a launch with no race of its own: the
+        // player, already out, drove it for nothing.
+        let stage = LaunchDetail {
+            sessions: vec![(SessionKind::Qualifying, 4)],
+            ..detail
+        };
+        let lines = lines_of(&champ, &stage, &result);
+        let q: Vec<(&str, u32)> = lines.iter().map(|l| (l.entry_id.as_str(), l.position)).collect();
+        assert_eq!(
+            q,
+            [("x", 1), ("y", 2)],
+            "the player left out of the stage, the others up"
         );
     }
 

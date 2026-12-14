@@ -26,6 +26,7 @@ export type Template =
   | "grand_prix_three_practices"
   | "grand_prix_two_qualifying"
   | "grand_prix_race_apart"
+  | "grand_prix_knockout"
   | "sprint"
   | "modern_sprint"
   | "race_only"
@@ -93,6 +94,9 @@ export type GridRule =
   /** The qualifying from place `top + 1`: the first sit the race out, the
    * player always runs, behind (DISC§13.3). */
   | { type: "qualifying_after_top"; top: number }
+  /** Knockout qualifying: Q1, Q2, Q3, each run by the fastest of the one
+   * before, the `last` fastest in the final stage (DISC§9.4). */
+  | { type: "knockout"; last: number }
   | { type: "random" }
   | { type: "fixed"; entry_ids: string[] }
   /** The fewest points of the round's earlier races first (DISC§16.1). */

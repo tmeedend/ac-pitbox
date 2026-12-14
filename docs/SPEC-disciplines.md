@@ -716,6 +716,7 @@ transposition (§4.1).
 | Barème, sprint, meilleur tour, résultats retenus, écuries | toutes | réglage Pit Box (§4) |
 | Points doublés à la dernière course | 2014 | réglage Pit Box (§4.2) |
 | Deux qualifications, le meilleur temps des deux fait la grille | 1950–1995 | réglage Pit Box : format et règle de grille (§9.2) |
+| Qualification éliminatoire en trois parties | 2006– | réglage Pit Box : format et règle de grille (§9.4) |
 | Règle des 107 % | 1996–2002, 2011– | réglage de la saison, appliqué à la grille que Pit Box construit (§9.3) |
 | Longueur de course | 300 km et 2 h dès 1958, 305 km dès 1989, 290 km dès 2027 | longueur de référence (§3) |
 | Ravitaillement interdit | 1984–1993, 2010– | app Pit Box |
@@ -730,9 +731,10 @@ transposition (§4.1).
 | Voiture partagée, course arrêtée tôt | 1950–1957, ponctuel | ignoré (§4.2) |
 
 **Non arbitré en v1**, et dit comme tel dans la fiche de chaque saison
-concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un tour (2003–2005, que le Tourisme a désormais, §13.2) et la qualification
-éliminatoire (2006–), courues comme une qualification unique, et les pneus de
-départ imposés aux qualifiés de la dernière partie.
+concernée : la voiture de sécurité virtuelle (2015–), la qualification sur un
+tour (2003–2005, que le Tourisme a désormais, §13.2), courue comme une
+qualification unique, et les pneus de départ imposés aux qualifiés de la
+dernière partie.
 
 ### 9.2 Le format à deux qualifications
 
@@ -770,6 +772,32 @@ Pit Box qui construit toute grille, et la course part d'elle-même dans son
 propre lancement, après celui de la qualification (`CHAMP§6`). Les saisons à
 107 % conseillent le Grand Prix « course à part » (`CHAMP§6.1`), qui le dit
 d'avance ; un autre format y est découpé de même, jamais refusé.
+
+### 9.4 La qualification éliminatoire
+
+Un modèle de week-end livré de plus (`CHAMP§6.1`) et une règle de grille : les
+trois dernières qualifications de la manche avant la course en sont les
+parties, Q1, Q2 et Q3, chacune dans son propre lancement — le jeu n'en enchaîne
+pas deux (`CHAMP§6`) —, la course dans le sien, sur la grille que Pit Box
+construit. Les saisons 2006 et suivantes le conseillent ; une saison créée
+avant, sur une qualification unique, ne s'en écarte pas pour autant (§3).
+
+- Q1 réunit tout le plateau ; chaque partie suivante, les plus rapides de la
+  précédente, et seuls eux sont envoyés au jeu.
+- La dernière partie réunit les N plus rapides (10 par défaut, le nombre est
+  un paramètre de la règle) ; ceux qui ne vont pas jusque-là sont éliminés à
+  parts égales entre les parties d'avant, le reste d'une division tombant tôt :
+  20 voitures font 20, 15, 10 ; 22 font 22, 16, 10 ; 24 font 24, 17, 10, comme
+  les vraies saisons.
+- La grille : l'ordre de la dernière partie, puis les éliminés de chaque
+  partie, de la plus tardive à la première, dans l'ordre de celle-ci. Une
+  voiture qualifiée sans temps dans une partie part derrière les chronométrées
+  de cette partie, dans l'ordre où elle s'y est qualifiée.
+- Le joueur éliminé roule quand même les parties suivantes — le jeu a besoin
+  de sa voiture —, mais rien n'en est retenu et il garde la place de son
+  élimination.
+- Sous la règle des 107 % (§9.3), seule Q1, que tous courent, juge.
+- Une partie non courue : la grille se fait sur celles qui l'ont été.
 
 ## 10. La discipline Coupe de marque
 
@@ -1747,7 +1775,7 @@ Le faux départ est arbitré comme ailleurs (§6).
 
 ## 19. Hors v1
 
-Voiture de sécurité virtuelle ; qualification éliminatoire ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
+Voiture de sécurité virtuelle ; qualification éliminatoire des prototypes (Hyperpole) ; pneus de départ des qualifiés ; changement réel de pilote humain en course (plusieurs
 joueurs au même volant ; en qualification, chacun roule sa séance, §11.3) ;
 règles de course en session isolée (un choix « Règles de course » limité à la
 partie sportive, sans points) ; la radio de l'équipe à la voix (DISC§6.5), par

@@ -69,7 +69,8 @@ pub enum Retained {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Recommended {
-    /// `grand_prix`, `grand_prix_two_qualifying`, `grand_prix_or_sprint`.
+    /// One of `recommended::ADVISED_FORMATS`: `grand_prix`,
+    /// `grand_prix_knockout`, `grand_prix_or_sprint`…
     pub format: String,
     /// `qualifying`, `best_of_two_qualifying`.
     pub grid: String,

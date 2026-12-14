@@ -2663,7 +2663,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2681,9 +2681,7 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2706,7 +2704,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2728,9 +2726,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2753,7 +2749,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2775,9 +2771,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2800,7 +2794,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2821,9 +2815,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2848,7 +2840,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": false,
         "race_km": 305,
@@ -2866,9 +2858,7 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2893,7 +2883,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -2911,9 +2901,7 @@
         "pit_lane_speed": true,
         "safety_car": true
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -2938,7 +2926,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -2959,9 +2947,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -2986,7 +2972,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3007,9 +2993,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": false
     },
     {
@@ -3034,7 +3018,7 @@
       "teams": "all_cars",
       "last_round_factor": 2,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3055,9 +3039,7 @@
           "safety_car_lapped": "unlap"
         }
       },
-      "unjudged": [
-        "knockout_qualifying"
-      ],
+      "unjudged": [],
       "has_note": true
     },
     {
@@ -3082,7 +3064,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3104,8 +3086,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true
     },
@@ -3131,7 +3112,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3153,8 +3134,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3180,7 +3160,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3202,8 +3182,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3229,7 +3208,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3251,8 +3230,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3281,7 +3259,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3303,8 +3281,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true
     },
@@ -3333,7 +3310,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix",
+        "format": "grand_prix_knockout",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3355,8 +3332,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3389,7 +3365,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3411,8 +3387,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true,
       "real": {
@@ -3572,7 +3547,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3594,8 +3569,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true
     },
@@ -3633,7 +3607,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3655,8 +3629,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3694,7 +3667,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3716,8 +3689,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": false
     },
@@ -3752,7 +3724,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3774,8 +3746,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true
     },
@@ -3810,7 +3781,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 305,
@@ -3832,8 +3803,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true,
       "real": {
@@ -3994,7 +3964,7 @@
       "teams": "all_cars",
       "last_round_factor": 1,
       "recommended": {
-        "format": "grand_prix_or_sprint",
+        "format": "grand_prix_knockout_or_sprint",
         "grid": "qualifying",
         "rule_107": true,
         "race_km": 290,
@@ -4016,8 +3986,7 @@
         }
       },
       "unjudged": [
-        "virtual_safety_car",
-        "knockout_qualifying"
+        "virtual_safety_car"
       ],
       "has_note": true
     }

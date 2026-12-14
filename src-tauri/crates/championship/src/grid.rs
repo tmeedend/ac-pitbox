@@ -120,6 +120,13 @@ pub enum GridRule {
     ReverseGridOf {
         session: usize,
     },
+    /// Knockout qualifying (DISC§9.4): the round's last qualifying sessions
+    /// before the race are its stages, each run by the fastest of the one
+    /// before; the `last` fastest run the final one. The grid is the last
+    /// stage's order, then each earlier stage's knocked-out cars in its own.
+    Knockout {
+        last: u32,
+    },
 }
 
 /// One share of the cars through, taken in turn (DISC§18.2): share `heat` of
@@ -154,7 +161,10 @@ impl GridRule {
     fn places_after_qualifying(&self) -> bool {
         matches!(
             self,
-            Self::PreviousRaceOrder | Self::TwoStageQualifying { .. } | Self::QualifyingAfterTop { .. }
+            Self::PreviousRaceOrder
+                | Self::TwoStageQualifying { .. }
+                | Self::QualifyingAfterTop { .. }
+                | Self::Knockout { .. }
         )
     }
 
@@ -296,8 +306,12 @@ pub fn race_grid(
     let (mut order, fallback) = order_for(&rule, &earlier, at);
     let limited = rule.reads_qualifying() || rule.places_after_qualifying();
     let not_qualified = if champ.settings.rule_107 && limited {
-        let latest_only = rule == GridRule::Qualifying || rule.places_after_qualifying();
-        earlier.beyond_limit(round, latest_only)
+        if let GridRule::Knockout { .. } = rule {
+            earlier.beyond(crate::knockout::first_stage_times(&earlier, at))
+        } else {
+            let latest_only = rule == GridRule::Qualifying || rule.places_after_qualifying();
+            earlier.beyond_limit(round, latest_only)
+        }
     } else {
         Vec::new()
     };
@@ -466,6 +480,7 @@ fn order_for(rule: &GridRule, earlier: &Earlier, at: Key) -> (Vec<String>, Optio
                 .latest_qualifying(round)
                 .map(|o| o.into_iter().skip(*top as usize).collect()),
         ),
+        GridRule::Knockout { last } => or_standings(crate::knockout::grid(earlier, at, *last)),
     }
 }
 
@@ -644,9 +659,13 @@ impl<'a> Earlier<'a> {
     /// one, or the ruleset's own share (DISC§9.3). The player always starts: a season they cannot race in is
     /// no season. A driver without a time starts, behind.
     fn beyond_limit(&self, round: usize, latest_only: bool) -> Vec<String> {
+        self.beyond(self.qualifying_times(round, latest_only))
+    }
+
+    /// The drivers of `times` beyond the limit of its best.
+    pub(crate) fn beyond(&self, times: HashMap<String, u32>) -> Vec<String> {
         let advice = self.ruleset.recommended.as_ref();
         let percent = u64::from(advice.and_then(|r| r.qualifying_percent).unwrap_or(107));
-        let times = self.qualifying_times(round, latest_only);
         let Some(best) = times.values().min().map(|ms| u64::from(*ms)) else {
             return Vec::new();
         };
