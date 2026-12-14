@@ -1104,6 +1104,8 @@ mod tests {
             "the main race starts on the qualifying race's finish"
         );
         assert_eq!(total(&sprint), 39, "Misano's entry list");
+        // Unset, the judge would take 60 s, a figure no source gives.
+        assert_eq!(sprint.judged.params.stop_min_seconds, Some(0), "no minimum stop time");
 
         let endurance = builtin_by_id("builtin-gt-europe-endurance-2016").unwrap();
         let calendar = &endurance.real.as_ref().unwrap().calendar;
