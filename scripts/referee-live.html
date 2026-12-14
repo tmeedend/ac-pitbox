@@ -209,8 +209,8 @@ async function shapeOf(choice) {
   return s;
 }
 
-// A new race: the season's profile on the chosen circuit.
-async function startRace() {
+// A new session: the season's profile on the chosen circuit, the session chosen.
+async function startSession() {
   const r = rulesetOf();
   if (!r) return;
   owed = 0;
@@ -270,7 +270,7 @@ function listen() {
       // A page that connects mid-race: everything again.
       cmd(`test ${$("test").checked ? 1 : 0}`, `driver ${$("driver").value}`, "sync");
     } else if (o.type === "idle") {
-      startRace();
+      startSession();
     } else if (o.type === "loaded") {
       Road.pitKmh = o.pit_kmh;
       start = o.start_ms ? { ms: o.start_ms, rolling: o.rolling } : null;
@@ -598,14 +598,14 @@ function fit() { $("stage").style.transform = `scale(${scale()})`; }
 addEventListener("resize", fit);
 $("play").onclick = () => { playing = !playing; text($("play"), playing ? "Pause" : "Play"); owed = 0; };
 $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} ${c.steer} ${c.lim ? 1 : 0}`, "tick 1"); };
-$("restart").onclick = startRace;
-$("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startRace(); };
-$("ruleset").onchange = () => { fillTracks(); fillSessions(); startRace(); };
-$("session").onchange = () => { fillLength(); startRace(); };
-$("length").onchange = startRace;
+$("restart").onclick = startSession;
+$("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startSession(); };
+$("ruleset").onchange = () => { fillTracks(); fillSessions(); startSession(); };
+$("session").onchange = () => { fillLength(); startSession(); };
+$("length").onchange = startSession;
 // The next session of the weekend, as the game's own button goes on.
-$("next").onclick = () => { $("session").value = String(Number($("session").value) + 1); fillLength(); startRace(); };
-$("track").onchange = startRace;
+$("next").onclick = () => { $("session").value = String(Number($("session").value) + 1); fillLength(); startSession(); };
+$("track").onchange = startSession;
 $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
 $("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };
