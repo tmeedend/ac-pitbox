@@ -11,6 +11,7 @@
   import FilterEditor from "$lib/components/filters/FilterEditor.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import { withCountryLabels } from "$lib/flags.svelte";
+  import { withClassLabels } from "$lib/library/carClasses.svelte";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import { loadTrackCategoryLooks, withTrackCategoryLabels } from "$lib/library/trackCategoryTable.svelte";
   import { listLibrary, type ModCard, type ModKind } from "$lib/library/library";
@@ -47,7 +48,7 @@
    * way the library labels them. */
   function defsOf(kind: ModKind): FilterDef[] {
     const all = withTrackCategoryLabels(
-      withCountryLabels(filterDefs(kind, kind === "Car" ? categoryFamilies() : [])),
+      withClassLabels(withCountryLabels(filterDefs(kind, kind === "Car" ? categoryFamilies() : []))),
     );
     return HIDDEN_KEYS[kind].flatMap((key) => all.filter((d) => d.key === key));
   }

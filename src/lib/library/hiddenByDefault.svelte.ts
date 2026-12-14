@@ -12,6 +12,7 @@ import { StorageKey } from "$lib/storage";
 import type { FilterMap } from "./filters";
 import type { ModKind } from "./library";
 import { parseHidden, serializeHidden } from "./hiddenByDefault";
+import { classAliases, loadClassAliases } from "./carClasses.svelte";
 
 const KINDS: ModKind[] = ["Car", "Track"];
 
@@ -27,8 +28,8 @@ let loading: Promise<void> | null = null;
 
 /** Reads both libraries' exclusions once; later calls share the first. */
 export function loadHiddenByDefault(): Promise<void> {
-  loading ??= getUiPrefs(KINDS.map((k) => StorageKey.libraryHidden(k))).then((saved) => {
-    for (const kind of KINDS) state.hidden[kind] = parseHidden(saved[StorageKey.libraryHidden(kind)], kind);
+  loading ??= Promise.all([getUiPrefs(KINDS.map((k) => StorageKey.libraryHidden(k))), loadClassAliases()]).then(([saved]) => {
+    for (const kind of KINDS) state.hidden[kind] = parseHidden(saved[StorageKey.libraryHidden(kind)], kind, classAliases());
   });
   return loading;
 }

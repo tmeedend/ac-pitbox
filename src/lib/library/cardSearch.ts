@@ -37,6 +37,6 @@ export function matchesQuery(c: ModCard, query: string): boolean {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return true;
   const hay =
-    `${c.display_name ?? ""} ${c.brand ?? ""} ${c.id_interne} ${c.category ?? ""} ${c.source_pack ?? ""} ${c.notes_user ?? ""} ${modTags(c).join(" ")}`.toLowerCase();
+    `${c.display_name ?? ""} ${c.brand ?? ""} ${c.id_interne} ${c.class_id?.replace(/_/g, " ") ?? ""} ${c.source_pack ?? ""} ${c.notes_user ?? ""} ${modTags(c).join(" ")}`.toLowerCase();
   return terms.every((term) => hay.includes(term));
 }

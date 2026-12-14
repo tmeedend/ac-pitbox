@@ -37,7 +37,8 @@ pub struct Overview {
     pub cars: usize,
     pub tracks: usize,
     pub brands: Vec<Count>,
-    pub car_categories: Vec<Count>,
+    /// The classes of the catalogue (SPEC-classes.md), by their English name.
+    pub car_classes: Vec<Count>,
     /// The families of cars (TAXO§7.3), each with the cars it reaches.
     pub car_families: Vec<super::classification::FamilyCount>,
     pub car_countries: Vec<Count>,
@@ -90,13 +91,18 @@ pub fn library_overview(ctx: &Context) -> Result<Overview, ToolError> {
         .map(|y| format!("{}s", y / 10 * 10))
         .collect();
     let car_tags: Vec<String> = cars.iter().flat_map(|m| tags_of(m)).collect();
+    let class_labels: Vec<String> = cars
+        .iter()
+        .filter_map(|m| m.class_id.as_deref())
+        .map(crate::car_classes::english_label)
+        .collect();
     let track_tags: Vec<String> = tracks.iter().flat_map(|m| tags_of(m)).collect();
     let car_families = super::classification::car_families(ctx, &super::classification::load(ctx), &cars)?;
     Ok(Overview {
         cars: cars.len(),
         tracks: tracks.len(),
         brands: counts(cars.iter().filter_map(|m| m.brand.as_deref())),
-        car_categories: counts(cars.iter().filter_map(|m| m.category.as_deref())),
+        car_classes: counts(class_labels.iter().map(String::as_str)),
         car_families,
         car_countries: counts(cars.iter().filter_map(|m| m.country.as_deref())),
         car_decades: counts(decades.iter().map(String::as_str)),
@@ -138,8 +144,12 @@ pub struct CarSummary {
     pub name: String,
     pub brand: Option<String>,
     pub year: Option<i64>,
-    pub category: Option<String>,
-    pub class: Option<String>,
+    /// The class of the catalogue (SPEC-classes.md): its id, and its English
+    /// name.
+    pub class_id: Option<String>,
+    pub class_label: Option<String>,
+    /// Road car or race car, from `ui_car.json`.
+    pub car_type: Option<String>,
     pub country: Option<String>,
     pub tags: Vec<String>,
     pub power_hp: Option<f64>,
@@ -153,7 +163,9 @@ pub struct CarSummary {
 pub struct CarQuery {
     pub text: Option<String>,
     pub brand: Option<String>,
-    pub category: Option<String>,
+    /// A class, by its id or its English name (`category` is the name it had).
+    #[serde(alias = "category")]
+    pub class: Option<String>,
     pub country: Option<String>,
     pub year_min: Option<i64>,
     pub year_max: Option<i64>,
@@ -186,8 +198,9 @@ fn car_summary(ctx: &Context, m: &ModRow) -> CarSummary {
         name: name_of(m),
         brand: short_opt(m.brand.as_deref()),
         year: m.year,
-        category: short_opt(m.category.as_deref()),
-        class: short_opt(m.car_class.as_deref()),
+        class_id: m.class_id.clone(),
+        class_label: m.class_id.as_deref().map(crate::car_classes::english_label),
+        car_type: short_opt(m.car_class.as_deref()),
         country: short_opt(m.country.as_deref()),
         tags: tags_of(m),
         power_hp: sheet_number(&sheet, techsheet::field::POWER),
@@ -208,7 +221,13 @@ fn car_row_matches(m: &ModRow, q: &CarQuery) -> bool {
     m.kind == "Car"
         && q.text.as_deref().is_none_or(|t| text_hit(m, t))
         && q.brand.as_deref().is_none_or(|b| same(m.brand.as_deref(), b))
-        && q.category.as_deref().is_none_or(|c| same(m.category.as_deref(), c))
+        && q.class.as_deref().is_none_or(|c| {
+            same(m.class_id.as_deref(), c)
+                || same(
+                    m.class_id.as_deref().map(crate::car_classes::english_label).as_deref(),
+                    c,
+                )
+        })
         && q.country.as_deref().is_none_or(|c| same(m.country.as_deref(), c))
         && q.year_min.is_none_or(|y| m.year.is_some_and(|my| my >= y))
         && q.year_max.is_none_or(|y| m.year.is_some_and(|my| my <= y))
@@ -762,6 +781,39 @@ mod tests {
         );
         let decades: Vec<&str> = o.car_decades.iter().map(|c| c.value.as_str()).collect();
         assert!(decades.contains(&"1970s") && decades.contains(&"2010s"), "{decades:?}");
+    }
+
+    /// SPEC-classes.md section 6: a car is read by its class - its id and its
+    /// English name - and filtered by either; `category`, the name the filter
+    /// had, still answers.
+    #[test]
+    fn a_car_is_read_and_searched_by_its_class() {
+        let (_base, conn) = library();
+        conn.execute(
+            "UPDATE mods SET class_id = 'gt3' WHERE id_interne = 'ks_ferrari_488_gt3'",
+            [],
+        )
+        .unwrap();
+        with_ctx(&conn, |ctx| {
+            for wanted in ["gt3", "GT3"] {
+                let q = CarQuery {
+                    class: Some(wanted.into()),
+                    ..Default::default()
+                };
+                let p = search_cars(ctx, &q).unwrap();
+                assert_eq!(p.total, 1, "found by {wanted}");
+                assert_eq!(p.items[0].class_id.as_deref(), Some("gt3"), "the id");
+                assert_eq!(p.items[0].class_label.as_deref(), Some("GT3"), "the English name");
+            }
+            let q: CarQuery = serde_json::from_value(serde_json::json!({ "category": "gt3" })).unwrap();
+            assert_eq!(q.class.as_deref(), Some("gt3"), "the old name of the filter is read");
+            let o = library_overview(ctx).unwrap();
+            assert!(
+                o.car_classes.iter().any(|c| c.value == "GT3" && c.count == 1),
+                "{:?}",
+                o.car_classes
+            );
+        });
     }
 
     /// MCP§4: filters fold case and accents, combine, and the page says how

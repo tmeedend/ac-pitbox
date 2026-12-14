@@ -73,9 +73,22 @@ garde un seul sens :
   (§7).
 - **Une voiture a au plus une classe** ; elle garde plusieurs familles
   (TAXO§7.3 : une 250 GTO est Classic et Sportscars).
-- **Seuls les libellés changent.** Les noms stockés (`category`,
-  `category_user`, colonnes, clés de fichier) restent tels quels : aucune
-  donnée d'utilisateur n'est renommée.
+- **Les libellés changent, les noms stockés non.** Les colonnes, les clés de
+  fichier et les clés des filtres (`category`, `carClass`) gardent leur nom :
+  aucune donnée d'utilisateur n'est renommée. Une voiture se lit par sa classe
+  (`class_id`) partout : filtre, colonne, index, fiche, panneau de groupe,
+  champ de tags, adversaires (« même classe »), connecteur.
+- **Le choix forcé d'une voiture s'écrit en classe**, dans une colonne neuve de
+  `category_user` (`class_forced`, vide par défaut). L'ancien choix (`forced`)
+  se lit par les alias du catalogue, sans être réécrit ; « revenir au calcul »
+  efface les deux. Choisir la classe que le calcul donne n'enregistre rien,
+  sauf quand un ancien `forced` existe encore : il faut alors le remplacer.
+- **Un filtre épinglé, une grille ou une session enregistrée qui retient un tag
+  de catégorie** (`#gt3`) le relit comme la classe que les alias du catalogue
+  lui donnent ; un tag qui ne mène à aucune classe devient un filtre de tag.
+  Rien n'est réécrit sur le disque : le prochain enregistrement écrit la
+  classe. Le tag d'un ancien choix du joueur sans classe du catalogue
+  (`#hot_rods`) n'est pas retrouvé comme classe du joueur.
 
 ## 4. Les noms protégés
 
@@ -269,9 +282,10 @@ Le premier qui répond gagne :
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
   rien. Tant que la déduction « à confirmer » (point 4) n'existe pas, une telle
   voiture n'a pas de classe.
-- **La classe s'ajoute à la catégorie, elle ne la remplace pas** : la catégorie
-  calculée et celle que le joueur a forcée gardent leur sens ; la classe est
-  calculée à côté.
+- **La classe s'ajoute à la catégorie, elle ne la remplace pas**, jusqu'au
+  nettoyage (§12, étape 8) : les écrans ne lisent plus que la classe, la
+  catégorie calculée et celle que le joueur a forcée avant les classes restent
+  stockées à côté.
 - **La famille d'une classe s'ajoute aux familles que donnent les tags**, sauf
   Classic, qui se lit sur l'année seule (TAXO§7.3) : une classe de route
   ancienne ne rend pas une voiture Classic.
@@ -392,8 +406,11 @@ fictif n'en a pas.
    (2026-12-13).
 3. Les règles réécrites contre le catalogue, avec les corrections du §1 :
    fait (2026-12-13), sauf la déduction « à confirmer » (§6, point 4).
-4. Le corpus de cas, depuis la bibliothèque de référence.
-5. Les libellés (i18n) : classe, type, type de circuit.
+4. Le corpus de cas, depuis la bibliothèque de référence : fait
+   (2026-12-14) ; les cas des circuits et des règlements viennent avec les
+   étapes 6 et 7.
+5. Les libellés (i18n) : classe, type, type de circuit, et l'affichage passé à
+   la classe : fait (2026-12-14).
 6. Les circuits : types et niveau.
 7. Les règlements et `fits.json` sur les classes.
 8. La grille proposée (`CHANTIERS.md`), qui attendait ce chantier.

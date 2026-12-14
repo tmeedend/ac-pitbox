@@ -10,6 +10,7 @@ import type { SkinItem } from "$lib/launch/launch";
 import { defaultGridFilters } from "$lib/launch/opponentPool";
 import type { FilterMap } from "$lib/library/filters";
 import type { ModCard } from "$lib/library/library";
+import { legacyClassOf, type ClassAliases } from "$lib/library/carClasses";
 
 /**
  * What a grid already carries, so that the next draw avoids it.
@@ -176,13 +177,17 @@ export interface SavedPool {
  * seule perte assumée est qu'il ne suit plus la voiture pilotée, ce qui est
  * précisément ce que « une puce pose un jeton et rien d'autre » signifie.
  */
-export function migrateTabPool(p: SavedPool, player: ModCard | null): FilterMap {
+export function migrateTabPool(p: SavedPool, player: ModCard | null, aliases: ClassAliases = {}): FilterMap {
   const migrated: FilterMap = defaultGridFilters();
   if (p.grid_mode === "same_car") {
     const name = player?.display_name ?? player?.id_interne;
     if (name) migrated.model = { type: "val", values: [{ value: name, sign: 1 }], op: "and" };
   } else if (p.grid_mode === "same_category") {
-    const cat = p.category_selection && p.category_selection !== "__same_category__" ? p.category_selection : player?.category;
+    // The category a preset chose is a tag of the time: read as its class, or
+    // given up when no class lists it. Without a choice it is the class of
+    // the car in the preset.
+    const chosen = p.category_selection && p.category_selection !== "__same_category__" ? p.category_selection : null;
+    const cat = chosen ? legacyClassOf(`#${chosen}`, aliases) : player?.class_id;
     if (cat) migrated.category = { type: "val", values: [{ value: cat, sign: 1 }], op: "and" };
   }
   // 0 des deux côtés voulait déjà dire « pas de borne » (`inYearRange`), et

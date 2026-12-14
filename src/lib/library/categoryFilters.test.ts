@@ -12,7 +12,8 @@ vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
 vi.mock("$lib/tablePrefs.svelte", () => ({ loadSavedPrefs: async () => null, saveTablePrefs: async () => {} }));
 vi.mock("$lib/uiPrefs.svelte", () => ({ peekUiPref: () => null }));
 
-const { buildCardIndex, buildPredicate, filterDefs, optionsOf } = await import("./filters");
+const { buildCardIndex, buildPredicate, filterDefs, optionsOf, parseFilters, serializeFilters } = await import("./filters");
+const { parseHidden } = await import("./hiddenByDefault");
 const { columnsFor } = await import("./columns");
 const { pickCars } = await import("$lib/launch/gridRules");
 type ModCard = import("./library").ModCard;
@@ -22,6 +23,7 @@ const card = (over: Partial<ModCard>): ModCard =>
   ({
     kind: "Car",
     category: null,
+    class_id: null,
     categories: [],
     tags_from_mod: [],
     tags_from_rule: [],
@@ -50,13 +52,13 @@ function filterOn(kind: "Car" | "Track", cards: ModCard[]) {
 describe("a forced category in the screens", () => {
   it("offers a forced category the rules never produce, and keeps the car in the pool", () => {
     const cars = [
-      card({ id_interne: "rules", category: "#gt3", category_forced: null, category_source: "rules" }),
-      card({ id_interne: "forced", category: "#hot_rods", category_forced: "#hot_rods", category_source: "manual" }),
+      card({ id_interne: "rules", class_id: "gt3", class_forced: null, category_source: "rules" }),
+      card({ id_interne: "forced", class_id: "hot_rods", class_forced: "hot_rods", category_source: "manual" }),
     ];
     const { options, keep } = filterOn("Car", cars);
-    expect(options).toContain("#hot_rods");
-    expect(keep("#hot_rods")).toEqual(["forced"]);
-    expect(keep("#gt3")).toEqual(["rules"]);
+    expect(options).toContain("hot_rods");
+    expect(keep("hot_rods")).toEqual(["forced"]);
+    expect(keep("gt3")).toEqual(["rules"]);
   });
 
   it("reflects what was added to and taken off a track in the filter", () => {
@@ -77,12 +79,12 @@ describe("a forced category in the screens", () => {
   // narrowed to, and the draw reaches the car.
   it("lets the opponents grid draw a car from a forced category", () => {
     const cars = [
-      card({ id_interne: "rules", category: "#gt3" }),
-      card({ id_interne: "forced", category: "#hot_rods", category_forced: "#hot_rods" }),
+      card({ id_interne: "rules", class_id: "gt3" }),
+      card({ id_interne: "forced", class_id: "hot_rods", class_forced: "hot_rods" }),
     ];
     const defs = filterDefs("Car");
     const index = buildCardIndex(cars, defs, true, () => false);
-    const filters: FilterMap = { category: { type: "val", values: [{ value: "#hot_rods", sign: 1 }], op: "and" } };
+    const filters: FilterMap = { category: { type: "val", values: [{ value: "hot_rods", sign: 1 }], op: "and" } };
     const pool = cars.filter(buildPredicate(defs, filters, index.ctx));
     expect(pickCars(pool, 1, new Set()).map((c) => c.id_interne)).toEqual(["forced"]);
   });
@@ -96,5 +98,51 @@ describe("a forced category in the screens", () => {
     expect(column.value(edited)).toBe("#rally · #drift");
     expect(column.sortValue?.(edited)).toBe("#rally");
     expect(column.value(card({ kind: "Track", categories: [] })), "nothing: a dash").not.toContain("#");
+  });
+});
+
+// A filter saved before the classes holds the tags a car used to be filed
+// under (`#gt3`). Read back, each is the class the catalogue leads it to; a tag
+// no class lists stays a filter of tag. Nothing is rewritten on disk.
+describe("a Category filter saved before the classes", () => {
+  const aliases = { "formula 1": "grand_prix", gt3: "gt3" };
+  const old = (values: [string, 1 | -1][]) =>
+    JSON.stringify({
+      query: "",
+      filters: { category: { type: "val", op: "and", values: values.map(([value, sign]) => ({ value, sign })) } },
+    });
+
+  it("reads a tag as its class, keeps its sign, and moves an unknown tag to the tag filter", () => {
+    const { filters } = parseFilters(
+      old([["#formula 1", 1], ["#gt3", -1], ["#hot_rods", 1]]),
+      filterDefs("Car"),
+      aliases,
+    );
+    expect(filters.category).toEqual({
+      type: "val",
+      op: "and",
+      values: [{ value: "grand_prix", sign: 1 }, { value: "gt3", sign: -1 }],
+    });
+    expect(filters.tag).toEqual({ type: "val", op: "and", values: [{ value: "#hot_rods", sign: 1 }] });
+  });
+
+  it("leaves a filter that already holds classes as it is", () => {
+    const saved = serializeFilters("", {
+      category: { type: "val", op: "and", values: [{ value: "grand_prix", sign: 1 }] },
+    });
+    expect(parseFilters(saved, filterDefs("Car"), aliases).filters.category).toEqual({
+      type: "val",
+      op: "and",
+      values: [{ value: "grand_prix", sign: 1 }],
+    });
+  });
+
+  it("does the same for a car class hidden by default", () => {
+    const hidden = JSON.stringify({ category: { type: "val", op: "and", values: [{ value: "#formula 1", sign: -1 }] } });
+    expect(parseHidden(hidden, "Car", aliases).category).toEqual({
+      type: "val",
+      op: "and",
+      values: [{ value: "grand_prix", sign: -1 }],
+    });
   });
 });

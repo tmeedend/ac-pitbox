@@ -45,7 +45,7 @@ export function defaultGridFilters(): FilterMap {
 function chipValue(kind: ChipKind, car: ModCard | null): string | null {
   if (kind === "performance") return car ? "" : null;
   if (!car) return null;
-  return kind === "model" ? car.display_name ?? car.id_interne : car.category;
+  return kind === "model" ? car.display_name ?? car.id_interne : car.class_id;
 }
 
 /** Whether the chip reads as active — that is, whether its token is posed with

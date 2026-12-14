@@ -55,6 +55,11 @@
   /** The category chip of a car, made a list (REGLES§3 level 4). */
   export interface FicheCategoryEdit {
     choices: () => Promise<string[]>;
+    /** The id of the class shown, marked in the list; the chip shows its name. */
+    current: string | null;
+    /** The name of a class, and what a typed text means as one. */
+    labelOf: (id: string) => string;
+    parseNew: (draft: string, ids: string[]) => string;
     /** The user forced it. */
     forced: boolean;
     /** What the rules compute, `null` for none. */
@@ -181,14 +186,22 @@
         />
       {/if}
       {#if categoryEdit && !identityOpen}
-        <CategoryPicker choices={categoryEdit.choices} current={category ?? null} onpick={categoryEdit.onpick}>
+        <CategoryPicker
+          choices={categoryEdit.choices}
+          current={categoryEdit.current}
+          labelOf={categoryEdit.labelOf}
+          parseNew={categoryEdit.parseNew}
+          newKey="classDecision.new"
+          placeholderKey="classDecision.newPlaceholder"
+          onpick={categoryEdit.onpick}
+        >
           {#snippet trigger(toggle)}
             <button
               class="cat cat-btn"
               class:none={!category}
               type="button"
               onclick={toggle}
-              title={t("categoryDecision.setCategory")}>{category ?? "+"}</button
+              title={t("classDecision.set")}>{category ?? "+"}</button
             >
           {/snippet}
         </CategoryPicker>

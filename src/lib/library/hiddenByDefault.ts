@@ -11,7 +11,8 @@
 // Pure module: the persisted state and the per-screen suspension live in
 // `hiddenByDefault.svelte.ts`.
 
-import { buildPredicate, type FilterContext, type FilterDef, type FilterMap, type FilterState, type SignedValue } from "./filters";
+import type { ClassAliases } from "./carClasses";
+import { buildPredicate, readTagsAsClasses, type FilterContext, type FilterDef, type FilterMap, type FilterState, type SignedValue } from "./filters";
 import type { ModCard, ModKind } from "./library";
 
 /** Criteria a default exclusion may bear on, per library, in the order the
@@ -37,7 +38,7 @@ export const TRAFFIC_SUGGESTION = { key: "family", value: "traffic" } as const;
  * value here would be exactly the hidden inclusion this module exists to
  * forbid, whoever wrote it.
  */
-export function parseHidden(raw: string | null, kind: ModKind): FilterMap {
+export function parseHidden(raw: string | null, kind: ModKind, aliases?: ClassAliases): FilterMap {
   if (!raw) return {};
   let obj: unknown;
   try {
@@ -58,7 +59,8 @@ export function parseHidden(raw: string | null, kind: ModKind): FilterMap {
     );
     if (values.length) out[key] = { type: "val", values, op: "and" };
   }
-  return out;
+  // A car class hidden before the classes was a tag: read as its class.
+  return kind === "Car" && aliases ? readTagsAsClasses(out, aliases) : out;
 }
 
 export function serializeHidden(hidden: FilterMap): string {

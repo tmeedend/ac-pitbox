@@ -27,11 +27,31 @@
     /** `New category…` is not offered where only existing ones make sense. */
     allowNew?: boolean;
     placement?: "down" | "up";
+    /** How an item reads, when it is not its own text: a class is picked by
+     * id and read by name. */
+    labelOf?: (item: string) => string;
+    /** What a typed text means as an item, when it is not its slug: a class
+     * name typed is the class whose name it is. */
+    parseNew?: (draft: string, items: string[]) => string;
+    /** The `New …` line and its field, for a list that is not of categories. */
+    newKey?: string;
+    placeholderKey?: string;
     onpick: (tag: string) => void;
     /** Draws what opens the list. */
     trigger: Snippet<[() => void, boolean]>;
   }
-  const { choices, current = null, allowNew = true, placement = "down", onpick, trigger }: Props = $props();
+  const {
+    choices,
+    current = null,
+    allowNew = true,
+    placement = "down",
+    labelOf = (item: string) => item,
+    parseNew = (draft: string) => slugTag(draft),
+    newKey = "categoryDecision.new",
+    placeholderKey = "categoryDecision.newPlaceholder",
+    onpick,
+    trigger,
+  }: Props = $props();
 
   let open = $state(false);
   let items = $state<string[]>([]);
@@ -42,7 +62,7 @@
   let field = $state<HTMLInputElement | null>(null);
   let pos = $state({ left: 0, top: 0 });
 
-  const typed = $derived(slugTag(draft));
+  const typed = $derived(parseNew(draft, items));
 
   async function toggle() {
     if (open) return close();
@@ -147,7 +167,7 @@
       {#each items as tag (tag)}
         <li>
           <button class="item" class:cur={tag === current} type="button" role="option" aria-selected={tag === current} onclick={() => pick(tag)}>
-            {tag}
+            {labelOf(tag)}
           </button>
         </li>
       {/each}
@@ -158,14 +178,14 @@
               class="input"
               type="text"
               autocomplete="off"
-              placeholder={t("categoryDecision.newPlaceholder")}
+              placeholder={t(placeholderKey)}
               bind:this={field}
               bind:value={draft}
               onkeydown={onfieldkey}
             />
-            {#if typed}<span class="slug">{typed}</span>{/if}
+            {#if typed}<span class="slug">{labelOf(typed)}</span>{/if}
           {:else}
-            <button class="item add" type="button" onclick={() => (writing = true)}>{t("categoryDecision.new")}</button>
+            <button class="item add" type="button" onclick={() => (writing = true)}>{t(newKey)}</button>
           {/if}
         </li>
       {/if}

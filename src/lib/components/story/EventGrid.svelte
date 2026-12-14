@@ -9,6 +9,7 @@
   import { onMount, untrack } from "svelte";
   import { hasOwnDriver } from "$lib/driver/driverOverride.svelte";
   import { gameCountries, loadFlags, withCountryLabels } from "$lib/flags.svelte";
+  import { withClassLabels } from "$lib/library/carClasses.svelte";
   import { t } from "$lib/i18n/index.svelte";
   import type { Opponent } from "$lib/launch/opponent";
   import { buildCardIndex, filterDefs, type FilterMap } from "$lib/library/filters";
@@ -41,7 +42,7 @@
   const characters = $derived(studio.story?.characters.value?.characters ?? []);
   const rows = $derived(gridRows(session, drivers));
   const cars = $derived((studioLibrary.cards ?? []).filter((c) => c.kind === "Car"));
-  const defs = untrack(() => withCountryLabels(filterDefs("Car")));
+  const defs = untrack(() => withClassLabels(withCountryLabels(filterDefs("Car"))));
   const index = $derived(buildCardIndex(cars, defs, true, hasOwnDriver, session.car ?? null));
 
   // The picker's filters, kept while the event is open: narrowing the

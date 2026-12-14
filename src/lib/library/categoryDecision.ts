@@ -29,13 +29,19 @@ export function listCategoryChoices(kind: ModKind): Promise<string[]> {
 /** The categories a typed text points at, for the tag field's suggestions:
  * those whose name starts with it first, then those that contain it. A text
  * with nothing in it points at none. */
-export function matchCategories(typed: string, choices: string[], max = 5): string[] {
+export function matchCategories(
+  typed: string,
+  choices: string[],
+  max = 5,
+  /** How a choice is read, when the list holds ids and the text is a name. */
+  labelOf: (choice: string) => string = (c) => c,
+): string[] {
   const bare = bareCategory(typed);
   if (!bare) return [];
   const starts: string[] = [];
   const contains: string[] = [];
   for (const c of choices) {
-    const name = bareCategory(c);
+    const name = bareCategory(labelOf(c));
     if (name.startsWith(bare)) starts.push(c);
     else if (name.includes(bare)) contains.push(c);
   }

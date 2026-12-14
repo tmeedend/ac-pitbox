@@ -479,7 +479,7 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "library_overview",
             title: "Library overview",
-            description: "Counts of installed cars and tracks, and the values each facet takes (brands, car families, track categories, countries, decades, tags). Start here to know what the library can offer.",
+            description: "Counts of installed cars and tracks, and the values each facet takes (brands, car classes, car families, track categories, countries, decades, tags). Start here to know what the library can offer.",
             schema: object(json!({}), &[]),
             read_only: true,
         },
@@ -489,7 +489,8 @@ pub fn tools() -> Vec<ToolSpec> {
             description: "Installed cars matching every filter given, with the ids a draft references. Power in hp, weight in kg; a car of unknown power or weight never matches a bound on it.",
             schema: object(
                 with_page(json!({
-                    "text": text, "brand": { "type": "string" }, "category": { "type": "string" },
+                    "text": text, "brand": { "type": "string" },
+                    "class": { "type": "string", "description": "A class of the catalogue, by its id or its English name (gt3, GT3, Grand Prix)." },
                     "country": { "type": "string" }, "year_min": { "type": "integer" }, "year_max": { "type": "integer" },
                     "tags": tags, "power_min": { "type": "number" }, "power_max": { "type": "number" },
                     "weight_min": { "type": "number" }, "weight_max": { "type": "number" }

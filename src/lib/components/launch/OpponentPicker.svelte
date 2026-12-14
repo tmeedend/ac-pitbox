@@ -22,6 +22,7 @@
   import { hasOwnDriver } from "$lib/driver/driverOverride.svelte";
   import { buildCardIndex, buildPredicate, filterDefs, type FilterMap } from "$lib/library/filters";
   import { withCountryLabels } from "$lib/flags.svelte";
+  import { className, withClassLabels } from "$lib/library/carClasses.svelte";
   import type { ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import FilterBar from "$lib/components/filters/FilterBar.svelte";
@@ -66,7 +67,7 @@
     onclose,
   }: Props = $props();
 
-  const defs = untrack(() => withCountryLabels(filterDefs("Car")));
+  const defs = untrack(() => withClassLabels(withCountryLabels(filterDefs("Car"))));
 
   const index = $derived(buildCardIndex(pool, defs, true, hasOwnDriver, perfRefId));
   const matchesFilters = $derived(buildPredicate(defs, filters, index.ctx));
@@ -220,7 +221,7 @@
         {#if mode === "add"}<span class="c-tick"></span>{/if}
         <span class="lbl-key c-brand">{t("columns.brand")}</span>
         <span class="lbl-key c-model">{t("columns.name")}</span>
-        <span class="lbl-key c-cat">{t("columns.category")}</span>
+        <span class="lbl-key c-cat">{t("columns.class")}</span>
         <span class="lbl-key c-year">{t("columns.year")}</span>
         <span class="lbl-key c-state">{t("columns.active")}</span>
       </div>
@@ -245,7 +246,7 @@
           {/if}
           <span class="c-brand">{c.brand ?? "—"}</span>
           <span class="c-model">{c.display_name ?? c.id_interne}</span>
-          <span class="c-cat mono">{c.category ?? "—"}</span>
+          <span class="c-cat mono">{c.class_id ? className(c.class_id) : "—"}</span>
           <span class="c-year mono">{c.year ?? "—"}</span>
           <span class="c-state"><StateBadge active={c.active} stock={c.is_stock} unmanaged={c.is_unmanaged} /></span>
         </div>

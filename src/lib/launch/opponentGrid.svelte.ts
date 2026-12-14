@@ -7,6 +7,7 @@
 // The screen keeps what is the screen's: the dialogs, the messages, and `setup` itself — whose `opponents` this class reads and writes
 // through the host, since a loaded session replaces the whole object.
 import { withCountryLabels } from "$lib/flags.svelte";
+import { classAliases, withClassLabels } from "$lib/library/carClasses.svelte";
 import { hasOwnDriver } from "$lib/driver/driverOverride.svelte";
 import {
   buildCardIndex,
@@ -82,7 +83,7 @@ export class OpponentGrid {
   // "except mine" rule: a rule the chips do not show is exactly the kind of
   // reconciliation this refactor exists to delete, and the `Same car` chip
   // needs the car to be in there anyway.
-  readonly defs = withCountryLabels(filterDefs("Car"));
+  readonly defs = withClassLabels(withCountryLabels(filterDefs("Car")));
   filters = $state<FilterMap>(defaultGridFilters());
   // Aucun filtre épinglé : la barre s'ouvre sur son champ de recherche et son
   // menu, et les trois puces sont ce qui la remplit en un clic.
@@ -269,14 +270,14 @@ export class OpponentGrid {
    * `player` is the car being driven, which the old `same car` tab meant. */
   restorePool(p: SavedPool, player: ModCard | null) {
     if (p.grid_filters) {
-      const snap = parseFilters(p.grid_filters, this.defs);
+      const snap = parseFilters(p.grid_filters, this.defs, classAliases());
       this.query = snap.query;
       this.filters = snap.filters;
       this.pinned = p.grid_pinned ?? [];
       return;
     }
     this.query = "";
-    this.filters = migrateTabPool(p, player);
+    this.filters = migrateTabPool(p, player, classAliases());
     this.pinned = [];
   }
 

@@ -12,6 +12,7 @@
   import { carEmblem, logoOf } from "$lib/library/brandLogos.svelte";
   import Emblem from "$lib/components/ui/Emblem.svelte";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
+  import { classAliases, loadClassAliases, withClassLabels } from "$lib/library/carClasses.svelte";
   import { loadTrackCategoryLooks, withTrackCategoryLabels } from "$lib/library/trackCategoryTable.svelte";
   import { countryLabel, flagFor, withCountryLabels } from "$lib/flags.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
@@ -109,7 +110,7 @@
    * pilote n'existent que côté voitures. Dérivé et non figé : le filtre
    * Famille n'existe qu'une fois la table des familles lue (`familyTable`). */
   const defs = $derived(
-    withTrackCategoryLabels(withCountryLabels(filterDefs(kind, isCar ? categoryFamilies() : []))),
+    withTrackCategoryLabels(withClassLabels(withCountryLabels(filterDefs(kind, isCar ? categoryFamilies() : [])))),
   );
 
   let cards = $state<ModCard[]>([]);
@@ -269,11 +270,14 @@
       loadColumnsPrefs(kind),
       getUiPrefs([FKEY, KEYS.pinned, KEYS.view, KEYS.sortKey, KEYS.sortDir, KEYS.hideBrand, StorageKey.tableHideBrand]),
       isCar ? loadFamilies() : Promise.resolve(),
+      // The table that reads a tag a filter saved before the classes held
+      // (`#gt3`) as its class.
+      loadClassAliases(),
       loadHiddenByDefault(),
     ]);
     columnsPrefs = colPrefs;
 
-    const restored = parseFilters(saved[FKEY], defs);
+    const restored = parseFilters(saved[FKEY], defs, classAliases());
     query = restored.query;
     filters = restored.filters;
     pinned = parsePinned(saved[KEYS.pinned], defs);

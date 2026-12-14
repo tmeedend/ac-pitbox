@@ -20,6 +20,7 @@
 import { carPerf, clampPerfPct, perfBand, PERF_DEFAULT_PCT } from "$lib/detail/carSpecs";
 import { modTags } from "./cardSearch";
 import { RESIDUALS, RESIDUAL_KEYS, familiesOrResidual, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
+import { isLegacyTag, legacyClassOf, type ClassAliases } from "./carClasses";
 import type { ModCard, ModKind } from "./library";
 import { t } from "$lib/i18n/index.svelte";
 
@@ -93,6 +94,15 @@ export interface FilterDef {
    */
   flags?: boolean;
   /**
+   * The values are classes of the catalogue (`class_id`), named in the user's
+   * language by the screen (`withClassLabels`). A saved filter that still holds
+   * a tag (`#gt3`) is read back as its class (`parseFilters`).
+   */
+  classes?: boolean;
+  /** The values are the type of a car, `race` or `street`, named by the screen
+   * (`withClassLabels`). */
+  carTypes?: boolean;
+  /**
    * The values are brands, drawn with the brand's elected logo
    * (`brandLogos.svelte.ts`, TAXO§10: the TERM level, not a car's badge).
    */
@@ -148,23 +158,23 @@ const STATE_CHOICES: FilterChoice[] = [
 export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): FilterDef[] {
   const isCar = kind === "Car";
   const defs: FilterDef[] = [
-    // A track carries SEVERAL categories, a car exactly one: the operator is
-    // only offered where an AND can ever match.
+    // A track carries SEVERAL types, a car exactly one class: the operator is
+    // only offered where an AND can ever match. The key stays `category`, the
+    // one pinned filters and saved grids already hold.
     {
       key: "category",
-      labelKey: "library.filterCategory",
+      labelKey: isCar ? "library.filterClass" : "library.filterCategory",
       type: "val",
       operator: !isCar,
-      // A track's categories are a closed list with pictograms, and a track
-      // without one is a hole worth a tile of the index (INDEX§5.2). A car's
-      // category is Content Manager's free first tag: neither applies.
-      ...(isCar ? {} : { categoryIcons: true, unsetLabelKey: "index.unclassified" }),
+      // A track's types are a closed list with pictograms, and a track without
+      // one is a hole worth a tile of the index (INDEX§5.2). A car's classes
+      // are the catalogue's, named by the screen: neither applies.
+      ...(isCar ? { classes: true } : { categoryIcons: true, unsetLabelKey: "index.unclassified" }),
     },
   ];
-  // Families (INDEX§6.1) are a filter of their OWN, next to `category`
-  // and not in its place. `category` is the car's first `#` tag - Content
-  // Manager's convention - and the Opponents block poses it for "same category
-  // as mine": turned into families, that chip would widen a GT3 grid to every
+  // Families (INDEX§6.1) are a filter of their OWN, next to the class and not
+  // in its place. The Opponents block poses the class for "same class as
+  // mine": turned into families, that chip would widen a GT3 grid to every
   // race car. Absent when there is no table: a filter offering nothing but
   // "Unclassified" would be noise (INDEX§8).
   if (isCar && families.length) {
@@ -202,7 +212,7 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
   if (isCar) {
     defs.push(
       { key: "year", labelKey: "library.filterYear", type: "range" },
-      { key: "carClass", labelKey: "library.filterClass", type: "val" },
+      { key: "carClass", labelKey: "library.filterType", type: "val", carTypes: true },
       { key: "performance", labelKey: "library.filterPerformance", type: "perf" },
     );
   }
@@ -306,7 +316,7 @@ function valuesOf(def: FilterDef, ctx: FilterContext): (c: ModCard) => string[] 
 function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] {
   switch (key) {
     case "category":
-      return ctx.isCar ? (c) => one(c.category) : (c) => c.categories;
+      return ctx.isCar ? (c) => one(c.class_id) : (c) => c.categories;
     case "brand":
       return (c) => one(c.brand);
     case "family":
@@ -716,7 +726,7 @@ const numOrNull = (v: unknown): number | null => (typeof v === "number" && Numbe
  * comma-separated tag string and single-value selects, then include/exclude
  * tokens and tri-states).
  */
-export function parseFilters(raw: string | null, defs: FilterDef[]): Snapshot {
+export function parseFilters(raw: string | null, defs: FilterDef[], aliases?: ClassAliases): Snapshot {
   const fallback: Snapshot = { query: "", filters: {} };
   if (!raw) return fallback;
   let obj: Record<string, unknown>;
@@ -727,7 +737,41 @@ export function parseFilters(raw: string | null, defs: FilterDef[]): Snapshot {
   }
   const query = typeof obj.query === "string" ? obj.query : "";
   const stored = obj.filters && typeof obj.filters === "object" ? (obj.filters as FilterMap) : legacyFilters(obj);
-  return { query, filters: sanitizeFilterMap(foldBaseIntoState(stored), defs) };
+  const filters = sanitizeFilterMap(foldBaseIntoState(stored), defs);
+  return { query, filters: aliases && defs.some((d) => d.key === "category" && d.classes) ? readTagsAsClasses(filters, aliases) : filters };
+}
+
+/**
+ * A car's `category` filter saved before the classes holds tags (`#gt3`):
+ * each is read as the class the catalogue's aliases lead it to. A tag no class
+ * lists stays a filter of tag - the car still carries it or not. Nothing is
+ * rewritten on disk: the next save writes the classes (SPEC-classes.md section
+ * 6, step 1).
+ */
+export function readTagsAsClasses(filters: FilterMap, aliases: ClassAliases): FilterMap {
+  const st = filters.category;
+  if (st?.type !== "val" || !st.values.some((v) => isLegacyTag(v.value))) return filters;
+  const classes: SignedValue[] = [];
+  const tags: SignedValue[] = [];
+  for (const v of st.values) {
+    const to = isLegacyTag(v.value) ? legacyClassOf(v.value, aliases) : v.value;
+    const into = to === null ? tags : classes;
+    const value = to ?? v.value;
+    if (!into.some((x) => x.value === value && x.sign === v.sign)) into.push({ value, sign: v.sign });
+  }
+  const out: FilterMap = { ...filters };
+  if (classes.length) out.category = { ...st, values: classes };
+  else delete out.category;
+  const tag = out.tag;
+  if (tags.length) {
+    const held = tag?.type === "val" ? tag.values : [];
+    out.tag = {
+      type: "val",
+      op: tag?.type === "val" ? tag.op : "and",
+      values: [...held, ...tags.filter((v) => !held.some((h) => h.value === v.value))],
+    };
+  }
+  return out;
 }
 
 /**

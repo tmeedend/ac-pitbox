@@ -126,7 +126,7 @@
       {@render row(t("columns.brand"), identity.brand, brand, (v) => (brand = v), { suggest: brandChoices })}
     {/if}
     {#if identity.category}
-      {@render row(t("columns.category"), identity.category, category, (v) => (category = v), {
+      {@render row(t("columns.class"), identity.category, category, (v) => (category = v), {
         suggest: categoryChoices,
       })}
     {/if}

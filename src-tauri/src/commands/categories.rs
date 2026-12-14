@@ -16,7 +16,15 @@ pub fn apply_category_op(app: AppHandle, db: State<Db>, ids: Vec<String>, op: Ca
     crate::categories::apply(&conn, &rules, &ids, &op)
 }
 
-/// The categories a picker offers for a kind (`"Car"` or `"Track"`): what the
+/// The tags of the class catalogue and the class each leads to
+/// (`car_classes::aliases`), for the front to read a tag an old filter, grid or
+/// session remembers as its class. Static, so no lock and no thread hop.
+#[tauri::command]
+pub fn get_class_aliases() -> std::collections::BTreeMap<String, String> {
+    crate::car_classes::aliases()
+}
+
+/// What a picker offers for a kind (`"Car"` or `"Track"`): what the
 /// rules can produce, then what the user decided on other mods.
 #[tauri::command]
 pub fn list_category_choices(app: AppHandle, db: State<Db>, kind: String) -> Result<Vec<String>, String> {

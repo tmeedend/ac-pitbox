@@ -123,8 +123,8 @@ d'un modèle, et l'IA n'a besoin que de ce qui répond à la demande.
 
 | Outil | Rend |
 | --- | --- |
-| `library_overview` | le nombre de voitures et de circuits, et les valeurs de chaque facette : marques, familles de voitures (identifiant, nom, nombre de voitures), catégories de circuit, pays, décennies, tags |
-| `search_cars` | les voitures d'après marque, famille, catégorie, pays, années, tags, puissance, masse, texte libre |
+| `library_overview` | le nombre de voitures et de circuits, et les valeurs de chaque facette : marques, familles de voitures (identifiant, nom, nombre de voitures), classes de voitures (leur nom anglais), catégories de circuit, pays, décennies, tags |
+| `search_cars` | les voitures d'après marque, famille, classe (identifiant ou nom anglais ; `category` reste lu comme son ancien nom), pays, années, tags, puissance, masse, texte libre ; chaque voiture rend `class_id`, `class_label` et `car_type` (route ou course) |
 | `get_car` | une voiture : fiche technique (`FICHE§`), classe, et ses livrées (nom, numéro, pilote, pays) |
 | `search_tracks` | les circuits d'après pays, longueur, places au départ, tags, texte libre |
 | `get_track` | un circuit : ses layouts, avec longueur, places au départ et position connue ou non (météo réelle, `CHAMP§5.5`) |
@@ -489,8 +489,9 @@ n'écrit, aucune ne modifie la bibliothèque.
   l'année** (`TAXO§7.3`), pas d'un tag : un tag « vintage » ne rattache plus à
   rien tout seul.
 - **`explain_classification(id)`** : pour une voiture ou un circuit, la **trace**
-  de la cascade (`REGLES§3`) de chaque valeur rangée — marque, classe,
-  catégorie, pays, année, tags — d'où elle vient : `raw` (le fichier du mod),
+  de la cascade (`REGLES§3`) de chaque valeur rangée — marque, type (route ou
+  course), classe du catalogue (identifiant et nom anglais) ou catégorie de
+  circuit, pays, année, tags — d'où elle vient : `raw` (le fichier du mod),
   `catalog` ou `user` (une règle, avec son identifiant), `manual` (une
   décision de l'utilisateur sur ce mod, avec ce que les règles auraient
   donné). Un mod dont les fichiers ne se lisent pas (contenu de base,

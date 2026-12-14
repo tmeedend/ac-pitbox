@@ -48,6 +48,20 @@ fn a_mod_without_readable_files_is_explained_from_what_is_stored() {
     assert_eq!(e.tags[0].source, "manual", "a tag the user typed");
 }
 
+/// SPEC-classes.md section 6: the class is traced by id and by name, and the
+/// file's own `class` is the car's type.
+#[test]
+fn the_class_of_a_car_is_traced_with_its_name() {
+    let (base, conn) = library();
+    conn.execute("UPDATE mods SET class_id = 'gt3' WHERE id_interne = 'a_car'", [])
+        .unwrap();
+    let e = run(&base, &conn, |ctx| explain_classification(ctx, "a_car").unwrap());
+    let class = e.values.iter().find(|v| v.field == "class").unwrap();
+    assert_eq!(class.value.as_deref(), Some("gt3"), "the id");
+    assert_eq!(class.label.as_deref(), Some("GT3"), "the name");
+    assert!(e.values.iter().any(|v| v.field == "type"), "the type is told apart");
+}
+
 /// MCP§9 (5.1): an id the library does not know is refused with a code.
 #[test]
 fn an_unknown_id_is_refused() {

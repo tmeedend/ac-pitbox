@@ -32,6 +32,7 @@
     type CategoryOp,
   } from "$lib/library/categoryDecision";
   import CategoryPicker from "./CategoryPicker.svelte";
+  import { className } from "$lib/library/carClasses.svelte";
 
   let {
     detail,
@@ -59,7 +60,7 @@
   /** The highlighted line: a category, or `null` for the plain tag (Enter
    * keeps making it, as before). */
   let highlight = $state<number | null>(null);
-  const suggestions = $derived(matchCategories(input, choices));
+  const suggestions = $derived(matchCategories(input, choices, 5, isCar ? className : undefined));
   const suggesting = $derived(focused && !dismissed && suggestions.length > 0);
 
   function onfocus() {
@@ -120,31 +121,21 @@
   // it; a track shows its categories as they are now - the computed list with the
   // user's additions, less what was taken off - so a category taken off is not
   // drawn.
-  const categories = $derived(
-    isCar
-      ? detail.category_forced
-        ? [detail.category_forced]
-        : detail.tags_from_rule.filter((tag) => tag.startsWith("#"))
-      : detail.categories,
-  );
-  const decided = (tag: string) => (isCar ? tag === detail.category_forced : detail.categories_added.includes(tag));
+  const categories = $derived(isCar ? (detail.class_id ? [detail.class_id] : []) : detail.categories);
+  /** What a chip says: a car's class by its name, a track's category as it is. */
+  const shown = (tag: string) => (isCar ? className(tag) : tag);
+  const decided = (tag: string) => (isCar ? detail.category_source === "manual" : detail.categories_added.includes(tag));
   const computedText = $derived(
     t("categoryDecision.computed", {
       value:
-        (isCar ? (detail.category_auto ? [detail.category_auto] : []) : detail.categories_auto).join(", ") ||
+        (isCar ? (detail.class_auto ? [className(detail.class_auto)] : []) : detail.categories_auto).join(", ") ||
         t("categoryDecision.computedNone"),
     }),
   );
   const trackEdited = $derived(!isCar && (detail.categories_added.length > 0 || detail.categories_removed.length > 0));
-  // A car has ONE category: once the user forced it, the `#` tags the rules gave
-  // are still tags of the car - drawn as the rules' (green), not as a second
-  // category. A track's `#` tags ARE its computed categories, already shown (or
-  // taken off) above.
-  const fromRules = $derived(
-    isCar
-      ? detail.tags_from_rule.filter((tag) => !categories.includes(tag))
-      : detail.tags_from_rule.filter((tag) => !tag.startsWith("#")),
-  );
+  // A `#` tag the rules gave is the category: a car's is its class, shown
+  // above, and a track's are its categories - neither is drawn a second time.
+  const fromRules = $derived(detail.tags_from_rule.filter((tag) => !tag.startsWith("#")));
 
   function submit() {
     // Normalisé en minuscules ici comme à l'import : sinon « GT3 » et « gt3 »
@@ -171,7 +162,7 @@
     <div class="tags">
       {#each categories as tag (tag)}
         <span class="tag cat">
-          {tag}
+          {shown(tag)}
           {#if decided(tag)}
             <!-- The way back is on the car's chip itself; a track has one for the
                  whole block (above), and a chip of its own only to take away. -->
@@ -203,7 +194,7 @@
       {/if}
       {#each fromRules as tag}<span class="tag rule">{tag}</span>{/each}
       {#each detail.tags_manual as tag}
-        <span class="tag manual" title={tag.startsWith("#") ? t("categoryDecision.tagOnly") : undefined}>
+        <span class="tag manual" title={tag.startsWith("#") ? t(isCar ? "classDecision.tagOnly" : "categoryDecision.tagOnly") : undefined}>
           {tag}<button class="x" type="button" onclick={() => onremovetag(tag)} title={t("common.remove")}>×</button>
         </span>
       {/each}
@@ -239,8 +230,8 @@
                     pickCategory(tag);
                   }}
                 >
-                  <span class="tag cat">{tag}</span>
-                  <span class="to">{t("categoryDecision.toCategory")}</span>
+                  <span class="tag cat">{shown(tag)}</span>
+                  <span class="to">{t(isCar ? "classDecision.toClass" : "categoryDecision.toCategory")}</span>
                 </button>
               </li>
             {/each}
@@ -270,7 +261,7 @@
     </div>
 
     <div class="legend">
-      <span class="lg cat">{t("detail.tagLegendCategory")}</span>
+      <span class="lg cat">{t(isCar ? "detail.tagLegendClass" : "detail.tagLegendCategory")}</span>
       <span class="lg rule">{t("detail.tagLegendRule")}</span>
       <span class="lg manual">{t("detail.tagLegendManual")}</span>
       <span class="lg mod">{t("detail.tagLegendMod")}</span>

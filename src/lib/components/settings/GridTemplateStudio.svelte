@@ -97,7 +97,7 @@
     const session = cars.find((c) => c.id_interne === nav.sessionCar?.id) ?? null;
     const byCategory = new Map<string, ModCard[]>();
     for (const car of cars) {
-      const key = (car.category ?? car.car_class ?? "").toLowerCase();
+      const key = (car.class_id ?? car.car_class ?? "").toLowerCase();
       const bucket = byCategory.get(key);
       if (bucket) bucket.push(car);
       else byCategory.set(key, [car]);

@@ -130,9 +130,9 @@ Dans cette vue, le drapeau du surtitre de chaque carte devient une information r
 
 Une tuile par catégorie de circuit : son pictogramme (TAXO§3.3), son nom tel que Familles › Circuits le donne (TAXO§6.4), et le nombre de circuits qui la portent. Ordre par nombre décroissant, comme les familles de voitures ; tuile `Non classé` en pointillés à la fin (§4.3), pour les circuits qui n'en portent aucune.
 
-Une tuile pose la puce **Catégorie**, multi-valuée pour les circuits, avec l'opérateur ET/OU déjà en place (§7). Les décomptes ne s'additionnent pas — un circuit peut être à la fois circuit et drift —, et le sous-titre de la section le dit, comme pour les familles.
+Une tuile pose la puce **Type de circuit**, multi-valuée pour les circuits, avec l'opérateur ET/OU déjà en place (§7). Les décomptes ne s'additionnent pas — un circuit peut être à la fois circuit et drift —, et le sous-titre de la section le dit, comme pour les familles.
 
-Les pictogrammes apparaissent aussi dans l'éditeur du filtre Catégorie, à côté de chaque valeur, et dans une puce qui ne porte qu'une catégorie ; au-delà d'une, la puce n'aligne que les noms (même règle que les logos de marque, TAXO§10). Le filtre « Track category » de la page Online fait de même.
+Les pictogrammes apparaissent aussi dans l'éditeur du filtre Type de circuit, à côté de chaque valeur, et dans une puce qui ne porte qu'une catégorie ; au-delà d'une, la puce n'aligne que les noms (même règle que les logos de marque, TAXO§10). Le filtre « Track category » de la page Online fait de même.
 
 ---
 

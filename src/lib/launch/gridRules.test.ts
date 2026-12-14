@@ -160,9 +160,18 @@ describe("migrateTabPool", () => {
   });
 
   it("turns 'same category' and a year range into two tokens", () => {
-    const m = migrateTabPool({ grid_mode: "same_category", year_min: 2010, year_max: 2016 }, player);
-    expect(m.category).toEqual({ type: "val", values: [{ value: "#gt3", sign: 1 }], op: "and" });
+    const m = migrateTabPool({ grid_mode: "same_category", year_min: 2010, year_max: 2016 }, { ...player, class_id: "gt3" });
+    expect(m.category).toEqual({ type: "val", values: [{ value: "gt3", sign: 1 }], op: "and" });
     expect(m.year).toEqual({ type: "range", min: 2010, max: 2016 });
+  });
+
+  // A preset from before the classes chose a category by its tag: it is read
+  // as the class the catalogue leads that tag to, and given up when none does.
+  it("reads the category a preset chose as its class", () => {
+    const aliases = { "formula 1": "grand_prix" };
+    const chosen = (tag: string) => migrateTabPool({ grid_mode: "same_category", category_selection: tag }, player, aliases);
+    expect(chosen("#formula 1").category).toEqual({ type: "val", values: [{ value: "grand_prix", sign: 1 }], op: "and" });
+    expect(chosen("#hot_rods").category, "a tag no class lists is no filter").toBeUndefined();
   });
 
   // 0 meant "no bound" on both sides already.

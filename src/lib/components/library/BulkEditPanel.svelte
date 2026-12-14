@@ -17,6 +17,8 @@
   import type { ModCard } from "$lib/library/library";
   import { bulkSetFavorite, bulkAddTag, bulkRemoveTag } from "$lib/library/bulkEdit";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
+  import { className } from "$lib/library/carClasses.svelte";
+  import { classIdOfName } from "$lib/library/carClasses";
   import CategoryPicker from "$lib/components/detail/CategoryPicker.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
@@ -100,17 +102,21 @@
 
     {#if oneKind}
     <section>
-      <h3 class="lbl">{t("bulkEdit.categorySection")}</h3>
+      <h3 class="lbl">{t(isCar ? "bulkEdit.classSection" : "bulkEdit.categorySection")}</h3>
       <div class="row">
         {#if isCar}
           <CategoryPicker
             choices={() => listCategoryChoices("Car")}
             placement="up"
+            labelOf={className}
+            parseNew={(draft, ids) => classIdOfName(draft, ids, t)}
+            newKey="classDecision.new"
+            placeholderKey="classDecision.newPlaceholder"
             onpick={(tag) => categoryOp({ op: "force", tag })}
           >
             {#snippet trigger(toggle)}
               <button class="btn" type="button" onclick={toggle} disabled={busy}>
-                {t("categoryDecision.setCategory")}
+                {t("classDecision.set")}
               </button>
             {/snippet}
           </CategoryPicker>

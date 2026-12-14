@@ -33,6 +33,9 @@ pub struct Trace {
     /// typed by hand, the game's table), or `stored` when the file could not
     /// be read.
     pub source: &'static str,
+    /// The value in words, when it is an id: a class of the catalogue.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     /// What the file says, when that is not the value.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw: Option<String>,
@@ -124,6 +127,7 @@ fn trace(field: &'static str, value: Option<&str>, source: &'static str) -> Trac
         field,
         value: short_opt(value),
         source,
+        label: None,
         raw: None,
         rules_gave: None,
         rules: Vec::new(),
@@ -160,6 +164,7 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
     let is_car = m.kind == "Car";
     let forced = forced_categories(ctx)?;
     let forced = forced.get(&m.id_interne).map(String::as_str);
+    let user_filed = m.category_source == "manual";
     let decision = overlay::get_category_decision(ctx.conn, &m.id_interne).map_err(ToolError::internal)?;
     let read = crate::harmonize::read_and_compute(ctx.conn, ctx.cfg, &loaded.rules, &m);
     let secs = sections(&loaded);
@@ -176,8 +181,8 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
             };
             let values = vec![
                 seen.brand(),
-                seen.class(),
-                seen.category(forced.filter(|_| is_car)),
+                seen.car_type(),
+                seen.class(user_filed),
                 seen.country(),
                 seen.year(),
             ];
@@ -207,10 +212,17 @@ pub fn explain_classification(ctx: &Context, id: &str) -> Result<Explanation, To
 fn stored_traces(m: &overlay::ModRow) -> Vec<Trace> {
     vec![
         trace("brand", m.brand.as_deref(), "stored"),
-        trace("class", m.car_class.as_deref(), "stored"),
-        trace("category", m.category.as_deref(), "stored"),
+        trace("type", m.car_class.as_deref(), "stored"),
+        class_trace(m, "stored"),
         trace("country", m.country.as_deref(), "stored"),
     ]
+}
+
+/// The trace of a car's class: its id, and its English name beside it.
+fn class_trace(m: &overlay::ModRow, source: &'static str) -> Trace {
+    let mut t = trace("class", m.class_id.as_deref(), source);
+    t.label = m.class_id.as_deref().map(crate::car_classes::english_label);
+    t
 }
 
 fn rule_refs(
@@ -257,9 +269,10 @@ impl Seen<'_> {
         brand
     }
 
-    fn class(&self) -> Trace {
+    /// Road car or race car: what `ui_car.json` calls `class`.
+    fn car_type(&self) -> Trace {
         let (m, ui, h) = (self.m, self.ui, self.h);
-        let mut class = trace("class", m.car_class.as_deref(), "rule");
+        let mut class = trace("type", m.car_class.as_deref(), "rule");
         class.rules = fired_in(&h.fired, self.secs, &["class_fix"]);
         if class.rules.is_empty() || h.car_class.is_none() {
             (class.source, class.raw) = from_raw(ui.class.as_deref(), m.car_class.as_deref(), false);
@@ -268,16 +281,13 @@ impl Seen<'_> {
         class
     }
 
-    /// `forced`: the category the user chose for this car, if any.
-    fn category(&self, forced: Option<&str>) -> Trace {
-        let (m, h) = (self.m, self.h);
-        let mut category = trace(
-            "category",
-            m.category.as_deref(),
-            if m.category.is_some() { "rule" } else { "other" },
-        );
+    /// The class of the catalogue (SPEC-classes.md); `user_filed` when the user
+    /// chose it for this car.
+    fn class(&self, user_filed: bool) -> Trace {
+        let m = self.m;
+        let mut category = class_trace(m, if m.class_id.is_some() { "rule" } else { "other" });
         category.rules = fired_in(
-            &h.fired,
+            &self.h.fired,
             self.secs,
             &[
                 "car_tag_merge",
@@ -287,10 +297,9 @@ impl Seen<'_> {
                 "track_tag_merge",
             ],
         );
-        if let Some(f) = forced {
+        if user_filed {
             category.source = "manual";
-            category.value = short_opt(Some(f));
-            category.rules_gave = short_opt(h.category.as_deref());
+            category.rules_gave = short_opt(m.class_auto.as_deref());
         }
         category
     }

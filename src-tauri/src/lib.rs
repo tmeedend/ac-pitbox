@@ -552,6 +552,7 @@ pub fn run() {
             commands::library::set_mod_brand,
             commands::categories::apply_category_op,
             commands::categories::list_category_choices,
+            commands::categories::get_class_aliases,
             commands::library::list_car_brands,
             commands::techsheet::save_tech_sheet,
             commands::techsheet::get_techsheet_report,

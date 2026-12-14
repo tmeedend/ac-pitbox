@@ -11,6 +11,7 @@ import { initBulkProgress } from "$lib/library/bulkState.svelte";
 import { initRepairProgress } from "$lib/workshop/repairState.svelte";
 import { startModUpdateChecks } from "$lib/library/modUpdates.svelte";
 import { loadGridCars } from "$lib/launch/gridMods.svelte";
+import { loadClassAliases } from "$lib/library/carClasses.svelte";
 import { loadPlayerHandicap } from "$lib/launch/playerHandicap.svelte";
 import { PAUSE_SESSION, pauseGridThumbs, resumeGridThumbs } from "$lib/gridthumbs/gridThumbs.svelte";
 import { onAcRunning } from "$lib/launch/launch";
@@ -53,6 +54,7 @@ export function startShellServices(): () => void {
   // Plateau du dernier réglage de session : la garde d'activation doit savoir
   // ce qu'elle protège même quand l'écran de réglages n'est pas monté.
   void loadGridCars();
+  void loadClassAliases();
   void loadPlayerHandicap();
 
   stops.push(pauseGridThumbsWhileRacing());

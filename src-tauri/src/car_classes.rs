@@ -73,6 +73,43 @@ pub fn shown(forced: Option<&str>, class_forced: Option<&str>, computed: Option<
         .or_else(|| computed.map(str::to_string))
 }
 
+/// A class's name in English, for what is read by a model rather than shown on
+/// a screen (the connector). A class of the user's, which has no translation,
+/// reads as its id.
+pub fn english_label(id: &str) -> String {
+    static EN: OnceLock<std::collections::BTreeMap<String, String>> = OnceLock::new();
+    let labels = EN.get_or_init(|| {
+        let en: serde_json::Value = serde_json::from_str(include_str!("../../src/lib/i18n/locales/en.json"))
+            .expect("the embedded English locale must be valid");
+        en.get("carClasses")
+            .and_then(|c| c.as_object())
+            .map(|c| {
+                c.iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    labels.get(id).cloned().unwrap_or_else(|| id.replace('_', " "))
+}
+
+/// Every tag the catalogue knows and the class it leads to - what turns a tag
+/// remembered by an old filter, grid or session into a class
+/// (SPEC-classes.md section 6, step 1): a class's own tags, guards aside, and
+/// its id. The first class listing a tag wins, as for a category forced before
+/// the classes.
+pub fn aliases() -> std::collections::BTreeMap<String, String> {
+    let cat = catalog();
+    let mut out = std::collections::BTreeMap::new();
+    for c in &cat.classes {
+        for alias in c.tags.iter().map(|p| p.alias.as_str()).chain([c.id.as_str()]) {
+            out.entry(alias.to_string())
+                .or_insert_with(|| cat.of_decision(alias, None));
+        }
+    }
+    out
+}
+
 /// The family a class adds to a car's own (SPEC-classes.md section 6): none
 /// for a class the user made up, and never Classic, which is read on the year
 /// alone (TAXO§7.3) - the vintage road classes belong to it in the catalogue,
@@ -470,6 +507,19 @@ mod tests {
             "150hp",
         );
         assert_eq!(c.as_deref(), Some("stock_car_short_oval"), "Legends Car");
+    }
+
+    /// SPEC-classes.md section 6, step 1: a tag an old filter remembers leads to
+    /// the first class listing it, and a class id leads to itself.
+    #[test]
+    fn a_remembered_tag_leads_to_its_class() {
+        let a = super::aliases();
+        assert_eq!(a.get("formula 1").map(String::as_str), Some("grand_prix"));
+        assert_eq!(a.get("gt2").map(String::as_str), Some("gt2"), "the first listing it");
+        assert_eq!(a.get("gte-gt3").map(String::as_str), Some("gt3"));
+        assert_eq!(a.get("road_super").map(String::as_str), Some("road_super"));
+        assert_eq!(a.get("sportscars").map(String::as_str), Some("road_sports"));
+        assert_eq!(a.get("hot rods"), None, "a tag no class lists");
     }
 
     /// SPEC-classes.md section 6: a car nothing proves has no class - the

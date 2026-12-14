@@ -733,7 +733,20 @@ et le détail plus bas) dès qu'elle est faite.
       v12, tiennent lieu de corpus ; les cas du §1 qui touchent les
       règlements (Hypercar et `lmgtp`, GTE Pro et `gte-gt3`) et les circuits
       s'écrivent avec les étapes 7 et 6.
-      Reste : les étapes 5 à 8.
+      **Étape 5 faite** (2026-12-14) : les écrans lisent `class_id` (filtre,
+      colonne, fiche, panneau de groupe, champ de tags, adversaires,
+      connecteur) ; le choix forcé s'écrit dans `category_user.class_forced` ;
+      les filtres épinglés, « masqués par défaut » et les presets de grille
+      qui retenaient un tag `#` le relisent en classe par les alias
+      (`get_class_aliases`), sans rien réécrire. À savoir : un tag d'un ancien
+      choix sans classe du catalogue (`#hot_rods`) redevient un filtre de tag,
+      pas une classe du joueur ; le champ de recherche d'une carte lit l'id de
+      la classe (pas son nom traduit) ; la proposition « famille » du
+      connecteur écrit encore un `forced` pour une voiture (à reprendre à
+      l'étape 8). Observation hors périmètre : les Formula RSS 2/3/4 portent
+      le tag `gp`, qui prouve `grand_prix`. Les traductions it/de/es/pt des
+      nouvelles clés restent à faire (le repli est l'anglais).
+      Reste : les étapes 6 à 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la

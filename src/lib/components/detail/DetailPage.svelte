@@ -40,6 +40,8 @@
   import { setEntityNote } from "$lib/detail/userMeta";
   import { saveTechSheet } from "$lib/detail/techSheet";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
+  import { className } from "$lib/library/carClasses.svelte";
+  import { classIdOfName } from "$lib/library/carClasses";
   import type { FicheIdentity, IdentityPatch } from "$lib/detail/identityEdit";
   import LayerDetail from "./LayerDetail.svelte";
   import { listAttached, type InventoryRow } from "$lib/inventory/inventory";
@@ -404,7 +406,10 @@
       if (patch.name !== undefined) await setModField(id, "display_name_user", patch.name);
       if (patch.brand !== undefined) await setModBrand(id, patch.brand);
       if (patch.category !== undefined) {
-        await applyCategoryOp([id], patch.category === null ? { op: "reset" } : { op: "force", tag: patch.category });
+        // The form holds a class by its name; the decision is written by id.
+        const tag =
+          patch.category === null ? null : classIdOfName(patch.category, await listCategoryChoices("Car"), t);
+        await applyCategoryOp([id], tag === null ? { op: "reset" } : { op: "force", tag });
       }
       for (const tag of patch.categories?.remove ?? []) await applyCategoryOp([id], { op: "remove", tag });
       for (const tag of patch.categories?.add ?? []) await applyCategoryOp([id], { op: "add", tag });
@@ -461,10 +466,10 @@
         : undefined,
       category: isCar
         ? {
-            value: d.category,
-            original: d.category_auto,
-            overridden: !!d.category_forced,
-            suggestions: () => listCategoryChoices("Car"),
+            value: d.class_id ? className(d.class_id) : null,
+            original: d.class_auto ? className(d.class_auto) : null,
+            overridden: d.category_source === "manual",
+            suggestions: async () => (await listCategoryChoices("Car")).map(className),
           }
         : undefined,
       categories: isCar
@@ -869,12 +874,15 @@
       name={d.display_name ?? d.id_interne}
       {subtitle}
       usage={isCar ? usageLine(d) : undefined}
-      category={d.category}
+      category={d.class_id ? className(d.class_id) : null}
       categoryEdit={isCar
         ? {
             choices: () => listCategoryChoices("Car"),
-            forced: !!d.category_forced,
-            computed: d.category_auto,
+            current: d.class_id,
+            labelOf: className,
+            parseNew: (draft, ids) => classIdOfName(draft, ids, t),
+            forced: d.category_source === "manual",
+            computed: d.class_auto ? className(d.class_auto) : null,
             onpick: (tag) => void categoryOp({ op: "force", tag }),
             onreset: () => void categoryOp({ op: "reset" }),
           }

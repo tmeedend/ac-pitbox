@@ -638,7 +638,6 @@
     "add": "Añadir categoría",
     "remove": "Quitar categoría",
     "resetToComputed": "Volver a la calculada",
-    "setCategory": "Definir categoría",
     "removeFromTrack": "Quitar esta categoría"
   },
   "bulkEdit": {

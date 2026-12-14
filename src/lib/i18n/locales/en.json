@@ -423,11 +423,11 @@
     "label": "Music",
     "byScreen": "By screen",
     "assignments": "Assignments",
-    "noAssignment": "No music assigned to a brand, a family, a track category or a country yet.",
+    "noAssignment": "No music assigned to a brand, a family, a track type or a country yet.",
     "orphan": "No longer exists",
     "remove": "Remove",
     "openInSorting": "Open in Sorting",
-    "trackCategory": "Track category",
+    "trackCategory": "Track type",
     "pickTrack": "Pick one track",
     "hint": {
       "suggested": "Suggested",
@@ -557,7 +557,7 @@
     "filterState": "State",
     "filterAuthor": "Author",
     "filterCountry": "Country",
-    "filterCategory": "Category",
+    "filterCategory": "Track type",
     "filterFamily": "Family",
     "filterTag": "Tag",
     "filterClass": "Class",
@@ -609,7 +609,8 @@
     "hiddenLifted": "Hidden by default: shown",
     "hiddenDetail": "Hidden by default: {list}. Click to change.",
     "hiddenShow": "Show them for now",
-    "hiddenRestore": "Hide them again"
+    "hiddenRestore": "Hide them again",
+    "filterType": "Type"
   },
   "bulk": {
     "runningActivate": "Activating {count} mods",
@@ -629,18 +630,17 @@
     "skippedCount": " · {count} in the showcase, skipped"
   },
   "categoryDecision": {
-    "new": "New category…",
-    "newPlaceholder": "Category name",
+    "new": "New type…",
+    "newPlaceholder": "Type name",
     "manual": "Set by you",
     "computed": "Computed: {value}",
     "computedNone": "none",
-    "tagOnly": "Tag only — not a category",
-    "toCategory": "→ category",
-    "add": "Add category",
-    "remove": "Remove category",
+    "tagOnly": "Tag only — not a type",
+    "toCategory": "→ type",
+    "add": "Add type",
+    "remove": "Remove type",
     "resetToComputed": "Reset to computed",
-    "setCategory": "Set category",
-    "removeFromTrack": "Remove this category"
+    "removeFromTrack": "Remove this type"
   },
   "bulkEdit": {
     "title": "{count} mods selected",
@@ -648,19 +648,20 @@
     "favoriteSection": "Favorite",
     "markFavorite": "★ Mark favorite",
     "unmarkFavorite": "☆ Remove from favorites",
-    "categorySection": "Common category",
+    "categorySection": "Common type",
     "tagsSection": "Tags",
     "tagPlaceholder": "tag…",
     "addTagToAll": "+ Add to all",
-    "removeTagFromAll": "− Remove from all"
+    "removeTagFromAll": "− Remove from all",
+    "classSection": "Common class"
   },
   "columns": {
     "name": "Name",
     "model": "Model",
     "brand": "Brand",
-    "category": "Category",
+    "category": "Track type",
     "note": "Note",
-    "carClass": "Class",
+    "carClass": "Type",
     "year": "Year",
     "weight": "Weight",
     "drivetrain": "Drivetrain",
@@ -682,7 +683,8 @@
     "publishedTooltip": "The mod's actual release date, independent of your installation. Estimated at import from the archive files' modification date.",
     "size": "Size",
     "layouts": "Layouts",
-    "csp": "CSP extensions"
+    "csp": "CSP extensions",
+    "class": "Class"
   },
   "inventory": {
     "title": "Add-ons",
@@ -901,7 +903,7 @@
     "pdfZoomValue": "{pct}%",
     "pdfPageOf": "page {current} / {total}",
     "noResources": "No ancillary files yet.",
-    "tagLegendCategory": "category",
+    "tagLegendCategory": "type",
     "tagLegendRule": "rule",
     "tagLegendManual": "manual",
     "tagLegendMod": "mod file",
@@ -988,7 +990,8 @@
     "extrasForcing": "Deploying…",
     "extrasForceHint": "Replace what currently occupies this path with the mod's version. The current file is backed up first, and restored when no mod claims the path any more.",
     "editBrand": "Edit the brand {brand}",
-    "showInGameFolder": "Show in the game folder"
+    "showInGameFolder": "Show in the game folder",
+    "tagLegendClass": "class"
   },
   "lightbox": {
     "open": "View full size",
@@ -1077,10 +1080,10 @@
     "opponentsLabel": "Opponents",
     "poolCount": "Pool · {count} cars",
     "chipSameCar": "Same car",
-    "chipSameCategory": "Same category",
+    "chipSameCategory": "Same class",
     "chipSamePerformance": "Same performance",
     "chipNoCar": "No car chosen for the session yet.",
-    "chipNoCategory": "The car you drive declares no category, so there is nothing to match.",
+    "chipNoCategory": "The car you drive has no class, so there is nothing to match.",
     "chipNoPerf": "The car you drive does not state its power and weight in readable units, so no performance band can be drawn.",
     "fillAtRandom": "Fill {count} at random",
     "chooseFromPoolOne": "+ Choose from the pool · 1 car",
@@ -1212,7 +1215,7 @@
     "factoryBoth": "the {car} has both ABS and traction control.",
     "idealLine": "Ideal line",
     "tyreBlankets": "Tyre blankets",
-    "trackNotCircuitWarning": "This track isn't categorised as a closed circuit: a hotlap or a race will still start, but with no lap to complete there will be no usable lap times or standings.",
+    "trackNotCircuitWarning": "This track isn't of a closed-circuit type: a hotlap or a race will still start, but with no lap to complete there will be no usable lap times or standings.",
     "conditionsLabel": "Conditions",
     "tcShort": "TC",
     "practiceNeedsQualifying": "Free practice only exists alongside qualifying — Content Manager has no preparatory phase without it. Set a qualifying duration first.",
@@ -1354,7 +1357,7 @@
     "brandFixHint": "If the name contains X → force the brand.",
     "nameToTagTitle": "Name → tag",
     "nameToTagHint": "If the name contains X → add tag(s).",
-    "classFixTitle": "Class normalization",
+    "classFixTitle": "Type normalization",
     "wholeWord": "Whole word",
     "yearToTagTitle": "Guess from the year",
     "yearBefore": "year before {year}",
@@ -1366,7 +1369,7 @@
       "unknown": "No year, tagged"
     },
     "yearUnknown": "no year · {tags}",
-    "classFixHint": "The ui's \"class\" value → race/street class + derived tags.",
+    "classFixHint": "The ui's \"class\" value → race/street type + derived tags.",
     "noneOption": "— none —",
     "specsExtractionTitle": "Tech sheet extraction",
     "specsExtractionHint": "Technical tag → structured field. The tag is removed from the vocabulary.",
@@ -1385,7 +1388,7 @@
     "newVersionTitle": "Pit Box ships a newer version of this rule. Restore the default to take it.",
     "effect": "{count} mods",
     "effectOne": "1 mod",
-    "maskedTitle": "Hidden by your own category choices: {count}",
+    "maskedTitle": "Hidden by your own class choices: {count}",
     "actions": "Actions",
     "edit": "Edit",
     "duplicate": "Duplicate",
@@ -1804,13 +1807,13 @@
     "filterNotJoinable": "Not joinable",
     "filterTrack": "Track",
     "filterCar": "Car",
-    "filterTrackCategory": "Track category",
-    "unknownCategoryHidden": "+ {count} servers on tracks of unknown category",
-    "unknownCategoryShown": "{count} servers on tracks of unknown category, shown",
+    "filterTrackCategory": "Track type",
+    "unknownCategoryHidden": "+ {count} servers on tracks of unknown type",
+    "unknownCategoryShown": "{count} servers on tracks of unknown type, shown",
     "unknownCategoryShow": "Show",
     "unknownCategoryHide": "Hide",
     "photoCredit": "Photo: {artist} · {licence} · Wikimedia Commons",
-    "category": "Category",
+    "category": "Track type",
     "categoryUnknown": "unknown",
     "categoryChoose": "Choose",
     "categoryChange": "Change",
@@ -2408,19 +2411,19 @@
     "test": "Test"
   },
   "trackCats": {
-    "main": "A track's main category",
-    "tagTitle": "The category's identifier, stored on tracks: it does not change when the category is renamed",
+    "main": "A track's main type",
+    "tagTitle": "The type's identifier, stored on tracks: it does not change when the type is renamed",
     "producedBy": "Rules that produce it",
     "openInRules": "Show in Rules",
     "noRule": "No rule",
     "keywords": "Online server keywords",
     "noKeyword": "No keyword",
-    "newPlaceholder": "New category",
+    "newPlaceholder": "New type",
     "addKeyword": "Add a keyword"
   },
   "index": {
-    "byCategory": "Browse by category",
-    "categoriesOverlap": "A track can have several categories",
+    "byCategory": "Browse by track type",
+    "categoriesOverlap": "A track can have several types",
     "byCountry": "Browse by country",
     "byFamily": "Browse by family",
     "byBrand": "Browse by brand",
@@ -2608,7 +2611,7 @@
       "brand_fix": "Brand",
       "name_to_tag": "Name → tag",
       "year_to_tag": "Year",
-      "class_fix": "Class",
+      "class_fix": "Type",
       "tag_merge": "Tag merge",
       "drivetrain": "Drivetrain",
       "aspiration": "Aspiration",
@@ -2616,13 +2619,13 @@
       "engine_pos": "Engine position",
       "gearbox": "Gearbox",
       "track_tag_merge": "Tag merge (tracks)",
-      "track_category": "Track category",
+      "track_category": "Track type",
       "family": "Family",
       "country_alias": "Country spelling",
       "country_tag": "Country tag",
       "brand_alias": "Brand spelling",
       "not_brand": "Not a brand",
-      "online_track_category": "Track category (Online)",
+      "online_track_category": "Track type (Online)",
       "server_keyword": "Server keyword (Online)"
     },
     "disable": "Disable",
@@ -3033,7 +3036,7 @@
     "groupNames": "Names and descriptions",
     "groupNamesWhat": "The name given by hand, the description.",
     "groupClassification": "Classification",
-    "groupClassificationWhat": "The brand chosen, the category decided, the track categories chosen on the Online page.",
+    "groupClassificationWhat": "The brand chosen, the class decided, the track types chosen on the Online page.",
     "groupTech": "Tech sheet",
     "groupTechWhat": "The values corrected by hand, field by field.",
     "groupPrefs": "Per-mod preferences",
@@ -4856,7 +4859,7 @@
         "same_car": "Your car has no other livery.",
         "era": "No installed car of the discipline within ten years of the season.",
         "family": "No installed car goes with the discipline.",
-        "category": "No other installed car in your car's category.",
+        "category": "No other installed car in your car's class.",
         "manual": "No car picked yet."
       },
       "cat": {
@@ -5435,5 +5438,16 @@
     "rights": "I may share these mods: their authors allow it.",
     "exporting": "Exporting…",
     "saveFirst": "Save the changes first"
+  },
+  "carType": {
+    "race": "Race car",
+    "street": "Road car"
+  },
+  "classDecision": {
+    "set": "Set class",
+    "new": "New class…",
+    "newPlaceholder": "Class name",
+    "tagOnly": "Tag only — not a class",
+    "toClass": "→ class"
   }
 }
