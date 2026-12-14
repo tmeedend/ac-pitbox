@@ -314,6 +314,12 @@ fait — en cas d'écart, la spec fait foi.
 
 ## Pistes instruites, pas encore ouvertes
 
+- **`LOT-nettoyage-regles.md`** — **document de travail** de la suite du
+  chantier « Correction du classement » : l'inventaire des règles livrées
+  depuis que les voitures ont une classe (gardées, retirées, transformées en
+  preuves du catalogue), les synonymes à un seul endroit, l'onglet Classes,
+  « pourquoi cette classe ? » sur la fiche, la déduction « à confirmer », les
+  pseudo-marques et la famille Everyday.
 - **`SPEC-classes.md`** — **document de travail**, pas encore une spec : la
   correction du classement des mods. Un catalogue fermé de classes réelles
   (les voitures qui courent ensemble) contre lequel les règles classent, au
