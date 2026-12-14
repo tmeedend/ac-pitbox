@@ -18,6 +18,8 @@
     "formula_entry": ["https://en.wikipedia.org/wiki/Formula_Ford"],
     "american_openwheel": ["https://en.wikipedia.org/wiki/Champ_Car", "https://en.wikipedia.org/wiki/IndyCar_Series"],
     "gt_historic": ["https://en.wikipedia.org/wiki/Group_4_(racing)"],
+    "rally_group_b": ["https://en.wikipedia.org/wiki/Group_B"],
+    "rally_group_a": ["https://en.wikipedia.org/wiki/Group_A", "https://en.wikipedia.org/wiki/World_Rally_Championship"],
     "gt_japan_500": ["https://en.wikipedia.org/wiki/Super_GT"],
     "gt_japan_300": ["https://en.wikipedia.org/wiki/Super_GT"],
     "gto_north_america": ["https://en.wikipedia.org/wiki/IMSA_GT_Championship"],
@@ -30,7 +32,9 @@
   },
   "classes": [
     { "id": "one_make_cup", "family": "cup", "car_ids": ["ks_abarth500_assetto_corse"],
-      "tags": [{ "alias": "cup" }, { "alias": "porsche cup" }, { "alias": "458challenge", "type": "race" }, { "alias": "tt cup" }, { "alias": "global cup" }, { "alias": "super trofeo" }] },
+      "name_words": [{ "alias": "caterham", "type": "race" }],
+      "tags": [{ "alias": "caterham motorsport", "type": "race" }, { "alias": "srf", "type": "race" }, { "alias": "specracerford", "type": "race" },
+        { "alias": "cup" }, { "alias": "porsche cup" }, { "alias": "458challenge", "type": "race" }, { "alias": "tt cup" }, { "alias": "global cup" }, { "alias": "super trofeo" }] },
 
     { "id": "grand_prix", "family": "openwheel", "period": { "from": 1950 },
       "tags": [{ "alias": "f1" }, { "alias": "formula 1" }, { "alias": "gp" }, { "alias": "grand prix" }],
@@ -49,7 +53,7 @@
       "tags": [{ "alias": "indycar" }, { "alias": "champcar" }, { "alias": "cart" }, { "alias": "indy" }],
       "name_words": [{ "alias": "formula americas" }] },
 
-    { "id": "gt_historic", "family": "gt", "period": { "from": 1966, "to": 1981 }, "car_ids": ["ks_porsche_911_carrera_rsr"],
+    { "id": "gt_historic", "family": "gt", "period": { "from": 1966, "to": 1981 }, "car_ids": ["ks_porsche_911_carrera_rsr", "shelby_cobra_427sc"],
       "tags": [{ "alias": "group 3" }, { "alias": "group 4" }] },
     { "id": "gt1", "family": "gt", "period": { "from": 1994, "to": 2012 },
       "tags": [{ "alias": "gt1", "type": "race" }, { "alias": "lmgt1" }],
@@ -131,6 +135,9 @@
     { "id": "stock_car", "family": "stockcar", "period": { "from": 1949 },
       "tags": [{ "alias": "nascar" }, { "alias": "stock car" }, { "alias": "stockcar" }, { "alias": "arca" }] },
     { "id": "stock_car_short_oval", "family": "stockcar", "name_words": [{ "alias": "legends car" }] },
+    { "id": "rally_group_b", "family": "rally", "period": { "from": 1982, "to": 1986 }, "car_ids": ["ks_audi_sport_quattro_rally"] },
+    { "id": "rally_group_a", "family": "rally", "period": { "from": 1982, "to": 1996 }, "car_ids": ["ks_toyota_celica_st185"] },
+    { "id": "track_day", "family": "sportscars", "car_ids": ["ks_lotus_3_eleven"] },
     { "id": "kart_shifter", "family": "kart",
       "tags": [{ "alias": "kz", "with_family": "kart" }, { "alias": "shifter", "with_family": "kart" }] },
     { "id": "kart_direct", "family": "kart",
@@ -153,6 +160,8 @@
     { "id": "traffic", "family": "traffic", "tags": [{ "alias": "traffic" }, { "alias": "traffic-jp" }] },
     { "id": "road_offroad", "family": "offroad",
       "tags": [{ "alias": "suv", "type": "street" }, { "alias": "offroad", "type": "street" }, { "alias": "pickup", "type": "street" }] },
+    { "id": "drift", "family": "drift", "tags": [{ "alias": "drift", "type": "street" }] },
+    { "id": "everyday", "family": "misc", "tags": [{ "alias": "van", "type": "street" }, { "alias": "utility", "type": "street" }] },
     { "id": "misc", "family": "misc", "tags_of_family": "misc" }
   ],
   "traits": [

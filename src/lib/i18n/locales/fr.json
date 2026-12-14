@@ -2412,6 +2412,11 @@
     "road_vintage_touring": "Tourisme d’époque",
     "traffic": "Trafic",
     "road_offroad": "SUV et tout-terrain",
+    "rally_group_b": "Groupe B rallye",
+    "rally_group_a": "Groupe A rallye",
+    "track_day": "Voitures de track day",
+    "drift": "Drift",
+    "everyday": "Voitures courantes",
     "misc": "Divers"
   },
   "trackCategories": {

@@ -584,6 +584,115 @@ mod tests {
             "390bhp",
         );
         assert_eq!(c, None);
+        // ddm_toyota_mrs_c_one, ddm_toyota_mrs_haru: "class a" is their author's own scale
+        for (name, year) in [("C-One Motorsport MR-S", 1999), ("Toyota MR-S Haru•Spec", 2003)] {
+            let c = class_of(
+                "ddm,toyota,mrs,zzw30,rwd,MR,N/A,touge,jdm,class a",
+                name,
+                "race",
+                Some(year),
+                "",
+            );
+            assert_eq!(c, None, "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.5: a race Caterham and the Spec Racer Ford
+    /// race in a one-make cup; a road Caterham does not.
+    #[test]
+    fn the_caterhams_and_the_spec_racer_ford_race_in_a_one_make_cup() {
+        for (tags, name, class, expected) in [
+            // bo_caterham_roadster500: the name alone
+            (
+                "rwd,street,lightweight,trackday,great britain",
+                "Caterham Roadster500",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // bo_caterham_420r
+            (
+                "rwd,lightweight,trackday,great britain,sequential,caterham motorsport,race",
+                "Caterham 420R 2020",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // dj_spec_racer_ford_gen2
+            (
+                "rwd,manual,race,singleseater,spec,usa,#SpecRacerFord,#SRF",
+                "Spec Racer Ford SRF",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // bo_caterham_165_lhd
+            (
+                "rwd,trackday,street,turbo,lightweight,manual,great britain,3 cylinders",
+                "Caterham 165 LHD",
+                "street",
+                None,
+            ),
+        ] {
+            let c = class_of(tags, name, class, Some(2018), "");
+            assert_eq!(c.as_deref(), expected, "{name}");
+        }
+    }
+
+    /// SPEC-classes.md sections 5.5 and 5.6: the Kunos track-day and rally
+    /// cars are known by their id.
+    #[test]
+    fn the_kunos_track_day_and_rally_cars_are_known_by_their_id() {
+        for (id, tags, name, year, class) in [
+            (
+                "ks_lotus_3_eleven",
+                "#Supercars,rwd,sequential,lightweight,race,great britain",
+                "Lotus 3-Eleven",
+                2016,
+                "track_day",
+            ),
+            (
+                "ks_audi_sport_quattro_rally",
+                "#rally,awd,manual,race,turbo,germany",
+                "Audi Sport quattro S1 E2",
+                1985,
+                "rally_group_b",
+            ),
+            (
+                "ks_toyota_celica_st185",
+                "#rally,awd,manual,race,turbo,japan",
+                "Toyota Celica ST185 4WD Turbo",
+                1993,
+                "rally_group_a",
+            ),
+        ] {
+            let c = kunos_class_of(id, tags, name, "race", Some(year), "");
+            assert_eq!(c.as_deref(), Some(class), "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.7: road cars tagged `drift` or `van` have a
+    /// class of their own.
+    #[test]
+    fn drift_cars_and_vans_have_a_road_class() {
+        for (tags, name, year, class) in [
+            // ks_toyota_ae86_drift
+            (
+                "#drift,rwd,manual,street,vintage,japan",
+                "Toyota AE86 Drift",
+                1986,
+                "drift",
+            ),
+            // lk_nissan_180sx_96
+            ("rwd,drift,turbo,Japan", "Nissan 180SX Type-X", 1996, "drift"),
+            // ms_citroen_berlingo_2003_hdi
+            (
+                "fwd,manual,street,diesel,France,Van",
+                "Citroen Berlingo 2003 2.0 HDI",
+                2003,
+                "everyday",
+            ),
+        ] {
+            let c = class_of(tags, name, "street", Some(year), "");
+            assert_eq!(c.as_deref(), Some(class), "{name}");
+        }
     }
 
     /// TAXO§7.3: Classic is read on the year, never on a class - a vintage
@@ -727,7 +836,7 @@ mod tests {
             Some(1965),
             "500bhp",
         );
-        assert_eq!(cobra, None, "Shelby Cobra 427 S/C");
+        assert_eq!(cobra.as_deref(), Some("gt_historic"), "Shelby Cobra 427 S/C");
     }
 
     /// SPEC-classes.md section 5.7: the road guard keeps race cars out, not

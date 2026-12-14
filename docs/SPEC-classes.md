@@ -157,7 +157,7 @@ quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` ; la 911 Carrera RSR 3.0 de Kunos | Sport-prototypes historiques |
+| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` ; la 911 Carrera RSR 3.0 et la Shelby Cobra 427 S/C de Kunos | Sport-prototypes historiques |
 | `gt1` | GT1 | 1994–2012 | `gt1`, `lmgt1` ; « GT1 » dans le nom d'une voiture de course | — |
 | `gt2` | GT2 | 1994–2010 | `n-gt`, `ngt` ; `gt2` avant 2011 | — |
 | `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018, et jusqu'en 2023 sous 600 ch | Prototypes d'endurance |
@@ -215,22 +215,30 @@ rallye sur la voiture départage.
 | `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2011 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
 | `stock_car_short_oval` | Short-oval stock car | Stockcar | — | « Legends Car » dans le nom (la voiture de l'ovale court, DISC§16.1) | Stock-car |
-| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` ; l'Abarth 500 Assetto Corse de Kunos | Coupe de marque |
+| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` ; `caterham motorsport`, `srf`, `specracerford` et « Caterham » dans le nom (voiture de course) ; l'Abarth 500 Assetto Corse de Kunos | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
 | `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` (famille kart) | Karting |
 | `kart_spec` | Spec kart | Kart | — | à définir | Karting |
+| `track_day` | Track-day cars | Sportscars | — | la 3-Eleven de Kunos (voiture de course admise) | — |
 
-Les générations de stock-car sont des règlements, pas des classes. La Spec Racer
-Ford n'a pas de classe : aucune discipline ne la court. La coupe de
-marque ajoute « même modèle » dans son règlement (§7).
+Les générations de stock-car sont des règlements, pas des classes. La 2-Eleven de
+route de Kunos (`lotus_2_eleven`) reste une supercar : seule la 3-Eleven est
+rangée en track day. La coupe de marque ajoute « même modèle » dans son règlement (§7).
 
 ### 5.6 Rallye et drift
 
-Hors du cadre des championnats (`SPEC-disciplines.md`, en tête) : leurs
-classes s'écrivent quand leur chantier s'ouvre. D'ici là, leurs tags restent
-des tags.
-Pressenties : Group 4 rally, Group B, Group A rally, World Rally Car
-(1997–2021), Rally1, Rally2, kit car, rallycross, drift.
+Hors du cadre des championnats (`SPEC-disciplines.md`, en tête) : ces classes
+servent au filtre, aucune discipline ne les court.
+
+| id | Libellé | Famille | Période | Preuves |
+| --- | --- | --- | --- | --- |
+| `rally_group_b` | Group B rally | Rally | 1982–1986 | la quattro S1 E2 de rallye de Kunos |
+| `rally_group_a` | Group A rally | Rally | 1982–1996 | la Celica ST185 de Kunos |
+
+Le tag `group b` ne prouve rien (il range la famille Rally, sans plus). Les
+autres classes s'écrivent quand le chantier rallye s'ouvre : Group 4 rally,
+World Rally Car (1997–2021), Rally1, Rally2, kit car, rallycross. Le drift est
+une classe de route (§5.7).
 
 ### 5.7 Voitures de route
 
@@ -254,11 +262,23 @@ course ; une voiture dont le fichier ne dit pas le type y entre.
 | `road_vintage_touring` | Vintage touring | Classic | `vintage touring` |
 | `traffic` | Traffic | Traffic | `traffic`, `traffic-jp` |
 | `road_offroad` | SUV and off-road | Offroad | `suv`, `offroad`, `pickup` |
+| `drift` | Drift | Drift | `drift` |
+| `everyday` | Everyday cars | Misc | `van`, `utility` |
 | `misc` | Misc | Misc | les tags de la famille Misc |
 
 `road_hyper` et `hypercar` (§5.3) ont le même mot pour deux choses : les ids
 et les libellés les séparent. Une classe de route ne suffit pas à un plateau
 équitable : le §8 complète.
+
+### 5.8 Voitures laissées sans classe
+
+- **L'Audi TT RS VLN de Kunos** : une traction turbo de la course d'endurance
+  du Nürburgring, rangée là par sa cylindrée. Ni GT, ni tourisme d'une classe
+  du catalogue, ni coupe de marque : ses tags (`gt`, `race`) ne disent rien de
+  plus.
+- **Les deux MR-S de DDM** (C-One et Haru Spec) : des préparations de touge que
+  leur fichier dit voitures de course. Leur seul indice, `class a`, est
+  l'échelle de l'auteur, pas une classe réelle.
 
 ## 6. Ce qui donne sa classe à une voiture
 
