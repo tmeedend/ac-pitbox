@@ -12,9 +12,15 @@ use super::*;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CategoryDecision {
     pub mod_id: String,
-    /// A car: the category the user filed it under (`#tag`).
+    /// A car: the category the user filed it under (`#tag`), before the
+    /// classes. Read through the class catalogue's aliases, never rewritten
+    /// (SPEC-classes.md section 6).
     #[serde(default)]
     pub forced: Option<String>,
+    /// A car: the class the user filed it under, an id of the class catalogue
+    /// or the name of a class of the user's. Wins over `forced`.
+    #[serde(default)]
+    pub class_forced: Option<String>,
     /// A track: categories added to the computed list.
     #[serde(default)]
     pub added: Vec<String>,
@@ -33,7 +39,7 @@ impl CategoryDecision {
 
     /// Nothing decided: the row is not kept.
     pub fn is_empty(&self) -> bool {
-        self.forced.is_none() && self.added.is_empty() && self.removed.is_empty()
+        self.forced.is_none() && self.class_forced.is_none() && self.added.is_empty() && self.removed.is_empty()
     }
 }
 
@@ -43,12 +49,13 @@ fn decision_row(row: &rusqlite::Row) -> rusqlite::Result<CategoryDecision> {
     Ok(CategoryDecision {
         mod_id: row.get(0)?,
         forced: row.get(1)?,
+        class_forced: row.get(4)?,
         added: json_arr(&added),
         removed: json_arr(&removed),
     })
 }
 
-const DECISION_COLUMNS: &str = "mod_id, forced, added, removed";
+const DECISION_COLUMNS: &str = "mod_id, forced, added, removed, class_forced";
 
 pub fn get_category_decision(conn: &Connection, id: &str) -> rusqlite::Result<Option<CategoryDecision>> {
     use rusqlite::OptionalExtension;
@@ -73,14 +80,15 @@ pub fn set_category_decision(conn: &Connection, d: &CategoryDecision) -> rusqlit
         return Ok(());
     }
     conn.execute(
-        "INSERT OR REPLACE INTO category_user (mod_id, forced, added, removed, edited_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
+        "INSERT OR REPLACE INTO category_user (mod_id, forced, added, removed, edited_at, class_forced)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             d.mod_id,
             d.forced,
             serde_json::to_string(&d.added).unwrap_or_else(|_| "[]".into()),
             serde_json::to_string(&d.removed).unwrap_or_else(|_| "[]".into()),
             chrono::Local::now().to_rfc3339(),
+            d.class_forced,
         ],
     )?;
     Ok(())
@@ -92,6 +100,8 @@ pub fn set_category_decision(conn: &Connection, d: &CategoryDecision) -> rusqlit
 pub struct DecidedCategories {
     /// The categories cars were forced into.
     pub forced: std::collections::BTreeSet<String>,
+    /// The classes cars were filed under.
+    pub classes: std::collections::BTreeSet<String>,
     /// The categories added to tracks.
     pub added: std::collections::BTreeSet<String>,
 }
@@ -100,6 +110,7 @@ pub fn decided_categories(conn: &Connection) -> rusqlite::Result<DecidedCategori
     let mut out = DecidedCategories::default();
     for d in list_category_decisions(conn)? {
         out.forced.extend(d.forced);
+        out.classes.extend(d.class_forced);
         out.added.extend(d.added);
     }
     Ok(out)

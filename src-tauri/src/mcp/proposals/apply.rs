@@ -144,6 +144,7 @@ fn write_mod_fix(conn: &Connection, dir: &Path, fix: &ModFix) -> Result<ModUndo,
         undo.decision = Some(Was {
             was: Some(CategoryState {
                 forced: d.forced.clone(),
+                class_forced: d.class_forced.clone(),
                 added: d.added.clone(),
                 removed: d.removed.clone(),
             }),
@@ -253,12 +254,18 @@ fn undo_mod_fix(conn: &Connection, id: &str, u: &ModUndo) -> Result<(), String> 
     }
     techsheet::save_user(conn, id, edits)?;
     if let Some(Was { was }) = &u.decision {
-        let CategoryState { forced, added, removed } = was.clone().unwrap_or_default();
+        let CategoryState {
+            forced,
+            class_forced,
+            added,
+            removed,
+        } = was.clone().unwrap_or_default();
         overlay::set_category_decision(
             conn,
             &overlay::CategoryDecision {
                 mod_id: id.to_string(),
                 forced,
+                class_forced,
                 added,
                 removed,
             },

@@ -63,11 +63,13 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
     catalog().classify(&facts).map(str::to_string)
 }
 
-/// The class a car shows: the one its forced category means (step 1), else
-/// the computed one.
-pub fn shown(forced: Option<&str>, computed: Option<&str>) -> Option<String> {
-    forced
-        .map(|f| catalog().of_decision(f, computed))
+/// The class a car shows (step 1): the class the user filed it under, else
+/// the one the category they forced before the classes means - read through
+/// the catalogue's aliases, never rewritten -, else the computed one.
+pub fn shown(forced: Option<&str>, class_forced: Option<&str>, computed: Option<&str>) -> Option<String> {
+    class_forced
+        .map(str::to_string)
+        .or_else(|| forced.map(|f| catalog().of_decision(f, computed)))
         .or_else(|| computed.map(str::to_string))
 }
 
@@ -311,12 +313,17 @@ mod tests {
     /// not class, it means the first class listing it.
     #[test]
     fn a_forced_category_keeps_the_computed_class_that_accepts_it() {
-        assert_eq!(super::shown(Some("#gt2"), Some("gte")).as_deref(), Some("gte"));
-        assert_eq!(super::shown(Some("#gt2"), None).as_deref(), Some("gt2"));
+        assert_eq!(super::shown(Some("#gt2"), None, Some("gte")).as_deref(), Some("gte"));
+        assert_eq!(super::shown(Some("#gt2"), None, None).as_deref(), Some("gt2"));
         assert_eq!(
-            super::shown(Some("#formula 1"), Some("gte")).as_deref(),
+            super::shown(Some("#formula 1"), None, Some("gte")).as_deref(),
             Some("grand_prix"),
             "a class that does not accept the tag gives way"
+        );
+        assert_eq!(
+            super::shown(Some("#formula 1"), Some("gt3"), Some("gte")).as_deref(),
+            Some("gt3"),
+            "the class filed since wins over the category forced before"
         );
     }
 

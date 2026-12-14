@@ -460,7 +460,7 @@ const DECIDED: &[Decided] = &[
     Decided {
         table: "category_user",
         keys: &["mod_id"],
-        values: &["forced", "added", "removed"],
+        values: &["forced", "added", "removed", "class_forced"],
         group: Group::Classification,
     },
     Decided {

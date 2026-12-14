@@ -134,6 +134,9 @@ pub struct Was<T> {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CategoryState {
     pub forced: Option<String>,
+    /// Absent from a batch written before the classes.
+    #[serde(default)]
+    pub class_forced: Option<String>,
     pub added: Vec<String>,
     pub removed: Vec<String>,
 }

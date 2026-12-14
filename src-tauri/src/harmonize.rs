@@ -128,8 +128,11 @@ pub fn store(
         &h.tags_from_rule,
     )?;
     overlay::set_category_auto(conn, id, h.category.as_deref(), &h.categories)?;
-    let forced = decision.as_ref().and_then(|d| d.forced.as_deref());
-    let class = crate::car_classes::shown(forced, h.class_id.as_deref());
+    let class = crate::car_classes::shown(
+        decision.as_ref().and_then(|d| d.forced.as_deref()),
+        decision.as_ref().and_then(|d| d.class_forced.as_deref()),
+        h.class_id.as_deref(),
+    );
     overlay::set_class(conn, id, class.as_deref(), h.class_id.as_deref())?;
     // A car's spec fields and country are one source among others on its tech
     // sheet (FICHE§6.2), which then rewrites the spec columns from all of them.
@@ -306,8 +309,10 @@ fn masked_categories(conn: &Connection, m: &overlay::ModRow, h: &Harmonized) -> 
         return BTreeSet::new();
     };
     let computed: Vec<&String> = h.category.iter().chain(&h.categories).collect();
-    let hidden = |c: &&String| match (&d.forced, ModKind::from_column(&m.kind)) {
-        (Some(f), ModKind::Car) => crate::categories::key(f) != crate::categories::key(c),
+    let hidden = |c: &&String| match (&d.class_forced, &d.forced, ModKind::from_column(&m.kind)) {
+        // Filed under a class: what the rules compute hides unless it leads there.
+        (Some(class), _, ModKind::Car) => crate::car_classes::catalog().of_decision(c, None) != *class,
+        (None, Some(f), ModKind::Car) => crate::categories::key(f) != crate::categories::key(c),
         _ => d
             .removed
             .iter()
@@ -464,7 +469,11 @@ pub fn snapshot_fired(
         // What the library reads a car's families from (`familiesOfTags`), as
         // it does: its tags, and its class (SPEC-classes.md section 6).
         let families: std::collections::BTreeSet<String> = if m.kind == "Car" {
-            let class = crate::car_classes::shown(m.category_forced.as_deref(), h.class_id.as_deref());
+            let class = crate::car_classes::shown(
+                m.category_forced.as_deref(),
+                m.class_forced.as_deref(),
+                h.class_id.as_deref(),
+            );
             crate::car_classes::families(
                 rules,
                 family_tags(&m.tags_from_mod, &h, &m.tags_manual),

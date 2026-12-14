@@ -220,6 +220,12 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         "ALTER TABLE championship_result ADD COLUMN second_best_lap_ms INTEGER",
         [],
     );
+    // The class the user filed a car under, in an id of the class catalogue
+    // (SPEC-classes.md section 6, step 1), beside `forced`, the category of
+    // before the classes: that one is read through the catalogue's aliases and
+    // never rewritten, this one takes the choices made since. Empty for the
+    // rows before.
+    let _ = conn.execute("ALTER TABLE category_user ADD COLUMN class_forced TEXT", []);
     super::championships::migrate_session_ranks(conn)?;
     Ok(())
 }

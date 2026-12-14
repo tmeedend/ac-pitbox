@@ -558,6 +558,7 @@ mod tests {
             categories_added: vec![],
             categories_removed: vec![],
             category_source: "rules".into(),
+            class_forced: None,
             class_id: None,
             class_auto: None,
             class_family: None,

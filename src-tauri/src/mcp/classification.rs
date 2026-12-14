@@ -89,7 +89,7 @@ pub(super) fn family_tags_of(m: &ModRow, forced: Option<&str>) -> Vec<String> {
 /// class adds (SPEC-classes.md section 6) - the class `forced` means, else the
 /// computed one. The twin of `familiesOfTags` (`families.ts`).
 pub(super) fn families_of_car(rules: &Rules, m: &ModRow, forced: Option<&str>) -> Vec<String> {
-    let class = crate::car_classes::shown(forced, m.class_auto.as_deref());
+    let class = crate::car_classes::shown(forced, m.class_forced.as_deref(), m.class_auto.as_deref());
     crate::car_classes::families(rules, &family_tags_of(m, forced), class.as_deref())
 }
 

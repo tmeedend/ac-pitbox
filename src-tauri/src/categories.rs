@@ -3,9 +3,14 @@
 //!
 //! Two shapes, one table (`overlay::category_user`):
 //!
-//! - **A car** has one category. The user forces a value; choosing the one the
-//!   rules compute already stores nothing and forgets a forced one - the car is
-//!   followed by the rules again.
+//! - **A car** is filed under one class of the catalogue (SPEC-classes.md
+//!   section 6, step 1): the user picks one, and it is stored in `class_forced`,
+//!   an id of the catalogue or the name of a class of their own. Choosing the
+//!   class computed already stores nothing - the car is followed by the rules
+//!   again - unless the car still carries `forced`, the category forced before
+//!   the classes: that one is read through the catalogue's aliases and never
+//!   rewritten, so only the explicit choice can outweigh it, and "back to
+//!   computed" forgets both.
 //! - **A track** has an ordered list. The user's decision is deltas on the
 //!   computed list (`added`, `removed`), because a list is not a value to pin:
 //!   a rule that later finds another category must still reach the track.
@@ -25,12 +30,13 @@ use serde::Deserialize;
 use crate::modscan::ModKind;
 use crate::overlay::{self, CategoryDecision};
 use crate::rules::Rules;
+use pitbox_catalog::taxonomy::family_tag;
 
 /// One gesture on the category of one or several mods.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "op", content = "tag", rename_all = "snake_case")]
 pub enum CategoryOp {
-    /// A car: file it under this category.
+    /// A car: file it under this class (an id of the catalogue, or a name).
     Force(String),
     /// A track: add this category to its list.
     Add(String),
@@ -78,7 +84,8 @@ fn canonical(raw: &str, known: &[String]) -> Option<String> {
         .or_else(|| slug_tag(raw))
 }
 
-/// A car's category: the forced one, else the computed one.
+/// A car's category: the forced one, else the computed one - the category of
+/// before the classes, still computed beside the class.
 fn shown_car(auto: Option<&str>, d: Option<&CategoryDecision>) -> Option<String> {
     d.and_then(|d| d.forced.clone()).or_else(|| auto.map(str::to_string))
 }
@@ -140,8 +147,10 @@ fn decide(
         CategoryOp::Reset => d = CategoryDecision::new(&d.mod_id),
         CategoryOp::Force(raw) if is_car => {
             let t = tag(raw)?;
-            // The category the rules compute is no decision: the car follows them.
-            d.forced = (!computed(&t)).then_some(t);
+            // The class the rules compute is no decision: the car follows
+            // them - but a category forced before the classes only gives way
+            // to an explicit choice, even of that class.
+            d.class_forced = (!computed(&t) || d.forced.is_some()).then(|| family_tag(&t));
         }
         CategoryOp::Add(raw) if !is_car => {
             let t = tag(raw)?;
@@ -183,10 +192,13 @@ fn lay(conn: &Connection, rules: &Rules, id: &str) -> Result<(), String> {
         &rules.track.category_allowlist,
     );
     overlay::set_category_shown(conn, id, category.as_deref(), &categories).map_err(|e| e.to_string())?;
-    // The class follows the forced category (SPEC-classes.md section 6, step
+    // The class follows the user's decision (SPEC-classes.md section 6, step
     // 1), and goes back to the computed one with it.
-    let forced = d.as_ref().and_then(|d| d.forced.as_deref());
-    let class = crate::car_classes::shown(forced, m.class_auto.as_deref());
+    let class = crate::car_classes::shown(
+        d.as_ref().and_then(|d| d.forced.as_deref()),
+        d.as_ref().and_then(|d| d.class_forced.as_deref()),
+        m.class_auto.as_deref(),
+    );
     overlay::set_class(conn, id, class.as_deref(), m.class_auto.as_deref()).map_err(|e| e.to_string())
 }
 
@@ -206,7 +218,7 @@ pub fn apply(conn: &Connection, rules: &Rules, ids: &[String], op: &CategoryOp) 
         let kind = ModKind::from_column(&m.kind);
         let is_car = kind == ModKind::Car;
         let auto: Vec<String> = if is_car {
-            m.category_auto.iter().cloned().collect()
+            m.class_auto.iter().cloned().collect()
         } else {
             m.categories_auto.clone()
         };
@@ -225,16 +237,24 @@ pub fn apply(conn: &Connection, rules: &Rules, ids: &[String], op: &CategoryOp) 
     tx.commit().map_err(|e| e.to_string())
 }
 
-/// The categories a picker offers for `kind`: what the rules can produce, then
-/// what the user decided on other mods. A track's come in the order of
-/// Familles › Circuits.
+/// What a picker offers for `kind`. A car's are classes: those of the
+/// catalogue in its order, then the user's own (named by a decision). A
+/// track's are categories: what the rules can produce, then what the user
+/// decided on other mods, in the order of Familles › Circuits.
 pub fn vocabulary(conn: &Connection, rules: &Rules, kind: ModKind) -> rusqlite::Result<Vec<String>> {
     let decided = overlay::decided_categories(conn)?;
     Ok(match kind {
         ModKind::Car => {
-            let mut set: BTreeSet<String> = crate::rules::car_category_vocabulary(rules).into_iter().collect();
-            set.extend(decided.forced);
-            set.into_iter().collect()
+            let cat = crate::car_classes::catalog();
+            let mut out: Vec<String> = cat.classes.iter().map(|c| c.id.clone()).collect();
+            let own: BTreeSet<String> = decided
+                .classes
+                .into_iter()
+                .chain(decided.forced.iter().map(|f| cat.of_decision(f, None)))
+                .filter(|c| cat.class(c).is_none())
+                .collect();
+            out.extend(own);
+            out
         }
         ModKind::Track => {
             let mut out: Vec<String> = Vec::new();

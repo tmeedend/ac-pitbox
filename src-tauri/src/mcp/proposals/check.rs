@@ -553,6 +553,6 @@ fn families_after(env: &Env, m: &ModRow, year: Option<i64>, forced: Option<&str>
     // shortcut: the class is the one shown, or the one `forced` means - a year
     // alone that would move the car to another class (a `gt2` of 2010 or 2011)
     // is not seen here; recompute the class when a proposal edits years often.
-    let class = crate::car_classes::shown(forced.or(own), m.class_auto.as_deref());
+    let class = crate::car_classes::shown(forced.or(own), m.class_forced.as_deref(), m.class_auto.as_deref());
     crate::car_classes::families(&env.loaded.rules, &tags, class.as_deref())
 }

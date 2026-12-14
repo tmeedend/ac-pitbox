@@ -120,6 +120,8 @@ pub struct ModRow {
     pub categories_auto: Vec<String>,
     /// A car: the category the user forced. `category` already is it.
     pub category_forced: Option<String>,
+    /// A car: the class the user filed it under (`class_id` already is it).
+    pub class_forced: Option<String>,
     /// A track: the categories the user added to the computed list.
     pub categories_added: Vec<String>,
     /// A track: the computed categories the user took off.
@@ -584,7 +586,7 @@ pub(super) const MOD_SELECT: &str = r#"
            CASE WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
            COALESCE(m.categories_auto, m.categories) AS categories_auto,
            cu.forced, cu.added, cu.removed,
-           m.class_id, m.class_auto
+           m.class_id, m.class_auto, cu.class_forced
     FROM mods m
     LEFT JOIN category_user cu ON cu.mod_id = m.id_interne
 "#;
@@ -597,6 +599,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
     let csp_features: String = row.get(25)?;
     let categories: String = row.get(30)?;
     let forced: Option<String> = row.get(44)?;
+    let class_forced: Option<String> = row.get(49)?;
     let added: String = row.get::<_, Option<String>>(45)?.unwrap_or_else(|| "[]".into());
     let removed: String = row.get::<_, Option<String>>(46)?.unwrap_or_else(|| "[]".into());
     Ok(ModRow {
@@ -644,7 +647,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         year_edited: row.get::<_, i64>(41)? != 0,
         category_auto: row.get(42)?,
         categories_auto: json_arr(&row.get::<_, String>(43)?),
-        category_source: if forced.is_some() || added != "[]" || removed != "[]" {
+        category_source: if forced.is_some() || class_forced.is_some() || added != "[]" || removed != "[]" {
             "manual"
         } else {
             "rules"
@@ -660,6 +663,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
             .map(str::to_string),
         class_id: row.get(47)?,
         class_auto: row.get(48)?,
+        class_forced,
     })
 }
 
