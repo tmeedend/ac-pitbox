@@ -26,6 +26,11 @@ local store = ac.storage({
   scale_standings = 1,
   scale_pitboard = 1,
   scale_stop = 1,
+  scale_pace = 1,
+  scale_alert = 1,
+  -- A window added after the default layout was laid takes its place once.
+  placed_pace = false,
+  placed_alert = false,
 })
 
 local app = nil
@@ -161,6 +166,8 @@ local WINDOWS = {
   { id = 'standings', title = 'Pit Box - Championship', w = 330, h = 262, at = { 1550, 200 } },
   { id = 'pitboard', title = 'Pit Box - Pit board', w = 220, h = 196, at = { 1660, 560 } },
   { id = 'stop', title = 'Pit Box - Pit stop', w = 330, h = 96, at = { 40, 900 } },
+  { id = 'pace', title = 'Pit Box - Pace', w = 420, h = 262, at = { 750, 720 }, added = true },
+  { id = 'alert', title = 'Pit Box - Alert', w = 560, h = 96, at = { 680, 230 }, added = true },
 }
 local byId = {}
 for _, def in ipairs(WINDOWS) do byId[def.id] = def end
@@ -184,6 +191,17 @@ local function accessOf(def)
   return def.access
 end
 
+-- The alert in the middle of the screen, for what must not be missed.
+local ALERT_MS = 5000
+local RANK = { good = 1, warn = 2, bad = 3 }
+local function alertOn()
+  local a = M.alert
+  if not (a and app) then return false end
+  -- The session's clock starts again with each session.
+  local age = app.sim.currentSessionTime - a.t
+  return age >= 0 and age < ALERT_MS
+end
+
 -- Whether each window's phase is on: what the session needs shown.
 local function wanted(def)
   local kind = app.kind()
@@ -193,21 +211,28 @@ local function wanted(def)
   if def.id == 'standings' then return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil end
   if def.id == 'pitboard' then return race end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
+  if def.id == 'pace' then return app.pace() ~= nil end
+  if def.id == 'alert' then return alertOn() end
   return false
+end
+
+-- A window's place in the default layout, on the player's screen.
+local function placeOf(def)
+  local sim = app.sim
+  return vec2(def.at[1] * (sim.windowWidth or 1920) / 1920, def.at[2] * (sim.windowHeight or 1080) / 1080)
 end
 
 -- The default layout: each window at its place, at its scale, open when its
 -- phase is on. Laid once every window is found: the game may list them only
 -- after the first frames.
 function M.layout()
-  local sim = app.sim
-  local sx, sy = (sim.windowWidth or 1920) / 1920, (sim.windowHeight or 1080) / 1080
   local found = 0
   for _, def in ipairs(WINDOWS) do
     local a = accessOf(def)
     if a then
       found = found + 1
-      a:move(vec2(def.at[1] * sx, def.at[2] * sy))
+      a:move(placeOf(def))
+      if def.added then store['placed_' .. def.id] = true end
       a:resize(vec2(def.w, def.h) * scaleOf(def.id))
       a:setVisible(wanted(def))
       def.open, def.scaled = wanted(def), scaleOf(def.id)
@@ -228,6 +253,10 @@ function M.update()
   for _, def in ipairs(WINDOWS) do
     local a = accessOf(def)
     if a then
+      if def.added and not store['placed_' .. def.id] then
+        a:move(placeOf(def))
+        store['placed_' .. def.id] = true
+      end
       local on = wanted(def)
       if store.auto and on ~= def.open then a:setVisible(on) end
       def.open = on
@@ -240,12 +269,20 @@ function M.update()
   end
 end
 
--- A message for the player: on the race control window when it is open,
--- else in the game's banner.
+-- A message for the player: on the race control window when it is open, else
+-- in the game's banner. With a `level` ('bad', 'warn', 'good') it takes the
+-- alert window instead of the banner; while it shows, a lesser one does not
+-- replace it (the green flag said after a jump start).
 M.lapTime = lapTime
 
-function M.tell(text)
-  M.said[#M.said + 1] = { t = app and app.sim.currentSessionTime or 0, text = text }
+function M.tell(text, level)
+  local now = app and app.sim.currentSessionTime or 0
+  M.said[#M.said + 1] = { t = now, text = text }
+  if level then
+    if not (alertOn() and RANK[level] < RANK[M.alert.level]) then M.alert = { t = now, text = text, level = level } end
+    local a = byId.alert.access
+    if a and (store.auto or a:visible()) then return end
+  end
   local race = byId.race.access
   if race and race:visible() then return end
   ac.setMessage('Pit Box', text, nil, 6)
@@ -524,6 +561,108 @@ function windowStop()
   rect(x1, y, x2, y + 8, C.line)
   rect(px(from), y, px(to), y + 8, made >= count and C.bandDone or C.bandOpen)
   if at then rect(px(at) - 1, y - 4, px(at) + 1, y + 12, C.txt) end
+end
+
+-- The alert (DISC§6.5): a penalty, a warning or the green, large, a few
+-- seconds. The window draws nothing the rest of the time.
+function windowAlert()
+  if not (app and app.job) or not alertOn() then return end
+  local def = byId.alert
+  K = scaleOf('alert')
+  local a = M.alert
+  local color = a.level == 'bad' and C.rossoBright or a.level == 'warn' and C.yellow or C.green
+  rect(0, 0, def.w, def.h, C.board)
+  rect(0, 0, def.w, 4, color)
+  local lines = wrap(a.text, 24, def.w - 28, BOLD, 2)
+  for n, l in ipairs(lines) do
+    text(l, 24, (def.w - width(l, 24, BOLD)) / 2, def.h / 2 - #lines * 15 + (n - 1) * 30, color, BOLD)
+  end
+end
+
+-- A gauge from `lo` to `hi`: the good band, and a needle at `at`.
+local function meter(y, lo, hi, from, to, at)
+  local x1, x2 = 14, 406
+  local function px(v) return x1 + (x2 - x1) * math.min(math.max((v - lo) / (hi - lo), 0), 1) end
+  rect(x1, y, x2, y + 10, C.line)
+  rect(px(from), y, px(to), y + 10, C.bandDone)
+  rect(px(at) - 2, y - 4, px(at) + 2, y + 14, C.txt)
+end
+
+local function nameOf(i)
+  local game = ac.getDriverName and ac.getDriverName(i)
+  if game and game ~= '' then return game end
+  local c = app.job.context.cars[i + 1]
+  return c and c.name or 'the car ahead'
+end
+
+-- What the player should do now, and how urgent: the pace window's last line.
+local function paceHint(p)
+  if p.kind == 'pit' then
+    if p.over then return 'Too fast: drive-through at the exit', C.rossoBright end
+    if p.called then return 'Speeding noted: drive-through at the exit', C.rossoBright end
+    return string.format('Pit lane: %d km/h at most', p.target), C.muted
+  end
+  local formation = p.kind == 'formation'
+  if p.ahead then
+    local name = nameOf(p.ahead)
+    if p.gap < 0 then
+      return 'Give the place back to ' .. name .. (formation and ' before the line' or ''), C.rossoBright
+    end
+    if p.gap < 8 then
+      return 'Too close: passing ' .. name .. (formation and ' is a jump start' or ' is a drive-through'), C.yellow
+    end
+    if p.gap > 30 then return 'Close up: 15 m behind ' .. name, C.yellow end
+    return string.format('Hold %d km/h, 15 m behind %s', p.target, name), C.muted
+  end
+  if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.rossoBright end
+  if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.yellow end
+  return string.format('You lead: hold %d km/h', p.target), C.muted
+end
+
+-- The pace (DISC§6.5): the speed around the one to hold — the pit lane's limit
+-- included —, the gap to the car followed or, leading a file, to the car
+-- behind, and what to do about it.
+function windowPace()
+  if not (app and app.job) then return end
+  local p = app.pace()
+  if not p then return end
+  local W = begin('pace')
+  local pit = p.kind == 'pit'
+  label(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap', 14, 10)
+  if p.line and p.line > 0 and p.line < 500 then
+    chip(string.format('LINE IN %d M', math.floor(p.line / 10) * 10), W - 12, 8, C.green)
+  end
+  label('Speed', 14, 34)
+  textRight(string.format(pit and 'limit %d km/h' or 'target %d km/h', p.target), 12, W - 12, 32, C.muted, MONO)
+  local off = math.abs(p.speed - p.target)
+  local color = (off <= 3 and C.green) or (off <= 10 and C.yellow) or C.rossoBright
+  if pit then color = p.over and C.rossoBright or C.green end
+  local speed = string.format('%d', math.floor(p.speed + 0.5))
+  text(speed, 56, 14, 46, color, MONO)
+  text('km/h', 12, 22 + width(speed, 56, MONO), 86, C.muted)
+  if pit then
+    meter(116, p.target - 30, p.target + 30, p.target - 30, p.target, p.speed)
+  else
+    meter(116, p.target - 20, p.target + 20, p.target - 3, p.target + 3, p.speed)
+  end
+  if p.ahead then
+    label('Behind ' .. nameOf(p.ahead), 14, 144)
+    textRight(string.format('%d m', math.floor(p.gap + 0.5)), 16, W - 12, 140, p.gap < 8 and C.rossoBright or C.txt, MONO)
+    meter(166, 0, 30, 10, 20, p.gap)
+  elseif p.behind then
+    label('Ahead of ' .. nameOf(p.behind), 14, 144)
+    local over = p.most and p.gap > p.most
+    local gap = string.format(p.most and '%d m / %d' or '%d m', math.floor(math.max(0, p.gap) + 0.5), p.most)
+    textRight(gap, 16, W - 12, 140, over and C.rossoBright or C.txt, MONO)
+    if p.most then meter(166, 0, p.most * 1.5, 0, p.most, p.gap) end
+  end
+  local hint, urgency = paceHint(p)
+  rect(14, 194, W - 14, 250, C.panel)
+  rect(14, 194, 16, 250, urgency)
+  local lines = wrap(hint, 15, W - 48, BOLD, 2)
+  for n, l in ipairs(lines) do
+    text(l, 15, 26, 222 - #lines * 10 + (n - 1) * 20, urgency == C.muted and C.txt2 or urgency, BOLD)
+  end
 end
 
 -- The player's settings (DISC§6.5): the scales and the layout, in the

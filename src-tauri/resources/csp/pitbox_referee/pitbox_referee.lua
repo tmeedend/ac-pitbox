@@ -117,11 +117,11 @@ local function clock(ms)
   return string.format('%d:%02d', math.floor(s / 60), s % 60)
 end
 
--- Said to the player only: the AI hears nothing. On the race control
--- window when it is open, else in the game's banner (`windows.tell`).
-local function tell(car, text)
+-- Said to the player only: the AI hears nothing. On the race control window,
+-- and in the middle of the screen with a level ('bad', 'warn', 'good').
+local function tell(car, text, level)
   if car.index ~= 0 then return end
-  windows.tell(text)
+  windows.tell(text, level)
 end
 
 -- What each car was doing at the previous frame, for the current session.
@@ -201,7 +201,7 @@ local function driveThrough(car, rule)
   if not canAct then return end
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
-    tell(car, 'Drive-through: ' .. rule:gsub('_', ' '))
+    tell(car, 'Drive-through: ' .. rule:gsub('_', ' '), 'bad')
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -219,6 +219,10 @@ local line = nil
 
 local function ahead(from, to)
   return ((to - from) % 1) * sim.trackLengthM
+end
+
+local function pitLimit()
+  return sim.speedLimitKmh > 0 and sim.speedLimitKmh or 80
 end
 
 -- The gap to the car one place ahead, in milliseconds; nil without one.
@@ -342,7 +346,7 @@ local function stopAndGo(car, seconds)
   if not canAct then return end
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
-    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds))
+    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad')
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -359,7 +363,7 @@ local function sanction(car, which, shortMs)
     local added = which.seconds + (t == 'seconds_plus_missing' and missing or 0)
     local s = was[car.index]
     s.dueSeconds = s.dueSeconds + added
-    tell(car, string.format('Mandatory stop: +%d s at the finish', added))
+    tell(car, string.format('Mandatory stop: +%d s at the finish', added), 'bad')
   end
 end
 
@@ -448,7 +452,7 @@ local function watchStop(i, car, s)
     note(car, 'stop', made)
     -- Too few tyres changed: not a mandatory stop. Uncounted, it counts.
     if made.tyres_changed and made.tyres_changed < (stop.min_tyres or 0) then
-      tell(car, string.format('Mandatory stop: %d tyres to change, not counted', stop.min_tyres))
+      tell(car, string.format('Mandatory stop: %d tyres to change, not counted', stop.min_tyres), 'warn')
       return
     end
     local inside
@@ -700,7 +704,7 @@ local function jumped(car, distance)
   if rules.jump_start == 'drive_through' then
     driveThrough(car, 'jump_start')
   else
-    tell(car, 'Jump start: time added at the finish')
+    tell(car, 'Jump start: time added at the finish', 'bad')
   end
 end
 
@@ -850,10 +854,11 @@ local function startPacing(kind, green, files, order, shift)
     -- and the lap counter and the spline need not start at the same place
     -- (seen in the game: a jump start longer than the track).
     local pole = ac.getCar(order[1]).splinePosition
-    paced.at, paced.run = {}, {}
+    paced.at, paced.run, paced.from = {}, {}, {}
     for _, i in ipairs(order) do
       paced.at[i] = ac.getCar(i).splinePosition
       paced.run[i] = wrap(paced.at[i] - pole)
+      paced.from[i] = paced.run[i]
     end
   end
   for k, i in ipairs(paced.order) do
@@ -951,7 +956,7 @@ local function green()
   end
   if paced.kind == 'formation' then raceStart = sim.currentSessionTime end
   note(ac.getCar(0), 'green', {})
-  tell(ac.getCar(0), 'Green flag')
+  tell(ac.getCar(0), 'Green flag', 'good')
   paced = nil
 end
 
@@ -959,7 +964,7 @@ local function formation()
   formationDone = true
   startPacing('formation', FORMATION_LAPS, 2, runningOrder())
   note(ac.getCar(0), 'formation', { green_lap = FORMATION_LAPS })
-  tell(ac.getCar(0), 'Formation lap: hold your place, green on the line')
+  tell(ac.getCar(0), 'Formation lap: hold your place, green on the line', 'warn')
 end
 
 -- The safety car out, for `laps` of the leader, in the ruleset's variant; a
@@ -974,7 +979,7 @@ local function safetyCar(reason, laps)
   note(ac.getCar(0), 'safety_car', { reason = reason, green_lap = paced.green, order = order })
   tell(ac.getCar(0), (reason == 'stage' and 'Caution: stage over' or 'Safety car')
     .. (paced.pitsClosedUntil and ', pits closed' or '')
-    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'))
+    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'), 'warn')
 end
 
 -- The player past the car they follow under the safety car: a drive-through,
@@ -1097,10 +1102,10 @@ local function watch(i)
     if race and limits then
       s.excursions = s.excursions + 1
       if s.excursions <= limits.warnings then
-        tell(car, string.format('Track limits: warning %d of %d', s.excursions, limits.warnings))
+        tell(car, string.format('Track limits: warning %d of %d', s.excursions, limits.warnings), 'warn')
       else
         s.dueSeconds = s.dueSeconds + limits.seconds
-        tell(car, string.format('Track limits: +%d s', limits.seconds))
+        tell(car, string.format('Track limits: +%d s', limits.seconds), 'bad')
       end
     end
   end
@@ -1168,7 +1173,7 @@ local function watch(i)
     if race and rules.refuelling_banned and canAct and taken - s.fuel > REFUEL_L then
       physics.setCarFuel(i, s.fuel)
       reverted = true
-      tell(car, 'Refuelling is banned: fuel put back')
+      tell(car, 'Refuelling is banned: fuel put back', 'warn')
     elseif race and s.allocation then
       -- What the car keeps: a refuel cut short still refuelled.
       after = holdFuel(i, car, s)
@@ -1191,15 +1196,20 @@ local function watch(i)
   -- The player only: the AI do not know, and the app itself calls them in.
   if i == 0 and car.isInPitlane and not s.inPitlane and race and pitsClosed() then
     s.enteredClosed = true
-    tell(car, 'Pits closed under the safety car')
+    tell(car, 'Pits closed under the safety car', 'bad')
   end
   -- What was owed on the way in: a penalty called while already in the lane
   -- is served by a later passage, not by this one.
   if car.isInPitlane and not s.inPitlane then s.owed = s.pending end
   if car.isInPitlane then
     s.pitlaneTop = math.max(s.pitlaneTop, car.speedKmh)
-    local limit = sim.speedLimitKmh > 0 and sim.speedLimitKmh or 80
-    if car.speedKmh > limit + PIT_MARGIN_KMH then s.speeding = true end
+    if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
+      -- Said as it happens; the drive-through itself is called on the way out.
+      if not s.speeding and race and rules.pit_lane_speed and canAct then
+        tell(car, 'Speeding in the pit lane: drive-through at the exit', 'bad')
+      end
+      s.speeding = true
+    end
   elseif s.inPitlane then
     note(car, 'pit_lane', { top_kmh = s.pitlaneTop })
     if s.pending > 0 and (s.owed or 0) > 0 then
@@ -1333,6 +1343,48 @@ end
 local function sessionOf()
   return job and job.sessions and job.sessions[sim.currentSessionIndex + 1]
 end
+
+-- What the pace window says to the player (DISC§6.5): the pit lane's limit, or
+-- the pace held on a formation lap or behind the safety car, with the car
+-- followed (ahead) or, leading the file, the one behind; nil otherwise.
+local function paceInfo()
+  local car = ac.getCar(0)
+  if not car or not isRace() then return nil end
+  if car.isInPitlane and rules.pit_lane_speed then
+    return {
+      kind = 'pit',
+      speed = car.speedKmh,
+      target = pitLimit(),
+      over = car.speedKmh > pitLimit() + PIT_MARGIN_KMH,
+      called = was[0] and was[0].speeding,
+    }
+  end
+  -- Without physics access nobody is held nor judged: no pace to show.
+  if not (paced and canAct) then return nil end
+  local info = { kind = paced.kind, speed = car.speedKmh, target = PACE_KMH }
+  local followed
+  if paced.kind == 'formation' then
+    followed = neighbour(-1)
+    info.most = PACE_GAP_M + LEAD_MARGIN_M
+    -- The line, by the AI furthest round: the first of them over it gives the green.
+    local done = 0
+    for _, i in ipairs(paced.order) do
+      if i ~= 0 then done = math.max(done, paced.run[i] - paced.from[i]) end
+    end
+    if done > 0 then info.line = (1 - done) * sim.trackLengthM end
+  else
+    local k = 1
+    while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
+    followed = paced.order[k] and followedBy(k)
+  end
+  if followed then
+    info.ahead, info.gap = followed, (queued(followed) - queued(0)) * sim.trackLengthM
+  else
+    local behind = neighbour(1)
+    if behind then info.behind, info.gap = behind, (queued(0) - queued(behind)) * sim.trackLengthM end
+  end
+  return info
+end
 if job then
   job.context = job.context or {}
   job.context.cars = job.context.cars or {}
@@ -1349,6 +1401,7 @@ windows.install({
   end,
   pay = function() return job and job.context.pay[sim.currentSessionIndex + 1] end,
   oneLap = onelap.status,
+  pace = paceInfo,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
   compoundsOwed = function()
     local s = was[0]

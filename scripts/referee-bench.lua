@@ -831,7 +831,71 @@ case('race control replaces the banner and says what is owed', function()
   w.windows.race.open = false
   w.frame(function() w.cars[0].wheelsOutside = 4 end)
   w.frame(function() w.cars[0].wheelsOutside = 0 end)
-  check(#w.messages == 1, 'the window closed: the banner again')
+  check(#w.messages == 0, 'a penalty takes the alert window, not the banner')
+  package.loaded.windows.tell('You have the wheel')
+  check(#w.messages == 1, 'the window closed: the banner again for the rest')
+end)
+
+-- DISC§6.5: seen in the game, no speed to hold on screen and no alert in the
+-- player's eye.
+case('the pace window says the speed to hold and the gap to the car followed', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { rolling_start = true, jump_start = 'seconds' } },
+    { sessions = race, cars = { {}, { name = 'Pole' }, {} }, windows = true })
+  w.cars[0].racePosition, w.cars[1].racePosition, w.cars[2].racePosition = 3, 1, 2
+  w.cars[0].splinePosition, w.cars[1].splinePosition, w.cars[2].splinePosition = 0.492, 0.5, 0.496
+  w.start()
+  w.frame(function() w.cars[0].speedKmh = 118 end)
+  w.frame()
+  check(opened(w):find('pace') ~= nil, 'open during the formation lap: ' .. opened(w))
+  local texts = window(windowPace)
+  check(texts:find('118', 1, true) ~= nil and texts:find('target 90 km/h', 1, true) ~= nil, 'the speed and the target')
+  check(texts:find('40 m', 1, true) ~= nil and texts:find('BEHIND POLE', 1, true) ~= nil, 'the gap: ' .. texts)
+  check(texts:find('Close up: 15 m behind Pole', 1, true) ~= nil, 'what to do')
+  w.frame(function() w.cars[0].splinePosition = 0.501 end)
+  check(window(windowPace):find('Give the place back to Pole', 1, true) ~= nil, 'past the car followed')
+  w.frame(function() w.cars[2].lapCount = 1 end)
+  w.frame()
+  check(opened(w):find('pace') == nil, 'closed at the green: ' .. opened(w))
+end)
+
+case('the pit lane shows its limit and alerts as soon as it is broken', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { pit_lane_speed = true } },
+    { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+  w.frame()
+  check(opened(w):find('alert') ~= nil and opened(w):find('pace') ~= nil, 'both open: ' .. opened(w))
+  local texts = window(windowPace)
+  check(texts:find('limit 80 km/h', 1, true) ~= nil and texts:find('Too fast', 1, true) ~= nil, 'the limit: ' .. texts)
+  check(window(windowAlert):find('Speeding in the pit lane', 1, true) ~= nil, 'said as it happens')
+  check(#w.events('drive_through', 0) == 0, 'the drive-through itself on the way out')
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 6000 end)
+  w.frame()
+  check(opened(w):find('alert') == nil, 'the alert gone after a few seconds')
+end)
+
+case('the pace window follows the safety car, and stays shut without physics access', function()
+  local w = underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 } })
+  w.call()
+  w.frame()
+  local texts = window(windowPace)
+  check(texts:find('SAFETY CAR', 1, true) ~= nil and texts:find('BEHIND CAR 1', 1, true) ~= nil, 'the car followed: ' .. texts)
+  check(texts:find('passing Car 1 is a drive%-through') == nil, '50 m back: not too close')
+  local free = rolling({ {}, {} }, false)
+  free.start()
+  check(window(windowPace) == '', 'nobody held: no pace to show')
+end)
+
+case('the green flag does not wipe the penalty given at it off the screen', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { rolling_start = true, jump_start = 'drive_through' } },
+    { sessions = race, cars = { {}, {}, {} }, windows = true })
+  for i = 0, 2 do w.cars[i].splinePosition = 0.5 - i * 0.004 end
+  w.start()
+  w.frame(function() w.cars[0].splinePosition = 0.6 end)
+  w.frame(function() w.cars[1].lapCount = 1 end)
+  w.frame()
+  local alert = window(windowAlert):gsub('\n', ' ')
+  check(alert:find('Drive-through: jump start', 1, true) ~= nil, 'the penalty stays: ' .. alert)
 end)
 
 case('the championship window projects the table if the race ended now', function()

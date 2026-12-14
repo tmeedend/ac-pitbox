@@ -357,7 +357,8 @@ départ (temps ou drive-through), l'écart et le premier tour du DRS. Un
 paramètre qu'il ne fixe pas garde la valeur du tableau ci-dessus, celle de sa
 saison ; un paramètre fixé sur une règle éteinte n'arbitre rien.
 
-**Un drive-through** se purge au passage suivant dans la voie des stands : le
+**Un drive-through** se purge au passage suivant dans la voie des stands — un
+drive-through appelé alors qu'on y est déjà ne s'y purge pas — : le
 joueur le reçoit du jeu, une IA est appelée à s'arrêter. Non purgé à la fin de
 la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
 qualification seule et sa course d'un tour ne le sont pas. **Les sanctions
@@ -532,7 +533,7 @@ de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 
 **En partie construit** : les fenêtres d'un week-end de Super Touring
 (direction de course, qualification, championnat, panneau, arrêt obligatoire)
-et les réglages ; pas encore l'allure, ni rien qu'on ait vu dans le jeu. La
+l'allure, l'alerte et les réglages ; l'alerte pas encore vue dans le jeu. La
 maquette `docs/maquettes/pitbox-app-en-jeu.html` montre l'allure et la
 qualification sur un tour.
 
@@ -575,6 +576,16 @@ Ce que montre chaque fenêtre :
   comptées contre les avertissements ; ce qui reste dû (drive-through,
   stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend.
+- **Alerte** (au milieu de l'écran, cinq secondes) : toute pénalité, tout
+  avertissement et le feu vert, en grand, la direction de course ouverte ou
+  non ; ils ne passent donc plus par la bannière. Une alerte moins grave n'en
+  efface pas une plus grave (le feu vert après un faux départ).
+- **Allure** (tour de formation, voiture de sécurité, voie des stands en
+  course) : la vitesse et celle à tenir — 90 km/h, ou la limite de la voie
+  des stands —, l'écart à la voiture suivie ou, en tête de file, à celle de
+  derrière avec ce qui est permis, la ligne qui approche, et ce qu'il faut
+  faire. **Un excès dans la voie des stands est dit au moment où il se
+  produit**, le drive-through restant appelé à la sortie.
 - **Qualification** (en qualification) : ce qui compte, en premier — le
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
   (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
