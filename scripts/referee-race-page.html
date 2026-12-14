@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>Pit Box referee — the in-game display, replayed</title>
+<style>
+body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#111;color:#ddd}
+main{max-width:1060px;margin:auto;padding:20px}
+h1{font-size:20px;margin:0 0 6px}.muted{color:#888}.small{font-size:12px}
+select,button{font:inherit;background:#222;color:#ddd;border:1px solid #444;border-radius:4px;padding:3px 8px}
+button{cursor:pointer}button:hover{border-color:#888}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#seek{flex:1;min-width:200px}
+.chip{background:#222;padding:3px 8px;border-radius:3px;font-variant-numeric:tabular-nums}
+.chip.sc{background:#d9b72b;color:#111;font-weight:600}
+/* The game's screen, at 1920×1080 and scaled to the page: the app's windows
+   and the banner at their size on a full HD screen. */
+.screen{position:relative;aspect-ratio:16/9;background:linear-gradient(#3b5a74,#24313d 45%,#2c2f33 46%,#1d1f22);
+  border-radius:6px;overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;
+  font-family:"Segoe UI",system-ui,sans-serif}
+/* Not yet seen in the game: approached. */
+.banner{position:absolute;top:54px;left:50%;transform:translateX(-50%);min-width:560px;max-width:1200px;
+  background:rgba(25,25,25,.88);border-radius:4px;padding:12px 24px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.banner b{display:block;color:#fff;font-size:17px;letter-spacing:.04em}
+.banner span{color:#e9e9e9;font-size:20px}.banner i{display:block;color:#ff9b8b;font-size:15px;margin-top:2px}
+/* A CSP app window, from a capture in the game (CSP, 2026-12-10): one warm
+   dark grey, no title bar of its own, white Segoe UI text. */
+.cspwin{position:absolute;background:rgb(48,48,42);color:#fff;overflow:hidden;border-radius:2px}
+.cspwin .head{position:relative;height:22px;padding-left:28px;font-size:13px;line-height:20px;cursor:move;user-select:none}
+.cspwin .head::before{content:"";position:absolute;left:12px;top:5px;width:14px;height:9px;
+  background:linear-gradient(135deg,transparent 30%,#fff 30% 50%,transparent 50% 62%,#f1151f 62% 85%,transparent 85%)}
+.cspwin .ctl{position:absolute;right:6px;top:0;color:#ddd;font-size:12px;display:flex}
+.cspwin .ctl span{padding:0 7px;cursor:pointer}.cspwin .ctl span:hover{background:rgb(74,74,66);color:#fff}
+.cspwin .body{padding:7px 23px;font-size:14.4px;line-height:18.5px;white-space:pre}
+.cspwin .btn{display:inline-block;background:rgb(74,74,66);padding:1px 8px;margin:2px 0}
+.cspwin .other{color:#e8c33b;font-style:italic}
+/* The app's own windows (DISC§6.5): no background of the game's, every
+   rectangle and text where the script draws it. */
+.pbwin{position:absolute;overflow:hidden;cursor:move;user-select:none}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
+.banner{z-index:900}
+/* The game's app bar: a red strip at the right edge, the apps' list opening at
+   the pointer. Only Pit Box's apps are in it. */
+.appbar{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1000;display:flex;align-items:stretch}
+.appbar .hot{width:36px}.appbar .strip{width:8px;min-height:420px;background:#c4161c}
+.appbar .list{display:none;background:rgba(20,20,20,.94);padding:10px 0;min-width:320px}
+.appbar:hover .list{display:block}
+.app{display:flex;gap:12px;align-items:center;padding:9px 18px;font-size:20px;color:#fff;cursor:pointer}
+.app::before{content:"";flex:none;width:12px;height:12px;border:2px solid #c4161c}
+.app.on::before{background:#c4161c}.app.off{color:#777;cursor:default}.app:hover:not(.off){background:#333}
+.app.reset{margin-top:6px;border-top:1px solid #444;color:#bbb}.app.reset::before{display:none}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top;cursor:pointer}
+td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
+tr.call td.x{color:#7aa7d9}tr.event td.x{color:#999}tr.message td.x{color:#fff}tr.end td.x{color:#888;font-style:italic}
+tr.now td{background:#2a2614}.over{color:#ff7b6b;margin-left:8px}
+body.player tr.call,body.player tr.event{display:none}
+ul{margin:4px 0;padding-left:18px}
+</style></head><body><main>
+<h1>Pit Box referee — the in-game display, replayed</h1>
+<p class="muted small">The app's script runs a toy race of 8 cars outside the game, for each profile of the built-in
+rulesets (docs/essais-championnats/README.md): the player starts early, goes off four times, touches a car, stops once
+too fast in the pit lane; an AI stops on the track past half the race. It shows what the app decides and when — not what
+the game does with it. The app's windows show what its script really draws, at their size on a 1920×1080 screen, in
+the look of a CSP window taken from a capture in the game; the windows the app opens itself (race control, qualifying,
+championship, pit board, pit stop) in Pit Box's look, where its default layout puts them, while they are open, around a
+made-up championship table. Text is measured here by the browser, in the game by DirectWrite: widths may differ a little. The red strip at the right
+edge of the screen is the game's app bar: point at it for Pit Box's apps, click one to close or reopen it. A window moves
+by its title bar (Pit Box's own, which have none, by any point); the others fold and close by their buttons.
+The game's banner shows only what the race control window could not: closed, it falls back on the banner. Its look is
+approached, and whether CSP replaces a banner or queues the next one is to see there: both are here.</p>
+<div class="bar"><select id="profile"></select></div>
+<div id="about" class="small"></div>
+<div class="bar">
+  <button id="play">Play</button>
+  <select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="5">×5</option><option value="10" selected>×10</option><option value="30">×30</option><option value="60">×60</option></select>
+  <button id="prev">◀ message</button><button id="next">message ▶</button>
+  <input id="seek" type="range" min="0" step="100" value="0">
+  <span id="clock" class="chip"></span>
+</div>
+<div class="bar small">
+  <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
+  <label><input type="radio" name="mode" value="queue"> banners queue, 6 s each</label>
+  <label><input id="test" type="checkbox" checked> test mode (a development build of Pit Box)</label>
+  <label><input id="only" type="checkbox"> the player's messages only, below</label>
+</div>
+<div class="bar small" id="state"></div>
+<div class="screen" id="screen"><div class="stage" id="stage">
+  <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
+  <div class="appbar"><div class="list" id="applist"></div><div class="hot"></div><div class="strip"></div></div>
+</div></div>
+<table id="rows"></table>
+</main>
+<script>
+const DATA = __DATA__;
+const SHOWN_MS = 6000;
+const $ = (id) => document.getElementById(id);
+const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const text = (el, s) => { el.textContent = s; return el; };
+let race = null, T = 0, playing = false, lastFrame = 0, messages = [], banners = [], phases = [];
+
+for (const [k, r] of DATA.entries()) {
+  const o = document.createElement("option");
+  o.value = k;
+  o.textContent = `${r.id} — ${r.rulesets.length} ruleset(s): ${r.rulesets.slice(0, 3).join(", ")}${r.rulesets.length > 3 ? "…" : ""}`;
+  $("profile").append(o);
+}
+
+function load(k) {
+  race = DATA[k];
+  const about = $("about");
+  about.replaceChildren();
+  if (race.failure) { text(about, "The app failed: " + race.failure); return; }
+  const ul = document.createElement("ul");
+  for (const r of race.rules) ul.append(text(document.createElement("li"), r));
+  if (!race.rules.length) ul.append(text(document.createElement("li"), "Nothing for the app."));
+  about.append(text(document.createElement("div"), race.rulesets.join(" · ")), ul);
+  messages = race.rows.filter((r) => r.kind === "message");
+  banners = messages.filter((r) => r.banner);
+  phases = [];
+  let open = null;
+  for (const e of race.journal) {
+    if (e.kind === "formation" || e.kind === "safety_car") {
+      open = { from: e.t, to: Infinity, label: e.kind === "formation" ? "Formation lap" : e.reason === "stage" ? "Caution: stage" : "Safety car" };
+      phases.push(open);
+    } else if (e.kind === "green" && open) { open.to = e.t; open = null; }
+  }
+  const table = $("rows");
+  table.replaceChildren();
+  for (const r of race.rows) {
+    const tr = document.createElement("tr");
+    tr.className = r.kind;
+    tr.onclick = () => seek(r.t);
+    const x = text(document.createElement("td"), r.text);
+    x.className = "x";
+    if (r.overlap) x.append(text(document.createElement("span"), `${r.overlap.toFixed(1)} s after the last`));
+    if (r.overlap) x.lastChild.className = "over";
+    for (const s of [clock(r.t), `lap ${r.lap}`, r.kind === "message" ? "" : r.who]) {
+      const td = text(document.createElement("td"), s);
+      td.className = "t";
+      tr.append(td);
+    }
+    tr.append(x);
+    table.append(tr);
+  }
+  $("seek").max = race.duration;
+  ui.dismissed = {};
+  buildBar();
+  seek(0);
+}
+
+// The banner on screen at T: the last one within its 6 s, or, queued, each
+// shown 6 s from the end of the one before.
+function banner() {
+  if (document.querySelector("input[name=mode]:checked").value === "replace") {
+    let shown = null;
+    for (const m of banners) if (m.t <= T && T - m.t < SHOWN_MS) shown = { m, delay: 0 };
+    return shown;
+  }
+  let end = -Infinity;
+  for (const m of banners) {
+    const start = Math.max(m.t, end);
+    end = start + SHOWN_MS;
+    if (start > T) break;
+    if (T < end) return { m, delay: start - m.t };
+  }
+  return null;
+}
+
+// The app's windows at T: what their function drew last, recorded from the
+// script itself. The red strip at the right edge is the game's app bar and
+// lists them all: the three of the manifest, which the player opens from it,
+// and Pit Box's own, which the app opens while their phase lasts (a click
+// closes one until its next opening). A window moves by its title bar — Pit
+// Box's own, which has none (NO_TITLE_BAR), by any point — and the manifest's
+// fold and close by their buttons. Where they start: where the app opens its
+// own, and, for the others, clear of them.
+const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif" };
+const HOME = { "Pit Box Referee": [1540, 770], "Pit Box Referee - test": [370, 430], "Pit Box - Settings": [1150, 340] };
+const ui = { opened: new Set(["Pit Box Referee", "Pit Box Referee - test"]), folded: new Set(), dismissed: {}, pos: {}, z: {}, top: 10 };
+let drag = null, barItems = [];
+const shotMode = () => ($("test").checked ? "test" : "release");
+const scale = () => $("screen").clientWidth / 1920;
+
+// What a window drew last at T, and when the opening it belongs to began.
+function shotAt(win) {
+  let last = null, run = 0, was = false;
+  for (const s of win[shotMode()]) {
+    if (s.t > T) break;
+    if (s.open && !was) run = s.t;
+    was = !!s.open;
+    last = s;
+  }
+  return { last, run };
+}
+function shown(win) {
+  const { last, run } = shotAt(win);
+  return win.own ? !!(last && last.open) && ui.dismissed[win.name] !== run : ui.opened.has(win.name);
+}
+// The app bar's click: Pit Box's own window the app has open closes, and
+// reopens; the others open and close.
+function toggle(win) {
+  if (win.own) {
+    const { last, run } = shotAt(win);
+    if (!(last && last.open)) return;
+    if (ui.dismissed[win.name] === run) delete ui.dismissed[win.name];
+    else ui.dismissed[win.name] = run;
+  } else if (ui.opened.has(win.name)) ui.opened.delete(win.name);
+  else { ui.opened.add(win.name); ui.z[win.name] = ++ui.top; }
+  render();
+}
+// Dragged from (x, y): the pointer's offset in the 1920×1080 screen. The
+// window is redrawn every frame, so the move is kept in the document's
+// listeners, not in the element's.
+function grab(e, name, x, y) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  ui.z[name] = ++ui.top;
+  drag = { name, dx: e.clientX / scale() - x, dy: e.clientY / scale() - y };
+}
+addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+  ui.pos[drag.name] = [clamp(e.clientX / scale() - drag.dx, 1880), clamp(e.clientY / scale() - drag.dy, 1058)];
+  render();
+});
+addEventListener("pointerup", () => (drag = null));
+
+function buildBar() {
+  const list = $("applist");
+  list.replaceChildren();
+  barItems = race.windows.map((win) => {
+    const el = text(document.createElement("div"), win.name);
+    el.className = "app";
+    if (win.own) el.title = "The app opens it while its phase lasts";
+    el.onclick = () => toggle(win);
+    list.append(el);
+    return { win, el };
+  });
+  const reset = text(document.createElement("div"), "Default layout");
+  reset.className = "app reset";
+  reset.onclick = () => { ui.pos = {}; ui.folded.clear(); ui.dismissed = {}; ui.z = {}; render(); };
+  list.append(reset);
+}
+
+function drawOwn(win, shot) {
+  const [x, y] = ui.pos[win.name] || [shot.x, shot.y];
+  const div = document.createElement("div");
+  div.className = "pbwin";
+  Object.assign(div.style, { left: `${x}px`, top: `${y}px`, width: `${shot.w}px`, height: `${shot.h}px`, zIndex: ui.z[win.name] || 1 });
+  div.onpointerdown = (e) => grab(e, win.name, x, y);
+  for (const it of shot.items) {
+    const el = document.createElement("div");
+    if (it[0] === "rect") {
+      Object.assign(el.style, { left: `${it[1]}px`, top: `${it[2]}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`, background: it[5] });
+    } else if (it[0] === "dtext") {
+      text(el, it[1]);
+      Object.assign(el.style, { left: `${it[3]}px`, top: `${it[4]}px`, fontSize: `${it[2]}px`, color: it[5],
+        fontFamily: FONTS[it[6]] || it[6], fontWeight: it[7] ? "700" : "400" });
+    } else {
+      text(el, `${it[1]}: not drawn here yet`);
+      el.style.color = "#e8c33b";
+    }
+    div.append(el);
+  }
+  $("stage").append(div);
+}
+function drawWindows() {
+  for (const old of document.querySelectorAll(".cspwin,.pbwin")) old.remove();
+  for (const { win, el } of barItems) {
+    el.classList.toggle("on", shown(win));
+    el.classList.toggle("off", win.own && !(shotAt(win).last || {}).open);
+  }
+  for (const win of race.windows) {
+    if (!shown(win)) continue;
+    const { last } = shotAt(win);
+    if (win.own) { drawOwn(win, last); continue; }
+    const folded = ui.folded.has(win.name);
+    const [x, y] = ui.pos[win.name] || HOME[win.name] || [40, 40];
+    const div = document.createElement("div");
+    div.className = "cspwin";
+    Object.assign(div.style, { width: `${win.w}px`, height: folded ? "22px" : `${win.h}px`, left: `${x}px`, top: `${y}px`, zIndex: ui.z[win.name] || 1 });
+    const head = text(document.createElement("div"), win.name);
+    head.className = "head";
+    head.onpointerdown = (e) => grab(e, win.name, x, y);
+    const ctl = document.createElement("span");
+    ctl.className = "ctl";
+    for (const [glyph, act] of [
+      [folded ? "⌃" : "⌄", () => (folded ? ui.folded.delete(win.name) : ui.folded.add(win.name))],
+      ["✕", () => ui.opened.delete(win.name)],
+    ]) {
+      const b = text(document.createElement("span"), glyph);
+      // On press, not on click: the window is redrawn every frame, and a click needs the same element at both ends.
+      b.onpointerdown = (e) => { e.stopPropagation(); act(); render(); };
+      ctl.append(b);
+    }
+    head.append(ctl);
+    const body = document.createElement("div");
+    body.className = "body";
+    for (const [kind, s, ...rest] of last ? last.items : []) {
+      const line = document.createElement("div");
+      if (kind === "button") line.append(text(document.createElement("span"), s)), (line.firstChild.className = "btn");
+      else if (kind === "other") text(line, `${s}: not drawn here yet`), (line.className = "other");
+      else if (kind === "slider") text(line, `${s.replace(/##.*/, "")}  [ ${Math.round(rest[0])} % ]`);
+      else if (kind === "checkbox") text(line, `${rest[0] ? "☑" : "☐"} ${s}`);
+      else text(line, s);
+      body.append(line);
+    }
+    div.append(head, body);
+    $("stage").append(div);
+  }
+}
+
+// The stage is a 1920×1080 screen: scaled to the page's width.
+function fit() { $("stage").style.transform = `scale(${$("screen").clientWidth / 1920})`; }
+addEventListener("resize", fit);
+
+function render() {
+  if (!race || race.failure) return;
+  $("seek").value = T;
+  text($("clock"), `${clock(T)} / ${clock(race.duration)}`);
+  const b = banner();
+  $("banner").hidden = !b;
+  if (b) {
+    text($("banner").querySelector("span"), b.m.text);
+    text($("banner").querySelector("i"), b.delay > 0 ? `shown ${(b.delay / 1000).toFixed(1)} s late, behind the one before` : "");
+  }
+  let lap = 0;
+  for (const l of race.laps) if (l.t <= T) lap = l.lap;
+  const state = $("state");
+  state.replaceChildren(text(document.createElement("span"), `Player's lap ${lap}`));
+  state.firstChild.className = "chip";
+  const phase = phases.find((p) => p.from <= T && T < p.to);
+  if (phase) { state.append(text(document.createElement("span"), phase.label)); state.lastChild.className = "chip sc"; }
+  drawWindows();
+  const rows = $("rows").rows;
+  let now = -1;
+  for (let k = 0; k < race.rows.length; k++) if (race.rows[k].t <= T) now = k;
+  for (let k = 0; k < rows.length; k++) rows[k].classList.toggle("now", k === now);
+}
+
+function seek(t) { T = Math.max(0, Math.min(race.duration, t)); render(); }
+function frame(at) {
+  if (!playing) return;
+  T += (at - lastFrame) * Number($("speed").value);
+  lastFrame = at;
+  if (T >= race.duration) { T = race.duration; playing = false; text($("play"), "Play"); }
+  render();
+  requestAnimationFrame(frame);
+}
+$("play").onclick = () => {
+  playing = !playing;
+  text($("play"), playing ? "Pause" : "Play");
+  if (playing) { lastFrame = performance.now(); requestAnimationFrame(frame); }
+};
+$("seek").oninput = (e) => seek(Number(e.target.value));
+$("next").onclick = () => { const m = messages.find((m) => m.t > T + 50); if (m) seek(m.t); };
+$("prev").onclick = () => { const m = messages.filter((m) => m.t < T - 50).pop(); if (m) seek(m.t); };
+$("profile").onchange = (e) => load(Number(e.target.value));
+$("only").onchange = (e) => document.body.classList.toggle("player", e.target.checked);
+$("test").onchange = render;
+for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = render;
+fit();
+load(0);
+</script></body></html>
