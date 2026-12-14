@@ -20,6 +20,7 @@ import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
 import { trackLevelRank } from "$lib/library/carClasses";
+import { sameTrackName, yearInName } from "./trackNames";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -438,78 +439,6 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
     m.year === null ? Infinity : season === null ? -m.year : Math.abs(m.year - season);
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
-
-/** Words that name no circuit by themselves: a match never rests on them. */
-const GENERIC = new Set([
-  "circuit",
-  "circuito",
-  "circuits",
-  "international",
-  "internacional",
-  "autodromo",
-  "autodrome",
-  "autodrom",
-  "park",
-  "raceway",
-  "speedway",
-  "motorsport",
-  "motorsports",
-  "racing",
-  "race",
-  "track",
-  "ring",
-  "grand",
-  "prix",
-  "gp",
-  "city",
-  "street",
-  "de",
-  "del",
-  "do",
-  "da",
-  "di",
-  "du",
-  "la",
-  "le",
-  "the",
-  "of",
-  "and",
-]);
-
-/** A circuit's name as the words that tell it apart: no years, numbers or
- * generic words, accents gone. */
-function trackWords(name: string): string[] {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w && !/^\d+$/.test(w) && !GENERIC.has(w));
-}
-
-/** Words naming another circuit of the same site: both names say them, or
- * neither ("Nürburgring" is not the Nordschleife). */
-const APART = ["nordschleife"];
-
-/** Two names of the same circuit: the shorter's words all in the other, or
- * the same first word of at least four letters (CHAMP§14.1bis). */
-export function sameTrackName(a: string, b: string): boolean {
-  const wa = trackWords(a);
-  const wb = trackWords(b);
-  if (!wa.length || !wb.length) return false;
-  // "Nurburgring Nordschleife" still answers "Nordschleife".
-  if (APART.some((w) => wa.includes(w) !== wb.includes(w))) return false;
-  const [small, big] = wa.length <= wb.length ? [wa, wb] : [wb, wa];
-  if (small.every((w) => big.includes(w))) return true;
-  return wa[0] === wb[0] && wa[0].length >= 4;
-}
-
-/** The year a name carries (`Monza 1966 - Full Course`), for a track the
- * library has no year for. */
-const yearInName = (name: string): number | null => {
-  const m = /\b(19\d\d|20\d\d)\b/.exec(name);
-  return m ? Number(m[1]) : null;
-};
 
 /** The installed track a real round ran on, by its words or its other names
  * (`aliases`, shipped), the closest edition to the season, an undated one
