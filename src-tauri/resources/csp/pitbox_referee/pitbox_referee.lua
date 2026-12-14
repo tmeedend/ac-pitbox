@@ -207,7 +207,6 @@ local function driveThrough(car, rule)
   end
 end
 
--- Metres along the lap from `from` to `to`, forward.
 -- A move along the lap as a signed share of it, the short way round.
 local function wrap(d)
   return (d + 0.5) % 1 - 0.5
@@ -217,6 +216,7 @@ end
 -- the spline may start elsewhere, and a car between the two read a lap out.
 local line = nil
 
+-- Metres along the lap from `from` to `to`, forward.
 local function ahead(from, to)
   return ((to - from) % 1) * sim.trackLengthM
 end
@@ -573,10 +573,10 @@ local function watchRelay(i, car, s, crew)
   if left and left < CALL_LAPS * lap and not s.relayCalled then
     s.relayCalled = true
     if i == 0 and s.seat == 1 then
-      tell(car, 'Driving time: box within two laps')
+      tell(car, 'Driving time: box within two laps', 'warn')
     elseif canAct then
       physics.setAIPitStopRequest(i, true)
-      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap') end
+      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap', 'warn') end
     end
   end
   if car.isInPit and not s.inPit then
@@ -633,7 +633,7 @@ local function startFuel(i, car, s)
   if not a then return end
   if car.fuel > a.left and canAct then
     physics.setCarFuel(i, a.left)
-    tell(car, 'Fuel allocation: start fuel cut to the allocation')
+    tell(car, 'Fuel allocation: start fuel cut to the allocation', 'warn')
   end
   local fuel = math.min(car.fuel, a.left)
   a.left = a.left - fuel
@@ -656,7 +656,8 @@ local function holdFuel(i, car, s)
   a.left = a.left - allowed
   if allowed < added and canAct then
     physics.setCarFuel(i, s.fuel + allowed)
-    tell(car, allowed > 0 and 'Fuel allocation: refuel stopped at the allocation' or 'Fuel allocation: no refuel left')
+    tell(car, allowed > 0 and 'Fuel allocation: refuel stopped at the allocation' or 'Fuel allocation: no refuel left',
+      'warn')
   end
   holdAI(i, a, s.fuel + allowed)
   tellFuel(car, a)
@@ -905,12 +906,17 @@ local function gone(i)
     or s ~= nil and s.stoppedSince ~= nil and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS
 end
 
+-- The player's place in the queue.
+local function playerPlace()
+  local k = 1
+  while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
+  return k
+end
+
 -- The player's neighbour in their file, ahead (step -1) or behind (1), the
 -- cars out of the queue skipped; nil without one.
 local function neighbour(step)
-  local k = 1
-  while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
-  local j = k + step * paced.files
+  local j = playerPlace() + step * paced.files
   while paced.order[j] and gone(paced.order[j]) do j = j + step * paced.files end
   return paced.order[j]
 end
@@ -1373,8 +1379,7 @@ local function paceInfo()
     end
     if done > 0 then info.line = (1 - done) * sim.trackLengthM end
   else
-    local k = 1
-    while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
+    local k = playerPlace()
     followed = paced.order[k] and followedBy(k)
   end
   if followed then

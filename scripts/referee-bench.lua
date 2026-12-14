@@ -886,6 +886,24 @@ case('the pace window follows the safety car, and stays shut without physics acc
   check(window(windowPace) == '', 'nobody held: no pace to show')
 end)
 
+case('a layout already laid places the windows added since, and only those', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = {} },
+    { sessions = race, cars = { {} }, windows = true, stored = { laid = true } })
+  w.start()
+  local function at(id) return w.windows[id] and (w.windows[id].x .. ',' .. w.windows[id].y) end
+  check(at('pace') == '750,720' and at('alert') == '680,230', 'the new ones: ' .. tostring(at('pace')))
+  check(at('race') == '0,0', 'the player\'s own place kept: ' .. tostring(at('race')))
+end)
+
+case('a fuel cut is an alert, what is left only race control\'s', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { fuel = { { per_km = 0.6 } } } },
+    { sessions = race, cars = { { fuel = 45 } }, windows = true })
+  w.start()
+  w.frame()
+  local alert = window(windowAlert):gsub('\n', ' ')
+  check(alert:find('start fuel cut', 1, true) ~= nil and alert:find('L left', 1, true) == nil, 'the alert: ' .. alert)
+end)
+
 case('the green flag does not wipe the penalty given at it off the screen', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = { rolling_start = true, jump_start = 'drive_through' } },
     { sessions = race, cars = { {}, {}, {} }, windows = true })

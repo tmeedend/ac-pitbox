@@ -210,6 +210,8 @@ local function game(path, job, opts)
     storage = function(defaults)
       local t = {}
       for k, v in pairs(defaults) do t[k] = v end
+      -- What the player's game kept from an earlier version of the app.
+      for k, v in pairs(opts.stored or {}) do t[k] = v end
       return t
     end,
     getAppWindows = function()

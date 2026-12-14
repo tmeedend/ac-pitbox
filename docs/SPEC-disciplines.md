@@ -575,7 +575,8 @@ Ce que montre chaque fenêtre :
   faut, les précédents sur une ; les limites de piste
   comptées contre les avertissements ; ce qui reste dû (drive-through,
   stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
-  CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend.
+  CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
+  les messages qui ne sont pas une alerte.
 - **Alerte** (au milieu de l'écran, cinq secondes) : toute pénalité, tout
   avertissement et le feu vert, en grand, la direction de course ouverte ou
   non ; ils ne passent donc plus par la bannière. Une alerte moins grave n'en
