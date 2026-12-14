@@ -19,12 +19,7 @@ import type {
 import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
-import {
-  familyLookup,
-  familyTag,
-  familyTagsOf,
-  type CategoryFamily,
-} from "$lib/library/families";
+import { trackLevelRank } from "$lib/library/carClasses";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -586,8 +581,10 @@ export interface PlannedRound {
 /** What one discipline accepts (`fits.json` of the crate, CHAMP§14.1bis). */
 export interface Fit {
   tracks: string[];
-  families: string[];
-  tags: string[];
+  /** Ids of the catalogue's car classes (SPEC-classes.md §7). */
+  classes: string[];
+  /** The lowest track level proposed, for a circuit that has one. */
+  min_track_level?: string;
 }
 
 /** The shipped table of what goes with each discipline. */
@@ -607,7 +604,8 @@ const saysAny = (name: string, words: string[]) => {
  * the whole track out, no excluded word in its name. Drift and drag only
  * name a layout: they neither accept nor rule out. */
 export function trackFits(
-  m: Pick<ModCard, "id_interne" | "display_name" | "categories">,
+  m: Pick<ModCard, "id_interne" | "display_name" | "categories"> &
+    Partial<Pick<ModCard, "track_level">>,
   fit: Fit,
   fits: Fits,
 ): boolean {
@@ -615,7 +613,13 @@ export function trackFits(
     return false;
   if (m.categories.some((c) => fits.excluded_track_categories.includes(c)))
     return false;
-  return m.categories.some((c) => fit.tracks.includes(c));
+  if (!m.categories.some((c) => fit.tracks.includes(c))) return false;
+  // The level is asked of a circuit: a street track is graded on a length a
+  // road does not have, and a track the library cannot grade stays.
+  const level = m.track_level ?? null;
+  if (fit.min_track_level && level && !m.categories.includes("#street"))
+    return trackLevelRank(level) <= trackLevelRank(fit.min_track_level);
+  return true;
 }
 
 /** A track's layout the wizard may propose: its main one among those whose
@@ -630,27 +634,12 @@ export function acceptedLayout(
 }
 
 /** The car facts the matching reads. */
-type CarFacts = Pick<
-  ModCard,
-  "id_interne" | "year" | "tags_from_mod" | "tags_from_rule" | "tags_manual"
-> &
-  Partial<Pick<ModCard, "category_forced" | "class_family">>;
+type CarFacts = Pick<ModCard, "id_interne" | "year" | "class_id">;
 
-/** A car goes with the discipline: one of its tags, or one of its families
- * (TAXO§3.2), as the library reads them - its class's family included. */
-export function carFits(
-  car: CarFacts,
-  fit: Fit,
-  families: CategoryFamily[],
-): boolean {
-  const tags = familyTagsOf(car).map(familyTag);
-  if (fit.tags.some((t) => tags.includes(t))) return true;
-  if (!fit.families.length) return false;
-  // The class's family, while the table still has it (`familiesOfTags`).
-  const cf = car.class_family;
-  if (cf && fit.families.includes(cf) && families.some((f) => f.id === cf)) return true;
-  const lookup = familyLookup(families);
-  return tags.some((t) => fit.families.includes(lookup.get(t) ?? ""));
+/** A car goes with the discipline: its class, as the library gives it, is one
+ * the discipline takes (SPEC-classes.md §7). */
+export function carFits(car: CarFacts, fit: Fit): boolean {
+  return car.class_id != null && fit.classes.includes(car.class_id);
 }
 
 const yearGap = (year: number | null, season: number | null) =>
@@ -662,12 +651,11 @@ const yearGap = (year: number | null, season: number | null) =>
 export function seasonCars<T extends CarFacts>(
   cars: T[],
   fit: Fit,
-  families: CategoryFamily[],
   season: number | null,
   also: (car: T) => boolean = () => false,
 ): T[] {
   return cars
-    .filter((c) => also(c) || carFits(c, fit, families))
+    .filter((c) => also(c) || carFits(c, fit))
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
 }
 
@@ -679,11 +667,10 @@ export const ERA_YEARS = 10;
 export function eraCars<T extends CarFacts>(
   cars: T[],
   fit: Fit,
-  families: CategoryFamily[],
   season: number | null,
   also?: (car: T) => boolean,
 ): T[] {
-  return seasonCars(cars, fit, families, season, also).filter(
+  return seasonCars(cars, fit, season, also).filter(
     (c) => season === null || yearGap(c.year, season) <= ERA_YEARS,
   );
 }

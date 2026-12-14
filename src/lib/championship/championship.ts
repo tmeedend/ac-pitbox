@@ -256,6 +256,10 @@ export interface CrewMember {
 export interface CarClass {
   id: string;
   name?: string;
+  /** Ids of the catalogue's classes it takes (a shipped class); `tags` then
+   * only refine (C2 among the Group C cars). */
+  classes?: string[];
+  years?: [number, number] | null;
   tags: string[];
   families: string[];
   /** The category of the driver who qualifies the car (DISC§12.2). */

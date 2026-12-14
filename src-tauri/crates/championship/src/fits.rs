@@ -1,7 +1,7 @@
 //! What goes with each discipline (CHAMP§14.1bis): the track categories and
-//! the car families and tags the creation wizard proposes, shipped data
-//! (`data/fits.json`), never written in a screen. The matching itself is the
-//! wizard's (`wizard.ts`), on the library's cards.
+//! level and the catalogue's car classes the creation wizard proposes, shipped
+//! data (`data/fits.json`), never written in a screen. The matching itself is
+//! the wizard's (`wizard.ts`), on the library's cards.
 
 use std::collections::BTreeMap;
 
@@ -14,10 +14,13 @@ const DATA: &str = include_str!("../data/fits.json");
 pub struct Fit {
     /// Track categories (`#circuit`), as the library tags tracks.
     pub tracks: Vec<String>,
-    /// Car family ids of the taxonomy (`openwheel`).
-    pub families: Vec<String>,
-    /// Car tags, without their `#` (`gt3`).
-    pub tags: Vec<String>,
+    /// Ids of the catalogue's car classes (`gt3`, SPEC-classes.md §7).
+    pub classes: Vec<String>,
+    /// The lowest track level proposed (`international`, `national`, `club`):
+    /// a track of a lower level is left out, one with no level (a circuit the
+    /// library cannot grade) stays. `None` accepts every level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_track_level: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,7 +51,7 @@ mod tests {
         for d in discipline::ALL {
             let fit = f.disciplines.get(d).unwrap_or_else(|| panic!("{d} has no fit"));
             assert!(!fit.tracks.is_empty(), "{d} accepts no track");
-            assert!(!fit.families.is_empty() || !fit.tags.is_empty(), "{d} accepts no car");
+            assert!(!fit.classes.is_empty(), "{d} accepts no car");
         }
     }
 

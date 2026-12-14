@@ -308,7 +308,17 @@ Le premier qui répond gagne :
   GTD désignent toutes deux `gt3` ; LMP2 et LMP2 Pro/Am, `lmp2` ; C1 et C2,
   `group_c`.
 - **`fits.json` passe des tags et familles aux classes** : une voiture va avec
-  une discipline si sa classe y est.
+  une discipline si sa classe y est. Une classe de règlement désigne les
+  classes du catalogue par leur id ; ses `tags` n'y servent plus qu'à
+  préciser (C2 parmi les voitures du Groupe C) et une classe faite par le
+  joueur, ou d'une saison enregistrée avant le catalogue, garde ses tags et
+  ses familles. Une classe de règlement peut borner les années de la voiture.
+  **Pas encore** : la cylindrée (aucune donnée de mod ne la porte) et « même
+  modèle » (aucun règlement livré n'en a besoin) ; les classes par cylindrée
+  des Sport-prototypes historiques restent sans désignation.
+- **Corrigés** : la classe Hypercar de l'endurance et le GTP d'IMSA ne
+  prennent plus la barquette `lmgtp` de 2003, GTE Pro ne prend plus les GT3
+  rangées sous `#GTE-GT3`.
 - **La saison filtre par année** : `grand_prix` et une année de voiture proche
   de la saison, sur le modèle des années suggérées du tourisme.
 
@@ -444,5 +454,11 @@ fictif n'en a pas.
 5. Les libellés (i18n) : classe, type, type de circuit, et l'affichage passé à
    la classe : fait (2026-12-14).
 6. Les circuits : types et niveau : fait (2026-12-14).
-7. Les règlements et `fits.json` sur les classes.
+7. Les règlements et `fits.json` sur les classes : fait (2026-12-14).
+   Le niveau minimal n'est demandé qu'au Grand Prix, à un circuit (pas à
+   un tracé urbain : son niveau ne se lit pas) qui a un niveau ; les
+   adversaires tirés d'un vivier préfèrent, dans la classe du joueur, ±
+   15 % de son kg/ch (écran de lancement et assistant de championnat ; le
+   tirage du générateur côté Rust n'en tient pas compte, il ne lit pas les
+   fiches techniques).
 8. La grille proposée (`CHANTIERS.md`), qui attendait ce chantier.

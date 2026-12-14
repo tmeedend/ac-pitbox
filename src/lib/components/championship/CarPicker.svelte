@@ -8,7 +8,6 @@
   import { t } from "$lib/i18n/index.svelte";
   import { matchesQuery } from "$lib/library/cardSearch";
   import { previewSrc, type ModCard } from "$lib/library/library";
-  import type { CategoryFamily } from "$lib/library/families";
   import { seasonCars, type Fit } from "$lib/championship/wizard";
   import Modal from "$lib/components/ui/Modal.svelte";
   import Switch from "$lib/components/ui/Switch.svelte";
@@ -16,7 +15,6 @@
   interface Props {
     cars: ModCard[];
     fit: Fit | null;
-    families: CategoryFamily[];
     season: number | null;
     /** Cars that go with the season beyond its discipline's fit. */
     also?: (car: ModCard) => boolean;
@@ -28,7 +26,7 @@
     onpick: (ids: string[]) => void;
     onclose: () => void;
   }
-  const { cars, fit, families, season, also, suggested, selected, multiple = false, onpick, onclose }: Props = $props();
+  const { cars, fit, season, also, suggested, selected, multiple = false, onpick, onclose }: Props = $props();
 
   let query = $state("");
   let fitsOnly = $state(true);
@@ -43,7 +41,7 @@
   const name = (c: ModCard) => c.display_name ?? c.id_interne;
   const list = $derived.by(() => {
     const base =
-      fitsOnly && fit ? seasonCars(cars, fit, families, season, also) : [...cars].sort((a, b) => name(a).localeCompare(name(b)));
+      fitsOnly && fit ? seasonCars(cars, fit, season, also) : [...cars].sort((a, b) => name(a).localeCompare(name(b)));
     const first = base.filter((c) => suggested.includes(c.id_interne));
     const rest = base.filter((c) => !suggested.includes(c.id_interne));
     return [...first, ...rest].filter((c) => matchesQuery(c, query));

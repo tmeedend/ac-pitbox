@@ -178,6 +178,53 @@ mod tests {
         compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id
     }
 
+    /// SPEC-classes.md section 9.1: a class a shipped ruleset or `fits.json`
+    /// designates is one of the catalogue's - a misspelt id would take no car.
+    #[test]
+    fn every_class_a_ruleset_or_the_fits_designates_exists() {
+        let known = |id: &str| super::catalog().classes.iter().any(|c| c.id == id);
+        for r in pitbox_championship::ruleset::builtins() {
+            for k in &r.car_classes {
+                for id in &k.classes {
+                    assert!(known(id), "ruleset {} class {} designates unknown {id}", r.id, k.id);
+                }
+            }
+        }
+        for (d, fit) in &pitbox_championship::fits::fits().disciplines {
+            for id in &fit.classes {
+                assert!(known(id), "fits.json: {d} designates unknown {id}");
+            }
+        }
+    }
+
+    /// SPEC-classes.md section 1: the Hypercar class of the endurance
+    /// championship no longer takes the 2003 closed barquette (`lmgtp`), and
+    /// GTE Pro no longer takes every GT3 filed under `#GTE-GT3`.
+    #[test]
+    fn the_endurance_classes_take_their_own_cars_only() {
+        use pitbox_championship::classes::{deduce_car_class, CarFacts};
+        let in_class = |ruleset: &str, class_id: &str, year: i64| {
+            let r = pitbox_championship::ruleset::builtin_by_id(ruleset).expect(ruleset);
+            let car = CarFacts {
+                class_id: Some(class_id),
+                year: Some(year),
+                family: None,
+                tags: &[],
+            };
+            deduce_car_class(&r.car_classes, &car).map(str::to_string)
+        };
+        let world = "builtin-proto-world";
+        assert_eq!(in_class(world, "hypercar", 2024).as_deref(), Some("hypercar"));
+        assert_eq!(in_class(world, "lmgtp", 2003), None, "a 2003 LMGTP is no Hypercar");
+        assert_eq!(in_class(world, "gt3", 2024).as_deref(), Some("gt3"));
+        let gte = "builtin-proto-world_2014_2016";
+        assert_eq!(in_class(gte, "gte", 2015).as_deref(), Some("gte_pro"));
+        assert_eq!(in_class(gte, "gt3", 2015), None, "a GT3 is no GTE Pro");
+        let imsa = "builtin-proto-north_american";
+        assert_eq!(in_class(imsa, "lmgtp", 2003), None, "a 2003 LMGTP is no GTP");
+        assert_eq!(in_class(imsa, "hypercar", 2024).as_deref(), Some("gtp"));
+    }
+
     /// SPEC-classes.md section 1: a GT2 of 2011 races in GTE, the class the
     /// ACO renamed GT2 to that year - not in GT2, and not in the `#GTE-GT3`
     /// mix its author filed it under.

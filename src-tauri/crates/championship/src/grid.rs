@@ -1074,6 +1074,8 @@ mod tests {
         let class = |id: &str| crate::classes::CarClass {
             id: id.into(),
             name: None,
+            classes: Vec::new(),
+            years: None,
             tags: Vec::new(),
             families: Vec::new(),
             qualifying_category: None,

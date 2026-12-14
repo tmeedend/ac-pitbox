@@ -35,7 +35,7 @@
     { "id": "silver", "ai_level": [85, 90] },
     { "id": "bronze", "ai_level": [80, 85] }
   ],
-  "car_classes": [{ "id": "gt3", "families": ["gt"], "tags": ["gt3", "gte-gt3"] }],
+  "car_classes": [{ "id": "gt3", "classes": ["gt3"] }],
   "overall_classification": true,
   "formats": [
     {

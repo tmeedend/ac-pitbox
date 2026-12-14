@@ -101,8 +101,8 @@
       "id": "world",
       "inspired_by": "FIA World Endurance Championship, 2025 season: Hypercar and LMGT3, races of 6 h, 8 h, 10 h or 1812 km, and the 24 Hours of Le Mans",
       "car_classes": [
-        { "id": "hypercar", "name": "Hypercar", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp"] },
-        { "id": "gt3", "name": "LMGT3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze" }
+        { "id": "hypercar", "name": "Hypercar", "classes": ["hypercar"] },
+        { "id": "gt3", "name": "LMGT3", "classes": ["gt3"], "qualifying_category": "bronze" }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
@@ -128,10 +128,10 @@
       "id": "european",
       "inspired_by": "European Le Mans Series, 2025 season (2026 regulations for qualifying and driving time): LMP2, LMP2 Pro/Am, LMP3 and LMGT3, four-hour races, one 15-minute qualifying per class",
       "car_classes": [
-        { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
-        { "id": "lmp2_pro_am", "name": "LMP2 Pro/Am", "families": ["prototype"], "tags": ["lmp2"], "qualifying_category": "bronze", "crew_requires": "bronze" },
-        { "id": "lmp3", "families": ["prototype"], "tags": ["lmp3"] },
-        { "id": "gt3", "families": ["gt"], "tags": ["gt3"], "qualifying_category": "bronze", "crew_requires": "bronze" }
+        { "id": "lmp2", "classes": ["lmp2"] },
+        { "id": "lmp2_pro_am", "name": "LMP2 Pro/Am", "classes": ["lmp2"], "qualifying_category": "bronze", "crew_requires": "bronze" },
+        { "id": "lmp3", "classes": ["lmp3"] },
+        { "id": "gt3", "classes": ["gt3"], "qualifying_category": "bronze", "crew_requires": "bronze" }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
@@ -158,10 +158,10 @@
       "id": "north_american",
       "inspired_by": "IMSA WeatherTech SportsCar Championship, 2025 season: GTP, LMP2, GTD Pro and GTD, races from 1 h 40 to 24 h, points at every place of the race and of qualifying",
       "car_classes": [
-        { "id": "gtp", "families": ["prototype"], "tags": ["lmh", "lmdh", "lmgtp", "gtp"] },
-        { "id": "lmp2", "families": ["prototype"], "tags": ["lmp2"] },
-        { "id": "gtd_pro", "name": "GTD Pro", "families": ["gt"], "tags": ["gt3"] },
-        { "id": "gtd", "families": ["gt"], "tags": ["gt3"] }
+        { "id": "gtp", "classes": ["hypercar"] },
+        { "id": "lmp2", "classes": ["lmp2"] },
+        { "id": "gtd_pro", "name": "GTD Pro", "classes": ["gt3"] },
+        { "id": "gtd", "classes": ["gt3"] }
       ],
       "overall_classification": false,
       "$points": "350, 320, 300, 280, 260, then 10 less per place down to 10 from the 30th; qualifying a tenth of it (35, 32, 30, 28, 26, then 1 less down to 1 from the 30th). Both match the two sources and each other. Past the 30th of its class a car scores nothing here, where it would score the last value: shortcut, a class of more than 30 cars is out of reach of an AC grid.",
@@ -192,10 +192,10 @@
       "years": [2014, 2016],
       "inspired_by": "FIA World Endurance Championship, 2014 to 2016 seasons: LMP1, LMP2, LMGTE Pro and LMGTE Am, six-hour races and the 24 Hours of Le Mans at double points",
       "car_classes": [
-        { "id": "lmp1", "name": "LMP1", "families": ["prototype"], "tags": ["lmp1"] },
-        { "id": "lmp2", "name": "LMP2", "families": ["prototype"], "tags": ["lmp2"] },
-        { "id": "gte_pro", "name": "GTE Pro", "families": ["gt"], "tags": ["gt2", "lm-gte", "gte-gt3"] },
-        { "id": "gte_am", "name": "GTE Am", "families": ["gt"], "tags": ["gt2", "lm-gte", "gte-gt3"] }
+        { "id": "lmp1", "name": "LMP1", "classes": ["lmp1"] },
+        { "id": "lmp2", "name": "LMP2", "classes": ["lmp2"] },
+        { "id": "gte_pro", "name": "GTE Pro", "classes": ["gte"] },
+        { "id": "gte_am", "name": "GTE Am", "classes": ["gte"] }
       ],
       "overall_classification": false,
       "points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0.5],
@@ -253,8 +253,8 @@
   },
   "group_c": {
     "car_classes": [
-      { "id": "c1", "families": ["prototype"], "tags": ["group c", "prototypes group c"] },
-      { "id": "c2", "families": ["prototype"], "tags": ["group c", "prototypes group c", "c2", "group c2"] }
+      { "id": "c1", "classes": ["group_c"] },
+      { "id": "c2", "classes": ["group_c"], "tags": ["c2", "group c2"] }
     ],
     "$classified": "Overall, as in period. `class_classifications` lists the classes that also get a table of their own, at the overall scale: the C2 cup of the season. The cup's own scale is never stated; the 1988 cup's round scores (20, 30, 40, 60) match the overall scale, so Pit Box uses it every year.",
     "$fuel": "Litres for the whole race, per class: `per_1000_km`, and `per_24h` for Le Mans. `max_refuels_per_1000_km` only where the season had it. The start fuel counts. A null figure judges nothing for that race. 600 L for 1000 km was the 100 L tank plus five refuels; 1985 cut 15 % (600 to 510, 2600 to 2210 at Le Mans: the same 15 %). The championship dropped the fuel formula in 1989; 3.5 L normally aspirated engines were never fuel-limited.",

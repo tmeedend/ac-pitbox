@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use pitbox_championship::classes::{deduce_car_class, CarClass};
+use pitbox_championship::classes::{deduce_car_class, CarClass, CarFacts};
 use pitbox_championship::model::Championship;
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
@@ -40,7 +40,13 @@ fn class_of(conn: &Connection, car_id: &str, classes: &[CarClass]) -> Option<Str
         .ok()
         .flatten()?;
     let tags: Vec<String> = [row.tags_from_mod, row.tags_from_rule, row.tags_manual].concat();
-    deduce_car_class(classes, row.category.as_deref(), &tags).map(str::to_string)
+    let car = CarFacts {
+        class_id: row.class_id.as_deref(),
+        year: row.year,
+        family: row.category.as_deref(),
+        tags: &tags,
+    };
+    deduce_car_class(classes, &car).map(str::to_string)
 }
 
 /// The season with every entry in its class, for the standings.

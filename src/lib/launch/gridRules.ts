@@ -11,6 +11,7 @@ import { defaultGridFilters } from "$lib/launch/opponentPool";
 import type { FilterMap } from "$lib/library/filters";
 import type { ModCard } from "$lib/library/library";
 import { legacyClassOf, type ClassAliases } from "$lib/library/carClasses";
+import { carPerf } from "$lib/detail/carSpecs";
 
 /**
  * What a grid already carries, so that the next draw avoids it.
@@ -76,6 +77,26 @@ export function pickSkin(skins: SkinItem[], taken: TakenIdentities, random: () =
   return pick.id;
 }
 
+/** How far a car's kg/hp may be from the player's, within the player's class
+ * (SPEC-classes.md §8). A starting point, to be tuned on the library. */
+export const PERF_BAND = 0.15;
+
+/** `items` with those the player's car is not comparable to last: of its own
+ * class, with a kg/hp more than `PERF_BAND` from its. A car of another class,
+ * or whose kg/hp is unknown, is never set aside - the measure only chooses
+ * within a class. The order inside each half is kept. */
+export function nearFirst<T>(items: T[], cardOf: (item: T) => ModCard | undefined, player: ModCard | null): T[] {
+  const ref = player ? carPerf(player.bhp, player.weight).ratio : null;
+  if (ref == null || !player?.class_id) return items;
+  const far = (item: T) => {
+    const c = cardOf(item);
+    if (!c || c.class_id !== player.class_id) return false;
+    const r = carPerf(c.bhp, c.weight).ratio;
+    return r != null && Math.abs(r - ref) / ref > PERF_BAND;
+  };
+  return [...items.filter((i) => !far(i)), ...items.filter(far)];
+}
+
 /**
  * The `n` cars of a random fill, drawn from `pool`. `excludeCarIds` = mods déjà
  * présents dans le plateau, évités en priorité.
@@ -95,9 +116,14 @@ export function pickCars(
   n: number,
   excludeCarIds: Set<string>,
   random: () => number = Math.random,
+  player: ModCard | null = null,
 ): ModCard[] {
   if (n <= 0 || !pool.length) return [];
-  const fresh = pool.filter((c) => !excludeCarIds.has(c.id_interne)).sort(() => random() - 0.5);
+  const fresh = nearFirst(
+    pool.filter((c) => !excludeCarIds.has(c.id_interne)).sort(() => random() - 0.5),
+    (c) => c,
+    player,
+  );
   const picks: ModCard[] = fresh.slice(0, n);
   const dupSource = picks.length ? picks : pool;
   let idx = 0;

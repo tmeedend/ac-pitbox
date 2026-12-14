@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { Entry, RealRound, Session } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
-import type { CategoryFamily } from "$lib/library/families";
 import type { ModCard } from "$lib/library/library";
 import {
   acceptedLayout,
@@ -869,13 +868,16 @@ const FITS: Fits = {
   disciplines: {
     grand_prix: {
       tracks: ["#circuit", "#street"],
-      families: [],
-      tags: ["formula 1", "gp"],
+      classes: ["grand_prix"],
     },
     formula: {
       tracks: ["#circuit", "#street"],
-      families: ["openwheel"],
-      tags: [],
+      classes: ["grand_prix", "formula_tier3"],
+    },
+    gt: {
+      tracks: ["#circuit", "#street"],
+      classes: ["gt3"],
+      min_track_level: "national",
     },
   },
 };
@@ -887,18 +889,12 @@ const circuit = (
   layouts: string[] = [""],
   year: number | null = null,
 ) => ({ ...track(id, name, year, layouts), categories }) as ModCard;
-const car = (id: string, tags: string[], year: number | null = null) => ({
+const car = (id: string, classId: string | null, year: number | null = null) => ({
   id_interne: id,
   display_name: id,
   year,
-  tags_from_mod: [],
-  tags_from_rule: tags,
-  tags_manual: [],
-  category_forced: null,
+  class_id: classId,
 });
-const FAMILIES: CategoryFamily[] = [
-  { id: "openwheel", tags: ["singleseater", "formula 1"] } as CategoryFamily,
-];
 
 describe("what goes with a discipline", () => {
   const akina = circuit("akina", "Akina", ["#touge", "#drift", "#circuit"]);
@@ -1016,40 +1012,47 @@ describe("what goes with a discipline", () => {
     ]);
   });
 
-  it("a car goes with the discipline by its tags or its family", () => {
-    const f1 = car("f1_2021", ["#formula 1"], 2021);
-    const gt3 = car("gt3", ["#gt3"], 2021);
-    const f3 = car("f3", ["singleseater"], 2019);
-    expect(carFits(f1, GP, FAMILIES), "a listed tag").toBe(true);
-    expect(carFits(gt3, GP, FAMILIES), "a GT3").toBe(false);
-    expect(
-      carFits(f3, FITS.disciplines.formula, FAMILIES),
-      "the open-wheel family",
-    ).toBe(true);
-    expect(
-      carFits(f3, GP, FAMILIES),
-      "a family the Grand Prix does not take",
-    ).toBe(false);
+  it("a car goes with the discipline by its class", () => {
+    const f1 = car("f1_2021", "grand_prix", 2021);
+    const gt3 = car("gt3", "gt3", 2021);
+    const f3 = car("f3", "formula_tier3", 2019);
+    expect(carFits(f1, GP), "a class the discipline takes").toBe(true);
+    expect(carFits(gt3, GP), "a GT3").toBe(false);
+    expect(carFits(f3, FITS.disciplines.formula), "a class of the formula").toBe(true);
+    expect(carFits(f3, GP), "a class the Grand Prix does not take").toBe(false);
+    expect(carFits(car("x", null), GP), "a car of no class").toBe(false);
+  });
+
+  it("a track below the discipline's level is left out, a street or ungraded one stays", () => {
+    const gt = FITS.disciplines.gt;
+    const at = (level: string | null, categories = ["#circuit"]) =>
+      trackFits({ id_interne: "t", display_name: "T", categories, track_level: level }, gt, FITS);
+    expect(at("international"), "above").toBe(true);
+    expect(at("national"), "at the level").toBe(true);
+    expect(at("club"), "below").toBe(false);
+    expect(at(null), "no level: not graded, not refused").toBe(true);
+    expect(at("club", ["#street"]), "a street track is not graded as a circuit").toBe(true);
+    expect(trackFits({ id_interne: "t", display_name: "T", categories: ["#circuit"], track_level: "club" }, GP, FITS), "no minimum").toBe(true);
   });
 
   it("the season's cars come by year, the undated last, and the era keeps ten years", () => {
     const cars = [
-      car("a", ["gp"], 1991),
-      car("b", ["gp"], 2020),
-      car("c", ["gp"], null),
-      car("d", ["#gt3"], 2021),
+      car("a", "grand_prix", 1991),
+      car("b", "grand_prix", 2020),
+      car("c", "grand_prix", null),
+      car("d", "gt3", 2021),
     ];
     expect(
-      seasonCars(cars, GP, FAMILIES, 2021).map((c) => c.id_interne),
+      seasonCars(cars, GP, 2021).map((c) => c.id_interne),
     ).toEqual(["b", "a", "c"]);
     expect(
-      eraCars(cars, GP, FAMILIES, 2021).map((c) => c.id_interne),
+      eraCars(cars, GP, 2021).map((c) => c.id_interne),
       "1991 is out of era",
     ).toEqual(["b"]);
     // An endurance grid's GT3s are outside the prototypes' fit.
     const also = (c: { id_interne: string }) => c.id_interne === "d";
     expect(
-      eraCars(cars, GP, FAMILIES, 2021, also).map((c) => c.id_interne),
+      eraCars(cars, GP, 2021, also).map((c) => c.id_interne),
       "a season's other class joins the pool",
     ).toContain("d");
   });

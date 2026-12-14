@@ -9,6 +9,7 @@
   import { errorText } from "$lib/errors";
   import { listLibrary, previewSrc, type ModCard } from "$lib/library/library";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
+  import { nearFirst } from "$lib/launch/gridRules";
   import ImageSelectDropdown from "$lib/components/ui/ImageSelectDropdown.svelte";
   import {
     advisedSettings,
@@ -38,7 +39,6 @@
     rulesetName,
   } from "$lib/championship/labels";
   import { savedTeams, teamsOfDiscipline } from "$lib/championship/field";
-  import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import {
     DISCIPLINES,
     SHARES,
@@ -161,7 +161,6 @@
         teamDisciplines(),
         disciplineFits(),
         trackAliases(),
-        loadFamilies(),
       ]);
       disciplinesOfTeam = td;
       fits = f;
@@ -215,7 +214,7 @@
     teamsMode = r.team.no_standings ? "none" : "create";
     const suggested = installedSuggested(r);
     const fit = fitOf(r);
-    const fitting = fit ? seasonCars(cars, fit, categoryFamilies(), r.season) : [];
+    const fitting = fit ? seasonCars(cars, fit, r.season) : [];
     playerCar = suggested[0] ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
     chosenCategory = null;
     chosenPool = null;
@@ -363,8 +362,8 @@
     const season = ruleset?.season ?? null;
     return {
       suggested: ruleset ? installedSuggested(ruleset) : [],
-      era: fit ? ids(eraCars(cars, fit, categoryFamilies(), season, tagged)) : [],
-      family: fit ? ids(seasonCars(cars, fit, categoryFamilies(), season, tagged)) : [],
+      era: fit ? ids(eraCars(cars, fit, season, tagged)) : [],
+      family: fit ? ids(seasonCars(cars, fit, season, tagged)) : [],
       manual: manualPool,
     };
   });
@@ -374,7 +373,11 @@
     category: categoryPool.filter(inClass).length,
   } as Record<PoolChoice, number>);
   const places = $derived(total - 1);
-  const poolIds = (k: PoolChoice) => (k === "same_car" ? [playerCar] : k === "category" ? categoryPool : lists[k]);
+  const cardOf = $derived(new Map(cars.map((m) => [m.id_interne, m])));
+  const poolIds = (k: PoolChoice) =>
+    k === "same_car"
+      ? [playerCar]
+      : nearFirst(k === "category" ? categoryPool : lists[k], (id) => cardOf.get(id), cardOf.get(playerCar) ?? null);
   const lacks = (pool: string[], classId: string) => !pool.some((id) => classOf[id] === classId);
   const installed = $derived(Object.keys(classOf));
   // The default never leaves empty a class another choice would fill.
@@ -932,7 +935,6 @@
   <CarPicker
     {cars}
     {fit}
-    families={categoryFamilies()}
     season={ruleset.season}
     also={tagged}
     suggested={installedSuggested(ruleset)}

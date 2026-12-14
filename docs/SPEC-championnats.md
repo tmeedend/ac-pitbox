@@ -1245,13 +1245,14 @@ championnat créé s'ouvre sur son premier onglet.
   garde le décalage (§7.3).
 - **Ce qui va avec une discipline** est une table des données livrées
   (`fits.json` de la crate) : les catégories de circuit acceptées, les
-  familles et tags de voiture acceptés (TAXO§3.2). Communes à toutes : les
+  classes du catalogue acceptées (SPEC-classes.md §7), un niveau de circuit
+  minimal pour le Grand Prix (SPEC-classes.md §10.2). Communes à toutes : les
   catégories qui écartent un circuit entier (touge, freeroam, a2b, rally,
   rallycross, hillclimb, test), celles qui ne disent qu'un tracé d'un vrai
   circuit (drift, drag : le circuit reste s'il porte aussi une catégorie
   acceptée), et les mots qui écartent un tracé ou un circuit par son nom
   (drift, freeroam, 2way, drag, touge). Une voiture va avec la discipline si
-  elle porte un des tags ou appartient à une des familles.
+  sa classe est une de celles qu'elle accepte.
 - **Calendrier** : court, mi-saison ou saison complète (le calendrier réel,
   sinon les résultats retenus, sinon dix manches). Une manche dont le tracé a
   moins de places au départ que le plateau le dit, sur sa ligne et au-dessus

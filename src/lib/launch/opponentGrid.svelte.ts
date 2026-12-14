@@ -156,7 +156,8 @@ export class OpponentGrid {
   /** Génère `n` adversaires tirés dans le vivier (`pickCars`), chacun avec sa
    * livrée. */
   async #generate(n: number, excludeCarIds: Set<string>): Promise<Opponent[]> {
-    const picks = pickCars(this.pool, n, excludeCarIds);
+    const { carPool, setup } = this.#host;
+    const picks = pickCars(this.pool, n, excludeCarIds, Math.random, carPool.find((c) => c.id_interne === setup.car_id) ?? null);
     const taken = newTaken();
     const out: Opponent[] = [];
     for (const c of picks) out.push(newOpponent(c.id_interne, await this.#skinFor(c.id_interne, taken)));

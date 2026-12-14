@@ -6,6 +6,7 @@ import {
   driverKey,
   hasDuplicateDrivers,
   migrateTabPool,
+  nearFirst,
   newTaken,
   pickCars,
   pickSkin,
@@ -81,6 +82,34 @@ describe("pickCars", () => {
   // A filter that keeps nothing gives an empty grid, never one drawn elsewhere.
   it("draws nothing from an empty pool", () => {
     expect(pickCars([], 5, new Set())).toEqual([]);
+  });
+});
+
+// SPEC-classes.md §8: within the player's class, cars of about its kg/hp first.
+describe("the player's performance level", () => {
+  const perf = (id: string, bhp: string, kg: string, class_id: string | null = "gt3") =>
+    car(id, { bhp, weight: kg, class_id });
+  const player = perf("me", "500bhp", "1000kg"); // 2.0 kg/hp
+  const near = perf("near", "480bhp", "1000kg"); // 2.08: +4 %
+  const far = perf("far", "300bhp", "1000kg"); // 3.33: +67 %
+  const other = perf("other", "300bhp", "1000kg", "gt4"); // far, but not the same class
+  const unread = car("unread", { class_id: "gt3" });
+
+  it("sets aside a car of the player's class whose kg/hp is off by more than 15 %", () => {
+    const ids = nearFirst([far, near, other, unread], (c) => c, player).map((c) => c.id_interne);
+    expect(ids, "far goes last, the others keep their order").toEqual(["near", "other", "unread", "far"]);
+  });
+
+  it("changes nothing when the player's kg/hp or class is unknown", () => {
+    const list = [far, near];
+    expect(nearFirst(list, (c) => c, car("me")), "no figures").toEqual(list);
+    expect(nearFirst(list, (c) => c, perf("me", "500bhp", "1000kg", null)), "no class").toEqual(list);
+    expect(nearFirst(list, (c) => c, null), "no player").toEqual(list);
+  });
+
+  it("a random fill takes the near cars before the far ones", () => {
+    const picks = pickCars([far, near, perf("near2", "520bhp", "1000kg")], 2, new Set(), first, player);
+    expect(picks.map((c) => c.id_interne).sort(), "the far car waits").toEqual(["near", "near2"]);
   });
 });
 

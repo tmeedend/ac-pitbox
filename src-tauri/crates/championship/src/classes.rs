@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::Entry;
 
-/// A car class (GT3, GT4…): the tags, then the families, that put a car in it.
+/// A car class (GT3, GT4…). A shipped class designates classes of the catalogue
+/// (`classes`, SPEC-classes.md §7); a class a player made, or a season saved
+/// before the catalogue, still names the tags and families that put a car in
+/// it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CarClass {
     pub id: String,
@@ -14,6 +17,17 @@ pub struct CarClass {
     /// language from its id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// Ids of the catalogue's classes this one takes (GTD Pro and GTD both
+    /// take `gt3`). When set, a car is in this class by the class the library
+    /// gives it, and `tags` is no longer what puts it there but a refinement:
+    /// the car must also carry one (C2 among the Group C cars).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+    /// Years the car's own must fall in, both included: a class of the
+    /// catalogue stretches over eras a championship's class does not. A car
+    /// of unknown year is never taken by a class that sets it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub years: Option<[i64; 2]>,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
@@ -64,12 +78,44 @@ pub fn shift_categories(categories: &mut [DriverCategory], shift: i32) {
     }
 }
 
-/// The class a car falls in, by its tags first, since one family can hold
-/// several classes (GT3 and GT4 are both `gt`): among the classes whose tags it
-/// carries, the most precise — matched on a tag no other class lists — else the
-/// first. Without a tag, the first of its family.
-pub fn deduce_car_class<'a>(classes: &'a [CarClass], family: Option<&str>, tags: &[String]) -> Option<&'a str> {
-    let carried: Vec<String> = tags.iter().map(|t| compared(t)).collect();
+/// What the library says of a car, as far as a class is deduced from it.
+pub struct CarFacts<'a> {
+    /// The class the library gives the car (SPEC-classes.md §6).
+    pub class_id: Option<&'a str>,
+    pub year: Option<i64>,
+    /// The car's family, for a class without catalogue classes.
+    pub family: Option<&'a str>,
+    pub tags: &'a [String],
+}
+
+/// The class a car falls in. First the classes that designate the catalogue's:
+/// the car's class is one of theirs, in their years, and it carries one of
+/// their tags when they name any; the one with tags wins over a plain one, else
+/// the first (GTD Pro before GTD). Else, for the classes that name tags and
+/// families, `deduce_by_tags`.
+pub fn deduce_car_class<'a>(classes: &'a [CarClass], car: &CarFacts) -> Option<&'a str> {
+    let carried: Vec<String> = car.tags.iter().map(|t| compared(t)).collect();
+    let carries = |t: &String| carried.contains(&compared(t));
+    let taken: Vec<&CarClass> = classes
+        .iter()
+        .filter(|c| {
+            car.class_id.is_some_and(|id| c.classes.iter().any(|x| x == id))
+                && c.years.is_none_or(|[from, to]| car.year.is_some_and(|y| (from..=to).contains(&y)))
+                && (c.tags.is_empty() || c.tags.iter().any(carries))
+        })
+        .collect();
+    if let Some(c) = taken.iter().find(|c| !c.tags.is_empty()).or_else(|| taken.first()) {
+        return Some(c.id.as_str());
+    }
+    let legacy: Vec<&CarClass> = classes.iter().filter(|c| c.classes.is_empty()).collect();
+    deduce_by_tags(&legacy, car.family, &carried)
+}
+
+/// By tags first, since one family can hold several classes (GT3 and GT4 are
+/// both `gt`): among the classes whose tags it carries, the most precise —
+/// matched on a tag no other class lists — else the first. Without a tag, the
+/// first of its family.
+fn deduce_by_tags<'a>(classes: &[&'a CarClass], family: Option<&str>, carried: &[String]) -> Option<&'a str> {
     let carries = |t: &String| carried.contains(&compared(t));
     let listed = |t: &String| {
         let t = compared(t);
@@ -78,14 +124,14 @@ pub fn deduce_car_class<'a>(classes: &'a [CarClass], family: Option<&str>, tags:
             .filter(|c| c.tags.iter().any(|x| compared(x) == t))
             .count()
     };
-    let tagged: Vec<&CarClass> = classes.iter().filter(|c| c.tags.iter().any(carries)).collect();
-    let in_family = |c: &&CarClass| family.is_some_and(|f| c.families.iter().any(|x| x.eq_ignore_ascii_case(f)));
+    let tagged: Vec<&CarClass> = classes.iter().copied().filter(|c| c.tags.iter().any(carries)).collect();
+    let in_family = |c: &&&CarClass| family.is_some_and(|f| c.families.iter().any(|x| x.eq_ignore_ascii_case(f)));
     tagged
         .iter()
         .find(|c| c.tags.iter().any(|t| carries(t) && listed(t) == 1))
         .or_else(|| tagged.first())
         .copied()
-        .or_else(|| classes.iter().find(in_family))
+        .or_else(|| classes.iter().find(in_family).copied())
         .map(|c| c.id.as_str())
 }
 
@@ -146,6 +192,8 @@ mod tests {
         CarClass {
             id: id.into(),
             name: None,
+            classes: Vec::new(),
+            years: None,
             tags: tags.iter().map(|s| s.to_string()).collect(),
             families: families.iter().map(|s| s.to_string()).collect(),
             qualifying_category: None,
@@ -157,16 +205,34 @@ mod tests {
         of.iter().map(|s| s.to_string()).collect()
     }
 
+    /// A class that designates catalogue classes.
+    fn designating(id: &str, classes: &[&str]) -> CarClass {
+        CarClass {
+            classes: classes.iter().map(|s| s.to_string()).collect(),
+            ..class(id, &[], &[])
+        }
+    }
+
+    fn facts<'a>(class_id: Option<&'a str>, year: Option<i64>, tags: &'a [String]) -> CarFacts<'a> {
+        CarFacts {
+            class_id,
+            year,
+            family: None,
+            tags,
+        }
+    }
+
     /// DISC§12: a Group C car is a C1 unless a tag says C2 — among the classes
     /// that take it, the most precise wins, not the first listed.
     #[test]
     fn a_group_c_car_tagged_c2_goes_to_c2_and_to_c1_otherwise() {
         let rules = crate::ruleset::builtin_by_id("builtin-group-c-1985").unwrap();
-        // As the Kunos 962C reads: its file's tags, then the rules'.
+        // As the Kunos 962C reads: the library puts it in Group C, its tags
+        // say the rest.
         let car = |extra: &[&str]| {
             let mut t = tags(&["#Proto C", "prototype C", "#prototypes group c", "prototype"]);
             t.extend(tags(extra));
-            deduce_car_class(&rules.car_classes, None, &t).map(str::to_string)
+            deduce_car_class(&rules.car_classes, &facts(Some("group_c"), Some(1988), &t)).map(str::to_string)
         };
         assert_eq!(car(&[]).as_deref(), Some("c1"), "by default");
         for c2 in ["c2", "#C2", "group c2", "#Group C2"] {
@@ -174,7 +240,7 @@ mod tests {
         }
         let first = crate::ruleset::builtin_by_id("builtin-group-c-1982").unwrap();
         assert_eq!(
-            deduce_car_class(&first.car_classes, None, &tags(&["c2", "group c"])),
+            deduce_car_class(&first.car_classes, &facts(Some("group_c"), Some(1983), &tags(&["c2", "group c"]))),
             Some("c1"),
             "1982 has no C2"
         );
@@ -186,21 +252,52 @@ mod tests {
     fn a_car_class_is_deduced_from_tags_then_family() {
         let classes = [class("gt3", &["gt3"], &["gt"]), class("gt4", &["gt4"], &["gt"])];
         let tags = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(
-            deduce_car_class(&classes, Some("gt"), &tags(&["GT4"])),
-            Some("gt4"),
-            "the tag wins"
-        );
-        assert_eq!(
-            deduce_car_class(&classes, Some("gt"), &[]),
-            Some("gt3"),
-            "the family alone: the first"
-        );
-        assert_eq!(
-            deduce_car_class(&classes, Some("cup"), &[]),
-            None,
-            "outside every class"
-        );
+        let deduced = |family: &str, t: &[&str]| {
+            let t = tags(t);
+            let car = CarFacts {
+                class_id: None,
+                year: None,
+                family: Some(family),
+                tags: &t,
+            };
+            deduce_car_class(&classes, &car).map(str::to_string)
+        };
+        assert_eq!(deduced("gt", &["GT4"]).as_deref(), Some("gt4"), "the tag wins");
+        assert_eq!(deduced("gt", &[]).as_deref(), Some("gt3"), "the family alone: the first");
+        assert_eq!(deduced("cup", &[]), None, "outside every class");
+    }
+
+    /// SPEC-classes.md §7: GTD Pro and GTD both designate `gt3`, the first
+    /// takes the car; a car of another class is in neither.
+    #[test]
+    fn two_classes_designating_the_same_catalogue_class_give_the_car_to_the_first() {
+        let classes = [designating("gtd_pro", &["gt3"]), designating("gtd", &["gt3"])];
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt3"), None, &[])), Some("gtd_pro"));
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt4"), None, &[])), None, "another class");
+        assert_eq!(deduce_car_class(&classes, &facts(None, None, &tags(&["gt3"]))), None, "no class, no tag reading");
+    }
+
+    /// A class that sets years never takes a car outside them, nor one whose
+    /// year nobody knows.
+    #[test]
+    fn a_class_with_years_takes_only_the_cars_of_those_years() {
+        let eighties = CarClass {
+            years: Some([1982, 1993]),
+            ..designating("eighties", &["gt2"])
+        };
+        let classes = [eighties];
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), Some(1990), &[])), Some("eighties"));
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), Some(2005), &[])), None, "too late");
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt2"), None, &[])), None, "undated");
+    }
+
+    /// A season saved before the catalogue names tags and families: it keeps
+    /// reading its cars by them, beside a class that designates the catalogue.
+    #[test]
+    fn a_class_by_tags_still_takes_its_cars_beside_one_by_catalogue() {
+        let classes = [designating("gt3", &["gt3"]), class("own", &["special"], &[])];
+        assert_eq!(deduce_car_class(&classes, &facts(None, None, &tags(&["Special"]))), Some("own"));
+        assert_eq!(deduce_car_class(&classes, &facts(Some("gt3"), None, &[])), Some("gt3"));
     }
 
     /// CHAMP§14.1bis: the bands move together and stay in the game's range.
@@ -223,6 +320,16 @@ mod tests {
         assert_eq!(cats[1].ai_level, [70, 81], "held at the game's lowest level");
         shift_categories(&mut cats, 10);
         assert_eq!(cats[0].ai_level, [100, 100], "held at the game's highest level");
+    }
+
+    /// A class saved before the catalogue names tags and families only: it
+    /// reads back, designates no catalogue class and keeps its cars.
+    #[test]
+    fn a_class_saved_before_the_catalogue_reads_back_as_it_was() {
+        let k: CarClass =
+            serde_json::from_value(serde_json::json!({ "id": "gt3", "tags": ["gt3"], "families": ["gt"] })).unwrap();
+        assert!(k.classes.is_empty() && k.years.is_none(), "no catalogue class");
+        assert_eq!(deduce_car_class(&[k], &facts(None, None, &tags(&["GT3"]))), Some("gt3"));
     }
 
     /// A season saved before the shift existed reads with its bands as the

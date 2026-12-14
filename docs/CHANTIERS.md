@@ -753,7 +753,15 @@ et le détail plus bas) dès qu'elle est faite.
       `SPEC-classes.md`. Les places au stand ne prouvent pas un circuit
       (mesuré). Un circuit dont l'auteur écrit la même longueur partout est
       classé Club.
-      Reste : les étapes 7 et 8.
+      **Étape 7 faite** (2026-12-14) : `car_classes` des règlements livrés et
+      `fits.json` désignent des classes du catalogue (champ `classes`, bornes
+      d'années, `tags` en précision) ; contrôle « toute classe désignée
+      existe » ; niveau minimal International pour le Grand Prix ; ±15 % de
+      kg/ch préféré dans la classe du joueur au tirage de l'écran de
+      lancement et de l'assistant. Hors fait : cylindrée et « même modèle »
+      (pas de donnée / pas de besoin), éditeur de règlement qui ne sait pas
+      désigner une classe du catalogue, ±15 % dans le générateur Rust.
+      Reste : l'étape 8.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la
