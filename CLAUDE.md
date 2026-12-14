@@ -273,6 +273,12 @@ utilisateur standard.
    `frontend.md`. `localStorage` n'est acceptable que pour un état purement
    transitoire, jamais relu après redémarrage — dans le doute, c'est un
    fichier Rust.
+7. **Rien de volumineux dans git sans l'accord de l'utilisateur.** Un fichier
+   de plus de 1 Mo, une archive, un binaire, une capture, un fichier généré ou
+   des données du jeu ne se commitent ni ne se poussent sans le lui demander,
+   avec sa taille et la raison de le versionner : un fichier commité alourdit
+   chaque clone pour toujours, même supprimé ensuite. Ce qu'un outil produit
+   se régénère et va dans `.gitignore` (comme `docs/essais-championnats/apercu/`).
 
 ## Le dépôt est public
 
