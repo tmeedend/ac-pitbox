@@ -948,9 +948,9 @@ n'est pas calculé.
 | Grille | la course principale part sur l'arrivée de la qualificative | au meilleur tour des trois qualifications de 15 min, une par pilote |
 | Équipages | deux pilotes | trois ou quatre |
 | Catégories | Pro, Silver, Pro/Am, Am | Pro, Pro/Am, Am |
-| Arrêts | un avec changement de pilote, de la 25e à la 35e minute (chacun devant conduire 25 min pour marquer) | aux 24 h seulement, un arrêt technique de 5 min au moins avant la 22e heure |
+| Arrêts | un avec changement de pilote, de la 25e à la 35e minute, fenêtre **déduite** des 25 min que chacun doit conduire pour marquer et dite telle sur la fiche ; aucun temps minimum | aux 24 h seulement, un arrêt technique de 5 min au moins avant la 22e heure |
 | Plateau | Misano, 39 voitures, les comptes par catégorie exacts, 13 écuries de deux et les autres voitures seules | Monza, 57 voitures, même règle |
-| Non arbitré | la qualification à élimination (une seule séance) | la durée maximale d'un relais, les arrêts obligatoires des 3 h et des 1000 km, le temps minimum d'arrêt |
+| Non arbitré | la qualification à élimination en trois parties (une seule séance de 40 min) | la durée maximale d'un relais, les arrêts obligatoires des 3 h et des 1000 km, le temps minimum d'un arrêt complet (Pit Box ne chronomètre que l'arrêt obligatoire) |
 
 ## 12. La discipline Prototypes d'endurance
 

@@ -585,7 +585,7 @@
                         <span class="detail">
                           {p.stop_from_percent != null && p.stop_to_percent != null
                             ? t("disciplines.sheet.stopWindowPercent", { from: p.stop_from_percent, to: p.stop_to_percent })
-                            : t("disciplines.sheet.stopWindow", {
+                            : t(p.stop_min_seconds === 0 ? "disciplines.sheet.stopWindowOnly" : "disciplines.sheet.stopWindow", {
                                 from: p.stop_from_minute ?? 20,
                                 to: p.stop_to_minute ?? 30,
                                 seconds: p.stop_min_seconds ?? 60,

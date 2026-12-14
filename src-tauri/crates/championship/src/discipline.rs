@@ -1131,6 +1131,27 @@ mod tests {
         }
     }
 
+    // DISC§11.4: at Spa one technical stop of 5 minutes before the 22nd hour.
+    #[test]
+    fn the_2016_24_hours_of_spa_has_its_technical_stop() {
+        let r = builtin_by_id("builtin-gt-europe-endurance-2016").unwrap();
+        let spa = r.judged_for(Some("24h"));
+        let p = &spa.params;
+        assert!(spa.mandatory_stop, "judged at Spa");
+        assert_eq!(
+            (p.stop_count, p.stop_min_seconds),
+            (Some(1), Some(300)),
+            "once, 5 minutes"
+        );
+        assert_eq!(
+            (p.stop_from_minute, p.stop_to_minute),
+            (Some(0), Some(22 * 60)),
+            "before the 22nd hour"
+        );
+        assert_eq!(p.stop_driver_change, Some(false), "for the brakes, not the driver");
+        assert!(!r.judged_for(Some("3h")).mandatory_stop, "none sourced elsewhere");
+    }
+
     /// The facts that set the eras apart (DISC§9.1), read back from the data.
     #[test]
     fn the_seasons_carry_their_rules() {

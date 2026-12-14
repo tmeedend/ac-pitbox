@@ -449,6 +449,7 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   driving_times: "disciplines.unjudged.drivingTimes",
   endurance_stops: "disciplines.unjudged.enduranceStops",
   min_stop_time: "disciplines.unjudged.minStopTime",
+  three_part_qualifying: "disciplines.unjudged.threePartQualifying",
 };
 
 /** The advised value of one season setting, in words. */

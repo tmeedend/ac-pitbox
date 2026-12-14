@@ -2,8 +2,8 @@
   "$comment": [
     "GT rulesets (docs/SPEC-disciplines.md, DISC§11): `formats` are the current championships (sprint, endurance), `seasons` the past ones, each a ruleset as written with its own sources and real season. Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
     "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
-    "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) follows from the 25 minutes each of the two drivers had to drive to score; the knockout qualifying is one session; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
-    "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit, the mandatory stops of the 3 h and 1000 km and the minimum stop time were not found for 2016: not judged.",
+    "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) is deduced, not sourced, from the 25 minutes each of the two drivers had to drive to score, and the sheet says so; no minimum stop time was found; the knockout qualifying is one session of 40 minutes; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
+    "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit and the mandatory stops of the 3 h and 1000 km were not found for 2016: not judged. The minimum time of a full stop, new in 2016 and set before each event, was found for Monza (95 s), Silverstone (90 s) and Paul Ricard (94 s), not for Spa nor the Nurburgring: not judged either, Pit Box timing a mandatory stop only and these three races having none judged. The technical stop of the 24 h is 5 minutes (4 from 2020).",
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
     "Half points are written as decimals; the scales stay exact.",
@@ -271,10 +271,11 @@
           "stop_from_minute": 25,
           "stop_to_minute": 35,
           "stop_driver_change": true,
-          "stop_measure": "pit_lane"
+          "stop_measure": "pit_lane",
+          "stop_min_seconds": 0
         }
       },
-      "unjudged": ["knockout_qualifying"],
+      "unjudged": ["three_part_qualifying"],
       "sources": [
         "https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series_Sprint_Cup",
         "https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series",
@@ -368,7 +369,12 @@
         "https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series",
         "https://www.gt-world-challenge-europe.com/images/results/64/2016%20Blancpain%20GT%20Series%20-%20Silverstone%20-%20Detailed%20Timetable%20V1.pdf",
         "https://www.gt-world-challenge-europe.com/news/713/grt-grasser-racing-teams-bortolotti-seals-record-breaking-silverstone-pole-for-lamborghini",
-        "https://sportscar365.com/blancpain/new-blancpain-gt-sporting-regulations-confirmed/"
+        "https://sportscar365.com/blancpain/new-blancpain-gt-sporting-regulations-confirmed/",
+        "https://www.gt-world-challenge-europe.com/news/753/total-24-hours-of-spa-sporting-regulations-whats-new-for-2016",
+        "https://www.autosport.com/news/report.php/id/147899",
+        "https://au.motorsport.com/gtwce-endurance/news/spa-24-rules-lottery-effect/4651390/",
+        "https://sportscar365.com/sro/blancpain-gt/monza-saturday-notebook-2/",
+        "https://sportscar365.com/sro/world-challenge-europe/paul-ricard-pre-race-notebook-3/"
       ],
       "real": {
         "weekend": [

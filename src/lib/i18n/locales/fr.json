@@ -5073,7 +5073,8 @@
       "backOfGrid": "En fond de grille",
       "playoffs": "Phase finale",
       "teamsMakesTitle": "Titre des marques, seul officiel : la mieux placée de chaque marque marque, à sa place, et les suivantes ne libèrent pas la leur. Une marque est l'écurie de l'engagé. Le classement des pilotes est celui de Pit Box, non officiel.",
-      "reachRepeatLastFinishers": "chaque voiture classée au-delà marque le dernier palier ; un abandon, rien"
+      "reachRepeatLastFinishers": "chaque voiture classée au-delà marque le dernier palier ; un abandon, rien",
+      "stopWindowOnly": "entre la {from}e et la {to}e minute"
     },
     "format": {
       "grandPrix": "Week-end Grand Prix",
@@ -5143,7 +5144,8 @@
       "successBallast": "Lest au succès",
       "drivingTimes": "Temps de conduite des pilotes",
       "enduranceStops": "Arrêts obligatoires des courses de 3 h et de 1000 km",
-      "minStopTime": "Temps minimum d'arrêt au stand"
+      "minStopTime": "Temps minimum d'arrêt au stand",
+      "threePartQualifying": "Qualification à élimination en trois parties : une seule séance de 40 minutes"
     },
     "oneMakeCup": {
       "name": "Coupe de marque",
@@ -5182,7 +5184,7 @@
         "sprint": "Deux courses d'une heure par manche, deux pilotes par voiture, chaque course depuis sa qualification. Un arrêt obligatoire avec changement de pilote, entrée au stand entre la 25e et la 35e minute ; les Bronze passent au moins 80 s dans la voie des stands. Hors de la fenêtre : un stop-and-go ; un arrêt court coûte 10 s plus le temps manquant, sauf une première fois à moins d'une seconde. Barème à demi-points, un point au plus rapide de chaque qualification. Sur une course plus courte, la fenêtre garde sa part de la course.",
         "endurance": "Trois ou quatre pilotes par voiture, une séance de qualification par pilote, la grille à la moyenne de leurs temps et le point de qualification au meilleur temps moyen. Chaque manche choisit son épreuve : le 3 h (deux arrêts avec changement de pilote, relais de 64 min au plus), le 6 h (son barème, relais de 60 min, 140 min au plus par pilote) ou le 24 h (son barème, des points à six et douze heures, un arrêt de 5 min entre la 11e et la 22e heure, relais de 60 min, 3 h d'affilée au plus, de 2 h à 11 h par pilote). Sur une course plus courte, les fenêtres et les temps de conduite gardent leur part de la course.",
         "gt_world": "Deux classes titrées séparément, GT et N-GT, pilotes et écuries. Les huit premiers de chaque classe marquent 10-8-6-5-4-3-2-1, sans point de pole. Courses de 500 km ou trois heures au plus, la grille au meilleur tour des deux qualifications. Les 24 Heures de Spa attribuent aussi la moitié des points après 6 et 12 heures. Deux à quatre pilotes par voiture.",
-        "gt_europe_sprint": "Deux courses d'une heure par manche : la course qualificative, puis la course principale, qui part sur son arrivée. La qualificative paie 8-6-4-3-2-1 aux six premiers, plus un point au poleman ; la principale 25-18-15-12-10-8-6-4-2-1 aux dix premiers. Deux pilotes par voiture, avec un arrêt et un changement de pilote entre la 25e et la 35e minute. Catégories Pro, Silver, Pro/Am et Am.",
+        "gt_europe_sprint": "Deux courses d'une heure par manche : la course qualificative, puis la course principale, qui part sur son arrivée. La qualificative paie 8-6-4-3-2-1 aux six premiers, plus un point au poleman ; la principale 25-18-15-12-10-8-6-4-2-1 aux dix premiers. Deux pilotes par voiture, avec un arrêt et un changement de pilote entre la 25e et la 35e minute (fenêtre déduite de la règle des 25 minutes de conduite par pilote, non sourcée). Catégories Pro, Silver, Pro/Am et Am.",
         "gt_europe_endurance": "Cinq courses : trois heures à Monza, Silverstone et au Nürburgring, 1000 km au Paul Ricard, 24 heures à Spa. Barème 25-18-15-12-10-8-6-4-2-1, porté à 33-24-19-15-12-9-6-4-2-1 aux 1000 km ; à Spa, 12-9-7-6-5-4-3-2-1 après 6 et 12 heures en plus de l'arrivée. Un point pour la pole. Trois ou quatre pilotes par voiture, trois qualifications de 15 minutes, une par pilote. Catégories Pro, Pro/Am et Am."
       },
       "short": {

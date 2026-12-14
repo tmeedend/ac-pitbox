@@ -5073,7 +5073,8 @@
       "backOfGrid": "At the back of the grid",
       "playoffs": "Playoffs",
       "teamsMakesTitle": "The makes' title, the only official one: the best-placed car of each make scores, at its own place, and the make's other cars free no place. A make is the entry's team. The drivers' standings are Pit Box's, unofficial.",
-      "reachRepeatLastFinishers": "every further classified car scores the last step; a car that retired, nothing"
+      "reachRepeatLastFinishers": "every further classified car scores the last step; a car that retired, nothing",
+      "stopWindowOnly": "between minute {from} and minute {to}"
     },
     "format": {
       "grandPrix": "Grand Prix weekend",
@@ -5143,7 +5144,8 @@
       "successBallast": "Success ballast",
       "drivingTimes": "Driver time limits",
       "enduranceStops": "Mandatory stops of the 3 h and 1000 km races",
-      "minStopTime": "Minimum pit stop time"
+      "minStopTime": "Minimum pit stop time",
+      "threePartQualifying": "Three-part knockout qualifying: a single 40-minute session"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -5182,7 +5184,7 @@
         "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
         "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race.",
         "gt_world": "Two classes with their own titles, GT and N-GT, for drivers and teams. The first eight of each class score 10-8-6-5-4-3-2-1, with no point for pole. Races of 500 km or three hours at most, the grid on the best lap of the two qualifying sessions. The 24 Hours of Spa also award half points after 6 and 12 hours. Two to four drivers per car.",
-        "gt_europe_sprint": "Two one-hour races per round: the qualifying race, then the main race, which starts on its finish. The qualifying race pays 8-6-4-3-2-1 to the first six, plus a point to the pole-sitter; the main race 25-18-15-12-10-8-6-4-2-1 to the first ten. Two drivers per car, with one stop and a driver change between the 25th and the 35th minute. Pro, Silver, Pro/Am and Am categories.",
+        "gt_europe_sprint": "Two one-hour races per round: the qualifying race, then the main race, which starts on its finish. The qualifying race pays 8-6-4-3-2-1 to the first six, plus a point to the pole-sitter; the main race 25-18-15-12-10-8-6-4-2-1 to the first ten. Two drivers per car, with one stop and a driver change between the 25th and the 35th minute (a window deduced from the rule of 25 minutes' driving per driver, not sourced). Pro, Silver, Pro/Am and Am categories.",
         "gt_europe_endurance": "Five races: three hours at Monza, Silverstone and the Nürburgring, 1000 km at Paul Ricard, 24 hours at Spa. Scale 25-18-15-12-10-8-6-4-2-1, raised to 33-24-19-15-12-9-6-4-2-1 for the 1000 km; at Spa, 12-9-7-6-5-4-3-2-1 after 6 and 12 hours on top of the finish. One point for pole. Three or four drivers per car, three 15-minute qualifying sessions, one per driver. Pro, Pro/Am and Am categories."
       },
       "short": {
