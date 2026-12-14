@@ -840,8 +840,8 @@ sont arbitrés comme en Grand Prix (§6), avec les paramètres du règlement.
 
 Des GT3 de plusieurs marques, équilibrées par le ballast et le restrictor, et
 des équipages de pilotes de niveaux différents qui se relaient. **Un règlement
-par championnat réel actuel**, sprint et endurance, saison actuelle ;
-l'historique viendra ensuite (`CHANTIERS.md`).
+par championnat réel actuel**, sprint et endurance, **plus les saisons
+passées livrées** (§11.4).
 
 | Règlement | Ce qui le distingue |
 | --- | --- |
@@ -919,6 +919,23 @@ fois : la solution retenue (l'app tient les voitures au stand et les relâche
 une à une) attend un essai en jeu (`CHANTIERS.md`).
 D'ici là, la grille des 24 h est celle du temps moyen, sans points de
 Superpole, et la fiche le dit.
+
+### 11.4 Les saisons passées
+
+Chaque saison est un règlement, avec son calendrier, son plateau et son
+week-end réels. **Une seule à ce jour : GT mondial 2003**, sous un nom neutre
+(§2) ; aucun règlement ne couvre une ère, le barème et les points de Spa ayant
+changé presque chaque année de 2000 à 2004.
+
+| Point | 2003 |
+| --- | --- |
+| Classes | GT (`gt1` du catalogue) et N-GT (`gt2`), chacune son titre pilotes et écuries, pas de général ; les deux voitures d'une écurie marquent |
+| Barème | 10-8-6-5-4-3-2-1 aux huit premiers de chaque classe, rien pour la pole |
+| Manches | dix : neuf de 500 km et les 24 Heures de Spa, qui paient la moitié du barème après 6 h et 12 h |
+| Week-end | deux qualifications, la grille au meilleur tour des deux ; départ lancé et voiture de sécurité |
+| Équipages | de deux à quatre pilotes |
+| Plateau | Barcelone : 18 GT (5 écuries de deux, 8 voitures seules), 19 N-GT (6 écuries de deux, 7 seules) |
+| Non arbitré | le lest au succès (la règle de retrait n'est pas connue, et le modèle n'a qu'un barème de lest pour toutes les classes) ; la limite de trois heures d'affilée aux 24 h (une seule mention de presse) |
 
 ## 12. La discipline Prototypes d'endurance
 

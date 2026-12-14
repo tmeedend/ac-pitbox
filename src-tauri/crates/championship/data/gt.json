@@ -1,6 +1,7 @@
 {
   "$comment": [
-    "GT rulesets, one per current real championship (sprint, endurance), no eras (docs/SPEC-disciplines.md, DISC§11). Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
+    "GT rulesets (docs/SPEC-disciplines.md, DISC§11): `formats` are the current championships (sprint, endurance), `seasons` the past ones, each a ruleset as written with its own sources and real season. Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
+    "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
     "Shipped names are i18n keys (disciplines.gt.variant.<id>): no real championship or promoter name reaches the screen. They appear only in `inspired_by` and in the sources.",
     "Facts come from the 2026 sporting regulations (articles in each entry); the 2025 season pages confirm the sprint scale and the calendar. Stint times are the provisional 2026 values the regulations give.",
     "Half points are written as decimals; the scales stay exact.",
@@ -27,7 +28,7 @@
     "The split pit window of the sprint (art. 418.2).",
     "The driving limits of two-driver Bronze pairs in endurance (art. 112 e).",
     "Rolling start.",
-    "Historical GT (FIA GT 1997-2009, GT1 World 2010-2012, BPR 1994-1996): to source, then a ruleset per era."
+    "Historical GT other than 2003 (BPR 1994-1996, FIA GT 1997-2009, GT1 World 2010-2012): to source. No ruleset covers an era: the scale and the Spa points changed from year to year between 2000 and 2004."
   ],
   "categories": [
     { "id": "pro", "ai_level": [95, 100] },
@@ -153,6 +154,82 @@
         "pro_am",
         "superpole"
       ]
+    }
+  ],
+  "seasons": [
+    {
+      "id": "world-2003",
+      "name": "GT World 2003",
+      "variant": "gt_world",
+      "season": 2003,
+      "car_classes": [
+        { "id": "gt1", "name": "GT", "classes": ["gt1"] },
+        { "id": "gt2", "name": "N-GT", "classes": ["gt2"] }
+      ],
+      "overall_classification": false,
+      "crew": { "min": 2, "max": 4 },
+      "points": [10, 8, 6, 5, 4, 3, 2, 1],
+      "events": [
+        {
+          "id": "24h",
+          "race_minutes": 1440,
+          "intermediate": [
+            { "at_share": 0.25, "points": [5, 4, 3, 2.5, 2, 1.5, 1, 0.5] },
+            { "at_share": 0.5, "points": [5, 4, 3, 2.5, 2, 1.5, 1, 0.5] }
+          ]
+        }
+      ],
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "race_km": 500,
+        "race_max_hours": 3,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true,
+        "safety_car": true
+      },
+      "unjudged": ["success_ballast", "driving_times"],
+      "sources": [
+        "https://en.wikipedia.org/wiki/2003_FIA_GT_Championship",
+        "https://en.wikipedia.org/wiki/FIA_GT_Championship",
+        "https://au.motorsport.com/gtwce-sprint/news/barcelona-friday-report/1028707/",
+        "https://www.racingsportscars.com/race/Estoril-2003-10-05.html",
+        "https://www.scuderiaitalia.it/2003/barcellona-report.htm",
+        "http://www.italiaspeed.com/news_2003_sportscars/news_127_spa_race_6_hours.html",
+        "http://www.italiaspeed.com/news_2003_sportscars/fia_gt_monza/monza_preview.html"
+      ],
+      "real": {
+        "weekend": [
+          { "kind": "practice", "minutes": 90 },
+          { "kind": "practice", "minutes": 90 },
+          { "kind": "qualifying", "minutes": 45 },
+          { "kind": "qualifying", "minutes": 45 },
+          { "kind": "race", "km": [500, 500] }
+        ],
+        "field": {
+          "classes": {
+            "gt1": { "teams": 5, "cars_per_team": 2, "others": { "independent": 8 } },
+            "gt2": { "teams": 6, "cars_per_team": 2, "others": { "independent": 7 } }
+          }
+        },
+        "calendar": [
+          { "track": "Circuit de Barcelona-Catalunya", "date": "2003-04-06", "race_km": 500 },
+          { "track": "Circuit de Nevers Magny-Cours", "date": "2003-04-27", "race_km": 500 },
+          { "track": "Pergusa", "date": "2003-05-11", "race_km": 500 },
+          { "track": "Brno", "date": "2003-05-25", "race_km": 500 },
+          { "track": "Donington Park", "layout": "Grand Prix", "date": "2003-06-29", "race_km": 500 },
+          { "track": "Circuit de Spa-Francorchamps", "date": "2003-07-26", "race_minutes": 1440 },
+          { "track": "Anderstorp", "date": "2003-09-07", "race_km": 500 },
+          { "track": "Oschersleben", "date": "2003-09-21", "race_km": 500 },
+          { "track": "Autódromo do Estoril", "date": "2003-10-05", "race_km": 500 },
+          { "track": "Autodromo Nazionale di Monza", "date": "2003-10-19", "race_km": 500 }
+        ]
+      }
     }
   ]
 }

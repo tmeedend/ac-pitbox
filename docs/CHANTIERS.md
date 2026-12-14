@@ -59,7 +59,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, qualifications éliminatoire et sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 et 3 faites (catalogue en données ; chaque voiture a sa classe, `mods.class_id`, 2026-12-13) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
-| **Saisons GT historiques** | lot en cours (2026-12-14) : ère GT 2000–2004 avec la saison 2003, et le GT européen 2016 | `docs/LOT-saisons-gt.md`, `docs/CHANTIERS.md` |
+| **Saisons GT historiques** | saison GT mondial 2003 faite (2026-12-14) ; le GT européen 2016 attend le choix : deux saisons, ou un format par manche | `docs/LOT-saisons-gt.md`, `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
@@ -610,7 +610,9 @@ et le détail plus bas) dès qu'elle est faite.
 
 - [ ] **Saisons GT historiques (2026-12-14).** Instruction :
       `docs/LOT-saisons-gt.md`, section 6. Branche
-      `claude/saisons-gt-historiques`.
+      `claude/saisons-gt-historiques`. Faits : marques RSS, sourçage, saison
+      2003. Reste : la saison 2016 (voir la décision 3 dans le document), l'assistant à regarder à
+      l'écran avec la saison 2003.
 
 - [ ] **Disciplines et règlements — reste à faire (2026-12-09).** Ce que
       la v1 laisse de côté, une case par point ; la spec (DISC§19) n'en

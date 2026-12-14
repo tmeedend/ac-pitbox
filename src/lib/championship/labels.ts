@@ -252,6 +252,9 @@ export function rulesetName(r: Ruleset): string {
   // A season of the world championship, not of Group C (DISC§12).
   if (r.builtin && r.season && r.discipline === "prototypes" && r.variant === "world")
     return t("disciplines.prototypes.worldSeason", { year: r.season });
+  // A past GT season, named by its series and its year (DISC§11).
+  if (r.builtin && r.season && r.discipline === "gt")
+    return t(`disciplines.gt.season.${r.variant}`, { year: r.season });
   const root = r.builtin && r.discipline ? FORMAT_DISCIPLINES[r.discipline] : undefined;
   // A Group C season is named by its year, not by its shared variant.
   if (root && r.variant && !r.season) return t(`${root}variant.${r.variant}`);
@@ -442,6 +445,8 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   four_lap_qualifying: "disciplines.unjudged.fourLapQualifying",
   le_mans_start: "disciplines.unjudged.leMansStart",
   hill_climbs: "disciplines.unjudged.hillClimbs",
+  success_ballast: "disciplines.unjudged.successBallast",
+  driving_times: "disciplines.unjudged.drivingTimes",
 };
 
 /** The advised value of one season setting, in words. */

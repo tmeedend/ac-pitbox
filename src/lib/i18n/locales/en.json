@@ -5137,7 +5137,9 @@
       "pushToPass": "Push-to-pass (extra power on demand)",
       "fourLapQualifying": "Qualifying on a four-lap average",
       "leMansStart": "Le Mans-style start, drivers running to their cars (a standing start instead)",
-      "hillClimbs": "Hill climbs (left out of the calendar)"
+      "hillClimbs": "Hill climbs (left out of the calendar)",
+      "successBallast": "Success ballast",
+      "drivingTimes": "Driver time limits"
     },
     "oneMakeCup": {
       "name": "One-make Cup",
@@ -5167,15 +5169,21 @@
       "name": "GT",
       "variant": {
         "sprint": "GT — sprint",
-        "endurance": "GT — endurance"
+        "endurance": "GT — endurance",
+        "gt_world": "World GT"
       },
       "sheet": {
         "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
-        "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race."
+        "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race.",
+        "gt_world": "Two classes with their own titles, GT and N-GT, for drivers and teams. The first eight of each class score 10-8-6-5-4-3-2-1, with no point for pole. Races of 500 km or three hours at most, the grid on the best lap of the two qualifying sessions. The 24 Hours of Spa also award half points after 6 and 12 hours. Two to four drivers per car."
       },
       "short": {
         "sprint": "Sprint",
-        "endurance": "Endurance"
+        "endurance": "Endurance",
+        "gt_world": "World"
+      },
+      "season": {
+        "gt_world": "World GT {year}"
       }
     },
     "prototypes": {
@@ -5456,5 +5464,15 @@
     "international": "International",
     "national": "National",
     "club": "Club"
+  },
+  "eras": {
+    "gt": {
+      "gt_world": {
+        "title": "GT and N-GT (2003)",
+        "story": "In 1997 the FIA took over the BPR's GT championship and set its races at 500 km. In 2003 it was run in two classes with their own titles: GT, the top class, and N-GT, closer to the road cars. Ten rounds, the 24 Hours of Spa among them; Bobbi and Biagi took the GT title in BMS Scuderia Italia's Ferrari 550, Lieb and Ortelli the N-GT one in Freisinger's Porsche.",
+        "cars": "GT: Ferrari 550 Maranello, Chrysler Viper GTS-R, Lister Storm, Saleen S7-R. N-GT: Porsche 911 GT3, Ferrari 360 Modena.",
+        "different": "A podium weighed less on the title than it does today: ten points to the winner, eight to the second, six to the third, and none for pole. The grid came from the best lap of two qualifying sessions. At the 24 Hours of Spa, leading at the sixth and twelfth hours already paid points. In 2003 the first three carried ballast at the next round: Pit Box does not reproduce it."
+      }
+    }
   }
 }

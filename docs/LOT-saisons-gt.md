@@ -16,6 +16,13 @@ entier, avec des mods de qualité :
 - **Le GT européen 2016** (sprint et endurance) : les GT3 de Kunos ont
   l'année de la saison, les GT-M de RSS complètent. 9 manches sur 10.
 
+## Où en est le lot (2026-12-14)
+
+- **Fait** : les marques des GT RSS (§5), le sourçage (§3 et §4), la saison
+  2003 (`data/gt.json`, DISC§11.4) et son texte d'époque.
+- **En attente d'une réponse** : la saison 2016. Une saison livrée ne peut pas
+  mêler les deux formats de manche (§4.0).
+
 ## 2. Décisions proposées
 
 1. **Le GT historique se découpe par ère**, comme prévu dans `gt.json`
@@ -39,21 +46,28 @@ entier, avec des mods de qualité :
 
 ## 3. Championnat du monde GT 2003
 
-### 3.1 Le règlement de l'ère 2000–2004
+### 3.1 Le règlement
 
-| Point | 2003 | Sûr ? |
+| Point | 2003 | Source |
 | --- | --- | --- |
-| Classes | GT et N-GT, titres séparés (pilotes et écuries de chaque classe) | oui |
-| Barème | 10, 8, 6, 5, 4, 3, 2, 1 aux huit premiers de chaque classe | oui |
-| Spa 24 h | points supplémentaires en tête à 6 h et 12 h (« demi-points ») | à préciser : barème exact |
-| Pole | pas de point trouvé | à confirmer |
-| Course | 500 km, au plus 3 heures (Estoril 2003 arrêté par la règle des 3 h) | oui |
-| Week-end | 2 essais libres (180 min en tout), 2 qualifications de 45 min, grille sur le temps combiné, warm-up de 15 min | oui (2003) |
-| Équipage | 2 pilotes par voiture (Spa : plus) | à confirmer |
-| Lest, arrêts imposés | non trouvés | à sourcer |
+| Classes | GT et N-GT, titres séparés (pilotes et écuries de chaque classe), les deux voitures d'une écurie marquent (BMS : 130 = 69 + 61) | Wikipedia 2003 |
+| Barème | 10, 8, 6, 5, 4, 3, 2, 1 aux huit premiers de chaque classe | Wikipedia 2003 |
+| Spa 24 h | la moitié du barème après 6 h et après 12 h (5, 4, 3, 2,5, 2, 1,5, 1, 0,5), recoupé sur le classement (Gollin et Cappellari : 61 = 56 + 3 + 2) | Wikipedia 2003 |
+| Pole | aucun point (les totaux des champions ne comptent que les courses) | Wikipedia 2003 |
+| Course | 500 km, au plus 3 heures | motorsport.com, racingsportscars (Estoril) |
+| Week-end | 2 essais libres de 90 min, 2 qualifications de 45 min, grille au meilleur tour des deux ; départ lancé | motorsport.com, italiaspeed, BMS |
+| Équipage | 2 pilotes, parfois 3 ; 3 ou 4 à Spa | liste d'engagés (Wikipedia 2003) |
+| Lest au succès | +40/+30/+20 kg en GT, +20/+15/+10 kg en N-GT aux trois premiers, aucun lest à Spa. **La règle de retrait n'a pas été trouvée : non arbitré** | italiaspeed (présentations des manches) |
+| Arrêts imposés | aucun trouvé | |
+| Conduite à Spa | « trois heures consécutives au plus », une seule mention de presse : **non arbitré** | italiaspeed (Spa, 6 h) |
 
-Les années 2000–2002 et 2004 de l'ère sont à sourcer avant de déclarer l'ère
-entière ; à défaut, le règlement ne couvre que 2003.
+**L'ère 2000–2004 ne tient pas dans un règlement**, qui ne couvre donc que
+2003 : six premiers marquant 10-6-4-3-2-1 de 2000 à 2002 (points doublés à Spa
+en 2001, demi-points à 6 h et 12 h en 2002), huit premiers en 2003 et 2004,
+onze manches en 2004.
+
+Non confirmé : le warm-up de 15 min (aucune source lue ; il n'est pas dans les
+données).
 
 ### 3.2 Le calendrier 2003
 
@@ -72,12 +86,12 @@ entière ; à défaut, le règlement ne couvre que 2003.
 
 ### 3.3 Le plateau
 
-- À la première manche : 37 voitures, 18 en GT et 19 en N-GT.
-- Sur la saison : environ 17 écuries en GT, la plupart à une ou deux voitures ;
-  environ 33 voitures en N-GT, surtout des Porsche 911 GT3 et des Ferrari 360.
-- La répartition par écurie (combien à deux voitures, combien seules) se
-  compte sur la liste d'engagés de Barcelone : à faire en écrivant les
-  données.
+À Barcelone, 37 voitures, comptées sur la liste d'engagés :
+
+- **GT, 18** : 5 écuries à deux voitures (Force One, Graham Nash, JMB, Lister,
+  BMS) et 8 voitures seules.
+- **N-GT, 19** : 6 écuries à deux voitures (Freisinger, JMB, Cirtek, Eurotech,
+  RWS, TMC) et 7 voitures seules.
 
 ### 3.4 Les voitures de la bibliothèque
 
@@ -96,19 +110,23 @@ entière ; à défaut, le règlement ne couvre que 2003.
 Les GT et GT-N de RSS n'ont pas d'année : l'assistant les range après les
 voitures datées (CHAMP§14.1bis). Leur donner une année n'est pas de ce lot.
 
-### 3.5 Le texte d'époque (brouillon)
+### 3.5 Le texte d'époque
 
-> La FIA reprend en 1997 le championnat GT de la BPR et fixe ses courses à
-> 500 km. En 2003, il se court en deux classes : les GT, voitures construites
-> pour la course (Ferrari 550, Chrysler Viper, Lister Storm, Saleen S7), et
-> les N-GT, plus proches de la série (Porsche 911 GT3, Ferrari 360). Dix
-> manches, dont les 24 Heures de Spa ; Bobbi et Biagi, sur la Ferrari 550 de
-> BMS Scuderia Italia, prennent le titre GT, Lieb et Ortelli, sur la Porsche
-> de Freisinger, celui des N-GT.
-
-À relire et compléter : ce qui rend l'époque différente à courir.
+Écrit dans `eras.gt.gt_world` (fr et en). Le brouillon parlait d'un championnat
+du monde : en 2003 c'est le « FIA GT Championship », sans titre mondial ; le
+texte dit « championnat GT de la FIA », le nom livré reste « GT mondial 2003 ».
 
 ## 4. GT européen 2016
+
+### 4.0 Décision 3 : deux formats dans une saison
+
+Le moteur sait mêler les deux (chaque manche a ses sessions et son barème, le
+général additionne tout), mais une saison livrée n'a qu'**un** format de
+week-end, que l'assistant applique à toutes les manches en ne faisant varier
+que la longueur des courses. Deux issues : deux saisons (sprint 2016,
+endurance 2016) sans général, ou un format par manche à ajouter aux saisons
+livrées (règlement, assistant, tests), avec une limite qui resterait : une
+seule liste d'engagés pour les deux coupes.
 
 ### 4.1 Le règlement
 
@@ -121,7 +139,7 @@ voitures datées (CHAMP§14.1bis). Leur donner une année n'est pas de ce lot.
 | Barème, course qualificative | 8, 6, 4, 3, 2, 1, et 1 point de pole |
 | Barème, course principale | 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 |
 | Classes | Pro, Pro-Am, Silver, Am |
-| Arrêt imposé, fenêtre | à sourcer |
+| Arrêt imposé | un, avec changement de pilote, dans une fenêtre ; **ses minutes n'ont pas été trouvées : fenêtre non arbitrée** |
 
 **Endurance.**
 
@@ -131,12 +149,15 @@ voitures datées (CHAMP§14.1bis). Leur donner une année n'est pas de ce lot.
 | 1000 km | 33, 24, 19, 15, 12, 9, 6, 4, 2, 1 | 1 |
 | 24 heures | 12, 9, 7, 6, 5, 4, 3, 2, 1, 0 à 6 h et à 12 h ; 25 à 1 à l'arrivée | 1 |
 
-Classes : Pro, Pro-Am, Am. Un temps d'arrêt minimal existe en endurance (à
-sourcer : sa valeur 2016).
+Classes : Pro, Pro-Am, Am. Le temps d'arrêt minimal (de l'entrée à la sortie
+des stands) est fixé avant chaque épreuve ; **les valeurs 2016 n'ont pas été
+trouvées : non arbitré**. Aux 24 h, un arrêt technique de 5 min au moins avant
+la 22e heure (Sportscar365, 8 avril 2016).
 
 **Communs.** Classé à 75 % de la distance du vainqueur ; un pilote ne marque
-qu'après 25 minutes de conduite. Le classement général additionne-t-il les
-points des deux coupes ? À confirmer ; en tête : Baumann et Buhk, 134 points.
+qu'après 25 minutes de conduite. **Le classement général additionne les deux
+coupes**, toutes manches comptées : les 134 points de Baumann et Buhk sont tous
+leurs points de course, plus la pole de Monza.
 
 ### 4.2 Le calendrier
 
@@ -155,11 +176,11 @@ points des deux coupes ? À confirmer ; en tête : Baumann et Buhk, 134 points.
 
 ### 4.3 Le plateau
 
-Sprint : environ 19 écuries, la plupart à deux voitures, deux pilotes par
-voiture. Endurance : environ 75 numéros sur la saison, trois pilotes par
-voiture. Les nombres par manche (écuries à deux, voitures seules, catégories)
-se comptent sur les listes d'engagés de Misano et de Monza : à faire en
-écrivant les données.
+Compté sur les listes d'engagés (Wikipedia) :
+
+- **Sprint, Misano : 39 voitures** (27 Pro, 5 Silver, 4 Pro-Am, 3 Am) : une
+  écurie de six voitures, trois de trois, onze de deux, quatre voitures seules.
+- **Endurance, Monza : 57 voitures** (26 Pro, 22 Pro-Am, 9 Am).
 
 ### 4.4 Les voitures de la bibliothèque
 
@@ -181,6 +202,8 @@ GT3, Bentley Continental GT3, Aston Martin V12 Vantage GT3, Jaguar d'Emil Frey.
 > heure à deux pilotes, et cinq courses d'endurance, dont les 24 Heures de
 > Spa. Le titre général récompense les équipages qui brillent dans les deux.
 > Onze constructeurs y engagent une GT3, d'Audi à Jaguar.
+
+À vérifier avant de livrer : le nombre de constructeurs.
 
 À relire et compléter : ce qui rend l'époque différente à courir.
 
@@ -216,9 +239,15 @@ GT3, Bentley Continental GT3, Aston Martin V12 Vantage GT3, Jaguar d'Emil Frey.
   <https://au.motorsport.com/gtwce-sprint/news/barcelona-friday-report/1028707/>,
   <https://www.racingsportscars.com/race/Estoril-2003-10-05.html>,
   <https://www.racingsportscars.com/race/Pergusa-2003-05-11.html>,
-  <https://en.wikipedia.com/wiki/FIA_GT>
+  <https://en.wikipedia.org/wiki/FIA_GT_Championship>,
+  <https://www.scuderiaitalia.it/2003/barcellona-report.htm>,
+  <http://www.italiaspeed.com/news_2003_sportscars/news_127_spa_race_6_hours.html>,
+  <http://www.italiaspeed.com/news_2003_sportscars/fia_gt_monza/monza_preview.html>
+- Ère 2000–2004 : les pages Wikipedia « 2000 » à « 2004 FIA GT Championship ».
 - GT européen 2016 : <https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series>,
   <https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series_Sprint_Cup>,
   <https://en.wikipedia.org/wiki/2016_Blancpain_GT_Series_Endurance_Cup>,
   <https://www.gt-world-challenge-europe.com/images/documents/2016%20SRO%20Series-Team%20Presentation-Final.pdf>,
-  <https://en.wikipedia.org/wiki/2018_Blancpain_GT_Series_Sprint_Cup>
+  <https://en.wikipedia.org/wiki/2018_Blancpain_GT_Series_Sprint_Cup>,
+  <https://sportscar365.com/blancpain/new-blancpain-gt-sporting-regulations-confirmed/>,
+  <https://www.gt-world-challenge-europe.com/news/681/bentley-boys-andy-soucek-and-maxime-soulet-take-surprise-win-in-misano-qualifier>

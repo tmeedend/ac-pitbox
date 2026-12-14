@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Entry, RealRound, Session } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
+import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
 import type { ModCard } from "$lib/library/library";
 import {
   acceptedLayout,
@@ -1344,5 +1345,22 @@ describe("the calendar's rounds, changed by hand", () => {
 
   it("the lengths' recap says each length once with its count", () => {
     expect(lengthsRecap(["6 h", "6 h", "1 812 km", "6 h", "24 h"])).toBe("6 h ×3, 1 812 km, 24 h");
+  });
+});
+
+describe("the GT world season of 2003", () => {
+  // CHAMP§14.1bis: its real calendar finds the circuits under the names their
+  // mods commonly go by.
+  it("finds its ten circuits in a library that has them", () => {
+    const library = [
+      "Barcelona", "Magny Cours", "Enna", "Masaryk Ring", "Donington Park",
+      "Spa", "Scandinavian Raceway", "Oschersleben", "Estoril 1988", "Monza",
+    ].map((name, i) => track(`t${i}`, name, null));
+    const season = shippedGt.seasons[0];
+    const plan = plannedCalendar(
+      season.real.calendar as RealRound[], library, 10, 2003, undefined, shippedAliases.aliases,
+    );
+    expect(plan.map((r) => r.track?.display_name)).toEqual(library.map((t) => t.display_name));
+    expect(plan.every((r) => r.status === "installed"), "none stood in").toBe(true);
   });
 });

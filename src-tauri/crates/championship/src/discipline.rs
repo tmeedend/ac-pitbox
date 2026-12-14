@@ -243,6 +243,20 @@ struct GtData {
     car_classes: Vec<crate::classes::CarClass>,
     overall_classification: bool,
     formats: Vec<GtFormat>,
+    /// Past seasons, written as rulesets: the variant names the series, each
+    /// cites its own sources.
+    #[serde(default)]
+    seasons: Vec<Ruleset>,
+}
+
+fn gt_season(r: Ruleset) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}gt-{}", r.id),
+        builtin: true,
+        discipline: Some(GT.into()),
+        car_families: vec!["gt".into()],
+        ..r
+    }
 }
 
 fn gt_ruleset(f: GtFormat, data: &GtData) -> Ruleset {
@@ -835,6 +849,7 @@ fn shipped() -> Vec<Ruleset> {
     let cups: CupData = serde_json::from_str(ONE_MAKE_CUP_DATA).expect("the One-make Cup data is valid");
     let mut gt: GtData = serde_json::from_str(GT_DATA).expect("the GT data is valid");
     let gt_formats = std::mem::take(&mut gt.formats);
+    let gt_seasons = std::mem::take(&mut gt.seasons);
     let mut proto: ProtoData = serde_json::from_str(PROTOTYPES_DATA).expect("the prototypes data is valid");
     let mut proto_formats = std::mem::take(&mut proto.current);
     proto_formats.append(&mut proto.historic);
@@ -857,6 +872,7 @@ fn shipped() -> Vec<Ruleset> {
         })
         .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
         .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
+        .chain(gt_seasons.into_iter().map(gt_season))
         .chain(proto_formats.into_iter().map(|f| proto_ruleset(f, &proto)))
         .chain(group_c.into_iter().map(|s| group_c_ruleset(s, &proto)))
         .chain(
@@ -1028,6 +1044,36 @@ mod tests {
                 .all(|r| crate::recommended::ADVISED_FORMATS.contains(&r.recommended.as_ref().unwrap().format.as_str())),
             "every advised weekend is one the season knows"
         );
+    }
+
+    /// DISC§11: the 2003 season — ten rounds, its scale with half points on
+    /// the way at Spa, the length of each round and the field of each class.
+    #[test]
+    fn the_gt_world_season_of_2003_is_shipped_as_it_ran() {
+        let r = builtin_by_id("builtin-gt-world-2003").unwrap();
+        assert_eq!(r.season, Some(2003));
+        assert_eq!(r.points, [10.0, 8.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0]);
+        assert_eq!((r.pole_points, r.qualifying_points), (0, 0), "nothing for pole");
+        assert!(!r.overall_classification, "each class has its title, no overall");
+        let spa = r.event(Some("24h")).unwrap();
+        let shares: Vec<f64> = spa.intermediate.iter().map(|i| i.at_share).collect();
+        assert_eq!(shares, [0.25, 0.5], "after 6 and 12 hours");
+        let half: Vec<f64> = r.points.iter().map(|p| p / 2.0).collect();
+        assert!(spa.intermediate.iter().all(|i| i.points == half), "half points");
+
+        let real = r.real.as_ref().unwrap();
+        let lengths: Vec<(Option<u32>, Option<u32>)> =
+            real.calendar.iter().map(|c| (c.race_km, c.race_minutes)).collect();
+        let mut expected = [(Some(500), None); 10];
+        expected[5] = (None, Some(1440));
+        assert_eq!(lengths, expected, "500 km, but the 24 h of Spa");
+
+        let field = real.field.as_ref().unwrap();
+        let cars = |class: &str| {
+            let c = &field.classes[class];
+            c.teams * c.cars_per_team + c.others.values().sum::<u32>()
+        };
+        assert_eq!((cars("gt1"), cars("gt2")), (18, 19), "Barcelona's entry list");
     }
 
     /// The facts that set the eras apart (DISC§9.1), read back from the data.
