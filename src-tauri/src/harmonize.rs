@@ -90,7 +90,7 @@ pub fn compute(
         }
         ModKind::Track => {
             let mut h = rules::apply_track(rules, raw_tags, layouts);
-            h.track_level = crate::track_level::level_of(&h.categories, layouts).map(|l| l.id().to_string());
+            h.track_level = crate::track_level::layout_level(layouts).map(|l| l.id().to_string());
             h
         }
     }
@@ -970,7 +970,14 @@ mod tests {
         let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
         let now = chrono::Local::now().to_rfc3339();
         // (id, [(layout folder, ui_track.json)]): `ui/<layout>/ui_track.json`.
-        let tracks: [(&str, &[(&str, &str)]); 2] = [
+        let tracks: [(&str, &[(&str, &str)]); 3] = [
+            (
+                "wicklow",
+                &[(
+                    "full",
+                    r#"{"name":"Wicklow Full","length":"50km","pitboxes":60,"tags":["road"]}"#,
+                )],
+            ),
             (
                 "mulholland",
                 &[(
@@ -1052,6 +1059,33 @@ mod tests {
             circuit.track_level.as_deref(),
             Some("international"),
             "the largest layout: 7 km, 24 places"
+        );
+        // A track with no type is not graded: its length says nothing of a circuit.
+        assert_eq!(row("wicklow").track_level, None, "no type, no level");
+
+        // The user's decision counts: a circuit filed under freeroam loses its
+        // level, and gets it back when the category is taken off.
+        let rules = rules::default_rules();
+        let ids = ["spa_like".to_string()];
+        crate::categories::apply(
+            &conn,
+            &rules,
+            &ids,
+            &crate::categories::CategoryOp::Add("#freeroam".into()),
+        )
+        .unwrap();
+        assert_eq!(row("spa_like").track_level, None, "filed under freeroam by the user");
+        crate::categories::apply(
+            &conn,
+            &rules,
+            &ids,
+            &crate::categories::CategoryOp::Remove("#freeroam".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            row("spa_like").track_level.as_deref(),
+            Some("international"),
+            "the level was only hidden"
         );
     }
 

@@ -776,8 +776,19 @@ et le détail plus bas) dès qu'elle est faite.
       plus calculées, écrites ni lues pour une voiture ; `category_user.forced`
       copié une fois dans `class_forced` (`migrate()`, idempotent) ; la
       correction `family` du connecteur devient `class`. Les colonnes restent
-      dans la base (pas de `DROP`). Reste : les revues, `npm run verify`, le
-      push et le relevé final.
+      dans la base (pas de `DROP`). Revues, `npm run verify` et push faits.
+      **Relevé v13 corrigé** (2026-12-14) : plus de niveau sans type ni sous un
+      type d'exclusion, même posé par le joueur (`ENGINE_VERSION` 14) ; le
+      niveau minimal ne touche pas un circuit d'un calendrier réel livré
+      (`recognizedCircuits`). Long Beach et Toronto, nommés par aucun
+      calendrier livré, restent soumis au niveau.
+      **Restes de l'étape 7 à ne pas oublier** : les restrictions par
+      cylindrée et « même modèle » ne sont pas faites (Sport-prototypes
+      historiques et Coupe de marque restent sans elles : une voiture de la
+      bonne classe y entre sans que sa cylindrée ou son modèle soit
+      vérifié) ; le ±15 % de kg/ch manque au générateur Rust (celui du
+      connecteur) ; `/ponytail-review` n'a pas été passé sur les étapes 5 et
+      6 ; les traductions it, de, es et pt des clés nouvelles sont à faire.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la

@@ -600,14 +600,33 @@ const saysAny = (name: string, words: string[]) => {
   return words.some((w) => n.includes(w));
 };
 
+/** Whether an installed track is a circuit of a shipped real calendar, by the
+ * same words or other names as a round (`matchTrack`). */
+export type Recognized = (m: Pick<ModCard, "id_interne" | "display_name">) => boolean;
+
+/** `Recognized` for the circuits `calendarTracks` name (every shipped real
+ * calendar), with their `aliases`. Jeddah or Long Beach are no road to drive
+ * on, whatever their author tagged: the level is not asked of them. */
+export function recognizedCircuits(
+  calendarTracks: readonly string[],
+  aliases: Readonly<Record<string, readonly string[]>> = {},
+): Recognized {
+  const wants = [...new Set(calendarTracks)].flatMap((t) => [t, ...(aliases[t] ?? [])]);
+  return (m) =>
+    [m.display_name ?? "", m.id_interne.replace(/^ks_/, "")].some((n) => wants.some((w) => sameTrackName(n, w)));
+}
+
 /** A track goes with the discipline: an accepted category, none that rules
  * the whole track out, no excluded word in its name. Drift and drag only
- * name a layout: they neither accept nor rule out. */
+ * name a layout: they neither accept nor rule out. The minimum level is not
+ * asked of a street track, nor of a circuit of a shipped real calendar
+ * (`recognized`). */
 export function trackFits(
   m: Pick<ModCard, "id_interne" | "display_name" | "categories"> &
     Partial<Pick<ModCard, "track_level">>,
   fit: Fit,
   fits: Fits,
+  recognized?: Recognized,
 ): boolean {
   if (saysAny(`${m.display_name ?? ""} ${m.id_interne}`, fits.excluded_words))
     return false;
@@ -617,7 +636,7 @@ export function trackFits(
   // The level is asked of a circuit: a street track is graded on a length a
   // road does not have, and a track the library cannot grade stays.
   const level = m.track_level ?? null;
-  if (fit.min_track_level && level && !m.categories.includes("#street"))
+  if (fit.min_track_level && level && !m.categories.includes("#street") && !recognized?.(m))
     return trackLevelRank(level) <= trackLevelRank(fit.min_track_level);
   return true;
 }
@@ -806,7 +825,7 @@ export function plannedCalendar(
   tracks: ModCard[],
   n: number,
   season: number | null,
-  accept?: { fit: Fit; fits: Fits },
+  accept?: { fit: Fit; fits: Fits; recognized?: Recognized },
   aliases: Readonly<Record<string, readonly string[]>> = {},
 ): PlannedRound[] {
   // With the discipline's table, only its tracks on an accepted layout; too
@@ -857,10 +876,10 @@ export function plannedCalendar(
 export function calendarCandidates(
   tracks: ModCard[],
   season: number | null,
-  accept?: { fit: Fit; fits: Fits },
+  accept?: { fit: Fit; fits: Fits; recognized?: Recognized },
 ): ModCard[] {
   const candidates = accept
-    ? tracks.filter((m) => trackFits(m, accept.fit, accept.fits) && acceptedLayout(m, accept.fits) !== false)
+    ? tracks.filter((m) => trackFits(m, accept.fit, accept.fits, accept.recognized) && acceptedLayout(m, accept.fits) !== false)
     : tracks;
   return byYear(candidates, season);
 }

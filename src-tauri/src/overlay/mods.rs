@@ -603,6 +603,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
     let layouts: String = row.get(24)?;
     let csp_features: String = row.get(25)?;
     let categories: String = row.get(30)?;
+    let categories = json_arr(&categories);
     let class_forced: Option<String> = row.get(48)?;
     let added: String = row.get::<_, Option<String>>(44)?.unwrap_or_else(|| "[]".into());
     let removed: String = row.get::<_, Option<String>>(45)?.unwrap_or_else(|| "[]".into());
@@ -614,7 +615,7 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         year: row.get(4)?,
         car_class: row.get(5)?,
         category: row.get(6)?,
-        categories: json_arr(&categories),
+        categories: categories.clone(),
         country: row.get(7)?,
         is_favorite: row.get::<_, i64>(8)? != 0,
         active_version_id: row.get(9)?,
@@ -667,7 +668,10 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         class_id: row.get(46)?,
         class_auto: row.get(47)?,
         class_forced,
-        track_level: row.get(49)?,
+        // Graded by the categories as shown: a decision of the user's counts.
+        track_level: row
+            .get::<_, Option<String>>(49)?
+            .filter(|_| crate::track_level::is_graded(&categories)),
     })
 }
 

@@ -425,6 +425,14 @@ fictif n'en a pas.
   freeroam, hillclimb, rally, a2b, drag) ni quand aucun layout ne donne de
   longueur. Un auteur qui écrit la même longueur pour tout (`1000`) fait un
   Club : la donnée du mod fait foi, Pit Box ne la corrige pas.
+- **Pas de niveau non plus sans type** : un circuit que ni le mod ni les règles
+  ni le joueur n'ont rangé sous un type (une route, un décor) n'est pas un
+  circuit. La base garde le niveau que donnent les layouts ; **il se lit sur
+  les catégories affichées**, la décision du joueur posée dessus : un circuit
+  que le joueur range sous `freeroam` perd son niveau, et le retrouve s'il
+  retire cette catégorie. Le joueur qui **ajoute** un type d'exclusion à un
+  circuit garde aussi `#circuit` à côté (la décision s'ajoute au calcul, elle
+  ne le corrige pas) : il retire `#circuit` s'il n'en veut plus.
 - Le niveau se **calcule**, il ne se saisit pas (aucune décision du joueur) ;
   il s'affiche dans le sous-titre de la fiche du circuit, en colonne
   (masquée par défaut) et en filtre « Niveau ». Les longueurs s'écrivent de
@@ -434,6 +442,13 @@ fictif n'en a pas.
 - Une discipline déclare dans `fits.json` un niveau minimal à côté des types
   acceptés (le Grand Prix actuel veut International). Une saison historique
   garde d'abord son calendrier réel.
+- **Le niveau minimal n'écarte jamais un circuit d'un calendrier réel livré.**
+  Un circuit installé que reconnaît la correspondance d'un tour de calendrier
+  (ses mots, ou ses autres noms de `track_aliases.json`), dans n'importe quel
+  règlement réel livré, passe le niveau minimal même sans tag `street` : un
+  tracé urbain ou historique dont l'auteur n'a rien marqué a la longueur d'une
+  route, pas celle d'un circuit. Un circuit d'aucun calendrier livré garde son
+  niveau demandé.
 - **Le grade réel ne s'affiche pas**, même pour un circuit reconnu : c'est un
   fait daté qu'il faudrait tenir à jour.
 

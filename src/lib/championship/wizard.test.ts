@@ -13,6 +13,7 @@ import {
   fieldShortfall,
   seasonCars,
   trackFits,
+  recognizedCircuits,
   defaultPool,
   liveryOrder,
   liveryTeam,
@@ -1034,6 +1035,28 @@ describe("what goes with a discipline", () => {
     expect(at(null), "no level: not graded, not refused").toBe(true);
     expect(at("club", ["#street"]), "a street track is not graded as a circuit").toBe(true);
     expect(trackFits({ id_interne: "t", display_name: "T", categories: ["#circuit"], track_level: "club" }, GP, FITS), "no minimum").toBe(true);
+  });
+
+  // SPEC-classes.md section 7: the minimum level is not asked of a circuit a
+  // shipped real calendar names, tagged street or not.
+  describe("a circuit of a shipped real calendar keeps its place whatever its level", () => {
+    const calendar = ["Circuit de Monaco", "Adelaide Street Circuit", "Phoenix Street Circuit", "Jeddah Corniche Circuit"];
+    const recognized = recognizedCircuits(calendar, shippedAliases.aliases);
+    const gt = FITS.disciplines.gt;
+    const national = (name: string) => ({ id_interne: name, display_name: name, categories: ["#circuit"], track_level: "national" });
+    it.each(["Jeddah 2024 - Saudi Arabian Grand Prix", "Adelaide 1988", "Phoenix 1991", "RealMonaco", "Monaco 1966", "Monaco 1992 ASR"])(
+      "%s",
+      (name) => {
+        expect(trackFits(national(name), gt, FITS), "without the calendar").toBe(true);
+        const club = { ...national(name), track_level: "club" };
+        expect(trackFits(club, gt, FITS), "asked").toBe(false);
+        expect(trackFits(club, gt, FITS, recognized), "recognized").toBe(true);
+      },
+    );
+    it("a circuit of no calendar still has its level asked", () => {
+      const club = { ...national("Some Club Track"), track_level: "club" };
+      expect(trackFits(club, gt, FITS, recognized)).toBe(false);
+    });
   });
 
   it("the season's cars come by year, the undated last, and the era keeps ten years", () => {

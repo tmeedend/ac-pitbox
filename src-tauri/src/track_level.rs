@@ -98,13 +98,19 @@ const CLUB_M: f64 = 2500.0;
 const INTERNATIONAL_PITS: u32 = 16;
 const CLUB_PITS: u32 = 12;
 
-/// `None` for a track that has no grade (an exclusion type or a drag strip) or
-/// whose layouts give no length.
-pub fn level_of(categories: &[String], layouts: &[LayoutFacts]) -> Option<Level> {
+/// Whether a track with these categories has a level at all: it carries a type,
+/// and none of the types that give no grade (a stage, a road, a drag strip).
+/// Read on the categories **as shown**, the user's decision laid on: a track
+/// the user filed under `freeroam` has no level, whatever the rules computed.
+pub fn is_graded(categories: &[String]) -> bool {
     let cats: BTreeSet<String> = categories.iter().cloned().collect();
-    if has_any(&cats, &NO_LEVEL) {
-        return None;
-    }
+    !cats.is_empty() && !has_any(&cats, &NO_LEVEL)
+}
+
+/// The level the layouts alone give, which is what the base stores: whether the
+/// track is graded depends on its categories as shown ([`is_graded`], applied
+/// when a row is read), so a decision of the user's needs no recomputation.
+pub fn layout_level(layouts: &[LayoutFacts]) -> Option<Level> {
     let length = layouts
         .iter()
         .filter_map(|l| l.length_m)
@@ -236,7 +242,7 @@ mod tests {
     // SPEC-classes.md 10.2, the measured thresholds.
     #[test]
     fn the_level_comes_from_the_largest_layout() {
-        let level = |l: &[LayoutFacts]| level_of(&cats(&["#circuit"]), l).map(Level::id);
+        let level = |l: &[LayoutFacts]| layout_level(l).map(Level::id);
         assert_eq!(level(&[layout("Spa", 7004.0, 24)]), Some("international"));
         assert_eq!(level(&[layout("Zandvoort", 4307.0, 18)]), Some("international"));
         assert_eq!(
@@ -263,16 +269,18 @@ mod tests {
     #[test]
     fn the_places_are_the_most_any_layout_declares() {
         let heartland = [layout("Grand Prix", 3855.0, 30), layout("Autocross A", 4023.0, 8)];
-        assert_eq!(
-            level_of(&cats(&["#circuit"]), &heartland).map(Level::id),
-            Some("international")
-        );
+        assert_eq!(layout_level(&heartland).map(Level::id), Some("international"));
     }
 
     #[test]
-    fn a_stage_or_a_drag_strip_has_no_level() {
-        let l = [layout("Stage", 9700.0, 24)];
-        assert_eq!(level_of(&cats(&["#rally"]), &l), None);
-        assert_eq!(level_of(&cats(&["#drag"]), &l), None);
+    fn a_stage_a_drag_strip_or_a_track_without_type_is_not_graded() {
+        assert!(!is_graded(&cats(&["#rally"])), "a stage");
+        assert!(!is_graded(&cats(&["#drag"])), "a drag strip");
+        assert!(
+            !is_graded(&cats(&["#circuit", "#freeroam"])),
+            "a type that excludes it, even beside circuit"
+        );
+        assert!(!is_graded(&cats(&[])), "no type");
+        assert!(is_graded(&cats(&["#circuit"])), "a circuit");
     }
 }

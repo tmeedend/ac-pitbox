@@ -60,7 +60,9 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 ///     hillclimb, rally, a2b) keeps it only if a layout proves it, and a track
 ///     gets a level (SPEC-classes.md section 10): the bump reads the layouts
 ///     of the tracks already in the library.
-pub const ENGINE_VERSION: u32 = 13;
+/// 14 — the level stored is the layouts' alone; a track is graded when it is
+///     read, by its categories as shown (a decision of the user's counts).
+pub const ENGINE_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {

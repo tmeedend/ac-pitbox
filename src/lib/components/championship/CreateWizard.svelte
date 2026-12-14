@@ -56,6 +56,7 @@
     type PoolChoice,
     plannedCalendar,
     calendarCandidates,
+    recognizedCircuits,
     acceptedLayout,
     mainLayout,
     roundWeekend,
@@ -433,7 +434,13 @@
     ruleset?.real?.calendar.length || (ruleset?.retained.kind === "best" ? ruleset.retained.of : 0) || 10,
   );
   const lengths = $derived(roundCounts(fullLength));
-  const accept = $derived(fit && fits ? { fit, fits } : undefined);
+  const recognized = $derived(
+    recognizedCircuits(
+      rulesets.flatMap((r) => r.real?.calendar.map((c) => c.track) ?? []),
+      aliases,
+    ),
+  );
+  const accept = $derived(fit && fits ? { fit, fits, recognized } : undefined);
   const proposed = $derived(
     plannedCalendar(ruleset?.real?.calendar ?? [], tracks, lengths[length], ruleset?.season ?? null, accept, aliases),
   );
