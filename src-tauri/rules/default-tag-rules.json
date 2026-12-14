@@ -142,7 +142,7 @@
       {
         "id": "pitbox.brand.gt-shadow",
         "name_contains": "gt shadow",
-        "set_brand": "Dodge"
+        "set_brand": "Saleen"
       },
       {
         "id": "pitbox.brand.gt-tornado",
@@ -152,7 +152,7 @@
       {
         "id": "pitbox.brand.gt-vortex",
         "name_contains": "gt vortex",
-        "set_brand": "Lamborghini"
+        "set_brand": "Dodge"
       },
       {
         "id": "pitbox.brand.ta2-dagger",

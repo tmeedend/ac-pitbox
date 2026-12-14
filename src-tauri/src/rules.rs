@@ -1051,6 +1051,20 @@ mod tests {
         assert!(r.track.category_allowlist.contains(&"#circuit".to_string()));
     }
 
+    /// The RSS GT Vortex V10 is the Viper GTS-R.
+    #[test]
+    fn the_rss_gt_vortex_is_a_dodge() {
+        let h = apply_car(&default_rules(), &[], "RSS GT Vortex V10", "", false, None);
+        assert_eq!(h.brand.as_deref(), Some("Dodge"), "Viper GTS-R");
+    }
+
+    /// The RSS GT Shadow V8 is the Saleen S7R.
+    #[test]
+    fn the_rss_gt_shadow_is_a_saleen() {
+        let h = apply_car(&default_rules(), &[], "RSS GT Shadow V8", "", false, None);
+        assert_eq!(h.brand.as_deref(), Some("Saleen"), "S7R");
+    }
+
     /// The seeded aliases are the ones the survey found, and they are what
     /// makes 80 of 395 mods land on a flag instead of none.
     #[test]
