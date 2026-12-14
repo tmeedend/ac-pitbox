@@ -9,6 +9,7 @@
   import type { ModCard } from "$lib/library/library";
   import {
     addPlannedRound,
+    outOfEra,
     replaceRound,
     roundDate,
     roundSuggestions,
@@ -113,6 +114,10 @@
         </span>
         {#if len}<span class="pill mono">{len}</span>{/if}
         {#if r.track && r.status !== "replacement"}<span class="pill ok">{t("championship.wizard.installed")}</span>{/if}
+        {#if outOfEra(r.track, season) !== null}
+          {@const year = outOfEra(r.track, season)}
+          <span class="pill warn" title={t("championship.issue.trackOutOfEra", { subject: year ?? "" })}>{t("championship.wizard.outOfEra", { year: year ?? "" })}</span>
+        {/if}
         {#if tooFewPlaces(r) !== null}
           <span class="pill warn">{t("championship.wizard.roundPlaces", { places: tooFewPlaces(r) ?? 0 })}</span>
         {/if}

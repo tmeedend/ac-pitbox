@@ -216,7 +216,9 @@ impl<'a> AppLibrary<'a> {
 
 impl Library for AppLibrary<'_> {
     fn track(&self, id: &str) -> Option<TrackInfo> {
-        let showcase = self.row(id, "Track").is_some_and(|m| m.showcase);
+        let row = self.row(id, "Track");
+        let showcase = row.is_some_and(|m| m.showcase);
+        let year = row.and_then(|m| m.year);
         self.track_label(id).map(|t| TrackInfo {
             layouts: t
                 .layouts
@@ -227,6 +229,7 @@ impl Library for AppLibrary<'_> {
             pit_boxes: t.pit_boxes,
             without_ai_line: t.without_ai_line,
             showcase,
+            year,
         })
     }
 

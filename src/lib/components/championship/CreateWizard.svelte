@@ -55,6 +55,7 @@
     type Fits,
     type PoolChoice,
     plannedCalendar,
+    refreshRounds,
     calendarCandidates,
     recognizedCircuits,
     acceptedLayout,
@@ -204,6 +205,12 @@
     if (latest) pickRuleset(latest.id);
   }
 
+  /** A double click on a discipline: picked, and on to its seasons. */
+  function openDiscipline(id: string) {
+    pickDiscipline(id);
+    if (ruleset) go(step + 1);
+  }
+
   /** A ruleset's defaults: its field, its calendar, its real weather offer. */
   function pickRuleset(id: string) {
     rulesetId = id;
@@ -213,16 +220,23 @@
     counts = plan.counts;
     perTeam = plan.perTeam;
     teamsMode = r.team.no_standings ? "none" : "create";
-    const suggested = installedSuggested(r);
-    const fit = fitOf(r);
-    const fitting = fit ? seasonCars(cars, fit, r.season) : [];
-    playerCar = suggested[0] ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
+    playerCar = defaultPlayerCar(r, null);
     chosenCategory = null;
     chosenPool = null;
     manualPool = [];
     edited = null;
     weatherKind = "fixed";
     if (!nameTouched) name = rulesetName(r);
+  }
+
+  /** The player's car a ruleset starts with: its first suggested car
+   * installed, else the car of its discipline closest to its year — among
+   * the cars its classes take once `members` are known. */
+  function defaultPlayerCar(r: Ruleset, members: Record<string, string> | null): string {
+    const ok = (id: string) => !members || id in members;
+    const fit = fitOf(r);
+    const fitting = fit ? seasonCars(cars, fit, r.season).filter((m) => ok(m.id_interne)) : [];
+    return installedSuggested(r).find(ok) ?? fitting[0]?.id_interne ?? cars[0]?.id_interne ?? "";
   }
 
   const ruleset = $derived(rulesets.find((r) => r.id === rulesetId) ?? null);
@@ -272,25 +286,43 @@
   let classOf = $state<Record<string, string>>({});
   // The cars a tag, not only the family, puts in one of the classes.
   let classTagged = $state<Record<string, string>>({});
+  // The class of each car the ruleset takes, field per class or not: the
+  // player's car is one of them (CHAMP§14.1bis).
+  let memberOf = $state<Record<string, string> | null>(null);
   $effect(() => {
-    const classes = fieldPlan?.classes ? ruleset?.car_classes : null;
+    const classes = ruleset?.car_classes.length ? ruleset.car_classes : null;
+    const perClass = !!fieldPlan?.classes;
     const all = cars.map((m) => m.id_interne);
     classOf = {};
     classTagged = {};
+    memberOf = null;
     if (!classes) return;
     let current = true;
     const asked = $state.snapshot(classes);
     Promise.all([
       championshipCarClasses(all, asked),
-      championshipCarClasses(all, asked.map((k) => ({ ...k, families: [] }))),
+      perClass ? championshipCarClasses(all, asked.map((k) => ({ ...k, families: [] }))) : {},
     ])
       .then(([x, tagged]) => {
         if (!current) return;
+        memberOf = x;
+        if (!perClass) return;
         classOf = x;
         classTagged = tagged;
       })
       .catch((e) => (error = errorText(e)));
     return () => (current = false);
+  });
+  /** A car the ruleset's classes take; any, for a ruleset without classes. */
+  const ofRuleset = (m: ModCard) => !memberOf || m.id_interne in memberOf;
+  // The player's car once the classes are known: the one picked by default
+  // may be of none (a GT2 for a GT3 season).
+  $effect(() => {
+    const members = memberOf;
+    const r = ruleset;
+    const car = untrack(() => playerCar);
+    if (!members || !r || car in members) return;
+    playerCar = defaultPlayerCar(r, members);
   });
   const playerCategory = $derived(
     chosenCategory ??
@@ -447,6 +479,21 @@
   // The rounds changed by hand (CHAMP§14.1bis); `null`: the proposed list.
   let edited = $state<PlannedRound[] | null>(null);
   const rounds = $derived(edited ?? proposed);
+  // The tracks read again each time the calendar shows, and when the window
+  // comes back to it: the player looks for the missing ones, installs them,
+  // and finds them proposed (CHAMP§14.1bis).
+  async function reloadTracks() {
+    try {
+      const lib = await listLibrary();
+      tracks = lib.filter((m) => m.kind === "Track");
+      if (edited) edited = refreshRounds(edited, proposed);
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+  $effect(() => {
+    if (STEPS[step] === "calendar" && loaded) untrack(reloadTracks);
+  });
   const candidates = $derived(calendarCandidates(tracks, ruleset?.season ?? null, accept));
   function layoutFor(m: ModCard): string | null {
     const l = fits && accept ? acceptedLayout(m, fits) : mainLayout(m);
@@ -599,6 +646,8 @@
   }
 </script>
 
+<svelte:window onfocus={() => STEPS[step] === "calendar" && reloadTracks()} />
+
 <div class="wizard">
   <header class="head">
     <h1 class="lbl-screen">{t("championship.list.new")}</h1>
@@ -631,14 +680,14 @@
         {#if STEPS[step] === "discipline"}
           <div class="tiles">
             {#each DISCIPLINES as d (d)}
-              <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)}>
+              <button class="tile" class:on={discipline === d} type="button" onclick={() => pickDiscipline(d)} ondblclick={() => openDiscipline(d)}>
                 <DisciplineCar discipline={d} />
                 <span class="tname">{disciplineName(d)}</span>
                 <span class="tline">{t(`championship.wizard.about.${d}`)}</span>
                 <span class="tcount mono">{shipped(d)}</span>
               </button>
             {/each}
-            <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)}>
+            <button class="tile dashed" class:on={discipline === MINE} type="button" disabled={!ofDiscipline(MINE).length} onclick={() => pickDiscipline(MINE)} ondblclick={() => openDiscipline(MINE)}>
               <span class="tname">{t("disciplines.sheet.mine")}</span>
               <span class="tcount mono">{t("championship.wizard.formats", { count: ofDiscipline(MINE).length })}</span>
             </button>
@@ -944,6 +993,7 @@
     {fit}
     season={ruleset.season}
     also={tagged}
+    within={ofRuleset}
     suggested={installedSuggested(ruleset)}
     selected={picking === "player" ? [playerCar] : manualPool}
     multiple={picking === "pool"}

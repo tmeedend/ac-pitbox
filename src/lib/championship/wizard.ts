@@ -576,6 +576,8 @@ export interface PlannedRound {
   /** A round added by hand: its date, at the season's cadence; else the
    * real round's. */
   date?: string | null;
+  /** Its track picked by hand: a new look at the library leaves it. */
+  byHand?: boolean;
 }
 
 /** What one discipline accepts (`fits.json` of the crate, CHAMP§14.1bis). */
@@ -676,6 +678,23 @@ export function seasonCars<T extends CarFacts>(
   return cars
     .filter((c) => also(c) || carFits(c, fit))
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
+}
+
+/** A track's year when more than `ERA_YEARS` from the season's, the same
+ * warning as the season's validation (CHAMP§13); `null` when within, or
+ * when either has no year. */
+export function outOfEra(track: Pick<ModCard, "year"> | null, season: number | null): number | null {
+  const year = track?.year ?? null;
+  return year !== null && season !== null && Math.abs(year - season) > ERA_YEARS ? year : null;
+}
+
+/** Cars oldest first, the undated last, each year by name: the car
+ * picker's order (CHAMP§14.1bis). */
+export function chronological<T extends Pick<ModCard, "year" | "display_name" | "id_interne">>(cars: T[]): T[] {
+  const name = (c: T) => c.display_name ?? c.id_interne;
+  return [...cars].sort(
+    (a, b) => (a.year ?? Infinity) - (b.year ?? Infinity) || name(a).localeCompare(name(b)),
+  );
 }
 
 /** How far from the season a car of its era may be. */
@@ -933,7 +952,23 @@ export function replaceRound(
   return rounds.map((r, i) => {
     if (i !== index) return r;
     const same = r.real ? sameTrackName(r.real.track, track.display_name ?? track.id_interne) : true;
-    return { ...r, track, layout, status: same ? "installed" : "replacement" };
+    return { ...r, track, layout, status: same ? "installed" : "replacement", byHand: true };
+  });
+}
+
+/** The rounds changed by hand, seen again against a library that has
+ * changed (CHAMP§14.1bis): a real round still waiting for its track — missing,
+ * or stood in for by the wizard — takes it once `proposed` finds it
+ * installed; a track picked by hand and a round added by hand stay. */
+export function refreshRounds(edited: PlannedRound[], proposed: PlannedRound[]): PlannedRound[] {
+  const key = (r: RealRound) => `${r.track}|${r.date}`;
+  const found = new Map(
+    proposed.flatMap((p) => (p.real && p.status === "installed" ? [[key(p.real), p] as const] : [])),
+  );
+  return edited.map((r) => {
+    if (!r.real || r.byHand || r.status === "installed") return r;
+    const p = found.get(key(r.real));
+    return p ? { ...p, date: r.date } : r;
   });
 }
 

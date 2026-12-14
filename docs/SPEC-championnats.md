@@ -1043,6 +1043,7 @@ Anomalies, par niveau :
 | `NoEntries` | bloquant | aucun engagé |
 | `PlayerNotEntered` | bloquant | le joueur n'est pas dans la liste |
 | `GridExceedsTrack` | bloquant | plus d'engagés que de places au départ |
+| `TrackOutOfEra` | avertissement | l'année du circuit est à plus de dix ans de celle de la saison ; un circuit sans année ou une saison sans année ne disent rien |
 | `NoAiLine` | avertissement | des adversaires IA sur un layout sans tracé IA (`ai/fast_lane.ai`, celui du layout ou à défaut celui du circuit, cherché dans la version et ses couches actives, comme le jeu le reçoit) : le jeu ne sait pas les faire rouler. Un circuit qu'on n'a pas pu lire n'est pas signalé |
 | `PointsShorterThanGrid` | information | le barème ne couvre pas toute la grille (§9.2) |
 | `TeamWithoutEntries` | information | une écurie engagée n'a aucun pilote |
@@ -1107,7 +1108,8 @@ championnat créé s'ouvre sur son premier onglet.
 
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
-  règlements** et **Importer un .champ**. Défaut : le Tourisme.
+  règlements** et **Importer un .champ**. Défaut : le Tourisme. Un double-clic
+  sur une tuile la choisit et passe à l'étape suivante.
 - **Saison** : la frise est une seule rangée de bandes, une par ère ou série
   dans l'ordre de leur première année, puis « Aujourd'hui ». **Le temps y est
   compressé** : une bande est aussi large que ses années, jamais moins de
@@ -1188,10 +1190,16 @@ championnat créé s'ouvre sur son premier onglet.
   signalée et reste vide, sans bloquer — le récapitulatif le dit à la place de
   son nombre. « Remplir depuis la bibliothèque »,
   dans l'onglet Plateau, demande, tire et donne les catégories de même. Les
-  voitures conseillées disent si elles sont installées. **La voiture du joueur** se choisit dans une fenêtre :
-  recherche par nom, vignettes, « Correspond à la saison » coché par défaut
-  (ce qui va avec la discipline, puis l'année la plus proche), les voitures
-  conseillées installées en tête. **Les adversaires**, dans cet ordre :
+  voitures conseillées disent si elles sont installées. **La voiture du joueur** est
+  une voiture des classes du règlement quand il en déclare (une GT3 pour une
+  saison GT3) : par défaut la première voiture conseillée installée, sinon
+  celle de la discipline la plus proche de l'année de la saison. Elle se
+  choisit dans une fenêtre : recherche par nom, vignettes, « Correspond à la
+  saison » coché par défaut (ce qui va avec la discipline et les classes du
+  règlement), **de la plus ancienne à la plus récente** (sans année en
+  dernier), la liste ouverte sur la voiture choisie, sinon sur la plus proche
+  de l'année de la saison ; une voiture conseillée le dit. Décocher montre
+  toute la bibliothèque, dans le même ordre. **Les adversaires**, dans cet ordre :
   voitures conseillées installées ; même voiture que le joueur, livrées
   différentes ; même époque (ce qui va avec la discipline, à dix ans de la
   saison) ; toutes époques (ce qui va avec la discipline) ; même catégorie
@@ -1279,7 +1287,9 @@ championnat créé s'ouvre sur son premier onglet.
   manquant (§5.2) : Pit Box ne tient aucun lien de circuit. Parmi plusieurs éditions installées, la
   plus proche de la saison, l'année d'un circuit qui n'en a pas étant celle
   que porte son nom (« Monza 1966 ») ; une édition sans année passe avant une
-  édition à plus de dix ans. Sans calendrier réel : les circuits installés les plus proches de
+  édition à plus de dix ans. **Un circuit à plus de dix ans de la saison** le
+  dit sur sa ligne (« Circuit de 2026 »), sans rien bloquer ; la validation de
+  la saison le redit (`TrackOutOfEra`). Sans calendrier réel : les circuits installés les plus proches de
   l'année de la saison, ceux sans année ensuite. Un circuit proposé, ou mis à
   la place d'un autre, est toujours accepté par la discipline, sur un tracé
   accepté ; s'il n'y en a pas assez pour le nombre de manches, l'étape le dit
@@ -1296,7 +1306,12 @@ championnat créé s'ouvre sur son premier onglet.
   autre circuit, chercher sur le web). « × » retire la manche ; « + Ajouter
   une manche » en ajoute une à la fin, datée à la cadence après la dernière,
   recherche ouverte. Changer de longueur repart de la liste proposée, ce que
-  l'étape dit dès qu'une manche a été modifiée. Quand les manches ont des
+  l'étape dit dès qu'une manche a été modifiée. **La bibliothèque est relue**
+  chaque fois que l'étape s'affiche et quand la fenêtre revient sur elle : un
+  circuit installé entre-temps est proposé. Une manche modifiée à la main garde
+  ce que la main a choisi ; une manche réelle encore sans son circuit
+  (manquante, ou un circuit mis à sa place par l'assistant) prend le sien dès
+  qu'il est installé. Quand les manches ont des
   longueurs différentes, le récapitulatif les dit (« 6 h ×5, 1 812 km, 24 h »)
   au lieu d'une moyenne. **La météo**, trois cartes, chacune avec un petit ciel
   (`WeatherAmbience`) et sa phrase : fixe (un même ciel, une température de

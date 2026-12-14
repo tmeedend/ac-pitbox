@@ -765,6 +765,7 @@ export type IssueCode =
   | "referee_without_csp"
   | "playoffs_inconsistent"
   | "playoffs_calendar_too_short"
+  | "track_out_of_era"
   | "weather";
 
 export interface ChampionshipIssue {

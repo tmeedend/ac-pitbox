@@ -83,9 +83,16 @@ pub enum IssueCode {
     /// The calendar is too short for a regular round and every part of the
     /// final phase: the season is scored without it (DISC§4.9).
     PlayoffsCalendarTooShort,
+    /// The track's year is more than [`ERA_YEARS`] from the season's (an
+    /// undated track says nothing); its year in `subject`. Said, not
+    /// refused: the season stays the player's (CHAMP§13).
+    TrackOutOfEra,
     /// From `validate_weather_plan`, carried in `weather`.
     Weather,
 }
+
+/// How far from its season a round's track may be before it is said.
+pub const ERA_YEARS: i64 = 10;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChampionshipIssue {
@@ -163,6 +170,8 @@ pub struct TrackInfo {
     pub without_ai_line: Vec<Option<String>>,
     /// Kept as a skeleton (ESPACE§): listed, but not playable.
     pub showcase: bool,
+    /// The year of the circuit as modelled; `None` when unknown.
+    pub year: Option<i64>,
 }
 
 impl TrackInfo {
@@ -204,7 +213,7 @@ pub fn validate(
     }
     entry_issues(champ, library, ruleset, &mut out);
     for (ri, round) in champ.rounds.iter().enumerate() {
-        track_issues(champ, round, library, &mut out);
+        track_issues(champ, round, library, ruleset.season, &mut out);
         launch_issues(champ, ri, results, &mut out);
     }
     if let Some(advice) = &ruleset.recommended {
@@ -311,7 +320,13 @@ fn class_issues(e: &Entry, ruleset: &Ruleset, season: u32, out: &mut Vec<Champio
 }
 
 /// A round's track: installed, with its layout, with room for every car.
-fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out: &mut Vec<ChampionshipIssue>) {
+fn track_issues(
+    champ: &Championship,
+    round: &Round,
+    library: &dyn Library,
+    season: Option<u16>,
+    out: &mut Vec<ChampionshipIssue>,
+) {
     use IssueCode::*;
     use Severity::*;
     let Some(track) = library.track(&round.track_id) else {
@@ -354,6 +369,15 @@ fn track_issues(champ: &Championship, round: &Round, library: &dyn Library, out:
                 .round(&round.id)
                 .subject(&round.track_id),
         );
+    }
+    if let (Some(year), Some(season)) = (track.year, season) {
+        if (year - i64::from(season)).abs() > ERA_YEARS {
+            out.push(
+                ChampionshipIssue::new(TrackOutOfEra, Warning)
+                    .round(&round.id)
+                    .subject(&year.to_string()),
+            );
+        }
     }
 }
 
@@ -510,6 +534,7 @@ mod tests {
                 pit_boxes: vec![(None, 3)],
                 without_ai_line: if id == "dirt" { vec![None] } else { vec![] },
                 showcase: id == "kept",
+                year: (id == "dirt").then_some(1980),
             })
         }
         fn car(&self, id: &str) -> Option<CarInfo> {
@@ -719,6 +744,34 @@ mod tests {
             .iter()
             .any(|i| i.code == IssueCode::SkinMissing && i.severity == Severity::Warning));
         assert!(blocks_round(&issues, "r2"));
+    }
+
+    /// CHAMP§13: a track more than ten years from the season is a warning on
+    /// its round, its year said; an undated track or a season of no year
+    /// says nothing.
+    #[test]
+    fn a_track_out_of_the_seasons_era_is_warned() {
+        let mut dirt = round("r2");
+        dirt.track_id = "dirt".into(); // 1980
+        let c = champ(vec![entry("me", None)], vec![round("r1"), dirt]);
+        let issues = validate(&c, &Lib, &f1(), &[]);
+        let warned: Vec<_> = issues.iter().filter(|i| i.code == IssueCode::TrackOutOfEra).collect();
+        assert_eq!(warned.len(), 1, "only the dated track far from 2025: {issues:?}");
+        assert_eq!(warned[0].round_id.as_deref(), Some("r2"));
+        assert_eq!(warned[0].subject.as_deref(), Some("1980"));
+        assert_eq!(warned[0].severity, Severity::Warning, "it still launches");
+
+        let mut near = f1();
+        near.season = Some(1990);
+        assert!(
+            !codes(&validate(&c, &Lib, &near, &[])).contains(&IssueCode::TrackOutOfEra),
+            "ten years off is still the era"
+        );
+        near.season = None;
+        assert!(
+            !codes(&validate(&c, &Lib, &near, &[])).contains(&IssueCode::TrackOutOfEra),
+            "a season of no year"
+        );
     }
 
     /// CHAMP§13: AI opponents on a track without an AI line are a warning on

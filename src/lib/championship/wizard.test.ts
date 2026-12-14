@@ -12,6 +12,9 @@ import {
   eraCars,
   fieldShortfall,
   seasonCars,
+  chronological,
+  refreshRounds,
+  outOfEra,
   trackFits,
   recognizedCircuits,
   defaultPool,
@@ -1079,6 +1082,47 @@ describe("what goes with a discipline", () => {
       eraCars(cars, GP, 2021, also).map((c) => c.id_interne),
       "a season's other class joins the pool",
     ).toContain("d");
+  });
+
+  it("the car picker lists cars oldest first, the undated last, a year by name", () => {
+    const cars = [
+      { ...car("z", "gt3", 2016), display_name: "Zonda" },
+      { ...car("n", "gt3", null), display_name: "None" },
+      { ...car("a", "gt3", 2016), display_name: "Audi" },
+      { ...car("o", "gt3", 2006), display_name: "Old" },
+    ];
+    expect(chronological(cars).map((c) => c.id_interne)).toEqual(["o", "a", "z", "n"]);
+  });
+
+  it("rounds edited by hand take a real track installed since, and keep what the hand picked", () => {
+    const real = (track: string, date: string) => ({ track, layout: null, date });
+    const track = (id: string) => ({ id_interne: id, display_name: id }) as ModCard;
+    const monza = real("Monza", "2016-04-24");
+    const spa = real("Spa", "2016-07-30");
+    const paulRicard = real("Paul Ricard", "2016-06-25");
+    const edited = [
+      { track: null, layout: null, real: monza, status: "missing" as const },
+      { track: track("imola"), layout: null, real: spa, status: "replacement" as const, byHand: true },
+      { track: track("mugello"), layout: null, real: paulRicard, status: "replacement" as const },
+      { track: null, layout: null, real: null, status: "missing" as const, date: "2016-10-01" },
+    ];
+    const proposed = [
+      { track: track("monza"), layout: null, real: { ...monza }, status: "installed" as const },
+      { track: track("spa"), layout: null, real: { ...spa }, status: "installed" as const },
+      { track: track("paul_ricard"), layout: null, real: { ...paulRicard }, status: "installed" as const },
+    ];
+    const out = refreshRounds(edited, proposed).map((r) => r.track?.id_interne ?? null);
+    expect(out[0], "a missing round finds its track").toBe("monza");
+    expect(out[1], "a track picked by hand stays").toBe("imola");
+    expect(out[2], "the wizard's stand-in gives way to the real track").toBe("paul_ricard");
+    expect(out[3], "a round added by hand stays").toBeNull();
+  });
+
+  it("a track more than ten years from the season is said, its year given", () => {
+    expect(outOfEra({ year: 2026 }, 2016), "ten years is still the era").toBeNull();
+    expect(outOfEra({ year: 2027 }, 2016)).toBe(2027);
+    expect(outOfEra({ year: null }, 2016), "an undated track says nothing").toBeNull();
+    expect(outOfEra({ year: 1966 }, null), "a season of no year").toBeNull();
   });
 
   it("a field too short is said before creation", () => {
