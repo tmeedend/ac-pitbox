@@ -21,6 +21,7 @@
   import OnlineWatchToast from "./OnlineWatchToast.svelte";
   import PrepareToast from "./PrepareToast.svelte";
   import SessionTypeToast from "./SessionTypeToast.svelte";
+  import GridRedrawToast from "./GridRedrawToast.svelte";
   import GridThumbToast from "./GridThumbToast.svelte";
   import InGameShotToast from "./InGameShotToast.svelte";
   import StaleThumbsToast from "./StaleThumbsToast.svelte";
@@ -50,6 +51,7 @@
   <OnlineWatchToast />
   <PrepareToast />
   <SessionTypeToast />
+  <GridRedrawToast />
   {#if FEATURE_CHAMPIONSHIPS}<McpDraftToast />{/if}
   <!-- La génération des vignettes en dernier, donc au plus près du coin : elle
        dure des minutes là où les autres passent, et c'est celle qu'on revient

@@ -69,9 +69,11 @@ Les quatre types — Essais, Hotlap, Course, Track day — forment une liste
 - **La sous-entrée `Adversaires`** ne paraît que sous Course et Track day, sous
   le type choisi. Elle porte un **résumé** — `6 IA · 87 % ± 3`, nombre d'IA puis
   difficulté en centre ± écart —, puisqu'on peut lancer sans ouvrir la page.
-- **Les alertes de la page adversaires remontent sur l'entrée** (vivier trop
-  maigre, deux pilotes sous la même identité) : le résumé passe en rouge et
-  prend un marqueur.
+- **Les alertes de la page adversaires remontent sur l'entrée** (vivier vide,
+  deux pilotes sous la même identité, lignes restées hors du vivier d'un plateau
+  manuel) : le résumé passe en rouge et prend un marqueur. **Un vivier plus
+  petit que le plateau n'en est pas une** : une course monomarque est un usage,
+  pas un défaut (§3.1).
 - **L'entrée parente sert de retour** depuis `Adversaires` : cliquer `Course`
   ramène aux réglages sans changer de type. Le filet vertical qui rattache la
   sous-entrée passe au rouge quand elle est l'entrée retenue.
@@ -387,8 +389,14 @@ la barre de filtres de la bibliothèque et un compteur `Vivier · N voitures`, c
 qui permet de **combiner** (`#gt3` et 2010-2016 et sauf Kunos).
 
 **Trois puces de raccourci** — Même voiture, Même catégorie, Même performance —
-posent **un jeton et rien d'autre**. Une puce paraît active quand son jeton est
-là, même posé à la main ; la recliquer le retire. Une puce sans référence (pas
+posent **un jeton et rien d'autre**. Une puce **active** a un fond rouge sombre,
+une bordure rouge et une coche ; **inactive**, une simple bordure grise — le
+rouge en contour seul est réservé aux actions (`Tirer à nouveau`). Une puce est
+active quand son jeton est là, même posé à la main ; la recliquer le retire.
+**`Même voiture` dit `Même catégorie`** : celle-ci s'affiche en pointillés, non
+cliquable (« Implicite avec Same car »), et un seul jeton `Modèle` est posé.
+La rangée de puces garde sa hauteur : rien ne bouge quand les jetons vont et
+viennent. Une puce sans référence (pas
 de voiture, pas de catégorie, specs illisibles) est éteinte et **dit
 pourquoi** (`aria-disabled`, pour que l'infobulle reste).
 
@@ -400,21 +408,50 @@ pourquoi** (`aria-disabled`, pour que l'infobulle reste).
   puissance aux roues (`whp`), en chevaux métriques ou absente rend la voiture
   illisible — elle **sort du vivier** et affiche `—`, jamais une valeur estimée.
 
-**Entre le vivier et le plateau il y a exactement deux gestes** : `Tirer N au
-hasard` **remplace** le plateau ; `Choisir dans le vivier · N voitures` ouvre la
+**Deux états du plateau, toujours visibles dans son en-tête.** `AUTO` (« suit le
+vivier ») : le plateau EST le tirage du vivier, donc **tout changement du
+vivier — puce, jeton, recherche — le tire à nouveau**, une fois la frappe
+posée, avec une notification et `Annuler` (qui rend le plateau **et** les
+filtres d'avant). `MANUAL` (« modifié par toi ») : **toute édition d'une
+ligne** — voiture, livrée, pilote, force, agressivité, lest, bride, ajout,
+duplication, suppression, voitures envoyées de la bibliothèque, grille
+chargée — en fait le plateau de l'utilisateur, et **un changement de vivier n'y
+touche plus**. Les lignes dont la voiture a quitté le vivier sont alors
+estompées et étiquetées `Hors vivier`, et un bandeau dit `N voitures ne
+correspondent plus au vivier` avec deux sorties, **qu'on ne prend jamais à la
+place de l'utilisateur** : `Les retirer` (le plateau reste le sien) ou `Tirer à
+nouveau la grille`.
+- **`Tirer à nouveau`** (icône dé, en-tête du plateau) jette le plateau, le
+  retire du vivier et revient en `AUTO`, avec `Annuler` ; le lien `Suivre à
+  nouveau le vivier`, à côté de `MANUAL`, fait la même chose. C'est le seul
+  geste qui remplace un plateau modifié à la main.
+- **Changer le nombre d'IA ne change pas l'état** : le plateau se complète ou
+  se tronque.
+- **Un vivier vide ne tire rien** : un plateau `AUTO` reste tel quel, et
+  l'annonce du vivier dit pourquoi.
+- **L'état est enregistré avec le vivier** (preset du type, session
+  enregistrée) ; une sauvegarde d'avant lui — ou un preset de Content Manager —
+  se relit en `MANUAL`, jamais tirée à nouveau sous les yeux de qui l'a
+  composée.
+- **Changer de voiture pilotée ne tire rien** : seul un geste sur le vivier
+  (puce, jeton, recherche) le fait, même quand un jeton `Performance` suit la
+  voiture.
+
+`Choisir dans le vivier · N voitures` ouvre la
 modale sur **ce même filtre** et **ajoute** en fin de plateau. La modale partage
 l'état de filtre du bloc. Un composant, deux modes : « Ajouter » (cases,
 `Maj+clic` pour étendre, ajout dans l'ordre affiché) et « Remplacer » (sélection
 simple, ouverte sur la voiture de la ligne, double-clic pour valider, la force
 de la ligne conservée, le skin retiré au sort dans la nouvelle voiture).
 
-- **Aucun repli quand le vivier est vide** : `Vivier · 0`, les deux boutons
-  éteints. Un vivier plus maigre que le nombre demandé se signale sans
-  bloquer — le plateau répète des voitures avec d'autres livrées.
+- **Aucun repli quand le vivier est vide** : `Vivier · 0`, les gestes éteints,
+  et une alerte (jaune, remontée sur l'entrée). **Un vivier plus maigre que le
+  nombre demandé s'annonce, sans alerte** : bandeau bleu — `MONOMARQUE · La même
+  voiture pour tous, N livrées différentes` quand le vivier est une seule
+  voiture, un constat de variété sinon. Le plateau répète des voitures avec
+  d'autres livrées.
 - **Le jeton « jouable » n'est pas épinglé** : la garde d'activation (§7.4) le
   dit au-dessus du bouton de lancement et répare d'un clic.
-- **Le plateau ne change que sur un geste**, jamais tout seul au changement de
-  voiture pilotée.
 - **Deux pilotes ne portent jamais la même identité par accident** : le jeu
   nomme une IA d'après le `ui_skin.json` de sa livrée, donc le tirage évite les
   livrées dont le couple numéro + nom est déjà pris **sur tout le plateau**. Un
@@ -453,6 +490,11 @@ un tirage, et **vider le champ la rend à `Auto`**.
   dans le nom. **Ce qui est stocké est le nom entier**, jamais le code. La table
   du jeu porte « Congo » deux fois : elle est dédoublonnée par nom, le premier
   code gagne. Installation illisible : saisie libre.
+- **Un seul nom de pilote par ligne** : la colonne `Voiture` ne porte que la
+  voiture (la livrée est la vignette, et se lit au survol) ; le pilote est dans
+  sa colonne. Les valeurs numériques sont **alignées à droite sous leur
+  en-tête**, et une valeur laissée au jeu (`Auto`, 0) est en gris `--muted`
+  italique — deux gris seulement.
 - **Toutes les colonnes, tout le temps, sans abréviation** (`Nationalité`,
   `Force`, `Restrictor`) : il n'y a pas de menu de colonnes. Le nom est plafonné,
   la place restante va au vide en fin de ligne.
@@ -462,10 +504,12 @@ un tirage, et **vider le champ la rend à `Auto`**.
 - **La table est plafonnée à une dizaine de lignes**, défilement interne,
   en-tête figé — le seul défilement imbriqué autorisé de l'application.
 
-**La page** : le bandeau (vivier à gauche, tirage à droite, séparés d'un filet
-qui disparaît quand les deux s'empilent ; le décompte du vivier dans la coulée
-des puces), les bannières d'alerte, puis le plateau (`PLATEAU · N IA`), en un
-seul enchaînement pleine largeur. Dégâts, carburant, usure, pénalités et ligne
+**La page** : le bandeau (vivier à gauche, réglages à droite — nombre, difficulté,
+agressivité —, séparés d'un filet qui disparaît quand les deux s'empilent ; le
+décompte du vivier dans la coulée des puces ; une mise en grille, pour que le
+bandeau ne saute pas quand les jetons vont et viennent), les annonces, puis le
+plateau (`PLATEAU · N IA`, son état, `Tirer à nouveau`, `Grilles enregistrées`),
+en un seul enchaînement pleine largeur. Dégâts, carburant, usure, pénalités et ligne
 idéale restent sur la page de réglages.
 
 **Difficulté et agressivité : un centre et un écart**, un même composant deux
@@ -618,10 +662,13 @@ modification vaut pour les prochaines sessions du même type, dans
 avec l'état le plus récent, journalisée, puis signalée par la notification
 « Vos réglages ne sont pas enregistrés ».
 
-**Sessions enregistrées : deux boutons dans la barre de titre, et une modale.**
+**Sessions enregistrées : deux boutons dans la colonne de session, et une modale.**
 Grilles et sessions partagent la même modale. **L'action se place au niveau de
-ce qu'elle enregistre** : `Enregistrer la grille…` en bas de la grille,
-`Enregistrer la session…` en en-tête d'écran. La liste n'est **pas filtrée par
+ce qu'elle enregistre** : `Grilles enregistrées ▾` (un menu : enregistrer,
+charger) dans l'en-tête du plateau ; `Enregistrer la session…` et `Charger la
+session… (N)` dans la colonne, sous le bouton de lancement, sur les deux pages de
+l'écran de session — loin des boutons de la grille, pour qu'on ne les prenne pas
+pour une même famille. La liste n'est **pas filtrée par
 type** — un filtre invisible fait croire qu'une sauvegarde a échoué — mais
 **triée** type courant en tête ; charger une session bascule le type.
 

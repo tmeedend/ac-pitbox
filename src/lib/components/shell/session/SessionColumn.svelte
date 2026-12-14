@@ -11,6 +11,7 @@
   import SessionTypes from "./SessionTypes.svelte";
   import { gridMods } from "$lib/launch/gridMods.svelte";
   import { gameSession } from "$lib/launch/gameSession.svelte";
+  import { savedSessions } from "$lib/launch/savedSessionList.svelte";
   import { bumpLibraryVersion, libraryVersion } from "$lib/library/libraryVersion.svelte";
   import { nav, requestSection, openInSection } from "$lib/shell/nav.svelte";
   import { previewSrc, getModDetail, activateMod } from "$lib/library/library";
@@ -443,6 +444,19 @@
           ? t("session.starting")
           : t("session.start")}</button
     >
+    <!-- Save / Load session… (SESSION§3.5): under the launch button, on both
+         pages of the session screen. Only there — the dialog and what it loads
+         belong to that screen, which a library does not mount. -->
+    {#if nav.section === "race"}
+      <div class="saves">
+        <button class="save-btn" type="button" onclick={() => (savedSessions.dialog = "save")}
+          >{t("launch.saveSession")}</button
+        >
+        <button class="save-btn" type="button" onclick={() => (savedSessions.dialog = "load")}
+          >{t("launch.loadSession")}{#if savedSessions.loadableCount}&nbsp;({savedSessions.loadableCount}){/if}</button
+        >
+      </div>
+    {/if}
     <PersonalBest />
     <!-- La sortie vers Content Manager a rejoint le pied du rail
          (`NavRail`), entre Réglages et À propos : cette colonne n'a plus
@@ -721,6 +735,30 @@
   }
   .guard-btn:hover:not(:disabled) {
     background: rgb(241 216 60 / 12%);
+  }
+  /* Two quiet buttons under the launch button: neutral, never red (§7.2ter),
+     the same width between them. */
+  .saves {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .save-btn {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 5px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .save-btn:hover {
+    background: var(--panel2);
+    color: var(--txt2);
   }
   .btn-launch:hover:not(:disabled) {
     background: var(--rosso-bright);

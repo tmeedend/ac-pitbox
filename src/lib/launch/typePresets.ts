@@ -64,6 +64,8 @@ export interface PresetGrid {
   count: number;
   pool: string;
   pinned: string[];
+  /** The grid follows the pool (AUTO). */
+  auto: boolean;
 }
 
 /** The fields of `RaceSetup` a preset sets back. */
@@ -92,7 +94,7 @@ export function presetFromSetup(setup: RaceSetup, grid: PresetGrid, intent: stri
     ai_level: setup.ai_level, ai_spread: setup.ai_spread, aggression_spread: setup.aggression_spread,
     aggression: setup.aggression, start_mode: setup.start_mode, ghost_advantage: setup.ghost_advantage,
     opponent_count: grid.count,
-    grid_filters: grid.pool, grid_pinned: [...grid.pinned],
+    grid_filters: grid.pool, grid_pinned: [...grid.pinned], grid_auto: grid.auto,
     laps: setup.laps, time_hours: setup.time_hours,
     track_state: setup.track_state ? { ...setup.track_state } : null, grip: setup.grip,
     practice_enabled: setup.practice_enabled, practice_minutes: setup.practice_minutes,

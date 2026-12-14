@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModCard } from "$lib/library/library";
-import { chipAvailable, defaultGridFilters, isChipOn, toggleChip } from "./opponentPool";
+import { chipAvailable, defaultGridFilters, isChipImplied, isChipOn, toggleChip } from "./opponentPool";
 
 const car = (over: Partial<ModCard> = {}): ModCard =>
   ({ id_interne: "ks_ferrari_488_gt3", display_name: "Ferrari 488 GT3", class_id: "gt3", ...over }) as ModCard;
@@ -51,6 +51,25 @@ describe("toggleChip", () => {
   it("poses the band as a tolerance, with no value of its own", () => {
     const on = toggleChip({}, "performance", car());
     expect(on.performance).toEqual({ type: "perf", pct: 15 });
+  });
+});
+
+describe("Same car implies Same category", () => {
+  it("shows a single token: posing the model takes the chip's category token away", () => {
+    const both = toggleChip(toggleChip({}, "category", car()), "model", car());
+    expect(both.category, "the redundant category token is gone").toBeUndefined();
+    expect(both.model).toBeDefined();
+  });
+  it("keeps a category typed by hand for another class", () => {
+    const hand = { category: { type: "val" as const, values: [{ value: "gt2", sign: 1 as const }], op: "and" as const } };
+    expect(toggleChip(hand, "model", car()).category).toBe(hand.category);
+  });
+  it("makes the category chip implied while the model chip is on, and only then", () => {
+    const on = toggleChip({}, "model", car());
+    expect(isChipImplied(on, "category", car())).toBe(true);
+    expect(isChipImplied({}, "category", car())).toBe(false);
+    expect(isChipImplied(on, "model", car()), "the model chip is never implied").toBe(false);
+    expect(isChipImplied(on, "performance", car())).toBe(false);
   });
 });
 

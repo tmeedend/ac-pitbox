@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gridModeOf } from "./gridMode";
 import type { RaceSetup } from "./launch";
 import { presetFromSetup, readPreset, type TypePreset } from "./typePresets";
 
@@ -56,7 +57,7 @@ describe("presetFromSetup / readPreset", () => {
   // Whatever is written must come back unchanged, the grid included.
   it("gives back what it wrote", () => {
     const s = setup();
-    const p = presetFromSetup(s, { count: 12, pool: "#gt3", pinned: ["category"] }, "clear", "summer");
+    const p = presetFromSetup(s, { count: 12, pool: "#gt3", pinned: ["category"], auto: true }, "clear", "summer");
     const v = readPreset(p);
     for (const [k, value] of Object.entries(v.setup)) {
       expect(value, k).toEqual(s[k as keyof RaceSetup]);
@@ -68,13 +69,25 @@ describe("presetFromSetup / readPreset", () => {
     expect(v.intent).toBe("clear");
     expect(p.grid_filters).toBe("#gt3");
     expect(p.grid_pinned).toEqual(["category"]);
+    expect(gridModeOf(p.grid_auto), "the mode travels with the pool").toBe("auto");
+  });
+
+  // A preset written before the grid had a mode: it must still read, and as a
+  // grid someone built — never one the next pool change may redraw.
+  it("reads a preset from before the grid mode as MANUAL", () => {
+    const written = presetFromSetup(setup(), { count: 7, pool: "#gt3", pinned: [], auto: true }, "clear", "");
+    const old: TypePreset = { ...written };
+    delete old.grid_auto;
+    expect(() => readPreset(old)).not.toThrow();
+    expect(gridModeOf(old.grid_auto)).toBe("manual");
+    expect(old.grid_filters, "the pool itself still reads").toBe("#gt3");
   });
 
   // The written preset is a copy: editing the screen afterwards must not
   // change what was saved.
   it("copies the track state rather than sharing it", () => {
     const s = setup({ track_state: { origin: "builtin", name: "Green" } as RaceSetup["track_state"] });
-    const p = presetFromSetup(s, { count: 0, pool: "", pinned: [] }, "", "");
+    const p = presetFromSetup(s, { count: 0, pool: "", pinned: [], auto: false }, "", "");
     expect(p.track_state).toEqual(s.track_state);
     expect(p.track_state).not.toBe(s.track_state);
   });
@@ -83,7 +96,7 @@ describe("presetFromSetup / readPreset", () => {
   it("keeps the weather plan of the type as a reference", () => {
     const weather_plan = { id: "wp-1", last_known_name: "Late shower", seed: "fresh" as const };
     const s = setup({ weather_plan });
-    const p = presetFromSetup(s, { count: 0, pool: "", pinned: [] }, "", "");
+    const p = presetFromSetup(s, { count: 0, pool: "", pinned: [], auto: false }, "", "");
     expect(readPreset(p).setup.weather_plan).toEqual(weather_plan);
     expect(p.weather_plan).not.toBe(s.weather_plan);
   });

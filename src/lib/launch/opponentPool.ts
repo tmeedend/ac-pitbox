@@ -3,14 +3,16 @@
 // **The chips are not modes.** They were — `Same car` / `By category` / `Free`
 // were three tabs, and a tab did two jobs at once: define a set of cars, and
 // generate a grid from that set. Only the second justified it; the first was a
-// worse copy of the filter bar, and it is that duplication which forced the
-// reconciliation rules ("removing a chip does not change the tab", "the grid
-// goes manual"). The symptom, not the cause.
+// worse copy of the filter bar.
 //
-// So a chip now POSES A TOKEN AND NOTHING ELSE. It looks active when its token
-// is there, clicking it again takes the token away, and removing the token by
-// its cross deactivates the chip. There is no second state to keep in sync,
-// which is the whole point.
+// So a chip POSES A TOKEN AND NOTHING ELSE. It looks active when its token is
+// there, clicking it again takes the token away, and removing the token by its
+// cross deactivates the chip. There is no second state to keep in sync.
+//
+// What a changed pool does to the GRID is not the chips' business: that is the
+// grid's own AUTO / MANUAL state (`gridMode.ts`, SESSION§3.1). A chip, a token
+// and the search box all change the pool the same way, and the grid reacts to
+// the pool, not to the gesture.
 //
 // One asymmetry is deliberate and worth stating: `model` and `category` pose a
 // VALUE, so they are a snapshot — change the car you drive and the token still
@@ -74,6 +76,10 @@ export function toggleChip(filters: FilterMap, kind: ChipKind, car: ModCard | nu
     delete next[kind];
     return next;
   }
+  // `Same car` already says `Same category`: posing both would show two tokens
+  // for one restriction. Only the chip's own category token goes — one typed
+  // by hand for another category is a statement the chip must not erase.
+  if (kind === "model" && isChipOn(filters, "category", car)) delete next.category;
   if (kind === "performance") {
     next.performance = { type: "perf", pct: PERF_DEFAULT_PCT };
     return next;
@@ -82,6 +88,12 @@ export function toggleChip(filters: FilterMap, kind: ChipKind, car: ModCard | nu
   if (value == null) return filters;
   next[kind] = { type: "val", values: [{ value, sign: 1 }], op: "and" };
   return next;
+}
+
+/** Whether a chip is already said by another one: `Same car` implies `Same
+ * category`, so the second is shown dashed and cannot be clicked. */
+export function isChipImplied(filters: FilterMap, kind: ChipKind, car: ModCard | null): boolean {
+  return kind === "category" && isChipOn(filters, "model", car);
 }
 
 /** Whether a chip can be clicked at all: no car chosen, a car with no category,

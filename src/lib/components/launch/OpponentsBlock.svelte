@@ -1,28 +1,24 @@
 <script lang="ts">
-  // Le **vivier** d'adversaires : à qui la grille a le droit de piocher, combien
-  // de voitures, et le caractère de la course.
+  // The opponents POOL: which cars the grid may draw from, how many AI, and the
+  // character of the race.
   //
-  // **Le filtre a remplacé les onglets.** `Même voiture` / `Par catégorie` /
-  // `Libre` faisaient deux choses à la fois — définir un ensemble de voitures,
-  // ce que la barre de filtres fait déjà et mieux, et engendrer un plateau à
-  // partir de lui. Seule la seconde les justifiait, et le doublon de la première
-  // est ce qui obligeait aux règles de réconciliation. Ce bloc porte donc la
-  // **même** barre de filtres que la bibliothèque, plus trois puces qui posent
-  // un jeton et rien d'autre (`opponentPool.ts`).
+  // **The filter replaced the tabs.** `Same car` / `By category` / `Free` did two
+  // things at once — define a set of cars, which the filter bar already does
+  // better, and draw a grid from it. This block carries the **same** filter bar
+  // as the library, plus three chips that pose a token and nothing else
+  // (`opponentPool.ts`).
   //
-  // **Le filtre définit le vivier, jamais le plateau.** Entre les deux il y a
-  // toujours un geste, et il y en a exactement deux, travaillant sur le même
-  // ensemble filtré : `Tirer N au hasard` **remplace** le plateau, et
-  // `Choisir dans le vivier` — qui vit avec le plateau, en dessous — **ajoute**.
+  // **What a changed pool does to the grid is the grid's own state, not this
+  // block's** (SESSION§3.1, `opponentGrid.svelte.ts`): an AUTO grid redraws
+  // itself, a MANUAL one is left alone and its stale rows are marked. This block
+  // therefore holds no draw button — `Redraw` lives in the grid's header, beside
+  // the state it changes.
   //
-  // Le plateau lui-même est **la suite de cette page** (`GridBlock`) et non un
-  // cadre imbriqué : le générateur est en haut, sa sortie en dessous, et rien
-  // ne les sépare (L5§5.1). Une gouttière entre les deux rendait invisibles
-  // trois liens réels — la bannière de vivier explique le contenu du plateau,
-  // `Tirer au hasard` et `Régénérer` font des choses voisines, et la colonne
-  // « Force » réagit à un curseur hors de vue.
+  // The grid is **the rest of this page** (`GridBlock`), not a nested frame: the
+  // generator on top, its output below, nothing between them (L5§5.1).
   import type { CardIndex, FilterDef, FilterMap } from "$lib/library/filters";
-  import { chipAvailable, isChipOn, toggleChip, type ChipKind } from "$lib/launch/opponentPool";
+  import { chipAvailable, isChipImplied, isChipOn, toggleChip, type ChipKind } from "$lib/launch/opponentPool";
+  import { poolNotice } from "$lib/launch/gridMode";
   import {
     AGGRESSION_MAX,
     AGGRESSION_MIN,
@@ -48,7 +44,6 @@
     poolCount,
     playerCard,
     oncountchange,
-    onfill,
   }: {
     setup: RaceSetup;
     opponentCount: number;
@@ -62,7 +57,6 @@
     /** The car being driven: what the three chips take their value from. */
     playerCard: ModCard | null;
     oncountchange: (n: number) => void;
-    onfill: () => void;
   } = $props();
 
   const CHIPS: { kind: ChipKind; labelKey: string }[] = [
@@ -71,6 +65,8 @@
     { kind: "performance", labelKey: "launch.chipSamePerformance" },
   ];
   const refRatio = $derived(index.ctx.perfRef?.ratio ?? null);
+
+  const notice = $derived(poolNotice(poolCount, opponentCount));
 
   /** Why a chip cannot be clicked. Three causes, three sentences: "no car
    * chosen" and "this car declares no category" are not the same problem, and
@@ -119,10 +115,15 @@
 
       <!-- Three shortcuts, not three modes. They exist for the one-click
            gesture and for what tokens alone do not offer: reading the pool at a
-           glance. -->
+           glance.
+
+           The row keeps its height whatever the bar above it does (tokens
+           appearing, wrapping), and an implied chip stays in place, dashed:
+           removing it would move its neighbours. -->
       <div class="chips">
         {#each CHIPS as chip (chip.kind)}
           {@const on = isChipOn(filters, chip.kind, playerCard)}
+          {@const implied = isChipImplied(filters, chip.kind, playerCard)}
           {@const can = chipAvailable(chip.kind, playerCard, refRatio)}
           <!-- `aria-disabled`, not `disabled`: CIBLE§3.4 asks the chip to EXPLAIN
                why it cannot be clicked, and a disabled button fires no mouse
@@ -132,11 +133,14 @@
           <button
             type="button"
             class="chip"
-            class:on
-            class:off={!can}
-            aria-disabled={!can}
-            title={can ? undefined : chipReason(chip.kind)}
-            onclick={() => can && (filters = toggleChip(filters, chip.kind, playerCard))}>{t(chip.labelKey)}</button
+            class:on={on || implied}
+            class:implied
+            class:off={!can && !implied}
+            aria-pressed={on || implied}
+            aria-disabled={implied || !can}
+            title={implied ? t("launch.chipImplied") : can ? undefined : chipReason(chip.kind)}
+            onclick={() => can && !implied && (filters = toggleChip(filters, chip.kind, playerCard))}
+            >{#if on || implied}<span class="tick" aria-hidden="true">✓</span>{/if}{t(chip.labelKey)}</button
           >
         {/each}
       </div>
@@ -153,12 +157,6 @@
         <span class="fk lbl-key">{t("launch.aiCount")}</span>
         <NumberStepper min={0} max={30} value={opponentCount} onchange={(v) => oncountchange(v)} />
       </label>
-
-      <!-- The only red of the block, and it is level 2 of the scale (§7.2ter):
-           filled red stays on the launch button alone. -->
-      <button class="fill" type="button" disabled={poolCount === 0 || opponentCount === 0} onclick={onfill}
-        >{t("launch.fillAtRandom", { count: opponentCount })}</button
-      >
 
       <CenterSpread
         label={t("launch.aiRangeLabel")}
@@ -197,77 +195,82 @@
     </div>
   </div>
 
-  <!-- A statement, not a block: the grid is still playable, so no red (CIBLE§3.5). -->
-  {#if poolCount > 0 && poolCount < opponentCount}
-    <p class="warnbox thin">
-      {poolCount === 1 ? t("launch.poolThinOne") : t("launch.poolThinFew", { count: poolCount })}
-    </p>
-  {:else if poolCount === 0}
+  <!-- A statement, not an alert: a pool smaller than the grid is what a one-make
+       race IS (`poolNotice`). Only an empty pool asks for something, so only it
+       is yellow. -->
+  {#if notice?.kind === "empty"}
     <p class="warnbox thin">{t("launch.poolEmpty")}</p>
+  {:else if notice?.kind === "oneMake"}
+    <p class="note thin"><b>{t("launch.oneMakeTag")}</b> · {t("launch.oneMake", { count: notice.count })}</p>
+  {:else if notice?.kind === "thin"}
+    <p class="note thin">{t("launch.poolThinFew", { count: notice.pool })}</p>
   {/if}
 </div>
 
 <style>
-  /* Les deux groupes du bandeau. `align-items: flex-start` : le groupe de
-     droite se cale en haut plutôt que de se centrer sur la hauteur du gauche,
-     qui grandit dès qu'une puce passe à la ligne. */
+  /* The two groups of the band, on a GRID and not a wrapping flex row: sized by
+     its content, the pool group changed width as tokens came and went, and the
+     right-hand group wrapped under it or climbed back — the whole page jumped
+     when a chip was switched. The pool takes what the settings leave, tokens
+     wrap inside it, and the settings keep their place. `align-items: start`:
+     the right-hand group sits at the top rather than centring on a left side
+     that grows with every wrapped token. */
   .topline {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px auto;
+    align-items: start;
     gap: 18px;
-    flex-wrap: wrap;
   }
-  /* Le vivier : la barre de filtres, ses puces, son décompte. `min-width: 0`
-     pour que la coulée de la barre puisse se replier au lieu de pousser le
-     filet hors champ. */
   .pool {
-    /* Dimensionné par son contenu, pas étiré : le groupe de droite se lit
-       **accolé** au filet, pas renvoyé au bord opposé de l'écran — c'est ce
-       qui fait un bandeau plutôt que deux extrémités. `min-width: 0` le laisse
-       se replier quand la largeur manque. */
-    flex: 0 1 auto;
     min-width: 0;
   }
-  /* La barre porte sa propre marge basse, prévue pour un écran où elle est
-     suivie d'une liste : ici les puces la suivent de près. */
+  /* The bar carries its own bottom margin, made for a screen where a list
+     follows it: here the chips follow closely. */
   .pool > :global(.filters) {
     margin-bottom: 0;
   }
-  /* Le filet qui sépare « à qui on pioche » de « ce qu'on en tire ». Il
-     disparaît quand les deux groupes s'empilent — un trait vertical entre deux
-     blocs superposés ne sépare plus rien. */
+  /* The rule between "who we draw from" and "what we draw". It goes when the
+     two groups stack: a vertical line between two stacked blocks separates
+     nothing. */
   .vsep {
-    flex: none;
     align-self: stretch;
     width: 1px;
     min-height: 44px;
     background: var(--line);
   }
   @container session (max-width: 980px) {
+    .topline {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .vsep {
       display: none;
     }
   }
   /* Three shortcuts under the token row, close enough to read as its
-     complement rather than as a control bar of their own. */
+     complement. A height of their own, whatever wraps above. */
   .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 9px;
+    min-height: 26px;
   }
-  /* Level 2 of the red scale when active (§7.2ter): red text, dimmed ground,
-     border — never a filled red, which stays the launch button's alone. A chip
-     at rest introduces no red, and neither does hovering it. */
+  /* Two states, readable at a glance. ON: the dimmed red ground, the red border
+     and a tick (level 2 of the scale, §7.2ter — a selection, never a filled
+     red). OFF: a plain grey border and nothing else. A red OUTLINE alone is
+     kept for an action (`Redraw`), so a chip never looks like one. */
   .chip {
-    border: 1px solid var(--line);
-    background: var(--panel2);
-    color: var(--txt2);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--faint2);
+    background: transparent;
+    color: var(--muted);
     font-size: 10.5px;
     padding: 4px 9px;
   }
-  .chip:hover:not(.off) {
-    background: var(--raised);
+  .chip:hover:not(.off):not(.implied) {
+    border-color: var(--muted2);
     color: var(--txt);
   }
   .chip.on {
@@ -275,29 +278,18 @@
     background: var(--rosso-dim);
     color: var(--rosso-bright);
   }
+  .tick {
+    font-size: 10px;
+    line-height: 1;
+  }
+  /* Said by another chip (`Same car` implies `Same class`): dashed, and not
+     clickable. It keeps its place and its ON look, dimmed. */
+  .chip.implied {
+    border-style: dashed;
+    opacity: 0.7;
+    cursor: default;
+  }
   .chip.off {
-    color: var(--faint);
-    cursor: not-allowed;
-  }
-  /* The draw. Same level 2 as an active chip: it is the gesture the block is
-     built around, not a destructive action. */
-  .fill {
-    border: 1px solid var(--rosso-border);
-    background: var(--rosso-dim);
-    color: var(--rosso-bright);
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 6px 12px;
-    white-space: nowrap;
-  }
-  .fill:hover:not(:disabled) {
-    border-color: var(--rosso-bright);
-    color: var(--rosso-bright);
-  }
-  .fill:disabled {
-    border-color: var(--line);
-    background: transparent;
     color: var(--faint);
     cursor: not-allowed;
   }
@@ -317,6 +309,19 @@
   /* `.warnbox` carries the colours; only the spacing is local. */
   .thin {
     margin-top: 10px;
+  }
+  /* Information, in the blue the toasts give it: nothing to do, nothing wrong. */
+  .note {
+    background: var(--blue-dim);
+    border: 1px solid var(--blue-border);
+    color: var(--blue);
+    font-size: 11.5px;
+    padding: 7px 10px;
+  }
+  .note b {
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   /* Compteur d'adversaires, tirage et difficulté : tout sur une ligne (retombe
      seulement si la largeur manque).

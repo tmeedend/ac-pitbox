@@ -15,11 +15,18 @@
   // cette convention existe : sans lui, la hauteur de la page serait fonction du
   // nombre d'IA, et le cas normal d'une course GT3 en aligne 24.
   //
+  // **Two states, always visible in the header** (SESSION§3.1): AUTO, the grid
+  // follows the pool; MANUAL, the user edited a row and the grid is theirs. In
+  // MANUAL a pool change leaves the grid alone and the rows that no longer match
+  // are marked here, with the two ways out (`Remove them`, `Redraw`).
+  //
   // Presentation only: generation and the livery cache live in
   // `$lib/launch/opponentGrid.svelte.ts`, which `Launch.svelte` also drives
   // from elsewhere (presets, saved sessions). The rows themselves are
   // `OpponentTable`, which a story's event grid shares.
   import type { CardIndex } from "$lib/library/filters";
+  import type { GridMode } from "$lib/launch/gridMode";
+  import AnchoredPopover from "$lib/components/filters/AnchoredPopover.svelte";
   import type { Nationality, Opponent, RaceSetup, SkinItem } from "$lib/launch/launch";
   import type { ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
@@ -33,6 +40,10 @@
     poolCount,
     nationalityList,
     duplicateDrivers,
+    mode,
+    outside,
+    onredraw,
+    onremoveoutside,
     onchoose,
     onremove,
     onduplicate,
@@ -56,6 +67,12 @@
      * ici depuis que l'alerte doit aussi remonter sur l'entrée de navigation
      * (L5§1.3) : une seule source, deux lecteurs. */
     duplicateDrivers: boolean;
+    mode: GridMode;
+    /** Rows whose car left the pool — only ever non-empty in MANUAL. */
+    outside: number[];
+    /** Throws the grid away and draws it again from the pool: back to AUTO. */
+    onredraw: () => void;
+    onremoveoutside: () => void;
     onchoose: () => void;
     onremove: (index: number) => void;
     onduplicate: (index: number) => void;
@@ -66,6 +83,18 @@
     onloadgrid: () => void;
     onopenpicker: (index: number) => void;
   } = $props();
+
+  const outsideSet = $derived(new Set(outside));
+
+  // `Saved grids ▾`: one menu for the two gestures that move a grid in and out
+  // of the library, so that the header no longer holds four buttons that read
+  // as one family with `Save session…` (which saves the whole screen).
+  let menuBtn = $state<HTMLElement | null>(null);
+  let menuOpen = $state(false);
+  function pickMenu(action: () => void) {
+    menuOpen = false;
+    action();
+  }
 </script>
 
 <section class="grid-blk">
@@ -76,11 +105,63 @@
     <p class="warnbox dup">{t("launch.duplicateDrivers")}</p>
   {/if}
 
+  <!-- MANUAL only: an AUTO grid is the pool's own draw, so it cannot be outside
+       it. Two ways out, and neither is taken for the user. -->
+  {#if mode === "manual" && outside.length}
+    <div class="warnbox dup outside-bar" role="status">
+      <span class="grow">{t("launch.outsidePool", { count: outside.length })}</span>
+      <button class="btn" type="button" onclick={onremoveoutside}>{t("launch.removeOutside")}</button>
+      <button class="btn" type="button" disabled={poolCount === 0} onclick={onredraw}>{t("launch.redrawGrid")}</button>
+    </div>
+  {/if}
+
   <div class="oppo">
     <div class="oppo-h lbl">
       <span>{t("launch.gridHeader", { count: setup.opponents.length })}</span>
-      <!-- La position de départ a rejoint SESSION OPTIONS (SETUP§2.5) : elle dépend
-           du type de session, et tout ce qui en dépend vit là-bas. -->
+      <!-- The state is a statement, never a control by itself; the way back to
+           AUTO is the `Redraw` button, and the link beside MANUAL says the same
+           thing in words. -->
+      <span class="state" class:manual={mode === "manual"}>
+        <span class="badge">{mode === "auto" ? t("launch.gridAuto") : t("launch.gridManual")}</span>
+        <span class="state-sub">{mode === "auto" ? t("launch.gridAutoSub") : t("launch.gridManualSub")}</span>
+        {#if mode === "manual"}
+          <button class="follow" type="button" disabled={poolCount === 0} onclick={onredraw}
+            >{t("launch.followPool")}</button
+          >
+        {/if}
+      </span>
+      <span class="grow"></span>
+      <!-- A red OUTLINE: the one action of this block that overwrites the grid
+           (§7.2ter keeps filled red for the launch button, and a chip's red is
+           a selection). Disabled with nothing to draw from. -->
+      <button
+        class="redraw"
+        type="button"
+        disabled={poolCount === 0}
+        aria-label={t("launch.redrawGrid")}
+        title={t("launch.redrawTooltip")}
+        onclick={onredraw}
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2.4" />
+          <circle cx="5.2" cy="5.2" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="10.8" cy="5.2" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="5.2" cy="10.8" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="10.8" cy="10.8" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+        {t("launch.redraw")}
+      </button>
+      <!-- A grid is worth saving on its own, apart from the session that holds
+           it: the same GT3 field on ten tracks (§5). -->
+      <button
+        class="oppo-regen"
+        type="button"
+        bind:this={menuBtn}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onclick={() => (menuOpen = !menuOpen)}>{t("launch.savedGrids")} ▾</button
+      >
     </div>
 
     <OpponentTable
@@ -89,6 +170,7 @@
       {skinsByCarId}
       {index}
       {nationalityList}
+      outside={outsideSet}
       {onremove}
       {onduplicate}
       {onsetlevel}
@@ -101,30 +183,32 @@
     <button class="oppo-add" type="button" disabled={poolCount === 0} onclick={onchoose}
       >{poolCount === 1 ? t("launch.chooseFromPoolOne") : t("launch.chooseFromPool", { count: poolCount })}</button
     >
-
-    <!-- A grid is worth saving on its own, apart from the session that holds
-         it: the same GT3 field on ten tracks (§5). -->
-    <div class="oppo-foot">
-      <button class="oppo-regen" type="button" disabled={!setup.opponents.length} onclick={onsavegrid}
-        >{t("launch.saveGrid")}</button
-      >
-      <button class="oppo-regen" type="button" onclick={onloadgrid}>{t("launch.loadGrid")}</button>
-    </div>
   </div>
 </section>
+
+{#if menuOpen && menuBtn}
+  <AnchoredPopover anchor={menuBtn} minWidth={180} onclose={() => (menuOpen = false)}>
+    <div class="menu" role="menu">
+      <button type="button" role="menuitem" disabled={!setup.opponents.length} onclick={() => pickMenu(onsavegrid)}
+        >{t("launch.saveGrid")}</button
+      >
+      <button type="button" role="menuitem" onclick={() => pickMenu(onloadgrid)}>{t("launch.loadGrid")}</button>
+    </div>
+  </AnchoredPopover>
+{/if}
 
 <style>
   .dup {
     margin-bottom: 10px;
   }
-  .oppo-foot {
+  .outside-bar {
     display: flex;
-    gap: 7px;
-    padding: 7px 10px;
-    border-top: 1px solid var(--line);
+    align-items: center;
+    gap: 8px;
   }
-  /* Compteur d'adversaires, tirage et difficulté : tout sur une ligne (retombe
-     seulement si la largeur manque). */
+  .grow {
+    flex: 1;
+  }
   .oppo {
     border: 1px solid var(--line);
   }
@@ -136,13 +220,96 @@
     background: var(--raised);
     padding: 6px 10px;
     margin-bottom: 0;
-    /* `.lbl` est déjà en flex : reste à écarter les deux bouts. L'espace du
-       milieu attend la position de départ (L3). */
-    justify-content: space-between;
-    gap: 10px;
+    /* `.lbl` is already flex: the `.grow` spacer pushes the actions right. */
+    align-items: center;
+    gap: 12px;
   }
-  /* Bouton secondaire neutre : enregistrer ou charger une grille n'est pas ce
-     qui est retenu pour la session, donc pas de rouge (§7.2ter). */
+  /* AUTO and MANUAL: two states a glance tells apart without reading. AUTO is
+     the quiet one (grey); MANUAL carries the yellow of "yours to look after". */
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge {
+    border: 1px solid var(--faint2);
+    color: var(--muted);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+  }
+  .state.manual .badge {
+    border-color: #4a4426;
+    color: var(--yellow);
+  }
+  .state-sub {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .follow {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--txt2);
+    font-size: 11px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .follow:hover:not(:disabled) {
+    color: var(--txt);
+  }
+  .follow:disabled {
+    color: var(--faint);
+    cursor: not-allowed;
+  }
+  /* The action: a red outline and no fill. A chip's red is a selection (dimmed
+     ground), the launch button's is a filled one — this is neither. */
+  .redraw {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--rosso-border);
+    color: var(--rosso-bright);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+  }
+  .redraw:hover:not(:disabled) {
+    border-color: var(--rosso-bright);
+  }
+  .redraw:disabled {
+    border-color: var(--line);
+    color: var(--faint);
+    cursor: not-allowed;
+  }
+  .menu {
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+  }
+  .menu button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--txt2);
+    font-size: 11.5px;
+    text-align: left;
+    padding: 6px 9px;
+  }
+  .menu button:hover:not(:disabled) {
+    background: var(--raised);
+    color: var(--txt);
+  }
+  .menu button:disabled {
+    color: var(--faint2);
+    cursor: not-allowed;
+  }
+  /* Bouton secondaire neutre : les grilles enregistrées ne sont pas ce qui est
+     retenu pour la session, donc pas de rouge (§7.2ter). */
   .oppo-regen {
     background: transparent;
     border: 1px solid var(--line);

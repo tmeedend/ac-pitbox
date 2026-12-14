@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import {
     getModCspFeatures,
     weatherOptions,
@@ -48,7 +48,9 @@
   import LoadingState from "$lib/components/ui/LoadingState.svelte";
   import SteamPrompt from "./SteamPrompt.svelte";
   import type { SavedSession } from "$lib/launch/savedSessions";
-  import { SavedSessionList, savedSessionMeta } from "$lib/launch/savedSessionList.svelte";
+  import { savedSessionMeta, savedSessions } from "$lib/launch/savedSessionList.svelte";
+  import { dismissRedrawToast } from "$lib/launch/gridRedrawToast.svelte";
+  import { gridAlert, isAuto } from "$lib/launch/gridMode";
   import { LaunchSequence, startSession } from "$lib/launch/launchSequence.svelte";
   import { gameSession, markStarting } from "$lib/launch/gameSession.svelte";
   import { deleteSavedGrid, listSavedGrids, saveGrid, type SavedGrid } from "$lib/launch/savedGrids";
@@ -385,7 +387,7 @@
   function savePreset() {
     presets[setup.session_type] = presetFromSetup(
       setup,
-      { count: grid.count, pool: grid.serializedPool(), pinned: grid.pinned },
+      { count: grid.count, pool: grid.serializedPool(), pinned: grid.pinned, auto: isAuto(grid.mode) },
       selectedIntent,
       season,
     );
@@ -449,10 +451,16 @@
     sessionNav.count = setup.opponents.length;
     sessionNav.center = setup.ai_level;
     sessionNav.spread = setup.ai_spread;
-    // Les deux alertes de la page (L5§1.3) : un vivier trop maigre pour le nombre
-    // demandé — vide compris —, et deux pilotes sous la même identité.
-    sessionNav.alert =
-      hasOpponents(setup.session_type) && (grid.pool.length < grid.count || grid.duplicateDrivers);
+    // What the page flags on its entry (L5§1.3, `gridAlert`): an empty pool, two
+    // drivers under one identity, rows left outside the pool of a MANUAL grid.
+    // A pool smaller than the grid is not one — a one-make race is a use case.
+    sessionNav.alert = gridAlert({
+      hasGrid: hasOpponents(setup.session_type),
+      poolCount: grid.pool.length,
+      duplicateDrivers: grid.duplicateDrivers,
+      mode: grid.mode,
+      outsideCount: grid.outside.length,
+    });
   });
 
   // ABS et contrôle de traction : même circulation à sens unique que le lest
@@ -478,7 +486,7 @@
 
   $effect(() => {
     void [setup.ai_level, setup.ai_spread, setup.aggression, setup.aggression_spread, setup.start_mode, setup.ghost_advantage,
-      grid.count, grid.filters, grid.query, grid.pinned,
+      grid.count, grid.filters, grid.query, grid.pinned, grid.mode,
       setup.laps,
       setup.time_hours, setup.time_multiplier, setup.wear_follows_time, setup.weather_minutes, setup.grip, setup.track_state,
       setup.practice_enabled, setup.practice_minutes, setup.qualify_minutes,
@@ -617,16 +625,14 @@
     }
   });
 
-  // --- Saved sessions (SESSION§3.5): the list and its dialog live in
-  // `savedSessionList`. Two buttons and a dialog, as for grids (SETUP§2.11):
-  // saving and reloading a named configuration is the same gesture on both
-  // sides, it cannot have two interface grammars.
-  //
-  // **In the title bar**, not next to the session type: that would suggest the
-  // save belongs to the type, when it covers the page's whole configuration.
-  // The action sits at the level of what it saves — hence `Save grid…` under
-  // the grid and this one in the screen header.
-  const sessions = new SavedSessionList();
+  // --- Saved sessions (SESSION§3.5): the list lives in `savedSessionList`, and
+  // its two buttons in the session column, under the launch button. They save
+  // the page's whole configuration, not the type or the grid — hence a place of
+  // their own, apart from `Saved grids` (which moves only the opponents). The
+  // dialog is rendered here because loading rewrites this screen's state.
+  const sessions = savedSessions;
+  // A toast that outlives the screen would undo into a grid nobody shows.
+  onDestroy(dismissRedrawToast);
   $effect(() => {
     const type = setup.session_type;
     // Opening the dialog rereads the presets folder: the real scenario is to
@@ -660,6 +666,7 @@
       opponentCount: grid.count,
       gridFilters: grid.serializedPool(),
       gridPinned: [...grid.pinned],
+      gridAuto: isAuto(grid.mode),
       season,
       intent: selectedIntent,
       trackSkins,
@@ -702,7 +709,13 @@
     // Même migration que pour un preset par type : une sauvegarde d'avant les
     // jetons retrouve son vivier, elle ne retombe pas sur les défauts.
     grid.restorePool(
-      { grid_filters: s.gridFilters, grid_pinned: s.gridPinned, grid_mode: s.gridMode, category_selection: s.categorySelection },
+      {
+        grid_filters: s.gridFilters,
+        grid_pinned: s.gridPinned,
+        grid_auto: s.gridAuto,
+        grid_mode: s.gridMode,
+        category_selection: s.categorySelection,
+      },
       player,
     );
     season = s.season;
@@ -727,22 +740,15 @@
   <!-- Le titre suit la navigation (L5§1.6) : le type, puis le type et sa
        sous-entrée. « Paramétrage de la session » ne disait plus rien depuis que
        la liste des types est dans la colonne — c'est elle qui nomme l'écran.
-       Enregistrer/charger restent où ils étaient : ils portent sur toute la
-       configuration, pas sur le type. -->
+       Save/Load session… ont quitté cet en-tête pour la colonne, sous le bouton
+       de lancement : à côté des boutons de la grille ils se lisaient comme une
+       même famille, et on ne savait plus ce qui enregistrait quoi. -->
   <header class="bar">
     <h1 class="lbl-screen">
       {t(`launch.type.${setup.session_type}`)}{#if onOpponentsPage}<span class="crumb">
           · {t("launch.opponentsLabel")}</span
         >{/if}
     </h1>
-    <!-- Le décompte passe sur le bouton : il disait « 12 » à côté d'un titre
-         qui ne parlait pas de sauvegardes. -->
-    <div class="hbtns">
-      <button class="btn" type="button" onclick={() => (sessions.dialog = "save")}>{t("launch.saveSession")}</button>
-      <button class="btn" type="button" onclick={() => (sessions.dialog = "load")}
-        >{t("launch.loadSession")}{#if sessions.loadableCount}&nbsp;({sessions.loadableCount}){/if}</button
-      >
-    </div>
   </header>
 
   <!-- The game's state, not the request's (SESSION§2.4): it follows the game
@@ -781,7 +787,6 @@
           poolCount={grid.pool.length}
           playerCard={player}
           oncountchange={(n) => grid.setCount(n)}
-          onfill={() => void grid.fill()}
         />
         <GridBlock
           {setup}
@@ -791,6 +796,10 @@
           poolCount={grid.pool.length}
           {nationalityList}
           duplicateDrivers={grid.duplicateDrivers}
+          mode={grid.mode}
+          outside={grid.outside}
+          onredraw={() => void grid.redraw("redraw")}
+          onremoveoutside={() => grid.removeOutside()}
           onchoose={openAddPicker}
           onremove={(i) => grid.remove(i)}
           onduplicate={(i) => grid.duplicate(i)}
@@ -958,11 +967,6 @@
     height: 100%;
     overflow-y: auto;
     position: relative;
-  }
-  /* Les deux boutons de sauvegarde, à droite du titre d'écran. */
-  .hbtns {
-    display: flex;
-    gap: 8px;
   }
   .bar {
     display: flex;

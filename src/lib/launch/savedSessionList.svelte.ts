@@ -63,6 +63,11 @@ export class SavedSessionList {
   }
 }
 
+/** The one list of the app: `Launch` renders its dialog and keeps it fresh, the
+ * session column's buttons open it and read its count — the column is mounted
+ * where the screen is not always. */
+export const savedSessions = new SavedSessionList();
+
 /** What tells two entries apart at a glance: their type — shown since it no
  * longer filters —, their track, their date. A preset that could not be
  * converted shows its reason instead: the row stays, and says why it does not

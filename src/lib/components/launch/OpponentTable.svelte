@@ -39,6 +39,8 @@
     /** Les nationalités que le jeu connaît, avec leur drapeau. */
     nationalityList: Nationality[];
     identity?: Snippet<[Opponent, number]>;
+    /** Rows whose car left the grid's pool (MANUAL grid): dimmed and tagged. */
+    outside?: Set<number>;
     onremove: (index: number) => void;
     onduplicate: (index: number) => void;
     onsetlevel: (index: number, level: number | null) => void;
@@ -54,6 +56,7 @@
     index,
     nationalityList,
     identity,
+    outside,
     onremove,
     onduplicate,
     onsetlevel,
@@ -236,6 +239,7 @@
     {@const shownName = opp.nationality ?? skinOf(opp)?.country ?? null}
     <div
       class="oppo-row"
+      class:outside={outside?.has(i)}
       role="button"
       tabindex="0"
       title={t("launch.opponentEditTooltip")}
@@ -260,9 +264,9 @@
            recouvrait les lignes voisines pour montrer ce que la vignette
            montrait déjà. -->
       <span class="oppo-n" title={opponentFullName(opp)}
-        >{opponentName(opp.car_id)}{#if opponentSkinName(opp)}<span class="oppo-skin"> · {opponentSkinName(opp)}</span
-          >{/if}</span
+        >{opponentName(opp.car_id)}</span
       >
+      {#if outside?.has(i)}<span class="outside-tag">{t("launch.outsideTag")}</span>{/if}
       {#if identity}
         {@render identity(opp, i)}
       {:else}
@@ -300,7 +304,7 @@
           {:else}
             <span class="flag flag-none"></span>
           {/if}
-          <span class="nat-name" class:is-auto={!shownName}>{shownName ?? t("launch.autoCell")}</span>
+          <span class="nat-name" class:is-auto={!opp.nationality}>{shownName ?? t("launch.autoCell")}</span>
         </button>
       {/if}
       <span class="oppo-ratio mono">{opponentRatio(opp.car_id)}</span>
@@ -359,9 +363,15 @@
         class="oppo-dup"
         type="button"
         title={t("launch.opponentDuplicateTooltip")}
+        aria-label={t("launch.opponentDuplicate")}
         onclick={(e) => { e.stopPropagation(); onduplicate(i); }}
-      >+</button>
-      <button class="oppo-x" type="button" title={t("common.remove")} onclick={(e) => { e.stopPropagation(); onremove(i); }}>✕</button>
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5" />
+          <path d="M3.5 10.5h-.3A1.7 1.7 0 0 1 1.5 8.8V3.2c0-.9.8-1.7 1.7-1.7h5.6c.9 0 1.7.8 1.7 1.7v.3" />
+        </svg>
+      </button>
+      <button class="oppo-x" type="button" title={t("common.remove")} aria-label={t("common.remove")} onclick={(e) => { e.stopPropagation(); onremove(i); }}>✕</button>
     </div>
   {/each}
 </div>
@@ -551,19 +561,35 @@
     content: "";
     flex: 1;
   }
-  .oppo-skin {
-    color: var(--muted);
+  /* A row whose car left the pool (MANUAL grid): dimmed, tagged. The tag stays
+     at full strength — it is what the dimming says. */
+  .oppo-row.outside .oppo-img,
+  .oppo-row.outside .oppo-n {
+    opacity: 0.45;
+  }
+  .outside-tag {
+    flex: none;
+    border: 1px solid #4a4426;
+    color: var(--yellow);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 6px;
   }
   /* Toutes les cellules optionnelles ont une largeur FIXE et le nom prend ce
      qui reste : ajouter une colonne serre donc le nom. Aucune ne s'étire, sans
      quoi l'alignement d'une colonne à l'autre se perdrait d'une ligne à la
      suivante. */
+  /* Right-aligned with the same 5 px inset as the cells under the editable
+     headers (1 px border + 4 px padding), so a number and its header end on
+     the same line. */
   .oppo-ratio {
     width: 72px;
     flex: none;
     font-size: 11px;
     color: var(--muted);
     text-align: right;
+    padding: 0 5px;
   }
   .oppo-driver {
     width: 156px;
@@ -583,7 +609,8 @@
   }
   /* `Auto` n'est pas un pays : éteint, comme les cellules `Auto` voisines. */
   .nat-name.is-auto {
-    color: var(--faint);
+    color: var(--muted);
+    font-style: italic;
   }
   /* Bouton, mais rien d'un bouton au repos : c'est le drapeau qu'on voit, et le
      cadre qui apparaît au survol de la ligne suffit à dire qu'il se clique —
@@ -654,11 +681,16 @@
   /* `Auto` et 0 se lisent comme « non décidé » et « rien » : éteints tous les
      deux, mais le premier est un texte de substitution et le second une vraie
      valeur — d'où deux règles et non une. */
+  /* **Two greys, no third**: a value left to the game (`Auto`, 0) is muted
+     italic, a value the user set is the plain text colour. Italic is what says
+     "default" without a third level of grey. */
   .cell.is-auto::placeholder {
-    color: var(--faint);
+    color: var(--muted);
+    font-style: italic;
   }
   .cell.is-zero {
-    color: var(--faint);
+    color: var(--muted);
+    font-style: italic;
   }
   /* Rangée d'en-tête : une ligne du plateau sans ses gestes.
      **La taille est posée ici, sur la rangée**, et non colonne par colonne :
@@ -678,7 +710,8 @@
      colonnes alignées à droite, où les deux bords devraient coïncider. */
   .oppo-th .oppo-driver,
   .oppo-th .oppo-bal,
-  .oppo-th .oppo-res {
+  .oppo-th .oppo-res,
+  .oppo-th .oppo-force {
     padding: 0 5px;
   }
   .oppo-th .oppo-nat {
@@ -724,7 +757,8 @@
     border: 1px solid transparent;
     color: var(--txt);
     font-size: 12px;
-    text-align: center;
+    text-align: right;
+    padding: 3px 4px;
     flex: none;
     appearance: textfield;
   }
@@ -736,7 +770,8 @@
   /* Dimmed like any `Auto` cell — the placeholder is what shows, and it must
      read as "not decided", not as a value. */
   .oppo-force.is-auto::placeholder {
-    color: var(--faint);
+    color: var(--muted);
+    font-style: italic;
   }
   .oppo-row:hover .oppo-force {
     background: var(--bg);
@@ -754,9 +789,9 @@
     border-color: var(--line);
   }
   .oppo-dup {
+    display: inline-flex;
     background: transparent;
     color: var(--muted2);
-    font-size: 15px;
     line-height: 1;
     padding: 2px 5px;
     flex: none;

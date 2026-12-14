@@ -186,6 +186,9 @@ export function restoreOpponent(o: Opponent): Opponent {
 export interface SavedPool {
   grid_filters?: string;
   grid_pinned?: string[];
+  /** Whether the grid followed the pool (AUTO, SESSION§3.1). Absent on a file
+   * from before the mode: read as MANUAL (`gridModeOf`). */
+  grid_auto?: boolean;
   grid_mode?: "same_car" | "same_category" | "free";
   category_selection?: string;
   year_min?: number;

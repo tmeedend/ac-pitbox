@@ -27,6 +27,10 @@ export interface SavedSession {
    * written back. */
   gridFilters?: string;
   gridPinned?: string[];
+  /** The grid followed the pool when saved (AUTO, SESSION§3.1). `undefined` on
+   * a save from before the mode, and on a preset Content Manager wrote: read as
+   * MANUAL, so that loading never redraws a grid someone built. */
+  gridAuto?: boolean;
   gridMode?: "same_car" | "same_category" | "free";
   categorySelection?: string;
   season: Season;
