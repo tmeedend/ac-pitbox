@@ -709,25 +709,25 @@ mod tests {
             "170bhp",
         );
         assert_eq!(gta.as_deref(), Some("touring_group2"), "Alfa Romeo GTA");
-        for (id, tags, name, year, bhp) in [
-            (
-                "ks_ford_escort_mk1",
-                "#Vintage Touring,vintage,rwd,race,gt,great britain",
-                "Ford Escort RS1600",
-                1968,
-                "260+bhp",
-            ),
-            (
-                "shelby_cobra_427sc",
-                "#Vintage Supercars,rwd,manual,lightweight,vintage,race,usa",
-                "Shelby Cobra 427 S/C",
-                1965,
-                "500bhp",
-            ),
-        ] {
-            let c = kunos_class_of(id, tags, name, "race", Some(year), bhp);
-            assert_eq!(c, None, "{name}");
-        }
+        // A real Group 2 car whose tags prove nothing: known by its Kunos id.
+        let escort = kunos_class_of(
+            "ks_ford_escort_mk1",
+            "#Vintage Touring,vintage,rwd,race,gt,great britain",
+            "Ford Escort RS1600",
+            "race",
+            Some(1968),
+            "260+bhp",
+        );
+        assert_eq!(escort.as_deref(), Some("touring_group2"), "Ford Escort RS1600");
+        let cobra = kunos_class_of(
+            "shelby_cobra_427sc",
+            "#Vintage Supercars,rwd,manual,lightweight,vintage,race,usa",
+            "Shelby Cobra 427 S/C",
+            "race",
+            Some(1965),
+            "500bhp",
+        );
+        assert_eq!(cobra, None, "Shelby Cobra 427 S/C");
     }
 
     /// SPEC-classes.md section 5.7: the road guard keeps race cars out, not

@@ -196,7 +196,7 @@ règlement qui désignent toutes deux `group_c` (§7).
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `touring_group2` | Group 2 touring | 1959–1981 | `group 2` ; l'Alfa Romeo GTA de Kunos | — |
+| `touring_group2` | Group 2 touring | 1959–1981 | `group 2` ; l'Alfa Romeo GTA et l'Escort RS1600 de Kunos | — |
 | `touring_group5` | Group 5 silhouette | 1976–1982 | `group 5`, `group5`, `drm` ; la 935/78 de Kunos | Sport-prototypes historiques |
 | `touring_group_a` | Group A touring | 1982–1993 | `group a`, `gra` (sans preuve de rallye) ; `touring` sur une voiture de course de 1982 à 1992, sans preuve de rallye ni de Super Touring ; « Group A » ou « Gr.A » dans le nom d'une voiture de course | Tourisme |
 | `touring_class1` | Class 1 touring | 1993–1996 | `class 1` ; `dtm`, `itc` jusqu'en 1996 | Tourisme |

@@ -106,7 +106,7 @@
     { "id": "hypercar", "family": "prototype", "period": { "from": 2021 },
       "tags": [{ "alias": "hypercar", "type": "race" }, { "alias": "lmh" }, { "alias": "lmdh" }, { "alias": "gtp", "since": 2023 }] },
 
-    { "id": "touring_group2", "family": "touring", "period": { "from": 1959, "to": 1981 }, "car_ids": ["ks_alfa_romeo_gta"],
+    { "id": "touring_group2", "family": "touring", "period": { "from": 1959, "to": 1981 }, "car_ids": ["ks_alfa_romeo_gta", "ks_ford_escort_mk1"],
       "tags": [{ "alias": "group 2" }] },
     { "id": "touring_group5", "family": "touring", "period": { "from": 1976, "to": 1982 }, "car_ids": ["ks_porsche_935_78_moby_dick"],
       "tags": [{ "alias": "group 5" }, { "alias": "group5" }, { "alias": "drm" }] },
