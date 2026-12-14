@@ -719,9 +719,9 @@ end
 
 local function tyresAtEntry(car, s)
   if rules.tyre_change_banned and not s.tyresChanged then
-    tell(car, string.format('No tyre changes: a change costs +%d s at the finish', TYRE_CHANGE_S))
+    tell(car, string.format('No tyre changes: a change costs +%d s at the finish', TYRE_CHANGE_S), 'warn')
   end
-  if compoundsOwed(s) then tell(car, 'Two dry compounds: fit the other compound at this stop') end
+  if compoundsOwed(s) then tell(car, 'Two dry compounds: fit the other compound at this stop', 'warn') end
 end
 
 local function tyresAtExit(car, s)
@@ -734,7 +734,7 @@ local function tyresAtExit(car, s)
   if rules.tyre_change_banned and car.compoundIndex ~= s.compound and not s.tyresChanged then
     s.tyresChanged = true
     s.dueSeconds = s.dueSeconds + TYRE_CHANGE_S
-    tell(car, string.format('Tyres changed: +%d s at the finish', TYRE_CHANGE_S))
+    tell(car, string.format('Tyres changed: +%d s at the finish', TYRE_CHANGE_S), 'bad')
   end
 end
 

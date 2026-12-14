@@ -1135,6 +1135,16 @@ case('tyres changed where it is banned: warned at the pit entry, the time said a
   check(said == 1, 'judged once a race, as Pit Box does')
 end)
 
+case('a banned tyre change is warned of in the middle of the screen', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { tyre_change_banned = true } },
+    { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].isInPitlane = true end)
+  w.frame()
+  local alert = window(windowAlert):gsub('\n', ' ')
+  check(alert:find('No tyre changes', 1, true) ~= nil, 'the alert: ' .. alert)
+end)
+
 case('two dry compounds: reminded at each stop until the second is on', function()
   local w = game({ sanctions = { two_dry_compounds = true } }, { sessions = race, cars = { {} } })
   w.start()
