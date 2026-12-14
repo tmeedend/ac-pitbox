@@ -4678,7 +4678,7 @@
       },
       "decides": {
         "discipline": "Elle décide des saisons et des formats proposés ensuite.",
-        "season": "Le règlement de la saison : son barème, ses bonus, ce que Pit Box arbitre.",
+        "season": "Une saison d’une époque passée, ou un règlement d’aujourd’hui : choisissez une bande, puis une année ou un règlement.",
         "weekend": "Quelle part des courses réelles chaque manche court, et ses essais et sa qualification.",
         "field": "Le nombre de voitures, leurs catégories et leurs écuries.",
         "calendar": "Les circuits, dans l'ordre de la saison."
@@ -4806,10 +4806,18 @@
       "legend": {
         "season": "une saison",
         "real": "saison réelle",
-        "whole": "un règlement sur plusieurs années"
+        "whole": "un règlement sur plusieurs années",
+        "today": "aujourd’hui : sans année, sans saison réelle"
       },
       "realCount": "{count} saison(s) réelle(s)",
-      "today": "Règlements d'aujourd'hui",
+      "today": {
+        "name": "Aujourd’hui",
+        "noYear": "sans année",
+        "one": "1 règlement",
+        "count": "{count} règlements",
+        "inspired": "Inspiré des championnats qui se courent aujourd’hui, sans saison précise.",
+        "noCalendar": "Pas de calendrier réel : Pit Box propose des circuits récents."
+      },
       "eraCars": "Sur la grille",
       "eraDifferent": "Ce qui la rend différente",
       "sheetNoRealCalendar": "Pas de calendrier réel : Pit Box propose des circuits de l'époque.",
@@ -4886,7 +4894,8 @@
       "realExplained": "Le ciel et la température du jour de la vraie course, sur le circuit, d'après les archives météo. Une manche remplacée garde la météo de la date réelle, sur son nouveau circuit.",
       "installNoCsp": "Sans CSP : un seul ciel par manche, pas de pluie.",
       "installCsp": "CSP {version} : pluie et ciel qui change.",
-      "installPure": "Pure est installé : ses plans se choisissent manche par manche."
+      "installPure": "Pure est installé : ses plans se choisissent manche par manche.",
+      "breakYears": "{count} ans"
     },
     "home": {
       "podium": "Le podium du titre",
@@ -5139,6 +5148,13 @@
         "drawn_reverse_grid": "Une qualification fait la grille de la première course ; la seconde part de l'arrivée de la première, un nombre de premiers — de quatre à six, tiré au sort — inversés. La course 1 a un barème plus riche ; le plus rapide en qualification et le meilleur tour de la manche marquent en plus.",
         "points_for_all": "Un long barème où tout le plateau marque, et dix points chacun pour la pole, le plus de tours menés et le meilleur tour de chaque course. Chaque course a sa qualification.",
         "mandatory_stop": "Deux courses plus longues, chacune depuis sa qualification, avec un arrêt obligatoire : entrée au stand entre la 20e et la 30e minute, une minute au moins à l'arrêt. Une seconde de moins coûte 1 s, davantage 20 s, hors de la fenêtre 5 s ; aucun arrêt disqualifie."
+      },
+      "short": {
+        "support_race": "Lever de rideau",
+        "double_sprint": "Deux sprints",
+        "drawn_reverse_grid": "Grille inversée tirée au sort",
+        "points_for_all": "Tout le monde marque",
+        "mandatory_stop": "Arrêt obligatoire"
       }
     },
     "gt": {
@@ -5150,6 +5166,10 @@
       "sheet": {
         "sprint": "Deux courses d'une heure par manche, deux pilotes par voiture, chaque course depuis sa qualification. Un arrêt obligatoire avec changement de pilote, entrée au stand entre la 25e et la 35e minute ; les Bronze passent au moins 80 s dans la voie des stands. Hors de la fenêtre : un stop-and-go ; un arrêt court coûte 10 s plus le temps manquant, sauf une première fois à moins d'une seconde. Barème à demi-points, un point au plus rapide de chaque qualification. Sur une course plus courte, la fenêtre garde sa part de la course.",
         "endurance": "Trois ou quatre pilotes par voiture, une séance de qualification par pilote, la grille à la moyenne de leurs temps et le point de qualification au meilleur temps moyen. Chaque manche choisit son épreuve : le 3 h (deux arrêts avec changement de pilote, relais de 64 min au plus), le 6 h (son barème, relais de 60 min, 140 min au plus par pilote) ou le 24 h (son barème, des points à six et douze heures, un arrêt de 5 min entre la 11e et la 22e heure, relais de 60 min, 3 h d'affilée au plus, de 2 h à 11 h par pilote). Sur une course plus courte, les fenêtres et les temps de conduite gardent leur part de la course."
+      },
+      "short": {
+        "sprint": "Sprint",
+        "endurance": "Endurance"
       }
     },
     "prototypes": {
@@ -5169,7 +5189,14 @@
         "group_c": "Les prototypes de 1982 à 1992, limités par leur essence plutôt que par leur moteur : chaque voiture dispose d'une quantité d'essence pour la course, selon sa classe, et pas un litre de plus — une voiture à sec s'arrête en piste. Classement au général, la coupe C2 à part les saisons qui en avaient une. Dès 1989 le championnat abandonne la formule de consommation, et les 3,5 litres de 1991 et 1992 n'en ont jamais eu. Là où les sources ne donnent pas de quantité pour une course, Pit Box n'arbitre pas l'essence.",
         "world_2014_2016": "LMP1, LMP2, GTE Pro et GTE Am sur la même piste, chaque classe avec sa course et ses points, sans classement général. 25-18-15-12-10-8-6-4-2-1, et un demi-point à chaque autre voiture classée ; un point pour la pole de chaque classe. Les 24 heures comptent double, du premier au dernier classé (50, 36, 30… et 1 point au-delà du 10e), mais jamais la pole. Une seule qualification, classée classe par classe ; la grille range chaque classe derrière la plus rapide. Départ lancé."
       },
-      "worldSeason": "Prototypes — championnat du monde {year}"
+      "worldSeason": "Prototypes — championnat du monde {year}",
+      "short": {
+        "world": "Monde",
+        "european": "Europe 4 heures",
+        "north_american": "Amérique du Nord",
+        "group_c": "Groupe C",
+        "world_2014_2016": "Monde"
+      }
     },
     "touring": {
       "name": "Tourisme",
@@ -5211,7 +5238,14 @@
           "y1996": "Aucun point de bonus. Qualification en deux groupes (une seule séance ici) et limite de 105 %. Lest au succès de 3 kg par place dans les six premiers : déduit d'un relevé. Seule la meilleure voiture de chaque marque marque pour elle : déduit des totaux des marques, non écrit."
         }
       },
-      "germanSeason": "Tourisme allemand {year}"
+      "germanSeason": "Tourisme allemand {year}",
+      "short": {
+        "super_touring": "Super Tourisme",
+        "german_group_a": "Allemand, Groupe A",
+        "german_naturally_aspirated": "Allemand, atmosphériques",
+        "german_class_1": "Allemand, Classe 1",
+        "ta2": "Muscle cars américaines"
+      }
     },
     "formula": {
       "name": "Formules de promotion",
@@ -5238,6 +5272,18 @@
         "f2_2017": "Le deuxième échelon sous son nom actuel, avec les règles de 2012 à 2016 : 25 points pour la victoire de la course principale, 15 pour celle du sprint, quatre pour la pole, deux pour le meilleur tour de chaque course dans les dix premiers, les deux gommes sèches dans la course principale. À confirmer : les sources consultées ne donnent aucun changement par rapport à la période précédente, et Pit Box n'en prend aucun. La voiture V8 de 2017, puis la V6 de 2018.",
         "f3_2016": "Le troisième échelon de 2016 à 2018, en deux courses : la course 1 sur la qualification, la course 2 sur les huit premiers de la course 1 inversés. 25 points pour la victoire de la course 1, 15 pour celle de la course 2. Quatre points pour la pole, deux pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Sa voiture est la plus proche : la V6 du troisième échelon de 2019.",
         "f3_2021": "L'année des trois courses : la course 1 sur les douze premiers de la qualification inversés, la course 2 sur les douze premiers de la course 1 inversés, la course 3 sur la qualification. Les courses 1 et 2 donnent 15 points au vainqueur, la course 3 en donne 25. Deux points pour le meilleur tour de chaque course, si son pilote est classé dans les dix premiers. Non sourcé : la pole, prise à quatre points, donnés dans la course 3."
+      },
+      "short": {
+        "f2": "Formule 2",
+        "f3": "Formule 3",
+        "regional": "Formule régionale",
+        "f4": "Formule 4",
+        "f2_2005": "Formule 2",
+        "f2_2006": "Formule 2",
+        "f2_2012": "Formule 2",
+        "f2_2017": "Formule 2",
+        "f3_2016": "Formule 3",
+        "f3_2021": "Formule 3, trois courses"
       }
     },
     "playoffs": {
@@ -5264,6 +5310,10 @@
       "sheet": {
         "indycar": "Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. Personne ne repart les mains vides, alors chaque place se défend jusqu'au bout. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Une manche peut choisir l'épreuve de 805 km, les 500 miles d'Indianapolis, et la qualification elle-même rapporte des points — 12 au plus rapide, un de moins par place jusqu'au 12e — à la place du point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit.",
         "indianapolis": "Les 500 miles d'Indianapolis comme une course à part : 805 km sur l'ovale. Le barème de la saison, où tous les partants marquent, plus des points de qualification : 12 au plus rapide, 11 au deuxième… 1 au douzième. 1 point à chaque pilote qui a mené un tour, 2 de plus à celui qui en a mené le plus. La vraie qualification se joue sur la moyenne de quatre tours : Pit Box garde une séance de qualification ordinaire."
+      },
+      "short": {
+        "indycar": "Saison",
+        "indianapolis": "500 miles"
       }
     },
     "stockCar": {
@@ -5288,6 +5338,9 @@
         "y2014_2016": "Même barème qu'en 2011–2013. La phase finale élimine : une victoire en saison régulière qualifie en priorité, les places restantes des 16 vont aux points, et les 16 repartent de 2 000 plus 3 par victoire. Toutes les trois courses, les derniers sortent : 12 continuent remis à 3 000, puis 8 à 4 000, puis 4 à 5 000 pour la dernière course. Gagner une course d'une partie qualifie pour la suivante. À la dernière course, le premier des quatre finalistes à l'arrivée est champion, sans bonus.",
         "y2017_2025": "Chaque course en trois étapes : à 30 % et à 60 % de la distance, les 10 premiers marquent 10, 9… 1, puis la course est neutralisée deux tours derrière la voiture de sécurité de Pit Box. À l'arrivée : 40 au vainqueur, 35 au deuxième, 34… jusqu'à 1 au 36e et au-delà. Après 26 manches, 16 qualifiés, les vainqueurs d'abord. Ils repartent de 2 000, plus 5 par victoire, 1 par étape gagnée et 15, 10, 8… 1 pour les dix premiers de la saison régulière ; ces bonus reviennent à chaque recalage, sauf pour la dernière course. Éliminations toutes les trois courses, à 12, 8 puis 4 ; à la dernière course, le premier des quatre à l'arrivée est champion. La vraie série place ses étapes à des tours fixés circuit par circuit : Pit Box les met à 30 % et 60 %.",
         "y2026": "Une phase finale sans élimination. Le vainqueur marque 55 points, puis 35, 34… comme avant, et les étapes à 30 % et 60 % rapportent 10 à 1. Après 26 manches, les 16 premiers aux points — une victoire ne qualifie plus d'office — repartent de 2 000 plus un bonus selon leur place en saison régulière : 100 au premier, 75, 65, 60, 55… 5 au quinzième. Puis 10 courses où chacun marque normalement : le plus de points à la fin est champion. Bonus de place tirés d'une source de presse, à confirmer."
+      },
+      "short": {
+        "legends": "Ovale court"
       }
     },
     "sportPrototypes": {
@@ -5310,6 +5363,15 @@
         "sport_3l_1972_1975": "Les voitures de sport limitées à 3 litres, et les GT, au général ; les GT ont aussi leur trophée. 20-15-12-10-8-6-4-3-2-1. Seule la mieux placée de chaque marque marque. Les 7 meilleurs résultats sur 10 (1973). Départ lancé, comme aux 24 heures depuis 1971. AC ne livre aucune voiture de cette période : elle se court avec des mods.",
         "silhouettes_1976_1981": "Des voitures dérivées de la série, le Groupe 5, en deux divisions de cylindrée (jusqu'à 2 litres et au-delà ; trois en 1976 et 1977), classées au général et dans chaque division, 20-15-12-10-8-6-4-3-2-1. Seule la mieux placée de chaque marque marque. Les 8 meilleurs résultats sur 11 (1980 ; de 5 à 8 selon l'année). Une course arrêtée avant la mi-distance comptait moitié (1977, 1981) : une course AC va à son terme, et le multiplicateur de la manche à ×0,5 le reproduit. Départ lancé.",
         "group_7_1966_1974": "La série nord-américaine des biplaces sans limite de cylindrée : un titre des pilotes, une seule classe, des courses de vitesse d'environ deux heures, sans relais. 20-15-12-10-8-6-4-3-2-1, sourcé pour 1971–1973 et appliqué à toute la période : 1966 et 1967 donnaient 9-6-4-3-2-1. Tous les résultats comptent : la règle a changé d'année en année. Départ lancé, non sourcé."
+      },
+      "short": {
+        "gt_1962_1965": "GT par cylindrée",
+        "prototypes_1966_1967": "Prototypes par cylindrée",
+        "prototypes_3l_1968_1969": "Prototypes de 3 litres",
+        "sport_5l_1970_1971": "Sport 5 litres",
+        "sport_3l_1972_1975": "Sport 3 litres",
+        "silhouettes_1976_1981": "Silhouettes",
+        "group_7_1966_1974": "Groupe 7 nord-américain"
       }
     },
     "karting": {
@@ -5324,6 +5386,11 @@
         "international_ok": "Le format du championnat d'Europe, pour les karts à prise directe. Les pilotes sont répartis en quatre groupes d'après la qualification (1er, 5e, 9e… dans le groupe A), et chaque groupe rencontre une fois chacun des autres : six manches, qui marquent 50, 44, 41, 38… jusqu'à 1. Les 24 meilleurs de ce classement courent deux super manches, partagées à tour de rôle (1er en A, 2e en B…), qui marquent 90, 80, 72, 66… ajoutés aux manches : le total fait la grille de la finale. À égalité, la qualification départage. Chaque classement, après les manches puis après les super manches, marque 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 au championnat ; la finale marque 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, et 1 au meilleur tour. Départ lancé. Valeurs les plus probables, signalées : le vrai plateau est réparti en groupes de 18 au plus, 36 en finale — Pit Box garde quatre groupes et 24 qualifiés, pour tenir sur une grille d'AC ; les longueurs sont en tours, pour une piste d'environ 1,2 km. Laissés de côté : la limite des 102 % en qualification, et les 80 % de résultats retenus (tous comptent). Une voiture absente d'une manche prend la place après le dernier (la règle : le dernier moins 1, moins 5 si elle est disqualifiée).",
         "international_kz": "Le format du championnat d'Europe, pour les karts à boîte. Les pilotes sont répartis en quatre groupes d'après la qualification (1er, 5e, 9e… dans le groupe A), et chaque groupe rencontre une fois chacun des autres : six manches, qui marquent 50, 44, 41, 38… jusqu'à 1. Les 24 meilleurs de ce classement courent deux super manches, partagées à tour de rôle (1er en A, 2e en B…), qui marquent 90, 80, 72, 66… ajoutés aux manches : le total fait la grille de la finale. À égalité, la qualification départage. Chaque classement, après les manches puis après les super manches, marque 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 au championnat ; la finale marque 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, et 1 au meilleur tour. Départ arrêté. Valeurs les plus probables, signalées : le vrai plateau est réparti en groupes de 18 au plus, 36 en finale — Pit Box garde quatre groupes et 24 qualifiés, pour tenir sur une grille d'AC ; les longueurs sont en tours, pour une piste d'environ 1,2 km. Laissés de côté : la limite des 102 % en qualification, et les 80 % de résultats retenus (tous comptent). Une voiture absente d'une manche prend la place après le dernier (la règle : le dernier moins 1, moins 5 si elle est disqualifiée).",
         "monotype": "Le format des challenges à moteur unique. Trois groupes d'après la qualification, qui se rencontrent une fois chacun : trois manches, comptées en points de pénalité — 0 au vainqueur, puis 2, 3, 4… —, le moins de points devant, la qualification départageant les égalités. Deux préfinales se partagent ce classement à tour de rôle ; la finale prend les 10 premiers de chacune, la préfinale A aux places impaires et la B aux paires, et les 4 premiers d'un repêchage couru par les autres. Le classement après les manches, chaque préfinale et la finale marquent tous 55, 52, 50, 49, 48, 47, 46, 45, 44, 43, puis un de moins par place, et toute voiture présente marque. Départ lancé. Valeurs les plus probables, signalées : la vraie finale prend 15 pilotes de chaque préfinale et 6 du repêchage — Pit Box en garde 10 et 4, pour tenir sur une grille d'AC ; les longueurs sont en tours, pour une piste d'environ 1,2 km."
+      },
+      "short": {
+        "international_ok": "International, OK et Junior",
+        "international_kz": "International, KZ",
+        "monotype": "Monotype"
       }
     }
   },

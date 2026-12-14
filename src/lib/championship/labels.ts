@@ -259,6 +259,19 @@ export function rulesetName(r: Ruleset): string {
   return key && r.season ? t(key, { year: r.season }) : r.name;
 }
 
+/** A built-in variant's short name, without its discipline nor its years
+ * (« Group C », « World »), as the frieze and its chips write it
+ * (CHAMP§14.1bis); `null` when it has none, then its years say it all. */
+export function shortVariantName(discipline: string | null | undefined, variant: string | null | undefined): string | null {
+  const root = discipline ? FORMAT_DISCIPLINES[discipline] : undefined;
+  return root && variant ? optionalText(`${root}short.${variant}`) : null;
+}
+
+/** A ruleset's short name on a chip: its variant's, else its full name. */
+export function shortRulesetName(r: Ruleset): string {
+  return (r.builtin ? shortVariantName(r.discipline, r.variant) : null) ?? rulesetName(r);
+}
+
 /** « Real calendar <year> » for a season that ships its real calendar
  * (CHAMP§7), else null. */
 export function realCalendarLabel(r: Pick<Ruleset, "real" | "season">): string | null {

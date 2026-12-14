@@ -45,8 +45,9 @@ import {
   aggressionWord,
   poolYears,
   bandPick,
-  friezeAt,
-  friezeAxis,
+  friezeLayout,
+  seasonAt,
+  TODAY_BAND,
   spreadPick,
   teamChunks,
   teamedEntries,
@@ -555,6 +556,12 @@ describe("the calendar", () => {
     const plan = plannedCalendar([], tracks, 2, 1999);
     expect(plan.map((r) => r.track?.id_interne)).toEqual(["b", "a"]);
   });
+
+  it("takes the most recent installed tracks for a ruleset of today, which has no year", () => {
+    const tracks = [track("old", "Old", 1971), track("undated", "Undated", null), track("new", "New", 2023)];
+    const plan = plannedCalendar([], tracks, 3, null);
+    expect(plan.map((r) => r.track?.id_interne), "newest first, undated last").toEqual(["new", "old", "undated"]);
+  });
 });
 
 describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", () => {
@@ -703,13 +710,9 @@ describe("dealByCounts", () => {
 });
 
 describe("seasonBands", () => {
-  it("lays each series on the time axis, two that overlap on two rows", () => {
-    const r = (id: string, season: number, variant: string) => ({
-      id,
-      season,
-      variant,
-      era: null,
-    });
+  const r = (id: string, season: number, variant: string) => ({ id, season, variant, era: null });
+
+  it("lays each series in order of its first year, overlapping ones included", () => {
     const bands = seasonBands([
       r("b94", 1994, "super_touring"),
       r("b99", 1999, "super_touring"),
@@ -717,55 +720,33 @@ describe("seasonBands", () => {
       r("g96", 1996, "german"),
       r("t", 2010, "ta2"),
     ]);
-    expect(bands.map((b) => [b.key, b.from, b.to, b.lane])).toEqual([
-      ["german", 1988, 1996, 0],
-      ["super_touring", 1994, 1999, 1],
-      ["ta2", 2010, 2010, 0],
+    expect(bands.map((b) => [b.key, b.from, b.to])).toEqual([
+      ["german", 1988, 1996],
+      ["super_touring", 1994, 1999],
+      ["ta2", 2010, 2010],
     ]);
   });
 
-  it("a band whose label would run into its neighbour's goes down a row", () => {
-    const r = (id: string, season: number, variant: string) => ({ id, season, variant, era: null });
-    const rulesets = [r("a", 2004, "a"), r("b", 2007, "b"), r("c", 2011, "c"), r("d", 2026, "d")];
-    expect(seasonBands(rulesets).map((b) => b.lane), "labels unknown: one row, the years do not overlap").toEqual([0, 0, 0, 0]);
-    expect(
-      seasonBands(rulesets, () => 5).map((b) => b.lane),
-      "five years of label: b would cover a's, c fits after a's, d's label reaches back from the end",
-    ).toEqual([0, 1, 0, 0]);
-    expect(
-      seasonBands(rulesets, (k) => (k === "d" ? 16 : 1)).map((b) => b.lane),
-      "the last band's label is aligned right: it runs leftwards into c's",
-    ).toEqual([0, 0, 0, 1]);
-  });
-
-  it("a ruleset over several years is a full band, one of no year is not on the frieze", () => {
+  it("a ruleset over several years is a full band, those of no year make today's band, last", () => {
     const bands = seasonBands([
+      { id: "eu", season: null, variant: "european", era: null },
       { id: "w2024", season: 2024, variant: "world", era: null },
       { id: "w14", season: null, variant: "world_2014_2016", era: null, years: [2014, 2016] },
-      { id: "today", season: null, variant: "european", era: null },
+      { id: "na", season: null, variant: "north_american", era: null },
     ]);
     expect(
-      bands.map((b) => [b.key, b.from, b.to, b.whole, b.seasons.length]),
-      "the period, then the season; today's ruleset left out",
+      bands.map((b) => [b.key, b.whole, b.seasons.length, b.today]),
+      "the period, the season, then today's two rulesets",
     ).toEqual([
-      ["world_2014_2016", 2014, 2016, "w14", 0],
-      ["world", 2024, 2024, null, 1],
+      ["world_2014_2016", "w14", 0, []],
+      ["world", null, 1, []],
+      [TODAY_BAND, null, 0, ["eu", "na"]],
     ]);
   });
-});
 
-describe("the frieze's axis", () => {
-  it("runs from the first to the last year, half a year more on each side", () => {
-    expect(friezeAxis([{ from: 1982, to: 1992 }, { from: 2014, to: 2024 }])).toEqual({ from: 1981.5, to: 2024.5 });
-    expect(friezeAxis([]), "no band, no axis").toBeNull();
-  });
-
-  it("never cuts a band: the first starts at 0 %, the last ends at 100 %", () => {
-    const axis = friezeAxis([{ from: 1982, to: 1992 }, { from: 2024, to: 2024 }])!;
-    expect(friezeAt(axis, 1982 - 0.5), "the first band's left edge").toBe(0);
-    expect(friezeAt(axis, 2024 + 0.5), "the last band's right edge").toBe(100);
-    const one = friezeAxis([{ from: 2024, to: 2024 }])!;
-    expect(friezeAt(one, 2024), "a single year sits in the middle").toBe(50);
+  it("there is no band of today when every ruleset has a year", () => {
+    const bands = seasonBands([r("a", 1990, "a"), r("b", 2000, "b")]);
+    expect(bands.some((b) => b.key === TODAY_BAND), "only dated bands").toBe(false);
   });
 
   it("picking a band picks its most recent real season, else its last season, else the whole ruleset", () => {
@@ -774,9 +755,81 @@ describe("the frieze's axis", () => {
       { year: 1991, id: "b" },
       { year: 1992, id: "c" },
     ];
-    expect(bandPick({ seasons, whole: null }, (id) => id === "b"), "the real 1991").toBe("b");
-    expect(bandPick({ seasons, whole: null }, () => false), "the last season").toBe("c");
-    expect(bandPick({ seasons: [], whole: "w" }, () => false), "a ruleset over several years").toBe("w");
+    expect(bandPick({ seasons, whole: null, today: [] }, (id) => id === "b"), "the real 1991").toBe("b");
+    expect(bandPick({ seasons, whole: null, today: [] }, () => false), "the last season").toBe("c");
+    expect(bandPick({ seasons: [], whole: "w", today: [] }, () => false), "a ruleset over several years").toBe("w");
+  });
+
+  it("picking today's band picks its first ruleset, and picking one of today lights that band", () => {
+    const bands = seasonBands([r("g", 1990, "group_c"), { id: "eu", season: null, variant: "european", era: null }]);
+    const today = bands[bands.length - 1];
+    expect(bandPick(today, () => false), "today's first ruleset").toBe("eu");
+    expect(
+      bands.find((b) => b.whole === "eu" || b.today.includes("eu") || b.seasons.some((s) => s.id === "eu"))?.key,
+      "the band a ruleset of today belongs to",
+    ).toBe(TODAY_BAND);
+  });
+});
+
+describe("the frieze's compressed time", () => {
+  const band = (from: number, to: number) => ({ from, to, today: [] as string[] });
+
+  it("a hole of 21 years becomes a break that says so", () => {
+    const layout = friezeLayout([band(1982, 1992), band(2014, 2016)]);
+    expect(layout.breaks.map((b) => b.years), "1993 to 2013").toEqual([21]);
+    const [first, second] = layout.slots;
+    const brk = layout.breaks[0];
+    expect(brk.left, "the break starts where the first era ends").toBeCloseTo(first.left + first.width);
+    expect(second.left, "the second era starts where the break ends").toBeCloseTo(brk.left + brk.width);
+    expect(brk.width, "a break is narrower than the shortest era").toBeLessThan(second.width);
+  });
+
+  it("two eras that follow each other have no break, a hole of three years keeps its true width", () => {
+    const next = friezeLayout([band(2004, 2006), band(2007, 2010)]);
+    expect(next.breaks, "2006 then 2007").toEqual([]);
+    expect(next.slots[1].left, "side by side").toBeCloseTo(next.slots[0].width);
+    const hole = friezeLayout([band(2000, 2009), band(2013, 2022)]);
+    expect(hole.breaks, "2010 to 2012: no break").toEqual([]);
+    expect(hole.slots[1].left - hole.slots[0].width, "three years of the ten of an era").toBeCloseTo(
+      (hole.slots[0].width * 3) / 10,
+    );
+  });
+
+  it("no band is narrower than four years, a lone season included", () => {
+    const layout = friezeLayout([band(1990, 2009), band(2010, 2010), band(2011, 2012)]);
+    const year = layout.slots[0].width / 20;
+    for (const s of layout.slots) expect(s.width, "at least four years").toBeGreaterThanOrEqual(4 * year - 1e-9);
+    expect(seasonAt(band(2010, 2010), 2010), "a lone season sits in the middle of its band").toBe(50);
+  });
+
+  it("the Grand Prix keeps its eras' widths proportional to their years", () => {
+    const eras = [
+      band(1950, 1959),
+      band(1960, 1960),
+      band(1961, 1966),
+      band(1967, 1978),
+      band(1979, 1980),
+      band(1981, 1990),
+      band(1991, 2002),
+      band(2003, 2009),
+      band(2010, 2018),
+      band(2019, 2024),
+      band(2025, 2027),
+    ];
+    const layout = friezeLayout(eras);
+    expect(layout.breaks, "no hole between Grand Prix eras").toEqual([]);
+    const perYear = eras.flatMap((e, i) => (e.to - e.from + 1 >= 4 ? [layout.slots[i].width / (e.to - e.from + 1)] : []));
+    for (const w of perYear) expect(w, "the same width for every year").toBeCloseTo(perYear[0]);
+    const last = layout.slots[layout.slots.length - 1];
+    expect(last.left + last.width, "the frieze is filled").toBeCloseTo(100);
+  });
+
+  it("today's band comes last, after a small space without a break, wider than a lone season", () => {
+    const layout = friezeLayout([band(2024, 2024), { from: 2024, to: 2024, today: ["eu"] }]);
+    const [season, today] = layout.slots;
+    expect(layout.breaks, "no break before today").toEqual([]);
+    expect(today.left, "a small space").toBeGreaterThan(season.left + season.width);
+    expect(today.width, "wider than a lone season").toBeGreaterThan(season.width);
   });
 });
 

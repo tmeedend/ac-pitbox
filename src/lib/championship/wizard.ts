@@ -438,8 +438,9 @@ const norm = (s: string) =>
 /** The installed tracks sorted by how close their year is to the season's,
  * the undated last. */
 function byYear(tracks: ModCard[], season: number | null): ModCard[] {
+  // A ruleset of today has no year: the most recent tracks first (CHAMP§14.1bis).
   const gap = (m: ModCard) =>
-    m.year === null || season === null ? Infinity : Math.abs(m.year - season);
+    m.year === null ? Infinity : season === null ? -m.year : Math.abs(m.year - season);
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
@@ -1016,7 +1017,8 @@ export function layoutFacts(
 }
 
 export interface SeasonBand {
-  /** The era or series: a ruleset's variant, else its era. */
+  /** The era or series: a ruleset's variant, else its era; `today` for the
+   * band of today's rulesets. */
   key: string;
   from: number;
   to: number;
@@ -1025,21 +1027,21 @@ export interface SeasonBand {
   /** A ruleset over several years with no seasons of its own (`years`): a
    * full band, picked whole. */
   whole: string | null;
-  /** Its row on the frieze: two bands that overlap in years, or whose labels
-   * would, never share one. */
-  lane: number;
+  /** Today's rulesets, those of no year: only on the last band, `today`. */
+  today: string[];
 }
 
-/** A discipline's dated rulesets as bands on the time axis (CHAMP§14.1bis):
- * one per era or series, and one per ruleset over several years, in order,
- * each on the first row it fits in, its label included. A ruleset of no year
- * is not on it. `labelYears` is how many years of the axis a band's label
- * covers, keyed like the frieze (`whole ?? key`); unknown, the band only. */
+/** The key of the band of today's rulesets. */
+export const TODAY_BAND = "today";
+
+/** A discipline's rulesets as bands on the frieze (CHAMP§14.1bis): one per era
+ * or series and one per ruleset over several years, in order of their first
+ * year, then one for all the rulesets of no year, last, when there are any. */
 export function seasonBands(
   rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era" | "years">[],
-  labelYears: (key: string) => number = () => 0,
 ): SeasonBand[] {
   const byKey = new Map<string, SeasonBand>();
+  const today: string[] = [];
   for (const r of rulesets) {
     if (r.season == null) {
       if (r.years)
@@ -1049,8 +1051,9 @@ export function seasonBands(
           to: r.years[1],
           seasons: [],
           whole: r.id,
-          lane: 0,
+          today: [],
         });
+      else today.push(r.id);
       continue;
     }
     const key = r.variant ?? r.era ?? "";
@@ -1060,7 +1063,7 @@ export function seasonBands(
       to: r.season,
       seasons: [],
       whole: null,
-      lane: 0,
+      today: [],
     };
     band.from = Math.min(band.from, r.season);
     band.to = Math.max(band.to, r.season);
@@ -1068,45 +1071,83 @@ export function seasonBands(
     byKey.set(key, band);
   }
   const bands = [...byKey.values()].sort((a, b) => a.from - b.from);
-  const axisEnd = friezeAxis(bands)?.to ?? 0;
-  const laneEnds: number[] = [];
-  for (const b of bands) {
-    b.seasons.sort((x, y) => x.year - y.year);
-    // What the band takes on its row: its years, widened by its label, which
-    // runs rightwards from the band's start — leftwards from the axis' end for
-    // the last band, whose label is aligned right.
-    const label = labelYears(b.whole ?? b.key);
-    let start = b.from - 0.5;
-    let end = b.to + 0.5;
-    if (end === axisEnd) start = Math.min(start, axisEnd - label);
-    else end = Math.max(end, start + label);
-    const lane = laneEnds.findIndex((e) => e <= start);
-    b.lane = lane < 0 ? laneEnds.length : lane;
-    laneEnds[b.lane] = end;
+  for (const b of bands) b.seasons.sort((x, y) => x.year - y.year);
+  if (today.length) {
+    const last = bands[bands.length - 1]?.to ?? 0;
+    bands.push({ key: TODAY_BAND, from: last, to: last, seasons: [], whole: null, today });
   }
   return bands;
 }
 
-/** The frieze's axis: the first to the last year shipped, half a year more on
- * each side, so that no band is ever cut at an edge (CHAMP§14.1bis). */
-export function friezeAxis(bands: readonly Pick<SeasonBand, "from" | "to">[]): { from: number; to: number } | null {
-  if (bands.length === 0) return null;
+/** The frieze's compressed time (CHAMP§14.1bis), in years: an era is never
+ * narrower than this, so a lone season stays a band one can click. */
+const ERA_MIN_YEARS = 4;
+/** A hole longer than this between two eras becomes a break… */
+const HOLE_MAX_YEARS = 3;
+/** …of this fixed width, whatever its length. */
+const BREAK_YEARS = 2;
+/** Today's band: a small space before it, no break, and wider than a lone
+ * season. */
+const TODAY_GAP_YEARS = 1;
+const TODAY_YEARS = 6;
+
+const bandYears = (b: Pick<SeasonBand, "from" | "to" | "today">) =>
+  b.today.length ? TODAY_YEARS : Math.max(ERA_MIN_YEARS, b.to - b.from + 1);
+
+export interface FriezeLayout {
+  /** Each band's place, in percent of the frieze, in the bands' order. */
+  slots: { left: number; width: number }[];
+  /** The holes of more than three years, each drawn as a fixed-width break
+   * that says how long it is. */
+  breaks: { left: number; width: number; years: number }[];
+}
+
+/** The bands laid one after the other (CHAMP§14.1bis): each as wide as its
+ * years, never less than four; a hole of three years or less keeps its true
+ * width, a longer one is a two-year break. Two bands that overlap in years sit
+ * side by side: the frieze has a single row. */
+export function friezeLayout(bands: readonly Pick<SeasonBand, "from" | "to" | "today">[]): FriezeLayout {
+  const slots: { at: number; w: number }[] = [];
+  const breaks: { at: number; w: number; years: number }[] = [];
+  let total = 0;
+  let lastTo: number | null = null;
+  for (const b of bands) {
+    if (b.today.length) {
+      if (slots.length) total += TODAY_GAP_YEARS;
+    } else if (lastTo !== null) {
+      const hole = b.from - lastTo - 1;
+      if (hole > HOLE_MAX_YEARS) {
+        breaks.push({ at: total, w: BREAK_YEARS, years: hole });
+        total += BREAK_YEARS;
+      } else if (hole > 0) total += hole;
+    }
+    const w = bandYears(b);
+    slots.push({ at: total, w });
+    total += w;
+    if (!b.today.length) lastTo = Math.max(lastTo ?? b.to, b.to);
+  }
+  const pct = (u: number) => (total ? (u / total) * 100 : 0);
   return {
-    from: Math.min(...bands.map((b) => b.from)) - 0.5,
-    to: Math.max(...bands.map((b) => b.to)) + 0.5,
+    slots: slots.map((s) => ({ left: pct(s.at), width: pct(s.w) })),
+    breaks: breaks.map((x) => ({ left: pct(x.at), width: pct(x.w), years: x.years })),
   };
 }
 
-/** Where a year sits on the axis, in percent; a band spans its first year's
- * `year - 0.5` to its last's `year + 0.5`. */
-export function friezeAt(axis: { from: number; to: number }, year: number): number {
-  return ((year - axis.from) / (axis.to - axis.from)) * 100;
+/** Where a season sits in its band, in percent of the band: its years
+ * centred when the band is wider than they are. */
+export function seasonAt(band: Pick<SeasonBand, "from" | "to" | "today">, year: number): number {
+  const w = bandYears(band);
+  return (((w - (band.to - band.from + 1)) / 2 + (year - band.from) + 0.5) / w) * 100;
 }
 
 /** The ruleset picking a band picks: the whole ruleset, else its most recent
- * real season, else its last season. */
-export function bandPick(band: Pick<SeasonBand, "seasons" | "whole">, isReal: (id: string) => boolean): string | null {
+ * real season, else its last season; today's band, its first ruleset. */
+export function bandPick(
+  band: Pick<SeasonBand, "seasons" | "whole" | "today">,
+  isReal: (id: string) => boolean,
+): string | null {
   if (band.whole) return band.whole;
+  if (band.today.length) return band.today[0];
   const real = band.seasons.filter((s) => isReal(s.id));
   return (real[real.length - 1] ?? band.seasons[band.seasons.length - 1])?.id ?? null;
 }

@@ -10,17 +10,18 @@
     UNJUDGED_KEYS,
     bonusOf,
     categoryName,
-    FORMAT_DISCIPLINES,
     eraTextKey,
     optionalText,
     realCalendarLabel,
     retainedText,
     rulesetName,
     seasonNoteKey,
+    shortRulesetName,
+    shortVariantName,
     teamScoringText,
     type JudgedRule,
   } from "$lib/championship/labels";
-  import { bandPick, friezeAt, friezeAxis, seasonBands, type SeasonBand } from "$lib/championship/wizard";
+  import { bandPick, friezeLayout, seasonAt, seasonBands, type SeasonBand } from "$lib/championship/wizard";
 
   let {
     rulesets,
@@ -36,38 +37,31 @@
     onpick: (id: string) => void;
   } = $props();
 
-  /** A row of the frieze: the band, then its three lines. */
-  const LANE = 72;
   let fullSheet = $state(false);
   let showSources = $state(false);
 
   const ruleset = $derived(rulesets.find((r) => r.id === rulesetId) ?? null);
   const isReal = (id: string) => !!rulesets.find((r) => r.id === id)?.real;
-  // The frieze (CHAMP§14.1bis): dated rulesets only, each era a band with its
-  // name, years and real seasons written under it; today's rulesets apart.
-  // Labels are wider than short bands: measured, they push a band down a row
-  // rather than overlap a neighbour's. Both widths are in the same units, so
-  // their ratio holds whatever the zoom.
-  let friezeWidth = $state(0);
-  const labelWidths: Record<string, number> = $state({});
-  const LABEL_GAP = 12;
-  // The axis spans the years alone: rows do not move it.
-  const axis = $derived(friezeAxis(seasonBands(rulesets)));
-  const bands = $derived(
-    seasonBands(rulesets, (k) =>
-      axis && friezeWidth && labelWidths[k] ? ((labelWidths[k] + LABEL_GAP) / friezeWidth) * (axis.to - axis.from) : 0,
-    ),
+  // The frieze (CHAMP§14.1bis): one row of bands in compressed time, the
+  // eras then today's rulesets, each with its short name, its years and its
+  // real seasons written under it, on a single line of labels.
+  const bands = $derived(seasonBands(rulesets));
+  const layout = $derived(friezeLayout(bands));
+  const chosenBand = $derived(
+    bands.find((b) => b.whole === rulesetId || b.today.includes(rulesetId) || b.seasons.some((s) => s.id === rulesetId)) ??
+      null,
   );
-  const at = (year: number) => (axis ? friezeAt(axis, year) : 0);
-  const chosenBand = $derived(bands.find((b) => b.whole === rulesetId || b.seasons.some((s) => s.id === rulesetId)) ?? null);
-  const today = $derived(rulesets.filter((r) => r.season == null && !r.years));
-  const lanes = $derived(Math.max(0, ...bands.map((b) => b.lane)) + 1);
+  const isToday = $derived(!mine && !!chosenBand?.today.length);
   const discipline = $derived(rulesets[0]?.discipline ?? "");
   // An era's texts are shipped keys, written era by era: none, no box.
   const eraKey = (b: SeasonBand) => `eras.${discipline}.${b.key}`;
   function bandName(b: SeasonBand): string | null {
-    const root = FORMAT_DISCIPLINES[discipline];
-    return optionalText(`${eraKey(b)}.title`) ?? (root ? optionalText(`${root}variant.${b.key}`) : null);
+    if (b.today.length) return t("championship.wizard.today.name");
+    return optionalText(`${eraKey(b)}.title`) ?? shortVariantName(discipline, b.key);
+  }
+  function bandYears(b: SeasonBand): string {
+    if (b.today.length) return t("championship.wizard.today.noYear");
+    return b.from === b.to ? String(b.from) : `${b.from}–${b.to}`;
   }
   const realCount = (b: SeasonBand) => b.seasons.filter((x) => isReal(x.id)).length;
   const era = $derived.by(() => {
@@ -85,43 +79,53 @@
   const judged = $derived(ruleset ? (Object.keys(JUDGED_KEYS) as JudgedRule[]).filter((k) => ruleset!.judged[k]) : []);
 </script>
 
-{#if axis && !mine}
+{#if bands.length && !mine}
   <div class="legend">
     <span><i class="dot"></i>{t("championship.wizard.legend.season")}</span>
     <span class="realmark"><Calendar size={12} />{t("championship.wizard.legend.real")}</span>
     <span><i class="whole"></i>{t("championship.wizard.legend.whole")}</span>
+    {#if bands.some((b) => b.today.length)}<span><i class="todaymark"></i>{t("championship.wizard.legend.today")}</span>{/if}
   </div>
-  <div class="frieze" style:height="{lanes * LANE + 16}px" bind:clientWidth={friezeWidth}>
-    {#each bands as b (b.whole ?? b.key)}
-      {@const left = at(b.from - 0.5)}
-      {@const width = at(b.to + 0.5) - left}
-      {@const last = b.to + 0.5 === axis.to}
+  <div class="frieze">
+    {#each bands as b, i (b.whole ?? b.key)}
+      {@const slot = layout.slots[i]}
       {@const name = bandName(b)}
+      {@const years = bandYears(b)}
       {@const n = realCount(b)}
       <button
         class="band"
         class:on={chosenBand === b}
         class:whole={!!b.whole}
+        class:today={b.today.length > 0}
         type="button"
-        style:left="{left}%"
-        style:width="{width}%"
-        style:top="{b.lane * LANE}px"
-        aria-label={[name, b.from === b.to ? b.from : `${b.from}–${b.to}`].filter(Boolean).join(" · ")}
+        style:left="{slot.left}%"
+        style:width="{slot.width}%"
+        aria-label={[name, years].filter(Boolean).join(" · ")}
         onclick={() => {
           const id = bandPick(b, isReal);
           if (id) onpick(id);
         }}
       >
         {#each b.seasons as x (x.id)}
-          <span class="mark" class:on={x.id === rulesetId} style:left="{((at(x.year) - left) / width) * 100}%">
+          <span class="mark" class:on={x.id === rulesetId} style:left="{seasonAt(b, x.year)}%">
             {#if isReal(x.id)}<Calendar size={11} />{:else}<i></i>{/if}
           </span>
         {/each}
       </button>
-      <div class="under" class:last style:left={last ? null : `${left}%`} style:right={last ? "0" : null} style:top="{b.lane * LANE + 24}px" style:min-width="{width}%" bind:offsetWidth={labelWidths[b.whole ?? b.key]}>
+      <div class="under" style:left="{slot.left}%" style:width="{slot.width}%">
         {#if name}<span class="bname" title={name}>{name}</span>{/if}
-        <span class="mono">{b.from === b.to ? b.from : `${b.from}–${b.to}`}</span>
-        {#if n}<span class="realn">{t("championship.wizard.realCount", { count: n })}</span>{/if}
+        <span class="mono" title={years}>{years}</span>
+        {#if b.today.length}
+          <span>{b.today.length === 1 ? t("championship.wizard.today.one") : t("championship.wizard.today.count", { count: b.today.length })}</span>
+        {:else if n}
+          <span class="realn">{t("championship.wizard.realCount", { count: n })}</span>
+        {/if}
+      </div>
+    {/each}
+    {#each layout.breaks as x (x.left)}
+      <div class="brk" style:left="{x.left}%" style:width="{x.width}%">
+        <span class="dots" aria-hidden="true">· · ·</span>
+        <span class="mono">{t("championship.wizard.breakYears", { count: x.years })}</span>
       </div>
     {/each}
   </div>
@@ -134,12 +138,13 @@
     </div>
   {/if}
 {/if}
-{#if mine || chosenBand?.seasons.length}
+{#if mine || chosenBand?.seasons.length || chosenBand?.today.length}
+  {@const ids = chosenBand?.today.length ? chosenBand.today : (chosenBand?.seasons.map((x) => x.id) ?? [])}
   <div class="chips">
-    {#each mine ? rulesets : chosenBand!.seasons.map((x) => rulesets.find((r) => r.id === x.id)!) as r (r.id)}
+    {#each mine ? rulesets : ids.map((id) => rulesets.find((r) => r.id === id)!) as r (r.id)}
       <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => onpick(r.id)}>
         {#if r.real}<Calendar size={12} />{/if}
-        {r.season ?? rulesetName(r)}
+        {r.season ?? (mine ? rulesetName(r) : shortRulesetName(r))}
       </button>
     {/each}
   </div>
@@ -152,9 +157,11 @@
       {rulesetName(ruleset)}
       {#if realCalendarLabel(ruleset)}<span class="pill">{realCalendarLabel(ruleset)}</span>{/if}
     </div>
+    {#if isToday}<p>{t("championship.wizard.today.inspired")}</p>{/if}
     {#if era}<p>{t(era)}</p>{/if}
     {#if note}<p>{t(note)}</p>{/if}
     {#if ruleset.season != null && !ruleset.real?.calendar.length}<p class="quiet">{t("championship.wizard.sheetNoRealCalendar")}</p>{/if}
+    {#if isToday}<p class="quiet">{t("championship.wizard.today.noCalendar")}</p>{/if}
     <dl>
       <dt>{t("disciplines.sheet.points")}</dt>
       <dd class="mono">{ruleset.points.join(" · ")}</dd>
@@ -196,22 +203,17 @@
     {/if}
   </div>
 {/if}
-{#if !mine && today.length}
-  <div class="lbl">{t("championship.wizard.today")}</div>
-  <div class="chips">
-    {#each today as r (r.id)}
-      <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => onpick(r.id)}>{rulesetName(r)}</button>
-    {/each}
-  </div>
-{/if}
 
 <style>
+  /* One row: the bands, then one line of labels under them (CHAMP§14.1bis). */
   .frieze {
     position: relative;
+    height: 72px;
     margin: 4px 0 6px;
   }
   .band {
     position: absolute;
+    top: 0;
     height: 22px;
     border: 1px solid var(--line);
     border-radius: 11px;
@@ -222,9 +224,32 @@
   .band.whole {
     background: var(--line);
   }
+  .band.today {
+    border-style: dashed;
+    background: transparent;
+  }
   .band.on {
     border-color: var(--rosso-border);
     background: var(--rosso-dim);
+  }
+  .brk {
+    position: absolute;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--faint);
+    font-size: 11px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .brk .dots {
+    height: 22px;
+    line-height: 22px;
+    letter-spacing: 2px;
+  }
+  .brk .mono {
+    margin-top: 4px;
   }
   .mark {
     position: absolute;
@@ -248,23 +273,25 @@
   .mark.on {
     filter: drop-shadow(0 0 2px var(--rosso));
   }
+  /* A label never leaves its band's width: labels never run into each other. */
   .under {
     position: absolute;
+    top: 26px;
     display: flex;
     flex-direction: column;
-    max-width: 40%;
+    padding-right: 6px;
+    box-sizing: border-box;
     font-size: 11px;
     color: var(--muted);
     white-space: nowrap;
     line-height: 1.3;
   }
-  .under.last {
-    align-items: flex-end;
+  .under > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bname {
     color: var(--txt2);
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .realn {
     color: var(--rosso-bright);
@@ -295,6 +322,12 @@
     height: 8px;
     border-radius: 4px;
     background: var(--line);
+  }
+  .legend .todaymark {
+    width: 18px;
+    height: 8px;
+    border-radius: 4px;
+    border: 1px dashed var(--line);
   }
   .era {
     border: 1px solid var(--line);

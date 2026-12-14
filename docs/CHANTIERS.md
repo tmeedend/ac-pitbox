@@ -882,8 +882,23 @@ et le détail plus bas) dès qu'elle est faite.
       (`season_ruleset`), d'où l'onglet Plateau et la catégorie d'un
       coéquipier ; son curseur est aussi dans l'onglet Réglages, en écart
       signé avec les plages dessous, et y déplace le niveau des pilotes IA.
-      **Reste** : écrire les textes d'époque ; le tirage d'exemple montre des
-      ciels sans températures ; rien vu à l'écran.
+      **Frise revue le 2026-12-14** (`LOT-refonte-championnats.md`,
+      « Deuxième passe ») : temps compressé (une époque
+      au moins quatre ans de large, une coupure de deux ans pour un trou de
+      plus de trois), une seule rangée et une seule ligne d'étiquettes qui ne
+      déborde pas de sa bande, noms courts (`disciplines.<d>.short.<variante>`,
+      aucun pour les bandes de Stock car, que leurs années nomment), bande
+      « Aujourd'hui » pour les règlements sans année, à la place de la ligne
+      « Règlements d'aujourd'hui ». Pour que sa fiche dise vrai, un règlement
+      sans année propose désormais les circuits installés les plus récents
+      d'abord (avant : l'ordre de la bibliothèque). Choix d'implémentation :
+      un espace d'un an avant « Aujourd'hui », large de six ; une étiquette
+      trop longue pour sa bande s'abrège, son texte entier au survol ;
+      it/de/es/pt gardent l'ancienne phrase d'en-tête et l'anglais pour les
+      nouvelles clés.
+      **Reste** : écrire les textes d'époque, dont `eras.<discipline>.today`
+      (Théo) ; le tirage d'exemple montre des ciels sans températures ; rien
+      vu à l'écran.
       **Lot 5, Grand Prix 2021** (2026-12-12) : week-end, plateau (dix
       écuries de deux) et calendrier de 22 manches sourcés ; une clé de
       source qui est une année ne vaut que pour cette saison. Essayé sur une

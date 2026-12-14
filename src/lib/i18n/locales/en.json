@@ -4678,7 +4678,7 @@
       },
       "decides": {
         "discipline": "It decides the seasons and formats offered next.",
-        "season": "The season's ruleset: its points, its bonuses, what Pit Box judges.",
+        "season": "A season of a past era, or a ruleset of today: pick a band, then a year or a ruleset.",
         "weekend": "How much of the real races each round runs, and its practice and qualifying.",
         "field": "How many cars, their categories and their teams.",
         "calendar": "The circuits, in the season's order."
@@ -4806,10 +4806,18 @@
       "legend": {
         "season": "a season",
         "real": "real season",
-        "whole": "a ruleset over several years"
+        "whole": "a ruleset over several years",
+        "today": "today: no year, no real season"
       },
       "realCount": "{count} real season(s)",
-      "today": "Rulesets of today",
+      "today": {
+        "name": "Today",
+        "noYear": "no year",
+        "one": "1 ruleset",
+        "count": "{count} rulesets",
+        "inspired": "Inspired by the championships run today, with no particular season.",
+        "noCalendar": "No real calendar: Pit Box offers recent circuits."
+      },
       "eraCars": "On the grid",
       "eraDifferent": "What makes it different",
       "sheetNoRealCalendar": "No real calendar: Pit Box offers tracks of the era.",
@@ -4886,7 +4894,8 @@
       "realExplained": "The sky and temperature of the real race day, at the track, from the weather archives. A replaced round keeps the weather of the real date, on its new track.",
       "installNoCsp": "Without CSP: one sky per round, no rain.",
       "installCsp": "CSP {version}: rain and changing skies.",
-      "installPure": "Pure is installed: its plans are chosen round by round."
+      "installPure": "Pure is installed: its plans are chosen round by round.",
+      "breakYears": "{count} years"
     },
     "home": {
       "podium": "The title podium",
@@ -5139,6 +5148,13 @@
         "drawn_reverse_grid": "One qualifying sets the first race; the second starts from the first's finish, with a number of the first — four to six, drawn — reversed. Race 1 has a richer scale, the fastest in qualifying and the fastest lap of the round score on top.",
         "points_for_all": "A long scale where the whole field scores, and ten points each for the pole, the most laps led and the fastest lap of every race. Each race has its own qualifying.",
         "mandatory_stop": "Two longer races, each from its own qualifying, with one mandatory stop: entered between the 20th and 30th minute, a minute at least at the stop. A stop a second short costs 1 s, more 20 s, outside the window 5 s; none at all disqualifies."
+      },
+      "short": {
+        "support_race": "Support race",
+        "double_sprint": "Double sprint",
+        "drawn_reverse_grid": "Drawn reverse grid",
+        "points_for_all": "Points for all",
+        "mandatory_stop": "Mandatory stop"
       }
     },
     "gt": {
@@ -5150,6 +5166,10 @@
       "sheet": {
         "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
         "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race."
+      },
+      "short": {
+        "sprint": "Sprint",
+        "endurance": "Endurance"
       }
     },
     "prototypes": {
@@ -5169,7 +5189,14 @@
         "group_c": "The prototypes of 1982 to 1992, limited by their fuel rather than their engine: each car has a set amount of fuel for the race, for its class, and not a litre more — a car that runs dry stops on track. Scored overall, the C2 cup apart in the seasons that had one. From 1989 the championship drops the fuel formula, and the 3.5-litre cars of 1991 and 1992 never had one. Where the sources give no amount for a race, Pit Box does not judge the fuel there.",
         "world_2014_2016": "LMP1, LMP2, GTE Pro and GTE Am on the same track, each class its own race and its own points; no overall table. 25-18-15-12-10-8-6-4-2-1, and half a point to every other classified car; one point for the pole of each class. The 24 hours count double, from the first to the last classified (50, 36, 30… and 1 point past the 10th), never the pole. One qualifying, classified class by class; the grid groups each class behind the faster one. Rolling start."
       },
-      "worldSeason": "Prototypes — world championship {year}"
+      "worldSeason": "Prototypes — world championship {year}",
+      "short": {
+        "world": "World",
+        "european": "Europe 4 hours",
+        "north_american": "North America",
+        "group_c": "Group C",
+        "world_2014_2016": "World"
+      }
     },
     "touring": {
       "name": "Touring",
@@ -5211,7 +5238,14 @@
           "y1996": "No bonus points. Qualifying in two groups (one session here) and a 105 % limit. Success ballast of 3 kg per place in the first six: deduced from a reading. Only the best car of each make scores for it: deduced from the manufacturers' totals, not stated."
         }
       },
-      "germanSeason": "German Touring {year}"
+      "germanSeason": "German Touring {year}",
+      "short": {
+        "super_touring": "Super Touring",
+        "german_group_a": "German, Group A",
+        "german_naturally_aspirated": "German, naturally aspirated",
+        "german_class_1": "German, Class 1",
+        "ta2": "American muscle cars"
+      }
     },
     "formula": {
       "name": "Feeder formulas",
@@ -5238,6 +5272,18 @@
         "f2_2017": "The second tier under its current name, with the rules of 2012 to 2016: 25 points for the feature race win, 15 for the sprint's, four for the pole, two for the fastest lap of each race in the top ten, both dry compounds in the feature race. Not confirmed: the sources reviewed give no change from the period before, and Pit Box takes none. The V8 car of 2017, then the V6 of 2018.",
         "f3_2016": "The third tier of 2016 to 2018, in two races: race 1 from qualifying, race 2 from the first eight of race 1 reversed. 25 points for race 1's win, 15 for race 2's. Four points for the pole, two for the fastest lap of each race, if its driver is classified in the top ten. Its car is the closest one: the third tier's V6 of 2019.",
         "f3_2021": "The year of three races: race 1 from the first twelve of qualifying reversed, race 2 from the first twelve of race 1 reversed, race 3 from qualifying. Races 1 and 2 give 15 points to the winner, race 3 gives 25. Two points for the fastest lap of each race, if its driver is classified in the top ten. Not sourced: the pole, taken as four points, given in race 3."
+      },
+      "short": {
+        "f2": "Formula 2",
+        "f3": "Formula 3",
+        "regional": "Regional formula",
+        "f4": "Formula 4",
+        "f2_2005": "Formula 2",
+        "f2_2006": "Formula 2",
+        "f2_2012": "Formula 2",
+        "f2_2017": "Formula 2",
+        "f3_2016": "Formula 3",
+        "f3_2021": "Formula 3, three races"
       }
     },
     "playoffs": {
@@ -5264,6 +5310,10 @@
       "sheet": {
         "indycar": "Every starter scores: 50 to the winner, then 40, 35, 32, 30… down to 5 for 25th, and every further place still scores 5. Nobody leaves empty-handed, so every place is worth fighting for to the end. Bonuses: 1 point for pole, 1 to each driver who led at least one lap, 2 more to the one who led the most. A round can choose the 805 km event, the Indianapolis 500, and qualifying itself scores — 12 to the fastest, one less per place down to 12th — in place of the pole point. Two dry compounds required in the race. Push-to-pass is not reproduced.",
         "indianapolis": "The Indianapolis 500 as a race of its own: 805 km on the oval. The season's scale, where every starter scores, plus qualifying points: 12 to the fastest, 11 to the second… 1 to the twelfth. 1 point to each driver who led a lap, 2 more to the one who led the most. The real qualifying is decided on a four-lap average: Pit Box keeps an ordinary qualifying session."
+      },
+      "short": {
+        "indycar": "Season",
+        "indianapolis": "500 miles"
       }
     },
     "stockCar": {
@@ -5288,6 +5338,9 @@
         "y2014_2016": "Same scale as 2011–2013. The playoffs eliminate: a regular-season win qualifies first, the rest of the 16 places go on points, and the 16 restart from 2,000 plus 3 per win. Every three races, the last ones drop out: 12 go on reset to 3,000, then 8 to 4,000, then 4 to 5,000 for the last race. Winning a race in a part goes through to the next. In the last race, the first of the four finalists across the line is champion, no bonus.",
         "y2017_2025": "Each race in three stages: at 30% and 60% of the distance, the top 10 score 10, 9… 1, then the race is neutralised for two laps behind Pit Box's safety car. At the finish: 40 to the winner, 35 to the second, 34… down to 1 for 36th and beyond. After 26 rounds, 16 qualify, winners first. They restart from 2,000, plus 5 per win, 1 per stage won and 15, 10, 8… 1 for the regular season's top ten; these bonuses come back at each reset, except for the last race. Eliminations every three races, to 12, 8 then 4; in the last race, the first of the four across the line is champion. The real series sets its stages at laps fixed track by track: Pit Box puts them at 30% and 60%.",
         "y2026": "Playoffs without elimination. The winner scores 55 points, then 35, 34… as before, and the stages at 30% and 60% score 10 to 1. After 26 rounds, the top 16 on points — a win no longer qualifies by itself — restart from 2,000 plus a bonus by regular-season place: 100 to the first, 75, 65, 60, 55… 5 to the fifteenth. Then 10 races where everyone scores as usual: most points at the end is champion. Place bonuses taken from a press source, to be confirmed."
+      },
+      "short": {
+        "legends": "Short oval"
       }
     },
     "sportPrototypes": {
@@ -5310,6 +5363,15 @@
         "sport_3l_1972_1975": "The sports cars limited to 3 litres, and the GTs, overall; the GTs also have their trophy. 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 7 results of 10 (1973). Rolling start, as at the 24 hours since 1971. AC ships no car of the period: it runs with mods.",
         "silhouettes_1976_1981": "Production-based cars, Group 5, in two divisions of engine capacity (up to 2 litres and above; three in 1976 and 1977), scored overall and in each division, 20-15-12-10-8-6-4-3-2-1. Only the best-placed car of each make scores. The best 8 results of 11 (1980; 5 to 8 depending on the year). A race stopped before half distance counted half (1977, 1981): an AC race runs to its end, and the round's multiplier at ×0.5 reproduces it. Rolling start.",
         "group_7_1966_1974": "The North American series of two-seaters with no limit on engine size: a drivers' title, one class, sprint races of about two hours, no driver changes. 20-15-12-10-8-6-4-3-2-1, sourced for 1971–1973 and used for the whole period: 1966 and 1967 gave 9-6-4-3-2-1. Every result counts: the rule changed from year to year. Rolling start, not sourced."
+      },
+      "short": {
+        "gt_1962_1965": "GT by capacity",
+        "prototypes_1966_1967": "Prototypes by capacity",
+        "prototypes_3l_1968_1969": "3-litre prototypes",
+        "sport_5l_1970_1971": "5-litre sports cars",
+        "sport_3l_1972_1975": "3-litre sports cars",
+        "silhouettes_1976_1981": "Silhouettes",
+        "group_7_1966_1974": "North American Group 7"
       }
     },
     "karting": {
@@ -5324,6 +5386,11 @@
         "international_ok": "The European championship format, for direct-drive karts. The drivers are split into four groups from the qualifying (1st, 5th, 9th… in group A), and each group meets each other once: six heats, scoring 50, 44, 41, 38… down to 1. The best 24 of that classification race two super heats, shared in turn (1st in A, 2nd in B…), scoring 90, 80, 72, 66… added to the heats: the total is the final's grid. Ties go to the qualifying. Each classification, after the heats then after the super heats, scores 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 to the championship; the final scores 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, and 1 for its fastest lap. Rolling start. Most likely values, flagged: the real field is split into groups of up to 18 with 36 in the final — Pit Box keeps four groups and 24 through, to fit an AC grid; lengths are in laps for a track of about 1.2 km. Left out: the 102 % qualifying limit, and the 80 % of results retained (all count). A car missing from a heat takes the place after the last (the rule: last minus 1, minus 5 if disqualified).",
         "international_kz": "The European championship format, for gearbox karts. The drivers are split into four groups from the qualifying (1st, 5th, 9th… in group A), and each group meets each other once: six heats, scoring 50, 44, 41, 38… down to 1. The best 24 of that classification race two super heats, shared in turn (1st in A, 2nd in B…), scoring 90, 80, 72, 66… added to the heats: the total is the final's grid. Ties go to the qualifying. Each classification, after the heats then after the super heats, scores 25, 22, 19, 17, 15, 13, 11, 9, 7, 6, 5, 4, 3, 2, 1 to the championship; the final scores 50, 44, 38, 34, 30, 26, 22, 18, 14, 10, 8, 6, 4, 2, 1, and 1 for its fastest lap. Standing start. Most likely values, flagged: the real field is split into groups of up to 18 with 36 in the final — Pit Box keeps four groups and 24 through, to fit an AC grid; lengths are in laps for a track of about 1.2 km. Left out: the 102 % qualifying limit, and the 80 % of results retained (all count). A car missing from a heat takes the place after the last (the rule: last minus 1, minus 5 if disqualified).",
         "monotype": "The format of the single-engine challenges. Three groups from the qualifying, each meeting each other once: three heats, scored in penalty points — 0 to the winner, then 2, 3, 4… —, the fewest first, ties to the qualifying. Two prefinals share that classification in turn; the final takes the first 10 of each, prefinal A on the odd places and B on the even, and the first 4 of a repechage raced by the others. The classification after the heats, each prefinal and the final all score 55, 52, 50, 49, 48, 47, 46, 45, 44, 43, then one less per place, and every car present scores. Rolling start. Most likely values, flagged: the real final takes 15 of each prefinal and 6 from the repechage — Pit Box keeps 10 and 4, to fit an AC grid; lengths are in laps for a track of about 1.2 km."
+      },
+      "short": {
+        "international_ok": "International, OK and Junior",
+        "international_kz": "International, KZ",
+        "monotype": "One-make"
       }
     }
   },

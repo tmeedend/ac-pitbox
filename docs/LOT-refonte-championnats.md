@@ -364,11 +364,27 @@ pas dans l'assistant.
 - **Une saison réelle se voit sur la frise même** : l'icône calendrier en
   `--rosso-bright` à la place du point. Une légende au-dessus dit les trois
   signes (une saison, une saison réelle, un règlement sur plusieurs années).
-- Les **règlements sans année** quittent les puces des années : une ligne à
-  part sous la frise, « Règlements d'aujourd'hui ».
-- La frise ne coupe jamais une époque : l'axe va de la première à la dernière
-  année livrées, plus une demi-année de chaque côté ; l'étiquette de la
-  dernière bande s'aligne à droite.
+- Les **règlements sans année** quittent les puces des années. Ils forment la
+  dernière bande de la frise, « Aujourd'hui », après la dernière époque datée,
+  séparée d'un petit espace sans coupure, en pointillé, plus large qu'une
+  saison seule ; dessous, « sans année » et leur nombre. La choisir montre ses
+  règlements en puces sous leur nom court (« Monde », « Europe 4 heures »,
+  « Amérique du Nord ») ; leur fiche commence par « Inspiré de… » et dit
+  « pas de calendrier réel : Pit Box propose des circuits récents ». La
+  légende gagne « aujourd'hui : sans année, sans saison réelle ». Une
+  discipline sans règlement sans année n'a pas cette bande. (Révisé le
+  2026-12-14 : une ligne à part sous la fiche, « Règlements d'aujourd'hui »,
+  ne disait pas que c'était l'un ou l'autre, et choisir l'un n'allumait rien
+  sur la frise.)
+- **Le temps est compressé** (révisé le 2026-12-14 : sur un axe proportionnel,
+  les époques de Prototypes étaient tassées aux bords et leurs étiquettes
+  débordaient). Chaque époque est aussi large que ses années, au moins
+  quatre ; un trou de plus de trois ans devient une coupure de largeur fixe
+  (≈ deux ans), « · · · » et « 21 ans » en `--faint` ; un trou de trois ans
+  ou moins garde sa vraie largeur. Plus de repères d'années sur l'axe.
+- **Une seule ligne d'étiquettes**, jamais empilées : le nom court de
+  l'époque, sans la discipline (« Groupe C », « Monde »), ses années, son
+  nombre de saisons réelles. Le nom complet du règlement reste dans la fiche.
 - Choisir une époque choisit sa saison réelle la plus récente, sinon sa
   dernière saison. Une saison sans calendrier réel le dit dans sa fiche
   (« pas de calendrier réel : Pit Box propose des circuits de l'époque »).

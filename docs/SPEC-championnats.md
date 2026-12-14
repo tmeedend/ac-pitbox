@@ -1107,20 +1107,31 @@ championnat créé s'ouvre sur son premier onglet.
 - **Discipline** : une tuile par discipline (sa voiture dessinée, son nom, ce qu'on y
   court, ce que Pit Box en livre, dont ses saisons réelles), plus **Mes
   règlements** et **Importer un .champ**. Défaut : le Tourisme.
-- **Saison** : la frise ne montre que les règlements datés, en bandes sur
-  l'axe du temps (une par ère ou série), chacune avec son nom, ses années et
-  son nombre de saisons réelles écrits dessous. Deux bandes dont les années
-  ou les étiquettes se chevaucheraient sont sur deux rangées. Un règlement
-  qui couvre plusieurs années sans saisons séparées (`years` des données
-  livrées) est une bande pleine, sans points.
-  L'axe va de la première à la dernière année livrées, plus une demi-année de
-  chaque côté : aucune bande n'est coupée, et l'étiquette de la dernière
-  s'aligne à droite. **Une saison réelle** (qui livre son calendrier, son
+- **Saison** : la frise est une seule rangée de bandes, une par ère ou série
+  dans l'ordre de leur première année, puis « Aujourd'hui ». **Le temps y est
+  compressé** : une bande est aussi large que ses années, jamais moins de
+  quatre ; un trou de trois ans ou moins entre deux époques garde sa vraie
+  largeur, un trou plus long devient une coupure de largeur fixe (≈ deux
+  ans), « · · · » et sa durée (« 21 ans ») ; deux époques qui se chevauchent
+  se suivent. Pas de repères d'années sur l'axe. Sous chaque bande, sur une
+  seule ligne d'étiquettes qui ne déborde jamais de sa bande : son nom court,
+  sans la discipline (« Groupe C », « Monde » ; aucun quand ses années
+  suffisent), ses années, son nombre de saisons réelles ; le nom complet du
+  règlement est dans la fiche. Un règlement qui couvre plusieurs années sans
+  saisons séparées (`years` des données livrées) est une bande pleine, sans
+  points. **Une saison réelle** (qui livre son calendrier, son
   plateau ou ses durées, §7) a l'icône calendrier à la place de son point, sur
-  la frise comme sur sa puce ; une légende au-dessus dit les trois signes.
+  la frise comme sur sa puce ; une légende au-dessus dit les signes.
   Choisir une bande choisit sa saison réelle la plus récente, sinon sa
-  dernière saison ; ses années viennent en puces. Les règlements sans année
-  sont à part sous la fiche, « Règlements d'aujourd'hui ». Sous la frise,
+  dernière saison ; ses années viennent en puces. **Les règlements sans
+  année** forment la dernière bande, « Aujourd'hui », après un petit espace
+  sans coupure, en pointillé, plus large qu'une saison seule, avec dessous
+  « sans année » et leur nombre ; une discipline qui n'en a pas n'a pas cette
+  bande. La choisir choisit son premier règlement, et ses règlements viennent
+  en puces sous leur nom court ; leur fiche commence par « Inspiré des
+  championnats qui se courent aujourd'hui » et dit qu'il n'y a pas de
+  calendrier réel : Pit Box y propose les circuits installés les plus récents.
+  Son encadré d'époque est `eras.<discipline>.today`. Sous la frise,
   l'encadré de l'époque choisie (son titre, son histoire, les voitures qui
   l'ont marquée, ce qui la rend différente à courir), des textes livrés époque
   par époque (`eras.<discipline>.<époque>`) : sans texte, pas d'encadré. Ils
