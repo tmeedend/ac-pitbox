@@ -75,6 +75,9 @@
       </button>
     {/if}
   {/if}
+  {#snippet footer()}
+    <button class="btn" type="button" onclick={onclose}>{t("common.close")}</button>
+  {/snippet}
 </Modal>
 
 <style>
