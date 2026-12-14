@@ -114,6 +114,11 @@ createServer(async (req, res) => {
     res.end(readFileSync(new URL("referee-live-road.js", import.meta.url)));
   } else if (req.method === "GET" && url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
+    // One page drives the race: each asks for its frames on its own clock,
+    // and two made it run at twice its speed, by fits and starts. The newest
+    // takes it; the others are told, and stop.
+    for (const page of pages) page.end('data: {"type":"taken"}\n\n');
+    pages.clear();
     pages.add(res);
     req.on("close", () => pages.delete(res));
     if (!engine) start();

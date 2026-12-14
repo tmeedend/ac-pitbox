@@ -61,8 +61,9 @@ regarde. Le banc n'est pas livré avec Pit Box.
   celui de la variable `AC_DIR`, sinon celui des réglages de Pit Box ; le banc
   ne lit que la ligne d'IA et celle des stands, et n'écrit rien dans le jeu.
 - **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à
-  leur taille sur un écran 1920 × 1080 : leurs boutons et cases fonctionnent
-  (« Call the safety car », « Autopilot »…). La barre rouge au bord droit est
+  leur taille sur un écran 1920 × 1080 : leurs boutons, cases et curseurs
+  fonctionnent (« Call the safety car », « Autopilot », les échelles des
+  réglages…). La barre rouge au bord droit est
   celle du jeu, avec les seules apps de Pit Box ; une fenêtre se déplace par sa
   barre de titre (celles de Pit Box, qui n'en ont pas, par n'importe quel
   point), celles du manifeste se replient et se ferment par leurs boutons.
@@ -71,7 +72,8 @@ regarde. Le banc n'est pas livré avec Pit Box.
   les mêmes pour un circuit). **La voie des stands** se voit comme telle : la
   zone hachurée de l'entrée, les lignes et panneaux du limiteur, le muret, les
   garages aux couleurs des équipes. Une carte vue de haut montre tout le
-  circuit, la voie des stands en jaune et chaque voiture.
+  circuit, la voie des stands en jaune et chaque voiture. Un départ arrêté a
+  ses cinq feux rouges, allumés un par seconde, éteints au départ.
 - **Il se souvient**, comme le jeu : les fenêtres de l'app gardent leur place
   et leur état d'un lancement à l'autre (une fenêtre du manifeste fermée,
   « Pit Box Referee » ou sa fenêtre de test, le reste) ; celles qui dépendent
@@ -79,7 +81,9 @@ regarde. Le banc n'est pas livré avec Pit Box.
   la saison, le circuit et la lecture.
 - La lecture va de ×1 à ×60, avec pause et pas d'un dixième ; on change de
   saison ou de circuit, ou on recommence, à tout moment, et une page
-  rechargée reprend la course où elle en est.
+  rechargée reprend la course où elle en est. **Une seule page à la fois** :
+  la dernière ouverte prend la course, les autres s'arrêtent et le disent
+  (deux pages la faisaient avancer chacune à son rythme, par à-coups).
 
 **Il montre ce que l'app décide et quand, pas ce que le jeu en fait** : les
 voitures sont un jouet (vitesses franches, IA obéissantes, qui suivent le

@@ -162,7 +162,8 @@ const Road = (() => {
     return { p: add(o.p, rightOf(o.f), c.x < 0 ? c.x * o.l : c.x * o.r), f: o.f };
   }
 
-  function draw(g, cars, limiter) {
+  // `lamps`: the start's red lights lit, 0 to 5; none drawn at 0.
+  function draw(g, cars, lamps = 0) {
     const sky = g.createLinearGradient(0, 0, 0, HORIZON);
     sky.addColorStop(0, "#3a78c2"); sky.addColorStop(1, "#b9dbf4");
     g.fillStyle = sky; g.fillRect(0, 0, 1920, HORIZON);
@@ -323,8 +324,29 @@ const Road = (() => {
       } });
     });
 
-    ground.sort((a, b) => b.z - a.z).forEach((o) => poly(o.q, o.colour));
+    // Each piece of ground outlined in its own colour: filled alone, two
+    // neighbours leave a pixel's seam between them, through which the kerb
+    // drawn below showed as a line across the road.
+    g.lineWidth = 1.5;
+    g.lineJoin = "round";
+    ground.sort((a, b) => b.z - a.z).forEach((o) => { poly(o.q, o.colour); g.strokeStyle = o.colour; g.stroke(); });
     things.sort((a, b) => b.z - a.z).forEach((o) => o.draw());
+    if (lamps > 0) startLights(g, lamps);
+  }
+
+  // The start's lights, above the track: five pairs, lit one a second, all
+  // out at the start.
+  function startLights(g, lit) {
+    // Under the race control window, which the app puts at the top.
+    const r = 26, gap = 70, x0 = 960 - 2 * gap, y = 270;
+    g.fillStyle = "#111";
+    g.fillRect(x0 - 45, y - 45, 4 * gap + 90, 4 * r + 60);
+    for (let k = 0; k < 5; k++) {
+      for (const dy of [0, 2 * r + 12]) {
+        g.fillStyle = k < lit ? "#ff2a1a" : "#3a1512";
+        g.beginPath(); g.arc(x0 + k * gap, y + dy, r, 0, 7); g.fill();
+      }
+    }
   }
 
   // The track from above: its line, its pit lane, the cars, car 0 larger.

@@ -175,7 +175,7 @@ local function announce()
   local p = race.profile
   out({ type = 'loaded', id = p.id, rulesets = p.rulesets, rules = p.rules, laps = race.laps,
     track_m = race.track_m, lane_in = race.lane_in, lane_out = race.lane_out, pit_side = race.pit_side,
-    pit_kmh = race.w.sim.speedLimitKmh })
+    pit_kmh = race.w.sim.speedLimitKmh, start_ms = toy.START_MS, rolling = race.s.rolling_start or false })
 end
 
 local function load(id, m, lane_in, lane_out, side)

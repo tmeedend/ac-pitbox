@@ -37,6 +37,7 @@ kbd{background:#222;border:1px solid #444;border-radius:3px;padding:0 4px;font-s
 .cspwin .btn,.cspwin .check{display:inline-block;padding:1px 8px;margin:2px 0;cursor:pointer}
 .cspwin .btn{background:rgb(74,74,66)}.cspwin .btn:hover{background:rgb(100,100,90)}
 .cspwin .check:hover{background:rgb(64,64,58)}
+.cspwin .slider{display:flex;align-items:center;gap:6px}.cspwin .slider input{flex:1;accent-color:rgb(160,160,150)}
 .cspwin .other{color:#e8c33b;font-style:italic}
 /* The app's own windows (DISC§6.5): no background of the game's, every
    rectangle and text where the script draws it. */
@@ -108,10 +109,13 @@ const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s 
 const text = (el, s) => { el.textContent = s; return el; };
 const option = (value, label) => { const o = document.createElement("option"); o.value = value; o.textContent = label; return o; };
 
-// What the engine said: its windows, the race's last two frames (the road is
-// drawn between them), each window as last drawn, the banners.
-let hello = null, prev = null, cur = null, wins = {}, banners = [], T = 0;
+// What the engine said: its windows, the race's last frames (the road is
+// drawn between two of them, at the race time on screen, `T`), each window
+// as last drawn, the banners, when the race starts and how.
+let hello = null, frames = [], cur = null, wins = {}, banners = [], T = 0, start = null;
 let playing = true, owed = 0, waiting = false, lastAt = performance.now(), error = null;
+// Another page took the race: this one only watches what it last saw.
+let away = false;
 // What the server knows of the install (rulesets and tracks), the page's
 // settings as last kept.
 let setup = { rulesets: [], tracks: [] }, prefs = {};
@@ -239,6 +243,7 @@ function listen() {
       startRace();
     } else if (o.type === "loaded") {
       Road.pitKmh = o.pit_kmh;
+      start = { ms: o.start_ms, rolling: o.rolling };
       const about = $("about");
       const ul = document.createElement("ul");
       for (const r of o.rules) ul.append(text(document.createElement("li"), r));
@@ -247,14 +252,16 @@ function listen() {
       const where = shape && !shape.toy ? `${$("track").selectedOptions[0]?.textContent ?? shape.id}: ${shape.length} m, pit lane on the ${shape.pit.side > 0 ? "right" : "left"}` : "the toy's ring, 4 km";
       about.replaceChildren(text(document.createElement("div"), `${o.id} · ${o.rulesets.join(" · ")} — ${where}`), ul);
       $("rows").replaceChildren();
-      banners = []; prev = cur = null; wins = {}; error = null;
+      banners = []; frames = []; cur = null; wins = {}; error = null;
       drawWindows();
     } else if (o.type === "frame") {
       waiting = false;
-      o.at = performance.now();
-      prev = cur && cur.t < o.t ? cur : prev;
+      // A frame of an earlier moment (a race started again): the past goes.
+      if (cur && o.t < cur.t) frames = [];
+      frames.push(o);
+      if (frames.length > 30) frames.shift();
+      if (!cur || o.t < cur.t || !playing) T = o.t;
       cur = o;
-      T = o.t;
       // Only the windows whose drawing changed come: redrawn then, so that a
       // window at rest keeps its hover and its press.
       const changed = Object.keys(o.windows).length > 0;
@@ -262,6 +269,12 @@ function listen() {
       addRows(o.rows);
       if (changed) drawWindows();
       renderState();
+    } else if (o.type === "taken") {
+      // The server drives one page: two would each ask for the race's frames,
+      // and it would run at twice its speed, by fits and starts.
+      away = true;
+      events.close();
+      showError("the race is shown in another tab: this one stopped (reload it to take it back)");
     } else if (o.type === "error") {
       waiting = false;
       showError(o.message);
@@ -333,6 +346,8 @@ const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe
 const HOME = { main: [1540, 770], test: [370, 430], settings: [1150, 340] };
 const ui = { folded: new Set(), pos: {}, z: {}, top: 10 };
 let drag = null, barItems = [];
+// A slider held: the windows wait to be redrawn, which would drop it mid-drag.
+let sliding = false;
 const scale = () => $("screen").clientWidth / 1920;
 
 function grab(e, id, x, y, own) {
@@ -348,6 +363,7 @@ addEventListener("pointermove", (e) => {
   drawWindows();
 });
 addEventListener("pointerup", () => {
+  if (sliding) { sliding = false; drawWindows(); }
   // Pit Box's own window: the app keeps its place (the stand-in's), so it is told.
   if (drag && drag.own && ui.pos[drag.id]) { cmd(`move ${drag.id} ${ui.pos[drag.id].join(" ")}`); delete ui.pos[drag.id]; }
   // The manifest's: the bench keeps their place, as the game does.
@@ -394,6 +410,7 @@ function drawOwn(win, shot) {
   $("stage").append(div);
 }
 function drawWindows() {
+  if (sliding) return;
   for (const old of document.querySelectorAll(".cspwin,.pbwin")) old.remove();
   for (const { win, el } of barItems) el.classList.toggle("on", !!(wins[win.id] && wins[win.id].open));
   if (!hello) return;
@@ -432,7 +449,20 @@ function drawWindows() {
         b.onpointerdown = (e) => { e.stopPropagation(); cmd(`press ${win.id} ${s}`); };
         line.append(b);
       } else if (kind === "other") text(line, `${s}: not drawn here yet`), (line.className = "other");
-      else if (kind === "slider") text(line, `${s.replace(/##.*/, "")}  [ ${Math.round(rest[0])} % ]`);
+      else if (kind === "slider") {
+        // The app's slider (ui.slider): its label, the value, its bounds.
+        const [value, min, max] = rest;
+        const name = s.replace(/##.*/, "");
+        const input = Object.assign(document.createElement("input"), { type: "range", min, max, step: 1, value: Math.round(value) });
+        const shown = text(document.createElement("span"), ` ${Math.round(value)} %`);
+        input.oninput = () => text(shown, ` ${input.value} %`);
+        input.onpointerdown = (e) => { e.stopPropagation(); sliding = true; };
+        // The script sees the new value the next time it draws the window, as in CSP.
+        input.onchange = () => cmd(`press ${win.id} ${s}=${input.value}`);
+        if (name) line.append(text(document.createElement("span"), name + " "));
+        line.append(input, shown);
+        line.className = "slider";
+      }
       else text(line, s);
       body.append(line);
     }
@@ -470,17 +500,28 @@ function controls() {
   return { thr, brk, steer, lim: limiter };
 }
 
-// The cars between the last two frames: the engine runs at 10 frames a
-// second, the screen at its own rate.
+// The cars at the race time on screen, between the two frames around it:
+// the engine runs at 10 frames a second, the screen at its own rate. Blended
+// on the race's own clock, not on when each frame came: a frame a little
+// late, or one that holds two ticks, does not jerk the road.
 function lerpCars() {
   if (!cur) return null;
-  if (!prev || !playing) return cur.cars;
-  const a = Math.min(1, (performance.now() - cur.at) / Math.max(1, cur.at - prev.at));
-  return cur.cars.map((c, i) => {
-    const p = prev.cars[i];
+  let j = frames.length - 1;
+  while (j > 0 && frames[j - 1].t > T) j--;
+  const b = frames[j], a = frames[j - 1];
+  if (!a || T >= b.t) return b.cars;
+  const k = Math.max(0, Math.min(1, (T - a.t) / (b.t - a.t)));
+  return b.cars.map((c, i) => {
+    const p = a.cars[i];
     // Across the pit lane's entry, no blend between the track and the lane.
-    return p && p.lane === c.lane ? { ...c, p: p.p + (c.p - p.p) * a, x: p.x + (c.x - p.x) * a } : c;
+    return p && p.lane === c.lane ? { ...c, p: p.p + (c.p - p.p) * k, x: p.x + (c.x - p.x) * k } : c;
   });
+}
+// The start's red lights lit at T: one a second for the five before the
+// start, all out at it; none at a rolling start.
+function lamps() {
+  if (!start || start.rolling || T >= start.ms) return 0;
+  return Math.max(0, Math.min(5, Math.floor((T - (start.ms - 5000)) / 1000) + 1));
 }
 function drawHud(cars) {
   const hud = $("hud");
@@ -495,8 +536,16 @@ function drawHud(cars) {
 function loop(at) {
   const gone = Math.min(250, at - lastAt);
   lastAt = at;
-  if (playing && cur && !cur.finished) owed += gone * Number($("speed").value);
-  if (!waiting && owed >= DT_MS && hello) {
+  const speed = Number($("speed").value);
+  if (playing && cur && !cur.finished && !away) owed += gone * speed;
+  // The race on screen runs a frame or so behind the newest, at the speed
+  // asked, a little faster or slower to keep that lag: never past the newest.
+  if (cur && playing) {
+    const lag = DT_MS * Math.max(1, speed) * 1.5, behind = cur.t - T;
+    T = Math.min(cur.t, T + gone * speed * Math.max(0.5, Math.min(1.5, 1 + (behind - lag) / (4 * lag))));
+    if (cur.t - T > 10 * lag) T = cur.t - lag;
+  }
+  if (!waiting && owed >= DT_MS && hello && !away) {
     const n = Math.min(600, Math.floor(owed / DT_MS));
     owed -= n * DT_MS;
     // Behind by more than the engine can make up: what is owed is let go.
@@ -506,7 +555,7 @@ function loop(at) {
     cmd(`input ${c.thr.toFixed(2)} ${c.brk.toFixed(2)} ${c.steer.toFixed(2)} ${c.lim ? 1 : 0}`, `tick ${n}`);
   }
   const cars = lerpCars();
-  Road.draw($("road").getContext("2d"), cars);
+  Road.draw($("road").getContext("2d"), cars, lamps());
   Road.map($("map").getContext("2d"), cars);
   drawHud(cars);
   if (cur) renderState();

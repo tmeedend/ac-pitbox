@@ -47,7 +47,8 @@ local DWriteFont = setmetatable({ Weight = { Regular = 400, Medium = 500, SemiBo
 -- order — text and buttons as the game's widgets show them, rectangles and
 -- DirectWrite text with their place, size, colour and font. A call the
 -- stand-in does not know is kept by name, so a window never looks emptier
--- than it is. `pressing`: the button or checkbox the player presses.
+-- than it is. `pressing`: the button or checkbox the player presses, or
+-- `<slider's label>=<value>`, the slider the player moved and where to.
 local drawing, pressing, fonts = nil, nil, {}
 local function item(...)
   if drawing then drawing[#drawing + 1] = { ... } end
@@ -66,8 +67,10 @@ local UI = {
     item('button', tostring(s))
     return s == pressing
   end,
-  slider = function(label, value)
-    item('slider', tostring(label), value)
+  slider = function(label, value, min, max)
+    item('slider', tostring(label), value, min, max)
+    local name, moved = (pressing or ''):match('^(.*)=(%-?[%d.]+)$')
+    if name == tostring(label) then return tonumber(moved), true end
     return value, false
   end,
   checkbox = function(label, value)

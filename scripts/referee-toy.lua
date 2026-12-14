@@ -25,6 +25,9 @@ toy.DT = 0.1
 -- The pit lane: in at the end of the lap, the box on the line, out after it.
 toy.LANE_IN, toy.LANE_OUT = 0.95, 0.05
 toy.LANE_KMH = 78
+-- On the grid until then: a second for each of the five red lights, and one
+-- before the first (the live bench draws them).
+toy.START_MS = 6000
 -- Litres burnt by km, fuel at the start, and what the player's stop adds.
 local BURN = 0.5
 local START_FUEL = 30
@@ -274,8 +277,7 @@ function toy.race(path, stand_in, profile, driver, opts)
   local lastLap = 0
   function race.step()
     race.frames = race.frames + 1
-    -- Two seconds on the grid, then the lights.
-    local started = w.sim.currentSessionTime >= 2000
+    local started = w.sim.currentSessionTime >= toy.START_MS
     local leaderDone = false
     for i = 0, n - 1 do
       if w.cars[i].isRaceFinished then leaderDone = true end
@@ -457,7 +459,7 @@ local PLAYER = {
 toy.scripted = {
   creep = function(race)
     local k = race.m[0]
-    if not race.s.rolling_start and race.w.sim.currentSessionTime > 1500 and not k.crept then
+    if not race.s.rolling_start and race.w.sim.currentSessionTime > toy.START_MS - 500 and not k.crept then
       k.crept = true
       return PLAYER.creep_m
     end
