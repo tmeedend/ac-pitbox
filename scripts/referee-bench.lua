@@ -562,6 +562,22 @@ case('the lapped cars stay, take their lap back, or the first of them does', fun
   same(order('lucky_dog'), { 0, 2, 3, 1 }, 'lucky dog: the first lapped car only')
 end)
 
+-- The same lap-counter and spline mismatch as at the rolling start: a car
+-- between the two was a lap out, and queued as lapped.
+case('the safety car queue adds no lap between the line and the spline start', function()
+  local w = underway({ lapped = 'unlap' }, { { 0, 0.9, 1 }, { 0, 0.8, 2 }, { 0, 0.5, 3 } })
+  -- The line is where a lap is first counted: a little before the spline start.
+  w.frame(function() w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.98 end)
+  w.frame(function()
+    w.cars[0].lapCount, w.cars[0].splinePosition = 2, 0.99
+    w.cars[1].lapCount, w.cars[1].splinePosition = 1, 0.97
+    w.cars[2].lapCount, w.cars[2].splinePosition = 1, 0.995
+  end)
+  w.call()
+  local sc = w.events('safety_car', 0)[1]
+  same(sc and sc.order or {}, { 0, 1, 2 }, 'the second, 100 m behind, is on the lead lap')
+end)
+
 case('the pits closed under the safety car until the leader crosses the line', function()
   local w = underway({ pits_closed = true }, { { 2, 0.5, 1 }, { 2, 0.4, 2 }, { 2, 0.3, 3 } })
   w.call()

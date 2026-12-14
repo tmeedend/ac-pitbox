@@ -208,6 +208,15 @@ local function driveThrough(car, rule)
 end
 
 -- Metres along the lap from `from` to `to`, forward.
+-- A move along the lap as a signed share of it, the short way round.
+local function wrap(d)
+  return (d + 0.5) % 1 - 0.5
+end
+
+-- Where the lap counter ticks on the spline, learnt at the first lap counted:
+-- the spline may start elsewhere, and a car between the two read a lap out.
+local line = nil
+
 local function ahead(from, to)
   return ((to - from) % 1) * sim.trackLengthM
 end
@@ -761,12 +770,7 @@ local incident = false
 local requested = false
 
 local function progress(car)
-  return car.lapCount + car.splinePosition
-end
-
--- A move along the lap as a signed share of it, the short way round.
-local function wrap(d)
-  return (d + 0.5) % 1 - 0.5
+  return car.lapCount + (car.splinePosition - (line or 0)) % 1
 end
 
 local function setPace(i, kmh)
@@ -1105,6 +1109,9 @@ local function watch(i)
   -- A lap led: first at the line once the race is under way. The player's
   -- pass by the pits shows the pit board.
   if car.lapCount ~= s.lapSeen then
+    local at = wrap(car.splinePosition)
+    -- Near the spline's start only: a counter that moved elsewhere is no line.
+    if not line and car.lapCount == s.lapSeen + 1 and math.abs(at) < 0.15 then line = at end
     if race and sim.isSessionStarted and car.lapCount > formationLaps() and car.racePosition == 1 then s.led = true end
     s.lapSeen = car.lapCount
   end
