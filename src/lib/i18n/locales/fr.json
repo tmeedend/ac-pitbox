@@ -4590,7 +4590,19 @@
       "stopPercentTyres": "Arrêt obligatoire entre {from} et {to} % de la course, {tyres} pneus changés au moins",
       "stopMinutes": "Arrêt obligatoire entre la {from}e et la {to}e minute, {seconds} s à l'arrêt au moins",
       "trackLimits": "Limites de piste : {warnings} avertissements, puis +{seconds} s",
-      "safetyCarPitsClosed": "Voiture de sécurité, stands fermés à son premier tour"
+      "safetyCarPitsClosed": "Voiture de sécurité, stands fermés à son premier tour",
+      "stopCount": "{n} arrêts obligatoires",
+      "stopDriverChange": "Un changement de pilote à chaque arrêt obligatoire",
+      "jumpStartDriveThrough": "Faux départ : un drive-through",
+      "jumpStartGraduated": "Faux départ : du temps ajouté à l'arrivée, selon l'avance prise",
+      "drs": "DRS à moins de {seconds} s de la voiture devant, dès le tour {lap}",
+      "maxStint": "Relais de {minutes} min au plus",
+      "maxContinuous": "{minutes} min au volant d'affilée au plus",
+      "minDriver": "Chaque pilote {minutes} min au volant au moins",
+      "maxDriver": "Chaque pilote {minutes} min au volant au plus",
+      "lappedStay": "Sous voiture de sécurité, les retardés gardent leur place",
+      "lappedUnlap": "Sous voiture de sécurité, les retardés reprennent leur tour",
+      "lappedLuckyDog": "Sous voiture de sécurité, le premier retardé reprend son tour"
     },
     "frozen": {
       "season": "Figé : la saison est lancée",

@@ -829,10 +829,10 @@ export interface SessionRules {
 /** The part of the app's sanctions the round page says; a rule absent is off. */
 export interface RaceSanctions {
   track_limits?: { warnings: number; seconds: number };
-  jump_start?: string;
+  jump_start?: "drive_through" | "graduated";
   rolling_start: boolean;
   stages?: number[];
-  safety_car?: { pits_closed: boolean };
+  safety_car?: { pits_closed: boolean; lapped: SafetyCarLapped };
   pit_lane_speed: boolean;
   refuelling_banned: boolean;
   tyre_change_banned: boolean;
@@ -845,8 +845,16 @@ export interface RaceSanctions {
     from_percent?: number | null;
     to_percent?: number | null;
     min_tyres: number;
+    count?: number;
+    driver_change?: boolean;
   };
-  driving?: object;
+  /** Driving times in milliseconds; absent or null: no limit (DISC§6.2). */
+  driving?: {
+    max_stint_ms?: number | null;
+    max_continuous_ms?: number | null;
+    min_driver_ms?: number | null;
+    max_driver_ms?: number | null;
+  };
 }
 
 export interface TrackLabel {

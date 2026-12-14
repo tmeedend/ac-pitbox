@@ -2,7 +2,7 @@
 // (DISC§7.5): what counts in a qualifying, what the places pay, then what
 // Pit Box judges in a race. Each line is an i18n key and its numbers; the
 // round page says them under the session.
-import type { SessionRules } from "./championship";
+import type { RaceSanctions, SafetyCarLapped, SessionRules } from "./championship";
 import { JUDGED_KEYS } from "./labels";
 
 export interface RuleLine {
@@ -51,19 +51,48 @@ export function ruleLines(rules: SessionRules | undefined): RuleLine[] {
           },
     );
   }
+  if (stop && (stop.count ?? 1) > 1) out.push({ key: "championship.rules.stopCount", params: { n: stop.count! } });
+  if (stop?.driver_change) out.push({ key: "championship.rules.stopDriverChange" });
   if (s.track_limits) {
     out.push({ key: "championship.rules.trackLimits", params: { ...s.track_limits } });
   }
-  if (s.jump_start) out.push({ key: JUDGED_KEYS.jump_start });
-  if (s.drs) out.push({ key: JUDGED_KEYS.drs_one_second });
+  if (s.jump_start) out.push({ key: JUMP_START_KEYS[s.jump_start] });
+  // The season's own gap and lap: an edited ruleset may differ from the one second.
+  if (s.drs) out.push({ key: "championship.rules.drs", params: { seconds: s.drs.gap_ms / 1000, lap: s.drs.from_lap } });
   if (s.pit_lane_speed) out.push({ key: JUDGED_KEYS.pit_lane_speed });
   if (s.refuelling_banned) out.push({ key: JUDGED_KEYS.refuelling_banned });
   if (s.tyre_change_banned) out.push({ key: JUDGED_KEYS.tyre_change_banned });
   if (s.two_dry_compounds) out.push({ key: JUDGED_KEYS.two_dry_compounds });
   if (rules.fuel_allocation) out.push({ key: JUDGED_KEYS.fuel_allocation });
-  if (s.driving) out.push({ key: JUDGED_KEYS.driving_times });
+  if (s.driving) out.push(...drivingLines(s.driving));
   if (s.safety_car) {
     out.push({ key: s.safety_car.pits_closed ? "championship.rules.safetyCarPitsClosed" : JUDGED_KEYS.safety_car });
+    out.push({ key: LAPPED_KEYS[s.safety_car.lapped ?? "stay"] });
   }
   return out;
+}
+
+const JUMP_START_KEYS: Record<NonNullable<RaceSanctions["jump_start"]>, string> = {
+  drive_through: "championship.rules.jumpStartDriveThrough",
+  graduated: "championship.rules.jumpStartGraduated",
+};
+
+const LAPPED_KEYS: Record<SafetyCarLapped, string> = {
+  stay: "championship.rules.lappedStay",
+  unlap: "championship.rules.lappedUnlap",
+  lucky_dog: "championship.rules.lappedLuckyDog",
+};
+
+/** Each driving time the season sets, in minutes; the rule's name alone when it sets none. */
+function drivingLines(d: NonNullable<RaceSanctions["driving"]>): RuleLine[] {
+  const limits: [number | null | undefined, string][] = [
+    [d.max_stint_ms, "championship.rules.maxStint"],
+    [d.max_continuous_ms, "championship.rules.maxContinuous"],
+    [d.min_driver_ms, "championship.rules.minDriver"],
+    [d.max_driver_ms, "championship.rules.maxDriver"],
+  ];
+  const lines = limits
+    .filter(([ms]) => ms != null)
+    .map(([ms, key]) => ({ key, params: { minutes: Math.round(ms! / 60000) } }));
+  return lines.length ? lines : [{ key: JUDGED_KEYS.driving_times }];
 }

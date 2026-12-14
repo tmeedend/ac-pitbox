@@ -81,6 +81,50 @@ describe("ruleLines", () => {
     expect(ruleLines(race)).toEqual([{ key: "championship.rules.stopMinutes", params: { from: 20, to: 30, seconds: 60 } }]);
   });
 
+  it("says the season's DRS gap and lap, not a fixed one second", () => {
+    const race: SessionRules = { ...none, sanctions: { ...judgedNothing, drs: { gap_ms: 800, from_lap: 2 } } };
+    expect(ruleLines(race)).toEqual([{ key: "championship.rules.drs", params: { seconds: 0.8, lap: 2 } }]);
+  });
+
+  it("says how a jump start is punished", () => {
+    const race = (j: RaceSanctions["jump_start"]) => ({ ...none, sanctions: { ...judgedNothing, jump_start: j } });
+    expect(keys(race("drive_through"))).toEqual(["jumpStartDriveThrough"]);
+    expect(keys(race("graduated"))).toEqual(["jumpStartGraduated"]);
+  });
+
+  it("says what becomes of the lapped cars under the safety car", () => {
+    const race: SessionRules = {
+      ...none,
+      sanctions: { ...judgedNothing, safety_car: { pits_closed: true, lapped: "lucky_dog" } },
+    };
+    expect(keys(race)).toEqual(["safetyCarPitsClosed", "lappedLuckyDog"]);
+  });
+
+  it("says several stops and the driver change they require", () => {
+    const race: SessionRules = {
+      ...none,
+      sanctions: {
+        ...judgedNothing,
+        mandatory_stop: { from_ms: 0, to_ms: 60000, min_ms: 0, min_tyres: 0, count: 2, driver_change: true },
+      },
+    };
+    expect(keys(race)).toEqual(["stopMinutes", "stopCount", "stopDriverChange"]);
+    expect(ruleLines(race)[1].params, "the number of stops").toEqual({ n: 2 });
+  });
+
+  it("says each driving time the season sets, in minutes", () => {
+    const race: SessionRules = {
+      ...none,
+      sanctions: { ...judgedNothing, driving: { max_stint_ms: 65 * 60000, min_driver_ms: null, max_driver_ms: 240 * 60000 } },
+    };
+    expect(ruleLines(race)).toEqual([
+      { key: "championship.rules.maxStint", params: { minutes: 65 } },
+      { key: "championship.rules.maxDriver", params: { minutes: 240 } },
+    ]);
+    const unset = { ...none, sanctions: { ...judgedNothing, driving: {} } };
+    expect(keys(unset), "no limit set: the rule's name alone").toEqual(["disciplines.judged.drivingTimes"]);
+  });
+
   it("counts the stages with the last one", () => {
     const race: SessionRules = { ...none, sanctions: { ...judgedNothing, stages: [0.25, 0.5] } };
     expect(ruleLines(race)).toEqual([{ key: "championship.rules.stages", params: { n: 3 } }]);

@@ -4590,7 +4590,19 @@
       "stopPercentTyres": "Mandatory stop between {from} and {to} % of the race, at least {tyres} tyres changed",
       "stopMinutes": "Mandatory stop between minute {from} and minute {to}, at least {seconds} s stationary",
       "trackLimits": "Track limits: {warnings} warnings, then +{seconds} s",
-      "safetyCarPitsClosed": "Safety car, pits closed on its first lap"
+      "safetyCarPitsClosed": "Safety car, pits closed on its first lap",
+      "stopCount": "{n} mandatory stops",
+      "stopDriverChange": "A driver change at each mandatory stop",
+      "jumpStartDriveThrough": "Jump start: a drive-through",
+      "jumpStartGraduated": "Jump start: time added at the finish, by the lead taken",
+      "drs": "DRS within {seconds} s of the car ahead, from lap {lap}",
+      "maxStint": "Stints of {minutes} min at most",
+      "maxContinuous": "{minutes} min at the wheel at most without a break",
+      "minDriver": "Each driver {minutes} min at the wheel at least",
+      "maxDriver": "Each driver {minutes} min at the wheel at most",
+      "lappedStay": "Under the safety car, lapped cars keep their place",
+      "lappedUnlap": "Under the safety car, lapped cars take their lap back",
+      "lappedLuckyDog": "Under the safety car, the first lapped car takes its lap back"
     },
     "frozen": {
       "season": "Fixed: the season is under way",
