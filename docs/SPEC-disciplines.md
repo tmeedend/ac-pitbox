@@ -469,11 +469,14 @@ dépendre d'une app ou d'un mod.
 **Le départ lancé** : le jeu donne son départ habituel, puis le premier tour
 est un tour de formation. L'app tient les IA à vitesse limitée (90 km/h),
 en deux files dans l'ordre de la grille, chacune à distance de la voiture
-qu'elle suit, et les relâche ensemble quand le premier repasse la ligne :
-c'est le feu vert. **Le joueur est averti, pas tenu** : une voiture passée
-devant celle qu'elle suit au feu vert prend la sanction du faux départ du
-règlement, de même que le joueur en tête de sa file qui s'est échappé loin
-devant la voiture qui le suit ; le faux départ arrêté ne se juge plus. Pit
+qu'elle suit, et les relâche ensemble quand la première IA repasse la ligne :
+c'est le feu vert, que le joueur en tête ne se donne pas en s'échappant.
+**Le joueur est averti, pas tenu** : passé devant la voiture qu'il suit au feu
+vert, ou échappé loin devant la voiture qui le suit s'il mène sa file, il
+prend la sanction du faux départ du règlement ; passer une voiture arrêtée ou
+dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées, et ne
+poursuivent pas un joueur parti de sa place. Le faux départ arrêté ne se juge
+plus. Pit
 Box ajoute ce tour à la course ; il ne compte ni comme tour mené, ni pour
 les étapes (§4.8), ni dans les fenêtres d'arrêt (§6.1), qui partent du feu
 vert : le résultat le retire, et le temps de course part du feu vert. Sans

@@ -292,17 +292,62 @@ case('the player past the car they follow before the green jumped the start', fu
   check(w.said('Jump start'), 'the player told')
 end)
 
-case('the player on pole who ran away from the field jumped the start', function()
+-- Seen in the game: the pole drove the formation lap flat out and their own
+-- crossing gave the green to a field still far behind.
+case('the player on pole who ran away gets no green: the field does, and it is a jump start', function()
   local w = rolling({ {}, {}, {} })
   w.start()
-  -- The pole across the line, the car behind it in its file 500 m back.
-  w.frame(function()
-    w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.05
-    w.cars[2].splinePosition = 0.95
-  end)
+  -- Round to the line and past it, the field still on the grid.
+  for _, at in ipairs({ 0.7, 0.9 }) do w.frame(function() w.cars[0].splinePosition = at end) end
+  for _, at in ipairs({ 0.1, 0.3 }) do
+    w.frame(function() w.cars[0].lapCount, w.cars[0].splinePosition = 1, at end)
+  end
+  check(#w.events('green', 0) == 0, 'the pole crossing the line alone gives no green')
+  w.frame(function() w.cars[1].lapCount = 1 end)
+  check(#w.events('green', 0) == 1, 'green when the first AI crosses the line')
   local jump = w.events('jump_start', 0)[1]
-  check(jump and jump.distance_m > 400, 'away from the field beyond the gap and the margin')
+  check(jump and math.abs(jump.distance_m - 3975) < 1, 'away from the field beyond the gap and the margin: '
+    .. tostring(jump and jump.distance_m))
   check(#w.events('jump_start', 1) == 0, 'the outside pole, held, did not jump')
+end)
+
+-- Seen in the game: a jump of 6 377 m on a 5 753 m track, the lap counter and
+-- the spline not starting at the same place.
+case('a track whose spline starts past the line adds no lap to the jump', function()
+  local w = rolling({ {}, {}, {} })
+  w.cars[0].splinePosition, w.cars[1].splinePosition, w.cars[2].splinePosition = 0.975, 0.971, 0.967
+  w.start()
+  w.frame(function() w.cars[0].lapCount, w.cars[0].splinePosition = 1, 0.995 end)
+  w.frame(function() w.cars[1].lapCount, w.cars[1].splinePosition = 1, 0.985 end)
+  local jump = w.events('jump_start', 0)[1]
+  -- 140 m ahead of the third car (40 m of grid, 100 m driven), less the 65 m allowed.
+  check(jump and math.abs(jump.distance_m - 75) < 1, 'the metres really gained: ' .. tostring(jump and jump.distance_m))
+end)
+
+case('an AI is not judged at the green: the app holds it', function()
+  local w = rolling({ {}, {}, {} })
+  w.start()
+  -- The third car past the pole it follows, as round a stopped car.
+  w.frame(function() w.cars[2].splinePosition = 0.55 end)
+  w.frame(function() w.cars[1].lapCount = 1 end)
+  check(#w.events('green', 0) == 1, 'the green')
+  check(#w.events('jump_start', 2) == 0, 'no jump start for an AI')
+end)
+
+case('passing a car stopped on the formation lap is free', function()
+  local w = rolling({ {}, {}, {} })
+  w.cars[0].racePosition, w.cars[1].racePosition, w.cars[2].racePosition = 3, 1, 2
+  w.cars[0].splinePosition, w.cars[1].splinePosition, w.cars[2].splinePosition = 0.492, 0.5, 0.496
+  w.start()
+  w.frame()
+  w.frame(function()
+    w.sim.currentSessionTime = w.sim.currentSessionTime + 11000
+    w.cars[0].speedKmh, w.cars[2].speedKmh = 90, 90
+  end)
+  w.frame(function() w.cars[0].splinePosition = 0.52 end)
+  w.frame(function() w.cars[2].lapCount = 1 end)
+  check(#w.events('green', 0) == 1, 'the green')
+  check(#w.events('jump_start', 0) == 0, 'the pole stopped: passing it is no jump')
 end)
 
 case('without physics access a rolling start judges nobody', function()

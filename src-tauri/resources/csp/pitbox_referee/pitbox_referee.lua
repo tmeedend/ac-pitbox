@@ -726,7 +726,8 @@ end
 
 -- Rolling start, stage ends and the safety car (DISC§6.3, DISC§6.4, DISC§4.8):
 -- one mechanism. The AI are held at one pace, each car keeping its gap to the
--- one it follows, then released together when the leader crosses the line.
+-- one it follows, then released together when the leader crosses the line —
+-- at a rolling start the first AI over it, never the player alone.
 -- The player is told, not held: past the car they follow at the green of a
 -- rolling start is a jump start, and so is a leader that ran away from the
 -- car behind it; past the car they follow under the safety car is a pass
@@ -763,6 +764,11 @@ local function progress(car)
   return car.lapCount + car.splinePosition
 end
 
+-- A move along the lap as a signed share of it, the short way round.
+local function wrap(d)
+  return (d + 0.5) % 1 - 0.5
+end
+
 local function setPace(i, kmh)
   if i ~= 0 and canAct and physics.setAITopSpeed then physics.setAITopSpeed(i, kmh) end
 end
@@ -797,6 +803,7 @@ end
 -- and keeps (`paced.shift`), so that a lapped car that stays sits where it
 -- runs on the track, and one that takes its lap back has a lap to make up.
 local function queued(i)
+  if paced.run then return paced.run[i] end
   return progress(ac.getCar(i)) + (paced.shift[i] or 0)
 end
 
@@ -834,6 +841,17 @@ end
 
 local function startPacing(kind, green, files, order, shift)
   paced = { kind = kind, order = order, files = files, green = green, shift = shift or {} }
+  if kind == 'formation' then
+    -- Laps driven, counted from the pole's grid slot: nobody has a lap yet,
+    -- and the lap counter and the spline need not start at the same place
+    -- (seen in the game: a jump start longer than the track).
+    local pole = ac.getCar(order[1]).splinePosition
+    paced.at, paced.run = {}, {}
+    for _, i in ipairs(order) do
+      paced.at[i] = ac.getCar(i).splinePosition
+      paced.run[i] = wrap(paced.at[i] - pole)
+    end
+  end
   for k, i in ipairs(paced.order) do
     setFile(i, files == 2 and (k % 2 == 1 and -0.5 or 0.5) or 0)
   end
@@ -847,6 +865,10 @@ local function followedBy(k)
   while j >= 1 do
     local f = paced.order[j]
     local ok = paced.kind ~= 'safety_car' or running(ac.getCar(f))
+    -- A player who left their place on the formation lap is not chased.
+    if f == 0 and paced.kind == 'formation' then
+      ok = (queued(0) - queued(paced.order[k])) * sim.trackLengthM <= PACE_GAP_M + LEAD_MARGIN_M
+    end
     if ok and queued(f) > queued(paced.order[k]) then return f end
     j = j - paced.files
   end
@@ -867,20 +889,35 @@ local function holdPace()
   end
 end
 
--- How far a car jumped at the green, metres, 0 if it did not: ahead of the
--- car it follows, or — the player only, the AI being held — leading its
--- file, away from the car behind it beyond the gap and the margin.
-local function overshoot(k)
-  local car = ac.getCar(paced.order[k])
-  local followed = paced.order[k - paced.files]
+-- Out of the queue: in the pit lane, or stopped for good.
+local function gone(i)
+  local s = was[i]
+  return ac.getCar(i).isInPitlane
+    or s ~= nil and s.stoppedSince ~= nil and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS
+end
+
+-- The player's neighbour in their file, ahead (step -1) or behind (1), the
+-- cars out of the queue skipped; nil without one.
+local function neighbour(step)
+  local k = 1
+  while paced.order[k] and paced.order[k] ~= 0 do k = k + 1 end
+  local j = k + step * paced.files
+  while paced.order[j] and gone(paced.order[j]) do j = j + step * paced.files end
+  return paced.order[j]
+end
+
+-- How far the player jumped at the green, metres, 0 if they did not: past the
+-- car they follow, or, leading their file, away from the car behind beyond
+-- the gap and the margin. The AI, held by the app, are not judged.
+local function overshoot()
+  local followed = neighbour(-1)
   if followed then
-    local past = (progress(car) - progress(ac.getCar(followed))) * sim.trackLengthM
+    local past = (queued(0) - queued(followed)) * sim.trackLengthM
     return past > JUMP_M and past or 0
   end
-  local behind = paced.order[k + paced.files]
-  if not behind or paced.order[k] ~= 0 then return 0 end
-  local away = (progress(car) - progress(ac.getCar(behind))) * sim.trackLengthM - PACE_GAP_M - LEAD_MARGIN_M
-  return math.max(0, away)
+  local behind = neighbour(1)
+  if not behind then return 0 end
+  return math.max(0, (queued(0) - queued(behind)) * sim.trackLengthM - PACE_GAP_M - LEAD_MARGIN_M)
 end
 
 -- The player leading the queue, the safety car's pace theirs to keep: further
@@ -895,15 +932,16 @@ local function ranAway()
 end
 
 local function green()
-  for k, i in ipairs(paced.order) do
-    local car = ac.getCar(i)
-    -- After the safety car, passing is free from the line: only a rolling
-    -- start judges the green itself.
-    local over = paced.kind == 'formation' and overshoot(k) or 0
-    if rules.jump_start and canAct and over > 0 then jumped(car, over) end
-    if paced.kind == 'safety_car' and i == 0 and k == 1 and canAct and ranAway() then
-      driveThrough(car, 'safety_car')
-    end
+  -- After the safety car, passing is free from the line: only a rolling
+  -- start judges the green itself.
+  if paced.kind == 'formation' and rules.jump_start and canAct then
+    local over = overshoot()
+    if over > 0 then jumped(ac.getCar(0), over) end
+  end
+  if paced.kind == 'safety_car' and paced.order[1] == 0 and canAct and ranAway() then
+    driveThrough(ac.getCar(0), 'safety_car')
+  end
+  for _, i in ipairs(paced.order) do
     setPace(i, NO_LIMIT_KMH)
     setFile(i, 0)
   end
@@ -976,6 +1014,18 @@ local function stageReached()
   return nil
 end
 
+-- The leader over the line. At a rolling start, the first AI: the player on
+-- pole running ahead does not give themself the green.
+local function greenDue()
+  if paced.kind ~= 'formation' or #paced.order == 1 then
+    return ac.getCar(paced.order[1]).lapCount >= paced.green
+  end
+  for _, i in ipairs(paced.order) do
+    if i ~= 0 and ac.getCar(i).lapCount >= paced.green then return true end
+  end
+  return false
+end
+
 -- Once a frame of a race under way: pace, release, or start pacing.
 local function pace()
   if paced then
@@ -985,7 +1035,11 @@ local function pace()
     while paced.kind == 'safety_car' and stageReached() do
       stagesDone = stagesDone + 1
     end
-    if ac.getCar(paced.order[1]).lapCount >= paced.green then
+    for i, at in pairs(paced.at or {}) do
+      local now = ac.getCar(i).splinePosition
+      paced.run[i], paced.at[i] = paced.run[i] + wrap(now - at), now
+    end
+    if greenDue() then
       green()
     else
       holdPace()
@@ -1075,10 +1129,10 @@ local function watch(i)
 
   -- A car stopped on the track, once the race is under way: the serious
   -- incident that calls the safety car out (DISC§6.4). Noted once per stop.
-  if race and sim.isSessionStarted and rules.safety_car and not car.isInPitlane and not car.isRaceFinished
+  if race and sim.isSessionStarted and not car.isInPitlane and not car.isRaceFinished
     and car.speedKmh < STOPPED_KMH then
     s.stoppedSince = s.stoppedSince or sim.currentSessionTime
-    if not s.stoppedNoted and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS then
+    if rules.safety_car and not s.stoppedNoted and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS then
       s.stoppedNoted = true
       incident = true
       note(car, 'stopped', {})
