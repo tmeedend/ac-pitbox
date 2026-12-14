@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Table statique du contenu officiel Kunos présent dans l'installation réelle (voitures + circuits). Généré à partir des dossiers réels de content/cars et content/tracks (mods exclus). Deux dates : 'year' = année du MODÈLE réel ; 'release' = date de sortie DANS AC via le pack.",
-    "usage_year": "Année : lire year de ui_car.json si présent ; sinon (is_stock) chercher ici ; sinon '—'.",
+    "usage_year": "Année : lire year de ui_car.json / ui_track.json si présent ; sinon (is_stock) chercher ici ; sinon '—'. Pour un circuit, l'année est l'état du tracé que Kunos a modélisé (le scan, proche de la sortie du pack), absente pour un circuit imaginaire.",
     "usage_release": "Date de publication du contenu de base = 'release' (date du pack), pas la date des fichiers Steam.",
     "caveat": "Basé sur les dossiers réels de l'utilisateur. Affectation modèle->année et pack : bonne fiabilité, mais quelques années/packs peuvent être ajustés à la marge.",
     "version": "3.0-real"
@@ -954,30 +954,37 @@
       "release": "2014-12-19"
     },
     "imola": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "magione": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "monza": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "mugello": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "spa": {
+      "year": 2015,
       "pack": "dreampack1",
       "release": "2015-03-11"
     },
     "trento-bondone": {
+      "year": 2016,
       "pack": "tripl3pack",
       "release": "2016-08-26"
     },
     "ks_barcelona": {
+      "year": 2015,
       "pack": "dreampack2",
       "release": "2015-10-08"
     },
@@ -986,6 +993,7 @@
       "release": "2016-08-26"
     },
     "ks_brands_hatch": {
+      "year": 2015,
       "pack": "dreampack3",
       "release": "2015-12-15"
     },
@@ -998,38 +1006,47 @@
       "release": "2016-08-26"
     },
     "ks_laguna_seca": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "ks_monza66": {
+      "year": 1966,
       "pack": "redpack",
       "release": "2016-07-14"
     },
     "ks_nordschleife": {
+      "year": 2015,
       "pack": "dreampack1",
       "release": "2015-03-11"
     },
     "ks_nurburgring": {
+      "year": 2015,
       "pack": "dreampack1",
       "release": "2015-03-11"
     },
     "ks_red_bull_ring": {
+      "year": 2016,
       "pack": "redpack",
       "release": "2016-07-14"
     },
     "ks_silverstone": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "ks_silverstone1967": {
+      "year": 1967,
       "pack": "redpack",
       "release": "2016-07-14"
     },
     "ks_vallelunga": {
+      "year": 2014,
       "pack": "base",
       "release": "2014-12-19"
     },
     "ks_zandvoort": {
+      "year": 2015,
       "pack": "dreampack3",
       "release": "2015-12-15"
     }

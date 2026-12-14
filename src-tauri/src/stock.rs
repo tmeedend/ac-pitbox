@@ -162,14 +162,14 @@ pub fn index_stock_content(
             )
             .map_err(|e| e.to_string())?;
 
-            // Année du modèle (§6) : ui_car.json si renseigné, sinon la
-            // table statique docs/kunos_content_dates.json (mods importés
-            // n'ont pas ce repli, seul le contenu de base est concerné).
-            let year = if matches!(kind, ModKind::Car) {
-                ui.year.or_else(|| kunos_dates::car_year(&id))
-            } else {
-                None
-            };
+            // Year (§6): the `ui_*.json` one when set, else the static table
+            // docs/kunos_content_dates.json (imported mods have no such
+            // fallback). A track's year is what a season's calendar matches
+            // against (CHAMP§14.1bis): an undated Monza lost to Monza 2026.
+            let year = ui.year.or_else(|| match kind {
+                ModKind::Car => kunos_dates::car_year(&id),
+                ModKind::Track => kunos_dates::track_year(&id),
+            });
             overlay::update_mod_reindexed_fields(conn, &id, None, None, year).map_err(|e| e.to_string())?;
 
             // Version synthétique : `library_path` pointe toujours sur le vrai
@@ -346,6 +346,26 @@ mod tests {
         );
     }
 
+    /// §6 — a Kunos track whose `ui_track.json` has no year takes the layout's
+    /// year from the static table, so a 2016 season prefers it to a mod's
+    /// Monza 2026 (CHAMP§14.1bis); an imaginary place stays undated.
+    #[test]
+    fn a_stock_track_takes_its_year_from_the_kunos_table() {
+        let base = crate::testutil::temp_dir("stock-track-year");
+        let ac = base.join("ac");
+        fake_stock_track(&ac, "monza", "Monza");
+        fake_stock_track(&ac, "ks_highlands", "Highlands");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let cfg = AppConfig {
+            ac_install_path: Some(ac.clone()),
+            ..Default::default()
+        };
+        index_stock_content(&conn, &cfg, &Rules::default(), false).unwrap();
+        let year = |id| overlay::get_mod(&conn, id).unwrap().unwrap().year;
+        assert_eq!(year("monza"), Some(2014), "the scanned layout's year");
+        assert_eq!(year("ks_highlands"), None, "an imaginary place has no year");
+    }
+
     /// Règle : un réindex ordinaire ne détruit RIEN de ce que l'utilisateur a
     /// saisi sur le contenu de base (§5bis.3). Bug réel signalé : « Mugello »
     /// renommé « Autodromo del Mugello » redevenait « Mugello » au premier
@@ -486,7 +506,7 @@ mod tests {
         assert_eq!(car.published_at.as_deref(), Some("2014-12-19"));
 
         let track = overlay::get_mod(&conn, "imola").unwrap().unwrap();
-        assert_eq!(track.year, None, "pas de notion d'année pour un circuit");
+        assert_eq!(track.year, Some(2014), "the scanned layout's year, from the table");
         assert_eq!(track.published_at.as_deref(), Some("2014-12-19"));
     }
 

@@ -3,8 +3,8 @@
 //! tenue à jour manuellement par l'utilisateur. Sert à compléter, à la
 //! (ré)indexation du contenu de base (§8.1, `stock::index_stock_content`),
 //! les champs que `ui_car.json`/`ui_track.json` ne fournissent pas :
-//! - année du modèle (voitures) : lue dans `ui_car.json` si présente, sinon
-//!   ici, sinon laissée vide ;
+//! - année du modèle (voitures) ou du tracé modélisé (circuits) : lue dans
+//!   `ui_*.json` si présente, sinon ici, sinon laissée vide ;
 //! - date de publication (voitures + circuits) : toujours prise ici (`release`
 //!   = date du pack), le contenu de base n'a pas d'estimation par fichiers
 //!   comme les mods importés.
@@ -27,6 +27,7 @@ struct CarEntry {
 
 #[derive(Deserialize)]
 struct TrackEntry {
+    year: Option<i64>,
     release: String,
     pack: String,
 }
@@ -58,6 +59,12 @@ fn pack_key(kind: ModKind, id: &str) -> Option<&'static str> {
 /// Année du modèle réel d'une voiture Kunos, si référencée.
 pub fn car_year(id: &str) -> Option<i64> {
     TABLE.cars.get(id).and_then(|c| c.year)
+}
+
+/// The year of the real layout a Kunos track models (the scan, close to its
+/// pack's release); none for an imaginary place.
+pub fn track_year(id: &str) -> Option<i64> {
+    TABLE.tracks.get(id).and_then(|t| t.year)
 }
 
 /// Date de sortie du pack ayant introduit ce contenu, si référencé.
