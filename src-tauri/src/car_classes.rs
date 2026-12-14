@@ -411,6 +411,60 @@ mod tests {
         assert_ne!(c.as_deref(), Some("gt1"), "got {c:?}");
     }
 
+    /// SPEC-classes.md section 5: the cars the survey of the reference library
+    /// left without a class - two Kunos cars by their id, three mods by a word
+    /// of their name (their tags are the author's, none leads anywhere).
+    #[test]
+    fn the_cars_of_the_v12_survey_are_classed() {
+        // tatuusfa1: Kunos' Formula Abarth, a tier-4 formula
+        let c = kunos_class_of(
+            "tatuusfa1",
+            "#Fabarth,rwd,sequential,race,singleseater,turbo,italy",
+            "Tatuus FA01",
+            "race",
+            Some(2016),
+            "198bhp",
+        );
+        assert_eq!(c.as_deref(), Some("formula_tier4"), "Tatuus FA01");
+        // ks_abarth500_assetto_corse: a one-make cup
+        let c = kunos_class_of(
+            "ks_abarth500_assetto_corse",
+            "#500AbarthAC,fwd,manual,turbo,race,italy",
+            "Abarth 500 Assetto Corse",
+            "race",
+            Some(2007),
+            "195bhp",
+        );
+        assert_eq!(c.as_deref(), Some("one_make_cup"), "Abarth 500 AC");
+        // rss_formula_americas_2020
+        let c = class_of(
+            "rwd,sequential,race,singleseater,turbo,RSS",
+            "Formula Americas 2020",
+            "race",
+            Some(2020),
+            "660hp",
+        );
+        assert_eq!(c.as_deref(), Some("american_openwheel"), "Formula Americas");
+        // vrc_formula_alpha_2023
+        let c = class_of(
+            "rwd,race,sequential,singleseater,VRC,open wheeler",
+            "VRC Formula Alpha 2023",
+            "race",
+            Some(2023),
+            "1012hp",
+        );
+        assert_eq!(c.as_deref(), Some("grand_prix"), "Formula Alpha");
+        // legends_cars_2026: no year, a short-oval car
+        let c = class_of(
+            "rwd,manual sequential,race,single seater,USA,singleseater",
+            "Legends Car 2026",
+            "race",
+            None,
+            "150hp",
+        );
+        assert_eq!(c.as_deref(), Some("stock_car_short_oval"), "Legends Car");
+    }
+
     /// SPEC-classes.md section 6: a car nothing proves has no class - the
     /// deduction to confirm is not made (yet).
     #[test]

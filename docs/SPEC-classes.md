@@ -118,13 +118,13 @@ de données (`src-tauri/rules/class-catalog.json`), avec ses sources.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `grand_prix` | Grand Prix | 1950→ | `f1`, `formula 1`, `gp`, `grand prix` | Grand Prix |
+| `grand_prix` | Grand Prix | 1950→ | `f1`, `formula 1`, `gp`, `grand prix` ; « Formula Alpha » dans le nom (VRC) | Grand Prix |
 | `formula_tier2` | Formula tier 2 | 1967→ | `formula 2`, `f2`, `f3000`, `gp2` | Formules de promotion |
 | `formula_tier3` | Formula tier 3 | 1950→ | `formula 3`, `f3` | Formules de promotion |
 | `formula_regional` | Regional formula | 2018→ | `formula regional` | Formules de promotion |
-| `formula_tier4` | Formula tier 4 | 2014→ | `formula 4`, `f4` | Formules de promotion |
+| `formula_tier4` | Formula tier 4 | 2014→ | `formula 4`, `f4` ; la Formula Abarth de Kunos | Formules de promotion |
 | `formula_entry` | Entry-level formula | 1967→ | `formula ford`, `skipbarber`, `f2000` | — |
-| `american_openwheel` | American open-wheel | 1979→ | `indycar`, `champcar`, `cart`, `indy` | Monoplaces américaines |
+| `american_openwheel` | American open-wheel | 1979→ | `indycar`, `champcar`, `cart`, `indy` ; « Formula Americas » dans le nom (RSS) | Monoplaces américaines |
 
 Les auteurs numérotent eux-mêmes les échelons sans nom de série (« Formula
 RSS 2/3/4 ») : c'est le modèle des libellés. L'infobulle d'une classe dit à
@@ -191,12 +191,14 @@ rallye sur la voiture départage.
 | `pony_car_historic` | Pony car (1966–1972) | Muscle | 1966–1972 | `trans am` jusqu'en 1972 | — |
 | `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2011 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
-| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` | Coupe de marque |
+| `stock_car_short_oval` | Short-oval stock car | Stockcar | — | « Legends Car » dans le nom (la voiture de l'ovale court, DISC§16.1) | Stock-car |
+| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` ; l'Abarth 500 Assetto Corse de Kunos | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
 | `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` (famille kart) | Karting |
 | `kart_spec` | Spec kart | Kart | — | à définir | Karting |
 
-Les générations de stock-car sont des règlements, pas des classes. La coupe de
+Les générations de stock-car sont des règlements, pas des classes. La Spec Racer
+Ford n'a pas de classe : aucune discipline ne la court. La coupe de
 marque ajoute « même modèle » dans son règlement (§7).
 
 ### 5.6 Rallye et drift
