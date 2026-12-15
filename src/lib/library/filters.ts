@@ -200,7 +200,14 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
     });
   }
   if (isCar) {
-    defs.push({ key: "brand", labelKey: "library.filterBrand", type: "val", logos: true });
+    defs.push({
+      key: "brand",
+      labelKey: "library.filterBrand",
+      type: "val",
+      logos: true,
+      // A fictional car of a studio has no brand (TAXO§7): a hole worth finding.
+      unsetLabelKey: "index.unknownBrand",
+    });
     // The one honest token for "the same car as mine" (WIKI§3.2). Matched on the
     // DISPLAY NAME rather than on the mod id: two mods of the same model then
     // both answer, which is what a one-make grid wants - and it keeps the

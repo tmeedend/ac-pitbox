@@ -397,6 +397,25 @@ pub fn set_active_version(conn: &Connection, mod_id: &str, version_id: &str) -> 
     Ok(())
 }
 
+/// A brand that is no brand (a studio, a pack - `not_brands`) stored on a car
+/// the rules now give none: dropped, `update_harmonization` keeping what is
+/// stored when it is handed nothing. Never touches a real brand.
+pub fn drop_stored_non_brand(
+    conn: &Connection,
+    id: &str,
+    not_brands: &std::collections::BTreeSet<String>,
+) -> rusqlite::Result<()> {
+    use rusqlite::OptionalExtension;
+    let stored: Option<String> = conn
+        .query_row("SELECT brand FROM mods WHERE id_interne = ?1", [id], |r| r.get(0))
+        .optional()?
+        .flatten();
+    if stored.is_some_and(|b| crate::brands::is_not_brand(&b, not_brands)) {
+        conn.execute("UPDATE mods SET brand = NULL WHERE id_interne = ?1", [id])?;
+    }
+    Ok(())
+}
+
 /// Écrit le résultat d'harmonisation (§5) dans l'overlay. brand/country ne sont
 /// écrasés que si une valeur est fournie ; tags_from_rule/car_class/category
 /// reflètent toujours les règles.

@@ -2465,7 +2465,8 @@
     "cars": "{count} voitures",
     "carOne": "{count} voiture",
     "viewIndex": "Index",
-    "viewIndexFiltered": "Index — s'affiche quand aucun filtre n'est posé"
+    "viewIndexFiltered": "Index — s'affiche quand aucun filtre n'est posé",
+    "unknownBrand": "Marque inconnue"
   },
   "categories": {
     "subtitle": "Les familles de voitures : ce qui range une voiture dans l'index et dans le filtre Famille.",

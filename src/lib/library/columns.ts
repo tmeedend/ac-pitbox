@@ -156,7 +156,7 @@ const CAR_COLUMNS: ColumnDef[] = [
   // **La marque en tête, le nom ensuite.** C'est l'ordre dans lequel on cherche
   // une voiture, le même que sur la carte de la grille — et cet ordre-là n'est
   // qu'un défaut : la colonne se déplace comme les autres.
-  { key: "brand", labelKey: "columns.brand", sortable: true, defaultVisible: true, value: (c) => c.brand ?? DASH },
+  { key: "brand", labelKey: "columns.brand", sortable: true, defaultVisible: true, value: (c) => c.brand ?? t("index.unknownBrand") },
   {
     key: "name",
     // « Modèle » et non « Nom », puisque la colonne d'à côté porte la marque et

@@ -116,9 +116,9 @@
     {:else if emblem === "category"}
       <span class="cat"><TrackCategoryIcon icon={tl.unset ? "" : undefined} tag={tl.value} /></span>
     {:else}
-      {@const logo = badgeOf(tl.value)}
+      {@const logo = tl.unset ? null : badgeOf(tl.value)}
       <span class="logo">
-        {#if logo}<Emblem src={logo.src} plaque={logo.plaque} size={24} />{:else}<span aria-hidden="true">{initials(name)}</span>{/if}
+        {#if logo}<Emblem src={logo.src} plaque={logo.plaque} size={24} />{:else}<span aria-hidden="true">{tl.unset ? "?" : initials(name)}</span>{/if}
       </span>
     {/if}
     <span class="nm">{name}</span>
