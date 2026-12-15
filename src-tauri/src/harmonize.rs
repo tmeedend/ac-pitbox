@@ -65,6 +65,7 @@ pub fn compute(
                     raw_tags,
                     rule_tags: &h.tags_from_rule,
                     name,
+                    file_class: class,
                     car_type: h.car_class.as_deref(),
                     year,
                     bhp,
@@ -641,7 +642,7 @@ mod tests {
             &[],
             &[],
             &[],
-            &[],
+            &["singleseater".to_string(), "rwd".to_string()],
             None,
         )
         .unwrap();

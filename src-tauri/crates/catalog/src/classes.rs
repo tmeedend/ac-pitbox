@@ -48,6 +48,11 @@ pub struct CarClass {
     /// read before any tag (SPEC-classes.md section 6).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub car_ids: Vec<String>,
+    /// Values of the `class` field of a car's `ui_car.json` (lowercased) that
+    /// prove the class, when it holds neither `race` nor `street` (`f1`,
+    /// `tcr`): read like a tag, in the order of the catalogue.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub file_class: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -160,6 +165,8 @@ pub struct CarFacts<'a> {
     /// as [`family_tag`] spells them.
     pub tags: BTreeSet<String>,
     pub name: &'a str,
+    /// The `class` field of the car's file, lowercased and trimmed.
+    pub file_class: &'a str,
     pub car_type: Option<CarType>,
     /// The best year known (the user's correction, the file's, the game's).
     pub year: Option<i64>,
@@ -228,14 +235,15 @@ impl ClassCatalog {
                 .tag_proofs(c, car)
                 .iter()
                 .any(|p| car.tags.contains(&p.alias) && plain(p).holds(car, self))
+            || c.file_class.iter().any(|v| v == car.file_class)
             || c.name_words
                 .iter()
                 .any(|p| has_word(car.name, &p.alias) && plain(p).holds(car, self))
     }
 
     /// The class of a car from what it says (SPEC-classes.md section 6, steps
-    /// 2 and 3): its Kunos folder id, else a recognised tag - or a word of its
-    /// name that reads as one - with its guards, else a word of its name with
+    /// 2 and 3): its Kunos folder id, else a recognised tag - or the class of
+    /// its file, or a word of its name that reads as one - with its guards, else a word of its name with
     /// its guards, else none. When several
     /// classes are proven, **the first in the catalogue wins**: its order is a
     /// priority (the one-make cup first - a "GT3 Cup" tagged `gt3` is a cup
@@ -247,6 +255,7 @@ impl ClassCatalog {
                 self.tag_proofs(c, car)
                     .iter()
                     .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+                    || c.file_class.iter().any(|v| v == car.file_class)
                     || c.name_words
                         .iter()
                         .any(|p| p.as_tag && has_word(car.name, &p.alias) && p.holds(car, self))
@@ -395,6 +404,16 @@ mod tests {
             }
             for p in &c.name_words {
                 out.push(("word", c.id.clone(), p.clone()));
+            }
+            for v in &c.file_class {
+                out.push((
+                    "file",
+                    c.id.clone(),
+                    Proof {
+                        alias: v.clone(),
+                        ..Default::default()
+                    },
+                ));
             }
             for id in &c.car_ids {
                 out.push((

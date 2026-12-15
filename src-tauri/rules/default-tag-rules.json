@@ -419,9 +419,7 @@
           "tcr"
         ],
         "set_class": "race",
-        "add": [
-          "#tcr"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.wtcr",
@@ -429,30 +427,25 @@
           "wtcr"
         ],
         "set_class": "race",
-        "add": [
-          "#wtcr"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.gt500",
         "from": [
-          "gt500",
-          "gt2"
+          "gt500"
         ],
         "set_class": "race",
-        "add": [
-          "#gt500"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.gt2",
         "from": [
-          "#gt2"
+          "#gt2",
+          "gt2"
         ],
         "set_class": "race",
         "add": [
-          "#gt2",
-          "endurance"
+          "gt2"
         ]
       },
       {
@@ -471,11 +464,7 @@
           "f2"
         ],
         "set_class": "race",
-        "add": [
-          "#formula 2",
-          "open wheeler",
-          "singleseater"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.f1",
@@ -483,11 +472,7 @@
           "f1"
         ],
         "set_class": "race",
-        "add": [
-          "#formula 1",
-          "open wheeler",
-          "singleseater"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.formula-3",
@@ -495,9 +480,7 @@
           "formula 3"
         ],
         "set_class": "race",
-        "add": [
-          "#formula 3"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.prototype",
@@ -516,10 +499,7 @@
           "lmp3"
         ],
         "set_class": "race",
-        "add": [
-          "prototype",
-          "#lmp3"
-        ]
+        "add": []
       },
       {
         "id": "pitbox.class.traffic",

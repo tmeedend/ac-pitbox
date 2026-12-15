@@ -30,6 +30,8 @@ pub struct Car<'a> {
     pub raw_tags: &'a [String],
     pub rule_tags: &'a [String],
     pub name: &'a str,
+    /// The `class` field of the file, as it came.
+    pub file_class: &'a str,
     /// `race` or `street`, as the rules settled it.
     pub car_type: Option<&'a str>,
     pub year: Option<i64>,
@@ -51,10 +53,12 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
         Some("street") => Some(CarType::Street),
         _ => None,
     };
+    let file_class = car.file_class.trim().to_lowercase();
     let facts = CarFacts {
         id: car.id,
         tags,
         name: car.name,
+        file_class: &file_class,
         car_type,
         year: car.year,
         bhp: car.bhp,
@@ -381,6 +385,48 @@ mod tests {
         assert_eq!(c.as_deref(), Some("gto_north_america"), "Auriel 90");
     }
 
+    /// LOT-nettoyage-regles 3.5: the `class` field of a file, when it holds
+    /// neither `race` nor `street`, proves a class like a tag does - no
+    /// series name added as a tag. No car of the reference library has such a
+    /// field: the cases are made up.
+    #[test]
+    fn the_class_field_of_a_file_proves_a_class() {
+        for (value, class) in [
+            ("f1", "grand_prix"),
+            ("f2", "formula_tier2"),
+            ("Formula 3", "formula_tier3"),
+            ("tcr", "touring_modern"),
+            ("wtcr", "touring_modern"),
+            ("gt500", "gt_japan_500"),
+            ("lmp3", "lmp3"),
+        ] {
+            let c = class_of("rwd", "Test car", value, Some(2020), "");
+            assert_eq!(c.as_deref(), Some(class), "class field {value}");
+        }
+    }
+
+    /// LOT-nettoyage-regles 1: a file whose class is `gt2` is no Japanese GT -
+    /// the rule that said so was a defect - and still a race car.
+    #[test]
+    fn a_gt2_class_field_is_no_japanese_gt() {
+        let c = class_of("rwd", "Test car", "gt2", Some(2005), "");
+        assert_eq!(c.as_deref(), Some("gt2"), "a GT2 of 2005");
+        let h = compute(
+            &default_rules(),
+            ModKind::Car,
+            &["rwd".to_string()],
+            "Test car",
+            "gt2",
+            FileValues::default(),
+        );
+        assert_eq!(h.car_class.as_deref(), Some("race"), "still a race car");
+        assert!(
+            !h.tags_from_rule.iter().any(|t| t.contains("500")),
+            "no #gt500 tag: {:?}",
+            h.tags_from_rule
+        );
+    }
+
     /// SPEC-classes.md section 1: the tags the rules produced and no table
     /// knew (`openwheeler`) - an F1 of 1968 reaches its class through them.
     #[test]
@@ -616,6 +662,15 @@ mod tests {
         let mut before = now.clone();
         before.car.tag_merge.extend(retired.tag_merge.iter().cloned());
         before.car.name_to_tag.extend(retired.name_to_tag.iter().cloned());
+        for old in &retired.class_fix_before {
+            let slot = before
+                .car
+                .class_fix
+                .iter_mut()
+                .find(|r| r.id == old.id)
+                .expect("the rule still stands");
+            *slot = old.clone();
+        }
 
         let read = |rules: &crate::rules::Rules,
                     tags: &[String],
@@ -663,6 +718,19 @@ mod tests {
                         .collect();
                     cases.push((tags, "Test car".into(), class.into()));
                 }
+            }
+        }
+        // The class values of a file the class rules used to read (not `gt2`:
+        // it used to give `#gt500`, the defect fixed by the same lot).
+        for v in retired
+            .class_fix_before
+            .iter()
+            .flat_map(|r| r.from.iter())
+            .filter(|v| *v != "gt2")
+        {
+            for with in tag_companions {
+                let tags = with.iter().map(|t| t.to_string()).collect();
+                cases.push((tags, "Test car".into(), v.clone()));
             }
         }
         let mut names: BTreeSet<String> = BTreeSet::new();
@@ -718,6 +786,7 @@ mod tests {
     struct RetiredRules {
         tag_merge: Vec<pitbox_catalog::rules::TagMerge>,
         name_to_tag: Vec<pitbox_catalog::rules::NameToTag>,
+        class_fix_before: Vec<pitbox_catalog::rules::ClassFix>,
     }
 
     fn retired_rules() -> RetiredRules {
