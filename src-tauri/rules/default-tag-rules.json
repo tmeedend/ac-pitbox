@@ -276,7 +276,7 @@
         "name_contains": "cup",
         "whole_word": true,
         "add": [
-          "#cup"
+          "cup"
         ]
       },
       {
@@ -284,65 +284,7 @@
         "name_contains": "tuned",
         "whole_word": true,
         "add": [
-          "#tuned"
-        ]
-      },
-      {
-        "id": "pitbox.name.gt-ferruccio",
-        "name_contains": "gt ferruccio",
-        "add": [
-          "#gt1"
-        ]
-      },
-      {
-        "id": "pitbox.name.gt-lanzo",
-        "name_contains": "gt lanzo",
-        "add": [
-          "#gt1"
-        ]
-      },
-      {
-        "id": "pitbox.name.gt-shadow",
-        "name_contains": "gt shadow",
-        "add": [
-          "#gt1"
-        ]
-      },
-      {
-        "id": "pitbox.name.gt-tornado",
-        "name_contains": "gt tornado",
-        "add": [
-          "#gt1"
-        ]
-      },
-      {
-        "id": "pitbox.name.gt-vortex",
-        "name_contains": "gt vortex",
-        "add": [
-          "#gt1"
-        ]
-      },
-      {
-        "id": "pitbox.name.auriel-90",
-        "name_contains": "auriel 90",
-        "add": [
-          "gto_north_america"
-        ]
-      },
-      {
-        "id": "pitbox.name.huracan-st",
-        "name_contains": "huracan st",
-        "whole_word": true,
-        "add": [
-          "one_make_cup"
-        ]
-      },
-      {
-        "id": "pitbox.name.f1-gtr",
-        "name_contains": "f1 gtr",
-        "whole_word": true,
-        "add": [
-          "gt1"
+          "tuned"
         ]
       },
       {
@@ -363,7 +305,7 @@
         "id": "pitbox.name.traffic",
         "name_contains": "traffic",
         "add": [
-          "#traffic"
+          "traffic"
         ]
       },
       {

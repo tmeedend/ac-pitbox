@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "note": "The car tag merges retired from default-tag-rules.json when the classes took over their proofs (docs/LOT-nettoyage-regles.md, 2026-12-15). Frozen: the test that retiring them changed no class and no family re-adds them to today's rules (car_classes.rs). Never read by the application."
+    "note": "The car tag merges and name rules retired from default-tag-rules.json when the classes took over their proofs (docs/LOT-nettoyage-regles.md, 2026-12-15). Frozen: the test that retiring them changed no class and no family re-adds them to today's rules (car_classes.rs). Never read by the application."
   },
   "tag_merge": [
     {
@@ -531,6 +531,66 @@
       ],
       "to": [
         "#jdm"
+      ]
+    }
+  ],
+  "name_to_tag": [
+    {
+      "id": "pitbox.name.gt-ferruccio",
+      "name_contains": "gt ferruccio",
+      "add": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.name.gt-lanzo",
+      "name_contains": "gt lanzo",
+      "add": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.name.gt-shadow",
+      "name_contains": "gt shadow",
+      "add": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.name.gt-tornado",
+      "name_contains": "gt tornado",
+      "add": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.name.gt-vortex",
+      "name_contains": "gt vortex",
+      "add": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.name.auriel-90",
+      "name_contains": "auriel 90",
+      "add": [
+        "gto_north_america"
+      ]
+    },
+    {
+      "id": "pitbox.name.huracan-st",
+      "name_contains": "huracan st",
+      "whole_word": true,
+      "add": [
+        "one_make_cup"
+      ]
+    },
+    {
+      "id": "pitbox.name.f1-gtr",
+      "name_contains": "f1 gtr",
+      "whole_word": true,
+      "add": [
+        "gt1"
       ]
     }
   ]

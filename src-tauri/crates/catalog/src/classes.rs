@@ -91,6 +91,12 @@ pub struct Proof {
     pub unless_family: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless_class: Option<String>,
+    /// A word of the name read like a tag: it competes with the tags in the
+    /// order of the catalogue instead of waiting for them to prove nothing.
+    /// For a word that names a model whatever its tags say ("GT3 Cup", a
+    /// "Huracan ST" tagged GT3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub as_tag: bool,
 }
 
 impl Proof {
@@ -228,8 +234,9 @@ impl ClassCatalog {
     }
 
     /// The class of a car from what it says (SPEC-classes.md section 6, steps
-    /// 2 and 3): its Kunos folder id, else a recognised tag with its guards,
-    /// else a word of its name with its guards, else none. When several
+    /// 2 and 3): its Kunos folder id, else a recognised tag - or a word of its
+    /// name that reads as one - with its guards, else a word of its name with
+    /// its guards, else none. When several
     /// classes are proven, **the first in the catalogue wins**: its order is a
     /// priority (the one-make cup first - a "GT3 Cup" tagged `gt3` is a cup
     /// car -, the road classes last - the content categories every mod copies).
@@ -240,6 +247,9 @@ impl ClassCatalog {
                 self.tag_proofs(c, car)
                     .iter()
                     .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+                    || c.name_words
+                        .iter()
+                        .any(|p| p.as_tag && has_word(car.name, &p.alias) && p.holds(car, self))
             })
         };
         by_id

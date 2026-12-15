@@ -32,7 +32,7 @@
   },
   "classes": [
     { "id": "one_make_cup", "family": "cup", "car_ids": ["ks_abarth500_assetto_corse"],
-      "name_words": [{ "alias": "caterham", "type": "race" }],
+      "name_words": [{ "alias": "caterham", "type": "race" }, { "alias": "huracan st", "as_tag": true }],
       "tags": [{ "alias": "caterham motorsport", "type": "race" }, { "alias": "srf", "type": "race" }, { "alias": "specracerford", "type": "race" },
         { "alias": "cup" }, { "alias": "porsche cup" }, { "alias": "458challenge", "type": "race" }, { "alias": "tt cup" }, { "alias": "global cup" }, { "alias": "super trofeo" }] },
 
@@ -57,7 +57,9 @@
       "tags": [{ "alias": "group 3" }, { "alias": "group3" }, { "alias": "group 4" }, { "alias": "group4" }] },
     { "id": "gt1", "family": "gt", "period": { "from": 1994, "to": 2012 },
       "tags": [{ "alias": "gt1", "type": "race" }, { "alias": "lmgt", "type": "race" }, { "alias": "lmgt1" }],
-      "name_words": [{ "alias": "gt1", "type": "race" }] },
+      "name_words": [{ "alias": "gt1", "type": "race" }, { "alias": "f1 gtr", "type": "race", "as_tag": true },
+        { "alias": "gt ferruccio", "type": "race", "as_tag": true }, { "alias": "gt lanzo", "type": "race", "as_tag": true }, { "alias": "gt shadow", "type": "race", "as_tag": true },
+        { "alias": "gt tornado", "type": "race", "as_tag": true }, { "alias": "gt vortex", "type": "race", "as_tag": true }] },
     { "id": "gt2", "family": "gt", "period": { "from": 1994, "to": 2010 },
       "tags": [{ "alias": "gt2", "type": "race", "until": 2010 }, { "alias": "n-gt" }, { "alias": "ngt" }] },
     { "id": "gte", "family": "gt", "period": { "from": 2011, "to": 2023 },
@@ -82,7 +84,7 @@
     { "id": "gt_japan_300", "family": "gt", "period": { "from": 1994 },
       "tags": [{ "alias": "gt300" }] },
     { "id": "gto_north_america", "family": "gt", "period": { "from": 1971, "to": 1994 },
-      "tags": [{ "alias": "imsa gto" }] },
+      "tags": [{ "alias": "imsa gto" }], "name_words": [{ "alias": "auriel 90", "as_tag": true }] },
 
     { "id": "sports_car_historic", "family": "prototype", "period": { "from": 1953, "to": 1961 }, "car_ids": ["ks_porsche_718_spyder_rs"],
       "name_words": [{ "alias": "dbr1" }] },

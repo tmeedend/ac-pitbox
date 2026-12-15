@@ -367,6 +367,20 @@ mod tests {
         assert_eq!(c.as_deref(), Some("gt1"), "GT Lanzo V12");
     }
 
+    /// LOT-nettoyage-regles 3.4: the RSS GT cars are GT1 by a word of their name,
+    /// no rule adding a tag any more.
+    #[test]
+    fn the_rss_gt_cars_are_gt1_by_their_name() {
+        // rss_gt_ferruccio_55, rss_gt_shadow_v8, rss_gt_tornado_v12, rss_gt_vortex_v10
+        for name in ["GT Ferruccio 55 V12", "GT Shadow V8", "GT Tornado V12", "GT Vortex V10"] {
+            let c = class_of("#Vintage GT,rwd,race,sequential,gt,vintage,RSS", name, "race", None, "");
+            assert_eq!(c.as_deref(), Some("gt1"), "{name}");
+        }
+        // No installed mod bears this name: the Auriel 90 of VRC, a GTO.
+        let c = class_of("rwd,race,vintage", "VRC Auriel 90", "race", Some(1990), "");
+        assert_eq!(c.as_deref(), Some("gto_north_america"), "Auriel 90");
+    }
+
     /// SPEC-classes.md section 1: the tags the rules produced and no table
     /// knew (`openwheeler`) - an F1 of 1968 reaches its class through them.
     #[test]
@@ -588,36 +602,50 @@ mod tests {
         assert_eq!(a.get("hot rods"), None, "a tag no class lists");
     }
 
-    /// LOT-nettoyage-regles 3.2 and 3.3: retiring the car tag merges the
-    /// catalogue reads itself changed no car - not its class, not its type, not
-    /// its families. Every synonym a retired merge took in, spelt both ways,
-    /// alone and beside a few ordinary tags, on every kind of car and every era,
-    /// goes through today's rules and through today's rules with the retired
-    /// merges put back (`rules/manifests/retired-car-merges.json`).
+    /// LOT-nettoyage-regles 3.2 to 3.4: retiring the car rules the catalogue
+    /// reads itself changed no car - not its class, not its type, not its
+    /// families. Every synonym a retired merge took in (spelt both ways) and
+    /// every name a retired name rule read, alone and beside ordinary tags, on
+    /// every kind of car and every era, goes through today's rules and through
+    /// today's rules with the retired ones put back
+    /// (`rules/manifests/retired-car-rules.json`).
     #[test]
-    fn retiring_the_car_merges_changes_no_class_and_no_family() {
-        use pitbox_catalog::rules::TagMerge;
-        #[derive(serde::Deserialize)]
-        struct Retired {
-            tag_merge: Vec<TagMerge>,
-        }
-        let retired: Retired =
-            serde_json::from_str(include_str!("../rules/manifests/retired-car-merges.json")).expect("manifest parses");
+    fn retiring_the_car_rules_changes_no_class_and_no_family() {
+        let retired = retired_rules();
         let now = default_rules();
         let mut before = now.clone();
         before.car.tag_merge.extend(retired.tag_merge.iter().cloned());
+        before.car.name_to_tag.extend(retired.name_to_tag.iter().cloned());
 
-        let read = |rules: &crate::rules::Rules, tags: &[String], class: &str, year: Option<i64>, bhp: Option<f64>| {
+        let read = |rules: &crate::rules::Rules,
+                    tags: &[String],
+                    name: &str,
+                    class: &str,
+                    year: Option<i64>,
+                    bhp: Option<f64>| {
             let own = FileValues {
                 year,
                 bhp,
                 layouts: &[],
                 ..Default::default()
             };
-            let h = compute(rules, ModKind::Car, tags, "Test car", class, own);
+            let h = compute(rules, ModKind::Car, tags, name, class, own);
             let families = super::families(rules, family_tags(tags, &h, &[]), h.class_id.as_deref());
             (h.class_id.clone(), h.car_class.clone(), families)
         };
+        // Every case: tags, name, the file's class.
+        let mut cases: Vec<(Vec<String>, String, String)> = Vec::new();
+        let tag_companions: [&[&str]; 5] = [&[], &["race"], &["street"], &["vintage"], &["race", "gt"]];
+        // What the cars the name rules read really carry: nothing, a type, the
+        // tags of the RSS GT cars and of the Huracan ST.
+        let name_companions: [&[&str]; 6] = [
+            &[],
+            &["race"],
+            &["street"],
+            &["#Vintage GT", "race", "gt", "vintage"],
+            &["#GTE-GT3", "race", "gt"],
+            &["race", "gt"],
+        ];
         let mut synonyms: BTreeSet<String> = BTreeSet::new();
         for r in &retired.tag_merge {
             for f in &r.from {
@@ -626,42 +654,74 @@ mod tests {
                 synonyms.insert(f.trim_start_matches('#').to_string());
             }
         }
-        let companions: [&[&str]; 5] = [&[], &["race"], &["street"], &["vintage"], &["race", "gt"]];
-        let years = [None, Some(1970), Some(1995), Some(2015)];
-        let mut checked = 0;
-        // One line per synonym that changes something, the first case found.
-        let mut changed: std::collections::BTreeMap<&str, String> = std::collections::BTreeMap::new();
         for s in &synonyms {
-            for with in companions {
-                let tags: Vec<String> = std::iter::once(s.as_str())
-                    .chain(with.iter().copied())
-                    .map(String::from)
-                    .collect();
+            for with in tag_companions {
                 for class in ["", "race", "street"] {
-                    for year in years {
-                        for bhp in [None, Some(700.0)] {
-                            checked += 1;
-                            let (a, b) = (
-                                read(&now, &tags, class, year, bhp),
-                                read(&before, &tags, class, year, bhp),
-                            );
-                            if a != b {
-                                changed.entry(s).or_insert_with(|| {
-                                    format!("{tags:?} file class {class:?} year {year:?} bhp {bhp:?}: now {a:?}, before {b:?}")
-                                });
-                            }
-                        }
+                    let tags = std::iter::once(s.as_str())
+                        .chain(with.iter().copied())
+                        .map(String::from)
+                        .collect();
+                    cases.push((tags, "Test car".into(), class.into()));
+                }
+            }
+        }
+        let mut names: BTreeSet<String> = BTreeSet::new();
+        for r in &retired.name_to_tag {
+            let w = &r.name_contains;
+            names.extend([w.clone(), format!("Test {w} 2")]);
+        }
+        for n in &names {
+            for with in name_companions {
+                for class in ["", "race", "street"] {
+                    // The one accepted difference: the GT1 names prove the class
+                    // of a race car only, as the `gt1` tag always did - a car
+                    // that does not say it is a race car no longer gets the `gt`
+                    // family from its name (a road car named "GT Lanzo" is no GT).
+                    let says_race = class == "race" || with.contains(&"race");
+                    if !says_race && (n.contains("gt ") || n.contains("f1 gtr")) {
+                        continue;
+                    }
+                    cases.push((with.iter().map(|t| t.to_string()).collect(), n.clone(), class.into()));
+                }
+            }
+        }
+        let years = [None, Some(1970), Some(1995), Some(2015)];
+        let mut changed: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+        let mut checked = 0;
+        for (tags, name, class) in &cases {
+            for year in years {
+                for bhp in [None, Some(700.0)] {
+                    checked += 1;
+                    let (a, b) = (
+                        read(&now, tags, name, class, year, bhp),
+                        read(&before, tags, name, class, year, bhp),
+                    );
+                    if a != b {
+                        changed.entry(format!("{tags:?} {name:?}")).or_insert_with(|| {
+                            format!("{tags:?} {name:?} file class {class:?} year {year:?} bhp {bhp:?}: now {a:?}, before {b:?}")
+                        });
                     }
                 }
             }
         }
         assert!(
             changed.is_empty(),
-            "retiring the merges changed {} synonyms:\n{}",
+            "retiring the rules changed {} cases:\n{}",
             changed.len(),
             changed.values().cloned().collect::<Vec<_>>().join("\n")
         );
         assert!(checked > 10_000, "the whole grid ran: {checked}");
+    }
+
+    /// The car rules retired when the classes took over their proofs.
+    #[derive(serde::Deserialize)]
+    struct RetiredRules {
+        tag_merge: Vec<pitbox_catalog::rules::TagMerge>,
+        name_to_tag: Vec<pitbox_catalog::rules::NameToTag>,
+    }
+
+    fn retired_rules() -> RetiredRules {
+        serde_json::from_str(include_str!("../rules/manifests/retired-car-rules.json")).expect("manifest parses")
     }
 
     /// SPEC-classes.md section 6: a car nothing proves has no class - the

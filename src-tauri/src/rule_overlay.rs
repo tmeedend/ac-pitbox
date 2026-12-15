@@ -470,13 +470,13 @@ mod tests {
     fn the_manifest_carries_the_catalogue_ids() {
         // `#vintage gt` is no class, trait or family tag (SPEC-classes.md
         // section 9.1): retired with the classes, step 3. The merges the classes
-        // read themselves went after (`retired-car-merges.json`).
+        // read themselves went after (`retired-car-rules.json`).
         #[derive(serde::Deserialize)]
         struct Retired {
             tag_merge: Vec<pitbox_catalog::rules::TagMerge>,
         }
         let later: Retired =
-            serde_json::from_str(include_str!("../rules/manifests/retired-car-merges.json")).expect("manifest parses");
+            serde_json::from_str(include_str!("../rules/manifests/retired-car-rules.json")).expect("manifest parses");
         let retired = |id: &str| {
             id == "pitbox.car-merge.vintage-gt" || later.tag_merge.iter().any(|r| r.id.as_deref() == Some(id))
         };
