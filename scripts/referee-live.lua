@@ -83,7 +83,10 @@ local keptText = literal(kept)
 -- Written when it changed, as the game keeps it when the player leaves.
 local function keep(w)
   kept.stored = w.storage or kept.stored
-  kept.places = {}
+  -- Merged, never started afresh: right after a `load` the app has reached
+  -- none of its windows yet, and two loads with no frame between them (a
+  -- setting changed, then Restart) wiped every place, the layout being laid
+  -- already: all windows at 0,0 for good.
   for id, s in pairs(w.windows) do kept.places[id] = { open = s.open, x = s.x, y = s.y, w = s.w, h = s.h } end
   local text = literal(kept)
   if text == keptText then return end

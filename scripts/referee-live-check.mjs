@@ -1,0 +1,62 @@
+// Checks of the live bench's engine (scripts/referee-live.lua): what the
+// page relies on, played through its commands as the page sends them, on a
+// profile of its own (no cargo run needed). Run by test-lua.mjs after the
+// app's bench, with the same LuaJIT; exits non-zero on a failure.
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const APP = "src-tauri/resources/csp/pitbox_referee/pitbox_referee.lua";
+
+// A touring race of the bench's profiles (referee_profiles), cut to what the
+// checks need.
+const PROFILE = `return { id = "T1", race = { cars = 4, lap_s = 90, laps = 6 }, rules = {}, rulesets = { "Check" },
+  sanctions = { jump_start = "drive_through", pit_lane_speed = true, rolling_start = false,
+    track_limits = { warnings = 3, seconds = 5 }, refuelling_banned = false, two_dry_compounds = false,
+    tyre_change_banned = false } }
+`;
+
+let failures = 0;
+function check(ok, what) {
+  if (!ok) {
+    failures++;
+    console.log(`FAIL live bench: ${what}`);
+  }
+}
+
+// The engine fed `lines`, then closed: its JSON lines, the state file it kept.
+function run(luajit, dir, lines) {
+  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1"], {
+    input: lines.join("\n") + "\n",
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (out.status !== 0) throw new Error(`engine exited ${out.status}: ${out.stderr}`);
+  const objects = out.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  for (const o of objects) if (o.type === "error") check(false, `the engine reported: ${o.message}`);
+  return objects;
+}
+
+const rows = (objects) => objects.filter((o) => o.type === "frame").flatMap((o) => o.rows);
+const said = (objects, text) => rows(objects).some((r) => r.kind === "message" && r.text.includes(text));
+const noted = (objects, kind) => rows(objects).some((r) => r.kind === "event" && r.text.startsWith(kind));
+
+export function checkLiveBench(luajit) {
+  const dir = mkdtempSync(join(tmpdir(), "pitbox-live-"));
+  try {
+    writeFileSync(join(dir, "T1.lua"), PROFILE);
+    const load = "load T1 0 0 0 1";
+
+    // Two loads with no frame between them (a setting changed, then
+    // Restart) keep the windows where the app laid them.
+    run(luajit, dir, [load, "tick 20", load, load, "tick 5"]);
+    const state = readFileSync(join(dir, "state.lua"), "utf8");
+    const race = state.match(/\["race"\] = \{[^}]*\["x"\] = ([\d.]+), \["y"\] = ([\d.]+)\}/);
+    check(race && Number(race[1]) === 750 && Number(race[2]) === 40, `race control kept at 750,40: ${race && race[0]}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  return failures;
+}
