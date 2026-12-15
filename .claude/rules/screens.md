@@ -33,7 +33,7 @@ circuit, ligne pilote) qui dit lequel est ouvert (§7.2).
 | `race` | `launch/Launch.svelte` | |
 | `championships` | `championship/Championships.svelte` | la liste, un championnat par-dessus (`nav.openFull`), une manche par-dessus lui (`nav.openPack`) ; caché dans les builds livrés |
 | `online` | `online/Online.svelte` | hors zone session : la colonne est masquée, le panneau du serveur choisit la voiture et rejoint (§7.2) |
-| `rules` / `brands` / `categories` / `countries` | `workshop/Workshop.svelte` | entrée **Classement**, quatre onglets — l'onglet EST la section, pas un état local |
+| `rules` / `brands` / `categories` / `classes` / `countries` | `workshop/Workshop.svelte` | entrée **Classement**, cinq onglets (`classes` : le catalogue des classes en lecture seule, `Classes.svelte`) — l'onglet EST la section, pas un état local |
 | `import` / `profiles` / `maintenance` / `gamefolder` | `workshop/Workshop.svelte` | entrée **Fichiers**, même écran, mêmes règles (`tabGroupOf` de `nav.svelte.ts`) ; l'onglet Dossier du jeu est `gamestate/GameFolder.svelte` |
 | `settings` / `about` | `settings/Settings` / `settings/About` | |
 

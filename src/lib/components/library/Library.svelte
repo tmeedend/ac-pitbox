@@ -13,6 +13,7 @@
   import Emblem from "$lib/components/ui/Emblem.svelte";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import { classAliases, loadClassAliases, withClassLabels } from "$lib/library/carClasses.svelte";
+  import { libraryAsk, takeLibraryAsk } from "$lib/library/libraryAsk.svelte";
   import { loadTrackCategoryLooks, withTrackCategoryLabels } from "$lib/library/trackCategoryTable.svelte";
   import { countryLabel, flagFor, withCountryLabels } from "$lib/flags.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
@@ -184,6 +185,9 @@
   // dessus la sauvegarde avant même qu'elle soit lue (bug réel, même classe
   // que `ready` dans Launch.svelte).
   let prefsReady = false;
+  // The same fact, reactive: `prefsReady` is a plain flag (an effect reading it
+  // would re-run and rewrite the saved filters), this one lets an effect wait.
+  let filtersRestored = $state(false);
 
   // Persistance des filtres (champ libre + puces). L'instantané est écrit sous
   // une forme nouvelle (`{ query, filters }`) que la relecture distingue des
@@ -297,6 +301,7 @@
     if (savedSortDir) sortDir = savedSortDir === "-1" ? -1 : 1;
 
     prefsReady = true;
+    filtersRestored = true;
     unregisterHistory = registerScreenState(historySection, () => serializeStep(currentStep()), restoreStep);
   });
 
@@ -328,6 +333,22 @@
     filters = poseValue(defs, filters, key, value);
     if (mainEl) mainEl.scrollTop = 0;
   }
+
+  // Another screen asks for « the cars of this class » (Classement › Classes):
+  // the filter alone, as a tile of the index would pose it. Read once the saved
+  // filters are in, or they would be put back over it.
+  $effect(() => {
+    const ready = filtersRestored;
+    const pending = libraryAsk.pending;
+    if (!ready || !pending) return;
+    untrack(() => {
+      const ask = takeLibraryAsk(kind);
+      if (!ask) return;
+      query = "";
+      filters = poseValue(defs, {}, ask.key, ask.value);
+      if (mainEl) mainEl.scrollTop = 0;
+    });
+  });
 
   function showAll() {
     browseAll = true;

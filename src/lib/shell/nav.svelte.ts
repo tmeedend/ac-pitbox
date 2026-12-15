@@ -307,7 +307,7 @@ export function openSessionZone(): Promise<boolean> {
 // the app keep landing on the right tab without knowing which screen holds it.
 
 /** How the library is sorted: rules, and the three taxonomy tabs (TAXO§6). */
-export const SORTING_TABS: readonly string[] = ["rules", "brands", "categories", "countries"];
+export const SORTING_TABS: readonly string[] = ["rules", "brands", "categories", "classes", "countries"];
 /** What is on the disk: mods coming in, bulk activation, repair, and the game
  * folder as it is (DOSSIER§3.1). */
 export const FILES_TABS: readonly string[] = ["import", "profiles", "maintenance", "gamefolder"];

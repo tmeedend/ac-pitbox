@@ -24,6 +24,13 @@ pub fn get_class_aliases() -> std::collections::BTreeMap<String, String> {
     crate::car_classes::aliases()
 }
 
+/// The class catalogue as shipped, for the Classes tab of Classement (read
+/// only, like the catalogue itself): each class with its proofs. Static.
+#[tauri::command]
+pub fn get_class_catalog() -> pitbox_catalog::classes::ClassCatalog {
+    crate::car_classes::catalog().clone()
+}
+
 /// What a picker offers for a kind (`"Car"` or `"Track"`): what the
 /// rules can produce, then what the user decided on other mods.
 #[tauri::command]
