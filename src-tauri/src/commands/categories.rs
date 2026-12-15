@@ -31,6 +31,24 @@ pub fn get_class_catalog() -> pitbox_catalog::classes::ClassCatalog {
     crate::car_classes::catalog().clone()
 }
 
+/// What decided a car's class, for the sheet's "Why this class?" line: read
+/// again from the car's files like `explain_classification`, never stored.
+/// `None` for a car with no class or whose files cannot be read.
+#[tauri::command]
+pub fn get_class_why(
+    app: AppHandle,
+    db: State<Db>,
+    id: String,
+) -> Result<Option<pitbox_catalog::classes::Why>, String> {
+    let rules = crate::rules::load(&app);
+    let cfg = crate::config::load(&app);
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    let Some(m) = crate::overlay::get_mod(&conn, &id).map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    Ok(crate::harmonize::read_and_compute(&conn, &cfg, &rules, &m).and_then(|(_, h)| h.class_why))
+}
+
 /// What a picker offers for a kind (`"Car"` or `"Track"`): what the
 /// rules can produce, then what the user decided on other mods.
 #[tauri::command]

@@ -157,6 +157,26 @@ impl Proof {
     }
 }
 
+/// What decided a car's class: which kind of proof, its value, and its guards
+/// when it has some.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Why {
+    pub kind: WhyKind,
+    /// The Kunos folder id, the tag, the file's class or the word of the name.
+    pub value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proof: Option<Proof>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WhyKind {
+    Kunos,
+    Tag,
+    FileClass,
+    NameWord,
+}
+
 /// What a car says, as the classification reads it.
 pub struct CarFacts<'a> {
     /// The car's folder id (`ks_ford_gt40`), for the `car_ids` proofs.
@@ -243,34 +263,65 @@ impl ClassCatalog {
 
     /// The class of a car from what it says (SPEC-classes.md section 6, steps
     /// 2 and 3): its Kunos folder id, else a recognised tag - or the class of
-    /// its file, or a word of its name that reads as one - with its guards, else a word of its name with
-    /// its guards, else none. When several
+    /// its file, or a word of its name that reads as one - with its guards,
+    /// else a word of its name with its guards, else none. When several
     /// classes are proven, **the first in the catalogue wins**: its order is a
     /// priority (the one-make cup first - a "GT3 Cup" tagged `gt3` is a cup
     /// car -, the road classes last - the content categories every mod copies).
     pub fn classify(&self, car: &CarFacts) -> Option<&str> {
+        self.classify_why(car).map(|(id, _)| id)
+    }
+
+    /// `classify`, and the proof that decided (SPEC-classes.md section 6: the
+    /// "Why this class?" line of the sheet).
+    pub fn classify_why(&self, car: &CarFacts) -> Option<(&str, Why)> {
         let by_id = self.classes.iter().find(|c| c.car_ids.iter().any(|i| i == car.id));
-        let by_tag = || {
-            self.classes.iter().find(|c| {
-                self.tag_proofs(c, car)
-                    .iter()
-                    .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
-                    || c.file_class.iter().any(|v| v == car.file_class)
-                    || c.name_words
-                        .iter()
-                        .any(|p| p.as_tag && has_word(car.name, &p.alias) && p.holds(car, self))
-            })
-        };
-        by_id
-            .or_else(by_tag)
-            .or_else(|| {
-                self.classes.iter().find(|c| {
-                    c.name_words
-                        .iter()
-                        .any(|p| has_word(car.name, &p.alias) && p.holds(car, self))
+        if let Some(c) = by_id {
+            let why = Why {
+                kind: WhyKind::Kunos,
+                value: car.id.to_string(),
+                proof: None,
+            };
+            return Some((&c.id, why));
+        }
+        let by_tag = self.classes.iter().find_map(|c| {
+            let tag = self
+                .tag_proofs(c, car)
+                .into_iter()
+                .find(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+                .map(|p| Why {
+                    kind: WhyKind::Tag,
+                    value: p.alias.clone(),
+                    proof: Some(p),
+                });
+            let file = || {
+                c.file_class.iter().find(|v| *v == car.file_class).map(|v| Why {
+                    kind: WhyKind::FileClass,
+                    value: v.clone(),
+                    proof: None,
                 })
+            };
+            let word = || self.name_word(c, car, true);
+            tag.or_else(file).or_else(word).map(|w| (c.id.as_str(), w))
+        });
+        by_tag.or_else(|| {
+            self.classes
+                .iter()
+                .find_map(|c| self.name_word(c, car, false).map(|w| (c.id.as_str(), w)))
+        })
+    }
+
+    /// A word of the name that proves the class; `as_tag_only` keeps those
+    /// that compete with the tags.
+    fn name_word(&self, c: &CarClass, car: &CarFacts, as_tag_only: bool) -> Option<Why> {
+        c.name_words
+            .iter()
+            .find(|p| (p.as_tag || !as_tag_only) && has_word(car.name, &p.alias) && p.holds(car, self))
+            .map(|p| Why {
+                kind: WhyKind::NameWord,
+                value: p.alias.clone(),
+                proof: Some(p.clone()),
             })
-            .map(|c| c.id.as_str())
     }
 
     /// The class a category the user forced means (SPEC-classes.md section 6,

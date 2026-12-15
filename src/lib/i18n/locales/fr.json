@@ -5626,5 +5626,13 @@
     "drift": "Les voitures construites ou réglées pour le drift.",
     "everyday": "Les voitures de route courantes : familiales, berlines, camionnettes et utilitaires.",
     "misc": "Ce qui ne rentre nulle part ailleurs : motos, tondeuses, avions et autres curiosités."
+  },
+  "classWhy": {
+    "forced": "Choisie à la main",
+    "none": "Aucune preuve",
+    "kunos": "Une voiture Kunos",
+    "tag": "Tag {tag}{guards}",
+    "file": "La classe de son fichier : {value}",
+    "name": "« {word} » dans son nom{guards}"
   }
 }

@@ -58,7 +58,7 @@ pub fn compute(
     match kind {
         ModKind::Car => {
             let mut h = rules::apply_car(rules, raw_tags, name, class, is_empty(native_country), year);
-            h.class_id = crate::car_classes::classify(
+            let class_proof = crate::car_classes::classify_why(
                 rules,
                 &crate::car_classes::Car {
                     id: car_id,
@@ -71,6 +71,10 @@ pub fn compute(
                     bhp,
                 },
             );
+            (h.class_id, h.class_why) = match class_proof {
+                Some((id, why)) => (Some(id), Some(why)),
+                None => (None, None),
+            };
             h.brand = h
                 .brand
                 .take()

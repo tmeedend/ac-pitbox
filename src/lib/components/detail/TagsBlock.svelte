@@ -34,6 +34,9 @@
   import CategoryPicker from "./CategoryPicker.svelte";
   import { className } from "$lib/library/carClasses.svelte";
   import { distinctTags, tagKey } from "$lib/library/tagDisplay";
+  import { invokeSafe } from "$lib/invokeSafe";
+  import { categoryFamilies } from "$lib/library/familyTable.svelte";
+  import { whyLine, type ClassWhy } from "$lib/detail/classWhy";
 
   let {
     detail,
@@ -136,6 +139,35 @@
   const trackEdited = $derived(!isCar && (detail.categories_added.length > 0 || detail.categories_removed.length > 0));
   // A `#` tag the rules gave is the category: a car's is its class, shown
   // above, and a track's are its categories - neither is drawn a second time.
+  // « Why this class? »: the proof that decided, read from the car's files
+  // when the class is the computed one (a class forced by hand needs none).
+  let proof = $state<{ id: string; why: ClassWhy | null } | null>(null);
+  $effect(() => {
+    const id = detail.id_interne;
+    const car = isCar;
+    const forced = detail.category_source === "manual";
+    const classId = detail.class_id;
+    if (!car || forced || !classId) return;
+    void invokeSafe<ClassWhy | null>("get_class_why", { id }, null).then((why) => {
+      proof = { id, why };
+    });
+  });
+  const classWhy = $derived(
+    isCar
+      ? whyLine(
+          {
+            forced: detail.category_source === "manual",
+            classId: detail.class_id,
+            why: proof?.id === detail.id_interne ? proof.why : null,
+          },
+          t,
+          {
+            family: (id) => categoryFamilies().find((f) => f.id === id)?.name ?? t(`families.${id}`),
+            cls: className,
+          },
+        )
+      : null,
+  );
   const fromRules = $derived(distinctTags(detail.tags_from_rule.filter((tag) => !tag.startsWith("#"))));
   // The file's tags, without those the rules (or the user) already show: a tag
   // written two ways is one tag (LOT-nettoyage-regles §4). Display only.
@@ -209,6 +241,8 @@
         {#each fromFile as tag}<span class="tag mod">{tag}</span>{/each}
       {/if}
     </div>
+
+    {#if classWhy}<p class="why">{classWhy}</p>{/if}
 
     <div class="tag-actions">
       <div class="manual-field">
@@ -284,6 +318,11 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 12px;
+  }
+  .why {
+    margin: -6px 0 12px;
+    font-size: 11.5px;
+    color: var(--muted);
   }
   .tag {
     font-size: 11px;

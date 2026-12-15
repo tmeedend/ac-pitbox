@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use pitbox_catalog::classes::{CarFacts, CarType, ClassCatalog};
+use pitbox_catalog::classes::{CarFacts, CarType, ClassCatalog, Why};
 use pitbox_catalog::taxonomy::{family_tag, lookup};
 
 use crate::rules::Rules;
@@ -39,8 +39,9 @@ pub struct Car<'a> {
 }
 
 /// The class the catalogue gives a car from its tags (its file's and the
-/// rules') and its name - steps 2 and 3 of SPEC-classes.md section 6.
-pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
+/// rules') and its name - steps 2 and 3 of SPEC-classes.md section 6 - and the
+/// proof that decided.
+pub fn classify_why(rules: &Rules, car: &Car) -> Option<(String, Why)> {
     let tag_family = lookup(&rules.car.category_families);
     let tags: BTreeSet<String> = car
         .raw_tags
@@ -64,7 +65,7 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
         bhp: car.bhp,
         tag_family: &tag_family,
     };
-    catalog().classify(&facts).map(str::to_string)
+    catalog().classify_why(&facts).map(|(id, why)| (id.to_string(), why))
 }
 
 /// The class a car shows: the class the user filed it under, else the
@@ -193,6 +194,44 @@ mod tests {
             ..Default::default()
         };
         compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id
+    }
+
+    /// The proof that decided is kept with the class (the sheet's "Why this
+    /// class?" line): a tag with the guard that played, a word of the name, a
+    /// Kunos folder id, the class of the file.
+    #[test]
+    fn the_class_comes_with_the_proof_that_decided() {
+        use pitbox_catalog::classes::WhyKind;
+        let why = |id: &str, tags: &str, name: &str, class: &str, year: Option<i64>| {
+            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+            let own = FileValues {
+                car_id: id,
+                year,
+                ..Default::default()
+            };
+            compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_why
+        };
+        let w = why("", "gt2,race", "Test car", "race", Some(2015)).expect("a GT2 of 2015 has a proof");
+        assert_eq!((w.kind, w.value.as_str()), (WhyKind::Tag, "gt2"), "the tag decides");
+        assert_eq!(w.proof.and_then(|p| p.since), Some(2011), "with the guard that played");
+        let w = why("", "race", "Test GT1", "race", Some(2000)).expect("a word of the name");
+        assert_eq!(
+            (w.kind, w.value.as_str()),
+            (WhyKind::NameWord, "gt1"),
+            "the name decides"
+        );
+        let w = why("", "rwd", "Test car", "f1", Some(2000)).expect("the class of the file");
+        assert_eq!(
+            (w.kind, w.value.as_str()),
+            (WhyKind::FileClass, "f1"),
+            "the file decides"
+        );
+        let w = why("ks_ford_gt40", "", "GT40", "race", None).expect("a Kunos car");
+        assert_eq!(w.kind, WhyKind::Kunos, "the folder id decides");
+        assert!(
+            why("", "rwd", "Test car", "street", Some(2000)).is_none(),
+            "no proof, no why"
+        );
     }
 
     /// SPEC-classes.md section 9.1: a class a shipped ruleset or `fits.json`

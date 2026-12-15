@@ -5626,5 +5626,13 @@
     "drift": "Cars built or set up for drifting.",
     "everyday": "Ordinary road cars: family cars, saloons, vans and utilities.",
     "misc": "What fits nowhere else: motorbikes, mowers, planes and other oddities."
+  },
+  "classWhy": {
+    "forced": "Chosen by hand",
+    "none": "No proof",
+    "kunos": "A Kunos car",
+    "tag": "Tag {tag}{guards}",
+    "file": "The class of its file: {value}",
+    "name": "“{word}” in its name{guards}"
   }
 }

@@ -499,6 +499,10 @@ pub struct Harmonized {
     /// The class of the catalogue the car's tags and name prove
     /// (SPEC-classes.md section 6), before the user's decision is laid on it.
     pub class_id: Option<String>,
+    /// The proof that decided `class_id`. Never stored: the sheet's "Why this
+    /// class?" line reads it (`get_class_why`).
+    #[serde(skip)]
+    pub class_why: Option<pitbox_catalog::classes::Why>,
     /// A track: its level, `international`, `national` or `club`
     /// (SPEC-classes.md 10.2), from its layouts. Never a user's decision.
     pub track_level: Option<String>,
