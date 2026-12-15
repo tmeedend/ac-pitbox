@@ -32,6 +32,9 @@ pub struct UiInfo {
     /// `specs.bhp` as written: the power the class catalogue's guards read
     /// (`techsheet::ui::power_bhp`).
     pub bhp: Option<String>,
+    /// `specs.weight` as written: with the power, what the class deduction reads
+    /// (`techsheet::ui::weight_kg`).
+    pub weight: Option<String>,
     /// A track: what each of its layouts says (SPEC-classes.md section 10).
     /// Empty for a car.
     pub layouts: Vec<crate::track_level::LayoutFacts>,
@@ -169,6 +172,7 @@ fn parse(path: &Path) -> Option<UiInfo> {
         tags,
         url: v.get("url").and_then(as_string),
         bhp: v.get("specs").and_then(|s| s.get("bhp")).and_then(as_string),
+        weight: v.get("specs").and_then(|s| s.get("weight")).and_then(as_string),
         layouts: Vec::new(),
     })
 }

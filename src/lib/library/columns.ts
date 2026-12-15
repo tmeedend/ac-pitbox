@@ -176,7 +176,7 @@ const CAR_COLUMNS: ColumnDef[] = [
     // `peekUiPref` est fait pour ça — lecture synchrone, une fois par ligne.
     value: (c) => (tableHidesBrand() ? withoutBrand(c.display_name ?? c.id_interne, c.brand) : (c.display_name ?? c.id_interne)),
   },
-  { key: "category", labelKey: "columns.class", sortable: true, defaultVisible: true, value: (c) => (c.class_id ? classNameOf(c.class_id, t) : DASH) },
+  { key: "category", labelKey: "columns.class", sortable: true, defaultVisible: true, value: (c) => (c.class_id ? classNameOf(c.class_id, t) + (c.class_deduced ? ` (${t("classDeduced.pill")})` : "") : DASH) },
   { key: "car_class", labelKey: "columns.carClass", sortable: true, defaultVisible: false, value: (c) => (c.car_class ? carTypeNameOf(c.car_class, t) : DASH) },
   { key: "year", labelKey: "columns.year", sortable: true, defaultVisible: true, mono: true, value: (c) => c.year?.toString() ?? DASH, sortValue: (c) => c.year ?? 0 },
   { key: "weight", labelKey: "columns.weight", sortable: true, defaultVisible: false, mono: true, value: (c) => c.weight ?? DASH },

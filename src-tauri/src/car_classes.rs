@@ -36,6 +36,7 @@ pub struct Car<'a> {
     pub car_type: Option<&'a str>,
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    pub weight_kg: Option<f64>,
 }
 
 /// The class the catalogue gives a car from its tags (its file's and the
@@ -63,9 +64,13 @@ pub fn classify_why(rules: &Rules, car: &Car) -> Option<(String, Why)> {
         car_type,
         year: car.year,
         bhp: car.bhp,
+        weight_kg: car.weight_kg,
         tag_family: &tag_family,
     };
-    catalog().classify_why(&facts).map(|(id, why)| (id.to_string(), why))
+    let cat = catalog();
+    cat.classify_why(&facts)
+        .or_else(|| cat.deduce(&facts))
+        .map(|(id, why)| (id.to_string(), why))
 }
 
 /// The class a car shows: the class the user filed it under, else the
@@ -194,6 +199,66 @@ mod tests {
             ..Default::default()
         };
         compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id
+    }
+
+    /// SPEC-classes.md section 6, step 4: a road car no proof reaches is given a
+    /// class "to confirm" from its power per tonne and its year; a race car, a
+    /// car whose power or weight is unknown, or one a proof reaches never is.
+    #[test]
+    fn a_road_car_nothing_proves_is_deduced_from_power_and_weight() {
+        let deduce = |tags: &str, class: &str, year: Option<i64>, bhp: f64, kg: f64| {
+            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+            let own = FileValues {
+                car_id: "",
+                year,
+                bhp: Some(bhp),
+                weight_kg: Some(kg),
+                ..Default::default()
+            };
+            let h = compute(&default_rules(), ModKind::Car, &tags, "Test car", class, own);
+            (h.class_id, h.class_deduced)
+        };
+        for (bhp, kg, year, class) in [
+            (60.0, 900.0, 1995, "everyday"),
+            (150.0, 1000.0, 1995, "road_small_sports"),
+            (300.0, 1200.0, 1995, "road_sports"),
+            (500.0, 1400.0, 2005, "road_super"),
+            (800.0, 1400.0, 2015, "road_hyper"),
+            (200.0, 1000.0, 1955, "road_vintage_gt"),
+            (80.0, 1200.0, 1935, "road_vintage_touring"),
+        ] {
+            let (id, deduced) = deduce("rwd", "street", Some(year), bhp, kg);
+            assert_eq!(id.as_deref(), Some(class), "{bhp} bhp, {kg} kg, {year}");
+            assert!(deduced, "{class} is to confirm");
+        }
+        assert_eq!(
+            deduce("rwd,race", "race", Some(2000), 500.0, 1000.0),
+            (None, false),
+            "a race car is never deduced"
+        );
+        assert_eq!(
+            deduce("rwd,race", "street", Some(2000), 500.0, 1000.0),
+            (None, false),
+            "a race tag outweighs a file that says street"
+        );
+        assert_eq!(
+            deduce("hot hatch,rwd", "street", Some(2000), 500.0, 1000.0),
+            (Some("road_hot_hatch".into()), false),
+            "a proof is not a deduction"
+        );
+        let own = FileValues {
+            bhp: Some(300.0),
+            ..Default::default()
+        };
+        let h = compute(
+            &default_rules(),
+            ModKind::Car,
+            &["rwd".to_string()],
+            "Test car",
+            "street",
+            own,
+        );
+        assert_eq!(h.class_id, None, "no weight, no guess");
     }
 
     /// The proof that decided is kept with the class (the sheet's "Why this

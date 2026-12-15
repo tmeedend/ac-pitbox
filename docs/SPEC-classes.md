@@ -294,11 +294,39 @@ Le premier qui répond gagne :
    quand ses tags ne prouvent rien (la GT40, la 917 K).
 3. **Un mot du nom**, entier, avec la garde de type : « GT3 » dans le nom
    d'une voiture de route (911 GT3 RS) ne fait pas une GT3.
-4. **Une déduction « à confirmer »** : type, année et specs donnent une classe
-   de route probable, ou rien.
+4. **Une déduction « à confirmer »**, pour une **voiture de route** seulement :
+   sa puissance par tonne (et sa puissance) et son année donnent une classe de
+   route probable, ou rien. Voir « La déduction » ci-dessous.
 5. **Sinon aucune classe** : la voiture va dans l'entrée calculée de son type
    (TAXO§6.1).
 
+- **La déduction.** Une voiture de route (type `street`, sans tag `race`
+  qui l'emporte) qu'aucune preuve ne range, dont la puissance et le poids sont
+  connus, reçoit la classe de la première marche qu'elle atteint, en chevaux par tonne
+  (le catalogue, `deduction`) :
+
+  | Marche | Puissance par tonne | Puissance |
+  | --- | --- | --- |
+  | Hypercars de route | 450 ch/t et plus | 700 ch et plus |
+  | Supercars | 330 et plus | — |
+  | Sportives | 170 et plus | — |
+  | Petites sportives | 120 et plus | — |
+  | Voitures courantes | moins de 120 | — |
+
+  Une voiture d'**avant 1970** passe sur l'échelle des classes d'époque : 250
+  ch/t et plus, supercars d'époque ; 150 ch/t et plus, GT d'époque ; sinon,
+  tourisme d'époque. Les seuils ont été mesurés le
+  2026-12-15 sur les 141 voitures de route de l'installation de référence que
+  des preuves rangeaient déjà en petites sportives, sportives, supercars ou
+  hypercars : ils redonnent la classe de 102 d'entre elles (72 %), le meilleur
+  réglage trouvé ; le reste est le désaccord de contenus rangés à la main par
+  leurs auteurs. Les classes d'époque n'ont pu être mesurées (aucune voiture
+  de cette époque n'est rangée là) : leurs seuils sont posés, pas mesurés.
+  Une classe déduite est **« à confirmer »** partout où la classe s'affiche
+  (pastille, fiche, colonne), elle ajoute sa famille comme une autre, elle n'entre
+  pas dans les adversaires « même classe » d'un championnat, et le joueur la
+  confirme d'un geste, qui la range comme un choix forcé : elle est alors une
+  classe ordinaire, et revenir au calcul la redonne « à confirmer ».
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
   Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
@@ -310,8 +338,8 @@ Le premier qui répond gagne :
   (Evora GTC), est une voiture de course pour les preuves ; le type affiché
   reste celui du fichier.
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
-  rien. Tant que la déduction « à confirmer » (point 4) n'existe pas, une telle
-  voiture n'a pas de classe.
+  rien. Une telle voiture n'est pas non plus déduite : la déduction
+  (point 4) veut un type de route, une puissance et un poids connus.
 - **La classe s'ajoute à la catégorie, elle ne la remplace pas**, jusqu'au
   nettoyage (§12, étape 8) : les écrans ne lisent plus que la classe, la
   catégorie calculée et celle que le joueur a forcée avant les classes restent

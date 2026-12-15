@@ -41,7 +41,8 @@ fn class_of(conn: &Connection, car_id: &str, classes: &[CarClass]) -> Option<Str
         .flatten()?;
     let tags: Vec<String> = [row.tags_from_mod, row.tags_from_rule, row.tags_manual].concat();
     let car = CarFacts {
-        class_id: row.class_id.as_deref(),
+        // A class deduced from power and weight is a guess: no class to match.
+        class_id: row.class_id.as_deref().filter(|_| !row.class_deduced),
         year: row.year,
         family: row.class_family.as_deref(),
         tags: &tags,

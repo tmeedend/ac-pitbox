@@ -503,6 +503,10 @@ pub struct Harmonized {
     /// class?" line reads it (`get_class_why`).
     #[serde(skip)]
     pub class_why: Option<pitbox_catalog::classes::Why>,
+    /// `class_id` is a guess from power and weight, waiting for the player to
+    /// confirm it (SPEC-classes.md section 6, step 4). Part of the result: a
+    /// catalogue update that turns a deduction into a proof is seen.
+    pub class_deduced: bool,
     /// A track: its level, `international`, `national` or `club`
     /// (SPEC-classes.md 10.2), from its layouts. Never a user's decision.
     pub track_level: Option<String>,

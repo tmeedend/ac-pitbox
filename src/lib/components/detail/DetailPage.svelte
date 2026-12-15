@@ -875,7 +875,7 @@
       name={d.display_name ?? d.id_interne}
       {subtitle}
       usage={isCar ? usageLine(d) : undefined}
-      category={d.class_id ? className(d.class_id) : null}
+      category={d.class_id ? className(d.class_id) + (d.class_deduced ? ` (${t("classDeduced.pill")})` : "") : null}
       categoryEdit={isCar
         ? {
             choices: () => listCategoryChoices("Car"),

@@ -208,8 +208,10 @@ pub fn apply(conn: &Connection, rules: &Rules, ids: &[String], op: &CategoryOp) 
             .ok_or(crate::errors::MOD_NOT_FOUND)?;
         let kind = ModKind::from_column(&m.kind);
         let is_car = kind == ModKind::Car;
+        // A deduced class is no computed class to follow: confirming it is a
+        // decision, even when it names the same class.
         let auto: Vec<String> = if is_car {
-            m.class_auto.iter().cloned().collect()
+            m.class_auto.iter().filter(|_| !m.class_auto_deduced).cloned().collect()
         } else {
             m.categories_auto.clone()
         };

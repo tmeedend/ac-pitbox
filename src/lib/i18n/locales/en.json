@@ -5633,6 +5633,11 @@
     "kunos": "A Kunos car",
     "tag": "Tag {tag}{guards}",
     "file": "The class of its file: {value}",
-    "name": "“{word}” in its name{guards}"
+    "name": "“{word}” in its name{guards}",
+    "deduced": "To confirm: deduced from its power and weight"
+  },
+  "classDeduced": {
+    "pill": "to confirm",
+    "confirm": "Confirm"
   }
 }

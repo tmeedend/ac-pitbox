@@ -39,6 +39,10 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
         // next harmonisation (`ENGINE_VERSION` 11) writes them.
         "class_id TEXT",
         "class_auto TEXT",
+        // The computed class is a guess from power and weight, waiting for the
+        // player (SPEC-classes.md section 6, step 4). Written with `class_auto`
+        // by every harmonisation; what a car shows is this and no forced class.
+        "class_auto_deduced INTEGER NOT NULL DEFAULT 0",
         // A track's level (SPEC-classes.md 10.2), computed from its layouts:
         // `international`, `national` or `club`. NULL for a car, a track
         // without a grade, and until the next harmonisation (`ENGINE_VERSION`

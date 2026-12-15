@@ -19,7 +19,7 @@ import type {
 import type { LayoutItem, ModCard } from "$lib/library/library";
 import { trackMetres } from "$lib/detail/trackLength";
 import { AI_LEVEL_MAX, AI_LEVEL_MIN } from "$lib/launch/opponent";
-import { trackLevelRank } from "$lib/library/carClasses";
+import { provenClassOf, trackLevelRank } from "$lib/library/carClasses";
 
 /** The disciplines, in the order of their tiles; each has its car drawn in
  * `assets/disciplines/<id>.png`. */
@@ -655,12 +655,13 @@ export function acceptedLayout(
 }
 
 /** The car facts the matching reads. */
-type CarFacts = Pick<ModCard, "id_interne" | "year" | "class_id">;
+type CarFacts = Pick<ModCard, "id_interne" | "year" | "class_id"> & { class_deduced?: boolean };
 
 /** A car goes with the discipline: its class, as the library gives it, is one
  * the discipline takes (SPEC-classes.md §7). */
 export function carFits(car: CarFacts, fit: Fit): boolean {
-  return car.class_id != null && fit.classes.includes(car.class_id);
+  const proven = provenClassOf(car);
+  return proven != null && fit.classes.includes(proven);
 }
 
 const yearGap = (year: number | null, season: number | null) =>

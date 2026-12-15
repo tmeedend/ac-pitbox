@@ -134,6 +134,14 @@ pub struct ModRow {
     pub class_id: Option<String>,
     /// The class the catalogue computed, before the user's decision.
     pub class_auto: Option<String>,
+    /// The class is a guess from power and weight, not yet confirmed: the
+    /// computed class is a deduction and the user filed the car under none
+    /// (SPEC-classes.md section 6, step 4).
+    pub class_deduced: bool,
+    /// The computed class is a deduction, whatever the user decided since:
+    /// what a decision on the class is laid on (`categories::apply`).
+    #[serde(skip)]
+    pub class_auto_deduced: bool,
     /// The family the class adds to the car's own (`car_classes::family_of`).
     pub class_family: Option<String>,
     /// A track: its level, `international`, `national` or `club`
@@ -591,7 +599,7 @@ pub(super) const MOD_SELECT: &str = r#"
                 WHEN m.categories_auto IS NULL THEN m.category ELSE m.category_auto END AS category_auto,
            COALESCE(m.categories_auto, m.categories) AS categories_auto,
            cu.added, cu.removed,
-           m.class_id, m.class_auto, cu.class_forced, m.track_level
+           m.class_id, m.class_auto, cu.class_forced, m.track_level, m.class_auto_deduced
     FROM mods m
     LEFT JOIN category_user cu ON cu.mod_id = m.id_interne
 "#;
@@ -667,6 +675,8 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
             .map(str::to_string),
         class_id: row.get(46)?,
         class_auto: row.get(47)?,
+        class_deduced: row.get::<_, i64>(50)? != 0 && class_forced.is_none(),
+        class_auto_deduced: row.get::<_, i64>(50)? != 0,
         class_forced,
         // Graded by the categories as shown: a decision of the user's counts.
         track_level: row

@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   "classWhy.forced": "Chosen by hand",
   "classWhy.none": "No proof",
   "classWhy.kunos": "Kunos car",
+  "classWhy.deduced": "To confirm",
   "classWhy.tag": "Tag {tag}{guards}",
   "classWhy.file": "Class field {value}",
   "classWhy.name": "“{word}” in the name{guards}",
@@ -31,6 +32,12 @@ describe("whyLine", () => {
   it("says the tag with the guard that played", () => {
     const why = { kind: "tag" as const, value: "gt2", proof: { alias: "gt2", since: 2011, type: "race" as const } };
     expect(whyLine({ forced: false, classId: "gte", why }, t, names)).toBe("Tag gt2 (race car, from 2011)");
+  });
+
+  it("says a deduced class is to be confirmed", () => {
+    expect(whyLine({ forced: false, classId: "road_sports", why: { kind: "deduced", value: "250" } }, t, names)).toBe(
+      "To confirm",
+    );
   });
 
   it("says a word of the name, a Kunos car and the class of the file", () => {

@@ -10,7 +10,7 @@ import type { SkinItem } from "$lib/launch/launch";
 import { defaultGridFilters } from "$lib/launch/opponentPool";
 import type { FilterMap } from "$lib/library/filters";
 import type { ModCard } from "$lib/library/library";
-import { legacyClassOf, type ClassAliases } from "$lib/library/carClasses";
+import { legacyClassOf, provenClassOf, type ClassAliases } from "$lib/library/carClasses";
 import { carPerf } from "$lib/detail/carSpecs";
 
 /**
@@ -87,10 +87,11 @@ export const PERF_BAND = 0.15;
  * within a class. The order inside each half is kept. */
 export function nearFirst<T>(items: T[], cardOf: (item: T) => ModCard | undefined, player: ModCard | null): T[] {
   const ref = player ? carPerf(player.bhp, player.weight).ratio : null;
-  if (ref == null || !player?.class_id) return items;
+  const playerClass = player ? provenClassOf(player) : null;
+  if (ref == null || !playerClass) return items;
   const far = (item: T) => {
     const c = cardOf(item);
-    if (!c || c.class_id !== player.class_id) return false;
+    if (!c || provenClassOf(c) !== playerClass) return false;
     const r = carPerf(c.bhp, c.weight).ratio;
     return r != null && Math.abs(r - ref) / ref > PERF_BAND;
   };
@@ -216,7 +217,7 @@ export function migrateTabPool(p: SavedPool, player: ModCard | null, aliases: Cl
     // given up when no class lists it. Without a choice it is the class of
     // the car in the preset.
     const chosen = p.category_selection && p.category_selection !== "__same_category__" ? p.category_selection : null;
-    const cat = chosen ? legacyClassOf(`#${chosen}`, aliases) : player?.class_id;
+    const cat = chosen ? legacyClassOf(`#${chosen}`, aliases) : player ? provenClassOf(player) : null;
     if (cat) migrated.category = { type: "val", values: [{ value: cat, sign: 1 }], op: "and" };
   }
   // 0 des deux côtés voulait déjà dire « pas de borne » (`inYearRange`), et

@@ -22,6 +22,7 @@
 // longer drives would be lying, whereas a category token that stopped saying
 // what it says would be the tab behaviour coming back in.
 import { PERF_DEFAULT_PCT } from "$lib/detail/carSpecs";
+import { provenClassOf } from "$lib/library/carClasses";
 import type { FilterMap } from "$lib/library/filters";
 import type { ModCard } from "$lib/library/library";
 
@@ -47,7 +48,7 @@ export function defaultGridFilters(): FilterMap {
 function chipValue(kind: ChipKind, car: ModCard | null): string | null {
   if (kind === "performance") return car ? "" : null;
   if (!car) return null;
-  return kind === "model" ? car.display_name ?? car.id_interne : car.class_id;
+  return kind === "model" ? car.display_name ?? car.id_interne : provenClassOf(car);
 }
 
 /** Whether the chip reads as active — that is, whether its token is posed with

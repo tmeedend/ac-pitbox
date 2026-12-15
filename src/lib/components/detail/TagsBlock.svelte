@@ -202,6 +202,9 @@
       {#each categories as tag (tag)}
         <span class="tag cat">
           {shown(tag)}
+          {#if isCar && detail.class_deduced}
+            <span class="pill deduced">{t("classDeduced.pill")}</span>
+          {/if}
           {#if decided(tag)}
             <!-- The way back is on the car's chip itself; a track has one for the
                  whole block (above), and a chip of its own only to take away. -->
@@ -242,7 +245,18 @@
       {/if}
     </div>
 
-    {#if classWhy}<p class="why">{classWhy}</p>{/if}
+    {#if classWhy}
+      <p class="why">
+        {classWhy}
+        {#if isCar && detail.class_deduced && detail.class_id}
+          <button
+            class="confirm"
+            type="button"
+            onclick={() => oncategory({ op: "force", tag: detail.class_id ?? "" })}>{t("classDeduced.confirm")}</button
+          >
+        {/if}
+      </p>
+    {/if}
 
     <div class="tag-actions">
       <div class="manual-field">
@@ -318,6 +332,20 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 12px;
+  }
+  .deduced {
+    margin-left: 6px;
+  }
+  .confirm {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--txt2);
+    font-size: 11px;
+  }
+  .confirm:hover {
+    border-color: var(--faint2);
   }
   .why {
     margin: -6px 0 12px;

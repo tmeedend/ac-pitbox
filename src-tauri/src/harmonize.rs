@@ -29,6 +29,9 @@ pub struct FileValues<'a> {
     pub brand: Option<&'a str>,
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    /// The file's weight, which with the power gives a class "to confirm" to a
+    /// road car nothing proves (`techsheet::ui::weight_kg`).
+    pub weight_kg: Option<f64>,
     /// A track: what each layout says (SPEC-classes.md section 10).
     pub layouts: &'a [crate::track_level::LayoutFacts],
 }
@@ -53,6 +56,7 @@ pub fn compute(
         brand: native_brand,
         year,
         bhp,
+        weight_kg,
         layouts,
     } = own;
     match kind {
@@ -69,12 +73,17 @@ pub fn compute(
                     car_type: h.car_class.as_deref(),
                     year,
                     bhp,
+                    weight_kg,
                 },
             );
             (h.class_id, h.class_why) = match class_proof {
                 Some((id, why)) => (Some(id), Some(why)),
                 None => (None, None),
             };
+            h.class_deduced = h
+                .class_why
+                .as_ref()
+                .is_some_and(|w| w.kind == pitbox_catalog::classes::WhyKind::Deduced);
             h.brand = h
                 .brand
                 .take()
@@ -149,6 +158,7 @@ pub fn store(
         h.class_id.as_deref(),
     );
     overlay::set_class(conn, id, class.as_deref(), h.class_id.as_deref())?;
+    overlay::set_class_deduced(conn, id, h.class_deduced)?;
     // A car's spec fields and country are one source among others on its tech
     // sheet (FICHE§6.2), which then rewrites the spec columns from all of them.
     if is_car {
@@ -409,6 +419,7 @@ pub fn read_and_compute(
             brand: ui.brand.as_deref(),
             year: m.year,
             bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+            weight_kg: crate::techsheet::ui::weight_kg(ui.weight.as_deref()),
             layouts: &ui.layouts,
         },
     );

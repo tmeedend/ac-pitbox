@@ -171,6 +171,20 @@ pub fn power_bhp(raw: Option<&str>) -> Option<f64> {
     }
 }
 
+/// A `specs.weight` string as kilograms, for the class deduction
+/// (SPEC-classes.md section 6, step 4). Pounds are converted; text or an
+/// unknown unit says nothing.
+pub fn weight_kg(raw: Option<&str>) -> Option<f64> {
+    match parse(Kind::Weight, raw)? {
+        Spec::Quantity { n, unit, .. } => match unit {
+            None | Some("kg") => Some(n),
+            Some("lb") => Some(n * 0.4536),
+            Some(_) => None,
+        },
+        Spec::Text(_) => None,
+    }
+}
+
 /// `acceleration`: the seconds of a 0-100, found wherever the author put them
 /// (`3.4s 0-100`, `0 - 100 kph in 3.1 s`, `3.2s 0-100, 11.2s qtr`).
 ///

@@ -5,7 +5,7 @@ import { guardsText, type ClassProof, type Translate } from "$lib/workshop/class
 
 /** `pitbox_catalog::classes::Why`. */
 export interface ClassWhy {
-  kind: "kunos" | "tag" | "file_class" | "name_word";
+  kind: "kunos" | "tag" | "file_class" | "name_word" | "deduced";
   value: string;
   proof?: ClassProof;
 }
@@ -37,6 +37,8 @@ export function whyLine(
   switch (why.kind) {
     case "kunos":
       return t("classWhy.kunos");
+    case "deduced":
+      return t("classWhy.deduced");
     case "tag":
       return t("classWhy.tag", { tag: why.value, guards: suffix });
     case "file_class":

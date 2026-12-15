@@ -42,6 +42,11 @@ export const trackLevelRank = (id: string | null): number => {
   return rank < 0 ? 3 : rank;
 };
 
+/** A car's class when something proves it: a class deduced from power and
+ * weight is a guess, which a championship's "same class" does not rest on. */
+export const provenClassOf = (c: { class_id: string | null; class_deduced?: boolean }): string | null =>
+  c.class_deduced ? null : c.class_id;
+
 /** The class a name typed or picked means: the one whose name it is, else the
  * text itself - a class of the user's, which the backend files by its slug. */
 export function classIdOfName(name: string, ids: string[], translate: (key: string) => string): string {

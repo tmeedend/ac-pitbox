@@ -754,3 +754,35 @@ fn a_base_from_before_the_class_column_reads_its_decisions() {
     let car = overlay::get_mod(&conn, "car").unwrap().unwrap();
     assert_eq!(car.category_source, "manual");
 }
+
+/// SPEC-classes.md section 6, step 4: a class deduced from power and weight is
+/// "to confirm"; confirming it is a decision (even on the same class), after
+/// which it is an ordinary class, and going back to the computed one makes it
+/// a guess again.
+#[test]
+fn confirming_a_deduced_class_makes_it_an_ordinary_one() {
+    let dir = crate::testutil::temp_dir("categories-deduced");
+    let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+    let now = chrono::Local::now().to_rfc3339();
+    overlay::upsert_mod(&conn, "car", "Car", None, Some("car"), "h", None, &now).unwrap();
+    overlay::set_class(&conn, "car", Some("road_sports"), Some("road_sports")).unwrap();
+    overlay::set_class_deduced(&conn, "car", true).unwrap();
+    let rules = default_rules();
+    let ids = ["car".to_string()];
+    let shown = |conn: &Connection| overlay::get_mod(conn, "car").unwrap().unwrap();
+
+    assert!(shown(&conn).class_deduced, "the computed class is a guess");
+    apply(&conn, &rules, &ids, &CategoryOp::Force("road_sports".into())).unwrap();
+    let m = shown(&conn);
+    assert!(!m.class_deduced, "confirmed, it is no guess");
+    assert_eq!(
+        m.class_forced.as_deref(),
+        Some("road_sports"),
+        "confirming is a decision"
+    );
+    assert_eq!(m.class_id.as_deref(), Some("road_sports"), "the class is the same");
+    apply(&conn, &rules, &ids, &CategoryOp::Reset).unwrap();
+    let m = shown(&conn);
+    assert!(m.class_deduced, "back to the computed class, a guess again");
+    assert_eq!(m.class_forced, None, "nothing decided");
+}
