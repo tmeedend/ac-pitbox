@@ -358,6 +358,13 @@ Le premier qui répond gagne :
 - Les champs techniques (transmission, aspiration, moteur, boîte) ne changent
   pas.
 
+### 6.1 Ce que l'écran en dit
+
+- **Une preuve de plus : le champ `class` du fichier**, quand il ne vaut ni `race` ni `street` (`f1`, `formula 3`, `tcr`, `wtcr`, `gt500`, `lmp3`). Elle se lit au niveau des tags, dans l'ordre du catalogue.
+- **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course.
+- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
+- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Le connecteur (`explain_classification`) dit la même chose.
+
 ## 7. Les championnats désignent des classes
 
 - **Une classe de règlement désigne une ou plusieurs classes du catalogue**,

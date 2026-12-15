@@ -58,7 +58,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
-| **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 et 3 faites (catalogue en données ; chaque voiture a sa classe, `mods.class_id`, 2026-12-13) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
+| **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | à faire ; saisons GT 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
 | **Grille proposée** | plus tard, hors v1 : composer la grille d'un règlement avec les voitures de la bibliothèque, après la correction du classement des mods | `docs/CHANTIERS.md` |
 | **Connecteur IA (MCP)** | spécifié (2026-11-28) ; sous-lots 1.1 à 1.3 faits (lectures, brouillons, serveur sur le tube, pont `pitbox-mcp.exe` essayé en vrai, onglet Réglages › Connecteur IA) ; essayé en vrai avec Claude Desktop (un championnat F1 1991 en brouillon) ; lot 2 fait (sources des mods manquants vers la liste de liens) ; lot 3 fait (grilles et sessions enregistrées) ; lot 4 fait (plans météo nommés, 2026-12-01) ; lot 5 spécifié (le classement), 5.1 fait (lectures), 5.2 et 5.3 faits (lots de corrections, règles et familles proposées, bandeau de Classement ; à regarder à l'écran et à essayer avec un vrai assistant) ; restent ChatGPT de bureau, Gemini CLI et l'essai des lots 2 à 4 avec un vrai assistant ; suite de 2026-12-05 (propositions directes, tracé IA, résumé, identifiants proches, prompts, notes, banc d'essai) faite sur `claude/mcp-ameliorations`, à passer au banc ; pas de distant (ChatGPT web, appli Gemini : écarté) | `docs/SPEC-mcp.md`, `docs/mcp-research.md`, `docs/CHANTIERS.md` |
@@ -721,10 +721,8 @@ et le détail plus bas) dès qu'elle est faite.
       Relevé de la bibliothèque : 82 voitures sans catégorie avant, 64 sans
       classe après.
       **Pas fait, à reprendre :**
-      - la déduction « à confirmer » (SPEC-classes.md section 6, point 4) :
-        aujourd'hui une garde sur une année, un type ou une puissance
-        inconnus ne donne aucune classe. Rallye et drift attendent leurs
-        chantiers (décision 7 de SPEC-classes.md) ;
+      - ~~la déduction « à confirmer »~~ : faite (voir « Nettoyage des
+        règles » plus bas) ;
       - **pour l'étape 5** : quand l'affichage passera de `category` à
         `class_id`, les filtres épinglés et les grilles ou sessions
         enregistrées qui mémorisent un tag (`#formula 1`) devront être
@@ -791,8 +789,30 @@ et le détail plus bas) dès qu'elle est faite.
       (rallye groupe B et A, track day, drift, voitures courantes), Cobra par
       son id, Caterham de course et Spec Racer Ford en coupe de marque
       (`SPEC-classes.md`). Restent sans classe à dessein le TT RS VLN et les
-      MR-S DDM ; les autres, des voitures de route, attendent la
-      déduction « à confirmer ».
+      MR-S DDM ; les autres, des voitures de route, sont déduites « à
+      confirmer » (lot suivant) quand leur puissance et leur poids sont connus.
+      **Nettoyage des règles et explication des classes** (2026-12-15, branche
+      `claude/nettoyage-regles`) : 52 fusions de tags de voiture retirées
+      après transfert de leurs synonymes aux alias des classes et aux
+      familles (un test prouve qu'aucune voiture ne change de classe, de type
+      ni de famille), huit règles de nom devenues mots du nom des classes,
+      le champ `class` du fichier comme preuve, `gt500` qui ne range plus
+      une classe `gt2` ; tags de voiture normalisés à l'affichage et dans le
+      filtre ; onglet Classes en lecture seule et « Pourquoi cette classe ? »
+      sur la fiche ; déduction « à confirmer » (seuils mesurés, §6 de
+      `SPEC-classes.md`) ; « marque inconnue » au lieu d'un studio ou d'un
+      pack ; famille Everyday. Relevé sur la bibliothèque de référence : 32
+      voitures sans classe avant, 11 après ; 39 voitures passent de la marque
+      d'un studio à « marque inconnue ». **Écarts assumés** : `cup`,
+      `tuned` et `traffic` restent des règles de nom (tag simple) pour ne
+      pas perdre leur famille ; la règle `class.gt2` est gardée (aucun mod
+      réel ne porte ce champ : elle ne se vérifie pas) ; « Pourquoi cette
+      classe ? » ne mène pas encore à la règle qui a produit le tag ; le
+      sélecteur d'adversaires du lancement ne retire pas une voiture à classe
+      déduite d'un filtre Classe posé à la main (les championnats, le tri
+      par kg/ch et le chip « même classe » l'écartent) ; les traductions
+      it, de, es et pt des clés nouvelles restent à faire ; la famille
+      Everyday réutilise la silhouette de `Street`, pas un dessin à elle.
       **Restes de l'étape 7 à ne pas oublier** : les restrictions par
       cylindrée et « même modèle » ne sont pas faites (Sport-prototypes
       historiques et Coupe de marque restent sans elles : une voiture de la

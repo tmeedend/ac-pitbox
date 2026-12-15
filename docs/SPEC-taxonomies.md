@@ -38,6 +38,21 @@ Le champ `country` existe dans les métadonnées des circuits comme dans celles 
 
 ---
 
+## 2.3 Une notion par question
+
+| Question | Notion | Où vivent ses synonymes | Où le joueur la corrige |
+| --- | --- | --- | --- |
+| Qui l'a construite ? | marque | table des marques | Règles (correction de marque), Marques |
+| Route ou course ? | type | règles de type (`class_fix`) | Règles (correction de type) |
+| Avec qui elle court ? | classe | **catalogue des classes seulement** | la fiche (forcer, en masse aussi) ; l'onglet Classes est en lecture seule |
+| Où la ranger pour naviguer ? | famille | la classe d'abord, la table des familles pour une voiture sans classe | Familles |
+| Le reste | tags et traits | aucun : affichage normalisé | rien |
+| Quel genre de circuit ? | type de circuit | fusions de tags de circuit | Règles, Familles › Circuits |
+
+Le `#` d'un tag de voiture ne veut plus rien dire ; il garde son sens sur un circuit, où il porte le type. **Deux tags de voiture qui ne diffèrent que par la casse ou le `#` n'en font qu'un**, à l'affichage de la fiche, de la colonne Tags, de la recherche et dans le filtre Tag (`GTE-GT3`, `#gte-gt3` et `gte-gt3` : un seul, sous l'écriture du premier). Rien n'est réécrit, ni dans le mod ni dans la base.
+
+**Une voiture n'est jamais rangée sous un studio ou un pack** (SPEC.md, § sur la marque) : sans vraie marque dans son nom, elle est en « marque inconnue », qui est aussi une valeur du filtre Marque. La famille **Everyday** (voitures courantes, utilitaires ; silhouette de `Street`) n'a pas de tag d'auteur : on y entre par la classe Everyday cars, qu'elle soit prouvée ou déduite.
+
 # 3. Emblème — deux niveaux, pour les marques seulement
 
 **Un logo de marque évolue avec le temps.** Le blason Porsche a changé, le rond BMW s'est aplati en 2020, Nissan a refait le sien la même année. Une Fairlady de 1969 portant le logo d'époque et une GT-R de 2013 portant le moderne, **ce n'est pas une incohérence — c'est juste**.

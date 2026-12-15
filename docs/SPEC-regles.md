@@ -276,6 +276,17 @@ Rappel de TAXO§8 : les correspondances **exactes** — `Alfa` → `Alfa Romeo`,
 
 Ce qui reste dans `Règles` est **heuristique** : deviner depuis un nom de dossier, depuis une année, depuis la présence d'un mot. C'est précisément ce qui peut se tromper, donc ce qui mérite un compteur d'effet, une bascule et un rapport de mise à jour.
 
+## 11.1 Les règles de voiture depuis les classes
+
+Une voiture a une **classe** (`SPEC-classes.md`), et le catalogue des classes lit les tags bruts sans tenir compte du `#` ni de la casse. Les règles de voiture ne refont donc pas ce qu'il lit déjà :
+
+- **Gardées** : les corrections de marque, les extractions de fiche technique, les règles de circuit, la règle Classic (l'année avant 1990 et les tags vintage, TAXO§7.3), les traits (`police`, `taxi`, `truck`, `wsc60`, `vintage racecar`), les trois mots du nom `cup`, `tuned` et `traffic`, qui ajoutent un tag simple, et les corrections de type (`class_fix`).
+- **Retirées** : les fusions de tags de voiture qui fabriquaient un `#tag` que le catalogue reconnaît déjà sous sa forme brute, ou une famille ou un trait que la classe donne maintenant, et les règles de nom qui donnaient un id de classe ou un `#gt1` comme tag. **Avant le retrait d'une règle, chacun de ses synonymes d'entrée est devenu un alias d'une classe ou un tag de sa famille** : un test charge une bibliothèque de test et vérifie qu'aucune voiture ne change de classe, de type ni de famille à cause d'un retrait. Les règles de nom sont devenues des **mots du nom** d'une classe (`as_tag` quand le mot doit rivaliser avec les tags, comme « Huracan ST » d'une Huracán taguée GT3).
+- **Le champ `class` du fichier** prouve une classe quand il ne vaut ni `race` ni `street` (`f1`, `tcr`, `gt500`…) : c'est une preuve de plus du catalogue, au niveau des tags, plus un tag de série ajouté. La règle `class_fix` ne garde que son premier rôle, fixer le type. Une classe `gt2` n'est plus rangée en `#gt500`.
+- **Aucun nom de série n'est un tag produit par Pit Box** (SPEC-classes.md, section 4).
+
+Une règle retirée passe par le rapport de mise à jour (§6) : un joueur qui l'avait désactivée ou dérivée garde sa décision, sans effet (la dérivation devient une règle à lui) ; une règle de joueur qui copie une règle livrée n'est pas touchée. Le trait `endurance` n'a pas de lecteur hors du filtre Tag : il n'est plus produit par les fusions.
+
 Les deux mécanismes partagent malgré tout le modèle de couches de cette spec : le catalogue livre aussi des alias par défaut, et l'utilisateur peut les surcharger de la même façon.
 
 ---
