@@ -1012,10 +1012,19 @@ fn full_import_pipeline() {
     assert_eq!(mods[0].version_count, 1);
     assert_eq!(mods[0].tags_from_mod, vec!["gt3", "turbo", "italy"]);
 
-    // Harmonisation (§5) : gt3 -> #gt3 (catégorie), turbo -> aspiration,
-    // italy -> pays ; les tags techniques/pays sont retirés du vocabulaire.
+    // Harmonisation (§5) : gt3 -> classe du catalogue (plus de tag `#gt3` en
+    // double), turbo -> aspiration, italy -> pays ; les tags techniques/pays
+    // sont retirés du vocabulaire.
     assert_eq!(mods[0].category, None, "a car has no category, it has a class");
-    assert!(mods[0].tags_from_rule.contains(&"#gt3".to_string()));
+    assert_eq!(
+        mods[0].class_id.as_deref(),
+        Some("gt3"),
+        "the catalogue reads the raw tag"
+    );
+    assert!(
+        !mods[0].tags_from_rule.contains(&"#gt3".to_string()),
+        "no second spelling of a tag the file already has"
+    );
     assert_eq!(mods[0].aspiration.as_deref(), Some("TURBO"));
     assert_eq!(mods[0].country.as_deref(), Some("Italy"));
     assert!(!mods[0].tags_from_rule.contains(&"turbo".to_string()));

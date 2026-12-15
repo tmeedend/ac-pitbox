@@ -264,7 +264,10 @@ impl Known {
         let unrecognized: BTreeSet<String> = h
             .unrecognized
             .iter()
-            .filter(|t| !self.dropped.contains(*t) && !(is_car && self.family_of(t).is_some()))
+            .filter(|t| {
+                !self.dropped.contains(*t)
+                    && !(is_car && (self.family_of(t).is_some() || crate::car_classes::is_known_tag(t)))
+            })
             .cloned()
             .collect();
         // Families as the library reads them (`harmonize::family_tags`) - but

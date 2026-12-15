@@ -1,0 +1,537 @@
+{
+  "_meta": {
+    "note": "The car tag merges retired from default-tag-rules.json when the classes took over their proofs (docs/LOT-nettoyage-regles.md, 2026-12-15). Frozen: the test that retiring them changed no class and no family re-adds them to today's rules (car_classes.rs). Never read by the application."
+  },
+  "tag_merge": [
+    {
+      "id": "pitbox.car-merge.lmdh",
+      "from": [
+        "lmdh"
+      ],
+      "to": [
+        "#lmdh",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.group-5",
+      "from": [
+        "group 5",
+        "group5"
+      ],
+      "to": [
+        "#group 5"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.group-3",
+      "from": [
+        "group 3",
+        "group3"
+      ],
+      "to": [
+        "#group 3"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.group-4",
+      "from": [
+        "group 4",
+        "group4"
+      ],
+      "to": [
+        "#group 4"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gt1",
+      "from": [
+        "gt1"
+      ],
+      "to": [
+        "#gt1"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.cup",
+      "from": [
+        "cup"
+      ],
+      "to": [
+        "#cup"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.dpi",
+      "from": [
+        "dpi"
+      ],
+      "to": [
+        "#dpi"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmh",
+      "from": [
+        "lmh"
+      ],
+      "to": [
+        "#lmh"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.touring",
+      "from": [
+        "touring"
+      ],
+      "to": [
+        "#touring"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.muscle",
+      "from": [
+        "muscle"
+      ],
+      "to": [
+        "#muscle"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.trans-am",
+      "from": [
+        "trans am",
+        "trans-am",
+        "transam"
+      ],
+      "to": [
+        "#trans am"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.vintage",
+      "from": [
+        "#vintage"
+      ],
+      "to": [
+        "vintage"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.prototype",
+      "from": [
+        "#prototype"
+      ],
+      "to": [
+        "prototype"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gt",
+      "from": [
+        "#gt"
+      ],
+      "to": [
+        "gt"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.hypercar",
+      "from": [
+        "hypercar"
+      ],
+      "to": [
+        "#hypercars"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gte-gt3",
+      "from": [
+        "gte-gt3",
+        "#gte-gt3"
+      ],
+      "to": [
+        "#gte-gt3"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmp3",
+      "from": [
+        "lmp3"
+      ],
+      "to": [
+        "#lmp3"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.small-sports",
+      "from": [
+        "##small sports"
+      ],
+      "to": [
+        "#small sports"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.sportscars",
+      "from": [
+        "##sportscars"
+      ],
+      "to": [
+        "#sportscars"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.rally",
+      "from": [
+        "rally",
+        "rallye",
+        "#rallye",
+        "hillclimb",
+        "wrc",
+        "#rally wrc"
+      ],
+      "to": [
+        "#rally"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmp1",
+      "from": [
+        "lmp1"
+      ],
+      "to": [
+        "#lmp1",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmp2",
+      "from": [
+        "lmp2"
+      ],
+      "to": [
+        "#lmp2",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmp900",
+      "from": [
+        "lmp900"
+      ],
+      "to": [
+        "#lmp900",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmgt",
+      "from": [
+        "lmgt"
+      ],
+      "to": [
+        "#lmgt",
+        "gt1",
+        "gt",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lmgtp",
+      "from": [
+        "lmgtp"
+      ],
+      "to": [
+        "#lmgtp",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.f1",
+      "from": [
+        "f1",
+        "formula 1",
+        "#formula 1"
+      ],
+      "to": [
+        "#formula 1",
+        "open wheeler",
+        "singleseater"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.f2",
+      "from": [
+        "f2",
+        "formula 2",
+        "#formula 2"
+      ],
+      "to": [
+        "#formula 2",
+        "open wheeler",
+        "singleseater"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.f3",
+      "from": [
+        "f3",
+        "formula 3",
+        "#formula 3"
+      ],
+      "to": [
+        "#formula 3",
+        "open wheeler",
+        "singleseater"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.formula-ford",
+      "from": [
+        "formula ford"
+      ],
+      "to": [
+        "#formula ford"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.btcc",
+      "from": [
+        "btcc"
+      ],
+      "to": [
+        "#btcc"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.dpi-2",
+      "from": [
+        "dpi",
+        "#dpi"
+      ],
+      "to": [
+        "dpi"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.drm",
+      "from": [
+        "drm"
+      ],
+      "to": [
+        "#drm"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.grand-prix",
+      "from": [
+        "grand prix"
+      ],
+      "to": [
+        "gp"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.lemans",
+      "from": [
+        "lemans",
+        "le mans"
+      ],
+      "to": [
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.dtm",
+      "from": [
+        "dtm"
+      ],
+      "to": [
+        "#dtm"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gte",
+      "from": [
+        "#gte",
+        "gte"
+      ],
+      "to": [
+        "#lm-gte",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gt2",
+      "from": [
+        "gt2",
+        "#gt2"
+      ],
+      "to": [
+        "#gt2",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gt4",
+      "from": [
+        "gt4"
+      ],
+      "to": [
+        "#gt4"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.gt3",
+      "from": [
+        "gt3"
+      ],
+      "to": [
+        "#gt3"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.n-gt",
+      "from": [
+        "n-gt"
+      ],
+      "to": [
+        "#n-gt"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.tcr",
+      "from": [
+        "tcr"
+      ],
+      "to": [
+        "#tcr"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.sgt500",
+      "from": [
+        "#sgt500",
+        "jgtc",
+        "gt500"
+      ],
+      "to": [
+        "#gt500"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.can-am",
+      "from": [
+        "can-am",
+        "can am",
+        "#can-am",
+        "#can am"
+      ],
+      "to": [
+        "#can-am"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.traffic",
+      "from": [
+        "traffic",
+        "traffic-jp"
+      ],
+      "to": [
+        "#traffic"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.sport",
+      "from": [
+        "sport",
+        "roadsport",
+        "sportscar",
+        "sportcar"
+      ],
+      "to": [
+        "#sportscars"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.open-wheeler",
+      "from": [
+        "open wheeler"
+      ],
+      "to": [
+        "open wheeler"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.single-seater",
+      "from": [
+        "single seater"
+      ],
+      "to": [
+        "singleseater"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.historic",
+      "from": [
+        "historic"
+      ],
+      "to": [
+        "vintage"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.hothatch",
+      "from": [
+        "hothatch",
+        "hot hatchback"
+      ],
+      "to": [
+        "hatchback"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.supercar",
+      "from": [
+        "supercar",
+        "#supercar"
+      ],
+      "to": [
+        "#supercars"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.proto-c",
+      "from": [
+        "proto c",
+        "#proto c",
+        "prototype c",
+        "group c",
+        "#group c",
+        "#prototypes grc",
+        "#group-c/3.5"
+      ],
+      "to": [
+        "#prototypes group c",
+        "prototype",
+        "endurance"
+      ]
+    },
+    {
+      "id": "pitbox.car-merge.wangan",
+      "from": [
+        "wangan",
+        "jdm"
+      ],
+      "to": [
+        "#jdm"
+      ]
+    }
+  ]
+}
