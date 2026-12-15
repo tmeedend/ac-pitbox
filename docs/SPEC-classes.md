@@ -263,7 +263,7 @@ course ; une voiture dont le fichier ne dit pas le type y entre.
 | `traffic` | Traffic | Traffic | `traffic`, `traffic-jp` |
 | `road_offroad` | SUV and off-road | Offroad | `suv`, `offroad`, `pickup` |
 | `drift` | Drift | Drift | `drift` |
-| `everyday` | Everyday cars | Misc | `van`, `utility` |
+| `everyday` | Everyday cars | Everyday | `van`, `utility` ; la déduction (point 4 du §6) y range les voitures de route peu puissantes |
 | `misc` | Misc | Misc | les tags de la famille Misc |
 
 `road_hyper` et `hypercar` (§5.3) ont le même mot pour deux choses : les ids

@@ -164,7 +164,7 @@
     { "id": "road_offroad", "family": "offroad",
       "tags": [{ "alias": "suv", "type": "street" }, { "alias": "offroad", "type": "street" }, { "alias": "pickup", "type": "street" }] },
     { "id": "drift", "family": "drift", "tags": [{ "alias": "drift", "type": "street" }] },
-    { "id": "everyday", "family": "misc", "tags": [{ "alias": "van", "type": "street" }, { "alias": "utility", "type": "street" }] },
+    { "id": "everyday", "family": "everyday", "tags": [{ "alias": "van", "type": "street" }, { "alias": "utility", "type": "street" }] },
     { "id": "misc", "family": "misc", "tags_of_family": "misc" }
   ],
   "deduction": {
