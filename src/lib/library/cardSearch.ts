@@ -15,11 +15,12 @@
 // (`buildCardIndex`); what is left here is the part worth testing.
 
 import type { ModCard } from "./library";
+import { distinctTags } from "./tagDisplay";
 
 /** All three tag origins merged — they are equivalent for filtering; only the
  * detail sheet tells them apart. */
 export function modTags(c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual">): string[] {
-  return [...c.tags_from_mod, ...c.tags_from_rule, ...c.tags_manual];
+  return distinctTags(c.tags_from_mod, c.tags_from_rule, c.tags_manual);
 }
 
 /**

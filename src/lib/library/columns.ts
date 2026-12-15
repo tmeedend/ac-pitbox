@@ -8,6 +8,7 @@ import { fmtSize } from "$lib/format";
 import { StorageKey, kindKey } from "$lib/storage";
 import { peekUiPref } from "$lib/uiPrefs.svelte";
 import { withoutBrand } from "./displayName";
+import { distinctTags } from "./tagDisplay";
 import { carTypeNameOf, classNameOf, trackLevelNameOf, trackLevelRank } from "./carClasses";
 import { choiceLabel, isDerived } from "$lib/detail/techSheet";
 
@@ -74,7 +75,7 @@ function specColumn(field: SpecField, labelKey: string): ColumnDef {
 }
 
 function allTags(c: ModCard): string[] {
-  return [...c.tags_from_mod, ...c.tags_from_rule, ...c.tags_manual];
+  return distinctTags(c.tags_from_mod, c.tags_from_rule, c.tags_manual);
 }
 
 // Colonnes communes à tous les types (dates, auteur, version, tags, état).

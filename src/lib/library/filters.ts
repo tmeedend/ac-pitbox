@@ -19,6 +19,7 @@
 // (cars and tracks) share them and they stay readable on their own.
 import { carPerf, clampPerfPct, perfBand, PERF_DEFAULT_PCT } from "$lib/detail/carSpecs";
 import { modTags } from "./cardSearch";
+import { tagKey } from "./tagDisplay";
 import { RESIDUALS, RESIDUAL_KEYS, familiesOrResidual, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
 import { isLegacyTag, legacyClassOf, type ClassAliases } from "./carClasses";
 import type { ModCard, ModKind } from "./library";
@@ -336,7 +337,7 @@ function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] 
     case "trackLevel":
       return (c) => one(c.track_level);
     case "tag":
-      return ctx.tagsOf;
+      return (c) => ctx.tagsOf(c).map(tagKey);
     case "state":
       return (c) => stateValues(c, ctx);
     default:
@@ -428,7 +429,8 @@ export function valTest(
   def: FilterDef,
   st: Extract<FilterState, { type: "val" }>,
 ): ((values: string[]) => boolean) | null {
-  const lc = (s: string) => s.toLowerCase();
+  // A tag is its text without `#` or casing (tagDisplay.ts); the rest, its casing.
+  const lc = def.key === "tag" ? tagKey : (s: string) => s.toLowerCase();
   const inc = st.values.filter((v) => v.sign > 0).map((v) => lc(v.value));
   const exc = st.values.filter((v) => v.sign < 0).map((v) => lc(v.value));
   if (!inc.length && !exc.length) return null;

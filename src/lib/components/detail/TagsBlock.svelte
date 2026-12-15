@@ -33,6 +33,7 @@
   } from "$lib/library/categoryDecision";
   import CategoryPicker from "./CategoryPicker.svelte";
   import { className } from "$lib/library/carClasses.svelte";
+  import { distinctTags, tagKey } from "$lib/library/tagDisplay";
 
   let {
     detail,
@@ -135,7 +136,13 @@
   const trackEdited = $derived(!isCar && (detail.categories_added.length > 0 || detail.categories_removed.length > 0));
   // A `#` tag the rules gave is the category: a car's is its class, shown
   // above, and a track's are its categories - neither is drawn a second time.
-  const fromRules = $derived(detail.tags_from_rule.filter((tag) => !tag.startsWith("#")));
+  const fromRules = $derived(distinctTags(detail.tags_from_rule.filter((tag) => !tag.startsWith("#"))));
+  // The file's tags, without those the rules (or the user) already show: a tag
+  // written two ways is one tag (LOT-nettoyage-regles §4). Display only.
+  const fromFile = $derived.by(() => {
+    const shown = new Set([...fromRules, ...detail.tags_manual].map(tagKey));
+    return distinctTags(detail.tags_from_mod).filter((tag) => !shown.has(tagKey(tag)));
+  });
 
   function submit() {
     // Normalisé en minuscules ici comme à l'import : sinon « GT3 » et « gt3 »
@@ -199,7 +206,7 @@
         </span>
       {/each}
       {#if showRawTags}
-        {#each detail.tags_from_mod as tag}<span class="tag mod">{tag}</span>{/each}
+        {#each fromFile as tag}<span class="tag mod">{tag}</span>{/each}
       {/if}
     </div>
 

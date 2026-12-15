@@ -147,6 +147,14 @@ describe("buildPredicate", () => {
 
   const keep = (filters: FilterMap, tags: string[]) => buildPredicate(CAR_DEFS, filters, ctx)(car(tags));
 
+  it("reads GTE-GT3, #gte-gt3 and gte-gt3 as one tag, on the card and in the filter", () => {
+    const include = { tag: { type: "val" as const, values: [{ value: "#GTE-GT3", sign: 1 as const }], op: "or" as const } };
+    for (const spelling of ["GTE-GT3", "#gte-gt3", "gte-gt3"]) {
+      expect(keep(include, [spelling]), spelling).toBe(true);
+    }
+    expect(keep(include, ["gt3"])).toBe(false);
+  });
+
   it("requires every included value under AND, and any of them under OR", () => {
     const values = [{ value: "gt3", sign: 1 as const }, { value: "endurance", sign: 1 as const }];
     expect(keep({ tag: { type: "val", values, op: "and" } }, ["gt3"])).toBe(false);
