@@ -252,6 +252,19 @@ mod tests {
         assert_eq!(parse(Kind::Power, None), None);
     }
 
+    /// SPEC-classes.md section 6, step 4: the deduction reads kilograms; pounds
+    /// are converted, a value with no unit is taken as kilograms, and a text or
+    /// another unit says nothing.
+    #[test]
+    fn a_weight_reads_as_kilograms_or_not_at_all() {
+        let kg = |s: &str| weight_kg(Some(s)).map(f64::round);
+        assert_eq!(kg("1200"), Some(1200.0), "no unit: as written");
+        assert_eq!(kg("1200kg"), Some(1200.0));
+        assert_eq!(kg("2500lb"), Some(1134.0), "pounds are converted");
+        assert_eq!(kg("light"), None, "text says nothing");
+        assert_eq!(weight_kg(None), None, "no weight");
+    }
+
     /// SPEC-classes.md section 6: the power guards read horsepower; metric
     /// horsepower and kilowatts are converted, and what is no engine power
     /// is no power at all.

@@ -148,6 +148,9 @@ pub struct CarSummary {
     /// name.
     pub class_id: Option<String>,
     pub class_label: Option<String>,
+    /// `class_id` is a guess from power and weight, not yet confirmed by the
+    /// player: no proof backs it, and the app's championships ignore it.
+    pub class_deduced: bool,
     /// Road car or race car, from `ui_car.json`.
     pub car_type: Option<String>,
     pub country: Option<String>,
@@ -200,6 +203,7 @@ fn car_summary(ctx: &Context, m: &ModRow) -> CarSummary {
         year: m.year,
         class_id: m.class_id.clone(),
         class_label: m.class_id.as_deref().map(crate::car_classes::english_label),
+        class_deduced: m.class_deduced,
         car_type: short_opt(m.car_class.as_deref()),
         country: short_opt(m.country.as_deref()),
         tags: tags_of(m),

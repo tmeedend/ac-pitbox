@@ -1,4 +1,4 @@
-// « Why this class? » on a car's sheet (LOT-nettoyage-regles §6): the proof
+// « Why this class? » on a car's sheet (SPEC-classes.md 6.1): the proof
 // that decided, in a line. Pure, for Vitest; the backend gives the proof
 // (`get_class_why`), the guards are said as the Classes tab says them.
 import { guardsText, type ClassProof, type Translate } from "$lib/workshop/classCatalog";

@@ -74,6 +74,8 @@ export interface FilterDef {
   key: string;
   labelKey: string;
   type: FilterState["type"];
+  /** The Tag filter of cars: two spellings of a tag are one (a circuit's `#` means a type). */
+  tagText?: boolean;
   /** `val` with a FIXED vocabulary. Without it, the values offered are read
    * off the library (and so is their label). */
   choices?: FilterChoice[];
@@ -216,7 +218,7 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
     defs.push({ key: "model", labelKey: "library.filterModel", type: "val" });
   }
   defs.push(
-    { key: "tag", labelKey: "library.filterTag", type: "val", operator: true },
+    { key: "tag", labelKey: "library.filterTag", type: "val", operator: true, tagText: isCar },
     { key: "author", labelKey: "library.filterAuthor", type: "val" },
     { key: "country", labelKey: "library.filterCountry", type: "val", flags: true, unsetLabelKey: "index.unset" },
   );
@@ -344,7 +346,7 @@ function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] 
     case "trackLevel":
       return (c) => one(c.track_level);
     case "tag":
-      return (c) => ctx.tagsOf(c).map(tagKey);
+      return (c) => (c.kind === "Car" ? ctx.tagsOf(c).map(tagKey) : ctx.tagsOf(c));
     case "state":
       return (c) => stateValues(c, ctx);
     default:
@@ -436,8 +438,8 @@ export function valTest(
   def: FilterDef,
   st: Extract<FilterState, { type: "val" }>,
 ): ((values: string[]) => boolean) | null {
-  // A tag is its text without `#` or casing (tagDisplay.ts); the rest, its casing.
-  const lc = def.key === "tag" ? tagKey : (s: string) => s.toLowerCase();
+  // A car's tag is its text without `#` or casing (tagDisplay.ts); the rest, its casing.
+  const lc = def.tagText ? tagKey : (s: string) => s.toLowerCase();
   const inc = st.values.filter((v) => v.sign > 0).map((v) => lc(v.value));
   const exc = st.values.filter((v) => v.sign < 0).map((v) => lc(v.value));
   if (!inc.length && !exc.length) return null;

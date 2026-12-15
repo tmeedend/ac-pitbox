@@ -475,7 +475,7 @@ mod tests {
         assert_eq!(c.as_deref(), Some("gt1"), "GT Lanzo V12");
     }
 
-    /// LOT-nettoyage-regles 3.4: the RSS GT cars are GT1 by a word of their name,
+    /// SPEC-regles.md 11.1: the RSS GT cars are GT1 by a word of their name,
     /// no rule adding a tag any more.
     #[test]
     fn the_rss_gt_cars_are_gt1_by_their_name() {
@@ -489,7 +489,7 @@ mod tests {
         assert_eq!(c.as_deref(), Some("gto_north_america"), "Auriel 90");
     }
 
-    /// LOT-nettoyage-regles 3.5: the `class` field of a file, when it holds
+    /// SPEC-regles.md 11.1: the `class` field of a file, when it holds
     /// neither `race` nor `street`, proves a class like a tag does - no
     /// series name added as a tag. No car of the reference library has such a
     /// field: the cases are made up.
@@ -509,7 +509,7 @@ mod tests {
         }
     }
 
-    /// LOT-nettoyage-regles 1: a file whose class is `gt2` is no Japanese GT -
+    /// SPEC-regles.md 11.1: a file whose class is `gt2` is no Japanese GT -
     /// the rule that said so was a defect - and still a race car.
     #[test]
     fn a_gt2_class_field_is_no_japanese_gt() {
@@ -752,7 +752,7 @@ mod tests {
         assert_eq!(a.get("hot rods"), None, "a tag no class lists");
     }
 
-    /// LOT-nettoyage-regles 3.2 to 3.4: retiring the car rules the catalogue
+    /// SPEC-regles.md 11.1: retiring the car rules the catalogue
     /// reads itself changed no car - not its class, not its type, not its
     /// families. Every synonym a retired merge took in (spelt both ways) and
     /// every name a retired name rule read, alone and beside ordinary tags, on

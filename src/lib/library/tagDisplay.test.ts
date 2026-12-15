@@ -1,3 +1,4 @@
+import { modTags } from "./cardSearch";
 import { describe, expect, it } from "vitest";
 import { distinctTags, tagKey } from "./tagDisplay";
 
@@ -20,5 +21,15 @@ describe("distinctTags", () => {
 
   it("keeps two tags that differ by more than casing or the hash", () => {
     expect(distinctTags(["gt3", "gt-3", "gt 3"])).toEqual(["gt3", "gt-3", "gt 3"]);
+  });
+});
+
+describe("modTags", () => {
+  const tags = { tags_from_mod: ["circuit"], tags_from_rule: ["#circuit"], tags_manual: [] };
+  it("merges two spellings of a car's tag", () => {
+    expect(modTags({ kind: "Car", ...tags })).toEqual(["circuit"]);
+  });
+  it("keeps a circuit's # apart: it carries the type", () => {
+    expect(modTags({ kind: "Track", ...tags })).toEqual(["circuit", "#circuit"]);
   });
 });

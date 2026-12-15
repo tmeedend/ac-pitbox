@@ -23,7 +23,7 @@ describe("families", () => {
   // A car has no forced category any more (it has a class): its families come
   // from its three origins of tags, and a tag the user typed reaches them.
   it("reads the tags the user typed along with the others", () => {
-    const car = { tags_from_mod: [], tags_from_rule: [], tags_manual: ["#hot_rods"] };
+    const car = { kind: "Car" as const, tags_from_mod: [], tags_from_rule: [], tags_manual: ["#hot_rods"] };
     const fams = [{ id: "hotrod", tags: ["hot_rods"] }];
     expect(familiesOfTags(familyTagsOf(car), familyLookup(fams), fams)).toEqual(["hotrod"]);
   });
@@ -31,7 +31,7 @@ describe("families", () => {
   // TAXO§7.3: the class feeds no family. `street` and `race` are the two values
   // of the class filter; a car no family reaches is told apart by it instead.
   it("does not read the class as a tag", () => {
-    const car = { tags_from_mod: ["rwd"], tags_from_rule: [], tags_manual: [], car_class: "street" };
+    const car = { kind: "Car" as const, tags_from_mod: ["rwd"], tags_from_rule: [], tags_manual: [], car_class: "street" };
     expect(familyTagsOf(car)).toEqual(["rwd"]);
   });
 

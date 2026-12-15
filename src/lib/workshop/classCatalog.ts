@@ -1,5 +1,5 @@
-// The class catalogue as the Classes tab of Classement reads it (LOT-nettoyage-
-// regles §5): each class with its proofs said in plain words. Pure, for Vitest -
+// The class catalogue as the Classes tab of Classement reads it (SPEC-classes.md
+// 6.1): each class with its proofs said in plain words. Pure, for Vitest -
 // the translations come in as a function.
 
 /** One proof and its guards (`pitbox_catalog::classes::Proof`). */

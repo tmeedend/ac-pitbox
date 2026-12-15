@@ -170,7 +170,7 @@
   );
   const fromRules = $derived(distinctTags(detail.tags_from_rule.filter((tag) => !tag.startsWith("#"))));
   // The file's tags, without those the rules (or the user) already show: a tag
-  // written two ways is one tag (LOT-nettoyage-regles §4). Display only.
+  // written two ways is one tag (SPEC-taxonomies.md 2.3). Display only.
   const fromFile = $derived.by(() => {
     const shown = new Set([...fromRules, ...detail.tags_manual].map(tagKey));
     return distinctTags(detail.tags_from_mod).filter((tag) => !shown.has(tagKey(tag)));

@@ -1,5 +1,5 @@
 // A tag's identity for the eye and the Tag filter: its text without `#`s,
-// trimmed, lowercased (LOT-nettoyage-regles §4). The `#` of a car's tag means
+// trimmed, lowercased (SPEC-taxonomies.md 2.3). The `#` of a car's tag means
 // nothing any more (its class is its own field) and an author's casing is
 // arbitrary, so `GTE-GT3`, `#gte-gt3` and `gte-gt3` are one tag. Display only:
 // nothing is rewritten, neither in the mod nor in the base.

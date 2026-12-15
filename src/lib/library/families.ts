@@ -51,7 +51,7 @@ export function familyLookup(families: CategoryFamily[]): Map<string, string> {
  * the computed entries below.
  */
 export function familyTagsOf(
-  c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual">,
+  c: Pick<ModCard, "kind" | "tags_from_mod" | "tags_from_rule" | "tags_manual">,
 ): string[] {
   return modTags(c);
 }

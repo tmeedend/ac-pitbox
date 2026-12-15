@@ -41,10 +41,10 @@ fn class_of(conn: &Connection, car_id: &str, classes: &[CarClass]) -> Option<Str
         .flatten()?;
     let tags: Vec<String> = [row.tags_from_mod, row.tags_from_rule, row.tags_manual].concat();
     let car = CarFacts {
-        // A class deduced from power and weight is a guess: no class to match.
+        // A class deduced from power and weight is a guess: no class, nor family, to match.
         class_id: row.class_id.as_deref().filter(|_| !row.class_deduced),
         year: row.year,
-        family: row.class_family.as_deref(),
+        family: row.class_family.as_deref().filter(|_| !row.class_deduced),
         tags: &tags,
     };
     deduce_car_class(classes, &car).map(str::to_string)
@@ -65,4 +65,51 @@ pub fn classed(champ: &Championship, deduced: &BTreeMap<String, String>) -> Cham
 /// what the standings, the grid, the launch and the simulation all read.
 pub fn with_deduced(conn: &Connection, champ: &Championship, ruleset: &Ruleset) -> Championship {
     classed(champ, &deduced(conn, champ, ruleset))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A class deduced from power and weight is a guess (SPEC-classes.md
+    /// section 6, step 4): the car is in no championship class by it, nor by
+    /// the family of that class - until the player confirms it.
+    #[test]
+    fn a_deduced_class_files_the_car_in_no_championship_class() {
+        let dir = crate::testutil::temp_dir("champ-deduced");
+        let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        overlay::upsert_mod(&conn, "car", "Car", None, Some("car"), "h", None, &now).unwrap();
+        overlay::set_class(&conn, "car", Some("road_super"), Some("road_super")).unwrap();
+        overlay::set_class_deduced(&conn, "car", true).unwrap();
+        // A class of the player's own: no catalogue class, one family.
+        let by_family = [CarClass {
+            id: "supers".into(),
+            name: None,
+            classes: vec![],
+            years: None,
+            tags: vec![],
+            families: vec!["supercar".into()],
+            qualifying_category: None,
+            crew_requires: None,
+        }];
+        let ids = ["car".to_string()];
+        assert!(
+            of_cars(&conn, &ids, &by_family).is_empty(),
+            "a guess matches nothing, whatever the class asks"
+        );
+        // Confirmed (a decision), the same car is in the class by its family.
+        crate::categories::apply(
+            &conn,
+            &crate::rules::default_rules(),
+            &ids,
+            &crate::categories::CategoryOp::Force("road_super".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            of_cars(&conn, &ids, &by_family).get("car").map(String::as_str),
+            Some("supers"),
+            "a confirmed class files the car by its family"
+        );
+    }
 }

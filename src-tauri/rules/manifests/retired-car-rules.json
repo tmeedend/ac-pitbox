@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "note": "The car tag merges and name rules retired from default-tag-rules.json when the classes took over their proofs (docs/LOT-nettoyage-regles.md, 2026-12-15). Frozen: the test that retiring them changed no class and no family re-adds them to today's rules (car_classes.rs). Never read by the application. `class_fix_before` holds the class rules of the same lot as they stood: the test puts them back by id."
+    "note": "The car tag merges and name rules retired from default-tag-rules.json when the classes took over their proofs (SPEC-regles.md 11.1, 2026-12-15). Frozen: the test that retiring them changed no class and no family re-adds them to today's rules (car_classes.rs). Never read by the application. `class_fix_before` holds the class rules of the same lot as they stood: the test puts them back by id."
   },
   "tag_merge": [
     {

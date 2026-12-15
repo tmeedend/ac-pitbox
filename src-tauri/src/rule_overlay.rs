@@ -494,8 +494,8 @@ mod tests {
         );
     }
 
-    /// REGLES§4 and 6.1, on the merges the classes took over (LOT-nettoyage
-    /// 3.6): a player who had switched one off keeps his decision, without
+    /// REGLES§4 and 6.1, on the merges the classes took over (SPEC-regles.md
+    /// 11.1): a player who had switched one off keeps his decision, without
     /// effect; one who had edited another keeps his version, a rule of his
     /// own - applied.
     #[test]

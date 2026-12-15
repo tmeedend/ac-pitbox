@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Classement › Classes (LOT-nettoyage-regles §5): the class catalogue, read
+  // Classement › Classes (SPEC-classes.md 6.1): the class catalogue, read
   // only like the catalogue itself. One row per class, grouped by family: its
   // name, period and number of cars; unfolded, the proofs in words and what the
   // class is in the real world. A link leads to its cars.
