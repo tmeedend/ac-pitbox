@@ -576,11 +576,16 @@ Ce que montre chaque fenêtre :
   comptées contre les avertissements ; ce qui reste dû (drive-through,
   stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
-  les messages qui ne sont pas une alerte.
+  les messages qui ne sont pas une alerte, chacun six secondes, le suivant
+  attendant la fin du précédent.
 - **Alerte** (au milieu de l'écran, cinq secondes) : toute pénalité, tout
   avertissement et le feu vert, en grand, la direction de course ouverte ou
-  non ; ils ne passent donc plus par la bannière. Une alerte moins grave n'en
-  efface pas une plus grave (le feu vert après un faux départ).
+  non ; ils ne passent donc plus par la bannière. **Aucune alerte n'en
+  remplace une autre avant d'avoir été montrée** : elles attendent leur tour,
+  une pénalité d'abord, puis une obligation (un geste attendu du joueur,
+  comme le passage de relais), puis une information (le feu vert), la plus
+  ancienne d'abord à rang égal ; une alerte plus urgente qui attend écourte
+  celle qui est montrée à deux secondes.
 - **Allure** (tour de formation, voiture de sécurité, voie des stands en
   course) : la vitesse et celle à tenir — 90 km/h, ou la limite de la voie
   des stands —, l'écart à la voiture suivie ou, en tête de file, à celle de

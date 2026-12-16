@@ -191,15 +191,61 @@ local function accessOf(def)
   return def.access
 end
 
--- The alert in the middle of the screen, for what must not be missed.
-local ALERT_MS = 5000
+-- The alert in the middle of the screen, for what must not be missed: a
+-- queue, so that no message is replaced before it has been shown (seen on
+-- the bench: the green flag, the hand-over, lost behind the one before).
+-- A penalty ('bad') first, then an obligation ('warn'), then information
+-- ('good'), the oldest first in each; one shown at a time, `ALERT_MS`, or
+-- `MIN_MS` when a more urgent one waits. `M.alert` is the one shown, its
+-- `t` when it was shown.
+local ALERT_MS, MIN_MS = 5000, 2000
 local RANK = { good = 1, warn = 2, bad = 3 }
+local waiting = {}
+-- The game's banner replaces the one shown at once: those not yet shown
+-- wait their turn, `BANNER_MS` each, as the alerts do.
+local BANNER_MS = 6000
+local banners, bannerAt = {}, nil
+
+local function now()
+  return app and app.sim.currentSessionTime or 0
+end
+
+-- How long the one shown has been; nil if none, or if it was shown in an
+-- earlier session (the session's clock starts again with each session).
+local function shownFor(at)
+  if not at then return nil end
+  local age = now() - at
+  return age >= 0 and age or nil
+end
+
 local function alertOn()
+  local age = M.alert and shownFor(M.alert.t)
+  return age ~= nil and age < ALERT_MS
+end
+
+-- The next alert and the next banner, when the one shown has had its time.
+local function advance()
   local a = M.alert
-  if not (a and app) then return false end
-  -- The session's clock starts again with each session.
-  local age = app.sim.currentSessionTime - a.t
-  return age >= 0 and age < ALERT_MS
+  local age = a and shownFor(a.t)
+  local urgent = false
+  for _, q in ipairs(waiting) do
+    if a and RANK[q.level] > RANK[a.level] then urgent = true end
+  end
+  if not age or age >= ALERT_MS or (urgent and age >= MIN_MS) then
+    local best = nil
+    for k, q in ipairs(waiting) do
+      if not best or RANK[q.level] > RANK[waiting[best].level] then best = k end
+    end
+    if best then
+      local q = table.remove(waiting, best)
+      M.alert = { t = now(), text = q.text, level = q.level }
+    end
+  end
+  local since = shownFor(bannerAt)
+  if banners[1] and (not since or since >= BANNER_MS) then
+    ac.setMessage('Pit Box', table.remove(banners, 1), nil, BANNER_MS / 1000)
+    bannerAt = now()
+  end
 end
 
 -- Whether each window's phase is on: what the session needs shown.
@@ -246,6 +292,7 @@ end
 -- next —, resized with their scale.
 function M.update()
   lookFor = math.max(0, lookFor - 1)
+  advance()
   if not store.laid then
     M.layout()
     return
@@ -271,21 +318,22 @@ end
 
 -- A message for the player: on the race control window when it is open, else
 -- in the game's banner. With a `level` ('bad', 'warn', 'good') it takes the
--- alert window instead of the banner; while it shows, a lesser one does not
--- replace it (the green flag said after a jump start).
+-- alert window instead of the banner. Either waits its turn (`advance`).
 M.lapTime = lapTime
 
 function M.tell(text, level)
-  local now = app and app.sim.currentSessionTime or 0
-  M.said[#M.said + 1] = { t = now, text = text }
+  M.said[#M.said + 1] = { t = now(), text = text }
   if level then
-    if not (alertOn() and RANK[level] < RANK[M.alert.level]) then M.alert = { t = now, text = text, level = level } end
+    waiting[#waiting + 1] = { text = text, level = level }
     local a = byId.alert.access
-    if a and (store.auto or a:visible()) then return end
+    if a and (store.auto or a:visible()) then return advance() end
+    -- No alert window to show it: the banner instead.
+    table.remove(waiting)
   end
   local race = byId.race.access
   if race and race:visible() then return end
-  ac.setMessage('Pit Box', text, nil, 6)
+  banners[#banners + 1] = text
+  advance()
 end
 
 -- How long a fresh message stands out, as the game's banner would.

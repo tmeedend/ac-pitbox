@@ -325,9 +325,10 @@ local function game(path, job, opts)
     end
     return found
   end
+  -- Whether the app told the player, whichever window or banner showed it.
   function w.said(pattern)
-    for _, m in ipairs(w.messages) do
-      if m:find(pattern) then return true end
+    for _, m in ipairs(package.loaded.windows.said) do
+      if m.text:find(pattern) then return true end
     end
     return false
   end

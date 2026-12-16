@@ -911,9 +911,44 @@ case('the green flag does not wipe the penalty given at it off the screen', func
   w.start()
   w.frame(function() w.cars[0].splinePosition = 0.6 end)
   w.frame(function() w.cars[1].lapCount = 1 end)
-  w.frame()
-  local alert = window(windowAlert):gsub('\n', ' ')
-  check(alert:find('Drive-through: jump start', 1, true) ~= nil, 'the penalty stays: ' .. alert)
+  -- Each alert in the order shown, over the next fifteen seconds.
+  local shown = {}
+  for _ = 1, 15000 / 16 do
+    w.frame()
+    local alert = window(windowAlert):gsub('\n', ' ')
+    if alert ~= '' and alert ~= shown[#shown] then shown[#shown + 1] = alert end
+  end
+  local order = table.concat(shown, ' | ')
+  local penalty, green = order:find('Drive-through: jump start', 1, true), order:find('Green flag', 1, true)
+  check(penalty ~= nil and green ~= nil and penalty < green, 'the penalty, then the green: ' .. order)
+end)
+
+-- DISC§6.5: no alert replaced before it is shown; the most urgent first.
+case('the alerts queue, a penalty before an obligation before information', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  local windows = package.loaded.windows
+  windows.tell('Information', 'good')
+  windows.tell('Obligation', 'warn')
+  windows.tell('Penalty', 'bad')
+  local shown = {}
+  for _ = 1, 20000 / 16 do
+    w.frame()
+    local alert = window(windowAlert)
+    if alert ~= '' and alert ~= shown[#shown] then shown[#shown + 1] = alert end
+  end
+  local order = table.concat(shown, ' | ')
+  check(order == 'Information | Penalty | Obligation', 'each shown, the most urgent first: ' .. order)
+end)
+
+case('the banner waits for the one shown to end', function()
+  local w = game({ sanctions = {} }, { sessions = race, cars = { {} } })
+  w.start()
+  package.loaded.windows.tell('First')
+  package.loaded.windows.tell('Second')
+  check(#w.messages == 1, 'one banner at a time')
+  w.wait(6.1)
+  check(w.messages[2] == 'Second', 'the next after six seconds')
 end)
 
 case('the championship window projects the table if the race ended now', function()
@@ -1129,8 +1164,8 @@ case('tyres changed where it is banned: warned at the pit entry, the time said a
   check(w.said('Tyres changed: %+20 s at the finish'), 'a new compound: the time said')
   compoundStop(w, 0)
   local said = 0
-  for _, m in ipairs(w.messages) do
-    if m:find('Tyres changed', 1, true) then said = said + 1 end
+  for _, m in ipairs(package.loaded.windows.said) do
+    if m.text:find('Tyres changed', 1, true) then said = said + 1 end
   end
   check(said == 1, 'judged once a race, as Pit Box does')
 end)

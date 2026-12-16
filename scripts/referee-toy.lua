@@ -41,8 +41,6 @@ local START_FUEL = 30
 local REFUEL_L = 10
 -- A DRS zone, as a share of the lap; an AI opens DRS there within this gap.
 local DRS_FROM, DRS_TO, DRS_GAP_S = 0.10, 0.25, 1.5
--- How long the game shows a message (`ac.setMessage(…, 6)` in the app).
-local MESSAGE_S = 6
 -- The AI that stops on the track, when, and for how long.
 local STOPPER, STOP_SHARE, STOP_S = 6, 0.55, 25
 -- A session other than a race: its minutes when the weekend does not say;
@@ -206,7 +204,6 @@ function toy.race(path, stand_in, profile, driver, opts)
 
   local seenCalls, seenMessages, seenSaid, seenEvents = 0, 0, 0, 0
   local paced = race.paced
-  local lastMessage = -math.huge
   local function absorb()
     for k = seenCalls + 1, #w.calls do
       local c = w.calls[k]
@@ -258,22 +255,18 @@ function toy.race(path, stand_in, profile, driver, opts)
       end
     end
     seenCalls = #w.calls
-    -- What the app said to the player: on its race control window, or in
-    -- the game's banner when that window is closed.
+    -- What the app said to the player, and when the game's banner showed
+    -- it (race control closed): the app queues the banner, so it may come
+    -- later than the message.
     local said = package.loaded.windows.said
     for k = seenSaid + 1, #said do
       local text = said[k].text
-      local t = w.sim.currentSessionTime
       add('message', 0, text)
-      if w.messages[seenMessages + 1] == text then
-        seenMessages = seenMessages + 1
-        timeline[#timeline].banner = true
-        -- Over a banner still on the screen: the game shows one at a time.
-        if t - lastMessage < MESSAGE_S * 1000 then timeline[#timeline].overlap = (t - lastMessage) / 1000 end
-        lastMessage = t
-      end
       local sg = text:match('^Stop%-and%-go: stop (%d+) s')
       if sg then race.sgPending[#race.sgPending + 1] = tonumber(sg) end
+    end
+    for k = seenMessages + 1, #w.messages do
+      add('banner', 0, w.messages[k])
     end
     seenSaid, seenMessages = #said, #w.messages
     local events = w.journal and w.journal.events or {}

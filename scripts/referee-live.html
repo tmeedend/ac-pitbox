@@ -25,7 +25,7 @@ kbd{background:#222;border:1px solid #444;border-radius:3px;padding:0 4px;font-s
 .banner{position:absolute;top:54px;left:50%;transform:translateX(-50%);min-width:560px;max-width:1200px;z-index:900;
   background:rgba(25,25,25,.88);border-radius:4px;padding:12px 24px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .banner b{display:block;color:#fff;font-size:17px;letter-spacing:.04em}
-.banner span{color:#e9e9e9;font-size:20px}.banner i{display:block;color:#ff9b8b;font-size:15px;margin-top:2px}
+.banner span{color:#e9e9e9;font-size:20px}
 /* A CSP app window, from a capture in the game (CSP, 2026-12-10): one warm
    dark grey, no title bar of its own, white Segoe UI text. */
 .cspwin{position:absolute;background:rgb(48,48,42);color:#fff;overflow:hidden;border-radius:2px}
@@ -57,7 +57,6 @@ table{border-collapse:collapse;width:100%;margin-top:12px}
 td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}
 td.t{font-variant-numeric:tabular-nums;color:#999;white-space:nowrap}
 tr.call td.x{color:#7aa7d9}tr.event td.x{color:#999}tr.message td.x{color:#fff}tr.end td.x{color:#888;font-style:italic}
-.over{color:#ff7b6b;margin-left:8px}
 body.player tr.call,body.player tr.event{display:none}
 ul{margin:4px 0;padding-left:18px}
 .below{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
@@ -101,15 +100,13 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
   <button id="jump">Jump start (restarts the session)</button>
 </div>
 <div class="bar small">
-  <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
-  <label><input type="radio" name="mode" value="queue"> banners queue, 6 s each</label>
   <label><input id="test" type="checkbox" checked> test mode (a development build of Pit Box)</label>
   <label><input id="only" type="checkbox"> the player's messages only, below</label>
 </div>
 <div class="screen" id="screen" tabindex="0"><div class="stage" id="stage">
   <canvas id="road" width="1920" height="1080"></canvas>
   <div class="hud" id="hud"></div>
-  <div class="banner" id="banner" hidden><b>Pit Box</b><span></span><i></i></div>
+  <div class="banner" id="banner" hidden><b>Pit Box</b><span></span></div>
   <div class="appbar"><div class="list" id="applist"></div><div class="hot"></div><div class="strip"></div></div>
 </div></div>
 <div class="below"><canvas id="map" width="300" height="300"></canvas><table id="rows"></table></div>
@@ -151,7 +148,6 @@ function savePrefs() {
       discipline: $("discipline").value, ruleset: $("ruleset").value, track: $("track").value,
       session: $("session").value, length: $("length").value,
       speed: $("speed").value, driver: $("driver").value, test: $("test").checked, only: $("only").checked,
-      banners: document.querySelector("input[name=mode]:checked").value,
       pos: ui.pos, folded: [...ui.folded],
     };
     fetch("/prefs", { method: "POST", body: JSON.stringify(prefs) }).catch((e) => showError(`settings not kept: ${e}`));
@@ -260,8 +256,6 @@ async function init() {
   if (prefs.test != null) $("test").checked = prefs.test;
   if (prefs.only != null) $("only").checked = prefs.only;
   document.body.classList.toggle("player", $("only").checked);
-  const mode = document.querySelector(`input[name=mode][value="${prefs.banners}"]`);
-  if (mode) mode.checked = true;
   ui.pos = prefs.pos || {};
   ui.folded = new Set(prefs.folded || []);
   // The circuit drawn before the engine says which race it runs: the one kept.
@@ -330,12 +324,12 @@ function listen() {
 function addRows(rows) {
   const table = $("rows");
   for (const r of rows) {
-    if (r.kind === "message" && r.banner) banners.push(r);
+    // The game's banner: on the screen, not in the list, which has its message.
+    if (r.kind === "banner") { banners.push(r); continue; }
     const tr = document.createElement("tr");
     tr.className = r.kind;
     const x = text(document.createElement("td"), r.text);
     x.className = "x";
-    if (r.overlap) x.append(text(document.createElement("span"), `${r.overlap.toFixed(1)} s after the last`)), (x.lastChild.className = "over");
     for (const s of [clock(r.t), `lap ${r.lap}`, r.kind === "message" ? "" : r.who]) {
       const td = text(document.createElement("td"), s);
       td.className = "t";
@@ -347,22 +341,12 @@ function addRows(rows) {
   }
 }
 
-// The banner on screen at T: the last one within its 6 s, or, queued, each
-// shown 6 s from the end of the one before.
+// The banner on screen at T: the last one within its 6 s (the app waits
+// for the one before to end before it shows the next).
 function banner() {
-  if (document.querySelector("input[name=mode]:checked").value === "replace") {
-    let shown = null;
-    for (const m of banners) if (m.t <= T && T - m.t < SHOWN_MS) shown = { m, delay: 0 };
-    return shown;
-  }
-  let end = -Infinity;
-  for (const m of banners) {
-    const start = Math.max(m.t, end);
-    end = start + SHOWN_MS;
-    if (start > T) break;
-    if (T < end) return { m, delay: start - m.t };
-  }
-  return null;
+  let shown = null;
+  for (const m of banners) if (m.t <= T && T - m.t < SHOWN_MS) shown = m;
+  return shown;
 }
 
 function renderState() {
@@ -382,8 +366,7 @@ function renderState() {
   const b = banner();
   $("banner").hidden = !b;
   if (b) {
-    text($("banner").querySelector("span"), b.m.text);
-    text($("banner").querySelector("i"), b.delay > 0 ? `shown ${(b.delay / 1000).toFixed(1)} s late, behind the one before` : "");
+    text($("banner").querySelector("span"), b.text);
   }
 }
 
@@ -631,7 +614,6 @@ $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
 $("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };
 $("only").onchange = (e) => { document.body.classList.toggle("player", e.target.checked); savePrefs(); };
-for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = () => { renderState(); savePrefs(); };
 fit();
 init().catch((e) => showError(String(e.message ?? e)));
 requestAnimationFrame(loop);

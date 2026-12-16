@@ -272,7 +272,7 @@ local function report()
     local names = {}
     for j, i in ipairs(r.cars) do names[j] = i == 0 and 'player' or tostring(i) end
     rows[#rows + 1] = {
-      t = r.t, lap = r.lap, kind = r.kind, text = r.text, banner = r.banner, overlap = r.overlap,
+      t = r.t, lap = r.lap, kind = r.kind, text = r.text,
       who = r.cars[1] == 0 and #r.cars == 1 and 'player' or ('AI ' .. table.concat(names, ', ')),
     }
   end

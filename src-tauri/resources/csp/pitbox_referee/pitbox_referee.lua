@@ -589,7 +589,9 @@ local function watchRelay(i, car, s, crew)
     local target = s.seat == 1 and nextSeat(crew, s) or 1
     if not s.offered then
       s.offered = true
-      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, i, target)) or 'Ctrl+H: take the wheel')
+      -- An obligation: missed, the stop serves no relay.
+      tell(car, s.seat == 1 and ('Ctrl+H: hand over to ' .. seatName(crew, i, target)) or 'Ctrl+H: take the wheel',
+        'warn')
     end
     if handOver:pressed() then takeSeat(i, car, s, crew, target) end
   end
@@ -730,7 +732,7 @@ local function tyresAtExit(car, s)
     s.compounds[car.compoundIndex] = true
     s.compoundCount = s.compoundCount + 1
   end
-  if owed and not compoundsOwed(s) then tell(car, 'Two dry compounds: done') end
+  if owed and not compoundsOwed(s) then tell(car, 'Two dry compounds: done', 'good') end
   if rules.tyre_change_banned and car.compoundIndex ~= s.compound and not s.tyresChanged then
     s.tyresChanged = true
     s.dueSeconds = s.dueSeconds + TYRE_CHANGE_S
