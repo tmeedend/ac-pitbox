@@ -8,6 +8,7 @@ import { fmtSize } from "$lib/format";
 import { StorageKey, kindKey } from "$lib/storage";
 import { peekUiPref } from "$lib/uiPrefs.svelte";
 import { withoutBrand } from "./displayName";
+import { distinctTags } from "./tagDisplay";
 import { carTypeNameOf, classNameOf, trackLevelNameOf, trackLevelRank } from "./carClasses";
 import { choiceLabel, isDerived } from "$lib/detail/techSheet";
 
@@ -74,7 +75,8 @@ function specColumn(field: SpecField, labelKey: string): ColumnDef {
 }
 
 function allTags(c: ModCard): string[] {
-  return [...c.tags_from_mod, ...c.tags_from_rule, ...c.tags_manual];
+  const lists = [c.tags_from_mod, c.tags_from_rule, c.tags_manual];
+  return c.kind === "Car" ? distinctTags(...lists) : lists.flat();
 }
 
 // Colonnes communes à tous les types (dates, auteur, version, tags, état).
@@ -155,7 +157,7 @@ const CAR_COLUMNS: ColumnDef[] = [
   // **La marque en tête, le nom ensuite.** C'est l'ordre dans lequel on cherche
   // une voiture, le même que sur la carte de la grille — et cet ordre-là n'est
   // qu'un défaut : la colonne se déplace comme les autres.
-  { key: "brand", labelKey: "columns.brand", sortable: true, defaultVisible: true, value: (c) => c.brand ?? DASH },
+  { key: "brand", labelKey: "columns.brand", sortable: true, defaultVisible: true, value: (c) => c.brand ?? t("index.unknownBrand"), sortValue: (c) => c.brand ?? "\uffff" },
   {
     key: "name",
     // « Modèle » et non « Nom », puisque la colonne d'à côté porte la marque et
@@ -175,7 +177,7 @@ const CAR_COLUMNS: ColumnDef[] = [
     // `peekUiPref` est fait pour ça — lecture synchrone, une fois par ligne.
     value: (c) => (tableHidesBrand() ? withoutBrand(c.display_name ?? c.id_interne, c.brand) : (c.display_name ?? c.id_interne)),
   },
-  { key: "category", labelKey: "columns.class", sortable: true, defaultVisible: true, value: (c) => (c.class_id ? classNameOf(c.class_id, t) : DASH) },
+  { key: "category", labelKey: "columns.class", sortable: true, defaultVisible: true, value: (c) => (c.class_id ? classNameOf(c.class_id, t) + (c.class_deduced ? ` (${t("classDeduced.pill")})` : "") : DASH) },
   { key: "car_class", labelKey: "columns.carClass", sortable: true, defaultVisible: false, value: (c) => (c.car_class ? carTypeNameOf(c.car_class, t) : DASH) },
   { key: "year", labelKey: "columns.year", sortable: true, defaultVisible: true, mono: true, value: (c) => c.year?.toString() ?? DASH, sortValue: (c) => c.year ?? 0 },
   { key: "weight", labelKey: "columns.weight", sortable: true, defaultVisible: false, mono: true, value: (c) => c.weight ?? DASH },

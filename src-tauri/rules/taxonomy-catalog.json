@@ -6,7 +6,10 @@
       "tags": [
         "sportscars",
         "sportscar",
-        "small sports"
+        "small sports",
+        "sport",
+        "roadsport",
+        "sportcar"
       ]
     },
     {
@@ -31,7 +34,8 @@
         "f2000",
         "gp",
         "skipbarber",
-        "indycar"
+        "indycar",
+        "single seater"
       ]
     },
     {
@@ -77,7 +81,9 @@
         "gra",
         "r5",
         "group b",
-        "wrc"
+        "wrc",
+        "rallye",
+        "rally wrc"
       ]
     },
     {
@@ -150,6 +156,13 @@
         "kart",
         "karting",
         "karts"
+      ]
+    },
+    {
+      "id": "everyday",
+      "icon": "street",
+      "tags": [
+        "everyday"
       ]
     },
     {

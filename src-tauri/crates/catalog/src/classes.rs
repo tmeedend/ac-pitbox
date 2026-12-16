@@ -25,6 +25,34 @@ pub struct ClassCatalog {
     /// Tags that are no class (`endurance`, `hybrid`…): they stay tags.
     #[serde(default)]
     pub traits: BTreeSet<String>,
+    /// How a road car no proof reaches is given a class "to confirm"
+    /// (SPEC-classes.md section 6, step 4). Absent: no car is deduced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deduction: Option<Deduction>,
+}
+
+/// The thresholds of the deduction, measured on the road cars of the reference
+/// library already classed (SPEC-classes.md section 6, step 4).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Deduction {
+    /// A road car of an earlier year is read on the `vintage` steps.
+    pub vintage_before: u16,
+    pub vintage: Vec<Step>,
+    pub modern: Vec<Step>,
+}
+
+/// One rung of the ladder: the class a car reaches with at least this power
+/// per tonne (and this power). The steps go from the most demanding down, the
+/// first met wins, the last asks for nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    pub class: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_hp_per_tonne: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_bhp: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,6 +76,11 @@ pub struct CarClass {
     /// read before any tag (SPEC-classes.md section 6).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub car_ids: Vec<String>,
+    /// Values of the `class` field of a car's `ui_car.json` (lowercased) that
+    /// prove the class, when it holds neither `race` nor `street` (`f1`,
+    /// `tcr`): read like a tag, in the order of the catalogue.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub file_class: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -91,6 +124,12 @@ pub struct Proof {
     pub unless_family: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless_class: Option<String>,
+    /// A word of the name read like a tag: it competes with the tags in the
+    /// order of the catalogue instead of waiting for them to prove nothing.
+    /// For a word that names a model whatever its tags say ("GT3 Cup", a
+    /// "Huracan ST" tagged GT3).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub as_tag: bool,
 }
 
 impl Proof {
@@ -146,6 +185,29 @@ impl Proof {
     }
 }
 
+/// What decided a car's class: which kind of proof, its value, and its guards
+/// when it has some.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Why {
+    pub kind: WhyKind,
+    /// The Kunos folder id, the tag, the file's class or the word of the name.
+    pub value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proof: Option<Proof>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WhyKind {
+    Kunos,
+    Tag,
+    FileClass,
+    NameWord,
+    /// No proof: the class was deduced from power, weight and year, and waits
+    /// for the player to confirm it. `value` is the power per tonne.
+    Deduced,
+}
+
 /// What a car says, as the classification reads it.
 pub struct CarFacts<'a> {
     /// The car's folder id (`ks_ford_gt40`), for the `car_ids` proofs.
@@ -154,10 +216,13 @@ pub struct CarFacts<'a> {
     /// as [`family_tag`] spells them.
     pub tags: BTreeSet<String>,
     pub name: &'a str,
+    /// The `class` field of the car's file, lowercased and trimmed.
+    pub file_class: &'a str,
     pub car_type: Option<CarType>,
     /// The best year known (the user's correction, the file's, the game's).
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    pub weight_kg: Option<f64>,
     /// A tag ([`family_tag`]) → the taxonomy family it belongs to, for the family
     /// guards and the Misc class.
     pub tag_family: &'a BTreeMap<String, String>,
@@ -222,36 +287,103 @@ impl ClassCatalog {
                 .tag_proofs(c, car)
                 .iter()
                 .any(|p| car.tags.contains(&p.alias) && plain(p).holds(car, self))
+            || c.file_class.iter().any(|v| v == car.file_class)
             || c.name_words
                 .iter()
                 .any(|p| has_word(car.name, &p.alias) && plain(p).holds(car, self))
     }
 
     /// The class of a car from what it says (SPEC-classes.md section 6, steps
-    /// 2 and 3): its Kunos folder id, else a recognised tag with its guards,
+    /// 2 and 3): its Kunos folder id, else a recognised tag - or the class of
+    /// its file, or a word of its name that reads as one - with its guards,
     /// else a word of its name with its guards, else none. When several
     /// classes are proven, **the first in the catalogue wins**: its order is a
     /// priority (the one-make cup first - a "GT3 Cup" tagged `gt3` is a cup
     /// car -, the road classes last - the content categories every mod copies).
     pub fn classify(&self, car: &CarFacts) -> Option<&str> {
+        self.classify_why(car).map(|(id, _)| id)
+    }
+
+    /// `classify`, and the proof that decided (SPEC-classes.md section 6: the
+    /// "Why this class?" line of the sheet).
+    pub fn classify_why(&self, car: &CarFacts) -> Option<(&str, Why)> {
         let by_id = self.classes.iter().find(|c| c.car_ids.iter().any(|i| i == car.id));
-        let by_tag = || {
-            self.classes.iter().find(|c| {
-                self.tag_proofs(c, car)
-                    .iter()
-                    .any(|p| car.tags.contains(&p.alias) && p.holds(car, self))
-            })
-        };
-        by_id
-            .or_else(by_tag)
-            .or_else(|| {
-                self.classes.iter().find(|c| {
-                    c.name_words
-                        .iter()
-                        .any(|p| has_word(car.name, &p.alias) && p.holds(car, self))
+        if let Some(c) = by_id {
+            let why = Why {
+                kind: WhyKind::Kunos,
+                value: car.id.to_string(),
+                proof: None,
+            };
+            return Some((&c.id, why));
+        }
+        let by_tag = self.classes.iter().find_map(|c| {
+            let tag = self
+                .tag_proofs(c, car)
+                .into_iter()
+                .find(|p| car.tags.contains(&p.alias) && p.holds(car, self))
+                .map(|p| Why {
+                    kind: WhyKind::Tag,
+                    value: p.alias.clone(),
+                    proof: Some(p),
+                });
+            let file = || {
+                c.file_class.iter().find(|v| *v == car.file_class).map(|v| Why {
+                    kind: WhyKind::FileClass,
+                    value: v.clone(),
+                    proof: None,
                 })
+            };
+            let word = || self.name_word(c, car, true);
+            tag.or_else(file).or_else(word).map(|w| (c.id.as_str(), w))
+        });
+        by_tag.or_else(|| {
+            self.classes
+                .iter()
+                .find_map(|c| self.name_word(c, car, false).map(|w| (c.id.as_str(), w)))
+        })
+    }
+
+    /// A class "to confirm" for a road car nothing proves, from its power per
+    /// tonne and its year (SPEC-classes.md section 6, step 4). A race car, or a
+    /// car whose type, power or weight is not known, is never deduced.
+    pub fn deduce(&self, car: &CarFacts) -> Option<(&str, Why)> {
+        let d = self.deduction.as_ref()?;
+        // The type is read as the proofs read it: a `race` tag outweighs a file
+        // that says street.
+        let road =
+            car.car_type == Some(CarType::Street) && !(car.tags.contains("race") && !car.tags.contains("street"));
+        let (bhp, kg) = (car.bhp.filter(|b| *b > 0.0)?, car.weight_kg.filter(|k| *k > 0.0)?);
+        if !road {
+            return None;
+        }
+        let per_tonne = bhp / kg * 1000.0;
+        let steps = if car.year.is_some_and(|y| y < i64::from(d.vintage_before)) {
+            &d.vintage
+        } else {
+            &d.modern
+        };
+        let step = steps
+            .iter()
+            .find(|s| s.min_hp_per_tonne.is_none_or(|m| per_tonne >= m) && s.min_bhp.is_none_or(|m| bhp >= m))?;
+        let why = Why {
+            kind: WhyKind::Deduced,
+            value: format!("{per_tonne:.0}"),
+            proof: None,
+        };
+        Some((&step.class, why))
+    }
+
+    /// A word of the name that proves the class; `as_tag_only` keeps those
+    /// that compete with the tags.
+    fn name_word(&self, c: &CarClass, car: &CarFacts, as_tag_only: bool) -> Option<Why> {
+        c.name_words
+            .iter()
+            .find(|p| (p.as_tag || !as_tag_only) && has_word(car.name, &p.alias) && p.holds(car, self))
+            .map(|p| Why {
+                kind: WhyKind::NameWord,
+                value: p.alias.clone(),
+                proof: Some(p.clone()),
             })
-            .map(|c| c.id.as_str())
     }
 
     /// The class a category the user forced means (SPEC-classes.md section 6,
@@ -286,6 +418,31 @@ mod tests {
     const EN: &str = include_str!("../../../../src/lib/i18n/locales/en.json");
     /// The closed lists of the technical fields (FICHE§8) live on the front.
     const TECH: &str = include_str!("../../../../src/lib/detail/techSheet.ts");
+
+    /// SPEC-classes.md section 6, step 4: the deduction names only classes of
+    /// the catalogue, from the most demanding step down to one that asks for
+    /// nothing, so every road car with a known power and weight lands somewhere.
+    #[test]
+    fn the_deduction_ladders_are_sound() {
+        let cat: ClassCatalog = serde_json::from_str(CATALOG).unwrap();
+        let d = cat.deduction.as_ref().expect("the catalogue ships a deduction");
+        for (name, steps) in [("vintage", &d.vintage), ("modern", &d.modern)] {
+            assert!(!steps.is_empty(), "{name} has steps");
+            for s in steps.iter() {
+                assert!(cat.class(&s.class).is_some(), "{name}: class {} exists", s.class);
+            }
+            let last = steps.last().unwrap();
+            assert!(
+                last.min_hp_per_tonne.is_none() && last.min_bhp.is_none(),
+                "{name}: the last step asks for nothing"
+            );
+            let asks: Vec<f64> = steps.iter().filter_map(|s| s.min_hp_per_tonne).collect();
+            assert!(
+                asks.windows(2).all(|w| w[0] > w[1]),
+                "{name}: steps go from the most demanding down"
+            );
+        }
+    }
 
     /// Series, championships, organisers and makes no shipped label may
     /// carry (SPEC-classes.md section 4). Matched as whole words, case ignored. Technical
@@ -385,6 +542,16 @@ mod tests {
             }
             for p in &c.name_words {
                 out.push(("word", c.id.clone(), p.clone()));
+            }
+            for v in &c.file_class {
+                out.push((
+                    "file",
+                    c.id.clone(),
+                    Proof {
+                        alias: v.clone(),
+                        ..Default::default()
+                    },
+                ));
             }
             for id in &c.car_ids {
                 out.push((

@@ -157,7 +157,7 @@ quoi elle correspond dans la réalité, comme la fiche d'un règlement.
 
 | id | Libellé | Période | Preuves | Discipline |
 | --- | --- | --- | --- | --- |
-| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` ; la 911 Carrera RSR 3.0 de Kunos | Sport-prototypes historiques |
+| `gt_historic` | Historic GT (Group 3/4) | 1966–1981 | `group 3`, `group 4` ; la 911 Carrera RSR 3.0 et la Shelby Cobra 427 S/C de Kunos | Sport-prototypes historiques |
 | `gt1` | GT1 | 1994–2012 | `gt1`, `lmgt1` ; « GT1 » dans le nom d'une voiture de course | — |
 | `gt2` | GT2 | 1994–2010 | `n-gt`, `ngt` ; `gt2` avant 2011 | — |
 | `gte` | GTE | 2011–2023 | `lm-gte`, `gte` ; `gt2` de 2011 à 2018, et jusqu'en 2023 sous 600 ch | Prototypes d'endurance |
@@ -215,22 +215,30 @@ rallye sur la voiture départage.
 | `muscle_spec_modern` | Spec muscle car | Muscle | 2011→ | `ta2` ; `trans am` dès 2011 | Tourisme (TA2) |
 | `stock_car` | Stock car | Stockcar | 1949→ | `nascar`, `stock car`, `stockcar`, `arca` | Stock-car |
 | `stock_car_short_oval` | Short-oval stock car | Stockcar | — | « Legends Car » dans le nom (la voiture de l'ovale court, DISC§16.1) | Stock-car |
-| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` ; l'Abarth 500 Assetto Corse de Kunos | Coupe de marque |
+| `one_make_cup` | One-make cup | Cup | — | `cup`, `porsche cup`, `458challenge` (voiture de course), `tt cup`, `global cup`, `super trofeo` ; `caterham motorsport`, `srf`, `specracerford` et « Caterham » dans le nom (voiture de course) ; l'Abarth 500 Assetto Corse de Kunos | Coupe de marque |
 | `kart_shifter` | Shifter kart | Kart | — | `kz`, `shifter` (famille kart) | Karting |
 | `kart_direct` | Direct-drive kart | Kart | — | `ok`, `kf` (famille kart) | Karting |
 | `kart_spec` | Spec kart | Kart | — | à définir | Karting |
+| `track_day` | Track-day cars | Sportscars | — | la 3-Eleven de Kunos (voiture de course admise) | — |
 
-Les générations de stock-car sont des règlements, pas des classes. La Spec Racer
-Ford n'a pas de classe : aucune discipline ne la court. La coupe de
-marque ajoute « même modèle » dans son règlement (§7).
+Les générations de stock-car sont des règlements, pas des classes. La 2-Eleven de
+route de Kunos (`lotus_2_eleven`) reste une supercar : seule la 3-Eleven est
+rangée en track day. La coupe de marque ajoute « même modèle » dans son règlement (§7).
 
 ### 5.6 Rallye et drift
 
-Hors du cadre des championnats (`SPEC-disciplines.md`, en tête) : leurs
-classes s'écrivent quand leur chantier s'ouvre. D'ici là, leurs tags restent
-des tags.
-Pressenties : Group 4 rally, Group B, Group A rally, World Rally Car
-(1997–2021), Rally1, Rally2, kit car, rallycross, drift.
+Hors du cadre des championnats (`SPEC-disciplines.md`, en tête) : ces classes
+servent au filtre, aucune discipline ne les court.
+
+| id | Libellé | Famille | Période | Preuves |
+| --- | --- | --- | --- | --- |
+| `rally_group_b` | Group B rally | Rally | 1982–1986 | la quattro S1 E2 de rallye de Kunos |
+| `rally_group_a` | Group A rally | Rally | 1982–1996 | la Celica ST185 de Kunos |
+
+Le tag `group b` ne prouve rien (il range la famille Rally, sans plus). Les
+autres classes s'écrivent quand le chantier rallye s'ouvre : Group 4 rally,
+World Rally Car (1997–2021), Rally1, Rally2, kit car, rallycross. Le drift est
+une classe de route (§5.7).
 
 ### 5.7 Voitures de route
 
@@ -254,11 +262,23 @@ course ; une voiture dont le fichier ne dit pas le type y entre.
 | `road_vintage_touring` | Vintage touring | Classic | `vintage touring` |
 | `traffic` | Traffic | Traffic | `traffic`, `traffic-jp` |
 | `road_offroad` | SUV and off-road | Offroad | `suv`, `offroad`, `pickup` |
+| `drift` | Drift | Drift | `drift` |
+| `everyday` | Everyday cars | Everyday | `van`, `utility` ; la déduction (point 4 du §6) y range les voitures de route peu puissantes |
 | `misc` | Misc | Misc | les tags de la famille Misc |
 
 `road_hyper` et `hypercar` (§5.3) ont le même mot pour deux choses : les ids
 et les libellés les séparent. Une classe de route ne suffit pas à un plateau
 équitable : le §8 complète.
+
+### 5.8 Voitures laissées sans classe
+
+- **L'Audi TT RS VLN de Kunos** : une traction turbo de la course d'endurance
+  du Nürburgring, rangée là par sa cylindrée. Ni GT, ni tourisme d'une classe
+  du catalogue, ni coupe de marque : ses tags (`gt`, `race`) ne disent rien de
+  plus.
+- **Les deux MR-S de DDM** (C-One et Haru Spec) : des préparations de touge que
+  leur fichier dit voitures de course. Leur seul indice, `class a`, est
+  l'échelle de l'auteur, pas une classe réelle.
 
 ## 6. Ce qui donne sa classe à une voiture
 
@@ -274,11 +294,39 @@ Le premier qui répond gagne :
    quand ses tags ne prouvent rien (la GT40, la 917 K).
 3. **Un mot du nom**, entier, avec la garde de type : « GT3 » dans le nom
    d'une voiture de route (911 GT3 RS) ne fait pas une GT3.
-4. **Une déduction « à confirmer »** : type, année et specs donnent une classe
-   de route probable, ou rien.
+4. **Une déduction « à confirmer »**, pour une **voiture de route** seulement :
+   sa puissance par tonne (et sa puissance) et son année donnent une classe de
+   route probable, ou rien. Voir « La déduction » ci-dessous.
 5. **Sinon aucune classe** : la voiture va dans l'entrée calculée de son type
    (TAXO§6.1).
 
+- **La déduction.** Une voiture de route (type `street`, sans tag `race`
+  qui l'emporte) qu'aucune preuve ne range, dont la puissance et le poids sont
+  connus, reçoit la classe de la première marche qu'elle atteint, en chevaux par tonne
+  (le catalogue, `deduction`) :
+
+  | Marche | Puissance par tonne | Puissance |
+  | --- | --- | --- |
+  | Hypercars de route | 450 ch/t et plus | 700 ch et plus |
+  | Supercars | 330 et plus | — |
+  | Sportives | 170 et plus | — |
+  | Petites sportives | 120 et plus | — |
+  | Voitures courantes | moins de 120 | — |
+
+  Une voiture d'**avant 1970** passe sur l'échelle des classes d'époque : 250
+  ch/t et plus, supercars d'époque ; 150 ch/t et plus, GT d'époque ; sinon,
+  tourisme d'époque. Les seuils ont été mesurés le
+  2026-12-15 sur les 141 voitures de route de l'installation de référence que
+  des preuves rangeaient déjà en petites sportives, sportives, supercars ou
+  hypercars : ils redonnent la classe de 102 d'entre elles (72 %), le meilleur
+  réglage trouvé ; le reste est le désaccord de contenus rangés à la main par
+  leurs auteurs. Les classes d'époque n'ont pu être mesurées (aucune voiture
+  de cette époque n'est rangée là) : leurs seuils sont posés, pas mesurés.
+  Une classe déduite est **« à confirmer »** partout où la classe s'affiche
+  (pastille, fiche, colonne), elle ajoute sa famille comme une autre, elle n'entre
+  pas dans les adversaires « même classe » d'un championnat, et le joueur la
+  confirme d'un geste, qui la range comme un choix forcé : elle est alors une
+  classe ordinaire, et revenir au calcul la redonne « à confirmer ».
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
   Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
@@ -290,8 +338,8 @@ Le premier qui répond gagne :
   (Evora GTC), est une voiture de course pour les preuves ; le type affiché
   reste celui du fichier.
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
-  rien. Tant que la déduction « à confirmer » (point 4) n'existe pas, une telle
-  voiture n'a pas de classe.
+  rien. Une telle voiture n'est pas non plus déduite : la déduction
+  (point 4) veut un type de route, une puissance et un poids connus.
 - **La classe s'ajoute à la catégorie, elle ne la remplace pas**, jusqu'au
   nettoyage (§12, étape 8) : les écrans ne lisent plus que la classe, la
   catégorie calculée et celle que le joueur a forcée avant les classes restent
@@ -309,6 +357,13 @@ Le premier qui répond gagne :
   catalogue.
 - Les champs techniques (transmission, aspiration, moteur, boîte) ne changent
   pas.
+
+### 6.1 Ce que l'écran en dit
+
+- **Une preuve de plus : le champ `class` du fichier**, quand il ne vaut ni `race` ni `street` (`f1`, `formula 3`, `tcr`, `wtcr`, `gt500`, `lmp3`). Elle se lit au niveau des tags, dans l'ordre du catalogue.
+- **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course.
+- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
+- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Le connecteur (`explain_classification`) dit la même chose.
 
 ## 7. Les championnats désignent des classes
 

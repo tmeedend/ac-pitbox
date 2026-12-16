@@ -19,6 +19,7 @@
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import RulesEditor from "./RulesEditor.svelte";
   import Families from "./Families.svelte";
+  import Classes from "./Classes.svelte";
   import Countries from "./Countries.svelte";
   import Brands from "./Brands.svelte";
   import CatalogBanner from "./CatalogBanner.svelte";
@@ -60,6 +61,8 @@
       <RulesEditor />
     {:else if nav.section === "categories"}
       <Families />
+    {:else if nav.section === "classes"}
+      <Classes />
     {:else if nav.section === "brands"}
       <Brands />
     {:else if nav.section === "countries"}

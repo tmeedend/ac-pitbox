@@ -24,6 +24,29 @@ pub fn get_class_aliases() -> std::collections::BTreeMap<String, String> {
     crate::car_classes::aliases()
 }
 
+/// The class catalogue as shipped, for the Classes tab of Classement (read
+/// only, like the catalogue itself): each class with its proofs. Static.
+#[tauri::command]
+pub fn get_class_catalog() -> pitbox_catalog::classes::ClassCatalog {
+    crate::car_classes::catalog().clone()
+}
+
+/// What decided a car's class, for the sheet's "Why this class?" line: read
+/// again from the car's files like `explain_classification`, never stored.
+/// `None` for a car with no class or whose files cannot be read.
+#[tauri::command]
+pub async fn get_class_why(app: AppHandle, id: String) -> Result<Option<pitbox_catalog::classes::Why>, String> {
+    // Reads the car's files: off the window thread.
+    let rules = crate::rules::load(&app);
+    read_off_window(app, move |conn, cfg| {
+        let Some(m) = crate::overlay::get_mod(conn, &id).map_err(|e| e.to_string())? else {
+            return Ok(None);
+        };
+        Ok(crate::harmonize::read_and_compute(conn, cfg, &rules, &m).and_then(|(_, h)| h.class_why))
+    })
+    .await
+}
+
 /// What a picker offers for a kind (`"Car"` or `"Track"`): what the
 /// rules can produce, then what the user decided on other mods.
 #[tauri::command]

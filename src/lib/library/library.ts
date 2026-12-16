@@ -59,6 +59,10 @@ export interface ModCard {
   class_auto: string | null;
   /** The family the class adds to those of the car's tags (never Classic). */
   class_family: string | null;
+  /** The class is a guess from power and weight, not yet confirmed
+   * (SPEC-classes.md section 6, step 4): shown "to confirm", and no class to
+   * pick opponents by. */
+  class_deduced: boolean;
   /** A track: `international`, `national` or `club`, from its largest layout
    * (SPEC-classes.md 10.2); `null` for a stage, a road or a car. */
   track_level: string | null;

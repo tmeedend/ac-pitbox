@@ -29,6 +29,9 @@ pub struct FileValues<'a> {
     pub brand: Option<&'a str>,
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    /// The file's weight, which with the power gives a class "to confirm" to a
+    /// road car nothing proves (`techsheet::ui::weight_kg`).
+    pub weight_kg: Option<f64>,
     /// A track: what each layout says (SPEC-classes.md section 10).
     pub layouts: &'a [crate::track_level::LayoutFacts],
 }
@@ -53,38 +56,49 @@ pub fn compute(
         brand: native_brand,
         year,
         bhp,
+        weight_kg,
         layouts,
     } = own;
     match kind {
         ModKind::Car => {
             let mut h = rules::apply_car(rules, raw_tags, name, class, is_empty(native_country), year);
-            h.class_id = crate::car_classes::classify(
+            let class_proof = crate::car_classes::classify_why(
                 rules,
                 &crate::car_classes::Car {
                     id: car_id,
                     raw_tags,
                     rule_tags: &h.tags_from_rule,
                     name,
+                    file_class: class,
                     car_type: h.car_class.as_deref(),
                     year,
                     bhp,
+                    weight_kg,
                 },
             );
+            (h.class_id, h.class_why) = match class_proof {
+                Some((id, why)) => (Some(id), Some(why)),
+                None => (None, None),
+            };
+            h.class_deduced = h
+                .class_why
+                .as_ref()
+                .is_some_and(|w| w.kind == pitbox_catalog::classes::WhyKind::Deduced);
             h.brand = h
                 .brand
                 .take()
                 .or_else(|| native_brand.map(str::to_string))
                 .and_then(|b| crate::brands::canonical(&b, &rules.brand_aliases));
             // Filed under a pack, a series, a modder: the name says the brand
-            // (AER's "Ferrari 488 GTE"). Nothing found, the pack stays - it
-            // is still where the user looks for those cars.
+            // (AER's "Ferrari 488 GTE"). Nothing found, the car has no brand -
+            // "unknown brand" - and never the name of a studio or a pack: a
+            // fictional car (a Formula Hybrid of RSS) has none, and the pack
+            // is still where the user finds it (its own filter and sheet).
             if h.brand
                 .as_deref()
                 .is_some_and(|b| crate::brands::is_not_brand(b, &rules.not_brands))
             {
-                if let Some(real) = crate::brands::from_name(name, &rules.brand_aliases, &rules.not_brands) {
-                    h.brand = Some(real);
-                }
+                h.brand = crate::brands::from_name(name, &rules.brand_aliases, &rules.not_brands);
             }
             h
         }
@@ -137,6 +151,9 @@ pub fn store(
         country.as_deref(),
         &h.tags_from_rule,
     )?;
+    if is_car && h.brand.is_none() {
+        overlay::drop_stored_non_brand(conn, id, &rules.not_brands)?;
+    }
     overlay::set_category_auto(conn, id, h.category.as_deref(), &h.categories)?;
     overlay::set_track_level(conn, id, h.track_level.as_deref())?;
     let class = crate::car_classes::shown(
@@ -144,6 +161,7 @@ pub fn store(
         h.class_id.as_deref(),
     );
     overlay::set_class(conn, id, class.as_deref(), h.class_id.as_deref())?;
+    overlay::set_class_deduced(conn, id, h.class_deduced)?;
     // A car's spec fields and country are one source among others on its tech
     // sheet (FICHE§6.2), which then rewrites the spec columns from all of them.
     if is_car {
@@ -404,6 +422,7 @@ pub fn read_and_compute(
             brand: ui.brand.as_deref(),
             year: m.year,
             bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+            weight_kg: crate::techsheet::ui::weight_kg(ui.weight.as_deref()),
             layouts: &ui.layouts,
         },
     );
@@ -556,7 +575,7 @@ mod tests {
     /// A declared country always wins over a tag: the author took the trouble
     /// to write it. The alias table normalises it, it never overrides it.
     /// TAXO§7: a car filed under something that is no brand takes the brand
-    /// its name gives; one whose name gives none keeps the pack.
+    /// its name gives; one whose name gives none has no brand.
     #[test]
     fn a_car_of_a_pack_is_filed_under_the_brand_in_its_name() {
         let mut rules = rules::default_rules();
@@ -574,8 +593,51 @@ mod tests {
         assert_eq!(car("Ferrari 488 GTE").as_deref(), Some("Ferrari"));
         assert_eq!(
             car("Benetton B191").as_deref(),
-            Some("AER"),
-            "nothing found, the pack stays"
+            None,
+            "nothing found, the car has no brand and keeps no pack's name"
+        );
+    }
+
+    /// A fictional car of a studio (a Formula Hybrid of "Race Sim Studio") has
+    /// no brand: the studio the first import stored is dropped when the rules
+    /// are applied again, a real brand never is (`COALESCE` alone would keep it).
+    #[test]
+    fn a_studio_stored_as_the_brand_is_dropped_and_a_real_brand_is_kept() {
+        let base = crate::testutil::temp_dir("harmo-nonbrand");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let now = chrono::Local::now().to_rfc3339();
+        let mut rules = rules::default_rules();
+        rules.not_brands.insert("race sim studio".into());
+        rules.brand_aliases.insert("ferrari".into(), "Ferrari".into());
+        let store_as = |id: &str, stored: &str, file_brand: &str, name: &str| {
+            overlay::upsert_mod(&conn, id, "Car", Some(stored), Some(name), "h", None, &now).unwrap();
+            let own = FileValues {
+                brand: Some(file_brand),
+                ..Default::default()
+            };
+            let h = compute(&rules, ModKind::Car, &[], name, "race", own);
+            store(&conn, id, &h, None, &rules).unwrap();
+            overlay::get_mod(&conn, id).unwrap().unwrap().brand
+        };
+        assert_eq!(
+            store_as(
+                "rss_hybrid",
+                "Race Sim Studio",
+                "Race Sim Studio",
+                "Formula Hybrid 2018"
+            ),
+            None,
+            "no real brand in the name: unknown brand, not the studio"
+        );
+        assert_eq!(
+            store_as("rss_ferrari", "Race Sim Studio", "Race Sim Studio", "Ferrari 488 GTE").as_deref(),
+            Some("Ferrari"),
+            "the name still gives a real brand"
+        );
+        assert_eq!(
+            store_as("plain", "Lotus", "Lotus", "Exige").as_deref(),
+            Some("Lotus"),
+            "a real brand is kept"
         );
     }
 
@@ -641,7 +703,7 @@ mod tests {
             &[],
             &[],
             &[],
-            &[],
+            &["singleseater".to_string(), "rwd".to_string()],
             None,
         )
         .unwrap();

@@ -200,6 +200,7 @@ pub fn build_from_folder(root: &Path, rules: &Rules, dir: &Path) -> Survey {
                 brand: ui.brand.as_deref(),
                 year: ui.year,
                 bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+                weight_kg: crate::techsheet::ui::weight_kg(ui.weight.as_deref()),
                 layouts: &ui.layouts,
             },
         );
@@ -264,7 +265,10 @@ impl Known {
         let unrecognized: BTreeSet<String> = h
             .unrecognized
             .iter()
-            .filter(|t| !self.dropped.contains(*t) && !(is_car && self.family_of(t).is_some()))
+            .filter(|t| {
+                !self.dropped.contains(*t)
+                    && !(is_car && (self.family_of(t).is_some() || crate::car_classes::is_known_tag(t)))
+            })
             .cloned()
             .collect();
         // Families as the library reads them (`harmonize::family_tags`) - but

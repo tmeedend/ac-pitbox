@@ -19,6 +19,7 @@
 // (cars and tracks) share them and they stay readable on their own.
 import { carPerf, clampPerfPct, perfBand, PERF_DEFAULT_PCT } from "$lib/detail/carSpecs";
 import { modTags } from "./cardSearch";
+import { tagKey } from "./tagDisplay";
 import { RESIDUALS, RESIDUAL_KEYS, familiesOrResidual, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
 import { isLegacyTag, legacyClassOf, type ClassAliases } from "./carClasses";
 import type { ModCard, ModKind } from "./library";
@@ -73,6 +74,8 @@ export interface FilterDef {
   key: string;
   labelKey: string;
   type: FilterState["type"];
+  /** The Tag filter of cars: two spellings of a tag are one (a circuit's `#` means a type). */
+  tagText?: boolean;
   /** `val` with a FIXED vocabulary. Without it, the values offered are read
    * off the library (and so is their label). */
   choices?: FilterChoice[];
@@ -199,7 +202,14 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
     });
   }
   if (isCar) {
-    defs.push({ key: "brand", labelKey: "library.filterBrand", type: "val", logos: true });
+    defs.push({
+      key: "brand",
+      labelKey: "library.filterBrand",
+      type: "val",
+      logos: true,
+      // A fictional car of a studio has no brand (TAXO§7): a hole worth finding.
+      unsetLabelKey: "index.unknownBrand",
+    });
     // The one honest token for "the same car as mine" (WIKI§3.2). Matched on the
     // DISPLAY NAME rather than on the mod id: two mods of the same model then
     // both answer, which is what a one-make grid wants - and it keeps the
@@ -208,7 +218,7 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
     defs.push({ key: "model", labelKey: "library.filterModel", type: "val" });
   }
   defs.push(
-    { key: "tag", labelKey: "library.filterTag", type: "val", operator: true },
+    { key: "tag", labelKey: "library.filterTag", type: "val", operator: true, tagText: isCar },
     { key: "author", labelKey: "library.filterAuthor", type: "val" },
     { key: "country", labelKey: "library.filterCountry", type: "val", flags: true, unsetLabelKey: "index.unset" },
   );
@@ -336,7 +346,7 @@ function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] 
     case "trackLevel":
       return (c) => one(c.track_level);
     case "tag":
-      return ctx.tagsOf;
+      return (c) => (c.kind === "Car" ? ctx.tagsOf(c).map(tagKey) : ctx.tagsOf(c));
     case "state":
       return (c) => stateValues(c, ctx);
     default:
@@ -428,7 +438,8 @@ export function valTest(
   def: FilterDef,
   st: Extract<FilterState, { type: "val" }>,
 ): ((values: string[]) => boolean) | null {
-  const lc = (s: string) => s.toLowerCase();
+  // A car's tag is its text without `#` or casing (tagDisplay.ts); the rest, its casing.
+  const lc = def.tagText ? tagKey : (s: string) => s.toLowerCase();
   const inc = st.values.filter((v) => v.sign > 0).map((v) => lc(v.value));
   const exc = st.values.filter((v) => v.sign < 0).map((v) => lc(v.value));
   if (!inc.length && !exc.length) return null;

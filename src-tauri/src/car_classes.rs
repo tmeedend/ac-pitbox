@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use pitbox_catalog::classes::{CarFacts, CarType, ClassCatalog};
+use pitbox_catalog::classes::{CarFacts, CarType, ClassCatalog, Why};
 use pitbox_catalog::taxonomy::{family_tag, lookup};
 
 use crate::rules::Rules;
@@ -30,15 +30,19 @@ pub struct Car<'a> {
     pub raw_tags: &'a [String],
     pub rule_tags: &'a [String],
     pub name: &'a str,
+    /// The `class` field of the file, as it came.
+    pub file_class: &'a str,
     /// `race` or `street`, as the rules settled it.
     pub car_type: Option<&'a str>,
     pub year: Option<i64>,
     pub bhp: Option<f64>,
+    pub weight_kg: Option<f64>,
 }
 
 /// The class the catalogue gives a car from its tags (its file's and the
-/// rules') and its name - steps 2 and 3 of SPEC-classes.md section 6.
-pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
+/// rules') and its name - steps 2 and 3 of SPEC-classes.md section 6 - and the
+/// proof that decided.
+pub fn classify_why(rules: &Rules, car: &Car) -> Option<(String, Why)> {
     let tag_family = lookup(&rules.car.category_families);
     let tags: BTreeSet<String> = car
         .raw_tags
@@ -51,16 +55,22 @@ pub fn classify(rules: &Rules, car: &Car) -> Option<String> {
         Some("street") => Some(CarType::Street),
         _ => None,
     };
+    let file_class = car.file_class.trim().to_lowercase();
     let facts = CarFacts {
         id: car.id,
         tags,
         name: car.name,
+        file_class: &file_class,
         car_type,
         year: car.year,
         bhp: car.bhp,
+        weight_kg: car.weight_kg,
         tag_family: &tag_family,
     };
-    catalog().classify(&facts).map(str::to_string)
+    let cat = catalog();
+    cat.classify_why(&facts)
+        .or_else(|| cat.deduce(&facts))
+        .map(|(id, why)| (id.to_string(), why))
 }
 
 /// The class a car shows: the class the user filed it under, else the
@@ -104,6 +114,21 @@ pub fn aliases() -> std::collections::BTreeMap<String, String> {
         }
     }
     out
+}
+
+/// A tag the class catalogue reads - a proof (an alias, a class id) or a trait:
+/// the rules no longer rewrite it, so it is no "unknown tag" for the survey.
+pub fn is_known_tag(tag: &str) -> bool {
+    static TAGS: OnceLock<BTreeSet<String>> = OnceLock::new();
+    TAGS.get_or_init(|| {
+        let cat = catalog();
+        cat.classes
+            .iter()
+            .flat_map(|c| c.tags.iter().map(|p| p.alias.clone()).chain([c.id.clone()]))
+            .chain(cat.traits.iter().cloned())
+            .collect()
+    })
+    .contains(&family_tag(tag))
 }
 
 /// The family a class adds to a car's own (SPEC-classes.md section 6): none
@@ -150,7 +175,9 @@ pub fn families<'a>(rules: &Rules, tags: impl IntoIterator<Item = &'a String>, c
 
 #[cfg(test)]
 mod tests {
-    use crate::harmonize::{compute, FileValues};
+    use std::collections::BTreeSet;
+
+    use crate::harmonize::{compute, family_tags, FileValues};
     use crate::modscan::ModKind;
     use crate::rules::default_rules;
 
@@ -172,6 +199,104 @@ mod tests {
             ..Default::default()
         };
         compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_id
+    }
+
+    /// SPEC-classes.md section 6, step 4: a road car no proof reaches is given a
+    /// class "to confirm" from its power per tonne and its year; a race car, a
+    /// car whose power or weight is unknown, or one a proof reaches never is.
+    #[test]
+    fn a_road_car_nothing_proves_is_deduced_from_power_and_weight() {
+        let deduce = |tags: &str, class: &str, year: Option<i64>, bhp: f64, kg: f64| {
+            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+            let own = FileValues {
+                car_id: "",
+                year,
+                bhp: Some(bhp),
+                weight_kg: Some(kg),
+                ..Default::default()
+            };
+            let h = compute(&default_rules(), ModKind::Car, &tags, "Test car", class, own);
+            (h.class_id, h.class_deduced)
+        };
+        for (bhp, kg, year, class) in [
+            (60.0, 900.0, 1995, "everyday"),
+            (150.0, 1000.0, 1995, "road_small_sports"),
+            (300.0, 1200.0, 1995, "road_sports"),
+            (500.0, 1400.0, 2005, "road_super"),
+            (800.0, 1400.0, 2015, "road_hyper"),
+            (200.0, 1000.0, 1955, "road_vintage_gt"),
+            (80.0, 1200.0, 1935, "road_vintage_touring"),
+        ] {
+            let (id, deduced) = deduce("rwd", "street", Some(year), bhp, kg);
+            assert_eq!(id.as_deref(), Some(class), "{bhp} bhp, {kg} kg, {year}");
+            assert!(deduced, "{class} is to confirm");
+        }
+        assert_eq!(
+            deduce("rwd,race", "race", Some(2000), 500.0, 1000.0),
+            (None, false),
+            "a race car is never deduced"
+        );
+        assert_eq!(
+            deduce("rwd,race", "street", Some(2000), 500.0, 1000.0),
+            (None, false),
+            "a race tag outweighs a file that says street"
+        );
+        assert_eq!(
+            deduce("hot hatch,rwd", "street", Some(2000), 500.0, 1000.0),
+            (Some("road_hot_hatch".into()), false),
+            "a proof is not a deduction"
+        );
+        let own = FileValues {
+            bhp: Some(300.0),
+            ..Default::default()
+        };
+        let h = compute(
+            &default_rules(),
+            ModKind::Car,
+            &["rwd".to_string()],
+            "Test car",
+            "street",
+            own,
+        );
+        assert_eq!(h.class_id, None, "no weight, no guess");
+    }
+
+    /// The proof that decided is kept with the class (the sheet's "Why this
+    /// class?" line): a tag with the guard that played, a word of the name, a
+    /// Kunos folder id, the class of the file.
+    #[test]
+    fn the_class_comes_with_the_proof_that_decided() {
+        use pitbox_catalog::classes::WhyKind;
+        let why = |id: &str, tags: &str, name: &str, class: &str, year: Option<i64>| {
+            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+            let own = FileValues {
+                car_id: id,
+                year,
+                ..Default::default()
+            };
+            compute(&default_rules(), ModKind::Car, &tags, name, class, own).class_why
+        };
+        let w = why("", "gt2,race", "Test car", "race", Some(2015)).expect("a GT2 of 2015 has a proof");
+        assert_eq!((w.kind, w.value.as_str()), (WhyKind::Tag, "gt2"), "the tag decides");
+        assert_eq!(w.proof.and_then(|p| p.since), Some(2011), "with the guard that played");
+        let w = why("", "race", "Test GT1", "race", Some(2000)).expect("a word of the name");
+        assert_eq!(
+            (w.kind, w.value.as_str()),
+            (WhyKind::NameWord, "gt1"),
+            "the name decides"
+        );
+        let w = why("", "rwd", "Test car", "f1", Some(2000)).expect("the class of the file");
+        assert_eq!(
+            (w.kind, w.value.as_str()),
+            (WhyKind::FileClass, "f1"),
+            "the file decides"
+        );
+        let w = why("ks_ford_gt40", "", "GT40", "race", None).expect("a Kunos car");
+        assert_eq!(w.kind, WhyKind::Kunos, "the folder id decides");
+        assert!(
+            why("", "rwd", "Test car", "street", Some(2000)).is_none(),
+            "no proof, no why"
+        );
     }
 
     /// SPEC-classes.md section 9.1: a class a shipped ruleset or `fits.json`
@@ -348,6 +473,62 @@ mod tests {
             "603 bhp",
         );
         assert_eq!(c.as_deref(), Some("gt1"), "GT Lanzo V12");
+    }
+
+    /// SPEC-regles.md 11.1: the RSS GT cars are GT1 by a word of their name,
+    /// no rule adding a tag any more.
+    #[test]
+    fn the_rss_gt_cars_are_gt1_by_their_name() {
+        // rss_gt_ferruccio_55, rss_gt_shadow_v8, rss_gt_tornado_v12, rss_gt_vortex_v10
+        for name in ["GT Ferruccio 55 V12", "GT Shadow V8", "GT Tornado V12", "GT Vortex V10"] {
+            let c = class_of("#Vintage GT,rwd,race,sequential,gt,vintage,RSS", name, "race", None, "");
+            assert_eq!(c.as_deref(), Some("gt1"), "{name}");
+        }
+        // No installed mod bears this name: the Auriel 90 of VRC, a GTO.
+        let c = class_of("rwd,race,vintage", "VRC Auriel 90", "race", Some(1990), "");
+        assert_eq!(c.as_deref(), Some("gto_north_america"), "Auriel 90");
+    }
+
+    /// SPEC-regles.md 11.1: the `class` field of a file, when it holds
+    /// neither `race` nor `street`, proves a class like a tag does - no
+    /// series name added as a tag. No car of the reference library has such a
+    /// field: the cases are made up.
+    #[test]
+    fn the_class_field_of_a_file_proves_a_class() {
+        for (value, class) in [
+            ("f1", "grand_prix"),
+            ("f2", "formula_tier2"),
+            ("Formula 3", "formula_tier3"),
+            ("tcr", "touring_modern"),
+            ("wtcr", "touring_modern"),
+            ("gt500", "gt_japan_500"),
+            ("lmp3", "lmp3"),
+        ] {
+            let c = class_of("rwd", "Test car", value, Some(2020), "");
+            assert_eq!(c.as_deref(), Some(class), "class field {value}");
+        }
+    }
+
+    /// SPEC-regles.md 11.1: a file whose class is `gt2` is no Japanese GT -
+    /// the rule that said so was a defect - and still a race car.
+    #[test]
+    fn a_gt2_class_field_is_no_japanese_gt() {
+        let c = class_of("rwd", "Test car", "gt2", Some(2005), "");
+        assert_eq!(c.as_deref(), Some("gt2"), "a GT2 of 2005");
+        let h = compute(
+            &default_rules(),
+            ModKind::Car,
+            &["rwd".to_string()],
+            "Test car",
+            "gt2",
+            FileValues::default(),
+        );
+        assert_eq!(h.car_class.as_deref(), Some("race"), "still a race car");
+        assert!(
+            !h.tags_from_rule.iter().any(|t| t.contains("500")),
+            "no #gt500 tag: {:?}",
+            h.tags_from_rule
+        );
     }
 
     /// SPEC-classes.md section 1: the tags the rules produced and no table
@@ -571,6 +752,151 @@ mod tests {
         assert_eq!(a.get("hot rods"), None, "a tag no class lists");
     }
 
+    /// SPEC-regles.md 11.1: retiring the car rules the catalogue
+    /// reads itself changed no car - not its class, not its type, not its
+    /// families. Every synonym a retired merge took in (spelt both ways) and
+    /// every name a retired name rule read, alone and beside ordinary tags, on
+    /// every kind of car and every era, goes through today's rules and through
+    /// today's rules with the retired ones put back
+    /// (`rules/manifests/retired-car-rules.json`).
+    #[test]
+    fn retiring_the_car_rules_changes_no_class_and_no_family() {
+        let retired = retired_rules();
+        let now = default_rules();
+        let mut before = now.clone();
+        before.car.tag_merge.extend(retired.tag_merge.iter().cloned());
+        before.car.name_to_tag.extend(retired.name_to_tag.iter().cloned());
+        for old in &retired.class_fix_before {
+            let slot = before
+                .car
+                .class_fix
+                .iter_mut()
+                .find(|r| r.id == old.id)
+                .expect("the rule still stands");
+            *slot = old.clone();
+        }
+
+        let read = |rules: &crate::rules::Rules,
+                    tags: &[String],
+                    name: &str,
+                    class: &str,
+                    year: Option<i64>,
+                    bhp: Option<f64>| {
+            let own = FileValues {
+                year,
+                bhp,
+                layouts: &[],
+                ..Default::default()
+            };
+            let h = compute(rules, ModKind::Car, tags, name, class, own);
+            let families = super::families(rules, family_tags(tags, &h, &[]), h.class_id.as_deref());
+            (h.class_id.clone(), h.car_class.clone(), families)
+        };
+        // Every case: tags, name, the file's class.
+        let mut cases: Vec<(Vec<String>, String, String)> = Vec::new();
+        let tag_companions: [&[&str]; 5] = [&[], &["race"], &["street"], &["vintage"], &["race", "gt"]];
+        // What the cars the name rules read really carry: nothing, a type, the
+        // tags of the RSS GT cars and of the Huracan ST.
+        let name_companions: [&[&str]; 6] = [
+            &[],
+            &["race"],
+            &["street"],
+            &["#Vintage GT", "race", "gt", "vintage"],
+            &["#GTE-GT3", "race", "gt"],
+            &["race", "gt"],
+        ];
+        let mut synonyms: BTreeSet<String> = BTreeSet::new();
+        for r in &retired.tag_merge {
+            for f in &r.from {
+                synonyms.insert(f.clone());
+                synonyms.insert(format!("#{}", f.trim_start_matches('#')));
+                synonyms.insert(f.trim_start_matches('#').to_string());
+            }
+        }
+        for s in &synonyms {
+            for with in tag_companions {
+                for class in ["", "race", "street"] {
+                    let tags = std::iter::once(s.as_str())
+                        .chain(with.iter().copied())
+                        .map(String::from)
+                        .collect();
+                    cases.push((tags, "Test car".into(), class.into()));
+                }
+            }
+        }
+        // The class values of a file the class rules used to read (not `gt2`:
+        // it used to give `#gt500`, the defect fixed by the same lot).
+        for v in retired
+            .class_fix_before
+            .iter()
+            .flat_map(|r| r.from.iter())
+            .filter(|v| *v != "gt2")
+        {
+            for with in tag_companions {
+                let tags = with.iter().map(|t| t.to_string()).collect();
+                cases.push((tags, "Test car".into(), v.clone()));
+            }
+        }
+        let mut names: BTreeSet<String> = BTreeSet::new();
+        for r in &retired.name_to_tag {
+            let w = &r.name_contains;
+            names.extend([w.clone(), format!("Test {w} 2")]);
+        }
+        for n in &names {
+            for with in name_companions {
+                for class in ["", "race", "street"] {
+                    // The one accepted difference: the GT1 names prove the class
+                    // of a race car only, as the `gt1` tag always did - a car
+                    // that does not say it is a race car no longer gets the `gt`
+                    // family from its name (a road car named "GT Lanzo" is no GT).
+                    let says_race = class == "race" || with.contains(&"race");
+                    if !says_race && (n.contains("gt ") || n.contains("f1 gtr")) {
+                        continue;
+                    }
+                    cases.push((with.iter().map(|t| t.to_string()).collect(), n.clone(), class.into()));
+                }
+            }
+        }
+        let years = [None, Some(1970), Some(1995), Some(2015)];
+        let mut changed: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+        let mut checked = 0;
+        for (tags, name, class) in &cases {
+            for year in years {
+                for bhp in [None, Some(700.0)] {
+                    checked += 1;
+                    let (a, b) = (
+                        read(&now, tags, name, class, year, bhp),
+                        read(&before, tags, name, class, year, bhp),
+                    );
+                    if a != b {
+                        changed.entry(format!("{tags:?} {name:?}")).or_insert_with(|| {
+                            format!("{tags:?} {name:?} file class {class:?} year {year:?} bhp {bhp:?}: now {a:?}, before {b:?}")
+                        });
+                    }
+                }
+            }
+        }
+        assert!(
+            changed.is_empty(),
+            "retiring the rules changed {} cases:\n{}",
+            changed.len(),
+            changed.values().cloned().collect::<Vec<_>>().join("\n")
+        );
+        assert!(checked > 10_000, "the whole grid ran: {checked}");
+    }
+
+    /// The car rules retired when the classes took over their proofs.
+    #[derive(serde::Deserialize)]
+    struct RetiredRules {
+        tag_merge: Vec<pitbox_catalog::rules::TagMerge>,
+        name_to_tag: Vec<pitbox_catalog::rules::NameToTag>,
+        class_fix_before: Vec<pitbox_catalog::rules::ClassFix>,
+    }
+
+    fn retired_rules() -> RetiredRules {
+        serde_json::from_str(include_str!("../rules/manifests/retired-car-rules.json")).expect("manifest parses")
+    }
+
     /// SPEC-classes.md section 6: a car nothing proves has no class - the
     /// deduction to confirm is not made (yet).
     #[test]
@@ -584,6 +910,115 @@ mod tests {
             "390bhp",
         );
         assert_eq!(c, None);
+        // ddm_toyota_mrs_c_one, ddm_toyota_mrs_haru: "class a" is their author's own scale
+        for (name, year) in [("C-One Motorsport MR-S", 1999), ("Toyota MR-S Haru•Spec", 2003)] {
+            let c = class_of(
+                "ddm,toyota,mrs,zzw30,rwd,MR,N/A,touge,jdm,class a",
+                name,
+                "race",
+                Some(year),
+                "",
+            );
+            assert_eq!(c, None, "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.5: a race Caterham and the Spec Racer Ford
+    /// race in a one-make cup; a road Caterham does not.
+    #[test]
+    fn the_caterhams_and_the_spec_racer_ford_race_in_a_one_make_cup() {
+        for (tags, name, class, expected) in [
+            // bo_caterham_roadster500: the name alone
+            (
+                "rwd,street,lightweight,trackday,great britain",
+                "Caterham Roadster500",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // bo_caterham_420r
+            (
+                "rwd,lightweight,trackday,great britain,sequential,caterham motorsport,race",
+                "Caterham 420R 2020",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // dj_spec_racer_ford_gen2
+            (
+                "rwd,manual,race,singleseater,spec,usa,#SpecRacerFord,#SRF",
+                "Spec Racer Ford SRF",
+                "race",
+                Some("one_make_cup"),
+            ),
+            // bo_caterham_165_lhd
+            (
+                "rwd,trackday,street,turbo,lightweight,manual,great britain,3 cylinders",
+                "Caterham 165 LHD",
+                "street",
+                None,
+            ),
+        ] {
+            let c = class_of(tags, name, class, Some(2018), "");
+            assert_eq!(c.as_deref(), expected, "{name}");
+        }
+    }
+
+    /// SPEC-classes.md sections 5.5 and 5.6: the Kunos track-day and rally
+    /// cars are known by their id.
+    #[test]
+    fn the_kunos_track_day_and_rally_cars_are_known_by_their_id() {
+        for (id, tags, name, year, class) in [
+            (
+                "ks_lotus_3_eleven",
+                "#Supercars,rwd,sequential,lightweight,race,great britain",
+                "Lotus 3-Eleven",
+                2016,
+                "track_day",
+            ),
+            (
+                "ks_audi_sport_quattro_rally",
+                "#rally,awd,manual,race,turbo,germany",
+                "Audi Sport quattro S1 E2",
+                1985,
+                "rally_group_b",
+            ),
+            (
+                "ks_toyota_celica_st185",
+                "#rally,awd,manual,race,turbo,japan",
+                "Toyota Celica ST185 4WD Turbo",
+                1993,
+                "rally_group_a",
+            ),
+        ] {
+            let c = kunos_class_of(id, tags, name, "race", Some(year), "");
+            assert_eq!(c.as_deref(), Some(class), "{name}");
+        }
+    }
+
+    /// SPEC-classes.md section 5.7: road cars tagged `drift` or `van` have a
+    /// class of their own.
+    #[test]
+    fn drift_cars_and_vans_have_a_road_class() {
+        for (tags, name, year, class) in [
+            // ks_toyota_ae86_drift
+            (
+                "#drift,rwd,manual,street,vintage,japan",
+                "Toyota AE86 Drift",
+                1986,
+                "drift",
+            ),
+            // lk_nissan_180sx_96
+            ("rwd,drift,turbo,Japan", "Nissan 180SX Type-X", 1996, "drift"),
+            // ms_citroen_berlingo_2003_hdi
+            (
+                "fwd,manual,street,diesel,France,Van",
+                "Citroen Berlingo 2003 2.0 HDI",
+                2003,
+                "everyday",
+            ),
+        ] {
+            let c = class_of(tags, name, "street", Some(year), "");
+            assert_eq!(c.as_deref(), Some(class), "{name}");
+        }
     }
 
     /// TAXO§7.3: Classic is read on the year, never on a class - a vintage
@@ -727,7 +1162,7 @@ mod tests {
             Some(1965),
             "500bhp",
         );
-        assert_eq!(cobra, None, "Shelby Cobra 427 S/C");
+        assert_eq!(cobra.as_deref(), Some("gt_historic"), "Shelby Cobra 427 S/C");
     }
 
     /// SPEC-classes.md section 5.7: the road guard keeps race cars out, not

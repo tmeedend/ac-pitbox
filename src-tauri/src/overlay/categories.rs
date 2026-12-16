@@ -177,6 +177,16 @@ pub fn set_class(conn: &Connection, id: &str, shown: Option<&str>, auto: Option<
     Ok(())
 }
 
+/// Whether the computed class is a deduction "to confirm" (written by every
+/// harmonisation, beside `class_auto`).
+pub fn set_class_deduced(conn: &Connection, id: &str, deduced: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE mods SET class_auto_deduced = ?2 WHERE id_interne = ?1",
+        params![id, deduced],
+    )?;
+    Ok(())
+}
+
 /// A track's level, computed from its layouts (SPEC-classes.md 10.2).
 pub fn set_track_level(conn: &Connection, id: &str, level: Option<&str>) -> rusqlite::Result<()> {
     conn.execute(

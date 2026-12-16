@@ -62,7 +62,7 @@ pub const DEFAULT_RULES: &str = include_str!("../rules/default-tag-rules.json");
 ///     of the tracks already in the library.
 /// 14 — the level stored is the layouts' alone; a track is graded when it is
 ///     read, by its categories as shown (a decision of the user's counts).
-pub const ENGINE_VERSION: u32 = 14;
+pub const ENGINE_VERSION: u32 = 15;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Rules {
@@ -499,6 +499,14 @@ pub struct Harmonized {
     /// The class of the catalogue the car's tags and name prove
     /// (SPEC-classes.md section 6), before the user's decision is laid on it.
     pub class_id: Option<String>,
+    /// The proof that decided `class_id`. Never stored: the sheet's "Why this
+    /// class?" line reads it (`get_class_why`).
+    #[serde(skip)]
+    pub class_why: Option<pitbox_catalog::classes::Why>,
+    /// `class_id` is a guess from power and weight, waiting for the player to
+    /// confirm it (SPEC-classes.md section 6, step 4). Part of the result: a
+    /// catalogue update that turns a deduction into a proof is seen.
+    pub class_deduced: bool,
     /// A track: its level, `international`, `national` or `club`
     /// (SPEC-classes.md 10.2), from its layouts. Never a user's decision.
     pub track_level: Option<String>,

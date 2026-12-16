@@ -15,11 +15,14 @@
 // (`buildCardIndex`); what is left here is the part worth testing.
 
 import type { ModCard } from "./library";
+import { distinctTags } from "./tagDisplay";
 
 /** All three tag origins merged — they are equivalent for filtering; only the
  * detail sheet tells them apart. */
-export function modTags(c: Pick<ModCard, "tags_from_mod" | "tags_from_rule" | "tags_manual">): string[] {
-  return [...c.tags_from_mod, ...c.tags_from_rule, ...c.tags_manual];
+export function modTags(c: Pick<ModCard, "kind" | "tags_from_mod" | "tags_from_rule" | "tags_manual">): string[] {
+  const lists = [c.tags_from_mod, c.tags_from_rule, c.tags_manual];
+  // A car's tag is its text (tagDisplay.ts); a circuit's keeps its `#`, which carries the type.
+  return c.kind === "Car" ? distinctTags(...lists) : lists.flat();
 }
 
 /**

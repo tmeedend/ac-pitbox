@@ -560,6 +560,8 @@ mod tests {
             class_forced: None,
             class_id: None,
             class_auto: None,
+            class_deduced: false,
+            class_auto_deduced: false,
             class_family: None,
             track_level: None,
         }

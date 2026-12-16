@@ -171,6 +171,20 @@ pub fn power_bhp(raw: Option<&str>) -> Option<f64> {
     }
 }
 
+/// A `specs.weight` string as kilograms, for the class deduction
+/// (SPEC-classes.md section 6, step 4). Pounds are converted; text or an
+/// unknown unit says nothing.
+pub fn weight_kg(raw: Option<&str>) -> Option<f64> {
+    match parse(Kind::Weight, raw)? {
+        Spec::Quantity { n, unit, .. } => match unit {
+            None | Some("kg") => Some(n),
+            Some("lb") => Some(n * 0.4536),
+            Some(_) => None,
+        },
+        Spec::Text(_) => None,
+    }
+}
+
 /// `acceleration`: the seconds of a 0-100, found wherever the author put them
 /// (`3.4s 0-100`, `0 - 100 kph in 3.1 s`, `3.2s 0-100, 11.2s qtr`).
 ///
@@ -236,6 +250,19 @@ mod tests {
         assert_eq!(parse(Kind::Weight, Some("")), None);
         assert_eq!(parse(Kind::Power, Some("0bhp")), None, "a zero fills a hole");
         assert_eq!(parse(Kind::Power, None), None);
+    }
+
+    /// SPEC-classes.md section 6, step 4: the deduction reads kilograms; pounds
+    /// are converted, a value with no unit is taken as kilograms, and a text or
+    /// another unit says nothing.
+    #[test]
+    fn a_weight_reads_as_kilograms_or_not_at_all() {
+        let kg = |s: &str| weight_kg(Some(s)).map(f64::round);
+        assert_eq!(kg("1200"), Some(1200.0), "no unit: as written");
+        assert_eq!(kg("1200kg"), Some(1200.0));
+        assert_eq!(kg("2500lb"), Some(1134.0), "pounds are converted");
+        assert_eq!(kg("light"), None, "text says nothing");
+        assert_eq!(weight_kg(None), None, "no weight");
     }
 
     /// SPEC-classes.md section 6: the power guards read horsepower; metric

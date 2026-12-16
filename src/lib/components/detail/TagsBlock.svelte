@@ -33,6 +33,10 @@
   } from "$lib/library/categoryDecision";
   import CategoryPicker from "./CategoryPicker.svelte";
   import { className } from "$lib/library/carClasses.svelte";
+  import { distinctTags, tagKey } from "$lib/library/tagDisplay";
+  import { invokeSafe } from "$lib/invokeSafe";
+  import { categoryFamilies } from "$lib/library/familyTable.svelte";
+  import { whyLine, type ClassWhy } from "$lib/detail/classWhy";
 
   let {
     detail,
@@ -135,7 +139,42 @@
   const trackEdited = $derived(!isCar && (detail.categories_added.length > 0 || detail.categories_removed.length > 0));
   // A `#` tag the rules gave is the category: a car's is its class, shown
   // above, and a track's are its categories - neither is drawn a second time.
-  const fromRules = $derived(detail.tags_from_rule.filter((tag) => !tag.startsWith("#")));
+  // « Why this class? »: the proof that decided, read from the car's files
+  // when the class is the computed one (a class forced by hand needs none).
+  let proof = $state<{ id: string; why: ClassWhy | null } | null>(null);
+  $effect(() => {
+    const id = detail.id_interne;
+    const car = isCar;
+    const forced = detail.category_source === "manual";
+    const classId = detail.class_id;
+    if (!car || forced || !classId) return;
+    void invokeSafe<ClassWhy | null>("get_class_why", { id }, null).then((why) => {
+      proof = { id, why };
+    });
+  });
+  const classWhy = $derived(
+    isCar
+      ? whyLine(
+          {
+            forced: detail.category_source === "manual",
+            classId: detail.class_id,
+            why: proof?.id === detail.id_interne ? proof.why : null,
+          },
+          t,
+          {
+            family: (id) => categoryFamilies().find((f) => f.id === id)?.name ?? t(`families.${id}`),
+            cls: className,
+          },
+        )
+      : null,
+  );
+  const fromRules = $derived(distinctTags(detail.tags_from_rule.filter((tag) => !tag.startsWith("#"))));
+  // The file's tags, without those the rules (or the user) already show: a tag
+  // written two ways is one tag (SPEC-taxonomies.md 2.3). Display only.
+  const fromFile = $derived.by(() => {
+    const shown = new Set([...fromRules, ...detail.tags_manual].map(tagKey));
+    return distinctTags(detail.tags_from_mod).filter((tag) => !shown.has(tagKey(tag)));
+  });
 
   function submit() {
     // Normalisé en minuscules ici comme à l'import : sinon « GT3 » et « gt3 »
@@ -163,6 +202,9 @@
       {#each categories as tag (tag)}
         <span class="tag cat">
           {shown(tag)}
+          {#if isCar && detail.class_deduced}
+            <span class="pill deduced">{t("classDeduced.pill")}</span>
+          {/if}
           {#if decided(tag)}
             <!-- The way back is on the car's chip itself; a track has one for the
                  whole block (above), and a chip of its own only to take away. -->
@@ -199,9 +241,22 @@
         </span>
       {/each}
       {#if showRawTags}
-        {#each detail.tags_from_mod as tag}<span class="tag mod">{tag}</span>{/each}
+        {#each fromFile as tag}<span class="tag mod">{tag}</span>{/each}
       {/if}
     </div>
+
+    {#if classWhy}
+      <p class="why">
+        {classWhy}
+        {#if isCar && detail.class_deduced && detail.class_id}
+          <button
+            class="confirm"
+            type="button"
+            onclick={() => oncategory({ op: "force", tag: detail.class_id ?? "" })}>{t("classDeduced.confirm")}</button
+          >
+        {/if}
+      </p>
+    {/if}
 
     <div class="tag-actions">
       <div class="manual-field">
@@ -277,6 +332,25 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 12px;
+  }
+  .deduced {
+    margin-left: 6px;
+  }
+  .confirm {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--txt2);
+    font-size: 11px;
+  }
+  .confirm:hover {
+    border-color: var(--faint2);
+  }
+  .why {
+    margin: -6px 0 12px;
+    font-size: 11.5px;
+    color: var(--muted);
   }
   .tag {
     font-size: 11px;

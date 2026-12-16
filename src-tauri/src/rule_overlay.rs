@@ -469,15 +469,19 @@ mod tests {
     #[test]
     fn the_manifest_carries_the_catalogue_ids() {
         // `#vintage gt` is no class, trait or family tag (SPEC-classes.md
-        // section 9.1): retired with the classes, step 3.
-        const RETIRED: &[&str] = &["pitbox.car-merge.vintage-gt"];
+        // section 9.1): retired with the classes, step 3. The merges the classes
+        // read themselves went after (`retired-car-rules.json`).
+        #[derive(serde::Deserialize)]
+        struct Retired {
+            tag_merge: Vec<pitbox_catalog::rules::TagMerge>,
+        }
+        let later: Retired =
+            serde_json::from_str(include_str!("../rules/manifests/retired-car-rules.json")).expect("manifest parses");
+        let retired = |id: &str| {
+            id == "pitbox.car-merge.vintage-gt" || later.tag_merge.iter().any(|r| r.id.as_deref() == Some(id))
+        };
         let (m, c) = (pre_layer_rules(), default_rules());
-        for r in m
-            .car
-            .tag_merge
-            .iter()
-            .filter(|r| !r.id.as_deref().is_some_and(|id| RETIRED.contains(&id)))
-        {
+        for r in m.car.tag_merge.iter().filter(|r| !r.id.as_deref().is_some_and(retired)) {
             assert!(
                 c.car.tag_merge.iter().any(|x| x.id == r.id),
                 "manifest id {:?} unknown to the catalogue",
@@ -487,6 +491,53 @@ mod tests {
         assert!(
             m.car.brand_fix.iter().all(|r| r.id.is_some()),
             "every manifest rule has an id"
+        );
+    }
+
+    /// REGLES§4 and 6.1, on the merges the classes took over (SPEC-regles.md
+    /// 11.1): a player who had switched one off keeps his decision, without
+    /// effect; one who had edited another keeps his version, a rule of his
+    /// own - applied.
+    #[test]
+    fn a_decision_on_a_retired_merge_is_kept() {
+        let (m, today) = (pre_layer_rules(), default_rules());
+        let id = |x: &str| format!("pitbox.car-merge.{x}");
+        assert!(
+            today.car.tag_merge.iter().all(|r| r.id.as_deref() != Some(&id("gt3"))),
+            "gt3 is retired"
+        );
+        let mut file = as_copied(pre_layer_rules());
+        file.car.tag_merge.retain(|r| r.from != ["gt3"]);
+        let cup = file
+            .car
+            .tag_merge
+            .iter_mut()
+            .find(|r| r.from == ["cup"])
+            .expect("cup merge");
+        cup.to = vec!["#my cup".into()];
+        let o = migrate(&file, &m);
+        assert!(
+            o.car_tag_merge.disabled.contains(&id("gt3")),
+            "his switch-off is a decision"
+        );
+        assert!(
+            o.car_tag_merge.disabled.contains(&id("cup")) && o.car_tag_merge.own.iter().any(|r| r.to == ["#my cup"]),
+            "his edit is the shipped rule off and a rule of his own (REGLES§13.3)"
+        );
+
+        let mut rules = today.clone();
+        apply(&mut rules, &today, &o);
+        assert!(
+            o.car_tag_merge.disabled.contains(&id("gt3")),
+            "kept, whatever the catalogue"
+        );
+        assert!(
+            rules.car.tag_merge.iter().any(|r| r.to == ["#my cup"]),
+            "his version of the retired merge still applies"
+        );
+        assert!(
+            rules.car.tag_merge.iter().all(|r| r.to != ["#gt3"]),
+            "the merge he switched off is not back"
         );
     }
 

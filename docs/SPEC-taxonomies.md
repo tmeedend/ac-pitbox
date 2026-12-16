@@ -38,6 +38,21 @@ Le champ `country` existe dans les métadonnées des circuits comme dans celles 
 
 ---
 
+## 2.3 Une notion par question
+
+| Question | Notion | Où vivent ses synonymes | Où le joueur la corrige |
+| --- | --- | --- | --- |
+| Qui l'a construite ? | marque | table des marques | Règles (correction de marque), Marques |
+| Route ou course ? | type | règles de type (`class_fix`) | Règles (correction de type) |
+| Avec qui elle court ? | classe | **catalogue des classes seulement** | la fiche (forcer, en masse aussi) ; l'onglet Classes est en lecture seule |
+| Où la ranger pour naviguer ? | famille | la classe d'abord, la table des familles pour une voiture sans classe | Familles |
+| Le reste | tags et traits | aucun : affichage normalisé | rien |
+| Quel genre de circuit ? | type de circuit | fusions de tags de circuit | Règles, Familles › Circuits |
+
+Le `#` d'un tag de voiture ne veut plus rien dire ; il garde son sens sur un circuit, où il porte le type. **Deux tags de voiture qui ne diffèrent que par la casse ou le `#` n'en font qu'un**, à l'affichage de la fiche, de la colonne Tags, de la recherche et dans le filtre Tag (`GTE-GT3`, `#gte-gt3` et `gte-gt3` : un seul, sous l'écriture du premier). Rien n'est réécrit, ni dans le mod ni dans la base.
+
+**Une voiture n'est jamais rangée sous un studio ou un pack** (SPEC.md, § sur la marque) : sans vraie marque dans son nom, elle est en « marque inconnue », qui est aussi une valeur du filtre Marque. La famille **Everyday** (voitures courantes, utilitaires ; silhouette de `Street`) n'a pas de tag d'auteur : on y entre par la classe Everyday cars, qu'elle soit prouvée ou déduite.
+
 # 3. Emblème — deux niveaux, pour les marques seulement
 
 **Un logo de marque évolue avec le temps.** Le blason Porsche a changé, le rond BMW s'est aplati en 2020, Nissan a refait le sien la même année. Une Fairlady de 1969 portant le logo d'époque et une GT-R de 2013 portant le moderne, **ce n'est pas une incohérence — c'est juste**.
@@ -67,7 +82,7 @@ Le drapeau d'un pays est celui qu'Assetto Corsa livre (`content/gui/NationFlags/
 
 Jeu de silhouettes SVG livrées avec l'application (`src/lib/library/familyIcons.ts`), de profil, sur une grille de 120 × 52. Le corps prend la couleur de l'interface ; un accent de couleur (aileron, liseré, boue…) garde la sienne ; vitres et pneus sont de vrais trous.
 
-**Avec une famille livrée** : berline compacte (`Hatchback`, l'ancienne silhouette `street`), coupé sportif (`Sports`), classique (`Classic`), voiture de course à aileron (`GT`, l'ancienne silhouette `race`), prototype fermé (`Proto`), monoplace (`Openwheel`), drift, rallye, camion léger (`Traffic`), muscle car (`Muscle`), supercar (`Supercar`), berline de course à aileron (`Touring`), pick-up haut sur roues (`Offroad`, buggy compris), kart (`Kart`), un cône de chantier (`Misc`), une voiture de série à rond de numéro (`Cup`, « Monotype » en français), un stock car (`Stock car`) et un coupé surbaissé à aileron et jantes larges (`Tuner`). Les deux entrées calculées qui ferment la liste (§6.1) ont chacune la leur : un point d'interrogation sur une voiture de route (« Autres · route »), sur une voiture de course (« Autres · course »). Elles ne se choisissent pas pour une famille.
+**Avec une famille livrée** : berline compacte (`Hatchback`, l'ancienne silhouette `street`), coupé sportif (`Sports`), classique (`Classic`), voiture de course à aileron (`GT`, l'ancienne silhouette `race`), prototype fermé (`Proto`), monoplace (`Openwheel`), drift, rallye, camion léger (`Traffic`), muscle car (`Muscle`), supercar (`Supercar`), berline de course à aileron (`Touring`), pick-up haut sur roues (`Offroad`, buggy compris), kart (`Kart`), un cône de chantier (`Misc`), la voiture courante et l'utilitaire (`Everyday`, silhouette de `Street` ; on y entre par la classe Everyday cars, jamais par un tag d'auteur : `van` reste sans famille), une voiture de série à rond de numéro (`Cup`, « Monotype » en français), un stock car (`Stock car`) et un coupé surbaissé à aileron et jantes larges (`Tuner`). Les deux entrées calculées qui ferment la liste (§6.1) ont chacune la leur : un point d'interrogation sur une voiture de route (« Autres · route »), sur une voiture de course (« Autres · course »). Elles ne se choisissent pas pour une famille.
 
 **`Street` et `Race` ne sont plus des familles livrées** : elles venaient du champ `class` de `ui_car.json` et couvraient presque toute la bibliothèque (193 et 184 voitures sur 430) ; une tuile qui couvre la moitié des voitures ne filtre rien. Leurs silhouettes servent à `Hatchback` et à `GT`. Leurs identifiants sont retirés du catalogue et ne sont pas réutilisés. Une attribution de musique qui les nommait reste dans `music.json`, sans effet, et le rapport de mise à jour le dit.
 
@@ -83,7 +98,7 @@ Le glyphe neutre est celui de `Non classé`.
 2. **Ce n'est pas déjà le croisement de deux familles.** Une voiture peut avoir plusieurs familles, qui se croisent par ET : une monoplace d'avant-guerre est `Openwheel` ET `Classic`, elle n'a pas de famille à elle.
 3. **C'est une forme ou un usage, pas une caractéristique.** L'électrique est une motorisation : elle relève de la fiche technique, pas d'une famille.
 
-Écartés, chacun pour sa raison : `Electric` (motorisation, critère 3), `Hillclimb` (une discipline, déjà une catégorie de circuit, §3.3), `Vintage F1` (croisement `Openwheel` ET `Classic`, critère 2), la moto en famille à part (des mods trop rares : elle va dans `Misc`).
+Écartés, chacun pour sa raison : `Electric` (motorisation, critère 3), `Hillclimb` (une discipline, déjà une catégorie de circuit, §3.3), `Vintage F1` (croisement `Openwheel` ET `Classic`, critère 2), la moto en famille à part (des mods trop rares : elle va dans `Misc`, qui reste aux mods insolites : motos, tondeuses, avions, le simracer sur sa chaise de bureau).
 
 **`Cup`** : `cup`, `tt cup`, `porsche cup`, `global cup`, `458challenge` — et toute voiture dont le **nom** contient « Cup » en mot entier (une règle de nom `whole_word` : « Cupra » n'est pas une Cup). **`Stock car`** : `nascar`, `stock car`, `stockcar`, `arca` ; le `stock` nu reste sans famille (c'est un tag de route). **`Tuner`** : `wangan`, `shutoko`, `touge`, `tuned`, `tuning`, `super street`, `street-spec` — et « Tuned » en mot entier dans le nom ; `jdm` n'en est pas (il couvre des voitures d'origine). **`Touring`** prend aussi `drm`, `group 5` et `group a`, **`Muscle`** `trans am`. `trackday`, `stock`, `van` et `tesla` n'ont pas de famille : ils décrivent un usage ou une motorisation, pas une forme.
 

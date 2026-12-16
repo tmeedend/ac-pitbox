@@ -231,6 +231,7 @@ pub fn index_stock_content(
                     brand: ui.brand.as_deref(),
                     year,
                     bhp: crate::techsheet::ui::power_bhp(ui.bhp.as_deref()),
+                    weight_kg: crate::techsheet::ui::weight_kg(ui.weight.as_deref()),
                     layouts: &ui.layouts,
                 },
             );
