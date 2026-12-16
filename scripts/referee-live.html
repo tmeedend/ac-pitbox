@@ -72,7 +72,8 @@ decides and when — not what the game does with it. Nothing is recorded: the ra
 discipline, a season and a circuit — those of its real calendar you have installed come first. Drive car 0 with
 <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, ZQSD on an
 AZERTY keyboard) and <kbd>L</kbd> for the pit limiter, or an Xbox controller (RT, LT, left stick, Y); click the screen
-first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The app's windows
+first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The button
+below the controls calls you in at the next lap, whoever drives. The app's windows
 show what its script draws now, at their size on a 1920×1080 screen: their buttons and boxes work. The red strip at the
 right edge is the game's app bar: point at it to open or close Pit Box's windows. A window moves by its title bar (Pit
 Box's own by any point). As in the game, the bench keeps which windows are open and where between its runs. Text is
@@ -88,6 +89,11 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
   <select id="speed"><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option><option value="30">×30</option><option value="60">×60</option></select>
   <select id="driver"><option value="live" selected>You drive car 0</option><option value="script">The scripted player drives</option></select>
   <span id="clock" class="chip"></span><span id="state"></span>
+</div>
+<div class="bar small">
+  <button id="box">Box next lap</button>
+  <label><input id="boxlim" type="checkbox" checked> on the limiter</label>
+  <label><input id="boxstop" type="checkbox" checked> stop at the box</label>
 </div>
 <div class="bar small">
   <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
@@ -361,6 +367,8 @@ function renderState() {
   if (cur && cur.phase) chip(cur.phase, "sc");
   if (cur && cur.autopilot) chip("Autopilot");
   if (cur && cur.finished) chip(cur.ends_at ? "Session over" : "Race over");
+  // What the bench asked for, until the toy has done it.
+  if (cur && cur.box) chip(cur.box === "stop" ? "Box next lap" : "Through the pits next lap", "sc");
   if (error) chip(error, "err");
   const b = banner();
   $("banner").hidden = !b;
@@ -598,14 +606,16 @@ function fit() { $("stage").style.transform = `scale(${scale()})`; }
 addEventListener("resize", fit);
 $("play").onclick = () => { playing = !playing; text($("play"), playing ? "Pause" : "Play"); owed = 0; };
 $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} ${c.steer} ${c.lim ? 1 : 0}`, "tick 1"); };
-$("restart").onclick = startSession;
+$("restart").onclick = () => startSession();
+// The bench's asks (referee-live.lua, `pit`), the keyboard given back to the road.
+$("box").onclick = () => { cmd(`pit ${$("boxlim").checked ? 1 : 0} ${$("boxstop").checked ? 1 : 0}`); $("screen").focus(); };
 $("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startSession(); };
 $("ruleset").onchange = () => { fillTracks(); fillSessions(); startSession(); };
 $("session").onchange = () => { fillLength(); startSession(); };
-$("length").onchange = startSession;
+$("length").onchange = () => startSession();
 // The next session of the weekend, as the game's own button goes on.
 $("next").onclick = () => { $("session").value = String(Number($("session").value) + 1); fillLength(); startSession(); };
-$("track").onchange = startSession;
+$("track").onchange = () => startSession();
 $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
 $("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };

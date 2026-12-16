@@ -25,6 +25,8 @@
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
+--   pit <limiter 0|1> <stop 0|1>            car 0 into the pits at the next entry, whoever drives:
+--                                           on the limiter or too fast, at its box or straight through
 --   sync                                    everything again, for a page that just connected
 --   tick <frames>                           that many frames of the race, then one report
 -- On stdout, one JSON object per line: `hello` once, `idle` (no race yet), `loaded`, `frame`, `error`.
@@ -283,7 +285,9 @@ local function report()
   out({
     type = 'frame', t = w.sim.currentSessionTime, started = w.sim.isSessionStarted, lap = w.cars[0].lapCount,
     laps = race.laps, ends_at = race.ends_at or false, finished = race.finished, phase = phase or false,
-    autopilot = race.autopilot or false, limiter = input.lim, driver = mode, cars = cars, windows = changed, rows = rows,
+    autopilot = race.autopilot or false, limiter = input.lim,
+    -- What the bench asked for and the toy has not done yet.
+    box = race.ask and (race.ask.stop and 'stop' or 'through') or false, driver = mode, cars = cars, windows = changed, rows = rows,
   })
 end
 
@@ -309,6 +313,7 @@ local commands = {
     if place then place.x, place.y = tonumber(x) or place.x, tonumber(y) or place.y end
   end,
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
+  pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
   -- A page (re)connected: every window and the whole timeline again.
   sync = function()
     -- No race yet: the page chooses one.

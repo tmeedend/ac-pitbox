@@ -17,6 +17,11 @@
 --   lane(race)      km/h in the pit lane;
 --   pits(race)      whether the player takes the pit lane at its entry;
 --   incidents(race) a frame's offs and touches (`wheelsOutside`, `collidedWith`).
+--
+-- Whoever drives, the bench may ask the toy for what a test needs at once
+-- (referee-live.lua's `pit`): `race.ask`, the player into the pits at the
+-- next entry, `{ lim, stop }` (on the limiter or too fast, at the box or
+-- straight through).
 
 local toy = {}
 
@@ -134,6 +139,8 @@ function toy.race(path, stand_in, profile, driver, opts)
     lapsAt = { { t = 0, lap = 0 } },
     -- The penalties the player owes at the next passage, the stops made.
     dtPending = 0, sgPending = {}, stopsDone = 0,
+    -- What the bench asked for (above).
+    ask = nil,
     -- The race's start, as the app counts it: the lights, or the green that
     -- ends the formation lap — not the green after a safety car.
     raceStart = nil,
@@ -326,6 +333,15 @@ function toy.race(path, stand_in, profile, driver, opts)
     return 6
   end
 
+  -- The player's speed in the pit lane: as their driver drives, unless the
+  -- bench asked for this passage on the limiter or over the limit.
+  local function laneKmh()
+    local k = m[0]
+    if k.limiter == nil then return driver.lane(race) end
+    local limit = w.sim.speedLimitKmh > 0 and w.sim.speedLimitKmh or 80
+    return k.limiter and limit or limit + 20
+  end
+
   local lastLap = 0
   function race.step()
     race.frames = race.frames + 1
@@ -369,7 +385,7 @@ function toy.race(path, stand_in, profile, driver, opts)
           for q = 0, 3 do c.wheels[q].tyreVirtualKM = 0 end
         end
       elseif k.pit then
-        v = (i == 0 and driver.lane(race) or toy.LANE_KMH) / 3.6
+        v = (i == 0 and laneKmh() or toy.LANE_KMH) / 3.6
       elseif k.stopped then
         k.stopped = k.stopped - DT
         if k.stopped <= 0 then k.stopped = false end
@@ -429,21 +445,29 @@ function toy.race(path, stand_in, profile, driver, opts)
         end
       end
       if k.pit == 'out' and c.splinePosition >= LANE_OUT and c.splinePosition < 0.5 then
-        k.pit, c.isInPitlane, k.speeding = nil, false, false
+        k.pit, c.isInPitlane, k.speeding, k.limiter = nil, false, false, nil
       end
       -- Into the pit lane: owing a penalty or its own stop due (the player,
       -- as its driver decides), called or low on fuel (an AI).
       if not k.pit and not c.isRaceFinished and before < LANE_IN and c.splinePosition >= LANE_IN then
         local go = false
         if i == 0 then
-          go = driver.pits(race)
+          local ask = race.ask
+          go = ask ~= nil or driver.pits(race)
+          local stopping = not ask or ask.stop
+          if ask then
+            race.ask, k.limiter = nil, ask.lim
+            -- Back in its box in a timed session: the scripted player goes out again.
+            if not racing and ask.stop then k.ran = false end
+          end
           -- Penalties and stops are a race's: a timed run only comes in.
           if racing and go and race.dtPending > 0 then
             race.dtPending = race.dtPending - 1
             k.through = not race.sgPending[1]
-          elseif racing and go then
+          elseif racing and go and stopping then
             race.stopsDone, k.speeding = race.stopsDone + 1, true
           end
+          if ask then k.through = not ask.stop end
         elseif not racing then
           go = c.lapCount >= RUN_LAPS
         else
@@ -456,7 +480,7 @@ function toy.race(path, stand_in, profile, driver, opts)
         -- At the lane's speed from the frame the app first sees the car in it.
         if go then
           k.pit, c.isInPitlane = 'in', true
-          c.speedKmh = i == 0 and driver.lane(race) or toy.LANE_KMH
+          c.speedKmh = i == 0 and laneKmh() or toy.LANE_KMH
         end
       end
 

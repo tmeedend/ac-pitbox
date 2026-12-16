@@ -41,7 +41,9 @@ function run(luajit, dir, lines) {
 
 const rows = (objects) => objects.filter((o) => o.type === "frame").flatMap((o) => o.rows);
 const said = (objects, text) => rows(objects).some((r) => r.kind === "message" && r.text.includes(text));
-const noted = (objects, kind) => rows(objects).some((r) => r.kind === "event" && r.text.startsWith(kind));
+const noted = (objects, kind) =>
+  rows(objects).some((r) => r.kind === "event" && r.who === "player" && r.text.startsWith(kind));
+const ticks = (n) => Array(n).fill("tick 600");
 
 export function checkLiveBench(luajit) {
   const dir = mkdtempSync(join(tmpdir(), "pitbox-live-"));
@@ -55,6 +57,14 @@ export function checkLiveBench(luajit) {
     const state = readFileSync(join(dir, "state.lua"), "utf8");
     const race = state.match(/\["race"\] = \{[^}]*\["x"\] = ([\d.]+), \["y"\] = ([\d.]+)\}/);
     check(race && Number(race[1]) === 750 && Number(race[2]) === 40, `race control kept at 750,40: ${race && race[0]}`);
+
+    // Called in at the next lap, the player driving: at the box.
+    const boxed = run(luajit, dir, [load, "input 1 0 0 0", "pit 1 1", ...ticks(3)]);
+    check(noted(boxed, "pit_stop"), "the player driving, called in: a stop at the box");
+    // Straight through on the limiter: a passage, no stop, no penalty.
+    const through = run(luajit, dir, ["driver script", load, "pit 1 0", ...ticks(3)]);
+    check(noted(through, "pit_lane") && !noted(through, "pit_stop"), "through the pits: a passage, no stop");
+    check(!noted(through, "drive_through rule=pit_lane_speed"), "on the limiter: no drive-through for speeding");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
