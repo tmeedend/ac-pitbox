@@ -1137,6 +1137,20 @@ local function watch(i)
   end
   if i == 0 then windows.passed(car) end
 
+  -- A qualifying lap lost (DISC§6.5): said at the off, not at the line —
+  -- the game's own cut counter, or four wheels out without it; the lap out
+  -- of the pits never counted anyway.
+  if not race and i == 0 then
+    local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
+    if car.isInPitlane then s.outLapOf = car.lapCount end
+    local cut = car.physicsAvailable and car.lapCutsCount > s.cuts or not car.physicsAvailable and out
+    if cut and session and session[1]:find('qualifying') and s.outLapOf ~= car.lapCount
+      and s.invalidLap ~= car.lapCount then
+      s.invalidLap = car.lapCount
+      tell(car, 'Lap invalid: no time this lap', 'warn')
+    end
+  end
+
   -- The game's own cut counter, to compare with the excursions above.
   if car.physicsAvailable then
     if car.lapCutsCount > s.cuts then note(car, 'cut', { count = car.lapCutsCount }) end

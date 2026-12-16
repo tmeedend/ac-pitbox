@@ -513,7 +513,8 @@ function toy.race(path, stand_in, profile, driver, opts)
         if racing and k.wasOut and not out then race.excursions = race.excursions + 1 end
         k.wasOut = out
       end
-      if c.wheelsOutside > WHEELS_OFF then k.cut = true end
+      -- A cut, as the game counts one: once a lap.
+      if c.wheelsOutside > WHEELS_OFF and not k.cut then k.cut, c.lapCutsCount = true, c.lapCutsCount + 1 end
 
       -- DRS: an AI close behind another opens it in the zone, unless shut.
       if i ~= 0 then

@@ -984,6 +984,25 @@ case('the qualifying over is said with the place, once the last lap is done', fu
   check(w.said('Qualifying over: P3, 1:30.500'), 'the place and the time')
 end)
 
+case('a qualifying lap lost is said at the off, once, and not on the lap out', function()
+  local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify } }, cars = { {} } })
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane, car.isInPit = true, true end)
+  w.frame(function() car.isInPitlane, car.isInPit = false, false end)
+  w.frame(function() car.lapCutsCount = 1 end)
+  check(not w.said('Lap invalid'), 'the lap out of the pits: nothing to lose')
+  w.frame(function() car.lapCount = 1 end)
+  w.frame(function() car.lapCutsCount = 2 end)
+  check(w.said('Lap invalid: no time this lap'), 'said at the cut')
+  w.frame(function() car.lapCutsCount = 3 end)
+  local n = 0
+  for _, m in ipairs(package.loaded.windows.said) do
+    if m.text:find('Lap invalid', 1, true) then n = n + 1 end
+  end
+  check(n == 1, 'once a lap')
+end)
+
 -- DISC§6.5: no alert replaced before it is shown; the most urgent first.
 case('the alerts queue, a penalty before an obligation before information', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })

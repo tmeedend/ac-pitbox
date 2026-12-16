@@ -601,7 +601,8 @@ Ce que montre chaque fenêtre :
 - **Qualification** (en qualification) : ce qui compte, en premier — le
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
   (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
-  la pole ; sur un tour, ce temps est celui de son seul tour, aucun s'il est
+  la pole ; un tour perdu (une coupe comptée par le jeu) se dit dès la sortie
+  de piste, pas à la ligne ; sur un tour, ce temps est celui de son seul tour, aucun s'il est
   invalide, sans place ni écart — les temps des IA viennent après —, et une
   ligne dit où il en est (tour de lancement, tour lancé, fini).
 - **Championnat** (hors essais libres) : le classement des pilotes si la
