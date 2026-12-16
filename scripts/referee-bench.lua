@@ -850,6 +850,34 @@ case('race control replaces the banner and says what is owed', function()
   check(#w.messages == 1, 'the window closed: the banner again for the rest')
 end)
 
+-- DISC§6.5: race control's foot lists all that is owed, from the state.
+case('race control lists every sanction and obligation, on two lines if need be', function()
+  local stop = { from_ms = 0, to_ms = 3600000, min_ms = 0, count = 2, sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { jump_start = 'graduated', pit_lane_speed = true,
+    track_limits = { warnings = 0, seconds = 5 }, two_dry_compounds = true, mandatory_stop = stop } },
+    { sessions = race, cars = { {} }, windows = true })
+  local car = w.cars[0]
+  car.splinePosition = 0.5
+  w.frame()
+  w.frame(function() car.splinePosition = 0.5 + 1 / 5000 end)
+  w.frame(function() w.sim.isSessionStarted = true end)
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane = false end)
+  -- Many messages after: the foot keeps them all.
+  for k = 1, 6 do package.loaded.windows.tell('Filler ' .. k) end
+  local texts = window(windowRace)
+  for _, owed in ipairs({ 'DRIVE-THROUGH', 'JUMP START +5 S', '+5 S AT THE FINISH', 'STOP 0/2 DUE', '2ND COMPOUND DUE' }) do
+    check(texts:find(owed, 1, true) ~= nil, owed .. ' listed: ' .. texts:gsub('\n', ' '))
+  end
+  local fits = true
+  for _, item in ipairs(stand_in.draw(windowRace)) do
+    if item[1] == 'rect' and item[4] > 420 + 0.01 then fits = false end
+  end
+  check(fits, 'every chip inside the window')
+end)
+
 -- DISC§6.5: seen in the game, no speed to hold on screen and no alert in the
 -- player's eye.
 case('the pace window says the speed to hold and the gap to the car followed', function()

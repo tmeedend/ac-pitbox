@@ -346,8 +346,30 @@ local function begin(id)
   return def.w, def.h
 end
 
+-- What race control's foot lists: every sanction and obligation still on
+-- the player, `{ text, colour }`, from the referee's state — never from the
+-- messages, which scroll away (seen on the bench: a jump start's time gone).
+local function owedItems(s)
+  local items = {}
+  local function add(t, color) items[#items + 1] = { t, color } end
+  if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
+  for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
+  if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.orange) end
+  if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.orange) end
+  local stop = app.rules.mandatory_stop
+  if stop and s.missedStop then
+    add('STOP MISSED', C.rossoBright)
+  elseif stop and s.inside < (stop.count or 1) then
+    add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.yellow)
+  end
+  -- Not a penalty yet: what disqualifies at the finish unless done.
+  if app.compoundsOwed and app.compoundsOwed() then add('2ND COMPOUND DUE', C.yellow) end
+  return items
+end
+
 -- Race control (DISC§6.5): the stewards' last words, the track limits
--- counted against the warnings, the penalties still to serve.
+-- counted against the warnings, what is still owed at its foot — on as many
+-- lines as it takes, the words above giving way.
 function windowRace()
   if not (app and app.job) then return end
   local W, H = begin('race')
@@ -359,6 +381,15 @@ function windowRace()
     local color = n > limits.warnings and C.rossoBright or n == limits.warnings and C.yellow or C.muted
     chip(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - 12, 8, color)
   end
+  -- The foot's lines first: the words fill what they leave.
+  local rows, x = { {} }, 14
+  for _, it in ipairs(s and owedItems(s) or {}) do
+    local w = width(it[1], 10, BOLD) + 12
+    if x + w > W - 12 and #rows[#rows] > 0 then rows[#rows + 1], x = {}, 14 end
+    table.insert(rows[#rows], it)
+    x = x + w + 6
+  end
+  local foot = H - 34 - (#rows - 1) * 21
   -- The last word on two lines if it needs them, the ones before on one,
   -- as many as the window holds.
   local said, now = M.said, app.sim.currentSessionTime
@@ -369,7 +400,7 @@ function windowRace()
     local size, font = k == 0 and 14 or 12, k == 0 and BOLD or SANS
     local lines = wrap(m.text, size, W - 66, font, k == 0 and 2 or 1)
     local h = #lines * (size + 4)
-    if y + h > H - 38 then break end
+    if y + h > foot - 4 then break end
     if k == 0 and now - m.t < FRESH_MS then rect(3, y - 3, W, y + h + 3, C.fresh) end
     text(clock(m.t), 11, 14, y + 2, C.faint, MONO)
     for n, l in ipairs(lines) do
@@ -378,20 +409,12 @@ function windowRace()
     y = y + h + 8
   end
   if #said == 0 then text('Nothing to report.', 13, 14, 38, C.faint) end
-  -- What is still owed: called, not yet served.
-  rect(3, H - 34, W, H - 33, C.line)
-  local x, y = 14, H - 26
-  local function owed(s2, color)
-    x = chipFrom(s2, x, y, color)
+  rect(3, foot, W, foot + 1, C.line)
+  if #rows[1] == 0 then return text('NO PENALTY', 10, 14, foot + 10, C.faint, BOLD) end
+  for k, row in ipairs(rows) do
+    local cx = 14
+    for _, it in ipairs(row) do cx = chipFrom(it[1], cx, foot + 8 + (k - 1) * 21, it[2]) end
   end
-  if s then
-    if s.pending > 0 then owed(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
-    for _, sec in ipairs(s.stopAndGo) do owed('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
-    if (s.dueSeconds or 0) > 0 then owed('+' .. s.dueSeconds .. ' S AT THE FINISH', C.orange) end
-    -- Not a penalty yet: what disqualifies at the finish unless done.
-    if app.compoundsOwed and app.compoundsOwed() then owed('2ND COMPOUND DUE', C.yellow) end
-  end
-  if x == 14 then text('NO PENALTY', 10, 14, y + 2, C.faint, BOLD) end
 end
 
 -- Qualifying (DISC§6.5, DISC§13.2): what counts, said before anything else

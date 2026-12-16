@@ -574,8 +574,10 @@ Ce que montre chaque fenêtre :
   tour, qui y annonce ses temps) : les derniers mots des commissaires, le
   plus récent en avant six secondes et en entier, sur deux lignes s'il le
   faut, les précédents sur une ; les limites de piste
-  comptées contre les avertissements ; ce qui reste dû (drive-through,
-  stop-and-go, secondes ajoutées à l'arrivée). **Tout changement de ce qui est
+  comptées contre les avertissements ; ce qui reste dû, tout ce qui l'est et
+  jusqu'à ce qu'il ne le soit plus — drive-through, stop-and-go, temps d'un
+  faux départ, secondes ajoutées à l'arrivée, arrêts obligatoires à faire ou
+  manqués, seconde gomme —, sur plusieurs lignes s'il le faut. **Tout changement de ce qui est
   dû se dit au moment où il arrive** : une pénalité servie, un arrêt
   obligatoire manqué avec sa sanction ; et **la fin de la séance du joueur**
   — en course, sa place sur la route et ce que Pit Box ajoutera ; en
