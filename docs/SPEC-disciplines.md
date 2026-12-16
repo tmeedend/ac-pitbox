@@ -619,7 +619,8 @@ Ce que montre chaque fenêtre :
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
   (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
   la pole ; un tour perdu (une coupe comptée par le jeu) se dit dès la sortie
-  de piste, pas à la ligne ; sur un tour, ce temps est celui de son seul tour, aucun s'il est
+  de piste, pas à la ligne, et sur un tour la fenêtre le montre perdu aussitôt
+  (un tour roulé après celui-là ne perd plus rien) ; sur un tour, ce temps est celui de son seul tour, aucun s'il est
   invalide, sans place ni écart — les temps des IA viennent après —, et une
   ligne dit où il en est (tour de lancement, tour lancé, fini). Quand la
   grille est le meilleur des qualifications (§9.2), le temps, la place et

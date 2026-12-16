@@ -1199,8 +1199,11 @@ local function watch(i)
     local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
     if car.isInPitlane then s.outLapOf = car.lapCount end
     local cut = car.physicsAvailable and car.lapCutsCount > s.cuts or not car.physicsAvailable and out
-    if cut and session and session[1]:find('qualifying') and s.outLapOf ~= car.lapCount
-      and s.invalidLap ~= car.lapCount then
+    -- The one lap: only its flying lap is lost, laps after it count for
+    -- nothing anyway.
+    local counts = session and session[1]:find('qualifying')
+    if counts and session[1] == 'one_lap_qualifying' then counts = cut and onelap.cut() end
+    if cut and counts and s.outLapOf ~= car.lapCount and s.invalidLap ~= car.lapCount then
       s.invalidLap = car.lapCount
       tell(car, 'Lap invalid: no time this lap', 'warn')
     end

@@ -484,7 +484,9 @@ function windowQualifying()
   -- The one lap: what the player is to do now, in place of the pole.
   if one then
     local status, color = 'One lap out, then one flying lap', C.yellow
-    if one.phase == 'flying' or one.phase == 'ending' then
+    if (one.phase == 'flying' or one.phase == 'ending') and one.cut then
+      status, color = 'Lap invalid: no time', C.rossoBright
+    elseif one.phase == 'flying' or one.phase == 'ending' then
       status = 'Flying lap: no second chance'
     elseif one.phase == 'done' then
       status, color = one.valid and 'Done: the others\' times come after' or 'Lap invalid: no time',

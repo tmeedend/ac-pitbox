@@ -23,7 +23,7 @@ local session = -1
 -- restarted from the game's menu, its index unchanged.
 local lastTime = nil
 -- The player's lap, in a one-lap session: { phase = 'out' | 'flying' |
--- 'ending' | 'done', laps, endAt, ms, valid }.
+-- 'ending' | 'done', laps, endAt, ms, valid, cut }.
 local mine = nil
 
 -- Set by the referee: notes a fact of car `i` in the journal, with `fields`.
@@ -87,10 +87,18 @@ function M.update(kind)
   if car then follow(car) end
 end
 
+-- The referee saw the player cut (DISC§6.5): whether it costs the one lap,
+-- that is, the flying lap is under way; the lap is then shown lost at once.
+function M.cut()
+  if not (mine and mine.phase == 'flying') then return false end
+  mine.cut = true
+  return true
+end
+
 -- The player's lap as the qualifying window shows it: nil outside a one-lap
 -- session.
 function M.status()
-  return mine and { phase = mine.phase, ms = mine.ms, valid = mine.valid }
+  return mine and { phase = mine.phase, ms = mine.ms, valid = mine.valid, cut = mine.cut }
 end
 
 return M

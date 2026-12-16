@@ -1443,6 +1443,26 @@ case('an invalid lap gives no time, in the journal and the window', function()
   check(not texts:find('1:02.915', 1, true) and texts:find('Lap invalid: no time', 1, true), 'no time: ' .. texts)
 end)
 
+-- The bench's audit: the window kept 'Flying lap' 76 s after the cut.
+case('a cut on the flying lap shows it lost at once, and nothing after it', function()
+  local w = oneLap({ {}, {} })
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane = false end)
+  w.frame(function() car.lapCount = 1 end)
+  check(window(windowQualifying):find('Flying lap', 1, true) ~= nil, 'the flying lap under way')
+  w.frame(function() car.lapCutsCount = 1 end)
+  check(w.said('Lap invalid: no time this lap'), 'said at the cut')
+  check(window(windowQualifying):find('Lap invalid: no time', 1, true) ~= nil, 'and shown at once')
+  lap(w, 0, 91000, false)
+  w.frame(function() car.lapCount = car.lapCount + 1 end)
+  w.frame(function() car.lapCutsCount = 2 end)
+  local n = 0
+  for _, m in ipairs(package.loaded.windows.said) do
+    if m.text:find('Lap invalid', 1, true) then n = n + 1 end
+  end
+  check(n == 1, 'a lap after the one lap loses nothing: ' .. n)
+end)
+
 case('the qualifying window says what the player is to do', function()
   local w = oneLap({ {}, {} })
   local texts = window(windowQualifying)
