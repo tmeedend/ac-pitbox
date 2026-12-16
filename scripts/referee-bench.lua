@@ -292,6 +292,20 @@ case('the player past the car they follow before the green jumped the start', fu
   check(w.said('Jump start'), 'the player told')
 end)
 
+-- DISC§6: from 2020 the time a jump start costs, said with it.
+case('a graduated jump start says the time it adds, by the lead taken', function()
+  local function start(m)
+    local w = game({ sanctions = { jump_start = 'graduated' } }, { sessions = race, cars = { {} } })
+    w.cars[0].splinePosition = 0.5
+    w.frame()
+    w.frame(function() w.cars[0].splinePosition = 0.5 + m / 5000 end)
+    w.frame(function() w.sim.isSessionStarted = true end)
+    return w
+  end
+  check(start(1).said('Jump start: %+5 s at the finish'), 'under 2 m: 5 s')
+  check(start(3).said('Jump start: %+10 s at the finish'), 'beyond: 10 s')
+end)
+
 -- Seen in the game: the pole drove the formation lap flat out and their own
 -- crossing gave the green to a field still far behind.
 case('the player on pole who ran away gets no green: the field does, and it is a jump start', function()

@@ -708,11 +708,16 @@ local function seatForSession(i, car, s)
 end
 
 -- A jump start (DISC§6): its sanction called, or the player told the time
--- it will cost at the finish.
+-- it will cost at the finish — graduated by the lead taken, as
+-- `stewarding::jump_start_seconds` counts it, the longest jump only.
 local function jumped(car, distance)
   note(car, 'jump_start', { distance_m = distance })
   if rules.jump_start == 'drive_through' then
     driveThrough(car, 'jump_start')
+  elseif rules.jump_start == 'graduated' then
+    local s = was[car.index]
+    s.jumpSeconds = math.max(s.jumpSeconds or 0, distance < 2 and 5 or 10)
+    tell(car, string.format('Jump start: +%d s at the finish', s.jumpSeconds), 'bad')
   else
     tell(car, 'Jump start: time added at the finish', 'bad')
   end
@@ -1261,7 +1266,7 @@ end
 -- app called and noted (as `stewarding::judge`): seconds, and whether a
 -- missed stop disqualifies.
 local function owedAtFinish(s)
-  local seconds = (s.dueSeconds or 0) + s.pending * DRIVE_THROUGH_S
+  local seconds = (s.dueSeconds or 0) + (s.jumpSeconds or 0) + s.pending * DRIVE_THROUGH_S
   for _, sec in ipairs(s.stopAndGo) do seconds = seconds + DRIVE_THROUGH_S + sec end
   return seconds, s.missedStop == true
 end
