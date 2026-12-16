@@ -1045,6 +1045,66 @@ case('a qualifying lap lost is said at the off, once, and not on the lap out', f
   check(n == 1, 'once a lap')
 end)
 
+-- DISC§6.1, DISC§6.2: a crew's relays, as Pit Box judges them on the way back.
+local CREW = { { { name = '', human = true }, { name = 'Teammate' } }, { { name = '' }, { name = 'B' } } }
+local function relayRace(extra)
+  local sanctions = { crews = CREW }
+  for k, v in pairs(extra) do sanctions[k] = v end
+  return game({ sessions = { { 'race', 4 } }, sanctions = sanctions }, { sessions = race, cars = { {}, {} }, windows = true })
+end
+-- A stop of the player, Ctrl+H pressed at the box or not.
+local function relayStop(w, press)
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane = true end)
+  w.frame(function() car.isInPit = true end)
+  w.frame(function() w.pressed['Pit Box/Hand over'] = press or nil end)
+  w.frame(function() w.pressed = {} end)
+  w.frame(function() car.isInPit = false end)
+  w.frame(function() car.isInPitlane = false end)
+end
+
+case('a stop without the driver change the rule wants is not counted', function()
+  local stop = { from_ms = 0, to_ms = 3600000, min_ms = 0, count = 2, driver_change = true,
+    sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local w = relayRace({ mandatory_stop = stop })
+  w.start()
+  relayStop(w, false)
+  check(w.said('no driver change, not counted'), 'the player told')
+  check(window(windowStop):find('0/2 made', 1, true) ~= nil, 'not counted: ' .. window(windowStop))
+  relayStop(w, true)
+  check(window(windowStop):find('1/2 made', 1, true) ~= nil, 'handed over: counted')
+end)
+
+case('a stint over the maximum is said as it goes over, and costs at its end', function()
+  local w = relayRace({ driving = { max_stint_ms = 60000 } })
+  w.start()
+  w.frame()
+  local foot = window(windowRace)
+  check(foot:find('STINT 0:59 LEFT · NEXT: TEAMMATE', 1, true) or foot:find('STINT 1:00 LEFT · NEXT: TEAMMATE', 1, true),
+    'the time left and who is next: ' .. foot:gsub('\n', ' '))
+  w.wait(61)
+  check(w.said('Driving time: over the maximum, box now'), 'said as it goes over')
+  check(window(windowRace):find('STINT OVER BY', 1, true) ~= nil, 'race control shows it')
+  relayStop(w, true)
+  check(w.said('Driving time: over the maximum, %+20 s at the finish'), 'a second over: a drive-through\'s time')
+  local boxNow = 0
+  for _, m in ipairs(package.loaded.windows.said) do
+    if m.text:find('box now', 1, true) then boxNow = boxNow + 1 end
+  end
+  check(boxNow == 1, 'not said again at the stop for the driver getting out: ' .. boxNow)
+end)
+
+case('the next teammate is called in before their stint ends', function()
+  local w = relayRace({ driving = { max_stint_ms = 300000 } })
+  w.start()
+  w.frame(function() w.cars[0].previousLapTimeMs = 60000 end)
+  w.wait(250)
+  relayStop(w, true)
+  local before = #w.calledWith('setAIPitStopRequest', 0)
+  w.wait(250)
+  check(#w.calledWith('setAIPitStopRequest', 0) == before + 1, 'the teammate on autopilot called in')
+end)
+
 -- DISC§6.5: no alert replaced before it is shown; the most urgent first.
 case('the alerts queue, a penalty before an obligation before information', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })

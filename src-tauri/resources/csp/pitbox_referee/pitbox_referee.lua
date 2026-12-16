@@ -397,6 +397,12 @@ local function judgeOutside(car, s)
   s.judgedOutside = made
 end
 
+-- A car's crew of two or more (DISC§6.2); nil for a driver alone.
+local function crewOf(i)
+  local c = rules.crews and rules.crews[i + 1]
+  return c and #c > 1 and c or nil
+end
+
 local function watchStop(i, car, s)
   local stop = rules.mandatory_stop
   local count = stop.count or 1
@@ -462,6 +468,12 @@ local function watchStop(i, car, s)
       tell(car, string.format('Mandatory stop: %d tyres to change, not counted', stop.min_tyres), 'warn')
       return
     end
+    -- As `stewarding::judge`: where the rule wants a driver change, a crew's
+    -- stop without one is no mandatory stop (seen on the bench: counted 1/2).
+    if stop.driver_change and crewOf(car.index) and not made.driver_changed then
+      tell(car, 'Mandatory stop: no driver change, not counted', 'warn')
+      return
+    end
     local inside
     if byDistance(stop) then
       inside = made.distance_permille ~= nil and made.distance_permille >= from and made.distance_permille < to
@@ -496,11 +508,6 @@ local driving = rules.driving
 -- A lap and a half before a limit, the car is called in.
 local CALL_LAPS = 1.5
 
-local function crewOf(i)
-  local c = rules.crews and rules.crews[i + 1]
-  return c and #c > 1 and c or nil
-end
-
 -- Each car's own name and level, read the first time it is seen: a session
 -- that renamed the player must not leave its name behind.
 local own = {}
@@ -509,11 +516,34 @@ local function ownOf(i, car)
   return own[i]
 end
 
+-- What a driving time over its limit costs at the finish, as
+-- `stewarding::judge_driving` counts it: a drive-through's time up to five
+-- minutes over, a stop-and-go's beyond.
+local STINT_GRACE_MS = 5 * 60000
+local function overCost(ms, limit)
+  if not limit or ms <= limit then return 0 end
+  return ms - limit <= STINT_GRACE_MS and DRIVE_THROUGH_S or DRIVE_THROUGH_S + 10
+end
+
 local function endStint(car, s)
   local ms = math.floor(sim.currentSessionTime - s.stintStart)
-  s.driven[s.seat] = (s.driven[s.seat] or 0) + ms
+  local before = s.driven[s.seat] or 0
+  s.driven[s.seat] = before + ms
   note(car, 'stint', { driver = s.seat - 1, ms = ms })
-  s.stintStart = sim.currentSessionTime
+  s.stintStart, s.overSaid = sim.currentSessionTime, false
+  -- The player's crew: what the stint costs, said and counted now. A
+  -- driver's total is counted the stint it goes over, at what it is over by
+  -- then. shortcut: Pit Box judges the total at the finish, which may cost
+  -- more if the driver drives on; upgrade if a crew is seen to.
+  if car.index ~= 0 or not driving then return end
+  local cost = overCost(ms, driving.max_stint_ms)
+  if driving.max_driver_ms and before <= driving.max_driver_ms then
+    cost = cost + overCost(s.driven[s.seat], driving.max_driver_ms)
+  end
+  if cost > 0 then
+    s.dueSeconds = s.dueSeconds + cost
+    tell(car, string.format('Driving time: over the maximum, +%d s at the finish', cost), 'bad')
+  end
 end
 
 -- The teammate with the most driving time to make up: the least driven.
@@ -577,7 +607,16 @@ local function watchRelay(i, car, s, crew)
   -- Before a limit: an AI or the autopilot called in, the player warned.
   local left = stintLeft(s)
   local lap = car.previousLapTimeMs > 0 and car.previousLapTimeMs or 120000
-  if left and left < CALL_LAPS * lap and not s.relayCalled then
+  -- Past a limit: said once a stint, whoever drives. Not in the pit lane:
+  -- the car is coming in, and until the hand-over the time left is still
+  -- the outgoing driver's (seen on the bench: the next teammate's call used
+  -- up at the stop, who then drove on for sixteen minutes).
+  local boxing = car.isInPitlane
+  if left and left < 0 and not s.overSaid and not boxing then
+    s.overSaid = true
+    tell(car, 'Driving time: over the maximum, box now', 'bad')
+  end
+  if left and left < CALL_LAPS * lap and not s.relayCalled and not boxing then
     s.relayCalled = true
     if i == 0 and s.seat == 1 then
       tell(car, 'Driving time: box within two laps', 'warn')
@@ -1492,6 +1531,16 @@ windows.install({
   oneLap = onelap.status,
   pace = paceInfo,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  -- The player's crew in the race: the current stint's time left (nil
+  -- without a limit; below 0 over it) and who takes the wheel at the next
+  -- stop; nil without a crew.
+  relay = function()
+    local crew = isRace() and crewOf(0)
+    local s = was[0]
+    if not (crew and s and s.stintStart) then return nil end
+    local next = s.seat == 1 and nextSeat(crew, s) or 1
+    return { left = stintLeft(s), next = next == 1 and 'you' or seatName(crew, 0, next) }
+  end,
   -- The laps left to start the stop in its window, at least one while it is
   -- open; nil before the first lap timed (a window in minutes).
   stopLapsLeft = function(car)

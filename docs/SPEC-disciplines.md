@@ -445,7 +445,12 @@ pilote suivant est celui qui a le moins conduit jusque-là.
 d'un coéquipier, conduite par l'IA (pilote automatique), et il reprend le
 volant, par la même touche, à un arrêt suivant. Avant la fin d'un relais,
 l'app annonce l'arrêt ; une IA ou le pilote automatique est appelé au stand
-un tour et demi avant la limite.
+un tour et demi avant la limite. La direction de course montre en permanence
+le temps de relais qui reste et qui prend le volant au prochain arrêt ; un
+relais qui dépasse la limite se dit au moment où il la passe, et son coût à
+la fin du relais, compté avec ce qui reste dû. Un arrêt obligatoire dont le
+règlement veut un changement de pilote ne compte pas sans lui, et le joueur
+le sait à la sortie des stands.
 
 **Les temps de conduite** du règlement — relais le plus long (d'un arrêt à
 l'autre), temps au volant d'affilée (arrêts sans changement compris), temps
@@ -453,7 +458,10 @@ total minimal et maximal par pilote — suivent la part de la course jouée. Au
 retour, un dépassement reçoit la sanction du règlement réel en temps ajouté :
 le temps d'un drive-through (20 s) jusqu'à cinq minutes de trop, celui d'un
 stop-and-go de 10 s au-delà ; un pilote sous le minimum, le temps qui lui
-manque. Un pilote seul n'a pas de temps de conduite.
+manque. Un pilote seul n'a pas de temps de conduite. En course, l'app annonce
+le coût d'un relais trop long et d'un temps total dépassé dès le relais qui
+le dépasse ; le temps total, jugé à l'arrivée, peut coûter davantage si le
+pilote roule encore.
 
 À vérifier au premier essai : la conduite de l'IA à la place du joueur, et
 l'effet du pilote automatique sur les temps au tour (il invalide le tour en

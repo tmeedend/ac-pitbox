@@ -346,6 +346,9 @@ local function begin(id)
   return def.w, def.h
 end
 
+-- A stint ending within this is shown in yellow, as a call to come.
+local RELAY_SOON_MS = 3 * 60000
+
 -- What race control's foot lists: every sanction and obligation still on
 -- the player, `{ text, colour }`, from the referee's state — never from the
 -- messages, which scroll away (seen on the bench: a jump start's time gone).
@@ -364,6 +367,18 @@ local function owedItems(s)
   end
   -- Not a penalty yet: what disqualifies at the finish unless done.
   if app.compoundsOwed and app.compoundsOwed() then add('2ND COMPOUND DUE', C.yellow) end
+  -- A crew's relay: the stint's time left, who takes the wheel next.
+  local relay = app.relay and app.relay()
+  if relay then
+    local who = 'NEXT: ' .. relay.next:upper()
+    if relay.left and relay.left < 0 then
+      add('STINT OVER BY ' .. clock(-relay.left) .. ' · ' .. who, C.rossoBright)
+    elseif relay.left then
+      add('STINT ' .. clock(relay.left) .. ' LEFT · ' .. who, relay.left < RELAY_SOON_MS and C.yellow or C.muted)
+    else
+      add(who, C.muted)
+    end
+  end
   return items
 end
 
