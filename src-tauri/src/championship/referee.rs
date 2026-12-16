@@ -30,19 +30,19 @@ const APP: LuaApp = LuaApp {
     files: &[
         (
             "manifest.ini",
-            include_str!("../../resources/csp/pitbox_referee/manifest.ini"),
+            include_bytes!("../../resources/csp/pitbox_referee/manifest.ini"),
         ),
         (
             "pitbox_referee.lua",
-            include_str!("../../resources/csp/pitbox_referee/pitbox_referee.lua"),
+            include_bytes!("../../resources/csp/pitbox_referee/pitbox_referee.lua"),
         ),
         (
             "windows.lua",
-            include_str!("../../resources/csp/pitbox_referee/windows.lua"),
+            include_bytes!("../../resources/csp/pitbox_referee/windows.lua"),
         ),
         (
             "onelap.lua",
-            include_str!("../../resources/csp/pitbox_referee/onelap.lua"),
+            include_bytes!("../../resources/csp/pitbox_referee/onelap.lua"),
         ),
     ],
     // Logged only: the launch goes ahead without the app.

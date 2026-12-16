@@ -16,8 +16,9 @@ pub struct LuaApp {
     /// The folder of Pit Box's data the files are written under: what tells
     /// our junction from another.
     pub source_parent: &'static str,
-    /// The app's files, name and content, shipped in the binary.
-    pub files: &'static [(&'static str, &'static str)],
+    /// The app's files, path in the app's folder (`fonts/x.ttf` makes its
+    /// folder) and bytes, shipped in the binary.
+    pub files: &'static [(&'static str, &'static [u8])],
     /// The error key when the place is taken by something not ours.
     pub taken: &'static str,
 }
@@ -46,9 +47,12 @@ impl LuaApp {
     /// refused, never touched.
     pub fn install(&self, ac: &Path, source: &Path) -> Result<(), String> {
         std::fs::create_dir_all(source).map_err(|e| format!("{} : {e}", source.display()))?;
-        for (name, text) in self.files {
+        for (name, bytes) in self.files {
             let file = source.join(name);
-            std::fs::write(&file, text).map_err(|e| format!("{} : {e}", file.display()))?;
+            if let Some(folder) = file.parent() {
+                std::fs::create_dir_all(folder).map_err(|e| format!("{} : {e}", folder.display()))?;
+            }
+            std::fs::write(&file, bytes).map_err(|e| format!("{} : {e}", file.display()))?;
         }
         let link = self.link(ac);
         if self.is_ours(&link) {
@@ -86,5 +90,38 @@ impl LuaApp {
         if let Some(docs) = crate::media::documents_ac_dir() {
             self.uninstall(ac, &docs);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An app's file may sit in a folder of its own (its fonts), made at the
+    /// install; a binary file reaches the game byte for byte.
+    #[test]
+    fn an_apps_file_in_a_folder_is_written_byte_for_byte() {
+        const FONT: &[u8] = &[0, 1, 0, 0, 0xff];
+        const APP: LuaApp = LuaApp {
+            id: "pitbox_test",
+            source_parent: "test",
+            files: &[("app.lua", b"-- app"), ("fonts/x.ttf", FONT)],
+            taken: "taken",
+        };
+        let base = crate::testutil::temp_dir("luaapp-folder");
+        let ac = base.join("ac");
+        let source = base.join("data").join("test").join("pitbox_test");
+        APP.install(&ac, &source).expect("installed");
+        let link = APP.link(&ac);
+        assert_eq!(
+            std::fs::read(link.join("fonts").join("x.ttf")).unwrap(),
+            FONT,
+            "the font as shipped"
+        );
+        assert_eq!(
+            std::fs::read(link.join("app.lua")).unwrap(),
+            b"-- app",
+            "the script as shipped"
+        );
     }
 }

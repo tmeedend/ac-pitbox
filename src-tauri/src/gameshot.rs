@@ -41,11 +41,11 @@ const APP: crate::luaapp::LuaApp = crate::luaapp::LuaApp {
     files: &[
         (
             "manifest.ini",
-            include_str!("../resources/csp/pitbox_shot/manifest.ini"),
+            include_bytes!("../resources/csp/pitbox_shot/manifest.ini"),
         ),
         (
             "pitbox_shot.lua",
-            include_str!("../resources/csp/pitbox_shot/pitbox_shot.lua"),
+            include_bytes!("../resources/csp/pitbox_shot/pitbox_shot.lua"),
         ),
     ],
     taken: crate::errors::GAMESHOT_APP_FOLDER_TAKEN,
