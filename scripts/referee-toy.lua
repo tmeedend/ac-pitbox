@@ -85,10 +85,10 @@ function toy.race(path, stand_in, profile, driver, opts)
   local TRACK_M = opts.track_m or toy.TRACK_M
   local LANE_IN, LANE_OUT = opts.lane_in or toy.LANE_IN, opts.lane_out or toy.LANE_OUT
   local SessionType = stand_in.SessionType
-  local s = profile.sanctions
   local weekend = opts.weekend or { { kind = 'race' } }
   local index = opts.session or 0
   local here = assert(weekend[index + 1], 'no session ' .. index)
+  local s = toy.fitted(profile, here.laps)
   -- A race starts on the grid at the lights; any other session in the pits,
   -- open from its first second, over at its time.
   local racing = isRace(here.kind)
@@ -314,7 +314,8 @@ function toy.race(path, stand_in, profile, driver, opts)
     if race.stopsDone >= count or not race.raceStart then return false end
     local share = (race.stopsDone + 0.5) / count
     if stop and stop.from_percent then
-      local p = (w.cars[0].lapCount - (s.rolling_start and 1 or 0)) / profile.race.laps * 100
+      local formation = s.rolling_start and 1 or 0
+      local p = (w.cars[0].lapCount - formation) / (laps - formation) * 100
       return p >= stop.from_percent + share * (stop.to_percent - stop.from_percent)
     elseif stop then
       return w.sim.currentSessionTime - race.raceStart >= stop.from_ms + share * (stop.to_ms - stop.from_ms)
@@ -571,6 +572,31 @@ function toy.race(path, stand_in, profile, driver, opts)
   end
 
   return race
+end
+
+-- The profile's sanctions for a race of `laps` laps: its minutes — the stop
+-- window, the driving times — were brought to a race of its own laps
+-- (referee_profiles); a longer or shorter race keeps their share of it, as
+-- Pit Box brings them to the race it launches (`Sanctions::fit`, DISC§6.1).
+-- The profile itself is left as it is.
+function toy.fitted(profile, laps)
+  local s = profile.sanctions
+  local share = (laps or profile.race.laps) / profile.race.laps
+  if share == 1 then return s end
+  local copy = {}
+  for k, v in pairs(s) do copy[k] = v end
+  local function scaled(t, keys)
+    if not t then return nil end
+    local c = {}
+    for k, v in pairs(t) do c[k] = v end
+    for _, k in ipairs(keys) do
+      if c[k] then c[k] = math.floor(c[k] * share + 0.5) end
+    end
+    return c
+  end
+  copy.mandatory_stop = scaled(s.mandatory_stop, { 'from_ms', 'to_ms' })
+  copy.driving = scaled(s.driving, { 'max_stint_ms', 'max_continuous_ms', 'min_driver_ms', 'max_driver_ms' })
+  return copy
 end
 
 -- The player's pace while the app holds the AI: behind the car ahead in the

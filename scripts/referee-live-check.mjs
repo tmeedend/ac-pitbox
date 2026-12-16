@@ -17,6 +17,12 @@ const PROFILE = `return { id = "T1", race = { cars = 4, lap_s = 90, laps = 6 }, 
     track_limits = { warnings = 3, seconds = 5 }, refuelling_banned = false, two_dry_compounds = false,
     tyre_change_banned = false } }
 `;
+// A stop window over the first half of its 6 laps.
+const STOP = `return { id = "T2", race = { cars = 4, lap_s = 90, laps = 6 }, rules = {}, rulesets = { "Check" },
+  sanctions = { mandatory_stop = { count = 1, from_ms = 0, to_ms = 270000, min_ms = 0, measure = "stationary",
+    min_tyres = 0, sanctions = { outside = { type = "seconds", seconds = 5 }, short = { type = "seconds", seconds = 20 },
+    short_within_second = { type = "seconds", seconds = 1 } } } } }
+`;
 
 let failures = 0;
 function check(ok, what) {
@@ -28,7 +34,7 @@ function check(ok, what) {
 
 // The engine fed `lines`, then closed: its JSON lines, the state file it kept.
 function run(luajit, dir, lines) {
-  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1"], {
+  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1", "T2"], {
     input: lines.join("\n") + "\n",
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -49,6 +55,7 @@ export function checkLiveBench(luajit) {
   const dir = mkdtempSync(join(tmpdir(), "pitbox-live-"));
   try {
     writeFileSync(join(dir, "T1.lua"), PROFILE);
+    writeFileSync(join(dir, "T2.lua"), STOP);
     const load = "load T1 0 0 0 1";
 
     // Two loads with no frame between them (a setting changed, then
@@ -74,6 +81,12 @@ export function checkLiveBench(luajit) {
     check(said(penalty, "Track limits: +5 s"), "wheels off until the penalty: +5 s");
     const jump = run(luajit, dir, [load, "fault jump", ...ticks(1)]);
     check(said(jump, "Drive-through: jump start"), "a jump start asked for: called");
+
+    // A race twice the profile's laps: its stop window twice as long, as
+    // Pit Box brings it to the race it launches.
+    const twice = run(luajit, dir, ["load T2 0 0 0 1 0 race:12", ...ticks(10)]);
+    const closed = rows(twice).find((r) => r.kind === "event" && r.text.startsWith("stop_window_closed"));
+    check(closed && closed.t > 530000 && closed.t < 560000, `the window closes at 9 min of racing: ${closed && closed.t}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
