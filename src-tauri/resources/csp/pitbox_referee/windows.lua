@@ -355,8 +355,17 @@ local RELAY_SOON_MS = 3 * 60000
 local function owedItems(s)
   local items = {}
   local function add(t, color) items[#items + 1] = { t, color } end
-  if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
-  for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
+  -- Over the line, a penalty not served is what Pit Box makes of it: time.
+  local car = ac.getCar(0)
+  local over = car and car.isRaceFinished
+  local dt = app.driveThroughS
+  if over then
+    if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * dt), C.orange) end
+    for _, sec in ipairs(s.stopAndGo) do add(string.format('STOP-AND-GO NOT SERVED +%d S', dt + sec), C.orange) end
+  else
+    if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
+    for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
+  end
   if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.orange) end
   if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.orange) end
   local stop = app.rules.mandatory_stop
@@ -366,9 +375,11 @@ local function owedItems(s)
     add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.yellow)
   end
   -- Not a penalty yet: what disqualifies at the finish unless done.
-  if app.compoundsOwed and app.compoundsOwed() then add('2ND COMPOUND DUE', C.yellow) end
+  if app.compoundsOwed and app.compoundsOwed() then
+    if over then add('2ND COMPOUND MISSED', C.rossoBright) else add('2ND COMPOUND DUE', C.yellow) end
+  end
   -- A crew's relay: the stint's time left, who takes the wheel next.
-  local relay = app.relay and app.relay()
+  local relay = not over and app.relay and app.relay()
   if relay then
     local who = 'NEXT: ' .. relay.next:upper()
     if relay.left and relay.left < 0 then

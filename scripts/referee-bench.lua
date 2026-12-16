@@ -1030,13 +1030,37 @@ case('the race over is said with the place on the road and the time to add', fun
   w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
   w.frame(function() car.isInPitlane = false end)
   w.frame(function() car.isRaceFinished, car.racePosition = true, 2 end)
-  check(w.said('Race over: P2 on the road, %+25 s to add'), 'five for the limits, twenty for the drive-through not served')
+  check(w.said('Race over: P2 on the road, %+25 s to add %(%+20 s for penalties not served%)'),
+    'five for the limits, twenty for the drive-through not served, said as such')
   w.frame()
   local n = 0
   for _, m in ipairs(package.loaded.windows.said) do
     if m.text:find('Race over', 1, true) then n = n + 1 end
   end
   check(n == 1, 'said once')
+end)
+
+case('a race finished on one dry compound is said disqualified', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { two_dry_compounds = true } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].isRaceFinished = true end)
+  check(w.said('disqualified: one dry compound raced'), 'the sanction said at the line')
+  check(window(windowRace):find('2ND COMPOUND MISSED', 1, true) ~= nil, 'and shown')
+end)
+
+-- The bench's audit: over the line, the foot still said DRIVE-THROUGH.
+case('over the line, race control shows an unserved drive-through as the time it costs', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { pit_lane_speed = true } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane = false end)
+  check(window(windowRace):find('DRIVE-THROUGH', 1, true) ~= nil, 'owed in the race')
+  w.frame(function() car.isRaceFinished = true end)
+  local foot = window(windowRace)
+  check(foot:find('DRIVE-THROUGH NOT SERVED +20 S', 1, true) ~= nil, 'converted at the finish: ' .. foot:gsub('\n', ' '))
 end)
 
 case('the qualifying over is said with the place, once the last lap is done', function()

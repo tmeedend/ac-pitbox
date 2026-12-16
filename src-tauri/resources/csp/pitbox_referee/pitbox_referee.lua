@@ -1391,10 +1391,17 @@ local function watchEnd()
     endSaid = true
     local seconds, dq = owedAtFinish(s)
     local text = string.format('Race over: P%d on the road', car.racePosition)
+    -- What the unserved penalties became, as Pit Box converts them.
+    local unserved = s.pending * DRIVE_THROUGH_S
+    for _, sec in ipairs(s.stopAndGo) do unserved = unserved + DRIVE_THROUGH_S + sec end
     if dq then
       text = text .. ', disqualified: mandatory stop missed'
+    elseif compoundsOwed(s) then
+      dq = true
+      text = text .. ', disqualified: one dry compound raced'
     elseif seconds > 0 then
       text = text .. string.format(', +%d s to add', seconds)
+      if unserved > 0 then text = text .. string.format(' (+%d s for penalties not served)', unserved) end
     end
     tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'good')
     return
@@ -1593,6 +1600,7 @@ windows.install({
   rules = rules,
   sim = sim,
   state = function(i) return was[i] end,
+  driveThroughS = DRIVE_THROUGH_S,
   kind = function()
     local s = sessionOf()
     return s and s[1]

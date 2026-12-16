@@ -593,7 +593,9 @@ Ce que montre chaque fenêtre :
   manqués, seconde gomme —, sur plusieurs lignes s'il le faut. **Tout changement de ce qui est
   dû se dit au moment où il arrive** : une pénalité servie, un arrêt
   obligatoire manqué avec sa sanction ; et **la fin de la séance du joueur**
-  — en course, sa place sur la route et ce que Pit Box ajoutera ; en
+  — en course, sa place sur la route et ce que Pit Box ajoutera, une
+  pénalité non purgée y devenant le temps qu'elle coûte (le pied de la
+  direction de course la montre alors ainsi), ou sa disqualification ; en
   qualification, une fois le temps écoulé et son dernier tour fini, sa place
   et son temps. **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
