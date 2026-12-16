@@ -1438,7 +1438,7 @@ case('an invalid lap gives no time, in the journal and the window', function()
   w.cars[0].bestLapTimeMs = 62915
   lap(w, 0, 62915, false)
   check(w.events('one_lap', 0)[1].valid == false, 'noted as not counting')
-  check(w.said('Your lap is invalid'), 'said')
+  check(w.said('Qualifying over: no time, P2'), 'said, with the back of the grid')
   local texts = window(windowQualifying)
   check(not texts:find('1:02.915', 1, true) and texts:find('Lap invalid: no time', 1, true), 'no time: ' .. texts)
 end)

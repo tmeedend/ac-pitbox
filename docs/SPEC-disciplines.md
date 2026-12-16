@@ -597,7 +597,8 @@ Ce que montre chaque fenêtre :
   pénalité non purgée y devenant le temps qu'elle coûte (le pied de la
   direction de course la montre alors ainsi), ou sa disqualification ; en
   qualification, une fois le temps écoulé et son dernier tour fini, sa place
-  et son temps. **Elle remplace la bannière de
+  et son temps ; sur un tour, son seul tour fini, et sans temps en fond de
+  grille. **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
   les messages qui ne sont pas une alerte, chacun six secondes, le suivant
   attendant la fin du précédent.

@@ -54,7 +54,8 @@ local function follow(car)
     M.note(0, 'one_lap', { ms = ms, valid = mine.valid })
     windows.tell(mine.valid
       and string.format('Your lap: %s. The others\' times come with the results: you can leave', windows.lapTime(ms))
-      or 'Your lap is invalid: no time. You can leave the session')
+      -- No time: the back of the grid, whatever the others do.
+      or string.format('Qualifying over: no time, P%d. You can leave the session', sim.carsCount))
   end
 end
 
