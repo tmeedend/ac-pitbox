@@ -49,8 +49,9 @@ rien n'est réécrit, rien n'est enregistré, la course avance pendant qu'on la
 regarde. Le banc n'est pas livré avec Pit Box.
 
 - **On pilote la voiture 0** au clavier (flèches, ou ZQSD sur un clavier
-  AZERTY, `L` pour le limiteur) ou à la manette Xbox (RT, LT, stick gauche,
-  Y), après un clic sur l'écran ; ou on la confie au joueur scripté. Les
+  AZERTY, `L` pour le limiteur, Ctrl+H pour passer le relais) ou à la
+  manette Xbox (RT, LT, stick gauche, Y), après un clic sur l'écran ; ou on la
+  confie au joueur scripté, qui passe le relais à chaque arrêt. Les
   stands se prennent en serrant du côté des garages au panneau « PIT », la
   sortie de piste se fait en quittant le bitume, un contact en touchant la
   voiture devant. Le limiteur tient la limite de la voie que donne le jeu.
@@ -67,8 +68,16 @@ regarde. Le banc n'est pas livré avec Pit Box.
   sessions du travail. Hors course, chacun part de son stand, les IA l'une
   après l'autre pour un tour de lancement et trois tours chronométrés, et le
   classement suit le meilleur tour ; un tour hors piste ne compte pas.
-  « Next session » passe à la suivante. Chaque session repart d'une app
-  neuve : en jeu, la même app enchaîne les sessions d'un lancement.
+  « Next session » passe à la suivante **dans le même jeu**, comme en jeu :
+  l'app garde ce qu'elle sait (le meilleur temps d'une première
+  qualification) ; « Restart » ou une session choisie dans la liste repart
+  d'une app neuve.
+- **On provoque ce qu'on veut voir**, le joueur pilotant ou non : « Box next
+  lap » envoie la voiture 0 au stand au prochain passage (cases : au
+  limiteur ou non, arrêt au stand ou simple traversée) ; « Wheels off »,
+  « Wheels off until +5 s », « Pit lane too fast » et « Jump start » (qui
+  relance la session) déclenchent la faute au prochain moment possible. Une
+  pastille dit ce qui est en attente.
 - **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à
   leur taille sur un écran 1920 × 1080 : leurs boutons, cases et curseurs
   fonctionnent (« Call the safety car », « Autopilot », les échelles des

@@ -157,7 +157,8 @@ fichiers de jeu.
 
 **L'app CSP de Pit Box (Lua) a son banc** : `scripts/referee-bench.lua` fait
 tourner `pitbox_referee.lua` hors du jeu contre un simulacre de l'API CSP
-(`npm run test:lua`, donc `npm run verify`), avec le LuaJIT de la variable
+(`npm run test:lua`, donc `npm run verify`, qui fait aussi passer au moteur
+du banc en direct ses commandes, `scripts/referee-live-check.mjs`), avec le LuaJIT de la variable
 `LUAJIT` ou du PATH ; sans LuaJIT il est sauté et le dit, sauf en CI qui
 l'installe (job `frontend`) et y échoue sans lui. Il ne prouve pas ce que le
 jeu fait de ces décisions : ça reste l'essai en jeu. Son simulacre du jeu vit
