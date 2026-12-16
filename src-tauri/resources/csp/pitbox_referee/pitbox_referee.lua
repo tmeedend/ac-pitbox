@@ -597,8 +597,11 @@ local function stintLeft(s)
 end
 
 local function watchRelay(i, car, s, crew)
+  -- The first stint starts with the race: at the green of a rolling start,
+  -- the formation lap driven by nobody's clock (seen on the bench: a stint
+  -- all but used up at the green).
   if not s.stintStart then
-    if sim.isSessionStarted then s.stintStart = sim.currentSessionTime end
+    s.stintStart = raceStart
     return
   end
   if car.isRaceFinished then

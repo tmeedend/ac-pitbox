@@ -457,7 +457,8 @@ règlement veut un changement de pilote ne compte pas sans lui, et le joueur
 le sait à la sortie des stands.
 
 **Les temps de conduite** du règlement — relais le plus long (d'un arrêt à
-l'autre), temps au volant d'affilée (arrêts sans changement compris), temps
+l'autre, le premier depuis le départ de la course : le tour de formation ne
+compte pas), temps au volant d'affilée (arrêts sans changement compris), temps
 total minimal et maximal par pilote — suivent la part de la course jouée. Au
 retour, un dépassement reçoit la sanction du règlement réel en temps ajouté :
 le temps d'un drive-through (20 s) jusqu'à cinq minutes de trop, celui d'un

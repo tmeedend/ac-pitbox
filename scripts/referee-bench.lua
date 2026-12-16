@@ -1099,6 +1099,20 @@ case('a stop without the driver change the rule wants is not counted', function(
   check(window(windowStop):find('1/2 made', 1, true) ~= nil, 'handed over: counted')
 end)
 
+case('a rolling start\'s stint starts at the green, not on the formation lap', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { crews = CREW, rolling_start = true, driving = { max_stint_ms = 600000 } } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.cars[0].splinePosition, w.cars[1].splinePosition = 0.496, 0.5
+  w.start()
+  w.wait(120)
+  check(window(windowRace):find('STINT', 1, true) == nil, 'no stint running on the formation lap')
+  w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
+  w.frame()
+  local foot = window(windowRace)
+  check(foot:find('STINT 10:00 LEFT', 1, true) or foot:find('STINT 9:59 LEFT', 1, true),
+    'the whole stint at the green: ' .. foot:gsub('\n', ' '))
+end)
+
 case('a stint too short to drive a lap and come in by calls nobody in', function()
   local w = relayRace({ driving = { max_stint_ms = 60000 } })
   w.start()
