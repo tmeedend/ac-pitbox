@@ -1085,6 +1085,14 @@ case('a stop without the driver change the rule wants is not counted', function(
   check(window(windowStop):find('1/2 made', 1, true) ~= nil, 'handed over: counted')
 end)
 
+case('a stint too short to drive a lap and come in by calls nobody in', function()
+  local w = relayRace({ driving = { max_stint_ms = 60000 } })
+  w.start()
+  w.frame(function() w.cars[1].previousLapTimeMs = 90000 end)
+  w.wait(30)
+  check(#w.calledWith('setAIPitStopRequest', 1) == 0, 'a minute\'s stint at 1:30 a lap: no call every lap')
+end)
+
 case('a stint over the maximum is said as it goes over, and costs at its end', function()
   local w = relayRace({ driving = { max_stint_ms = 60000 } })
   w.start()

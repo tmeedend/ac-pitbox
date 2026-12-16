@@ -616,7 +616,11 @@ local function watchRelay(i, car, s, crew)
     s.overSaid = true
     tell(car, 'Driving time: over the maximum, box now', 'bad')
   end
-  if left and left < CALL_LAPS * lap and not s.relayCalled and not boxing then
+  -- A limit too short to drive a lap and come in by (a 24 h's stint brought
+  -- to a short race): no call, which would box the car every lap; the time
+  -- over is judged at the finish.
+  local reachable = left and left + (sim.currentSessionTime - s.stintStart) >= (CALL_LAPS + 1) * lap
+  if reachable and left < CALL_LAPS * lap and not s.relayCalled and not boxing then
     s.relayCalled = true
     if i == 0 and s.seat == 1 then
       tell(car, 'Driving time: box within two laps', 'warn')

@@ -445,7 +445,10 @@ pilote suivant est celui qui a le moins conduit jusque-là.
 d'un coéquipier, conduite par l'IA (pilote automatique), et il reprend le
 volant, par la même touche, à un arrêt suivant. Avant la fin d'un relais,
 l'app annonce l'arrêt ; une IA ou le pilote automatique est appelé au stand
-un tour et demi avant la limite. La direction de course montre en permanence
+un tour et demi avant la limite — sauf une limite trop courte pour rouler un
+tour et rentrer (un relais de 24 h ramené à une course courte) : personne
+n'est appelé, sans quoi la voiture rentrerait à chaque tour, et le
+dépassement se juge à l'arrivée. La direction de course montre en permanence
 le temps de relais qui reste et qui prend le volant au prochain arrêt ; un
 relais qui dépasse la limite se dit au moment où il la passe, et son coût à
 la fin du relais, compté avec ce qui reste dû. Un arrêt obligatoire dont le
