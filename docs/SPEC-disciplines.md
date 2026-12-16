@@ -359,8 +359,9 @@ saison ; un paramètre fixé sur une règle éteinte n'arbitre rien.
 
 **Un drive-through** se purge au passage suivant dans la voie des stands — un
 drive-through appelé alors qu'on y est déjà ne s'y purge pas — : le
-joueur le reçoit du jeu, une IA est appelée à s'arrêter. Non purgé à la fin de
-la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
+joueur le reçoit du jeu, une IA est appelée à s'arrêter ; l'annonce dit
+lequel est purgé, un passage pouvant en purger un et en valoir un autre. Non
+purgé à la fin de la course, il devient 20 s ajoutées. **Seule la course est jugée** ; une
 qualification seule et sa course d'un tour ne le sont pas. **Les sanctions
 jugées au retour sont des pénalités automatiques** de la manche, remplacées si
 le lancement est recouru ; celles du joueur restent.

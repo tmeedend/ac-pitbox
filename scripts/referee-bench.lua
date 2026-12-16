@@ -986,7 +986,21 @@ case('a drive-through served is said', function()
   check(#w.events('drive_through', 0) == 1 and not w.said('served'), 'called on the way out, not served by it')
   w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
   w.frame(function() car.isInPitlane = false end)
-  check(w.said('Drive%-through served'), 'the next passage serves it, and the player is told')
+  check(w.said('Drive%-through served: pit lane speed'), 'the next passage serves it, and the player is told which')
+end)
+
+-- The bench's audit: a passage too fast that serves the drive-through owed
+-- before it reads as if it served its own, unless it says which.
+case('a passage that serves one drive-through and earns another says which it served', function()
+  local w = game({ sanctions = { pit_lane_speed = true } }, { sessions = race, cars = { {} } })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane, car.speedKmh = false, 200 end)
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane = false end)
+  check(w.said('Drive%-through served: pit lane speed'), 'the first one served, by name')
+  check(#w.events('drive_through', 0) == 2, 'the second one called at the same exit')
 end)
 
 case('a stop still missing when the window closes is said with its sanction', function()

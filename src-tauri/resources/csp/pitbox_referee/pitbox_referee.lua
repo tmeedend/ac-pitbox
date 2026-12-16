@@ -156,6 +156,9 @@ local function stateOf(i, car)
       pitlaneTop = 0,
       speeding = false,
       pending = 0,
+      -- What each pending drive-through was called for, the first to serve
+      -- first: a passage that serves one and calls another says which.
+      pendingRules = {},
       fuel = car.fuel,
       compound = car.compoundIndex,
       -- The compounds raced on, the start's included (DISC§6, two dry
@@ -199,6 +202,7 @@ end
 local function driveThrough(car, rule)
   local s = was[car.index]
   s.pending = s.pending + 1
+  s.pendingRules[#s.pendingRules + 1] = rule
   note(car, 'drive_through', { rule = rule })
   if not canAct then return end
   if car.index == 0 then
@@ -1291,8 +1295,9 @@ local function watch(i)
     note(car, 'pit_lane', { top_kmh = s.pitlaneTop })
     if s.pending > 0 and (s.owed or 0) > 0 then
       s.pending = s.pending - 1
+      local rule = table.remove(s.pendingRules, 1)
       note(car, 'drive_through_served', {})
-      tell(car, 'Drive-through served', 'good')
+      tell(car, rule and ('Drive-through served: ' .. rule:gsub('_', ' ')) or 'Drive-through served', 'good')
     end
     if race and s.speeding and rules.pit_lane_speed then driveThrough(car, 'pit_lane_speed') end
     -- Called on the way out, so that this passage does not serve it.
