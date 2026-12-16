@@ -1622,7 +1622,12 @@ windows.install({
     end
     local lap = car.previousLapTimeMs > 0 and car.previousLapTimeMs or car.bestLapTimeMs
     if not lap or lap <= 0 then return nil end
-    return math.max(1, math.ceil((to - at) / lap))
+    local left = math.ceil((to - at) / lap)
+    -- A window in minutes may outlast the race (seen on the bench: 11 laps
+    -- left of a window, 6 of the race): the finish comes first.
+    local laps = ac.getSession(sim.currentSessionIndex).laps or 0
+    if laps > 0 then left = math.min(left, laps - car.lapCount) end
+    return math.max(1, left)
   end,
   compoundsOwed = function()
     local s = was[0]

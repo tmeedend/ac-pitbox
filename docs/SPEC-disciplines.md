@@ -638,7 +638,8 @@ Ce que montre chaque fenêtre :
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
   l'arrêt « pas encore », « box » tant qu'il reste à faire dans la fenêtre
-  ouverte, avec les tours qui restent pour le commencer, « fait », ou
+  ouverte, avec les tours qui restent pour le commencer — jamais plus que
+  ceux de la course —, « fait », ou
   « manqué » une fois la fenêtre fermée sans lui — l'arrivée de la voiture de
   tête la ferme (§6.1).
 
