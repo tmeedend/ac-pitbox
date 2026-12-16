@@ -65,6 +65,15 @@ export function checkLiveBench(luajit) {
     const through = run(luajit, dir, ["driver script", load, "pit 1 0", ...ticks(3)]);
     check(noted(through, "pit_lane") && !noted(through, "pit_stop"), "through the pits: a passage, no stop");
     check(!noted(through, "drive_through rule=pit_lane_speed"), "on the limiter: no drive-through for speeding");
+    // The faults, each as the app sees it.
+    const fast = run(luajit, dir, ["driver script", load, "fault speeding", ...ticks(3)]);
+    check(said(fast, "Speeding in the pit lane") && noted(fast, "drive_through rule=pit_lane_speed"), "too fast in the pit lane: called");
+    const off = run(luajit, dir, ["driver script", load, "fault limits", ...ticks(1)]);
+    check(said(off, "Track limits: warning 1 of 3"), "wheels off once: the first warning");
+    const penalty = run(luajit, dir, ["driver script", load, "fault penalty", ...ticks(1)]);
+    check(said(penalty, "Track limits: +5 s"), "wheels off until the penalty: +5 s");
+    const jump = run(luajit, dir, [load, "fault jump", ...ticks(1)]);
+    check(said(jump, "Drive-through: jump start"), "a jump start asked for: called");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

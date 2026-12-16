@@ -19,9 +19,11 @@
 --   incidents(race) a frame's offs and touches (`wheelsOutside`, `collidedWith`).
 --
 -- Whoever drives, the bench may ask the toy for what a test needs at once
--- (referee-live.lua's `pit`): `race.ask`, the player into the pits at the
--- next entry, `{ lim, stop }` (on the limiter or too fast, at the box or
--- straight through).
+-- (referee-live.lua's `pit` and `fault`): `race.ask`, the player into the
+-- pits at the next entry, `{ lim, stop }` (on the limiter or too fast, at
+-- the box or straight through); `race.offs`, that many excursions with four
+-- wheels out, one after another; `race.jump`, a jump start at the lights or
+-- at the green of a rolling start.
 
 local toy = {}
 
@@ -139,8 +141,9 @@ function toy.race(path, stand_in, profile, driver, opts)
     lapsAt = { { t = 0, lap = 0 } },
     -- The penalties the player owes at the next passage, the stops made.
     dtPending = 0, sgPending = {}, stopsDone = 0,
-    -- What the bench asked for (above).
-    ask = nil,
+    -- What the bench asked for (above), and the player's excursions in the
+    -- race so far, as the app counts them against the warnings.
+    ask = nil, offs = 0, jump = false, excursions = 0,
     -- The race's start, as the app counts it: the lights, or the green that
     -- ends the formation lap — not the green after a safety car.
     raceStart = nil,
@@ -342,6 +345,23 @@ function toy.race(path, stand_in, profile, driver, opts)
     return k.limiter and limit or limit + 20
   end
 
+  -- The player's jump start, asked for: a metre before the lights, or, at a
+  -- rolling start, past the leader just before it gives the green.
+  local function jumpStart(started)
+    local c, k = w.cars[0], m[0]
+    if not race.jump or k.jumped then return end
+    if not s.rolling_start then
+      if not started and w.sim.currentSessionTime > toy.START_MS - 500 then
+        c.splinePosition, k.jumped = c.splinePosition + 1 / TRACK_M, true
+      end
+      return
+    end
+    local leader = w.cars[race.grid[1]]
+    if m[race.grid[1]].armed and leader.lapCount == 0 and leader.splinePosition > 1 - 40 / TRACK_M then
+      c.splinePosition, k.jumped = (leader.splinePosition + 6 / TRACK_M) % 1, true
+    end
+  end
+
   local lastLap = 0
   function race.step()
     race.frames = race.frames + 1
@@ -361,6 +381,7 @@ function toy.race(path, stand_in, profile, driver, opts)
     for i = 0, n - 1 do
       local c, k = w.cars[i], m[i]
       local v = 0
+      if i == 0 then jumpStart(started) end
       if not started then
         if i == 0 then c.splinePosition = c.splinePosition + driver.creep(race) / TRACK_M end
       elseif c.isRaceFinished then
@@ -484,7 +505,21 @@ function toy.race(path, stand_in, profile, driver, opts)
         end
       end
 
-      if i == 0 and started then driver.incidents(race) end
+      if i == 0 and started then
+        driver.incidents(race)
+        -- The excursions asked for, one frame out, one back on.
+        if race.offs > 0 and not c.isInPitlane and not c.isRaceFinished then
+          if k.offing then
+            k.offing, race.offs = false, race.offs - 1
+          else
+            c.wheelsOutside, k.offing = 4, true
+          end
+        end
+        -- Counted as the app counts them: in a race, back on the track.
+        local out = c.wheelsOutside >= 4
+        if racing and k.wasOut and not out then race.excursions = race.excursions + 1 end
+        k.wasOut = out
+      end
       if c.wheelsOutside > WHEELS_OFF then k.cut = true end
 
       -- DRS: an AI close behind another opens it in the zone, unless shut.

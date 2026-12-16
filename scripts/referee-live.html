@@ -72,8 +72,8 @@ decides and when — not what the game does with it. Nothing is recorded: the ra
 discipline, a season and a circuit — those of its real calendar you have installed come first. Drive car 0 with
 <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, ZQSD on an
 AZERTY keyboard) and <kbd>L</kbd> for the pit limiter, or an Xbox controller (RT, LT, left stick, Y); click the screen
-first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The button
-below the controls calls you in at the next lap, whoever drives. The app's windows
+first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The buttons
+below the controls call you in at the next lap or commit a fault for you, whoever drives. The app's windows
 show what its script draws now, at their size on a 1920×1080 screen: their buttons and boxes work. The red strip at the
 right edge is the game's app bar: point at it to open or close Pit Box's windows. A window moves by its title bar (Pit
 Box's own by any point). As in the game, the bench keeps which windows are open and where between its runs. Text is
@@ -94,6 +94,11 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
   <button id="box">Box next lap</button>
   <label><input id="boxlim" type="checkbox" checked> on the limiter</label>
   <label><input id="boxstop" type="checkbox" checked> stop at the box</label>
+  <span class="muted">· a fault now:</span>
+  <button data-fault="limits">Wheels off</button>
+  <button data-fault="penalty">Wheels off until +5 s</button>
+  <button data-fault="speeding">Pit lane too fast</button>
+  <button id="jump">Jump start (restarts the session)</button>
 </div>
 <div class="bar small">
   <label><input type="radio" name="mode" value="replace" checked> a new banner replaces the one shown</label>
@@ -215,8 +220,9 @@ async function shapeOf(choice) {
   return s;
 }
 
-// A new session: the season's profile on the chosen circuit, the session chosen.
-async function startSession() {
+// A new session: the season's profile on the chosen circuit, the session
+// chosen; `then`, the engine's commands to follow its load (a fault armed).
+async function startSession(then) {
   const r = rulesetOf();
   if (!r) return;
   owed = 0;
@@ -234,7 +240,8 @@ async function startSession() {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`);
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+    ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
 }
@@ -369,6 +376,8 @@ function renderState() {
   if (cur && cur.finished) chip(cur.ends_at ? "Session over" : "Race over");
   // What the bench asked for, until the toy has done it.
   if (cur && cur.box) chip(cur.box === "stop" ? "Box next lap" : "Through the pits next lap", "sc");
+  if (cur && cur.offs) chip(`Wheels off ×${cur.offs} to come`, "sc");
+  if (cur && cur.jump) chip("Jump start armed", "sc");
   if (error) chip(error, "err");
   const b = banner();
   $("banner").hidden = !b;
@@ -607,8 +616,10 @@ addEventListener("resize", fit);
 $("play").onclick = () => { playing = !playing; text($("play"), playing ? "Pause" : "Play"); owed = 0; };
 $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} ${c.steer} ${c.lim ? 1 : 0}`, "tick 1"); };
 $("restart").onclick = () => startSession();
-// The bench's asks (referee-live.lua, `pit`), the keyboard given back to the road.
+// The bench's asks (referee-live.lua, `pit` and `fault`), the keyboard given back to the road.
 $("box").onclick = () => { cmd(`pit ${$("boxlim").checked ? 1 : 0} ${$("boxstop").checked ? 1 : 0}`); $("screen").focus(); };
+for (const b of document.querySelectorAll("[data-fault]")) b.onclick = () => { cmd(`fault ${b.dataset.fault}`); $("screen").focus(); };
+$("jump").onclick = () => startSession(["fault jump"]);
 $("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startSession(); };
 $("ruleset").onchange = () => { fillTracks(); fillSessions(); startSession(); };
 $("session").onchange = () => { fillLength(); startSession(); };

@@ -27,6 +27,9 @@
 --   press <window id> <label>               the player presses a button or a checkbox of a window
 --   pit <limiter 0|1> <stop 0|1>            car 0 into the pits at the next entry, whoever drives:
 --                                           on the limiter or too fast, at its box or straight through
+--   fault limits|penalty|speeding|jump      a fault of the player, now: four wheels out once; as many
+--                                           times as the next one is a time penalty; the pit lane too
+--                                           fast at the next entry; a jump start (before the start)
 --   sync                                    everything again, for a page that just connected
 --   tick <frames>                           that many frames of the race, then one report
 -- On stdout, one JSON object per line: `hello` once, `idle` (no race yet), `loaded`, `frame`, `error`.
@@ -287,7 +290,7 @@ local function report()
     laps = race.laps, ends_at = race.ends_at or false, finished = race.finished, phase = phase or false,
     autopilot = race.autopilot or false, limiter = input.lim,
     -- What the bench asked for and the toy has not done yet.
-    box = race.ask and (race.ask.stop and 'stop' or 'through') or false, driver = mode, cars = cars, windows = changed, rows = rows,
+    box = race.ask and (race.ask.stop and 'stop' or 'through') or false, offs = race.offs, jump = race.jump and not race.m[0].jumped, driver = mode, cars = cars, windows = changed, rows = rows,
   })
 end
 
@@ -314,6 +317,21 @@ local commands = {
   end,
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
+  fault = function(kind)
+    if kind == 'limits' then
+      race.offs = race.offs + 1
+    elseif kind == 'penalty' then
+      local limits = assert(race.s.track_limits, 'no track limits in this race')
+      race.offs = race.offs + math.max(1, limits.warnings + 1 - race.excursions - race.offs)
+    elseif kind == 'speeding' then
+      race.ask = { lim = false, stop = false }
+    elseif kind == 'jump' then
+      assert(race.racing and not race.raceStart, 'a jump start before the start only: Restart first')
+      race.jump = true
+    else
+      error('no fault ' .. tostring(kind))
+    end
+  end,
   -- A page (re)connected: every window and the whole timeline again.
   sync = function()
     -- No race yet: the page chooses one.
