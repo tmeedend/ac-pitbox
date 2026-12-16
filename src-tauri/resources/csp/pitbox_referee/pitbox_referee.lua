@@ -1504,6 +1504,10 @@ local function paceInfo()
   else
     local k = playerPlace()
     followed = paced.order[k] and followedBy(k)
+    -- First in the queue, the pace theirs to keep (`ranAway`): not a player
+    -- with every car ahead in the pit lane or stopped (seen on the bench, P8
+    -- told they led).
+    info.leads = k == 1
   end
   if followed then
     info.ahead, info.gap = followed, (queued(followed) - queued(0)) * sim.trackLengthM

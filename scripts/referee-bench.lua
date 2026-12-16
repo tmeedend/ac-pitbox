@@ -928,6 +928,16 @@ case('the pace window follows the safety car, and stays shut without physics acc
   check(window(windowPace) == '', 'nobody held: no pace to show')
 end)
 
+case('under the safety car, a player with every car ahead in the pits is not told they lead', function()
+  local w = underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 } })
+  w.call()
+  w.frame()
+  w.frame(function() w.cars[1].isInPitlane = true end)
+  local texts = window(windowPace)
+  check(texts:find('You lead', 1, true) == nil, 'P2 does not lead: ' .. texts:gsub('\n', ' '))
+  check(texts:find('Nobody to follow on the track', 1, true) ~= nil, 'said as it is')
+end)
+
 case('a layout already laid places the windows added since, and only those', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} },
     { sessions = race, cars = { {} }, windows = true, stored = { laid = true } })

@@ -707,6 +707,9 @@ local function paceHint(p)
   end
   if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.rossoBright end
   if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.yellow end
+  if p.kind == 'safety_car' and not p.leads then
+    return string.format('Nobody to follow on the track: hold %d km/h', p.target), C.muted
+  end
   return string.format('You lead: hold %d km/h', p.target), C.muted
 end
 
