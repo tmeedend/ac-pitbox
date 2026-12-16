@@ -605,6 +605,29 @@ place et offrent l'**immersion** : *Pilote* (ce que voyait le pilote, par
 défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus,
 seulement pour une saison qui a une époque).
 
+**Les moments TV d'époque** (immersion *TV d'époque*, en course) se posent
+sur toute l'image, et **seulement quand le joueur regarde** — un replay, une
+caméra de piste, une autre voiture suivie —, jamais quand il conduit depuis
+sa voiture. Ce sont des pièces à nous, dans les codes de la télévision de
+l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
+
+- *Grand Prix 1994–2003* : au passage de la ligne de la voiture suivie, un
+  **duel** quand la voiture de devant ou de derrière est à moins de 2 s (deux
+  carrés jaunes à la place de chacun, les noms, l'écart au centre), six
+  secondes ; à chaque nouveau tour du leader, l'**ordre de course** des six
+  premiers (le tour, le dernier tour du leader, l'écart de chacun au leader),
+  huit secondes — jamais en même temps que le duel : il attend sa fin.
+- *Grand Prix jusqu'à 1993* : aucun écart en direct. À chaque nouveau tour du
+  leader, le tour et l'ordre des six premiers, les noms seuls ; le **meilleur
+  tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
+  quand la caméra vient à lui.
+- *Résultat final*, une fois le joueur passé sous le drapeau : les six
+  premiers arrivés dans l'ordre du jeu, et la ligne du joueur s'il est plus
+  loin, le temps de course du vainqueur et l'écart des autres (ou leurs tours
+  de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
+  points que paie sa place au barème de la saison (avant les secondes à
+  ajouter, qui peuvent la changer).
+
 Ce que montre chaque fenêtre :
 
 - **Direction de course** (en course, et pendant une qualification sur un

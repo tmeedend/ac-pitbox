@@ -246,6 +246,10 @@ local function game(path, job, opts)
       speedLimitKmh = 80,
       windowWidth = 1920,
       windowHeight = 1080,
+      -- The player's car followed from inside (`ac.CameraMode.Cockpit`);
+      -- a bench watching the race sets a track camera.
+      cameraMode = 0,
+      focusedCar = 0,
     },
     -- The game's handle on each of the app's windows, by id: whether it is
     -- open, where, at what size. Only with `opts.windows`: without, the app
@@ -286,6 +290,10 @@ local function game(path, job, opts)
     getCar = function(i) return w.cars[i] end,
     getSession = function(i) return w.sessions[i + 1] end,
     getDriverName = function(i) return w.cars[i].name end,
+    -- The game's fallbacks: a number of its own, Italy.
+    getDriverNumber = function(i) return w.cars[i] and (w.cars[i].number or i + 1) or 0 end,
+    getDriverNationCode = function(i) return w.cars[i] and (w.cars[i].nation or 'ITA') end,
+    getTrackName = function() return opts.trackName or '' end,
     getPatchVersionCode = function() return 3000 end,
     setMessage = function(_, text) w.messages[#w.messages + 1] = text end,
     -- Kept by the game between sessions; here, for this game only.
@@ -361,7 +369,7 @@ local function game(path, job, opts)
   fontDir = folderOf(path) .. 'fonts/'
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
-  package.loaded.windows, package.loaded.onelap, package.loaded.theme = nil, nil, nil
+  for _, name in ipairs({ 'windows', 'onelap', 'theme', 'paint', 'tv' }) do package.loaded[name] = nil end
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.

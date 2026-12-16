@@ -1628,5 +1628,113 @@ case('the windows take the look of the season, and the player chooses the immers
   check(radios['Period TV'] == 1 and radios.Driver == 0, 'the period TV chosen, and kept')
 end)
 
+-- DISC§6.5: the period TV moments, over the picture while the player
+-- watches. Three cars on the road: Rival leads, the player second, Third.
+local function broadcast(season, opts)
+  opts = opts or {}
+  local context = {
+    cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Ayrton Rival', points = 0, position = 2 },
+      { name = 'Nigel Third', points = 0, position = 3 } },
+    pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } },
+    discipline = 'grand_prix', season = season,
+  }
+  local w = game({ sessions = { { 'race', 4 } }, context = context, sanctions = {} },
+    { sessions = race, cars = { {}, { name = 'Ayrton Rival' }, { name = 'Nigel Third' } }, windows = true,
+      stored = { immersion = opts.immersion or 'tv' } })
+  w.start()
+  w.frame(function()
+    w.cars[1].racePosition, w.cars[0].racePosition, w.cars[2].racePosition = 1, 2, 3
+    for i = 0, 2 do w.cars[i].speedKmh = 200 end
+    w.cars[1].splinePosition, w.cars[0].splinePosition, w.cars[2].splinePosition = 0.03, 0.02, 0.0
+    w.sim.cameraMode = opts.camera or 3
+  end)
+  return w
+end
+local function screenTexts() return window(script.fullscreenTV) end
+-- A car over the line: a lap more, in `ms`.
+local function lap(w, i, ms)
+  w.frame(function()
+    w.cars[i].lapCount = w.cars[i].lapCount + 1
+    w.cars[i].previousLapTimeMs = ms
+    if w.cars[i].bestLapTimeMs == 0 or ms < w.cars[i].bestLapTimeMs then w.cars[i].bestLapTimeMs = ms end
+  end)
+end
+
+case('period TV from 1994: the running order at the leader\'s line, then the duel at the player\'s', function()
+  local w = broadcast(1998)
+  lap(w, 1, 91442)
+  local order = screenTexts()
+  check(order:find('LAP 2 / 10', 1, true) and order:find('RIVAL', 1, true) and order:find('THIRD', 1, true),
+    'the order with the lap: ' .. order)
+  check(order:find('1:31.442', 1, true) ~= nil, 'the leader\'s last lap: ' .. order)
+  lap(w, 0, 91800)
+  local duel = screenTexts()
+  check(duel:find('RIVAL', 1, true) and duel:find('YOU', 1, true), 'the two in the duel: ' .. duel)
+  check(duel:find('0.900', 1, true) ~= nil, 'the gap at the line, 50 m at 200 km/h: ' .. duel)
+  check(not duel:find('LAP 2', 1, true), 'never with the running order: ' .. duel)
+  w.wait(6.5)
+  check(screenTexts():find('LAP 2 / 10', 1, true) ~= nil, 'the order after the duel: ' .. screenTexts())
+  w.wait(9)
+  check(screenTexts() == '', 'then nothing: ' .. screenTexts())
+end)
+
+case('period TV: no duel when the cars are apart, nothing while driving or with the driver\'s immersion', function()
+  local w = broadcast(1998)
+  w.frame(function() w.cars[1].splinePosition, w.cars[2].splinePosition = 0.2, 0.8 end)
+  w.wait(9)
+  lap(w, 0, 91800)
+  check(not screenTexts():find('YOU', 1, true), 'a second and more to both: no duel: ' .. screenTexts())
+  local driving = broadcast(1998, { camera = 0 })
+  lap(driving, 1, 91442)
+  check(screenTexts() == '', 'from the car: nothing: ' .. screenTexts())
+  driving.frame(function() driving.sim.cameraMode = 3 end)
+  check(screenTexts():find('RIVAL', 1, true) ~= nil, 'the camera on the track: the order shows')
+  local driver = broadcast(1998, { immersion = 'driver' })
+  lap(driver, 1, 91442)
+  check(screenTexts() == '', 'the driver\'s immersion: nothing: ' .. screenTexts())
+  local modern = broadcast(2021)
+  lap(modern, 1, 91442)
+  check(screenTexts() == '', 'a season of today has no period TV yet: ' .. screenTexts())
+end)
+
+case('period TV before 1994: the lap, names only, the filmed driver, the fastest lap', function()
+  local w = broadcast(1991)
+  local caption = screenTexts()
+  check(caption:find('YOU', 1, true) and caption:find('CAR 1', 1, true), 'the filmed driver named: ' .. caption)
+  w.wait(6)
+  lap(w, 1, 91442)
+  local texts = screenTexts()
+  check(texts:find('LAP 2', 1, true) and not texts:find('/ 10', 1, true), 'the lap alone: ' .. texts)
+  check(texts:find('RIVAL', 1, true) and texts:find('THIRD', 1, true), 'the order: ' .. texts)
+  check(texts:find('FASTEST LAP', 1, true) and texts:find('RIVAL  1:31.442', 1, true), 'the fastest lap: ' .. texts)
+  lap(w, 0, 91800)
+  check(not screenTexts():find('0.900', 1, true), 'no live gap, no duel: ' .. screenTexts())
+  w.frame(function() w.sim.focusedCar = 2 end)
+  check(screenTexts():find('CAR 3', 1, true) ~= nil, 'the camera on another car: its caption: ' .. screenTexts())
+end)
+
+case('period TV: the final result, the season\'s points and what Pit Box adds', function()
+  local w = broadcast(1991)
+  -- The player over the line before the winner (a car the game finishes on time).
+  for _, i in ipairs({ 0, 1, 2 }) do
+    w.frame(function()
+      w.cars[i].lapCount = 10
+      w.cars[i].previousLapTimeMs = 90000
+      w.cars[i].isRaceFinished = true
+    end)
+    w.wait(1.5)
+  end
+  local result = screenTexts()
+  check(result:find('FINAL RESULT', 1, true) and result:find('10 LAPS', 1, true), 'the sheet: ' .. result)
+  check(result:find('RIVAL', 1, true) and result:find('ITA', 1, true), 'the winner and his nation: ' .. result)
+  check(result:find("1'30.000", 1, true) ~= nil, 'the winner\'s race time, his laps summed: ' .. result)
+  check(result:find('+6 PTS', 1, true) and result:find('no penalty', 1, true),
+    'second pays 6 in 1991, and no penalty: ' .. result)
+  local first, second = result:find('RIVAL', 1, true), result:find('YOU', 1, true)
+  check(first and second and first < second, 'in the game\'s order: ' .. result)
+  w.frame(function() w.sim.cameraMode = 0 end)
+  check(screenTexts() == '', 'back in the car: nothing over the picture')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

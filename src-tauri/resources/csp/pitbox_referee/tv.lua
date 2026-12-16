@@ -1,0 +1,424 @@
+-- The period TV moments (docs/SPEC-disciplines.md DISC§6.5): when the
+-- player chose "Period TV" and the season's era has a broadcast of its own
+-- (`theme.lua`, `broadcast`), pieces in that broadcast's codes over the
+-- picture, drawn on the whole screen (the manifest's `[UI_CALLBACKS]`).
+-- They show only while the player watches — a replay or track camera,
+-- another car followed —, never while driving from the car.
+--
+-- Pieces of our own: never a logo, a brand or the copy of a real one.
+-- Sizes are the mockups' (docs/essais-championnats/ux, TV1994Duel,
+-- TV1994Results, TV8493) on a screen 1080 high, brought to the player's.
+
+local P = require('paint')
+local rect, text, width, textRight = P.rect, P.text, P.width, P.textRight
+
+local M = {}
+
+local app = nil
+local B, C = nil, nil
+
+-- How long each piece shows.
+local DUEL_MS = 6000
+local ORDER_MS = 8000
+local FASTEST_MS = 6000
+local CAPTION_MS = 5000
+-- A duel at the line: the two cars closer than this.
+local DUEL_GAP_MS = 2000
+local ORDER_ROWS = 6
+
+-- What the race has been, read each frame: each car's laps and the sum of
+-- its lap times (a finished car's race time), the cars over the line
+-- (`done`) and the order they crossed it in (`order`).
+local race = nil
+local function reset(session)
+  race = { session = session, laps = {}, total = {}, done = {}, order = {}, fastest = nil, leaderLap = nil,
+    focused = nil, watched = false }
+  -- The pieces on screen, by slot, each `{ kind, t, ms, ... }`: `main` the
+  -- duel or the running order — never both —, `right` the fastest lap,
+  -- `bottom` the filmed driver's caption.
+  M.slots = {}
+  M.waiting = nil
+end
+
+local function now() return app.sim.currentSessionTime end
+
+local function isRace()
+  local kind = app.kind()
+  return kind == 'race' or kind == 'sprint_race'
+end
+
+-- The player watches: a replay, a track or start camera, another car followed.
+local WATCHING = { [3] = true, [4] = true, [9] = true }
+local function watching()
+  local sim = app.sim
+  if sim.isReplayActive then return true end
+  if WATCHING[sim.cameraMode or 0] then return true end
+  return (sim.focusedCar or 0) > 0
+end
+
+local function focused()
+  local f = app.sim.focusedCar or 0
+  return f >= 0 and f or 0
+end
+
+-- A car by its place on the road.
+local function atPlace(place)
+  for i = 0, app.sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and car.racePosition == place then return car end
+  end
+  return nil
+end
+
+-- A driver as TV wrote them: the surname in capitals, the player "YOU".
+local function nameOf(i)
+  if i == 0 then return 'YOU' end
+  local game = ac.getDriverName and ac.getDriverName(i)
+  local c = app.job.context.cars[i + 1]
+  local name = (game and game ~= '' and game) or (c and c.name) or ('CAR ' .. i)
+  local surname = name:match('(%S+)%s*$') or name
+  -- A name that ends in a number ("AI 5") is no surname.
+  return (surname:match('^%d+$') and name or surname):upper()
+end
+
+local function numberOf(i)
+  local n = ac.getDriverNumber and ac.getDriverNumber(i)
+  return tostring(n and n > 0 and n or i)
+end
+
+local function nationOf(i)
+  local n = ac.getDriverNationCode and ac.getDriverNationCode(i)
+  return n and n ~= '' and n or '—'
+end
+
+local function gap(ms) return string.format('%.3f', ms / 1000) end
+
+local function lapTime(ms)
+  if not ms or ms <= 0 then return '' end
+  local s = ms / 1000
+  return string.format('%d:%06.3f', math.floor(s / 60), s % 60)
+end
+
+-- A race time or a gap as the results sheet writes them: 1:18'40.885,
+-- 1'08.229, 16.664.
+local function raceTime(ms)
+  local s = ms / 1000
+  local h, m = math.floor(s / 3600), math.floor(s % 3600 / 60)
+  if h > 0 then return string.format("%d:%02d'%06.3f", h, m, s % 60) end
+  if m > 0 then return string.format("%d'%06.3f", m, s % 60) end
+  return string.format('%.3f', s)
+end
+
+local function show(slot, piece)
+  piece.t = now()
+  M.slots[slot] = piece
+end
+
+local function on(slot)
+  local p = M.slots[slot]
+  if p and now() - p.t >= 0 and now() - p.t < p.ms then return p end
+  M.slots[slot] = nil
+  return nil
+end
+
+-- The running order at the start of a lap; after the duel when one shows.
+local function order()
+  local piece = { kind = 'order', ms = ORDER_MS }
+  if on('main') and on('main').kind == 'duel' then M.waiting = piece else show('main', piece) end
+end
+
+-- The car followed crossed the line: a duel when the car ahead or behind
+-- is within `DUEL_GAP_MS` (only with live gaps, from 1994).
+local function crossed(car)
+  if not B.tiles then return end
+  local ahead, behind = app.gapAhead(car), app.gapBehind(car)
+  local front, back, ms
+  if ahead and ahead < DUEL_GAP_MS and (not behind or ahead <= behind) then
+    front, back, ms = atPlace(car.racePosition - 1), car, ahead
+  elseif behind and behind < DUEL_GAP_MS then
+    front, back, ms = car, atPlace(car.racePosition + 1), behind
+  end
+  if not (front and back) then return end
+  local was = on('main')
+  if was and was.kind == 'order' then M.waiting = was end
+  show('main', { kind = 'duel', ms = DUEL_MS, front = front.index, back = back.index, gap = ms })
+end
+
+-- Each frame, whatever the look: the race kept up to date, the pieces
+-- started at their moment.
+function M.update(t)
+  B = t.broadcast
+  if not (app and app.job) then return end
+  local sim = app.sim
+  if not race or race.session ~= sim.currentSessionIndex then reset(sim.currentSessionIndex) end
+  if not isRace() then return end
+  local f = focused()
+  local leader = atPlace(1)
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    local seen = race.laps[i]
+    if car and seen and car.lapCount < seen then
+      -- The session started again.
+      reset(sim.currentSessionIndex)
+      return
+    end
+    if car and seen and car.lapCount > seen and not race.done[i] then
+      race.total[i] = (race.total[i] or 0) + math.max(car.previousLapTimeMs or 0, 0)
+      if B and i == f and car.lapCount >= 1 and not car.isRaceFinished then crossed(car) end
+    end
+    if car then
+      race.laps[i] = car.lapCount
+      if car.isRaceFinished and not race.done[i] then
+        race.done[i] = true
+        race.order[#race.order + 1] = i
+      end
+      local best = car.bestLapTimeMs or 0
+      if best > 0 and (not race.fastest or best < race.fastest.ms) then
+        race.fastest = { ms = best, i = i }
+        if B and not B.tiles then show('right', { kind = 'fastest', ms = FASTEST_MS, i = i, lap = best }) end
+      end
+    end
+  end
+  if leader and leader.lapCount ~= race.leaderLap then
+    if B and race.leaderLap and leader.lapCount >= 1 and not leader.isRaceFinished then order() end
+    race.leaderLap = leader.lapCount
+  end
+  if M.waiting and not on('main') then
+    show('main', M.waiting)
+    M.waiting = nil
+  end
+  -- The filmed driver named when the camera comes to them (before 1994).
+  local w = watching()
+  if B and not B.tiles and w and (f ~= race.focused or not race.watched) then
+    show('bottom', { kind = 'caption', ms = CAPTION_MS, i = f })
+  end
+  race.focused, race.watched = f, w
+end
+
+-- The lap the leader is on, out of the race's when it is in laps.
+local function lapLine(withTotal)
+  local leader = atPlace(1)
+  if not leader then return nil end
+  local lap = leader.lapCount + 1
+  local left = withTotal and app.lapsLeft(leader)
+  if left then return string.format('LAP %d / %d', math.min(lap, leader.lapCount + left), leader.lapCount + left) end
+  return 'LAP ' .. lap
+end
+
+-- The duel at the line (from 1994): two numbered tiles at the edges, the
+-- names on bands, the gap in the middle.
+local function drawDuel(p, W)
+  local y = 860
+  local function side(i, place, left)
+    local tx = left and 150 or W - 260
+    rect(tx, y, tx + 110, y + 140, C.tile)
+    local digit = tostring(place)
+    text(digit, 108, tx + (110 - width(digit, 108, B.fonts.name)) / 2, y + (140 - 108 * 1.2) / 2, C.onTile, B.fonts.name)
+    local bx = left and 274 or W - 534
+    rect(bx, y + 24, bx + 260, y + 40, C.tile)
+    local name, number = nameOf(i), numberOf(i)
+    local nw, mw = width(name, 46, B.fonts.name), width(number, 40, B.fonts.name)
+    local bw = 18 + nw + 18 + mw + 18
+    local x1 = left and 274 or W - 274 - bw
+    rect(x1, y + 70, x1 + bw, y + 70 + 12 + 46 * 1.2, C.band)
+    text(name, 46, x1 + 18, y + 76, C.name, B.fonts.name)
+    text(number, 40, x1 + 36 + nw, y + 76 + 46 * 1.2 - 40 * 1.2, C.number, B.fonts.name)
+  end
+  local front, back = ac.getCar(p.front), ac.getCar(p.back)
+  side(p.front, front and front.racePosition or 1, true)
+  side(p.back, back and back.racePosition or 2, false)
+  local g = gap(p.gap)
+  local gw = width(g, 54, B.fonts.name)
+  text(g, 54, (W - gw) / 2 + 2, y + 20, rgbm(0, 0, 0, 1), B.fonts.name)
+  text(g, 54, (W - gw) / 2, y + 18, C.figure, B.fonts.name)
+end
+
+-- The first six on the road, two columns of three: with the leader's last
+-- lap and each one's gap to the leader from 1994, names only before.
+local function drawOrder()
+  local cars = {}
+  for k = 1, ORDER_ROWS do
+    local car = atPlace(k)
+    if car then cars[#cars + 1] = car end
+  end
+  if B.tiles then
+    local tag = lapLine(true)
+    if tag then
+      local tw = P.run(tag, 28, 0, 0, nil, B.fonts.name, 0.08)
+      rect(150, 72, 150 + 28 + tw, 72 + 8 + 28 * 1.2, C.tile)
+      P.run(tag, 28, 164, 76, C.onTile, B.fonts.name, 0.08)
+    end
+    local x0, y0, colW, rowH = 150 + 22, 120 + 16, 548, 36 * 1.2
+    rect(150, 120, 150 + 1180, 120 + 32 + 3 * rowH + 2 * 8, C.order)
+    local behind = 0
+    for k, car in ipairs(cars) do
+      if k > 1 then behind = behind + (app.gapAhead(car) or 0) end
+      local col, row = math.floor((k - 1) / 3), (k - 1) % 3
+      local x, y = x0 + col * (colW + 40), y0 + row * (rowH + 8)
+      rect(x, y, x + 44, y + rowH, C.tile)
+      local pos = tostring(k)
+      text(pos, 36, x + (44 - width(pos, 36, B.fonts.name)) / 2, y, C.onTile, B.fonts.name)
+      text(nameOf(car.index), 36, x + 58, y, C.name, B.fonts.name)
+      local fig = k == 1 and lapTime(car.previousLapTimeMs) or gap(behind)
+      textRight(fig, 36, x + colW, y, C.figure, B.fonts.name)
+    end
+  else
+    local tag = lapLine(false)
+    if tag then
+      local tw = P.run(tag, 40, 0, 0, nil, B.fonts.name, 0.08)
+      rect(150, 80, 150 + 36 + tw, 80 + 12 + 40 * 1.2, C.band)
+      P.run(tag, 40, 168, 86, C.name, B.fonts.name, 0.08)
+    end
+    local wide = 0
+    for _, car in ipairs(cars) do wide = math.max(wide, width(nameOf(car.index), 34, B.fonts.name)) end
+    local rowH = 34 * 1.2
+    rect(150, 150, 150 + 22 + 28 + 18 + wide + 22, 150 + 28 + #cars * rowH + (#cars - 1) * 4, C.order)
+    for k, car in ipairs(cars) do
+      local y = 150 + 14 + (k - 1) * (rowH + 4)
+      textRight(tostring(k), 34, 150 + 22 + 28, y, C.place, B.fonts.name)
+      text(nameOf(car.index), 34, 150 + 22 + 28 + 18, y, C.name, B.fonts.name)
+    end
+  end
+end
+
+-- The fastest lap (before 1994, the only timing shown live).
+local function drawFastest(p, W)
+  local line = nameOf(p.i) .. '  ' .. lapTime(p.lap)
+  local w = math.max(width(line, 40, B.fonts.name), width('FASTEST LAP', 24, B.fonts.soft))
+  rect(W - 150 - 40 - w, 80, W - 150, 80 + 16 + 24 * 1.2 + 40 * 1.2, C.band)
+  textRight('FASTEST LAP', 24, W - 170, 88, C.soft, B.fonts.soft)
+  textRight(line, 40, W - 170, 88 + 24 * 1.2, C.name, B.fonts.name)
+end
+
+-- The filmed driver (before 1994): the place in a white square, the name
+-- and the car's number.
+local function drawCaption(p)
+  local car = ac.getCar(p.i)
+  if not car then return end
+  local pos = tostring(car.racePosition)
+  local h = 8 + 58 * 1.1
+  local pw = 40 + width(pos, 58, B.fonts.name)
+  rect(150, 900, 150 + pw, 900 + h, C.tile)
+  text(pos, 58, 170, 900 + (h - 58 * 1.2) / 2, C.onTile, B.fonts.name)
+  local name, sub = nameOf(p.i), 'CAR ' .. numberOf(p.i)
+  local w = 52 + math.max(width(name, 46, B.fonts.name), width(sub, 24, B.fonts.soft))
+  rect(150 + pw, 900, 150 + pw + w, 900 + h, C.band)
+  text(name, 46, 150 + pw + 26, 902, C.name, B.fonts.name)
+  text(sub, 24, 150 + pw + 26, 902 + 46 * 1.05, C.soft, B.fonts.soft)
+end
+
+-- The player's place as Pit Box will pay it: a car it disqualifies takes
+-- nobody's place (as the championship window).
+local function paidPlace(car)
+  if app.disqualified(car.index) then return nil end
+  local place = car.racePosition
+  for j = 0, app.sim.carsCount - 1 do
+    local other = ac.getCar(j)
+    if other and other.racePosition < car.racePosition and app.disqualified(j) then place = place - 1 end
+  end
+  return place
+end
+
+-- The final result, once the player is over the line: the first six over
+-- it in the game's order (and the player's line when further back) — not
+-- the order they crossed it in, which a car the game finishes on time
+-- upsets (seen on the bench) —, with the
+-- winner's race time and the others' gaps, then what Pit Box adds to the
+-- player's race and the points the place pays in the season's scale.
+local function drawResult(W)
+  local over = {}
+  for _, i in ipairs(race.order) do over[#over + 1] = i end
+  table.sort(over, function(a, b) return ac.getCar(a).racePosition < ac.getCar(b).racePosition end)
+  local rows = {}
+  for _, i in ipairs(over) do
+    if #rows < ORDER_ROWS or i == 0 then rows[#rows + 1] = i end
+  end
+  local winner = over[1]
+  local x0, x1 = (W - 1260) / 2, (W + 1260) / 2
+  local rowH = 44 * 1.2
+  local H = 26 + 52 * 1.2 + 16 + 3 + 18 + #rows * (rowH + 6) + 22 + 14 + 30 * 1.2 + 34
+  rect(x0, 150, x1, 150 + H, C.sheet)
+  local y = 150 + 26
+  P.run('FINAL RESULT', 52, x0 + 40, y, C.name, B.fonts.name, 0.06)
+  local where = (ac.getTrackName and ac.getTrackName() or ''):upper()
+  local leader = winner and ac.getCar(winner)
+  local laps = leader and leader.lapCount
+  local right = (where ~= '' and (where .. ' · ') or '') .. (laps and (laps .. ' LAPS') or '')
+  textRight(right, 32, x1 - 40, y + (52 - 32) * 1.2 - 4, C.soft, B.fonts.name)
+  y = y + 52 * 1.2 + 16
+  rect(x0 + 40, y, x1 - 40, y + 3, C.rule)
+  y = y + 3 + 18
+  for k, i in ipairs(rows) do
+    local car = ac.getCar(i)
+    local place = car and car.racePosition or k
+    local x = x0 + 40
+    local pos = tostring(place)
+    if B.tiles then
+      rect(x, y, x + 56, y + rowH, C.tile)
+      text(pos, 44, x + (56 - width(pos, 44, B.fonts.name)) / 2, y, C.onTile, B.fonts.name)
+    else
+      textRight(pos, 44, x + 56, y, C.place, B.fonts.name)
+    end
+    textRight(numberOf(i), 44, x + 56 + 18 + 70, y, C.number, B.fonts.name)
+    text(nameOf(i), 44, x + 56 + 18 + 70 + 18, y, C.name, B.fonts.name)
+    text(nationOf(i), 44, x1 - 40 - 270 - 18 - 110, y, C.soft, B.fonts.name)
+    local fig
+    if i == winner then
+      fig = raceTime(race.total[i] or 0)
+    elseif car and leader and car.lapCount < leader.lapCount then
+      local down = leader.lapCount - car.lapCount
+      fig = down .. (down == 1 and ' LAP' or ' LAPS')
+    else
+      fig = raceTime(math.max((race.total[i] or 0) - (race.total[winner] or 0), 0))
+    end
+    textRight(fig, 44, x1 - 40, y, C.figure, B.fonts.name)
+    y = y + rowH + 6
+  end
+  y = y + 22 - 6
+  rect(x0 + 40, y, x1 - 40, y + 2, C.ruleSoft)
+  y = y + 14
+  local owed = app.owed()
+  local mine = ac.getCar(0)
+  local verdict
+  if owed and owed.dq then
+    verdict = 'Your race: disqualified'
+  elseif owed and owed.seconds > 0 then
+    verdict = string.format('Your race: +%d s to add, the places may change', owed.seconds)
+  else
+    verdict = 'Your race: no penalty'
+  end
+  text(verdict, 30, x0 + 40, y, C.soft, B.fonts.soft)
+  local place = mine and paidPlace(mine)
+  local pay = app.pay()
+  local points = place and pay and pay.places[place] or 0
+  textRight(string.format('+%g PTS', points), 30, x1 - 40, y, C.figure, B.fonts.name)
+end
+
+-- The whole screen, each frame: what is on while the player watches.
+function M.draw()
+  if not (app and app.job and B and race and isRace()) or not watching() then return end
+  C = B.colors
+  local sim = app.sim
+  -- On a screen 1080 high; a wider one has more room at the sides.
+  P.K = (sim.windowHeight or 1080) / 1080
+  local W = (sim.windowWidth or 1920) / P.K
+  local mine = ac.getCar(0)
+  if mine and mine.isRaceFinished and race.done[0] then
+    drawResult(W)
+    return
+  end
+  local main = on('main')
+  if main and main.kind == 'duel' then drawDuel(main, W) end
+  if main and main.kind == 'order' then drawOrder() end
+  local right = on('right')
+  if right then drawFastest(right, W) end
+  local bottom = on('bottom')
+  if bottom then drawCaption(bottom) end
+end
+
+function M.install(a)
+  app = a
+  race = nil
+end
+
+return M

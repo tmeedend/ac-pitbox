@@ -1656,6 +1656,14 @@ windows.install({
     return s.missedStop == true or (i == 0 and ac.getCar(0).isRaceFinished and compoundsOwed(s))
   end,
   gapAhead = gapAhead,
+  -- What Pit Box will add to the player's race at the finish: seconds, and
+  -- whether it disqualifies (as `watchEnd` says it).
+  owed = function()
+    local s = was[0]
+    if not s then return nil end
+    local seconds, dq = owedAtFinish(s)
+    return { seconds = seconds, dq = dq or (isRace() and compoundsOwed(s)) }
+  end,
   gapBehind = function(car)
     for j = 0, sim.carsCount - 1 do
       local other = ac.getCar(j)

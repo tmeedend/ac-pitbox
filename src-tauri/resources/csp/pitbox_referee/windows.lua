@@ -49,6 +49,7 @@ local run, figure, figureRight, wrap = P.run, P.figure, P.figureRight, P.wrap
 -- the text sizes `Z`, the margins `G` and the frame `F`, set again each
 -- frame from the session and the player's choice (`use`).
 local theme = require('theme')
+local tv = require('tv')
 local T, C, Z, G, F, SANS, STRONG, COND, FIG
 local function use(t)
   T, C, Z, G, F = t, t.colors, t.size, t.gutter, t.frame
@@ -347,6 +348,7 @@ end
 function M.update()
   lookFor = math.max(0, lookFor - 1)
   use(theme.pick(app and app.job and app.job.context, store.immersion))
+  tv.update(T)
   advance()
   if store.layout ~= LAYOUT then
     M.layout()
@@ -1011,9 +1013,16 @@ function windowSettings()
   end
 end
 
+-- The period TV moments, on the whole screen (`tv.lua`; the manifest's
+-- `[UI_CALLBACKS]`). CSP's own Lua apps name the callback on `script`.
+function script.fullscreenTV()
+  tv.draw()
+end
+
 -- `a`: what the referee knows, read by the windows (`pitbox_referee.lua`).
 function M.install(a)
   app = a
+  tv.install(a)
 end
 
 return M

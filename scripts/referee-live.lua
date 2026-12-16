@@ -22,6 +22,7 @@
 --   driver live|script                      car 0 driven by the player, or by the script of referee-toy.lua
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
+--   camera car|tv                           the player's car from inside, or a track camera (the race watched)
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
@@ -67,6 +68,9 @@ for k, def in ipairs(WINDOWS) do windows[k] = { id = def.id, name = def.title, w
 -- (the app opens its own itself).
 local input = { thr = 0, brk = 0, steer = 0, lim = false }
 local mode, test = 'live', false
+-- The game's camera: the player's car from inside, or a track camera, the
+-- race watched (the period TV moments show then).
+local camera = 'car'
 local press = {}
 
 -- A plain value as a Lua literal, for the state file.
@@ -239,6 +243,7 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
   race.job.context.discipline, race.job.context.season = look.discipline, look.season
+  race.w.sim.cameraMode = camera == 'tv' and 3 or 0
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
   announce()
 end
@@ -282,6 +287,11 @@ local function report()
       changed[def.id] = entry
     end
   end
+  -- The whole screen's drawing (the manifest's `[UI_CALLBACKS]`), when it changed.
+  local tvItems = script.fullscreenTV and stand_in.draw(script.fullscreenTV) or {}
+  local tvKey = toy.json(tvItems)
+  local tvChanged = tvKey ~= sent.tv and tvItems or nil
+  sent.tv = tvKey
   local rows = {}
   for k = seenRows + 1, #race.timeline do
     local r = race.timeline[k]
@@ -306,12 +316,16 @@ local function report()
     laps = race.laps, ends_at = race.ends_at or false, finished = race.finished, phase = phase or false,
     autopilot = race.autopilot or false, limiter = input.lim,
     -- What the bench asked for and the toy has not done yet.
-    box = race.ask and (race.ask.stop and 'stop' or 'through') or false, offs = race.offs, jump = race.jump and not race.m[0].jumped, driver = mode, cars = cars, windows = changed, rows = rows,
+    box = race.ask and (race.ask.stop and 'stop' or 'through') or false, offs = race.offs, jump = race.jump and not race.m[0].jumped, driver = mode, cars = cars, windows = changed, rows = rows, tv = tvChanged or false,
   })
 end
 
 local commands = {
   load = load,
+  camera = function(m)
+    camera = m == 'tv' and 'tv' or 'car'
+    if race then race.w.sim.cameraMode = camera == 'tv' and 3 or 0 end
+  end,
   driver = function(m)
     mode = m == 'script' and 'script' or 'live'
     -- Taken over at the speed it runs, in the middle of the track.

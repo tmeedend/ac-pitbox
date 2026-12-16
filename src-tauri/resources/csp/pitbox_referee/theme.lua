@@ -86,6 +86,54 @@ local MODERN = {
   track = 0.08,
 }
 
+-- The period TV moments (docs/essais-championnats/ux, the mockups
+-- TV1994Duel, TV1994Results and TV8493, at their 1920 × 1080): pieces of
+-- our own in the codes of the period's broadcasts — never a logo, a brand
+-- or the copy of a real one. Condensed capitals, bands on the picture.
+local cond = function(weight) return barlow('Barlow Condensed', weight) end
+local BROADCAST = {
+  -- Yellow tiles numbered, names on a translucent night-blue band, live
+  -- gaps in yellow.
+  gp_1994 = {
+    colors = {
+      tile = hex('f3c21a'),
+      onTile = hex('121212'),
+      band = hex('0a163a', 0.72),
+      order = hex('0a163a', 0.62),
+      sheet = hex('080e22', 0.66),
+      name = hex('ffffff'),
+      number = hex('8fd3e0'),
+      figure = hex('f3c21a'),
+      soft = hex('d9dce3'),
+      rule = hex('f3c21a'),
+      ruleSoft = hex('f3c21a', 0.5),
+    },
+    tiles = true,
+  },
+  -- Before live gaps: white letters on black bands, the places in yellow,
+  -- the filmed driver's place in a white square.
+  gp_1984 = {
+    colors = {
+      tile = hex('ffffff'),
+      onTile = hex('111111'),
+      band = hex('000000', 0.62),
+      order = hex('000000', 0.5),
+      sheet = hex('000000', 0.62),
+      name = hex('ffffff'),
+      number = hex('d6d8dd'),
+      figure = hex('ffffff'),
+      place = hex('f3c21a'),
+      soft = hex('d6d8dd'),
+      rule = hex('ffffff', 0.8),
+      ruleSoft = hex('ffffff', 0.35),
+    },
+    tiles = false,
+  },
+}
+for _, b in pairs(BROADCAST) do
+  b.fonts = { name = cond(ui.DWriteFont.Weight.Bold), soft = cond(ui.DWriteFont.Weight.SemiBold) }
+end
+
 -- The eras whose look differs from the default, by discipline: `to`, the
 -- last season of the era (docs/essais-championnats/ux, the reference of the
 -- period HUDs: a Grand Prix driver had no gap on screen before 1994, and TV
@@ -118,7 +166,8 @@ function M.pick(context, immersion)
     chosen[key] = setmetatable({
       era = era,
       name = era and era.name or 'Modern',
-      tv = era ~= nil and immersion == 'tv',
+      -- The period's TV moments, when the player chose them and the era has some.
+      broadcast = era and immersion == 'tv' and BROADCAST[era.id] or nil,
     }, { __index = MODERN })
   end
   return chosen[key]

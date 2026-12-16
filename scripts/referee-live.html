@@ -46,7 +46,9 @@ kbd{background:#222;border:1px solid #444;border-radius:3px;padding:0 4px;font-s
 .cspwin .other{color:#e8c33b;font-style:italic}
 /* The app's own windows (DISC§6.5): no background of the game's, every
    rectangle and text where the script draws it. */
-.pbwin{position:absolute;overflow:hidden;cursor:move;user-select:none}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
+.pbwin{position:absolute;overflow:hidden;cursor:move;user-select:none}
+/* The whole screen's drawing (the period TV moments): over the picture, under the windows, never in the way. */
+.tvlayer{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:0}.tvlayer div{position:absolute;white-space:pre;line-height:1.2}.pbwin div{position:absolute;white-space:pre;line-height:1.2}
 /* The game's app bar: a red strip at the right edge, the apps' list opening at
    the pointer. Only Pit Box's apps are in it. */
 .appbar{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1000;display:flex;align-items:stretch}
@@ -105,6 +107,7 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
 </div>
 <div class="bar small">
   <label><input id="test" type="checkbox" checked> test mode (a development build of Pit Box)</label>
+  <label><input id="tvcam" type="checkbox"> TV camera (the race watched: the period TV moments show)</label>
   <label><input id="only" type="checkbox"> the player's messages only, below</label>
 </div>
 <div class="screen" id="screen" tabindex="0"><div class="stage" id="stage">
@@ -151,7 +154,7 @@ function savePrefs() {
     prefs = {
       discipline: $("discipline").value, ruleset: $("ruleset").value, track: $("track").value,
       session: $("session").value, length: $("length").value,
-      speed: $("speed").value, driver: $("driver").value, test: $("test").checked, only: $("only").checked,
+      speed: $("speed").value, driver: $("driver").value, test: $("test").checked, tvcam: $("tvcam").checked, only: $("only").checked,
       pos: ui.pos, folded: [...ui.folded],
     };
     fetch("/prefs", { method: "POST", body: JSON.stringify(prefs) }).catch((e) => showError(`settings not kept: ${e}`));
@@ -241,7 +244,7 @@ async function startSession(then, carry) {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `look ${r.discipline} ${r.season ?? 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `look ${r.discipline} ${r.season ?? 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
     ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
@@ -259,6 +262,7 @@ async function init() {
   if (prefs.length && String(prefs.session) === $("session").value) fillLength(prefs.length);
   for (const [id, v] of [["speed", prefs.speed], ["driver", prefs.driver]]) if (v) $(id).value = v;
   if (prefs.test != null) $("test").checked = prefs.test;
+  if (prefs.tvcam != null) $("tvcam").checked = prefs.tvcam;
   if (prefs.only != null) $("only").checked = prefs.only;
   document.body.classList.toggle("player", $("only").checked);
   ui.pos = prefs.pos || {};
@@ -280,7 +284,7 @@ function listen() {
       hello = o;
       buildBar();
       // A page that connects mid-race: everything again.
-      cmd(`test ${$("test").checked ? 1 : 0}`, `driver ${$("driver").value}`, "sync");
+      cmd(`test ${$("test").checked ? 1 : 0}`, `driver ${$("driver").value}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, "sync");
     } else if (o.type === "idle") {
       startSession();
     } else if (o.type === "loaded") {
@@ -309,6 +313,7 @@ function listen() {
       // window at rest keeps its hover and its press.
       const changed = Object.keys(o.windows).length > 0;
       Object.assign(wins, o.windows);
+      if (o.tv) drawLayer(o.tv);
       addRows(o.rows);
       if (changed) drawWindows();
       renderState();
@@ -425,13 +430,9 @@ function buildBar() {
   list.append(reset);
 }
 
-function drawOwn(win, shot) {
-  const [x, y] = ui.pos[win.id] || [shot.x, shot.y];
-  const div = document.createElement("div");
-  div.className = "pbwin";
-  Object.assign(div.style, { left: `${x}px`, top: `${y}px`, width: `${shot.w}px`, height: `${shot.h}px`, zIndex: ui.z[win.id] || 1 });
-  div.onpointerdown = (e) => grab(e, win.id, x, y, true);
-  for (const it of shot.items) {
+// What a drawing function drew, as elements of `div` at its coordinates.
+function drawItems(div, items) {
+  for (const it of items) {
     const el = document.createElement("div");
     if (it[0] === "rect") {
       Object.assign(el.style, { left: `${it[1]}px`, top: `${it[2]}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`, background: it[5], borderRadius: `${it[6] || 0}px` });
@@ -455,6 +456,21 @@ function drawOwn(win, shot) {
     }
     div.append(el);
   }
+}
+// The whole screen's drawing, redrawn when it changed.
+function drawLayer(items) {
+  let layer = document.querySelector(".tvlayer");
+  if (!layer) { layer = document.createElement("div"); layer.className = "tvlayer"; $("stage").append(layer); }
+  layer.replaceChildren();
+  drawItems(layer, items);
+}
+function drawOwn(win, shot) {
+  const [x, y] = ui.pos[win.id] || [shot.x, shot.y];
+  const div = document.createElement("div");
+  div.className = "pbwin";
+  Object.assign(div.style, { left: `${x}px`, top: `${y}px`, width: `${shot.w}px`, height: `${shot.h}px`, zIndex: ui.z[win.id] || 1 });
+  div.onpointerdown = (e) => grab(e, win.id, x, y, true);
+  drawItems(div, shot.items);
   $("stage").append(div);
 }
 function drawWindows() {
@@ -632,6 +648,7 @@ $("track").onchange = () => startSession();
 $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
 $("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };
+$("tvcam").onchange = (e) => { cmd(`camera ${e.target.checked ? "tv" : "car"}`); savePrefs(); };
 $("only").onchange = (e) => { document.body.classList.toggle("player", e.target.checked); savePrefs(); };
 fit();
 init().catch((e) => showError(String(e.message ?? e)));
