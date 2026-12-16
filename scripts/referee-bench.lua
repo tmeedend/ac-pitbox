@@ -1547,5 +1547,30 @@ case('race control shows the second compound due and the tyre time owed', functi
   check(texts:find('+20 S AT THE FINISH', 1, true) ~= nil, 'the tyre change owed')
 end)
 
+case('the windows take the look of the season, and the player chooses the immersion', function()
+  local function look(discipline, season)
+    local context = { cars = CONTEXT.cars, pay = CONTEXT.pay, discipline = discipline, season = season }
+    local w = game({ sessions = { { 'race', 4 } }, context = context, sanctions = {} },
+      { sessions = race, cars = { {}, {} }, windows = true })
+    w.start()
+    return window(windowSettings):match('Look: ([^\n]*)'), w
+  end
+  check(look('grand_prix', 1991) == 'Grand Prix to 1993', 'a Grand Prix of 1991: ' .. tostring(look('grand_prix', 1991)))
+  check(look('grand_prix', 1998) == 'Grand Prix 1994-2003', 'a Grand Prix of 1998')
+  check(look('grand_prix', 2021) == 'Modern', 'a Grand Prix of today')
+  check(look('touring', 1991) == 'Modern', 'another discipline has no era of its own yet')
+  check(look(nil, nil) == 'Modern', 'a job from before the look')
+  local _, w = look('grand_prix', 1991)
+  window(windowSettings, 'Period TV')
+  w.frame()
+  local texts = window(windowSettings)
+  check(texts:find('Immersion', 1, true) ~= nil, 'the choice is in the settings')
+  local radios = {}
+  for _, item in ipairs(stand_in.draw(windowSettings)) do
+    if item[1] == 'radio' then radios[item[2]] = item[3] end
+  end
+  check(radios['Period TV'] == 1 and radios.Driver == 0, 'the period TV chosen, and kept')
+end)
+
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
 os.exit(failures == 0 and 0 or 1)

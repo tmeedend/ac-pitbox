@@ -77,6 +77,10 @@ local UI = {
     item('checkbox', tostring(label), value and 1 or 0)
     return label == pressing
   end,
+  radioButton = function(label, checked)
+    item('radio', tostring(label), checked and 1 or 0)
+    return label == pressing
+  end,
   drawRectFilled = function(a, b, c) item('rect', a.x, a.y, b.x, b.y, css(c)) end,
   dwriteDrawText = function(s, size, at, c)
     local f = fonts[#fonts] or {}
@@ -285,7 +289,7 @@ local function game(path, job, opts)
   -- The app's modules, beside its script, loaded afresh for each game.
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
-  package.loaded.windows, package.loaded.onelap = nil, nil
+  package.loaded.windows, package.loaded.onelap, package.loaded.theme = nil, nil, nil
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.

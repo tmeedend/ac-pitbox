@@ -31,39 +31,24 @@ local store = ac.storage({
   -- A window added after the default layout was laid takes its place once.
   placed_pace = false,
   placed_alert = false,
+  -- What the windows show of the period (DISC§6.5): 'driver', what the
+  -- driver saw; 'tv', the period's TV moments on top.
+  immersion = 'driver',
 })
 
 local app = nil
 
--- Pit Box's own colours (src/lib/styles/global.css), the background a shade
--- see-through so the track shows behind.
-local function hex(h, a)
-  return rgbm(tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, a or 1)
+-- The look (`theme.lua`), read by every window: the colours `C`, the fonts,
+-- the text sizes `Z`, the margins `L` and `R` and the frame's red edge `A`,
+-- set again each frame from the session and the player's choice (`use`).
+local theme = require('theme')
+local T, C, Z, SANS, BOLD, MONO, L, R, A
+local function use(t)
+  T, C, Z = t, t.colors, t.size
+  SANS, BOLD, MONO = t.fonts.sans, t.fonts.bold, t.fonts.mono
+  L, R, A = t.gutter.left, t.gutter.right, t.frame.accent
 end
-local C = {
-  bg = hex('08080c', 0.86),
-  panel = hex('0d0d12', 0.92),
-  line = hex('1e1e26'),
-  txt = hex('f2f2f4'),
-  txt2 = hex('cfd2d9'),
-  muted = hex('86868f'),
-  faint = hex('4a4a55'),
-  rosso = hex('d40000'),
-  rossoBright = hex('ff5555'),
-  green = hex('5dcaa5'),
-  yellow = hex('f1d83c'),
-  orange = hex('dd9440'),
-  board = hex('000000', 0.94),
-  -- Behind a chip, under a fresh line, a band of the stop window.
-  shade = hex('000000', 0.5),
-  fresh = hex('d40000', 0.18),
-  mine = hex('d40000', 0.22),
-  bandDone = hex('5dcaa5', 0.6),
-  bandOpen = hex('f1d83c', 0.6),
-}
-local SANS = ui.DWriteFont('Segoe UI')
-local BOLD = ui.DWriteFont('Segoe UI'):weight(ui.DWriteFont.Weight.Bold)
-local MONO = ui.DWriteFont('Consolas')
+use(theme.pick(nil, 'driver'))
 
 -- The scale of the window being drawn: every size below is at scale 1.
 local K = 1
@@ -119,28 +104,28 @@ end
 
 -- A label, Pit Box's small capitals.
 local function label(s, x, y, color)
-  text(s:upper(), 10, x, y, color or C.muted, BOLD)
+  text(s:upper(), Z.label, x, y, color or C.muted, BOLD)
 end
 
 -- A chip: a short word in a frame of its colour, from `x`. Returns where
 -- the next one starts.
 local function chipFrom(s, x, y, color)
-  local w = width(s, 10, BOLD) + 12
+  local w = width(s, Z.chip, BOLD) + 12
   rect(x, y, x + w, y + 17, C.shade)
   rect(x, y, x + 2, y + 17, color)
-  text(s, 10, x + 7, y + 2, color, BOLD)
+  text(s, Z.chip, x + 7, y + 2, color, BOLD)
   return x + w + 6
 end
 
 -- The same, right-aligned at `x`.
 local function chip(s, x, y, color)
-  chipFrom(s, x - width(s, 10, BOLD) - 12, y, color)
+  chipFrom(s, x - width(s, Z.chip, BOLD) - 12, y, color)
 end
 
 -- The panel every window stands on: dark, its left edge in Pit Box red.
 local function panel(w, h)
   rect(0, 0, w, h, C.bg)
-  rect(0, 0, 3, h, C.rosso)
+  rect(0, 0, A, h, C.rosso)
 end
 
 local function seconds(ms)
@@ -292,6 +277,7 @@ end
 -- next —, resized with their scale.
 function M.update()
   lookFor = math.max(0, lookFor - 1)
+  use(theme.pick(app and app.job and app.job.context, store.immersion))
   advance()
   if not store.laid then
     M.layout()
@@ -400,18 +386,18 @@ function windowRace()
   if not (app and app.job) then return end
   local W, H = begin('race')
   local s = app.state(0)
-  label('Race control', 14, 10)
+  label('Race control', L, 10)
   local limits = app.rules.track_limits
   if limits and s then
     local n = s.excursions
     local color = n > limits.warnings and C.rossoBright or n == limits.warnings and C.yellow or C.muted
-    chip(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - 12, 8, color)
+    chip(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - R, 8, color)
   end
   -- The foot's lines first: the words fill what they leave.
-  local rows, x = { {} }, 14
+  local rows, x = { {} }, L
   for _, it in ipairs(s and owedItems(s) or {}) do
-    local w = width(it[1], 10, BOLD) + 12
-    if x + w > W - 12 and #rows[#rows] > 0 then rows[#rows + 1], x = {}, 14 end
+    local w = width(it[1], Z.chip, BOLD) + 12
+    if x + w > W - R and #rows[#rows] > 0 then rows[#rows + 1], x = {}, L end
     table.insert(rows[#rows], it)
     x = x + w + 6
   end
@@ -423,22 +409,22 @@ function windowRace()
   for k = 0, 2 do
     local m = said[#said - k]
     if not m then break end
-    local size, font = k == 0 and 14 or 12, k == 0 and BOLD or SANS
+    local size, font = k == 0 and Z.message or Z.meta, k == 0 and BOLD or SANS
     local lines = wrap(m.text, size, W - 66, font, k == 0 and 2 or 1)
     local h = #lines * (size + 4)
     if y + h > foot - 4 then break end
-    if k == 0 and now - m.t < FRESH_MS then rect(3, y - 3, W, y + h + 3, C.fresh) end
-    text(clock(m.t), 11, 14, y + 2, C.faint, MONO)
+    if k == 0 and now - m.t < FRESH_MS then rect(A, y - 3, W, y + h + 3, C.fresh) end
+    text(clock(m.t), Z.note, L, y + 2, C.faint, MONO)
     for n, l in ipairs(lines) do
       text(l, size, 56, y + (n - 1) * (size + 4), k == 0 and C.txt or C.muted, font)
     end
     y = y + h + 8
   end
-  if #said == 0 then text('Nothing to report.', 13, 14, 38, C.faint) end
-  rect(3, foot, W, foot + 1, C.line)
-  if #rows[1] == 0 then return text('NO PENALTY', 10, 14, foot + 10, C.faint, BOLD) end
+  if #said == 0 then text('Nothing to report.', Z.row, L, 38, C.faint) end
+  rect(A, foot, W, foot + 1, C.line)
+  if #rows[1] == 0 then return text('NO PENALTY', Z.chip, L, foot + 10, C.faint, BOLD) end
   for k, row in ipairs(rows) do
-    local cx = 14
+    local cx = L
     for _, it in ipairs(row) do cx = chipFrom(it[1], cx, foot + 8 + (k - 1) * 21, it[2]) end
   end
 end
@@ -450,12 +436,12 @@ function windowQualifying()
   if not (app and app.job) then return end
   local W = begin('qualifying')
   local kind = app.kind()
-  label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', 14, 10)
+  label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', L, 10)
   -- What counts, on a line of its own: next to the title it ran into a
   -- long one (seen in the game).
   -- The one lap the player runs alone (`onelap.lua`).
   local one = kind == 'one_lap_qualifying' and app.oneLap and app.oneLap()
-  local x = chipFrom(one and 'ONE FLYING LAP' or 'BEST LAP COUNTS', 14, 28, C.yellow)
+  local x = chipFrom(one and 'ONE FLYING LAP' or 'BEST LAP COUNTS', L, 28, C.yellow)
   local pay = app.pay()
   if pay and #pay.places == 1 then
     chipFrom(string.format('POLE +%g PT', pay.places[1]), x, 28, C.green)
@@ -471,11 +457,11 @@ function windowQualifying()
   -- The one lap's own time only: the game's best counts an invalid lap
   -- (seen in the game).
   if one then best, from = one.valid and one.ms or 0, nil end
-  label(from and ('Your best · ' .. from) or 'Your best', 14, 58)
-  text(lapTime(best), 30, 14, 72, best > 0 and C.txt or C.faint, MONO)
+  label(from and ('Your best · ' .. from) or 'Your best', L, 58)
+  text(lapTime(best), Z.time, L, 72, best > 0 and C.txt or C.faint, MONO)
   label('Place', 214, 58)
   -- Alone, the player has no place until the others' times are drawn.
-  text(best > 0 and not one and ('P' .. app.gridPlace(0)) or '-', 30, 214, 72, C.txt, MONO)
+  text(best > 0 and not one and ('P' .. app.gridPlace(0)) or '-', Z.time, 214, 72, C.txt, MONO)
   local poleMs = nil
   for i = 0, app.sim.carsCount - 1 do
     local ms = app.gridBest(i)
@@ -492,16 +478,16 @@ function windowQualifying()
       status, color = one.valid and 'Done: the others\' times come after' or 'Lap invalid: no time',
         one.valid and C.green or C.rossoBright
     end
-    text(status, 14, 14, 130, color, BOLD)
+    text(status, Z.message, L, 130, color, BOLD)
     return
   end
-  label('To pole', 14, 124)
+  label('To pole', L, 124)
   if best <= 0 then
-    text('No time yet', 16, 14, 140, C.faint)
+    text('No time yet', Z.figure, L, 140, C.faint)
   elseif poleMs and best <= poleMs then
-    text('POLE', 18, 14, 138, C.green, BOLD)
+    text('POLE', Z.figureLg, L, 138, C.green, BOLD)
   elseif poleMs then
-    text('+' .. string.format('%.3f', (best - poleMs) / 1000), 18, 14, 138, C.yellow, MONO)
+    text('+' .. string.format('%.3f', (best - poleMs) / 1000), Z.figureLg, L, 138, C.yellow, MONO)
   end
 end
 
@@ -524,8 +510,8 @@ local ROWS = 9
 function windowStandings()
   if not (app and app.job) then return end
   local W, H = begin('standings')
-  label('Championship', 14, 10)
-  textRight('IF IT ENDED NOW', 10, W - 12, 10, C.faint, BOLD)
+  label('Championship', L, 10)
+  textRight('IF IT ENDED NOW', Z.label, W - R, 10, C.faint, BOLD)
   local ctx = app.job.context.cars
   local pay = app.pay() or { places = {}, lap_led = 0 }
   local rows = {}
@@ -564,22 +550,22 @@ function windowStandings()
   local y = 32
   for _, r in ipairs(shown) do
     local me = r.i == 0
-    if me then rect(3, y - 2, W, y + 20, C.mine) end
-    text(tostring(r.place), 13, 14, y, me and C.txt or C.muted, MONO)
+    if me then rect(A, y - 2, W, y + 20, C.mine) end
+    text(tostring(r.place), Z.row, L, y, me and C.txt or C.muted, MONO)
     local moved = r.before - r.place
     if scored and moved ~= 0 then
-      text(moved > 0 and '+' .. moved or tostring(moved), 9, 34, y + 3, moved > 0 and C.green or C.rossoBright, MONO)
+      text(moved > 0 and '+' .. moved or tostring(moved), Z.badge, 34, y + 3, moved > 0 and C.green or C.rossoBright, MONO)
     end
     -- The game's name for the driver (the livery's for an `Auto` one),
     -- Pit Box's when the game has none.
     local game = ac.getDriverName and ac.getDriverName(r.i)
     local name = me and 'You' or (game and game ~= '' and game) or r.c.name
-    text(name, 13, 56, y, me and C.txt or C.txt2, me and BOLD or SANS)
+    text(name, Z.row, 56, y, me and C.txt or C.txt2, me and BOLD or SANS)
     if r.c.category == 'independent' then
-      text('IND', 9, 56 + width(name, 13, me and BOLD or SANS) + 6, y + 3, C.orange, BOLD)
+      text('IND', Z.badge, 56 + width(name, Z.row, me and BOLD or SANS) + 6, y + 3, C.orange, BOLD)
     end
-    if r.gain > 0 then textRight('+' .. string.format('%g', r.gain), 11, W - 56, y + 2, C.green, MONO) end
-    textRight(string.format('%g', r.total), 13, W - 12, y, me and C.txt or C.txt2, MONO)
+    if r.gain > 0 then textRight('+' .. string.format('%g', r.gain), Z.note, W - 56, y + 2, C.green, MONO) end
+    textRight(string.format('%g', r.total), Z.row, W - R, y, me and C.txt or C.txt2, MONO)
     y = y + 22
   end
   -- The player's place in their category's own table.
@@ -592,9 +578,9 @@ function windowStandings()
     local several = 0
     for _ in pairs(cats) do several = several + 1 end
     if several > 1 then
-      rect(3, H - 26, W, H - 25, C.line)
-      label(mine.c.category, 14, H - 19)
-      textRight('P' .. among, 13, W - 12, H - 21, C.orange, MONO)
+      rect(A, H - 26, W, H - 25, C.line)
+      label(mine.c.category, L, H - 19)
+      textRight('P' .. among, Z.row, W - R, H - 21, C.orange, MONO)
     end
   end
 end
@@ -623,8 +609,8 @@ function windowPitboard()
   if app.stopDue(car) then lines[#lines + 1] = { '', 'BOX', C.yellow } end
   local y = 12
   for _, l in ipairs(lines) do
-    label(l[1], 12, y + 12)
-    textRight(l[2], 28, W - 12, y, l[3], MONO)
+    label(l[1], R, y + 12)
+    textRight(l[2], Z.board, W - R, y, l[3], MONO)
     y = y + 36
   end
 end
@@ -645,7 +631,7 @@ function windowStop()
   if not (app and app.job) then return end
   local stop = app.rules.mandatory_stop
   local W, H = begin('stop')
-  label('Mandatory stop', 14, 10)
+  label('Mandatory stop', L, 10)
   local car = ac.getCar(0)
   local s = app.state(0)
   if not (stop and car) then return end
@@ -665,16 +651,16 @@ function windowStop()
   else
     status, color = 'NOT YET', C.muted
   end
-  chip(status, W - 12, 8, color)
+  chip(status, W - R, 8, color)
   local what = stop.from_percent
       and string.format('%d-%d %% of the race', stop.from_percent, stop.to_percent)
     or string.format('from %s to %s', clock(stop.from_ms), clock(stop.to_ms))
   if (stop.min_tyres or 0) > 0 then what = what .. string.format(' · %d tyres', stop.min_tyres) end
   if count > 1 then what = what .. string.format(' · %d/%d made', made, count) end
-  text(what, 13, 14, 32, C.txt2)
+  text(what, Z.row, L, 32, C.txt2)
   -- The race as a bar, the window on it, the player on it.
   local span = stop.from_percent and 1000 or math.max(to * 1.25, 1)
-  local x1, x2, y = 14, W - 14, 66
+  local x1, x2, y = L, W - L, 66
   local function px(v) return x1 + (x2 - x1) * math.min(math.max(v / span, 0), 1) end
   rect(x1, y, x2, y + 8, C.line)
   rect(px(from), y, px(to), y + 8, made >= count and C.bandDone or C.bandOpen)
@@ -691,15 +677,15 @@ function windowAlert()
   local color = a.level == 'bad' and C.rossoBright or a.level == 'warn' and C.yellow or C.green
   rect(0, 0, def.w, def.h, C.board)
   rect(0, 0, def.w, 4, color)
-  local lines = wrap(a.text, 24, def.w - 28, BOLD, 2)
+  local lines = wrap(a.text, Z.alert, def.w - 2 * L, BOLD, 2)
   for n, l in ipairs(lines) do
-    text(l, 24, (def.w - width(l, 24, BOLD)) / 2, def.h / 2 - #lines * 15 + (n - 1) * 30, color, BOLD)
+    text(l, Z.alert, (def.w - width(l, Z.alert, BOLD)) / 2, def.h / 2 - #lines * 15 + (n - 1) * 30, color, BOLD)
   end
 end
 
 -- A gauge from `lo` to `hi`: the good band, and a needle at `at`.
 local function meter(y, lo, hi, from, to, at)
-  local x1, x2 = 14, 406
+  local x1, x2 = L, 420 - L
   local function px(v) return x1 + (x2 - x1) * math.min(math.max((v - lo) / (hi - lo), 0), 1) end
   rect(x1, y, x2, y + 10, C.line)
   rect(px(from), y, px(to), y + 10, C.bandDone)
@@ -749,40 +735,40 @@ function windowPace()
   if not p then return end
   local W = begin('pace')
   local pit = p.kind == 'pit'
-  label(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap', 14, 10)
+  label(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap', L, 10)
   if p.line and p.line > 0 and p.line < 500 then
-    chip(string.format('LINE IN %d M', math.floor(p.line / 10) * 10), W - 12, 8, C.green)
+    chip(string.format('LINE IN %d M', math.floor(p.line / 10) * 10), W - R, 8, C.green)
   end
-  label('Speed', 14, 34)
-  textRight(string.format(pit and 'limit %d km/h' or 'target %d km/h', p.target), 12, W - 12, 32, C.muted, MONO)
+  label('Speed', L, 34)
+  textRight(string.format(pit and 'limit %d km/h' or 'target %d km/h', p.target), Z.meta, W - R, 32, C.muted, MONO)
   local off = math.abs(p.speed - p.target)
   local color = (off <= 3 and C.green) or (off <= 10 and C.yellow) or C.rossoBright
   if pit then color = p.over and C.rossoBright or C.green end
   local speed = string.format('%d', math.floor(p.speed + 0.5))
-  text(speed, 56, 14, 46, color, MONO)
-  text('km/h', 12, 22 + width(speed, 56, MONO), 86, C.muted)
+  text(speed, Z.speed, L, 46, color, MONO)
+  text('km/h', Z.meta, L + 8 + width(speed, Z.speed, MONO), 86, C.muted)
   if pit then
     meter(116, p.target - 30, p.target + 30, p.target - 30, p.target, p.speed)
   else
     meter(116, p.target - 20, p.target + 20, p.target - 3, p.target + 3, p.speed)
   end
   if p.ahead then
-    label('Behind ' .. nameOf(p.ahead), 14, 144)
-    textRight(string.format('%d m', math.floor(p.gap + 0.5)), 16, W - 12, 140, p.gap < 8 and C.rossoBright or C.txt, MONO)
+    label('Behind ' .. nameOf(p.ahead), L, 144)
+    textRight(string.format('%d m', math.floor(p.gap + 0.5)), Z.figure, W - R, 140, p.gap < 8 and C.rossoBright or C.txt, MONO)
     meter(166, 0, 30, 10, 20, p.gap)
   elseif p.behind then
-    label('Ahead of ' .. nameOf(p.behind), 14, 144)
+    label('Ahead of ' .. nameOf(p.behind), L, 144)
     local over = p.most and p.gap > p.most
     local gap = string.format(p.most and '%d m / %d' or '%d m', math.floor(math.max(0, p.gap) + 0.5), p.most)
-    textRight(gap, 16, W - 12, 140, over and C.rossoBright or C.txt, MONO)
+    textRight(gap, Z.figure, W - R, 140, over and C.rossoBright or C.txt, MONO)
     if p.most then meter(166, 0, p.most * 1.5, 0, p.most, p.gap) end
   end
   local hint, urgency = paceHint(p)
-  rect(14, 194, W - 14, 250, C.panel)
-  rect(14, 194, 16, 250, urgency)
-  local lines = wrap(hint, 15, W - 48, BOLD, 2)
+  rect(L, 194, W - L, 250, C.panel)
+  rect(L, 194, L + 2, 250, urgency)
+  local lines = wrap(hint, Z.hint, W - 48, BOLD, 2)
   for n, l in ipairs(lines) do
-    text(l, 15, 26, 222 - #lines * 10 + (n - 1) * 20, urgency == C.muted and C.txt2 or urgency, BOLD)
+    text(l, Z.hint, L + 12, 222 - #lines * 10 + (n - 1) * 20, urgency == C.muted and C.txt2 or urgency, BOLD)
   end
 end
 
@@ -798,6 +784,10 @@ function windowSettings()
     if moved then store[key] = own / 100 end
   end
   if ui.checkbox('Open each window while it is needed', store.auto) then store.auto = not store.auto end
+  ui.text('Immersion')
+  if ui.radioButton('Driver', store.immersion ~= 'tv') then store.immersion = 'driver' end
+  if ui.radioButton('Period TV', store.immersion == 'tv') then store.immersion = 'tv' end
+  ui.text('Look: ' .. T.name)
   if ui.button('Load the default layout') then
     if app and app.job then M.layout() else store.laid = false end
   end

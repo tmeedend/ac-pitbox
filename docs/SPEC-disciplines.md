@@ -581,6 +581,17 @@ sa propre disposition. Une fenêtre que le joueur ferme reste fermée jusqu'à l
 phase suivante ; une case des réglages rend l'ouverture et la fermeture à la
 main.
 
+**Le style des fenêtres suit l'époque de la saison** : couleurs, polices,
+tailles, marges et cadre viennent d'un thème unique, choisi d'après la
+discipline et l'année du règlement, comme les fenêtres le sont d'après ses
+règles. Les ruptures suivent le référentiel des HUD d'époque : en Grand Prix,
+jusqu'à 1993 (aucun écart affiché dans le cockpit), puis de 1994 à 2003 ; les
+autres saisons et disciplines prennent le thème par défaut. Un règlement sans
+année prend le thème par défaut. Les réglages en jeu disent le thème en
+place et offrent l'**immersion** : *Pilote* (ce que voyait le pilote, par
+défaut) ou *TV d'époque* (les moments de télévision de l'époque en plus,
+seulement pour une saison qui a une époque).
+
 Ce que montre chaque fenêtre :
 
 - **Direction de course** (en course, et pendant une qualification sur un

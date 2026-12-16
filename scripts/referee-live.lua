@@ -25,6 +25,8 @@
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
+--   look <discipline> <season>              the next loads are of that discipline and season (the
+--                                           ruleset's, which choose the windows' look)
 --   carry                                   the next load goes on in the same game, as the weekend's
 --                                           next session (`Next session`): the app keeps what it knows
 --   control <name>                          the player presses one of the app's controls this frame
@@ -216,6 +218,8 @@ end
 
 -- Set by `carry`: the next `load` goes on in the game of the race before.
 local carryNext = false
+-- The discipline and season of the ruleset the page chose (`look`).
+local look = {}
 
 local function load(id, m, lane_in, lane_out, side, session, spec)
   local p = assert(profiles[id], 'no profile ' .. tostring(id))
@@ -234,6 +238,7 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
     weekend = weekend, session = weekend and tonumber(session) or nil, carry = carry,
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
+  race.job.context.discipline, race.job.context.season = look.discipline, look.season
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
   announce()
 end
@@ -329,6 +334,7 @@ local commands = {
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
   carry = function() carryNext = true end,
+  look = function(discipline, season) look = { discipline = discipline, season = (tonumber(season) or 0) > 0 and tonumber(season) or nil } end,
   control = function(...) race.w.pressed[table.concat({ ... }, ' ')] = true end,
   fault = function(kind)
     if kind == 'limits' then

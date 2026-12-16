@@ -44,6 +44,10 @@ const APP: LuaApp = LuaApp {
             "onelap.lua",
             include_bytes!("../../resources/csp/pitbox_referee/onelap.lua"),
         ),
+        (
+            "theme.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/theme.lua"),
+        ),
     ],
     // Logged only: the launch goes ahead without the app.
     taken: "apps/lua/pitbox_referee is not Pit Box's",
@@ -89,6 +93,13 @@ pub struct Context {
     pub cars: Vec<CarContext>,
     /// By the game's session, as `Job::sessions`.
     pub pay: Vec<SessionPay>,
+    /// The ruleset's discipline and season, which choose the windows' look
+    /// (DISC§6.5). Absent from the journals written before it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discipline: Option<String>,
+    /// The real season, or the first year of a format that spans several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub season: Option<u16>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -340,7 +351,12 @@ fn context_of(
         .iter()
         .map(|(kind, rank)| round.map_or_else(SessionPay::default, |r| session_pay(ruleset, r, *kind, *rank, field)))
         .collect();
-    Context { cars, pay }
+    Context {
+        cars,
+        pay,
+        discipline: ruleset.discipline.clone(),
+        season: ruleset.season.or(ruleset.years.map(|y| y[0])),
+    }
 }
 
 /// Each car's crew, its own driver first, as the app relays them; none when
@@ -730,6 +746,20 @@ mod tests {
         assert_eq!(journal.job.context, Context::default(), "read with no context");
     }
 
+    /// The journals filed before the windows' look carry no discipline nor
+    /// season in their context: they still read, without them.
+    #[test]
+    fn a_journal_from_before_the_windows_look_still_reads() {
+        let base = crate::testutil::temp_dir("referee-no-look");
+        let path = base.join("old.json");
+        let job = serde_json::to_string(&job()).unwrap();
+        assert!(!job.contains("season"), "an old job has none");
+        std::fs::write(&path, format!(r#"{{"job":{job},"events":[]}}"#)).unwrap();
+        let journal = read_journal(&path).expect("an old journal reads");
+        assert_eq!(journal.job.context.discipline, None, "no discipline");
+        assert_eq!(journal.job.context.season, None, "no season");
+    }
+
     /// The journals of the one lap run car by car carry its order in their
     /// job: they still read, the order ignored.
     #[test]
@@ -811,6 +841,11 @@ mod tests {
         assert_eq!(next.cars[0].position, 1, "and leads the table");
         assert_eq!(next.pay.len(), 1, "a pay for each of the launch's sessions");
         assert_eq!(next.pay[0].places.len(), 2, "a place for each car");
+        assert_eq!(
+            next.discipline, ruleset.discipline,
+            "the ruleset's discipline, for the windows' look"
+        );
+        assert_eq!(next.season, ruleset.season, "and its season");
         let again = context_of(
             &conn,
             &c,

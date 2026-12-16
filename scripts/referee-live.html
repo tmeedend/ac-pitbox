@@ -237,7 +237,7 @@ async function startSession(then, carry) {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `look ${r.discipline} ${r.season ?? 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
     ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
@@ -475,8 +475,9 @@ function drawWindows() {
     body.className = "body";
     for (const [kind, s, ...rest] of shot.items) {
       const line = document.createElement("div");
-      if (kind === "button" || kind === "checkbox") {
-        const b = text(document.createElement("span"), kind === "button" ? s : `${rest[0] ? "☑" : "☐"} ${s}`);
+      if (kind === "button" || kind === "checkbox" || kind === "radio") {
+        const mark = kind === "radio" ? (rest[0] ? "◉" : "○") : rest[0] ? "☑" : "☐";
+        const b = text(document.createElement("span"), kind === "button" ? s : `${mark} ${s}`);
         b.className = kind === "button" ? "btn" : "check";
         // The script sees the press the next time it draws the window, as in CSP.
         b.onpointerdown = (e) => { e.stopPropagation(); cmd(`press ${win.id} ${s}`); };
