@@ -540,6 +540,8 @@ function toy.race(path, stand_in, profile, driver, opts)
     for p, i in ipairs(order) do w.cars[i].racePosition = p end
 
     w.sim.isSessionStarted = started
+    -- What CSP says of a timed session: the time left, at most nothing.
+    if not racing then w.sim.sessionTimeLeft = math.max(0, endsAt - now) end
     script.update(DT)
     w.sim.currentSessionTime = w.sim.currentSessionTime + DT * 1000
     absorb()

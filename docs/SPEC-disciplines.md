@@ -412,7 +412,8 @@ qu'une fois par course — les suivants prennent celle d'un arrêt court.
 
 Une fenêtre en part de la distance se mesure aux tours que la voiture a
 bouclés sur ceux de la course, et se ferme quand la voiture de tête passe sa
-fin ; elle n'a rien à ramener à la course jouée (une manche se court
+fin ; toute fenêtre se ferme au plus tard à l'arrivée de la voiture de tête,
+après laquelle aucun arrêt ne peut plus se faire ; elle n'a rien à ramener à la course jouée (une manche se court
 toujours en tours). Les pneus changés se comptent à la sortie du stand, roue
 par roue. **L'arrêt obligatoire est celui de la course principale** : une
 course sprint n'en a jamais, quel que soit le règlement.
@@ -574,7 +575,12 @@ Ce que montre chaque fenêtre :
   plus récent en avant six secondes et en entier, sur deux lignes s'il le
   faut, les précédents sur une ; les limites de piste
   comptées contre les avertissements ; ce qui reste dû (drive-through,
-  stop-and-go, secondes ajoutées à l'arrivée). **Elle remplace la bannière de
+  stop-and-go, secondes ajoutées à l'arrivée). **Tout changement de ce qui est
+  dû se dit au moment où il arrive** : une pénalité servie, un arrêt
+  obligatoire manqué avec sa sanction ; et **la fin de la séance du joueur**
+  — en course, sa place sur la route et ce que Pit Box ajoutera ; en
+  qualification, une fois le temps écoulé et son dernier tour fini, sa place
+  et son temps. **Elle remplace la bannière de
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
   les messages qui ne sont pas une alerte, chacun six secondes, le suivant
   attendant la fin du précédent.

@@ -37,9 +37,11 @@ local JUMP_M = 0.5
 local PIT_MARGIN_KMH = 2
 -- Fuel added at a stop below this is the gauge's noise.
 local REFUEL_L = 0.5
--- What Pit Box adds at the finish for tyres changed where it is banned
--- (`stewarding::DRIVE_THROUGH_SECONDS`): said in the race, judged after it.
-local TYRE_CHANGE_S = 20
+-- What Pit Box adds at the finish for a drive-through not served, and for
+-- tyres changed where it is banned (`stewarding::DRIVE_THROUGH_SECONDS`):
+-- said in the race, judged after it.
+local DRIVE_THROUGH_S = 20
+local TYRE_CHANGE_S = DRIVE_THROUGH_S
 -- The track is wet from here: DRS stays shut, the compound rule is off.
 local WET = 0.1
 -- How far along the lap one DRS zone runs, at most: the decision taken when
@@ -307,6 +309,10 @@ end
 -- The window closes on the leader: by time for all at once, by distance
 -- when the car furthest on passes its end.
 local function windowOver(stop)
+  -- At the latest when the leader finishes: no stop can be made after it.
+  for i = 0, sim.carsCount - 1 do
+    if ac.getCar(i).isRaceFinished then return true end
+  end
   if not byDistance(stop) then return (sinceStart() or 0) >= stop.to_ms end
   local lead = 0
   for i = 0, sim.carsCount - 1 do
@@ -447,6 +453,7 @@ local function watchStop(i, car, s)
       made.serving = true
       note(car, 'stop', made)
       note(car, 'stop_and_go_served', {})
+      tell(car, 'Stop-and-go served', 'good')
       return
     end
     note(car, 'stop', made)
@@ -1223,6 +1230,7 @@ local function watch(i)
     if s.pending > 0 and (s.owed or 0) > 0 then
       s.pending = s.pending - 1
       note(car, 'drive_through_served', {})
+      tell(car, 'Drive-through served', 'good')
     end
     if race and s.speeding and rules.pit_lane_speed then driveThrough(car, 'pit_lane_speed') end
     -- Called on the way out, so that this passage does not serve it.
@@ -1235,6 +1243,53 @@ local function watch(i)
   if rules.drs and canAct and car.physicsAvailable then watchDrs(i, car, s) end
 end
 
+-- What Pit Box will add to the player's race at the finish, from what the
+-- app called and noted (as `stewarding::judge`): seconds, and whether a
+-- missed stop disqualifies.
+local function owedAtFinish(s)
+  local seconds = (s.dueSeconds or 0) + s.pending * DRIVE_THROUGH_S
+  for _, sec in ipairs(s.stopAndGo) do seconds = seconds + DRIVE_THROUGH_S + sec end
+  return seconds, s.missedStop == true
+end
+
+-- The end of the player's session, said once (DISC§6.5): a race's finish
+-- with its place on the road and what is still to add; a qualifying's,
+-- once the time is up and the player's last lap done, with the place.
+local endSaid = false
+local timeUp = nil
+local function watchEnd()
+  local car = ac.getCar(0)
+  local s = was[0]
+  if endSaid or not car or not s then return end
+  if isRace() then
+    if not car.isRaceFinished then return end
+    endSaid = true
+    local seconds, dq = owedAtFinish(s)
+    local text = string.format('Race over: P%d on the road', car.racePosition)
+    if dq then
+      text = text .. ', disqualified: mandatory stop missed'
+    elseif seconds > 0 then
+      text = text .. string.format(', +%d s to add', seconds)
+    end
+    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'good')
+    return
+  end
+  local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
+  local kind = session and session[1] or ''
+  -- The one lap says its own end (`onelap.lua`); the time left is CSP's.
+  if not kind:find('qualifying') or kind == 'one_lap_qualifying' or not sim.sessionTimeLeft then return end
+  if not timeUp then
+    if sim.isSessionStarted and sim.sessionTimeLeft <= 0 then timeUp = car.lapCount end
+    return
+  end
+  -- After the flag: the lap the player is on counts still.
+  if car.lapCount == timeUp and not car.isInPit then return end
+  endSaid = true
+  local best = car.bestLapTimeMs or 0
+  tell(car, best > 0 and string.format('Qualifying over: P%d, %s', car.racePosition, windows.lapTime(best))
+    or 'Qualifying over: no time', 'good')
+end
+
 local saveTimer = 0
 function script.update(dt)
   if not journal or sim.isReplayActive then return end
@@ -1243,6 +1298,7 @@ function script.update(dt)
     raceStart, windowClosed = nil, false
     paced, formationDone, stagesDone = nil, false, 0
     incident, requested = false, false
+    endSaid, timeUp = false, nil
   end
   if canAct then
     local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
@@ -1258,7 +1314,13 @@ function script.update(dt)
     note(ac.getCar(0), 'stop_window_closed', {})
     windowClosed = true
     for i, s in pairs(was) do
-      judgeOutside(ac.getCar(i), s)
+      local car = ac.getCar(i)
+      judgeOutside(car, s)
+      -- As `judge_stops`: a stop still missing once the window has closed disqualifies.
+      if s.inside + s.judgedOutside < (stop.count or 1) then
+        s.missedStop = true
+        tell(car, 'Mandatory stop missed: disqualified at the finish', 'bad')
+      end
     end
   end
   if not wetNoted and isWet() then
@@ -1269,6 +1331,7 @@ function script.update(dt)
     watch(i)
   end
   if isRace() and sim.isSessionStarted then pace() end
+  watchEnd()
   if sim.isSessionStarted then started = true end
   windows.update()
   saveTimer = saveTimer - dt

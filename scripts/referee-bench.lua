@@ -923,6 +923,67 @@ case('the green flag does not wipe the penalty given at it off the screen', func
   check(penalty ~= nil and green ~= nil and penalty < green, 'the penalty, then the green: ' .. order)
 end)
 
+-- DISC§6.5: what the player owes, and what they have done about it, is said
+-- as it happens, the end of the session included.
+case('a drive-through served is said', function()
+  local w = game({ sanctions = { pit_lane_speed = true } }, { sessions = race, cars = { {} } })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane, car.speedKmh = false, 200 end)
+  check(#w.events('drive_through', 0) == 1 and not w.said('served'), 'called on the way out, not served by it')
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 60 end)
+  w.frame(function() car.isInPitlane = false end)
+  check(w.said('Drive%-through served'), 'the next passage serves it, and the player is told')
+end)
+
+case('a stop still missing when the window closes is said with its sanction', function()
+  local stop = { from_ms = 0, to_ms = 2000, min_ms = 0, count = 1, sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local w = game({ sanctions = { mandatory_stop = stop } }, { sessions = race, cars = { {} } })
+  w.start()
+  w.wait(2.1)
+  check(w.said('Mandatory stop missed: disqualified at the finish'), 'the player told')
+end)
+
+case('the window closes at the latest when the leader finishes', function()
+  local stop = { from_ms = 0, to_ms = 3600000, min_ms = 0, count = 1, sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local w = game({ sanctions = { mandatory_stop = stop } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function() w.cars[1].isRaceFinished = true end)
+  check(#w.events('stop_window_closed', 0) == 1, 'closed at the flag, an hour before its end')
+  check(w.said('Mandatory stop missed'), 'the stop not made: missed')
+end)
+
+case('the race over is said with the place on the road and the time to add', function()
+  local w = game({ sanctions = { track_limits = { warnings = 0, seconds = 5 }, pit_lane_speed = true } },
+    { sessions = race, cars = { {}, {} } })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  w.frame(function() car.isInPitlane, car.speedKmh = true, 120 end)
+  w.frame(function() car.isInPitlane = false end)
+  w.frame(function() car.isRaceFinished, car.racePosition = true, 2 end)
+  check(w.said('Race over: P2 on the road, %+25 s to add'), 'five for the limits, twenty for the drive-through not served')
+  w.frame()
+  local n = 0
+  for _, m in ipairs(package.loaded.windows.said) do
+    if m.text:find('Race over', 1, true) then n = n + 1 end
+  end
+  check(n == 1, 'said once')
+end)
+
+case('the qualifying over is said with the place, once the last lap is done', function()
+  local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify } }, cars = { {}, {} } })
+  local car = w.cars[0]
+  w.frame(function() w.sim.isSessionStarted, w.sim.sessionTimeLeft = true, 1000 end)
+  w.frame(function() w.sim.sessionTimeLeft, car.lapCount = 0, 3 end)
+  check(not w.said('Qualifying over'), 'the lap the player is on still counts')
+  w.frame(function() car.lapCount, car.bestLapTimeMs, car.racePosition = 4, 90500, 3 end)
+  check(w.said('Qualifying over: P3, 1:30.500'), 'the place and the time')
+end)
+
 -- DISC§6.5: no alert replaced before it is shown; the most urgent first.
 case('the alerts queue, a penalty before an obligation before information', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })
