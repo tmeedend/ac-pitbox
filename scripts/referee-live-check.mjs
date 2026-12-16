@@ -65,7 +65,7 @@ export function checkLiveBench(luajit) {
     run(luajit, dir, [load, "tick 20", load, load, "tick 5"]);
     const state = readFileSync(join(dir, "state.lua"), "utf8");
     const race = state.match(/\["race"\] = \{[^}]*\["x"\] = ([\d.]+), \["y"\] = ([\d.]+)\}/);
-    check(race && Number(race[1]) === 750 && Number(race[2]) === 40, `race control kept at 750,40: ${race && race[0]}`);
+    check(race && Number(race[1]) === 750 && Number(race[2]) === 18, `race control kept at 750,18: ${race && race[0]}`);
 
     // Called in at the next lap, the player driving: at the box.
     const boxed = run(luajit, dir, [load, "input 1 0 0 0", "pit 1 1", ...ticks(3)]);

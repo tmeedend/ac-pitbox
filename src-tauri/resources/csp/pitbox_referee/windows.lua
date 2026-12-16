@@ -10,8 +10,9 @@
 
 local M = {}
 
--- What the player was told, with when (`{ t, text }`): the race control
--- window shows the last of it, and so does the test mode's window.
+-- What the player was told, with when and at what level (`{ t, text,
+-- level }`): the race control window shows the last of it, and so does the
+-- test mode's window.
 M.said = {}
 
 -- The scales and the layout, kept by CSP between sessions.
@@ -19,8 +20,9 @@ local store = ac.storage({
   scale = 1,
   -- The app opens each window while its phase lasts, closes it after.
   auto = true,
-  -- The default layout has been laid once: from then on, the player's own.
-  laid = false,
+  -- The version of the default layout laid: from then on, the player's
+  -- own. A new look lays its own once (`LAYOUT`).
+  layout = 0,
   scale_race = 1,
   scale_qualifying = 1,
   scale_standings = 1,
@@ -39,22 +41,25 @@ local store = ac.storage({
 local app = nil
 
 -- The look (`theme.lua`), read by every window: the colours `C`, the fonts,
--- the text sizes `Z`, the margins `L` and `R` and the frame's red edge `A`,
--- set again each frame from the session and the player's choice (`use`).
+-- the text sizes `Z`, the margins `G` and the frame `F`, set again each
+-- frame from the session and the player's choice (`use`).
 local theme = require('theme')
-local T, C, Z, SANS, BOLD, MONO, L, R, A
+local T, C, Z, G, F, SANS, STRONG, COND, FIG
 local function use(t)
-  T, C, Z = t, t.colors, t.size
-  SANS, BOLD, MONO = t.fonts.sans, t.fonts.bold, t.fonts.mono
-  L, R, A = t.gutter.left, t.gutter.right, t.frame.accent
+  T, C, Z, G, F = t, t.colors, t.size, t.gutter, t.frame
+  SANS, STRONG, COND, FIG = t.fonts.sans, t.fonts.strong, t.fonts.cond, t.fonts.figure
 end
 use(theme.pick(nil, 'driver'))
 
 -- The scale of the window being drawn: every size below is at scale 1.
 local K = 1
 
-local function rect(x1, y1, x2, y2, color)
-  ui.drawRectFilled(vec2(x1 * K, y1 * K), vec2(x2 * K, y2 * K), color)
+local function rect(x1, y1, x2, y2, color, round)
+  ui.drawRectFilled(vec2(x1 * K, y1 * K), vec2(x2 * K, y2 * K), color, (round or 0) * K)
+end
+
+local function outline(x1, y1, x2, y2, color, round, thick)
+  ui.drawRect(vec2(x1 * K, y1 * K), vec2(x2 * K, y2 * K), color, (round or 0) * K, nil, (thick or 1) * K)
 end
 
 local function text(s, size, x, y, color, font)
@@ -68,6 +73,53 @@ local function width(s, size, font)
   local v = ui.measureDWriteText(s, size * K)
   ui.popDWriteFont()
   return v.x / K
+end
+
+-- Right-aligned at `x`.
+local function textRight(s, size, x, y, color, font)
+  text(s, size, x - width(s, size, font), y, color, font)
+end
+
+-- The width of one character, kept: the runs below measure them one by one.
+local widths = {}
+local function charWidth(ch, size, font)
+  local byFont = widths[font] or {}
+  widths[font] = byFont
+  local key = ch .. size * K
+  if not byFont[key] then byFont[key] = width(ch, size, font) end
+  return byFont[key]
+end
+
+-- A run drawn character by character: its letters spaced by `track` (a
+-- share of the size), its digits in cells of one width, so that a figure
+-- that changes does not shake (DirectWrite gives Barlow's digits widths of
+-- their own, and CSP offers no tabular figures). Returns its width; draws
+-- nothing without `color`.
+local function run(s, size, x, y, color, font, track)
+  local cell = 0
+  for d = 0, 9 do cell = math.max(cell, charWidth(tostring(d), size, font)) end
+  local cx = x
+  for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
+    local w = charWidth(ch, size, font)
+    if ch:match('%d') then
+      if color then text(ch, size, cx + (cell - w) / 2, y, color, font) end
+      w = cell
+    elseif color then
+      text(ch, size, cx, y, color, font)
+    end
+    cx = cx + w + size * (track or 0)
+  end
+  return cx - x
+end
+
+-- A figure: condensed bold, its digits of one width.
+local function figure(s, size, x, y, color, font)
+  return run(s, size, x, y, color, font or FIG)
+end
+
+local function figureRight(s, size, x, y, color, font)
+  local w = run(s, size, 0, 0, nil, font or FIG)
+  run(s, size, x - w, y, color, font or FIG)
 end
 
 -- `s` on lines that keep to `maxW`, `most` of them at most, the last one
@@ -97,35 +149,72 @@ local function wrap(s, size, maxW, font, most)
   return lines
 end
 
--- Right-aligned at `x`.
-local function textRight(s, size, x, y, color, font)
-  text(s, size, x - width(s, size, font), y, color, font)
-end
-
--- A label, Pit Box's small capitals.
+-- A field's name: small capitals, muted.
 local function label(s, x, y, color)
-  text(s:upper(), Z.label, x, y, color or C.muted, BOLD)
+  text(s:upper(), Z.label, x, y, color or C.muted, COND)
 end
 
--- A chip: a short word in a frame of its colour, from `x`. Returns where
--- the next one starts.
-local function chipFrom(s, x, y, color)
-  local w = width(s, Z.chip, BOLD) + 12
-  rect(x, y, x + w, y + 17, C.shade)
-  rect(x, y, x + 2, y + 17, color)
-  text(s, Z.chip, x + 7, y + 2, color, BOLD)
+local function labelRight(s, x, y, color)
+  textRight(s:upper(), Z.label, x, y, color or C.muted, COND)
+end
+
+-- The levels of a message (docs/essais-championnats/ux, the mockup Kit):
+-- its name, its colours and how long the alert shows it. A track-limits
+-- warning is a warning; a penalty served, a duty done, are cleared; what
+-- the stewards say without a level is information.
+local LEVEL = {
+  info = { name = 'INFO', fill = 'info', ink = 'onInfo', text = 'infoText', ms = 3000, rank = 1 },
+  good = { name = 'CLEARED', fill = 'good', ink = 'onGood', text = 'goodText', ms = 3000, rank = 1 },
+  warn = { name = 'WARNING', fill = 'warn', ink = 'onWarn', text = 'warnText', ms = 4000, rank = 2 },
+  bad = { name = 'PENALTY', fill = 'bad', ink = 'onBad', text = 'badText', ms = 6000, rank = 3 },
+}
+local function levelOf(level) return LEVEL[level] or LEVEL.info end
+
+-- A chip: a short word on a fill of its colour, from `x`. Returns where the
+-- next one starts.
+local CHIP_H = 16
+local function chip(s, x, y, fill, ink)
+  local w = width(s, Z.chip, FIG) + 12
+  rect(x, y, x + w, y + CHIP_H, fill, 2)
+  text(s, Z.chip, x + 6, y + (CHIP_H - Z.chip * 1.25) / 2, ink, FIG)
   return x + w + 6
 end
 
 -- The same, right-aligned at `x`.
-local function chip(s, x, y, color)
-  chipFrom(s, x - width(s, Z.chip, BOLD) - 12, y, color)
+local function chipRight(s, x, y, fill, ink)
+  chip(s, x - width(s, Z.chip, FIG) - 12, y, fill, ink)
 end
 
--- The panel every window stands on: dark, its left edge in Pit Box red.
-local function panel(w, h)
-  rect(0, 0, w, h, C.bg)
-  rect(0, 0, A, h, C.rosso)
+-- A tag: what is still owed, outlined in its colour. Returns its width;
+-- draws nothing without `y`.
+local TAG_H = 19
+local function tag(s, x, y, color)
+  local w = width(s, Z.note, COND) + 14
+  if y then
+    outline(x, y, x + w, y + TAG_H, color, 2, 1.5)
+    text(s, Z.note, x + 7, y + (TAG_H - Z.note * 1.25) / 2, color, COND)
+  end
+  return w
+end
+
+-- The frame every window stands on: the dark body, the header band with the
+-- red bevel and the title in spaced capitals — or, for what must be seen at
+-- once, the whole band in `band`'s colour.
+local function frame(w, h, title, band)
+  rect(0, 0, w, h, C.bg, F.round)
+  rect(0, 0, w, F.header, band or C.header, F.round)
+  local x = G.side
+  if not band then
+    local b = F.bevel
+    ui.drawQuadFilled(vec2(0, 0), vec2(b * K, 0), vec2(b * 0.55 * K, F.header * K), vec2(0, F.header * K), C.mark)
+    x = b + 8
+  end
+  run(title:upper(), Z.title, x, (F.header - Z.title * 1.25) / 2, C.txt, COND, T.track)
+end
+
+-- What the header says on its right, at `W`'s edge.
+local function aside(s, W, color)
+  textRight(s, Z.aside, W - G.side, (F.header - Z.aside * 1.25) / 2, color or C.txt2, COND)
 end
 
 local function seconds(ms)
@@ -143,22 +232,39 @@ local function clock(ms)
   return string.format('%d:%02d', math.floor(s / 60), s % 60)
 end
 
--- The windows, as the manifest names them; `at` their place in the default
--- layout on a 1920 × 1080 screen, brought to the player's.
+-- The windows, as the manifest names them, their width at scale 1 — their
+-- height is what they draw (`fit`) —, and where the default layout puts
+-- them: `at` an edge of the screen (`t`op or `b`ottom, then `l`eft, `c`entre
+-- or `r`ight) and the distance from it on a 1920 × 1080 screen, brought to
+-- the player's. Each stays whole on the screen at any scale (`keep`).
 local WINDOWS = {
-  { id = 'race', title = 'Pit Box - Race control', w = 420, h = 150, at = { 750, 40 } },
-  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 300, h = 196, at = { 40, 240 } },
-  { id = 'standings', title = 'Pit Box - Championship', w = 330, h = 262, at = { 1550, 200 } },
-  { id = 'pitboard', title = 'Pit Box - Pit board', w = 220, h = 196, at = { 1660, 560 } },
-  { id = 'stop', title = 'Pit Box - Pit stop', w = 330, h = 96, at = { 40, 900 } },
-  { id = 'pace', title = 'Pit Box - Pace', w = 420, h = 262, at = { 750, 720 }, added = true },
-  { id = 'alert', title = 'Pit Box - Alert', w = 560, h = 96, at = { 680, 230 }, added = true },
+  { id = 'race', title = 'Pit Box - Race control', w = 420, h = 120, at = { 'tc', 0, 18 } },
+  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 270, h = 150, at = { 'tl', 18, 300 } },
+  { id = 'standings', title = 'Pit Box - Championship', w = 250, h = 200, at = { 'tr', 18, 18 } },
+  { id = 'pitboard', title = 'Pit Box - Pit board', w = 250, h = 190, at = { 'tr', 18, 300 } },
+  { id = 'stop', title = 'Pit Box - Pit stop', w = 282, h = 140, at = { 'tl', 18, 300 } },
+  -- Above the horizon, from its foot: a taller pace grows upwards.
+  { id = 'pace', title = 'Pit Box - Pace', w = 300, h = 140, at = { 'bc', 0, 620 }, added = true },
+  -- Under race control, wherever race control is (`follow`).
+  { id = 'alert', title = 'Pit Box - Alert', w = 300, h = 90, at = { 'tc', 0, 170 }, added = true },
 }
 local byId = {}
 for _, def in ipairs(WINDOWS) do byId[def.id] = def end
+local LAYOUT = 2
 
 local function scaleOf(id)
   return store.scale * (store['scale_' .. id] or 1)
+end
+
+-- The size a window takes on the screen: what it drew last, at its scale.
+local function sizeOf(def)
+  return vec2(def.wNow or def.w, def.hNow or def.h) * scaleOf(def.id)
+end
+
+-- What a window drew takes its height (and the alert its width too).
+local function fit(id, h, w)
+  byId[id].hNow = math.ceil(h)
+  if w then byId[id].wNow = math.ceil(w) end
 end
 
 -- The game's handle on a window, found by its title; nil out of the game's
@@ -180,11 +286,10 @@ end
 -- queue, so that no message is replaced before it has been shown (seen on
 -- the bench: the green flag, the hand-over, lost behind the one before).
 -- A penalty ('bad') first, then an obligation ('warn'), then information
--- ('good'), the oldest first in each; one shown at a time, `ALERT_MS`, or
--- `MIN_MS` when a more urgent one waits. `M.alert` is the one shown, its
+-- ('info', 'good'), the oldest first in each; one shown at a time, as long
+-- as its level says (`LEVEL`), or `MIN_MS` when a more urgent one waits. `M.alert` is the one shown, its
 -- `t` when it was shown.
-local ALERT_MS, MIN_MS = 5000, 2000
-local RANK = { good = 1, warn = 2, bad = 3 }
+local MIN_MS = 2000
 local waiting = {}
 -- The game's banner replaces the one shown at once: those not yet shown
 -- wait their turn, `BANNER_MS` each, as the alerts do.
@@ -205,7 +310,7 @@ end
 
 local function alertOn()
   local age = M.alert and shownFor(M.alert.t)
-  return age ~= nil and age < ALERT_MS
+  return age ~= nil and age < levelOf(M.alert.level).ms
 end
 
 -- The next alert and the next banner, when the one shown has had its time.
@@ -214,12 +319,12 @@ local function advance()
   local age = a and shownFor(a.t)
   local urgent = false
   for _, q in ipairs(waiting) do
-    if a and RANK[q.level] > RANK[a.level] then urgent = true end
+    if a and levelOf(q.level).rank > levelOf(a.level).rank then urgent = true end
   end
-  if not age or age >= ALERT_MS or (urgent and age >= MIN_MS) then
+  if not age or age >= levelOf(a.level).ms or (urgent and age >= MIN_MS) then
     local best = nil
     for k, q in ipairs(waiting) do
-      if not best or RANK[q.level] > RANK[waiting[best].level] then best = k end
+      if not best or levelOf(q.level).rank > levelOf(waiting[best].level).rank then best = k end
     end
     if best then
       local q = table.remove(waiting, best)
@@ -233,13 +338,27 @@ local function advance()
   end
 end
 
+-- Whether a session pays points: a qualifying that pays nothing shows no
+-- projected table, which would only repeat the race's.
+local function paysPoints()
+  local pay = app.pay()
+  if not pay then return false end
+  for _, p in ipairs(pay.places or {}) do
+    if p > 0 then return true end
+  end
+  return (pay.lap_led or 0) > 0
+end
+
 -- Whether each window's phase is on: what the session needs shown.
 local function wanted(def)
   local kind = app.kind()
   local race = kind == 'race' or kind == 'sprint_race'
+  local qualifying = kind ~= nil and kind:find('qualifying') ~= nil
   if def.id == 'race' then return race end
-  if def.id == 'qualifying' then return kind ~= nil and kind:find('qualifying') ~= nil end
-  if def.id == 'standings' then return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil end
+  if def.id == 'qualifying' then return qualifying end
+  if def.id == 'standings' then
+    return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil and (not qualifying or paysPoints())
+  end
   if def.id == 'pitboard' then return race end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
   if def.id == 'pace' then return app.pace() ~= nil end
@@ -247,10 +366,51 @@ local function wanted(def)
   return false
 end
 
--- A window's place in the default layout, on the player's screen.
-local function placeOf(def)
+local function screen()
   local sim = app.sim
-  return vec2(def.at[1] * (sim.windowWidth or 1920) / 1920, def.at[2] * (sim.windowHeight or 1080) / 1080)
+  return sim.windowWidth or 1920, sim.windowHeight or 1080
+end
+
+-- A window's place in the default layout, at `size`, on the player's screen.
+local function placeOf(def, size)
+  local W, H = screen()
+  local edge, dx, dy = def.at[1], def.at[2] * W / 1920, def.at[3] * H / 1080
+  local side = edge:sub(2)
+  local x = side == 'l' and dx or side == 'r' and W - dx - size.x or (W - size.x) / 2 + dx
+  local y = edge:sub(1, 1) == 't' and dy or H - dy - size.y
+  return vec2(x, y)
+end
+
+-- A window resized from `old` to `new` keeps the screen edge it is nearest
+-- to — a window on the right grows to the left, one in the middle from its
+-- centre, one in the lower half upwards —, and stays whole on the screen.
+local function keep(a, old, new)
+  local W, H = screen()
+  local p = a:position()
+  local x, y = p.x, p.y
+  local mid = p.x + old.x / 2
+  if mid > W * 2 / 3 then
+    x = p.x + old.x - new.x
+  elseif mid > W / 3 then
+    x = p.x + (old.x - new.x) / 2
+  end
+  if p.y + old.y / 2 > H / 2 then y = p.y + old.y - new.y end
+  x = math.min(math.max(x, 0), math.max(W - new.x, 0))
+  y = math.min(math.max(y, 0), math.max(H - new.y, 0))
+  if x ~= p.x or y ~= p.y then a:move(vec2(x, y)) end
+end
+
+-- The alert centred under race control while race control shows, else at
+-- its own place.
+local function follow(a, size)
+  local race = byId.race.access
+  if race and race:visible() then
+    local W = screen()
+    local r, rs = race:position(), race:size()
+    a:move(vec2((W - size.x) / 2, r.y + rs.y + 10))
+  else
+    a:move(placeOf(byId.alert, size))
+  end
 end
 
 -- The default layout: each window at its place, at its scale, open when its
@@ -262,53 +422,57 @@ function M.layout()
     local a = accessOf(def)
     if a then
       found = found + 1
-      a:move(placeOf(def))
+      local size = sizeOf(def)
+      a:move(placeOf(def, size))
       if def.added then store['placed_' .. def.id] = true end
-      a:resize(vec2(def.w, def.h) * scaleOf(def.id))
+      a:resize(size)
       a:setVisible(wanted(def))
-      def.open, def.scaled = wanted(def), scaleOf(def.id)
+      def.open, def.size = wanted(def), size
     end
   end
-  store.laid = found == #WINDOWS
+  store.layout = found == #WINDOWS and LAYOUT or 0
 end
 
 -- Each frame: the windows opened and closed with their phase — at its
 -- change only, so that a window the player closed stays closed until the
--- next —, resized with their scale.
+-- next —, resized to what they drew at their scale, kept on the screen.
 function M.update()
   lookFor = math.max(0, lookFor - 1)
   use(theme.pick(app and app.job and app.job.context, store.immersion))
   advance()
-  if not store.laid then
+  if store.layout ~= LAYOUT then
     M.layout()
     return
   end
   for _, def in ipairs(WINDOWS) do
     local a = accessOf(def)
     if a then
+      local size = sizeOf(def)
       if def.added and not store['placed_' .. def.id] then
-        a:move(placeOf(def))
+        a:move(placeOf(def, size))
         store['placed_' .. def.id] = true
       end
       local on = wanted(def)
       if store.auto and on ~= def.open then a:setVisible(on) end
       def.open = on
-      local k = scaleOf(def.id)
-      if k ~= def.scaled then
-        a:resize(vec2(def.w, def.h) * k)
-        def.scaled = k
+      if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
+        a:resize(size)
+        keep(a, def.size or size, size)
+        def.size = size
       end
+      if def.id == 'alert' and on then follow(a, size) end
     end
   end
 end
 
 -- A message for the player: on the race control window when it is open, else
--- in the game's banner. With a `level` ('bad', 'warn', 'good') it takes the
--- alert window instead of the banner. Either waits its turn (`advance`).
+-- in the game's banner. With a `level` ('bad', 'warn', 'good', 'info') it
+-- takes the alert window instead of the banner. Either waits its turn
+-- (`advance`).
 M.lapTime = lapTime
 
 function M.tell(text, level)
-  M.said[#M.said + 1] = { t = now(), text = text }
+  M.said[#M.said + 1] = { t = now(), text = text, level = level }
   if level then
     waiting[#waiting + 1] = { text = text, level = level }
     local a = byId.alert.access
@@ -325,14 +489,16 @@ end
 -- How long a fresh message stands out, as the game's banner would.
 local FRESH_MS = 6000
 
-local function begin(id)
+-- A window's frame, at its scale; returns its width and where its body
+-- starts.
+local function begin(id, title, band)
   local def = byId[id]
   K = scaleOf(id)
-  panel(def.w, def.h)
-  return def.w, def.h
+  frame(def.wNow or def.w, def.hNow or def.h, title, band)
+  return def.wNow or def.w, F.header + G.gap
 end
 
--- A stint ending within this is shown in yellow, as a call to come.
+-- A stint ending within this is shown in amber, as a call to come.
 local RELAY_SOON_MS = 3 * 60000
 
 -- What race control's foot lists: every sanction and obligation still on
@@ -346,32 +512,32 @@ local function owedItems(s)
   local over = car and car.isRaceFinished
   local dt = app.driveThroughS
   if over then
-    if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * dt), C.orange) end
-    for _, sec in ipairs(s.stopAndGo) do add(string.format('STOP-AND-GO NOT SERVED +%d S', dt + sec), C.orange) end
+    if s.pending > 0 then add(string.format('DRIVE-THROUGH NOT SERVED +%d S', s.pending * dt), C.badText) end
+    for _, sec in ipairs(s.stopAndGo) do add(string.format('STOP-AND-GO NOT SERVED +%d S', dt + sec), C.badText) end
   else
-    if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.rossoBright) end
-    for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.rossoBright) end
+    if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.badText) end
+    for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.badText) end
   end
-  if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.orange) end
-  if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.orange) end
+  if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.badText) end
+  if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.badText) end
   local stop = app.rules.mandatory_stop
   if stop and s.missedStop then
-    add('STOP MISSED', C.rossoBright)
+    add('STOP MISSED', C.badText)
   elseif stop and s.inside < (stop.count or 1) then
-    add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.yellow)
+    add(string.format('STOP %d/%d DUE', s.inside, stop.count or 1), C.warnText)
   end
   -- Not a penalty yet: what disqualifies at the finish unless done.
   if app.compoundsOwed and app.compoundsOwed() then
-    if over then add('2ND COMPOUND MISSED', C.rossoBright) else add('2ND COMPOUND DUE', C.yellow) end
+    if over then add('2ND COMPOUND MISSED', C.badText) else add('2ND COMPOUND DUE', C.warnText) end
   end
   -- A crew's relay: the stint's time left, who takes the wheel next.
   local relay = not over and app.relay and app.relay()
   if relay then
     local who = 'NEXT: ' .. relay.next:upper()
     if relay.left and relay.left < 0 then
-      add('STINT OVER BY ' .. clock(-relay.left) .. ' · ' .. who, C.rossoBright)
+      add('STINT OVER BY ' .. clock(-relay.left) .. ' · ' .. who, C.badText)
     elseif relay.left then
-      add('STINT ' .. clock(relay.left) .. ' LEFT · ' .. who, relay.left < RELAY_SOON_MS and C.yellow or C.muted)
+      add('STINT ' .. clock(relay.left) .. ' LEFT · ' .. who, relay.left < RELAY_SOON_MS and C.warnText or C.muted)
     else
       add(who, C.muted)
     end
@@ -379,77 +545,106 @@ local function owedItems(s)
   return items
 end
 
--- Race control (DISC§6.5): the stewards' last words, the track limits
--- counted against the warnings, what is still owed at its foot — on as many
--- lines as it takes, the words above giving way.
+-- Race control (DISC§6.5): the stewards' last words, each with its level,
+-- the track limits counted against the warnings, what is still owed at its
+-- foot; as tall as what it says.
 function windowRace()
   if not (app and app.job) then return end
-  local W, H = begin('race')
+  local W, y = begin('race', 'Race control')
   local s = app.state(0)
-  label('Race control', L, 10)
+  local x = G.side
   local limits = app.rules.track_limits
   if limits and s then
     local n = s.excursions
-    local color = n > limits.warnings and C.rossoBright or n == limits.warnings and C.yellow or C.muted
-    chip(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - R, 8, color)
+    local fill, ink = C.idle, C.onIdle
+    if n > limits.warnings then
+      fill, ink = C.bad, C.onBad
+    elseif n == limits.warnings then
+      fill, ink = C.warn, C.onWarn
+    end
+    chipRight(string.format('LIMITS %d/%d', math.min(n, limits.warnings), limits.warnings), W - G.side,
+      (F.header - CHIP_H) / 2, fill, ink)
   end
-  -- The foot's lines first: the words fill what they leave.
-  local rows, x = { {} }, L
-  for _, it in ipairs(s and owedItems(s) or {}) do
-    local w = width(it[1], Z.chip, BOLD) + 12
-    if x + w > W - R and #rows[#rows] > 0 then rows[#rows + 1], x = {}, L end
-    table.insert(rows[#rows], it)
-    x = x + w + 6
-  end
-  local foot = H - 34 - (#rows - 1) * 21
-  -- The last word on two lines if it needs them, the ones before on one,
-  -- as many as the window holds.
+  -- The last word on two lines if it needs them, the two before on one.
   local said, now = M.said, app.sim.currentSessionTime
-  local y = 34
+  if #said == 0 then
+    text('Nothing to report.', Z.body, x, y + 2, C.faint)
+    y = y + 22
+  end
   for k = 0, 2 do
     local m = said[#said - k]
     if not m then break end
-    local size, font = k == 0 and Z.message or Z.meta, k == 0 and BOLD or SANS
-    local lines = wrap(m.text, size, W - 66, font, k == 0 and 2 or 1)
-    local h = #lines * (size + 4)
-    if y + h > foot - 4 then break end
-    if k == 0 and now - m.t < FRESH_MS then rect(A, y - 3, W, y + h + 3, C.fresh) end
-    text(clock(m.t), Z.note, L, y + 2, C.faint, MONO)
-    for n, l in ipairs(lines) do
-      text(l, size, 56, y + (n - 1) * (size + 4), k == 0 and C.txt or C.muted, font)
+    local lv = levelOf(m.level)
+    local size, font = k == 0 and Z.message or Z.body, k == 0 and STRONG or SANS
+    local tx = x + 34 + width(lv.name, Z.chip, FIG) + 12 + 8
+    local lines = wrap(m.text, size, W - G.side - tx, font, k == 0 and 2 or 1)
+    local step = size * 1.3
+    local h = math.max(#lines * step, CHIP_H) + 8
+    if k == 0 and now - m.t < FRESH_MS then
+      local c = C[lv.fill]
+      rect(0, y - 3, W, y + h - 3, rgbm(c.r, c.g, c.b, 0.16))
     end
-    y = y + h + 8
+    figure(clock(m.t), Z.note, x, y + 2, k == 0 and C.txt2 or C.muted, SANS)
+    chip(lv.name, x + 34, y, C[lv.fill], C[lv.ink])
+    for n, l in ipairs(lines) do
+      text(l, size, tx, y + (n - 1) * step + (CHIP_H - size * 1.25) / 2, k == 0 and C.txt or C.txt2, font)
+    end
+    y = y + h
   end
-  if #said == 0 then text('Nothing to report.', Z.row, L, 38, C.faint) end
-  rect(A, foot, W, foot + 1, C.line)
-  if #rows[1] == 0 then return text('NO PENALTY', Z.chip, L, foot + 10, C.faint, BOLD) end
-  for k, row in ipairs(rows) do
-    local cx = L
-    for _, it in ipairs(row) do cx = chipFrom(it[1], cx, foot + 8 + (k - 1) * 21, it[2]) end
+  rect(0, y, W, y + 1, C.line)
+  y = y + 1 + G.gap
+  local items = s and owedItems(s) or {}
+  if #items == 0 then
+    label('No penalty', x, y + 3, C.faint)
+    return fit('race', y + 18 + G.gap)
   end
+  -- PENDING, then the tags, on as many lines as they take.
+  label('Pending', x, y + 4)
+  local first = x + width('PENDING', Z.label, COND) + 8
+  local tx = first
+  for _, it in ipairs(items) do
+    local w = tag(it[1], 0, nil, it[2])
+    if tx + w > W - G.side and tx > first then tx, y = first, y + TAG_H + 4 end
+    tag(it[1], tx, y, it[2])
+    tx = tx + w + 6
+  end
+  fit('race', y + TAG_H + G.gap + 2)
 end
 
--- Qualifying (DISC§6.5, DISC§13.2): what counts, said before anything else
--- — the best lap, a one-lap qualifying included, which the app does not run
--- yet —, what the pole pays, the player's time and place.
+-- Where the player's lap stands in a qualifying: out lap, flying, valid or
+-- not — `{ text, fill, ink }` chips.
+local function lapChips(car, s, one)
+  local function c(t, level) local lv = LEVEL[level] return { t, C[lv.fill], C[lv.ink] } end
+  if one then
+    if one.phase == 'flying' or one.phase == 'ending' then
+      return { c('FLYING LAP', 'info'), one.cut and c('INVALID', 'bad') or c('VALID', 'good') }
+    elseif one.phase == 'done' then
+      return { one.valid and c('VALID', 'good') or c('INVALID', 'bad') }
+    end
+    return { c('OUT LAP', 'info') }
+  end
+  if car.isInPitlane then return { { 'IN THE PITS', C.idle, C.onIdle } } end
+  if s and s.outLapOf == car.lapCount then return { c('OUT LAP', 'info') } end
+  return { c('FLYING LAP', 'info'), (s and s.invalidLap == car.lapCount) and c('INVALID', 'bad') or c('VALID', 'good') }
+end
+
+-- Qualifying (DISC§6.5, DISC§13.2): the session's time left, where the
+-- player's lap stands, the time for the grid and the place, what counts —
+-- the best lap, or the one lap — and what the pole pays.
 function windowQualifying()
   if not (app and app.job) then return end
-  local W = begin('qualifying')
   local kind = app.kind()
-  label(kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying', L, 10)
-  -- What counts, on a line of its own: next to the title it ran into a
-  -- long one (seen in the game).
   -- The one lap the player runs alone (`onelap.lua`).
   local one = kind == 'one_lap_qualifying' and app.oneLap and app.oneLap()
-  local x = chipFrom(one and 'ONE FLYING LAP' or 'BEST LAP COUNTS', L, 28, C.yellow)
-  local pay = app.pay()
-  if pay and #pay.places == 1 then
-    chipFrom(string.format('POLE +%g PT', pay.places[1]), x, 28, C.green)
-  elseif pay and #pay.places > 1 then
-    chipFrom(string.format('POINTS TO P%d', #pay.places), x, 28, C.green)
-  end
+  local W, y = begin('qualifying', kind == 'one_lap_qualifying' and 'One-lap qualifying' or 'Qualifying')
+  local x = G.side
+  local left = app.sim.sessionTimeLeft
+  if left and left > 0 then aside(clock(left) .. ' LEFT', W) end
   local car = ac.getCar(0)
   if not car then return end
+  local cx = x
+  for _, ch in ipairs(lapChips(car, app.state(0), one)) do cx = chip(ch[1], cx, y, ch[2], ch[3]) end
+  y = y + CHIP_H + G.gap
   -- The time for the grid: a best of two qualifyings counts the first one's
   -- in the second (DISC§9.2), said as such.
   local mine, from = app.gridBest(0)
@@ -457,38 +652,59 @@ function windowQualifying()
   -- The one lap's own time only: the game's best counts an invalid lap
   -- (seen in the game).
   if one then best, from = one.valid and one.ms or 0, nil end
-  label(from and ('Your best · ' .. from) or 'Your best', L, 58)
-  text(lapTime(best), Z.time, L, 72, best > 0 and C.txt or C.faint, MONO)
-  label('Place', 214, 58)
+  label(from and ('Your best · ' .. from) or 'Your best', x, y)
+  labelRight('Place', W - G.side, y)
+  y = y + 13
+  figure(lapTime(best), Z.big, x, y, best > 0 and C.txt or C.faint)
   -- Alone, the player has no place until the others' times are drawn.
-  text(best > 0 and not one and ('P' .. app.gridPlace(0)) or '-', Z.time, 214, 72, C.txt, MONO)
-  local poleMs = nil
-  for i = 0, app.sim.carsCount - 1 do
-    local ms = app.gridBest(i)
-    if ms and (not poleMs or ms < poleMs) then poleMs = ms end
+  if best > 0 and not one then
+    local of = ' / ' .. app.sim.carsCount
+    local ow = run(of, Z.body, 0, 0, nil, FIG)
+    figure(of, Z.body, W - G.side - ow, y + Z.big - Z.body * 1.4, C.muted)
+    figureRight('P' .. app.gridPlace(0), Z.big, W - G.side - ow, y, C.txt)
+  else
+    figureRight('-', Z.big, W - G.side, y, C.faint)
   end
+  y = y + Z.big * 1.2
   -- The one lap: what the player is to do now, in place of the pole.
   if one then
-    local status, color = 'One lap out, then one flying lap', C.yellow
+    local status, color = 'One lap out, then one flying lap', C.warnText
     if (one.phase == 'flying' or one.phase == 'ending') and one.cut then
-      status, color = 'Lap invalid: no time', C.rossoBright
+      status, color = 'Lap invalid: no time', C.badText
     elseif one.phase == 'flying' or one.phase == 'ending' then
       status = 'Flying lap: no second chance'
     elseif one.phase == 'done' then
       status, color = one.valid and 'Done: the others\' times come after' or 'Lap invalid: no time',
-        one.valid and C.green or C.rossoBright
+        one.valid and C.goodText or C.badText
     end
-    text(status, Z.message, L, 130, color, BOLD)
-    return
+    text(status, Z.body, x, y, color, STRONG)
+  else
+    local poleMs = nil
+    for i = 0, app.sim.carsCount - 1 do
+      local ms = app.gridBest(i)
+      if ms and (not poleMs or ms < poleMs) then poleMs = ms end
+    end
+    label('To pole', x, y + 2)
+    local vx = x + width('TO POLE', Z.label, COND) + 10
+    if best <= 0 then
+      text('No time yet', Z.body, vx, y, C.faint)
+    elseif poleMs and best <= poleMs then
+      text('POLE', Z.body, vx, y, C.goodText, STRONG)
+    elseif poleMs then
+      figure('+' .. string.format('%.3f', (best - poleMs) / 1000), Z.body + 2, vx, y - 1, C.warnText)
+    end
   end
-  label('To pole', L, 124)
-  if best <= 0 then
-    text('No time yet', Z.figure, L, 140, C.faint)
-  elseif poleMs and best <= poleMs then
-    text('POLE', Z.figureLg, L, 138, C.green, BOLD)
-  elseif poleMs then
-    text('+' .. string.format('%.3f', (best - poleMs) / 1000), Z.figureLg, L, 138, C.yellow, MONO)
+  y = y + Z.body * 1.3 + G.gap
+  -- What counts, and what the pole pays.
+  local rule = one and 'ONE FLYING LAP' or 'BEST LAP COUNTS'
+  local tx = x + tag(rule, x, y, C.warnText) + 6
+  local pay = app.pay()
+  if pay and #pay.places == 1 then
+    tag(string.format('POLE +%g PT', pay.places[1]), tx, y, C.goodText)
+  elseif pay and #pay.places > 1 then
+    tag(string.format('POINTS TO P%d', #pay.places), tx, y, C.goodText)
   end
+  fit('qualifying', y + TAG_H + G.gap + 2)
 end
 
 -- The championship as it would stand if the session ended now (DISC§6.5):
@@ -509,9 +725,8 @@ end
 local ROWS = 9
 function windowStandings()
   if not (app and app.job) then return end
-  local W, H = begin('standings')
-  label('Championship', L, 10)
-  textRight('IF IT ENDED NOW', Z.label, W - R, 10, C.faint, BOLD)
+  local W, y = begin('standings', 'Championship')
+  aside('if it ended now', W, C.muted)
   local ctx = app.job.context.cars
   local pay = app.pay() or { places = {}, lap_led = 0 }
   local rows = {}
@@ -547,26 +762,27 @@ function windowStandings()
   local shown = {}
   for k = 1, math.min(ROWS, #rows) do shown[#shown + 1] = rows[k] end
   if mine and mine.place > ROWS then shown[ROWS] = mine end
-  local y = 32
+  local x = G.side
   for _, r in ipairs(shown) do
     local me = r.i == 0
-    if me then rect(A, y - 2, W, y + 20, C.mine) end
-    text(tostring(r.place), Z.row, L, y, me and C.txt or C.muted, MONO)
+    if me then rect(0, y - 2, W, y + 18, C.mine) end
+    figure(tostring(r.place), Z.body, x, y, me and C.txt or C.muted, me and STRONG or SANS)
     local moved = r.before - r.place
     if scored and moved ~= 0 then
-      text(moved > 0 and '+' .. moved or tostring(moved), Z.badge, 34, y + 3, moved > 0 and C.green or C.rossoBright, MONO)
+      text(moved > 0 and '+' .. moved or tostring(moved), Z.label, x + 20, y + 2, moved > 0 and C.goodText or C.badText, FIG)
     end
     -- The game's name for the driver (the livery's for an `Auto` one),
     -- Pit Box's when the game has none.
     local game = ac.getDriverName and ac.getDriverName(r.i)
     local name = me and 'You' or (game and game ~= '' and game) or r.c.name
-    text(name, Z.row, 56, y, me and C.txt or C.txt2, me and BOLD or SANS)
+    local font = me and STRONG or SANS
+    text(name, Z.body, x + 42, y, me and C.txt or C.txt2, font)
     if r.c.category == 'independent' then
-      text('IND', Z.badge, 56 + width(name, Z.row, me and BOLD or SANS) + 6, y + 3, C.orange, BOLD)
+      text('IND', Z.label, x + 42 + width(name, Z.body, font) + 6, y + 2, C.infoText, FIG)
     end
-    if r.gain > 0 then textRight('+' .. string.format('%g', r.gain), Z.note, W - 56, y + 2, C.green, MONO) end
-    textRight(string.format('%g', r.total), Z.row, W - R, y, me and C.txt or C.txt2, MONO)
-    y = y + 22
+    if r.gain > 0 then textRight('+' .. string.format('%g', r.gain), Z.note, W - G.side - 30, y + 1, C.goodText, COND) end
+    figureRight(string.format('%g', r.total), Z.body, W - G.side, y, me and C.txt or C.txt2, me and STRONG or SANS)
+    y = y + 20
   end
   -- The player's place in their category's own table.
   if mine and mine.c.category then
@@ -578,118 +794,201 @@ function windowStandings()
     local several = 0
     for _ in pairs(cats) do several = several + 1 end
     if several > 1 then
-      rect(A, H - 26, W, H - 25, C.line)
-      label(mine.c.category, L, H - 19)
-      textRight('P' .. among, Z.row, W - R, H - 21, C.orange, MONO)
+      rect(0, y + 2, W, y + 3, C.line)
+      label(mine.c.category, x, y + 9)
+      figureRight('P' .. among, Z.body, W - G.side, y + 7, C.infoText)
+      y = y + 26
     end
   end
+  fit('standings', y + G.gap)
 end
 
--- The pit board (DISC§6.5): the era's own way of telling a driver, shown as
--- the player passes the pits and held a few seconds — no gap on screen the
--- rest of the lap, as there was none in the car. The window stays open and
--- empty between two passes.
+-- The pit board (DISC§6.5): what the pit wall tells the driver, shown as
+-- the player passes the pits and held a few seconds — the gaps of that
+-- pass, as a board shows them, closing or not on the one before. The
+-- window stays open and empty between two passes.
 local BOARD_MS = 10000
 local board = { lap = -1, at = nil }
 function windowPitboard()
   if not (app and app.job) then return end
   local car = ac.getCar(0)
   if not car or not board.at or app.sim.currentSessionTime - board.at > BOARD_MS then return end
-  local def = byId.pitboard
-  K = scaleOf('pitboard')
-  local W, H = def.w, def.h
-  rect(0, 0, W, H, C.board)
-  rect(0, 0, W, 4, C.rosso)
-  local lines = { { 'POS', 'P' .. car.racePosition, C.txt } }
-  local front, back = app.gapAhead(car), app.gapBehind(car)
-  if front then lines[#lines + 1] = { 'AHEAD', '+' .. seconds(front), C.txt } end
-  if back then lines[#lines + 1] = { 'BEHIND', '-' .. seconds(back), C.txt } end
+  local W, y = begin('pitboard', 'Pit board')
+  local x = G.side
   local left = app.lapsLeft(car)
-  if left then lines[#lines + 1] = { 'TO GO', 'L' .. left, C.txt } end
-  if app.stopDue(car) then lines[#lines + 1] = { '', 'BOX', C.yellow } end
-  local y = 12
-  for _, l in ipairs(lines) do
-    label(l[1], R, y + 12)
-    textRight(l[2], Z.board, W - R, y, l[3], MONO)
-    y = y + 36
+  if left then
+    local laps = car.lapCount + left
+    aside(string.format('LAP %d / %d', math.min(car.lapCount + 1, laps), laps), W)
   end
+  local function cell(name, value, right, size, color, unit)
+    if right then
+      labelRight(name, W - G.side, y)
+      figureRight(value, size, W - G.side, y + 12, color or C.txt)
+    else
+      label(name, x, y)
+      local w = figure(value, size, x, y + 12, color or C.txt)
+      if unit then figure(unit, Z.body, x + w, y + 12 + size - Z.body * 1.4, C.muted) end
+    end
+  end
+  cell('Position', 'P' .. car.racePosition, false, Z.board, nil, ' / ' .. app.sim.carsCount)
+  if left then cell('Laps left', tostring(left), true, Z.board) end
+  y = y + 12 + Z.board * 1.05 + 6
+  local front, back = board.front, board.back
+  if front then
+    local closing = board.before and front < board.before
+    cell('To P' .. (car.racePosition - 1), seconds(front), false, Z.boardSmall, closing and C.goodText or C.txt,
+      closing and ' closing' or nil)
+  end
+  if back then cell('P' .. (car.racePosition + 1) .. ' behind', seconds(back), true, Z.boardSmall) end
+  if front or back then y = y + 12 + Z.boardSmall * 1.1 + 4 end
+  if app.stopDue(car) then
+    rect(x, y + 4, W - G.side, y + 34, C.warn, 2)
+    local bw = run('BOX', Z.boardSmall, 0, 0, nil, FIG, 0.2)
+    run('BOX', Z.boardSmall, (W - bw) / 2, y + 19 - Z.boardSmall * 0.62, C.onWarn, FIG, 0.2)
+    y = y + 38
+  end
+  fit('pitboard', y + G.gap + 4)
 end
 
--- A pass by the pits, read each frame: the board shows from the line.
+-- A pass by the pits, read each frame: the board shows from the line, the
+-- gaps of that moment.
 function M.passed(car)
   if car.lapCount ~= board.lap then
-    if board.lap >= 0 and car.lapCount > board.lap then board.at = app.sim.currentSessionTime end
+    if board.lap >= 0 and car.lapCount > board.lap then
+      board.at = app.sim.currentSessionTime
+      board.before = board.front
+      board.front, board.back = app.gapAhead(car), app.gapBehind(car)
+    end
     board.lap = car.lapCount
   end
 end
 
--- The mandatory stop (DISC§6.1): its window over the race, where the player
--- stands in it, and whether it is made — BOX while it is to do in the
--- window, with the laps left to start it, MISSED once the window has closed
--- without it.
+-- The mandatory stop (DISC§6.1): BOX and the laps left to start it while
+-- the window is open, when it opens before, counted or missed after; the
+-- race as a bar with the window and the player on it.
 function windowStop()
   if not (app and app.job) then return end
   local stop = app.rules.mandatory_stop
-  local W, H = begin('stop')
-  label('Mandatory stop', L, 10)
   local car = ac.getCar(0)
   local s = app.state(0)
   if not (stop and car) then return end
+  local W, y = begin('stop', 'Mandatory stop')
+  local x = G.side
   local count = stop.count or 1
   local at, from, to = app.stopAt(car)
   local made = s and s.inside or 0
-  local status, color
+  -- The race in laps, when the window is a share of it.
+  local left = app.lapsLeft(car)
+  local laps = stop.from_percent and left and car.lapCount + left or nil
+  local function lapOf(v) return math.floor(v * laps / 1000) + 1 end
+  local state, fill, ink
+  local big = Z.big * 0.8
   if made >= count then
-    status, color = 'DONE', C.green
+    state, fill, ink = 'DONE', C.good, C.onGood
+    figure('Stop counted', big, x, y, C.goodText)
   elseif (s and s.missedStop) or (at and at >= to) then
-    status, color = 'MISSED', C.rossoBright
+    state, fill, ink = 'MISSED', C.bad, C.onBad
+    figure('Penalty at the finish', big, x, y, C.badText)
   elseif at and at >= from then
     -- To do, the window open: come in, and how long is left to start it.
-    local left = app.stopLapsLeft and app.stopLapsLeft(car)
-    status, color = 'BOX', C.yellow
-    if left then status = left <= 1 and 'BOX · LAST LAP' or string.format('BOX · %d LAPS LEFT', left) end
+    local n = app.stopLapsLeft and app.stopLapsLeft(car)
+    if n and n <= 1 then
+      state, fill, ink = 'LAST LAP', C.warn, C.onWarn
+      rect(x, y, W - G.side, y + big * 1.25, C.warn, 2)
+      local bw = run('BOX THIS LAP', big, 0, 0, nil, FIG, 0.12)
+      run('BOX THIS LAP', big, (W - bw) / 2, y + big * 0.05, C.onWarn, FIG, 0.12)
+    else
+      state, fill, ink = 'OPEN', C.warn, C.onWarn
+      local bw = run('BOX', big, x, y, C.warnText, FIG, 0.08)
+      if n then text(string.format('within %d laps', n), Z.message, x + bw + 8, y + big - Z.message * 1.3, C.txt, STRONG) end
+    end
   else
-    status, color = 'NOT YET', C.muted
+    state, fill, ink = 'NOT YET', C.idle, C.onIdle
+    local n = laps and lapOf(from) - car.lapCount - 1
+    figure(n and string.format('Opens in %d lap%s', n, n == 1 and '' or 's') or ('Opens at ' .. clock(from)), big, x, y,
+      C.txt)
   end
-  chip(status, W - R, 8, color)
+  chipRight(state, W - G.side, (F.header - CHIP_H) / 2, fill, ink)
+  y = y + big * 1.35
   local what = stop.from_percent
       and string.format('%d-%d %% of the race', stop.from_percent, stop.to_percent)
     or string.format('from %s to %s', clock(stop.from_ms), clock(stop.to_ms))
   if (stop.min_tyres or 0) > 0 then what = what .. string.format(' · %d tyres', stop.min_tyres) end
   if count > 1 then what = what .. string.format(' · %d/%d made', made, count) end
-  text(what, Z.row, L, 32, C.txt2)
-  -- The race as a bar, the window on it, the player on it.
+  text(what, Z.body, x, y, C.txt2)
+  y = y + Z.body * 1.3 + 12
+  -- The race as a bar, the window on it, the player on it, each named under.
   local span = stop.from_percent and 1000 or math.max(to * 1.25, 1)
-  local x1, x2, y = L, W - L, 66
+  local x1, x2 = x, W - G.side
   local function px(v) return x1 + (x2 - x1) * math.min(math.max(v / span, 0), 1) end
-  rect(x1, y, x2, y + 8, C.line)
-  rect(px(from), y, px(to), y + 8, made >= count and C.bandDone or C.bandOpen)
-  if at then rect(px(at) - 1, y - 4, px(at) + 1, y + 12, C.txt) end
+  rect(x1, y, x2, y + 9, C.track, 2)
+  rect(px(from), y, px(to), y + 9, made >= count and C.bandDone or C.bandOpen)
+  rect(px(from) - 1, y - 4, px(from) + 1, y + 13, C.warn)
+  rect(px(to) - 1, y - 4, px(to) + 1, y + 13, C.warn)
+  if at then
+    rect(px(at) - 3, y - 6, px(at) + 3, y + 15, C.bg, 2)
+    rect(px(at) - 2, y - 5, px(at) + 2, y + 14, C.white, 2)
+  end
+  y = y + 19
+  -- Each mark under its place on the bar, the player's a line lower when
+  -- it would run into the window's.
+  local function span(s, v, font)
+    local w = width(s, Z.note, font)
+    local left = math.min(math.max(px(v) - w / 2, x1), x2 - w)
+    return left, left + w
+  end
+  local marks = {
+    { laps and ('Lap ' .. lapOf(from)) or clock(from), from, C.warnText, SANS },
+    { laps and ('Lap ' .. lapOf(to)) or clock(to), to, C.warnText, SANS },
+  }
+  local rows = 1
+  for _, m in ipairs(marks) do
+    local l = span(m[1], m[2], m[4])
+    text(m[1], Z.note, l, y, m[3], m[4])
+  end
+  if at then
+    local you = laps and ('You · lap ' .. (car.lapCount + 1)) or ('You · ' .. clock(at))
+    local l, r = span(you, at, STRONG)
+    local row = 0
+    for _, m in ipairs(marks) do
+      local ml, mr = span(m[1], m[2], m[4])
+      if l < mr + 6 and r > ml - 6 then row = 1 end
+    end
+    text(you, Z.note, l, y + row * Z.note * 1.3, C.txt, STRONG)
+    rows = rows + row
+  end
+  fit('stop', y + rows * Z.note * 1.3 + G.gap)
 end
 
--- The alert (DISC§6.5): a penalty, a warning or the green, large, a few
--- seconds. The window draws nothing the rest of the time.
+-- The alert (DISC§6.5): a penalty, a warning, a duty done or a word of the
+-- stewards, as long as its level says, centred, as wide as its words: its
+-- level and subject above, the words large. The window draws nothing the
+-- rest of the time.
+local ALERT_MAX = 600
 function windowAlert()
   if not (app and app.job) or not alertOn() then return end
-  local def = byId.alert
   K = scaleOf('alert')
   local a = M.alert
-  local color = a.level == 'bad' and C.rossoBright or a.level == 'warn' and C.yellow or C.green
-  rect(0, 0, def.w, def.h, C.board)
-  rect(0, 0, def.w, 4, color)
-  local lines = wrap(a.text, Z.alert, def.w - 2 * L, BOLD, 2)
-  for n, l in ipairs(lines) do
-    text(l, Z.alert, (def.w - width(l, Z.alert, BOLD)) / 2, def.h / 2 - #lines * 15 + (n - 1) * 30, color, BOLD)
+  local lv = levelOf(a.level)
+  -- "Track limits: +5 s": the subject above, the rest large.
+  local subject, words = a.text:match('^([^:]+): (.+)$')
+  if not subject or #subject > 28 then subject, words = nil, a.text end
+  local kicker = lv.name .. (subject and (' · ' .. subject:upper()) or '')
+  local lines = wrap(words, Z.alert, ALERT_MAX - 2 * 28, FIG, 2)
+  local kw = run(kicker, Z.kicker, 0, 0, nil, FIG, 0.14)
+  local w = kw
+  for _, l in ipairs(lines) do w = math.max(w, width(l, Z.alert, FIG)) end
+  local W = math.max(w + 2 * 28, 220)
+  local H = 4 + 10 + Z.kicker * 1.4 + #lines * Z.alert * 1.1 + 12
+  rect(0, 0, W, H, C.bg, F.round)
+  rect(0, 0, W, 4, C[lv.fill])
+  run(kicker, Z.kicker, (W - kw) / 2, 12, C[lv.text], FIG, 0.14)
+  local y = 12 + Z.kicker * 1.4
+  for _, l in ipairs(lines) do
+    text(l, Z.alert, (W - width(l, Z.alert, FIG)) / 2, y, C.txt, FIG)
+    y = y + Z.alert * 1.1
   end
-end
-
--- A gauge from `lo` to `hi`: the good band, and a needle at `at`.
-local function meter(y, lo, hi, from, to, at)
-  local x1, x2 = L, 420 - L
-  local function px(v) return x1 + (x2 - x1) * math.min(math.max((v - lo) / (hi - lo), 0), 1) end
-  rect(x1, y, x2, y + 10, C.line)
-  rect(px(from), y, px(to), y + 10, C.bandDone)
-  rect(px(at) - 2, y - 4, px(at) + 2, y + 14, C.txt)
+  fit('alert', H, W)
 end
 
 local function nameOf(i)
@@ -702,74 +1001,85 @@ end
 -- What the player should do now, and how urgent: the pace window's last line.
 local function paceHint(p)
   if p.kind == 'pit' then
-    if p.over then return 'Too fast: drive-through at the exit', C.rossoBright end
-    if p.called then return 'Speeding noted: drive-through at the exit', C.rossoBright end
+    if p.over then return 'Too fast: drive-through at the exit', C.badText end
+    if p.called then return 'Speeding noted: drive-through at the exit', C.badText end
     return string.format('Pit lane: %d km/h at most', p.target), C.muted
   end
   local formation = p.kind == 'formation'
   if p.ahead then
     local name = nameOf(p.ahead)
     if p.gap < 0 then
-      return 'Give the place back to ' .. name .. (formation and ' before the line' or ''), C.rossoBright
+      return 'Give the place back to ' .. name .. (formation and ' before the line' or ''), C.badText
     end
     if p.gap < 8 then
-      return 'Too close: passing ' .. name .. (formation and ' is a jump start' or ' is a drive-through'), C.yellow
+      return 'Too close: passing ' .. name .. (formation and ' is a jump start' or ' is a drive-through'), C.warnText
     end
-    if p.gap > 30 then return 'Close up: 15 m behind ' .. name, C.yellow end
+    if p.gap > 30 then return 'Close up: 15 m behind ' .. name, C.warnText end
     return string.format('Hold %d km/h, 15 m behind %s', p.target, name), C.muted
   end
-  if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.rossoBright end
-  if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.yellow end
+  if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.badText end
+  if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.warnText end
   if p.kind == 'safety_car' and not p.leads then
     return string.format('Nobody to follow on the track: hold %d km/h', p.target), C.muted
   end
   return string.format('You lead: hold %d km/h', p.target), C.muted
 end
 
--- The pace (DISC§6.5): the speed around the one to hold — the pit lane's limit
--- included —, the gap to the car followed or, leading a file, to the car
--- behind, and what to do about it.
+-- The pace (DISC§6.5): the speed against the one to hold — the pit lane's
+-- limit included —, the gap to the car followed or, leading a file, to the
+-- car behind, and what to do about it. Over the pit lane's limit, the whole
+-- header goes red.
 function windowPace()
   if not (app and app.job) then return end
   local p = app.pace()
   if not p then return end
-  local W = begin('pace')
   local pit = p.kind == 'pit'
-  label(pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap', L, 10)
+  local name = pit and 'Pit lane' or p.kind == 'safety_car' and 'Safety car' or 'Formation lap'
+  local fast = pit and p.over
+  local W, y = begin('pace', fast and (name .. ' · too fast') or name, fast and C.mark or nil)
+  local x = G.side
+  local said = string.format(pit and 'LIMIT %d KM/H' or 'TARGET %d KM/H', p.target)
   if p.line and p.line > 0 and p.line < 500 then
-    chip(string.format('LINE IN %d M', math.floor(p.line / 10) * 10), W - R, 8, C.green)
+    said = string.format('LINE IN %d M · ', math.floor(p.line / 10) * 10) .. said
   end
-  label('Speed', L, 34)
-  textRight(string.format(pit and 'limit %d km/h' or 'target %d km/h', p.target), Z.meta, W - R, 32, C.muted, MONO)
+  aside(said, W, fast and C.white or C.txt2)
   local off = math.abs(p.speed - p.target)
-  local color = (off <= 3 and C.green) or (off <= 10 and C.yellow) or C.rossoBright
-  if pit then color = p.over and C.rossoBright or C.green end
-  local speed = string.format('%d', math.floor(p.speed + 0.5))
-  text(speed, Z.speed, L, 46, color, MONO)
-  text('km/h', Z.meta, L + 8 + width(speed, Z.speed, MONO), 86, C.muted)
-  if pit then
-    meter(116, p.target - 30, p.target + 30, p.target - 30, p.target, p.speed)
-  else
-    meter(116, p.target - 20, p.target + 20, p.target - 3, p.target + 3, p.speed)
+  local color, fill = C.goodText, C.good
+  if off > 10 then
+    color, fill = C.badText, C.bad
+  elseif off > 3 then
+    color, fill = C.warnText, C.warn
   end
+  if pit then color, fill = p.over and C.badText or C.goodText, p.over and C.bad or C.good end
+  local speed = string.format('%d', math.floor(p.speed + 0.5))
+  local sw = figure(speed, Z.huge, x, y - 4, color)
+  text('km/h', Z.body, x + sw + 6, y + Z.huge - Z.body * 1.9, C.txt2)
+  -- The gap, on the right of the speed.
   if p.ahead then
-    label('Behind ' .. nameOf(p.ahead), L, 144)
-    textRight(string.format('%d m', math.floor(p.gap + 0.5)), Z.figure, W - R, 140, p.gap < 8 and C.rossoBright or C.txt, MONO)
-    meter(166, 0, 30, 10, 20, p.gap)
+    labelRight('Behind ' .. nameOf(p.ahead), W - G.side, y + 4)
+    figureRight(string.format('%d m', math.floor(p.gap + 0.5)), Z.big * 0.75, W - G.side, y + 16,
+      p.gap < 8 and C.badText or C.txt)
   elseif p.behind then
-    label('Ahead of ' .. nameOf(p.behind), L, 144)
+    labelRight('Ahead of ' .. nameOf(p.behind), W - G.side, y + 4)
     local over = p.most and p.gap > p.most
     local gap = string.format(p.most and '%d m / %d' or '%d m', math.floor(math.max(0, p.gap) + 0.5), p.most)
-    textRight(gap, Z.figure, W - R, 140, over and C.rossoBright or C.txt, MONO)
-    if p.most then meter(166, 0, p.most * 1.5, 0, p.most, p.gap) end
+    figureRight(gap, Z.big * 0.75, W - G.side, y + 16, over and C.badText or C.txt)
   end
+  y = y + Z.huge * 1.05
+  -- The bar is the speed, the white line the one to hold, at two thirds.
+  local x1, x2 = x, W - G.side
+  local function px(v) return x1 + (x2 - x1) * math.min(math.max(v / (p.target * 1.5), 0), 1) end
+  rect(x1, y, x2, y + 9, C.track, 2)
+  rect(x1, y, px(p.speed), y + 9, fill, 2)
+  rect(px(p.target) - 1.5, y - 4, px(p.target) + 1.5, y + 13, C.white)
+  y = y + 9 + G.gap + 4
   local hint, urgency = paceHint(p)
-  rect(L, 194, W - L, 250, C.panel)
-  rect(L, 194, L + 2, 250, urgency)
-  local lines = wrap(hint, Z.hint, W - 48, BOLD, 2)
+  rect(x, y, x + 2, y + 2 * Z.body * 1.3, urgency == C.muted and C.line or urgency)
+  local lines = wrap(hint, Z.body, W - 2 * G.side - 10, STRONG, 2)
   for n, l in ipairs(lines) do
-    text(l, Z.hint, L + 12, 222 - #lines * 10 + (n - 1) * 20, urgency == C.muted and C.txt2 or urgency, BOLD)
+    text(l, Z.body, x + 10, y + (n - 1) * Z.body * 1.3, urgency == C.muted and C.txt2 or urgency, STRONG)
   end
+  fit('pace', y + 2 * Z.body * 1.3 + G.gap)
 end
 
 -- The player's settings (DISC§6.5): the scales and the layout, in the
@@ -789,7 +1099,7 @@ function windowSettings()
   if ui.radioButton('Period TV', store.immersion == 'tv') then store.immersion = 'tv' end
   ui.text('Look: ' .. T.name)
   if ui.button('Load the default layout') then
-    if app and app.job then M.layout() else store.laid = false end
+    if app and app.job then M.layout() else store.layout = 0 end
   end
 end
 

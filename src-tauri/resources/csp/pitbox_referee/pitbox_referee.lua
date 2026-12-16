@@ -1026,7 +1026,7 @@ local function green()
   end
   if paced.kind == 'formation' then raceStart = sim.currentSessionTime end
   note(ac.getCar(0), 'green', {})
-  tell(ac.getCar(0), 'Green flag', 'good')
+  tell(ac.getCar(0), 'Green flag', 'info')
   paced = nil
 end
 
@@ -1406,7 +1406,7 @@ local function watchEnd()
       text = text .. string.format(', +%d s to add', seconds)
       if unserved > 0 then text = text .. string.format(' (+%d s for penalties not served)', unserved) end
     end
-    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'good')
+    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info')
     return
   end
   -- The one lap says its own end (`onelap.lua`); the time left is CSP's.

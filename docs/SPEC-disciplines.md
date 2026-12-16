@@ -581,6 +581,19 @@ sa propre disposition. Une fenêtre que le joueur ferme reste fermée jusqu'à l
 phase suivante ; une case des réglages rend l'ouverture et la fermeture à la
 main.
 
+**Un message a l'un de quatre niveaux**, chacun sa couleur et sa durée
+d'alerte : *information* (bleu, 3 s : un mot des commissaires, le feu vert,
+une fin de course sans pénalité), *avertissement* (ambre, 4 s : une
+obligation, un avertissement de limites de piste), *pénalité* (rouge, 6 s)
+et *levée* (vert, 3 s : une pénalité purgée, une obligation remplie). Un
+message dit sans niveau est une information.
+
+**Une fenêtre a la hauteur de ce qu'elle montre** (l'alerte, aussi la
+largeur de ses mots) ; **elle garde le bord d'écran le plus proche** quand
+elle grandit — à droite elle grandit vers la gauche, au milieu depuis son
+centre, en bas vers le haut — et reste entière à l'écran à toute échelle. Un
+nouveau style repose une fois la disposition par défaut.
+
 **Le style des fenêtres suit l'époque de la saison** : couleurs, polices,
 tailles, marges et cadre viennent d'un thème unique, choisi d'après la
 discipline et l'année du règlement, comme les fenêtres le sont d'après ses
@@ -613,21 +626,24 @@ Ce que montre chaque fenêtre :
   CSP** : ouverte, le message n'y va plus ; fermée, la bannière reprend pour
   les messages qui ne sont pas une alerte, chacun six secondes, le suivant
   attendant la fin du précédent.
-- **Alerte** (au milieu de l'écran, cinq secondes) : toute pénalité, tout
-  avertissement et le feu vert, en grand, la direction de course ouverte ou
-  non ; ils ne passent donc plus par la bannière. **Aucune alerte n'en
+- **Alerte** (centrée sous la direction de course, le temps de son niveau) :
+  toute pénalité, tout avertissement, toute levée et le feu vert, en grand —
+  le niveau et le sujet au-dessus, le reste en grand —, la direction de
+  course ouverte ou non ; ils ne passent donc plus par la bannière. **Aucune alerte n'en
   remplace une autre avant d'avoir été montrée** : elles attendent leur tour,
   une pénalité d'abord, puis une obligation (un geste attendu du joueur,
   comme le passage de relais), puis une information (le feu vert), la plus
   ancienne d'abord à rang égal ; une alerte plus urgente qui attend écourte
   celle qui est montrée à deux secondes.
 - **Allure** (tour de formation, voiture de sécurité, voie des stands en
-  course) : la vitesse et celle à tenir — 90 km/h, ou la limite de la voie
-  des stands —, l'écart à la voiture suivie ou, en tête de file, à celle de
-  derrière avec ce qui est permis, la ligne qui approche, et ce qu'il faut
-  faire. **Un excès dans la voie des stands est dit au moment où il se
+  course ; au-dessus de l'horizon) : la vitesse en barre et celle à tenir en
+  trait blanc — 90 km/h, ou la limite de la voie des stands, l'en-tête
+  entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
+  de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
+  et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
   produit**, le drive-through restant appelé à la sortie.
-- **Qualification** (en qualification) : ce qui compte, en premier — le
+- **Qualification** (en qualification) : le temps restant de la séance, où
+  en est le tour (lancement, lancé, valide ou non), ce qui compte — le
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
   (§13.2) —, ce que paie la pole, le temps du joueur, sa place et son écart à
   la pole ; un tour perdu (une coupe comptée par le jeu) se dit dès la sortie
@@ -638,7 +654,8 @@ Ce que montre chaque fenêtre :
   grille est le meilleur des qualifications (§9.2), le temps, la place et
   la pole sont ceux de toutes les séances de qualification du lancement, et un
   temps d'une séance précédente le dit (« Q1 »).
-- **Championnat** (hors essais libres) : le classement des pilotes si la
+- **Championnat** (hors essais libres, et hors d'une qualification qui ne
+  paie aucun point) : le classement des pilotes si la
   séance s'arrêtait là — les points d'avant le lancement, plus ce que paie la
   place de chacun, tour mené compris —, chaque pilote sous le nom que le jeu
   lui donne, les places gagnées ou perdues une fois des points marqués, la
@@ -647,15 +664,18 @@ Ce que montre chaque fenêtre :
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
   faites) ne marque rien et ne prend la place de personne.
-- **Panneau** (en course) : au passage de la ligne, dix secondes, la place,
-  l'écart à la voiture de devant et à celle de derrière, les tours restants,
+- **Panneau** (en course) : au passage de la ligne, dix secondes, le tour,
+  la place, l'écart à la voiture de devant et à celle de derrière pris au
+  passage — celui de devant dit « closing » quand il a fondu depuis le
+  passage précédent —, les tours restants,
   et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte
   sans l'arrêt fait. Pas d'écart le reste du tour.
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
-  l'arrêt « pas encore », « box » tant qu'il reste à faire dans la fenêtre
-  ouverte, avec les tours qui restent pour le commencer — jamais plus que
-  ceux de la course —, « fait », ou
+  l'arrêt « pas encore » (dans combien de tours il ouvre, ou à quelle heure
+  de course), « box » tant qu'il reste à faire dans la fenêtre ouverte, avec
+  les tours qui restent pour le commencer — jamais plus que ceux de la
+  course —, « dernier tour » quand il n'en reste qu'un, « fait », ou
   « manqué » une fois la fenêtre fermée sans lui — l'arrivée de la voiture de
   tête la ferme (§6.1).
 

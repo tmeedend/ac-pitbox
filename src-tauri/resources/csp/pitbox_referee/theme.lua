@@ -10,56 +10,80 @@ local function hex(h, a)
   return rgbm(tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, a or 1)
 end
 
--- The default look: Pit Box's own colours (src/lib/styles/global.css), the
--- background a shade see-through so the track shows behind.
+-- The fonts shipped with the app (`fonts/`, Barlow under the SIL Open Font
+-- License): CSP finds a weight among the files of the folder.
+local FONTS = './fonts'
+local function barlow(family, weight)
+  return ui.DWriteFont(family, FONTS):weight(weight)
+end
+
+-- The default look, a broadcast's today (docs/essais-championnats/ux, the
+-- mockups Main and Kit, at 0.64 of their 1920 × 1080): a dark body, a header
+-- band with a red bevel before the title, one colour per level of message.
 local MODERN = {
   colors = {
-    bg = hex('08080c', 0.86),
-    panel = hex('0d0d12', 0.92),
-    line = hex('1e1e26'),
-    txt = hex('f2f2f4'),
-    txt2 = hex('cfd2d9'),
-    muted = hex('86868f'),
-    faint = hex('4a4a55'),
-    rosso = hex('d40000'),
-    rossoBright = hex('ff5555'),
-    green = hex('5dcaa5'),
-    yellow = hex('f1d83c'),
-    orange = hex('dd9440'),
+    bg = hex('0b0c10', 0.92),
+    header = hex('17181e'),
+    line = hex('26272e'),
+    track = hex('2a2b33'),
+    txt = hex('f3f3f5'),
+    txt2 = hex('c9cad1'),
+    muted = hex('a9aab3'),
+    faint = hex('6b6c75'),
+    white = hex('ffffff'),
+    -- The red of the frame's bevel, and of a header gone red.
+    mark = hex('e1251b'),
+    -- The four levels, each in a fill, a text colour on dark and the text
+    -- colour on its fill; `idle` a state not yet in force.
+    info = hex('4ca8ff'),
+    infoText = hex('7cc0ff'),
+    onInfo = hex('07131f'),
+    warn = hex('ffb81c'),
+    warnText = hex('ffc94d'),
+    onWarn = hex('1a1406'),
+    bad = hex('e1251b'),
+    badText = hex('ff6b60'),
+    onBad = hex('ffffff'),
+    good = hex('2fd47a'),
+    goodText = hex('5be197'),
+    onGood = hex('06180e'),
+    idle = hex('4a4c56'),
+    onIdle = hex('f3f3f5'),
+    -- Under the player's line, and the bands of the stop window.
+    mine = hex('e1251b', 0.28),
+    bandOpen = hex('ffb81c', 0.55),
+    bandDone = hex('2fd47a', 0.55),
+    -- The pit board of a period without radio: black, white letters.
     board = hex('000000', 0.94),
-    -- Behind a chip, under a fresh line, a band of the stop window.
-    shade = hex('000000', 0.5),
-    fresh = hex('d40000', 0.18),
-    mine = hex('d40000', 0.22),
-    bandDone = hex('5dcaa5', 0.6),
-    bandOpen = hex('f1d83c', 0.6),
   },
   fonts = {
-    sans = ui.DWriteFont('Segoe UI'),
-    bold = ui.DWriteFont('Segoe UI'):weight(ui.DWriteFont.Weight.Bold),
-    mono = ui.DWriteFont('Consolas'),
+    sans = barlow('Barlow', ui.DWriteFont.Weight.Regular),
+    strong = barlow('Barlow', ui.DWriteFont.Weight.SemiBold),
+    cond = barlow('Barlow Condensed', ui.DWriteFont.Weight.SemiBold),
+    figure = barlow('Barlow Condensed', ui.DWriteFont.Weight.Bold),
   },
   -- Text sizes by what the text is, at scale 1.
   size = {
-    badge = 9, -- a mark next to a figure: a move in the table, IND
-    label = 10, -- a window's title, a field's name
+    title = 14, -- a window's title, in spaced capitals
+    aside = 12, -- what the header says on its right
     chip = 10,
-    note = 11, -- a message's time, a gain
-    meta = 12, -- an older message, a unit
-    row = 13, -- a line of a table, a sentence
-    message = 14, -- the last message, a status
-    hint = 15, -- what to do now, in the pace window
-    figure = 16,
-    figureLg = 18,
-    alert = 24,
-    board = 28, -- the pit board's figures
-    time = 30, -- a lap time, a place
-    speed = 56,
+    label = 10, -- a field's name
+    note = 11, -- a message's time, a bar's marks
+    body = 13, -- a sentence, a line of a table
+    message = 15, -- the last message
+    big = 36, -- BOX, a lap time
+    huge = 46, -- the speed
+    kicker = 12, -- the alert's level and subject
+    alert = 30, -- the alert's words
+    board = 40, -- the pit board's figures
+    boardSmall = 28,
   },
-  -- The window's inner margins, left and right.
-  gutter = { left = 14, right = 12 },
-  -- The frame: the width of the red edge on the left of each window.
-  frame = { accent = 3 },
+  -- The window's inner margin, and the space between two blocks.
+  gutter = { side = 10, gap = 8 },
+  -- The frame: the header band's height, the bevel's width, the corners.
+  frame = { header = 28, bevel = 14, round = 3 },
+  -- The spacing of the capitals of a title, a share of their size.
+  track = 0.08,
 }
 
 -- The eras whose look differs from the default, by discipline: `to`, the

@@ -35,12 +35,12 @@ local function css(c)
   return s
 end
 
--- A DirectWrite font: its name and whether it is bold.
+-- A DirectWrite font: its name and its weight.
 local Font = {}
 Font.__index = Font
-function Font:weight(w) return setmetatable({ name = self.name, bold = w >= 600 }, Font) end
+function Font:weight(w) return setmetatable({ name = self.name, wt = w }, Font) end
 local DWriteFont = setmetatable({ Weight = { Regular = 400, Medium = 500, SemiBold = 600, Bold = 700 } }, {
-  __call = function(_, name) return setmetatable({ name = name, bold = false }, Font) end,
+  __call = function(_, name) return setmetatable({ name = name, wt = 400 }, Font) end,
 })
 
 -- What a window draws, while `draw` runs it: each `ui` call an item, in
@@ -53,10 +53,74 @@ local drawing, pressing, fonts = nil, nil, {}
 local function item(...)
   if drawing then drawing[#drawing + 1] = { ... } end
 end
--- About the advance of a character, as a share of its size.
+-- The advances of a TrueType font's characters, a share of its size, read
+-- from the file (`head`, `hhea`, `cmap` format 4, `hmtx`): the app's own
+-- fonts measure here as DirectWrite measures them, kerning aside, so that
+-- what is drawn character by character lands where the page draws it.
+local function advances(path)
+  local file = io.open(path, 'rb')
+  if not file then return nil end
+  local d = file:read('*a')
+  file:close()
+  local function u16(at) return d:byte(at + 1) * 256 + d:byte(at + 2) end
+  local function u32(at) return u16(at) * 65536 + u16(at + 2) end
+  local tables = {}
+  for k = 0, u16(4) - 1 do tables[d:sub(13 + 16 * k, 16 + 16 * k)] = u32(20 + 16 * k) end
+  local em, metrics = u16(tables.head + 18), u16(tables.hhea + 34)
+  local cmap, sub = tables.cmap, nil
+  for k = 0, u16(cmap + 2) - 1 do
+    local at = cmap + u32(cmap + 8 + 8 * k)
+    if u16(at) == 4 then sub = at end
+  end
+  local segs = u16(sub + 6) / 2
+  local ends, starts, deltas, ranges = sub + 14, sub + 16 + 2 * segs, sub + 16 + 4 * segs, sub + 16 + 6 * segs
+  local out = {}
+  for code = 32, 126 do
+    local glyph = 0
+    for k = 0, segs - 1 do
+      if code <= u16(ends + 2 * k) then
+        if code >= u16(starts + 2 * k) then
+          local range = u16(ranges + 2 * k)
+          if range == 0 then
+            glyph = (code + u16(deltas + 2 * k)) % 65536
+          else
+            local g = u16(ranges + 2 * k + range + 2 * (code - u16(starts + 2 * k)))
+            glyph = g ~= 0 and (g + u16(deltas + 2 * k)) % 65536 or 0
+          end
+        end
+        break
+      end
+    end
+    out[string.char(code)] = u16(tables.hmtx + 4 * math.min(glyph, metrics - 1)) / em
+  end
+  return out
+end
+
+-- The app's fonts by name and weight (`fonts/`, beside its script).
+local FONT_FILES = {
+  ['Barlow:400'] = 'Barlow-Regular.ttf', ['Barlow:600'] = 'Barlow-SemiBold.ttf',
+  ['Barlow Condensed:600'] = 'BarlowCondensed-SemiBold.ttf', ['Barlow Condensed:700'] = 'BarlowCondensed-Bold.ttf',
+}
+local fontDir, read = nil, {}
+local function advancesOf(f)
+  local file = fontDir and FONT_FILES[(f.name or '') .. ':' .. (f.wt or 400)]
+  if not file then return nil end
+  if read[file] == nil then read[file] = advances(fontDir .. file) or false end
+  return read[file] or nil
+end
+
+-- The advance of a text: from the font's file for the app's own fonts,
+-- else about a share of its size per character.
 local function measure(s, size)
   local f = fonts[#fonts] or {}
-  local share = f.name == 'Consolas' and 0.55 or f.bold and 0.56 or 0.5
+  local adv = advancesOf(f)
+  if adv then
+    local w = 0
+    for ch in s:gmatch('.') do w = w + (adv[ch] or 0.5) end
+    return vec2(w * size, size * 1.2)
+  end
+  local bold = (f.wt or 400) >= 600
+  local share = f.name == 'Consolas' and 0.55 or bold and 0.56 or 0.5
   return vec2(#s * size * share, size * 1.2)
 end
 local UI = {
@@ -81,10 +145,15 @@ local UI = {
     item('radio', tostring(label), checked and 1 or 0)
     return label == pressing
   end,
-  drawRectFilled = function(a, b, c) item('rect', a.x, a.y, b.x, b.y, css(c)) end,
+  drawRectFilled = function(a, b, c, rounding) item('rect', a.x, a.y, b.x, b.y, css(c), rounding or 0) end,
+  -- An outline: its rounding and the thickness of its line.
+  drawRect = function(a, b, c, rounding, _, thickness)
+    item('outline', a.x, a.y, b.x, b.y, css(c), rounding or 0, thickness or 1)
+  end,
+  drawQuadFilled = function(p1, p2, p3, p4, c) item('quad', p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, css(c)) end,
   dwriteDrawText = function(s, size, at, c)
     local f = fonts[#fonts] or {}
-    item('dtext', tostring(s), size, at.x, at.y, css(c), f.name or 'Segoe UI', f.bold and 1 or 0)
+    item('dtext', tostring(s), size, at.x, at.y, css(c), f.name or 'Segoe UI', f.wt or 400)
   end,
   measureDWriteText = measure,
   pushDWriteFont = function(f) fonts[#fonts + 1] = f end,
@@ -261,6 +330,8 @@ local function game(path, job, opts)
               s.w, s.h = size.x, size.y
               return self
             end,
+            position = function() return vec2(s.x, s.y) end,
+            size = function() return vec2(s.w, s.h) end,
           }
         end
       end
@@ -287,6 +358,7 @@ local function game(path, job, opts)
   end
   script = {}
   -- The app's modules, beside its script, loaded afresh for each game.
+  fontDir = folderOf(path) .. 'fonts/'
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
   package.loaded.windows, package.loaded.onelap, package.loaded.theme = nil, nil, nil
@@ -362,4 +434,13 @@ local function game(path, job, opts)
   return w
 end
 
-return { game = game, SessionType = SessionType, draw = draw, manifestWindows = manifestWindows }
+-- The width of a text drawn in a font given by name and weight, as the
+-- stand-in measures it.
+local function textWidth(text, size, name, weight)
+  fonts[#fonts + 1] = { name = name, wt = weight }
+  local w = measure(text, size).x
+  fonts[#fonts] = nil
+  return w
+end
+
+return { game = game, SessionType = SessionType, draw = draw, manifestWindows = manifestWindows, textWidth = textWidth }

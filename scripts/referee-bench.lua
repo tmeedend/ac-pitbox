@@ -695,11 +695,27 @@ end)
 -- The test mode (docs/essais-championnats/README.md): in a development build
 -- only, a window of its own shows the last messages and facts, and the
 -- autopilot; the main window stays as it was.
+-- What a window draws, a text a line. The windows draw their titles and
+-- figures character by character (spaced capitals, digits of one width):
+-- the characters of one run, on one line at one size and close together,
+-- are read back as one text.
 local function window(draw, press)
   local texts, buttons = {}, {}
+  local last = nil
   for _, item in ipairs(stand_in.draw(draw, press)) do
-    if item[1] == 'text' or item[1] == 'dtext' then texts[#texts + 1] = item[2] end
-    if item[1] == 'button' then buttons[#buttons + 1] = item[2] end
+    if item[1] == 'dtext' then
+      local s, size, x, y = item[2], item[3], item[4], item[5]
+      if last and last.size == size and last.y == y and x > last.x and x - last.x <= size * 1.2 then
+        texts[#texts] = texts[#texts] .. s
+      else
+        texts[#texts + 1] = s
+      end
+      last = { size = size, x = x, y = y }
+    elseif item[1] == 'text' then
+      texts[#texts + 1], last = item[2], nil
+    elseif item[1] == 'button' then
+      buttons[#buttons + 1] = item[2]
+    end
   end
   return table.concat(texts, "\n"), table.concat(buttons, "\n")
 end
@@ -830,14 +846,14 @@ case('race control replaces the banner and says what is owed', function()
   local long = 'Stay until every car has run (9 to go): the grid is made at the end'
   w.windows.race.open = true
   package.loaded.windows.tell(long)
-  local fits = true
+  local fits, lines = true, 0
   for _, item in ipairs(stand_in.draw(windowRace)) do
-    if item[1] == 'dtext' and item[4] == 56 then
-      local share = item[8] == 1 and 0.56 or 0.5
-      fits = fits and #item[2] * item[3] * share <= 420 - 66 + 0.01
+    if item[1] == 'dtext' and item[7] == 'Barlow' and #item[2] > 1 then
+      lines = lines + 1
+      fits = fits and item[4] + stand_in.textWidth(item[2], item[3], item[7], item[8]) <= 420 - 10 + 0.01
     end
   end
-  check(fits, 'every message keeps to the window')
+  check(lines >= 2 and fits, 'every message keeps to the window: ' .. lines .. ' lines')
   check(window(windowRace):gsub('\n', ' '):find('the grid is made at the end', 1, true) ~= nil,
     'the last word whole, on two lines')
   package.loaded.windows.tell(long .. long)
@@ -890,7 +906,7 @@ case('the pace window says the speed to hold and the gap to the car followed', f
   w.frame()
   check(opened(w):find('pace') ~= nil, 'open during the formation lap: ' .. opened(w))
   local texts = window(windowPace)
-  check(texts:find('118', 1, true) ~= nil and texts:find('target 90 km/h', 1, true) ~= nil, 'the speed and the target')
+  check(texts:find('118', 1, true) ~= nil and texts:find('TARGET 90 KM/H', 1, true) ~= nil, 'the speed and the target')
   check(texts:find('40 m', 1, true) ~= nil and texts:find('BEHIND POLE', 1, true) ~= nil, 'the gap: ' .. texts)
   check(texts:find('Close up: 15 m behind Pole', 1, true) ~= nil, 'what to do')
   w.frame(function() w.cars[0].splinePosition = 0.501 end)
@@ -908,8 +924,8 @@ case('the pit lane shows its limit and alerts as soon as it is broken', function
   w.frame()
   check(opened(w):find('alert') ~= nil and opened(w):find('pace') ~= nil, 'both open: ' .. opened(w))
   local texts = window(windowPace)
-  check(texts:find('limit 80 km/h', 1, true) ~= nil and texts:find('Too fast', 1, true) ~= nil, 'the limit: ' .. texts)
-  check(window(windowAlert):find('Speeding in the pit lane', 1, true) ~= nil, 'said as it happens')
+  check(texts:find('LIMIT 80 KM/H', 1, true) ~= nil and texts:find('Too fast', 1, true) ~= nil, 'the limit: ' .. texts)
+  check(window(windowAlert):lower():find('speeding in the pit lane', 1, true) ~= nil, 'said as it happens')
   check(#w.events('drive_through', 0) == 0, 'the drive-through itself on the way out')
   w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 6000 end)
   w.frame()
@@ -940,11 +956,42 @@ end)
 
 case('a layout already laid places the windows added since, and only those', function()
   local w = game({ sessions = { { 'race', 4 } }, sanctions = {} },
-    { sessions = race, cars = { {} }, windows = true, stored = { laid = true } })
+    { sessions = race, cars = { {} }, windows = true, stored = { layout = 2 } })
   w.start()
   local function at(id) return w.windows[id] and (w.windows[id].x .. ',' .. w.windows[id].y) end
-  check(at('pace') == '750,720' and at('alert') == '680,230', 'the new ones: ' .. tostring(at('pace')))
+  check(at('pace') == '810,320' and at('alert') == '810,170', 'the new ones: ' .. tostring(at('pace')) .. ' ' .. tostring(at('alert')))
   check(at('race') == '0,0', 'the player\'s own place kept: ' .. tostring(at('race')))
+end)
+
+-- DISC§6.5: each window keeps to the edge it is nearest to, whole on the
+-- screen at any scale.
+case('a window grown by its scale keeps its edge and stays on the screen', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, {} }, windows = true, stored = { layout = 2 },
+      places = { standings = { open = true, x = 1650, y = 18, w = 250, h = 200 } } })
+  w.start()
+  local s = w.windows.standings
+  local right = s.x + s.w
+  window(windowSettings, 'Championship##standings=200')
+  w.frame()
+  w.frame()
+  check(math.abs(s.x + s.w - right) < 1, 'twice the size, the right edge kept: ' .. s.x .. '+' .. s.w)
+  check(s.x >= 0 and s.y >= 0 and s.x + s.w <= 1920 and s.y + s.h <= 1080, 'whole on the screen')
+  window(windowSettings, '##all=200')
+  w.frame()
+  w.frame()
+  check(s.x >= 0 and s.x + s.w <= 1920 and s.y + s.h <= 1080, 'four times the size, still whole: ' .. s.x .. '+' .. s.w)
+end)
+
+case('the alert shows under race control, centred', function()
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = {} }, { sessions = race, cars = { {} }, windows = true })
+  w.start()
+  package.loaded.windows.tell('Track limits: +5 s', 'bad')
+  window(windowAlert)
+  w.frame()
+  local r, a = w.windows.race, w.windows.alert
+  check(a.open and a.y >= r.y + r.h, 'below race control: ' .. a.y .. ' under ' .. (r.y + r.h))
+  check(math.abs(a.x + a.w / 2 - 960) < 1, 'centred: ' .. a.x .. '+' .. a.w)
 end)
 
 case('a fuel cut is an alert, what is left only race control\'s', function()
@@ -971,7 +1018,7 @@ case('the green flag does not wipe the penalty given at it off the screen', func
     if alert ~= '' and alert ~= shown[#shown] then shown[#shown + 1] = alert end
   end
   local order = table.concat(shown, ' | ')
-  local penalty, green = order:find('Drive-through: jump start', 1, true), order:find('Green flag', 1, true)
+  local penalty, green = order:find('DRIVE-THROUGH jump start', 1, true), order:find('Green flag', 1, true)
   check(penalty ~= nil and green ~= nil and penalty < green, 'the penalty, then the green: ' .. order)
 end)
 
@@ -1190,7 +1237,7 @@ case('the alerts queue, a penalty before an obligation before information', func
     if alert ~= '' and alert ~= shown[#shown] then shown[#shown + 1] = alert end
   end
   local order = table.concat(shown, ' | ')
-  check(order == 'Information | Penalty | Obligation', 'each shown, the most urgent first: ' .. order)
+  check(order == 'CLEARED\nInformation | PENALTY\nPenalty | WARNING\nObligation', 'each shown, the most urgent first: ' .. order)
 end)
 
 case('the banner waits for the one shown to end', function()
@@ -1239,12 +1286,12 @@ case('a car to be disqualified scores nothing and takes nobody\'s place', functi
   check(texts:find('+15', 1, true) ~= nil and not texts:find('+12', 1, true), 'second on the road, first classified: ' .. texts:gsub('\n', ' '))
 end)
 
--- The moves of the table, in a small monospace: none while the table is
--- all ties at nothing (seen in the game, a first round all moving).
+-- The moves of the table, a signed figure before the name: none while the
+-- table is all ties at nothing (seen in the game, a first round all moving).
 local function moves(items)
   local n = 0
   for _, it in ipairs(items) do
-    if it[1] == 'dtext' and it[3] == 9 and it[7] == 'Consolas' then n = n + 1 end
+    if it[1] == 'dtext' and it[2]:match('^[+-]%d+$') and it[4] < 40 then n = n + 1 end
   end
   return n
 end
@@ -1257,6 +1304,14 @@ case('the championship window shows no move before any points', function()
   w.start()
   w.frame(function() w.cars[0].racePosition, w.cars[1].racePosition = 2, 1 end)
   check(moves(stand_in.draw(windowStandings)) == 0, 'a tie at nothing: nobody moved')
+end)
+
+case('the championship window shows the player\'s move once there are points', function()
+  local w = game({ sessions = { { 'race', 4 } }, context = CONTEXT, sanctions = {} },
+    { sessions = race, cars = { {}, { name = 'Rival' } }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].lapCount, w.cars[1].lapCount = 1, 1 end)
+  check(moves(stand_in.draw(windowStandings)) > 0, 'up one place: the move drawn')
 end)
 
 case('the championship window names the drivers as the game does', function()
@@ -1274,7 +1329,7 @@ case('the pit board shows as the player passes the pits, ten seconds', function(
   check(window(windowPitboard) == '', 'nothing before the line')
   w.frame(function() w.cars[0].lapCount = 3 end)
   local board = window(windowPitboard)
-  check(board:find('P1', 1, true) and board:find('L7', 1, true), 'the place and the laps to go: ' .. board)
+  check(board:find('P1', 1, true) and board:find('LAPS LEFT\n7', 1, true), 'the place and the laps to go: ' .. board)
   check(board:find('BOX', 1, true) ~= nil, 'in the stop window: come in')
   w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
   check(window(windowPitboard) == '', 'gone after ten seconds')
@@ -1287,9 +1342,10 @@ case('the stop window says when the stop is due and when it is made', function()
   local texts = window(windowStop)
   check(texts:find('NOT YET', 1, true) and texts:find('15-70 % of the race · 2 tyres', 1, true), 'before: ' .. texts)
   w.frame(function() w.cars[0].lapCount = 3 end)
-  check(window(windowStop):find('BOX · 4 LAPS LEFT', 1, true) ~= nil, 'lap 3 of 10, the window to 70 %: box, 4 laps left')
+  check(window(windowStop):find('BOX\nwithin 4 laps', 1, true) ~= nil, 'lap 3 of 10, the window to 70 %: box, 4 laps left')
   w.frame(function() w.cars[0].lapCount = 6 end)
-  check(window(windowStop):find('BOX · LAST LAP', 1, true) ~= nil, 'lap 6: the last lap to start it')
+  check(window(windowStop):find('BOX THIS LAP', 1, true) and window(windowStop):find('LAST LAP', 1, true),
+    'lap 6: the last lap to start it')
   w.tyreStop(0, 4, 2)
   check(window(windowStop):find('DONE', 1, true) ~= nil, 'two tyres changed in it: done')
 end)
@@ -1300,9 +1356,9 @@ case('the stop window says missed when the race ends without the stop', function
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
   w.frame(function() w.cars[0].previousLapTimeMs = 90000 end)
-  check(window(windowStop):find('BOX · 10 LAPS LEFT', 1, true) ~= nil, 'an hour of window at 1:30 a lap, ten laps to race')
+  check(window(windowStop):find('within 10 laps', 1, true) ~= nil, 'an hour of window at 1:30 a lap, ten laps to race')
   w.frame(function() w.cars[0].lapCount = 7 end)
-  check(window(windowStop):find('BOX · 3 LAPS LEFT', 1, true) ~= nil, 'lap 7 of 10: three, not the window\'s forty')
+  check(window(windowStop):find('within 3 laps', 1, true) ~= nil, 'lap 7 of 10: three, not the window\'s forty')
   w.frame(function() w.cars[1].isRaceFinished = true end)
   check(window(windowStop):find('MISSED', 1, true) ~= nil, 'the leader over the line: missed, not open')
 end)
@@ -1512,7 +1568,7 @@ case('a banned tyre change is warned of in the middle of the screen', function()
   w.frame(function() w.cars[0].isInPitlane = true end)
   w.frame()
   local alert = window(windowAlert):gsub('\n', ' ')
-  check(alert:find('No tyre changes', 1, true) ~= nil, 'the alert: ' .. alert)
+  check(alert:lower():find('no tyre changes', 1, true) ~= nil, 'the alert: ' .. alert)
 end)
 
 case('two dry compounds: reminded at each stop until the second is on', function()

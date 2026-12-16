@@ -1,6 +1,10 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>Pit Box referee — live bench</title>
 <style>
+@font-face{font-family:Barlow;font-weight:400;src:url(/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/fonts/BarlowCondensed-Bold.ttf)}
 body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#111;color:#ddd}
 main{max-width:1060px;margin:auto;padding:20px}
 h1{font-size:20px;margin:0 0 6px}.muted{color:#888}.small{font-size:12px}
@@ -375,7 +379,8 @@ function renderState() {
 // own (DISC§6.5) are where the app puts them and open while it keeps them
 // open; the manifest's, where the player puts them. The app bar opens and
 // closes both, as CSP's does.
-const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif" };
+const FONTS = { Consolas: "Consolas,ui-monospace,monospace", "Segoe UI": "'Segoe UI',system-ui,sans-serif",
+  Barlow: "Barlow,'Segoe UI',sans-serif", "Barlow Condensed": "'Barlow Condensed','Segoe UI',sans-serif" };
 const HOME = { main: [1540, 770], test: [370, 430], settings: [1150, 340] };
 const ui = { folded: new Set(), pos: {}, z: {}, top: 10 };
 let drag = null, barItems = [];
@@ -429,11 +434,21 @@ function drawOwn(win, shot) {
   for (const it of shot.items) {
     const el = document.createElement("div");
     if (it[0] === "rect") {
-      Object.assign(el.style, { left: `${it[1]}px`, top: `${it[2]}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`, background: it[5] });
+      Object.assign(el.style, { left: `${it[1]}px`, top: `${it[2]}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`, background: it[5], borderRadius: `${it[6] || 0}px` });
+    } else if (it[0] === "outline") {
+      // CSP draws the line astride the rectangle's edge.
+      const t = it[7];
+      Object.assign(el.style, { left: `${it[1] - t / 2}px`, top: `${it[2] - t / 2}px`, width: `${it[3] - it[1]}px`, height: `${it[4] - it[2]}px`,
+        border: `${t}px solid ${it[5]}`, borderRadius: `${it[6]}px` });
+    } else if (it[0] === "quad") {
+      const xs = [it[1], it[3], it[5], it[7]], ys = [it[2], it[4], it[6], it[8]];
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1;
+      const points = xs.map((x, k) => `${((x - x0) / w) * 100}% ${((ys[k] - y0) / h) * 100}%`).join(",");
+      Object.assign(el.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${h}px`, background: it[9], clipPath: `polygon(${points})` });
     } else if (it[0] === "dtext") {
       text(el, it[1]);
       Object.assign(el.style, { left: `${it[3]}px`, top: `${it[4]}px`, fontSize: `${it[2]}px`, color: it[5],
-        fontFamily: FONTS[it[6]] || it[6], fontWeight: it[7] ? "700" : "400" });
+        fontFamily: FONTS[it[6]] || it[6], fontWeight: String(it[7] || 400) });
     } else {
       text(el, `${it[1]}: not drawn here yet`);
       el.style.color = "#e8c33b";
