@@ -596,7 +596,9 @@ function M.passed(car)
 end
 
 -- The mandatory stop (DISC§6.1): its window over the race, where the player
--- stands in it, and whether it is made.
+-- stands in it, and whether it is made — BOX while it is to do in the
+-- window, with the laps left to start it, MISSED once the window has closed
+-- without it.
 function windowStop()
   if not (app and app.job) then return end
   local stop = app.rules.mandatory_stop
@@ -611,10 +613,13 @@ function windowStop()
   local status, color
   if made >= count then
     status, color = 'DONE', C.green
-  elseif at and at >= to then
+  elseif (s and s.missedStop) or (at and at >= to) then
     status, color = 'MISSED', C.rossoBright
   elseif at and at >= from then
-    status, color = 'OPEN', C.yellow
+    -- To do, the window open: come in, and how long is left to start it.
+    local left = app.stopLapsLeft and app.stopLapsLeft(car)
+    status, color = 'BOX', C.yellow
+    if left then status = left <= 1 and 'BOX · LAST LAP' or string.format('BOX · %d LAPS LEFT', left) end
   else
     status, color = 'NOT YET', C.muted
   end

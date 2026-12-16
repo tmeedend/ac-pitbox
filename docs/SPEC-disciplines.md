@@ -620,7 +620,10 @@ Ce que montre chaque fenêtre :
   sans l'arrêt fait. Pas d'écart le reste du tour.
 - **Arrêt obligatoire** (en course, quand il y en a un) : la fenêtre, en part
   de la course ou en temps, les pneus à changer, où en est le joueur, et
-  l'arrêt « pas encore », « ouvert », « fait » ou « manqué ».
+  l'arrêt « pas encore », « box » tant qu'il reste à faire dans la fenêtre
+  ouverte, avec les tours qui restent pour le commencer, « fait », ou
+  « manqué » une fois la fenêtre fermée sans lui — l'arrivée de la voiture de
+  tête la ferme (§6.1).
 
 **La disposition par défaut suit le règlement : elle donne au joueur ce que
 son époque donnait au pilote.** Avant la radio, l'équipe tend un panneau au

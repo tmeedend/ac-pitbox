@@ -1492,6 +1492,20 @@ windows.install({
   oneLap = onelap.status,
   pace = paceInfo,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  -- The laps left to start the stop in its window, at least one while it is
+  -- open; nil before the first lap timed (a window in minutes).
+  stopLapsLeft = function(car)
+    local stop = rules.mandatory_stop
+    local at, _, to = windowAt(stop, car)
+    if not at then return nil end
+    if byDistance(stop) then
+      local laps = (ac.getSession(sim.currentSessionIndex).laps or 0) - formationLaps()
+      return math.max(1, math.ceil((to - at) / 1000 * laps))
+    end
+    local lap = car.previousLapTimeMs > 0 and car.previousLapTimeMs or car.bestLapTimeMs
+    if not lap or lap <= 0 then return nil end
+    return math.max(1, math.ceil((to - at) / lap))
+  end,
   compoundsOwed = function()
     local s = was[0]
     return s ~= nil and isRace() and compoundsOwed(s)

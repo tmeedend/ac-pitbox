@@ -1134,9 +1134,22 @@ case('the stop window says when the stop is due and when it is made', function()
   local texts = window(windowStop)
   check(texts:find('NOT YET', 1, true) and texts:find('15-70 % of the race · 2 tyres', 1, true), 'before: ' .. texts)
   w.frame(function() w.cars[0].lapCount = 3 end)
-  check(window(windowStop):find('OPEN', 1, true) ~= nil, 'lap 3 of 10: open')
+  check(window(windowStop):find('BOX · 4 LAPS LEFT', 1, true) ~= nil, 'lap 3 of 10, the window to 70 %: box, 4 laps left')
+  w.frame(function() w.cars[0].lapCount = 6 end)
+  check(window(windowStop):find('BOX · LAST LAP', 1, true) ~= nil, 'lap 6: the last lap to start it')
   w.tyreStop(0, 4, 2)
   check(window(windowStop):find('DONE', 1, true) ~= nil, 'two tyres changed in it: done')
+end)
+
+case('the stop window says missed when the race ends without the stop', function()
+  local stop = { from_ms = 0, to_ms = 3600000, min_ms = 0, count = 1, sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { mandatory_stop = stop } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].previousLapTimeMs = 90000 end)
+  check(window(windowStop):find('BOX · 40 LAPS LEFT', 1, true) ~= nil, 'an hour of window at 1:30 a lap')
+  w.frame(function() w.cars[1].isRaceFinished = true end)
+  check(window(windowStop):find('MISSED', 1, true) ~= nil, 'the leader over the line: missed, not open')
 end)
 
 -- DISC§6.5: the window says what counts, so that nobody believes a second
