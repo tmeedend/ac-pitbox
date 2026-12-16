@@ -150,6 +150,9 @@ local function game(path, job, opts)
     -- open, where, at what size. Only with `opts.windows`: without, the app
     -- finds none, as in a game where CSP has not listed them yet.
     windows = {},
+    -- The app's controls (`ac.ControlButton`) the player presses this
+    -- frame, by name; a frame is what the bench makes of it.
+    pressed = {},
   }
   for i, c in ipairs(opts.cars) do
     w.cars[i - 1] = {
@@ -258,7 +261,7 @@ local function game(path, job, opts)
     end,
     warn = function(text) error('the app warned: ' .. text) end,
     onRelease = function() end,
-    ControlButton = function() return { pressed = function() return false end } end,
+    ControlButton = function(name) return { pressed = function() return w.pressed[name] == true end } end,
   }
   ui = setmetatable({}, {
     __index = function(_, name)

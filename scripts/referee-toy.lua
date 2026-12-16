@@ -16,7 +16,9 @@
 --   speed(race, v)  m/s on the track, `v` being the player's own pace;
 --   lane(race)      km/h in the pit lane;
 --   pits(race)      whether the player takes the pit lane at its entry;
---   incidents(race) a frame's offs and touches (`wheelsOutside`, `collidedWith`).
+--   incidents(race) a frame's offs and touches (`wheelsOutside`, `collidedWith`);
+--   handOver(race)  optional: whether the player, at the box, presses the
+--                   app's hand-over (Ctrl+H) — the keyboard's own otherwise.
 --
 -- Whoever drives, the bench may ask the toy for what a test needs at once
 -- (referee-live.lua's `pit` and `fault`): `race.ask`, the player into the
@@ -51,6 +53,9 @@ local QUALI_MIN = 15
 local AI_OUT_S, AI_GAP_S, RUN_LAPS = 10, 20, 4
 -- A lap with more wheels off than this does not count, as in AC.
 local WHEELS_OFF = 2
+-- The app's hand-over control (`ac.ControlButton` in pitbox_referee.lua).
+local HAND_OVER = 'Pit Box/Hand over'
+toy.HAND_OVER = HAND_OVER
 
 local function isRace(kind)
   return kind == 'race' or kind == 'sprint_race'
@@ -544,7 +549,14 @@ function toy.race(path, stand_in, profile, driver, opts)
     w.sim.isSessionStarted = started
     -- What CSP says of a timed session: the time left, at most nothing.
     if not racing then w.sim.sessionTimeLeft = math.max(0, endsAt - now) end
+    -- Once a stop, a second in: a press is an edge, and the app offers the
+    -- hand-over once the car is at its box.
+    local k0 = m[0]
+    if k0.pit ~= 'box' then k0.boxFrames = 0 else k0.boxFrames = (k0.boxFrames or 0) + 1 end
+    if k0.boxFrames == 10 and driver.handOver and driver.handOver(race) then w.pressed[HAND_OVER] = true end
     script.update(DT)
+    -- A press lasts the frame it is made in.
+    w.pressed = {}
     w.sim.currentSessionTime = w.sim.currentSessionTime + DT * 1000
     absorb()
     if w.cars[0].lapCount ~= lastLap then
@@ -612,6 +624,15 @@ function toy.follow(race, v)
   return v
 end
 
+-- The player's car called in by the app (`setAIPitStopRequest`, a
+-- teammate's stint ending on autopilot): taken, once.
+function toy.called(race)
+  local k = race.m[0]
+  if k.want <= 0 then return false end
+  k.want = k.want - 1
+  return true
+end
+
 -- The player's run in a timed session is over: an out lap and the timed
 -- laps, a single one in a one-lap qualifying.
 function toy.runDone(race)
@@ -641,11 +662,14 @@ toy.scripted = {
   lane = function(race)
     return race.m[0].speeding and PLAYER.lane_kmh or toy.LANE_KMH
   end,
-  -- Owing a penalty, or its own stop due; in a timed session, its run done.
+  -- Owing a penalty, or its own stop due, or called in by the app (a
+  -- teammate's stint ending); in a timed session, its run done.
   pits = function(race)
     if not race.racing then return toy.runDone(race) end
-    return race.dtPending > 0 or race.stopDue()
+    return race.dtPending > 0 or race.stopDue() or toy.called(race)
   end,
+  -- At every stop of a crew: hands over, or takes the wheel back.
+  handOver = function() return true end,
   -- Out of the pits three seconds in, once.
   leave = function(race)
     return not race.m[0].ran and race.w.sim.currentSessionTime >= 3000

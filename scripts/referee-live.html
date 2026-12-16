@@ -70,7 +70,7 @@ race of 8 cars on a track of your Assetto Corsa install, the AI doing at once wh
 decides and when — not what the game does with it. Nothing is recorded: the race runs as you watch it. Pick a
 discipline, a season and a circuit — those of its real calendar you have installed come first. Drive car 0 with
 <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, ZQSD on an
-AZERTY keyboard) and <kbd>L</kbd> for the pit limiter, or an Xbox controller (RT, LT, left stick, Y); click the screen
+AZERTY keyboard), <kbd>L</kbd> for the pit limiter and <kbd>Ctrl</kbd>+<kbd>H</kbd> to hand over, or an Xbox controller (RT, LT, left stick, Y); click the screen
 first. Keep to the side of the PIT sign to take the pit lane; off the tarmac, your four wheels are out. The buttons
 below the controls call you in at the next lap or commit a fault for you, whoever drives. The app's windows
 show what its script draws now, at their size on a 1920×1080 screen: their buttons and boxes work. The red strip at the
@@ -512,6 +512,8 @@ const DRIVE_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "
 $("screen").addEventListener("keydown", (e) => {
   if (DRIVE_KEYS.includes(e.code)) { e.preventDefault(); keys.add(e.code); }
   if (e.code === "KeyL" && !e.repeat) limiter = !limiter;
+  // The app's hand-over, Ctrl+H as in the game (not the browser's history).
+  if (e.code === "KeyH" && e.ctrlKey && !e.repeat) { e.preventDefault(); cmd("control Pit Box/Hand over"); }
 });
 $("screen").addEventListener("keyup", (e) => keys.delete(e.code));
 $("screen").addEventListener("blur", () => keys.clear());

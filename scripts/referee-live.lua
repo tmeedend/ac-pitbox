@@ -25,6 +25,8 @@
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
+--   control <name>                          the player presses one of the app's controls this frame
+--                                           (`Pit Box/Hand over`, Ctrl+H)
 --   pit <limiter 0|1> <stop 0|1>            car 0 into the pits at the next entry, whoever drives:
 --                                           on the limiter or too fast, at its box or straight through
 --   fault limits|penalty|speeding|jump      a fault of the player, now: four wheels out once; as many
@@ -151,7 +153,8 @@ local live = {
   end,
   -- Into the pit lane when keeping to its side at its entry.
   pits = function(race)
-    local auto = race.racing and (race.dtPending > 0 or race.stopDue()) or not race.racing and toy.runDone(race)
+    local auto = race.racing and (race.dtPending > 0 or race.stopDue() or toy.called(race))
+      or not race.racing and toy.runDone(race)
     local go = race.autopilot and auto or (not race.autopilot and car.x * race.pit_side > 0.5)
     if go then car.x = 0 end
     return go
@@ -317,6 +320,7 @@ local commands = {
   end,
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
+  control = function(...) race.w.pressed[table.concat({ ... }, ' ')] = true end,
   fault = function(kind)
     if kind == 'limits' then
       race.offs = race.offs + 1
