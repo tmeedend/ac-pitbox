@@ -40,6 +40,11 @@ local store = ac.storage({
 
 local app = nil
 
+-- The drawing, at the scale of the window drawn (`P.K`).
+local P = require('paint')
+local rect, outline, text, width, textRight = P.rect, P.outline, P.text, P.width, P.textRight
+local run, figure, figureRight, wrap = P.run, P.figure, P.figureRight, P.wrap
+
 -- The look (`theme.lua`), read by every window: the colours `C`, the fonts,
 -- the text sizes `Z`, the margins `G` and the frame `F`, set again each
 -- frame from the session and the player's choice (`use`).
@@ -48,106 +53,9 @@ local T, C, Z, G, F, SANS, STRONG, COND, FIG
 local function use(t)
   T, C, Z, G, F = t, t.colors, t.size, t.gutter, t.frame
   SANS, STRONG, COND, FIG = t.fonts.sans, t.fonts.strong, t.fonts.cond, t.fonts.figure
+  P.sans, P.figureFont, P.ink = SANS, FIG, C.txt
 end
 use(theme.pick(nil, 'driver'))
-
--- The scale of the window being drawn: every size below is at scale 1.
-local K = 1
-
-local function rect(x1, y1, x2, y2, color, round)
-  ui.drawRectFilled(vec2(x1 * K, y1 * K), vec2(x2 * K, y2 * K), color, (round or 0) * K)
-end
-
-local function outline(x1, y1, x2, y2, color, round, thick)
-  ui.drawRect(vec2(x1 * K, y1 * K), vec2(x2 * K, y2 * K), color, (round or 0) * K, nil, (thick or 1) * K)
-end
-
-local function text(s, size, x, y, color, font)
-  ui.pushDWriteFont(font or SANS)
-  ui.dwriteDrawText(s, size * K, vec2(x * K, y * K), color or C.txt)
-  ui.popDWriteFont()
-end
-
-local function width(s, size, font)
-  ui.pushDWriteFont(font or SANS)
-  local v = ui.measureDWriteText(s, size * K)
-  ui.popDWriteFont()
-  return v.x / K
-end
-
--- Right-aligned at `x`.
-local function textRight(s, size, x, y, color, font)
-  text(s, size, x - width(s, size, font), y, color, font)
-end
-
--- The width of one character, kept: the runs below measure them one by one.
-local widths = {}
-local function charWidth(ch, size, font)
-  local byFont = widths[font] or {}
-  widths[font] = byFont
-  local key = ch .. size * K
-  if not byFont[key] then byFont[key] = width(ch, size, font) end
-  return byFont[key]
-end
-
--- A run drawn character by character: its letters spaced by `track` (a
--- share of the size), its digits in cells of one width, so that a figure
--- that changes does not shake (DirectWrite gives Barlow's digits widths of
--- their own, and CSP offers no tabular figures). Returns its width; draws
--- nothing without `color`.
-local function run(s, size, x, y, color, font, track)
-  local cell = 0
-  for d = 0, 9 do cell = math.max(cell, charWidth(tostring(d), size, font)) end
-  local cx = x
-  for ch in s:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
-    local w = charWidth(ch, size, font)
-    if ch:match('%d') then
-      if color then text(ch, size, cx + (cell - w) / 2, y, color, font) end
-      w = cell
-    elseif color then
-      text(ch, size, cx, y, color, font)
-    end
-    cx = cx + w + size * (track or 0)
-  end
-  return cx - x
-end
-
--- A figure: condensed bold, its digits of one width.
-local function figure(s, size, x, y, color, font)
-  return run(s, size, x, y, color, font or FIG)
-end
-
-local function figureRight(s, size, x, y, color, font)
-  local w = run(s, size, 0, 0, nil, font or FIG)
-  run(s, size, x - w, y, color, font or FIG)
-end
-
--- `s` on lines that keep to `maxW`, `most` of them at most, the last one
--- cut short when the rest does not fit: a long message ran out of the
--- window, and on one line it lost its end (seen in the game).
-local function wrap(s, size, maxW, font, most)
-  local lines, line = {}, nil
-  for word in s:gmatch('%S+') do
-    local try = line and (line .. ' ' .. word) or word
-    if line and width(try, size, font) > maxW then
-      lines[#lines + 1], line = line, word
-    else
-      line = try
-    end
-  end
-  lines[#lines + 1] = line or ''
-  if #lines > most then
-    local rest = table.concat(lines, ' ', most)
-    for k = #lines, most + 1, -1 do lines[k] = nil end
-    lines[most] = rest
-  end
-  local last = lines[#lines]
-  if width(last, size, font) > maxW then
-    repeat last = last:sub(1, -2) until #last <= 1 or width(last .. '...', size, font) <= maxW
-    lines[#lines] = last .. '...'
-  end
-  return lines
-end
 
 -- A field's name: small capitals, muted.
 local function label(s, x, y, color)
@@ -206,7 +114,7 @@ local function frame(w, h, title, band)
   local x = G.side
   if not band then
     local b = F.bevel
-    ui.drawQuadFilled(vec2(0, 0), vec2(b * K, 0), vec2(b * 0.55 * K, F.header * K), vec2(0, F.header * K), C.mark)
+    ui.drawQuadFilled(vec2(0, 0), vec2(b * P.K, 0), vec2(b * 0.55 * P.K, F.header * P.K), vec2(0, F.header * P.K), C.mark)
     x = b + 8
   end
   run(title:upper(), Z.title, x, (F.header - Z.title * 1.25) / 2, C.txt, COND, T.track)
@@ -493,7 +401,7 @@ local FRESH_MS = 6000
 -- starts.
 local function begin(id, title, band)
   local def = byId[id]
-  K = scaleOf(id)
+  P.K = scaleOf(id)
   frame(def.wNow or def.w, def.hNow or def.h, title, band)
   return def.wNow or def.w, F.header + G.gap
 end
@@ -967,7 +875,7 @@ end
 local ALERT_MAX = 600
 function windowAlert()
   if not (app and app.job) or not alertOn() then return end
-  K = scaleOf('alert')
+  P.K = scaleOf('alert')
   local a = M.alert
   local lv = levelOf(a.level)
   -- "Track limits: +5 s": the subject above, the rest large.
