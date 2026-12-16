@@ -495,7 +495,18 @@ end
 -- The championship as it would stand if the session ended now (DISC§6.5):
 -- each car's points before it, plus what its place pays — the lap led
 -- included —, the player's line always shown. A driver category with a
--- table of its own (the independents) says the player's place in it.
+-- table of its own (the independents) says the player's place in it. A car
+-- to be disqualified scores nothing and takes nobody's place: the cars
+-- behind it on the road are paid one place up.
+local function classified(car)
+  if app.disqualified(car.index) then return nil end
+  local place = car.racePosition
+  for j = 0, app.sim.carsCount - 1 do
+    local other = ac.getCar(j)
+    if other and other.racePosition < car.racePosition and app.disqualified(j) then place = place - 1 end
+  end
+  return place
+end
 local ROWS = 9
 function windowStandings()
   if not (app and app.job) then return end
@@ -509,7 +520,8 @@ function windowStandings()
     local car, c = ac.getCar(i), ctx[i + 1]
     if car and c then
       local s = app.state(i)
-      local gain = (pay.places[car.racePosition] or 0) + ((s and s.led) and (pay.lap_led or 0) or 0)
+      local place = classified(car)
+      local gain = place and (pay.places[place] or 0) + ((s and s.led) and (pay.lap_led or 0) or 0) or 0
       rows[#rows + 1] = { i = i, c = c, total = c.points + gain, gain = gain }
     end
   end

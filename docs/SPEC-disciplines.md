@@ -628,7 +628,9 @@ Ce que montre chaque fenêtre :
   lui donne, les places gagnées ou perdues une fois des points marqués, la
   ligne du joueur toujours montrée,
   et sa place dans la table de sa catégorie quand le championnat en a
-  plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon.
+  plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
+  une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
+  faites) ne marque rien et ne prend la place de personne.
 - **Panneau** (en course) : au passage de la ligne, dix secondes, la place,
   l'écart à la voiture de devant et à celle de derrière, les tours restants,
   et « BOX » quand une pénalité attend ou que la fenêtre d'arrêt est ouverte

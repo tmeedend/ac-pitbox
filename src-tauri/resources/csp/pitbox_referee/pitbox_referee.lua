@@ -1628,6 +1628,14 @@ windows.install({
     local s = was[0]
     return s ~= nil and isRace() and compoundsOwed(s)
   end,
+  -- Whether Pit Box will disqualify car `i` from the race, as far as the app
+  -- knows it now (as `stewarding::judge`): a stop missing once its window
+  -- closed, or the player over the line on one dry compound.
+  disqualified = function(i)
+    local s = was[i]
+    if not (s and isRace()) then return false end
+    return s.missedStop == true or (i == 0 and ac.getCar(0).isRaceFinished and compoundsOwed(s))
+  end,
   gapAhead = gapAhead,
   gapBehind = function(car)
     for j = 0, sim.carsCount - 1 do

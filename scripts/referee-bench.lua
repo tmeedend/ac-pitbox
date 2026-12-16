@@ -1178,6 +1178,29 @@ case('the championship window projects the table if the race ended now', functio
   check(texts:find('+1', 1, true) ~= nil, 'the player up one place on the table')
 end)
 
+-- The bench's audit: disqualified at the finish, the player still scored P2.
+case('a car to be disqualified scores nothing and takes nobody\'s place', function()
+  local stop = { from_ms = 0, to_ms = 60000, min_ms = 0, count = 1, sanctions = { outside = { type = 'seconds', seconds = 5 } } }
+  local ctx = { cars = { { name = 'Me', points = 10, position = 2 }, { name = 'Rival', points = 20, position = 1 } },
+    pay = { { places = { 15, 12 } } } }
+  local w = game({ sessions = { { 'race', 4 } }, context = ctx, sanctions = { mandatory_stop = stop } },
+    { sessions = race, cars = { {}, { name = 'Rival' } }, windows = true })
+  w.start()
+  w.wait(61)
+  check(w.said('Mandatory stop missed'), 'neither stopped: both to be disqualified')
+  local texts = window(windowStandings)
+  check(not texts:find('+15', 1, true) and not texts:find('+12', 1, true), 'nobody paid: ' .. texts:gsub('\n', ' '))
+  -- The leader alone disqualified: the player, second on the road, paid P1.
+  w = game({ sessions = { { 'race', 4 } }, context = ctx, sanctions = { mandatory_stop = stop } },
+    { sessions = race, cars = { {}, { name = 'Rival' } }, windows = true })
+  w.start()
+  w.frame(function() w.cars[0].racePosition, w.cars[1].racePosition = 2, 1 end)
+  w.tyreStop(0, 0, 0)
+  w.wait(61)
+  texts = window(windowStandings)
+  check(texts:find('+15', 1, true) ~= nil and not texts:find('+12', 1, true), 'second on the road, first classified: ' .. texts:gsub('\n', ' '))
+end)
+
 -- The moves of the table, in a small monospace: none while the table is
 -- all ties at nothing (seen in the game, a first round all moving).
 local function moves(items)
