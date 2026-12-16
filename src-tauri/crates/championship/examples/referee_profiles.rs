@@ -27,6 +27,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use pitbox_championship::format::{SessionKind, Template};
+use pitbox_championship::grid::GridRule;
 use pitbox_championship::ruleset::{builtins, RealRound, Ruleset};
 use pitbox_championship::stewarding::{self, CarFuel, Lapped, Sanctions, Seat, StopSanction};
 use serde::Serialize;
@@ -193,6 +194,10 @@ fn sanctions_of(ruleset: &Ruleset, event: Option<&str>) -> Sanctions {
         s.fit(share);
     }
     s.stages = ruleset.stages.iter().map(|st| st.at_share).collect();
+    s.best_of_qualifying = ruleset
+        .recommended
+        .as_ref()
+        .is_some_and(|r| r.grid() == GridRule::BestOfQualifying);
     if ruleset.judged_for(event).fuel_allocation {
         let class = ruleset.fuel.first().map(|f| f.class.as_str());
         let fuel = CarFuel::of(ruleset, class, ruleset.event(event), played);

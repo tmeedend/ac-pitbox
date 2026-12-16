@@ -1237,6 +1237,31 @@ case('the qualifying window says what counts and the gap to pole', function()
   check(texts:find('1:30.000', 1, true) and texts:find('+0.200', 1, true), 'the time and the gap: ' .. texts)
 end)
 
+-- DISC§9.2: a grid from the best of two qualifyings shows, in the second,
+-- the first one's best while it stands.
+case('the second qualifying of a best-of grid shows the first one\'s best', function()
+  local two = { { type = SessionType.Qualify }, { type = SessionType.Qualify } }
+  local function run(best_of)
+    local w = game({ sessions = { { 'qualifying', 1 }, { 'qualifying', 2 } }, sanctions = { best_of_qualifying = best_of } },
+      { sessions = two, cars = { {}, {} }, windows = true })
+    w.frame(function()
+      w.cars[0].bestLapTimeMs, w.cars[1].bestLapTimeMs = 88000, 89000
+    end)
+    -- The game's next session: its bests start again.
+    w.frame(function()
+      w.sim.currentSessionIndex = 1
+      w.cars[0].bestLapTimeMs, w.cars[0].racePosition = 0, 2
+      w.cars[1].bestLapTimeMs, w.cars[1].racePosition = 88500, 1
+    end)
+    return window(windowQualifying)
+  end
+  local texts = run(true)
+  check(texts:find('YOUR BEST · Q1', 1, true) and texts:find('1:28.000', 1, true), 'the first one\'s time: ' .. texts)
+  check(texts:find('P1', 1, true) ~= nil, 'still on pole on the combined times')
+  texts = run(nil)
+  check(texts:find('Q1', 1, true) == nil and texts:find('1:28.000', 1, true) == nil, 'the last qualifying alone: ' .. texts)
+end)
+
 -- DISC§13.2: the one lap the player runs alone.
 local ONE_LAP = { { type = SessionType.Qualify } }
 local function oneLap(cars)

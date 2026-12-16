@@ -217,8 +217,9 @@ async function shapeOf(choice) {
 }
 
 // A new session: the season's profile on the chosen circuit, the session
-// chosen; `then`, the engine's commands to follow its load (a fault armed).
-async function startSession(then) {
+// chosen; `then`, the engine's commands to follow its load (a fault armed);
+// `carry`, the weekend's next session in the same game, as CSP runs it.
+async function startSession(then, carry) {
   const r = rulesetOf();
   if (!r) return;
   owed = 0;
@@ -236,7 +237,7 @@ async function startSession(then) {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
     ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
@@ -610,7 +611,7 @@ $("ruleset").onchange = () => { fillTracks(); fillSessions(); startSession(); };
 $("session").onchange = () => { fillLength(); startSession(); };
 $("length").onchange = () => startSession();
 // The next session of the weekend, as the game's own button goes on.
-$("next").onclick = () => { $("session").value = String(Number($("session").value) + 1); fillLength(); startSession(); };
+$("next").onclick = () => { $("session").value = String(Number($("session").value) + 1); fillLength(); startSession(null, true); };
 $("track").onchange = () => startSession();
 $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };

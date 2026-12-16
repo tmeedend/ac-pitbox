@@ -25,6 +25,8 @@
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
+--   carry                                   the next load goes on in the same game, as the weekend's
+--                                           next session (`Next session`): the app keeps what it knows
 --   control <name>                          the player presses one of the app's controls this frame
 --                                           (`Pit Box/Hand over`, Ctrl+H)
 --   pit <limiter 0|1> <stop 0|1>            car 0 into the pits at the next entry, whoever drives:
@@ -212,8 +214,14 @@ local function weekendOf(spec)
   return #list > 0 and list or nil
 end
 
+-- Set by `carry`: the next `load` goes on in the game of the race before.
+local carryNext = false
+
 local function load(id, m, lane_in, lane_out, side, session, spec)
   local p = assert(profiles[id], 'no profile ' .. tostring(id))
+  -- The same weekend only: another profile is another launch.
+  local carry = carryNext and race and race.profile == p and race or nil
+  carryNext = false
   local weekend = weekendOf(spec)
   car = { v = 0, x = 0, cool = 0 }
   m, lane_in, lane_out = tonumber(m), tonumber(lane_in), tonumber(lane_out)
@@ -223,7 +231,7 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
   race = toy.race(SCRIPT, stand_in, p, driver, {
     track_m = m and m > 500 and m or nil, lane_in = lane_in, lane_out = lane_out,
     stored = kept.stored, places = kept.places,
-    weekend = weekend, session = weekend and tonumber(session) or nil,
+    weekend = weekend, session = weekend and tonumber(session) or nil, carry = carry,
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
@@ -320,6 +328,7 @@ local commands = {
   end,
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
+  carry = function() carryNext = true end,
   control = function(...) race.w.pressed[table.concat({ ... }, ' ')] = true end,
   fault = function(kind)
     if kind == 'limits' then

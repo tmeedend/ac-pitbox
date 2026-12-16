@@ -1301,6 +1301,61 @@ local function watch(i)
   if rules.drs and canAct and car.physicsAvailable then watchDrs(i, car, s) end
 end
 
+-- Each car's best lap in each qualifying session of the launch, by the
+-- game's session index, kept from one session to the next as the script
+-- is: a grid made from the best of them (DISC§9.2) is shown as such.
+local qualiBests = {}
+local function kindOf(index)
+  local s = job.sessions and job.sessions[index + 1]
+  return s and s[1] or ''
+end
+local function timedQualifying(kind)
+  return kind:find('qualifying') ~= nil and kind ~= 'one_lap_qualifying'
+end
+local function noteQualiBests()
+  if not timedQualifying(kindOf(sim.currentSessionIndex)) then return end
+  local here = qualiBests[sim.currentSessionIndex] or {}
+  qualiBests[sim.currentSessionIndex] = here
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and (car.bestLapTimeMs or 0) > 0 then here[i] = car.bestLapTimeMs end
+  end
+end
+
+-- A car's time for the grid: its best of every qualifying so far when the
+-- grid is the best of them, else of this session; nil without one. With it,
+-- the session it was set in when that is an earlier one ('Q1', 'Q2'...).
+local function gridBest(i)
+  local car = ac.getCar(i)
+  local best, from = car and (car.bestLapTimeMs or 0) > 0 and car.bestLapTimeMs or nil, sim.currentSessionIndex
+  if rules.best_of_qualifying then
+    for index, bests in pairs(qualiBests) do
+      local ms = bests[i]
+      if ms and (not best or ms < best) then best, from = ms, index end
+    end
+  end
+  if not best or from == sim.currentSessionIndex then return best, nil end
+  local n = 0
+  for index = 0, from do
+    if timedQualifying(kindOf(index)) then n = n + 1 end
+  end
+  return best, 'Q' .. n
+end
+
+-- A car's place on the grid as it stands: the game's, or with a best of
+-- the qualifyings, 1 + the cars with a better time.
+local function gridPlace(i)
+  if not rules.best_of_qualifying then return ac.getCar(i).racePosition end
+  local mine = gridBest(i)
+  if not mine then return nil end
+  local place = 1
+  for j = 0, sim.carsCount - 1 do
+    local other = j ~= i and gridBest(j)
+    if other and other < mine then place = place + 1 end
+  end
+  return place
+end
+
 -- What Pit Box will add to the player's race at the finish, from what the
 -- app called and noted (as `stewarding::judge`): seconds, and whether a
 -- missed stop disqualifies.
@@ -1332,10 +1387,8 @@ local function watchEnd()
     tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'good')
     return
   end
-  local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
-  local kind = session and session[1] or ''
   -- The one lap says its own end (`onelap.lua`); the time left is CSP's.
-  if not kind:find('qualifying') or kind == 'one_lap_qualifying' or not sim.sessionTimeLeft then return end
+  if not timedQualifying(kindOf(sim.currentSessionIndex)) or not sim.sessionTimeLeft then return end
   if not timeUp then
     if sim.isSessionStarted and sim.sessionTimeLeft <= 0 then timeUp = car.lapCount end
     return
@@ -1343,8 +1396,8 @@ local function watchEnd()
   -- After the flag: the lap the player is on counts still.
   if car.lapCount == timeUp and not car.isInPit then return end
   endSaid = true
-  local best = car.bestLapTimeMs or 0
-  tell(car, best > 0 and string.format('Qualifying over: P%d, %s', car.racePosition, windows.lapTime(best))
+  local best = gridBest(0)
+  tell(car, best and string.format('Qualifying over: P%d, %s', gridPlace(0), windows.lapTime(best))
     or 'Qualifying over: no time', 'good')
 end
 
@@ -1389,6 +1442,7 @@ function script.update(dt)
     watch(i)
   end
   if isRace() and sim.isSessionStarted then pace() end
+  noteQualiBests()
   watchEnd()
   if sim.isSessionStarted then started = true end
   windows.update()
@@ -1535,6 +1589,8 @@ windows.install({
   oneLap = onelap.status,
   pace = paceInfo,
   stopAt = function(car) return windowAt(rules.mandatory_stop, car) end,
+  gridBest = gridBest,
+  gridPlace = gridPlace,
   -- The player's crew in the race: the current stint's time left (nil
   -- without a limit; below 0 over it) and who takes the wheel at the next
   -- stop; nil without a crew.

@@ -34,7 +34,7 @@ function check(ok, what) {
 
 // The engine fed `lines`, then closed: its JSON lines, the state file it kept.
 function run(luajit, dir, lines) {
-  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1", "T2"], {
+  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1", "T2", "T3"], {
     input: lines.join("\n") + "\n",
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -56,6 +56,8 @@ export function checkLiveBench(luajit) {
   try {
     writeFileSync(join(dir, "T1.lua"), PROFILE);
     writeFileSync(join(dir, "T2.lua"), STOP);
+    // T1 with a grid from the best of the qualifyings.
+    writeFileSync(join(dir, "T3.lua"), PROFILE.replace('"T1"', '"T3"').replace("sanctions = {", "sanctions = { best_of_qualifying = true,"));
     const load = "load T1 0 0 0 1";
 
     // Two loads with no frame between them (a setting changed, then
@@ -87,6 +89,21 @@ export function checkLiveBench(luajit) {
     const twice = run(luajit, dir, ["load T2 0 0 0 1 0 race:12", ...ticks(10)]);
     const closed = rows(twice).find((r) => r.kind === "event" && r.text.startsWith("stop_window_closed"));
     check(closed && closed.t > 530000 && closed.t < 560000, `the window closes at 9 min of racing: ${closed && closed.t}`);
+
+    // The weekend's next session in the same game: the app keeps the
+    // player's first qualifying, and says it in the second (DISC§9.2).
+    const quali = "0 0 0 1 0 qualifying:3,qualifying:3,race:6";
+    // Four ticks: the scripted player's first timed lap.
+    const second = ["carry", `load T3 ${quali.replace(" 0 qualifying", " 1 qualifying")}`, "tick 1"];
+    const two = run(luajit, dir, ["driver script", `load T3 ${quali}`, ...ticks(4), ...second]);
+    const start = two.findIndex((o) => o.type === "loaded" && o.session === 1);
+    const first = two.slice(start).find((o) => o.type === "frame");
+    const texts = JSON.stringify(first?.windows.qualifying?.items ?? []);
+    check(first?.t === 0 && texts.includes("BEST · Q1"), `the second qualifying shows the first one's best: ${texts.slice(0, 300)}`);
+    // Without `carry`, a new game: nothing of the first qualifying.
+    const fresh = run(luajit, dir, ["driver script", `load T3 ${quali}`, ...ticks(4), ...second.slice(1)]);
+    const anew = fresh.slice(fresh.findIndex((o) => o.type === "loaded" && o.session === 1)).find((o) => o.type === "frame");
+    check(!JSON.stringify(anew?.windows.qualifying?.items ?? []).includes("Q1"), "Restart on the second session: a new game");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

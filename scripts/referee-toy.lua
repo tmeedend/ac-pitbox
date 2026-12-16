@@ -85,6 +85,8 @@ end
 -- the weekend's sessions (`weekend`, each `{ kind, minutes, laps }`, the
 -- kinds of the job) and the one run (`session`, 0-based), a lone race of the
 -- profile's laps by default.
+-- `carry`: the race of the session before, whose game goes on into this
+-- one, as CSP keeps the app loaded from one session to the next.
 function toy.race(path, stand_in, profile, driver, opts)
   opts = opts or {}
   local TRACK_M = opts.track_m or toy.TRACK_M
@@ -125,15 +127,23 @@ function toy.race(path, stand_in, profile, driver, opts)
     end
   end
   local job = { sanctions = s, sessions = kinds, context = context }
-  local w = stand_in.game(path, job, {
-    sessions = sessions,
-    session = index,
-    cars = cars,
-    trackLengthM = TRACK_M,
-    windows = true,
-    stored = opts.stored,
-    places = opts.places,
-  })
+  local w
+  if opts.carry then
+    -- The weekend's next session in the same game (`opts.carry`, the race
+    -- before): the app keeps what it knows, and its job, read once at load.
+    w, job = opts.carry.w, opts.carry.job
+    w.nextSession(index, sessions, cars)
+  else
+    w = stand_in.game(path, job, {
+      sessions = sessions,
+      session = index,
+      cars = cars,
+      trackLengthM = TRACK_M,
+      windows = true,
+      stored = opts.stored,
+      places = opts.places,
+    })
+  end
 
   local race = {
     w = w, job = job, s = s, n = n, laps = laps, profile = profile,
@@ -207,7 +217,10 @@ function toy.race(path, stand_in, profile, driver, opts)
   local stopperDone = false
   local formation = false
 
-  local seenCalls, seenMessages, seenSaid, seenEvents = 0, 0, 0, 0
+  -- From what the game holds already: a carried game's earlier sessions are
+  -- not this one's.
+  local seenCalls, seenMessages, seenEvents = #w.calls, #w.messages, #(w.journal and w.journal.events or {})
+  local seenSaid = #(package.loaded.windows.said or {})
   local paced = race.paced
   local function absorb()
     for k = seenCalls + 1, #w.calls do

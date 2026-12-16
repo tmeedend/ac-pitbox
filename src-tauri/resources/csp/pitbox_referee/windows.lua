@@ -453,21 +453,23 @@ function windowQualifying()
   end
   local car = ac.getCar(0)
   if not car then return end
-  local best = car.bestLapTimeMs or 0
+  -- The time for the grid: a best of two qualifyings counts the first one's
+  -- in the second (DISC§9.2), said as such.
+  local mine, from = app.gridBest(0)
+  local best = mine or 0
   -- The one lap's own time only: the game's best counts an invalid lap
   -- (seen in the game).
-  if one then best = one.valid and one.ms or 0 end
-  label('Your best', 14, 58)
+  if one then best, from = one.valid and one.ms or 0, nil end
+  label(from and ('Your best · ' .. from) or 'Your best', 14, 58)
   text(lapTime(best), 30, 14, 72, best > 0 and C.txt or C.faint, MONO)
   label('Place', 214, 58)
   -- Alone, the player has no place until the others' times are drawn.
-  text(best > 0 and not one and ('P' .. car.racePosition) or '-', 30, 214, 72, C.txt, MONO)
-  local pole = nil
+  text(best > 0 and not one and ('P' .. app.gridPlace(0)) or '-', 30, 214, 72, C.txt, MONO)
+  local poleMs = nil
   for i = 0, app.sim.carsCount - 1 do
-    local c = ac.getCar(i)
-    if c and c.racePosition == 1 and (c.bestLapTimeMs or 0) > 0 then pole = c end
+    local ms = app.gridBest(i)
+    if ms and (not poleMs or ms < poleMs) then poleMs = ms end
   end
-  local poleMs = pole and pole.bestLapTimeMs
   -- The one lap: what the player is to do now, in place of the pole.
   if one then
     local status, color = 'One lap out, then one flying lap', C.yellow

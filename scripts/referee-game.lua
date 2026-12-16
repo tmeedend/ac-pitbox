@@ -124,6 +124,34 @@ local function manifestWindows(path)
   return list
 end
 
+-- A car as the game has it at the start of a session.
+local function newCar(i, c)
+  return {
+    index = i - 1,
+    isConnected = true,
+    fuel = c.fuel or 50,
+    aiLevel = c.aiLevel or 0.9,
+    name = c.name or ('Car ' .. (i - 1)),
+    compoundIndex = 0,
+    splinePosition = 0,
+    wheelsOutside = 0,
+    lapCutsCount = 0,
+    physicsAvailable = true,
+    collidedWith = -1,
+    collisionDepth = 0,
+    isInPit = false,
+    isInPitlane = false,
+    lapCount = 0,
+    drsActive = false,
+    racePosition = i,
+    speedKmh = 0,
+    previousLapTimeMs = 0,
+    bestLapTimeMs = 0,
+    isRaceFinished = false,
+    wheels = { [0] = { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 } },
+  }
+end
+
 -- A stand-in game: its session, its cars, and what the script asked of it.
 -- `cars` are 0-based by index, as the game's.
 local function game(path, job, opts)
@@ -154,32 +182,7 @@ local function game(path, job, opts)
     -- frame, by name; a frame is what the bench makes of it.
     pressed = {},
   }
-  for i, c in ipairs(opts.cars) do
-    w.cars[i - 1] = {
-      index = i - 1,
-      isConnected = true,
-      fuel = c.fuel or 50,
-      aiLevel = c.aiLevel or 0.9,
-      name = c.name or ('Car ' .. (i - 1)),
-      compoundIndex = 0,
-      splinePosition = 0,
-      wheelsOutside = 0,
-      lapCutsCount = 0,
-      physicsAvailable = true,
-      collidedWith = -1,
-      collisionDepth = 0,
-      isInPit = false,
-      isInPitlane = false,
-      lapCount = 0,
-      drsActive = false,
-      racePosition = i,
-      speedKmh = 0,
-      previousLapTimeMs = 0,
-      bestLapTimeMs = 0,
-      isRaceFinished = false,
-      wheels = { [0] = { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 }, { tyreVirtualKM = 10 } },
-    }
-  end
+  for i, c in ipairs(opts.cars) do w.cars[i - 1] = newCar(i, c) end
   local function session()
     return w.sessions[w.sim.currentSessionIndex + 1]
   end
@@ -327,6 +330,16 @@ local function game(path, job, opts)
       if c.name == name and c.args[1] == i then found[#found + 1] = c.args[2] end
     end
     return found
+  end
+  -- The game's next session, the script still loaded as CSP keeps it: the
+  -- cars back at their start, what the app said and noted kept.
+  function w.nextSession(index, sessions, cars)
+    w.sessions, w.pressed = sessions, {}
+    local sim = w.sim
+    sim.currentSessionIndex, sim.currentSessionTime, sim.isSessionStarted = index, 0, false
+    sim.carsCount, sim.sessionTimeLeft = #cars, nil
+    sim.raceSessionType = session().type
+    for i, c in ipairs(cars) do w.cars[i - 1] = newCar(i, c) end
   end
   -- Whether the app told the player, whichever window or banner showed it.
   function w.said(pattern)

@@ -250,6 +250,18 @@ fn sanctions_of(
         sanctions.stages = ruleset.stages.iter().map(|s| s.at_share).collect();
     }
     sanctions.crews = crews_of(&by_car);
+    // DISC§9.2: the round's first race on the best of its qualifyings — the
+    // round's, launched with these sessions or not.
+    sanctions.best_of_qualifying = round.is_some_and(|round| {
+        round
+            .sessions
+            .iter()
+            .position(|s| s.kind.is_race())
+            .is_some_and(|rank| {
+                pitbox_championship::grid::effective_rule(&champ.settings, round, rank)
+                    == pitbox_championship::grid::GridRule::BestOfQualifying
+            })
+    });
     let by_driver = ruleset.qualifying_by_driver || pitbox_championship::crew::imposes_qualifier(ruleset);
     if let Some(round) = round.filter(|_| by_driver && !sanctions.crews.is_empty()) {
         let season = champ.settings.ai_level;
@@ -1051,6 +1063,48 @@ mod tests {
         let f2 = pitbox_championship::ruleset::builtin_by_id("builtin-formula-f2").unwrap();
         assert!(!sanctions_of(&f2, &champ, &launch(SessionKind::SprintRace, 0), None).two_dry_compounds);
         assert!(sanctions_of(&f2, &champ, &launch(SessionKind::Race, 1), None).two_dry_compounds);
+    }
+
+    /// DISC§9.2: a season whose grid is the best of its qualifyings tells the
+    /// app, which then shows each car's best of them all.
+    #[test]
+    fn the_app_is_told_when_the_grid_is_the_best_of_the_qualifyings() {
+        let base = crate::testutil::temp_dir("referee-best-of");
+        let conn = overlay::open(&base.join("overlay.sqlite")).unwrap();
+        let mut champ = super::super::create(&conn, "Season").unwrap();
+        champ.rounds = vec![serde_json::from_value(serde_json::json!({"id": "r1", "track_id": "t",
+            "weather_seed": "1", "sessions": [{"kind": "qualifying"}, {"kind": "qualifying"}, {"kind": "race"}]}))
+        .unwrap()];
+        let detail = super::super::launch::LaunchDetail {
+            championship_id: champ.id.clone(),
+            round_id: "r1".into(),
+            entries: vec![],
+            // The qualifyings launched without the race: told all the same.
+            sessions: vec![(SessionKind::Qualifying, 0), (SessionKind::Qualifying, 1)],
+            in_round: true,
+            player_not_starting: false,
+            formation_laps: 0,
+        };
+        let ruleset = pitbox_championship::ruleset::builtin_by_id("builtin-touring-1998").unwrap();
+        assert!(
+            !sanctions_of(&ruleset, &champ, &detail, None).best_of_qualifying,
+            "the last qualifying's grid"
+        );
+        champ.settings.grid = pitbox_championship::grid::GridRule::BestOfQualifying;
+        assert!(
+            sanctions_of(&ruleset, &champ, &detail, None).best_of_qualifying,
+            "the best of both"
+        );
+        let json = serde_json::to_string(&Sanctions::default()).unwrap();
+        assert!(
+            !json.contains("best_of_qualifying"),
+            "absent when off, as the app reads it: {json}"
+        );
+        let older: Sanctions = serde_json::from_str("{}").expect("a job written before it");
+        assert!(
+            !older.best_of_qualifying,
+            "an older job reads as the session's own grid"
+        );
     }
 
     #[test]

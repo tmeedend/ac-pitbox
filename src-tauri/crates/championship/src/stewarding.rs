@@ -233,6 +233,11 @@ pub struct Sanctions {
     /// list: a car not held to one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fuel: Option<Vec<Option<CarFuel>>>,
+    /// The grid is the best of the round's qualifying sessions (DISC§9.2):
+    /// the app shows each car's best of them all, not the session's alone.
+    // Absent rather than `false`: an older app, or job, reads none.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub best_of_qualifying: bool,
 }
 
 /// One car's fuel for the race played (DISC§12.3), as the app holds it: a
@@ -402,6 +407,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         crews: Vec::new(),
         qualifying: None,
         fuel: None,
+        best_of_qualifying: false,
     }
 }
 
