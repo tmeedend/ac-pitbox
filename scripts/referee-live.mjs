@@ -7,6 +7,7 @@
 // shipped (not in `src-tauri/`).
 //
 //   GET  /        the page (referee-live.html), and /road.js its view of the race
+//   GET  /fonts/  the app's own fonts, which the page draws its windows in
 //   GET  /events  the engine's lines, as server-sent events
 //   POST /cmd     command lines for the engine (referee-live.lua says which)
 //   GET  /setup   the rulesets (discipline, season, profile, weekend, the
@@ -15,7 +16,7 @@
 //   GET|POST /prefs          the page's own settings, kept between runs
 
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -27,6 +28,7 @@ const PORT = Number(process.env.PORT) || 4173;
 // game keeps between sessions, and the page's settings.
 const STATE = join(profiles, "..", "bench-state.lua");
 const PREFS = join(profiles, "..", "bench-prefs.json");
+const FONTS = "src-tauri/resources/csp/pitbox_referee/fonts";
 
 const luajit = findLuajit();
 if (!luajit) {
@@ -110,6 +112,13 @@ createServer(async (req, res) => {
     res.setHeader("content-type", "text/html; charset=utf-8");
     // Read at each load: a change to the page shows on a reload.
     res.end(readFileSync(new URL("referee-live.html", import.meta.url)));
+  } else if (req.method === "GET" && url.pathname.startsWith("/fonts/")) {
+    // The app's own fonts, which the page draws its windows in: those
+    // shipped with it only, by name.
+    const name = url.pathname.slice("/fonts/".length);
+    if (!readdirSync(FONTS).includes(name) || !name.endsWith(".ttf")) return res.writeHead(404).end();
+    res.setHeader("content-type", "font/ttf");
+    res.end(readFileSync(join(FONTS, name)));
   } else if (req.method === "GET" && url.pathname === "/road.js") {
     res.setHeader("content-type", "text/javascript; charset=utf-8");
     res.end(readFileSync(new URL("referee-live-road.js", import.meta.url)));

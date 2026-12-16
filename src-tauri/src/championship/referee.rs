@@ -48,6 +48,31 @@ const APP: LuaApp = LuaApp {
             "theme.lua",
             include_bytes!("../../resources/csp/pitbox_referee/theme.lua"),
         ),
+        // Barlow (SIL Open Font License, its text beside the fonts): the windows' look.
+        (
+            "fonts/OFL.txt",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/OFL.txt"),
+        ),
+        (
+            "fonts/Barlow-Regular.ttf",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/Barlow-Regular.ttf"),
+        ),
+        (
+            "fonts/Barlow-SemiBold.ttf",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/Barlow-SemiBold.ttf"),
+        ),
+        (
+            "fonts/BarlowCondensed-SemiBold.ttf",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/BarlowCondensed-SemiBold.ttf"),
+        ),
+        (
+            "fonts/BarlowCondensed-Bold.ttf",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/BarlowCondensed-Bold.ttf"),
+        ),
+        (
+            "fonts/OFL.txt",
+            include_bytes!("../../resources/csp/pitbox_referee/fonts/OFL.txt"),
+        ),
     ],
     // Logged only: the launch goes ahead without the app.
     taken: "apps/lua/pitbox_referee is not Pit Box's",
