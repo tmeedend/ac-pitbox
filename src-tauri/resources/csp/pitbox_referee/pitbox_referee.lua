@@ -411,24 +411,12 @@ local function crewOf(i)
   return c and #c > 1 and c or nil
 end
 
-local function watchStop(i, car, s)
-  local stop = rules.mandatory_stop
-  local count = stop.count or 1
-  local t = sinceStart()
-  if not t then return end
-  -- Stop k is called at its share of the window: the player told, an AI
-  -- called in if it has not made it yet.
-  local at, from, to = windowAt(stop, car)
-  if at and s.called < count and at >= from + s.called * (to - from) / count then
-    s.called = s.called + 1
-    if car.index == 0 then
-      if s.called == 1 then
-        tell(car, string.format('Mandatory stop: window open, %d stop(s)', count))
-      end
-    elseif canAct and s.inside < s.called then
-      physics.setAIPitStopRequest(i, true)
-    end
-  end
+-- A stop measured through the pit lane (DISC§6.1): how long the car stood at
+-- its box, an AI held there for the stop-and-go it owes or, under `stop`,
+-- the mandatory stop's minimum. A stop long enough serves the first
+-- stop-and-go waiting; any other is returned, measured, as the car leaves
+-- the pit lane. `t`: the race time.
+local function measureStop(i, car, s, stop, t)
   if car.isInPitlane and not s.inPitlane then
     s.laneEnteredAt, s.laneClock, s.stationary, s.changed = t, sim.currentSessionTime, nil, false
     s.laneDistance, s.laneTyres = permilleOf(car), tyreKms(car)
@@ -437,13 +425,13 @@ local function watchStop(i, car, s)
     s.boxSince = sim.currentSessionTime
     if car.index ~= 0 and canAct then
       local hold = s.stopAndGo[1]
-      if not hold then
+      if not hold and stop then
         -- Measured through the pit lane: the way out takes about as long as
         -- the way in did.
         local lane = stop.measure == 'pit_lane' and 2 * (sim.currentSessionTime - (s.laneClock or 0)) or 0
         hold = math.max(0, minOf(i) - lane) / 1000
       end
-      if hold > 0 then physics.setAIStopCounter(i, hold + 0.5) end
+      if hold and hold > 0 then physics.setAIStopCounter(i, hold + 0.5) end
     end
   elseif s.inPit and not car.isInPit and s.boxSince then
     s.stationary = (s.stationary or 0) + sim.currentSessionTime - s.boxSince
@@ -468,8 +456,32 @@ local function watchStop(i, car, s)
       note(car, 'stop', made)
       note(car, 'stop_and_go_served', {})
       tell(car, 'Stop-and-go served', 'good')
-      return
+      return nil
     end
+    return made
+  end
+end
+
+local function watchStop(i, car, s)
+  local stop = rules.mandatory_stop
+  local count = stop.count or 1
+  local t = sinceStart()
+  if not t then return end
+  -- Stop k is called at its share of the window: the player told, an AI
+  -- called in if it has not made it yet.
+  local at, from, to = windowAt(stop, car)
+  if at and s.called < count and at >= from + s.called * (to - from) / count then
+    s.called = s.called + 1
+    if car.index == 0 then
+      if s.called == 1 then
+        tell(car, string.format('Mandatory stop: window open, %d stop(s)', count))
+      end
+    elseif canAct and s.inside < s.called then
+      physics.setAIPitStopRequest(i, true)
+    end
+  end
+  local made = measureStop(i, car, s, stop, t)
+  if made then
     note(car, 'stop', made)
     -- Too few tyres changed: not a mandatory stop. Uncounted, it counts.
     if made.tyres_changed and made.tyres_changed < (stop.min_tyres or 0) then
