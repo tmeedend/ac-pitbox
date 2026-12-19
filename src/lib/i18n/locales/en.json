@@ -5187,6 +5187,7 @@
       "leMansStart": "Le Mans-style start, drivers running to their cars (a standing start instead)",
       "hillClimbs": "Hill climbs (left out of the calendar)",
       "successBallast": "Success ballast",
+      "restrictors": "Each car's intake restrictors and weight, set by its engine size",
       "drivingTimes": "Driver time limits",
       "enduranceStops": "Mandatory stops of the 3 h and 1000 km races",
       "minStopTime": "Minimum pit stop time",
@@ -5221,6 +5222,7 @@
       "variant": {
         "sprint": "GT — sprint",
         "endurance": "GT — endurance",
+        "gt_world_gt1": "World GT — GT1 1997–1998",
         "gt_world": "World GT",
         "gt_europe_sprint": "European GT — sprint",
         "gt_europe_endurance": "European GT — endurance"
@@ -5228,6 +5230,7 @@
       "sheet": {
         "sprint": "Two one-hour races per round, two drivers per car, each race from its own qualifying. One mandatory stop with a driver change, entering the pit lane between the 25th and 35th minute; Bronze drivers spend at least 80 s in the pit lane. Outside the window: a stop-and-go; a short stop costs 10 s plus the missing time, except a first time under one second. A half-point scale, one point to the fastest of each qualifying. In a shorter race, the window keeps its share of the race.",
         "endurance": "Three or four drivers per car, one qualifying session per driver, the grid at the average of their times and the qualifying point to the best average. Each round chooses its event: the 3 h (two stops with a driver change, stints of 64 min at most), the 6 h (its own scale, 60 min stints, 140 min at most per driver) or the 24 h (its own scale, points at six and twelve hours, a 5 min stop between the 11th and 22nd hour, 60 min stints, 3 h in a row at most, 2 h to 11 h per driver). In a shorter race, the windows and driving times keep their share of the race.",
+        "gt_world_gt1": "Two classes with their own titles, GT1 and GT2, for drivers and teams; no overall classification. The first six of each class score 10-6-4-3-2-1, with no point for pole. In 1997, races of four hours, three at Helsinki, Sebring and Laguna Seca, and the Suzuka 1000 km; in 1998, races of 500 km, Suzuka keeping its 1000 km, the grid on each car's best lap of the two qualifying sessions, a rolling start, and a team scoring with two cars at most. Two or three drivers per car.",
         "gt_world": "Two classes with their own titles, GT and N-GT, for drivers and teams. The first eight of each class score 10-8-6-5-4-3-2-1, with no point for pole. Races of 500 km or three hours at most, the grid on the best lap of the two qualifying sessions. The 24 Hours of Spa also award half points after 6 and 12 hours. Two to four drivers per car.",
         "gt_europe_sprint": "Two one-hour races per round: the qualifying race, then the main race, which starts on its finish. The qualifying race pays 8-6-4-3-2-1 to the first six, plus a point to the pole-sitter; the main race 25-18-15-12-10-8-6-4-2-1 to the first ten. Two drivers per car, with one stop and a driver change between the 25th and the 35th minute (a window deduced from the rule of 25 minutes' driving per driver, not sourced). Pro, Silver, Pro/Am and Am categories.",
         "gt_europe_endurance": "Five races: three hours at Monza, Silverstone and the Nürburgring, 1000 km at Paul Ricard, 24 hours at Spa. Scale 25-18-15-12-10-8-6-4-2-1, raised to 33-24-19-15-12-9-6-4-2-1 for the 1000 km; at Spa, 12-9-7-6-5-4-3-2-1 after 6 and 12 hours on top of the finish. One point for pole. Three or four drivers per car, three 15-minute qualifying sessions, one per driver. Pro, Pro/Am and Am categories."
@@ -5235,11 +5238,13 @@
       "short": {
         "sprint": "Sprint",
         "endurance": "Endurance",
+        "gt_world_gt1": "GT1",
         "gt_world": "World",
         "gt_europe_sprint": "Europe sprint",
         "gt_europe_endurance": "Europe endurance"
       },
       "season": {
+        "gt_world_gt1": "World GT {year}",
         "gt_world": "World GT {year}",
         "gt_europe_sprint": "European GT — sprint {year}",
         "gt_europe_endurance": "European GT — endurance {year}"
@@ -5526,6 +5531,12 @@
   },
   "eras": {
     "gt": {
+      "gt_world_gt1": {
+        "title": "GT1 and GT2 (1997–1998)",
+        "story": "In 1997 the BPR's GT series became a world championship, and the GT1 class drew the manufacturers: Mercedes, Porsche, McLaren with BMW, Panoz, Lotus. Bernd Schneider and AMG-Mercedes won the GT1 titles in 1997 after a season-long duel with BMW's McLarens; in 1998 Klaus Ludwig and Ricardo Zonta kept them for Mercedes in a CLK-LM, against a thinning field. Oreca's Vipers took the GT2 titles both years. Short of entries, GT1 was dropped after 1998.",
+        "cars": "GT1: Mercedes-Benz CLK GTR then CLK-LM, Porsche 911 GT1, McLaren F1 GTR, Panoz GTR-1, Lotus Elise GT1. GT2: Chrysler Viper GTS-R, Porsche 911 GT2, Marcos LM600.",
+        "different": "The scale paid only six places: ten points to the winner, six to the second. In 1997 the races ran against the clock, four hours for most; in 1998 to a distance, 500 km. In 1998 each car raced with intake restrictors and a weight set by its engine size: Pit Box does not reproduce them."
+      },
       "gt_world": {
         "title": "GT and N-GT (2003)",
         "story": "In 1997 the FIA took over the BPR's GT championship and set its races at 500 km. In 2003 it was run in two classes with their own titles: GT, the top class, and N-GT, closer to the road cars. Ten rounds, the 24 Hours of Spa among them; Bobbi and Biagi took the GT title in BMS Scuderia Italia's Ferrari 550, Lieb and Ortelli the N-GT one in Freisinger's Porsche.",

@@ -453,6 +453,7 @@ export const UNJUDGED_KEYS: Record<string, string> = {
   le_mans_start: "disciplines.unjudged.leMansStart",
   hill_climbs: "disciplines.unjudged.hillClimbs",
   success_ballast: "disciplines.unjudged.successBallast",
+  restrictors: "disciplines.unjudged.restrictors",
   driving_times: "disciplines.unjudged.drivingTimes",
   endurance_stops: "disciplines.unjudged.enduranceStops",
   min_stop_time: "disciplines.unjudged.minStopTime",
