@@ -300,8 +300,8 @@ Le premier qui répond gagne :
 5. **Sinon aucune classe** : la voiture va dans l'entrée calculée de son type
    (TAXO§6.1).
 
-- **La déduction.** Une voiture de route (type `street`, sans tag `race`
-  qui l'emporte) qu'aucune preuve ne range, dont la puissance et le poids sont
+- **La déduction.** Une voiture de route (type `street`, tag `race`
+  ou non) qu'aucune preuve ne range, dont la puissance et le poids sont
   connus, reçoit la classe de la première marche qu'elle atteint, en chevaux par tonne
   (le catalogue, `deduction`) :
 
@@ -333,10 +333,12 @@ Le premier qui répond gagne :
   de route en dernier.
 - **L'id d'une classe la prouve** quand une voiture le porte en tag (`lmgtp`),
   sauf si la classe le liste elle-même avec ses gardes.
-- **La garde de type lit le tag `race` avant le fichier** : une voiture que
-  son `ui_car.json` dit street mais que ses tags disent race, et pas street
-  (Evora GTC), est une voiture de course pour les preuves ; le type affiché
-  reste celui du fichier.
+- **Le tag `race` ouvre une classe de course, il ne ferme jamais une classe de
+  route** : une voiture que son `ui_car.json` dit street mais que ses tags
+  disent race, et pas street (Evora GTC), est une voiture de course pour les
+  preuves de course (GT4) ; elle reste une voiture de route pour les classes de
+  route et pour la déduction (la Corvette C4 ZR-1, l'Impreza 22B). Le type
+  affiché est celui du fichier.
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
   rien. Une telle voiture n'est pas non plus déduite : la déduction
   (point 4) veut un type de route, une puissance et un poids connus.

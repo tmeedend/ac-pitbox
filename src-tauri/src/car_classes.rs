@@ -238,8 +238,8 @@ mod tests {
         );
         assert_eq!(
             deduce("rwd,race", "street", Some(2000), 500.0, 1000.0),
-            (None, false),
-            "a race tag outweighs a file that says street"
+            (Some("road_super".into()), true),
+            "a race tag lets a car into a race class, it keeps no street car out of the deduction"
         );
         assert_eq!(
             deduce("hot hatch,rwd", "street", Some(2000), 500.0, 1000.0),
@@ -667,6 +667,52 @@ mod tests {
             "300bhp",
         );
         assert_ne!(c.as_deref(), Some("gt4"), "X-Bow R: got {c:?}");
+    }
+
+    /// SPEC-classes.md section 6: a `race` tag lets a car into a race class, and
+    /// never keeps a street car out of a road class or out of the deduction.
+    #[test]
+    fn a_race_tag_never_keeps_a_street_car_out_of_a_road_class() {
+        let read = |tags: &str, name: &str, year: i64, bhp: f64, kg: f64| {
+            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+            let own = FileValues {
+                year: Some(year),
+                bhp: Some(bhp),
+                weight_kg: Some(kg),
+                ..Default::default()
+            };
+            let h = compute(&default_rules(), ModKind::Car, &tags, name, "street", own);
+            (h.class_id, h.class_deduced)
+        };
+        // some1_corvette_c4_zr1_1990: a street file tagged race, nothing proves a class
+        let (id, deduced) = read(
+            "rwd,manual,usa,vintage,race,trackday,TNFS,TNFS Class B",
+            "Chevrolet Corvette C4 ZR-1",
+            1990,
+            375.0,
+            1521.0,
+        );
+        assert_eq!(
+            (id.as_deref(), deduced),
+            (Some("road_sports"), true),
+            "ZR-1: to confirm"
+        );
+        // ddm_subaru_22b
+        let (id, deduced) = read(
+            "rwd,sequential,race,Germany",
+            "Subaru Impreza 22B STi-Version",
+            1998,
+            289.0,
+            1270.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_sports"), true), "22B: to confirm");
+        // A road tag still proves its class beside the race tag.
+        let (id, deduced) = read("supercars,rwd,race", "Test car", 2010, 600.0, 1400.0);
+        assert_eq!(
+            (id.as_deref(), deduced),
+            (Some("road_super"), false),
+            "a proof, not a guess"
+        );
     }
 
     /// SPEC-classes.md section 5.2: the type guard holds for the `gt1` to

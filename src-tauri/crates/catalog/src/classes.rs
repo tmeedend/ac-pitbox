@@ -159,23 +159,19 @@ impl Proof {
                 .iter()
                 .any(|t| *t != self.alias && car.tag_family.get(t).is_some_and(|x| x == f))
         };
-        // A `race` tag outweighs a file that says street (Kunos ships its
-        // Evora GTC as street): the guard reads the car as a race car, so a
-        // street guard no longer holds on it and two proofs split by type still
-        // exclude each other. Tags that say both (the road X-Bow R: street,
-        // race, gt4) leave the file's word. The type shown is the file's.
-        let car_type = if car.tags.contains("race") && !car.tags.contains("street") {
-            Some(CarType::Race)
-        } else {
-            car.car_type
-        };
+        // A `race` tag lets a car into a RACE class when its file says street
+        // (Kunos ships its Evora GTC as street, a GT4). It never keeps a car out
+        // of a ROAD class: the Corvette ZR-1 and the Impreza 22B are street cars
+        // that carry the tag, and a road class is what they are. Tags that say
+        // both (the road X-Bow R: street, race, gt4) leave the file's word.
+        let race_by_tag = car.tags.contains("race") && !car.tags.contains("street");
         year(|y, b| y >= b, self.since)
             && year(|y, b| y <= b, self.until)
-            // `street` keeps race cars out of the road classes; a car whose
-            // type is unknown stays in, as it did before the guard.
+            // `street` keeps race cars out of the road classes - by their type,
+            // not by a tag; a car whose type is unknown stays in.
             && self.car_type.is_none_or(|t| match t {
-                CarType::Race => car_type == Some(CarType::Race),
-                CarType::Street => car_type != Some(CarType::Race),
+                CarType::Race => car.car_type == Some(CarType::Race) || race_by_tag,
+                CarType::Street => car.car_type != Some(CarType::Race),
             })
             && self.min_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p >= f64::from(m)))
             && self.below_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p < f64::from(m)))
@@ -348,10 +344,9 @@ impl ClassCatalog {
     /// car whose type, power or weight is not known, is never deduced.
     pub fn deduce(&self, car: &CarFacts) -> Option<(&str, Why)> {
         let d = self.deduction.as_ref()?;
-        // The type is read as the proofs read it: a `race` tag outweighs a file
-        // that says street.
-        let road =
-            car.car_type == Some(CarType::Street) && !(car.tags.contains("race") && !car.tags.contains("street"));
+        // A road car by its type: a `race` tag lets a car into a race class, it
+        // does not take a street car out of the deduction.
+        let road = car.car_type == Some(CarType::Street);
         let (bhp, kg) = (car.bhp.filter(|b| *b > 0.0)?, car.weight_kg.filter(|k| *k > 0.0)?);
         if !road {
             return None;
