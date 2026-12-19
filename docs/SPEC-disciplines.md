@@ -1275,6 +1275,15 @@ comptent en manches** : la saison réelle retenait des courses (20 sur 24 en
 1997, 22 sur 26 en 1999), et Pit Box garde la même part en manches de deux
 courses.
 
+**Une qualification par course** (1995–1997) : la première qualification fait
+la grille de la première course, la seconde celle de la seconde (règlement de
+la décennie). 1997 à 1999 ont leur saison réelle (CHAMP§7) : le week-end, le
+calendrier, chaque manche sur le layout que la source nomme, et le plateau
+(les usines et leurs voitures par manche, puis les indépendants qui ont couru).
+En 1997, deux qualifications de 30 minutes et deux courses d'égale longueur,
+sans distance sourcée ; 12 manches, huit usines de deux voitures, sept
+indépendants.
+
 **Le sprint et la course principale** (1998–1999) : une qualification fait
 la grille de la course principale ; une qualification sur un tour fait celle
 du sprint (§13.2) ; le sprint court d'abord, puis la course principale, plus

@@ -11,7 +11,7 @@
     "Independents: every season had a table of its own. Pit Box classes them by driver category, works or independent; the AI bands are Pit Box's choice.",
     "Tyre blankets: no source; off, as in the one-make cups.",
     "A season suggests the cars of its year and of the `suggested_years_back` before it.",
-    "Real season (`real`, CHAMP§7), 1998 and 1999 only. Weekend: the 1990s regulations on 1990sbtcc.com (btcc-regulations), general to the decade: two 30-minute qualifyings, from 1998 the second a one-lap shoot-out for the sprint grid; a sprint of 50 to 60 km and a feature of 100 to 140 km, 'introduced in 1998 and applied to all rounds' - kept for 1999, which no page describes. The regulations put the stop window at 15-70 %, Wikipedia 1998 at 15-75 %: the regulations kept, as the judged stop.",
+    "Real season (`real`, CHAMP§7), 1997 to 1999. 1997 weekend: two 30-minute qualifyings, the first for race 1, the second for race 2, and two races of equal length (the regulations on 1990sbtcc.com, general to the decade for the length of the sessions); the races' length has no figure, and no page orders the four sessions over the weekend: written as the regulations list them, the qualifyings first. Where qualifying was cancelled (Croft, the second Brands Hatch), the season page's footnotes give stand-in grids: one-offs, not the weekend. 1997 field: eight works teams of two cars, every driver at every round; seven independent cars, Brunstedt at Silverstone only, Heward who raced at round 6 and then failed to qualify, Neal's one car a Mondeo then a Primera. 1997 calendar: the season page, opening at Donington on 31 March (the Grand Prix course), the second Donington round on the National. 1998-1999 weekend: the 1990s regulations on 1990sbtcc.com (btcc-regulations), general to the decade: two 30-minute qualifyings, from 1998 the second a one-lap shoot-out for the sprint grid; a sprint of 50 to 60 km and a feature of 100 to 140 km, 'introduced in 1998 and applied to all rounds' - kept for 1999, which no page describes. The regulations put the stop window at 15-70 %, Wikipedia 1998 at 15-75 %: the regulations kept, as the judged stop.",
     "Real field: the Wikipedia entry tables. Works teams that raced and the cars each ran per round (1998: eight, Alfa Romeo entered but never raced; 1999: six); independents, the cars that raced in the season, not all at every round (1998: seven; 1999: five, Arena's one car shared by two drivers; the two listed who never raced left out). Real calendar: the same pages, circuits and layouts as they name them, no layout where they give none.",
     "German 1991 real season. The DTM title had 10 rounds, not 12: Brno and Donington (6 and 20 October) counted for the ITR cup only (de season page), so `rounds` is 10 and the calendar stops at Hockenheim on 29 September. Dates: the en page. Both Hockenheim rounds on the Grand Prix course, 15 laps (touringcars.net), the Nürburgring rounds too: no layout named. Weekend as 1992 (one qualifying, two races of about 100 km, Zolder 100.656 km in the de table). Every result counted: Biela (174) and Ludwig (166) add up on the 20 DTM races. Field by the 1992 rule: 14 pairs (AMG two, Schmidt, Audi Zentrum Reutlingen, Schnitzer, Bigazzi, Snobeck, Unitron, Linder, Zakspeed, MS-Jet, Eggenberger, Irmscher, MM-Diebels) and 11 independents (the third Schnitzer and Linder cars, Clim Air, Isert, Valier, Tauber, Ruch, Euser, BAS, Vanicek, Schübel).",
     "German 1992 real season (`real` on the `german` season, CHAMP§7). Calendar and dates: the de and en season pages (12 rounds of two races; round 6 on Thursday 18 June, beside the 24-hour race). Layouts: touringcars.net names round 5 Hockenheim Short and round 6 the Nürburgring 24-hour course (101.2 km in four laps: the Nordschleife with the short Grand Prix loop, the `endurance` layout of the Kunos Nordschleife); the other Nürburgring and Hockenheim rounds the Grand Prix course, left to the main layout. Races: about 100 km each in the de table (86.3 to 102.986 km), so 100 km on the weekend. One qualifying a round (touringcars.net lists one; the en page gives one pole for both races); its length and the practice are not sourced. The grid of race 2 is not sourced either: the German rule (race 2 on the arrival of race 1) stays. Every result counted: the 24 finishes of Ludwig (228) and Thiim (192) add up to their totals. Field (1991 and 1992, same rule): the en entry table; a car counts when it ran at least 7 rounds, whoever drove it. A team with two such cars is a pair (four cars, two pairs), a third car or a lone car is an independent. 1992: AMG and Schnitzer two pairs each, Zakspeed, MS Racing and Bigazzi one; Audi (four cars) withdrew after round 6 and is left out; eight independents (Linder, Unitron, Isert, Valier, MM, Auto Maass, Ruch, BAS).",
@@ -61,7 +61,26 @@
     { "year": 1994, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "touring_two_races" },
     { "year": 1995, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "one_make_double" },
     { "year": 1996, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "format": "one_make_double" },
-    { "year": 1997, "rounds": 12, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "best": 10, "format": "one_make_double" },
+    { "year": 1997, "rounds": 12, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "best": 10, "format": "one_make_double",
+      "real": {
+        "weekend": [{ "kind": "qualifying", "minutes": 30 }, { "kind": "qualifying", "minutes": 30 }, { "kind": "race" }, { "kind": "race" }],
+        "field": { "teams": 8, "cars_per_team": 2, "others": { "independent": 7 } },
+        "calendar": [
+          { "track": "Donington Park", "layout": "Grand Prix", "date": "1997-03-31" },
+          { "track": "Silverstone", "layout": "International", "date": "1997-04-20" },
+          { "track": "Thruxton", "date": "1997-05-05" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1997-05-18" },
+          { "track": "Oulton Park", "layout": "Fosters", "date": "1997-05-26" },
+          { "track": "Donington Park", "layout": "National", "date": "1997-06-15" },
+          { "track": "Croft", "date": "1997-06-29" },
+          { "track": "Knockhill", "date": "1997-08-03" },
+          { "track": "Snetterton", "date": "1997-08-10" },
+          { "track": "Thruxton", "date": "1997-08-25" },
+          { "track": "Brands Hatch", "layout": "Indy", "date": "1997-09-07" },
+          { "track": "Silverstone", "layout": "International", "date": "1997-09-21" }
+        ]
+      }
+    },
     { "year": 1998, "rounds": 13, "points": [15, 12, 10, 8, 6, 5, 4, 3, 2, 1], "qualifying_points": 1, "lap_led_points": 1, "format": "touring_sprint_feature", "tyre_stop": true,
       "real": {
         "weekend": [{ "kind": "qualifying", "minutes": 30 }, { "kind": "one_lap_qualifying" }, { "kind": "sprint_race", "km": [50, 60] }, { "kind": "race", "km": [100, 140] }],

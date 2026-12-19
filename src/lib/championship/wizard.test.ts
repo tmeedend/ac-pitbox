@@ -3,6 +3,8 @@ import type { Entry, RealRound, Session } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
+import shippedTouring from "../../../src-tauri/crates/championship/data/touring.json";
+import shippedFits from "../../../src-tauri/crates/championship/data/fits.json";
 import type { ModCard } from "$lib/library/library";
 import {
   acceptedLayout,
@@ -1445,5 +1447,103 @@ describe("the GT Europe seasons of 2016", () => {
     );
     expect(plan.map((r) => r.track?.display_name)).toEqual(names);
     expect(plan.every((r) => r.status === "installed"), "none stood in").toBe(true);
+  });
+});
+
+// DISC§13, CHAMP§7, CHAMP§14.1bis: the 1997 Super Touring real season on
+// three made-up libraries - the shipped data, no installed mod named.
+describe("the 1997 Super Touring season in any library", () => {
+  const season = shippedTouring.seasons.find((x) => x.year === 1997)!;
+  const calendar = season.real!.calendar as RealRound[];
+  const field = season.real!.field;
+  const places = field.teams * field.cars_per_team + field.others.independent - 1;
+  const TOURING = shippedFits.disciplines.touring;
+  const accept = { fit: TOURING, fits: shippedFits as Fits };
+  const plan = (tracks: ModCard[]) =>
+    plannedCalendar(calendar, tracks, season.rounds, 1997, accept, shippedAliases.aliases);
+  // As the shipped Kunos tracks name their layouts.
+  const brands = circuit("ks_brands_hatch", "Brands Hatch", ["#circuit"], ["gp", "indy"], 2014);
+  const silverstone = circuit("ks_silverstone", "Silverstone", ["#circuit"], ["gp", "international", "national"], 2014);
+
+  it("on the base game alone, every round has a track and the short field is said, never empty", () => {
+    const base = [
+      brands,
+      silverstone,
+      circuit("monza", "Monza", ["#circuit"], ["gp"], 2014),
+      circuit("spa", "Spa", ["#circuit"], ["gp"], 2014),
+      circuit("ks_vallelunga", "Vallelunga", ["#circuit"], ["extended", "club"], 2014),
+      circuit("imola", "Imola", ["#circuit"], ["gp"], 2014),
+      circuit("ks_drift", "Drift", ["#drift"]),
+    ];
+    const rounds = plan(base);
+    expect(rounds.length, "a round per real round").toBe(12);
+    expect(
+      rounds.filter((r) => r.status === "missing").map((r) => [r.real?.track, r.track]),
+      "the rounds left without a track are said missing, their real circuit kept",
+    ).toEqual([
+      ["Croft", null],
+      ["Knockhill", null],
+      ["Snetterton", null],
+      ["Thruxton", null],
+    ]);
+    expect(rounds[3], "Brands Hatch on its Indy layout").toMatchObject({ layout: "indy", status: "installed" });
+    expect(rounds[1], "Silverstone on the International").toMatchObject({ layout: "international", status: "installed" });
+    expect(
+      rounds.filter((r) => r.status === "replacement").map((r) => r.real?.track),
+      "the four other base circuits stand in for the first missing rounds",
+    ).toEqual(["Donington Park", "Thruxton", "Oulton Park", "Donington Park"]);
+    expect(rounds.some((r) => r.track?.id_interne === "ks_drift"), "never a drift track").toBe(false);
+    // The base game's touring cars: Group A and Class 1, within the era.
+    const cars = [car("group_a_1992", "touring_group_a", 1992), car("class_1_1993", "touring_class1", 1993)];
+    const pool = eraCars(cars, TOURING, 1997);
+    expect(pool.length, "both of them").toBe(2);
+    expect(fieldShortfall(pool.length, places), "the field repeats its cars, and says so").toEqual({
+      kind: "repeats",
+      found: 2,
+      places: 22,
+    });
+  });
+
+  it("cars of the decade but none of 1997 fill the field, the closest first", () => {
+    const cars = [
+      car("st_1995", "super_touring", 1995),
+      car("st_1996", "super_touring", 1996),
+      car("gt_1996", "gt2", 1996),
+    ];
+    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "touring cars only").toEqual([
+      "st_1996",
+      "st_1995",
+    ]);
+  });
+
+  it("with every circuit and several layouts each, each round takes its own layout", () => {
+    const full = [
+      brands,
+      silverstone,
+      circuit("donington", "Donington Park", ["#circuit"], ["gp", "national"], 1997),
+      circuit("oulton", "Oulton Park", ["#circuit"], ["fosters", "island", "international"], 1997),
+      circuit("thruxton", "Thruxton", ["#circuit"], [""], 1997),
+      circuit("croft", "Croft", ["#circuit"], [""], 1997),
+      circuit("knockhill", "Knockhill", ["#circuit"], [""], 1997),
+      circuit("snetterton", "Snetterton", ["#circuit"], ["300", "200"], 1997),
+    ];
+    const rounds = plan(full);
+    expect(rounds.every((r) => r.status === "installed"), "every round on its real circuit").toBe(true);
+    expect(rounds.map((r) => [r.track?.id_interne, r.layout])).toEqual([
+      ["donington", "gp"],
+      ["ks_silverstone", "international"],
+      ["thruxton", null],
+      ["ks_brands_hatch", "indy"],
+      ["oulton", "fosters"],
+      ["donington", "national"],
+      ["croft", null],
+      ["knockhill", null],
+      ["snetterton", "300"],
+      ["thruxton", null],
+      ["ks_brands_hatch", "indy"],
+      ["ks_silverstone", "international"],
+    ]);
+    const cars = Array.from({ length: 22 }, (_, i) => car(`st_${i}`, "super_touring", 1995 + (i % 3)));
+    expect(fieldShortfall(eraCars(cars, TOURING, 1997).length, places), "a full field").toBeNull();
   });
 });

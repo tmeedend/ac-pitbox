@@ -1603,7 +1603,7 @@ mod tests {
     }
 
     /// DISC§2: a season's real weekend, field and calendar are shipped
-    /// sourced, or not at all (CHAMP§7): the 1998 and 1999 Super Touring have
+    /// sourced, or not at all (CHAMP§7): the 1997 to 1999 Super Touring have
     /// them, the seasons before none.
     #[test]
     fn the_late_super_touring_seasons_carry_their_real_weekend_field_and_calendar() {
@@ -1637,7 +1637,76 @@ mod tests {
             (8, 2),
             "eight works teams"
         );
-        assert!(y(1997).real.is_none(), "1997 is not sourced");
+        assert!(y(1996).real.is_none(), "1996 is not sourced");
+    }
+
+    /// DISC§13, CHAMP§7: 1997, the last season of two equal races a round,
+    /// each from its own qualifying; a round per `rounds`, each on the layout
+    /// the season page names (the Grand Prix course at the first Donington,
+    /// the National at the second).
+    #[test]
+    fn the_1997_super_touring_season_carries_its_real_weekend_field_and_calendar() {
+        use crate::format::SessionKind::*;
+        let ruleset = builtin_by_id("builtin-touring-1997").unwrap();
+        let real = ruleset.real.expect("1997 is sourced");
+        let weekend: Vec<_> = real.weekend.iter().map(|s| (s.kind, s.minutes, s.km)).collect();
+        assert_eq!(
+            weekend,
+            vec![
+                (Qualifying, Some(30), None),
+                (Qualifying, Some(30), None),
+                (Race, None, None),
+                (Race, None, None),
+            ],
+            "a 30-minute qualifying per race, two races of no sourced length"
+        );
+        let field = real.field.expect("1997 field");
+        assert_eq!(
+            (field.teams, field.cars_per_team),
+            (8, 2),
+            "eight works teams of two cars"
+        );
+        assert_eq!(
+            field.others.get("independent"),
+            Some(&7),
+            "seven independent cars raced"
+        );
+        let Retained::Best { of, .. } = ruleset.retained else {
+            panic!("1997 retains its best rounds")
+        };
+        assert_eq!(
+            real.calendar.len() as u32,
+            of,
+            "one real round per round of the ruleset"
+        );
+        let layouts: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|r| (r.track.as_str(), r.layout.as_deref(), r.date.as_str()))
+            .collect();
+        assert_eq!(
+            layouts[0],
+            ("Donington Park", Some("Grand Prix"), "1997-03-31"),
+            "Donington first, on the GP course"
+        );
+        assert_eq!(
+            layouts[3],
+            ("Brands Hatch", Some("Indy"), "1997-05-18"),
+            "Brands Hatch on the Indy"
+        );
+        assert_eq!(layouts[5].1, Some("National"), "the second Donington on the National");
+        assert_eq!(
+            layouts[11],
+            ("Silverstone", Some("International"), "1997-09-21"),
+            "Silverstone last"
+        );
+        assert_eq!(layouts[6].1, None, "no layout where the source names none");
+        // The shipped list has one car of 1997, none of 1995-1996, four of 1998.
+        assert_eq!(
+            ruleset.suggested_cars.len(),
+            1,
+            "the cars of 1995 to 1997, none of 1998"
+        );
     }
 
     #[test]
