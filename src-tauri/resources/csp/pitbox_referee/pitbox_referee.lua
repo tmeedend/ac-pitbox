@@ -80,7 +80,7 @@ local rules = job and job.sanctions or {}
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'yellow_flags' }
+  'black_flag', 'yellow_flags', 'track_gain' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
@@ -1235,14 +1235,50 @@ local function watchStart(i, car, s)
   end
 end
 
+-- A place gained off the track (DISC§6.6, before excursions were counted):
+-- to give back within a lap of rejoining, or the period's sanction — the
+-- jump start's.
+-- shortcut: a place counts as gained whatever the reason (a car ahead
+-- pitting meanwhile too); upgrade if the game shows it unfair.
+local function placeKept(car)
+  note(car, 'place_kept', {})
+  if rules.jump_start == 'minute_added' then
+    was[car.index].dueSeconds = was[car.index].dueSeconds + MINUTE_ADDED_S
+    tell(car, 'Place not given back: +1 min at the finish', 'bad', { said = '+1 min · place not given back' })
+  elseif rules.jump_start == 'stop_and_go' then
+    stopAndGo(car, PERIOD_STOP_AND_GO_S, 'track_limits')
+  else
+    driveThrough(car, 'track_limits')
+  end
+end
+
+local function watchPlaceGained(car, s)
+  local owed = s.placeOwed
+  if not owed then return end
+  if car.racePosition >= owed.place then
+    s.placeOwed = nil
+    tell(car, 'Place given back', 'info')
+  elseif car.lapCount > owed.lap and car.splinePosition >= owed.at or car.lapCount > owed.lap + 1 then
+    s.placeOwed = nil
+    placeKept(car)
+  end
+end
+
 -- Four wheels out: one excursion from the moment they leave to the moment
 -- one comes back, with its length; the player told where they stand.
 local function watchExcursion(car, s, race)
   local out = car.wheelsOutside >= 4
+  local gain = race and rules.track_gain and sim.isSessionStarted
+  if gain then watchPlaceGained(car, s) end
   if out and not s.outside then
     s.outsideSince = sim.currentSessionTime
+    s.placeLeft = car.racePosition
   elseif not out and s.outside then
     note(car, 'off_track', { length_ms = math.floor(sim.currentSessionTime - s.outsideSince) })
+    if gain and not s.placeOwed and s.placeLeft and car.racePosition < s.placeLeft then
+      s.placeOwed = { place = s.placeLeft, lap = car.lapCount, at = car.splinePosition }
+      tell(car, 'Track limits: place gained, give it back', 'warn', { said = 'give the place back' })
+    end
     local limits = rules.track_limits
     if race and limits then
       s.excursions = s.excursions + 1
@@ -1609,6 +1645,7 @@ local function choosePenalties()
   if m then
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.black_flag, rules.yellow_flags = nil, nil, false, false
+    rules.track_gain = false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
 end

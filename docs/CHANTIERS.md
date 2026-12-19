@@ -65,7 +65,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
-| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir, drapeaux jaunes, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; restent le drapeau rouge, le « gain net » en course avant 2016, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
+| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir, drapeaux jaunes, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; restent le drapeau rouge, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -4607,9 +4607,10 @@ Vu sur le banc seulement.
   disqualifier, et quitter la séance la fait simuler par le jeu
   (`csp-en-jeu.md`). À décider avec l'utilisateur : quel tour compte, et où
   le classement imposé se range.
-- [ ] **« Gain net » en course avant 2016** : proposé (une sortie qui fait
-  gagner une place, à rendre dans le tour, sinon la sanction de l'époque),
-  pas codé en attendant l'accord. Aujourd'hui, rien en course avant 2016.
+- [ ] **« Gain net » en course avant 2016** : fait par les places (DISC§6.6),
+  vu sur le banc seulement. Reste, si l'essai en jeu le montre injuste, la
+  détection par le temps (le gain chronométré sur le secteur coupé), et
+  d'écarter une place gagnée parce qu'une voiture devant rentrait au stand.
 - [ ] **Repli quand le mod de voiture impose un limiteur** : aucun champ du
   CSP connu ne dit qu'une voiture impose le sien ; ne pas le deviner
   (`pitbox-pas-deviner-un-format`), l'observer en jeu d'abord.

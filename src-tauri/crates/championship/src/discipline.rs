@@ -63,15 +63,16 @@ struct Data {
     /// Source addresses by topic, which every season of the file cites; a
     /// key that is a year is that season's alone (its real season, CHAMP§7).
     sources: std::collections::BTreeMap<String, Vec<String>>,
-    sanctions: GpSanctions,
+    sanctions: SeasonSanctions,
     seasons: Vec<Season>,
 }
 
-/// How each period of the Grand Prix sanctioned, and the events apart
+/// How each period of a discipline sanctioned, and the events apart
 /// (DISC§6.6).
 #[derive(Deserialize)]
-struct GpSanctions {
+struct SeasonSanctions {
     periods: Vec<PeriodRow>,
+    #[serde(default)]
     exceptions: Vec<PeriodException>,
 }
 
@@ -89,7 +90,7 @@ struct PeriodException {
     pit_lane_from_round: u32,
 }
 
-impl GpSanctions {
+impl SeasonSanctions {
     fn of(&self, year: u16) -> Option<crate::stewarding::Period> {
         let mut period = self.periods.iter().find(|p| (p.from..=p.to).contains(&year))?.period;
         if let Some(e) = self.exceptions.iter().find(|e| e.season == year) {

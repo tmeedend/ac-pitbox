@@ -191,3 +191,40 @@ case('before the safety car, an incident or the player shows yellow flags for a 
   _, buttons = window(windowMain)
   check(buttons:find('yellow', 1, true) == nil, 'with a safety car: its own button only')
 end)
+
+-- DISC§6.6: before excursions were counted, a place gained off the track is
+-- to give back within a lap of rejoining, or the period's sanction.
+case('before 2016 a place gained off the track is to give back, kept it costs the period\'s sanction', function()
+  local function off(jump_start)
+    local w = game({ sanctions = { track_gain = true, jump_start = jump_start } }, { sessions = race, cars = { {}, {} } })
+    w.start()
+    local car = w.cars[0]
+    w.frame(function() car.racePosition, car.splinePosition = 2, 0.40 end)
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function() car.wheelsOutside, car.racePosition, car.splinePosition = 0, 1, 0.42 end)
+    return w, car
+  end
+  local w, car = off('stop_and_go')
+  check(w.said('place gained, give it back'), 'the player told to give it back')
+  w.frame(function() car.racePosition = 2 end)
+  check(w.said('Place given back') and #w.events('place_kept', 0) == 0, 'given back: nothing')
+  w, car = off('stop_and_go')
+  w.frame(function() car.lapCount, car.splinePosition = car.lapCount + 1, 0.1 end)
+  check(#w.events('place_kept', 0) == 0, 'across the line, the lap not yet done')
+  w.frame(function() car.splinePosition = 0.43 end)
+  local called = w.events('stop_and_go', 0)[1]
+  check(#w.events('place_kept', 0) == 1 and called and called.rule == 'track_limits', 'kept a lap: a stop-and-go')
+  w = select(1, off('minute_added'))
+  w.frame(function() w.cars[0].lapCount = w.cars[0].lapCount + 2 end)
+  check(w.said('%+1 min at the finish'), 'before 1991: the minute')
+  check(#w.events('drive_through', 0) == 0 and #w.events('stop_and_go', 0) == 0, 'nothing to serve')
+  w = select(1, off('drive_through'))
+  w.frame(function() w.cars[0].lapCount = w.cars[0].lapCount + 2 end)
+  check(#w.events('drive_through', 0) == 1, '2002-2015: a drive-through')
+  w = game({ sanctions = { jump_start = 'stop_and_go' } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function() w.cars[0].racePosition = 2 end)
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside, w.cars[0].racePosition = 0, 1 end)
+  check(not w.said('give it back'), 'where excursions are counted, or today: nothing asked')
+end)

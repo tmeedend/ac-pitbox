@@ -780,11 +780,11 @@ sans période sanctionne comme aujourd'hui.
 
 | Grand Prix | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course |
 | --- | --- | --- | --- | --- |
-| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | rien de compté |
-| 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | rien de compté |
-| 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | rien de compté |
-| 2002–2013 | drive-through | drive-through | amende | rien de compté |
-| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | rien de compté |
+| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
+| 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
+| 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
+| 2002–2013 | drive-through | drive-through | amende | place gagnée à rendre |
+| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
 | 2016–2019 | drive-through | selon l'excès | idem | trois avertissements, puis 5 s |
 | 2020– | selon l'avance (aujourd'hui) | selon l'excès | idem | trois avertissements, puis 5 s |
 
@@ -795,7 +795,13 @@ sans période sanctionne comme aujourd'hui.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
   là où il est sourcé, jamais inventé.
 - **Sans limites de piste comptées**, le tour de qualification reste perdu à
-  la sortie (§6.5) ; en course, rien n'est compté.
+  la sortie (§6.5). En course, seule compte une **place gagnée** : une
+  voiture qui rejoint la piste à une meilleure place qu'en la quittant
+  (quatre roues dehors) doit la rendre avant d'avoir bouclé un tour depuis ;
+  gardée, elle coûte la sanction du faux départ de la période (une minute
+  ajoutée, un stop-go de 10 s ou un drive-through). Une place gagnée pendant
+  la sortie compte quelle qu'en soit la cause, une voiture devant qui
+  rentrait au stand comprise.
 - **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
   plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
 - **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
