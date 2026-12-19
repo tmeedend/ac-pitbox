@@ -9,18 +9,26 @@ P.sans, P.figureFont, P.ink = nil, nil, rgbm(1, 1, 1, 1)
 
 -- The scale of what is drawn: every size below is at scale 1.
 P.K = 1
+-- How opaque what is drawn is: below 1 while a window fades back in.
+P.alpha = 1
+
+local function faded(color)
+  if P.alpha >= 1 or not color then return color end
+  return rgbm(color.r, color.g, color.b, (color.mult or 1) * P.alpha)
+end
+P.faded = faded
 
 function P.rect(x1, y1, x2, y2, color, round)
-  ui.drawRectFilled(vec2(x1 * P.K, y1 * P.K), vec2(x2 * P.K, y2 * P.K), color, (round or 0) * P.K)
+  ui.drawRectFilled(vec2(x1 * P.K, y1 * P.K), vec2(x2 * P.K, y2 * P.K), faded(color), (round or 0) * P.K)
 end
 
 function P.outline(x1, y1, x2, y2, color, round, thick)
-  ui.drawRect(vec2(x1 * P.K, y1 * P.K), vec2(x2 * P.K, y2 * P.K), color, (round or 0) * P.K, nil, (thick or 1) * P.K)
+  ui.drawRect(vec2(x1 * P.K, y1 * P.K), vec2(x2 * P.K, y2 * P.K), faded(color), (round or 0) * P.K, nil, (thick or 1) * P.K)
 end
 
 function P.text(s, size, x, y, color, font)
   ui.pushDWriteFont(font or P.sans)
-  ui.dwriteDrawText(s, size * P.K, vec2(x * P.K, y * P.K), color or P.ink)
+  ui.dwriteDrawText(s, size * P.K, vec2(x * P.K, y * P.K), faded(color or P.ink))
   ui.popDWriteFont()
 end
 

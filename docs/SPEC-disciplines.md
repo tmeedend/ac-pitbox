@@ -608,7 +608,8 @@ seulement pour une saison qui a une époque).
 **Les moments TV d'époque** (immersion *TV d'époque*, en course) se posent
 sur toute l'image, et **seulement quand le joueur regarde** — un replay, une
 caméra de piste, une autre voiture suivie —, jamais quand il conduit depuis
-sa voiture. Ce sont des pièces à nous, dans les codes de la télévision de
+sa voiture. **La caméra de piste compte comme un moment spectateur même si le
+joueur conduit** : un parti pris, sans exception. Ce sont des pièces à nous, dans les codes de la télévision de
 l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 
 - *Grand Prix 1994–2003* : au passage de la ligne de la voiture suivie, un
@@ -627,6 +628,28 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
   points que paie sa place au barème de la saison (avant les secondes à
   ajouter, qui peuvent la changer).
+
+**Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
+d'époque*, dans toute séance) :
+
+- **Les fenêtres qui servent à piloter s'effacent** — qualification, arrêt
+  obligatoire, panneau, allure — et reviennent quand la caméra revient dans la
+  voiture, à la place qu'elles avaient, dans un fondu de 0,3 s ; une fenêtre
+  que le joueur avait fermée ne revient pas. Un réglage, *Hide my windows
+  during TV* (activé par défaut), les laisse en place. Seules les fenêtres de
+  Pit Box sont concernées : jamais les apps du jeu ni celles des autres mods.
+- **Ce qui ne peut pas attendre** — une pénalité, un drapeau (feu vert, tour de
+  formation, voiture de sécurité, neutralisation), un appel au stand — passe
+  dans un **bandeau de régie** du style de l'époque plutôt que dans l'alerte :
+  « YOU · 10 S STOP-GO » pour ce qui touche le joueur, le drapeau seul pour ce
+  qui touche tout le monde ; le dernier tour pour commencer l'arrêt
+  obligatoire y reste affiché (« YOU · BOX THIS LAP ») tant qu'il dure. Les
+  autres alertes attendent la fin du moment, dans leur ordre ; une alerte qui
+  peut attendre, à l'écran quand le moment commence, reprend sa place en tête
+  de file.
+
+Une saison sans époque, ou l'immersion *Pilote*, ne connaît pas de moment
+spectateur : rien de tout cela ne s'y applique.
 
 Ce que montre chaque fenêtre :
 
@@ -687,6 +710,11 @@ Ce que montre chaque fenêtre :
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
   faites) ne marque rien et ne prend la place de personne.
+- **Résultat** (en course, une fois le joueur passé sous le drapeau, toute
+  saison) : le résultat final depuis la voiture — les six premiers et le
+  joueur, le temps du vainqueur et les écarts, ce que Pit Box ajoutera et les
+  points de sa place. Pendant un moment spectateur, la feuille de l'époque le
+  remplace : **jamais les deux à la fois**.
 - **Panneau** (en course) : au passage de la ligne, dix secondes, le tour,
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le

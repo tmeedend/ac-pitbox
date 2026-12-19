@@ -47,13 +47,22 @@ local function isRace()
   return kind == 'race' or kind == 'sprint_race'
 end
 
--- The player watches: a replay, a track or start camera, another car followed.
+-- The player watches: a replay, a track or start camera, another car
+-- followed. The track camera counts even while the player drives (F3): no
+-- exception, a choice (DISC§6.5).
 local WATCHING = { [3] = true, [4] = true, [9] = true }
 local function watching()
   local sim = app.sim
   if sim.isReplayActive then return true end
   if WATCHING[sim.cameraMode or 0] then return true end
   return (sim.focusedCar or 0) > 0
+end
+
+-- A TV moment: the period's TV chosen, a season whose era has one, the
+-- player watching — in any session. The driver's windows step aside then
+-- (`windows.lua`).
+function M.moment()
+  return B ~= nil and app ~= nil and app.job ~= nil and watching()
 end
 
 local function focused()
@@ -319,21 +328,60 @@ local function paidPlace(car)
   return place
 end
 
--- The final result, once the player is over the line: the first six over
--- it in the game's order (and the player's line when further back) — not
--- the order they crossed it in, which a car the game finishes on time
--- upsets (seen on the bench) —, with the
--- winner's race time and the others' gaps, then what Pit Box adds to the
--- player's race and the points the place pays in the season's scale.
-local function drawResult(W)
+-- The final result, once the player is over the line (nil before, and out
+-- of a race): the first six over it in the game's order, and the player's
+-- line when further back — not the order they crossed it in, which a car
+-- the game finishes on time upsets (seen on the bench). Each row `{ i,
+-- place, ms }` — the winner's race time — or `{ i, place, gap }` — to the
+-- winner — or `{ i, place, down }` — laps behind —; then the laps, what
+-- Pit Box adds to the player's race (`verdict`) and the points the place
+-- pays in the season's scale. Read by the TV sheet and the cockpit window.
+function M.result()
+  if not (app and app.job and race and isRace() and race.done[0]) then return nil end
   local over = {}
   for _, i in ipairs(race.order) do over[#over + 1] = i end
   table.sort(over, function(a, b) return ac.getCar(a).racePosition < ac.getCar(b).racePosition end)
+  local winner = over[1]
+  local leader = ac.getCar(winner)
   local rows = {}
   for _, i in ipairs(over) do
-    if #rows < ORDER_ROWS or i == 0 then rows[#rows + 1] = i end
+    if #rows < ORDER_ROWS or i == 0 then
+      local car = ac.getCar(i)
+      local row = { i = i, place = car.racePosition }
+      if i == winner then
+        row.ms = race.total[i] or 0
+      elseif car.lapCount < leader.lapCount then
+        row.down = leader.lapCount - car.lapCount
+      else
+        row.gap = math.max((race.total[i] or 0) - (race.total[winner] or 0), 0)
+      end
+      rows[#rows + 1] = row
+    end
   end
-  local winner = over[1]
+  local owed = app.owed()
+  local verdict
+  if owed and owed.dq then
+    verdict = 'Your race: disqualified'
+  elseif owed and owed.seconds > 0 then
+    verdict = string.format('Your race: +%d s to add, the places may change', owed.seconds)
+  else
+    verdict = 'Your race: no penalty'
+  end
+  local place = paidPlace(ac.getCar(0))
+  local pay = app.pay()
+  return { rows = rows, laps = leader.lapCount, verdict = verdict, points = place and pay and pay.places[place] or 0 }
+end
+
+-- A row's figure as the sheet writes it.
+function M.figureOf(row)
+  if row.ms then return raceTime(row.ms) end
+  if row.down then return row.down .. (row.down == 1 and ' LAP' or ' LAPS') end
+  return raceTime(row.gap)
+end
+
+-- The final result as the period's TV showed it.
+local function drawResult(W, r)
+  local rows = r.rows
   local x0, x1 = (W - 1260) / 2, (W + 1260) / 2
   local rowH = 44 * 1.2
   local H = 26 + 52 * 1.2 + 16 + 3 + 18 + #rows * (rowH + 6) + 22 + 14 + 30 * 1.2 + 34
@@ -341,18 +389,15 @@ local function drawResult(W)
   local y = 150 + 26
   P.run('FINAL RESULT', 52, x0 + 40, y, C.name, B.fonts.name, 0.06)
   local where = (ac.getTrackName and ac.getTrackName() or ''):upper()
-  local leader = winner and ac.getCar(winner)
-  local laps = leader and leader.lapCount
-  local right = (where ~= '' and (where .. ' · ') or '') .. (laps and (laps .. ' LAPS') or '')
+  local right = (where ~= '' and (where .. ' · ') or '') .. r.laps .. ' LAPS'
   textRight(right, 32, x1 - 40, y + (52 - 32) * 1.2 - 4, C.soft, B.fonts.name)
   y = y + 52 * 1.2 + 16
   rect(x0 + 40, y, x1 - 40, y + 3, C.rule)
   y = y + 3 + 18
-  for k, i in ipairs(rows) do
-    local car = ac.getCar(i)
-    local place = car and car.racePosition or k
+  for _, row in ipairs(rows) do
+    local i = row.i
     local x = x0 + 40
-    local pos = tostring(place)
+    local pos = tostring(row.place)
     if B.tiles then
       rect(x, y, x + 56, y + rowH, C.tile)
       text(pos, 44, x + (56 - width(pos, 44, B.fonts.name)) / 2, y, C.onTile, B.fonts.name)
@@ -362,51 +407,67 @@ local function drawResult(W)
     textRight(numberOf(i), 44, x + 56 + 18 + 70, y, C.number, B.fonts.name)
     text(nameOf(i), 44, x + 56 + 18 + 70 + 18, y, C.name, B.fonts.name)
     text(nationOf(i), 44, x1 - 40 - 270 - 18 - 110, y, C.soft, B.fonts.name)
-    local fig
-    if i == winner then
-      fig = raceTime(race.total[i] or 0)
-    elseif car and leader and car.lapCount < leader.lapCount then
-      local down = leader.lapCount - car.lapCount
-      fig = down .. (down == 1 and ' LAP' or ' LAPS')
-    else
-      fig = raceTime(math.max((race.total[i] or 0) - (race.total[winner] or 0), 0))
-    end
-    textRight(fig, 44, x1 - 40, y, C.figure, B.fonts.name)
+    textRight(M.figureOf(row), 44, x1 - 40, y, C.figure, B.fonts.name)
     y = y + rowH + 6
   end
   y = y + 22 - 6
   rect(x0 + 40, y, x1 - 40, y + 2, C.ruleSoft)
   y = y + 14
-  local owed = app.owed()
-  local mine = ac.getCar(0)
-  local verdict
-  if owed and owed.dq then
-    verdict = 'Your race: disqualified'
-  elseif owed and owed.seconds > 0 then
-    verdict = string.format('Your race: +%d s to add, the places may change', owed.seconds)
+  text(r.verdict, 30, x0 + 40, y, C.soft, B.fonts.soft)
+  textRight(string.format('+%g PTS', r.points), 30, x1 - 40, y, C.figure, B.fonts.name)
+end
+
+-- What cannot wait, said in the broadcast's band while the driver's windows
+-- are away (`windows.lua` sets it): `{ text, you, t, ms }`, `you` when it
+-- is the player's own (a tile "YOU" before it); and `M.boxNow`, the last
+-- lap to start the mandatory stop, held as long as it lasts.
+M.band, M.boxNow = nil, false
+local BAND_Y = 760
+local function drawBand(W)
+  local b = M.band
+  local live = b and now() - b.t >= 0 and now() - b.t < b.ms
+  local said, you
+  if live then
+    said, you = b.text, b.you
+  elseif M.boxNow then
+    said, you = 'BOX THIS LAP', true
   else
-    verdict = 'Your race: no penalty'
+    return
   end
-  text(verdict, 30, x0 + 40, y, C.soft, B.fonts.soft)
-  local place = mine and paidPlace(mine)
-  local pay = app.pay()
-  local points = place and pay and pay.places[place] or 0
-  textRight(string.format('+%g PTS', points), 30, x1 - 40, y, C.figure, B.fonts.name)
+  local size, h = 40, 12 + 40 * 1.2
+  local tile = you and (36 + width('YOU', size, B.fonts.name)) or 0
+  local bw = 44 + width(said, size, B.fonts.name)
+  local x = (W - tile - bw) / 2
+  if you then
+    rect(x, BAND_Y, x + tile, BAND_Y + h, C.tile)
+    text('YOU', size, x + 18, BAND_Y + 6, C.onTile, B.fonts.name)
+  end
+  rect(x + tile, BAND_Y, x + tile + bw, BAND_Y + h, C.band)
+  text(said, size, x + tile + 22, BAND_Y + 6, you and C.name or C.figure, B.fonts.name)
 end
 
 -- The whole screen, each frame: what is on while the player watches.
 function M.draw()
-  if not (app and app.job and B and race and isRace()) or not watching() then return end
+  if not (app and app.job and B and race) or not watching() then return end
+  P.alpha = 1
+  -- Out of a race, only what cannot wait.
+  if not isRace() then
+    C = B.colors
+    P.K = (app.sim.windowHeight or 1080) / 1080
+    drawBand((app.sim.windowWidth or 1920) / P.K)
+    return
+  end
   C = B.colors
   local sim = app.sim
   -- On a screen 1080 high; a wider one has more room at the sides.
   P.K = (sim.windowHeight or 1080) / 1080
   local W = (sim.windowWidth or 1920) / P.K
-  local mine = ac.getCar(0)
-  if mine and mine.isRaceFinished and race.done[0] then
-    drawResult(W)
+  local r = M.result()
+  if r then
+    drawResult(W, r)
     return
   end
+  drawBand(W)
   local main = on('main')
   if main and main.kind == 'duel' then drawDuel(main, W) end
   if main and main.kind == 'order' then drawOrder() end

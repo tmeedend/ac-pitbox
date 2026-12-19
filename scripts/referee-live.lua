@@ -23,6 +23,8 @@
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
 --   camera car|tv                           the player's car from inside, or a track camera (the race watched)
+--   duel                                    the car next to the one followed put within 2 s of it, just
+--                                           before the line (a TV duel, which lasts too little to wait for)
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
@@ -322,6 +324,22 @@ end
 
 local commands = {
   load = load,
+  duel = function()
+    local w = race.w
+    local me = w.cars[math.max(w.sim.focusedCar or 0, 0)]
+    local ahead, behind
+    for i = 0, race.n - 1 do
+      local c = w.cars[i]
+      if c.racePosition == me.racePosition - 1 then ahead = c end
+      if c.racePosition == me.racePosition + 1 then behind = c end
+    end
+    local other, sign = ahead or behind, ahead and 1 or -1
+    if not other then return end
+    -- Both before the line, 25 m apart (about half a second at speed).
+    local m = w.sim.trackLengthM
+    me.splinePosition = 1 - 120 / m
+    other.splinePosition = me.splinePosition + sign * 25 / m
+  end,
   camera = function(m)
     camera = m == 'tv' and 'tv' or 'car'
     if race then race.w.sim.cameraMode = camera == 'tv' and 3 or 0 end

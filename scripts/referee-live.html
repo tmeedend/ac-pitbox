@@ -97,6 +97,7 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
 </div>
 <div class="bar small">
   <button id="box">Box next lap</button>
+  <button id="duel" title="The car next to the one followed, within 2 s of it just before the line: a TV duel (a period season, Period TV, the TV camera)">Force a duel</button>
   <label><input id="boxlim" type="checkbox" checked> on the limiter</label>
   <label><input id="boxstop" type="checkbox" checked> stop at the box</label>
   <span class="muted">· a fault now:</span>
@@ -636,6 +637,7 @@ $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} $
 $("restart").onclick = () => startSession();
 // The bench's asks (referee-live.lua, `pit` and `fault`), the keyboard given back to the road.
 $("box").onclick = () => { cmd(`pit ${$("boxlim").checked ? 1 : 0} ${$("boxstop").checked ? 1 : 0}`); $("screen").focus(); };
+$("duel").onclick = () => { cmd("duel"); $("screen").focus(); };
 for (const b of document.querySelectorAll("[data-fault]")) b.onclick = () => { cmd(`fault ${b.dataset.fault}`); $("screen").focus(); };
 $("jump").onclick = () => startSession(["fault jump"]);
 $("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startSession(); };

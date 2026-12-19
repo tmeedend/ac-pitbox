@@ -30,12 +30,16 @@ local store = ac.storage({
   scale_stop = 1,
   scale_pace = 1,
   scale_alert = 1,
+  scale_result = 1,
   -- A window added after the default layout was laid takes its place once.
   placed_pace = false,
   placed_alert = false,
+  placed_result = false,
   -- What the windows show of the period (DISC§6.5): 'driver', what the
   -- driver saw; 'tv', the period's TV moments on top.
   immersion = 'driver',
+  -- The driver's windows step aside during a TV moment (DISC§6.5).
+  tv_hide = true,
 })
 
 local app = nil
@@ -115,7 +119,7 @@ local function frame(w, h, title, band)
   local x = G.side
   if not band then
     local b = F.bevel
-    ui.drawQuadFilled(vec2(0, 0), vec2(b * P.K, 0), vec2(b * 0.55 * P.K, F.header * P.K), vec2(0, F.header * P.K), C.mark)
+    ui.drawQuadFilled(vec2(0, 0), vec2(b * P.K, 0), vec2(b * 0.55 * P.K, F.header * P.K), vec2(0, F.header * P.K), P.faded(C.mark))
     x = b + 8
   end
   run(title:upper(), Z.title, x, (F.header - Z.title * 1.25) / 2, C.txt, COND, T.track)
@@ -156,7 +160,14 @@ local WINDOWS = {
   { id = 'pace', title = 'Pit Box - Pace', w = 300, h = 140, at = { 'bc', 0, 620 }, added = true },
   -- Under race control, wherever race control is (`follow`).
   { id = 'alert', title = 'Pit Box - Alert', w = 300, h = 90, at = { 'tc', 0, 170 }, added = true },
+  -- Once the player is over the line, from the car (the period's TV shows
+  -- its own while the player watches).
+  { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'tc', 0, 300 }, added = true },
 }
+-- The windows the player drives by, away during a TV moment and back, at
+-- their place, when the camera comes back to the car (`store.tv_hide`).
+local DRIVING = { qualifying = true, stop = true, pitboard = true, pace = true }
+local FADE_MS = 300
 local byId = {}
 for _, def in ipairs(WINDOWS) do byId[def.id] = def end
 local LAYOUT = 2
@@ -222,22 +233,69 @@ local function alertOn()
   return age ~= nil and age < levelOf(M.alert.level).ms
 end
 
--- The next alert and the next banner, when the one shown has had its time.
-local function advance()
-  local a = M.alert
-  local age = a and shownFor(a.t)
-  local urgent = false
-  for _, q in ipairs(waiting) do
-    if a and levelOf(q.level).rank > levelOf(a.level).rank then urgent = true end
+-- What cannot wait for the end of a TV moment (DISC§6.5): a penalty, a
+-- flag, the safety car, a call to the box. The rest waits in line.
+local FLAGS = { 'Safety car', 'Caution', 'Green flag', 'Formation lap' }
+local function urgent(q)
+  if q.level == 'bad' or q.text:find('box', 1, true) then return true end
+  for _, f in ipairs(FLAGS) do
+    if q.text:find(f, 1, true) == 1 then return true end
   end
-  if not age or age >= levelOf(a.level).ms or (urgent and age >= MIN_MS) then
+  return false
+end
+
+-- The broadcast band's words: short, in capitals; the player's own after a
+-- tile "YOU", a flag for everyone without it.
+local SHORT = {
+  { '^Stop%-and%-go: stop (%d+) s.*$', '%1 s stop-go' },
+  { '^Speeding in the pit lane.*$', 'drive-through · pit speeding' },
+  { '^Drive%-through: (.+)$', 'drive-through · %1' },
+  { '^Track limits: %+(%d+) s.*$', '+%1 s track limits' },
+  { '^Jump start: %+(%d+) s.*$', '+%1 s jump start' },
+  { '^Driving time: (.+)$', '%1' },
+}
+local function bandOf(q)
+  for _, f in ipairs(FLAGS) do
+    if q.text:find(f, 1, true) == 1 then return { text = q.text:match('^([^:]+)'):upper(), you = false } end
+  end
+  for _, s in ipairs(SHORT) do
+    local said, n = q.text:gsub(s[1], s[2])
+    if n > 0 then return { text = said:upper(), you = true } end
+  end
+  return { text = q.text:gsub(': ', ' · '):upper(), you = true }
+end
+
+-- The next alert and the next banner, when the one shown has had its time.
+-- During a TV moment only what cannot wait is shown, in the broadcast's
+-- band (`tv.lua`); an alert that can wait, on screen when the moment
+-- comes, goes back to the head of the line.
+local function advance()
+  local moment = tv.moment()
+  local a = M.alert
+  if moment and a and alertOn() and not urgent(a) then
+    table.insert(waiting, 1, { text = a.text, level = a.level })
+    M.alert, a = nil, nil
+  end
+  local age = a and shownFor(a.t)
+  local sooner = false
+  for _, q in ipairs(waiting) do
+    if a and levelOf(q.level).rank > levelOf(a.level).rank and (not moment or urgent(q)) then sooner = true end
+  end
+  if not age or age >= levelOf(a.level).ms or (sooner and age >= MIN_MS) then
     local best = nil
     for k, q in ipairs(waiting) do
-      if not best or levelOf(q.level).rank > levelOf(waiting[best].level).rank then best = k end
+      if (not moment or urgent(q)) and (not best or levelOf(q.level).rank > levelOf(waiting[best].level).rank) then
+        best = k
+      end
     end
     if best then
       local q = table.remove(waiting, best)
       M.alert = { t = now(), text = q.text, level = q.level }
+      if moment then
+        local band = bandOf(q)
+        band.t, band.ms = now(), levelOf(q.level).ms
+        tv.band = band
+      end
     end
   end
   local since = shownFor(bannerAt)
@@ -271,7 +329,9 @@ local function wanted(def)
   if def.id == 'pitboard' then return race end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
   if def.id == 'pace' then return app.pace() ~= nil end
-  if def.id == 'alert' then return alertOn() end
+  if def.id == 'alert' then return alertOn() and not tv.moment() end
+  -- Never with the period's sheet, which shows while the player watches.
+  if def.id == 'result' then return tv.result() ~= nil and not tv.moment() end
   return false
 end
 
@@ -322,6 +382,20 @@ local function follow(a, size)
   end
 end
 
+-- The last lap to start the mandatory stop, in its window and not made: the
+-- band says it while the stop window is away.
+local function boxThisLap()
+  local stop = app.rules.mandatory_stop
+  local car, s = ac.getCar(0), app.state(0)
+  local kind = app.kind()
+  if not (stop and car and s) or (kind ~= 'race' and kind ~= 'sprint_race') then return false end
+  if (s.inside or 0) >= (stop.count or 1) or s.missedStop then return false end
+  local at, from, to = app.stopAt(car)
+  if not (at and at >= from and at < to) then return false end
+  local n = app.stopLapsLeft and app.stopLapsLeft(car)
+  return n ~= nil and n <= 1
+end
+
 -- The default layout: each window at its place, at its scale, open when its
 -- phase is on. Laid once every window is found: the game may list them only
 -- after the first frames.
@@ -342,6 +416,21 @@ function M.layout()
   store.layout = found == #WINDOWS and LAYOUT or 0
 end
 
+-- A driving window during a TV moment: hidden as the moment comes if it
+-- showed, shown back as it ends — at the place it had, the player's
+-- choice kept — fading in. Its phase is not followed meanwhile.
+local function away(def, a, on)
+  local moment = store.tv_hide and tv.moment()
+  if moment and not def.away then
+    def.away, def.wasShown = true, a:visible()
+    if def.wasShown then a:setVisible(false) end
+  elseif not moment and def.away then
+    def.away = false
+    if def.wasShown and (not store.auto or on) then a:setVisible(true) end
+    def.fadeAt = now()
+  end
+end
+
 -- Each frame: the windows opened and closed with their phase — at its
 -- change only, so that a window the player closed stays closed until the
 -- next —, resized to what they drew at their scale, kept on the screen.
@@ -349,6 +438,7 @@ function M.update()
   lookFor = math.max(0, lookFor - 1)
   use(theme.pick(app and app.job and app.job.context, store.immersion))
   tv.update(T)
+  tv.boxNow = app ~= nil and app.job ~= nil and tv.moment() and boxThisLap()
   advance()
   if store.layout ~= LAYOUT then
     M.layout()
@@ -363,8 +453,11 @@ function M.update()
         store['placed_' .. def.id] = true
       end
       local on = wanted(def)
-      if store.auto and on ~= def.open then a:setVisible(on) end
-      def.open = on
+      if DRIVING[def.id] then away(def, a, on) end
+      if not def.away then
+        if store.auto and on ~= def.open then a:setVisible(on) end
+        def.open = on
+      end
       if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
         a:resize(size)
         keep(a, def.size or size, size)
@@ -404,6 +497,8 @@ local FRESH_MS = 6000
 local function begin(id, title, band)
   local def = byId[id]
   P.K = scaleOf(id)
+  local since = def.fadeAt and now() - def.fadeAt
+  P.alpha = since and since >= 0 and since < FADE_MS and since / FADE_MS or 1
   frame(def.wNow or def.w, def.hNow or def.h, title, band)
   return def.wNow or def.w, F.header + G.gap
 end
@@ -877,7 +972,7 @@ end
 local ALERT_MAX = 600
 function windowAlert()
   if not (app and app.job) or not alertOn() then return end
-  P.K = scaleOf('alert')
+  P.K, P.alpha = scaleOf('alert'), 1
   local a = M.alert
   local lv = levelOf(a.level)
   -- "Track limits: +5 s": the subject above, the rest large.
@@ -992,6 +1087,31 @@ function windowPace()
   fit('pace', y + 2 * Z.body * 1.3 + G.gap)
 end
 
+-- The final result from the car (DISC§6.5): as the period's TV sheet, in
+-- the windows' look — the first six and the player, the winner's time and
+-- the gaps, what Pit Box adds and the points the place pays.
+function windowResult()
+  local r = app and app.job and tv.result()
+  if not r then return end
+  local W, y = begin('result', 'Final result')
+  aside(r.laps .. ' LAPS', W)
+  local x = G.side
+  for _, row in ipairs(r.rows) do
+    local me = row.i == 0
+    if me then rect(0, y - 2, W, y + 18, C.mine) end
+    figure(tostring(row.place), Z.body, x, y, me and C.txt or C.muted, me and STRONG or SANS)
+    text(me and 'You' or nameOf(row.i), Z.body, x + 28, y, me and C.txt or C.txt2, me and STRONG or SANS)
+    local fig = tv.figureOf(row)
+    figureRight(row.gap and ('+' .. fig) or fig, Z.body, W - G.side, y, me and C.txt or C.txt2, me and STRONG or SANS)
+    y = y + 20
+  end
+  rect(0, y + 4, W, y + 5, C.line)
+  y = y + 12
+  text(r.verdict, Z.body, x, y, C.txt2)
+  figureRight(string.format('+%g PTS', r.points), Z.message, W - G.side, y - 1, C.goodText)
+  fit('result', y + Z.body * 1.3 + G.gap)
+end
+
 -- The player's settings (DISC§6.5): the scales and the layout, in the
 -- game's own look.
 function windowSettings()
@@ -1007,6 +1127,7 @@ function windowSettings()
   ui.text('Immersion')
   if ui.radioButton('Driver', store.immersion ~= 'tv') then store.immersion = 'driver' end
   if ui.radioButton('Period TV', store.immersion == 'tv') then store.immersion = 'tv' end
+  if ui.checkbox('Hide my windows during TV', store.tv_hide) then store.tv_hide = not store.tv_hide end
   ui.text('Look: ' .. T.name)
   if ui.button('Load the default layout') then
     if app and app.job then M.layout() else store.layout = 0 end
