@@ -91,6 +91,9 @@ export function localParams(
 const JUMP_START_KEYS: Record<NonNullable<RaceSanctions["jump_start"]>, string> = {
   drive_through: "championship.rules.jumpStartDriveThrough",
   graduated: "championship.rules.jumpStartGraduated",
+  drive_through_or_stop_and_go: "championship.rules.jumpStartDriveThroughOrStopAndGo",
+  minute_added: "championship.rules.jumpStartMinuteAdded",
+  stop_and_go: "championship.rules.jumpStartStopAndGo",
 };
 
 const LAPPED_KEYS: Record<SafetyCarLapped, string> = {

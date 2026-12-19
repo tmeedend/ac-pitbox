@@ -24,8 +24,9 @@
 -- (referee-live.lua's `pit` and `fault`): `race.ask`, the player into the
 -- pits at the next entry, `{ lim, stop }` (on the limiter or too fast, at
 -- the box or straight through); `race.offs`, that many excursions with four
--- wheels out, one after another; `race.jump`, a jump start at the lights or
--- at the green of a rolling start.
+-- wheels out, one after another; `race.gain`, the next of them past the car
+-- ahead (a place gained off the track); `race.jump`, a jump start at the
+-- lights or at the green of a rolling start.
 
 local toy = {}
 
@@ -156,7 +157,7 @@ function toy.race(path, stand_in, profile, driver, opts)
     dtPending = 0, sgPending = {}, stopsDone = 0,
     -- What the bench asked for (above), and the player's excursions in the
     -- race so far, as the app counts them against the warnings.
-    ask = nil, offs = 0, jump = false, excursions = 0,
+    ask = nil, offs = 0, gain = false, jump = false, excursions = 0,
     -- The race's start, as the app counts it: the lights, or the green that
     -- ends the formation lap — not the green after a safety car.
     raceStart = nil,
@@ -512,6 +513,14 @@ function toy.race(path, stand_in, profile, driver, opts)
     if race.offs > 0 and not c.isInPitlane and not c.isRaceFinished then
       if k.offing then
         k.offing, race.offs = false, race.offs - 1
+        -- A place gained, asked for: on again past the car ahead in the
+        -- race, on this side of the line.
+        if race.gain then
+          race.gain = false
+          local j, gap = race.ahead(0, true)
+          local to = j and c.splinePosition + (gap + 10) / TRACK_M
+          if to and to < 1 then c.splinePosition = to end
+        end
       else
         c.wheelsOutside, k.offing = 4, true
       end

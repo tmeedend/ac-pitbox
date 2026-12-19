@@ -35,10 +35,14 @@ pub struct TrackLimits {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum JumpStart {
-    /// A drive-through, called in the race (until 2019).
+    /// A drive-through, called in the race.
     DriveThrough,
-    /// Graduated by the lead taken: time added on the way back (2020–).
+    /// By the lead taken (Grand Prix 2020–, and today's): time added on the
+    /// way back, or beyond `JUMP_HEAVY_M` a drive-through called in the race.
     Graduated,
+    /// By the lead taken (Grand Prix 2002–2019, DISC§6.6): a drive-through,
+    /// or beyond `JUMP_HEAVY_M` a stop-and-go, called in the race.
+    DriveThroughOrStopAndGo,
     /// A minute added to the race time (Grand Prix before 1991, DISC§6.6).
     MinuteAdded,
     /// A stop-and-go of `PERIOD_STOP_AND_GO_SECONDS`, called in the race
@@ -51,6 +55,10 @@ pub enum JumpStart {
 pub const PERIOD_STOP_AND_GO_SECONDS: u32 = 10;
 /// The minute a jump start cost before 1991 (DISC§6.6).
 const MINUTE_ADDED_SECONDS: u32 = 60;
+/// A jump start of this lead or more takes the heavier sanction of its
+/// scale (DISC§6.6). Pit Box's line: the sources give the sanctions, not
+/// where the stewards drew it. The app holds the same number.
+pub const JUMP_HEAVY_M: f64 = 5.0;
 /// The 2025 pit-lane scale: under this excess, `GRADUATED_PIT_LANE_SECONDS`;
 /// up to `GRADUATED_STOP_AND_GO_KMH`, a drive-through; beyond, a stop-and-go.
 pub const GRADUATED_DRIVE_THROUGH_KMH: f64 = 6.0;
@@ -111,12 +119,65 @@ pub struct Period {
     /// A jump at the restart behind the safety car disqualifies.
     #[serde(default)]
     pub restart_disqualifies: bool,
-    /// A penalty left unserved three laps after its call: the black flag.
-    #[serde(default)]
-    pub black_flag: bool,
-    /// The values come from the season's regulations or races; false: kept
-    /// from today's until they are found (Touring).
-    pub sourced: bool,
+    /// The values not found in the season's regulations or races, kept from
+    /// today's or from a neighbouring season (`docs/rules/sanctions-par-saison.md`
+    /// marks them).
+    #[serde(default, skip_serializing_if = "Unsourced::is_empty")]
+    pub unsourced: Unsourced,
+}
+
+/// One value of a period's sanctions, as the table of the seasons shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Cell {
+    JumpStart,
+    /// Speeding in the pit lane, in the race.
+    PitLane,
+    /// And in practice and qualifying.
+    PitLaneFine,
+    /// Excursions counted, or the place gained to give back.
+    TrackLimits,
+    /// The safety car or the yellow flags.
+    Neutralised,
+}
+
+/// The values of a period not sourced, a list in the data.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "Vec<Cell>", into = "Vec<Cell>")]
+pub struct Unsourced(u8);
+
+const CELLS: [Cell; 5] = [
+    Cell::JumpStart,
+    Cell::PitLane,
+    Cell::PitLaneFine,
+    Cell::TrackLimits,
+    Cell::Neutralised,
+];
+
+impl Unsourced {
+    fn bit(cell: Cell) -> u8 {
+        1 << CELLS.iter().position(|&c| c == cell).unwrap_or_default()
+    }
+
+    pub fn has(self, cell: Cell) -> bool {
+        self.0 & Self::bit(cell) != 0
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+}
+
+impl From<Vec<Cell>> for Unsourced {
+    fn from(cells: Vec<Cell>) -> Self {
+        Self(cells.into_iter().fold(0, |bits, c| bits | Self::bit(c)))
+    }
+}
+
+impl From<Unsourced> for Vec<Cell> {
+    fn from(u: Unsourced) -> Self {
+        CELLS.into_iter().filter(|&c| u.has(c)).collect()
+    }
 }
 
 /// What the player's « Penalties: modern » puts back over a period's
@@ -305,7 +366,8 @@ pub struct Sanctions {
     /// And in practice and qualifying; absent, nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pit_lane_fine: Option<Fine>,
-    /// A penalty unserved three laps after its call: the black flag (DISC§6.6).
+    /// A penalty unserved three laps after its call: the black flag, in
+    /// every discipline (DISC§6.6).
     pub black_flag: bool,
     /// Excursions not counted, but a place gained off the track to give back
     /// within the lap, or the period's sanction (DISC§6.6).
@@ -315,8 +377,8 @@ pub struct Sanctions {
     /// A jump at the restart behind the safety car: the black flag
     /// (DISC§6.6).
     pub restart_disqualifies: bool,
-    /// No safety car in the period: the player neutralises the race with
-    /// yellow flags (DISC§6.6).
+    /// No safety car: the player neutralises the race with yellow flags,
+    /// which every period had (DISC§6.6).
     pub yellow_flags: bool,
     /// Today's sanctions, for the player who chooses them over the period's
     /// (DISC§6.6); absent, the two are the same.
@@ -486,11 +548,11 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_speed: judged.pit_lane_speed,
         pit_lane_penalty: PitLanePenalty::default(),
         pit_lane_fine: None,
-        black_flag: false,
+        black_flag: true,
         track_gain: false,
         cut_stop_and_go: false,
         restart_disqualifies: false,
-        yellow_flags: false,
+        yellow_flags: !judged.safety_car,
         modern: None,
         refuelling_banned: judged.refuelling_banned,
         tyre_change_banned: judged.tyre_change_banned,
@@ -558,17 +620,12 @@ impl Sanctions {
         self.restart_disqualifies = period.restart_disqualifies && self.safety_car.is_some();
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
         self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
-        self.black_flag = period.black_flag;
-        self.track_gain = period.sourced && judged.track_limits && self.track_limits.is_none();
-        // A period kept from today's (not sourced) lacks the yellow flags: its
-        // safety car is not known to be missing.
-        self.yellow_flags = period.sourced && self.safety_car.is_none();
+        self.track_gain =
+            !period.unsourced.has(Cell::TrackLimits) && judged.track_limits && self.track_limits.is_none();
         let differs = modern.jump_start != self.jump_start
             || modern.track_limits != self.track_limits
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
-            || self.black_flag
-            || self.yellow_flags
             || self.cut_stop_and_go
             || self.restart_disqualifies;
         self.modern = differs.then_some(modern);
@@ -603,11 +660,9 @@ impl Sanctions {
             pit_lane_speed: m.pit_lane_speed,
             pit_lane_penalty: PitLanePenalty::default(),
             pit_lane_fine: None,
-            black_flag: false,
             track_gain: false,
             cut_stop_and_go: false,
             restart_disqualifies: false,
-            yellow_flags: false,
             modern: None,
             ..self.clone()
         }
@@ -791,12 +846,15 @@ pub struct Verdict {
     pub rule: Rule,
 }
 
-/// The time a graduated jump start costs (DISC§6), by the lead taken.
-fn jump_start_seconds(distance_m: f64) -> u32 {
+/// The time a graduated jump start costs (DISC§6.6), by the lead taken;
+/// none beyond `JUMP_HEAVY_M`, where the app called a drive-through.
+fn jump_start_seconds(distance_m: f64) -> Option<u32> {
     if distance_m < 2.0 {
-        5
+        Some(5)
+    } else if distance_m < JUMP_HEAVY_M {
+        Some(10)
     } else {
-        10
+        None
     }
 }
 
@@ -943,12 +1001,11 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             }
         }
         match (sanctions.jump_start, t.jump) {
-            (Some(JumpStart::Graduated), Some(d)) => verdict(
-                PenaltyKind::TimeAdded {
-                    seconds: jump_start_seconds(d),
-                },
-                Rule::JumpStart,
-            ),
+            (Some(JumpStart::Graduated), Some(d)) => {
+                if let Some(seconds) = jump_start_seconds(d) {
+                    verdict(PenaltyKind::TimeAdded { seconds }, Rule::JumpStart)
+                }
+            }
             (Some(JumpStart::MinuteAdded), Some(_)) => verdict(
                 PenaltyKind::TimeAdded {
                     seconds: MINUTE_ADDED_SECONDS,
@@ -984,6 +1041,10 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 );
             }
         }
+        // A penalty unserved three laps after its call is the black flag
+        // (above): one left at the finish fell too late to be served. It
+        // becomes time: a drive-through's 20 s, a stop-and-go's 20 s plus its
+        // length (DISC§6.6).
         // shortcut: a stop-and-go served is counted against the ones called
         // for a rule first, then the mandatory stop's; split by call order if
         // a race ever owes both.
@@ -1278,9 +1339,44 @@ mod tests {
         assert_eq!(sanctions(&judged, Some(2020)).jump_start, Some(JumpStart::Graduated));
         assert_eq!(
             sanctions(&Judged::default(), Some(2020)),
-            Sanctions::default(),
-            "nothing judged"
+            Sanctions {
+                black_flag: true,
+                yellow_flags: true,
+                ..Sanctions::default()
+            },
+            "nothing judged but the flags every race has"
         );
+    }
+
+    /// DISC§6.6: every discipline shows the black flag for a penalty left
+    /// unserved, and the yellow flags where it has no safety car, under the
+    /// period's sanctions and today's alike.
+    #[test]
+    fn the_black_and_yellow_flags_are_every_disciplines() {
+        for r in crate::discipline::rulesets() {
+            let s = sanctions(&r.judged, r.season);
+            for (s, which) in [(s.clone(), "period"), (s.chosen(true), "today's")] {
+                assert!(s.black_flag, "{}: the black flag ({which})", r.id);
+                assert_eq!(
+                    s.yellow_flags,
+                    s.safety_car.is_none(),
+                    "{}: the yellow flags, for want of a safety car ({which})",
+                    r.id
+                );
+            }
+        }
+    }
+
+    /// DISC§6.6: a jump start beyond `JUMP_HEAVY_M` under the graduated scale
+    /// is a drive-through the app called, no time added on the way back.
+    #[test]
+    fn a_long_graduated_jump_start_adds_no_time() {
+        let s = Sanctions {
+            jump_start: Some(JumpStart::Graduated),
+            ..Sanctions::default()
+        };
+        let v = judge(&s, &WEEKEND, &[at(1, 2, Fact::JumpStart { distance_m: 8.0 })]);
+        assert!(v.is_empty(), "the drive-through called instead: {v:?}");
     }
 
     /// DISC§6: a user's ruleset sets the parameters of its rules; what it
@@ -1830,7 +1926,11 @@ mod tests {
         assert!(!s.yellow_flags, "1998 has its safety car");
 
         let s = gp(2005);
-        assert_eq!(s.jump_start, Some(JumpStart::DriveThrough));
+        assert_eq!(
+            s.jump_start,
+            Some(JumpStart::DriveThroughOrStopAndGo),
+            "2005: by the lead"
+        );
         assert_eq!(s.pit_lane_penalty, PitLanePenalty::DriveThrough);
 
         let s = gp(2015);
@@ -1845,7 +1945,7 @@ mod tests {
         assert_eq!(
             gp(2024).jump_start,
             Some(JumpStart::Graduated),
-            "2024: today's, to be confirmed"
+            "2024: 5 s, 10 s or a drive-through by the lead"
         );
     }
 
@@ -1869,17 +1969,20 @@ mod tests {
     }
 
     /// DISC§6.6: the Touring seasons sanction as their real races did, a
-    /// rule known from one season holding from it on; what is not known
-    /// keeps today's, the period not sourced.
+    /// rule known from one season holding from it on; a value not known is
+    /// marked unsourced, value by value.
     #[test]
     fn touring_seasons_sanction_as_their_races_did() {
         let of = |id: &str| {
             let r = crate::ruleset::builtin_by_id(id).unwrap_or_else(|| panic!("{id} shipped"));
-            let sourced = r.judged.period.is_some_and(|p| p.sourced);
-            (sanctions(&r.judged, r.season), sourced)
+            let unsourced = r.judged.period.map(|p| p.unsourced).unwrap_or_default();
+            (sanctions(&r.judged, r.season), unsourced)
         };
-        let (s, sourced) = of("builtin-touring-1998");
-        assert!(sourced, "1998: from its races");
+        let (s, u) = of("builtin-touring-1998");
+        assert!(
+            !u.has(Cell::JumpStart) && !u.has(Cell::PitLane) && u.has(Cell::TrackLimits),
+            "1998: from its races, but the warnings"
+        );
         assert_eq!(
             s.jump_start,
             Some(JumpStart::StopAndGo),
@@ -1896,21 +1999,30 @@ mod tests {
             "1998: 30 s an excursion"
         );
         assert!(s.safety_car.is_some() && !s.yellow_flags, "1998: the safety car");
-        assert!(!s.black_flag, "Touring: no black flag, an unserved stop-and-go is time");
-        let (s, sourced) = of("builtin-touring-1995");
-        assert!(!sourced && s.safety_car.is_none(), "1995: no safety car known");
+        let (s, u) = of("builtin-touring-1995");
+        assert!(
+            s.safety_car.is_none() && s.yellow_flags && u.has(Cell::Neutralised),
+            "1995: no safety car known, the yellow flags, unsourced"
+        );
+        assert!(!u.has(Cell::JumpStart), "the jump start's stop-and-go: Rouse, 1994");
         assert_eq!(
             s.pit_lane_penalty,
-            PitLanePenalty::DriveThrough,
-            "1995: today's pit lane"
+            PitLanePenalty::StopAndGo,
+            "1995: 1998's stop-and-go in the pit lane"
         );
+        assert!(u.has(Cell::PitLane), "unsourced");
         assert_eq!(s.track_limits.map(|t| t.seconds), Some(5), "1995: today's 5 s");
-        let (s, _) = of("builtin-german-touring-1988");
+        let (s, u) = of("builtin-german-touring-1988");
         assert_eq!(s.jump_start, Some(JumpStart::MinuteAdded), "German 1988: the minute");
         assert!(s.safety_car.is_none() && s.yellow_flags, "German 1988: yellow flags");
-        let (s, sourced) = of("builtin-german-touring-1992");
+        assert_eq!(
+            Vec::<Cell>::from(u),
+            vec![Cell::PitLane, Cell::PitLaneFine, Cell::TrackLimits, Cell::Neutralised],
+            "German 1984-1990: only the minute sourced"
+        );
+        let (s, u) = of("builtin-german-touring-1992");
         assert!(
-            !sourced && s.jump_start == Some(JumpStart::MinuteAdded),
+            u.has(Cell::JumpStart) && s.jump_start == Some(JumpStart::MinuteAdded),
             "1992: the minute kept, not sourced"
         );
         assert!(

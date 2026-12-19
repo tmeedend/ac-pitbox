@@ -65,7 +65,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
-| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir, drapeaux jaunes, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; restent le drapeau rouge, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
+| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent le drapeau rouge, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -4644,10 +4644,14 @@ et le détail plus bas) dès qu'elle est faite.
 ## Sanctions d'époque (DISC§6.6)
 
 Fait le 2026-12-19 : les périodes du Grand Prix dans `grand-prix.json`
-(`sanctions`), le Tourisme marqué non sourcé, l'app en jeu (faux départ,
+(`sanctions`), le Tourisme, l'app en jeu (faux départ,
 voie des stands, amendes, drapeau noir, drapeaux jaunes, « Penalties:
 period / modern »), le carton puis le résultat corrigé après l'arrivée.
-Vu sur le banc seulement.
+Repris le 2026-12-19 au soir après relecture : drapeau noir et drapeaux
+jaunes dans toutes les disciplines, « sourcé » case par case (astérisque),
+faux départ du Grand Prix 2002– selon l'avance, place gagnée sans les
+voitures au stand ou arrêtées, tour de qualification perdu à quatre roues
+dehors avant 2016. Vu sur le banc seulement.
 
 - [ ] **Drapeau rouge**, en option manuelle : arrêter la course demande un
   classement imposé au résultat (l'ordre au tour d'avant). Pit Box n'en a
@@ -4656,16 +4660,25 @@ Vu sur le banc seulement.
   (`csp-en-jeu.md`). À décider avec l'utilisateur : quel tour compte, et où
   le classement imposé se range.
 - [ ] **« Gain net » en course avant 2016** : fait par les places (DISC§6.6),
-  vu sur le banc seulement. Reste, si l'essai en jeu le montre injuste, la
-  détection par le temps (le gain chronométré sur le secteur coupé), et
-  d'écarter une place gagnée parce qu'une voiture devant rentrait au stand.
+  vu sur le banc seulement, sans les voitures dépassées qui entraient au
+  stand ou étaient arrêtées. Reste, si l'essai en jeu le montre injuste, la
+  détection par le temps (le gain chronométré sur le secteur coupé).
+- [ ] **Tour de qualification annulé dans le jeu** : couper les collisions
+  un instant (`physics.disableCarCollisions`) invalide le tour, vu en jeu ;
+  qu'il les rende sans effet de bord en pleine piste ne l'est pas (J6).
+- [ ] **Conversion d'une pénalité tombée trop tard** : 20 s, ou 20 s plus
+  la durée d'un stop-go, de mémoire du règlement sportif de la F1 ; le
+  texte n'a pas été relu. Le seuil du faux départ selon l'avance (5 m) est
+  celui de Pit Box.
 - [ ] **Repli quand le mod de voiture impose un limiteur** : aucun champ du
   CSP connu ne dit qu'une voiture impose le sien ; ne pas le deviner
   (`pitbox-pas-deviner-un-format`), l'observer en jeu d'abord.
 - [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
-  courses réelles (`touring.json`, `sanctions`). Restent inconnus : la
+  courses réelles (`touring.json`, `sanctions`). Restent inconnus (marqués
+  d'un astérisque dans `docs/rules/sanctions-par-saison.md`) : la
   voiture de sécurité du BTCC avant 1998 (recherche sans résultat le
-  2026-12-19, donc aucune), la vitesse dans la voie et les limites de piste
+  2026-12-19, donc les drapeaux jaunes), la vitesse dans la voie du BTCC
+  avant 1998 (le stop-go de 1998 repris), la vitesse dans la voie et les limites de piste
   de la série allemande, son faux départ en 1992–1993, le nombre de sorties
   tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
 - [ ] **Chicane coupée** : une coupe comptée par le jeu seulement après le

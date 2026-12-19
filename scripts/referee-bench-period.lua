@@ -8,12 +8,12 @@ local case, check, game, race, stand_in, window, opened =
 local SessionType = stand_in.SessionType
 local qualifying = { { type = SessionType.Qualify } }
 
--- A jump of `m` metres off the grid, the race then started.
-local function jumped(sanctions, stored)
+-- A jump of `m` metres (3 by default) off the grid, the race then started.
+local function jumped(sanctions, stored, m)
   local w = game({ sanctions = sanctions }, { sessions = race, cars = { {}, {} }, stored = stored })
   w.cars[0].splinePosition = 0.5
   w.frame()
-  w.frame(function() w.cars[0].splinePosition = 0.5 + 3 / 5000 end)
+  w.frame(function() w.cars[0].splinePosition = 0.5 + (m or 3) / 5000 end)
   w.frame(function() w.sim.isSessionStarted = true end)
   return w
 end
@@ -121,11 +121,11 @@ case('a penalty unserved three laps after its call shows the black flag', functi
   w.frame(function() w.cars[0].lapCount = 6 end)
   check(#w.events('black_flag', 0) == 1, 'once')
   check(window(windowRace):find('BLACK FLAG: DISQUALIFIED', 1, true) ~= nil, 'race control says it')
-  local today = game({ sanctions = { pit_lane_speed = true } }, { sessions = race, cars = { {} } })
-  today.start()
-  through(today, 120)
-  today.frame(function() today.cars[0].lapCount = 5 end)
-  check(#today.events('black_flag', 0) == 0, 'today: the time at the finish instead')
+  local late = game({ sanctions = { pit_lane_speed = true, black_flag = true } }, { sessions = race, cars = { {} } })
+  late.start()
+  through(late, 120)
+  late.frame(function() late.cars[0].lapCount, late.cars[0].isRaceFinished = 3, true end)
+  check(#late.events('black_flag', 0) == 0, 'the flag first: too late, time at the finish instead')
 end)
 
 case('an AI that leaves its stop-and-go unserved is black-flagged and parked', function()
@@ -195,18 +195,27 @@ end)
 -- DISC§6.6: before excursions were counted, a place gained off the track is
 -- to give back within a lap of rejoining, or the period's sanction.
 case('before 2016 a place gained off the track is to give back, kept it costs the period\'s sanction', function()
-  local function off(jump_start)
+  -- Car 0 second behind car 1, out, back on ahead of it; `other` sets car 1
+  -- as it was passed.
+  local function off(jump_start, other)
     local w = game({ sanctions = { track_gain = true, jump_start = jump_start } }, { sessions = race, cars = { {}, {} } })
     w.start()
-    local car = w.cars[0]
-    w.frame(function() car.racePosition, car.splinePosition = 2, 0.40 end)
+    local car, ahead = w.cars[0], w.cars[1]
+    w.frame(function()
+      car.racePosition, car.splinePosition, car.speedKmh = 2, 0.40, 150
+      ahead.racePosition, ahead.splinePosition, ahead.speedKmh = 1, 0.41, 150
+    end)
     w.frame(function() car.wheelsOutside = 4 end)
-    w.frame(function() car.wheelsOutside, car.racePosition, car.splinePosition = 0, 1, 0.42 end)
-    return w, car
+    w.frame(function()
+      car.wheelsOutside, car.racePosition, car.splinePosition = 0, 1, 0.42
+      ahead.racePosition = 2
+      if other then other(ahead) end
+    end)
+    return w, car, ahead
   end
-  local w, car = off('stop_and_go')
+  local w, car, ahead = off('stop_and_go')
   check(w.said('place gained, give it back'), 'the player told to give it back')
-  w.frame(function() car.racePosition = 2 end)
+  w.frame(function() car.racePosition, ahead.racePosition = 2, 1 end)
   check(w.said('Place given back') and #w.events('place_kept', 0) == 0, 'given back: nothing')
   w, car = off('stop_and_go')
   w.frame(function() car.lapCount, car.splinePosition = car.lapCount + 1, 0.1 end)
@@ -227,6 +236,61 @@ case('before 2016 a place gained off the track is to give back, kept it costs th
   w.frame(function() w.cars[0].wheelsOutside = 4 end)
   w.frame(function() w.cars[0].wheelsOutside, w.cars[0].racePosition = 0, 1 end)
   check(not w.said('give it back'), 'where excursions are counted, or today: nothing asked')
+end)
+
+-- DISC§6.6: a car passed while out that was entering the pit lane, or
+-- stopped, is no place gained.
+case('a car passed off the track while it pits or stands still is no place to give back', function()
+  local function off(other)
+    local w = game({ sanctions = { track_gain = true, jump_start = 'stop_and_go' } },
+      { sessions = race, cars = { {}, {} } })
+    w.start()
+    local car, ahead = w.cars[0], w.cars[1]
+    w.frame(function()
+      car.racePosition, car.speedKmh = 2, 150
+      ahead.racePosition, ahead.speedKmh = 1, 150
+    end)
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function()
+      car.wheelsOutside, car.racePosition, ahead.racePosition = 0, 1, 2
+      other(ahead)
+    end)
+    w.frame(function() car.lapCount = car.lapCount + 2 end)
+    return w
+  end
+  local pitting = off(function(c) c.isInPitlane, c.speedKmh = true, 60 end)
+  check(not pitting.said('give it back') and #pitting.events('place_kept', 0) == 0, 'into the pit lane: nothing owed')
+  local stopped = off(function(c) c.speedKmh = 0 end)
+  check(not stopped.said('give it back') and #stopped.events('place_kept', 0) == 0, 'stopped: nothing owed')
+end)
+
+-- DISC§6.6: before 2016, four wheels out lose the qualifying lap even where
+-- the game counts no cut; the game's lap struck too.
+case('before 2016 four wheels out lose the qualifying lap, the game\'s lap struck too', function()
+  local function out(sanctions)
+    local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = sanctions },
+      { sessions = { { type = SessionType.Qualify } }, cars = { {} } })
+    local car = w.cars[0]
+    w.frame(function() car.lapCount = 1 end)
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function() car.wheelsOutside = 0 end)
+    return w
+  end
+  local w = out({ track_gain = true })
+  check(w.said('Lap invalid: no time this lap'), 'the lap lost')
+  check(calls(w, 'disableCarCollisions') == 2, 'the game\'s lap struck, collisions back on')
+  local today = out({})
+  check(not today.said('Lap invalid'), 'today: the game\'s cut counter only')
+end)
+
+-- DISC§6.6, Grand Prix 2002-2019 and from 2020: the jump start's sanction
+-- by the lead taken.
+case('a jump start takes the heavier sanction of its scale from 5 m of lead', function()
+  local function lead(kind, m) return jumped({ jump_start = kind }, nil, m) end
+  check(#lead('drive_through_or_stop_and_go', 3).events('drive_through', 0) == 1, '2002-2019, a short lead: a drive-through')
+  check(#lead('drive_through_or_stop_and_go', 8).events('stop_and_go', 0) == 1, '2002-2019, a long one: a stop-and-go')
+  check(lead('graduated', 3).said('Jump start: %+10 s at the finish'), 'from 2020, a short lead: time')
+  check(#lead('graduated', 8).events('drive_through', 0) == 1, 'from 2020, a long one: a drive-through')
 end)
 
 -- DISC§6.6, German touring from 1991: a jump or a pass at the restart

@@ -75,7 +75,8 @@ regarde. Le banc n'est pas livré avec Pit Box.
 - **On provoque ce qu'on veut voir**, le joueur pilotant ou non : « Box next
   lap » envoie la voiture 0 au stand au prochain passage (cases : au
   limiteur ou non, arrêt au stand ou simple traversée) ; « Wheels off »,
-  « Wheels off until +5 s », « Pit lane too fast » et « Jump start » (qui
+  « Wheels off until +5 s », « Gain a place off track » (hors piste, et de
+  retour devant la voiture qui précédait), « Pit lane too fast » et « Jump start » (qui
   relance la session) déclenchent la faute au prochain moment possible. Une
   pastille dit ce qui est en attente.
 - **Les fenêtres de l'app** montrent ce que son script dessine à l'instant, à

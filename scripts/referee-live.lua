@@ -37,9 +37,10 @@
 --                                           (`Pit Box/Hand over`, Ctrl+H)
 --   pit <limiter 0|1> <stop 0|1>            car 0 into the pits at the next entry, whoever drives:
 --                                           on the limiter or too fast, at its box or straight through
---   fault limits|penalty|speeding|jump      a fault of the player, now: four wheels out once; as many
---                                           times as the next one is a time penalty; the pit lane too
---                                           fast at the next entry; a jump start (before the start)
+--   fault limits|penalty|gain|speeding|jump a fault of the player, now: four wheels out once; as many
+--                                           times as the next one is a time penalty; four wheels out
+--                                           past the car ahead; the pit lane too fast at the next
+--                                           entry; a jump start (before the start)
 --   sync                                    everything again, for a page that just connected
 --   tick <frames>                           that many frames of the race, then one report
 -- On stdout, one JSON object per line: `hello` once, `idle` (no race yet), `loaded`, `frame`, `error`.
@@ -385,6 +386,8 @@ local commands = {
     elseif kind == 'penalty' then
       local limits = assert(race.s.track_limits, 'no track limits in this race')
       race.offs = race.offs + math.max(1, limits.warnings + 1 - race.excursions - race.offs)
+    elseif kind == 'gain' then
+      race.offs, race.gain = race.offs + 1, true
     elseif kind == 'speeding' then
       race.ask = { lim = false, stop = false }
     elseif kind == 'jump' then

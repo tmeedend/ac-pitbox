@@ -349,7 +349,7 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
 | Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
-| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
+| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà, un drive-through appelé dès 5 m ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
 | Changement de pneus interdit | avertit le joueur à l'entrée des stands ; relève le changement de gomme au stand, annonce les 20 s (un drive-through en temps) et les compte dans la direction de course, une fois par course | pendant, temps ajouté au retour |
@@ -547,10 +547,9 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 | Monoplaces américaines, prototypes nord-américains | fermés | gardent leur place |
 | Endurance (prototypes et GT actuels, championnat du monde 2014–2016), Formules de promotion, muscle cars | ouverts | gardent leur place |
 
-Aucune voiture de sécurité avant 1993 en Grand Prix (des drapeaux jaunes à
-la place, §6.6), en Groupe C, en
+Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
-de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
+de marque ni en karting : des drapeaux jaunes à la place, partout (§6.6). La voiture de sécurité virtuelle (Grand Prix dès
 2015) reste hors v1 (§19).
 
 ### 6.5 Les fenêtres en jeu
@@ -776,34 +775,45 @@ l'amende, la disqualification et la minute ajoutée au faux départ. Les
 valeurs viennent d'une recherche sourcée (19 décembre 2026, sources dans les
 données) ; une case encore « à confirmer » garde la valeur d'aujourd'hui, et
 un règlement de l'utilisateur fixe toujours la sienne (§6). Une discipline
-sans période sanctionne comme aujourd'hui.
+sans période sanctionne comme aujourd'hui. Le détail par saison marque d'un
+astérisque chaque valeur non sourcée.
 
 | Grand Prix | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course |
 | --- | --- | --- | --- | --- |
 | 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
 | 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
 | 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
-| 2002–2013 | drive-through | drive-through | amende | place gagnée à rendre |
-| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
-| 2016–2019 | drive-through | selon l'excès | idem | trois avertissements, puis 5 s |
-| 2020– | selon l'avance (aujourd'hui) | selon l'excès | idem | trois avertissements, puis 5 s |
+| 2002–2013 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
+| 2014–2015 | drive-through ou stop-go de 10 s | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
+| 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) |
+| 2020– | 5 s, 10 s ou drive-through | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) |
 
 - **En 1994, la limite arrive à Monaco**, quatrième manche : aucune avant.
   Les manches se comptent dans l'ordre du calendrier du championnat.
+- **Le faux départ selon l'avance** : de 2002 à 2019, un drive-through, ou
+  un stop-go de 10 s dès 5 m d'avance ; dès 2020, 5 s sous 2 m, 10 s
+  jusqu'à 5 m, un drive-through au-delà. Les sanctions sont sourcées (de
+  2020 : RaceFans, 11 novembre 2019 ; Autosport 2025, Piastri à Bakou), le
+  seuil de 5 m est celui de Pit Box.
 - **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
   là où il est sourcé, jamais inventé.
-- **Sans limites de piste comptées**, le tour de qualification reste perdu à
-  la sortie (§6.5). En course, seule compte une **place gagnée** : une
-  voiture qui rejoint la piste à une meilleure place qu'en la quittant
-  (quatre roues dehors) doit la rendre avant d'avoir bouclé un tour depuis ;
-  gardée, elle coûte la sanction du faux départ de la période (une minute
-  ajoutée, un stop-go de 10 s ou un drive-through). Une place gagnée pendant
-  la sortie compte quelle qu'en soit la cause, une voiture devant qui
-  rentrait au stand comprise.
-- **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
-  plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
+- **Sans limites de piste comptées**, le tour de qualification est perdu dès
+  que les quatre roues sortent, même là où le jeu ne compte pas de coupe :
+  l'app l'annule aussi dans le jeu, pour qu'aucun temps n'en atteigne la
+  grille (§6.5). En course, seule compte une **place gagnée** : une voiture
+  dépassée pendant la sortie (quatre roues dehors) doit être laissée repasser
+  avant d'avoir bouclé un tour depuis le retour ; sinon, la sanction du faux
+  départ de la période (une minute ajoutée, un stop-go de 10 s ou un
+  drive-through). Une voiture dépassée qui entrait dans la voie des stands,
+  ou arrêtée, n'est pas une place gagnée ; une voiture dépassée qui y entre
+  ensuite libère la place due.
+- **Une pénalité tombée trop tard pour être purgée** — moins de trois tours
+  avant l'arrivée, le drapeau noir n'ayant pas eu le temps de tomber, ou
+  après — devient du temps : 20 s pour un drive-through, 20 s plus sa durée
+  pour un stop-go (30 s pour 10 s), comme celle de l'arrêt obligatoire
+  (§6.1).
 - **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
   allemande), relevées course par course : une règle connue d'une saison
   vaut pour elle et les suivantes de la série, jusqu'à ce qu'une source dise
@@ -812,15 +822,13 @@ sans période sanctionne comme aujourd'hui.
 
   | Tourisme | Faux départ | Vitesse dans la voie | Limites de piste | Voiture de sécurité |
   | --- | --- | --- | --- | --- |
-  | Super Touring 1994–1997 | stop-go de 10 s | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | non trouvée, donc aucune |
-  | Super Touring 1998–1999 | stop-go de 10 s | stop-go de 10 s | trois avertissements, puis 30 s | oui |
+  | Super Touring 1994–1997 | stop-go de 10 s | stop-go de 10 s (celui de 1998, non sourcé) | trois avertissements, puis 5 s (aujourd'hui) | non trouvée : drapeaux jaunes |
+  | Super Touring 1998–1999 | stop-go de 10 s | stop-go de 10 s | trois avertissements (non sourcé), puis 30 s | oui |
   | Série allemande 1984–1990 | une minute ajoutée | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | aucune : drapeaux jaunes |
   | Série allemande 1991–1993 | une minute ajoutée (1992–1993 non sourcés) | idem | idem | oui |
   | Série allemande 1994–1996 | stop-go de 10 s | idem | idem, et dès 1995 une chicane coupée vaut un stop-go | oui |
 
-  Le Tourisme n'a pas de drapeau noir pour une pénalité non purgée : un
-  stop-go laissé coûte 30 s à l'arrivée (le drive-through plus ses 10 s), ce
-  qui est aussi la sanction de 1998 dans la voie des stands. **Dans la série
+  **Dans la série
   allemande à partir de 1991**, un départ anticipé à la relance derrière la
   voiture de sécurité, ou un dépassement dans son dernier tour, disqualifie :
   le drapeau noir ; un dépassement plus tôt sous elle reste un drive-through.
@@ -839,21 +847,21 @@ Le détail saison par saison, généré depuis les données :
 - **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
   qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
   champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
-  et la direction de course l'affiche. Toutes les périodes du Grand Prix
-  l'appliquent ; aujourd'hui, la pénalité non purgée devient du temps à
-  l'arrivée (§6).
+  et la direction de course l'affiche. Toutes les disciplines l'appliquent,
+  sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
+  devient du temps à l'arrivée (ci-dessus).
 - **L'amende** se dit dans la direction de course, à la sortie de la voie
   des stands, en essais et en qualification. Là où la limite vaut hors
   course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
   sans limite à l'époque, ni fenêtre, ni message, ni sanction.
-- **Les drapeaux jaunes avant la voiture de sécurité** : là où la période
-  n'en a pas, une voiture arrêtée en piste ou l'appel du joueur (« Show
+- **Les drapeaux jaunes faute de voiture de sécurité** : là où la saison
+  n'en a pas, toutes disciplines confondues et sous la période comme
+  aujourd'hui (ils ont existé à toutes les époques), une voiture arrêtée en piste ou l'appel du joueur (« Show
   yellow flags », dans la fenêtre de l'app) sortent les drapeaux jaunes
   au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
   tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
-  façon fiable. Une période non sourcée n'en a pas : l'absence de sa
-  voiture de sécurité n'y est pas établie (Super Touring 1994–1997).
+  façon fiable.
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

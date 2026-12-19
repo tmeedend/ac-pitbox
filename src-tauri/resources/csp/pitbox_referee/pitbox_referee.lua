@@ -52,6 +52,9 @@ local GRADUATED_DRIVE_THROUGH_KMH = 6
 local GRADUATED_STOP_AND_GO_KMH = 15
 local GRADUATED_PIT_LANE_S = 5
 local BLACK_FLAG_LAPS = 3
+-- A jump start of this lead or more takes the heavier sanction of its scale
+-- (`stewarding::JUMP_HEAVY_M`).
+local JUMP_HEAVY_M = 5
 -- The track is wet from here: DRS stays shut, the compound rule is off.
 local WET = 0.1
 -- How far along the lap one DRS zone runs, at most: the decision taken when
@@ -810,6 +813,14 @@ local function jumped(car, distance)
   note(car, 'jump_start', { distance_m = distance })
   if rules.jump_start == 'drive_through' then
     driveThrough(car, 'jump_start')
+  elseif rules.jump_start == 'drive_through_or_stop_and_go' then
+    if distance < JUMP_HEAVY_M then
+      driveThrough(car, 'jump_start')
+    else
+      stopAndGo(car, PERIOD_STOP_AND_GO_S, 'jump_start')
+    end
+  elseif rules.jump_start == 'graduated' and distance >= JUMP_HEAVY_M then
+    driveThrough(car, 'jump_start')
   elseif rules.jump_start == 'graduated' then
     local s = was[car.index]
     s.jumpSeconds = math.max(s.jumpSeconds or 0, distance < 2 and 5 or 10)
@@ -1252,10 +1263,9 @@ local function watchStart(i, car, s)
 end
 
 -- A place gained off the track (DISC§6.6, before excursions were counted):
--- to give back within a lap of rejoining, or the period's sanction — the
--- jump start's.
--- shortcut: a place counts as gained whatever the reason (a car ahead
--- pitting meanwhile too); upgrade if the game shows it unfair.
+-- a car passed while out, to let by again within a lap of rejoining, or the
+-- period's sanction — the jump start's. A car passed that was entering the
+-- pit lane, stopped or out of the race is no place gained.
 local function placeKept(car)
   note(car, 'place_kept', {})
   if rules.jump_start == 'minute_added' then
@@ -1268,10 +1278,35 @@ local function placeKept(car)
   end
 end
 
+-- The cars ahead of `car`, by index.
+local function carsAhead(car)
+  local ahead = {}
+  for i = 0, sim.carsCount - 1 do
+    local other = ac.getCar(i)
+    if other and other.isConnected and i ~= car.index and other.racePosition < car.racePosition then ahead[i] = true end
+  end
+  return ahead
+end
+
+-- Of the cars ahead when `car` left the track, those it is now ahead of,
+-- still racing: neither in the pit lane, stopped (a car out of the race
+-- stops) nor finished.
+local function passedOff(car, ahead)
+  local passed = {}
+  for i in pairs(ahead or {}) do
+    local other = ac.getCar(i)
+    if other and other.isConnected and running(other) and not other.isRaceFinished
+      and other.racePosition > car.racePosition then
+      passed[#passed + 1] = i
+    end
+  end
+  return passed
+end
+
 local function watchPlaceGained(car, s)
   local owed = s.placeOwed
   if not owed then return end
-  if car.racePosition >= owed.place then
+  if #passedOff(car, owed.cars) == 0 then
     s.placeOwed = nil
     tell(car, 'Place given back', 'info')
   elseif car.lapCount > owed.lap and car.splinePosition >= owed.at or car.lapCount > owed.lap + 1 then
@@ -1288,12 +1323,15 @@ local function watchExcursion(car, s, race)
   if gain then watchPlaceGained(car, s) end
   if out and not s.outside then
     s.outsideSince = sim.currentSessionTime
-    s.placeLeft = car.racePosition
+    s.aheadLeft = gain and carsAhead(car) or nil
     s.cutCalled = false
   elseif not out and s.outside then
     note(car, 'off_track', { length_ms = math.floor(sim.currentSessionTime - s.outsideSince) })
-    if gain and not s.placeOwed and s.placeLeft and car.racePosition < s.placeLeft then
-      s.placeOwed = { place = s.placeLeft, lap = car.lapCount, at = car.splinePosition }
+    local passed = gain and not s.placeOwed and passedOff(car, s.aheadLeft) or {}
+    if #passed > 0 then
+      local cars = {}
+      for _, i in ipairs(passed) do cars[i] = true end
+      s.placeOwed = { cars = cars, lap = car.lapCount, at = car.splinePosition }
       tell(car, 'Track limits: place gained, give it back', 'warn', { said = 'give the place back' })
     end
     local limits = rules.track_limits
@@ -1332,7 +1370,10 @@ local function watchLap(i, car, s, race, out)
   if not race and i == 0 then
     local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
     if car.isInPitlane then s.outLapOf = car.lapCount end
-    local cut = car.physicsAvailable and car.lapCutsCount > s.cuts or not car.physicsAvailable and out
+    -- Before excursions were counted (`track_gain`), four wheels out lose
+    -- the lap even where the game counts no cut (DISC§6.6).
+    local gameCut = car.physicsAvailable and car.lapCutsCount > s.cuts
+    local cut = gameCut or out and (not car.physicsAvailable or rules.track_gain)
     -- The one lap: only its flying lap is lost, laps after it count for
     -- nothing anyway.
     local counts = session and session[1]:find('qualifying')
@@ -1340,6 +1381,16 @@ local function watchLap(i, car, s, race, out)
     if cut and counts and s.outLapOf ~= car.lapCount and s.invalidLap ~= car.lapCount then
       s.invalidLap = car.lapCount
       tell(car, 'Lap invalid: no time this lap', 'warn')
+      -- The game's own lap struck too, so that no time of it reaches the
+      -- grid: turning collisions off invalidates the lap (csp-en-jeu.md),
+      -- on again the next frame.
+      if not gameCut and car.physicsAvailable and canAct then
+        physics.disableCarCollisions(car.index, true)
+        s.collisionsOff = true
+      end
+    elseif s.collisionsOff then
+      physics.disableCarCollisions(car.index, false)
+      s.collisionsOff = nil
     end
   end
 end
@@ -1514,7 +1565,8 @@ local function watchBlackFlag(car, s)
   if s.blackFlag then return end
   local due, sg = s.pendingDue[1], s.stopAndGoDue[1]
   if sg and (not due or sg.lap < due.lap) then due = sg end
-  if not due or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
+  -- After the flag, too late: Pit Box turns it into time.
+  if not due or car.isRaceFinished or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
   blackFlag(car, due.rule, 'Black flag: disqualified, ' .. due.rule:gsub('_', ' ') .. ' not served')
 end
 
@@ -1677,7 +1729,8 @@ local function choosePenalties()
   for _, k in ipairs(PERIOD_KEYS) do rules[k] = period[k] end
   if m then
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
-    rules.pit_lane_penalty, rules.pit_lane_fine, rules.black_flag, rules.yellow_flags = nil, nil, false, false
+    -- The black flag and the yellow flags are today's too.
+    rules.pit_lane_penalty, rules.pit_lane_fine = nil, nil
     rules.track_gain, rules.cut_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end

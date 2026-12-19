@@ -837,7 +837,7 @@ export interface SessionRules {
 /** The part of the app's sanctions the round page says; a rule absent is off. */
 export interface RaceSanctions {
   track_limits?: { warnings: number; seconds: number };
-  jump_start?: "drive_through" | "graduated";
+  jump_start?: "drive_through" | "graduated" | "drive_through_or_stop_and_go" | "minute_added" | "stop_and_go";
   rolling_start: boolean;
   stages?: number[];
   safety_car?: { pits_closed: boolean; lapped: SafetyCarLapped };

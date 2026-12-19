@@ -90,6 +90,9 @@ describe("ruleLines", () => {
     const race = (j: RaceSanctions["jump_start"]) => ({ ...none, sanctions: { ...judgedNothing, jump_start: j } });
     expect(keys(race("drive_through"))).toEqual(["jumpStartDriveThrough"]);
     expect(keys(race("graduated"))).toEqual(["jumpStartGraduated"]);
+    expect(keys(race("drive_through_or_stop_and_go"))).toEqual(["jumpStartDriveThroughOrStopAndGo"]);
+    expect(keys(race("minute_added"))).toEqual(["jumpStartMinuteAdded"]);
+    expect(keys(race("stop_and_go"))).toEqual(["jumpStartStopAndGo"]);
   });
 
   it("says what becomes of the lapped cars under the safety car", () => {

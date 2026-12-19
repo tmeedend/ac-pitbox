@@ -3,7 +3,7 @@
 //! data. After a change of the data, rewrite it with
 //! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
 
-use crate::stewarding::{sanctions, Fine, JumpStart, PitLanePenalty, Sanctions};
+use crate::stewarding::{sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, Unsourced};
 
 const DOC: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -18,7 +18,8 @@ fn jump_start(s: &Sanctions) -> &'static str {
         Some(JumpStart::MinuteAdded) => "une minute ajoutée",
         Some(JumpStart::StopAndGo) => "stop-go de 10 s",
         Some(JumpStart::DriveThrough) => "drive-through",
-        Some(JumpStart::Graduated) => "5 ou 10 s selon l'avance",
+        Some(JumpStart::DriveThroughOrStopAndGo) => "drive-through, stop-go de 10 s dès 5 m d'avance",
+        Some(JumpStart::Graduated) => "5 ou 10 s selon l'avance, drive-through dès 5 m",
     }
 }
 
@@ -43,13 +44,18 @@ fn outside_race(s: &Sanctions) -> String {
     }
 }
 
-fn track_limits(s: &Sanctions) -> String {
+fn track_limits(s: &Sanctions, u: Unsourced) -> String {
     if s.track_gain {
-        return "place gagnée à rendre, sinon la sanction du faux départ".into();
+        return star(
+            "place gagnée à rendre, sinon la sanction du faux départ".into(),
+            u,
+            Cell::TrackLimits,
+        );
     }
     let counted = s.track_limits.map_or("rien de compté".into(), |t| {
         format!("{} avertissements, puis {} s", t.warnings, t.seconds)
     });
+    let counted = star(counted, u, Cell::TrackLimits);
     if s.cut_stop_and_go {
         format!("{counted} ; chicane coupée : stop-go de 10 s")
     } else {
@@ -69,29 +75,32 @@ fn neutralised(s: &Sanctions) -> &'static str {
     }
 }
 
+/// A value not found in the season's sources, marked.
+fn star(value: String, u: Unsourced, cell: Cell) -> String {
+    if u.has(cell) {
+        format!("{value}*")
+    } else {
+        value
+    }
+}
+
 /// One line of a season, its name apart: the same line for consecutive
 /// seasons groups them.
 fn line(r: &crate::ruleset::Ruleset) -> String {
     let s = sanctions(&r.judged, r.season);
-    let sourced = match r.judged.period {
-        None => "pas de période",
-        Some(p) if p.sourced => "oui",
-        Some(_) => "non",
-    };
+    let u = r.judged.period.map(|p| p.unsourced).unwrap_or_default();
     let exception = r
         .judged
         .period
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
     format!(
-        "{} | {}{exception} | {} | {} | {} | {} | {}",
-        jump_start(&s),
-        pit_lane(&s),
-        outside_race(&s),
-        track_limits(&s),
-        if s.black_flag { "oui" } else { "non" },
-        neutralised(&s),
-        sourced,
+        "{} | {}{exception} | {} | {} | {}",
+        star(jump_start(&s).into(), u, Cell::JumpStart),
+        star(pit_lane(&s).into(), u, Cell::PitLane),
+        star(outside_race(&s), u, Cell::PitLaneFine),
+        track_limits(&s, u),
+        star(neutralised(&s).into(), u, Cell::Neutralised),
     )
 }
 
@@ -111,7 +120,7 @@ fn table(title: &str, prefix: &str) -> String {
     }
     let mut out = format!(
         "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
-         Limites de piste, en course | Drapeau noir | Neutralisation | Sourcé |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+         Limites de piste, en course | Neutralisation |\n| --- | --- | --- | --- | --- | --- |\n"
     );
     for (from, to, l) in rows {
         let years = if from == to {
