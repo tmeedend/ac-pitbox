@@ -1602,6 +1602,45 @@ mod tests {
         );
     }
 
+    /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
+    #[test]
+    fn every_shipped_real_calendar_is_dated_in_order() {
+        for r in rulesets() {
+            let Some(real) = &r.real else { continue };
+            let dates: Vec<_> = real
+                .calendar
+                .iter()
+                .map(|c| {
+                    assert_eq!(c.date.len(), 10, "{}: {} is not YYYY-MM-DD", r.id, c.date);
+                    chrono::NaiveDate::parse_from_str(&c.date, "%Y-%m-%d")
+                        .unwrap_or_else(|_| panic!("{}: {} is not a date", r.id, c.date))
+                })
+                .collect();
+            assert!(dates.windows(2).all(|w| w[0] <= w[1]), "{}: dates out of order", r.id);
+        }
+    }
+
+    /// CHAMP§7: a Grand Prix season that ships its calendar ships as many
+    /// rounds as the season ran (`races`), no more, no fewer.
+    #[test]
+    fn every_shipped_grand_prix_calendar_has_as_many_rounds_as_the_season_ran() {
+        let data: serde_json::Value = serde_json::from_str(GRAND_PRIX_DATA).unwrap();
+        let mut sourced = 0;
+        for s in data["seasons"].as_array().unwrap() {
+            let Some(calendar) = s["real"]["calendar"].as_array().filter(|c| !c.is_empty()) else {
+                continue;
+            };
+            sourced += 1;
+            assert_eq!(
+                Some(calendar.len() as u64),
+                s["races"].as_u64(),
+                "{}: rounds of the calendar against `races`",
+                s["year"]
+            );
+        }
+        assert!(sourced >= 4, "the calendars were read");
+    }
+
     /// DISC§2: a season's real weekend, field and calendar are shipped
     /// sourced, or not at all (CHAMP§7): the 1997 to 1999 Super Touring have
     /// them, the seasons before none.
