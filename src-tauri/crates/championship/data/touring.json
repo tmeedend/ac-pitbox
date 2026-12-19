@@ -29,6 +29,7 @@
     "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship", "https://1990sbtcc.com/btcc-regulations/"],
     "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
     "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
+    "sanctions": ["https://www.touringcars.net/database/race.php?id=888", "https://www.touringcars.net/database/race.php?id=1266", "https://www.touringcars.net/database/race.php?id=1287", "https://www.touringcars.net/database/race.php?id=1323", "https://us.motorsport.com/btcc/news/btcc-oulton-park-results-2/1707808/", "https://au.motorsport.com/btcc/news/btcc-1998-rule-revisions/1695015/"],
     "ta2": [
       "https://en.wikipedia.org/wiki/Trans-Am_Series",
       "https://speedsport.com/sports-cars/other-sports-cars/trans-am-unveils-new-ta2-pro-am-point-system-pick-six-challenge",
@@ -58,9 +59,16 @@
     { "year": 1999, "name": "VRC ERC - Vorax Vector", "ids": ["vrc_erc_1999_vorax", "vrc_erc_1999_vorax_csp"], "url": "https://www.virtual-racing-cars.com/p/ac-vrc-vorax-vector/" }
   ],
   "sanctions": {
-    "$comment": "Not sourced (DISC§6.6): today's sanctions kept, for every Super Touring and German season, until the regulations are found. Known from the races: BTCC jump start a 10 s stop-and-go (1994), pit lane a stop-and-go or 30 s (1998), repeated excursions 30 s (1998); German jump start a minute (1991), a stop-and-go (1994).",
-    "track_limits_counted": true,
-    "sourced": false
+    "$comment": [
+      "How each Super Touring (BTCC) period sanctioned (DISC§6.6), from the real races (sources under `sanctions`). A rule known from one season holds from it on, until a later source says otherwise; what is not known keeps today's, the period then not sourced.",
+      "Jump start: a 10 s stop-and-go (Rouse, Silverstone 1994). Pit lane in 1998: a stop-and-go (Radisich, Oulton Park) or 30 s added (Harvey, Silverstone); the stop-and-go kept, which left unserved costs a drive-through's 20 s plus its 10. Repeated excursions in 1998: 30 s (Brands Hatch), the number tolerated unknown: today's three warnings kept.",
+      "The safety car: there in 1998 (Mansell, Donington); not found for the seasons before, so none."
+    ],
+    "periods": [
+      { "from": 1994, "to": 1997, "jump_start": "stop_and_go", "track_limits_counted": true, "sourced": false },
+      { "from": 1998, "to": 1998, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "sourced": true },
+      { "from": 1999, "to": 1999, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "sourced": false }
+    ]
   },
   "seasons": [
     { "year": 1994, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "touring_two_races" },
@@ -148,7 +156,22 @@
     "unjudged": ["two_group_qualifying"]
   },
   "german": {
+    "sanctions": {
+      "$comment": [
+        "How each German touring period sanctioned (DISC§6.6), from the real races (sources under `sanctions`). A rule known from one season holds from it on.",
+        "Jump start: a minute added after the race up to 1991 (Ludwig, Zolder 1991), a stop-and-go from 1994 (Winter, Hockenheim); 1992-1993 unknown, the minute kept, not sourced. A jump at the restart behind the safety car disqualifies (Biela, Singen 1991), the safety car there from 1991. A chicane cut in the race: a stop-and-go (Helsinki 1995).",
+        "Pit lane speeding and track limits: not found, today's kept."
+      ],
+      "periods": [
+        { "from": 1984, "to": 1990, "jump_start": "minute_added", "track_limits_counted": true, "sourced": true },
+        { "from": 1991, "to": 1991, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "sourced": true },
+        { "from": 1992, "to": 1993, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "sourced": false },
+        { "from": 1994, "to": 1994, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "sourced": true },
+        { "from": 1995, "to": 1996, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "cut_stop_and_go": true, "safety_car": true, "sourced": true }
+      ]
+    },
     "sources": {
+      "sanctions": ["https://www.touringcars.net/database/race.php?id=758", "http://touringcarracing.net/Races/1991%20Singen.html", "https://www.touringcars.net/database/race.php?id=881", "https://www.touringcars.net/database/race.php?id=979"],
       "1984": ["https://de.wikipedia.org/wiki/Deutsche_Produktionswagen-Meisterschaft_1984", "https://forums.autosport.com/topic/63735-points-format-dtm-1984-1996"],
       "1985": ["https://forums.autosport.com/topic/63735-points-format-dtm-1984-1996"],
       "1986": ["https://forums.autosport.com/topic/63735-points-format-dtm-1984-1996"],

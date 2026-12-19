@@ -80,6 +80,9 @@ struct SeasonSanctions {
 struct PeriodRow {
     from: u16,
     to: u16,
+    /// The series ran a safety car (Touring; the Grand Prix's is by season).
+    #[serde(default)]
+    safety_car: bool,
     #[serde(flatten)]
     period: crate::stewarding::Period,
 }
@@ -91,8 +94,16 @@ struct PeriodException {
 }
 
 impl SeasonSanctions {
+    fn row(&self, year: u16) -> Option<&PeriodRow> {
+        self.periods.iter().find(|p| (p.from..=p.to).contains(&year))
+    }
+
+    fn safety_car(&self, year: u16) -> bool {
+        self.row(year).is_some_and(|r| r.safety_car)
+    }
+
     fn of(&self, year: u16) -> Option<crate::stewarding::Period> {
-        let mut period = self.periods.iter().find(|p| (p.from..=p.to).contains(&year))?.period;
+        let mut period = self.row(year)?.period;
         if let Some(e) = self.exceptions.iter().find(|e| e.season == year) {
             period.pit_lane_from_round = Some(e.pit_lane_from_round);
         }
@@ -584,8 +595,8 @@ struct TouringData {
     categories: Vec<crate::classes::DriverCategory>,
     suggested_years_back: u16,
     suggested_cars: Vec<DatedCar>,
-    /// Today's, marked not sourced (DISC§6.6), for every season but TA2.
-    sanctions: crate::stewarding::Period,
+    /// The Super Touring periods (DISC§6.6).
+    sanctions: SeasonSanctions,
     seasons: Vec<TouringSeason>,
     german: GermanData,
     /// The American muscle cars (DISC§13.4), a ruleset as written.
@@ -628,6 +639,7 @@ struct GermanSeason {
 
 #[derive(Deserialize)]
 struct GermanData {
+    sanctions: SeasonSanctions,
     sources: std::collections::BTreeMap<String, Vec<String>>,
     scales: std::collections::BTreeMap<String, Vec<f64>>,
     ballasts: std::collections::BTreeMap<String, crate::ruleset::SuccessBallast>,
@@ -635,14 +647,21 @@ struct GermanData {
     seasons: Vec<GermanSeason>,
 }
 
-fn german_ruleset(s: &GermanSeason, data: &GermanData, period: crate::stewarding::Period) -> Ruleset {
+/// A season's sources, then those of the period's sanctions (DISC§6.6).
+fn with_sanctions(sources: &std::collections::BTreeMap<String, Vec<String>>, year: u16) -> Vec<String> {
+    let mut out = sources.get(&year.to_string()).cloned().unwrap_or_default();
+    out.extend(sources.get("sanctions").into_iter().flatten().cloned());
+    out
+}
+
+fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
     let points = data.scales[&s.scale].clone();
     let half: Vec<f64> = points.iter().map(|p| p / 2.0).collect();
     Ruleset {
         id: format!("{BUILTIN_PREFIX}german-touring-{}", s.year),
         // Named on screen from its season, as a Grand Prix one.
         name: format!("German Touring {}", s.year),
-        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        sources: with_sanctions(&data.sources, s.year),
         points_by_race: if s.half_in_two_races {
             vec![half.clone(), half]
         } else {
@@ -685,7 +704,8 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData, period: crate::stewarding
             track_limits: true,
             jump_start: true,
             pit_lane_speed: true,
-            period: Some(period),
+            safety_car: data.sanctions.safety_car(s.year),
+            period: data.sanctions.of(s.year),
             ..Judged::default()
         },
         unjudged: s.unjudged.clone(),
@@ -707,7 +727,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
         id: format!("{BUILTIN_PREFIX}touring-{}", s.year),
         // Named on screen from its season, as a Grand Prix one.
         name: format!("Super Touring {}", s.year),
-        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        sources: with_sanctions(&data.sources, s.year),
         points: s.points,
         qualifying_points: s.qualifying_points,
         lap_led_points: s.lap_led_points,
@@ -741,7 +761,8 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
             pit_lane_speed: true,
             mandatory_stop: s.tyre_stop,
             params: if s.tyre_stop { stop } else { Default::default() },
-            period: Some(data.sanctions),
+            safety_car: data.sanctions.safety_car(s.year),
+            period: data.sanctions.of(s.year),
             ..Judged::default()
         },
         real: s.real,
@@ -985,7 +1006,7 @@ fn shipped() -> Vec<Ruleset> {
                 .german
                 .seasons
                 .iter()
-                .map(|s| german_ruleset(s, &touring.german, touring.sanctions)),
+                .map(|s| german_ruleset(s, &touring.german)),
         )
         .chain(std::iter::once({
             let sources = touring.sources.get("ta2").cloned().unwrap_or_default();

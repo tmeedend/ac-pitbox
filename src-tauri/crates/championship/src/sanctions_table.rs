@@ -47,13 +47,20 @@ fn track_limits(s: &Sanctions) -> String {
     if s.track_gain {
         return "place gagnée à rendre, sinon la sanction du faux départ".into();
     }
-    s.track_limits.map_or("rien de compté".into(), |t| {
+    let counted = s.track_limits.map_or("rien de compté".into(), |t| {
         format!("{} avertissements, puis {} s", t.warnings, t.seconds)
-    })
+    });
+    if s.cut_stop_and_go {
+        format!("{counted} ; chicane coupée : stop-go de 10 s")
+    } else {
+        counted
+    }
 }
 
 fn neutralised(s: &Sanctions) -> &'static str {
-    if s.safety_car.is_some() {
+    if s.restart_disqualifies {
+        "voiture de sécurité ; un départ anticipé à la relance disqualifie"
+    } else if s.safety_car.is_some() {
         "voiture de sécurité"
     } else if s.yellow_flags {
         "drapeaux jaunes"
