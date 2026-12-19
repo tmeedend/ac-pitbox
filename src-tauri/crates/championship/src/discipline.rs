@@ -2182,6 +2182,8 @@ mod tests {
         assert_eq!(km("Belle Isle Street Circuit", None), [265, 265]);
         let field = real.field.as_ref().unwrap();
         assert_eq!(field.teams * field.cars_per_team + field.others.values().sum::<u32>(), 25);
+        let ids: Vec<&str> = season.suggested_cars.iter().flat_map(|c| c.ids.iter().map(String::as_str)).collect();
+        assert_eq!(ids, ["rss_formula_americas_2020", "rss_formula_americas_2020_oval"], "the ruleset's suggested cars");
     }
 
     /// CHAMP§7: a dated season takes the whole of the ruleset it inherits —
@@ -2267,6 +2269,8 @@ mod tests {
             "the cars that ran at least half the races"
         );
         assert_eq!(real.weekend.len(), 1, "a race: the source gives no session length");
+        let ids: Vec<&str> = season.suggested_cars.iter().flat_map(|c| c.ids.iter().map(String::as_str)).collect();
+        assert_eq!(ids, ["rss_hyperion_2020"], "the period's suggested car, so an installed one comes first");
     }
 
     /// DISC§16: the scale of each period, and its final phase.
