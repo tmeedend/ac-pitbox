@@ -621,8 +621,11 @@ et le détail plus bas) dès qu'elle est faite.
         qui a changé depuis (Hockenheim long de 1997, Nürburgring d'avant
         2002) est « installé » dès qu'un circuit du même nom l'est, quelle
         que soit l'année de son layout — il ne sort jamais « à la place
-        de … ». Les fiches, la frise et les noms ne sont qu'en fr et en
-        (les quatre autres locales n'ont encore aucune clé des disciplines) ;
+        de … » ;
+      - de, es, it et pt sans textes des disciplines : aucune clé
+        `disciplines.*` ni `eras.*` (fiches, frise, noms de saison, règles
+        non arbitrées), qui retombent sur l'anglais ; à traduire d'un bloc
+        plutôt que clé par clé, pour ne pas mêler deux langues sur un écran ;
       - ce qui reste hors v1 et les règles repérées non traitées : le
         chantier « Disciplines et règlements — reste à faire » ci-dessous.
 
