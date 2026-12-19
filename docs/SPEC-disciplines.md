@@ -792,6 +792,9 @@ sans période sanctionne comme aujourd'hui.
 - **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
   dans les données, en attendant ses règlements.
 
+Le détail saison par saison, généré depuis les données :
+`docs/rules/sanctions-par-saison.md`.
+
 **En jeu**, l'app applique la période de la saison :
 
 - **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
