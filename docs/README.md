@@ -403,6 +403,9 @@ dans un commentaire de code.
   - `essais-championnats/apercu/` — générée, non versionnée : le travail de
     chaque profil, que lisent la course de contrôle et le banc en direct
     (`npm run referee:live`).
+- **`qa/plan-de-test-qa.md`** — le plan de test QA des fenêtres de l'app en
+  jeu : des scénarios sur le banc d'essai (la logique), puis dans le vrai jeu
+  (le rendu, le masquage, la place des fenêtres).
 - **`controller-onboarding-design.md`** — choix du périphérique de contrôle.
   Part d'un bug réel (des éléments d'interface se déplaçaient seuls, volant
   branché) : `mapping === "standard"` est *déclaré* par le périphérique, pas
