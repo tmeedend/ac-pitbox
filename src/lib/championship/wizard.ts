@@ -632,6 +632,15 @@ export function seasonCars<T extends CarFacts>(
     .sort((a, b) => yearGap(a.year, season) - yearGap(b.year, season));
 }
 
+/** The ids of a ruleset's suggested cars that are installed, in the order the
+ * ruleset lists them: they come before any car the discipline's fit finds. */
+export function installedSuggested(
+  suggested: readonly { ids: readonly string[] }[],
+  cars: readonly Pick<ModCard, "id_interne">[],
+): string[] {
+  return suggested.flatMap((s) => s.ids).filter((id) => cars.some((m) => m.id_interne === id));
+}
+
 /** A track's year when more than `ERA_YEARS` from the season's, the same
  * warning as the season's validation (CHAMP§13); `null` when within, or
  * when either has no year. */
