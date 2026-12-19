@@ -1520,6 +1520,16 @@ describe("the 1997 Super Touring season in any library", () => {
     ]);
   });
 
+  it("a car of no year is never of the era, only of all eras", () => {
+    const cars = [car("undated", "super_touring", null), car("st_1996", "super_touring", 1996)];
+    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "the dated one only").toEqual(["st_1996"]);
+    expect(seasonCars(cars, TOURING, 1997).map((c) => c.id_interne), "all eras: last").toEqual([
+      "st_1996",
+      "undated",
+    ]);
+    expect(eraCars(cars, TOURING, null).length, "a season of no year takes it").toBe(2);
+  });
+
   it("a circuit installed without the round's layout runs it « in place of » that layout", () => {
     const gpOnly = circuit("brands_gp", "Brands Hatch", ["#circuit"], ["gp"], 1997);
     const rounds = plan([gpOnly]);

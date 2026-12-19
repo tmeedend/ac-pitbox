@@ -1283,7 +1283,10 @@ championnat créé s'ouvre sur son premier onglet.
   est le « gp » d'un mod, et le tracé unique d'un circuit qui n'en nomme
   aucun ; un circuit dont le nom porte le layout (« Silverstone
   International ») l'a. Remise à la main sur son circuit, une manche reprend
-  le layout de la source s'il l'a. **Chaque manche garde sa date réelle**, même sur un autre circuit
+  le layout de la source s'il l'a. **Limite connue** : un nom de layout ne
+  dit pas son époque (Silverstone International d'avant 2010 n'est pas celui
+  d'après) ; une édition récente qui porte le nom passe donc devant l'édition
+  d'époque qui ne le porte pas. **Chaque manche garde sa date réelle**, même sur un autre circuit
   (la météo réelle la lit, §5.5). **Un circuit installé se reconnaît par ses mots** : sans les
   années, les numéros ni les mots génériques (circuit, international,
   autodromo, de…), les mots du nom le plus court se retrouvent tous dans

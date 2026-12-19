@@ -906,7 +906,9 @@ et le détail plus bas) dès qu'elle est faite.
       qualifications d'abord). Deux manques de l'assistant vus en testant
       1997, corrigés dans la foulée : un circuit installé sans le layout de la
       manche court « à la place de » ce layout, et « même époque » ne prend
-      plus de voiture postérieure à la saison (CHAMP§14.1bis). **Reste** : le Grand Prix, puis les
+      plus de voiture postérieure à la saison (CHAMP§14.1bis). **À décider** :
+      préférer l'édition d'époque d'un circuit à celle qui porte le nom du
+      layout (un même nom, un tracé différent selon l'époque). **Reste** : le Grand Prix, puis les
       autres saisons, règlement par règlement.
       **Lot 6** : l'assistant de création (CHAMP§14.1bis), à la place de la
       boîte qui ne demandait qu'un nom ; il lit le week-end, le plateau et le
