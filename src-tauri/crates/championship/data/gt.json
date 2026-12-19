@@ -1,6 +1,8 @@
 {
   "$comment": [
     "GT rulesets (docs/SPEC-disciplines.md, DISC§11): `formats` are the current championships (sprint, endurance), `seasons` the past ones, each a ruleset as written with its own sources and real season. Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
+    "1997 and 1998 share the variant gt_world_gt1 (the GT1 period, its own sheet). Field rule for both: a car entered in at least half the rounds by the Wikipedia entry list (1997: 6 of 11, 1998: 5 of 10), counted by race number; an entrant's cars go in pairs, an odd one alone (Gulf Team Davidoff, AMG-Mercedes, Lotus in 1997 GT1, Roock in both GT2: a pair and a car alone).",
+    "1997: no sporting regulations found. The scale (10-6-4-3-2-1 to the first six of each class) and the team rule (every car that finishes scores) are the Wikipedia points section, citing Speedsport Magazine; no pole point is mentioned. Lengths are the race names: four hours, three at Helsinki, Sebring and Laguna Seca, the Suzuka 1000 km; Silverstone is the 4 Hours by its race page; the German page's 4 hours at Sebring loses to the English race page (423 km covered, three hours). Crews of two or three drivers: the results of Hockenheim and Helsinki show no car driven alone and none by four. The weekend keeps only what is sourced: a qualifying (a pole is recorded) and the race; neither the practices, nor the session lengths, nor the start, nor a safety car were found; the start is rolling all the same, the series rule (DISC§6.3) and that of the 1998 regulations, which replaced the earlier ones: a standing start would be no less a claim, and a wrong one. The advised weekend (one qualifying, the grid on it) is Pit Box's choice. Restrictors and driving times are not listed as unjudged: no 1997 source says what they were.",
     "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
     "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) is deduced, not sourced, from the 25 minutes each of the two drivers had to drive to score, and the sheet says so; no minimum stop time was found; the knockout qualifying is one session of 40 minutes; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
     "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit and the mandatory stops of the 3 h and 1000 km were not found for 2016: not judged. The minimum time of a full stop, new in 2016 and set before each event, was found for Monza (95 s), Silverstone (90 s) and Paul Ricard (94 s), not for Spa nor the Nurburgring: not judged either, Pit Box timing a mandatory stop only and these three races having none judged. The technical stop of the 24 h is 5 minutes (4 from 2020).",
@@ -30,7 +32,7 @@
     "The split pit window of the sprint (art. 418.2).",
     "The driving limits of two-driver Bronze pairs in endurance (art. 112 e).",
     "Rolling start.",
-    "Historical GT other than 2003 and 2016 (BPR 1994-1996, FIA GT 1997-2009, GT1 World 2010-2012): to source. No ruleset covers an era: the scale and the Spa points changed from year to year between 2000 and 2004."
+    "Historical GT other than 1997, 1998, 2003 and 2016 (BPR 1994-1996, FIA GT 1999-2002 and 2004-2009, GT1 World 2010-2012): to source. No ruleset covers an era: the scale and the Spa points changed from year to year between 2000 and 2004."
   ],
   "categories": [
     { "id": "pro", "ai_level": [95, 100] },
@@ -159,6 +161,66 @@
     }
   ],
   "seasons": [
+    {
+      "id": "world-1997",
+      "name": "GT World 1997",
+      "variant": "gt_world_gt1",
+      "season": 1997,
+      "car_classes": [
+        { "id": "gt1", "name": "GT1", "classes": ["gt1"] },
+        { "id": "gt2", "name": "GT2", "classes": ["gt2"] }
+      ],
+      "overall_classification": false,
+      "crew": { "min": 2, "max": 3 },
+      "points": [10, 6, 4, 3, 2, 1],
+      "recommended": {
+        "format": "grand_prix",
+        "grid": "qualifying",
+        "race_minutes": 240,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true
+      },
+      "unjudged": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/1997_FIA_GT_Championship",
+        "https://de.wikipedia.org/wiki/FIA-GT-Meisterschaft_1997",
+        "https://en.wikipedia.org/wiki/1997_FIA_GT_Hockenheim_4_Hours",
+        "https://en.wikipedia.org/wiki/1997_FIA_GT_Helsinki_3_Hours",
+        "https://en.wikipedia.org/wiki/1997_FIA_GT_Sebring_3_Hours",
+        "https://en.wikipedia.org/wiki/1997_FIA_GT_Laguna_Seca_3_Hours",
+        "https://www.speedsport-magazine.com/motorsport/grand-touring/gt1-world-championship-fia-gt/1997-points.html"
+      ],
+      "real": {
+        "weekend": [
+          { "kind": "qualifying" },
+          { "kind": "race", "minutes": 240 }
+        ],
+        "field": {
+          "classes": {
+            "gt1": { "teams": 7, "cars_per_team": 2, "others": { "independent": 10 } },
+            "gt2": { "teams": 3, "cars_per_team": 2, "others": { "independent": 12 } }
+          }
+        },
+        "calendar": [
+          { "track": "Hockenheimring", "date": "1997-04-13" },
+          { "track": "Silverstone Circuit", "date": "1997-05-11" },
+          { "track": "Helsinki Thunder", "date": "1997-05-25", "race_minutes": 180 },
+          { "track": "Nürburgring", "date": "1997-06-29" },
+          { "track": "Circuit de Spa-Francorchamps", "date": "1997-07-20" },
+          { "track": "A1-Ring", "date": "1997-08-03" },
+          { "track": "Suzuka Circuit", "date": "1997-08-24", "race_km": 1000 },
+          { "track": "Donington Park", "date": "1997-09-14" },
+          { "track": "Mugello Circuit", "date": "1997-09-28" },
+          { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180 },
+          { "track": "Laguna Seca Raceway", "date": "1997-10-26", "race_minutes": 180 }
+        ]
+      }
+    },
     {
       "id": "world-2003",
       "name": "GT World 2003",

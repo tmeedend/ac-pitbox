@@ -1428,7 +1428,7 @@ describe("the GT world season of 2003", () => {
       "Barcelona", "Magny Cours", "Enna", "Masaryk Ring", "Donington Park",
       "Spa", "Scandinavian Raceway", "Oschersleben", "Estoril 1988", "Monza",
     ].map((name, i) => track(`t${i}`, name, null));
-    const season = shippedGt.seasons[0];
+    const season = shippedGt.seasons.find((s) => s.id === "world-2003")!;
     const plan = plannedCalendar(
       season.real.calendar as RealRound[], library, 10, 2003, undefined, shippedAliases.aliases,
     );
