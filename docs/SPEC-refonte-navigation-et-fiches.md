@@ -241,6 +241,10 @@ Grille à deux colonnes. **Les cartes absentes ne laissent pas de trou** : sans 
 technique ni courbe, la colonne droite se réduit et la gauche prend la place. La grille
 n'est plus dictée par le type le plus riche.
 
+Sur l'onglet principal d'une voiture et d'un circuit, ces deux colonnes viennent **sous un
+cadre fixe** (§7.2) et n'ont **pas de fond de carte** : elles peuvent finir à des hauteurs
+différentes, c'est voulu — le vide se voyait à cause des fonds, pas de la hauteur.
+
 ---
 
 ## 7. Fiche voiture et fiche circuit
@@ -266,31 +270,65 @@ bloc. Les ajouts au jeu sont posés *dans* Assetto Corsa, hors du dossier du mod
 ressources sont exactement ce qui n'y entre pas : elles sont mises de côté. Elles rejoignent
 donc Médias et documents, pas Installation.
 
-### 7.2 Ordre de la colonne principale
+### 7.2 Un cadre fixe, seul le bas grandit
 
-1. **Aperçu**
-2. **Sélecteur** (livrée / tracé) — collé sous l'aperçu
-3. Contenu propre à l'objet
-4. **Bloc textuel** — en dernier
+*Essai sur la branche `claude/essai-fiche-scene`, en attente d'avis.*
 
-Le sélecteur est un **contrôle**, pas de la documentation : il agit sur l'image du dessus
-et sur ce qui partira en session. Il ne doit jamais exiger de faire défiler.
+De haut en bas, pour une voiture comme pour un circuit :
 
-### 7.3 Sélecteur compact
+1. **En-tête** (§6.1). Sous-titre d'un circuit : pays, niveau, année, auteur — ni longueur
+   ni nombre de tracés.
+2. **La scène** : l'aperçu en pleine largeur de la fiche. **Sa hauteur suit celle de la
+   fenêtre, pas sa largeur** (42 %, bornée entre 240 et 620 px) ; la photo la remplit en
+   `cover`, la 3D s'y recadre. L'image, floutée et assombrie, se fond derrière la scène,
+   la bande et les chiffres (comme la colonne de session, SESSION§1).
+3. **La bande de sélection** (§7.3), collée sous la scène.
+4. **Les chiffres clés**, une ligne de valeurs sous leur libellé. Voiture : puissance,
+   couple, poids, vitesse de pointe — une valeur absente s'affiche en gris, sans trou ;
+   elles se corrigent avec la fiche technique. Circuit : longueur **du tracé choisi**,
+   stands, odomètre, position et lien carte.
+5. **Deux colonnes** (§6.3) : à gauche la lecture (bloc textuel, §7.4, largeur bornée à
+   environ 70 caractères) ; à droite le reste des données — voiture : mécanique et
+   électronique, courbe en pleine largeur de la colonne, son, « My times » ; circuit :
+   habillages, « My times », en ligne maintenant.
+
+**Une information n'apparaît qu'une fois sur l'onglet.** Le nombre de tracés est le « N »
+de la bande, la longueur est dans les chiffres, le pays dans le sous-titre ; les quatre
+chiffres clés d'une voiture ne se répètent pas dans sa fiche technique.
+
+**Les états vides ne prennent pas la hauteur d'un bloc** : sans habillage, une ligne grise
+« aucun » sous le titre ; sans description, l'état vide du bloc textuel, sans hauteur
+réservée.
+
+**Sous le seuil de largeur** (requête de conteneur sur la largeur laissée à la fiche),
+**seules les deux colonnes s'empilent** ; la scène, la bande et les chiffres ne bougent
+pas. Rien n'élargit la page : aucune barre de défilement horizontale, quel que soit le
+nombre de tracés.
+
+**La molette au-dessus de la scène fait défiler la page.** Le zoom de la caméra 3D (et le
+champ de vision dans l'habitacle) passe à **Ctrl + molette**.
+
+La bande est un **contrôle**, pas de la documentation : elle agit sur l'image du dessus
+et sur ce qui partira en session. Elle ne doit jamais exiger de faire défiler.
+
+### 7.3 Bande de sélection
 
 ```
-LIVRÉE  [vignette]  Deep Navy  1 / 7      ‹  ›      [ Voir les 7 ]
+[▣][▣][▣][▣][▣][▣][▣][▣] ⟶ (défile)        Deep Navy   3 / 7   ‹ ›
 ```
 
-- **Flèches** : défiler d'une livrée à l'autre en gardant l'œil sur l'aperçu. Geste le plus
-  fréquent.
-- **Nom** : ouvre la liste déroulante, pour chercher par nom.
-- **Bouton** : déplie la grille de vignettes en place, pour chercher par apparence. Une
-  liste déroulante seule ne suffit pas : beaucoup de livrées de mods s'appellent `skin_01`.
-- **La grille se replie à chaque ouverture de fiche.** Pas de persistance.
+- **Une rangée de vignettes qui défile en largeur**, dans sa propre boîte ; la vignette
+  active est encadrée. Chercher par apparence : beaucoup de livrées de mods s'appellent
+  `skin_01`.
+- **À droite, le nom, « n / N » et les flèches** : défiler d'une livrée à l'autre en gardant
+  l'œil sur l'aperçu ; elles bouclent. La vignette active revient dans la vue de la bande.
+- **Clic droit sur une livrée** : le menu « Utiliser pour les vignettes » ; la livrée des
+  vignettes de la grille porte sa marque.
+- **La bande disparaît** quand il n'y a qu'une livrée ou qu'un seul tracé.
+- Choisir change le choix de session, exactement comme avant (SESSION§1).
 
-Identique pour le tracé d'un circuit, qui change en outre la miniature, la longueur et
-l'odomètre.
+Identique pour le tracé d'un circuit (son tracé en vignette, la marque d'un tracé apporté
+par une couche, §7.7), qui change en outre la miniature et la longueur.
 
 ### 7.4 Bloc textuel à sous-onglets
 
@@ -539,10 +577,10 @@ Sur une bibliothèque réelle, mesurer la part de l'inventaire
 qui n'a aucun rattachement. Si elle domine, une troisième facette sera nécessaire,
 probablement le dossier AC touché.
 
-### 14.5 Gestes du sélecteur compact
+### 14.5 Gestes de la bande de sélection
 
 Les flèches sont supposées être le geste le plus
-fréquent. Si l'usage montre qu'on ne fait que déplier la grille, elles sont du bruit.
+fréquent. Si l'usage montre qu'on ne fait que cliquer les vignettes, elles sont du bruit.
 
 ### 14.6 Déséquilibre inverse des colonnes
 

@@ -66,7 +66,37 @@ et le détail plus bas) dès qu'elle est faite.
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
+| **Essai fiche en scène, branche `claude/essai-fiche-scene`** | essai jetable de mise en page de l'onglet principal des fiches voiture et circuit (scène, bande, chiffres clés, deux colonnes) ; **attend ton avis** avant toute fusion dans `main` | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
+
+---
+
+## Essai fiche en scène, branche `claude/essai-fiche-scene` (2026-12-19)
+
+- [ ] **Attend l'avis de l'utilisateur**, la branche n'est pas fusionnée. Si l'essai est
+      refusé : `git switch main`, puis supprimer la branche ; rien d'autre à défaire.
+
+**Fait** (REFONTE§7.2, REFONTE§7.3) : l'onglet principal sort de `DetailPage` dans
+`DetailMainTab` ; la scène pleine largeur, haute de 42 % de la fenêtre (240 à 620 px),
+l'image floutée derrière ; la bande `SelectionStrip` remplace `PickerCard`, `PickerBar`,
+la liste déroulante et la grille « Voir les N » ; les chiffres clés (`CarFigures`,
+`TrackFigures`, qui remplace la carte Track info) ; deux colonnes sans fond de carte ;
+la courbe de puissance en pleine largeur ; Ctrl + molette pour zoomer la 3D.
+
+**Écarts assumés, à rediscuter si l'essai est retenu :**
+
+- **Recherche d'une livrée par son nom** : la liste déroulante a disparu avec l'ancien
+  sélecteur. Sur 78 livrées, seules les vignettes et les flèches restent.
+- **Pastille `livery.png`** des vignettes : retirée, la vignette montre la photo.
+- **« dont N ajouté »** (tracés apportés par une couche) : plus de décompte, seule la
+  marque sur chaque vignette le dit.
+- **Niveau du circuit** gardé dans le sous-titre, avec pays, année et auteur.
+- **Fond flouté** : même recette que `SessionSlot` (cover, agrandi de 8 %, assombri à
+  0,38), pas un composant partagé — la photo de la colonne de session change de rôle par
+  requête de conteneur, et le flou est à l'échelle de la boîte (3 px là-bas, 14 px ici).
+
+**Reste** : le regard aux zooms 100, 125 et 150 % sur les quatre fiches du prompt ; les
+captures avant/après dans `Claude outputs/essai-fiche-scene/`.
 
 ---
 
