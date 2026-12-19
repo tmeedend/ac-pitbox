@@ -1148,30 +1148,22 @@ local function pace()
   incident, requested = false, false
 end
 
-local function watch(i)
-  local car = ac.getCar(i)
-  if not car or not car.isConnected then return end
-  local s = stateOf(i, car)
-  local race = isRace()
-  ownOf(i, car)
-  if not s.seated then
-    s.seated = true
-    seatForSession(i, car, s)
-  end
-
-  -- The start: a car that left its slot before it, and its compound. A
-  -- rolling start judges the jump on the line instead (`green`).
-  if race and not sim.isSessionStarted then
+-- The start: a car that left its slot before it, and its compound. A
+-- rolling start judges the jump on the line instead (`green`).
+local function watchStart(i, car, s)
+  if not sim.isSessionStarted then
     s.jump = math.max(s.jump, math.min(ahead(s.grid, car.splinePosition), ahead(car.splinePosition, s.grid)))
-  elseif race and sim.isSessionStarted and not started then
+  elseif not started then
     note(car, 'race_start', { compound = car.compoundIndex })
     s.compounds, s.compoundCount = { [car.compoundIndex] = true }, 1
     if rules.fuel then startFuel(i, car, s) end
     if rules.jump_start and not rules.rolling_start and s.jump > JUMP_M then jumped(car, s.jump) end
   end
+end
 
-  -- Four wheels out: one excursion from the moment they leave to the moment
-  -- one comes back, with its length; the player told where they stand.
+-- Four wheels out: one excursion from the moment they leave to the moment
+-- one comes back, with its length; the player told where they stand.
+local function watchExcursion(car, s, race)
   local out = car.wheelsOutside >= 4
   if out and not s.outside then
     s.outsideSince = sim.currentSessionTime
@@ -1190,9 +1182,12 @@ local function watch(i)
     end
   end
   s.outside = out
+  return out
+end
 
-  -- A lap led: first at the line once the race is under way. The player's
-  -- pass by the pits shows the pit board.
+-- A lap led: first at the line once the race is under way. The player's
+-- pass by the pits shows the pit board.
+local function watchLap(i, car, s, race, out)
   if car.lapCount ~= s.lapSeen then
     local at = wrap(car.splinePosition)
     -- Near the spline's start only: a counter that moved elsewhere is no line.
@@ -1218,7 +1213,11 @@ local function watch(i)
       tell(car, 'Lap invalid: no time this lap', 'warn')
     end
   end
+end
 
+-- What the car does on the track: its cuts, its contacts, a stop that calls
+-- the safety car out.
+local function watchTrack(car, s, race)
   -- The game's own cut counter, to compare with the excursions above.
   if car.physicsAvailable then
     if car.lapCutsCount > s.cuts then note(car, 'cut', { count = car.lapCutsCount }) end
@@ -1249,17 +1248,11 @@ local function watch(i)
   else
     s.stoppedSince, s.stoppedNoted = nil, false
   end
+end
 
-  local crew = race and crewOf(i)
-  if crew then watchRelay(i, car, s, crew) end
-  if race and rules.mandatory_stop then watchStop(i, car, s) end
-
-  -- The allocation left, said as the player enters the pit lane.
-  if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then tellFuel(car, s.allocation) end
-  if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
-
-  -- A pit stop: what the car had when it stopped, and when it left. Fuel
-  -- added where refuelling is banned, or beyond the allocation, is put back.
+-- A pit stop: what the car had when it stopped, and when it left. Fuel
+-- added where refuelling is banned, or beyond the allocation, is put back.
+local function watchPitStop(i, car, s, race)
   if car.isInPit and not s.inPit then
     s.fuel, s.compound = car.fuel, car.compoundIndex
   elseif s.inPit and not car.isInPit then
@@ -1286,11 +1279,14 @@ local function watch(i)
     if race then tyresAtExit(car, s) end
   end
   s.inPit = car.isInPit
+end
 
-  -- The pit lane: its top speed, noted on the way out. Speeding calls a
-  -- drive-through, served by the next passage; any passage serves one
-  -- called before it.
-  -- The player only: the AI do not know, and the app itself calls them in.
+-- The pit lane: its top speed, noted on the way out. Speeding calls a
+-- drive-through, served by the next passage; any passage serves one
+-- called before it.
+local function watchPitLane(i, car, s, race)
+  -- Pits closed: the player only, the AI do not know, and the app itself
+  -- calls them in.
   if i == 0 and car.isInPitlane and not s.inPitlane and race and pitsClosed() then
     s.enteredClosed = true
     tell(car, 'Pits closed under the safety car', 'bad', { said = 'pits closed' })
@@ -1322,6 +1318,33 @@ local function watch(i)
     s.pitlaneTop, s.speeding = 0, false
   end
   s.inPitlane = car.isInPitlane
+end
+
+local function watch(i)
+  local car = ac.getCar(i)
+  if not car or not car.isConnected then return end
+  local s = stateOf(i, car)
+  local race = isRace()
+  ownOf(i, car)
+  if not s.seated then
+    s.seated = true
+    seatForSession(i, car, s)
+  end
+  if race then watchStart(i, car, s) end
+  local out = watchExcursion(car, s, race)
+  watchLap(i, car, s, race, out)
+  watchTrack(car, s, race)
+
+  local crew = race and crewOf(i)
+  if crew then watchRelay(i, car, s, crew) end
+  if race and rules.mandatory_stop then watchStop(i, car, s) end
+
+  -- The allocation left, said as the player enters the pit lane.
+  if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then tellFuel(car, s.allocation) end
+  if race and i == 0 and car.isInPitlane and not s.inPitlane then tyresAtEntry(car, s) end
+
+  watchPitStop(i, car, s, race)
+  watchPitLane(i, car, s, race)
 
   if rules.drs and canAct and car.physicsAvailable then watchDrs(i, car, s) end
 end
