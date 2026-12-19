@@ -783,6 +783,25 @@ sans période sanctionne comme aujourd'hui.
 - **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
   dans les données, en attendant ses règlements.
 
+**En jeu**, l'app applique la période de la saison :
+
+- **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
+  toute course, arrêt obligatoire ou non (§6.1).
+- **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
+  qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
+  champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
+  et la direction de course l'affiche. Toutes les périodes du Grand Prix
+  l'appliquent ; aujourd'hui, la pénalité non purgée devient du temps à
+  l'arrivée (§6).
+- **L'amende** se dit dans la direction de course, à la sortie de la voie
+  des stands, en essais et en qualification. Là où la limite vaut hors
+  course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
+  sans limite à l'époque, ni fenêtre, ni message, ni sanction.
+- **« Penalties: period / modern »**, dans les réglages de l'app,
+  `period` par défaut, ne paraît que là où la période sanctionne autrement
+  qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans
+  son journal, et Pit Box juge le retour selon le même choix.
+
 ## 7. Les écrans
 
 ### 7.1 Règlements

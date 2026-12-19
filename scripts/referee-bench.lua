@@ -1603,6 +1603,11 @@ case('race control shows the second compound due and the tyre time owed', functi
   check(texts:find('+20 S AT THE FINISH', 1, true) ~= nil, 'the tyre change owed')
 end)
 
+-- The period sanctions (DISC§6.6).
+assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-period.lua'))({
+  case = case, check = check, game = game, race = race, stand_in = stand_in, window = window, opened = opened,
+})
+
 -- What the windows show of the season and of the period's TV.
 assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-tv.lua'))({
   CONTEXT = CONTEXT, STOP_1998 = STOP_1998, case = case, check = check,

@@ -114,7 +114,10 @@ pub struct Period {
 /// sanctions: today's (DISC§6.6). The rest of a period's changes are off.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Modern {
+    // Absent rather than `null`: the app reads a missing rule as off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jump_start: Option<JumpStart>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track_limits: Option<TrackLimits>,
     pub pit_lane_speed: bool,
 }

@@ -42,6 +42,16 @@ local REFUEL_L = 0.5
 -- said in the race, judged after it.
 local DRIVE_THROUGH_S = 20
 local TYRE_CHANGE_S = DRIVE_THROUGH_S
+-- The period's sanctions (DISC§6.6), as `stewarding` counts them: the 1990s
+-- stop-and-go, the minute a jump start cost before 1991, the 2025 pit-lane
+-- scale (under 6 km/h over 5 s, up to 15 a drive-through, beyond a
+-- stop-and-go), and the laps a penalty may stay unserved before the black flag.
+local PERIOD_STOP_AND_GO_S = 10
+local MINUTE_ADDED_S = 60
+local GRADUATED_DRIVE_THROUGH_KMH = 6
+local GRADUATED_STOP_AND_GO_KMH = 15
+local GRADUATED_PIT_LANE_S = 5
+local BLACK_FLAG_LAPS = 3
 -- The track is wet from here: DRS stays shut, the compound rule is off.
 local WET = 0.1
 -- How far along the lap one DRS zone runs, at most: the decision taken when
@@ -66,6 +76,13 @@ local sim = ac.getSim()
 local windows = require('windows')
 local onelap = require('onelap')
 local rules = job and job.sanctions or {}
+-- The sanctions the player drives under (DISC§6.6): the period's, or today's
+-- (`rules.modern`) under « Penalties: modern », chosen as each session starts
+-- and noted, for Pit Box to judge by the same on the way back.
+local PERIOD_KEYS = { 'jump_start', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
+  'black_flag', 'yellow_flags' }
+local period = {}
+for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
   job = job,
   csp = ac.getPatchVersionCode(),
@@ -161,6 +178,10 @@ local function stateOf(i, car)
       -- What each pending drive-through was called for, the first to serve
       -- first: a passage that serves one and calls another says which.
       pendingRules = {},
+      -- Each penalty still to serve, `{ lap, rule }`, by kind, the first
+      -- called first: three laps on, the black flag (DISC§6.6).
+      pendingDue = {},
+      stopAndGoDue = {},
       fuel = car.fuel,
       compound = car.compoundIndex,
       -- The compounds raced on, the start's included (DISC§6, two dry
@@ -205,6 +226,7 @@ local function driveThrough(car, rule)
   local s = was[car.index]
   s.pending = s.pending + 1
   s.pendingRules[#s.pendingRules + 1] = rule
+  s.pendingDue[#s.pendingDue + 1] = { lap = car.lapCount, rule = rule }
   note(car, 'drive_through', { rule = rule })
   if not canAct then return end
   if car.index == 0 then
@@ -352,14 +374,17 @@ local function tyresChanged(before, car)
   return n
 end
 
-local function stopAndGo(car, seconds)
+-- `rule`: what called it; absent, the mandatory stop.
+local function stopAndGo(car, seconds, rule)
   local s = was[car.index]
   s.stopAndGo[#s.stopAndGo + 1] = seconds
-  note(car, 'stop_and_go', { seconds = seconds })
+  s.stopAndGoDue[#s.stopAndGoDue + 1] = { lap = car.lapCount, rule = rule or 'mandatory_stop' }
+  note(car, 'stop_and_go', { seconds = seconds, rule = rule })
   if not canAct then return end
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
-    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad', { said = seconds .. ' s stop-go' })
+    local said = rule and (' · ' .. rule:gsub('_', ' ')) or ''
+    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad', { said = seconds .. ' s stop-go' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -452,6 +477,7 @@ local function measureStop(i, car, s, stop, t)
     s.stationary = nil
     if s.stopAndGo[1] and made.stationary_ms >= s.stopAndGo[1] * 1000 then
       table.remove(s.stopAndGo, 1)
+      table.remove(s.stopAndGoDue, 1)
       made.serving = true
       note(car, 'stop', made)
       note(car, 'stop_and_go_served', {})
@@ -786,6 +812,11 @@ local function jumped(car, distance)
     s.jumpSeconds = math.max(s.jumpSeconds or 0, distance < 2 and 5 or 10)
     tell(car, string.format('Jump start: +%d s at the finish', s.jumpSeconds), 'bad',
       { said = string.format('+%d s jump start', s.jumpSeconds) })
+  elseif rules.jump_start == 'minute_added' then
+    was[car.index].jumpSeconds = MINUTE_ADDED_S
+    tell(car, 'Jump start: +1 min at the finish', 'bad', { said = '+1 min jump start' })
+  elseif rules.jump_start == 'stop_and_go' then
+    stopAndGo(car, PERIOD_STOP_AND_GO_S, 'jump_start')
   else
     tell(car, 'Jump start: time added at the finish', 'bad', { said = 'jump start' })
   end
@@ -1296,6 +1327,31 @@ end
 -- The pit lane: its top speed, noted on the way out. Speeding calls a
 -- drive-through, served by the next passage; any passage serves one
 -- called before it.
+-- What speeding in the pit lane costs in the race (DISC§6.6), by the
+-- period: a drive-through, a stop-and-go, or the 2025 scale by the excess.
+local PIT_PENALTY_SAID = { stop_and_go = '10 s stop-go', graduated = 'penalty' }
+local function pitLanePenalty(car, s, over)
+  local kind = rules.pit_lane_penalty
+  if kind == 'stop_and_go' or kind == 'graduated' and over > GRADUATED_STOP_AND_GO_KMH then
+    stopAndGo(car, PERIOD_STOP_AND_GO_S, 'pit_lane_speed')
+  elseif kind == 'graduated' and over < GRADUATED_DRIVE_THROUGH_KMH then
+    s.dueSeconds = s.dueSeconds + GRADUATED_PIT_LANE_S
+    tell(car, string.format('Pit lane speeding: +%d s', GRADUATED_PIT_LANE_S), 'bad',
+      { said = string.format('+%d s pit speeding', GRADUATED_PIT_LANE_S) })
+  else
+    driveThrough(car, 'pit_lane_speed')
+  end
+end
+
+-- In practice and qualifying, a fine (DISC§6.6): said in race control, of
+-- no effect on the classification, its amount only where it is sourced.
+local function pitLaneFine(car, over)
+  local f = rules.pit_lane_fine
+  local amount = f.per_kmh and math.ceil(over) * f.per_kmh
+  if amount and f.max then amount = math.min(amount, f.max) end
+  tell(car, amount and string.format('Pit lane speeding: €%d fine', amount) or 'Pit lane speeding: fine')
+end
+
 local function watchPitLane(i, car, s, race)
   -- Pits closed: the player only, the AI do not know, and the app itself
   -- calls them in.
@@ -1311,7 +1367,8 @@ local function watchPitLane(i, car, s, race)
     if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
       -- Said as it happens; the drive-through itself is called on the way out.
       if not s.speeding and race and rules.pit_lane_speed and canAct then
-        tell(car, 'Speeding in the pit lane: drive-through at the exit', 'bad', { said = 'drive-through · pit speeding' })
+        local what = PIT_PENALTY_SAID[rules.pit_lane_penalty] or 'drive-through'
+        tell(car, 'Speeding in the pit lane: ' .. what .. ' at the exit', 'bad', { said = what .. ' · pit speeding' })
       end
       s.speeding = true
     end
@@ -1320,16 +1377,51 @@ local function watchPitLane(i, car, s, race)
     if s.pending > 0 and (s.owed or 0) > 0 then
       s.pending = s.pending - 1
       local rule = table.remove(s.pendingRules, 1)
+      table.remove(s.pendingDue, 1)
       note(car, 'drive_through_served', {})
       tell(car, rule and ('Drive-through served: ' .. rule:gsub('_', ' ')) or 'Drive-through served', 'good')
     end
-    if race and s.speeding and rules.pit_lane_speed then driveThrough(car, 'pit_lane_speed') end
+    if s.speeding and rules.pit_lane_speed then
+      local over = s.pitlaneTop - pitLimit()
+      note(car, 'speeding', { over_kmh = over })
+      if race then
+        pitLanePenalty(car, s, over)
+      elseif rules.pit_lane_fine then
+        pitLaneFine(car, over)
+      end
+    end
     -- Called on the way out, so that this passage does not serve it.
     if s.enteredClosed then driveThrough(car, 'safety_car') end
     s.enteredClosed = false
     s.pitlaneTop, s.speeding = 0, false
   end
   s.inPitlane = car.isInPitlane
+end
+
+-- A penalty left unserved three laps after its call (DISC§6.6): out of the
+-- race at the black flag, the car sent back to its box and kept there until
+-- the session ends (`parked`, let go at the next one).
+local parked = {}
+local function watchBlackFlag(car, s)
+  if s.blackFlag then return end
+  local due, sg = s.pendingDue[1], s.stopAndGoDue[1]
+  if sg and (not due or sg.lap < due.lap) then due = sg end
+  if not due or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
+  s.blackFlag = due.rule
+  note(car, 'black_flag', { rule = due.rule })
+  local said = due.rule:gsub('_', ' ')
+  tell(car, 'Black flag: disqualified, ' .. said .. ' not served', 'bad', { said = 'black flag · ' .. said })
+  if not canAct then return end
+  physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
+  if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
+  parked[#parked + 1] = car.index
+end
+
+local function letParkedGo()
+  for _, i in ipairs(parked) do
+    if i == 0 then physics.setCarNoInput(false) else physics.setAINoInput(i, false) end
+  end
+  parked = {}
 end
 
 local function watch(i)
@@ -1349,7 +1441,13 @@ local function watch(i)
 
   local crew = race and crewOf(i)
   if crew then watchRelay(i, car, s, crew) end
-  if race and rules.mandatory_stop then watchStop(i, car, s) end
+  if race and rules.mandatory_stop then
+    watchStop(i, car, s)
+  elseif race and sinceStart() then
+    -- A stop-and-go to serve outside a mandatory stop (DISC§6.6).
+    measureStop(i, car, s, nil, sinceStart())
+  end
+  if race and rules.black_flag then watchBlackFlag(car, s) end
 
   -- The allocation left, said as the player enters the pit lane.
   if race and s.allocation and i == 0 and car.isInPitlane and not s.inPitlane then tellFuel(car, s.allocation) end
@@ -1469,6 +1567,16 @@ local function watchEnd()
 end
 
 local saveTimer = 0
+local function choosePenalties()
+  local m = rules.modern and windows.modernPenalties() and rules.modern or nil
+  for _, k in ipairs(PERIOD_KEYS) do rules[k] = period[k] end
+  if m then
+    rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
+    rules.pit_lane_penalty, rules.pit_lane_fine, rules.black_flag, rules.yellow_flags = nil, nil, false, false
+  end
+  if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
+end
+
 function script.update(dt)
   if not journal or sim.isReplayActive then return end
   if sim.currentSessionIndex ~= session then
@@ -1477,6 +1585,8 @@ function script.update(dt)
     paced, formationDone, stagesDone = nil, false, 0
     incident, requested = false, false
     endSaid, timeUp = false, nil
+    letParkedGo()
+    choosePenalties()
   end
   if canAct then
     local s = job.sessions and job.sessions[sim.currentSessionIndex + 1]
@@ -1599,8 +1709,9 @@ end
 -- followed (ahead) or, leading the file, the one behind; nil otherwise.
 local function paceInfo()
   local car = ac.getCar(0)
-  if not car or not isRace() then return nil end
-  if car.isInPitlane and rules.pit_lane_speed then
+  if not car then return nil end
+  -- The limit in every session it holds: a fine outside the race (DISC§6.6).
+  if car.isInPitlane and rules.pit_lane_speed and (isRace() or rules.pit_lane_fine) then
     return {
       kind = 'pit',
       speed = car.speedKmh,
@@ -1609,6 +1720,7 @@ local function paceInfo()
       called = was[0] and was[0].speeding,
     }
   end
+  if not isRace() then return nil end
   -- Without physics access nobody is held nor judged: no pace to show.
   if not (paced and canAct) then return nil end
   local info = { kind = paced.kind, speed = car.speedKmh, target = PACE_KMH }
