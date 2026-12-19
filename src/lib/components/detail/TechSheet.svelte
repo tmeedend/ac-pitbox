@@ -4,26 +4,14 @@
   //
   // Everything shown comes from the base (`techsheet::effective`), never from a
   // file — which is what keeps the sheet whole for a mod whose files are gone.
-  // Two signs, and no colour, say where a value comes from (R5): "≈" before
-  // what the tags deduced, "✎" after what the user corrected. Each sign names
-  // its meaning on hover rather than in a legend line, which cost a row of
-  // height on every sheet that carried one. A native `title`, not `Tooltip`:
-  // the key figures clip their overflow (ellipsis), which would cut the bubble.
+  // Two signs, and no colour, say where a value comes from (R5): `SourceMark`.
   import { countryLabel, flagFor, loadFlags } from "$lib/flags.svelte";
   import { i18n, t } from "$lib/i18n/index.svelte";
-  import {
-    aidChips,
-    fieldLabel,
-    isDerived,
-    isEdited,
-    keyFigures,
-    mechanicsRows,
-    type TechSheet,
-    type TechSource,
-  } from "$lib/detail/techSheet";
+  import { aidChips, fieldLabel, keyFigures, mechanicsRows, type TechSheet } from "$lib/detail/techSheet";
   import AidChip from "./AidChip.svelte";
   import FigureGrid from "./FigureGrid.svelte";
   import SheetRow from "./SheetRow.svelte";
+  import SourceMark from "./SourceMark.svelte";
 
   let { sheet }: { sheet: TechSheet } = $props();
 
@@ -37,13 +25,6 @@
   const chips = $derived(aidChips(sheet));
 </script>
 
-{#snippet marked(source: TechSource, text: string)}
-  {#if isDerived(source)}<span class="sign" title={t("techsheet.source.rules")}>≈</span>{/if}{text}{#if isEdited(source)}<span
-      class="sign after"
-      title={t("techsheet.source.user")}>✎</span
-    >{/if}
-{/snippet}
-
 {#if figures.length}
   <FigureGrid>
     {#each figures as f (f.field)}
@@ -51,9 +32,9 @@
         <div class="lbl-key cap">{fieldLabel(f.field)}</div>
         <div class="fig-v">
           {#if f.text}
-            <span class="fig-text">{@render marked(f.source, f.text)}</span>
+            <span class="fig-text"><SourceMark source={f.source} text={f.text} /></span>
           {:else}
-            {@render marked(f.source, f.num ?? "")}{#if f.unit}<small>{f.unit}</small>{/if}
+            <SourceMark source={f.source} text={f.num ?? ""} />{#if f.unit}<small>{f.unit}</small>{/if}
           {/if}
         </div>
       </div>
@@ -68,7 +49,7 @@
       <SheetRow label={t(`techsheet.row.${r.key}`)}>
         <div class="parts">
           {#each r.parts as p, i (i)}
-            <span class="part">{#if p.flag}<img class="flag" src={p.flag} alt="" />{/if}{@render marked(p.source, p.text)}</span>
+            <span class="part">{#if p.flag}<img class="flag" src={p.flag} alt="" />{/if}<SourceMark source={p.source} text={p.text} /></span>
           {/each}
         </div>
       </SheetRow>
@@ -81,7 +62,7 @@
     <div class="blk-sub">{t("techsheet.electronics")}</div>
     <div class="chips">
       {#each chips as c (c.field)}
-        <AidChip state={c.present} sub={c.sub}>{@render marked(c.source, fieldLabel(c.field))}</AidChip>
+        <AidChip state={c.present} sub={c.sub}><SourceMark source={c.source} text={fieldLabel(c.field)} /></AidChip>
       {/each}
     </div>
   </div>
@@ -154,18 +135,6 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 2px 0 6px;
-  }
-
-  /* R5: the signs are grey, the value keeps its colour. */
-  .sign {
-    color: var(--muted);
-    font-family: var(--mono);
-    margin-right: 4px;
-    cursor: help;
-  }
-  .sign.after {
-    margin: 0 0 0 4px;
-    font-size: 0.8em;
   }
   .empty {
     padding: 14px;
