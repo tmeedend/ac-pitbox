@@ -21,7 +21,7 @@ import { carPerf, clampPerfPct, perfBand, PERF_DEFAULT_PCT } from "$lib/detail/c
 import { modTags } from "./cardSearch";
 import { tagKey } from "./tagDisplay";
 import { RESIDUALS, RESIDUAL_KEYS, familiesOrResidual, familyLookup, familyTagsOf, type CategoryFamily } from "./families";
-import { isLegacyTag, legacyClassOf, type ClassAliases } from "./carClasses";
+import { classValueOf, isLegacyTag, legacyClassOf, type ClassAliases } from "./carClasses";
 import type { ModCard, ModKind } from "./library";
 import { t } from "$lib/i18n/index.svelte";
 
@@ -174,8 +174,10 @@ export function filterDefs(kind: ModKind, families: CategoryFamily[] = []): Filt
       operator: !isCar,
       // A track's types are a closed list with pictograms, and a track without
       // one is a hole worth a tile of the index (INDEX§5.2). A car's classes
-      // are the catalogue's, named by the screen: neither applies.
-      ...(isCar ? { classes: true } : { categoryIcons: true, unsetLabelKey: "index.unclassified" }),
+      // are the catalogue's, named by the screen, with the cars "to confirm" in
+      // an entry of their own; a car with no class is findable too.
+      ...(isCar ? { classes: true } : { categoryIcons: true }),
+      unsetLabelKey: "index.unclassified",
     },
   ];
   // Families (INDEX§6.1) are a filter of their OWN, next to the class and not
@@ -330,7 +332,7 @@ function valuesOf(def: FilterDef, ctx: FilterContext): (c: ModCard) => string[] 
 function rawValuesOf(key: string, ctx: FilterContext): (c: ModCard) => string[] {
   switch (key) {
     case "category":
-      return ctx.isCar ? (c) => one(c.class_id) : (c) => c.categories;
+      return ctx.isCar ? (c) => one(classValueOf(c)) : (c) => c.categories;
     case "brand":
       return (c) => one(c.brand);
     case "family":

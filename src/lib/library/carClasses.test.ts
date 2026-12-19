@@ -1,7 +1,7 @@
 // SPEC-classes.md section 3 and section 6, step 1: how a class is named, and
 // how a tag an old filter remembers is read as its class.
 import { describe, expect, it } from "vitest";
-import { classIdOfName, classNameOf, isLegacyTag, legacyClassOf } from "./carClasses";
+import { classIdOfName, classNameOf, classValueOf, isLegacyTag, legacyClassOf, provenClassOf, TO_CONFIRM } from "./carClasses";
 
 const labels: Record<string, string> = { "carClasses.gt3": "GT3", "carClasses.formula_tier2": "Formula tier 2" };
 const translate = (key: string) => labels[key] ?? key;
@@ -30,5 +30,17 @@ describe("a tag remembered by an old filter", () => {
   it("is told from a class id by its `#`", () => {
     expect(isLegacyTag("#gt3")).toBe(true);
     expect(isLegacyTag("gt3")).toBe(false);
+  });
+});
+
+describe("a class that is a guess", () => {
+  it("counts under \"to confirm\", and under no class for what rests on proof", () => {
+    const guess = { class_id: "road_super", class_deduced: true };
+    const proven = { class_id: "road_super", class_deduced: false };
+    expect(classValueOf(guess)).toBe(TO_CONFIRM);
+    expect(provenClassOf(guess)).toBeNull();
+    expect(classValueOf(proven)).toBe("road_super");
+    expect(provenClassOf(proven)).toBe("road_super");
+    expect(classValueOf({ class_id: null, class_deduced: false }), "no class, nothing to confirm").toBeNull();
   });
 });

@@ -808,11 +808,7 @@ et le détail plus bas) dès qu'elle est faite.
       d'un studio à « marque inconnue ». **Écarts assumés** : `cup`,
       `tuned` et `traffic` restent des règles de nom (tag simple) pour ne
       pas perdre leur famille ; la règle `class.gt2` est gardée (aucun mod
-      réel ne porte ce champ : elle ne se vérifie pas) ; « Pourquoi cette
-      classe ? » ne mène pas encore à la règle qui a produit le tag ; le
-      sélecteur d'adversaires du lancement ne retire pas une voiture à classe
-      déduite d'un filtre Classe posé à la main (les championnats, le tri
-      par kg/ch et le chip « même classe » l'écartent) ; les traductions
+      réel ne porte ce champ : elle ne se vérifie pas) ; les traductions
       it, de, es et pt des clés nouvelles restent à faire ; la famille
       Everyday réutilise la silhouette de `Street`, pas un dessin à elle.
       **Restes de l'étape 7 à ne pas oublier** : les restrictions par
@@ -822,6 +818,21 @@ et le détail plus bas) dès qu'elle est faite.
       vérifié) ; le ±15 % de kg/ch manque au générateur Rust (celui du
       connecteur) ; `/ponytail-review` n'a pas été passé sur les étapes 5 et
       6 ; les traductions it, de, es et pt des clés nouvelles sont à faire.
+      **Suite du nettoyage des classes** (2026-12-19, d'après un relevé :
+      21 voitures à classe déduite, 11 sans classe) : une classe déduite ne
+      donne plus sa famille ni ne compte sous sa classe (entrée « À
+      confirmer » du filtre Classe et de l'onglet Classes) ; confirmation en
+      masse ; `road_tuned` déduit d'une puissance par tonne au-dessus de
+      son époque ; le tag `race` ne ferme plus une classe de route ;
+      « Voir la règle » sous « Pourquoi cette classe ? » ; ligne « sans
+      classe » avec son lien ; le sélecteur d'adversaires signale « à
+      confirmer ». **Reste** : les puissances données en `whp`
+      (Citroën C15, ABflug S900) et le format `133bhp/6000rpm` (3
+      Caterham Super 7) ne se lisent pas, donc ces voitures restent sans
+      classe — à décider : une conversion whp→bhp pour la déduction seule ;
+      un plafond « préparée » mesuré sur peu de voitures, qui rangerait en
+      `road_tuned` une exotique des années 1990 (F40, F50) tant qu'elle
+      n'est pas confirmée.
 
 - [ ] **Grille proposée — plus tard, hors v1 (2026-12-08).** Validée, mais
       après la v1. Elle dépend de familles et de catégories justes dans la

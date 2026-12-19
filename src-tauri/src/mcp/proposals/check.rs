@@ -536,8 +536,8 @@ fn families_after(env: &Env, m: &ModRow, year: Option<i64>, class: Option<&str>)
     // shortcut: the class is the one chosen, else the one shown - a year alone
     // that would move the car to another class (a `gt2` of 2010 or 2011) is not
     // seen here; recompute the class when a proposal edits years often.
-    let class = class
-        .map(str::to_string)
-        .or_else(|| crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref()));
+    let class = class.map(str::to_string).or_else(|| {
+        crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref()).filter(|_| !m.class_deduced)
+    });
     crate::car_classes::families(&env.loaded.rules, &tags, class.as_deref())
 }

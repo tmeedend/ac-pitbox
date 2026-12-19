@@ -40,6 +40,33 @@ pub struct Deduction {
     pub vintage_before: u16,
     pub vintage: Vec<Step>,
     pub modern: Vec<Step>,
+    /// A car of the modern ladder that outdoes its time. Absent: none is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuned: Option<Tuned>,
+}
+
+/// What a stock road car of a given year could not reach: above it, a car that
+/// the ladder would call a supercar is a tuned car (a Civic Turbo of 1998 with
+/// 350 hp/t). Read on the modern ladder only: the vintage steps are not
+/// measured.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tuned {
+    /// The class such a car is given.
+    pub class: String,
+    /// The classes of the ladder the ceiling applies to (not the hypercars,
+    /// which no era's production capped).
+    pub over: Vec<String>,
+    /// Ascending by year: a year takes the last ceiling it has reached, and
+    /// none before the first.
+    pub ceilings: Vec<Ceiling>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ceiling {
+    pub since: u16,
+    pub hp_per_tonne: f64,
 }
 
 /// One rung of the ladder: the class a car reaches with at least this power
@@ -159,23 +186,19 @@ impl Proof {
                 .iter()
                 .any(|t| *t != self.alias && car.tag_family.get(t).is_some_and(|x| x == f))
         };
-        // A `race` tag outweighs a file that says street (Kunos ships its
-        // Evora GTC as street): the guard reads the car as a race car, so a
-        // street guard no longer holds on it and two proofs split by type still
-        // exclude each other. Tags that say both (the road X-Bow R: street,
-        // race, gt4) leave the file's word. The type shown is the file's.
-        let car_type = if car.tags.contains("race") && !car.tags.contains("street") {
-            Some(CarType::Race)
-        } else {
-            car.car_type
-        };
+        // A `race` tag lets a car into a RACE class when its file says street
+        // (Kunos ships its Evora GTC as street, a GT4). It never keeps a car out
+        // of a ROAD class: the Corvette ZR-1 and the Impreza 22B are street cars
+        // that carry the tag, and a road class is what they are. Tags that say
+        // both (the road X-Bow R: street, race, gt4) leave the file's word.
+        let race_by_tag = car.tags.contains("race") && !car.tags.contains("street");
         year(|y, b| y >= b, self.since)
             && year(|y, b| y <= b, self.until)
-            // `street` keeps race cars out of the road classes; a car whose
-            // type is unknown stays in, as it did before the guard.
+            // `street` keeps race cars out of the road classes - by their type,
+            // not by a tag; a car whose type is unknown stays in.
             && self.car_type.is_none_or(|t| match t {
-                CarType::Race => car_type == Some(CarType::Race),
-                CarType::Street => car_type != Some(CarType::Race),
+                CarType::Race => car.car_type == Some(CarType::Race) || race_by_tag,
+                CarType::Street => car.car_type != Some(CarType::Race),
             })
             && self.min_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p >= f64::from(m)))
             && self.below_bhp.is_none_or(|m| car.bhp.is_some_and(|p| p < f64::from(m)))
@@ -348,10 +371,9 @@ impl ClassCatalog {
     /// car whose type, power or weight is not known, is never deduced.
     pub fn deduce(&self, car: &CarFacts) -> Option<(&str, Why)> {
         let d = self.deduction.as_ref()?;
-        // The type is read as the proofs read it: a `race` tag outweighs a file
-        // that says street.
-        let road =
-            car.car_type == Some(CarType::Street) && !(car.tags.contains("race") && !car.tags.contains("street"));
+        // A road car by its type: a `race` tag lets a car into a race class, it
+        // does not take a street car out of the deduction.
+        let road = car.car_type == Some(CarType::Street);
         let (bhp, kg) = (car.bhp.filter(|b| *b > 0.0)?, car.weight_kg.filter(|k| *k > 0.0)?);
         if !road {
             return None;
@@ -370,7 +392,20 @@ impl ClassCatalog {
             value: format!("{per_tonne:.0}"),
             proof: None,
         };
-        Some((&step.class, why))
+        let outdoes_its_time = |t: &Tuned| {
+            car.year.is_some_and(|y| {
+                t.over.contains(&step.class)
+                    && t.ceilings
+                        .iter()
+                        .rev()
+                        .find(|c| y >= i64::from(c.since))
+                        .is_some_and(|c| per_tonne > c.hp_per_tonne)
+            })
+        };
+        match d.tuned.as_ref().filter(|t| outdoes_its_time(t)) {
+            Some(t) => Some((&t.class, why)),
+            None => Some((&step.class, why)),
+        }
     }
 
     /// A word of the name that proves the class; `as_tag_only` keeps those
@@ -442,6 +477,24 @@ mod tests {
                 "{name}: steps go from the most demanding down"
             );
         }
+        let t = d.tuned.as_ref().expect("the catalogue ships a tuned ceiling");
+        assert!(cat.class(&t.class).is_some(), "the tuned class exists");
+        for c in &t.over {
+            assert!(
+                d.modern.iter().any(|s| &s.class == c),
+                "{c}: a step of the modern ladder"
+            );
+        }
+        assert!(
+            t.ceilings
+                .windows(2)
+                .all(|w| w[0].since < w[1].since && w[0].hp_per_tonne < w[1].hp_per_tonne),
+            "the ceilings rise with the years"
+        );
+        assert!(
+            t.ceilings.first().is_some_and(|c| c.since >= d.vintage_before),
+            "no ceiling on the vintage ladder"
+        );
     }
 
     /// Series, championships, organisers and makes no shipped label may

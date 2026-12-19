@@ -78,7 +78,9 @@ pub(super) fn family_tags_of(m: &ModRow) -> Vec<String> {
 /// class adds (SPEC-classes.md section 6) - the class the user filed it under,
 /// else the computed one. The twin of `familiesOfTags` (`families.ts`).
 pub(super) fn families_of_car(rules: &Rules, m: &ModRow) -> Vec<String> {
-    let class = crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref());
+    // A class still "to confirm" adds no family (SPEC-classes.md section 6).
+    let class =
+        crate::car_classes::shown(m.class_forced.as_deref(), m.class_auto.as_deref()).filter(|_| !m.class_deduced);
     crate::car_classes::families(rules, &family_tags_of(m), class.as_deref())
 }
 

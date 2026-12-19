@@ -496,7 +496,9 @@ pub fn snapshot_fired(
         // What the library reads a car's families from (`familiesOfTags`), as
         // it does: its tags, and its class (SPEC-classes.md section 6).
         let families: std::collections::BTreeSet<String> = if m.kind == "Car" {
-            let class = crate::car_classes::shown(m.class_forced.as_deref(), h.class_id.as_deref());
+            // A class "to confirm" adds no family until the player files it.
+            let class = crate::car_classes::shown(m.class_forced.as_deref(), h.class_id.as_deref())
+                .filter(|_| m.class_forced.is_some() || !h.class_deduced);
             crate::car_classes::families(
                 rules,
                 family_tags(&m.tags_from_mod, &h, &m.tags_manual),

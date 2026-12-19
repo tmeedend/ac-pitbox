@@ -21,6 +21,16 @@ export function classNameOf(id: string, translate: (key: string) => string): str
   return label !== key ? label : id.replace(/_/g, " ");
 }
 
+/** A car's class as a screen shows it: its name, and "to confirm" after it while
+ * the class is a guess. A car with no class has none to show (`null`). */
+export function shownClassName(
+  c: { class_id: string | null; class_deduced?: boolean },
+  translate: (key: string) => string,
+): string | null {
+  if (!c.class_id) return null;
+  return classNameOf(c.class_id, translate) + (c.class_deduced ? ` (${translate("classDeduced.pill")})` : "");
+}
+
 /** The type of a car (the `class` of its `ui_car.json`): road car or race
  * car; a value the app has no word for reads as itself. */
 export function carTypeNameOf(value: string, translate: (key: string) => string): string {
@@ -41,6 +51,17 @@ export const trackLevelRank = (id: string | null): number => {
   const rank = ["international", "national", "club"].indexOf(id ?? "");
   return rank < 0 ? 3 : rank;
 };
+
+/** The value of the Class filter (and entry of the Classes tab) that holds the
+ * cars whose class is a guess, "to confirm": they are not under the class they
+ * were guessed into. Not a class id - the `rest:` prefix is the one the
+ * families' residual entries use. */
+export const TO_CONFIRM = "rest:confirm";
+
+/** What a car counts as in the Class filter and the Classes tab: its class, or
+ * "to confirm" while the class is a guess. */
+export const classValueOf = (c: { class_id: string | null; class_deduced?: boolean }): string | null =>
+  c.class_deduced && c.class_id ? TO_CONFIRM : c.class_id;
 
 /** A car's class when something proves it: a class deduced from power and
  * weight is a guess, which a championship's "same class" does not rest on. */

@@ -40,7 +40,7 @@
   import { setEntityNote } from "$lib/detail/userMeta";
   import { saveTechSheet } from "$lib/detail/techSheet";
   import { applyCategoryOp, listCategoryChoices, type CategoryOp } from "$lib/library/categoryDecision";
-  import { className, trackLevelLabel } from "$lib/library/carClasses.svelte";
+  import { className, shownClass, trackLevelLabel } from "$lib/library/carClasses.svelte";
   import { classIdOfName } from "$lib/library/carClasses";
   import type { FicheIdentity, IdentityPatch } from "$lib/detail/identityEdit";
   import LayerDetail from "./LayerDetail.svelte";
@@ -875,7 +875,7 @@
       name={d.display_name ?? d.id_interne}
       {subtitle}
       usage={isCar ? usageLine(d) : undefined}
-      category={d.class_id ? className(d.class_id) + (d.class_deduced ? ` (${t("classDeduced.pill")})` : "") : null}
+      category={shownClass(d)}
       categoryEdit={isCar
         ? {
             choices: () => listCategoryChoices("Car"),

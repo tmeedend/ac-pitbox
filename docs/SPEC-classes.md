@@ -300,8 +300,8 @@ Le premier qui répond gagne :
 5. **Sinon aucune classe** : la voiture va dans l'entrée calculée de son type
    (TAXO§6.1).
 
-- **La déduction.** Une voiture de route (type `street`, sans tag `race`
-  qui l'emporte) qu'aucune preuve ne range, dont la puissance et le poids sont
+- **La déduction.** Une voiture de route (type `street`, tag `race`
+  ou non) qu'aucune preuve ne range, dont la puissance et le poids sont
   connus, reçoit la classe de la première marche qu'elle atteint, en chevaux par tonne
   (le catalogue, `deduction`) :
 
@@ -322,21 +322,43 @@ Le premier qui répond gagne :
   réglage trouvé ; le reste est le désaccord de contenus rangés à la main par
   leurs auteurs. Les classes d'époque n'ont pu être mesurées (aucune voiture
   de cette époque n'est rangée là) : leurs seuils sont posés, pas mesurés.
+
+  **Une puissance au-dessus de son époque est une voiture préparée.** Une
+  voiture que l'échelle ferait supercar (jamais hypercar), mais dont la
+  puissance par tonne dépasse ce que permettait son année, est rangée en
+  voiture préparée (`road_tuned`) : 340 ch/t de 1990 à 1999, 400 de 2000 à
+  2009, 420 dès 2010 (le catalogue, `deduction.tuned`) ; rien avant 1990, rien
+  sans année. Les plafonds sont posés entre les voitures d'usine et les voitures
+  préparées de l'installation de référence : une Civic Turbo de 1998 à 345
+  ch/t, une S2000 Amuse de 2004 à 454 et une 996 GT3 préparée de 2001 à 433 sont
+  préparées, une Challenger Hellcat de 2020 à 358 et une Demon à 396 sont
+  d'usine. Six des sept voitures préparées de la bibliothèque, depuis 1990, sont
+  au-dessus de leur plafond (la septième, une GTO de 1991 de 1 650 kg, est à 299).
+  **Limite connue** : une voiture d'exception des années 1990 (F40, F50, McLaren
+  F1) dépasse aussi le plafond et passe pour préparée tant que le joueur ne l'a
+  pas confirmée ; il n'y en a aucune dans la bibliothèque de référence.
   Une classe déduite est **« à confirmer »** partout où la classe s'affiche
-  (pastille, fiche, colonne), elle ajoute sa famille comme une autre, elle n'entre
-  pas dans les adversaires « même classe » d'un championnat, et le joueur la
+  (pastille, fiche, colonne). **Tant qu'elle n'est pas confirmée, c'est une
+  hypothèse et elle ne sert à rien** : elle n'ajoute pas sa famille, elle
+  n'entre ni dans les adversaires « même classe » ni dans un championnat (le sélecteur d'adversaires du lancement la signale « à confirmer » après son nom, et sa pastille de classe ne la compte pas), et la
+  voiture n'est pas comptée sous la classe où on l'a devinée : le filtre Classe
+  et l'onglet Classes ont une entrée à part, « À confirmer ». Le joueur la
   confirme d'un geste, qui la range comme un choix forcé : elle est alors une
-  classe ordinaire, et revenir au calcul la redonne « à confirmer ».
+  classe ordinaire, avec sa famille, et revenir au calcul la redonne « à
+  confirmer ». Le panneau de sélection multiple confirme d'un geste les classes à
+  confirmer des voitures choisies et ne touche à aucune autre.
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
   Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
   de route en dernier.
 - **L'id d'une classe la prouve** quand une voiture le porte en tag (`lmgtp`),
   sauf si la classe le liste elle-même avec ses gardes.
-- **La garde de type lit le tag `race` avant le fichier** : une voiture que
-  son `ui_car.json` dit street mais que ses tags disent race, et pas street
-  (Evora GTC), est une voiture de course pour les preuves ; le type affiché
-  reste celui du fichier.
+- **Le tag `race` ouvre une classe de course, il ne ferme jamais une classe de
+  route** : une voiture que son `ui_car.json` dit street mais que ses tags
+  disent race, et pas street (Evora GTC), est une voiture de course pour les
+  preuves de course (GT4) ; elle reste une voiture de route pour les classes de
+  route et pour la déduction (la Corvette C4 ZR-1, l'Impreza 22B). Le type
+  affiché est celui du fichier.
 - **Une garde sur une donnée inconnue** (année, type, puissance) ne prouve
   rien. Une telle voiture n'est pas non plus déduite : la déduction
   (point 4) veut un type de route, une puissance et un poids connus.
@@ -362,8 +384,8 @@ Le premier qui répond gagne :
 
 - **Une preuve de plus : le champ `class` du fichier**, quand il ne vaut ni `race` ni `street` (`f1`, `formula 3`, `tcr`, `wtcr`, `gt500`, `lmp3`). Elle se lit au niveau des tags, dans l'ordre du catalogue.
 - **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course.
-- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
-- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Le connecteur (`explain_classification`) dit la même chose.
+- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe, avec un lien vers elles (l'entrée « Non classée » du filtre Classe), puis l'entrée « À confirmer » : les voitures à classe déduite, comptées ici et non sous leur classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
+- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Un lien « Voir la règle » ouvre l'onglet Classes sur la classe, dépliée, avec ses preuves. Le connecteur (`explain_classification`) dit la même chose.
 
 ## 7. Les championnats désignent des classes
 

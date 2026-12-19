@@ -22,7 +22,7 @@
   import { hasOwnDriver } from "$lib/driver/driverOverride.svelte";
   import { buildCardIndex, buildPredicate, filterDefs, type FilterMap } from "$lib/library/filters";
   import { withCountryLabels } from "$lib/flags.svelte";
-  import { className, withClassLabels } from "$lib/library/carClasses.svelte";
+  import { shownClass, withClassLabels } from "$lib/library/carClasses.svelte";
   import type { ModCard } from "$lib/library/library";
   import { t } from "$lib/i18n/index.svelte";
   import FilterBar from "$lib/components/filters/FilterBar.svelte";
@@ -246,7 +246,7 @@
           {/if}
           <span class="c-brand">{c.brand ?? "—"}</span>
           <span class="c-model">{c.display_name ?? c.id_interne}</span>
-          <span class="c-cat mono">{c.class_id ? className(c.class_id) : "—"}</span>
+          <span class="c-cat mono">{shownClass(c) ?? "—"}</span>
           <span class="c-year mono">{c.year ?? "—"}</span>
           <span class="c-state"><StateBadge active={c.active} stock={c.is_stock} unmanaged={c.is_unmanaged} /></span>
         </div>
