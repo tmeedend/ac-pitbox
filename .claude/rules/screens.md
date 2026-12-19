@@ -60,7 +60,7 @@ liste. Le retour ferme la fiche du dessus, jamais l'écran entier.
 panneau latéral compact qui la doublait a été retiré — il montrait moins, et
 toute évolution de fiche était à faire deux fois. Les blocs extraits de la
 fiche vivent dans `components/detail/` (`FicheHeader`, `NoteBlock`,
-`PickerBar`) ; `components/ui/Pencil.svelte` est partagé par les cinq types.
+`SelectionStrip`) ; `components/ui/Pencil.svelte` est partagé par les cinq types.
 
 Hors aiguillage : `NavRail`, `TitleBar`, `SessionColumn`, `ImportOverlay` (les
 modales d'arbitrage) et `ShellToasts` (la pile de notifications : une

@@ -100,10 +100,6 @@
    * et il fallait cliquer pour le découvrir. */
   type DetailTab = "content" | "media" | "install";
   let activeTab = $state<DetailTab>("content");
-  /** Grille de vignettes du sélecteur dépliée (§7.3). **Repliée à chaque
-   * ouverture de fiche**, sans persistance : la fiche s'ouvre sur l'aperçu et
-   * ses données, pas sur une grille de trente livrées. */
-  let pickerOpen = $state(false);
 
   /** Fiche d'une couche ouverte par-dessus celle de l'hôte (REFONTE§8.4) : la fermer
    * y ramène, au lieu de renvoyer à la liste — même règle que la fiche d'un
@@ -549,7 +545,6 @@
       nav.openTab = null;
       return wanted ?? "content";
     });
-    pickerOpen = false;
     textTab = "desc";
     siblings = [];
     previewLayout = 0;
@@ -644,7 +639,7 @@
   // Curseur manette à l'ouverture de la fiche (§7.4bis). Sans point de départ
   // désigné, `moveFocus` part du premier élément focusable de la page — le
   // bouton « retour » — et rejoindre les skins demandait une dizaine d'appuis.
-  // La grille de skins (ou de layouts) est ce qu'on vient régler ici, donc
+  // La bande des livrées (ou des tracés) est ce qu'on vient régler ici, donc
   // c'est là que le curseur se pose, sur la vignette **sélectionnée** : par
   // défaut la première, celle mémorisée sinon.
   //
@@ -661,7 +656,7 @@
     cursorPlacedFor = current;
     tick().then(() => {
       if (current !== id) return;
-      focusGamepadElement(document.querySelector<HTMLElement>(".skin.preview"));
+      focusGamepadElement(document.querySelector<HTMLElement>(".sel-strip .cell.active"));
     });
   });
 
@@ -902,7 +897,6 @@
         layoutIndex={previewLayout}
         {layoutOrigins}
         onpicklayout={selectLayout}
-        bind:pickerOpen
         {sounds}
         {trackSkins}
         bind:textTab

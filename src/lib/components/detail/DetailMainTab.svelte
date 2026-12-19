@@ -15,7 +15,6 @@
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { setThumbnailSkin } from "$lib/preferred";
-  import { trackLength } from "$lib/detail/trackLength";
   import { t } from "$lib/i18n/index.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import MyTimes from "$lib/components/results/MyTimes.svelte";
@@ -23,7 +22,7 @@
   import DetailHero from "./DetailHero.svelte";
   import CarSpecsBlock from "./CarSpecsBlock.svelte";
   import EngineSoundBlock from "./EngineSoundBlock.svelte";
-  import PickerCard from "./PickerCard.svelte";
+  import SelectionStrip from "./SelectionStrip.svelte";
   import TrackInfoBlock from "./TrackInfoBlock.svelte";
   import TrackSkinsBlock from "./TrackSkinsBlock.svelte";
   import DescriptionCard, { type TextTab } from "./DescriptionCard.svelte";
@@ -45,8 +44,6 @@
     /** Layouts brought by an active layer (REFONTE§7.7). */
     layoutOrigins: LayoutOrigin[];
     onpicklayout: (index: number) => void;
-    /** Unfolded picker grid, folded at each opening of a sheet (§7.3). */
-    pickerOpen: boolean;
     sounds: SheetSounds;
     trackSkins: SheetTrackSkins;
     textTab: TextTab;
@@ -69,7 +66,6 @@
     layoutIndex,
     layoutOrigins,
     onpicklayout,
-    pickerOpen = $bindable(),
     sounds,
     trackSkins,
     textTab = $bindable(),
@@ -91,7 +87,7 @@
     return previewSrc(d.preview ?? null, revision);
   });
 
-  /** Right click on a livery of the unfolded grid. */
+  /** Right click on a livery of the strip. */
   let skinMenu = $state<{ x: number; y: number; index: number } | null>(null);
 
   /** The menu of a livery, its values taken **now**. The menu closes before
@@ -130,6 +126,43 @@
       {showroomBusy}
       bind:panelOpen={preview3dPanel}
     />
+    {#if isCar && skins.length > 1}
+      <SelectionStrip
+        label={t("detail.skinsLabel")}
+        items={skins.map((sk) => ({
+          id: sk.id,
+          name: sk.name,
+          image: previewSrc(sk.preview, revision),
+          mark: sk.id === thumbSkinId ? t("detail.thumbnailSkin") : null,
+        }))}
+        index={skinIndex}
+        onpick={onpickskin}
+        oncontext={(index, e) => (skinMenu = { x: e.clientX, y: e.clientY, index })}
+        itemTitle={t("detail.chooseSkinTooltip")}
+      />
+    {:else if !isCar && (d.track?.layouts.length ?? 0) > 1}
+      <SelectionStrip
+        label={t("detail.layoutsLabel")}
+        fit="contain"
+        items={(d.track?.layouts ?? []).map((l, i) => {
+          const from = originOf(l.id);
+          return {
+            id: l.id || String(i),
+            name: l.name,
+            image: previewSrc(l.outline),
+            origin: from
+              ? {
+                  label: t("detail.layoutFromLayer"),
+                  title: t("detail.layoutFromLayerTip", { layer: from.layer_name }),
+                }
+              : null,
+          };
+        })}
+        index={layoutIndex}
+        onpick={onpicklayout}
+        itemTitle={t("detail.chooseLayoutTooltip")}
+      />
+    {/if}
   </div>
 </div>
 
@@ -147,30 +180,7 @@
         onpick={(subId) => sounds.pick(subId)}
         onlisten={(subId) => sounds.listen(subId)}
       />
-      <PickerCard
-        title={t("detail.skinsLabel")}
-        items={skins.map((sk) => ({
-          id: sk.id,
-          name: sk.name,
-          // `livery.png` — couleurs et motif de la livrée seule — et non la
-          // photo de la voiture entière : à 20 px dans une liste déroulante,
-          // celle-ci ne montre plus rien. Même choix que le sélecteur de la
-          // colonne de session, et la convention de CM. La photo reprend ses
-          // droits dans la grille dépliée, où elle a la place.
-          thumb: previewSrc(sk.livery ?? sk.preview, revision),
-          image: previewSrc(sk.preview, revision),
-          livery: previewSrc(sk.livery, revision),
-          mark: sk.id === thumbSkinId ? t("detail.thumbnailSkin") : null,
-        }))}
-        index={skinIndex}
-        onpick={onpickskin}
-        oncontext={(index, e) => (skinMenu = { x: e.clientX, y: e.clientY, index })}
-        expanded={pickerOpen}
-        ontoggle={() => (pickerOpen = !pickerOpen)}
-        emptyText={t("detail.noSkins")}
-        cellTitle={t("detail.chooseSkinTooltip")}
-      />
-      <!-- The car as driven (RESULTAT§10): with its data, under the skins. -->
+      <!-- The car as driven (RESULTAT§10): with its data. -->
       <MyTimes modId={d.id_interne} isCar={true} />
     {:else}
       <TrackInfoBlock detail={d} layout={d.track?.layouts[layoutIndex]} addedLayouts={layoutOrigins.length} />
@@ -180,35 +190,6 @@
         loading={trackSkins.loading}
         busy={trackSkins.busy}
         ontoggle={(name) => trackSkins.toggle(name)}
-      />
-      <!-- Même carte que le sélecteur de livrée, et même raison : il vit
-           parmi les cartes de la colonne, il en prend le cadre. -->
-      <PickerCard
-        title={t("detail.layoutsLabel")}
-        fit="contain"
-        items={d.track?.layouts.map((l, i) => {
-          const from = originOf(l.id);
-          const outline = previewSrc(l.outline);
-          return {
-            id: l.id || String(i),
-            name: l.name,
-            thumb: outline,
-            image: outline,
-            origin: from
-              ? {
-                  label: t("detail.layoutFromLayer"),
-                  title: t("detail.layoutFromLayerTip", { layer: from.layer_name }),
-                }
-              : null,
-          };
-        }) ?? null}
-        index={layoutIndex}
-        onpick={onpicklayout}
-        expanded={pickerOpen}
-        ontoggle={() => (pickerOpen = !pickerOpen)}
-        emptyText={t("detail.singleLayout")}
-        cellTitle={t("detail.chooseLayoutTooltip")}
-        note={trackLength(d.track?.layouts[layoutIndex]?.length) ?? undefined}
       />
       <MyTimes
         modId={d.id_interne}
