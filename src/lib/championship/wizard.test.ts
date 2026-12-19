@@ -3,6 +3,7 @@ import type { Entry, RealRound, Session } from "./championship";
 import prototypes from "../../../src-tauri/crates/championship/data/prototypes.json";
 import shippedAliases from "../../../src-tauri/crates/championship/data/track_aliases.json";
 import shippedGt from "../../../src-tauri/crates/championship/data/gt.json";
+import shippedGp from "../../../src-tauri/crates/championship/data/grand-prix.json";
 import shippedTouring from "../../../src-tauri/crates/championship/data/touring.json";
 import shippedFits from "../../../src-tauri/crates/championship/data/fits.json";
 import type { ModCard } from "$lib/library/library";
@@ -1609,5 +1610,143 @@ describe("the 1997 Super Touring season in any library", () => {
     ]);
     const cars = Array.from({ length: 22 }, (_, i) => car(`st_${i}`, "super_touring", 1995 + (i % 3)));
     expect(fieldShortfall(eraCars(cars, TOURING, 1997).length, places), "a full field").toBeNull();
+  });
+});
+
+// CHAMP§7, CHAMP§14.1bis: the Grand Prix real seasons of 1967, 2000, 2004,
+// 2005 and 2013 on made-up libraries - the shipped data, no installed mod
+// named. A season depends on no library: what the library holds only decides
+// the state of each round and the cars on offer.
+describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library", () => {
+  const season = (year: number) => shippedGp.seasons.find((x) => x.year === year)!;
+  const calendarOf = (year: number) => season(year).real!.calendar as RealRound[];
+  const accept = { fit: GP, fits: FITS };
+  const plan = (year: number, tracks: ModCard[]) =>
+    plannedCalendar(calendarOf(year), tracks, season(year).races!, year, accept, shippedAliases.aliases);
+  // The tracks of a base game with no DLC and no mod: a few modern circuits.
+  const baseGame = [
+    circuit("imola", "Imola", ["#circuit"], ["gp"], 2020),
+    circuit("monza", "Monza", ["#circuit"], ["gp", "junior"], 2020),
+    circuit("spa", "Spa", ["#circuit"], ["gp"], 2020),
+    circuit("silverstone", "Silverstone", ["#circuit"], ["gp", "international", "national"], 2020),
+    circuit("ring", "Nürburgring", ["#circuit"], ["gp", "sprint"], 2020),
+    circuit("barcelona", "Barcelona", ["#circuit"], ["gp"], 2020),
+    circuit("club", "Vallelunga", ["#circuit"], ["extended", "club"], 2020),
+    circuit("drifts", "Drift", ["#drift"]),
+  ];
+  // Every circuit of the five calendars, as a modern library names them.
+  const everyCircuit = [
+    ...baseGame,
+    circuit("albert", "Albert Park", ["#circuit"], ["gp"], 2020),
+    circuit("interlagos", "Interlagos", ["#circuit"], ["gp"], 2020),
+    circuit("montreal", "Circuit Gilles Villeneuve", ["#circuit"], ["gp"], 2020),
+    circuit("magny", "Magny-Cours", ["#circuit"], ["gp"], 2020),
+    circuit("redbull", "Red Bull Ring", ["#circuit"], ["gp"], 2020),
+    circuit("hockenheim", "Hockenheimring", ["#circuit"], ["gp", "short"], 2020),
+    circuit("hungaroring", "Hungaroring", ["#circuit"], ["gp"], 2020),
+    circuit("indianapolis", "Indianapolis Motor Speedway", ["#circuit"], ["oval", "road"], 2020),
+    circuit("suzuka", "Suzuka", ["#circuit"], ["gp"], 2020),
+    circuit("sepang", "Sepang", ["#circuit"], ["gp"], 2020),
+    circuit("sakhir", "Sakhir", ["#circuit"], ["gp"], 2020),
+    circuit("shanghai", "Shanghai", ["#circuit"], ["gp"], 2020),
+    circuit("istanbul", "Istanbul Park", ["#circuit"], ["gp"], 2020),
+    circuit("monaco", "Monaco", ["#street"], ["gp"], 2020),
+    circuit("marina", "Marina Bay", ["#street"], ["gp"], 2020),
+    circuit("buddh", "Buddh", ["#circuit"], ["gp"], 2020),
+    circuit("korea", "Korean International Circuit", ["#circuit"], ["gp"], 2020),
+    circuit("yas", "Yas Marina", ["#circuit"], ["gp"], 2020),
+    circuit("cota", "COTA", ["#circuit"], ["gp"], 2020),
+  ];
+
+  it("on the base game alone, every round has its line, the absent circuits are said and never replaced by a wrong one", () => {
+    for (const year of [2000, 2004, 2005, 2013]) {
+      const rounds = plan(year, baseGame);
+      expect(rounds.length, `${year}: a round per real round`).toBe(season(year).races);
+      expect(rounds.every((r) => r.real !== null), `${year}: every round keeps its real circuit`).toBe(true);
+      expect(rounds.some((r) => r.track?.id_interne === "drifts"), `${year}: never a drift track`).toBe(false);
+      const missing = rounds.filter((r) => r.status === "missing");
+      expect(missing.length, `${year}: some circuits are to install`).toBeGreaterThan(0);
+      expect(missing.every((r) => r.track === null), `${year}: a missing round has no track`).toBe(true);
+    }
+    const r2013 = plan(2013, baseGame);
+    for (const far of ["Buddh International Circuit", "Korea International Circuit"]) {
+      const round = r2013.find((r) => r.real?.track === far)!;
+      expect(round.status, `${far} is not installed`).not.toBe("installed");
+    }
+    expect(
+      r2013.find((r) => r.real?.track === "Nürburgring"),
+      "the German round, on the Grand Prix layout the source names",
+    ).toMatchObject({ layout: "gp", status: "installed" });
+  });
+
+  it("no car of the era in the base game: the pool is empty and says so, never an error", () => {
+    // The base game's single-seaters are modern: none is of 2000 or before.
+    const cars = [car("base_formula_a", "grand_prix", 2016), car("base_formula_b", "grand_prix", 2018)];
+    for (const year of [2000, 2004, 2005, 2013]) {
+      const places = season(year).real!.field!.teams * season(year).real!.field!.cars_per_team - 1;
+      const pool = eraCars(cars, GP, year);
+      expect(pool, `${year}: no car of the era`).toEqual([]);
+      expect(fieldShortfall(pool.length, places), `${year}: said empty`).toEqual({
+        kind: "empty",
+        found: 0,
+        places,
+      });
+    }
+  });
+
+  it("a single car of the era fills the field, repeated, and the real 10 x 2 stays beside it", () => {
+    const cars = [car("only_2004_car", "grand_prix", 2004)];
+    for (const year of [2004, 2005]) {
+      const field = season(year).real!.field!;
+      expect([field.teams, field.cars_per_team], `${year}: the real form`).toEqual([10, 2]);
+      const pool = eraCars(cars, GP, year);
+      expect(pool.length, `${year}: the car is of the era`).toBe(1);
+      expect(fieldShortfall(pool.length, 19), `${year}: it repeats, and says so`).toEqual({
+        kind: "repeats",
+        found: 1,
+        places: 19,
+      });
+      expect(fieldPlanOf([], field, 20), `${year}: the real field is still read`).toEqual({
+        counts: { "": 20 },
+        perTeam: 2,
+        teamed: null,
+      });
+    }
+  });
+
+  it("with a full library, every circuit is installed but the ones that no longer exist as they were", () => {
+    const aside = (year: number) =>
+      plan(year, everyCircuit)
+        .filter((r) => r.status !== "installed")
+        .map((r) => [r.real?.track, r.status]);
+    expect(aside(2000), "only the old Hockenheim stands in").toEqual([["Hockenheimring", "replacement"]]);
+    expect(aside(2004), "the modern Hockenheim is the one of 2004").toEqual([]);
+    expect(aside(2005)).toEqual([]);
+    expect(aside(2013)).toEqual([]);
+    const hockenheim = plan(2000, everyCircuit).find((r) => r.real?.track === "Hockenheimring")!;
+    expect(hockenheim, "on the installed circuit's own layout, not the old one").toMatchObject({
+      layout: "gp",
+      track: { id_interne: "hockenheim" },
+    });
+    const withOld = [circuit("hockenheim_old", "Hockenheimring", ["#circuit"], ["gp", "old"], 2000)];
+    expect(
+      plan(2000, [...everyCircuit.filter((t) => t.id_interne !== "hockenheim"), ...withOld]).find(
+        (r) => r.real?.track === "Hockenheimring",
+      ),
+      "an edition that has the old layout takes the round",
+    ).toMatchObject({ layout: "old", status: "installed" });
+  });
+
+  it("the A1-Ring and the Red Bull Ring are one circuit, under either name", () => {
+    const austria = (year: number, tracks: ModCard[]) =>
+      plan(year, tracks).filter((r) => /A1-Ring|Red Bull Ring/.test(r.real?.track ?? ""));
+    expect(austria(2000, [circuit("rbr", "Red Bull Ring", ["#circuit"], ["gp"])])).toMatchObject([
+      { status: "installed", track: { id_interne: "rbr" } },
+    ]);
+    const a1 = [circuit("a1", "A1-Ring", ["#circuit"], ["gp"])];
+    expect(austria(2021, a1).map((r) => r.status), "both rounds of 2021 on the A1-Ring").toEqual([
+      "installed",
+      "installed",
+    ]);
   });
 });

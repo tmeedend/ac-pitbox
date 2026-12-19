@@ -9,7 +9,8 @@
     "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
     "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry.",
     "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as ONE `qualifying` with no length, as the knockout of 2013 is read as one: the ruleset's format has one qualifying, `grid` is `qualifying`, `single_lap_qualifying` is already unjudged, and a second entry would match nothing in the format; the length is not sourced (a secondary source says 90 minutes, Wikipedia none). The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field.",
-    "Real season 2005 (`real`, sources under `2005`). Calendar: the Wikipedia rounds table, 19 rounds from 6 March to 16 October, circuits as it names them, no layout (as in 2004); Istanbul Park is new. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 09:00-09:45 and 10:15-11:00 (art. 112 of the 2005 sporting regulations), then one `qualifying` with no length, as in 2004. Qualifying changed during the season: the first six rounds added one flying lap on Saturday afternoon and one on Sunday morning; from the European Grand Prix (round 7, 29 May) there is a single lap on Saturday. The model has one weekend per season, so it carries the format of the 13 rounds left and the first six are read with it; no weekend per round. One set of tyres for qualifying and the race (`tyre_change_banned`, which the sheet says). The race: the fewest laps past 305 km, the ruleset's own `recommended` (round 1: 58 laps scheduled, 307.574 km). Field: ten teams of two cars, the entrants table; the six cars of Indianapolis (the Michelin teams withdrew before the start) change nothing, the field being the form entered."
+    "Real season 2005 (`real`, sources under `2005`). Calendar: the Wikipedia rounds table, 19 rounds from 6 March to 16 October, circuits as it names them, no layout (as in 2004); Istanbul Park is new. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 09:00-09:45 and 10:15-11:00 (art. 112 of the 2005 sporting regulations), then one `qualifying` with no length, as in 2004. Qualifying changed during the season: the first six rounds added one flying lap on Saturday afternoon and one on Sunday morning; from the European Grand Prix (round 7, 29 May) there is a single lap on Saturday. The model has one weekend per season, so it carries the format of the 13 rounds left and the first six are read with it; no weekend per round. One set of tyres for qualifying and the race (`tyre_change_banned`, which the sheet says). The race: the fewest laps past 305 km, the ruleset's own `recommended` (round 1: 58 laps scheduled, 307.574 km). Field: ten teams of two cars, the entrants table; the six cars of Indianapolis (the Michelin teams withdrew before the start) change nothing, the field being the form entered.",
+    "Real season 2013 (`real`, sources under `2013`). Calendar: the Wikipedia rounds table, 19 rounds from 17 March to 24 November, circuits as it names them. Buddh, Korea International Circuit (the race's pages also spell it Korean) and the Nürburgring (round 9, on the 'GP-Strecke' the page's caption names: `Grand Prix`) are the rounds a modern library is likeliest to miss. Weekend: FP1 and FP2 of 90 minutes and FP3 of one hour (the race weekend page: before 2021 the Friday sessions lasted 90 minutes and Saturday's one hour), qualifying Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout read as one qualifying as in 2021, the race the fewest laps past 305 km (Monaco 260 km, kept out of the range, which is the season's; the 305 is the ruleset's own `recommended`). Field: eleven teams of two cars with Marussia and Caterham; 23 drivers shared the 22 cars over the season."
   ],
   "sources": {
     "points": [
@@ -100,6 +101,13 @@
       "https://en.wikipedia.org/wiki/2005_Australian_Grand_Prix",
       "https://www.formula1.it/news/1174/1/regolamento-sportivo-2005-inglese",
       "https://www.newsonf1.com/f1regs/2005regulations.htm"
+    ],
+    "2013": [
+      "https://en.wikipedia.org/wiki/2013_Formula_One_World_Championship",
+      "https://en.wikipedia.org/wiki/Formula_One_race_weekend",
+      "https://en.wikipedia.org/wiki/2013_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2013_Indian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2013_Korean_Grand_Prix"
     ]
   },
   "seasons": [
@@ -3347,7 +3355,118 @@
         }
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice",
+            "minutes": 90
+          },
+          {
+            "kind": "practice",
+            "minutes": 90
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 45
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 11,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "date": "2013-03-17"
+          },
+          {
+            "track": "Sepang International Circuit",
+            "date": "2013-03-24"
+          },
+          {
+            "track": "Shanghai International Circuit",
+            "date": "2013-04-14"
+          },
+          {
+            "track": "Bahrain International Circuit",
+            "date": "2013-04-21"
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "date": "2013-05-12"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "2013-05-26"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "2013-06-09"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "2013-06-30"
+          },
+          {
+            "track": "Nürburgring",
+            "layout": "Grand Prix",
+            "date": "2013-07-07"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "2013-07-28"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "2013-08-25"
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "date": "2013-09-08"
+          },
+          {
+            "track": "Marina Bay Street Circuit",
+            "date": "2013-09-22"
+          },
+          {
+            "track": "Korea International Circuit",
+            "date": "2013-10-06"
+          },
+          {
+            "track": "Suzuka Circuit",
+            "date": "2013-10-13"
+          },
+          {
+            "track": "Buddh International Circuit",
+            "date": "2013-10-27"
+          },
+          {
+            "track": "Yas Marina Circuit",
+            "date": "2013-11-03"
+          },
+          {
+            "track": "Circuit of the Americas",
+            "date": "2013-11-17"
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "date": "2013-11-24"
+          }
+        ]
+      }
     },
     {
       "year": 2014,

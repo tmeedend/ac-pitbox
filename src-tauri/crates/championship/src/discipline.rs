@@ -1773,6 +1773,44 @@ mod tests {
         );
     }
 
+    /// CHAMP§7, DISC§2: the 2013 Grand Prix ran two 90-minute and one
+    /// 60-minute practice, a knockout qualifying of 18 + 15 + 12 minutes read
+    /// as one, 19 rounds with the three a modern library lacks, 22 cars.
+    #[test]
+    fn the_2013_grand_prix_has_a_forty_five_minute_knockout_and_nineteen_rounds() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2013);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(90), None),
+                (Practice, Some(90), None),
+                (Practice, Some(60), None),
+                (Qualifying, Some(45), None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref()))
+            .collect();
+        assert_eq!(rounds.len(), 19, "nineteen rounds");
+        assert_eq!(rounds[0].0, "Albert Park Circuit", "Melbourne first");
+        assert_eq!(rounds[18].0, "Autódromo José Carlos Pace", "Interlagos last");
+        for far in ["Buddh International Circuit", "Korea International Circuit"] {
+            assert!(rounds.iter().any(|r| r.0 == far), "{far} is on the calendar");
+        }
+        assert_eq!(
+            rounds[8],
+            ("Nürburgring", Some("Grand Prix")),
+            "the German round on the GP-Strecke"
+        );
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
+    }
+
     /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
     #[test]
     fn every_shipped_real_calendar_is_dated_in_order() {
