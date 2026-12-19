@@ -272,6 +272,7 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Quatre sorties de piste : trois avertissements puis +5 s.
 - [ ] Drive-through non purgé à l’arrivée : expliqué dans Result.
 - [ ] Grand Prix 1998, stop-go de départ anticipé : le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
+- [ ] Grand Prix 1998 : doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
 - [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.

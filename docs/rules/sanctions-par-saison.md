@@ -15,13 +15,13 @@ main. Des saisons consécutives identiques sont regroupées.
 
 | Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Drapeau noir | Neutralisation | Sourcé |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | rien de compté | oui | drapeaux jaunes | oui |
-| 1991–1992 | stop-go de 10 s | aucune limite | aucune limite | rien de compté | oui | drapeaux jaunes | oui |
-| 1993 | stop-go de 10 s | aucune limite | aucune limite | rien de compté | oui | voiture de sécurité | oui |
-| 1994 | stop-go de 10 s | stop-go de 10 s (limite dès la manche 4) | amende, sans montant | rien de compté | oui | voiture de sécurité | oui |
-| 1995–2001 | stop-go de 10 s | stop-go de 10 s | amende, sans montant | rien de compté | oui | voiture de sécurité | oui |
-| 2002–2013 | drive-through | drive-through | amende, sans montant | rien de compté | oui | voiture de sécurité | oui |
-| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1000 € au plus | rien de compté | oui | voiture de sécurité | oui |
+| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre, sinon la sanction du faux départ | oui | drapeaux jaunes | oui |
+| 1991–1992 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre, sinon la sanction du faux départ | oui | drapeaux jaunes | oui |
+| 1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre, sinon la sanction du faux départ | oui | voiture de sécurité | oui |
+| 1994 | stop-go de 10 s | stop-go de 10 s (limite dès la manche 4) | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | oui | voiture de sécurité | oui |
+| 1995–2001 | stop-go de 10 s | stop-go de 10 s | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | oui | voiture de sécurité | oui |
+| 2002–2013 | drive-through | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | oui | voiture de sécurité | oui |
+| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1000 € au plus | place gagnée à rendre, sinon la sanction du faux départ | oui | voiture de sécurité | oui |
 | 2016–2019 | drive-through | selon l'excès | amende de 100 € par km/h, 1000 € au plus | 3 avertissements, puis 5 s | oui | voiture de sécurité | oui |
 | 2020–2027 | 5 ou 10 s selon l'avance | selon l'excès | amende de 100 € par km/h, 1000 € au plus | 3 avertissements, puis 5 s | oui | voiture de sécurité | oui |
 

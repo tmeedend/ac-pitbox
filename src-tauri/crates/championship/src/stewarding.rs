@@ -298,6 +298,9 @@ pub struct Sanctions {
     pub pit_lane_fine: Option<Fine>,
     /// A penalty unserved three laps after its call: the black flag (DISC§6.6).
     pub black_flag: bool,
+    /// Excursions not counted, but a place gained off the track to give back
+    /// within the lap, or the period's sanction (DISC§6.6).
+    pub track_gain: bool,
     /// No safety car in the period: the player neutralises the race with
     /// yellow flags (DISC§6.6).
     pub yellow_flags: bool,
@@ -470,6 +473,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_penalty: PitLanePenalty::default(),
         pit_lane_fine: None,
         black_flag: false,
+        track_gain: false,
         yellow_flags: false,
         modern: None,
         refuelling_banned: judged.refuelling_banned,
@@ -534,6 +538,7 @@ impl Sanctions {
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
         self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
         self.black_flag = period.black_flag;
+        self.track_gain = period.sourced && judged.track_limits && self.track_limits.is_none();
         // A period kept from today's (not sourced) changes nothing, not even
         // the safety car it lacks (Touring 1998 had one, missing from its data).
         self.yellow_flags = period.sourced && self.safety_car.is_none();
@@ -576,6 +581,7 @@ impl Sanctions {
             pit_lane_penalty: PitLanePenalty::default(),
             pit_lane_fine: None,
             black_flag: false,
+            track_gain: false,
             yellow_flags: false,
             modern: None,
             ..self.clone()
@@ -706,6 +712,10 @@ pub enum Fact {
     BlackFlag {
         rule: Rule,
     },
+    /// A place gained off the track and not given back within the lap
+    /// (DISC§6.6): the period's sanction, called in the race or, for a
+    /// minute added, counted here.
+    PlaceKept,
     /// The sanctions the player chose for the session (DISC§6.6): today's
     /// rather than the period's.
     Penalties {
@@ -795,6 +805,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         stop_and_go_called: Vec<(u32, Rule)>,
         over_kmh: Vec<f64>,
         black_flag: Option<Rule>,
+        places_kept: u32,
         /// The stints, in order: driver and length.
         stints: Vec<(usize, u64)>,
     }
@@ -867,6 +878,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             } => t.stop_and_go_called.push((*seconds, *rule)),
             Fact::Speeding { over_kmh } => t.over_kmh.push(*over_kmh),
             Fact::BlackFlag { rule } => t.black_flag = t.black_flag.or(Some(*rule)),
+            Fact::PlaceKept => t.places_kept += 1,
             Fact::Stint { driver, ms } => t.stints.push((*driver, *ms)),
             _ => {}
         }
@@ -919,6 +931,18 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 Rule::JumpStart,
             ),
             _ => {}
+        }
+        // A place kept costs the period's sanction, the jump start's: called
+        // in the race, but for the minute, added here.
+        if sanctions.track_gain && sanctions.jump_start == Some(JumpStart::MinuteAdded) {
+            for _ in 0..t.places_kept {
+                verdict(
+                    PenaltyKind::TimeAdded {
+                        seconds: MINUTE_ADDED_SECONDS,
+                    },
+                    Rule::TrackLimits,
+                );
+            }
         }
         // The 2025 scale's lightest step; the heavier ones were called.
         if sanctions.pit_lane_speed && sanctions.pit_lane_penalty == PitLanePenalty::Graduated {
@@ -1893,6 +1917,26 @@ mod tests {
         let v = judge(&gp(2024), &WEEKEND, &light);
         assert_eq!(v.len(), 1, "only the light excess is time: {v:?}");
         assert_eq!((v[0].car, v[0].kind), (0, PenaltyKind::TimeAdded { seconds: 5 }));
+    }
+
+    /// DISC§6.6: before 2016 a place gained off the track is to give back;
+    /// kept, it costs the period's sanction — a minute before 1991, on the
+    /// way back; today's count the excursions instead.
+    #[test]
+    fn a_place_kept_off_the_track_costs_the_periods_sanction() {
+        assert!(gp(1975).track_gain && gp(2010).track_gain, "before 2016");
+        assert!(!gp(2016).track_gain, "2016: excursions counted");
+        assert!(!gp(1975).chosen(true).track_gain, "today's: counted");
+        let v = judge(&gp(1975), &WEEKEND, &[at(0, 2, Fact::PlaceKept)]);
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert_eq!(
+            (v[0].kind, v[0].rule),
+            (PenaltyKind::TimeAdded { seconds: 60 }, Rule::TrackLimits)
+        );
+        assert!(
+            judge(&gp(1998), &WEEKEND, &[at(0, 2, Fact::PlaceKept)]).is_empty(),
+            "1998: the stop-and-go was called"
+        );
     }
 
     /// A journal from before the period sanctions still reads: its

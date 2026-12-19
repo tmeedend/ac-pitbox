@@ -44,6 +44,9 @@ fn outside_race(s: &Sanctions) -> String {
 }
 
 fn track_limits(s: &Sanctions) -> String {
+    if s.track_gain {
+        return "place gagnée à rendre, sinon la sanction du faux départ".into();
+    }
     s.track_limits.map_or("rien de compté".into(), |t| {
         format!("{} avertissements, puis {} s", t.warnings, t.seconds)
     })
