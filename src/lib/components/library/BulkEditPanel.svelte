@@ -40,6 +40,8 @@
   const isCar = $derived(cards.every((c) => c.kind === "Car"));
   /** A selection that mixes cars and tracks has no category gesture to offer. */
   const oneKind = $derived(cards.length > 0 && cards.every((c) => c.kind === cards[0].kind));
+  /** The selected cars whose class is a guess, "to confirm". */
+  const toConfirm = $derived(cards.filter((c) => c.kind === "Car" && c.class_deduced).length);
   /** The categories the selected tracks carry now: what can be taken off. */
   const onSelection = $derived([...new Set(cards.flatMap((c) => c.categories))]);
 
@@ -105,6 +107,11 @@
       <h3 class="lbl">{t(isCar ? "bulkEdit.classSection" : "bulkEdit.categorySection")}</h3>
       <div class="row">
         {#if isCar}
+          {#if toConfirm > 0}
+            <button class="btn" type="button" onclick={() => categoryOp({ op: "confirm" })} disabled={busy}>
+              {t("classDeduced.confirmSelection", { count: toConfirm })}
+            </button>
+          {/if}
           <CategoryPicker
             choices={() => listCategoryChoices("Car")}
             placement="up"

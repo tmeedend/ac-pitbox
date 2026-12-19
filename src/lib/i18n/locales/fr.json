@@ -5643,6 +5643,7 @@
   },
   "classDeduced": {
     "pill": "à confirmer",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "confirmSelection": "Confirmer les {count} classes à confirmer"
   }
 }

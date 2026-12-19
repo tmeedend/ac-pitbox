@@ -793,3 +793,45 @@ fn confirming_a_deduced_class_makes_it_an_ordinary_one() {
     assert_eq!(m.class_family, None, "and no family again");
     assert_eq!(m.class_forced, None, "nothing decided");
 }
+
+/// SPEC-classes.md section 6, step 4: confirming a selection files every car
+/// whose class is a guess under it, and leaves the others as they are.
+#[test]
+fn confirming_a_selection_touches_only_the_cars_to_confirm() {
+    let dir = crate::testutil::temp_dir("categories-confirm-group");
+    let conn = overlay::open(&dir.join("overlay.sqlite")).unwrap();
+    let now = chrono::Local::now().to_rfc3339();
+    for id in ["guess", "proven", "other"] {
+        overlay::upsert_mod(&conn, id, "Car", None, Some(id), "h", None, &now).unwrap();
+    }
+    overlay::set_class(&conn, "guess", Some("road_sports"), Some("road_sports")).unwrap();
+    overlay::set_class_deduced(&conn, "guess", true).unwrap();
+    overlay::set_class(&conn, "proven", Some("road_super"), Some("road_super")).unwrap();
+    // A car the player already filed under another class is no guess any more.
+    overlay::set_class(&conn, "other", Some("road_sports"), Some("road_sports")).unwrap();
+    overlay::set_class_deduced(&conn, "other", true).unwrap();
+    let rules = default_rules();
+    apply(
+        &conn,
+        &rules,
+        &["other".to_string()],
+        &CategoryOp::Force("road_super".into()),
+    )
+    .unwrap();
+
+    let ids = ["guess".to_string(), "proven".to_string(), "other".to_string()];
+    apply(&conn, &rules, &ids, &CategoryOp::Confirm).unwrap();
+    let get = |id: &str| overlay::get_mod(&conn, id).unwrap().unwrap();
+    assert_eq!(
+        get("guess").class_forced.as_deref(),
+        Some("road_sports"),
+        "the guess is confirmed"
+    );
+    assert!(!get("guess").class_deduced, "and no guess any more");
+    assert_eq!(get("proven").class_forced, None, "a proven class is left alone");
+    assert_eq!(
+        get("other").class_forced.as_deref(),
+        Some("road_super"),
+        "a decision is left alone"
+    );
+}

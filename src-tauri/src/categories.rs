@@ -43,6 +43,10 @@ pub enum CategoryOp {
     Remove(String),
     /// Forget the decision: back to what the rules compute.
     Reset,
+    /// A car whose class is a guess ("to confirm"): file it under that class,
+    /// as a decision of the player's. Every other car of the group is left as
+    /// it is - this is what a selection of mixed cars is given.
+    Confirm,
 }
 
 /// `#slug`: lower case, accents dropped, `_` as the separator - the way the
@@ -208,6 +212,18 @@ pub fn apply(conn: &Connection, rules: &Rules, ids: &[String], op: &CategoryOp) 
             .ok_or(crate::errors::MOD_NOT_FOUND)?;
         let kind = ModKind::from_column(&m.kind);
         let is_car = kind == ModKind::Car;
+        // Confirming is forcing the class each car was guessed into.
+        let confirmed;
+        let op = match op {
+            CategoryOp::Confirm => match m.class_auto.as_deref().filter(|_| is_car && m.class_deduced) {
+                Some(class) => {
+                    confirmed = CategoryOp::Force(class.to_string());
+                    &confirmed
+                }
+                None => continue,
+            },
+            other => other,
+        };
         // A deduced class is no computed class to follow: confirming it is a
         // decision, even when it names the same class.
         let auto: Vec<String> = if is_car {

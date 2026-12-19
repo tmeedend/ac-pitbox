@@ -13,7 +13,9 @@ export type CategoryOp =
   | { op: "force"; tag: string }
   | { op: "add"; tag: string }
   | { op: "remove"; tag: string }
-  | { op: "reset" };
+  | { op: "reset" }
+  /** Cars whose class is a guess: file each under it, as a decision. */
+  | { op: "confirm" };
 
 /** Lays a gesture on the category of every mod of `ids`, all or nothing. */
 export function applyCategoryOp(ids: string[], op: CategoryOp): Promise<void> {

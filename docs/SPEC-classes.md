@@ -345,7 +345,8 @@ Le premier qui répond gagne :
   et l'onglet Classes ont une entrée à part, « À confirmer ». Le joueur la
   confirme d'un geste, qui la range comme un choix forcé : elle est alors une
   classe ordinaire, avec sa famille, et revenir au calcul la redonne « à
-  confirmer ».
+  confirmer ». Le panneau de sélection multiple confirme d'un geste les classes à
+  confirmer des voitures choisies et ne touche à aucune autre.
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
   Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes
