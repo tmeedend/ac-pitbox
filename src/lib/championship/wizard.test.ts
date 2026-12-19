@@ -1552,6 +1552,19 @@ describe("the 1997 Super Touring season in any library", () => {
     expect(realLayout(circuit("s", "Silverstone 1991", ["#circuit"], [""]), "International"), "unknown").toBeUndefined();
     expect(realLayout(circuit("d", "Donington Park", ["#circuit"], [""]), "Grand Prix"), "its one course").toBeNull();
     expect(realLayout(circuit("d", "Donington Park", ["#circuit"], ["national"]), "Grand Prix"), "only the National").toBeUndefined();
+    expect(
+      realLayout(circuit("d", "Donington GP 2018", ["#circuit"], ["national"]), "Grand Prix"),
+      "a mod's « GP » is not a course",
+    ).toBeUndefined();
+  });
+
+  it("a layout is found by its words: National is not International, gp comes before gp_short", () => {
+    expect(realLayout(silverstone, "National"), "not « international »").toBe("national");
+    expect(realLayout(circuit("s", "Silverstone", ["#circuit"], ["layout_international", "layout_national"]), "National")).toBe(
+      "layout_national",
+    );
+    expect(realLayout(circuit("b", "Brands Hatch", ["#circuit"], ["gp_short", "gp"]), "Grand Prix")).toBe("gp");
+    expect(realLayout(circuit("s", "Silverstone", ["#circuit"], ["gp", "international"]), "National"), "none").toBeUndefined();
   });
 
   it("a round put by hand on its circuit takes the layout the source names, if the circuit has it", () => {

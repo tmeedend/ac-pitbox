@@ -1282,7 +1282,10 @@ championnat créé s'ouvre sur son premier onglet.
   marqué « à la place de Brands Hatch Indy ». Le « Grand Prix » d'une source
   est le « gp » d'un mod, et le tracé unique d'un circuit qui n'en nomme
   aucun ; un circuit dont le nom porte le layout (« Silverstone
-  International ») l'a. Remise à la main sur son circuit, une manche reprend
+  International ») l'a, sauf le Grand Prix (le « GP » du nom d'un mod ne dit
+  pas un tracé). Un layout se reconnaît à ses mots, pas à un bout de mot
+  (« International » n'est pas « National »), le moins chargé d'autres mots
+  d'abord (« gp » avant « gp_short »). Remise à la main sur son circuit, une manche reprend
   le layout de la source s'il l'a. **Limite connue** : un nom de layout ne
   dit pas son époque (Silverstone International d'avant 2010 n'est pas celui
   d'après) ; une édition récente qui porte le nom passe donc devant l'édition

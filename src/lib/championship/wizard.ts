@@ -440,23 +440,41 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
-// A source's « Grand Prix » is a mod's « gp » (`layout_gp`).
-const layoutKey = (s: string) => norm(s).replace(/grandprix/g, "gp");
+/** A layout name's words, a source's « Grand Prix » as a mod's « gp »
+ * (`layout_gp`). By words, not by substring: « international » holds
+ * « national ». */
+const layoutWords = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/grand[^a-z0-9]*prix/g, "gp")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 
-/** The layout of `track` a source names (`Indy`): the one whose name holds
- * it, or the main one of a track whose own name does (« Silverstone
+/** The layout of `track` a source names (`Indy`): the one whose name has
+ * its words, the fewest other words first (« gp » before « gp_short »), or
+ * the main one of a track whose own name has them (« Silverstone
  * International »), or for the Grand Prix the one course of a track that
  * names none; `undefined` when the track does not have it. */
 export function realLayout(
   track: Pick<ModCard, "layouts" | "display_name" | "id_interne">,
   name: string,
 ): string | null | undefined {
-  const k = layoutKey(name);
-  const l = track.layouts.find((x) => x !== "" && layoutKey(x).includes(k));
+  const want = layoutWords(name);
+  const has = (s: string) => {
+    const w = layoutWords(s);
+    return want.length > 0 && want.every((x) => w.includes(x));
+  };
+  const l = track.layouts
+    .filter((x) => x !== "" && has(x))
+    .sort((a, b) => layoutWords(a).length - layoutWords(b).length)[0];
   if (l !== undefined) return l;
-  const named = layoutKey(track.display_name ?? track.id_interne).includes(k);
+  const gp = want.join(" ") === "gp";
+  // A mod's own name says « GP » of the mod, not of a course: only another layout's name counts there.
+  const named = !gp && has(track.display_name ?? track.id_interne);
   // A track of one unnamed course is its full one: the Grand Prix, never a short one.
-  const sole = k === "gp" && track.layouts.every((x) => x === "");
+  const sole = gp && track.layouts.every((x) => x === "");
   return named || sole ? mainLayout(track) : undefined;
 }
 
@@ -487,8 +505,10 @@ export function matchTrack(
     );
   const wanted = real.layout;
   if (!wanted) return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: true } : null;
-  const withLayout = named.find((m) => realLayout(m, wanted) !== undefined);
-  if (withLayout) return { track: withLayout, layout: realLayout(withLayout, wanted) ?? null, exact: true };
+  for (const m of named) {
+    const layout = realLayout(m, wanted);
+    if (layout !== undefined) return { track: m, layout, exact: true };
+  }
   return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: false } : null;
 }
 
