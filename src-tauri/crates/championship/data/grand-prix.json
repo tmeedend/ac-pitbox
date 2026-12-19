@@ -6,7 +6,8 @@
     "Still to source: the first year of tyre blankets (1985 comes from secondary sources only), the end of grooved tyres, the starting-tyre rule of Q3, the reference race length before 1958, the race count of 2027, the years of the lapped-car rule under the safety car (2007–2009, then from 2012: secondary sources only).",
     "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
     "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
-    "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss."
+    "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
+    "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry."
   ],
   "sources": {
     "points": [
@@ -77,6 +78,13 @@
       "https://en.wikipedia.org/wiki/1991_Formula_One_World_Championship",
       "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
       "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
+    ],
+    "2000": [
+      "https://en.wikipedia.org/wiki/2000_Formula_One_World_Championship",
+      "https://en.wikipedia.org/wiki/2000_Australian_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2000_German_Grand_Prix",
+      "https://en.wikipedia.org/wiki/2000_United_States_Grand_Prix",
+      "https://en.wikipedia.org/wiki/Hockenheimring"
     ]
   },
   "seasons": [
@@ -2434,7 +2442,115 @@
         "safety_car": true
       },
       "unjudged": [],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 45
+          },
+          {
+            "kind": "practice",
+            "minutes": 45
+          },
+          {
+            "kind": "qualifying",
+            "minutes": 60
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 11,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "date": "2000-03-12"
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "date": "2000-03-26"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "date": "2000-04-09"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "2000-04-23"
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "date": "2000-05-07"
+          },
+          {
+            "track": "Nürburgring",
+            "date": "2000-05-21"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "2000-06-04"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "2000-06-18"
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "date": "2000-07-02"
+          },
+          {
+            "track": "A1-Ring",
+            "date": "2000-07-16"
+          },
+          {
+            "track": "Hockenheimring",
+            "layout": "Old",
+            "date": "2000-07-30"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "2000-08-13"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "2000-08-27"
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "date": "2000-09-10"
+          },
+          {
+            "track": "Indianapolis Motor Speedway",
+            "layout": "Road",
+            "date": "2000-09-24"
+          },
+          {
+            "track": "Suzuka Circuit",
+            "date": "2000-10-08"
+          },
+          {
+            "track": "Sepang International Circuit",
+            "date": "2000-10-22"
+          }
+        ]
+      }
     },
     {
       "year": 2001,

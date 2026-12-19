@@ -9,7 +9,7 @@
     "Circuit Paul Ricard": ["Le Castellet"],
     "Circuit Gilles Villeneuve": ["Montreal"],
     "Circuit de Barcelona-Catalunya": ["Montmelo"],
-    "Red Bull Ring": ["Spielberg"],
+    "Red Bull Ring": ["Spielberg", "A1-Ring"],
     "Madring": ["Madrid"],
     "Marina Bay Street Circuit": ["Singapore"],
     "Sochi Autodrom": ["Sochi"],
@@ -25,6 +25,7 @@
     "Alemannenring": ["Singen"],
     "Brno": ["Masaryk"],
     "Dijon-Prenois": ["Dijon", "Prenois"],
-    "Yas Marina Circuit": ["Abu Dhabi"]
+    "Yas Marina Circuit": ["Abu Dhabi"],
+    "A1-Ring": ["Red Bull Ring", "Spielberg"]
   }
 }

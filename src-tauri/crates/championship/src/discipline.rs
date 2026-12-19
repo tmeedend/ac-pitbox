@@ -1602,6 +1602,89 @@ mod tests {
         );
     }
 
+    /// A Grand Prix season's real part, which the test expects shipped.
+    fn gp_real(year: u32) -> crate::ruleset::RealSeason {
+        builtin_by_id(&format!("builtin-gp-{year}"))
+            .unwrap()
+            .real
+            .unwrap_or_else(|| panic!("{year} is sourced"))
+    }
+
+    /// A real session as (kind, minutes, km range).
+    type Row = (crate::format::SessionKind, Option<u32>, Option<(u32, u32)>);
+
+    /// The real weekend, session by session.
+    fn weekend_of(real: &crate::ruleset::RealSeason) -> Vec<Row> {
+        real.weekend.iter().map(|s| (s.kind, s.minutes, s.km)).collect()
+    }
+
+    /// CHAMP§7, DISC§2: the 2000 Grand Prix ran four free practices (two
+    /// hours on Friday, two 45 minutes on Saturday), a one-hour qualifying
+    /// and 17 rounds, Hockenheim still on its old circuit and Indianapolis on
+    /// its road course; eleven teams of two cars.
+    #[test]
+    fn the_2000_grand_prix_has_four_practices_an_hour_of_qualifying_and_the_old_hockenheim() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2000);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, Some(60), None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref(), c.date.as_str()))
+            .collect();
+        assert_eq!(rounds.len(), 17, "seventeen rounds");
+        assert_eq!(
+            rounds[0],
+            ("Albert Park Circuit", None, "2000-03-12"),
+            "Melbourne first"
+        );
+        assert_eq!(
+            rounds[16],
+            ("Sepang International Circuit", None, "2000-10-22"),
+            "Sepang last"
+        );
+        assert_eq!(
+            rounds
+                .iter()
+                .filter(|r| r.1.is_some())
+                .map(|r| (r.0, r.1))
+                .collect::<Vec<_>>(),
+            [
+                ("Hockenheimring", Some("Old")),
+                ("Indianapolis Motor Speedway", Some("Road"))
+            ],
+            "the two rounds whose circuit the source tells apart"
+        );
+        assert!(
+            rounds.iter().any(|r| r.0 == "A1-Ring"),
+            "the A1-Ring, not the Red Bull Ring"
+        );
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
+        let gp = builtin_by_id("builtin-gp-2000").unwrap();
+        let own = "https://en.wikipedia.org/wiki/2000_Formula_One_World_Championship";
+        assert!(gp.sources.iter().any(|s| s == own), "2000 cites its own sources");
+        assert!(
+            !builtin_by_id("builtin-gp-2001")
+                .unwrap()
+                .sources
+                .iter()
+                .any(|s| s == own),
+            "2001 does not"
+        );
+    }
+
     /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
     #[test]
     fn every_shipped_real_calendar_is_dated_in_order() {
