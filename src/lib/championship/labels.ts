@@ -230,6 +230,8 @@ export const DISCIPLINE_SEASON_KEYS: Record<string, string> = {
   grand_prix: "disciplines.grandPrix.season",
   prototypes: "disciplines.prototypes.season",
   touring: "disciplines.touring.season",
+  stock_car: "disciplines.stockCar.season",
+  american_openwheel: "disciplines.americanOpenwheel.season",
 };
 
 /** The disciplines cut by format rather than by season (DISC§10), with the

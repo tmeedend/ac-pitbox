@@ -1123,13 +1123,16 @@ championnat créé s'ouvre sur son premier onglet.
   seule ligne d'étiquettes qui ne déborde jamais de sa bande : son nom court,
   sans la discipline (« Groupe C », « Monde » ; aucun quand ses années
   suffisent), ses années, son nombre de saisons réelles ; le nom complet du
-  règlement est dans la fiche. Un règlement qui couvre plusieurs années sans
-  saisons séparées (`years` des données livrées) est une bande pleine, sans
-  points. **Une saison réelle** (qui livre son calendrier, son
+  règlement est dans la fiche. Un règlement qui couvre plusieurs années
+  (`years` des données livrées) est une bande pleine ; sans saisons séparées,
+  elle est sans points. **Une saison réelle qui hérite d'un tel règlement**
+  (`DISC§2`, « Une saison datée ») reste dans sa bande : la bande ne se
+  scinde pas, la saison y porte son icône à son année, et la bande a sa puce
+  avant celles de ses saisons. **Une saison réelle** (qui livre son calendrier, son
   plateau ou ses durées, §7) a l'icône calendrier à la place de son point, sur
   la frise comme sur sa puce ; une légende au-dessus dit les signes.
-  Choisir une bande choisit sa saison réelle la plus récente, sinon sa
-  dernière saison ; ses années viennent en puces. **Les règlements sans
+  Choisir une bande choisit sa saison réelle la plus récente, sinon son
+  règlement sur plusieurs années, sinon sa dernière saison ; ses années viennent en puces. **Les règlements sans
   année** forment la dernière bande, « Aujourd'hui », après un petit espace
   sans coupure, en pointillé, plus large qu'une saison seule, avec dessous
   « sans année » et leur nombre ; une discipline qui n'en a pas n'a pas cette

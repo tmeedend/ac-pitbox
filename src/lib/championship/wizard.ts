@@ -1022,10 +1022,10 @@ export interface SeasonBand {
   key: string;
   from: number;
   to: number;
-  /** Its seasons' rulesets, by year; none for a ruleset over several years. */
+  /** Its seasons' rulesets, by year; those of a period's band are its real ones. */
   seasons: { year: number; id: string }[];
-  /** A ruleset over several years with no seasons of its own (`years`): a
-   * full band, picked whole. */
+  /** A ruleset over several years (`years`): a full band. Real seasons of
+   * its period may sit in it (`seasons`); with none, it is picked whole. */
   whole: string | null;
   /** Today's rulesets, those of no year: only on the last band, `today`. */
   today: string[];
@@ -1036,39 +1036,48 @@ export const TODAY_BAND = "today";
 
 /** A discipline's rulesets as bands on the frieze (CHAMP§14.1bis): one per era
  * or series and one per ruleset over several years, in order of their first
- * year, then one for all the rulesets of no year, last, when there are any. */
+ * year, then one for all the rulesets of no year, last, when there are any.
+ * A real season that shares the variant of a ruleset over several years is
+ * one of that period's: its mark sits in the period's band. */
 export function seasonBands(
   rulesets: readonly Pick<Ruleset, "id" | "season" | "variant" | "era" | "years">[],
 ): SeasonBand[] {
   const byKey = new Map<string, SeasonBand>();
+  const periods = new Map<string, SeasonBand>();
   const today: string[] = [];
   for (const r of rulesets) {
+    if (r.season == null && r.years) {
+      const band: SeasonBand = {
+        key: r.variant ?? r.id,
+        from: r.years[0],
+        to: r.years[1],
+        seasons: [],
+        whole: r.id,
+        today: [],
+      };
+      byKey.set(`whole:${r.id}`, band);
+      periods.set(band.key, band);
+    }
+  }
+  for (const r of rulesets) {
     if (r.season == null) {
-      if (r.years)
-        byKey.set(`whole:${r.id}`, {
-          key: r.variant ?? r.id,
-          from: r.years[0],
-          to: r.years[1],
-          seasons: [],
-          whole: r.id,
-          today: [],
-        });
-      else today.push(r.id);
+      if (!r.years) today.push(r.id);
       continue;
     }
     const key = r.variant ?? r.era ?? "";
-    const band = byKey.get(key) ?? {
-      key,
-      from: r.season,
-      to: r.season,
-      seasons: [],
-      whole: null,
-      today: [],
-    };
+    const band = periods.get(key) ??
+      byKey.get(key) ?? {
+        key,
+        from: r.season,
+        to: r.season,
+        seasons: [],
+        whole: null,
+        today: [],
+      };
     band.from = Math.min(band.from, r.season);
     band.to = Math.max(band.to, r.season);
     band.seasons.push({ year: r.season, id: r.id });
-    byKey.set(key, band);
+    if (!periods.has(key)) byKey.set(key, band);
   }
   const bands = [...byKey.values()].sort((a, b) => a.from - b.from);
   for (const b of bands) b.seasons.sort((x, y) => x.year - y.year);
@@ -1140,16 +1149,17 @@ export function seasonAt(band: Pick<SeasonBand, "from" | "to" | "today">, year: 
   return (((w - (band.to - band.from + 1)) / 2 + (year - band.from) + 0.5) / w) * 100;
 }
 
-/** The ruleset picking a band picks: the whole ruleset, else its most recent
- * real season, else its last season; today's band, its first ruleset. */
+/** The ruleset picking a band picks: its most recent real season, else the
+ * ruleset over several years that is the band, else its last season; today's
+ * band, its first ruleset. */
 export function bandPick(
   band: Pick<SeasonBand, "seasons" | "whole" | "today">,
   isReal: (id: string) => boolean,
 ): string | null {
-  if (band.whole) return band.whole;
   if (band.today.length) return band.today[0];
   const real = band.seasons.filter((s) => isReal(s.id));
-  return (real[real.length - 1] ?? band.seasons[band.seasons.length - 1])?.id ?? null;
+  if (real.length) return real[real.length - 1].id;
+  return band.whole ?? band.seasons[band.seasons.length - 1]?.id ?? null;
 }
 
 /** The driver categories' bands moved by `shift` together (CHAMP§14.1bis):

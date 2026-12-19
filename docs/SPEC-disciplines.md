@@ -74,6 +74,15 @@ décision du 2026-12-13, `LOT-refonte-championnats.md` §11) : ils peuvent nomme
 des voitures, des marques et des championnats réels, comme les voitures
 conseillées nomment des voitures. Un nom de règlement, jamais.
 
+**Une saison datée hérite du règlement de sa période** (`seasons` des données
+livrées de stock-car et de monoplaces américaines ; le monde des Groupe C fait
+de même par son code) : elle en reprend le barème, les étapes, la phase
+finale et les réglages conseillés, et ne porte que ce qui change cette
+année-là — un barème d'épreuve, un calendrier réel, un plateau (`CHAMP§7`).
+Une saison qui change le barème d'une épreuve en donne la liste entière, qui
+remplace celle de la période. Ni l'une ni l'autre ne modifie la période : qui
+ne choisit pas la saison retrouve le règlement de la période tel quel.
+
 **Les quatre anciens règlements livrés** (*F1 moderne*, *Historique*,
 *Points de participation*, *Sans points*) sont retirés, sans migration :
 aucune version avec les championnats n'a été diffusée.

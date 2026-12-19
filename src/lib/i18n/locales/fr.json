@@ -5375,6 +5375,7 @@
     },
     "americanOpenwheel": {
       "name": "Monoplaces américaines",
+      "season": "Monoplaces américaines — {year}",
       "about": "Les monoplaces du championnat américain : circuits routiers, circuits urbains et ovales sur un même calendrier, les 500 miles d'Indianapolis pour sommet. Le départ est lancé.",
       "variant": {
         "indycar": "Monoplaces américaines — saison",
@@ -5391,6 +5392,7 @@
     },
     "stockCar": {
       "name": "Stock-car",
+      "season": "Stock-car — {year}",
       "about": "Les courses américaines sur ovale, pas le stock-car français où l'on se percute : ici, le contact se paie. Des voitures à l'allure de berlines de série, des pelotons de 40 et des courses longues, avec un départ lancé.",
       "variant": {
         "legends": "Stock-car — ovale court",

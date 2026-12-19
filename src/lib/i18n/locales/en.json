@@ -5375,6 +5375,7 @@
     },
     "americanOpenwheel": {
       "name": "American open-wheel",
+      "season": "American open-wheel — {year}",
       "about": "The single-seaters of the American championship: road courses, street circuits and ovals on one calendar, the Indianapolis 500 at its peak. The start is rolling.",
       "variant": {
         "indycar": "American open-wheel — season",
@@ -5391,6 +5392,7 @@
     },
     "stockCar": {
       "name": "Stock car",
+      "season": "Stock car — {year}",
       "about": "American oval racing — not the contact stock car of French short tracks: here, contact costs you. Cars shaped like production saloons, fields of 40 and long races, with a rolling start.",
       "variant": {
         "legends": "Stock car — short oval",

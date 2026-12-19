@@ -768,6 +768,18 @@ describe("seasonBands", () => {
     ]);
   });
 
+  it("a real season of a period's variant sits in the period's band, which keeps its chip and stays one band", () => {
+    const bands = seasonBands([
+      { id: "p", season: null, variant: "y2017_2025", era: null, years: [2017, 2025] },
+      { id: "s21", season: 2021, variant: "y2017_2025", era: null },
+    ]);
+    expect(bands.map((b) => [b.key, b.from, b.to, b.whole, b.seasons.map((s) => s.id)]), "one band, 2017 to 2025").toEqual([
+      ["y2017_2025", 2017, 2025, "p", ["s21"]],
+    ]);
+    expect(bandPick(bands[0], (id) => id === "s21"), "the real season is picked over the period").toBe("s21");
+    expect(bandPick(bands[0], () => false), "the period when no season is real").toBe("p");
+  });
+
   it("there is no band of today when every ruleset has a year", () => {
     const bands = seasonBands([r("a", 1990, "a"), r("b", 2000, "b")]);
     expect(bands.some((b) => b.key === TODAY_BAND), "only dated bands").toBe(false);

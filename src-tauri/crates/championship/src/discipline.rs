@@ -777,6 +777,52 @@ fn formula_ruleset(f: FormulaFormat, data: &FormulaData) -> Ruleset {
 struct PlainData {
     sources: std::collections::BTreeMap<String, Vec<String>>,
     rulesets: Vec<Ruleset>,
+    /// Real seasons attached to one of the rulesets above (CHAMP§7).
+    #[serde(default)]
+    seasons: Vec<DatedSeason>,
+}
+
+/// A real season of a plain discipline (DISC§15, DISC§16): it takes
+/// everything from the ruleset it `inherits` — its scale, its stages, its
+/// final phase — and carries only what that year changed, and its real
+/// season. As a world championship season does of the `world` format
+/// (`world_season_ruleset`); the factoring of the two is in CHANTIERS.
+#[derive(Deserialize)]
+struct DatedSeason {
+    year: u16,
+    /// The id, in the data, of the ruleset it takes the rest from.
+    inherits: String,
+    /// What the season is called in the ids and the English name.
+    id: String,
+    name: String,
+    /// Its own variant (name, sheet) when the year differs from the
+    /// inherited ruleset; else the inherited one's, which is what files the
+    /// season under that period on the frieze (CHAMP§14.1bis).
+    #[serde(default)]
+    variant: Option<String>,
+    /// The events of the year, in place of the inherited ones (DISC§15.2).
+    #[serde(default)]
+    events: Option<Vec<crate::ruleset::EventScale>>,
+    /// Beside those of the inherited ruleset.
+    #[serde(default)]
+    sources: Vec<String>,
+    real: crate::ruleset::RealSeason,
+}
+
+/// A dated season from the ruleset it inherits: a season of its own, its
+/// years those of no period.
+fn dated_ruleset(s: &DatedSeason, base: &Ruleset, prefix: &str) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}{prefix}-{}", s.id),
+        name: s.name.clone(),
+        variant: s.variant.clone().or_else(|| base.variant.clone()),
+        season: Some(s.year),
+        years: None,
+        events: s.events.clone().unwrap_or_else(|| base.events.clone()),
+        sources: base.sources.iter().chain(&s.sources).cloned().collect(),
+        real: Some(s.real.clone()),
+        ..base.clone()
+    }
 }
 
 fn plain_rulesets(data: &str, discipline: &str, prefix: &str) -> Vec<Ruleset> {
@@ -787,10 +833,23 @@ fn plain_rulesets(data: &str, discipline: &str, prefix: &str) -> Vec<Ruleset> {
             .flat_map(|k| data.sources.get(*k).cloned().unwrap_or_default())
             .collect()
     };
-    data.rulesets
+    let rulesets: Vec<Ruleset> = data
+        .rulesets
         .iter()
         .map(|r| plain(r.clone(), discipline, prefix, cited(&r.id)))
-        .collect()
+        .collect();
+    let seasons: Vec<Ruleset> = data
+        .seasons
+        .iter()
+        .map(|s| {
+            let base = rulesets
+                .iter()
+                .find(|r| r.variant.as_deref() == Some(s.inherits.as_str()))
+                .unwrap_or_else(|| panic!("{prefix} season {}: no ruleset {}", s.year, s.inherits));
+            dated_ruleset(s, base, prefix)
+        })
+        .collect();
+    rulesets.into_iter().chain(seasons).collect()
 }
 
 /// A ruleset of the data, built in: named on screen from its variant, its id.
@@ -2078,6 +2137,37 @@ mod tests {
         let five = builtin_by_id("builtin-american-indianapolis").unwrap();
         assert_eq!((five.pole_points, five.qualifying_scale.len()), (0, 12));
         assert_eq!(five.recommended.unwrap().template(), crate::format::Template::Oval);
+    }
+
+    /// CHAMP§7: a dated season takes the whole of the ruleset it inherits —
+    /// scale, stages, final phase, years aside — and carries its own real
+    /// season, and the events of its year when it has some.
+    #[test]
+    fn a_dated_season_inherits_its_period_and_carries_what_its_year_changed() {
+        let base = builtin_by_id("builtin-stock-car-y2017_2025").unwrap();
+        let season: DatedSeason = serde_json::from_value(serde_json::json!({
+            "year": 2021, "inherits": "y2017_2025", "id": "2021", "name": "Stock car — 2021",
+            "sources": ["https://example.test/2021"],
+            "events": [{ "id": "long", "race_km": 960 }],
+            "real": { "calendar": [{ "track": "Somewhere", "date": "2021-02-14" }] }
+        }))
+        .unwrap();
+        let r = dated_ruleset(&season, &base, "stock-car");
+        assert_eq!((r.id.as_str(), r.season, r.years), ("builtin-stock-car-2021", Some(2021), None));
+        assert_eq!(r.variant, base.variant, "filed under the period's band");
+        assert_eq!(
+            (&r.points, &r.stages, &r.playoffs, &r.recommended),
+            (&base.points, &base.stages, &base.playoffs, &base.recommended),
+            "scale, stages, final phase, advice"
+        );
+        assert_eq!(r.events.len(), 1, "the year's events replace the period's");
+        assert!(r.sources.len() == base.sources.len() + 1 && r.sources.contains(&"https://example.test/2021".to_string()));
+        assert_eq!(r.real.unwrap().calendar.len(), 1);
+        let kept: DatedSeason = serde_json::from_value(serde_json::json!({
+            "year": 2021, "inherits": "y2017_2025", "id": "2021", "name": "n", "real": {}
+        }))
+        .unwrap();
+        assert_eq!(dated_ruleset(&kept, &base, "stock-car").events, base.events, "no events of its own: the period's");
     }
 
     /// DISC§16: the scale of each period, and its final phase.
