@@ -317,16 +317,44 @@ local function drawCaption(p)
   text(sub, 24, 150 + pw + 26, 902 + 46 * 1.05, C.soft, B.fonts.soft)
 end
 
--- The player's place as Pit Box will pay it: a car it disqualifies takes
--- nobody's place (as the championship window).
-local function paidPlace(car)
-  if app.disqualified(car.index) then return nil end
-  local place = car.racePosition
-  for j = 0, app.sim.carsCount - 1 do
-    local other = ac.getCar(j)
-    if other and other.racePosition < car.racePosition and app.disqualified(j) then place = place - 1 end
+-- How long the player's penalty card shows over the line before the
+-- corrected sheet (DISC§6.6), in milliseconds.
+local CARD_MS = 4000
+
+-- A penalty as the card shows it: '+1 MIN', '+20 S', 'DISQUALIFIED'.
+local function cardOf(seconds, dq)
+  if dq then return 'DISQUALIFIED' end
+  if seconds % 60 == 0 then return string.format('+%d MIN', seconds / 60) end
+  return string.format('+%d S', seconds)
+end
+
+-- The cars over the line in the order Pit Box will classify them
+-- (DISC§6.6): the game's, a car with time added dropped behind the cars of
+-- its lap that crossed less than that after it, a disqualified one last.
+-- `pen[i]`: `{ s = seconds, dq }`.
+local function corrected(over, pen)
+  local laps = function(i) return ac.getCar(i).lapCount end
+  local at = function(i) return (race.doneAt[i] or 0) + pen[i].s * 1000 end
+  local out = {}
+  for _, i in ipairs(over) do
+    if pen[i].s == 0 and not pen[i].dq then out[#out + 1] = i end
   end
-  return place
+  for _, i in ipairs(over) do
+    if pen[i].s > 0 and not pen[i].dq then
+      local k = #out + 1
+      for n, j in ipairs(out) do
+        if laps(j) < laps(i) or laps(j) == laps(i) and at(j) > at(i) then
+          k = n
+          break
+        end
+      end
+      table.insert(out, k, i)
+    end
+  end
+  for _, i in ipairs(over) do
+    if pen[i].dq then out[#out + 1] = i end
+  end
+  return out, at
 end
 
 -- The final result, once the player is over the line (nil before, and out
@@ -342,45 +370,75 @@ function M.result()
   local over = {}
   for _, i in ipairs(race.order) do over[#over + 1] = i end
   table.sort(over, function(a, b) return ac.getCar(a).racePosition < ac.getCar(b).racePosition end)
-  local winner = over[1]
-  local leader = ac.getCar(winner)
-  local rows = {}
+  local pen = {}
   for _, i in ipairs(over) do
+    local o = app.owed(i)
+    pen[i] = { s = o and o.seconds or 0, dq = o ~= nil and o.dq }
+  end
+  local order, at = corrected(over, pen)
+  local winner = order[1]
+  local leader = ac.getCar(winner)
+  local rows, mine = {}, nil
+  for n, i in ipairs(order) do
+    if i == 0 then mine = n end
     if #rows < ORDER_ROWS or i == 0 then
       local car = ac.getCar(i)
-      local row = { i = i, place = car.racePosition }
-      if i == winner then
-        row.ms = race.total[i] or 0
+      local row = { i = i, place = n }
+      if pen[i].dq then
+        row.place, row.dq = 'DQ', true
+      elseif i == winner then
+        row.ms = (race.total[i] or 0) + pen[i].s * 1000
       elseif car.lapCount < leader.lapCount then
         row.down = leader.lapCount - car.lapCount
       else
         -- Between the two crossings of the line, as the TV timed it: summed
         -- lap times do not give it, the first lap of each car counting from
         -- its own place on the grid (seen on the bench: P3 to P5 at +0.000).
-        row.gap = math.max((race.doneAt[i] or 0) - (race.doneAt[winner] or 0), 0)
+        row.gap = math.max(at(i) - at(winner), 0)
       end
       rows[#rows + 1] = row
     end
   end
-  local owed = app.owed()
+  local own = pen[0]
   local verdict
-  if owed and owed.dq then
+  if own.dq then
     verdict = 'Your race: disqualified'
-  elseif owed and owed.seconds > 0 then
-    verdict = string.format('Your race: +%d s to add, the places may change', owed.seconds)
+  elseif own.s > 0 then
+    verdict = string.format('Your race: +%d s added, P%d', own.s, mine)
   else
     verdict = 'Your race: no penalty'
   end
-  local place = paidPlace(ac.getCar(0))
   local pay = app.pay()
-  return { rows = rows, laps = leader.lapCount, verdict = verdict, points = place and pay and pay.places[place] or 0 }
+  local card = (own.dq or own.s > 0) and app.sim.currentSessionTime - (race.doneAt[0] or 0) < CARD_MS
+  return {
+    rows = rows,
+    laps = leader.lapCount,
+    verdict = verdict,
+    points = not own.dq and pay and pay.places[mine] or 0,
+    -- The player's penalty, shown alone first, then the corrected sheet.
+    card = card and cardOf(own.s, own.dq) or nil,
+  }
 end
 
 -- A row's figure as the sheet writes it.
 function M.figureOf(row)
+  if row.dq then return '' end
   if row.ms then return raceTime(row.ms) end
   if row.down then return row.down .. (row.down == 1 and ' LAP' or ' LAPS') end
   return raceTime(row.gap)
+end
+
+-- The player's penalty over the line, alone, before the corrected sheet
+-- (DISC§6.6): the band's tile "YOU" and the penalty, large.
+local function drawCard(W, card)
+  local size, h = 96, 24 + 96 * 1.2
+  local tile = 60 + width('YOU', 48, B.fonts.name)
+  local bw = 80 + width(card, size, B.fonts.name)
+  local x, y = (W - tile - bw) / 2, 440
+  rect(x, y, x + tile, y + h, C.tile)
+  text('YOU', 48, x + 30, y + (h - 48 * 1.2) / 2, C.onTile, B.fonts.name)
+  rect(x + tile, y, x + tile + bw, y + h, C.band)
+  text(card, size, x + tile + 40, y + 12, C.figure, B.fonts.name)
 end
 
 -- The final result as the period's TV showed it.
@@ -468,7 +526,7 @@ function M.draw()
   local W = (sim.windowWidth or 1920) / P.K
   local r = M.result()
   if r then
-    drawResult(W, r)
+    if r.card then drawCard(W, r.card) else drawResult(W, r) end
     return
   end
   drawBand(W)

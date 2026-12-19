@@ -1550,6 +1550,8 @@ end
 -- app called and noted (as `stewarding::judge`): seconds, and whether a
 -- missed stop disqualifies.
 local function owedAtFinish(s)
+  -- Out at the black flag: disqualified, nothing to add (DISC§6.6).
+  if s.blackFlag then return 0, true end
   local seconds = (s.dueSeconds or 0) + (s.jumpSeconds or 0) + s.pending * DRIVE_THROUGH_S
   for _, sec in ipairs(s.stopAndGo) do seconds = seconds + DRIVE_THROUGH_S + sec end
   return seconds, s.missedStop == true
@@ -1572,7 +1574,9 @@ local function watchEnd()
     -- What the unserved penalties became, as Pit Box converts them.
     local unserved = s.pending * DRIVE_THROUGH_S
     for _, sec in ipairs(s.stopAndGo) do unserved = unserved + DRIVE_THROUGH_S + sec end
-    if dq then
+    if s.blackFlag then
+      text = text .. ', disqualified: black flag'
+    elseif dq then
       text = text .. ', disqualified: mandatory stop missed'
     elseif compoundsOwed(s) then
       dq = true
@@ -1847,16 +1851,16 @@ windows.install({
   disqualified = function(i)
     local s = was[i]
     if not (s and isRace()) then return false end
-    return s.missedStop == true or (i == 0 and ac.getCar(0).isRaceFinished and compoundsOwed(s))
+    return s.missedStop == true or s.blackFlag ~= nil or (i == 0 and ac.getCar(0).isRaceFinished and compoundsOwed(s))
   end,
   gapAhead = gapAhead,
-  -- What Pit Box will add to the player's race at the finish: seconds, and
-  -- whether it disqualifies (as `watchEnd` says it).
-  owed = function()
-    local s = was[0]
+  -- What Pit Box will add to a car's race at the finish, the player's when
+  -- `i` is nil: seconds, and whether it disqualifies (as `watchEnd` says it).
+  owed = function(i)
+    local s = was[i or 0]
     if not s then return nil end
     local seconds, dq = owedAtFinish(s)
-    return { seconds = seconds, dq = dq or (isRace() and compoundsOwed(s)) }
+    return { seconds = seconds, dq = dq or ((i or 0) == 0 and isRace() and compoundsOwed(s)) }
   end,
   gapBehind = function(car)
     for j = 0, sim.carsCount - 1 do

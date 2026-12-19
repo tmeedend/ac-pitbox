@@ -185,7 +185,8 @@ Mêmes réglages que B6, saison **Grand Prix 1991**.
 
 Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player drives**.
 
-- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, la ligne « Your race » explique la sanction.
+- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, Result montre d’abord « YOUR PENALTY · +20 S » seul quelques secondes, puis le résultat corrigé (« Your race: +20 s added, Pn »), le joueur descendu derrière ceux arrivés moins de 20 s après lui.
+- [ ] Même chose avec TV camera cochée : le carton « YOU · +20 S » sur la TV, puis la feuille de résultat d’époque corrigée.
 - [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
 
 ### B8bis — Sanctions d’époque (12 min)

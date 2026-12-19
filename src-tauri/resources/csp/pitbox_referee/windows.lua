@@ -778,6 +778,13 @@ function windowResult()
   local W, y = begin('result', 'Final result')
   aside(r.laps .. ' LAPS', W)
   local x = G.side
+  -- The player's penalty alone first, then the corrected sheet (DISC§6.6).
+  if r.card then
+    label('Your penalty', x, y)
+    figure(r.card, Z.huge, x, y + 16, C.badText)
+    fit('result', y + 16 + Z.huge * 1.2 + G.gap)
+    return
+  end
   for _, row in ipairs(r.rows) do
     local me = row.i == 0
     if me then rect(0, y - 2, W, y + 18, C.mine) end

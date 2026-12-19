@@ -628,11 +628,19 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
 - *Résultat final*, une fois le joueur passé sous le drapeau : les six
-  premiers arrivés dans l'ordre du jeu, et la ligne du joueur s'il est plus
-  loin, le temps de course du vainqueur et l'écart des autres (ou leurs tours
-  de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
-  points que paie sa place au barème de la saison (avant les secondes à
-  ajouter, qui peuvent la changer).
+  premiers, et la ligne du joueur s'il est plus loin, le temps de course du
+  vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
+  Pit Box ajoute à la course du joueur et les points que paie sa place au
+  barème de la saison. L'ordre est celui que Pit Box classera, pénalités
+  comprises (§6.6).
+
+- **La pénalité d'après l'arrivée** : un joueur à qui Pit Box ajoute du
+  temps, ou qu'il disqualifie, voit d'abord quelques secondes son carton
+  seul (« +1 MIN », « +20 S », « DISQUALIFIED »), puis le résultat corrigé,
+  en TV comme dans la fenêtre Result. Le classement corrigé part de l'ordre
+  du jeu : une voiture pénalisée passe derrière celles de son tour arrivées
+  moins de ce temps après elle, une voiture disqualifiée en dernier, hors
+  des places payées.
 
 **Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
 d'époque*, dans toute séance) :
