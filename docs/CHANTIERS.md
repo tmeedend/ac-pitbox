@@ -903,13 +903,10 @@ et le détail plus bas) dès qu'elle est faite.
       (2026-12-19) : une qualification par course, sourcée par le règlement
       (« From 1995 to 1997 »), qui tranche aussi 1995–1996 ; aucune page ne
       donne la longueur des courses ni l'ordre des quatre séances (écrites
-      qualifications d'abord). **Manques de l'assistant vus en testant 1997**
-      (`wizard.test.ts`, non corrigés) : un circuit installé **sans** le
-      layout de la manche (Brands Hatch sans Indy) prend son layout principal
-      et passe pour « installé », sans « à la place de » ; le choix
-      d'adversaires « de l'époque » prend les voitures à ±10 ans, une voiture
-      de 1998 comprise dans une saison 1997 (seules les voitures conseillées
-      s'arrêtent à l'année de la saison). **Reste** : le Grand Prix, puis les
+      qualifications d'abord). Deux manques de l'assistant vus en testant
+      1997, corrigés dans la foulée : un circuit installé sans le layout de la
+      manche court « à la place de » ce layout, et « même époque » ne prend
+      plus de voiture postérieure à la saison (CHAMP§14.1bis). **Reste** : le Grand Prix, puis les
       autres saisons, règlement par règlement.
       **Lot 6** : l'assistant de création (CHAMP§14.1bis), à la place de la
       boîte qui ne demandait qu'un nom ; il lit le week-end, le plateau et le

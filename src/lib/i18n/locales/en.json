@@ -4904,7 +4904,7 @@
       "poolWhyEmpty": {
         "suggested": "None of the suggested cars is installed.",
         "same_car": "Your car has no other livery.",
-        "era": "No installed car of the discipline within ten years of the season.",
+        "era": "No installed car of the discipline from the ten years up to the season.",
         "family": "No installed car goes with the discipline.",
         "category": "No other installed car in your car's class.",
         "manual": "No car picked yet."

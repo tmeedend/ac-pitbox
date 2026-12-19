@@ -10,6 +10,7 @@
   import {
     addPlannedRound,
     outOfEra,
+    realName,
     replaceRound,
     roundDate,
     roundSuggestions,
@@ -110,7 +111,7 @@
         <span class="rt">
           {r.track?.display_name ?? r.track?.id_interne ?? "—"}
           {#if layout}<span class="quiet"> · {layout}</span>{/if}
-          {#if r.status === "replacement" && r.real}<span class="quiet small"> · {t("championship.wizard.inPlaceOf", { track: r.real.track })}</span>{/if}
+          {#if r.status === "replacement" && r.real}<span class="quiet small"> · {t("championship.wizard.inPlaceOf", { track: realName(r.real) })}</span>{/if}
         </span>
         {#if len}<span class="pill mono">{len}</span>{/if}
         {#if r.track && r.status !== "replacement"}<span class="pill ok">{t("championship.wizard.installed")}</span>{/if}

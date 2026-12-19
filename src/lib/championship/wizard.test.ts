@@ -38,6 +38,8 @@ import {
   plannedCalendar,
   plannedWeekend,
   realWeekendOf,
+  realLayout,
+  realName,
   roundEvent,
   roundWeekend,
   roundMinutes,
@@ -524,6 +526,7 @@ describe("the calendar", () => {
     ).toEqual({
       track: tracks[1],
       layout: "indy",
+      exact: true,
     });
     expect(
       matchTrack(
@@ -1504,16 +1507,54 @@ describe("the 1997 Super Touring season in any library", () => {
     });
   });
 
-  it("cars of the decade but none of 1997 fill the field, the closest first", () => {
+  it("cars of the decade but none of 1997 fill the field, the closest first, never a later one", () => {
     const cars = [
       car("st_1995", "super_touring", 1995),
       car("st_1996", "super_touring", 1996),
+      car("st_1998", "super_touring", 1998),
       car("gt_1996", "gt2", 1996),
     ];
-    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "touring cars only").toEqual([
+    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "touring cars up to 1997 only").toEqual([
       "st_1996",
       "st_1995",
     ]);
+  });
+
+  it("a circuit installed without the round's layout runs it « in place of » that layout", () => {
+    const gpOnly = circuit("brands_gp", "Brands Hatch", ["#circuit"], ["gp"], 1997);
+    const rounds = plan([gpOnly]);
+    expect([rounds[3].track?.id_interne, rounds[3].layout, rounds[3].status], "on its GP, in place of the Indy").toEqual([
+      "brands_gp",
+      "gp",
+      "replacement",
+    ]);
+    expect(realName(rounds[3].real!), "the layout named").toBe("Brands Hatch Indy");
+    expect(plan([gpOnly, brands])[3], "an edition that has the Indy comes first").toMatchObject({
+      track: { id_interne: "ks_brands_hatch" },
+      layout: "indy",
+      status: "installed",
+    });
+  });
+
+  it("a source's Grand Prix is a mod's gp, and a track named after its layout has it", () => {
+    expect(realLayout(circuit("d", "Donington Park", ["#circuit"], ["national", "layout_gp"]), "Grand Prix")).toBe("layout_gp");
+    expect(realLayout(circuit("s", "Silverstone International", ["#circuit"], [""]), "International")).toBeNull();
+    expect(realLayout(circuit("s", "Silverstone 1991", ["#circuit"], [""]), "International"), "unknown").toBeUndefined();
+    expect(realLayout(circuit("d", "Donington Park", ["#circuit"], [""]), "Grand Prix"), "its one course").toBeNull();
+    expect(realLayout(circuit("d", "Donington Park", ["#circuit"], ["national"]), "Grand Prix"), "only the National").toBeUndefined();
+  });
+
+  it("a round put by hand on its circuit takes the layout the source names, if the circuit has it", () => {
+    const planned = plan([brands]);
+    expect(replaceRound(planned, 3, brands, "gp")[3], "the Indy, not the GP picked").toMatchObject({
+      layout: "indy",
+      status: "installed",
+    });
+    const gpOnly = circuit("brands_gp", "Brands Hatch", ["#circuit"], ["gp"], 1997);
+    expect(replaceRound(planned, 3, gpOnly, "gp")[3], "no Indy: in place of it").toMatchObject({
+      layout: "gp",
+      status: "replacement",
+    });
   });
 
   it("with every circuit and several layouts each, each round takes its own layout", () => {

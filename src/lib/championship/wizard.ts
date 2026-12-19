@@ -440,34 +440,56 @@ function byYear(tracks: ModCard[], season: number | null): ModCard[] {
   return [...tracks].sort((a, b) => gap(a) - gap(b));
 }
 
+// A source's « Grand Prix » is a mod's « gp » (`layout_gp`).
+const layoutKey = (s: string) => norm(s).replace(/grandprix/g, "gp");
+
+/** The layout of `track` a source names (`Indy`): the one whose name holds
+ * it, or the main one of a track whose own name does (« Silverstone
+ * International »), or for the Grand Prix the one course of a track that
+ * names none; `undefined` when the track does not have it. */
+export function realLayout(
+  track: Pick<ModCard, "layouts" | "display_name" | "id_interne">,
+  name: string,
+): string | null | undefined {
+  const k = layoutKey(name);
+  const l = track.layouts.find((x) => x !== "" && layoutKey(x).includes(k));
+  if (l !== undefined) return l;
+  const named = layoutKey(track.display_name ?? track.id_interne).includes(k);
+  // A track of one unnamed course is its full one: the Grand Prix, never a short one.
+  const sole = k === "gp" && track.layouts.every((x) => x === "");
+  return named || sole ? mainLayout(track) : undefined;
+}
+
 /** The installed track a real round ran on, by its words or its other names
- * (`aliases`, shipped), the closest edition to the season, an undated one
- * before an edition more than `ERA_YEARS` off; its layout by the source's
- * name, else the main one. */
+ * (`aliases`, shipped): an edition that has the round's layout before one
+ * that has not, then the closest to the season, an undated one before an
+ * edition more than `ERA_YEARS` off. Its layout by the source's name, else
+ * the main one; `exact` false when the source names a layout the track does
+ * not have: the round then runs « in place of » it (CHAMP§14.1bis). */
 export function matchTrack(
   real: RealRound,
   tracks: ModCard[],
   season: number | null,
   aliases: Readonly<Record<string, readonly string[]>> = {},
-): { track: ModCard; layout: string | null } | null {
+): { track: ModCard; layout: string | null; exact: boolean } | null {
   const wants = [real.track, ...(aliases[real.track] ?? [])];
   const gap = (m: ModCard) => {
     const year = m.year ?? yearInName(m.display_name ?? m.id_interne);
     if (season === null) return 0;
     return year === null ? ERA_YEARS + 0.5 : Math.abs(year - season);
   };
-  const track = [...tracks]
+  const named = [...tracks]
     .sort((a, b) => gap(a) - gap(b))
-    .find((m) =>
+    .filter((m) =>
       [m.display_name ?? "", m.id_interne.replace(/^ks_/, "")].some((n) =>
         wants.some((w) => sameTrackName(n, w)),
       ),
     );
-  if (!track) return null;
-  const layout = real.layout
-    ? track.layouts.find((l) => norm(l).includes(norm(real.layout!)))
-    : undefined;
-  return { track, layout: layout ?? mainLayout(track) };
+  const wanted = real.layout;
+  if (!wanted) return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: true } : null;
+  const withLayout = named.find((m) => realLayout(m, wanted) !== undefined);
+  if (withLayout) return { track: withLayout, layout: realLayout(withLayout, wanted) ?? null, exact: true };
+  return named[0] ? { track: named[0], layout: mainLayout(named[0]), exact: false } : null;
 }
 
 /** A track's main layout: none named when it has one, else its first. */
@@ -610,8 +632,9 @@ export function chronological<T extends Pick<ModCard, "year" | "display_name" | 
 /** How far from the season a car of its era may be. */
 export const ERA_YEARS = 10;
 
-/** The season's cars of its era: within `ERA_YEARS` of it; all of them for a
- * season without a year. */
+/** The season's cars of its era: of its year or of the `ERA_YEARS` before,
+ * never a later one, which had not raced yet; all of them for a season
+ * without a year. */
 export function eraCars<T extends CarFacts>(
   cars: T[],
   fit: Fit,
@@ -619,7 +642,7 @@ export function eraCars<T extends CarFacts>(
   also?: (car: T) => boolean,
 ): T[] {
   return seasonCars(cars, fit, season, also).filter(
-    (c) => season === null || yearGap(c.year, season) <= ERA_YEARS,
+    (c) => season === null || (c.year !== null && c.year <= season && season - c.year <= ERA_YEARS),
   );
 }
 
@@ -775,7 +798,7 @@ export function plannedCalendar(
   const picked = spreadPick(real, n);
   const found = picked.map((r) => {
     const m = matchTrack(r, tracks, season, aliases);
-    if (!m || !accept || r.layout) return m;
+    if (!m || !accept || (r.layout && m.exact)) return m;
     const l = acceptedLayout(m.track, accept.fits);
     return l === false ? null : { ...m, layout: l };
   });
@@ -783,7 +806,7 @@ export function plannedCalendar(
   return picked.map((r, i) => {
     const f = found[i];
     if (f)
-      return { track: f.track, layout: f.layout, real: r, status: "installed" };
+      return { track: f.track, layout: f.layout, real: r, status: f.exact ? "installed" : "replacement" };
     const stand =
       sorted.find((m) => !used.has(m.id_interne)) ??
       (accept ? null : (sorted[0] ?? null));
@@ -852,7 +875,7 @@ export function roundSuggestions(
 
 /** Round `index` on another track (CHAMP§14.1bis): it keeps its date and
  * the real round it stands for, said « in place of » unless it is that
- * very track. */
+ * very track - on the layout the source names when it has it. */
 export function replaceRound(
   rounds: PlannedRound[],
   index: number,
@@ -861,10 +884,16 @@ export function replaceRound(
 ): PlannedRound[] {
   return rounds.map((r, i) => {
     if (i !== index) return r;
-    const same = r.real ? sameTrackName(r.real.track, track.display_name ?? track.id_interne) : true;
-    return { ...r, track, layout, status: same ? "installed" : "replacement", byHand: true };
+    if (!r.real) return { ...r, track, layout, status: "installed", byHand: true };
+    const own = r.real.layout ? realLayout(track, r.real.layout) : layout;
+    const same = sameTrackName(r.real.track, track.display_name ?? track.id_interne) && own !== undefined;
+    return { ...r, track, layout: same ? (own ?? null) : layout, status: same ? "installed" : "replacement", byHand: true };
   });
 }
+
+/** The real round a round stands for, as « in place of » names it: its
+ * circuit and the layout the source gives. */
+export const realName = (r: RealRound): string => (r.layout ? `${r.track} ${r.layout}` : r.track);
 
 /** The rounds changed by hand, seen again against a library that has
  * changed (CHAMP§14.1bis): a real round still waiting for its track — missing,

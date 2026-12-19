@@ -1204,8 +1204,9 @@ championnat créé s'ouvre sur son premier onglet.
   de l'année de la saison ; une voiture conseillée le dit. Décocher montre
   toute la bibliothèque, dans le même ordre. **Les adversaires**, dans cet ordre :
   voitures conseillées installées ; même voiture que le joueur, livrées
-  différentes ; même époque (ce qui va avec la discipline, à dix ans de la
-  saison) ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  différentes ; même époque (ce qui va avec la discipline, de l'année de la
+  saison ou des dix ans d'avant, jamais d'après : une voiture plus récente
+  n'avait pas encore couru) ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la
@@ -1275,7 +1276,14 @@ championnat créé s'ouvre sur son premier onglet.
   source, sinon son layout par défaut, sinon celui dont le nom dit Grand Prix
   (« gp », « grandprix »), sinon le tracé complet (« full »), sinon le
   premier —, ou sur un circuit installé pas encore pris, marqué « à la place
-  de … ». **Chaque manche garde sa date réelle**, même sur un autre circuit
+  de … ». **Une manche dont la source nomme le layout le court** : une
+  édition qui l'a passe avant une plus proche qui ne l'a pas ; un circuit
+  installé sans lui (Brands Hatch sans Indy) court son layout par défaut,
+  marqué « à la place de Brands Hatch Indy ». Le « Grand Prix » d'une source
+  est le « gp » d'un mod, et le tracé unique d'un circuit qui n'en nomme
+  aucun ; un circuit dont le nom porte le layout (« Silverstone
+  International ») l'a. Remise à la main sur son circuit, une manche reprend
+  le layout de la source s'il l'a. **Chaque manche garde sa date réelle**, même sur un autre circuit
   (la météo réelle la lit, §5.5). **Un circuit installé se reconnaît par ses mots** : sans les
   années, les numéros ni les mots génériques (circuit, international,
   autodromo, de…), les mots du nom le plus court se retrouvent tous dans

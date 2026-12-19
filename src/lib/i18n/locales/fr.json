@@ -4904,7 +4904,7 @@
       "poolWhyEmpty": {
         "suggested": "Aucune des voitures conseillées n'est installée.",
         "same_car": "Votre voiture n'a pas d'autre livrée.",
-        "era": "Aucune voiture installée de la discipline à dix ans de la saison.",
+        "era": "Aucune voiture installée de la discipline des dix ans qui mènent à la saison.",
         "family": "Aucune voiture installée ne va avec la discipline.",
         "category": "Aucune autre voiture installée dans la classe de votre voiture.",
         "manual": "Aucune voiture choisie pour l'instant."
