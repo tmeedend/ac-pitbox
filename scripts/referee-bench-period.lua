@@ -235,7 +235,36 @@ case('before 2016 a place gained off the track is to give back, kept it costs th
   w.frame(function() w.cars[0].racePosition = 2 end)
   w.frame(function() w.cars[0].wheelsOutside = 4 end)
   w.frame(function() w.cars[0].wheelsOutside, w.cars[0].racePosition = 0, 1 end)
-  check(not w.said('give it back'), 'where excursions are counted, or today: nothing asked')
+  check(not w.said('give it back'), 'where track limits are not judged: nothing asked')
+end)
+
+-- DISC§6.6: where excursions are counted, a place gained off the track is a
+-- fault apart: the excursion counted, the place to give back, kept its time.
+case('where excursions are counted, a place kept costs its own time beside the warning', function()
+  local function off()
+    local w = game({ sanctions = { track_gain = true, track_gain_seconds = 5, jump_start = 'graduated',
+      track_limits = { warnings = 3, seconds = 5 } } }, { sessions = race, cars = { {}, {} } })
+    w.start()
+    local car, ahead = w.cars[0], w.cars[1]
+    w.frame(function()
+      car.racePosition, car.splinePosition, car.speedKmh = 2, 0.40, 150
+      ahead.racePosition, ahead.splinePosition, ahead.speedKmh = 1, 0.41, 150
+    end)
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function()
+      car.wheelsOutside, car.racePosition, car.splinePosition = 0, 1, 0.42
+      ahead.racePosition = 2
+    end)
+    return w, car, ahead
+  end
+  local w, car, ahead = off()
+  check(w.said('Track limits: warning 1 of 3') and w.said('place gained, give it back'), 'counted, and the place asked back')
+  w.frame(function() car.racePosition, ahead.racePosition = 2, 1 end)
+  check(w.said('Place given back') and #w.events('place_kept', 0) == 0, 'given back: the warning only')
+  w, car = off()
+  w.frame(function() car.lapCount = car.lapCount + 2 end)
+  check(#w.events('place_kept', 0) == 1 and w.said('Place not given back: %+5 s'), 'kept: its own 5 s')
+  check(#w.events('drive_through', 0) == 0 and #w.events('stop_and_go', 0) == 0, 'not the jump start\'s')
 end)
 
 -- DISC§6.6: a car passed while out that was entering the pit lane, or

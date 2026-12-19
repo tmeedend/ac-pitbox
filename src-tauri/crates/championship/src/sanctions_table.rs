@@ -49,8 +49,9 @@ fn outside_race(s: &Sanctions) -> String {
     }
 }
 
-fn track_limits(s: &Sanctions, u: Unsourced) -> String {
-    if s.track_gain {
+/// `gain_sourced`: the period sets what a place kept costs.
+fn track_limits(s: &Sanctions, u: Unsourced, gain_sourced: bool) -> String {
+    if s.track_gain && s.track_gain_seconds.is_none() {
         return star(
             "place gagnée à rendre, sinon la sanction du faux départ".into(),
             u,
@@ -60,7 +61,11 @@ fn track_limits(s: &Sanctions, u: Unsourced) -> String {
     let counted = s.track_limits.map_or("rien de compté".into(), |t| {
         format!("{} avertissements, puis {} s", t.warnings, t.seconds)
     });
-    let counted = star(counted, u, Cell::TrackLimits);
+    let mut counted = star(counted, u, Cell::TrackLimits);
+    if let Some(g) = s.track_gain_seconds.filter(|_| s.track_gain) {
+        let star = if gain_sourced { "" } else { "*" };
+        counted = format!("{counted} ; place gagnée à rendre, sinon {g} s{star}");
+    }
     if s.cut_stop_and_go {
         format!("{counted} ; chicane coupée : stop-go de 10 s")
     } else {
@@ -104,7 +109,7 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
         star(outside_race(&s), u, Cell::PitLaneFine),
-        track_limits(&s, u),
+        track_limits(&s, u, r.judged.period.is_some_and(|p| p.track_gain_seconds.is_some())),
         star(neutralised(&s).into(), u, Cell::Neutralised),
         star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
     )

@@ -60,6 +60,10 @@ const MINUTE_ADDED_SECONDS: u32 = 60;
 /// give the sanctions, not where the stewards drew it. The app holds the
 /// same number.
 pub const JUMP_HEAVY_M: f64 = 5.0;
+
+/// A place gained off the track and kept, where excursions are counted:
+/// today's time (Grand Prix from 2024, DISC§6.6), unsourced elsewhere.
+pub const TRACK_GAIN_SECONDS: u32 = 10;
 /// The 2025 pit-lane scale: under this excess, `GRADUATED_PIT_LANE_SECONDS`;
 /// up to `GRADUATED_STOP_AND_GO_KMH`, a drive-through; beyond, a stop-and-go.
 pub const GRADUATED_DRIVE_THROUGH_KMH: f64 = 6.0;
@@ -114,6 +118,10 @@ pub struct Period {
     /// What an excursion over the warnings costs; absent, today's seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track_limits_seconds: Option<u32>,
+    /// Where excursions are counted, what a place gained off the track and
+    /// kept costs; absent, `TRACK_GAIN_SECONDS`, unsourced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track_gain_seconds: Option<u32>,
     /// A cut the game counts, in the race: a 10 s stop-and-go.
     #[serde(default)]
     pub cut_stop_and_go: bool,
@@ -198,6 +206,8 @@ pub struct Modern {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track_limits: Option<TrackLimits>,
     pub pit_lane_speed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track_gain_seconds: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -381,9 +391,13 @@ pub struct Sanctions {
     /// A penalty unserved three laps after its call: the black flag, in
     /// every discipline (DISC§6.6).
     pub black_flag: bool,
-    /// Excursions not counted, but a place gained off the track to give back
-    /// within the lap, or the period's sanction (DISC§6.6).
+    /// A place gained off the track to give back within the lap (DISC§6.6),
+    /// wherever track limits are judged.
     pub track_gain: bool,
+    /// Kept, what it costs where excursions are counted; absent, the period's
+    /// jump start sanction, where they are not.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub track_gain_seconds: Option<u32>,
     /// A cut the game counts, in the race: a 10 s stop-and-go (DISC§6.6).
     pub cut_stop_and_go: bool,
     /// A jump at the restart behind the safety car: the black flag
@@ -562,7 +576,8 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_penalty: PitLanePenalty::default(),
         pit_lane_fine: None,
         black_flag: true,
-        track_gain: false,
+        track_gain: judged.track_limits,
+        track_gain_seconds: judged.track_limits.then_some(TRACK_GAIN_SECONDS),
         cut_stop_and_go: false,
         restart_disqualifies: false,
         yellow_flags: !judged.safety_car,
@@ -618,6 +633,7 @@ impl Sanctions {
             jump_start: self.jump_start,
             track_limits: self.track_limits,
             pit_lane_speed: self.pit_lane_speed,
+            track_gain_seconds: self.track_gain_seconds,
         };
         let p = &judged.params;
         if p.jump_start_drive_through.is_none() {
@@ -634,10 +650,13 @@ impl Sanctions {
         self.restart_disqualifies = period.restart_disqualifies && self.safety_car.is_some();
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
         self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
-        self.track_gain =
-            !period.unsourced.has(Cell::TrackLimits) && judged.track_limits && self.track_limits.is_none();
+        self.track_gain = judged.track_limits;
+        self.track_gain_seconds = self
+            .track_limits
+            .map(|_| period.track_gain_seconds.unwrap_or(TRACK_GAIN_SECONDS));
         let differs = modern.jump_start != self.jump_start
             || modern.track_limits != self.track_limits
+            || modern.track_gain_seconds != self.track_gain_seconds
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
             || self.cut_stop_and_go
@@ -656,6 +675,7 @@ impl Sanctions {
                     jump_start: self.jump_start,
                     track_limits: self.track_limits,
                     pit_lane_speed: true,
+                    track_gain_seconds: self.track_gain_seconds,
                 });
             }
             self.pit_lane_speed = false;
@@ -675,7 +695,7 @@ impl Sanctions {
             pit_lane_speed: m.pit_lane_speed,
             pit_lane_penalty: PitLanePenalty::default(),
             pit_lane_fine: None,
-            track_gain: false,
+            track_gain_seconds: m.track_gain_seconds,
             cut_stop_and_go: false,
             restart_disqualifies: false,
             modern: None,
@@ -1029,16 +1049,17 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             ),
             _ => {}
         }
-        // A place kept costs the period's sanction, the jump start's: called
-        // in the race, but for the minute, added here.
-        if sanctions.track_gain && sanctions.jump_start == Some(JumpStart::MinuteAdded) {
+        // A place kept costs its own time where excursions are counted, else
+        // the period's sanction, the jump start's: called in the race, but for
+        // the minute, added here.
+        let kept = match sanctions.track_gain_seconds {
+            Some(seconds) => Some(seconds),
+            None if sanctions.jump_start == Some(JumpStart::MinuteAdded) => Some(MINUTE_ADDED_SECONDS),
+            None => None,
+        };
+        if let Some(seconds) = kept.filter(|_| sanctions.track_gain) {
             for _ in 0..t.places_kept {
-                verdict(
-                    PenaltyKind::TimeAdded {
-                        seconds: MINUTE_ADDED_SECONDS,
-                    },
-                    Rule::TrackLimits,
-                );
+                verdict(PenaltyKind::TimeAdded { seconds }, Rule::TrackLimits);
             }
         }
         // The 2025 scale's lightest step; the heavier ones were called.
@@ -2139,14 +2160,26 @@ mod tests {
         assert_eq!((v[0].car, v[0].kind), (0, PenaltyKind::TimeAdded { seconds: 5 }));
     }
 
-    /// DISC§6.6: before 2016 a place gained off the track is to give back;
-    /// kept, it costs the period's sanction — a minute before 1991, on the
-    /// way back; today's count the excursions instead.
+    /// DISC§6.6: a place gained off the track is to give back; kept, it
+    /// costs the period's sanction before 2016 — a minute before 1991, on the
+    /// way back —, then 5 s, and 10 s from 2024, beside the excursions.
     #[test]
     fn a_place_kept_off_the_track_costs_the_periods_sanction() {
         assert!(gp(1975).track_gain && gp(2010).track_gain, "before 2016");
-        assert!(!gp(2016).track_gain, "2016: excursions counted");
-        assert!(!gp(1975).chosen(true).track_gain, "today's: counted");
+        assert_eq!(gp(2010).track_gain_seconds, None, "before 2016: the jump start's");
+        assert!(
+            gp(2016).track_gain && gp(2016).track_limits.is_some(),
+            "2016: beside the count"
+        );
+        assert_eq!(gp(2016).track_gain_seconds, Some(5), "2016-2023: 5 s");
+        assert_eq!(gp(2024).track_gain_seconds, Some(10), "from 2024: 10 s");
+        assert_eq!(gp(1975).chosen(true).track_gain_seconds, Some(10), "today's: 10 s");
+        let kept = [at(0, 2, Fact::PlaceKept)];
+        assert_eq!(
+            judge(&gp(2016), &WEEKEND, &kept)[0].kind,
+            PenaltyKind::TimeAdded { seconds: 5 },
+            "2016: added on the way back"
+        );
         let v = judge(&gp(1975), &WEEKEND, &[at(0, 2, Fact::PlaceKept)]);
         assert_eq!(v.len(), 1, "{v:?}");
         assert_eq!(

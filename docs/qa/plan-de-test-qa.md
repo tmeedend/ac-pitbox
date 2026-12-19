@@ -192,7 +192,7 @@ Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player
 - [ ] Même chose avec TV camera cochée : le carton « YOU · +30 S » sur la TV, puis la feuille de résultat d’époque corrigée.
 - [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
 
-### B8bis — Sanctions d’époque (17 min)
+### B8bis — Sanctions d’époque (19 min)
 
 Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, la saison dite à chaque bloc.
 
@@ -221,7 +221,9 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Grand Prix 1998, en conduisant : « Track limits: place gained, give it back ». Lever le pied pour laisser repasser la voiture : « Place given back », rien en attente.
    - [ ] Même chose avec **The scripted player drives** : si la voiture ne repasse pas, un tour plus tard « Stop-and-go: stop 10 s at your box ». Si elle repasse d’elle-même, « Place given back ».
    - [ ] Grand Prix 1975 : une place non rendue un tour plus tard donne « Place not given back: +1 min at the finish ».
-   - [ ] Grand Prix 2021 : aucun message de place ; « Track limits: warning 1 of 3 ».
+   - [ ] Grand Prix 2021 : « Track limits: warning 1 of 3 » et « Track limits: place gained, give it back » ; rendue, « Place given back », rien en attente ; gardée un tour, « Place not given back: +5 s ».
+   - [ ] Grand Prix 2024 : la même place gardée donne « Place not given back: +10 s ».
+   - [ ] Super Touring 1998 : la place gardée donne « Place not given back: +10 s », la sortie comptée à côté (« Track limits: warning 1 of 3 »).
 7. **Chicane coupée, série allemande 1995**
    - [ ] « Wheels off » en course (le banc compte une coupe du jeu) : « Stop-and-go: stop 10 s at your box », sans « Track limits: warning » en plus.
    - [ ] Même chose en série allemande 1994 : « Track limits: warning 1 of 3 », aucun stop-go.
@@ -290,7 +292,7 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Excès de vitesse dans la voie des stands : « Speeding in the pit lane: 10 s stop-go at the exit ».
 - [ ] Rouler les quatre roues sur un large vibreur, au-delà de la ligne blanche : ni Pit Box ni le jeu ne disent rien (le vibreur compte comme piste).
 - [ ] Quatre roues dans l’herbe ou le gravier, en course, saison qui compte les sorties (2016 et après) : « Track limits: warning 1 of 3 », et le jeu signale la coupe.
-- [ ] Même chose en doublant une voiture, saison qui ne compte pas les sorties (avant 2016) : « Track limits: place gained, give it back ».
+- [ ] Même chose en doublant une voiture : « Track limits: place gained, give it back », avant 2016 comme en saison récente (2016 et après, avec « Track limits: warning 1 of 3 » en plus). Gardée un tour en saison récente : « Place not given back: +5 s » (2016–2023) ou « +10 s » (2024 et après).
 - [ ] Sortir quatre roues sans doubler personne, avant 2016 : aucun avertissement, rien en attente.
 - [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
 - [ ] Sortir quatre roues pendant qu’une voiture devant entre dans la voie des stands, et rejoindre devant elle : aucune place à rendre.

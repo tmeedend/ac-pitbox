@@ -83,7 +83,7 @@ local rules = job and job.sanctions or {}
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'yellow_flags', 'track_gain', 'cut_stop_and_go', 'restart_disqualifies' }
+  'black_flag', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'restart_disqualifies' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
@@ -1262,13 +1262,19 @@ local function watchStart(i, car, s)
   end
 end
 
--- A place gained off the track (DISC§6.6, before excursions were counted):
--- a car passed while out, to let by again within a lap of rejoining, or the
--- period's sanction — the jump start's. A car passed that was entering the
--- pit lane, stopped or out of the race is no place gained.
+-- A place gained off the track (DISC§6.6): a car passed while out, to let by
+-- again within a lap of rejoining. Kept, it costs its own time where
+-- excursions are counted (`track_gain_seconds`), the excursion still counted
+-- besides; else the period's sanction, the jump start's. A car passed that
+-- was entering the pit lane, stopped or out of the race is no place gained.
 local function placeKept(car)
   note(car, 'place_kept', {})
-  if rules.jump_start == 'minute_added' then
+  local seconds = rules.track_gain_seconds
+  if seconds then
+    was[car.index].dueSeconds = was[car.index].dueSeconds + seconds
+    tell(car, string.format('Place not given back: +%d s', seconds), 'bad',
+      { said = string.format('+%d s · place not given back', seconds) })
+  elseif rules.jump_start == 'minute_added' then
     was[car.index].dueSeconds = was[car.index].dueSeconds + MINUTE_ADDED_S
     tell(car, 'Place not given back: +1 min at the finish', 'bad', { said = '+1 min · place not given back' })
   elseif rules.jump_start == 'stop_and_go' then
@@ -1719,7 +1725,8 @@ local function choosePenalties()
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     -- The black flag and the yellow flags are today's too.
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m = nil, nil, nil
-    rules.track_gain, rules.cut_stop_and_go, rules.restart_disqualifies = false, false, false
+    rules.track_gain_seconds = m.track_gain_seconds
+    rules.cut_stop_and_go, rules.restart_disqualifies = false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
 end

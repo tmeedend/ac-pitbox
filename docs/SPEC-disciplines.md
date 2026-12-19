@@ -348,7 +348,7 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
-| Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
+| Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé. Une place gagnée pendant une sortie est à rendre dans le tour, sinon 10 s (§6.6) | pendant, temps ajouté au retour |
 | Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà, un drive-through appelé dès 5 m ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
@@ -785,8 +785,9 @@ astérisque chaque valeur non sourcée.
 | 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
 | 2002–2013 | drive-through ou stop-go de 10 s | drive-through | amende | place gagnée à rendre |
 | 2014–2015 | drive-through ou stop-go de 10 s | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
-| 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) |
-| 2020– | 5 s, 10 s ou drive-through | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) |
+| 2016–2019 | drive-through ou stop-go de 10 s | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) ; place gagnée à rendre, sinon 5 s |
+| 2020–2023 | 5 s, 10 s ou drive-through | selon l'excès | idem | idem |
+| 2024– | 5 s, 10 s ou drive-through | selon l'excès | idem | trois avertissements, puis 5 s (non sourcé) ; place gagnée à rendre, sinon 10 s |
 
 - **En 1994, la limite arrive à Monaco**, quatrième manche : aucune avant.
   Les manches se comptent dans l'ordre du calendrier du championnat.
@@ -803,14 +804,22 @@ astérisque chaque valeur non sourcée.
 - **En qualification, le jeu juge seul les sorties de piste**, à toute
   époque : un tour est perdu là où il compte une coupe (§6.5), et Pit Box
   n'en annule ni n'en retire aucun autre.
-- **Sans limites de piste comptées**, seule compte en course une **place
-  gagnée** : une voiture
-  dépassée pendant la sortie (quatre roues dehors) doit être laissée repasser
-  avant d'avoir bouclé un tour depuis le retour ; sinon, la sanction du faux
-  départ de la période (une minute ajoutée, un stop-go de 10 s ou un
-  drive-through). Une voiture dépassée qui entrait dans la voie des stands,
-  ou arrêtée, n'est pas une place gagnée ; une voiture dépassée qui y entre
-  ensuite libère la place due.
+- **Une place gagnée hors de la piste** est une infraction distincte du
+  compte des sorties, partout où les limites de piste sont jugées : une
+  voiture dépassée pendant la sortie (quatre roues dehors) doit être laissée
+  repasser avant d'avoir bouclé un tour depuis le retour. Sinon :
+  - sans limites de piste comptées (Grand Prix avant 2016), la sanction du
+    faux départ de la période (une minute ajoutée, un stop-go de 10 s ou un
+    drive-through) ;
+  - là où elles sont comptées, du temps ajouté : 5 s de 2016 à 2023, 10 s
+    dès 2024 (The Race, 2024 ; Hamilton, Mexico 2025), 10 s non sourcé dans
+    les autres disciplines et sous « Penalties: modern ». La sortie compte
+    aussi dans les avertissements : rendue, la place ne coûte rien de plus ;
+    gardée, son temps s'ajoute à ce que coûte la sortie.
+
+  Une voiture dépassée qui entrait dans la voie des stands, ou arrêtée,
+  n'est pas une place gagnée ; une voiture dépassée qui y entre ensuite
+  libère la place due.
 - **Une pénalité tombée trop tard pour être purgée** — moins de trois tours
   avant l'arrivée, le drapeau noir n'ayant pas eu le temps de tomber, ou
   après — devient du temps : 20 s pour un drive-through, 30 s pour un
