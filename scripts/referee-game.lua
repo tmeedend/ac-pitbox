@@ -369,7 +369,7 @@ local function game(path, job, opts)
   fontDir = folderOf(path) .. 'fonts/'
   local modules = folderOf(path) .. '?.lua'
   if not package.path:find(modules, 1, true) then package.path = modules .. ';' .. package.path end
-  for _, name in ipairs({ 'windows', 'onelap', 'theme', 'paint', 'tv' }) do package.loaded[name] = nil end
+  for _, name in ipairs({ 'windows', 'alerts', 'layout', 'onelap', 'theme', 'paint', 'tv' }) do package.loaded[name] = nil end
   dofile(path)
 
   -- One frame of the game, after `change` set what moved in it.

@@ -10,10 +10,10 @@
 
 local M = {}
 
--- What the player was told, with when and at what level (`{ t, text,
--- level }`): the race control window shows the last of it, and so does the
--- test mode's window.
-M.said = {}
+local alerts = require('alerts')
+
+-- What the player was told (`alerts.lua`).
+M.said = alerts.said
 
 -- The scales and the layout, kept by CSP between sessions.
 local store = ac.storage({
@@ -21,7 +21,7 @@ local store = ac.storage({
   -- The app opens each window while its phase lasts, closes it after.
   auto = true,
   -- The version of the default layout laid: from then on, the player's
-  -- own. A new look lays its own once (`LAYOUT`).
+  -- own. A new look lays its own once (`LAYOUT`, `layout.lua`).
   layout = 0,
   scale_race = 1,
   scale_qualifying = 1,
@@ -43,6 +43,10 @@ local store = ac.storage({
 })
 
 local app = nil
+
+-- The windows, where they stand and when they open (`layout.lua`).
+local layout = require('layout')
+local WINDOWS, byId, scaleOf, fit = layout.WINDOWS, layout.byId, layout.scaleOf, layout.fit
 
 -- The drawing, at the scale of the window drawn (`P.K`).
 local P = require('paint')
@@ -71,17 +75,7 @@ local function labelRight(s, x, y, color)
   textRight(s:upper(), Z.label, x, y, color or C.muted, COND)
 end
 
--- The levels of a message (docs/essais-championnats/ux, the mockup Kit):
--- its name, its colours and how long the alert shows it. A track-limits
--- warning is a warning; a penalty served, a duty done, are cleared; what
--- the stewards say without a level is information.
-local LEVEL = {
-  info = { name = 'INFO', fill = 'info', ink = 'onInfo', text = 'infoText', ms = 3000, rank = 1 },
-  good = { name = 'CLEARED', fill = 'good', ink = 'onGood', text = 'goodText', ms = 3000, rank = 1 },
-  warn = { name = 'WARNING', fill = 'warn', ink = 'onWarn', text = 'warnText', ms = 4000, rank = 2 },
-  bad = { name = 'PENALTY', fill = 'bad', ink = 'onBad', text = 'badText', ms = 6000, rank = 3 },
-}
-local function levelOf(level) return LEVEL[level] or LEVEL.info end
+local levelOf, now = alerts.levelOf, alerts.now
 
 -- A chip: a short word on a fill of its colour, from `x`. Returns where the
 -- next one starts.
@@ -145,225 +139,6 @@ local function clock(ms)
   return string.format('%d:%02d', math.floor(s / 60), s % 60)
 end
 
--- The windows, as the manifest names them, their width at scale 1 — their
--- height is what they draw (`fit`) —, and where the default layout puts
--- them: `at` an edge of the screen (`t`op or `b`ottom, then `l`eft, `c`entre
--- or `r`ight) and the distance from it on a 1920 × 1080 screen, brought to
--- the player's. Each stays whole on the screen at any scale (`keep`).
-local WINDOWS = {
-  { id = 'race', title = 'Pit Box - Race control', w = 420, h = 120, at = { 'tc', 0, 18 } },
-  { id = 'qualifying', title = 'Pit Box - Qualifying', w = 270, h = 150, at = { 'tl', 18, 300 } },
-  { id = 'standings', title = 'Pit Box - Championship', w = 250, h = 200, at = { 'tr', 18, 18 } },
-  { id = 'pitboard', title = 'Pit Box - Pit board', w = 250, h = 190, at = { 'tr', 18, 300 } },
-  { id = 'stop', title = 'Pit Box - Pit stop', w = 282, h = 140, at = { 'tl', 18, 300 } },
-  -- Above the horizon, from its foot: a taller pace grows upwards.
-  { id = 'pace', title = 'Pit Box - Pace', w = 300, h = 140, at = { 'bc', 0, 620 }, added = true },
-  -- Under race control, wherever race control is (`follow`).
-  { id = 'alert', title = 'Pit Box - Alert', w = 300, h = 90, at = { 'tc', 0, 170 }, added = true },
-  -- Once the player is over the line, from the car (the period's TV shows
-  -- its own while the player watches).
-  -- At the foot of the right edge, under the pit board: over no other
-  -- window of the default layout up to 167 % (`placeOf`).
-  { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'br', 18, 40 }, added = true },
-}
--- The windows away during a TV moment and back, at their place, when the
--- camera comes back to the car (`store.tv_hide`): every one but the alert
--- and the result, which the TV replaces (its band, its sheet).
-local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true }
-local FADE_MS = 300
-local byId = {}
-for _, def in ipairs(WINDOWS) do byId[def.id] = def end
-local LAYOUT = 2
-
-local function scaleOf(id)
-  return store.scale * (store['scale_' .. id] or 1)
-end
-
--- The size a window takes on the screen: what it drew last, at its scale.
-local function sizeOf(def)
-  return vec2(def.wNow or def.w, def.hNow or def.h) * scaleOf(def.id)
-end
-
--- What a window drew takes its height (and the alert its width too).
-local function fit(id, h, w)
-  byId[id].hNow = math.ceil(h)
-  if w then byId[id].wNow = math.ceil(w) end
-end
-
--- The game's handle on a window, found by its title; nil out of the game's
--- reach (no CSP window by that title yet), looked for again later.
-local lookFor = 0
-local function accessOf(def)
-  if def.access then return def.access end
-  if lookFor > 0 then return nil end
-  for _, w in ipairs(ac.getAppWindows and ac.getAppWindows() or {}) do
-    for _, d in ipairs(WINDOWS) do
-      if w.title == d.title and not d.access then d.access = ac.accessAppWindow(w.name) end
-    end
-  end
-  if not def.access then lookFor = 60 end
-  return def.access
-end
-
--- The alert in the middle of the screen, for what must not be missed: a
--- queue, so that no message is replaced before it has been shown (seen on
--- the bench: the green flag, the hand-over, lost behind the one before).
--- A penalty ('bad') first, then an obligation ('warn'), then information
--- ('info', 'good'), the oldest first in each; one shown at a time, as long
--- as its level says (`LEVEL`), or `MIN_MS` when a more urgent one waits. `M.alert` is the one shown, its
--- `t` when it was shown.
-local MIN_MS = 2000
-local waiting = {}
--- The game's banner replaces the one shown at once: those not yet shown
--- wait their turn, `BANNER_MS` each, as the alerts do.
-local BANNER_MS = 6000
-local banners, bannerAt = {}, nil
-
-local function now()
-  return app and app.sim.currentSessionTime or 0
-end
-
--- How long the one shown has been; nil if none, or if it was shown in an
--- earlier session (the session's clock starts again with each session).
-local function shownFor(at)
-  if not at then return nil end
-  local age = now() - at
-  return age >= 0 and age or nil
-end
-
-local function alertOn()
-  local age = M.alert and shownFor(M.alert.t)
-  return age ~= nil and age < levelOf(M.alert.level).ms
-end
-
--- What cannot wait for the end of a TV moment (DISC§6.5): what the referee
--- gave its band's words (`M.tell`). The rest waits in line.
-local function urgent(q) return q.band ~= nil end
-
--- The band's words: in capitals, the player's own after a tile "YOU".
-local function bandOf(q)
-  return { text = q.band.said:upper(), you = not q.band.all }
-end
-
--- The next alert and the next banner, when the one shown has had its time.
--- During a TV moment only what cannot wait is shown, in the broadcast's
--- band (`tv.lua`); an alert that can wait, on screen when the moment
--- comes, goes back to the head of the line.
-local function advance()
-  local moment = tv.moment()
-  local a = M.alert
-  if moment and a and alertOn() and not urgent(a) then
-    table.insert(waiting, 1, { text = a.text, level = a.level, band = a.band })
-    M.alert, a = nil, nil
-  end
-  local age = a and shownFor(a.t)
-  local sooner = false
-  for _, q in ipairs(waiting) do
-    if a and levelOf(q.level).rank > levelOf(a.level).rank and (not moment or urgent(q)) then sooner = true end
-  end
-  if not age or age >= levelOf(a.level).ms or (sooner and age >= MIN_MS) then
-    local best = nil
-    for k, q in ipairs(waiting) do
-      if (not moment or urgent(q)) and (not best or levelOf(q.level).rank > levelOf(waiting[best].level).rank) then
-        best = k
-      end
-    end
-    if best then
-      local q = table.remove(waiting, best)
-      M.alert = { t = now(), text = q.text, level = q.level, band = q.band }
-      if moment then
-        local band = bandOf(q)
-        band.t, band.ms = now(), levelOf(q.level).ms
-        tv.band = band
-      end
-    end
-  end
-  local since = shownFor(bannerAt)
-  if banners[1] and (not since or since >= BANNER_MS) then
-    ac.setMessage('Pit Box', table.remove(banners, 1), nil, BANNER_MS / 1000)
-    bannerAt = now()
-  end
-end
-
--- Whether a session pays points: a qualifying that pays nothing shows no
--- projected table, which would only repeat the race's.
-local function paysPoints()
-  local pay = app.pay()
-  if not pay then return false end
-  for _, p in ipairs(pay.places or {}) do
-    if p > 0 then return true end
-  end
-  return (pay.lap_led or 0) > 0
-end
-
--- Whether each window's phase is on: what the session needs shown.
-local function wanted(def)
-  local kind = app.kind()
-  local race = kind == 'race' or kind == 'sprint_race'
-  local qualifying = kind ~= nil and kind:find('qualifying') ~= nil
-  if def.id == 'race' then return race end
-  if def.id == 'qualifying' then return qualifying end
-  if def.id == 'standings' then
-    return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil and (not qualifying or paysPoints())
-  end
-  -- Over the line, nothing more to drive by: the result takes their place.
-  local over = race and ac.getCar(0).isRaceFinished
-  if def.id == 'pitboard' then return race and not over end
-  if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
-  if def.id == 'pace' then return app.pace() ~= nil and not over end
-  if def.id == 'alert' then return alertOn() and not tv.moment() end
-  -- Never with the period's sheet, which shows while the player watches.
-  if def.id == 'result' then return tv.result() ~= nil and not tv.moment() end
-  return false
-end
-
-local function screen()
-  local sim = app.sim
-  return sim.windowWidth or 1920, sim.windowHeight or 1080
-end
-
--- A window's place in the default layout, at `size`, on the player's screen.
-local function placeOf(def, size)
-  local W, H = screen()
-  local edge, dx, dy = def.at[1], def.at[2] * W / 1920, def.at[3] * H / 1080
-  local side = edge:sub(2)
-  local x = side == 'l' and dx or side == 'r' and W - dx - size.x or (W - size.x) / 2 + dx
-  local y = edge:sub(1, 1) == 't' and dy or H - dy - size.y
-  return vec2(x, y)
-end
-
--- A window resized from `old` to `new` keeps the screen edge it is nearest
--- to — a window on the right grows to the left, one in the middle from its
--- centre, one in the lower half upwards —, and stays whole on the screen.
-local function keep(a, old, new)
-  local W, H = screen()
-  local p = a:position()
-  local x, y = p.x, p.y
-  local mid = p.x + old.x / 2
-  if mid > W * 2 / 3 then
-    x = p.x + old.x - new.x
-  elseif mid > W / 3 then
-    x = p.x + (old.x - new.x) / 2
-  end
-  if p.y + old.y / 2 > H / 2 then y = p.y + old.y - new.y end
-  x = math.min(math.max(x, 0), math.max(W - new.x, 0))
-  y = math.min(math.max(y, 0), math.max(H - new.y, 0))
-  if x ~= p.x or y ~= p.y then a:move(vec2(x, y)) end
-end
-
--- The alert centred under race control while race control shows, else at
--- its own place.
-local function follow(a, size)
-  local race = byId.race.access
-  if race and race:visible() then
-    local W = screen()
-    local r, rs = race:position(), race:size()
-    a:move(vec2((W - size.x) / 2, r.y + rs.y + 10))
-  else
-    a:move(placeOf(byId.alert, size))
-  end
-end
-
 -- The last lap to start the mandatory stop, in its window and not made: the
 -- band says it while the stop window is away.
 local function boxThisLap()
@@ -378,99 +153,21 @@ local function boxThisLap()
   return n ~= nil and n <= 1
 end
 
--- The default layout: each window at its place, at its scale, open when its
--- phase is on. Laid once every window is found: the game may list them only
--- after the first frames.
-function M.layout()
-  local found = 0
-  for _, def in ipairs(WINDOWS) do
-    local a = accessOf(def)
-    if a then
-      found = found + 1
-      local size = sizeOf(def)
-      a:move(placeOf(def, size))
-      if def.added then store['placed_' .. def.id] = true end
-      a:resize(size)
-      a:setVisible(wanted(def))
-      def.open, def.size = wanted(def), size
-    end
-  end
-  store.layout = found == #WINDOWS and LAYOUT or 0
-end
-
--- A driving window during a TV moment: hidden as the moment comes if it
--- showed, shown back as it ends — at the place it had, the player's
--- choice kept — fading in. Its phase is not followed meanwhile.
-local function away(def, a, on)
-  local moment = store.tv_hide and tv.moment()
-  if moment and not def.away then
-    def.away, def.wasShown = true, a:visible()
-    if def.wasShown then a:setVisible(false) end
-  elseif not moment and def.away then
-    def.away = false
-    if def.wasShown and (not store.auto or on) then a:setVisible(true) end
-    def.fadeAt = now()
-  end
-end
-
--- Each frame: the windows opened and closed with their phase — at its
--- change only, so that a window the player closed stays closed until the
--- next —, resized to what they drew at their scale, kept on the screen.
+-- Each frame: the look of the season, the TV's pieces, the next message,
+-- then the windows opened, closed and placed (`layout.lua`).
 function M.update()
-  lookFor = math.max(0, lookFor - 1)
   use(theme.pick(app and app.job and app.job.context, store.immersion))
   tv.update(T)
   tv.boxNow = app ~= nil and app.job ~= nil and tv.moment() and boxThisLap()
-  advance()
-  if store.layout ~= LAYOUT then
-    M.layout()
-    return
-  end
-  for _, def in ipairs(WINDOWS) do
-    local a = accessOf(def)
-    if a then
-      local size = sizeOf(def)
-      if def.added and not store['placed_' .. def.id] then
-        a:move(placeOf(def, size))
-        store['placed_' .. def.id] = true
-      end
-      local on = wanted(def)
-      if AWAY[def.id] then away(def, a, on) end
-      if not def.away then
-        if store.auto and on ~= def.open then a:setVisible(on) end
-        def.open = on
-      end
-      if not def.size or size.x ~= def.size.x or size.y ~= def.size.y then
-        a:resize(size)
-        keep(a, def.size or size, size)
-        def.size = size
-      end
-      if def.id == 'alert' and on then follow(a, size) end
-    end
-  end
+  alerts.advance()
+  layout.update()
 end
+
+M.layout = layout.layout
 
 M.lapTime = lapTime
 
--- A message for the player: on the race control window when it is open, else
--- in the game's banner. With a `level` ('bad', 'warn', 'good', 'info') it
--- takes the alert window instead of the banner. Either waits its turn
--- (`advance`). With a `band`, `{ said, all }`, it cannot wait for the end of
--- a TV moment and shows there in the broadcast's band.
-function M.tell(text, level, band)
-  M.said[#M.said + 1] = { t = now(), text = text, level = level }
-  if level then
-    waiting[#waiting + 1] = { text = text, level = level, band = band }
-    local a = byId.alert.access
-    if a and (store.auto or a:visible()) then return advance() end
-    -- No alert window to show it: the banner instead.
-    table.remove(waiting)
-  end
-  local race = byId.race.access
-  if race and race:visible() then return end
-  banners[#banners + 1] = text
-  advance()
-end
+M.tell = alerts.tell
 
 -- How long a fresh message stands out, as the game's banner would.
 local FRESH_MS = 6000
@@ -480,8 +177,7 @@ local FRESH_MS = 6000
 local function begin(id, title, band)
   local def = byId[id]
   P.K = scaleOf(id)
-  local since = def.fadeAt and now() - def.fadeAt
-  P.alpha = since and since >= 0 and since < FADE_MS and since / FADE_MS or 1
+  P.alpha = layout.alphaOf(def)
   frame(def.wNow or def.w, def.hNow or def.h, title, band)
   return def.wNow or def.w, F.header + G.gap
 end
@@ -602,7 +298,7 @@ end
 -- Where the player's lap stands in a qualifying: out lap, flying, valid or
 -- not — `{ text, fill, ink }` chips.
 local function lapChips(car, s, one)
-  local function c(t, level) local lv = LEVEL[level] return { t, C[lv.fill], C[lv.ink] } end
+  local function c(t, level) local lv = alerts.LEVEL[level] return { t, C[lv.fill], C[lv.ink] } end
   if one then
     if one.phase == 'flying' or one.phase == 'ending' then
       return { c('FLYING LAP', 'info'), one.cut and c('INVALID', 'bad') or c('VALID', 'good') }
@@ -954,9 +650,9 @@ end
 -- rest of the time.
 local ALERT_MAX = 600
 function windowAlert()
-  if not (app and app.job) or not alertOn() then return end
+  if not (app and app.job) or not alerts.on() then return end
   P.K, P.alpha = scaleOf('alert'), 1
-  local a = M.alert
+  local a = alerts.shown
   local lv = levelOf(a.level)
   -- "Track limits: +5 s": the subject above, the rest large.
   local subject, words = a.text:match('^([^:]+): (.+)$')
@@ -1126,6 +822,19 @@ end
 -- `a`: what the referee knows, read by the windows (`pitbox_referee.lua`).
 function M.install(a)
   app = a
+  layout.install(a, store)
+  alerts.install(a, {
+    -- Whether the alert window shows what it is given, and whether race
+    -- control does, saying each message in its list.
+    alert = function()
+      local w = byId.alert.access
+      return w ~= nil and (store.auto or w:visible())
+    end,
+    race = function()
+      local w = byId.race.access
+      return w ~= nil and w:visible()
+    end,
+  })
   tv.install(a)
 end
 
