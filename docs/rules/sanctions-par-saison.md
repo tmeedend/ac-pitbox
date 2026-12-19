@@ -29,7 +29,9 @@ main. Des saisons consécutives identiques sont regroupées.
 | 1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
 | 1994 | stop-go de 10 s | stop-go de 10 s (limite dès la manche 4) | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
 | 1995–2001 | stop-go de 10 s | stop-go de 10 s | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
-| 2002–2013 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2002–2006 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2007–2008 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité, voie des stands fermée jusqu'au regroupement | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2009–2013 | drive-through, stop-go de 10 s dès 5 m* d'avance | drive-through | amende, sans montant | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
 | 2014–2015 | drive-through, stop-go de 10 s dès 5 m* d'avance | selon l'excès | amende de 100 € par km/h, 1000 € au plus | place gagnée à rendre, sinon la sanction du faux départ | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s |
 | 2016–2019 | drive-through, stop-go de 10 s dès 5 m* d'avance | selon l'excès | amende de 100 € par km/h, 1000 € au plus | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 5 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s |
 | 2020–2023 | 5 ou 10 s selon l'avance, drive-through dès 5 m* | selon l'excès | amende de 100 € par km/h, 1000 € au plus | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 5 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s |
@@ -52,4 +54,29 @@ main. Des saisons consécutives identiques sont regroupées.
 | 1992–1993 | une minute ajoutée* | drive-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* | voiture de sécurité ; un départ anticipé à la relance disqualifie* | 20 s ; 30 s pour un stop-go de 10 s* |
 | 1994 | stop-go de 10 s | drive-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* | voiture de sécurité ; un départ anticipé à la relance disqualifie | 20 s ; 30 s pour un stop-go de 10 s* |
 | 1995–1996 | stop-go de 10 s | drive-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* ; chicane coupée : stop-go de 10 s | voiture de sécurité ; un départ anticipé à la relance disqualifie | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### GT mondial
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1997 | stop-go de 10 s* | stop-go de 10 s* | amende, sans montant* | place gagnée à rendre, sinon la sanction du faux départ* | drapeaux jaunes* | 20 s ; 30 s pour un stop-go de 10 s* |
+| 1998 | stop-go de 10 s* | stop-go de 10 s* | amende, sans montant* | place gagnée à rendre, sinon la sanction du faux départ* | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2003 | drive-through, stop-go de 10 s dès 5 m* d'avance* | drive-through* | amende, sans montant* | place gagnée à rendre, sinon la sanction du faux départ* | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### American open-wheel
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| American open-wheel — season | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* | voiture de sécurité, voie des stands fermée jusqu'au regroupement | 20 s ; 30 s pour un stop-go de 10 s* |
+| American open-wheel — 500 miles | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### Stock car
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stock car — short oval | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | rien de compté | drapeaux jaunes* | 20 s ; 30 s pour un stop-go de 10 s* |
+| 1975–2013 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2014–2016 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2017–2025 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord ; voie fermée 2 tours avant la fin d'une étape, ouverte à la pause | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2026 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord ; voie fermée 2 tours avant la fin d'une étape, ouverte à la pause ; une neutralisation à 10 tours ou moins de la fin d'une étape la termine | 20 s ; 30 s pour un stop-go de 10 s* |
 <!-- generated: end -->

@@ -309,6 +309,9 @@ pub enum Lapped {
 pub struct SafetyCar {
     pub pits_closed: bool,
     pub lapped: Lapped,
+    /// Once the pit road opens, the cars on the leader's lap use it first
+    /// and the lapped ones wait for the last of them (stock car, DISC§16).
+    pub lapped_wait: bool,
 }
 
 /// One sanction of the mandatory stop, as the real regulations give it.
@@ -381,6 +384,18 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safety_car: Option<SafetyCar>,
+    /// The series' words and units (DISC§6.5): stock car and American
+    /// open-wheel say pass-through, pit road, pace car, caution, in mph.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub american: bool,
+    /// The pit road closes this many laps before the end of each stage, in
+    /// the race under green (DISC§16, NASCAR rule 10.9.1.1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage_pits_closed_laps: Option<u32>,
+    /// A caution this close to the end of a stage, in laps, ends it where the
+    /// caution comes out (DISC§16, Cup Series from August 2026).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage_ends_at_caution_laps: Option<u32>,
     /// Over the session's pit-lane limit: a drive-through.
     pub pit_lane_speed: bool,
     /// What speeding in the pit lane costs in the race.
@@ -571,7 +586,11 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         safety_car: judged.safety_car.then_some(SafetyCar {
             pits_closed: p.safety_car_pits_closed.unwrap_or(false),
             lapped: p.safety_car_lapped.unwrap_or_default(),
+            lapped_wait: p.safety_car_lapped_wait.unwrap_or(false),
         }),
+        american: judged.american,
+        stage_pits_closed_laps: p.stage_pits_closed_laps,
+        stage_ends_at_caution_laps: p.stage_ends_at_caution_laps,
         pit_lane_speed: judged.pit_lane_speed,
         pit_lane_penalty: PitLanePenalty::default(),
         pit_lane_fine: None,
@@ -1327,6 +1346,7 @@ mod tests {
                 two_dry_compounds: true,
                 drs_one_second: true,
                 pit_lane_speed: true,
+                american: false,
                 mandatory_stop: false,
                 params: Default::default(),
                 driving_times: false,
