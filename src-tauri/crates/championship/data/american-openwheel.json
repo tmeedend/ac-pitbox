@@ -66,5 +66,56 @@
       },
       "unjudged": ["four_lap_qualifying"]
     }
+  ],
+  "seasons": [
+    {
+      "$comment": [
+        "American open-wheel 2021 (DISC§15, CHAMP§7): the 16 rounds that were run (Toronto was cancelled), inheriting the `indycar` ruleset and carrying what the year changed: the 500 miles. Source: the season's page and each race's page on Wikipedia, and the points of the 2021 rulebook as the page of the American championship car points systems gives them.",
+        "The 500 miles of 2021: the finish points are doubled (100-80-70-64-60-56-52-48-44-40-38-36-34-32-30-28-26-24-22-20-18-16-14-12-10, then 10 from the 25th), the laps-led bonuses are NOT (checked by adding up the drivers' season totals), and the qualifying gives 9-8-7-6-5-4-3-2-1 to the nine of the Fast Nine, in place of the pole point. The event therefore carries its own scale, not a `points_factor`, which would double the bonuses too. Doubling lasted 2014 to 2022; the current `indycar` ruleset is the one of 2023 on.",
+        "race_km is the SCHEDULED distance, laps x lap length, or the miles of the race's name for Texas (300 and 375 miles; the races ran 212 and 248 laps, the page of the second giving about 372 miles), converted at 1.609344 km per mile and rounded to the km. Road America: the infobox says a 4.014 mile lap and the text 4.048; the 55 laps are taken at the infobox's 355 km (the page's own conversion). The Indianapolis 500 is 805 km, equal to the event's, which is how a round finds it.",
+        "The doubleheaders (Texas, Detroit) are two rounds each, with their own date. Texas ran no qualifying (grid by points, no pole point). The two Detroit and the Texas races are on one track with one layout: no layout is named.",
+        "weekend: a qualifying and the race, as on a road weekend. The number and length of the practice sessions are not given by the pages read, so they are absent.",
+        "field: the cars that ran at least 8 of the 16 rounds, 25 of them. A team is a team of more than one car, taken at the most frequent size (2: Foyt, Arrow McLaren, Ed Carpenter); the other cars, lone or in a team of another size (Ganassi 4, Andretti 3, Rahal 3, Penske 4), are in `others`."
+      ],
+      "year": 2021,
+      "inherits": "indycar",
+      "id": "2021",
+      "name": "American open-wheel — 2021",
+      "variant": "indycar_2021",
+      "events": [
+        {
+          "id": "indianapolis",
+          "race_km": 805,
+          "points": [100, 80, 70, 64, 60, 56, 52, 48, 44, 40, 38, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10],
+          "qualifying_scale": [9, 8, 7, 6, 5, 4, 3, 2, 1]
+        }
+      ],
+      "sources": [
+        "https://en.wikipedia.org/wiki/2021_IndyCar_Series",
+        "https://en.wikipedia.org/wiki/2021_Indianapolis_500"
+      ],
+      "real": {
+        "weekend": [{ "kind": "qualifying" }, { "kind": "race" }],
+        "field": { "teams": 3, "cars_per_team": 2, "others": { "independent": 19 } },
+        "calendar": [
+          { "track": "Barber Motorsports Park", "date": "2021-04-18", "race_km": 345 },
+          { "track": "Streets of St. Petersburg", "date": "2021-04-25", "race_km": 290 },
+          { "track": "Texas Motor Speedway", "date": "2021-05-01", "race_km": 483 },
+          { "track": "Texas Motor Speedway", "date": "2021-05-02", "race_km": 604 },
+          { "track": "Indianapolis Motor Speedway", "layout": "Road", "date": "2021-05-15", "race_km": 334 },
+          { "track": "Indianapolis Motor Speedway", "layout": "Oval", "date": "2021-05-30", "race_km": 805 },
+          { "track": "Belle Isle Street Circuit", "date": "2021-06-12", "race_km": 265 },
+          { "track": "Belle Isle Street Circuit", "date": "2021-06-13", "race_km": 265 },
+          { "track": "Road America", "date": "2021-06-20", "race_km": 355 },
+          { "track": "Mid-Ohio Sports Car Course", "date": "2021-07-04", "race_km": 291 },
+          { "track": "Nashville Street Circuit", "date": "2021-08-08", "race_km": 279 },
+          { "track": "Indianapolis Motor Speedway", "layout": "Road", "date": "2021-08-14", "race_km": 334 },
+          { "track": "World Wide Technology Raceway", "date": "2021-08-21", "race_km": 523 },
+          { "track": "Portland International Raceway", "date": "2021-09-12", "race_km": 330 },
+          { "track": "WeatherTech Raceway Laguna Seca", "date": "2021-09-19", "race_km": 342 },
+          { "track": "Streets of Long Beach", "date": "2021-09-26", "race_km": 269 }
+        ]
+      }
+    }
   ]
 }

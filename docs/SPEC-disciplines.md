@@ -1607,7 +1607,7 @@ remontent d'une place.
 
 Les monoplaces du championnat américain : circuits routiers, circuits
 urbains et ovales sur un même calendrier, départ lancé. **Deux règlements**,
-saison actuelle :
+saison actuelle, **et la saison 2021** (§15.2) :
 
 | Règlement | Ce qui le distingue |
 | --- | --- |
@@ -1643,12 +1643,28 @@ pas.
 
 ### 15.2 Les 500 miles
 
-**Les 500 miles comptent double au calendrier réel par leur qualification,
-pas par leur course** : la course marque le barème ordinaire, et la
+**Depuis 2023, les 500 miles comptent double par leur qualification, pas par
+leur course** : la course marque le barème ordinaire, et la
 qualification donne 12 points au plus rapide, un de moins par place jusqu'au
 12e, sans point de pole ce jour-là. Dans la saison, c'est l'épreuve de
 805 km d'une manche (§4.5) ; seule, c'est le barème de
 qualification du règlement.
+
+**En 2021 (« Monoplaces américaines — 2021 ») c'était l'inverse**, de 2014 à
+2022 : la course marque le double — 100 au vainqueur, 80, 70, 64, 60…
+jusqu'à 10 au 25e et au-delà —, **sans doubler les points de tours menés**
+(vérifié sur les totaux de la saison), et la qualification ne marque que pour
+les neuf de la Fast Nine, 9 au plus rapide jusqu'à 1 au neuvième, à la place
+du point de pole. L'épreuve porte son barème (`points`, pas un coefficient,
+qui doublerait aussi les bonus). La saison 2021 hérite du reste de la saison
+(§15) et livre sa saison réelle (`CHAMP§7`) : les 16 courses courues
+(Toronto est annulée), les deux doubles manches de Texas et de Detroit en
+deux manches chacune, la longueur programmée de chaque course en km, 805 km
+pour Indianapolis, qui lui donne son épreuve. À Texas, sans qualification,
+pas de point de pole. Le week-end est la qualification et la course, sans
+durée ni séances libres (non sourcées) ; le plateau, les 25 voitures qui ont
+pris le départ de la moitié des courses au moins, en écuries de deux
+voitures (la taille la plus fréquente) et le reste en indépendantes.
 
 ## 16. La discipline Stock-car
 

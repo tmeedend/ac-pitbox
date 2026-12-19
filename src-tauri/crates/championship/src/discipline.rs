@@ -2104,7 +2104,7 @@ mod tests {
             .iter()
             .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
             .collect();
-        assert_eq!(ours.len(), 2 + 8 + 1, "season, 500 miles; short oval, seven periods, the 2021 season");
+        assert_eq!(ours.len(), 2 + 8 + 2, "season, 500 miles; short oval, seven periods; the two 2021 seasons");
         for r in ours
             .iter()
             .copied()
@@ -2137,6 +2137,51 @@ mod tests {
         let five = builtin_by_id("builtin-american-indianapolis").unwrap();
         assert_eq!((five.pole_points, five.qualifying_scale.len()), (0, 12));
         assert_eq!(five.recommended.unwrap().template(), crate::format::Template::Oval);
+    }
+
+    /// DISC§15.2, CHAMP§7: the 2021 open-wheel season is the season's ruleset
+    /// with the 500 miles of its year (finish points doubled, bonuses not,
+    /// the Fast Nine in place of the pole), and the 16 rounds that were run.
+    #[test]
+    fn the_2021_open_wheel_season_doubles_the_500_miles_finish_and_ships_its_calendar() {
+        use crate::format::SessionKind::Race;
+        let period = builtin_by_id("builtin-american-indycar").unwrap();
+        let season = builtin_by_id("builtin-american-2021").unwrap();
+        assert_eq!((season.season, season.variant.as_deref()), (Some(2021), Some("indycar_2021")));
+        assert_eq!(
+            (&season.points, season.pole_points, season.lap_led_points, season.most_laps_led_points, &season.reach),
+            (&period.points, period.pole_points, period.lap_led_points, period.most_laps_led_points, &period.reach),
+            "the season's scale and bonuses are the ruleset's"
+        );
+        let indy = season.event(Some("indianapolis")).unwrap();
+        assert_eq!(indy.race_km, Some(805));
+        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 1, 33), 100.0, "the winner of the 500");
+        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 25, 33), 10.0, "the 25th");
+        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 33, 33), 10.0, "the 33rd keeps the last value");
+        assert_eq!(season.finish_points(Race, None, 0, 1, 1, 24), 50.0, "an ordinary round: the season's scale");
+        assert_eq!(indy.qualifying_scale, [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0], "the Fast Nine");
+        assert!(indy.points_factor.is_none(), "a factor would double the laps-led bonuses too");
+        // Whoever does not choose 2021 finds the ruleset of 2023 on as it was.
+        let kept = period.event(Some("indianapolis")).unwrap();
+        assert_eq!((kept.points.is_empty(), kept.qualifying_scale.len()), (true, 12));
+
+        let real = season.real.as_ref().unwrap();
+        let cal = &real.calendar;
+        assert_eq!(cal.len(), 16, "Toronto was cancelled");
+        assert!(cal.iter().all(|r| r.race_km.is_some()), "every round carries its distance");
+        assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
+        let km = |track: &str, layout: Option<&str>| -> Vec<u32> {
+            cal.iter()
+                .filter(|r| r.track == track && r.layout.as_deref() == layout)
+                .map(|r| r.race_km.unwrap())
+                .collect()
+        };
+        assert_eq!(km("Indianapolis Motor Speedway", Some("Oval")), [805], "the round that finds the event");
+        assert_eq!(km("Indianapolis Motor Speedway", Some("Road")), [334, 334]);
+        assert_eq!(km("Texas Motor Speedway", None), [483, 604], "a doubleheader is two rounds");
+        assert_eq!(km("Belle Isle Street Circuit", None), [265, 265]);
+        let field = real.field.as_ref().unwrap();
+        assert_eq!(field.teams * field.cars_per_team + field.others.values().sum::<u32>(), 25);
     }
 
     /// CHAMP§7: a dated season takes the whole of the ruleset it inherits —
