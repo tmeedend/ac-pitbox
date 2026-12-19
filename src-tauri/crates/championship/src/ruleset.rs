@@ -121,6 +121,9 @@ pub struct Judged {
     /// What a user's ruleset sets apart from the season's usual values
     /// (DISC§6); a built-in season leaves them all unset.
     pub params: JudgedParams,
+    /// How the season sanctioned, by its period (DISC§6.6); absent, as today.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub period: Option<crate::stewarding::Period>,
 }
 
 /// The parameters of the judged rules; `None` is the usual value of the

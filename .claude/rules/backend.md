@@ -156,7 +156,7 @@ fichiers de jeu.
   `Path` ; pour un `PathBuf` possédé, `base.to_path_buf()`.
 
 **L'app CSP de Pit Box (Lua) a son banc** : `scripts/referee-bench.lua` (et
-`referee-bench-tv.lua`, l'aspect et la TV d'époque) fait
+`referee-bench-tv.lua`, l'aspect et la TV d'époque, `referee-bench-period.lua`, les sanctions d'époque) fait
 tourner `pitbox_referee.lua` hors du jeu contre un simulacre de l'API CSP
 (`npm run test:lua`, donc `npm run verify`, qui fait aussi passer au moteur
 du banc en direct ses commandes, `scripts/referee-live-check.mjs`), avec le LuaJIT de la variable

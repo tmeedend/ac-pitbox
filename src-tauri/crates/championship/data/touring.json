@@ -57,6 +57,11 @@
     { "year": 1999, "name": "VRC ERC - Renoir Lagoon", "ids": ["vrc_erc_1999_renoir", "vrc_erc_1999_renoir_csp"], "url": "https://www.virtual-racing-cars.com/touring-cars/" },
     { "year": 1999, "name": "VRC ERC - Vorax Vector", "ids": ["vrc_erc_1999_vorax", "vrc_erc_1999_vorax_csp"], "url": "https://www.virtual-racing-cars.com/p/ac-vrc-vorax-vector/" }
   ],
+  "sanctions": {
+    "$comment": "Not sourced (DISC§6.6): today's sanctions kept, for every Super Touring and German season, until the regulations are found. Known from the races: BTCC jump start a 10 s stop-and-go (1994), pit lane a stop-and-go or 30 s (1998), repeated excursions 30 s (1998); German jump start a minute (1991), a stop-and-go (1994).",
+    "track_limits_counted": true,
+    "sourced": false
+  },
   "seasons": [
     { "year": 1994, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "touring_two_races" },
     { "year": 1995, "rounds": 13, "points": [24, 18, 12, 10, 8, 6, 4, 3, 2, 1], "format": "one_make_double" },

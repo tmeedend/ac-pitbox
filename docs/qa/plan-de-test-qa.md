@@ -55,7 +55,7 @@ Sous l’horloge, des boutons pour provoquer une situation sans piloter :
 | Box next lap | Le joueur rentre au stand au prochain tour. Cases : « on the limiter », « stop at the box ». |
 | Force a duel | Place une voiture à moins de 2 s du joueur juste avant la ligne. |
 | Wheels off | Quatre roues hors piste, une fois. |
-| Wheels off until +5 s | Hors piste jusqu’à la pénalité. |
+| Wheels off until +5 s | Hors piste jusqu’à la pénalité ; refusé quand l’époque ne compte pas les limites de piste. |
 | Pit lane too fast | Excès de vitesse dans la voie des stands. |
 | Jump start | Départ anticipé ; recommence la séance. |
 
@@ -127,7 +127,7 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Le tour fini, le temps s’affiche et la fenêtre quitte l’état « Flying lap ».
 - [ ] Refaire en sortant de la piste pendant le tour lancé : le tour est annoncé invalide, et un message de fin de séance arrive quand même.
 - [ ] À 10:00, « Qualifying over ».
-- [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (la sanction hors course reste à décider).
+- [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
 
 ### B4 — Qualification en plusieurs parties (6 min)
 
@@ -161,8 +161,8 @@ Réglages : **Grand Prix**, **Grand Prix 1998**, **Monza**, session **Race**, **
 3. **Duel et ordre de course** (TV camera cochée, « Force a duel »)
    - [ ] Le duel s’affiche : deux carrés jaunes numérotés, noms sur bandeau bleu nuit, écart en jaune au centre.
    - [ ] L’ordre des six premiers s’affiche avec « LAP n / N », jamais en même temps que le duel.
-4. **Bandeau de régie** (TV camera cochée, « Wheels off until +5 s »)
-   - [ ] « YOU · +5 S TRACK LIMITS » s’affiche en style d’époque ; aucune fenêtre moderne ne s’ouvre.
+4. **Bandeau de régie** (TV camera cochée, « Jump start » au départ)
+   - [ ] « YOU · 10 S STOP-GO · JUMP START » s’affiche en style d’époque ; aucune fenêtre moderne ne s’ouvre.
    - [ ] Les autres messages attendent le retour en cockpit.
 5. **Fin**
    - [ ] TV camera cochée après le drapeau : seule la feuille de résultat d’époque s’affiche, aucune fenêtre.
@@ -185,8 +185,30 @@ Mêmes réglages que B6, saison **Grand Prix 1991**.
 
 Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player drives**.
 
-- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, la ligne « Your race » explique la sanction.
+- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, Result montre d’abord « YOUR PENALTY · +20 S » seul quelques secondes, puis le résultat corrigé (« Your race: +20 s added, Pn »), le joueur descendu derrière ceux arrivés moins de 20 s après lui.
+- [ ] Même chose avec TV camera cochée : le carton « YOU · +20 S » sur la TV, puis la feuille de résultat d’époque corrigée.
 - [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
+
+### B8bis — Sanctions d’époque (12 min)
+
+Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, la saison dite à chaque bloc.
+
+1. **Grand Prix 1975**
+   - [ ] « Jump start » : « Jump start: +1 min at the finish », et « JUMP START +60 S » en attente dans Race control ; aucun drive-through.
+   - [ ] « Wheels off » quatre fois : aucun avertissement, rien en attente.
+   - [ ] Entrer au stand, même trop vite : ni fenêtre Pit lane, ni message, ni sanction.
+   - [ ] La fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » : « Yellow flags: slow down, no overtaking », puis « Track clear » un tour du premier plus tard ; personne n’est retenu.
+2. **Grand Prix 1998**
+   - [ ] « Jump start » : « Stop-and-go: stop 10 s at your box », « STOP-AND-GO 10 S » en attente.
+   - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.
+   - [ ] « Pit lane too fast » : « Speeding in the pit lane: 10 s stop-go at the exit ».
+   - [ ] Ne pas purger ce stop-go pendant trois tours : « Black flag: disqualified, pit lane speed not served », la voiture revient à son stand et y reste, « BLACK FLAG: DISQUALIFIED » dans Race control.
+3. **Hors course** (session **Qualifying**)
+   - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans Race control, sans alerte ni pénalité.
+   - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
+4. **Penalties: modern**
+   - [ ] Settings montre « Penalties », sur **Period** ; une saison Super Touring ne le montre pas.
+   - [ ] **Modern**, puis **Restart** en Grand Prix 1998 : « Jump start » donne « Drive-through: jump start », et « Wheels off » compte de nouveau trois avertissements.
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
 
@@ -249,6 +271,9 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Excès de vitesse dans la voie des stands : pénalité annoncée.
 - [ ] Quatre sorties de piste : trois avertissements puis +5 s.
 - [ ] Drive-through non purgé à l’arrivée : expliqué dans Result.
+- [ ] Grand Prix 1998, stop-go de départ anticipé : le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
+- [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
+- [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.
 
 ### J7 — Disposition et lisibilité (5 min)

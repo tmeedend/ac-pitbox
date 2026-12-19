@@ -63,7 +63,40 @@ struct Data {
     /// Source addresses by topic, which every season of the file cites; a
     /// key that is a year is that season's alone (its real season, CHAMP§7).
     sources: std::collections::BTreeMap<String, Vec<String>>,
+    sanctions: GpSanctions,
     seasons: Vec<Season>,
+}
+
+/// How each period of the Grand Prix sanctioned, and the events apart
+/// (DISC§6.6).
+#[derive(Deserialize)]
+struct GpSanctions {
+    periods: Vec<PeriodRow>,
+    exceptions: Vec<PeriodException>,
+}
+
+#[derive(Deserialize)]
+struct PeriodRow {
+    from: u16,
+    to: u16,
+    #[serde(flatten)]
+    period: crate::stewarding::Period,
+}
+
+#[derive(Deserialize)]
+struct PeriodException {
+    season: u16,
+    pit_lane_from_round: u32,
+}
+
+impl GpSanctions {
+    fn of(&self, year: u16) -> Option<crate::stewarding::Period> {
+        let mut period = self.periods.iter().find(|p| (p.from..=p.to).contains(&year))?.period;
+        if let Some(e) = self.exceptions.iter().find(|e| e.season == year) {
+            period.pit_lane_from_round = Some(e.pit_lane_from_round);
+        }
+        Some(period)
+    }
 }
 
 #[derive(Deserialize)]
@@ -135,7 +168,7 @@ fn retained(kept: &Kept, races: Option<u32>) -> Retained {
     }
 }
 
-fn ruleset(s: Season, sources: &[String]) -> Ruleset {
+fn ruleset(s: Season, sources: &[String], period: Option<crate::stewarding::Period>) -> Ruleset {
     let (fastest_lap_points, fastest_lap_within) = s.fastest_lap.map_or((0, None), |f| (f.points, f.within));
     Ruleset {
         id: format!("{BUILTIN_PREFIX}gp-{}", s.year),
@@ -159,7 +192,7 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
         era: Some(s.era),
         has_note: s.has_note,
         recommended: Some(s.recommended),
-        judged: s.judged,
+        judged: Judged { period, ..s.judged },
         unjudged: s.unjudged,
         sources: sources.to_vec(),
         real: s.real,
@@ -550,6 +583,8 @@ struct TouringData {
     categories: Vec<crate::classes::DriverCategory>,
     suggested_years_back: u16,
     suggested_cars: Vec<DatedCar>,
+    /// Today's, marked not sourced (DISC§6.6), for every season but TA2.
+    sanctions: crate::stewarding::Period,
     seasons: Vec<TouringSeason>,
     german: GermanData,
     /// The American muscle cars (DISC§13.4), a ruleset as written.
@@ -599,7 +634,7 @@ struct GermanData {
     seasons: Vec<GermanSeason>,
 }
 
-fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
+fn german_ruleset(s: &GermanSeason, data: &GermanData, period: crate::stewarding::Period) -> Ruleset {
     let points = data.scales[&s.scale].clone();
     let half: Vec<f64> = points.iter().map(|p| p / 2.0).collect();
     Ruleset {
@@ -649,6 +684,7 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
             track_limits: true,
             jump_start: true,
             pit_lane_speed: true,
+            period: Some(period),
             ..Judged::default()
         },
         unjudged: s.unjudged.clone(),
@@ -704,6 +740,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
             pit_lane_speed: true,
             mandatory_stop: s.tyre_stop,
             params: if s.tyre_stop { stop } else { Default::default() },
+            period: Some(data.sanctions),
             ..Judged::default()
         },
         real: s.real,
@@ -927,7 +964,8 @@ fn shipped() -> Vec<Ruleset> {
         .into_iter()
         .map(|s| {
             let sources = sources_of(s.year);
-            ruleset(s, &sources)
+            let period = data.sanctions.of(s.year);
+            ruleset(s, &sources, period)
         })
         .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
         .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
@@ -946,7 +984,7 @@ fn shipped() -> Vec<Ruleset> {
                 .german
                 .seasons
                 .iter()
-                .map(|s| german_ruleset(s, &touring.german)),
+                .map(|s| german_ruleset(s, &touring.german, touring.sanctions)),
         )
         .chain(std::iter::once({
             let sources = touring.sources.get("ta2").cloned().unwrap_or_default();

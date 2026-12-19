@@ -263,6 +263,11 @@ fn sanctions_of(
     let event = round.and_then(|r| r.event.as_deref());
     let judged = ruleset.judged_for(event);
     let mut sanctions = stewarding::sanctions(&judged, ruleset.season);
+    // Rounds are kept in calendar order: the period's exceptions count them
+    // (DISC§6.6, Grand Prix 1994 before Monaco).
+    if let Some(at) = champ.rounds.iter().position(|r| r.id == detail.round_id) {
+        sanctions.at_round(&judged, at + 1);
+    }
     // The share of the written race that is played.
     let played = ruleset.played_share(event, race_minutes);
     if let Some(share) = played {

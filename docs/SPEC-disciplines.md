@@ -349,12 +349,12 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
 | Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
-| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà | pendant, ou temps ajouté au retour |
+| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
 | Changement de pneus interdit | avertit le joueur à l'entrée des stands ; relève le changement de gomme au stand, annonce les 20 s (un drive-through en temps) et les compte dans la direction de course, une fois par course | pendant, temps ajouté au retour |
 | Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; tant qu'il n'en a couru qu'une sur piste sèche, le lui rappelle à chaque entrée aux stands et dans la direction de course, puis dit la règle tenue ; une seule gomme, sur piste restée sèche, disqualifie | pendant, disqualification au retour |
-| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
+| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé ; une saison d'époque, sa propre sanction, et une amende hors course (§6.6) | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |
 | Voiture de sécurité | sort après une voiture arrêtée en piste, à l'appel du joueur ou à chaque fin d'étape, tient les IA en file derrière le premier, relance comme un départ lancé (§6.4) | pendant |
@@ -547,7 +547,8 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 | Monoplaces américaines, prototypes nord-américains | fermés | gardent leur place |
 | Endurance (prototypes et GT actuels, championnat du monde 2014–2016), Formules de promotion, muscle cars | ouverts | gardent leur place |
 
-Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
+Aucune voiture de sécurité avant 1993 en Grand Prix (des drapeaux jaunes à
+la place, §6.6), en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
 de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 2015) reste hors v1 (§19).
@@ -636,11 +637,19 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
 - *Résultat final*, une fois le joueur passé sous le drapeau : les six
-  premiers arrivés dans l'ordre du jeu, et la ligne du joueur s'il est plus
-  loin, le temps de course du vainqueur et l'écart des autres (ou leurs tours
-  de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
-  points que paie sa place au barème de la saison (avant les secondes à
-  ajouter, qui peuvent la changer).
+  premiers, et la ligne du joueur s'il est plus loin, le temps de course du
+  vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
+  Pit Box ajoute à la course du joueur et les points que paie sa place au
+  barème de la saison. L'ordre est celui que Pit Box classera, pénalités
+  comprises (§6.6).
+
+- **La pénalité d'après l'arrivée** : un joueur à qui Pit Box ajoute du
+  temps, ou qu'il disqualifie, voit d'abord quelques secondes son carton
+  seul (« +1 MIN », « +20 S », « DISQUALIFIED »), puis le résultat corrigé,
+  en TV comme dans la fenêtre Result. Le classement corrigé part de l'ordre
+  du jeu : une voiture pénalisée passe derrière celles de son tour arrivées
+  moins de ce temps après elle, une voiture disqualifiée en dernier, hors
+  des places payées.
 
 **Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
 d'époque*, dans toute séance) :
@@ -758,6 +767,68 @@ que là où la série l'avait. Chaque règlement dit ce que son époque donnait,
 sourcé comme le reste ; le joueur reste libre d'ouvrir toute autre fenêtre de
 Pit Box. **Tant qu'aucun règlement ne le dit, c'est le panneau**, que toutes
 les époques ont eu, et nulle part d'écart en direct.
+
+### 6.6 Les sanctions d'époque
+
+**Une saison sanctionne comme son époque**, par grandes périodes, avec des
+exceptions par manche : avant 1991, un Grand Prix ne connaissait guère que
+l'amende, la disqualification et la minute ajoutée au faux départ. Les
+valeurs viennent d'une recherche sourcée (19 décembre 2026, sources dans les
+données) ; une case encore « à confirmer » garde la valeur d'aujourd'hui, et
+un règlement de l'utilisateur fixe toujours la sienne (§6). Une discipline
+sans période sanctionne comme aujourd'hui.
+
+| Grand Prix | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course |
+| --- | --- | --- | --- | --- |
+| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | rien de compté |
+| 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | rien de compté |
+| 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | rien de compté |
+| 2002–2013 | drive-through | drive-through | amende | rien de compté |
+| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | rien de compté |
+| 2016–2019 | drive-through | selon l'excès | idem | trois avertissements, puis 5 s |
+| 2020– | selon l'avance (aujourd'hui) | selon l'excès | idem | trois avertissements, puis 5 s |
+
+- **En 1994, la limite arrive à Monaco**, quatrième manche : aucune avant.
+  Les manches se comptent dans l'ordre du calendrier du championnat.
+- **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
+  jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
+- **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
+  là où il est sourcé, jamais inventé.
+- **Sans limites de piste comptées**, le tour de qualification reste perdu à
+  la sortie (§6.5) ; en course, rien n'est compté.
+- **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
+  plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
+- **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
+  dans les données, en attendant ses règlements.
+
+Le détail saison par saison, généré depuis les données :
+`docs/rules/sanctions-par-saison.md`.
+
+**En jeu**, l'app applique la période de la saison :
+
+- **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
+  toute course, arrêt obligatoire ou non (§6.1).
+- **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
+  qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
+  champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
+  et la direction de course l'affiche. Toutes les périodes du Grand Prix
+  l'appliquent ; aujourd'hui, la pénalité non purgée devient du temps à
+  l'arrivée (§6).
+- **L'amende** se dit dans la direction de course, à la sortie de la voie
+  des stands, en essais et en qualification. Là où la limite vaut hors
+  course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
+  sans limite à l'époque, ni fenêtre, ni message, ni sanction.
+- **Les drapeaux jaunes avant la voiture de sécurité** : là où la période
+  n'en a pas, une voiture arrêtée en piste ou l'appel du joueur (« Show
+  yellow flags », dans la fenêtre de l'app) sortent les drapeaux jaunes
+  au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
+  tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
+  ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
+  façon fiable. Le Tourisme, non sourcé, n'en a pas.
+- **« Penalties: period / modern »**, dans les réglages de l'app,
+  `period` par défaut, ne paraît que là où la période sanctionne autrement
+  qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans
+  son journal, et Pit Box juge le retour selon le même choix.
 
 ## 7. Les écrans
 
