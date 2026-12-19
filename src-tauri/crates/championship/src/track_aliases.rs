@@ -82,7 +82,10 @@ mod tests {
             .collect();
         for (track, names) in &data.mod_names {
             assert!(named.contains(track), "{track}: in no shipped calendar");
-            assert!(names.iter().all(|n| !n.name.trim().is_empty()), "{track}: unnamed entry");
+            assert!(
+                names.iter().all(|n| !n.name.trim().is_empty()),
+                "{track}: unnamed entry"
+            );
         }
     }
 
@@ -96,7 +99,11 @@ mod tests {
         }"#;
         let all = merged(json);
         assert_eq!(all["Barber Motorsports Park"], ["Barber", "Alabama Racing Course"]);
-        assert_eq!(all["Circuit of the Americas"], ["COTA"], "a circuit with no mod name is as before");
+        assert_eq!(
+            all["Circuit of the Americas"],
+            ["COTA"],
+            "a circuit with no mod name is as before"
+        );
         assert!(
             std::panic::catch_unwind(|| merged(
                 r#"{ "aliases": {}, "mod_names": { "T": [{ "name": "N", "creator": "C", "source": "" }] } }"#

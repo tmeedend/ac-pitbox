@@ -2142,7 +2142,11 @@ mod tests {
             .iter()
             .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
             .collect();
-        assert_eq!(ours.len(), 2 + 8 + 2, "season, 500 miles; short oval, seven periods; the two 2021 seasons");
+        assert_eq!(
+            ours.len(),
+            2 + 8 + 2,
+            "season, 500 miles; short oval, seven periods; the two 2021 seasons"
+        );
         for r in ours
             .iter()
             .copied()
@@ -2185,20 +2189,54 @@ mod tests {
         use crate::format::SessionKind::Race;
         let period = builtin_by_id("builtin-american-indycar").unwrap();
         let season = builtin_by_id("builtin-american-2021").unwrap();
-        assert_eq!((season.season, season.variant.as_deref()), (Some(2021), Some("indycar_2021")));
         assert_eq!(
-            (&season.points, season.pole_points, season.lap_led_points, season.most_laps_led_points, &season.reach),
-            (&period.points, period.pole_points, period.lap_led_points, period.most_laps_led_points, &period.reach),
+            (season.season, season.variant.as_deref()),
+            (Some(2021), Some("indycar_2021"))
+        );
+        assert_eq!(
+            (
+                &season.points,
+                season.pole_points,
+                season.lap_led_points,
+                season.most_laps_led_points,
+                &season.reach
+            ),
+            (
+                &period.points,
+                period.pole_points,
+                period.lap_led_points,
+                period.most_laps_led_points,
+                &period.reach
+            ),
             "the season's scale and bonuses are the ruleset's"
         );
         let indy = season.event(Some("indianapolis")).unwrap();
         assert_eq!(indy.race_km, Some(805));
-        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 1, 33), 100.0, "the winner of the 500");
+        assert_eq!(
+            season.finish_points(Race, Some(indy), 0, 1, 1, 33),
+            100.0,
+            "the winner of the 500"
+        );
         assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 25, 33), 10.0, "the 25th");
-        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 33, 33), 10.0, "the 33rd keeps the last value");
-        assert_eq!(season.finish_points(Race, None, 0, 1, 1, 24), 50.0, "an ordinary round: the season's scale");
-        assert_eq!(indy.qualifying_scale, [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0], "the Fast Nine");
-        assert!(indy.points_factor.is_none(), "a factor would double the laps-led bonuses too");
+        assert_eq!(
+            season.finish_points(Race, Some(indy), 0, 1, 33, 33),
+            10.0,
+            "the 33rd keeps the last value"
+        );
+        assert_eq!(
+            season.finish_points(Race, None, 0, 1, 1, 24),
+            50.0,
+            "an ordinary round: the season's scale"
+        );
+        assert_eq!(
+            indy.qualifying_scale,
+            [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+            "the Fast Nine"
+        );
+        assert!(
+            indy.points_factor.is_none(),
+            "a factor would double the laps-led bonuses too"
+        );
         // Whoever does not choose 2021 finds the ruleset of 2023 on as it was.
         let kept = period.event(Some("indianapolis")).unwrap();
         assert_eq!((kept.points.is_empty(), kept.qualifying_scale.len()), (true, 12));
@@ -2206,7 +2244,10 @@ mod tests {
         let real = season.real.as_ref().unwrap();
         let cal = &real.calendar;
         assert_eq!(cal.len(), 16, "Toronto was cancelled");
-        assert!(cal.iter().all(|r| r.race_km.is_some()), "every round carries its distance");
+        assert!(
+            cal.iter().all(|r| r.race_km.is_some()),
+            "every round carries its distance"
+        );
         assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
         let km = |track: &str, layout: Option<&str>| -> Vec<u32> {
             cal.iter()
@@ -2214,14 +2255,33 @@ mod tests {
                 .map(|r| r.race_km.unwrap())
                 .collect()
         };
-        assert_eq!(km("Indianapolis Motor Speedway", Some("Oval")), [805], "the round that finds the event");
+        assert_eq!(
+            km("Indianapolis Motor Speedway", Some("Oval")),
+            [805],
+            "the round that finds the event"
+        );
         assert_eq!(km("Indianapolis Motor Speedway", Some("Road")), [334, 334]);
-        assert_eq!(km("Texas Motor Speedway", None), [483, 604], "a doubleheader is two rounds");
+        assert_eq!(
+            km("Texas Motor Speedway", None),
+            [483, 604],
+            "a doubleheader is two rounds"
+        );
         assert_eq!(km("Belle Isle Street Circuit", None), [265, 265]);
         let field = real.field.as_ref().unwrap();
-        assert_eq!(field.teams * field.cars_per_team + field.others.values().sum::<u32>(), 25);
-        let ids: Vec<&str> = season.suggested_cars.iter().flat_map(|c| c.ids.iter().map(String::as_str)).collect();
-        assert_eq!(ids, ["rss_formula_americas_2020", "rss_formula_americas_2020_oval"], "the ruleset's suggested cars");
+        assert_eq!(
+            field.teams * field.cars_per_team + field.others.values().sum::<u32>(),
+            25
+        );
+        let ids: Vec<&str> = season
+            .suggested_cars
+            .iter()
+            .flat_map(|c| c.ids.iter().map(String::as_str))
+            .collect();
+        assert_eq!(
+            ids,
+            ["rss_formula_americas_2020", "rss_formula_americas_2020_oval"],
+            "the ruleset's suggested cars"
+        );
     }
 
     /// CHAMP§7: a dated season takes the whole of the ruleset it inherits —
@@ -2238,7 +2298,10 @@ mod tests {
         }))
         .unwrap();
         let r = dated_ruleset(&season, &base, "stock-car");
-        assert_eq!((r.id.as_str(), r.season, r.years), ("builtin-stock-car-2021", Some(2021), None));
+        assert_eq!(
+            (r.id.as_str(), r.season, r.years),
+            ("builtin-stock-car-2021", Some(2021), None)
+        );
         assert_eq!(r.variant, base.variant, "filed under the period's band");
         assert_eq!(
             (&r.points, &r.stages, &r.playoffs, &r.recommended),
@@ -2246,13 +2309,19 @@ mod tests {
             "scale, stages, final phase, advice"
         );
         assert_eq!(r.events.len(), 1, "the year's events replace the period's");
-        assert!(r.sources.len() == base.sources.len() + 1 && r.sources.contains(&"https://example.test/2021".to_string()));
+        assert!(
+            r.sources.len() == base.sources.len() + 1 && r.sources.contains(&"https://example.test/2021".to_string())
+        );
         assert_eq!(r.real.unwrap().calendar.len(), 1);
         let kept: DatedSeason = serde_json::from_value(serde_json::json!({
             "year": 2021, "inherits": "y2017_2025", "id": "2021", "name": "n", "real": {}
         }))
         .unwrap();
-        assert_eq!(dated_ruleset(&kept, &base, "stock-car").events, base.events, "no events of its own: the period's");
+        assert_eq!(
+            dated_ruleset(&kept, &base, "stock-car").events,
+            base.events,
+            "no events of its own: the period's"
+        );
     }
 
     /// DISC§16, CHAMP§7: the 2021 stock-car season is its period's ruleset and
@@ -2267,17 +2336,39 @@ mod tests {
             "a season of the 2017-2025 band"
         );
         assert_eq!(
-            (&season.points, &season.stages, &season.playoffs, &season.reach, &season.recommended),
-            (&period.points, &period.stages, &period.playoffs, &period.reach, &period.recommended),
+            (
+                &season.points,
+                &season.stages,
+                &season.playoffs,
+                &season.reach,
+                &season.recommended
+            ),
+            (
+                &period.points,
+                &period.stages,
+                &period.playoffs,
+                &period.reach,
+                &period.recommended
+            ),
             "its scale, stages and final phase are its period's"
         );
-        assert!(period.real.is_none() && period.season.is_none(), "the period is unchanged for whoever does not choose 2021");
+        assert!(
+            period.real.is_none() && period.season.is_none(),
+            "the period is unchanged for whoever does not choose 2021"
+        );
 
         let real = season.real.as_ref().unwrap();
         let cal = &real.calendar;
         assert_eq!(cal.len(), 36, "the 36 points races");
-        assert_eq!(season.playoffs.as_ref().unwrap().regular_rounds, 26, "26 regular rounds of 36");
-        assert!(cal.iter().all(|r| r.race_km.is_some() && r.race_minutes.is_none()), "every round carries its distance");
+        assert_eq!(
+            season.playoffs.as_ref().unwrap().regular_rounds,
+            26,
+            "26 regular rounds of 36"
+        );
+        assert!(
+            cal.iter().all(|r| r.race_km.is_some() && r.race_minutes.is_none()),
+            "every round carries its distance"
+        );
         assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
         let at = |track: &str| -> Vec<(&str, Option<&str>, u32)> {
             cal.iter()
@@ -2287,7 +2378,11 @@ mod tests {
         };
         assert_eq!(
             at("Daytona International Speedway"),
-            [("2021-02-14", Some("Oval"), 805), ("2021-02-21", Some("Road"), 407), ("2021-08-28", Some("Oval"), 644)],
+            [
+                ("2021-02-14", Some("Oval"), 805),
+                ("2021-02-21", Some("Road"), 407),
+                ("2021-08-28", Some("Oval"), 644)
+            ],
             "the 500 miles, the road course, the 400 miles"
         );
         assert_eq!(
@@ -2298,7 +2393,11 @@ mod tests {
             at("Bristol Motor Speedway"),
             [("2021-03-29", Some("Dirt"), 214), ("2021-09-18", Some("Oval"), 429)]
         );
-        assert_eq!(at("Phoenix Raceway").iter().map(|r| r.2).collect::<Vec<_>>(), [499, 499], "one figure for the two 312-lap races");
+        assert_eq!(
+            at("Phoenix Raceway").iter().map(|r| r.2).collect::<Vec<_>>(),
+            [499, 499],
+            "one figure for the two 312-lap races"
+        );
         assert_eq!(at("Pocono Raceway").len(), 2, "the doubleheader is two rounds");
         let field = real.field.as_ref().unwrap();
         assert_eq!(
@@ -2307,8 +2406,16 @@ mod tests {
             "the cars that ran at least half the races"
         );
         assert_eq!(real.weekend.len(), 1, "a race: the source gives no session length");
-        let ids: Vec<&str> = season.suggested_cars.iter().flat_map(|c| c.ids.iter().map(String::as_str)).collect();
-        assert_eq!(ids, ["rss_hyperion_2020"], "the period's suggested car, so an installed one comes first");
+        let ids: Vec<&str> = season
+            .suggested_cars
+            .iter()
+            .flat_map(|c| c.ids.iter().map(String::as_str))
+            .collect();
+        assert_eq!(
+            ids,
+            ["rss_hyperion_2020"],
+            "the period's suggested car, so an installed one comes first"
+        );
     }
 
     /// DISC§16: the scale of each period, and its final phase.
