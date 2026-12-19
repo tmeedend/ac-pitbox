@@ -607,9 +607,16 @@ pièce est sourcée, ou absente — jamais estimée (`DISC§2`). La fiche du
 règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1997 à 1999, le championnat
-allemand 1991 et 1992, le Grand Prix 1990, 1991, 2021 et 2026, le GT mondial
-2003 et européen 2016 (sprint et endurance), l'endurance mondiale 2024 et le
-Groupe C 1989.
+allemand 1991 et 1992, le Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013,
+2021 et 2026, le GT mondial 2003 et européen 2016 (sprint et endurance),
+l'endurance mondiale 2024 et le Groupe C 1989. **Une saison réelle ne dépend
+d'aucune bibliothèque** : ce sont des faits sur la saison telle qu'elle a été
+courue, les mêmes pour tous ; ce qui dépend de la bibliothèque (les voitures
+proposées, une manche « installée », « à la place de … » ou « à installer »)
+se calcule à la création (§14.1bis). Un layout que la source nomme se porte
+par le mot qui le distingue (`Old`, `Bugatti`), parce qu'un layout se
+reconnaît à ses mots ; un tracé que la source ne distingue que par sa
+longueur n'est pas porté.
 
 **En saison multiclasse, le plateau réel se donne par classe de voitures** :
 chaque classe du règlement a ses écuries, leur taille et ses voitures hors

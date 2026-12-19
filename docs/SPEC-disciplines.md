@@ -856,6 +856,26 @@ le barème change. Le nombre de courses de 1950 à 1960 compte les 500 miles
 d'Indianapolis, qui comptaient pour le championnat ; c'est lui qui sert à la
 transposition (§4.1).
 
+**Saisons réelles livrées** (`CHAMP§7`) : 1967, 1990, 1991, 2000, 2004, 2005,
+2013, 2021 et 2026. Les choix de lecture sont dans le `$comment` de
+`grand-prix.json`, les règles qu'ils fixent sont ici :
+
+- **Une qualification sur un tour en deux parties** (2004–2005) se lit comme
+  **une** qualification, sans durée tant qu'aucune n'est sourcée, comme le
+  Q1+Q2+Q3 de 2013 se lit comme une : le format du règlement n'a qu'une
+  qualification, la grille est `qualifying` et la qualification sur un tour
+  reste hors jugement.
+- **Un week-end qui change en cours de saison** (2005 : deux tours additionnés
+  jusqu'à la sixième manche, un seul ensuite) porte le format des manches qui
+  restent ; le modèle n'a qu'un week-end par saison.
+- **Les essais ne portent une durée que si elle est sourcée** (2000, 2004,
+  2005 : deux d'une heure le vendredi, deux de 45 minutes le samedi). 1967 n'a
+  ni week-end ni plateau, aucune source ne les donnant ; chacune de ses manches
+  porte sa propre distance, aucune ne faisant les 300 km du règlement.
+- **Les troisièmes pilotes du vendredi** (2004–2005) ne courent pas et ne
+  comptent pas au plateau ; les Formule 2 du Grand Prix d'Allemagne 1967 ne
+  sont pas modélisées.
+
 ### 9.1 Les règles et leurs solutions
 
 | Règle | Saisons | Solution |
