@@ -426,9 +426,10 @@ et le détail plus bas) dès qu'elle est faite.
         priorité sur `cup` (SPEC-classes) ; la saison la propose quand même en
         tête (voiture conseillée), l'ajustement de classe ne la retient pas ;
       - **les layouts d'ovale** : seul le `ui_track.json` du layout `tri-oval`
-        du Daytona RT porte `oval` ; Pit Box ne lit qu'un `ui_track.json` par
-        circuit (le premier, `uijson.rs`), donc le circuit est `#circuit` et
-        jamais `#oval` : une déduction de Pit Box, pas seulement du mod. Les
+        du Daytona RT porte `oval` ; `track_ui_path` (`uijson.rs`) ne retient qu'un `ui_track.json` par
+        circuit, le premier trouvé (lu seulement là : le chemin des tags n'a
+        pas été suivi plus loin), donc le circuit est `#circuit` et jamais
+        `#oval` : une déduction de Pit Box autant que du mod. Les
         deux disciplines acceptent `#circuit`, rien n'est exclu ;
       - **à factoriser** : `DatedSeason` et `world_season_ruleset` (Groupe C
         monde) font la même chose, deux fois. Un mécanisme commun demande de
