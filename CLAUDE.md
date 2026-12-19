@@ -361,6 +361,10 @@ documents — est dans `.claude/rules/docs.md`.
    **`docs/CHANTIERS.md` dans la foulée**, et son entrée se retire quand il est
    fini, du détail comme de l'index. Le SPEC dit ce que l'app fait, le journal
    ce qu'on a appris en le construisant.
+   **Un lot qui change une fenêtre, un message, une règle jugée ou une
+   commande du banc met à jour `docs/qa/plan-de-test-qa.md` dans le même
+   commit. Les sanctions par saison se changent dans les données, et
+   `docs/rules/sanctions-par-saison.md` est régénéré.**
 2. **Vérifier**, au moment que dit « Branches, vérification et revues ».
    `npm run verify` enchaîne les portes de la CI ; `npm run check` à 0 erreur
    **et 0 warning**, **clippy à 0 warning**. L'empaquetage de l'installateur
