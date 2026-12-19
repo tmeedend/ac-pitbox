@@ -42,6 +42,17 @@ export const trackLevelRank = (id: string | null): number => {
   return rank < 0 ? 3 : rank;
 };
 
+/** The value of the Class filter (and entry of the Classes tab) that holds the
+ * cars whose class is a guess, "to confirm": they are not under the class they
+ * were guessed into. Not a class id - the `rest:` prefix is the one the
+ * families' residual entries use. */
+export const TO_CONFIRM = "rest:confirm";
+
+/** What a car counts as in the Class filter and the Classes tab: its class, or
+ * "to confirm" while the class is a guess. */
+export const classValueOf = (c: { class_id: string | null; class_deduced?: boolean }): string | null =>
+  c.class_deduced && c.class_id ? TO_CONFIRM : c.class_id;
+
 /** A car's class when something proves it: a class deduced from power and
  * weight is a guess, which a championship's "same class" does not rest on. */
 export const provenClassOf = (c: { class_id: string | null; class_deduced?: boolean }): string | null =>

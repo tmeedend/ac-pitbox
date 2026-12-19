@@ -632,6 +632,8 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
     let categories: String = row.get(30)?;
     let categories = json_arr(&categories);
     let class_forced: Option<String> = row.get(48)?;
+    // The computed class is a guess, and the player has not filed the car under any.
+    let class_deduced = row.get::<_, i64>(50)? != 0 && class_forced.is_none();
     let added: String = row.get::<_, Option<String>>(44)?.unwrap_or_else(|| "[]".into());
     let removed: String = row.get::<_, Option<String>>(45)?.unwrap_or_else(|| "[]".into());
     Ok(ModRow {
@@ -687,14 +689,16 @@ pub(super) fn map_mod(row: &rusqlite::Row) -> rusqlite::Result<ModRow> {
         .to_string(),
         categories_added: json_arr(&added),
         categories_removed: json_arr(&removed),
+        // A class "to confirm" adds no family until the player confirms it.
         class_family: row
             .get::<_, Option<String>>(46)?
             .as_deref()
+            .filter(|_| !class_deduced)
             .and_then(crate::car_classes::family_of)
             .map(str::to_string),
         class_id: row.get(46)?,
         class_auto: row.get(47)?,
-        class_deduced: row.get::<_, i64>(50)? != 0 && class_forced.is_none(),
+        class_deduced,
         class_auto_deduced: row.get::<_, i64>(50)? != 0,
         class_forced,
         // Graded by the categories as shown: a decision of the user's counts.

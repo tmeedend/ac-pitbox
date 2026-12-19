@@ -2419,7 +2419,8 @@
     "track_day": "Voitures de track day",
     "drift": "Drift",
     "everyday": "Voitures courantes",
-    "misc": "Divers"
+    "misc": "Divers",
+    "rest:confirm": "À confirmer"
   },
   "trackCategories": {
     "circuit": "Circuit",
@@ -5563,7 +5564,9 @@
     "proofTags": "Tags : {list}{guards}",
     "proofWords": "Mots du nom : {list}{guards}",
     "proofFile": "Champ class du fichier : {list}",
-    "proofFamily": "Tout tag de la famille {family}"
+    "proofFamily": "Tout tag de la famille {family}",
+    "confirmEntry": "À confirmer",
+    "confirmHelp": "Une classe déduite de la puissance et du poids n'est pas comptée sous sa classe tant qu'elle n'est pas confirmée sur la fiche de la voiture."
   },
   "classInfo": {
     "grand_prix": "La formule reine en monoplace : la Formule 1 et ses devancières, depuis 1950.",

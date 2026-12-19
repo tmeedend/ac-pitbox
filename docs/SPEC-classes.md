@@ -332,16 +332,20 @@ Le premier qui répond gagne :
   préparées de l'installation de référence : une Civic Turbo de 1998 à 345
   ch/t, une S2000 Amuse de 2004 à 454 et une 996 GT3 préparée de 2001 à 433 sont
   préparées, une Challenger Hellcat de 2020 à 358 et une Demon à 396 sont
-  d'usine. Six des sept voitures préparées de la bibliothèque, d'après 1990, sont
+  d'usine. Six des sept voitures préparées de la bibliothèque, depuis 1990, sont
   au-dessus de leur plafond (la septième, une GTO de 1991 de 1 650 kg, est à 299).
   **Limite connue** : une voiture d'exception des années 1990 (F40, F50, McLaren
   F1) dépasse aussi le plafond et passe pour préparée tant que le joueur ne l'a
   pas confirmée ; il n'y en a aucune dans la bibliothèque de référence.
   Une classe déduite est **« à confirmer »** partout où la classe s'affiche
-  (pastille, fiche, colonne), elle ajoute sa famille comme une autre, elle n'entre
-  pas dans les adversaires « même classe » d'un championnat, et le joueur la
+  (pastille, fiche, colonne). **Tant qu'elle n'est pas confirmée, c'est une
+  hypothèse et elle ne sert à rien** : elle n'ajoute pas sa famille, elle
+  n'entre ni dans les adversaires « même classe » ni dans un championnat, et la
+  voiture n'est pas comptée sous la classe où on l'a devinée : le filtre Classe
+  et l'onglet Classes ont une entrée à part, « À confirmer ». Le joueur la
   confirme d'un geste, qui la range comme un choix forcé : elle est alors une
-  classe ordinaire, et revenir au calcul la redonne « à confirmer ».
+  classe ordinaire, avec sa famille, et revenir au calcul la redonne « à
+  confirmer ».
 - **Deux classes prouvées au même niveau** : la première dans l'ordre du
   catalogue l'emporte. La coupe de marque vient en tête (une Huracán Super
   Trofeo étiquetée `#GTE-GT3` est d'abord une voiture de coupe), les classes

@@ -2419,7 +2419,8 @@
     "track_day": "Track-day cars",
     "drift": "Drift",
     "everyday": "Everyday cars",
-    "misc": "Misc"
+    "misc": "Misc",
+    "rest:confirm": "To confirm"
   },
   "trackCategories": {
     "circuit": "Circuit",
@@ -5563,7 +5564,9 @@
     "proofTags": "Tags: {list}{guards}",
     "proofWords": "Words of the name: {list}{guards}",
     "proofFile": "Class field of the file: {list}",
-    "proofFamily": "Any tag of the {family} family"
+    "proofFamily": "Any tag of the {family} family",
+    "confirmEntry": "To confirm",
+    "confirmHelp": "A class deduced from power and weight is not counted under its class until it is confirmed on the car's sheet."
   },
   "classInfo": {
     "grand_prix": "The top single-seater formula: Formula 1 and its predecessors, from 1950.",

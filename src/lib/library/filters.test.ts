@@ -8,7 +8,8 @@ vi.mock("$lib/i18n/index.svelte", () => ({ t: (key: string) => key }));
 
 // Imported after the stub is registered, `vi.mock` being hoisted above a plain
 // top-level import.
-const { buildPredicate, filterDefs, parseFilters, serializeFilters, sortedByLabel } = await import("./filters");
+const { buildPredicate, filterDefs, parseFilters, serializeFilters, sortedByLabel, UNSET_VALUE } = await import("./filters");
+const { TO_CONFIRM } = await import("./carClasses");
 type FilterMap = Record<string, import("./filters").FilterState>;
 
 const CAR_DEFS = filterDefs("Car");
@@ -170,6 +171,31 @@ describe("buildPredicate", () => {
     expect(keep({ tag: { type: "val", values, op: "or" } }, ["gt3"])).toBe(true);
     expect(keep({ tag: { type: "val", values, op: "or" } }, ["gt3", "wip"])).toBe(false);
     expect(keep({ tag: { type: "val", values, op: "and" } }, ["gt3", "wip"])).toBe(false);
+  });
+
+  /** SPEC-classes.md section 6: a class that is a guess is under "to confirm"
+   * in the Class filter, not under the class it was guessed into; a car with no
+   * class is found by "not set". */
+  describe("the Class filter", () => {
+    const classed = (class_id: string | null, class_deduced: boolean) =>
+      ({ id_interne: `${class_id}${class_deduced}`, kind: "Car", class_id, class_deduced }) as unknown as import("./library").ModCard;
+    const pick = (value: string) =>
+      buildPredicate(CAR_DEFS, { category: { type: "val", values: [{ value, sign: 1 }], op: "or" } }, ctx);
+
+    it("finds a proven class by its id, and not a car whose class is a guess", () => {
+      expect(pick("road_super")(classed("road_super", false))).toBe(true);
+      expect(pick("road_super")(classed("road_super", true))).toBe(false);
+    });
+
+    it("finds the guesses under their own entry", () => {
+      expect(pick(TO_CONFIRM)(classed("road_super", true))).toBe(true);
+      expect(pick(TO_CONFIRM)(classed("road_super", false))).toBe(false);
+    });
+
+    it("finds a car with no class by \"not set\"", () => {
+      expect(pick(UNSET_VALUE)(classed(null, false))).toBe(true);
+      expect(pick(UNSET_VALUE)(classed("gt3", false))).toBe(false);
+    });
   });
 
   it("keeps everything when a filter holds nothing", () => {

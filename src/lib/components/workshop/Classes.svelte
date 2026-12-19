@@ -11,6 +11,8 @@
   import { invokeSafe } from "$lib/invokeSafe";
   import { t } from "$lib/i18n/index.svelte";
   import { className } from "$lib/library/carClasses.svelte";
+  import { classValueOf, TO_CONFIRM } from "$lib/library/carClasses";
+  import { UNSET_VALUE } from "$lib/library/filters";
   import { familyIcon } from "$lib/library/familyIcons";
   import { categoryFamilies, loadFamilies } from "$lib/library/familyTable.svelte";
   import { listLibrary } from "$lib/library/library";
@@ -19,7 +21,8 @@
   import { byFamily, periodText, proofLines, type ClassCatalog } from "$lib/workshop/classCatalog";
 
   let catalog = $state<ClassCatalog>({ classes: [] });
-  /** Class id → number of cars; `none` counts the cars with no class. */
+  /** Class id → number of cars - the cars "to confirm" under `TO_CONFIRM`, not
+   * under the class they were guessed into; `none` counts the cars with no class. */
   let counts = $state<{ byClass: Map<string, number>; none: number }>({ byClass: new Map(), none: 0 });
   let loading = $state(true);
   let error = $state("");
@@ -37,7 +40,8 @@
       let none = 0;
       for (const c of cards) {
         if (c.kind !== "Car") continue;
-        if (c.class_id) byClass.set(c.class_id, (byClass.get(c.class_id) ?? 0) + 1);
+        const value = classValueOf(c);
+        if (value) byClass.set(value, (byClass.get(value) ?? 0) + 1);
         else none += 1;
       }
       counts = { byClass, none };
@@ -65,6 +69,10 @@
     return text === key ? null : text;
   }
 
+  const toConfirm = $derived(counts.byClass.get(TO_CONFIRM) ?? 0);
+
+  /** The cars of a class, of the "to confirm" entry or with no class: the library
+   * opens on that filter. */
   async function showCars(id: string) {
     askLibrary({ kind: "Car", key: "category", value: id });
     await requestSection("cars");
@@ -79,7 +87,37 @@
   {#if error}<div class="errbox">{error}</div>{/if}
 
   {#if !loading}
-    <p class="none">{t("classTab.unclassed", { count: counts.none })}</p>
+    {#if counts.none > 0}
+      <p class="none">
+        {t("classTab.unclassed", { count: counts.none })}
+        <button type="button" class="btn link" onclick={() => showCars(UNSET_VALUE)}>{t("classTab.showCars")}</button>
+      </p>
+    {/if}
+    {#if toConfirm > 0}
+      <section>
+        <ul class="list">
+          <li class:open={open === TO_CONFIRM}>
+            <button
+              type="button"
+              class="row"
+              aria-expanded={open === TO_CONFIRM}
+              onclick={() => (open = open === TO_CONFIRM ? null : TO_CONFIRM)}
+            >
+              <span class="nm">{t("classTab.confirmEntry")}</span>
+              <span class="num"></span>
+              <span class="num">{t("index.cars", { count: toConfirm })}</span>
+              <span class="chev" aria-hidden="true">{open === TO_CONFIRM ? "▾" : "›"}</span>
+            </button>
+            {#if open === TO_CONFIRM}
+              <div class="detail">
+                <p class="info">{t("classTab.confirmHelp")}</p>
+                <button type="button" class="btn link" onclick={() => showCars(TO_CONFIRM)}>{t("classTab.showCars")}</button>
+              </div>
+            {/if}
+          </li>
+        </ul>
+      </section>
+    {/if}
     {#each groups as g (g.family)}
       <section>
         <h3 class="fam">
@@ -133,6 +171,9 @@
   }
   .errbox {
     margin-bottom: 12px;
+  }
+  .none .link {
+    margin-left: 10px;
   }
   .none {
     margin: 0 0 14px;

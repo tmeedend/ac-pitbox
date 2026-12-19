@@ -772,6 +772,7 @@ fn confirming_a_deduced_class_makes_it_an_ordinary_one() {
     let shown = |conn: &Connection| overlay::get_mod(conn, "car").unwrap().unwrap();
 
     assert!(shown(&conn).class_deduced, "the computed class is a guess");
+    assert_eq!(shown(&conn).class_family, None, "a guess adds no family");
     apply(&conn, &rules, &ids, &CategoryOp::Force("road_sports".into())).unwrap();
     let m = shown(&conn);
     assert!(!m.class_deduced, "confirmed, it is no guess");
@@ -781,8 +782,14 @@ fn confirming_a_deduced_class_makes_it_an_ordinary_one() {
         "confirming is a decision"
     );
     assert_eq!(m.class_id.as_deref(), Some("road_sports"), "the class is the same");
+    assert_eq!(
+        m.class_family.as_deref(),
+        Some("sportscars"),
+        "confirmed, it adds its family"
+    );
     apply(&conn, &rules, &ids, &CategoryOp::Reset).unwrap();
     let m = shown(&conn);
     assert!(m.class_deduced, "back to the computed class, a guess again");
+    assert_eq!(m.class_family, None, "and no family again");
     assert_eq!(m.class_forced, None, "nothing decided");
 }

@@ -281,7 +281,8 @@ impl Known {
             crate::car_classes::families(
                 rules,
                 crate::harmonize::family_tags(&ui.tags, &h, &[]),
-                h.class_id.as_deref(),
+                // A class "to confirm" adds no family (SPEC-classes.md section 6).
+                h.class_id.as_deref().filter(|_| !h.class_deduced),
             )
             .into_iter()
             .collect()
