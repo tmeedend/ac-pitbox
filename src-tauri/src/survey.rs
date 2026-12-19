@@ -50,6 +50,10 @@ pub struct ModLine {
     pub country: Option<String>,
     /// A car's class (an id of the catalogue), or a track's categories.
     pub categories: Vec<String>,
+    /// A car's class is a guess from power and weight, "to confirm"
+    /// (SPEC-classes.md section 6, step 4).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub class_deduced: bool,
     /// Cars only: the families its tags reach (INDEX§6.1).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub families: Vec<String>,
@@ -312,6 +316,7 @@ impl Known {
             } else {
                 h.categories.clone()
             },
+            class_deduced: h.class_deduced,
             families: families.into_iter().collect(),
             tags,
             specs,

@@ -188,6 +188,20 @@ mod tests {
         kunos_class_of("", tags, name, class, year, bhp)
     }
 
+    /// The class and "to confirm" flag of a street car from its file, power and
+    /// weight - the cases below are cars of the reference library.
+    fn deduction_of(tags: &str, name: &str, year: i64, bhp: f64, kg: f64) -> (Option<String>, bool) {
+        let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
+        let own = FileValues {
+            year: Some(year),
+            bhp: Some(bhp),
+            weight_kg: Some(kg),
+            ..Default::default()
+        };
+        let h = compute(&default_rules(), ModKind::Car, &tags, name, "street", own);
+        (h.class_id, h.class_deduced)
+    }
+
     /// `class_of` for a car known by its folder id too (a Kunos car).
     fn kunos_class_of(id: &str, tags: &str, name: &str, class: &str, year: Option<i64>, bhp: &str) -> Option<String> {
         let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
@@ -237,7 +251,7 @@ mod tests {
             "a race car is never deduced"
         );
         assert_eq!(
-            deduce("rwd,race", "street", Some(2000), 500.0, 1000.0),
+            deduce("rwd,race", "street", Some(2000), 350.0, 1000.0),
             (Some("road_super".into()), true),
             "a race tag lets a car into a race class, it keeps no street car out of the deduction"
         );
@@ -669,21 +683,112 @@ mod tests {
         assert_ne!(c.as_deref(), Some("gt4"), "X-Bow R: got {c:?}");
     }
 
+    /// SPEC-classes.md section 6, step 4: a road car whose power per tonne is
+    /// above what its time allowed is a tuned car, to confirm - not a supercar.
+    /// amy_honda_ek9_turbo: a Civic Type R with a turbo, 345 hp/t in 1998.
+    #[test]
+    fn a_turbo_civic_of_1998_is_tuned() {
+        let (id, deduced) = deduction_of(
+            "japan,fwd,manual,street",
+            "Honda Civic Type R (EK9) Turbo ver. 2",
+            1998,
+            380.0,
+            1100.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// amy_honda_dc2_turbo: 348 hp/t in 1998.
+    #[test]
+    fn a_turbo_integra_of_1998_is_tuned() {
+        let (id, deduced) = deduction_of(
+            "japan,fwd,manual,street",
+            "Honda Integra Type R (DC2) Turbo",
+            1998,
+            390.0,
+            1120.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// ltkaeri_honda_s2000_gt1_amuse: its GT1 tag proves nothing on a street
+    /// car (the type guard), 454 hp/t in 2004.
+    #[test]
+    fn an_amuse_s2000_is_tuned_whatever_its_gt1_tag() {
+        let (id, deduced) = deduction_of(
+            "japan,manual,rwd,turbo,amuse,GT1,s2k",
+            "Honda S2000 Turbo GT1 Amuse (AP1)",
+            2004,
+            509.0,
+            1120.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// art_mazda_fd3s_rx7_black_eagle: 409 hp/t in 1991.
+    #[test]
+    fn a_black_eagle_rx7_of_1991_is_tuned() {
+        let (id, deduced) = deduction_of(
+            "rwd,manual,street,japan,rotary,turbo,fd3s,rx7,mazda",
+            "Mazda RX-7 FD3S BLACK EAGLE",
+            1991,
+            511.0,
+            1250.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// art_porsche_911_gt3_996: a 996 GT3 with 585 hp, 433 hp/t in 2001; its
+    /// `gt3` tag is no proof on a street car.
+    #[test]
+    fn a_tonkatsu_996_gt3_is_tuned() {
+        let (id, deduced) = deduction_of(
+            "porsche,911,rwd,rear engine,germany,AFTERSHOCK,996,sequential,shutoko,gt3",
+            "Porsche 911 (996) GT3 \"Tonkatsu\"",
+            2001,
+            585.0,
+            1350.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// some1_corvette_c4_zr1_1990_s1: 380 hp/t in 1990, the first ceiling.
+    #[test]
+    fn a_canyon_spec_zr1_of_1990_is_tuned() {
+        let (id, deduced) = deduction_of(
+            "rwd,manual,usa,vintage,race,trackday,Canyon Spec",
+            "Chevrolet Corvette C4 ZR-1 Canyon Spec",
+            1990,
+            544.0,
+            1430.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_tuned"), true));
+    }
+
+    /// mnba_dodge_challenger_hellcat: 358 hp/t in 2020 is what a factory car
+    /// reaches by then - a supercar, not a tuned one; and no ceiling before 1990
+    /// (nothing measured there), none on a car of unknown year.
+    #[test]
+    fn a_factory_hellcat_stays_a_supercar() {
+        let (id, deduced) = deduction_of(
+            "rwd,Auto,race,USA,street",
+            "Dodge Challenger SRT Hellcat",
+            2020,
+            717.0,
+            2003.0,
+        );
+        assert_eq!((id.as_deref(), deduced), (Some("road_super"), true), "Hellcat");
+        let (id, _) = deduction_of("rwd,street", "Dodge Challenger SRT Demon", 2020, 797.0, 2012.0);
+        assert_eq!(id.as_deref(), Some("road_super"), "Demon");
+        let (id, _) = deduction_of("rwd,street", "Old fast car", 1985, 500.0, 1100.0);
+        assert_eq!(id.as_deref(), Some("road_super"), "no ceiling before 1990");
+    }
+
     /// SPEC-classes.md section 6: a `race` tag lets a car into a race class, and
     /// never keeps a street car out of a road class or out of the deduction.
     #[test]
     fn a_race_tag_never_keeps_a_street_car_out_of_a_road_class() {
-        let read = |tags: &str, name: &str, year: i64, bhp: f64, kg: f64| {
-            let tags: Vec<String> = tags.split(',').map(str::to_string).collect();
-            let own = FileValues {
-                year: Some(year),
-                bhp: Some(bhp),
-                weight_kg: Some(kg),
-                ..Default::default()
-            };
-            let h = compute(&default_rules(), ModKind::Car, &tags, name, "street", own);
-            (h.class_id, h.class_deduced)
-        };
+        let read = deduction_of;
         // some1_corvette_c4_zr1_1990: a street file tagged race, nothing proves a class
         let (id, deduced) = read(
             "rwd,manual,usa,vintage,race,trackday,TNFS,TNFS Class B",

@@ -8,7 +8,7 @@
     "Periods read on 2026-12-13 from the pages under sources, where the working document had '?'. Corrected there: North American GT 1971-1994 (GTO titles every season until GTS-1 in 1995), historic sports-prototype 1966-1981 (Group 6, in two spells: 1966-1971, 1976-1981), historic GT from 1966 (Group 3; Group 4 is the GT class only from 1970), spec muscle car from 2011 (TA2 added to the 2011 season; one season summary says 2010), and the `trans am` proof with it: the 2010 season ran a single class of the older cars. Formula Three from 1950, when the FIA adopted it, not 1964 (the return of the 1-litre engine): a 500 cc car of the fifties is a Formula Three too. Japanese GT from 1994, the first official season with its two classes (the association dates from 1993). Group 2 touring from 1959, the Appendix J that already named it (the European touring car category from 1963), not 1966: the Alfa GTA of 1965 raced in it from 1966. Sports cars of 1953 to 1961: the seasons the world championship ran for them, before GT cars took it over in 1962.",
     "Order is priority: when several classes are proven on one car, the first listed wins (SPEC-classes.md section 6). The one-make cup comes first (a 'GT3 Cup' tagged gt3 is a cup car), the road classes last (the content categories every mod copies).",
     "A class id is a proof of its class too, unless the class lists it with guards: what lets a rule name a class outright (the one-make cup of a car known by its name).",
-    "deduction: how a road car no proof reaches is given a class 'to confirm', from power per tonne and year (SPEC-classes.md section 6, step 4); thresholds measured on the road cars of the reference library already classed. The first step met wins, the last asks for nothing.",
+    "deduction: how a road car no proof reaches is given a class 'to confirm', from power per tonne and year (SPEC-classes.md section 6, step 4); thresholds measured on the road cars of the reference library already classed. The first step met wins, the last asks for nothing. tuned: a car of a modern step listed in 'over' that is above the ceiling of its year (the last one whose 'since' it has reached; none before the first) is a tuned car, not that class; set between the factory cars and the tuned cars of the reference library (a Hellcat at 358 hp/t in 2020 is stock, a Civic Turbo at 345 in 1998 is not).",
     "traits: tags that are no class (SPEC-classes.md section 6): they stay tags, declared here so a rule may produce them."
   ],
   "sources": {
@@ -180,7 +180,16 @@
       { "class": "road_sports", "min_hp_per_tonne": 170 },
       { "class": "road_small_sports", "min_hp_per_tonne": 120 },
       { "class": "everyday" }
-    ]
+    ],
+    "tuned": {
+      "class": "road_tuned",
+      "over": ["road_super"],
+      "ceilings": [
+        { "since": 1990, "hp_per_tonne": 340 },
+        { "since": 2000, "hp_per_tonne": 400 },
+        { "since": 2010, "hp_per_tonne": 420 }
+      ]
+    }
   },
   "traits": [
     "endurance", "gt", "hybrid", "jdm", "lightweight", "police", "taxi", "trackday", "truck", "utility", "vintage",

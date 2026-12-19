@@ -40,6 +40,33 @@ pub struct Deduction {
     pub vintage_before: u16,
     pub vintage: Vec<Step>,
     pub modern: Vec<Step>,
+    /// A car of the modern ladder that outdoes its time. Absent: none is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuned: Option<Tuned>,
+}
+
+/// What a stock road car of a given year could not reach: above it, a car that
+/// the ladder would call a supercar is a tuned car (a Civic Turbo of 1998 with
+/// 350 hp/t). Read on the modern ladder only: the vintage steps are not
+/// measured.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tuned {
+    /// The class such a car is given.
+    pub class: String,
+    /// The classes of the ladder the ceiling applies to (not the hypercars,
+    /// which no era's production capped).
+    pub over: Vec<String>,
+    /// Ascending by year: a year takes the last ceiling it has reached, and
+    /// none before the first.
+    pub ceilings: Vec<Ceiling>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ceiling {
+    pub since: u16,
+    pub hp_per_tonne: f64,
 }
 
 /// One rung of the ladder: the class a car reaches with at least this power
@@ -365,7 +392,20 @@ impl ClassCatalog {
             value: format!("{per_tonne:.0}"),
             proof: None,
         };
-        Some((&step.class, why))
+        let outdoes_its_time = |t: &Tuned| {
+            car.year.is_some_and(|y| {
+                t.over.contains(&step.class)
+                    && t.ceilings
+                        .iter()
+                        .rev()
+                        .find(|c| y >= i64::from(c.since))
+                        .is_some_and(|c| per_tonne > c.hp_per_tonne)
+            })
+        };
+        match d.tuned.as_ref().filter(|t| outdoes_its_time(t)) {
+            Some(t) => Some((&t.class, why)),
+            None => Some((&step.class, why)),
+        }
     }
 
     /// A word of the name that proves the class; `as_tag_only` keeps those
@@ -437,6 +477,24 @@ mod tests {
                 "{name}: steps go from the most demanding down"
             );
         }
+        let t = d.tuned.as_ref().expect("the catalogue ships a tuned ceiling");
+        assert!(cat.class(&t.class).is_some(), "the tuned class exists");
+        for c in &t.over {
+            assert!(
+                d.modern.iter().any(|s| &s.class == c),
+                "{c}: a step of the modern ladder"
+            );
+        }
+        assert!(
+            t.ceilings
+                .windows(2)
+                .all(|w| w[0].since < w[1].since && w[0].hp_per_tonne < w[1].hp_per_tonne),
+            "the ceilings rise with the years"
+        );
+        assert!(
+            t.ceilings.first().is_some_and(|c| c.since >= d.vintage_before),
+            "no ceiling on the vintage ladder"
+        );
     }
 
     /// Series, championships, organisers and makes no shipped label may
