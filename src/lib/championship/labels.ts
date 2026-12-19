@@ -380,7 +380,7 @@ export const ADVISED_GRID_KEYS: Record<string, string> = {
 };
 
 /** What Pit Box judges of a season (DISC§5), in the data's order. */
-export type JudgedRule = Exclude<keyof Judged, "params">;
+export type JudgedRule = Exclude<keyof Judged, "params" | "period">;
 export const JUDGED_KEYS: Record<JudgedRule, string> = {
   track_limits: "disciplines.judged.trackLimits",
   jump_start: "disciplines.judged.jumpStart",

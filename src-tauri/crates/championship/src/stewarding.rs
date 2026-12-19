@@ -39,6 +39,84 @@ pub enum JumpStart {
     DriveThrough,
     /// Graduated by the lead taken: time added on the way back (2020–).
     Graduated,
+    /// A minute added to the race time (Grand Prix before 1991, DISC§6.6).
+    MinuteAdded,
+    /// A stop-and-go of `PERIOD_STOP_AND_GO_SECONDS`, called in the race
+    /// (Grand Prix 1991–2001, DISC§6.6).
+    StopAndGo,
+}
+
+/// The stop-and-go of the 1990s, for a jump start or speeding in the pit
+/// lane (DISC§6.6).
+pub const PERIOD_STOP_AND_GO_SECONDS: u32 = 10;
+/// The minute a jump start cost before 1991 (DISC§6.6).
+const MINUTE_ADDED_SECONDS: u32 = 60;
+/// The 2025 pit-lane scale: under this excess, `GRADUATED_PIT_LANE_SECONDS`;
+/// up to `GRADUATED_STOP_AND_GO_KMH`, a drive-through; beyond, a stop-and-go.
+pub const GRADUATED_DRIVE_THROUGH_KMH: f64 = 6.0;
+pub const GRADUATED_STOP_AND_GO_KMH: f64 = 15.0;
+const GRADUATED_PIT_LANE_SECONDS: u32 = 5;
+
+/// What speeding in the pit lane costs in the race (DISC§6.6).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PitLanePenalty {
+    #[default]
+    DriveThrough,
+    /// A stop-and-go of `PERIOD_STOP_AND_GO_SECONDS` (1994–2001).
+    StopAndGo,
+    /// By the excess, the 2025 scale: under 6 km/h 5 s, up to 15 a
+    /// drive-through, beyond a stop-and-go.
+    Graduated,
+}
+
+/// The fine for speeding in the pit lane in practice and qualifying, in
+/// euros: an amount only where it is sourced (DISC§6.6), else none.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Fine {
+    /// Per km/h over the limit, begun.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub per_kmh: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<u32>,
+}
+
+/// How a season sanctioned, by its period (DISC§6.6): what changes from
+/// today's sanctions. A ruleset without one sanctions as today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Period {
+    /// The jump start's sanction; absent, the usual one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jump_start: Option<JumpStart>,
+    /// Speeding in the pit lane in the race; absent, a drive-through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pit_lane: Option<PitLanePenalty>,
+    /// Speeding in the pit lane in practice and qualifying; absent, nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pit_lane_fine: Option<Fine>,
+    /// The limit arrives at this round of the season (Grand Prix 1994:
+    /// Monaco, the fourth); before it, no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pit_lane_from_round: Option<u32>,
+    /// Excursions counted in the race; otherwise none is, and only the
+    /// qualifying lap is lost.
+    pub track_limits_counted: bool,
+    /// A penalty left unserved three laps after its call: the black flag.
+    #[serde(default)]
+    pub black_flag: bool,
+    /// The values come from the season's regulations or races; false: kept
+    /// from today's until they are found (Touring).
+    pub sourced: bool,
+}
+
+/// What the player's « Penalties: modern » puts back over a period's
+/// sanctions: today's (DISC§6.6). The rest of a period's changes are off.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Modern {
+    pub jump_start: Option<JumpStart>,
+    pub track_limits: Option<TrackLimits>,
+    pub pit_lane_speed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -210,6 +288,20 @@ pub struct Sanctions {
     pub safety_car: Option<SafetyCar>,
     /// Over the session's pit-lane limit: a drive-through.
     pub pit_lane_speed: bool,
+    /// What speeding in the pit lane costs in the race.
+    pub pit_lane_penalty: PitLanePenalty,
+    /// And in practice and qualifying; absent, nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pit_lane_fine: Option<Fine>,
+    /// A penalty unserved three laps after its call: the black flag (DISC§6.6).
+    pub black_flag: bool,
+    /// No safety car in the period: the player neutralises the race with
+    /// yellow flags (DISC§6.6).
+    pub yellow_flags: bool,
+    /// Today's sanctions, for the player who chooses them over the period's
+    /// (DISC§6.6); absent, the two are the same.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub modern: Option<Modern>,
     pub refuelling_banned: bool,
     pub tyre_change_banned: bool,
     pub two_dry_compounds: bool,
@@ -372,6 +464,11 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             lapped: p.safety_car_lapped.unwrap_or_default(),
         }),
         pit_lane_speed: judged.pit_lane_speed,
+        pit_lane_penalty: PitLanePenalty::default(),
+        pit_lane_fine: None,
+        black_flag: false,
+        yellow_flags: false,
+        modern: None,
         refuelling_banned: judged.refuelling_banned,
         tyre_change_banned: judged.tyre_change_banned,
         two_dry_compounds: judged.two_dry_compounds,
@@ -408,6 +505,78 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         qualifying: None,
         fuel: None,
         best_of_qualifying: false,
+    }
+    .in_period(judged)
+}
+
+impl Sanctions {
+    /// The season's period over today's sanctions (DISC§6.6); a value the
+    /// user's ruleset sets stays theirs. Today's are kept in `modern`.
+    fn in_period(mut self, judged: &Judged) -> Self {
+        let Some(period) = judged.period else {
+            return self;
+        };
+        let modern = Modern {
+            jump_start: self.jump_start,
+            track_limits: self.track_limits,
+            pit_lane_speed: self.pit_lane_speed,
+        };
+        let p = &judged.params;
+        if p.jump_start_drive_through.is_none() {
+            self.jump_start = self.jump_start.and(period.jump_start.or(self.jump_start));
+        }
+        if !period.track_limits_counted && p.track_limit_warnings.is_none() && p.track_limit_seconds.is_none() {
+            self.track_limits = None;
+        }
+        self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
+        self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
+        self.black_flag = period.black_flag;
+        // A period kept from today's (not sourced) changes nothing, not even
+        // the safety car it lacks (Touring 1998 had one, missing from its data).
+        self.yellow_flags = period.sourced && self.safety_car.is_none();
+        let differs = modern.jump_start != self.jump_start
+            || modern.track_limits != self.track_limits
+            || self.pit_lane_penalty != PitLanePenalty::default()
+            || self.pit_lane_fine.is_some()
+            || self.black_flag
+            || self.yellow_flags;
+        self.modern = differs.then_some(modern);
+        self
+    }
+
+    /// The limit not arrived yet at this round, 1 the first (DISC§6.6):
+    /// no limit in the period's sanctions; today's keep theirs.
+    pub fn at_round(&mut self, judged: &Judged, round: usize) {
+        let from = judged.period.and_then(|p| p.pit_lane_from_round);
+        if from.is_some_and(|from| (round as u32) < from) && self.pit_lane_speed {
+            if self.modern.is_none() {
+                self.modern = Some(Modern {
+                    jump_start: self.jump_start,
+                    track_limits: self.track_limits,
+                    pit_lane_speed: true,
+                });
+            }
+            self.pit_lane_speed = false;
+            self.pit_lane_fine = None;
+        }
+    }
+
+    /// The sanctions the player drove under: today's when they chose them.
+    pub fn chosen(&self, modern: bool) -> Self {
+        let Some(m) = self.modern.filter(|_| modern) else {
+            return self.clone();
+        };
+        Self {
+            jump_start: m.jump_start,
+            track_limits: m.track_limits,
+            pit_lane_speed: m.pit_lane_speed,
+            pit_lane_penalty: PitLanePenalty::default(),
+            pit_lane_fine: None,
+            black_flag: false,
+            yellow_flags: false,
+            modern: None,
+            ..self.clone()
+        }
     }
 }
 
@@ -517,10 +686,28 @@ pub enum Fact {
         #[serde(default)]
         ms: u64,
     },
-    /// A stop-and-go called in the race (DISC§6.1).
+    /// A stop-and-go called in the race (DISC§6.1), for `rule`; absent, the
+    /// mandatory stop's.
     StopAndGo {
         #[serde(default)]
         seconds: u32,
+        #[serde(default)]
+        rule: Option<Rule>,
+    },
+    /// Over the pit lane's limit, by this much at the most.
+    Speeding {
+        #[serde(default)]
+        over_kmh: f64,
+    },
+    /// A penalty left unserved: the car disqualified in the race (DISC§6.6).
+    BlackFlag {
+        rule: Rule,
+    },
+    /// The sanctions the player chose for the session (DISC§6.6): today's
+    /// rather than the period's.
+    Penalties {
+        #[serde(default)]
+        modern: bool,
     },
     /// A stop-and-go served: a stop at least its length.
     StopAndGoServed,
@@ -601,12 +788,21 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         /// The stops under the mandatory-stop rule, in order.
         stops: Vec<StopMade>,
         stop_and_go_served: u32,
+        /// The stop-and-goes called for a rule other than the mandatory stop.
+        stop_and_go_called: Vec<(u32, Rule)>,
+        over_kmh: Vec<f64>,
+        black_flag: Option<Rule>,
         /// The stints, in order: driver and length.
         stints: Vec<(usize, u64)>,
     }
     let closed: BTreeSet<usize> = events
         .iter()
         .filter(|e| e.fact == Fact::StopWindowClosed)
+        .map(|e| e.session)
+        .collect();
+    let modern: BTreeSet<usize> = events
+        .iter()
+        .filter(|e| e.fact == Fact::Penalties { modern: true })
         .map(|e| e.session)
         .collect();
     let mut tally: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
@@ -662,6 +858,12 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 }
             }
             Fact::StopAndGoServed => t.stop_and_go_served += 1,
+            Fact::StopAndGo {
+                seconds,
+                rule: Some(rule),
+            } => t.stop_and_go_called.push((*seconds, *rule)),
+            Fact::Speeding { over_kmh } => t.over_kmh.push(*over_kmh),
+            Fact::BlackFlag { rule } => t.black_flag = t.black_flag.or(Some(*rule)),
             Fact::Stint { driver, ms } => t.stints.push((*driver, *ms)),
             _ => {}
         }
@@ -669,6 +871,18 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
     let mut out = Vec::new();
     for ((car, game_session), t) in tally {
         let session = sessions[game_session].1;
+        let chosen = sanctions.chosen(modern.contains(&game_session));
+        let sanctions = &chosen;
+        // Out of the race at the black flag: no time to add to it.
+        if let Some(rule) = t.black_flag {
+            out.push(Verdict {
+                car,
+                session,
+                kind: PenaltyKind::Disqualified,
+                rule,
+            });
+            continue;
+        }
         let mut verdict = |kind, rule| {
             out.push(Verdict {
                 car,
@@ -688,12 +902,46 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
                 );
             }
         }
-        if let (Some(JumpStart::Graduated), Some(d)) = (sanctions.jump_start, t.jump) {
-            verdict(
+        match (sanctions.jump_start, t.jump) {
+            (Some(JumpStart::Graduated), Some(d)) => verdict(
                 PenaltyKind::TimeAdded {
                     seconds: jump_start_seconds(d),
                 },
                 Rule::JumpStart,
+            ),
+            (Some(JumpStart::MinuteAdded), Some(_)) => verdict(
+                PenaltyKind::TimeAdded {
+                    seconds: MINUTE_ADDED_SECONDS,
+                },
+                Rule::JumpStart,
+            ),
+            _ => {}
+        }
+        // The 2025 scale's lightest step; the heavier ones were called.
+        if sanctions.pit_lane_speed && sanctions.pit_lane_penalty == PitLanePenalty::Graduated {
+            let light = t
+                .over_kmh
+                .iter()
+                .filter(|&&o| o > 0.0 && o < GRADUATED_DRIVE_THROUGH_KMH);
+            for _ in light {
+                verdict(
+                    PenaltyKind::TimeAdded {
+                        seconds: GRADUATED_PIT_LANE_SECONDS,
+                    },
+                    Rule::PitLaneSpeed,
+                );
+            }
+        }
+        // shortcut: a stop-and-go served is counted against the ones called
+        // for a rule first, then the mandatory stop's; split by call order if
+        // a race ever owes both.
+        let served_for_rules = (t.stop_and_go_served as usize).min(t.stop_and_go_called.len());
+        for (seconds, rule) in t.stop_and_go_called.iter().skip(served_for_rules) {
+            verdict(
+                PenaltyKind::TimeAdded {
+                    seconds: DRIVE_THROUGH_SECONDS + seconds,
+                },
+                *rule,
             );
         }
         let unserved = t.called.saturating_sub(t.served);
@@ -734,7 +982,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
             }
             // A stop-and-go not served by the finish: a drive-through's time
             // plus its length (DISC§6.1), the last ones called first unserved.
-            let served = t.stop_and_go_served as usize;
+            let served = t.stop_and_go_served as usize - served_for_rules;
             for seconds in judged.stop_and_go.iter().skip(served) {
                 verdict(
                     PenaltyKind::TimeAdded {
@@ -935,6 +1183,7 @@ mod tests {
                 driving_times: false,
                 fuel_allocation: false,
                 safety_car: false,
+                period: None,
             },
             Some(2024),
         )
@@ -1485,6 +1734,174 @@ mod tests {
             Fact::OneLap {
                 ms: 90_500,
                 valid: true
+            }
+        );
+    }
+
+    /// The Grand Prix of a season, its sanctions as its period gave them.
+    fn gp(year: u16) -> Sanctions {
+        let r = crate::ruleset::builtin_by_id(&format!("builtin-gp-{year}")).expect("a shipped season");
+        sanctions(&r.judged, r.season)
+    }
+
+    /// DISC§6.6: each period of the Grand Prix sanctions its own way, and
+    /// today's sanctions stay at hand for the player who prefers them.
+    #[test]
+    fn each_grand_prix_period_sanctions_its_own_way() {
+        let s = gp(1975);
+        assert_eq!(s.jump_start, Some(JumpStart::MinuteAdded), "1975: a minute added");
+        assert!(s.track_limits.is_none(), "1975: no excursion counted");
+        assert!(
+            !s.pit_lane_speed && s.pit_lane_fine.is_none(),
+            "1975: no pit lane limit"
+        );
+        assert!(
+            s.black_flag && s.yellow_flags,
+            "1975: black flag, yellow flags for want of a safety car"
+        );
+        let m = s.modern.expect("today's kept");
+        assert_eq!(m.jump_start, Some(JumpStart::DriveThrough), "today's: a drive-through");
+        assert!(m.track_limits.is_some(), "today's: excursions counted");
+
+        let s = gp(1998);
+        assert_eq!(s.jump_start, Some(JumpStart::StopAndGo), "1998: a stop-and-go");
+        assert_eq!(
+            s.pit_lane_penalty,
+            PitLanePenalty::StopAndGo,
+            "1998: a stop-and-go in the pit lane"
+        );
+        assert_eq!(
+            s.pit_lane_fine,
+            Some(Fine::default()),
+            "1998: a fine of no known amount"
+        );
+        assert!(!s.yellow_flags, "1998 has its safety car");
+
+        let s = gp(2005);
+        assert_eq!(s.jump_start, Some(JumpStart::DriveThrough));
+        assert_eq!(s.pit_lane_penalty, PitLanePenalty::DriveThrough);
+
+        let s = gp(2015);
+        assert_eq!(s.pit_lane_penalty, PitLanePenalty::Graduated, "2015: by the excess");
+        let fine = Fine {
+            per_kmh: Some(100),
+            max: Some(1000),
+        };
+        assert_eq!(s.pit_lane_fine, Some(fine), "2015: the sourced fine");
+        assert!(s.track_limits.is_none(), "2015: not counted yet");
+        assert!(gp(2016).track_limits.is_some(), "2016: counted");
+        assert_eq!(
+            gp(2024).jump_start,
+            Some(JumpStart::Graduated),
+            "2024: today's, to be confirmed"
+        );
+    }
+
+    /// DISC§6.6: in 1994 the pit lane limit arrives at Monaco, the fourth
+    /// round; today's sanctions judge it all season.
+    #[test]
+    fn the_1994_pit_lane_limit_arrives_at_monaco() {
+        let r = crate::ruleset::builtin_by_id("builtin-gp-1994").expect("1994");
+        let at = |round| {
+            let mut s = sanctions(&r.judged, r.season);
+            s.at_round(&r.judged, round);
+            s
+        };
+        let imola = at(3);
+        assert!(
+            !imola.pit_lane_speed && imola.pit_lane_fine.is_none(),
+            "no limit before Monaco"
+        );
+        assert!(imola.chosen(true).pit_lane_speed, "today's judge it");
+        assert!(at(4).pit_lane_speed, "Monaco: the limit");
+    }
+
+    /// DISC§6.6: the Touring seasons keep today's sanctions, marked not
+    /// sourced, with nothing for the player to choose between.
+    #[test]
+    fn touring_keeps_todays_sanctions_marked_not_sourced() {
+        for id in ["builtin-touring-1998", "builtin-german-touring-1991"] {
+            let r = crate::ruleset::builtin_by_id(id).unwrap_or_else(|| panic!("{id} shipped"));
+            let period = r.judged.period.unwrap_or_else(|| panic!("{id}: a period"));
+            assert!(!period.sourced, "{id}: not sourced");
+            let s = sanctions(&r.judged, r.season);
+            assert_eq!(s.modern, None, "{id}: the same as today's");
+            assert_eq!(s.jump_start, Some(JumpStart::DriveThrough), "{id}: as before");
+        }
+    }
+
+    /// A value the user's ruleset sets wins over the period's.
+    #[test]
+    fn a_users_value_wins_over_the_period() {
+        let r = crate::ruleset::builtin_by_id("builtin-gp-1998").expect("1998");
+        let mut judged = r.judged.clone();
+        judged.params.jump_start_drive_through = Some(true);
+        judged.params.track_limit_warnings = Some(5);
+        let s = sanctions(&judged, r.season);
+        assert_eq!(s.jump_start, Some(JumpStart::DriveThrough), "the user's drive-through");
+        assert_eq!(s.track_limits.map(|t| t.warnings), Some(5), "the user's warnings");
+    }
+
+    /// DISC§6.6, on the way back: a minute for a jump start before 1991, a
+    /// stop-and-go unserved becomes time, the black flag disqualifies alone,
+    /// the light pit-lane excess costs 5 s; « modern » judges by today's.
+    #[test]
+    fn period_sanctions_are_judged_on_the_way_back() {
+        let jump = |car| at(car, 2, Fact::JumpStart { distance_m: 3.0 });
+        let v = judge(&gp(1975), &WEEKEND, &[jump(0)]);
+        let minute = PenaltyKind::TimeAdded { seconds: 60 };
+        assert_eq!(
+            v.iter().map(|v| &v.kind).collect::<Vec<_>>(),
+            [&minute],
+            "a minute: {v:?}"
+        );
+
+        let modern = [at(0, 2, Fact::Penalties { modern: true }), jump(0)];
+        assert!(
+            judge(&gp(1975), &WEEKEND, &modern).is_empty(),
+            "today's: the drive-through was called in the race"
+        );
+
+        let called = Fact::StopAndGo {
+            seconds: 10,
+            rule: Some(Rule::JumpStart),
+        };
+        let v = judge(&gp(1998), &WEEKEND, &[at(0, 2, called.clone())]);
+        assert_eq!(
+            v[0].kind,
+            PenaltyKind::TimeAdded {
+                seconds: DRIVE_THROUGH_SECONDS + 10
+            },
+            "unserved: {v:?}"
+        );
+        assert_eq!(v[0].rule, Rule::JumpStart);
+        let served = [at(0, 2, called.clone()), at(0, 2, Fact::StopAndGoServed)];
+        assert!(judge(&gp(1998), &WEEKEND, &served).is_empty(), "served");
+
+        let flagged = [at(0, 2, called), at(0, 2, Fact::BlackFlag { rule: Rule::JumpStart })];
+        let v = judge(&gp(1998), &WEEKEND, &flagged);
+        assert_eq!(v.len(), 1, "the black flag alone: {v:?}");
+        assert_eq!(v[0].kind, PenaltyKind::Disqualified);
+
+        let light = [
+            at(0, 2, Fact::Speeding { over_kmh: 4.0 }),
+            at(1, 2, Fact::Speeding { over_kmh: 9.0 }),
+        ];
+        let v = judge(&gp(2024), &WEEKEND, &light);
+        assert_eq!(v.len(), 1, "only the light excess is time: {v:?}");
+        assert_eq!((v[0].car, v[0].kind), (0, PenaltyKind::TimeAdded { seconds: 5 }));
+    }
+
+    /// A journal from before the period sanctions still reads: its
+    /// stop-and-goes are the mandatory stop's.
+    #[test]
+    fn a_stop_and_go_noted_without_its_rule_still_reads() {
+        let e: Event = serde_json::from_str(r#"{"car":0,"session":2,"kind":"stop_and_go","seconds":10}"#).unwrap();
+        assert_eq!(
+            e.fact,
+            Fact::StopAndGo {
+                seconds: 10,
+                rule: None
             }
         );
     }

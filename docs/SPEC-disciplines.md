@@ -340,12 +340,12 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
 | Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
-| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà | pendant, ou temps ajouté au retour |
+| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
 | Changement de pneus interdit | avertit le joueur à l'entrée des stands ; relève le changement de gomme au stand, annonce les 20 s (un drive-through en temps) et les compte dans la direction de course, une fois par course | pendant, temps ajouté au retour |
 | Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; tant qu'il n'en a couru qu'une sur piste sèche, le lui rappelle à chaque entrée aux stands et dans la direction de course, puis dit la règle tenue ; une seule gomme, sur piste restée sèche, disqualifie | pendant, disqualification au retour |
-| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
+| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé ; une saison d'époque, sa propre sanction, et une amende hors course (§6.6) | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |
 | Voiture de sécurité | sort après une voiture arrêtée en piste, à l'appel du joueur ou à chaque fin d'étape, tient les IA en file derrière le premier, relance comme un départ lancé (§6.4) | pendant |
@@ -749,6 +749,39 @@ que là où la série l'avait. Chaque règlement dit ce que son époque donnait,
 sourcé comme le reste ; le joueur reste libre d'ouvrir toute autre fenêtre de
 Pit Box. **Tant qu'aucun règlement ne le dit, c'est le panneau**, que toutes
 les époques ont eu, et nulle part d'écart en direct.
+
+### 6.6 Les sanctions d'époque
+
+**Une saison sanctionne comme son époque**, par grandes périodes, avec des
+exceptions par manche : avant 1991, un Grand Prix ne connaissait guère que
+l'amende, la disqualification et la minute ajoutée au faux départ. Les
+valeurs viennent d'une recherche sourcée (19 décembre 2026, sources dans les
+données) ; une case encore « à confirmer » garde la valeur d'aujourd'hui, et
+un règlement de l'utilisateur fixe toujours la sienne (§6). Une discipline
+sans période sanctionne comme aujourd'hui.
+
+| Grand Prix | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course |
+| --- | --- | --- | --- | --- |
+| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | rien de compté |
+| 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | rien de compté |
+| 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | rien de compté |
+| 2002–2013 | drive-through | drive-through | amende | rien de compté |
+| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | rien de compté |
+| 2016–2019 | drive-through | selon l'excès | idem | trois avertissements, puis 5 s |
+| 2020– | selon l'avance (aujourd'hui) | selon l'excès | idem | trois avertissements, puis 5 s |
+
+- **En 1994, la limite arrive à Monaco**, quatrième manche : aucune avant.
+  Les manches se comptent dans l'ordre du calendrier du championnat.
+- **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
+  jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
+- **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
+  là où il est sourcé, jamais inventé.
+- **Sans limites de piste comptées**, le tour de qualification reste perdu à
+  la sortie (§6.5) ; en course, rien n'est compté.
+- **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
+  plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
+- **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
+  dans les données, en attendant ses règlements.
 
 ## 7. Les écrans
 

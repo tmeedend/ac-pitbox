@@ -55,6 +55,22 @@
       "https://www.racefans.net/?p=416736",
       "https://www.motorsport.com/f1/news/what-f1-penalties-are-there-and-how-are-they-applied"
     ],
+    "sanctions": [
+      "https://www.formula1.com/en/latest/article/explained-why-are-there-pit-lane-speed-limits-in-f1-and-how-are-they-measured.jc4jiWVsfbRhb62QomSf0",
+      "https://fia.com/node/51351",
+      "https://en.wikipedia.org/wiki/1994_Canadian_Grand_Prix",
+      "https://www.motorsportweek.com/2019/06/14/23221/",
+      "https://www.formule1fr.com/news/guide-complet-des-penalites-en-f1-5-secondes-10-secondes-drive-through-stop-and",
+      "https://www.formulaonehistory.com/11-f1-drivers-who-crossed-the-line-first-but-didnt-win-the-race/",
+      "https://www.fia.com/sites/default/files/2025_f1_guidelines_penalty_points_overview_-_14_may_clean_0.pdf",
+      "https://www.crash.net/f1/news/1030161/1/mercedes-fined-100-hamilton-rulebreak-f1-austrian-grand-prix",
+      "https://www.motorsportweek.com/2016/07/23/12503/",
+      "https://motorsport.com/all/news/f1-drivers-austria-track-limits-joke/10336622/",
+      "https://www.gpfans.com/en/articles/63745/fia-crack-down-on-imola-track-limits/",
+      "https://en.wikipedia.org/wiki/1995_Japanese_Grand_Prix",
+      "https://en.wikipedia.org/wiki/1995_British_Grand_Prix",
+      "https://forums.autosport.com/topic/168143-the-standing-start/"
+    ],
     "2021": [
       "https://en.wikipedia.org/wiki/2021_Formula_One_World_Championship",
       "https://api.fia.com/sites/default/files/2021_formula_1_sporting_regulations_-_iss_11-_2021-07-12.pdf",
@@ -77,6 +93,26 @@
       "https://en.wikipedia.org/wiki/1991_Formula_One_World_Championship",
       "https://www.formula1.com/en/latest/article.the-beginners-guide-to-the-formula-1-weekend.5RFZzGXNhEi9AEuMXwo987.html",
       "https://www.formulaonehistory.com/1991-san-marino-grand-prix/"
+    ]
+  },
+  "sanctions": {
+    "$comment": [
+      "How each period sanctioned (DISC§6.6), from the research of 19 December 2026 (sources under `sanctions`). A field the research leaves to be confirmed keeps today's value: the jump start from 2020 (graduated), track limits from 2016 (three warnings, then 5 s).",
+      "Jump start: a minute added before 1991 (Andretti 1978, Pironi 1980, Berger 1990); a 10 s stop-and-go from 1991 (Prost, Monaco 1993; 1995); a drive-through from 2002 (Malaysia 2002).",
+      "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount sourced from 2014 only (100 euros per km/h, 1,000 at the most).",
+      "Track limits counted in the race from 2016 only; before, only the qualifying lap is lost. The black flag for a penalty left unserved, every period.",
+      "Exception: the pit lane limit arrives at Monaco 1994, the fourth round; none before."
+    ],
+    "periods": [
+      { "from": 1950, "to": 1990, "jump_start": "minute_added", "track_limits_counted": false, "black_flag": true, "sourced": true },
+      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "track_limits_counted": false, "black_flag": true, "sourced": true },
+      { "from": 2002, "to": 2013, "jump_start": "drive_through", "pit_lane": "drive_through", "pit_lane_fine": {}, "track_limits_counted": false, "black_flag": true, "sourced": true },
+      { "from": 2014, "to": 2015, "jump_start": "drive_through", "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": false, "black_flag": true, "sourced": true },
+      { "from": 2016, "to": 2019, "jump_start": "drive_through", "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "black_flag": true, "sourced": true },
+      { "from": 2020, "to": 9999, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "black_flag": true, "sourced": true }
+    ],
+    "exceptions": [
+      { "season": 1994, "pit_lane_from_round": 4 }
     ]
   },
   "seasons": [
