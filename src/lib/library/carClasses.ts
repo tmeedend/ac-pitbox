@@ -21,6 +21,16 @@ export function classNameOf(id: string, translate: (key: string) => string): str
   return label !== key ? label : id.replace(/_/g, " ");
 }
 
+/** A car's class as a screen shows it: its name, and "to confirm" after it while
+ * the class is a guess. A car with no class has none to show (`null`). */
+export function shownClassName(
+  c: { class_id: string | null; class_deduced?: boolean },
+  translate: (key: string) => string,
+): string | null {
+  if (!c.class_id) return null;
+  return classNameOf(c.class_id, translate) + (c.class_deduced ? ` (${translate("classDeduced.pill")})` : "");
+}
+
 /** The type of a car (the `class` of its `ui_car.json`): road car or race
  * car; a value the app has no word for reads as itself. */
 export function carTypeNameOf(value: string, translate: (key: string) => string): string {

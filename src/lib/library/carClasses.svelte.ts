@@ -4,7 +4,7 @@
 // picker offers is `listCategoryChoices("Car")`.
 import { t } from "$lib/i18n/index.svelte";
 import { invokeSafe } from "$lib/invokeSafe";
-import { carTypeNameOf, classNameOf, trackLevelNameOf, type ClassAliases } from "./carClasses";
+import { carTypeNameOf, classNameOf, shownClassName, trackLevelNameOf, type ClassAliases } from "./carClasses";
 
 let aliases = $state<ClassAliases>({});
 let loading: Promise<void> | null = null;
@@ -24,6 +24,10 @@ export const classAliases = (): ClassAliases => aliases;
 
 /** A class's name in the interface language. */
 export const className = (id: string): string => classNameOf(id, t);
+
+/** A car's class as the screens show it, "to confirm" included. */
+export const shownClass = (c: { class_id: string | null; class_deduced?: boolean }): string | null =>
+  shownClassName(c, t);
 
 /** The type of a car (the `class` of its `ui_car.json`): road car or race car. */
 export const carTypeLabel = (value: string): string => carTypeNameOf(value, t);
