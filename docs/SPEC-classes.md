@@ -340,7 +340,7 @@ Le premier qui répond gagne :
   Une classe déduite est **« à confirmer »** partout où la classe s'affiche
   (pastille, fiche, colonne). **Tant qu'elle n'est pas confirmée, c'est une
   hypothèse et elle ne sert à rien** : elle n'ajoute pas sa famille, elle
-  n'entre ni dans les adversaires « même classe » ni dans un championnat, et la
+  n'entre ni dans les adversaires « même classe » ni dans un championnat (le sélecteur d'adversaires du lancement la signale « à confirmer » après son nom, et sa pastille de classe ne la compte pas), et la
   voiture n'est pas comptée sous la classe où on l'a devinée : le filtre Classe
   et l'onglet Classes ont une entrée à part, « À confirmer ». Le joueur la
   confirme d'un geste, qui la range comme un choix forcé : elle est alors une
@@ -384,8 +384,8 @@ Le premier qui répond gagne :
 
 - **Une preuve de plus : le champ `class` du fichier**, quand il ne vaut ni `race` ni `street` (`f1`, `formula 3`, `tcr`, `wtcr`, `gt500`, `lmp3`). Elle se lit au niveau des tags, dans l'ordre du catalogue.
 - **Un mot du nom peut rivaliser avec les tags** (`as_tag`) : « Huracan ST » est une coupe de marque même taguée GT3 ; les GT de RSS, la F1 GTR sont des GT1 par leur nom, voiture de course.
-- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
-- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Le connecteur (`explain_classification`) dit la même chose.
+- **L'onglet Classes de Classement**, en lecture seule comme le catalogue : une ligne par classe, rangée par famille, avec son libellé, sa période et son nombre de voitures ; dépliée, ses preuves en clair (voitures Kunos, tags avec leurs gardes, champ `class`, mots du nom) et ce qu'elle est dans la réalité ; un lien mène à ses voitures (le filtre Classe posé). En tête, le nombre de voitures sans classe, avec un lien vers elles (l'entrée « Non classée » du filtre Classe), puis l'entrée « À confirmer » : les voitures à classe déduite, comptées ici et non sous leur classe. Le joueur n'y modifie rien : ses deux leviers sont le choix forcé d'une voiture et une règle qui ajoute le bon tag.
+- **« Pourquoi cette classe ? »** : sous la classe de la fiche, une ligne dit la preuve qui a décidé : « Choisie à la main » ; « Une voiture Kunos » ; « Tag gt2 (voiture de course, dès 2011) », avec la garde qui a joué ; « La classe de son fichier : f1 » ; « « GT1 » dans son nom (voiture de course) » ; « À confirmer : déduite de sa puissance et de son poids » ; « Aucune preuve ». Un lien « Voir la règle » ouvre l'onglet Classes sur la classe, dépliée, avec ses preuves. Le connecteur (`explain_classification`) dit la même chose.
 
 ## 7. Les championnats désignent des classes
 

@@ -18,6 +18,9 @@
   import { listLibrary } from "$lib/library/library";
   import { askLibrary } from "$lib/library/libraryAsk.svelte";
   import { requestSection } from "$lib/shell/nav.svelte";
+  import { classFocus } from "$lib/workshop/classFocus.svelte";
+  import { tick } from "svelte";
+  import { scrollIntoContainer } from "$lib/shell/shellScroll";
   import { byFamily, periodText, proofLines, type ClassCatalog } from "$lib/workshop/classCatalog";
 
   let catalog = $state<ClassCatalog>({ classes: [] });
@@ -50,7 +53,19 @@
     } finally {
       loading = false;
     }
+    await showRequested();
   });
+
+  /** Arriving from a car's sheet: the class it asked for, unfolded and in view. */
+  async function showRequested() {
+    const id = classFocus.id;
+    classFocus.id = null;
+    if (!id) return;
+    open = id;
+    await tick();
+    const el = document.querySelector<HTMLElement>(`[data-class="${CSS.escape(id)}"]`);
+    if (el) scrollIntoContainer(el, "center");
+  }
 
   const groups = $derived(byFamily(catalog.classes));
   const familyName = (id: string) => {
@@ -127,7 +142,7 @@
         <ul class="list">
           {#each g.classes as c (c.id)}
             {@const n = counts.byClass.get(c.id) ?? 0}
-            <li class:open={open === c.id}>
+            <li class:open={open === c.id} data-class={c.id}>
               <button
                 type="button"
                 class="row"

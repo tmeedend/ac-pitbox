@@ -5639,7 +5639,8 @@
     "tag": "Tag {tag}{guards}",
     "file": "The class of its file: {value}",
     "name": "“{word}” in its name{guards}",
-    "deduced": "To confirm: deduced from its power and weight"
+    "deduced": "To confirm: deduced from its power and weight",
+    "showRule": "See the rule"
   },
   "classDeduced": {
     "pill": "to confirm",

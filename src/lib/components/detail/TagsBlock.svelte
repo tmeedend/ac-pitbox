@@ -37,6 +37,7 @@
   import { invokeSafe } from "$lib/invokeSafe";
   import { categoryFamilies } from "$lib/library/familyTable.svelte";
   import { whyLine, type ClassWhy } from "$lib/detail/classWhy";
+  import { showClass } from "$lib/workshop/classFocus.svelte";
 
   let {
     detail,
@@ -248,6 +249,9 @@
     {#if classWhy}
       <p class="why">
         {classWhy}
+        {#if isCar && detail.class_id && detail.category_source !== "manual"}
+          <button class="rule" type="button" onclick={() => void showClass(detail.class_id ?? "")}>{t("classWhy.showRule")}</button>
+        {/if}
         {#if isCar && detail.class_deduced && detail.class_id}
           <button
             class="confirm"
@@ -343,6 +347,16 @@
     background: var(--panel2);
     color: var(--txt2);
     font-size: 11px;
+  }
+  .rule {
+    margin-left: 8px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--txt2);
+    font-size: 11px;
+    text-decoration: underline;
+    cursor: pointer;
   }
   .confirm:hover {
     border-color: var(--faint2);
