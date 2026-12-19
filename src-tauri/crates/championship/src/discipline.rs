@@ -1811,6 +1811,52 @@ mod tests {
         assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
     }
 
+    /// CHAMP§7, DISC§2: the 1967 Grand Prix ships its 11 rounds with the race
+    /// length of each, the circuits that no longer exist as they were told
+    /// apart, and neither a weekend nor a field: no source says them.
+    #[test]
+    fn the_1967_grand_prix_has_eleven_rounds_of_their_own_length_and_no_weekend_or_field() {
+        let real = gp_real(1967);
+        assert!(real.weekend.is_empty(), "the practice sessions are not sourced");
+        assert!(real.field.is_none(), "the field is not sourced as a shape");
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref(), c.date.as_str(), c.race_km))
+            .collect();
+        assert_eq!(rounds.len(), 11, "eleven rounds");
+        assert_eq!(rounds[0].0, "Kyalami Grand Prix Circuit", "Kyalami first");
+        assert_eq!(rounds[0].2, "1967-01-02", "on 2 January");
+        assert_eq!(rounds[10].2, "1967-10-22", "Mexico City last");
+        assert!(
+            rounds.iter().all(|r| r.3.is_some_and(|km| km != 300)),
+            "none ran the regulations' 300 km: each carries its own"
+        );
+        assert_eq!(rounds[1].3, Some(315), "Monaco, 100 laps of 3.145 km");
+        assert_eq!(
+            rounds[6],
+            ("Nordschleife", None, "1967-08-06", Some(343)),
+            "15 laps of the Nordschleife"
+        );
+        let layouts: Vec<_> = rounds.iter().filter(|r| r.1.is_some()).map(|r| (r.0, r.1)).collect();
+        assert_eq!(
+            layouts,
+            [
+                ("Circuit de Spa-Francorchamps", Some("Old")),
+                ("Circuit de la Sarthe", Some("Bugatti")),
+            ],
+            "the circuits the sources tell apart"
+        );
+        assert!(
+            builtin_by_id("builtin-gp-1967")
+                .unwrap()
+                .sources
+                .iter()
+                .any(|s| s.ends_with("1967_Formula_One_season")),
+            "1967 cites its own sources"
+        );
+    }
+
     /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
     #[test]
     fn every_shipped_real_calendar_is_dated_in_order() {

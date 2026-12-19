@@ -1749,4 +1749,68 @@ describe("the 1967, 2000, 2004, 2005 and 2013 Grand Prix seasons in any library"
       "installed",
     ]);
   });
+
+  it("1967: Spa, Le Mans and the Nordschleife are told apart, an edition of another form stands in", () => {
+    const old = circuit("spa_old", "Spa-Francorchamps 1967", ["#circuit"], ["old"], 1967);
+    const library = [
+      circuit("zandvoort", "Zandvoort", ["#circuit"], ["gp"], 2020),
+      circuit("lemans", "Le Mans", ["#circuit"], ["24h", "bugatti"], 2020),
+      circuit("nordschleife", "Nordschleife", ["#circuit"], ["nordschleife", "tourist"], 2020),
+      circuit("spa", "Spa", ["#circuit"], ["gp"], 2020),
+      circuit("hermanos", "Autódromo Hermanos Rodríguez", ["#circuit"], ["gp"], 2020),
+      circuit("mosport", "Canadian Tire Motorsport Park", ["#circuit"], ["gp"], 2020),
+    ];
+    const rounds = plan(1967, library);
+    const of = (track: string) => rounds.find((r) => r.real?.track === track)!;
+    expect(rounds.length, "eleven rounds").toBe(11);
+    expect(of("Circuit de Spa-Francorchamps"), "today's Spa is not the 14 km one").toMatchObject({
+      status: "replacement",
+      layout: "gp",
+    });
+    expect(of("Circuit de la Sarthe"), "Le Mans, on its Bugatti circuit").toMatchObject({
+      status: "installed",
+      layout: "bugatti",
+    });
+    expect(of("Nordschleife"), "the Nordschleife is its own circuit").toMatchObject({ status: "installed" });
+    expect(of("Ciudad Deportiva Magdalena Mixhuca"), "Mexico, under its modern name").toMatchObject({
+      status: "installed",
+      track: { id_interne: "hermanos" },
+    });
+    expect(of("Mosport International Raceway"), "Mosport, under its modern name").toMatchObject({
+      status: "installed",
+      track: { id_interne: "mosport" },
+    });
+    expect(
+      plan(1967, [old]).find((r) => r.real?.track === "Circuit de Spa-Francorchamps"),
+      "a Spa edition that has an old layout takes the round",
+    ).toMatchObject({ status: "installed", layout: "old" });
+    const nurburgring = plan(1967, [circuit("ring", "Nürburgring", ["#circuit"], ["gp"], 2020)]);
+    expect(
+      nurburgring.find((r) => r.real?.track === "Nordschleife")?.status,
+      "the Grand Prix circuit never stands for the Nordschleife",
+    ).not.toBe("installed");
+  });
+
+  it("1967: no weekend and no field are sourced, each round runs its own length", () => {
+    const real = season(1967).real!;
+    expect(real.weekend, "nothing to read").toEqual([]);
+    expect("field" in real, "no field of a shape").toBe(false);
+    const weekend = realWeekendOf({ real: real as never, recommended: { race_km: 300, sprint_km: null } });
+    expect(weekend, "the advised distance when no week-end is sourced").toEqual([
+      { kind: "race", minutes: null, km: [300, 300] },
+    ]);
+    const monaco = calendarOf(1967)[1];
+    expect(roundWeekend(weekend, monaco), "Monaco's own 100 laps").toEqual([
+      { kind: "race", minutes: null, km: [315, 315] },
+    ]);
+    expect(fieldPlanOf([], null, 10), "the generator's field of ten, in twos").toEqual({
+      counts: { "": 10 },
+      perTeam: 2,
+      teamed: null,
+    });
+    const era = [car("period_a", "grand_prix", 1967), car("period_b", "grand_prix", 1966)];
+    expect(eraCars(era, GP, 1967).length, "the period single-seaters of the official content").toBe(2);
+    expect(eraCars([], GP, 1967).length, "or none of them").toBe(0);
+    expect(fieldShortfall(0, 9), "said empty").toMatchObject({ kind: "empty" });
+  });
 });

@@ -27,6 +27,8 @@
     "Dijon-Prenois": ["Dijon", "Prenois"],
     "Yas Marina Circuit": ["Abu Dhabi"],
     "A1-Ring": ["Red Bull Ring", "Spielberg"],
-    "Korea International Circuit": ["Korean International Circuit", "Yeongam"]
+    "Korea International Circuit": ["Korean International Circuit", "Yeongam"],
+    "Ciudad Deportiva Magdalena Mixhuca": ["Autodromo Hermanos Rodriguez", "Hermanos Rodriguez", "Mexico City"],
+    "Mosport International Raceway": ["Mosport", "Mosport Park", "Canadian Tire Motorsport Park"]
   }
 }
