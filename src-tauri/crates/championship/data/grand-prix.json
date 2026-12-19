@@ -73,6 +73,9 @@
       "https://motorsport.com/all/news/f1-drivers-austria-track-limits-joke/10336622/",
       "https://www.gpfans.com/en/articles/63745/fia-crack-down-on-imola-track-limits/",
       "https://en.wikipedia.org/wiki/1995_Japanese_Grand_Prix",
+      "https://www.racefans.net/?p=416736",
+      "https://www.autosport.com/f1/news/why-piastri-wont-serve-grid-penalty-in-singapore-for-jumping-the-start-in-f1-azerbaijan-gp/10761278/",
+      "https://rtrsports.com/en/blog/types-of-formula-1-penalties-and-how-they-are-applied-the-fia-rules/",
       "https://en.wikipedia.org/wiki/1995_British_Grand_Prix",
       "https://forums.autosport.com/topic/168143-the-standing-start/"
     ],
@@ -147,18 +150,19 @@
   "sanctions": {
     "$comment": [
       "How each period sanctioned (DISC§6.6), from the research of 19 December 2026 (sources under `sanctions`). A field the research leaves to be confirmed keeps today's value and is listed under `unsourced`: track limits from 2016 (three warnings, then 5 s).",
-      "Jump start: a minute added before 1991 (Andretti 1978, Pironi 1980, Berger 1990); a 10 s stop-and-go from 1991 (Prost, Monaco 1993; 1995); from 2002 a drive-through or a 10 s stop-and-go (Malaysia 2002); from 2020 5 s, 10 s or a drive-through by the size of the jump (RaceFans, 11 November 2019, 'Softer penalties for jump starts... in 2020'; Autosport 2025, Piastri at Baku). Where the stewards' line falls between the light and the heavy sanction is Pit Box's: 5 m of lead.",
+      "Jump start: a minute added before 1991 (Andretti 1978, Pironi 1980, Berger 1990); a 10 s stop-and-go from 1991 (Prost, Monaco 1993; 1995); from 2002 a drive-through or a 10 s stop-and-go (Malaysia 2002); from 2020 5 s, 10 s or a drive-through by the size of the jump (RaceFans, 11 November 2019; Autosport 2025, Piastri at Baku). Where the stewards' line falls between the light and the heavy sanction is Pit Box's, `jump_heavy_m`, never sourced: 5 m of lead.",
+      "A penalty called too late to be served (the last laps, or after the flag): 20 s for a drive-through, 30 s for a 10 s stop-and-go (rtrsports.com, the FIA rules of recent F1), sourced from 2014 only: before, `late_penalty` is listed as unsourced.",
       "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount sourced from 2014 only (100 euros per km/h, 1,000 at the most).",
       "Track limits counted in the race from 2016 only; before, only the qualifying lap is lost.",
       "Exception: the pit lane limit arrives at Monaco 1994, the fourth round; none before."
     ],
     "periods": [
-      { "from": 1950, "to": 1990, "jump_start": "minute_added", "track_limits_counted": false },
-      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "track_limits_counted": false },
-      { "from": 2002, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "pit_lane": "drive_through", "pit_lane_fine": {}, "track_limits_counted": false },
-      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": false },
-      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "unsourced": ["track_limits"] },
-      { "from": 2020, "to": 9999, "jump_start": "graduated", "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "unsourced": ["track_limits"] }
+      { "from": 1950, "to": 1990, "jump_start": "minute_added", "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 2002, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": false },
+      { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "unsourced": ["track_limits"] },
+      { "from": 2020, "to": 9999, "jump_start": "graduated", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "unsourced": ["track_limits"] }
     ],
     "exceptions": [
       { "season": 1994, "pit_lane_from_round": 4 }

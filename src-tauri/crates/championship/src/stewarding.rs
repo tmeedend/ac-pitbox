@@ -56,8 +56,9 @@ pub const PERIOD_STOP_AND_GO_SECONDS: u32 = 10;
 /// The minute a jump start cost before 1991 (DISC§6.6).
 const MINUTE_ADDED_SECONDS: u32 = 60;
 /// A jump start of this lead or more takes the heavier sanction of its
-/// scale (DISC§6.6). Pit Box's line: the sources give the sanctions, not
-/// where the stewards drew it. The app holds the same number.
+/// scale (DISC§6.6), where the period sets none. Pit Box's line: the sources
+/// give the sanctions, not where the stewards drew it. The app holds the
+/// same number.
 pub const JUMP_HEAVY_M: f64 = 5.0;
 /// The 2025 pit-lane scale: under this excess, `GRADUATED_PIT_LANE_SECONDS`;
 /// up to `GRADUATED_STOP_AND_GO_KMH`, a drive-through; beyond, a stop-and-go.
@@ -116,6 +117,10 @@ pub struct Period {
     /// A cut the game counts, in the race: a 10 s stop-and-go.
     #[serde(default)]
     pub cut_stop_and_go: bool,
+    /// The lead from which a jump start takes the heavier sanction of its
+    /// scale, in metres; absent, `JUMP_HEAVY_M`. Never sourced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jump_heavy_m: Option<u32>,
     /// A jump at the restart behind the safety car disqualifies.
     #[serde(default)]
     pub restart_disqualifies: bool,
@@ -139,6 +144,8 @@ pub enum Cell {
     TrackLimits,
     /// The safety car or the yellow flags.
     Neutralised,
+    /// The time a penalty called too late to be served costs.
+    LatePenalty,
 }
 
 /// The values of a period not sourced, a list in the data.
@@ -146,12 +153,13 @@ pub enum Cell {
 #[serde(from = "Vec<Cell>", into = "Vec<Cell>")]
 pub struct Unsourced(u8);
 
-const CELLS: [Cell; 5] = [
+const CELLS: [Cell; 6] = [
     Cell::JumpStart,
     Cell::PitLane,
     Cell::PitLaneFine,
     Cell::TrackLimits,
     Cell::Neutralised,
+    Cell::LatePenalty,
 ];
 
 impl Unsourced {
@@ -348,6 +356,10 @@ pub struct Sanctions {
     // Absent rather than `null`: the app reads a missing rule as off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub jump_start: Option<JumpStart>,
+    /// The lead from which a jump start takes the heavier sanction of its
+    /// scale, in metres; absent, `JUMP_HEAVY_M`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jump_heavy_m: Option<f64>,
     /// A formation lap the app paces before the green (DISC§6.3).
     pub rolling_start: bool,
     /// Where each stage of a race ends, as a share of its racing laps
@@ -539,6 +551,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             } else {
                 JumpStart::Graduated
             }),
+        jump_heavy_m: None,
         rolling_start: judged.rolling_start,
         stages: Vec::new(),
         safety_car: judged.safety_car.then_some(SafetyCar {
@@ -617,6 +630,7 @@ impl Sanctions {
             self.track_limits = self.track_limits.map(|t| TrackLimits { seconds, ..t });
         }
         self.cut_stop_and_go = period.cut_stop_and_go;
+        self.jump_heavy_m = period.jump_heavy_m.map(f64::from);
         self.restart_disqualifies = period.restart_disqualifies && self.safety_car.is_some();
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
         self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
@@ -656,6 +670,7 @@ impl Sanctions {
         };
         Self {
             jump_start: m.jump_start,
+            jump_heavy_m: None,
             track_limits: m.track_limits,
             pit_lane_speed: m.pit_lane_speed,
             pit_lane_penalty: PitLanePenalty::default(),
@@ -807,6 +822,10 @@ pub enum Fact {
     /// The mandatory-stop window has closed in this race: a car that has
     /// not stopped by the finish is judged.
     StopWindowClosed,
+    /// A qualifying lap lost at four wheels out, where the game counted no
+    /// cut (DISC§6.6): the lap the event's `lap` counts, from 0, struck from
+    /// the player's times on the way back.
+    LapLost,
     /// The player's one flying lap in a one-lap qualifying (DISC§13.2): its
     /// time, and whether it counts.
     OneLap {
@@ -847,11 +866,11 @@ pub struct Verdict {
 }
 
 /// The time a graduated jump start costs (DISC§6.6), by the lead taken;
-/// none beyond `JUMP_HEAVY_M`, where the app called a drive-through.
-fn jump_start_seconds(distance_m: f64) -> Option<u32> {
+/// none from `heavy_m`, where the app called a drive-through.
+fn jump_start_seconds(distance_m: f64, heavy_m: f64) -> Option<u32> {
     if distance_m < 2.0 {
         Some(5)
-    } else if distance_m < JUMP_HEAVY_M {
+    } else if distance_m < heavy_m {
         Some(10)
     } else {
         None
@@ -1002,7 +1021,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         }
         match (sanctions.jump_start, t.jump) {
             (Some(JumpStart::Graduated), Some(d)) => {
-                if let Some(seconds) = jump_start_seconds(d) {
+                if let Some(seconds) = jump_start_seconds(d, sanctions.jump_heavy_m.unwrap_or(JUMP_HEAVY_M)) {
                     verdict(PenaltyKind::TimeAdded { seconds }, Rule::JumpStart)
                 }
             }
@@ -1044,7 +1063,7 @@ pub fn judge(sanctions: &Sanctions, sessions: &[(SessionKind, usize)], events: &
         // A penalty unserved three laps after its call is the black flag
         // (above): one left at the finish fell too late to be served. It
         // becomes time: a drive-through's 20 s, a stop-and-go's 20 s plus its
-        // length (DISC§6.6).
+        // length (DISC§6.6; sourced for the Grand Prix from 2014 only).
         // shortcut: a stop-and-go served is counted against the ones called
         // for a rule first, then the mandatory stop's; split by call order if
         // a race ever owes both.
@@ -1375,8 +1394,21 @@ mod tests {
             jump_start: Some(JumpStart::Graduated),
             ..Sanctions::default()
         };
-        let v = judge(&s, &WEEKEND, &[at(1, 2, Fact::JumpStart { distance_m: 8.0 })]);
+        let jump = [at(1, 2, Fact::JumpStart { distance_m: 8.0 })];
+        let v = judge(&s, &WEEKEND, &jump);
         assert!(v.is_empty(), "the drive-through called instead: {v:?}");
+        let further = Sanctions {
+            jump_heavy_m: Some(10.0),
+            ..s
+        };
+        assert_eq!(
+            judge(&further, &WEEKEND, &jump)[0].kind,
+            PenaltyKind::TimeAdded { seconds: 10 },
+            "the line the data sets"
+        );
+        let gp = gp(2005);
+        assert_eq!(gp.jump_heavy_m, Some(5.0), "the Grand Prix's line, from its data");
+        assert_eq!(gp.chosen(true).jump_heavy_m, None, "today's: the default");
     }
 
     /// DISC§6: a user's ruleset sets the parameters of its rules; what it
@@ -2017,7 +2049,13 @@ mod tests {
         assert!(s.safety_car.is_none() && s.yellow_flags, "German 1988: yellow flags");
         assert_eq!(
             Vec::<Cell>::from(u),
-            vec![Cell::PitLane, Cell::PitLaneFine, Cell::TrackLimits, Cell::Neutralised],
+            vec![
+                Cell::PitLane,
+                Cell::PitLaneFine,
+                Cell::TrackLimits,
+                Cell::Neutralised,
+                Cell::LatePenalty
+            ],
             "German 1984-1990: only the minute sourced"
         );
         let (s, u) = of("builtin-german-touring-1992");

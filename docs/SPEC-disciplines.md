@@ -794,15 +794,16 @@ astérisque chaque valeur non sourcée.
   un stop-go de 10 s dès 5 m d'avance ; dès 2020, 5 s sous 2 m, 10 s
   jusqu'à 5 m, un drive-through au-delà. Les sanctions sont sourcées (de
   2020 : RaceFans, 11 novembre 2019 ; Autosport 2025, Piastri à Bakou), le
-  seuil de 5 m est celui de Pit Box.
+  seuil de 5 m est celui de Pit Box, réglable dans les données et marqué
+  non sourcé.
 - **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
   là où il est sourcé, jamais inventé.
 - **Sans limites de piste comptées**, le tour de qualification est perdu dès
   que les quatre roues sortent, même là où le jeu ne compte pas de coupe :
-  l'app l'annule aussi dans le jeu, pour qu'aucun temps n'en atteigne la
-  grille (§6.5). En course, seule compte une **place gagnée** : une voiture
+  Pit Box le retire de son classement de qualification au retour, sans
+  toucher au jeu, qui le garde dans le sien (§6.5). En course, seule compte une **place gagnée** : une voiture
   dépassée pendant la sortie (quatre roues dehors) doit être laissée repasser
   avant d'avoir bouclé un tour depuis le retour ; sinon, la sanction du faux
   départ de la période (une minute ajoutée, un stop-go de 10 s ou un
@@ -811,9 +812,10 @@ astérisque chaque valeur non sourcée.
   ensuite libère la place due.
 - **Une pénalité tombée trop tard pour être purgée** — moins de trois tours
   avant l'arrivée, le drapeau noir n'ayant pas eu le temps de tomber, ou
-  après — devient du temps : 20 s pour un drive-through, 20 s plus sa durée
-  pour un stop-go (30 s pour 10 s), comme celle de l'arrêt obligatoire
-  (§6.1).
+  après — devient du temps : 20 s pour un drive-through, 30 s pour un
+  stop-go de 10 s, comme celle de l'arrêt obligatoire (§6.1). Le barème est
+  celui de la F1 depuis 2014 ; il vaut aussi, non sourcé, avant 2014 et dans
+  les autres disciplines.
 - **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
   allemande), relevées course par course : une règle connue d'une saison
   vaut pour elle et les suivantes de la série, jusqu'à ce qu'une source dise
@@ -861,7 +863,8 @@ Le détail saison par saison, généré depuis les données :
   au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
   tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
-  façon fiable.
+  façon fiable. Pas de drapeau rouge, ni en option : avant l'époque de la
+  voiture de sécurité, la neutralisation reste les drapeaux jaunes.
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

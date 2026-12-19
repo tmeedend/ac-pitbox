@@ -129,7 +129,7 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Refaire en sortant de la piste pendant le tour lancé : le tour est annoncé invalide, et un message de fin de séance arrive quand même.
 - [ ] À 10:00, « Qualifying over ».
 - [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
-- [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (avant 2016, quatre roues dehors suffisent ; le banc compte toujours une coupe, le cas sans coupe du jeu est en J6).
+- [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (avant 2016, quatre roues dehors suffisent ; là où le jeu ne compte pas de coupe, Pit Box retire le tour de son classement au retour, le jeu le gardant dans le sien).
 
 ### B4 — Qualification en plusieurs parties (6 min)
 
@@ -292,7 +292,6 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
 - [ ] Sortir quatre roues pendant qu’une voiture devant entre dans la voie des stands, et rejoindre devant elle : aucune place à rendre.
 - [ ] Pénalité appelée dans les deux derniers tours et non purgée : Result la montre en temps (+30 s pour un stop-go), sans drapeau noir.
-- [ ] Qualification : sortir les quatre roues dans un large dégagement, là où le jeu ne compte pas de coupe : « Lap invalid: no time this lap », et le tour n’entre pas dans le classement du jeu ; la voiture continue sans fantôme ni traversée des autres.
 - [ ] Série allemande 1995 : couper une chicane en course (le jeu compte la coupe) : « Stop-and-go: stop 10 s at your box », sans avertissement de limites de piste en plus.
 - [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.

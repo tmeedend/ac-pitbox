@@ -6,12 +6,12 @@ use pitbox_championship::format::SessionKind;
 use pitbox_championship::model::{Championship, ChampionshipState, Entry, ResultLine};
 use pitbox_championship::ruleset::Ruleset;
 use rusqlite::Connection;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use super::launch::LaunchDetail;
 use crate::overlay::{self, Launch, StoredResult};
-use crate::raceresult::{SessionKind as GameKind, SessionResult};
+use crate::raceresult::{PlayerLap, SessionKind as GameKind, SessionResult};
 
 /// Which championship entry drove car `i` of the game's file. The player is
 /// car 0; an opponent is found by its name, then its car and livery, then its
@@ -305,6 +305,106 @@ pub fn complete_one_lap(conn: &Connection, data_dir: &Path, launch: &Launch) -> 
     }
     let ranks: Vec<usize> = laps.keys().copied().collect();
     keep(conn, &champ, &detail.round_id, &ranks, &stored, &now)
+}
+
+/// DISC§6.6: the qualifying laps the referee lost the player (four wheels out
+/// before 2016, where the game counted no cut), struck from the lines the
+/// game's file gave once they are saved: the player's best and second best
+/// from the laps left, the session ordered again. The game's own
+/// classification is not touched. Nothing without a journal or a lap lost.
+pub fn strike_lost_laps(conn: &Connection, data_dir: &Path, launch: &Launch) -> Result<(), String> {
+    if launch.kind != crate::sessionlog::LaunchKind::Championship.as_str() {
+        return Ok(());
+    }
+    let detail: LaunchDetail = serde_json::from_str(launch.detail.as_deref().unwrap_or_default())
+        .map_err(|e| format!("championship launch {}: detail unreadable ({e})", launch.id))?;
+    let first = detail.session_ranks().first().copied().unwrap_or(0);
+    let lost = super::referee::lost_laps(
+        data_dir,
+        &detail.championship_id,
+        &detail.round_id,
+        first,
+        launch.started_at,
+    );
+    if lost.is_empty() {
+        return Ok(());
+    }
+    let Some(game) = overlay::session_of_launch(conn, launch.id)
+        .map_err(|e| e.to_string())?
+        .and_then(|r| serde_json::from_str::<SessionResult>(&r.result).ok())
+    else {
+        return Ok(());
+    };
+    let champ = overlay::load_championship(conn, &detail.championship_id)
+        .map_err(|e| e.to_string())?
+        .ok_or(crate::errors::CHAMPIONSHIP_NOT_FOUND)?;
+    let Some(player) = detail
+        .entries
+        .first()
+        .filter(|id| champ.entry(id).is_some_and(|e| e.is_player))
+    else {
+        return Ok(());
+    };
+    let all = overlay::list_championship_results(conn, &champ.id).map_err(|e| e.to_string())?;
+    let (mut stored, mut ranks) = (Vec::new(), Vec::new());
+    for (index, laps) in &lost {
+        // shortcut: the journal's session index is taken as the game file's,
+        // every session of the launch written in order; upgrade if a file
+        // ever leaves one out.
+        let (Some(&(kind, rank)), Some(outcome)) = (detail.sessions.get(*index), game.sessions.get(*index)) else {
+            continue;
+        };
+        if !kind.is_qualifying() || kind == SessionKind::OneLapQualifying {
+            continue;
+        }
+        let mut mine: Vec<StoredResult> = all
+            .iter()
+            .filter(|s| s.line.round_id == detail.round_id && s.line.session == rank)
+            .cloned()
+            .collect();
+        let mut lines: Vec<ResultLine> = mine.iter().map(|s| s.line.clone()).collect();
+        strike(&mut lines, player, bests_without(&outcome.player_laps, laps));
+        for (s, line) in mine.iter_mut().zip(lines) {
+            s.line = line;
+        }
+        stored.extend(mine);
+        ranks.push(rank);
+    }
+    if ranks.is_empty() {
+        return Ok(());
+    }
+    keep(conn, &champ, &detail.round_id, &ranks, &stored, &super::now())
+}
+
+/// The best and second best of the player's laps, a cut one (as the game's
+/// `bestLaps`) and the `lost` ones left out, counted from 0 in the order
+/// driven.
+fn bests_without(laps: &[PlayerLap], lost: &BTreeSet<u32>) -> (Option<u32>, Option<u32>) {
+    let mut times: Vec<u32> = laps
+        .iter()
+        .enumerate()
+        .filter(|(i, l)| l.cuts == 0 && !lost.contains(&(*i as u32)))
+        .filter_map(|(_, l)| l.time_ms)
+        .collect();
+    times.sort_unstable();
+    (times.first().copied(), times.get(1).copied())
+}
+
+/// One qualifying's lines with the player's times replaced, in order again:
+/// the fastest first, the cars without a time after, in the game's order.
+fn strike(lines: &mut [ResultLine], player: &str, (best, second): (Option<u32>, Option<u32>)) {
+    for l in lines.iter_mut().filter(|l| l.entry_id == player) {
+        (l.best_lap_ms, l.second_best_lap_ms) = (best, second);
+    }
+    let mut order: Vec<(Option<u32>, u32, usize)> = lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| (l.best_lap_ms, l.position, i))
+        .collect();
+    order.sort_by_key(|&(best, position, _)| (best.is_none(), best, position));
+    for (place, (_, _, i)) in order.into_iter().enumerate() {
+        lines[i].position = place as u32 + 1;
+    }
 }
 
 /// Saves `stored` in place of the round's `sessions`, then the season follows:
@@ -644,6 +744,61 @@ mod tests {
     }
 
     /// DISC§6.3: the formation lap of a rolling start is no racing lap: the
+    /// DISC§6.6: a qualifying lap the referee lost is struck from the
+    /// player's times, a cut one too, and the session ordered again; the
+    /// cars without a time stay last in the game's order.
+    #[test]
+    fn a_lost_qualifying_lap_is_struck_and_the_session_reordered() {
+        let lap = |ms, cuts| PlayerLap {
+            time_ms: Some(ms),
+            cuts,
+        };
+        let laps = [
+            lap(95_000, 0),
+            lap(88_000, 0),
+            lap(87_000, 1),
+            lap(90_000, 0),
+            lap(91_000, 0),
+        ];
+        assert_eq!(
+            bests_without(&laps, &BTreeSet::from([1])),
+            (Some(90_000), Some(91_000)),
+            "the lost lap and the cut one left out"
+        );
+        let line = |entry: &str, position, best| ResultLine {
+            round_id: "r1".into(),
+            session: 1,
+            kind: SessionKind::Qualifying,
+            entry_id: entry.into(),
+            position,
+            laps: 5,
+            best_lap_ms: best,
+            total_ms: 0,
+            dnf: false,
+            laps_led: 0,
+            lap_ends_ms: Vec::new(),
+            second_best_lap_ms: None,
+        };
+        let mut lines = vec![
+            line("me", 1, Some(88_000)),
+            line("a", 2, Some(89_000)),
+            line("none", 3, None),
+            line("b", 4, Some(92_000)),
+        ];
+        strike(&mut lines, "me", (Some(90_000), Some(91_000)));
+        let order: Vec<(&str, u32)> = lines.iter().map(|l| (l.entry_id.as_str(), l.position)).collect();
+        assert_eq!(
+            order,
+            vec![("me", 2), ("a", 1), ("none", 4), ("b", 3)],
+            "ordered by best lap again"
+        );
+        assert_eq!(
+            lines[0].second_best_lap_ms,
+            Some(91_000),
+            "the second best from the laps left"
+        );
+    }
+
     /// race lines lose it, count their time from the green and their laps
     /// led again; a qualifying of the same launch is left as it was.
     #[test]

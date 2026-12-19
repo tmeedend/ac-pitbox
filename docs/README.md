@@ -400,6 +400,9 @@ dans un commentaire de code.
   - **`essais-championnats/matrice.md`** — générée par `npm run referee:race` :
     les règlements livrés regroupés en profils (le même travail pour l'app), le
     plus petit jeu d'essais qui voit toutes les règles ;
+  - **`essais-championnats/ux/referentiel-hud-par-epoque.md`** — ce que le
+    joueur voyait et subissait à chaque époque (HUD, TV, sanctions), et les
+    décisions qui en découlent ; seul fichier versionné de `ux/` ;
   - `essais-championnats/apercu/` — générée, non versionnée : le travail de
     chaque profil, que lisent la course de contrôle et le banc en direct
     (`npm run referee:live`).

@@ -52,8 +52,8 @@ local GRADUATED_DRIVE_THROUGH_KMH = 6
 local GRADUATED_STOP_AND_GO_KMH = 15
 local GRADUATED_PIT_LANE_S = 5
 local BLACK_FLAG_LAPS = 3
--- A jump start of this lead or more takes the heavier sanction of its scale
--- (`stewarding::JUMP_HEAVY_M`).
+-- A jump start of this lead or more takes the heavier sanction of its scale,
+-- where the period sets none (`rules.jump_heavy_m`, `stewarding::JUMP_HEAVY_M`).
 local JUMP_HEAVY_M = 5
 -- The track is wet from here: DRS stays shut, the compound rule is off.
 local WET = 0.1
@@ -82,7 +82,7 @@ local rules = job and job.sanctions or {}
 -- The sanctions the player drives under (DISC§6.6): the period's, or today's
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
-local PERIOD_KEYS = { 'jump_start', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
+local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
   'black_flag', 'yellow_flags', 'track_gain', 'cut_stop_and_go', 'restart_disqualifies' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
@@ -814,12 +814,12 @@ local function jumped(car, distance)
   if rules.jump_start == 'drive_through' then
     driveThrough(car, 'jump_start')
   elseif rules.jump_start == 'drive_through_or_stop_and_go' then
-    if distance < JUMP_HEAVY_M then
+    if distance < (rules.jump_heavy_m or JUMP_HEAVY_M) then
       driveThrough(car, 'jump_start')
     else
       stopAndGo(car, PERIOD_STOP_AND_GO_S, 'jump_start')
     end
-  elseif rules.jump_start == 'graduated' and distance >= JUMP_HEAVY_M then
+  elseif rules.jump_start == 'graduated' and distance >= (rules.jump_heavy_m or JUMP_HEAVY_M) then
     driveThrough(car, 'jump_start')
   elseif rules.jump_start == 'graduated' then
     local s = was[car.index]
@@ -1381,16 +1381,9 @@ local function watchLap(i, car, s, race, out)
     if cut and counts and s.outLapOf ~= car.lapCount and s.invalidLap ~= car.lapCount then
       s.invalidLap = car.lapCount
       tell(car, 'Lap invalid: no time this lap', 'warn')
-      -- The game's own lap struck too, so that no time of it reaches the
-      -- grid: turning collisions off invalidates the lap (csp-en-jeu.md),
-      -- on again the next frame.
-      if not gameCut and car.physicsAvailable and canAct then
-        physics.disableCarCollisions(car.index, true)
-        s.collisionsOff = true
-      end
-    elseif s.collisionsOff then
-      physics.disableCarCollisions(car.index, false)
-      s.collisionsOff = nil
+      -- The game keeps a lap it counted no cut on: Pit Box strikes it from
+      -- the qualifying on the way back (DISC§6.6). The game is not touched.
+      if not gameCut then note(car, 'lap_lost', {}) end
     end
   end
 end
@@ -1730,7 +1723,7 @@ local function choosePenalties()
   if m then
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     -- The black flag and the yellow flags are today's too.
-    rules.pit_lane_penalty, rules.pit_lane_fine = nil, nil
+    rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m = nil, nil, nil
     rules.track_gain, rules.cut_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end

@@ -129,6 +129,10 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
                 if let Err(e) = crate::championship::results::complete_one_lap(conn, &dir, &c.launch) {
                     log::warn!("results: the one-lap qualifying not completed ({e})");
                 }
+                // DISC§6.6: the qualifying laps the referee lost, struck.
+                if let Err(e) = crate::championship::results::strike_lost_laps(conn, &dir, &c.launch) {
+                    log::warn!("results: the lost qualifying laps not struck ({e})");
+                }
             }
         });
         if let Some(c) = closed.filter(|c| LaunchKind::is_recorded(&c.launch.kind)) {

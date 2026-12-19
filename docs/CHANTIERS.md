@@ -56,7 +56,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
 | **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
 | **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; GT mondial 1997 et 1998 (2026-12-19 ; week-end 1997 non sourcé, brides et temps de conduite non arbitrés) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
-| **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus et rouge, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
+| **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux bleus, dépassement sous drapeau jaune non jugé — les jaunes eux-mêmes, avant la voiture de sécurité, sont faits : voir « Sanctions d'époque », pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
 | **Saison à week-ends de formats différents** | à faire ; saisons GT 1997, 1998, 2003 et 2016 livrées, à regarder à l'écran | `docs/CHANTIERS.md` |
@@ -65,7 +65,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
-| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent le drapeau rouge, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
+| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme, le tour de qualification perdu que le jeu garde et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -729,7 +729,6 @@ et le détail plus bas) dès qu'elle est faite.
             DISC§6.4, en est la base).
       - [ ] **Drapeaux bleus : céder le passage** — toutes ; app Pit Box ou
             jugement du joueur.
-      - [ ] **Drapeau rouge et reprise** — toutes ; ignoré pour l'instant.
       - [ ] **Composants de pneus imposés, deux composants en course, trains
             limités** — Grand Prix, GT ; app Pit Box.
       - [ ] **Moteurs et boîtes en nombre limité, pénalités de grille** —
@@ -4653,26 +4652,21 @@ faux départ du Grand Prix 2002– selon l'avance, place gagnée sans les
 voitures au stand ou arrêtées, tour de qualification perdu à quatre roues
 dehors avant 2016. Vu sur le banc seulement.
 
-- [ ] **Drapeau rouge**, en option manuelle : arrêter la course demande un
-  classement imposé au résultat (l'ordre au tour d'avant). Pit Box n'en a
-  pas : les verdicts du retour ne savent qu'ajouter du temps ou
-  disqualifier, et quitter la séance la fait simuler par le jeu
-  (`csp-en-jeu.md`). À décider avec l'utilisateur : quel tour compte, et où
-  le classement imposé se range.
 - [ ] **« Gain net » en course avant 2016** : fait par les places (DISC§6.6),
   vu sur le banc seulement, sans les voitures dépassées qui entraient au
   stand ou étaient arrêtées. Reste, si l'essai en jeu le montre injuste, la
   détection par le temps (le gain chronométré sur le secteur coupé).
-- [ ] **Tour de qualification annulé dans le jeu** : couper les collisions
-  un instant (`physics.disableCarCollisions`) invalide le tour, vu en jeu ;
-  qu'il les rende sans effet de bord en pleine piste ne l'est pas (J6).
-- [ ] **Conversion d'une pénalité tombée trop tard** : 20 s, ou 20 s plus
-  la durée d'un stop-go, de mémoire du règlement sportif de la F1 ; le
-  texte n'a pas été relu. Le seuil du faux départ selon l'avance (5 m) est
-  celui de Pit Box.
-- [ ] **Repli quand le mod de voiture impose un limiteur** : aucun champ du
-  CSP connu ne dit qu'une voiture impose le sien ; ne pas le deviner
-  (`pitbox-pas-deviner-un-format`), l'observer en jeu d'abord.
+- [ ] **Tour de qualification perdu, jeu et Pit Box divergents** : avant
+  2016, un tour perdu à quatre roues dehors sans coupe comptée par le jeu
+  n'est retiré que du classement de Pit Box au retour ; le jeu le garde.
+  Diverge alors : le classement du jeu et la fenêtre Qualifying de l'app
+  pendant la séance, et surtout la grille de la course lancée dans le même
+  jeu que sa qualification, que le jeu forme lui-même. Un autre moyen est à
+  décider avec l'utilisateur ; aucun n'est cherché d'ici là.
+- [ ] **Pénalité tombée trop tard hors de la F1 récente** : le temps de la
+  F1 depuis 2014 (20 s, 30 s pour un stop-go de 10 s) vaut partout, non
+  sourcé ailleurs. Le seuil du faux départ selon l'avance (5 m,
+  `jump_heavy_m`) est celui de Pit Box.
 - [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
   courses réelles (`touring.json`, `sanctions`). Restent inconnus (marqués
   d'un astérisque dans `docs/rules/sanctions-par-saison.md`) : la

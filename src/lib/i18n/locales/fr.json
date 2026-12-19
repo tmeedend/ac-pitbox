@@ -4816,6 +4816,7 @@
       "fitsSeason": "Correspond à la saison",
       "noCarFits": "Aucune voiture trouvée",
       "suggestedCar": "Conseillée",
+      "unknownYear": "année inconnue",
       "pickCount": "Prendre {count}",
       "playerCategory": "Ta catégorie",
       "poolTitle": "Adversaires",

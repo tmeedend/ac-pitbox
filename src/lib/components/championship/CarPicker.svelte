@@ -80,7 +80,8 @@
               <span class="name">{name(c)}</span>
               {#if suggested.includes(c.id_interne)}<span class="tag">{t("championship.wizard.suggestedCar")}</span>{/if}
             </span>
-            {#if c.year}<span class="year mono">{c.year}</span>{/if}
+            {#if c.year}<span class="year mono">{c.year}</span>
+            {:else if season !== null}<span class="year unknown">{t("championship.wizard.unknownYear")}</span>{/if}
           </button>
         </li>
       {/each}
@@ -168,5 +169,10 @@
   .year {
     color: var(--muted);
     flex-shrink: 0;
+  }
+  /* An undated car, in « same era » after the dated ones (CHAMP§14.1bis). */
+  .year.unknown {
+    color: var(--faint);
+    font-size: 11.5px;
   }
 </style>

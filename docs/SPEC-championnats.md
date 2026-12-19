@@ -1218,7 +1218,8 @@ championnat créé s'ouvre sur son premier onglet.
   différentes ; même époque (ce qui va avec la discipline, de l'année de la
   saison ou des dix ans d'avant, jamais d'après : une voiture plus récente
   n'avait pas encore couru ; une voiture sans année y entre aussi, après les
-  datées, rien ne disant qu'elle est d'une autre époque) ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  datées, rien ne disant qu'elle est d'une autre époque, et la liste des
+  voitures la marque « année inconnue ») ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la

@@ -265,8 +265,8 @@ case('a car passed off the track while it pits or stands still is no place to gi
 end)
 
 -- DISC§6.6: before 2016, four wheels out lose the qualifying lap even where
--- the game counts no cut; the game's lap struck too.
-case('before 2016 four wheels out lose the qualifying lap, the game\'s lap struck too', function()
+-- the game counts no cut: noted for Pit Box, the game left alone.
+case('before 2016 four wheels out lose the qualifying lap, noted for Pit Box', function()
   local function out(sanctions)
     local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = sanctions },
       { sessions = { { type = SessionType.Qualify } }, cars = { {} } })
@@ -278,9 +278,11 @@ case('before 2016 four wheels out lose the qualifying lap, the game\'s lap struc
   end
   local w = out({ track_gain = true })
   check(w.said('Lap invalid: no time this lap'), 'the lap lost')
-  check(calls(w, 'disableCarCollisions') == 2, 'the game\'s lap struck, collisions back on')
+  local lost = w.events('lap_lost', 0)[1]
+  check(lost and lost.lap == 1, 'the lap noted for Pit Box to strike')
+  check(calls(w, 'disableCarCollisions') == 0, 'the game left alone')
   local today = out({})
-  check(not today.said('Lap invalid'), 'today: the game\'s cut counter only')
+  check(not today.said('Lap invalid') and #today.events('lap_lost', 0) == 0, 'today: the game\'s cut counter only')
 end)
 
 -- DISC§6.6, Grand Prix 2002-2019 and from 2020: the jump start's sanction
@@ -291,6 +293,8 @@ case('a jump start takes the heavier sanction of its scale from 5 m of lead', fu
   check(#lead('drive_through_or_stop_and_go', 8).events('stop_and_go', 0) == 1, '2002-2019, a long one: a stop-and-go')
   check(lead('graduated', 3).said('Jump start: %+10 s at the finish'), 'from 2020, a short lead: time')
   check(#lead('graduated', 8).events('drive_through', 0) == 1, 'from 2020, a long one: a drive-through')
+  local further = jumped({ jump_start = 'graduated', jump_heavy_m = 10 }, nil, 8)
+  check(#further.events('drive_through', 0) == 0 and further.said('%+10 s'), 'the line the data sets')
 end)
 
 -- DISC§6.6, German touring from 1991: a jump or a pass at the restart

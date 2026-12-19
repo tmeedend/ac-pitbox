@@ -3,7 +3,7 @@
 //! data. After a change of the data, rewrite it with
 //! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
 
-use crate::stewarding::{sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, Unsourced};
+use crate::stewarding::{sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, Unsourced, JUMP_HEAVY_M};
 
 const DOC: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -12,14 +12,19 @@ const DOC: &str = concat!(
 const BEGIN: &str = "<!-- generated: begin -->";
 const END: &str = "<!-- generated: end -->";
 
-fn jump_start(s: &Sanctions) -> &'static str {
+/// The jump start's sanction; the line between its light and heavy steps is
+/// Pit Box's, never sourced: always marked.
+fn jump_start(s: &Sanctions) -> String {
+    let heavy = s.jump_heavy_m.unwrap_or(JUMP_HEAVY_M);
     match s.jump_start {
-        None => "non jugé",
-        Some(JumpStart::MinuteAdded) => "une minute ajoutée",
-        Some(JumpStart::StopAndGo) => "stop-go de 10 s",
-        Some(JumpStart::DriveThrough) => "drive-through",
-        Some(JumpStart::DriveThroughOrStopAndGo) => "drive-through, stop-go de 10 s dès 5 m d'avance",
-        Some(JumpStart::Graduated) => "5 ou 10 s selon l'avance, drive-through dès 5 m",
+        None => "non jugé".into(),
+        Some(JumpStart::MinuteAdded) => "une minute ajoutée".into(),
+        Some(JumpStart::StopAndGo) => "stop-go de 10 s".into(),
+        Some(JumpStart::DriveThrough) => "drive-through".into(),
+        Some(JumpStart::DriveThroughOrStopAndGo) => {
+            format!("drive-through, stop-go de 10 s dès {heavy} m* d'avance")
+        }
+        Some(JumpStart::Graduated) => format!("5 ou 10 s selon l'avance, drive-through dès {heavy} m*"),
     }
 }
 
@@ -95,12 +100,13 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
     format!(
-        "{} | {}{exception} | {} | {} | {}",
-        star(jump_start(&s).into(), u, Cell::JumpStart),
+        "{} | {}{exception} | {} | {} | {} | {}",
+        star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
         star(outside_race(&s), u, Cell::PitLaneFine),
         track_limits(&s, u),
         star(neutralised(&s).into(), u, Cell::Neutralised),
+        star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
     )
 }
 
@@ -120,7 +126,7 @@ fn table(title: &str, prefix: &str) -> String {
     }
     let mut out = format!(
         "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
-         Limites de piste, en course | Neutralisation |\n| --- | --- | --- | --- | --- | --- |\n"
+         Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |\n| --- | --- | --- | --- | --- | --- | --- |\n"
     );
     for (from, to, l) in rows {
         let years = if from == to {
