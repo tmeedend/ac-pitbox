@@ -102,6 +102,15 @@ pub struct Period {
     /// Excursions counted in the race; otherwise none is, and only the
     /// qualifying lap is lost.
     pub track_limits_counted: bool,
+    /// What an excursion over the warnings costs; absent, today's seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track_limits_seconds: Option<u32>,
+    /// A cut the game counts, in the race: a 10 s stop-and-go.
+    #[serde(default)]
+    pub cut_stop_and_go: bool,
+    /// A jump at the restart behind the safety car disqualifies.
+    #[serde(default)]
+    pub restart_disqualifies: bool,
     /// A penalty left unserved three laps after its call: the black flag.
     #[serde(default)]
     pub black_flag: bool,
@@ -301,6 +310,11 @@ pub struct Sanctions {
     /// Excursions not counted, but a place gained off the track to give back
     /// within the lap, or the period's sanction (DISC§6.6).
     pub track_gain: bool,
+    /// A cut the game counts, in the race: a 10 s stop-and-go (DISC§6.6).
+    pub cut_stop_and_go: bool,
+    /// A jump at the restart behind the safety car: the black flag
+    /// (DISC§6.6).
+    pub restart_disqualifies: bool,
     /// No safety car in the period: the player neutralises the race with
     /// yellow flags (DISC§6.6).
     pub yellow_flags: bool,
@@ -474,6 +488,8 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         pit_lane_fine: None,
         black_flag: false,
         track_gain: false,
+        cut_stop_and_go: false,
+        restart_disqualifies: false,
         yellow_flags: false,
         modern: None,
         refuelling_banned: judged.refuelling_banned,
@@ -535,19 +551,26 @@ impl Sanctions {
         if !period.track_limits_counted && p.track_limit_warnings.is_none() && p.track_limit_seconds.is_none() {
             self.track_limits = None;
         }
+        if let (Some(seconds), None) = (period.track_limits_seconds, p.track_limit_seconds) {
+            self.track_limits = self.track_limits.map(|t| TrackLimits { seconds, ..t });
+        }
+        self.cut_stop_and_go = period.cut_stop_and_go;
+        self.restart_disqualifies = period.restart_disqualifies && self.safety_car.is_some();
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
         self.pit_lane_fine = period.pit_lane_fine.filter(|_| self.pit_lane_speed);
         self.black_flag = period.black_flag;
         self.track_gain = period.sourced && judged.track_limits && self.track_limits.is_none();
-        // A period kept from today's (not sourced) changes nothing, not even
-        // the safety car it lacks (Touring 1998 had one, missing from its data).
+        // A period kept from today's (not sourced) lacks the yellow flags: its
+        // safety car is not known to be missing.
         self.yellow_flags = period.sourced && self.safety_car.is_none();
         let differs = modern.jump_start != self.jump_start
             || modern.track_limits != self.track_limits
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
             || self.black_flag
-            || self.yellow_flags;
+            || self.yellow_flags
+            || self.cut_stop_and_go
+            || self.restart_disqualifies;
         self.modern = differs.then_some(modern);
         self
     }
@@ -582,6 +605,8 @@ impl Sanctions {
             pit_lane_fine: None,
             black_flag: false,
             track_gain: false,
+            cut_stop_and_go: false,
+            restart_disqualifies: false,
             yellow_flags: false,
             modern: None,
             ..self.clone()
@@ -1843,18 +1868,67 @@ mod tests {
         assert!(at(4).pit_lane_speed, "Monaco: the limit");
     }
 
-    /// DISC§6.6: the Touring seasons keep today's sanctions, marked not
-    /// sourced, with nothing for the player to choose between.
+    /// DISC§6.6: the Touring seasons sanction as their real races did, a
+    /// rule known from one season holding from it on; what is not known
+    /// keeps today's, the period not sourced.
     #[test]
-    fn touring_keeps_todays_sanctions_marked_not_sourced() {
-        for id in ["builtin-touring-1998", "builtin-german-touring-1991"] {
+    fn touring_seasons_sanction_as_their_races_did() {
+        let of = |id: &str| {
             let r = crate::ruleset::builtin_by_id(id).unwrap_or_else(|| panic!("{id} shipped"));
-            let period = r.judged.period.unwrap_or_else(|| panic!("{id}: a period"));
-            assert!(!period.sourced, "{id}: not sourced");
-            let s = sanctions(&r.judged, r.season);
-            assert_eq!(s.modern, None, "{id}: the same as today's");
-            assert_eq!(s.jump_start, Some(JumpStart::DriveThrough), "{id}: as before");
-        }
+            let sourced = r.judged.period.is_some_and(|p| p.sourced);
+            (sanctions(&r.judged, r.season), sourced)
+        };
+        let (s, sourced) = of("builtin-touring-1998");
+        assert!(sourced, "1998: from its races");
+        assert_eq!(
+            s.jump_start,
+            Some(JumpStart::StopAndGo),
+            "1998: a stop-and-go at the jump"
+        );
+        assert_eq!(
+            s.pit_lane_penalty,
+            PitLanePenalty::StopAndGo,
+            "1998: a stop-and-go in the pit lane"
+        );
+        assert_eq!(
+            s.track_limits.map(|t| (t.warnings, t.seconds)),
+            Some((3, 30)),
+            "1998: 30 s an excursion"
+        );
+        assert!(s.safety_car.is_some() && !s.yellow_flags, "1998: the safety car");
+        assert!(!s.black_flag, "Touring: no black flag, an unserved stop-and-go is time");
+        let (s, sourced) = of("builtin-touring-1995");
+        assert!(!sourced && s.safety_car.is_none(), "1995: no safety car known");
+        assert_eq!(
+            s.pit_lane_penalty,
+            PitLanePenalty::DriveThrough,
+            "1995: today's pit lane"
+        );
+        assert_eq!(s.track_limits.map(|t| t.seconds), Some(5), "1995: today's 5 s");
+        let (s, _) = of("builtin-german-touring-1988");
+        assert_eq!(s.jump_start, Some(JumpStart::MinuteAdded), "German 1988: the minute");
+        assert!(s.safety_car.is_none() && s.yellow_flags, "German 1988: yellow flags");
+        let (s, sourced) = of("builtin-german-touring-1992");
+        assert!(
+            !sourced && s.jump_start == Some(JumpStart::MinuteAdded),
+            "1992: the minute kept, not sourced"
+        );
+        assert!(
+            s.safety_car.is_some() && s.restart_disqualifies,
+            "from 1991: the restart disqualifies"
+        );
+        let (s, _) = of("builtin-german-touring-1994");
+        assert_eq!(s.jump_start, Some(JumpStart::StopAndGo), "German 1994: a stop-and-go");
+        assert!(!s.cut_stop_and_go, "1994: cuts not judged yet");
+        assert!(
+            of("builtin-german-touring-1995").0.cut_stop_and_go,
+            "from 1995: a cut is a stop-and-go"
+        );
+        let today = of("builtin-german-touring-1995").0.chosen(true);
+        assert!(
+            !today.cut_stop_and_go && !today.restart_disqualifies,
+            "today's: neither"
+        );
     }
 
     /// A value the user's ruleset sets wins over the period's.

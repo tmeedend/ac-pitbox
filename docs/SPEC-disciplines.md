@@ -795,8 +795,30 @@ sans période sanctionne comme aujourd'hui.
   rentrait au stand comprise.
 - **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
   plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
-- **Le Tourisme garde les sanctions d'aujourd'hui**, marquées « non sourcées »
-  dans les données, en attendant ses règlements.
+- **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
+  allemande), relevées course par course : une règle connue d'une saison
+  vaut pour elle et les suivantes de la série, jusqu'à ce qu'une source dise
+  autre chose ; ce qui n'est pas connu garde la valeur d'aujourd'hui, la
+  période marquée « non sourcée ».
+
+  | Tourisme | Faux départ | Vitesse dans la voie | Limites de piste | Voiture de sécurité |
+  | --- | --- | --- | --- | --- |
+  | Super Touring 1994–1997 | stop-go de 10 s | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | non trouvée, donc aucune |
+  | Super Touring 1998–1999 | stop-go de 10 s | stop-go de 10 s | trois avertissements, puis 30 s | oui |
+  | Série allemande 1984–1990 | une minute ajoutée | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | aucune : drapeaux jaunes |
+  | Série allemande 1991–1993 | une minute ajoutée (1992–1993 non sourcés) | idem | idem | oui |
+  | Série allemande 1994–1996 | stop-go de 10 s | idem | idem, et dès 1995 une chicane coupée vaut un stop-go | oui |
+
+  Le Tourisme n'a pas de drapeau noir pour une pénalité non purgée : un
+  stop-go laissé coûte 30 s à l'arrivée (le drive-through plus ses 10 s), ce
+  qui est aussi la sanction de 1998 dans la voie des stands. **Dans la série
+  allemande à partir de 1991**, un départ anticipé à la relance derrière la
+  voiture de sécurité, ou un dépassement dans son dernier tour, disqualifie :
+  le drapeau noir ; un dépassement plus tôt sous elle reste un drive-through.
+  **Une chicane coupée** (dès 1995) est celle que compte le jeu, en course :
+  un stop-go de 10 s, et la sortie dont elle fait partie ne compte pas en plus
+  dans les limites de piste. Les sorties répétées « au même virage » de 1998
+  se comptent comme les autres, tous virages confondus.
 
 Le détail saison par saison, généré depuis les données :
 `docs/rules/sanctions-par-saison.md`.
@@ -821,7 +843,8 @@ Le détail saison par saison, généré depuis les données :
   au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
   tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
-  façon fiable. Le Tourisme, non sourcé, n'en a pas.
+  façon fiable. Une période non sourcée n'en a pas : l'absence de sa
+  voiture de sécurité n'y est pas établie (Super Touring 1994–1997).
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

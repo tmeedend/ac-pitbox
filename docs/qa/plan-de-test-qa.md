@@ -94,24 +94,24 @@ Réglages : **Touring**, **Super Touring 1998**, **Silverstone**, session **Race
 
 ### B2 — Course Super Touring 1998 (12 min)
 
-Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d’un drive-through, 3 avertissements de limites de piste puis +5 s, vitesse limitée dans la voie des stands, un arrêt obligatoire entre 15 % et 70 % de la course.
+Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d’un stop-go de 10 s, 3 avertissements de limites de piste puis +30 s, vitesse limitée dans la voie des stands (stop-go de 10 s), un arrêt obligatoire entre 15 % et 70 % de la course, voiture de sécurité.
 
 1. **Départ**
    - [ ] Cinq feux rouges s’allument un par seconde puis s’éteignent.
    - [ ] Race control, Championship, Pit board et Pit stop sont ouvertes ; Qualifying ne l’est pas.
 2. **Départ anticipé** (bouton « Jump start »)
-   - [ ] « Drive-through: jump start », et « DRIVE-THROUGH » en attente dans Race control.
-   - [ ] Entrer au stand avec le limiteur : « Drive-through served: jump start », l’attente disparaît.
+   - [ ] « Stop-and-go: stop 10 s at your box », et « STOP-AND-GO 10 S » en attente dans Race control.
+   - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.
 3. **Limites de piste** (« Wheels off » quatre fois)
    - [ ] « Track limits: warning 1 of 3 », puis 2, puis 3.
-   - [ ] À la quatrième, « Track limits: +5 s » en grand au centre (Alert), puis « +5 S AT THE FINISH » en attente.
+   - [ ] À la quatrième, « Track limits: +30 s » en grand au centre (Alert), puis « +30 S AT THE FINISH » en attente.
 4. **Plusieurs alertes d’affilée**
    - [ ] Deux fautes rapprochées : les deux alertes passent l’une après l’autre, aucune n’est perdue.
 5. **Arrêt obligatoire** (« Box next lap », case « on the limiter » cochée)
    - [ ] Pit stop affiche « BOX » quand la fenêtre d’arrêt est ouverte.
    - [ ] Pace s’ouvre dans la voie et montre la vitesse autour de la limite ; pas de pénalité.
 6. **Vitesse dans la voie** (« Pit lane too fast »)
-   - [ ] « Speeding in the pit lane: drive-through at the exit ».
+   - [ ] « Speeding in the pit lane: 10 s stop-go at the exit ».
 7. **Fin**
    - [ ] « Race over: Pn on the road » dans Race control.
    - [ ] Pit board et Pit lane se ferment ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
@@ -185,8 +185,8 @@ Mêmes réglages que B6, saison **Grand Prix 1991**.
 
 Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player drives**.
 
-- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, Result montre d’abord « YOUR PENALTY · +20 S » seul quelques secondes, puis le résultat corrigé (« Your race: +20 s added, Pn »), le joueur descendu derrière ceux arrivés moins de 20 s après lui.
-- [ ] Même chose avec TV camera cochée : le carton « YOU · +20 S » sur la TV, puis la feuille de résultat d’époque corrigée.
+- [ ] « Jump start » puis ne pas purger le stop-go : à l’arrivée, Result montre d’abord « YOUR PENALTY · +30 S » seul quelques secondes (le Tourisme n’a pas de drapeau noir : 20 s de drive-through plus les 10 s du stop-go), puis le résultat corrigé (« Your race: +30 s added, Pn »), le joueur descendu derrière ceux arrivés moins de 30 s après lui.
+- [ ] Même chose avec TV camera cochée : le carton « YOU · +30 S » sur la TV, puis la feuille de résultat d’époque corrigée.
 - [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
 
 ### B8bis — Sanctions d’époque (12 min)
@@ -207,8 +207,13 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans Race control, sans alerte ni pénalité.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
-   - [ ] Settings montre « Penalties », sur **Period** ; une saison Super Touring ne le montre pas.
+   - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
    - [ ] **Modern**, puis **Restart** en Grand Prix 1998 : « Jump start » donne « Drive-through: jump start », et « Wheels off » compte de nouveau trois avertissements.
+
+5. **Tourisme**
+   - [ ] Série allemande 1988, « Jump start » : « Jump start: +1 min at the finish » ; la fenêtre de l’app propose « Show yellow flags ».
+   - [ ] Série allemande 1991, « Call the safety car », puis doubler la voiture devant pendant le dernier tour derrière elle : « Black flag: disqualified, passed at the restart », la voiture revient à son stand et y reste. Doubler plus tôt sous la voiture de sécurité donne un drive-through.
+   - [ ] Super Touring 1995 : « Call the safety car » n’existe pas, ni « Show yellow flags ».
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
 
@@ -273,6 +278,7 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Drive-through non purgé à l’arrivée : expliqué dans Result.
 - [ ] Grand Prix 1998, stop-go de départ anticipé : le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
 - [ ] Grand Prix 1998 : doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
+- [ ] Série allemande 1995 : couper une chicane en course (le jeu compte la coupe) : « Stop-and-go: stop 10 s at your box », sans avertissement de limites de piste en plus.
 - [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.

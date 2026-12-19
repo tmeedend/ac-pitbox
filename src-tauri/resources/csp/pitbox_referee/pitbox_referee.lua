@@ -80,7 +80,7 @@ local rules = job and job.sanctions or {}
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'yellow_flags', 'track_gain' }
+  'black_flag', 'yellow_flags', 'track_gain', 'cut_stop_and_go', 'restart_disqualifies' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
@@ -221,6 +221,9 @@ local function stateOf(i, car)
   end
   return s
 end
+
+-- The black flag (DISC§6.6), defined with the watch on penalties left unserved.
+local blackFlag
 
 local function driveThrough(car, rule)
   local s = was[car.index]
@@ -1073,7 +1076,11 @@ local function green()
     if over > 0 then jumped(ac.getCar(0), over) end
   end
   if paced.kind == 'safety_car' and paced.order[1] == 0 and canAct and ranAway() then
-    driveThrough(ac.getCar(0), 'safety_car')
+    if rules.restart_disqualifies then
+      blackFlag(ac.getCar(0), 'safety_car', 'Black flag: disqualified, jumped the restart')
+    else
+      driveThrough(ac.getCar(0), 'safety_car')
+    end
   end
   for _, i in ipairs(paced.order) do
     setPace(i, NO_LIMIT_KMH)
@@ -1113,6 +1120,12 @@ end
 -- once for that car, which then follows them. Passing a car stopped or in the
 -- pit lane is free; a pass shows as the gap forward jumping from under half a
 -- lap to over it.
+-- A pass on the restart lap, behind the safety car, where it disqualifies
+-- (DISC§6.6).
+local function restartLap()
+  return paced.kind == 'safety_car' and ac.getCar(paced.order[1]).lapCount >= paced.green - 1
+end
+
 local function watchPasses()
   for k, i in ipairs(paced.order) do
     if i == 0 and k > 1 then
@@ -1120,7 +1133,10 @@ local function watchPasses()
       local gap = ahead(car.splinePosition, followed.splinePosition)
       local half = sim.trackLengthM / 2
       local free = followed.isInPitlane or followed.speedKmh < STOPPED_KMH
-      if paced.gap and paced.gap < half and gap > half and not free and canAct then
+      local passed = paced.gap and paced.gap < half and gap > half and not free and canAct
+      if passed and rules.restart_disqualifies and restartLap() then
+        blackFlag(car, 'safety_car', 'Black flag: disqualified, passed at the restart')
+      elseif passed then
         driveThrough(car, 'safety_car')
         paced.order[k - 1], paced.order[k] = 0, paced.order[k - 1]
         -- The car followed has changed: its gap is read afresh next frame.
@@ -1273,6 +1289,7 @@ local function watchExcursion(car, s, race)
   if out and not s.outside then
     s.outsideSince = sim.currentSessionTime
     s.placeLeft = car.racePosition
+    s.cutCalled = false
   elseif not out and s.outside then
     note(car, 'off_track', { length_ms = math.floor(sim.currentSessionTime - s.outsideSince) })
     if gain and not s.placeOwed and s.placeLeft and car.racePosition < s.placeLeft then
@@ -1280,7 +1297,9 @@ local function watchExcursion(car, s, race)
       tell(car, 'Track limits: place gained, give it back', 'warn', { said = 'give the place back' })
     end
     local limits = rules.track_limits
-    if race and limits then
+    -- shortcut: a cut the game counts only after the car is back is
+    -- punished twice; upgrade if seen in game.
+    if race and limits and not s.cutCalled then
       s.excursions = s.excursions + 1
       if s.excursions <= limits.warnings then
         tell(car, string.format('Track limits: warning %d of %d', s.excursions, limits.warnings), 'warn')
@@ -1330,7 +1349,15 @@ end
 local function watchTrack(car, s, race)
   -- The game's own cut counter, to compare with the excursions above.
   if car.physicsAvailable then
-    if car.lapCutsCount > s.cuts then note(car, 'cut', { count = car.lapCutsCount }) end
+    if car.lapCutsCount > s.cuts then
+      note(car, 'cut', { count = car.lapCutsCount })
+      -- A chicane cut in the race, where it is punished (DISC§6.6); the
+      -- excursion it is part of not counted besides (`watchExcursion`).
+      if race and rules.cut_stop_and_go and sim.isSessionStarted then
+        s.cutCalled = true
+        stopAndGo(car, PERIOD_STOP_AND_GO_S, 'track_limits')
+      end
+    end
     s.cuts = car.lapCutsCount
   end
 
@@ -1470,19 +1497,25 @@ end
 -- race at the black flag, the car sent back to its box and kept there until
 -- the session ends (`parked`, let go at the next one).
 local parked = {}
+-- `rule`: what disqualifies; `text`: what the player reads.
+function blackFlag(car, rule, text)
+  local s = was[car.index]
+  if s.blackFlag then return end
+  s.blackFlag = rule
+  note(car, 'black_flag', { rule = rule })
+  tell(car, text, 'bad', { said = 'black flag · ' .. rule:gsub('_', ' ') })
+  if not canAct then return end
+  physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
+  if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
+  parked[#parked + 1] = car.index
+end
+
 local function watchBlackFlag(car, s)
   if s.blackFlag then return end
   local due, sg = s.pendingDue[1], s.stopAndGoDue[1]
   if sg and (not due or sg.lap < due.lap) then due = sg end
   if not due or car.lapCount < due.lap + BLACK_FLAG_LAPS then return end
-  s.blackFlag = due.rule
-  note(car, 'black_flag', { rule = due.rule })
-  local said = due.rule:gsub('_', ' ')
-  tell(car, 'Black flag: disqualified, ' .. said .. ' not served', 'bad', { said = 'black flag · ' .. said })
-  if not canAct then return end
-  physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
-  if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
-  parked[#parked + 1] = car.index
+  blackFlag(car, due.rule, 'Black flag: disqualified, ' .. due.rule:gsub('_', ' ') .. ' not served')
 end
 
 local function letParkedGo()
@@ -1645,7 +1678,7 @@ local function choosePenalties()
   if m then
     rules.jump_start, rules.track_limits, rules.pit_lane_speed = m.jump_start, m.track_limits, m.pit_lane_speed
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.black_flag, rules.yellow_flags = nil, nil, false, false
-    rules.track_gain = false
+    rules.track_gain, rules.cut_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
 end

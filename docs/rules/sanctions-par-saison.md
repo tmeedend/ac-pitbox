@@ -29,11 +29,17 @@ main. Des saisons consécutives identiques sont regroupées.
 
 | Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Drapeau noir | Neutralisation | Sourcé |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1994–1999 | drive-through | drive-through | rien | 3 avertissements, puis 5 s | non | aucune | non |
+| 1994–1997 | stop-go de 10 s | drive-through | rien | 3 avertissements, puis 5 s | non | aucune | non |
+| 1998 | stop-go de 10 s | stop-go de 10 s | rien | 3 avertissements, puis 30 s | non | voiture de sécurité | oui |
+| 1999 | stop-go de 10 s | stop-go de 10 s | rien | 3 avertissements, puis 30 s | non | voiture de sécurité | non |
 
 ### Série allemande
 
 | Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Drapeau noir | Neutralisation | Sourcé |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1984–1996 | drive-through | drive-through | rien | 3 avertissements, puis 5 s | non | aucune | non |
+| 1984–1990 | une minute ajoutée | drive-through | rien | 3 avertissements, puis 5 s | non | drapeaux jaunes | oui |
+| 1991 | une minute ajoutée | drive-through | rien | 3 avertissements, puis 5 s | non | voiture de sécurité ; un départ anticipé à la relance disqualifie | oui |
+| 1992–1993 | une minute ajoutée | drive-through | rien | 3 avertissements, puis 5 s | non | voiture de sécurité ; un départ anticipé à la relance disqualifie | non |
+| 1994 | stop-go de 10 s | drive-through | rien | 3 avertissements, puis 5 s | non | voiture de sécurité ; un départ anticipé à la relance disqualifie | oui |
+| 1995–1996 | stop-go de 10 s | drive-through | rien | 3 avertissements, puis 5 s ; chicane coupée : stop-go de 10 s | non | voiture de sécurité ; un départ anticipé à la relance disqualifie | oui |
 <!-- generated: end -->

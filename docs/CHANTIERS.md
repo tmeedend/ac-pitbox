@@ -4556,8 +4556,15 @@ Vu sur le banc seulement.
 - [ ] **Repli quand le mod de voiture impose un limiteur** : aucun champ du
   CSP connu ne dit qu'une voiture impose le sien ; ne pas le deviner
   (`pitbox-pas-deviner-un-format`), l'observer en jeu d'abord.
-- [ ] **Règlements du Tourisme** : l'utilisateur les cherche ; les cas déjà
-  relevés sont dans `touring.json` (`sanctions`).
+- [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
+  courses réelles (`touring.json`, `sanctions`). Restent inconnus : la
+  voiture de sécurité du BTCC avant 1998 (recherche sans résultat le
+  2026-12-19, donc aucune), la vitesse dans la voie et les limites de piste
+  de la série allemande, son faux départ en 1992–1993, le nombre de sorties
+  tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
+- [ ] **Chicane coupée** : une coupe comptée par le jeu seulement après le
+  retour sur la piste serait punie deux fois (stop-go et limites de piste) ;
+  à observer en jeu.
 - [ ] **Exception de Monaco 1994** : comptée par la position de la manche
   dans le calendrier du championnat ; un championnat 1994 à calendrier
   libre a la limite dès sa quatrième manche, où qu'elle soit.

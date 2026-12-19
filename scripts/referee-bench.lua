@@ -494,10 +494,13 @@ end)
 
 -- DISC§6.4: the safety car, after a car stopped on the track or at the
 -- player's call. `cars` give each car's lap, place on the lap and position.
-local function underway(variant, cars, physics)
+-- `more`: the period's sanctions besides (DISC§6.6).
+local function underway(variant, cars, physics, more)
   local list = {}
   for k = 1, #cars do list[k] = {} end
-  local w = game({ sanctions = { safety_car = variant } }, { sessions = race, cars = list, physics = physics })
+  local sanctions = { safety_car = variant }
+  for k, v in pairs(more or {}) do sanctions[k] = v end
+  local w = game({ sanctions = sanctions }, { sessions = race, cars = list, physics = physics })
   w.start()
   w.frame(function()
     for k, c in ipairs(cars) do
@@ -1606,6 +1609,7 @@ end)
 -- The period sanctions (DISC§6.6).
 assert(loadfile((arg[0]:match('^(.*[/\\])') or '') .. 'referee-bench-period.lua'))({
   case = case, check = check, game = game, race = race, stand_in = stand_in, window = window, opened = opened,
+  underway = underway,
 })
 
 -- What the windows show of the season and of the period's TV.

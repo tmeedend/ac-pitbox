@@ -228,3 +228,55 @@ case('before 2016 a place gained off the track is to give back, kept it costs th
   w.frame(function() w.cars[0].wheelsOutside, w.cars[0].racePosition = 0, 1 end)
   check(not w.said('give it back'), 'where excursions are counted, or today: nothing asked')
 end)
+
+-- DISC§6.6, German touring from 1991: a jump or a pass at the restart
+-- behind the safety car disqualifies; earlier under it, a drive-through.
+case('where the restart disqualifies, a pass on its lap or a jump shows the black flag', function()
+  local dq = { restart_disqualifies = true }
+  local function queue()
+    local w = B.underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 }, { 2, 0.3, 3 } }, nil, dq)
+    w.call()
+    w.frame()
+    return w, w.events('safety_car', 0)[1].green_lap
+  end
+  local w = queue()
+  w.frame(function() w.cars[0].splinePosition = 0.51 end)
+  check(#w.events('drive_through', 0) == 1 and #w.events('black_flag', 0) == 0, 'under it: a drive-through')
+  local green
+  w, green = queue()
+  w.frame(function() w.cars[1].lapCount = green - 1 end)
+  w.frame(function() w.cars[0].splinePosition = 0.51 end)
+  local flag = w.events('black_flag', 0)[1]
+  check(flag and flag.rule == 'safety_car' and #w.events('drive_through', 0) == 0, 'on the restart lap: the black flag')
+  check(w.said('disqualified, passed at the restart'), 'the player told')
+  check(calls(w, 'setCarNoInput') == 1, 'kept at the box')
+  local lead = B.underway({}, { { 2, 0.5, 1 }, { 2, 0.4, 2 } }, nil, dq)
+  lead.call()
+  lead.frame(function()
+    lead.sim.currentSessionTime = lead.sim.currentSessionTime + 60000
+    lead.cars[0].lapCount = 5
+  end)
+  check(lead.said('disqualified, jumped the restart') and #lead.events('black_flag', 0) == 1, 'the leader who ran away: the black flag')
+end)
+
+-- DISC§6.6, German touring from 1995: a chicane cut in the race is a 10 s
+-- stop-and-go, the excursion it is part of not counted besides.
+case('where a cut is punished, the game\'s cut in the race is a stop-and-go, counted once', function()
+  local w = game({ sanctions = { cut_stop_and_go = true, track_limits = { warnings = 0, seconds = 5 } } },
+    { sessions = race, cars = { {}, {} } })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.lapCutsCount = 1 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  local called = w.events('stop_and_go', 0)[1]
+  check(called and called.seconds == 10 and called.rule == 'track_limits', 'a 10 s stop-and-go')
+  check(not w.said('Track limits: %+5 s'), 'the excursion not counted besides')
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  check(w.said('Track limits: %+5 s'), 'a plain excursion still counted')
+  local today = game({ sanctions = {} }, { sessions = race, cars = { {}, {} } })
+  today.start()
+  today.frame(function() today.cars[0].lapCutsCount = 1 end)
+  check(#today.events('stop_and_go', 0) == 0, 'elsewhere: nothing')
+end)
