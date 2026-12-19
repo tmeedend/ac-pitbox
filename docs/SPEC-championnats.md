@@ -1206,7 +1206,8 @@ championnat créé s'ouvre sur son premier onglet.
   voitures conseillées installées ; même voiture que le joueur, livrées
   différentes ; même époque (ce qui va avec la discipline, de l'année de la
   saison ou des dix ans d'avant, jamais d'après : une voiture plus récente
-  n'avait pas encore couru) ; toutes époques (ce qui va avec la discipline) ; même catégorie
+  n'avait pas encore couru ; une voiture sans année y entre aussi, après les
+  datées, rien ne disant qu'elle est d'une autre époque) ; toutes époques (ce qui va avec la discipline) ; même catégorie
   que le joueur ; à la main. En saison à plateau par classe, « même époque » et
   « toutes époques » prennent aussi les voitures dont un tag nomme une de ses
   classes (les GT3 d'une grille d'endurance), aussi dans la fenêtre de la

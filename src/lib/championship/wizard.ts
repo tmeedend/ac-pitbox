@@ -653,8 +653,9 @@ export function chronological<T extends Pick<ModCard, "year" | "display_name" | 
 export const ERA_YEARS = 10;
 
 /** The season's cars of its era: of its year or of the `ERA_YEARS` before,
- * never a later one, which had not raced yet; all of them for a season
- * without a year. */
+ * never a later one, which had not raced yet; an undated car too, last, as
+ * nothing says it is of another era (many period mods carry no year); all of
+ * them for a season without a year. */
 export function eraCars<T extends CarFacts>(
   cars: T[],
   fit: Fit,
@@ -662,7 +663,7 @@ export function eraCars<T extends CarFacts>(
   also?: (car: T) => boolean,
 ): T[] {
   return seasonCars(cars, fit, season, also).filter(
-    (c) => season === null || (c.year !== null && c.year <= season && season - c.year <= ERA_YEARS),
+    (c) => season === null || c.year === null || (c.year <= season && season - c.year <= ERA_YEARS),
   );
 }
 

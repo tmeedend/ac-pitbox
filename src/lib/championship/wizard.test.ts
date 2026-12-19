@@ -1079,8 +1079,8 @@ describe("what goes with a discipline", () => {
     ).toEqual(["b", "a", "c"]);
     expect(
       eraCars(cars, GP, 2021).map((c) => c.id_interne),
-      "1991 is out of era",
-    ).toEqual(["b"]);
+      "1991 is out of era, the undated one in, last",
+    ).toEqual(["b", "c"]);
     // An endurance grid's GT3s are outside the prototypes' fit.
     const also = (c: { id_interne: string }) => c.id_interne === "d";
     expect(
@@ -1520,9 +1520,9 @@ describe("the 1997 Super Touring season in any library", () => {
     ]);
   });
 
-  it("a car of no year is never of the era, only of all eras", () => {
+  it("a car of no year is of the era too, after the dated ones", () => {
     const cars = [car("undated", "super_touring", null), car("st_1996", "super_touring", 1996)];
-    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "the dated one only").toEqual(["st_1996"]);
+    expect(eraCars(cars, TOURING, 1997).map((c) => c.id_interne), "the dated one first").toEqual(["st_1996", "undated"]);
     expect(seasonCars(cars, TOURING, 1997).map((c) => c.id_interne), "all eras: last").toEqual([
       "st_1996",
       "undated",
@@ -1674,6 +1674,12 @@ describe("the GT1 seasons of 1997 and 1998 in any library", () => {
     expect(rounds.filter((r) => r.status === "installed").map((r) => r.track?.display_name)).toEqual([
       "Silverstone", "Nurburgring", "Spa", "Red Bull Ring", "Mugello", "Laguna Seca",
     ]);
+  });
+
+  it.each(["world-1997", "world-1998"])("%s offers an undated GT1 by « same era »", (id) => {
+    const season = seasonOf(id).season!;
+    const cars = [car("rss_gt1_undated", "gt1", null), car("gt2_late", "gt2", season + 1), car("gt1_old", "gt1", season - 11)];
+    expect(eraCars(cars, gtFit, season).map((c) => c.id_interne), "the undated GT1 only").toEqual(["rss_gt1_undated"]);
   });
 
   it.each(["world-1997", "world-1998"])("%s with GT1 cars and no GT2: the GT1 class fills, the GT2 one stays empty", (id) => {
