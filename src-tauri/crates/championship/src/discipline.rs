@@ -2104,7 +2104,7 @@ mod tests {
             .iter()
             .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
             .collect();
-        assert_eq!(ours.len(), 2 + 8, "season, 500 miles; short oval and seven periods");
+        assert_eq!(ours.len(), 2 + 8 + 1, "season, 500 miles; short oval, seven periods, the 2021 season");
         for r in ours
             .iter()
             .copied()
@@ -2168,6 +2168,60 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(dated_ruleset(&kept, &base, "stock-car").events, base.events, "no events of its own: the period's");
+    }
+
+    /// DISC§16, CHAMP§7: the 2021 stock-car season is its period's ruleset and
+    /// a sourced calendar, nothing else; the period itself stays as it was.
+    #[test]
+    fn the_2021_stock_car_season_inherits_its_period_and_ships_its_real_calendar() {
+        let period = builtin_by_id("builtin-stock-car-y2017_2025").unwrap();
+        let season = builtin_by_id("builtin-stock-car-2021").unwrap();
+        assert_eq!(
+            (season.season, season.years, season.variant.as_deref()),
+            (Some(2021), None, Some("y2017_2025")),
+            "a season of the 2017-2025 band"
+        );
+        assert_eq!(
+            (&season.points, &season.stages, &season.playoffs, &season.reach, &season.recommended),
+            (&period.points, &period.stages, &period.playoffs, &period.reach, &period.recommended),
+            "its scale, stages and final phase are its period's"
+        );
+        assert!(period.real.is_none() && period.season.is_none(), "the period is unchanged for whoever does not choose 2021");
+
+        let real = season.real.as_ref().unwrap();
+        let cal = &real.calendar;
+        assert_eq!(cal.len(), 36, "the 36 points races");
+        assert_eq!(season.playoffs.as_ref().unwrap().regular_rounds, 26, "26 regular rounds of 36");
+        assert!(cal.iter().all(|r| r.race_km.is_some() && r.race_minutes.is_none()), "every round carries its distance");
+        assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
+        let at = |track: &str| -> Vec<(&str, Option<&str>, u32)> {
+            cal.iter()
+                .filter(|r| r.track == track)
+                .map(|r| (r.date.as_str(), r.layout.as_deref(), r.race_km.unwrap()))
+                .collect()
+        };
+        assert_eq!(
+            at("Daytona International Speedway"),
+            [("2021-02-14", Some("Oval"), 805), ("2021-02-21", Some("Road"), 407), ("2021-08-28", Some("Oval"), 644)],
+            "the 500 miles, the road course, the 400 miles"
+        );
+        assert_eq!(
+            at("Charlotte Motor Speedway"),
+            [("2021-05-30", Some("Oval"), 966), ("2021-10-10", Some("Roval"), 400)]
+        );
+        assert_eq!(
+            at("Bristol Motor Speedway"),
+            [("2021-03-29", Some("Dirt"), 214), ("2021-09-18", Some("Oval"), 429)]
+        );
+        assert_eq!(at("Phoenix Raceway").iter().map(|r| r.2).collect::<Vec<_>>(), [499, 499], "one figure for the two 312-lap races");
+        assert_eq!(at("Pocono Raceway").len(), 2, "the doubleheader is two rounds");
+        let field = real.field.as_ref().unwrap();
+        assert_eq!(
+            field.teams * field.cars_per_team + field.others.values().sum::<u32>(),
+            38,
+            "the cars that ran at least half the races"
+        );
+        assert_eq!(real.weekend.len(), 1, "a race: the source gives no session length");
     }
 
     /// DISC§16: the scale of each period, and its final phase.

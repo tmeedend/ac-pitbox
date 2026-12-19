@@ -1677,6 +1677,23 @@ muscle cars.
 calendrier plus court garde la même part (§4.9). Les longueurs de course
 conseillées sont une référence (640 km), pas celles de chaque épreuve.
 
+**La saison 2021** (« Stock-car — 2021 ») hérite de 2017–2025 sans rien y
+changer, barème, étapes et phase finale compris, et livre sa saison réelle
+(`CHAMP§7`) : les 36 courses qui marquent, 26 de saison régulière. Chaque
+manche porte son layout (un seul mot : *Oval*, *Road*, *Roval*, *Dirt* — à
+Daytona, Charlotte et Bristol qui en ont deux dans l'année) et **la longueur
+programmée de sa course**, en km (miles ou tours programmés, convertis), pas
+la distance courue : une course écourtée par la pluie ou prolongée garde la
+sienne. Le week-end est la seule course : huit courses sur 36 avaient essais
+et qualification, les autres étaient des programmes d'une journée dont la
+grille se règle par une formule de compétition, que Pit Box ne reproduit
+pas ; aucune durée de séance n'est donnée par la source. Le plateau compte
+les voitures qui ont pris le départ de la moitié des courses au moins (38) :
+des écuries de deux voitures, la taille la plus fréquente, et les autres en
+indépendantes, quelle que soit leur écurie réelle. Les étapes de la vraie
+saison tombent à des tours fixés circuit par circuit ; Pit Box les met à
+30 % et 60 %, comme en 2017–2025.
+
 **Les voitures conseillées** : la famille *stockcar* (`TAXO§`), et par leur
 nom la voiture de stock-car de Race Sim Studio pour les périodes de 2011 à 2025,
 et la Legends Car pour l'ovale court. Une période sans voiture dans la
