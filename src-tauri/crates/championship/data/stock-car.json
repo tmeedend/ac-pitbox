@@ -404,5 +404,67 @@
         }
       }
     }
+  ],
+  "seasons": [
+    {
+      "$comment": [
+        "Stock car 2021 (DISC§16, CHAMP§7): the 36 points races of the season, inheriting the 2017-2025 ruleset whole (scale, stages at 30 % and 60 %, 26 regular rounds then the playoffs). Source: the season's page and each race's page on Wikipedia; nothing here is estimated.",
+        "race_km is the SCHEDULED distance (laps x lap length, or the miles of the race's name) converted at 1.609344 km per mile and rounded to the km, not the distance run: a race stopped early by rain (Circuit of the Americas, Indianapolis road course, New Hampshire, Talladega in October, Bristol dirt) or run long (overtime) keeps its scheduled length. The 500 miles of the Daytona 500 are 805 km (the race's infobox says 800).",
+        "Phoenix: the page of the March race gives 513 km for 312 laps and the page of the November race 499 km for the same 312 laps. The two cannot both be right; the finale's figure is used for both, and the March page's is the one in doubt.",
+        "layout is one distinguishing word (Oval, Road, Roval, Dirt) because a layout is found by every word of its name being in a layout's id: a track that has only one layout in the season carries none. Daytona, Charlotte and Bristol ran two layouts or more in the season and every round there names its own; Indianapolis ran its road course only, and names it all the same.",
+        "weekend: only 8 of the 36 races had practice and qualifying (Daytona 500, Bristol dirt, Circuit of the Americas, Coca-Cola 600, Nashville, Road America, Indianapolis road course, the Phoenix finale); the others were one-day shows whose grid was set by a competition formula from the previous results. No session length is given by the source, so the weekend is the race alone and the grid by formula is not modelled.",
+        "field: a team is a team of more than one car, taken at the most frequent size among them (2: Ganassi, JTG Daugherty, Childress, Spire, Front Row, Roush Fenway); every other car, lone or in a team of another size (Hendrick, Stewart-Haas and Gibbs ran four, Penske and Rick Ware three), is in `others`. Kept: the cars that ran at least half the races (18 of 36), 38 of them. Same rule as the 2003 GT field."
+      ],
+      "year": 2021,
+      "inherits": "y2017_2025",
+      "id": "2021",
+      "name": "Stock car — 2021",
+      "sources": [
+        "https://en.wikipedia.org/wiki/2021_NASCAR_Cup_Series",
+        "https://en.wikipedia.org/wiki/2021_Daytona_500"
+      ],
+      "real": {
+        "weekend": [{ "kind": "race" }],
+        "field": { "teams": 6, "cars_per_team": 2, "others": { "independent": 26 } },
+        "calendar": [
+          { "track": "Daytona International Speedway", "layout": "Oval", "date": "2021-02-14", "race_km": 805 },
+          { "track": "Daytona International Speedway", "layout": "Road", "date": "2021-02-21", "race_km": 407 },
+          { "track": "Homestead-Miami Speedway", "date": "2021-02-28", "race_km": 641 },
+          { "track": "Las Vegas Motor Speedway", "date": "2021-03-07", "race_km": 641 },
+          { "track": "Phoenix Raceway", "date": "2021-03-14", "race_km": 499 },
+          { "track": "Atlanta Motor Speedway", "date": "2021-03-21", "race_km": 806 },
+          { "track": "Bristol Motor Speedway", "layout": "Dirt", "date": "2021-03-29", "race_km": 214 },
+          { "track": "Martinsville Speedway", "date": "2021-04-10", "race_km": 423 },
+          { "track": "Richmond Raceway", "date": "2021-04-18", "race_km": 480 },
+          { "track": "Talladega Superspeedway", "date": "2021-04-25", "race_km": 805 },
+          { "track": "Kansas Speedway", "date": "2021-05-02", "race_km": 645 },
+          { "track": "Darlington Raceway", "date": "2021-05-09", "race_km": 644 },
+          { "track": "Dover International Speedway", "date": "2021-05-16", "race_km": 640 },
+          { "track": "Circuit of the Americas", "date": "2021-05-23", "race_km": 373 },
+          { "track": "Charlotte Motor Speedway", "layout": "Oval", "date": "2021-05-30", "race_km": 966 },
+          { "track": "Sonoma Raceway", "date": "2021-06-06", "race_km": 365 },
+          { "track": "Nashville Superspeedway", "date": "2021-06-20", "race_km": 640 },
+          { "track": "Pocono Raceway", "date": "2021-06-26", "race_km": 523 },
+          { "track": "Pocono Raceway", "date": "2021-06-27", "race_km": 563 },
+          { "track": "Road America", "date": "2021-07-04", "race_km": 403 },
+          { "track": "Atlanta Motor Speedway", "date": "2021-07-11", "race_km": 644 },
+          { "track": "New Hampshire Motor Speedway", "date": "2021-07-18", "race_km": 513 },
+          { "track": "Watkins Glen International", "date": "2021-08-08", "race_km": 355 },
+          { "track": "Indianapolis Motor Speedway", "layout": "Road", "date": "2021-08-15", "race_km": 322 },
+          { "track": "Michigan International Speedway", "date": "2021-08-22", "race_km": 640 },
+          { "track": "Daytona International Speedway", "layout": "Oval", "date": "2021-08-28", "race_km": 644 },
+          { "track": "Darlington Raceway", "date": "2021-09-05", "race_km": 807 },
+          { "track": "Richmond Raceway", "date": "2021-09-11", "race_km": 480 },
+          { "track": "Bristol Motor Speedway", "layout": "Oval", "date": "2021-09-18", "race_km": 429 },
+          { "track": "Las Vegas Motor Speedway", "date": "2021-09-26", "race_km": 641 },
+          { "track": "Talladega Superspeedway", "date": "2021-10-04", "race_km": 805 },
+          { "track": "Charlotte Motor Speedway", "layout": "Roval", "date": "2021-10-10", "race_km": 400 },
+          { "track": "Texas Motor Speedway", "date": "2021-10-17", "race_km": 802 },
+          { "track": "Kansas Speedway", "date": "2021-10-24", "race_km": 641 },
+          { "track": "Martinsville Speedway", "date": "2021-10-31", "race_km": 423 },
+          { "track": "Phoenix Raceway", "date": "2021-11-07", "race_km": 499 }
+        ]
+      }
+    }
   ]
 }

@@ -74,6 +74,15 @@ décision du 2026-12-13, `LOT-refonte-championnats.md` §11) : ils peuvent nomme
 des voitures, des marques et des championnats réels, comme les voitures
 conseillées nomment des voitures. Un nom de règlement, jamais.
 
+**Une saison datée hérite du règlement de sa période** (`seasons` des données
+livrées de stock-car et de monoplaces américaines ; le monde des Groupe C fait
+de même par son code) : elle en reprend le barème, les étapes, la phase
+finale et les réglages conseillés, et ne porte que ce qui change cette
+année-là — un barème d'épreuve, un calendrier réel, un plateau (`CHAMP§7`).
+Une saison qui change le barème d'une épreuve en donne la liste entière, qui
+remplace celle de la période. Ni l'une ni l'autre ne modifie la période : qui
+ne choisit pas la saison retrouve le règlement de la période tel quel.
+
 **Les quatre anciens règlements livrés** (*F1 moderne*, *Historique*,
 *Points de participation*, *Sans points*) sont retirés, sans migration :
 aucune version avec les championnats n'a été diffusée.
@@ -340,12 +349,12 @@ un journal que Pit Box range à la fermeture du jeu dans ses données
 | Fonction | Ce que l'app fait | Moment |
 | --- | --- | --- |
 | Limites de piste | compte les sorties en course (quatre roues hors piste), avertit le joueur des trois premières, puis annonce 5 s par sortie au-delà ; sans ralentissement imposé | pendant, temps ajouté au retour |
-| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà | pendant, ou temps ajouté au retour |
+| Faux départ | mesure l'avance prise avant le départ : drive-through appelé jusqu'en 2019 ; dès 2020, 5 s sous 2 m d'avance, 10 s au-delà ; une saison d'époque, sa propre sanction (§6.6) | pendant, ou temps ajouté au retour |
 | DRS | ne l'ouvre qu'à moins d'une seconde de la voiture devant, mesurée quand il s'ouvre dans la zone, à partir du troisième tour, sur piste sèche, pour le joueur et les IA ; refusé, il reste fermé jusqu'à la fin de la zone | pendant |
 | Ravitaillement interdit | remet l'essence d'avant l'arrêt ; un ajout qui n'a pas pu être remis disqualifie | pendant, ou au retour |
 | Changement de pneus interdit | avertit le joueur à l'entrée des stands ; relève le changement de gomme au stand, annonce les 20 s (un drive-through en temps) et les compte dans la direction de course, une fois par course | pendant, temps ajouté au retour |
 | Deux gommes sèches | relève les gommes de la course du joueur, seul tenu à la règle (l'IA d'AC ne s'arrête pas d'elle-même) ; tant qu'il n'en a couru qu'une sur piste sèche, le lui rappelle à chaque entrée aux stands et dans la direction de course, puis dit la règle tenue ; une seule gomme, sur piste restée sèche, disqualifie | pendant, disqualification au retour |
-| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé | pendant |
+| Vitesse dans la voie des stands | au-dessus de la limite de la session, drive-through appelé ; une saison d'époque, sa propre sanction, et une amende hors course (§6.6) | pendant |
 | Arrêt obligatoire | à l'ouverture de la fenêtre, avertit le joueur et appelle les IA au stand, où le jeu les retient la durée minimale ; relève chaque arrêt, son moment et sa durée à l'arrêt | pendant, temps ajouté au retour |
 | Départ lancé | tient les IA en files derrière le premier pendant le tour de formation, et relève qui part avant le feu vert (§6.3) | pendant |
 | Voiture de sécurité | sort après une voiture arrêtée en piste, à l'appel du joueur ou à chaque fin d'étape, tient les IA en file derrière le premier, relance comme un départ lancé (§6.4) | pendant |
@@ -538,7 +547,8 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 | Monoplaces américaines, prototypes nord-américains | fermés | gardent leur place |
 | Endurance (prototypes et GT actuels, championnat du monde 2014–2016), Formules de promotion, muscle cars | ouverts | gardent leur place |
 
-Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
+Aucune voiture de sécurité avant 1993 en Grand Prix (des drapeaux jaunes à
+la place, §6.6), en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
 de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 2015) reste hors v1 (§19).
@@ -627,11 +637,19 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
 - *Résultat final*, une fois le joueur passé sous le drapeau : les six
-  premiers arrivés dans l'ordre du jeu, et la ligne du joueur s'il est plus
-  loin, le temps de course du vainqueur et l'écart des autres (ou leurs tours
-  de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
-  points que paie sa place au barème de la saison (avant les secondes à
-  ajouter, qui peuvent la changer).
+  premiers, et la ligne du joueur s'il est plus loin, le temps de course du
+  vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
+  Pit Box ajoute à la course du joueur et les points que paie sa place au
+  barème de la saison. L'ordre est celui que Pit Box classera, pénalités
+  comprises (§6.6).
+
+- **La pénalité d'après l'arrivée** : un joueur à qui Pit Box ajoute du
+  temps, ou qu'il disqualifie, voit d'abord quelques secondes son carton
+  seul (« +1 MIN », « +20 S », « DISQUALIFIED »), puis le résultat corrigé,
+  en TV comme dans la fenêtre Result. Le classement corrigé part de l'ordre
+  du jeu : une voiture pénalisée passe derrière celles de son tour arrivées
+  moins de ce temps après elle, une voiture disqualifiée en dernier, hors
+  des places payées.
 
 **Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
 d'époque*, dans toute séance) :
@@ -749,6 +767,97 @@ que là où la série l'avait. Chaque règlement dit ce que son époque donnait,
 sourcé comme le reste ; le joueur reste libre d'ouvrir toute autre fenêtre de
 Pit Box. **Tant qu'aucun règlement ne le dit, c'est le panneau**, que toutes
 les époques ont eu, et nulle part d'écart en direct.
+
+### 6.6 Les sanctions d'époque
+
+**Une saison sanctionne comme son époque**, par grandes périodes, avec des
+exceptions par manche : avant 1991, un Grand Prix ne connaissait guère que
+l'amende, la disqualification et la minute ajoutée au faux départ. Les
+valeurs viennent d'une recherche sourcée (19 décembre 2026, sources dans les
+données) ; une case encore « à confirmer » garde la valeur d'aujourd'hui, et
+un règlement de l'utilisateur fixe toujours la sienne (§6). Une discipline
+sans période sanctionne comme aujourd'hui.
+
+| Grand Prix | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course |
+| --- | --- | --- | --- | --- |
+| 1950–1990 | une minute ajoutée | aucune limite | aucune limite | place gagnée à rendre |
+| 1991–1993 | stop-go de 10 s | aucune limite | aucune limite | place gagnée à rendre |
+| 1994–2001 | stop-go de 10 s | stop-go de 10 s | amende | place gagnée à rendre |
+| 2002–2013 | drive-through | drive-through | amende | place gagnée à rendre |
+| 2014–2015 | drive-through | selon l'excès | amende de 100 € par km/h, 1 000 € au plus | place gagnée à rendre |
+| 2016–2019 | drive-through | selon l'excès | idem | trois avertissements, puis 5 s |
+| 2020– | selon l'avance (aujourd'hui) | selon l'excès | idem | trois avertissements, puis 5 s |
+
+- **En 1994, la limite arrive à Monaco**, quatrième manche : aucune avant.
+  Les manches se comptent dans l'ordre du calendrier du championnat.
+- **Selon l'excès** (barème 2025) : moins de 6 km/h au-dessus, 5 s ajoutées ;
+  jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
+- **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
+  là où il est sourcé, jamais inventé.
+- **Sans limites de piste comptées**, le tour de qualification reste perdu à
+  la sortie (§6.5). En course, seule compte une **place gagnée** : une
+  voiture qui rejoint la piste à une meilleure place qu'en la quittant
+  (quatre roues dehors) doit la rendre avant d'avoir bouclé un tour depuis ;
+  gardée, elle coûte la sanction du faux départ de la période (une minute
+  ajoutée, un stop-go de 10 s ou un drive-through). Une place gagnée pendant
+  la sortie compte quelle qu'en soit la cause, une voiture devant qui
+  rentrait au stand comprise.
+- **Un stop-go non purgé à l'arrivée** devient le temps d'un drive-through
+  plus sa durée, comme celui de l'arrêt obligatoire (§6.1).
+- **Le Tourisme sanctionne comme ses vraies courses** (Super Touring et série
+  allemande), relevées course par course : une règle connue d'une saison
+  vaut pour elle et les suivantes de la série, jusqu'à ce qu'une source dise
+  autre chose ; ce qui n'est pas connu garde la valeur d'aujourd'hui, la
+  période marquée « non sourcée ».
+
+  | Tourisme | Faux départ | Vitesse dans la voie | Limites de piste | Voiture de sécurité |
+  | --- | --- | --- | --- | --- |
+  | Super Touring 1994–1997 | stop-go de 10 s | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | non trouvée, donc aucune |
+  | Super Touring 1998–1999 | stop-go de 10 s | stop-go de 10 s | trois avertissements, puis 30 s | oui |
+  | Série allemande 1984–1990 | une minute ajoutée | drive-through (aujourd'hui) | trois avertissements, puis 5 s (aujourd'hui) | aucune : drapeaux jaunes |
+  | Série allemande 1991–1993 | une minute ajoutée (1992–1993 non sourcés) | idem | idem | oui |
+  | Série allemande 1994–1996 | stop-go de 10 s | idem | idem, et dès 1995 une chicane coupée vaut un stop-go | oui |
+
+  Le Tourisme n'a pas de drapeau noir pour une pénalité non purgée : un
+  stop-go laissé coûte 30 s à l'arrivée (le drive-through plus ses 10 s), ce
+  qui est aussi la sanction de 1998 dans la voie des stands. **Dans la série
+  allemande à partir de 1991**, un départ anticipé à la relance derrière la
+  voiture de sécurité, ou un dépassement dans son dernier tour, disqualifie :
+  le drapeau noir ; un dépassement plus tôt sous elle reste un drive-through.
+  **Une chicane coupée** (dès 1995) est celle que compte le jeu, en course :
+  un stop-go de 10 s, et la sortie dont elle fait partie ne compte pas en plus
+  dans les limites de piste. Les sorties répétées « au même virage » de 1998
+  se comptent comme les autres, tous virages confondus.
+
+Le détail saison par saison, généré depuis les données :
+`docs/rules/sanctions-par-saison.md`.
+
+**En jeu**, l'app applique la période de la saison :
+
+- **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
+  toute course, arrêt obligatoire ou non (§6.1).
+- **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
+  qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
+  champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
+  et la direction de course l'affiche. Toutes les périodes du Grand Prix
+  l'appliquent ; aujourd'hui, la pénalité non purgée devient du temps à
+  l'arrivée (§6).
+- **L'amende** se dit dans la direction de course, à la sortie de la voie
+  des stands, en essais et en qualification. Là où la limite vaut hors
+  course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
+  sans limite à l'époque, ni fenêtre, ni message, ni sanction.
+- **Les drapeaux jaunes avant la voiture de sécurité** : là où la période
+  n'en a pas, une voiture arrêtée en piste ou l'appel du joueur (« Show
+  yellow flags », dans la fenêtre de l'app) sortent les drapeaux jaunes
+  au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
+  tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
+  ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
+  façon fiable. Une période non sourcée n'en a pas : l'absence de sa
+  voiture de sécurité n'y est pas établie (Super Touring 1994–1997).
+- **« Penalties: period / modern »**, dans les réglages de l'app,
+  `period` par défaut, ne paraît que là où la période sanctionne autrement
+  qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans
+  son journal, et Pit Box juge le retour selon le même choix.
 
 ## 7. Les écrans
 
@@ -1618,7 +1727,7 @@ remontent d'une place.
 
 Les monoplaces du championnat américain : circuits routiers, circuits
 urbains et ovales sur un même calendrier, départ lancé. **Deux règlements**,
-saison actuelle :
+saison actuelle, **et la saison 2021** (§15.2) :
 
 | Règlement | Ce qui le distingue |
 | --- | --- |
@@ -1654,12 +1763,28 @@ pas.
 
 ### 15.2 Les 500 miles
 
-**Les 500 miles comptent double au calendrier réel par leur qualification,
-pas par leur course** : la course marque le barème ordinaire, et la
+**Depuis 2023, les 500 miles comptent double par leur qualification, pas par
+leur course** : la course marque le barème ordinaire, et la
 qualification donne 12 points au plus rapide, un de moins par place jusqu'au
 12e, sans point de pole ce jour-là. Dans la saison, c'est l'épreuve de
 805 km d'une manche (§4.5) ; seule, c'est le barème de
 qualification du règlement.
+
+**En 2021 (« Monoplaces américaines — 2021 ») c'était l'inverse**, de 2014 à
+2022 : la course marque le double — 100 au vainqueur, 80, 70, 64, 60…
+jusqu'à 10 au 25e et au-delà —, **sans doubler les points de tours menés**
+(vérifié sur les totaux de la saison), et la qualification ne marque que pour
+les neuf de la Fast Nine, 9 au plus rapide jusqu'à 1 au neuvième, à la place
+du point de pole. L'épreuve porte son barème (`points`, pas un coefficient,
+qui doublerait aussi les bonus). La saison 2021 hérite du reste de la saison
+(§15) et livre sa saison réelle (`CHAMP§7`) : les 16 courses courues
+(Toronto est annulée), les deux doubles manches de Texas et de Detroit en
+deux manches chacune, la longueur programmée de chaque course en km, 805 km
+pour Indianapolis, qui lui donne son épreuve. À Texas, sans qualification,
+pas de point de pole. Le week-end est la qualification et la course, sans
+durée ni séances libres (non sourcées) ; le plateau, les 25 voitures qui ont
+pris le départ de la moitié des courses au moins, en écuries de deux
+voitures (la taille la plus fréquente) et le reste en indépendantes.
 
 ## 16. La discipline Stock-car
 
@@ -1687,6 +1812,23 @@ muscle cars.
 **Une saison réelle compte 36 manches**, dont 26 de saison régulière ; un
 calendrier plus court garde la même part (§4.9). Les longueurs de course
 conseillées sont une référence (640 km), pas celles de chaque épreuve.
+
+**La saison 2021** (« Stock-car — 2021 ») hérite de 2017–2025 sans rien y
+changer, barème, étapes et phase finale compris, et livre sa saison réelle
+(`CHAMP§7`) : les 36 courses qui marquent, 26 de saison régulière. Chaque
+manche porte son layout (un seul mot : *Oval*, *Road*, *Roval*, *Dirt* — à
+Daytona, Charlotte et Bristol qui en ont deux dans l'année) et **la longueur
+programmée de sa course**, en km (miles ou tours programmés, convertis), pas
+la distance courue : une course écourtée par la pluie ou prolongée garde la
+sienne. Le week-end est la seule course : huit courses sur 36 avaient essais
+et qualification, les autres étaient des programmes d'une journée dont la
+grille se règle par une formule de compétition, que Pit Box ne reproduit
+pas ; aucune durée de séance n'est donnée par la source. Le plateau compte
+les voitures qui ont pris le départ de la moitié des courses au moins (38) :
+des écuries de deux voitures, la taille la plus fréquente, et les autres en
+indépendantes, quelle que soit leur écurie réelle. Les étapes de la vraie
+saison tombent à des tours fixés circuit par circuit ; Pit Box les met à
+30 % et 60 %, comme en 2017–2025.
 
 **Les voitures conseillées** : la famille *stockcar* (`TAXO§`), et par leur
 nom la voiture de stock-car de Race Sim Studio pour les périodes de 2011 à 2025,

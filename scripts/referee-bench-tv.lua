@@ -255,6 +255,42 @@ case('over the line, the track camera still hides every window and the cockpit\'
   check(screenTexts():find('FINAL RESULT', 1, true) ~= nil, 'the period sheet alone')
 end)
 
+-- DISC§6.6: over the line, the player's penalty shows alone, then the
+-- sheet as Pit Box will classify it, on the TV as in the car.
+case('over the line, the penalty card first, then the order corrected by it', function()
+  local function race60(camera)
+    local w = broadcast(1998, { camera = camera, sanctions = { track_limits = { warnings = 0, seconds = 60 } } })
+    w.frame(function() w.cars[0].wheelsOutside = 4 end)
+    w.frame(function() w.cars[0].wheelsOutside = 0 end)
+    local function finish(i, position) w.frame(function()
+      w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 10, 90000, true
+      w.cars[i].racePosition = position
+    end) end
+    finish(0, 1)
+    w.wait(1.1)
+    finish(1, 2)
+    w.wait(0.5)
+    finish(2, 3)
+    w.frame()
+    return w
+  end
+  local w = race60(0)
+  local sheet = window(windowResult)
+  check(sheet:find('YOUR PENALTY', 1, true) and sheet:find('+1 MIN', 1, true), 'the card in the car: ' .. sheet)
+  check(sheet:find('Rival', 1, true) == nil, 'alone, the sheet after it')
+  w.wait(4)
+  sheet = window(windowResult)
+  -- First on the road, a minute added: behind both, who crossed within it.
+  local third, me = sheet:find('Third', 1, true), sheet:find('You', 1, true)
+  check(third and me and third < me, 'the player dropped behind both: ' .. sheet)
+  check(sheet:find('+58.880', 1, true) ~= nil, 'the gap with the minute: ' .. sheet)
+  check(sheet:find('+60 s added, P3', 1, true) and sheet:find('+4 PTS', 1, true), 'P3 paid as P3: ' .. sheet)
+  local tv = race60(3)
+  check(screenTexts():find('YOU', 1, true) and screenTexts():find('+1 MIN', 1, true), 'the card on the TV: ' .. screenTexts())
+  tv.wait(4)
+  check(screenTexts():find('FINAL RESULT', 1, true) ~= nil, 'then the period sheet')
+end)
+
 -- DISC§6.5: the default layout, at the default scale (100 %, the player
 -- choosing their own as for any app): no window over another that shows at
 -- the same time, each at the size of what it draws.

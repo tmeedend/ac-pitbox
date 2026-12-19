@@ -609,7 +609,8 @@ celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1997 à 1999, le championnat
 allemand 1991 et 1992, le Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013,
 2021 et 2026, le GT mondial 2003 et européen 2016 (sprint et endurance),
-l'endurance mondiale 2024 et le Groupe C 1989. **Une saison réelle ne dépend
+l'endurance mondiale 2024, le Groupe C 1989, le stock-car 2021 et les
+monoplaces américaines 2021. **Une saison réelle ne dépend
 d'aucune bibliothèque** : ce sont des faits sur la saison telle qu'elle a été
 courue, les mêmes pour tous ; ce qui dépend de la bibliothèque (les voitures
 proposées, une manche « installée », « à la place de … » ou « à installer »)
@@ -1130,13 +1131,16 @@ championnat créé s'ouvre sur son premier onglet.
   seule ligne d'étiquettes qui ne déborde jamais de sa bande : son nom court,
   sans la discipline (« Groupe C », « Monde » ; aucun quand ses années
   suffisent), ses années, son nombre de saisons réelles ; le nom complet du
-  règlement est dans la fiche. Un règlement qui couvre plusieurs années sans
-  saisons séparées (`years` des données livrées) est une bande pleine, sans
-  points. **Une saison réelle** (qui livre son calendrier, son
+  règlement est dans la fiche. Un règlement qui couvre plusieurs années
+  (`years` des données livrées) est une bande pleine ; sans saisons séparées,
+  elle est sans points. **Une saison réelle qui hérite d'un tel règlement**
+  (`DISC§2`, « Une saison datée ») reste dans sa bande : la bande ne se
+  scinde pas, la saison y porte son icône à son année, et la bande a sa puce
+  avant celles de ses saisons. **Une saison réelle** (qui livre son calendrier, son
   plateau ou ses durées, §7) a l'icône calendrier à la place de son point, sur
   la frise comme sur sa puce ; une légende au-dessus dit les signes.
-  Choisir une bande choisit sa saison réelle la plus récente, sinon sa
-  dernière saison ; ses années viennent en puces. **Les règlements sans
+  Choisir une bande choisit sa saison réelle la plus récente, sinon son
+  règlement sur plusieurs années, sinon sa dernière saison ; ses années viennent en puces. **Les règlements sans
   année** forment la dernière bande, « Aujourd'hui », après un petit espace
   sans coupure, en pointillé, plus large qu'une saison seule, avec dessous
   « sans année » et leur nombre ; une discipline qui n'en a pas n'a pas cette
@@ -1305,7 +1309,15 @@ championnat créé s'ouvre sur son premier onglet.
   pour « Circuit de Monaco ») ; un mot générique seul ne rapproche jamais
   deux circuits. **Un circuit renommé se reconnaît aussi par ses autres
   noms**, une table livrée (`track_aliases.json` de la crate : Lusail et
-  Losail, Algarve et Portimão…). La Nordschleife est un autre circuit que le
+  Losail, Algarve et Portimão…), **et par le nom qu'un créateur de mods
+  donne à sa reproduction** (`mod_names`, à part des vrais noms : VRC publie des
+  reproductions sous des noms inventés). **Une
+  entrée n'y entre que si le créateur dit lui-même quel circuit son mod
+  reproduit** — la description de son `ui_track.json`, la page de son mod à la
+  boutique —, avec cette source et le créateur à côté ; jamais une
+  ressemblance devinée sur un tracé, un nom de lieu ou des coordonnées. Le
+  rapprochement ne change pas : la table lue par l'assistant porte les deux
+  sortes de noms. La Nordschleife est un autre circuit que le
   Nürburgring : l'un ne répond jamais pour l'autre. Une manche réelle dont le circuit n'est
   pas installé propose une recherche web de ce circuit, comme le contenu
   manquant (§5.2) : Pit Box ne tient aucun lien de circuit. Parmi plusieurs éditions installées, la

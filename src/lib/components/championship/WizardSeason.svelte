@@ -139,12 +139,15 @@
   {/if}
 {/if}
 {#if mine || chosenBand?.seasons.length || chosenBand?.today.length}
-  {@const ids = chosenBand?.today.length ? chosenBand.today : (chosenBand?.seasons.map((x) => x.id) ?? [])}
+  <!-- A period with real seasons in it keeps a chip of its own, before them. -->
+  {@const ids = chosenBand?.today.length
+    ? chosenBand.today
+    : [...(chosenBand?.whole ? [chosenBand.whole] : []), ...(chosenBand?.seasons.map((x) => x.id) ?? [])]}
   <div class="chips">
     {#each mine ? rulesets : ids.map((id) => rulesets.find((r) => r.id === id)!) as r (r.id)}
       <button class="chip" class:on={r.id === rulesetId} type="button" onclick={() => onpick(r.id)}>
         {#if r.real}<Calendar size={12} />{/if}
-        {r.season ?? (mine ? rulesetName(r) : shortRulesetName(r))}
+        {r.season ?? (r.years && !mine ? `${r.years[0]}–${r.years[1]}` : mine ? rulesetName(r) : shortRulesetName(r))}
       </button>
     {/each}
   </div>

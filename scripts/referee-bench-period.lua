@@ -1,0 +1,282 @@
+-- The period sanctions (DISC§6.6) on the referee bench: what a season
+-- sanctions as its period did, and the player's « Penalties: modern ».
+-- Loaded by referee-bench.lua, which passes its helpers.
+
+local B = ...
+local case, check, game, race, stand_in, window, opened =
+  B.case, B.check, B.game, B.race, B.stand_in, B.window, B.opened
+local SessionType = stand_in.SessionType
+local qualifying = { { type = SessionType.Qualify } }
+
+-- A jump of `m` metres off the grid, the race then started.
+local function jumped(sanctions, stored)
+  local w = game({ sanctions = sanctions }, { sessions = race, cars = { {}, {} }, stored = stored })
+  w.cars[0].splinePosition = 0.5
+  w.frame()
+  w.frame(function() w.cars[0].splinePosition = 0.5 + 3 / 5000 end)
+  w.frame(function() w.sim.isSessionStarted = true end)
+  return w
+end
+
+-- How many times the app called the game's `name`.
+local function calls(w, name)
+  local n = 0
+  for _, c in ipairs(w.calls) do
+    if c.name == name then n = n + 1 end
+  end
+  return n
+end
+
+-- Car 0 through the pit lane at its top speed, and out.
+local function through(w, kmh)
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane, car.speedKmh = true, kmh end)
+  w.frame(function() car.isInPitlane, car.speedKmh = false, 200 end)
+end
+
+case('before 1991 a jump start costs a minute at the finish, nothing to serve', function()
+  local w = jumped({ jump_start = 'minute_added' })
+  check(w.said('Jump start: %+1 min at the finish'), 'the minute said')
+  check(#w.events('drive_through', 0) == 0 and #w.events('stop_and_go', 0) == 0, 'nothing called')
+end)
+
+case('in the 1990s a jump start is a 10 s stop-and-go, served by a stop that long', function()
+  local w = jumped({ jump_start = 'stop_and_go' })
+  local called = w.events('stop_and_go', 0)[1]
+  check(called and called.seconds == 10 and called.rule == 'jump_start', 'a 10 s stop-and-go for the jump start')
+  check(w.said('Stop%-and%-go: stop 10 s at your box'), 'the player told')
+  local car = w.cars[0]
+  w.frame(function() car.isInPitlane = true end)
+  w.frame(function() car.isInPit = true end)
+  w.wait(10.2)
+  w.frame(function() car.isInPit = false end)
+  w.frame(function() car.isInPitlane = false end)
+  check(#w.events('stop_and_go_served', 0) == 1, 'served, with no mandatory stop in the race')
+end)
+
+case('speeding in the pit lane costs what the period gave it', function()
+  local function exit(sanctions, kmh)
+    local w = game({ sanctions = sanctions }, { sessions = race, cars = { {} } })
+    w.start()
+    through(w, kmh)
+    return w
+  end
+  local w = exit({ pit_lane_speed = true, pit_lane_penalty = 'stop_and_go' }, 100)
+  check(#w.events('stop_and_go', 0) == 1 and #w.events('drive_through', 0) == 0, '1994-2001: a stop-and-go')
+  check(w.events('speeding', 0)[1].over_kmh == 20, 'the excess noted')
+  local scale = { pit_lane_speed = true, pit_lane_penalty = 'graduated' }
+  w = exit(scale, 84)
+  check(w.said('Pit lane speeding: %+5 s'), 'under 6 km/h over: 5 s')
+  check(#w.events('drive_through', 0) == 0 and #w.events('stop_and_go', 0) == 0, 'nothing to serve')
+  check(#exit(scale, 90).events('drive_through', 0) == 1, '6 to 15 over: a drive-through')
+  check(#exit(scale, 100).events('stop_and_go', 0) == 1, 'beyond: a stop-and-go')
+  check(#exit({ pit_lane_speed = true }, 100).events('drive_through', 0) == 1, 'today: a drive-through')
+end)
+
+case('speeding in the pit lane in qualifying is a fine, its amount only where sourced', function()
+  local function exit(fine, kmh)
+    local w = game({ sanctions = { pit_lane_speed = true, pit_lane_fine = fine } }, { sessions = qualifying, cars = { {} } })
+    w.frame()
+    through(w, kmh)
+    return w
+  end
+  local w = exit({ per_kmh = 100, max = 1000 }, 83.5)
+  check(w.said('Pit lane speeding: €400 fine'), 'per km/h begun')
+  check(#w.events('drive_through', 0) == 0, 'no penalty to serve')
+  check(exit({ per_kmh = 100, max = 1000 }, 120).said('Pit lane speeding: €1000 fine'), 'at the most 1,000')
+  check(exit({}, 100).said('Pit lane speeding: fine$'), 'no amount sourced: no figure')
+  local none = game({ sanctions = { pit_lane_speed = true } }, { sessions = qualifying, cars = { {} } })
+  none.frame()
+  through(none, 120)
+  check(not none.said('Pit lane speeding'), 'no fine in the period: nothing said')
+end)
+
+case('the pace window shows the pit lane limit in qualifying only where it holds', function()
+  local function pace(sanctions)
+    local w = game({ sessions = { { 'qualifying', 4 } }, sanctions = sanctions },
+      { sessions = qualifying, cars = { {} }, windows = true })
+    w.frame()
+    w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 60 end)
+    w.frame()
+    return window(windowPace)
+  end
+  check(pace({ pit_lane_speed = true, pit_lane_fine = {} }):find('LIMIT 80 KM/H', 1, true) ~= nil, 'a fine: the limit shown')
+  check(pace({ pit_lane_speed = true }) == '', 'no fine: no limit outside the race, as before')
+  check(pace({}) == '', 'no limit in the period: no window')
+end)
+
+case('a penalty unserved three laps after its call shows the black flag', function()
+  local w = game({ sanctions = { pit_lane_speed = true, black_flag = true } },
+    { sessions = race, cars = { {}, {} }, windows = true })
+  w.start()
+  through(w, 120)
+  for lap = 1, 2 do w.frame(function() w.cars[0].lapCount = lap end) end
+  check(#w.events('black_flag', 0) == 0, 'two laps on: still time to serve')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  local flag = w.events('black_flag', 0)[1]
+  check(flag and flag.rule == 'pit_lane_speed', 'three laps on: the black flag')
+  check(w.said('Black flag: disqualified, pit lane speed not served'), 'the player told')
+  check(#w.calledWith('teleportCarTo', 0) == 1, 'sent back to the box')
+  check(calls(w, 'setCarNoInput') == 1, 'held there')
+  w.frame(function() w.cars[0].lapCount = 6 end)
+  check(#w.events('black_flag', 0) == 1, 'once')
+  check(window(windowRace):find('BLACK FLAG: DISQUALIFIED', 1, true) ~= nil, 'race control says it')
+  local today = game({ sanctions = { pit_lane_speed = true } }, { sessions = race, cars = { {} } })
+  today.start()
+  through(today, 120)
+  today.frame(function() today.cars[0].lapCount = 5 end)
+  check(#today.events('black_flag', 0) == 0, 'today: the time at the finish instead')
+end)
+
+case('an AI that leaves its stop-and-go unserved is black-flagged and parked', function()
+  local w = game({ sanctions = { jump_start = 'stop_and_go', black_flag = true } }, { sessions = race, cars = { {}, {} } })
+  w.cars[1].splinePosition = 0.5
+  w.frame()
+  w.frame(function() w.cars[1].splinePosition = 0.5 + 3 / 5000 end)
+  w.frame(function() w.sim.isSessionStarted = true end)
+  w.frame(function() w.cars[1].lapCount = 3 end)
+  check(#w.events('black_flag', 1) == 1, 'the AI flagged')
+  check(calls(w, 'setAINoInput') == 1, 'parked at its box')
+  w.nextSession(1, { { type = SessionType.Race, laps = 10 }, { type = SessionType.Race, laps = 10 } }, { {}, {} })
+  w.frame()
+  check(calls(w, 'setAINoInput') == 2, 'let go at the next session')
+end)
+
+case('« Penalties: modern » sanctions as today, noted for the way back', function()
+  -- A table each: the app's rules are the job's, which the choice rewrites.
+  local function period()
+    return { jump_start = 'minute_added', black_flag = true, modern = { jump_start = 'drive_through', pit_lane_speed = false } }
+  end
+  local w = jumped(period(), { penalties = 'modern' })
+  check(#w.events('drive_through', 0) == 1 and not w.said('%+1 min'), 'today: a drive-through')
+  local noted = w.events('penalties', 0)[1]
+  check(noted and noted.modern == true, 'the choice noted')
+  w = jumped(period())
+  check(w.said('Jump start: %+1 min at the finish'), 'the period by default')
+  noted = w.events('penalties', 0)[1]
+  check(noted and noted.modern == false, 'the period noted')
+  check(#jumped({ jump_start = 'drive_through' }).events('penalties', 0) == 0, 'nothing to choose: nothing noted')
+end)
+
+case('the Penalties setting shows only where the period sanctions apart from today', function()
+  local function settings(sanctions)
+    game({ sanctions = sanctions }, { sessions = race, cars = { {} }, windows = true }).frame()
+    return window(windowSettings)
+  end
+  check(settings({ modern = { pit_lane_speed = true } }):find('Penalties', 1, true) ~= nil, 'a period: the choice')
+  check(settings({}):find('Penalties', 1, true) == nil, 'as today: no choice')
+end)
+
+case('before the safety car, an incident or the player shows yellow flags for a lap of the leader', function()
+  local w = game({ sanctions = { yellow_flags = true } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  local _, buttons = window(windowMain)
+  check(buttons:find('Show yellow flags', 1, true) ~= nil and buttons:find('safety car') == nil, 'the button: ' .. buttons)
+  window(windowMain, 'Show yellow flags')
+  w.frame()
+  check(w.said('Yellow flags: slow down, no overtaking'), 'shown at the call')
+  check(#w.events('safety_car', 0) == 0, 'no safety car')
+  _, buttons = window(windowMain)
+  check(buttons:find('Show yellow flags', 1, true) == nil, 'no second call while out')
+  w.frame(function() w.cars[0].racePosition, w.cars[0].lapCount = 1, 1 end)
+  check(w.said('Track clear'), 'in again a lap of the leader on')
+
+  local stopped = game({ sanctions = { yellow_flags = true } }, { sessions = race, cars = { {}, {} } })
+  stopped.start()
+  stopped.frame(function() stopped.cars[1].speedKmh = 0 end)
+  stopped.wait(10.1)
+  check(stopped.said('Yellow flags'), 'a car stopped on the track shows them')
+  local today = game({ sanctions = { safety_car = {} } }, { sessions = race, cars = { {} } })
+  today.start()
+  _, buttons = window(windowMain)
+  check(buttons:find('yellow', 1, true) == nil, 'with a safety car: its own button only')
+end)
+
+-- DISC§6.6: before excursions were counted, a place gained off the track is
+-- to give back within a lap of rejoining, or the period's sanction.
+case('before 2016 a place gained off the track is to give back, kept it costs the period\'s sanction', function()
+  local function off(jump_start)
+    local w = game({ sanctions = { track_gain = true, jump_start = jump_start } }, { sessions = race, cars = { {}, {} } })
+    w.start()
+    local car = w.cars[0]
+    w.frame(function() car.racePosition, car.splinePosition = 2, 0.40 end)
+    w.frame(function() car.wheelsOutside = 4 end)
+    w.frame(function() car.wheelsOutside, car.racePosition, car.splinePosition = 0, 1, 0.42 end)
+    return w, car
+  end
+  local w, car = off('stop_and_go')
+  check(w.said('place gained, give it back'), 'the player told to give it back')
+  w.frame(function() car.racePosition = 2 end)
+  check(w.said('Place given back') and #w.events('place_kept', 0) == 0, 'given back: nothing')
+  w, car = off('stop_and_go')
+  w.frame(function() car.lapCount, car.splinePosition = car.lapCount + 1, 0.1 end)
+  check(#w.events('place_kept', 0) == 0, 'across the line, the lap not yet done')
+  w.frame(function() car.splinePosition = 0.43 end)
+  local called = w.events('stop_and_go', 0)[1]
+  check(#w.events('place_kept', 0) == 1 and called and called.rule == 'track_limits', 'kept a lap: a stop-and-go')
+  w = select(1, off('minute_added'))
+  w.frame(function() w.cars[0].lapCount = w.cars[0].lapCount + 2 end)
+  check(w.said('%+1 min at the finish'), 'before 1991: the minute')
+  check(#w.events('drive_through', 0) == 0 and #w.events('stop_and_go', 0) == 0, 'nothing to serve')
+  w = select(1, off('drive_through'))
+  w.frame(function() w.cars[0].lapCount = w.cars[0].lapCount + 2 end)
+  check(#w.events('drive_through', 0) == 1, '2002-2015: a drive-through')
+  w = game({ sanctions = { jump_start = 'stop_and_go' } }, { sessions = race, cars = { {}, {} } })
+  w.start()
+  w.frame(function() w.cars[0].racePosition = 2 end)
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside, w.cars[0].racePosition = 0, 1 end)
+  check(not w.said('give it back'), 'where excursions are counted, or today: nothing asked')
+end)
+
+-- DISC§6.6, German touring from 1991: a jump or a pass at the restart
+-- behind the safety car disqualifies; earlier under it, a drive-through.
+case('where the restart disqualifies, a pass on its lap or a jump shows the black flag', function()
+  local dq = { restart_disqualifies = true }
+  local function queue()
+    local w = B.underway({}, { { 2, 0.49, 2 }, { 2, 0.5, 1 }, { 2, 0.3, 3 } }, nil, dq)
+    w.call()
+    w.frame()
+    return w, w.events('safety_car', 0)[1].green_lap
+  end
+  local w = queue()
+  w.frame(function() w.cars[0].splinePosition = 0.51 end)
+  check(#w.events('drive_through', 0) == 1 and #w.events('black_flag', 0) == 0, 'under it: a drive-through')
+  local green
+  w, green = queue()
+  w.frame(function() w.cars[1].lapCount = green - 1 end)
+  w.frame(function() w.cars[0].splinePosition = 0.51 end)
+  local flag = w.events('black_flag', 0)[1]
+  check(flag and flag.rule == 'safety_car' and #w.events('drive_through', 0) == 0, 'on the restart lap: the black flag')
+  check(w.said('disqualified, passed at the restart'), 'the player told')
+  check(calls(w, 'setCarNoInput') == 1, 'kept at the box')
+  local lead = B.underway({}, { { 2, 0.5, 1 }, { 2, 0.4, 2 } }, nil, dq)
+  lead.call()
+  lead.frame(function()
+    lead.sim.currentSessionTime = lead.sim.currentSessionTime + 60000
+    lead.cars[0].lapCount = 5
+  end)
+  check(lead.said('disqualified, jumped the restart') and #lead.events('black_flag', 0) == 1, 'the leader who ran away: the black flag')
+end)
+
+-- DISC§6.6, German touring from 1995: a chicane cut in the race is a 10 s
+-- stop-and-go, the excursion it is part of not counted besides.
+case('where a cut is punished, the game\'s cut in the race is a stop-and-go, counted once', function()
+  local w = game({ sanctions = { cut_stop_and_go = true, track_limits = { warnings = 0, seconds = 5 } } },
+    { sessions = race, cars = { {}, {} } })
+  w.start()
+  local car = w.cars[0]
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.lapCutsCount = 1 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  local called = w.events('stop_and_go', 0)[1]
+  check(called and called.seconds == 10 and called.rule == 'track_limits', 'a 10 s stop-and-go')
+  check(not w.said('Track limits: %+5 s'), 'the excursion not counted besides')
+  w.frame(function() car.wheelsOutside = 4 end)
+  w.frame(function() car.wheelsOutside = 0 end)
+  check(w.said('Track limits: %+5 s'), 'a plain excursion still counted')
+  local today = game({ sanctions = {} }, { sessions = race, cars = { {}, {} } })
+  today.start()
+  today.frame(function() today.cars[0].lapCutsCount = 1 end)
+  check(#today.events('stop_and_go', 0) == 0, 'elsewhere: nothing')
+end)

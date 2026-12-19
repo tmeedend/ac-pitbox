@@ -407,6 +407,9 @@ export interface Judged {
   /** A safety car after a serious incident or at the player's call (DISC§6.4). */
   safety_car: boolean;
   params: JudgedParams;
+  /** How the season sanctioned, by its period (DISC§6.6): kept as it comes,
+   * read by the app in game. Absent, as today. */
+  period?: Record<string, unknown> | null;
 }
 
 /** The parameters of the judged rules (DISC§6); `null` or absent is the

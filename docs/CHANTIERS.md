@@ -55,7 +55,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Story Mode et Create Your Own** | phase 0 (drapeau, entrée cachée, hub vide) et L0 faits, sauf la preuve en jeu de la force par pilote ; L1 fait (moteur `crates/story-engine/` et CLI `story-tool`) ; dialogues en Ink, une langue d'abord ; L2 (l'éditeur) découpé en six sous-lots, L2.1 fait (ouvrir une histoire, construire son fil), L2.2 fait (le monde et les réglages), L2.3 fait (les événements), L2.3b fait (dialogues en personne, cadre dans le fil, portraits ; aucun cadre par défaut), L2.4 fait (contenus en Ink lus et joués par le moteur, vues Formulaire et Script, sorties par réponse), L2.5 fait (aperçu dans le téléphone et sur la scène, vues partagées avec le futur rendu joueur), L2.6 fait (roster des pilotes, grille d'une course dans le tableau de l'écran de session) ; L3 (le jeu) découpé en quatre sous-lots, L3.1 fait (hub, partie et sauvegarde, téléphone et dialogues, sans course), L3.2 fait (les courses : lancement, résultat, tentatives), L3.3 fait (couche dialogue et journal), L3.4 fait (histoires sans cadre : contenu en attente d'un cadre, épreuve dans le téléphone ou sur la scène), L3.5 fait (mail, actualités, réseaux et banque dans le téléphone) ; L3b fait (le roman visuel : historique, avance rapide et automatique, reprise en plein dialogue, illustrations, transitions, vue en graphe du fil) ; l'exemple joue avec ses médias (encore des aplats) sur du contenu Kunos de base ; L3c.1 fait (le moteur des scènes : lieux, variantes, météo et humeur posées par les Beats) ; L3c.2 fait (les scènes à l'écran côté joueur : image ou vidéo, flou, fondu ou coupe, ambiance et bouton muet) ; L3c.3 fait (l'écran Scènes de l'éditeur : lieux, variantes, aperçu au moment choisi ; lieu, météo et humeur dans le panneau d'un Beat) ; L3c terminé ; L3d (cadres et habillages) découpé en cinq sous-lots, L3d.1 fait (les téléphones d'une histoire dans `frames.yaml`, leurs apps, débloquées par un Beat), L3d.2 fait (le téléphone habillé : corps en image, barre d'état posée par Beat, fond d'écran, sons, habillages d'apps en 9-slice), L3d.3 fait (l'agenda et l'écran d'appel dans le téléphone ; journal, lettre, JT et fixe sur la scène, et leurs habillages) , L3d.4 fait (l'écran Cadres de l'éditeur : téléphones, apps, habillages, import de fichiers, aperçu), L3d.5 fait (le kit de départ et le guide d'auteur `docs/story/authoring/`) ; L3d terminé ; L4 (les histoires en paquets : un manifeste et un zip par élément) découpé en cinq sous-lots, L4.1 fait (installer, mettre à jour et désinstaller un `.pitstory`), L4.2 fait (registre des permissions en `credits.yaml` et section Paquet qui construit le paquet), L4.3 fait (voitures et circuits dans le paquet, importés chez qui ne les a pas, jamais remplacés chez qui les a), L4.4 fait (installer depuis un lien, mises à jour qui ne téléchargent que ce qui a changé, « Publier pour un hébergement »), L4.5a fait (les couches d'une histoire, allumées pendant ses seules sessions), L4.5b fait (la version de l'histoire à la place de celle du joueur, le temps de ses sessions) ; L4 terminé ; restent L5 à L8 | `docs/story/SPEC-story-mode.md`, `docs/CHANTIERS.md` |
 | **Championnats** | tout le SPEC implémenté sur la branche `championnats`, caché dans les builds livrés (`FEATURE_CHAMPIONSHIPS`), météo réelle d'une manche comprise (2026-11-28), week-end en séances avec jour et heure et écran de manche en agenda (2026-12-06) ; restent une vraie manche en jeu et le regard sur les écrans | `docs/SPEC-championnats.md`, `docs/CHANTIERS.md` |
 | **Refonte des écrans de championnat** | spécifiée et maquettée le 2026-12-11 après l'essai d'une saison de Super Tourisme 1999 ; lots 1 à 4 et 6 à 9 faits (trois temps et onglets, écran de manche, écran de retour, plateau, assistant de création, accueil Saison et calendrier en grille, ce qui va avec la discipline : CHAMP§3.2, CHAMP§5.7, CHAMP§7, CHAMP§14.1bis, CHAMP§14.2, CHAMP§14.3, CHAMP§14.4, branche `claude/refonte-championnats`), lot 5 commencé (Super Tourisme 1997–1999, Grand Prix 1967, 1990, 1991, 2000, 2004, 2005, 2013, 2021 et 2026, championnat allemand 1991–1992 sourcés, saisons réelles signalées dans l'assistant ; championnat du monde d'endurance 2024 sourcé, sans son plateau). Les autres saisons se remplissent à la demande ; fusionné dans `main` le 2026-12-12 ; lot 9 (assistant, deuxième passe) fusionné dans `main` le 2026-12-13, sa suite (décalage des plages enregistré) aussi ; textes d'époque à écrire | `docs/LOT-refonte-championnats.md`, `docs/maquettes/pitbox-championnats-refonte.html` |
-| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
+| **Disciplines et règlements** | Grand Prix (78 saisons embarquées), Coupe de marque (cinq formats, 2026-12-06) et GT (sprint et endurance : classes, catégories, équipages et relais, demi-points, barèmes et règles par épreuve, arrêt obligatoire commun, qualification par pilote, 2026-12-07) ; Prototypes d'endurance (trois règlements actuels et le Groupe C : grille par classe, barème de qualification, qualifieur imposé, allocation de carburant, 2026-12-07) ; Tourisme (Super Tourisme 1994–1999 : point du tour mené, écuries sur deux voitures, indépendants, arrêt aux pneus en part de la distance, 2026-12-08, branche `claude/discipline-tourisme` ; la qualification sur un tour, courue par le joueur seul et complétée au retour, 2026-12-10, pas vue en jeu) ; Formules de promotion (quatre échelons actuels, six périodes historiques : bonus course par course, qualification en groupes, deuxième meilleur tour, manches qualificatives et finale, débutants, 2026-12-08) ; Monoplaces américaines, Stock-car et Trans-Am TA2 (étapes, phase finale, départ lancé sur chaque règlement, 2026-12-08 ; l'essai en jeu du départ lancé et l'éditeur de phase finale restent) et leurs saisons réelles 2021 (héritées de leur période, 2026-12-19 ; `mod_names` sans entrée sourcée, Hyperion 2020 hors stock-car, layouts d'ovale : voir le détail)  ; Sport-prototypes historiques (sept périodes de 1962 à 1981 et la série nord-américaine 1966–1974 : titre des marques, classement des pilotes non officiel, multiplicateur décimal porté aussi par une épreuve) et le championnat du monde d'endurance 2014–2016 (2026-12-09) ; Karting (international OK/Junior et KZ, monotype : groupes qui se rencontrent, classement intermédiaire, super manches, préfinales, repêchage, courses sans le joueur tirées d'office, 2026-12-09) ; voiture de sécurité (incident, appel du joueur, fin d'étape ; variante par règlement, 2026-12-09) ; Superpole des 24 h à l'étude ; Tourisme allemand 1984–1996 (invités, lest au succès, qualification à deux étages, limite à 105 %, 2026-12-08 ; plusieurs valeurs à sourcer) ; lots 1 à 4 faits (modèle, écran Règlements et écart, deux qualifications et 107 %, connecteur), lots 5 et 6 faits (app Pit Box qui arbitre en course, jugement au retour, bloc Incidents), règlements à soi éditables en entier (2026-12-06) ; restent l'essai en jeu (arrêt obligatoire des IA compris), les fenêtres en jeu (DISC§6.5 : lot Super Touring construit ; allure et alertes construites le 2026-12-14, l'allure vue en jeu ; la radio reste), les règles dites au joueur (DISC§7.5 : sous chaque séance de la page de manche, 2026-12-10 ; restent le briefing au début de chaque séance en jeu, le résumé d'une saison à son choix, le « pourquoi » à l'écran de retour), les prérequis, « Revoir » et « Sans suite » | `docs/SPEC-disciplines.md`, `docs/CHANTIERS.md` |
 | **Disciplines et règlements — reste à faire** | hors v1 (voiture de sécurité virtuelle, Hyperpole des prototypes, qualification sur un tour, pneus de départ de Q3, règles de course en session isolée, époques laissées de côté) et règles repérées non traitées (drapeaux jaunes, bleus et rouge, pneus imposés, moteurs limités, parc fermé, 102 % du karting) | `docs/SPEC-disciplines.md` DISC§19, `docs/CHANTIERS.md` |
 | **Qualité des données pour l'assistant** | pas commencé : faire classer par un assistant, via le connecteur, les circuits sans catégorie et les voitures sans année ni famille, que l'assistant de création ignore | `docs/SPEC-mcp.md`, `docs/CHANTIERS.md` |
 | **Correction du classement** | document de travail validé (2026-12-13) : vocabulaire classe / famille / type, noms neutres, catalogue des classes ; étapes 2 à 8 faites, puis le nettoyage des règles et la déduction « à confirmer » (2026-12-15) ; restent des traductions et des finitions (voir le détail) | `docs/SPEC-classes.md`, `docs/CHANTIERS.md` |
@@ -65,6 +65,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
+| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir, drapeaux jaunes, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; restent le drapeau rouge, le repli du limiteur imposé par le mod, les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -380,6 +381,64 @@ et le détail plus bas) dès qu'elle est faite.
       - **les voitures** : la Hyperion 2020 de RSS pour 2011–2025, la
         Formula Americas 2020 (et sa version ovale) pour l'IndyCar, la
         Legends Car 2026, trois TA2 de VRC ; aucune pour 1975–2010 ni 2026.
+      **Saisons réelles 2021 du stock-car et des monoplaces américaines**
+      (2026-12-19, branche `claude/saisons-2021-stock-car-monoplaces`) : DISC§15,
+      DISC§16, `data/*.json` → `seasons`. Une saison datée hérite du règlement
+      de sa période (`DatedSeason`, `discipline.rs`) et ne porte que ce que son
+      année change ; sur la frise elle reste dans la bande de sa période
+      (stock-car : 2017–2025 ; monoplaces : une bande 2021 à elle, la saison
+      actuelle n'ayant pas d'années). Choix et doutes :
+      - **sourcé sur Wikipedia** (page de la saison et pages de course), pas sur
+        le règlement officiel, injoignable ; le barème des 500 miles 2021
+        (arrivée doublée, bonus de tours menés non, Fast Nine 9 à 1) est
+        recoupé sur les totaux de 21 pilotes de la saison ;
+      - **les distances sont les distances programmées** (tours × longueur du
+        tour, ou les miles du nom de la course à Texas), pas les courues ;
+        écarts de la source : Phoenix (513 km sur la page de mars, 499 sur celle
+        de novembre : 499 pour les deux), le Daytona 500 (805 km, l'infobox dit
+        800), Road America (4,014 ou 4,048 miles le tour : celui de l'infobox) ;
+      - **le week-end du stock-car est la course seule** (huit courses sur 36
+        avaient essais et qualification, la grille des autres tient à une
+        formule de compétition, non reproduite) ; celui des monoplaces,
+        qualification et course, sans séances libres ni durées (non sourcées) ;
+      - **le plateau** : les voitures qui ont pris le départ de la moitié des
+        courses au moins (38 et 25) ; une écurie est de plusieurs voitures, à la
+        taille la plus fréquente (2), le reste en indépendantes ;
+      - **un layout, un mot** (Oval, Road, Roval, Dirt) : le layout d'un mod se
+        trouve par ses mots dans son **identifiant** ; son nom affiché n'est pas
+        lu. Sur le Daytona de RT (`moto, motohist, nascar, sportscar,
+        tri-oval`), la manche « Oval » trouve `tri-oval` et la manche « Road »,
+        dont le layout est `sportscar`, court « à la place de » Road. Lire le
+        nom affiché d'un layout (« Daytona Road Course ») est un chantier de
+        l'assistant, pas fait ;
+      - **`mod_names` est livré vide** : aucune entrée ne répond à « le créateur
+        le dit lui-même ». `vrc_alabama` dit « Alabama track » (jamais Barber),
+        `vrc_california` et `vrc_southstar` ne disent que leur ville et leurs
+        coordonnées ; la boutique VRC n'a rien non plus, le site du créateur est
+        refusé par la politique de l'organisation. Alabama = Barber ne vient que
+        de sites tiers. Pour l'ajouter : `"Barber Motorsports Park": [{ "name":
+        "Alabama Racing Course", "creator": "VRC", "source": "<page où VRC le
+        dit>" }]` ;
+      - **la Hyperion 2020 n'est pas rangée en stock-car** : ses tags à elle
+        sont `fwd, race, manual, united states, cup, RSS` ; la règle du
+        catalogue (`class-catalog.json`) donne `cup` à `one_make_cup`, et
+        `stock_car` ne lit que `nascar`, `stock car`, `stockcar`, `arca`. Il
+        faudrait un `car_ids` ou une règle de nom pour `stock_car`, avec
+        priorité sur `cup` (SPEC-classes) ; la saison la propose quand même en
+        tête (voiture conseillée), l'ajustement de classe ne la retient pas ;
+      - **les layouts d'ovale** : seul le `ui_track.json` du layout `tri-oval`
+        du Daytona RT porte `oval` ; `track_ui_path` (`uijson.rs`) ne retient qu'un `ui_track.json` par
+        circuit, le premier trouvé (lu seulement là : le chemin des tags n'a
+        pas été suivi plus loin), donc le circuit est `#circuit` et jamais
+        `#oval` : une déduction de Pit Box autant que du mod. Les
+        deux disciplines acceptent `#circuit`, rien n'est exclu ;
+      - **à factoriser** : `DatedSeason` et `world_season_ruleset` (Groupe C
+        monde) font la même chose, deux fois. Un mécanisme commun demande de
+        toucher aux formats du monde : plus tard, quand une troisième discipline
+        en a besoin ;
+      - **les noms de saison** n'ont de clé qu'en `fr` et `en` : `it`, `de`,
+        `es`, `pt` n'ont aucun sous-arbre `disciplines` (tous les noms de
+        saison y retombent sur l'anglais).
       **Restent** :
       - **l'essai en jeu du départ lancé et des neutralisations** : des IA
         tenues en file à vitesse égale (`physics.setAITopSpeed`,
@@ -4565,3 +4624,40 @@ et le détail plus bas) dès qu'elle est faite.
       (`b3319e6`). **Démarrage non mesuré** : la revue a tourné dans une
       session distante sous Linux, sans le jeu ni la bibliothèque —
       `npm run bench:startup` reste à lancer sur la machine de référence.
+
+## Sanctions d'époque (DISC§6.6)
+
+Fait le 2026-12-19 : les périodes du Grand Prix dans `grand-prix.json`
+(`sanctions`), le Tourisme marqué non sourcé, l'app en jeu (faux départ,
+voie des stands, amendes, drapeau noir, drapeaux jaunes, « Penalties:
+period / modern »), le carton puis le résultat corrigé après l'arrivée.
+Vu sur le banc seulement.
+
+- [ ] **Drapeau rouge**, en option manuelle : arrêter la course demande un
+  classement imposé au résultat (l'ordre au tour d'avant). Pit Box n'en a
+  pas : les verdicts du retour ne savent qu'ajouter du temps ou
+  disqualifier, et quitter la séance la fait simuler par le jeu
+  (`csp-en-jeu.md`). À décider avec l'utilisateur : quel tour compte, et où
+  le classement imposé se range.
+- [ ] **« Gain net » en course avant 2016** : fait par les places (DISC§6.6),
+  vu sur le banc seulement. Reste, si l'essai en jeu le montre injuste, la
+  détection par le temps (le gain chronométré sur le secteur coupé), et
+  d'écarter une place gagnée parce qu'une voiture devant rentrait au stand.
+- [ ] **Repli quand le mod de voiture impose un limiteur** : aucun champ du
+  CSP connu ne dit qu'une voiture impose le sien ; ne pas le deviner
+  (`pitbox-pas-deviner-un-format`), l'observer en jeu d'abord.
+- [ ] **Règlements du Tourisme** : appliqués saison par saison depuis les
+  courses réelles (`touring.json`, `sanctions`). Restent inconnus : la
+  voiture de sécurité du BTCC avant 1998 (recherche sans résultat le
+  2026-12-19, donc aucune), la vitesse dans la voie et les limites de piste
+  de la série allemande, son faux départ en 1992–1993, le nombre de sorties
+  tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
+- [ ] **Chicane coupée** : une coupe comptée par le jeu seulement après le
+  retour sur la piste serait punie deux fois (stop-go et limites de piste) ;
+  à observer en jeu.
+- [ ] **Exception de Monaco 1994** : comptée par la position de la manche
+  dans le calendrier du championnat ; un championnat 1994 à calendrier
+  libre a la limite dès sa quatrième manche, où qu'elle soit.
+- [ ] **Essais en jeu** : J6 du plan QA (`docs/qa/plan-de-test-qa.md`),
+  dont le signe « € » dans la police de Race control et la voiture du joueur
+  retenue au stand après le drapeau noir (`setCarNoInput`).

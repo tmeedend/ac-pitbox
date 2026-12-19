@@ -46,6 +46,7 @@
     fieldPlanOf,
     defaultPlayerCategory,
     fieldShortfall,
+    installedSuggested as installedSuggestedCars,
     seasonCars,
     poolYears,
     POOL_CHOICES,
@@ -240,8 +241,7 @@
   }
 
   const ruleset = $derived(rulesets.find((r) => r.id === rulesetId) ?? null);
-  const installedSuggested = (r: Ruleset) =>
-    r.suggested_cars.flatMap((s) => s.ids).filter((id) => cars.some((m) => m.id_interne === id));
+  const installedSuggested = (r: Ruleset) => installedSuggestedCars(r.suggested_cars, cars);
   /** What goes with the ruleset's discipline; none for a ruleset of the user's without one. */
   const fitOf = (r: Ruleset | null) => (r?.discipline && fits?.disciplines[r.discipline]) || null;
   const fit = $derived(fitOf(ruleset));

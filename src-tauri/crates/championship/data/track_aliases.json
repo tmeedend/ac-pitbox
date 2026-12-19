@@ -1,5 +1,5 @@
 {
-  "$comment": "The other names of a real circuit (CHAMP§14.1bis), keyed by the name a shipped real calendar gives it: what an installed mod may be called instead. Only real renames and common names; the word matching of the wizard already finds a name with a year or a shorter form.",
+  "$comment": "The other names of a real circuit (CHAMP§14.1bis), keyed by the name a shipped real calendar gives it: what an installed mod may be called instead. Only real renames and common names; the word matching of the wizard already finds a name with a year or a shorter form. `mod_names` is another thing: the name a mod's creator gave to his reproduction of a real circuit (VRC's Alabama Racing Course). An entry goes in only when the creator says himself which circuit the mod reproduces (the description of its ui_track.json, its page in the shop), with that source and the creator beside it: never a likeness guessed from a layout, a place name or a geotag. Read with the aliases; nothing else of the matching changes.",
   "aliases": {
     "Albert Park Circuit": ["Melbourne"],
     "Anderstorp": ["Scandinavian Raceway"],
@@ -30,5 +30,6 @@
     "Korea International Circuit": ["Korean International Circuit", "Yeongam"],
     "Ciudad Deportiva Magdalena Mixhuca": ["Autodromo Hermanos Rodriguez", "Hermanos Rodriguez", "Mexico City"],
     "Mosport International Raceway": ["Mosport", "Mosport Park", "Canadian Tire Motorsport Park"]
-  }
+  },
+  "mod_names": {}
 }

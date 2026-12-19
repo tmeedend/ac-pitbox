@@ -624,6 +624,21 @@ describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", (
     ).toBe("losail");
   });
 
+  // The table the wizard reads holds the creators' own names for their mods
+  // beside the real aliases (`mod_names`, merged by the crate).
+  it("a circuit installed under the name its mod's creator gave it is found with the entry, and not without", () => {
+    const alabama = track("vrc_alabama", "Alabama Racing Course", 2018);
+    expect(found("Barber Motorsports Park", [alabama]), "no entry: not recognised").toBeNull();
+    expect(
+      found("Barber Motorsports Park", [alabama], { "Barber Motorsports Park": ["Alabama Racing Course"] }),
+    ).toBe("vrc_alabama");
+    expect(
+      recognizedCircuits(["Barber Motorsports Park"], { "Barber Motorsports Park": ["Alabama Racing Course"] })(alabama),
+      "and the circuit goes with its discipline",
+    ).toBe(true);
+    expect(recognizedCircuits(["Barber Motorsports Park"])(alabama), "not without the entry").toBe(false);
+  });
+
   it("a mod named Dijon is found for Dijon-Prenois", () => {
     expect(found("Dijon-Prenois", [track("dijon", "Dijon", 1989)], shippedAliases.aliases)).toBe("dijon");
   });
@@ -752,6 +767,18 @@ describe("seasonBands", () => {
       ["world", null, 1, []],
       [TODAY_BAND, null, 0, ["eu", "na"]],
     ]);
+  });
+
+  it("a real season of a period's variant sits in the period's band, which keeps its chip and stays one band", () => {
+    const bands = seasonBands([
+      { id: "p", season: null, variant: "y2017_2025", era: null, years: [2017, 2025] },
+      { id: "s21", season: 2021, variant: "y2017_2025", era: null },
+    ]);
+    expect(bands.map((b) => [b.key, b.from, b.to, b.whole, b.seasons.map((s) => s.id)]), "one band, 2017 to 2025").toEqual([
+      ["y2017_2025", 2017, 2025, "p", ["s21"]],
+    ]);
+    expect(bandPick(bands[0], (id) => id === "s21"), "the real season is picked over the period").toBe("s21");
+    expect(bandPick(bands[0], () => false), "the period when no season is real").toBe("p");
   });
 
   it("there is no band of today when every ruleset has a year", () => {
