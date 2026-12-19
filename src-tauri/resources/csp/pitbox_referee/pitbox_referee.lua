@@ -1370,10 +1370,8 @@ local function watchLap(i, car, s, race, out)
   if not race and i == 0 then
     local session = job.sessions and job.sessions[sim.currentSessionIndex + 1]
     if car.isInPitlane then s.outLapOf = car.lapCount end
-    -- Before excursions were counted (`track_gain`), four wheels out lose
-    -- the lap even where the game counts no cut (DISC§6.6).
-    local gameCut = car.physicsAvailable and car.lapCutsCount > s.cuts
-    local cut = gameCut or out and (not car.physicsAvailable or rules.track_gain)
+    -- The game alone judges a qualifying lap (DISC§6.6): Pit Box only says it.
+    local cut = car.physicsAvailable and car.lapCutsCount > s.cuts or not car.physicsAvailable and out
     -- The one lap: only its flying lap is lost, laps after it count for
     -- nothing anyway.
     local counts = session and session[1]:find('qualifying')
@@ -1381,9 +1379,6 @@ local function watchLap(i, car, s, race, out)
     if cut and counts and s.outLapOf ~= car.lapCount and s.invalidLap ~= car.lapCount then
       s.invalidLap = car.lapCount
       tell(car, 'Lap invalid: no time this lap', 'warn')
-      -- The game keeps a lap it counted no cut on: Pit Box strikes it from
-      -- the qualifying on the way back (DISC§6.6). The game is not touched.
-      if not gameCut then note(car, 'lap_lost', {}) end
     end
   end
 end

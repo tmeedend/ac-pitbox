@@ -8,7 +8,7 @@
 //! The journals are kept as the app wrote them, under
 //! `<data>/referee/journals/<championship>/<round>-s<first session>-<time>.json`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -528,28 +528,6 @@ pub fn one_laps(
     Some(player_one_laps(&journal))
 }
 
-/// The player's qualifying laps the referee lost (DISC§6.6), by the game's
-/// session index in the launch: empty without a journal or without any.
-pub fn lost_laps(
-    data_dir: &Path,
-    championship_id: &str,
-    round_id: &str,
-    first: usize,
-    since_ms: i64,
-) -> BTreeMap<usize, BTreeSet<u32>> {
-    latest_journal(data_dir, championship_id, round_id, first, since_ms)
-        .map(|j| player_lost_laps(&j))
-        .unwrap_or_default()
-}
-
-fn player_lost_laps(journal: &Journal) -> BTreeMap<usize, BTreeSet<u32>> {
-    let mut out: BTreeMap<usize, BTreeSet<u32>> = BTreeMap::new();
-    for e in journal.events.iter().filter(|e| e.car == 0 && e.fact == Fact::LapLost) {
-        out.entry(e.session).or_default().insert(e.lap);
-    }
-    out
-}
-
 fn player_one_laps(journal: &Journal) -> BTreeMap<usize, Option<u32>> {
     let sessions = &journal.job.sessions;
     let mut out: BTreeMap<usize, Option<u32>> = sessions
@@ -720,28 +698,6 @@ mod tests {
         assert!(
             latest_journal(&base, "ch1", "r1", 1, now + 60_000).is_none(),
             "filed before: an earlier run's"
-        );
-    }
-
-    /// DISC§6.6: the player's lost qualifying laps are read from the journal,
-    /// by the game's session, an AI's never.
-    #[test]
-    fn the_players_lost_laps_are_read_from_the_journal() {
-        let at = |car, session, lap| Event {
-            car,
-            lap,
-            session,
-            time_ms: 0,
-            fact: Fact::LapLost,
-        };
-        let journal = Journal {
-            job: job(),
-            events: vec![at(0, 1, 3), at(1, 1, 2), at(0, 1, 5), at(0, 2, 1)],
-        };
-        assert_eq!(
-            player_lost_laps(&journal),
-            BTreeMap::from([(1, BTreeSet::from([3, 5])), (2, BTreeSet::from([1]))]),
-            "the player's, by session"
         );
     }
 

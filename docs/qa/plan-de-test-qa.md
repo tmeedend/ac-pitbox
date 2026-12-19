@@ -129,7 +129,7 @@ Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, 
 - [ ] Refaire en sortant de la piste pendant le tour lancé : le tour est annoncé invalide, et un message de fin de séance arrive quand même.
 - [ ] À 10:00, « Qualifying over ».
 - [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (le Tourisme n’a pas d’amende sourcée).
-- [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (avant 2016, quatre roues dehors suffisent ; là où le jeu ne compte pas de coupe, Pit Box retire le tour de son classement au retour, le jeu le gardant dans le sien).
+- [ ] Saison **Grand Prix 1998**, session **Qualifying** : « Wheels off » pendant un tour lancé annonce « Lap invalid: no time this lap », et ce tour ne donne aucun temps (le banc compte toujours une coupe ; en jeu, seule une coupe comptée par le jeu perd le tour, à toute époque).
 
 ### B4 — Qualification en plusieurs parties (6 min)
 
@@ -288,7 +288,10 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 
 - [ ] Faux départ : « Stop-and-go: stop 10 s at your box » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
 - [ ] Excès de vitesse dans la voie des stands : « Speeding in the pit lane: 10 s stop-go at the exit ».
-- [ ] Sortir quatre roues sans doubler personne : aucun avertissement, rien en attente.
+- [ ] Rouler les quatre roues sur un large vibreur, au-delà de la ligne blanche : ni Pit Box ni le jeu ne disent rien (le vibreur compte comme piste).
+- [ ] Quatre roues dans l’herbe ou le gravier, en course, saison qui compte les sorties (2016 et après) : « Track limits: warning 1 of 3 », et le jeu signale la coupe.
+- [ ] Même chose en doublant une voiture, saison qui ne compte pas les sorties (avant 2016) : « Track limits: place gained, give it back ».
+- [ ] Sortir quatre roues sans doubler personne, avant 2016 : aucun avertissement, rien en attente.
 - [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
 - [ ] Sortir quatre roues pendant qu’une voiture devant entre dans la voie des stands, et rejoindre devant elle : aucune place à rendre.
 - [ ] Pénalité appelée dans les deux derniers tours et non purgée : Result la montre en temps (+30 s pour un stop-go), sans drapeau noir.

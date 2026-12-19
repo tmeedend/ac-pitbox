@@ -108,8 +108,8 @@ pub struct Period {
     /// Monaco, the fourth); before it, no limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pit_lane_from_round: Option<u32>,
-    /// Excursions counted in the race; otherwise none is, and only the
-    /// qualifying lap is lost.
+    /// Excursions counted in the race; otherwise only a place gained off the
+    /// track is judged. In qualifying, the game alone judges the lap.
     pub track_limits_counted: bool,
     /// What an excursion over the warnings costs; absent, today's seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -822,10 +822,6 @@ pub enum Fact {
     /// The mandatory-stop window has closed in this race: a car that has
     /// not stopped by the finish is judged.
     StopWindowClosed,
-    /// A qualifying lap lost at four wheels out, where the game counted no
-    /// cut (DISC§6.6): the lap the event's `lap` counts, from 0, struck from
-    /// the player's times on the way back.
-    LapLost,
     /// The player's one flying lap in a one-lap qualifying (DISC§13.2): its
     /// time, and whether it counts.
     OneLap {

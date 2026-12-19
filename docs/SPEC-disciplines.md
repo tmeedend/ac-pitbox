@@ -800,10 +800,11 @@ astérisque chaque valeur non sourcée.
   jusqu'à 15, un drive-through ; au-delà, un stop-go de 10 s.
 - **Une amende** n'a aucun effet sur le classement. Son montant n'est dit que
   là où il est sourcé, jamais inventé.
-- **Sans limites de piste comptées**, le tour de qualification est perdu dès
-  que les quatre roues sortent, même là où le jeu ne compte pas de coupe :
-  Pit Box le retire de son classement de qualification au retour, sans
-  toucher au jeu, qui le garde dans le sien (§6.5). En course, seule compte une **place gagnée** : une voiture
+- **En qualification, le jeu juge seul les sorties de piste**, à toute
+  époque : un tour est perdu là où il compte une coupe (§6.5), et Pit Box
+  n'en annule ni n'en retire aucun autre.
+- **Sans limites de piste comptées**, seule compte en course une **place
+  gagnée** : une voiture
   dépassée pendant la sortie (quatre roues dehors) doit être laissée repasser
   avant d'avoir bouclé un tour depuis le retour ; sinon, la sanction du faux
   départ de la période (une minute ajoutée, un stop-go de 10 s ou un

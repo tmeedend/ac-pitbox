@@ -10,7 +10,8 @@ noir pour une pénalité non purgée trois tours après son appel, et les
 drapeaux jaunes faute de voiture de sécurité. Une pénalité tombée trop tard
 pour être purgée coûte partout le temps de la F1 récente, sourcé pour le
 Grand Prix depuis 2014 seulement. Le seuil du faux départ selon l'avance
-est celui de Pit Box, réglable dans les données, jamais sourcé.
+est celui de Pit Box, réglable dans les données, jamais sourcé. En
+qualification, le jeu juge seul les sorties de piste, à toute époque.
 
 Le tableau est **généré depuis les données livrées** et vérifié par un test
 (`crates/championship/src/sanctions_table.rs`) : il ne s'écrit pas à la

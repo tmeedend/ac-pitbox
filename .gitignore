@@ -35,6 +35,8 @@ vite.config.ts.timestamp-*
 # à la demande (docs/essais-championnats/README.md) ; la matrice, elle, est versionnée.
 /docs/essais-championnats/apercu/
 
-# Le matériel d'un audit sur le banc (captures, maquettes, prompts) : de quoi
-# travailler le temps d'une session. Ce qui en est décidé s'écrit dans les specs.
-/docs/essais-championnats/ux/
+# Le matériel de travail d'un audit sur le banc (captures, prompts) : de quoi
+# travailler le temps d'une session. L'audit, le référentiel et les maquettes
+# sont versionnés ; ce qui en est décidé s'écrit dans les specs.
+/docs/essais-championnats/ux/captures-banc/
+/docs/essais-championnats/ux/prompts/

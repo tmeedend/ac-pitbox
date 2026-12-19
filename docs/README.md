@@ -402,7 +402,11 @@ dans un commentaire de code.
     plus petit jeu d'essais qui voit toutes les règles ;
   - **`essais-championnats/ux/referentiel-hud-par-epoque.md`** — ce que le
     joueur voyait et subissait à chaque époque (HUD, TV, sanctions), et les
-    décisions qui en découlent ; seul fichier versionné de `ux/` ;
+    décisions qui en découlent ;
+  - **`essais-championnats/ux/audit-ux-ui.md`** — l'audit UX/UI des fenêtres
+    de l'app en jeu sur le banc (Super Touring 1998), avec ses maquettes
+    (`ux/maquettes/`, HTML et PNG) ; les captures et les prompts de travail
+    restent hors du dépôt ;
   - `essais-championnats/apercu/` — générée, non versionnée : le travail de
     chaque profil, que lisent la course de contrôle et le banc en direct
     (`npm run referee:live`).

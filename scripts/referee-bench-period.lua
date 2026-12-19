@@ -264,25 +264,19 @@ case('a car passed off the track while it pits or stands still is no place to gi
   check(not stopped.said('give it back') and #stopped.events('place_kept', 0) == 0, 'stopped: nothing owed')
 end)
 
--- DISC§6.6: before 2016, four wheels out lose the qualifying lap even where
--- the game counts no cut: noted for Pit Box, the game left alone.
-case('before 2016 four wheels out lose the qualifying lap, noted for Pit Box', function()
-  local function out(sanctions)
+-- DISC§6.6: in qualifying the game alone judges the lap, whatever the
+-- period: four wheels out where it counts no cut lose nothing.
+case('four wheels out without a cut of the game lose no qualifying lap, whatever the period', function()
+  for _, sanctions in ipairs({ { track_gain = true }, {} }) do
     local w = game({ sessions = { { 'qualifying', 2 } }, sanctions = sanctions },
       { sessions = { { type = SessionType.Qualify } }, cars = { {} } })
     local car = w.cars[0]
     w.frame(function() car.lapCount = 1 end)
     w.frame(function() car.wheelsOutside = 4 end)
     w.frame(function() car.wheelsOutside = 0 end)
-    return w
+    check(not w.said('Lap invalid'), 'the game\'s cut counter only')
+    check(calls(w, 'disableCarCollisions') == 0, 'the game left alone')
   end
-  local w = out({ track_gain = true })
-  check(w.said('Lap invalid: no time this lap'), 'the lap lost')
-  local lost = w.events('lap_lost', 0)[1]
-  check(lost and lost.lap == 1, 'the lap noted for Pit Box to strike')
-  check(calls(w, 'disableCarCollisions') == 0, 'the game left alone')
-  local today = out({})
-  check(not today.said('Lap invalid') and #today.events('lap_lost', 0) == 0, 'today: the game\'s cut counter only')
 end)
 
 -- DISC§6.6, Grand Prix 2002-2019 and from 2020: the jump start's sanction

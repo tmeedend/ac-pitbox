@@ -198,7 +198,7 @@ Décidé le 19 décembre 2026. Les sanctions suivent l’époque par défaut, av
 
 | Sujet | Décision |
 | --- | --- |
-| Fidélité ou jouabilité | Sanctions d’époque par défaut. Garde-fou quand l’époque ne punissait pas : tour annulé en qualification ; en course, rien sauf gain de temps net. Réglage « Sanctions : d’époque / modernes » au choix du joueur. |
+| Fidélité ou jouabilité | Sanctions d’époque par défaut. Garde-fou quand l’époque ne punissait pas : en course seulement, une place gagnée hors de la piste est à rendre. En qualification, le jeu juge seul les sorties. Réglage « Sanctions : d’époque / modernes » au choix du joueur. |
 | Règle absente de l’époque | On retire aussi ce qui va avec : pas de fenêtre Pit lane ni de vitesse cible dans Pace avant 1994. Pas de repli pour les mods à limiteur : rien n’est jugé, et aucune donnée de CSP ne dit si une voiture en a un. |
 | Amendes | Montant réel quand il est sourcé, sinon « Fine » sans chiffre. Jamais de montant inventé. |
 | Drapeau noir | Disqualification immédiate avec retour au stand pour les fautes graves, en plus de la mention au résultat final. |
@@ -210,7 +210,7 @@ Décidé le 19 décembre 2026. Les sanctions suivent l’époque par défaut, av
 
 Compléments du 19 décembre, après la synthèse des sessions : une neutralisation existe toujours (au moins les drapeaux jaunes) ; drapeau noir dans toutes les disciplines pour une pénalité non purgée ; une voiture qui entre au stand ou s’arrête ne compte pas comme place gagnée ; dans l’assistant de championnat, une voiture sans année reste proposée dans « même époque », avec la mention « année inconnue ».
 
-Compléments du 19 décembre, après relecture : pas de drapeau rouge, ni maintenant ni en option ; avant la voiture de sécurité, la neutralisation reste les drapeaux jaunes. Pas de repli pour un mod de voiture qui impose son limiteur : sans limite d'époque, rien n'est jugé ni affiché. En qualification avant 2016, le tour perdu à quatre roues dehors est retiré du classement de Pit Box au retour, sans toucher au jeu (couper les collisions pour l'invalider en jeu était trop risqué) ; le classement du jeu, lui, le garde. Une pénalité tombée trop tard coûte 20 s, ou 30 s pour un stop-go de 10 s.
+Compléments du 19 décembre, après relecture : pas de drapeau rouge, ni maintenant ni en option ; avant la voiture de sécurité, la neutralisation reste les drapeaux jaunes. Pas de repli pour un mod de voiture qui impose son limiteur : sans limite d'époque, rien n'est jugé ni affiché. En qualification, le jeu juge seul les sorties de piste : Pit Box n'annule aucun tour et ne retire rien de son classement (couper les collisions pour invalider le tour en jeu était trop risqué, et un classement de Pit Box divergent de celui du jeu faussait la grille). Une pénalité tombée trop tard coûte 20 s, ou 30 s pour un stop-go de 10 s.
 
 Les saisons Touring livrées couvrent trois séries : BTCC Super Touring (1994–1999), série allemande (1984–1996, trois époques) et Trans-Am TA2 (règlement sans saison réelle). Pour le BTCC, le site d’archives [1990s BTCC](https://1990sbtcc.com/btcc-regulations/) donne la fenêtre d’arrêt à 15–70 % et les sanctions générales ; les résultats course par course de TouringCars.net donnent les sanctions réellement appliquées.
 

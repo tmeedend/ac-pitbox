@@ -65,7 +65,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Page Online** | v1 et v2 de la spec livrées (tableau, tokens, rejoindre via `race/online`, préparation et contenu récupéré, carte de la fiche circuit, notifications, « Me prévenir ») ; restent des vérifications à l'écran et des limites connues (`CHANTIERS.md`) | `docs/SPEC-play-online.md`, `docs/online-join-research.md` |
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
-| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme, le tour de qualification perdu que le jeu garde et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
+| **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -4649,20 +4649,14 @@ period / modern »), le carton puis le résultat corrigé après l'arrivée.
 Repris le 2026-12-19 au soir après relecture : drapeau noir et drapeaux
 jaunes dans toutes les disciplines, « sourcé » case par case (astérisque),
 faux départ du Grand Prix 2002– selon l'avance, place gagnée sans les
-voitures au stand ou arrêtées, tour de qualification perdu à quatre roues
-dehors avant 2016. Vu sur le banc seulement.
+voitures au stand ou arrêtées. Vu sur le banc seulement. Le tour de
+qualification perdu à quatre roues dehors avant 2016 a été essayé puis
+abandonné le même jour : en qualification, le jeu juge seul.
 
 - [ ] **« Gain net » en course avant 2016** : fait par les places (DISC§6.6),
   vu sur le banc seulement, sans les voitures dépassées qui entraient au
   stand ou étaient arrêtées. Reste, si l'essai en jeu le montre injuste, la
   détection par le temps (le gain chronométré sur le secteur coupé).
-- [ ] **Tour de qualification perdu, jeu et Pit Box divergents** : avant
-  2016, un tour perdu à quatre roues dehors sans coupe comptée par le jeu
-  n'est retiré que du classement de Pit Box au retour ; le jeu le garde.
-  Diverge alors : le classement du jeu et la fenêtre Qualifying de l'app
-  pendant la séance, et surtout la grille de la course lancée dans le même
-  jeu que sa qualification, que le jeu forme lui-même. Un autre moyen est à
-  décider avec l'utilisateur ; aucun n'est cherché d'ici là.
 - [ ] **Pénalité tombée trop tard hors de la F1 récente** : le temps de la
   F1 depuis 2014 (20 s, 30 s pour un stop-go de 10 s) vaut partout, non
   sourcé ailleurs. Le seuil du faux départ selon l'avance (5 m,
