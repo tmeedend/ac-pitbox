@@ -1726,6 +1726,53 @@ mod tests {
         );
     }
 
+    /// CHAMP§7, DISC§2: the 2005 Grand Prix carries the weekend of its last
+    /// 13 rounds (one lap on Saturday), its 19 rounds from Melbourne to
+    /// Shanghai with Istanbul Park, ten teams of two cars, and its one set of
+    /// tyres, told by its sheet.
+    #[test]
+    fn the_2005_grand_prix_carries_the_single_saturday_lap_and_nineteen_rounds() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2005);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, None, None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend of the European Grand Prix on"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.date.as_str()))
+            .collect();
+        assert_eq!(rounds.len(), 19, "nineteen rounds");
+        assert_eq!(rounds[0], ("Albert Park Circuit", "2005-03-06"), "Melbourne first");
+        assert_eq!(
+            rounds[6],
+            ("Nürburgring", "2005-05-29"),
+            "the European Grand Prix, round 7"
+        );
+        assert_eq!(
+            rounds[18],
+            ("Shanghai International Circuit", "2005-10-16"),
+            "Shanghai last"
+        );
+        assert!(rounds.iter().any(|r| r.0 == "Istanbul Park"), "Istanbul Park is new");
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (10, 2), "ten teams of two");
+        let ruleset = builtin_by_id("builtin-gp-2005").unwrap();
+        assert!(
+            ruleset.judged.tyre_change_banned && ruleset.has_note,
+            "one set of tyres, and the sheet says so"
+        );
+    }
+
     /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
     #[test]
     fn every_shipped_real_calendar_is_dated_in_order() {
