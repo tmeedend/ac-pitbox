@@ -301,8 +301,13 @@ function toy.race(path, stand_in, profile, driver, opts)
     seenEvents = #events
   end
 
+  -- A car under the flag stops on the line: kept at it, in the order they
+  -- crossed it, as the game keeps them (a later one, stopped a little
+  -- further, came out ahead: the result's gaps at +0.000).
   local function progress(i)
-    return w.cars[i].lapCount + w.cars[i].splinePosition
+    local c = w.cars[i]
+    if c.isRaceFinished and m[i].flagged then return c.lapCount + 1 - m[i].flagged * 1e-6 end
+    return c.lapCount + c.splinePosition
   end
   race.progress = progress
   -- The nearest car ahead on the track, more than a car's length ahead;
@@ -457,8 +462,11 @@ function toy.race(path, stand_in, profile, driver, opts)
             c.bestLapTimeMs = c.previousLapTimeMs
           end
           k.cut, k.outLap = false, false
-          if racing and (leaderDone or c.lapCount >= laps) then c.isRaceFinished = true end
-          if over then c.isRaceFinished = true end
+          if not c.isRaceFinished and (over or racing and (leaderDone or c.lapCount >= laps)) then
+            c.isRaceFinished = true
+            race.flagged = (race.flagged or 0) + 1
+            k.flagged = race.flagged
+          end
         end
         k.armed, k.lapStart = true, w.sim.currentSessionTime
         if k.pit == 'in' then
