@@ -112,14 +112,11 @@
   }
 </script>
 
-<!-- RANGÉE HAUTE : héros + panneau données -->
-<div class="row top" class:track={!isCar}>
-  <!-- Colonne principale (§7.2) : l'aperçu, le sélecteur qui le pilote,
-       puis le bloc textuel en dernier — sa longueur est imprévisible, il ne
-       doit donc rien repousser. Le sélecteur est un FRÈRE du héros et non
-       son enfant : `.hero` est un conteneur flex centré à ratio fixe, un
-       second enfant s'y retrouvait posé au milieu de l'image (signalé). -->
-  <div class="maincol">
+<!-- The scene (REFONTE§7.2), on the blurred picture: the frame keeps the
+     same height whatever the mod brings, only what is below it grows. -->
+<div class="stage">
+  {#if heroImg}<img class="backdrop" src={heroImg} alt="" />{/if}
+  <div class="over">
     <DetailHero
       car={isCar}
       modId={d.id_interne}
@@ -134,7 +131,9 @@
       bind:panelOpen={preview3dPanel}
     />
   </div>
+</div>
 
+<div class="row">
   <div class="data">
     {#if isCar}
       <!-- Keyed on the car: another car opened under an open edit form
@@ -251,59 +250,30 @@
 {/if}
 
 <style>
-  .row {
-    display: grid;
-    gap: 1px;
-    /* Fond de page (`.page`, plus bas), pas une couleur de carte : c'est ce
-       qui se voit dans l'interligne de 1px entre héros et panneau de
-       données, et sous le héros lui-même quand celui-ci (16:9, jamais
-       étiré — voir `.hero` dans DetailHero) est plus court que sa ligne. `--line`
-       y ressortait comme un gris clair qui ne se voyait nulle part ailleurs
-       (bug réel signalé). */
-    background: var(--card);
+  /* The blurred backdrop of the scene, the session column's recipe
+     (`SessionSlot`, low window): the picture in `cover`, slightly enlarged so
+     the blur's soft fringe falls outside the box and is clipped, then darkened
+     until text reads over it. The blur radius grows with the size — 3 px on
+     the column's thumbnail, ~1 % of the width there as here. It fades out
+     downwards: the stage melts into the page instead of ending on an edge. */
+  .stage {
+    position: relative;
+    overflow: hidden;
   }
-  .row.top {
-    grid-template-columns: 1.4fr 1fr;
-    /* **La rangée se referme sur son contenu.** Par défaut une colonne de
-       grille s'étire à la hauteur de la plus haute, et le panneau de données —
-       qui porte un fond — courait donc jusqu'en bas de la page alors qu'il
-       n'avait de contenu que sur un tiers. Le vide se voyait surtout sur un
-       circuit, dont la colonne est la plus maigre. Avec `start`, chaque colonne
-       s'arrête où son contenu s'arrête, et le cas inverse — une colonne de
-       droite plus haute que l'aperçu, un circuit à vingt habillages — se règle
-       du même coup : elle s'allonge, l'aperçu reste aligné en haut, et rien ne
-       casse la rangée. */
-    align-items: start;
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.08);
+    filter: blur(14px) brightness(0.38);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    pointer-events: none;
   }
-  /* Une seule colonne quand la place manque : l'aperçu, puis le panneau.
-     **Requête de conteneur et non de média** : la fiche ne voit pas la fenêtre
-     mais ce qui lui reste une fois le rail et la colonne de session pris — et
-     le zoom d'interface (un `zoom` CSS sur `<html>`, §13) déplace le seuil
-     d'une requête de média sans déplacer la largeur réellement disponible.
-     The `detail` container is declared by DetailPage's `.page`. */
-  @container detail (max-width: 1100px) {
-    .row.top,
-    .row.top.track {
-      grid-template-columns: 1fr;
-    }
-  }
-  .row.track {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  /* Colonne principale : le héros garde son ratio et sa taille propres, le
-     sélecteur et le bloc textuel s'empilent dessous. */
-  .maincol {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-    /* `align-self` appartient désormais à la colonne, plus au héros : c'est
-       elle qui est l'élément de grille. Sur le héros, dans une colonne flex,
-       il ne voudrait plus dire « ne t'étire pas en hauteur » mais « ne t'étire
-       pas en largeur » — et un héros de voiture, dont le média est en absolu,
-       n'a pas de largeur propre : il se réduirait à rien. */
-    align-self: start;
+  /* Positioned, so that it paints above the backdrop (tree order). */
+  .over {
+    position: relative;
   }
   .data {
     background: var(--card);

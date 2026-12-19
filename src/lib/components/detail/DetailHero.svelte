@@ -86,7 +86,7 @@
   }
 </script>
 
-<div class="hero" class:car>
+<div class="hero">
   <!-- Photo et aperçu 3D partagent le même cadre (§ correctif marge) :
        la photo est un enfant normal, `CarPreview3D` se pose en absolu
        `inset:0` — sans ce conteneur commun, chacun résolvait sa marge
@@ -221,74 +221,31 @@
 </div>
 
 <style>
+  /* The scene (REFONTE§7.2): as wide as the sheet, and as tall as a share of
+     the WINDOW, not of its own width. A 16:9 frame sized by its width filled
+     the window at 150 % zoom and sent the picker two screens down; sized by
+     the window's height, it leaves the picker and the key figures in view at
+     every zoom. Bounded both ways: a squat window keeps a picture worth
+     looking at, a tall one does not hand it the whole page. No background:
+     the page lays the blurred picture behind the scene (`DetailMainTab`). */
   .hero {
-    /* **Même carte que ses voisines.** Le panneau de données d'à côté est fait
-       de `.blk` — encadré, fond `--panel2` — et le héros était un simple `div`
-       au fond `--card` sans bordure : deux traitements différents pour deux
-       blocs de la même rangée, ce qui se voyait (retour utilisateur). Il prend
-       essayé la bordure et le fond `--panel2` d'un `.blk` : **les deux ont été
-       retirés**. Le média n'occupe que l'intérieur du cadre, donc le fond plus
-       sombre se voyait en bandes le long des bords, et la bordure ressortait
-       comme un trait vertical au bord de l'aperçu — deux retours utilisateur
-       successifs. Ce qui fait la parenté avec les cartes voisines, ici, c'est
-       le retrait du média (`--hero-pad`, aligné sur `.blk-b`), pas un trait. */
-    background: var(--card);
-    /* Retrait du média dans le cadre. Les incrustations (commandes, caracté-
-       ristiques, pastille de chargement) s'en déduisent : elles sont posées
-       sur `.hero` et non dans `.hero-inner`, sinon ce dernier les **rogne** au
-       bord du média — bug constaté, capture à l'appui : « Native spec » et les
-       trois boutons coupés en deux. Elles ne sont pas le média, rien ne les
-       oblige à partager son cadre. */
-    --hero-pad: 14px;
-    min-height: 300px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     position: relative;
+    height: clamp(240px, calc(42 * var(--vh)), 620px);
     overflow: hidden;
-    /* Même respiration que les autres cartes (`.data`/`.col`) — l'image
-       collée aux bords haut/gauche était un retour utilisateur direct.
-       Pour une voiture, ce padding est repris par `.hero-inner` à la place
-       (voir plus bas) : lui seul encadre aussi l'aperçu 3D. */
-    padding: var(--hero-pad);
   }
-  /* Photo et aperçu 3D (voiture uniquement) partagent ce cadre : la photo y
-     est un enfant normal, l'aperçu 3D s'y pose en absolu `inset:0` — sans ce
-     conteneur commun, chacun résolvait sa marge contre un ancêtre différent
-     (`.hero` et son padding pour l'un, `.hero` sans aucun pour l'autre), d'où
-     le décalage constaté entre les deux vues. Pour un circuit, simple
-     passe-plat en flux normal : `.hero` garde son padding, rien ne change. */
+  /* Photo and 3D preview share this frame: the photo is a normal child, the
+     preview lies over it at `inset: 0` — with a frame of their own each, the
+     two views ended up offset from each other. The lower edge fades out, so
+     the scene melts into the blurred backdrop under the picker rather than
+     ending on a hard line. The tools are outside this frame, so they never
+     fade with it. */
   .hero-inner {
-    position: relative;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  /* Voiture : cadre à ratio fixe 16:9 (celui des previews AC), aligné en haut
-     — `.hero` reste dimensionné par SON PROPRE ratio (`align-self: start`,
-     ci-dessous), jamais étiré à la hauteur du panneau de données voisin.
-     Un essai précédent avait fait l'inverse (`.hero` étiré, ratio seulement
-     sur `.hero-inner`) pour que le fond de `.hero` couvre l'espace sous un
-     aperçu court — mais rien ne garantissait plus que `.hero` reste assez
-     haut pour SON PROPRE contenu : une fiche à description courte ramenait
-     la ligne de grille sous la hauteur qu'exige le 16:9, et le bloc suivant
-     (skins/distance) rognait l'aperçu par-dessus (bug réel signalé). Revenu
-     à la version qui ne peut pas rogner : `.hero` a toujours exactement la
-     taille de son média, l'espace qui reste dans sa ligne de grille montre le
-     fond de `.row` (`--card`, identique au sien) plutôt que le sien propre. */
-  .hero.car {
-    --hero-pad: 16px;
-    aspect-ratio: 16 / 9;
-    min-height: 0;
-    padding: 0;
-  }
-  .hero.car .hero-inner {
-    position: absolute;
-    /* 16px comme le corps d'une carte (`.blk-b`) : c'est ce qui fait lire les
-       deux blocs de la rangée comme une paire. */
-    inset: var(--hero-pad);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
   }
   .hero img {
     width: 100%;
@@ -302,8 +259,8 @@
      straddled the photo's edge. Same translucent black as `.hero-btn`. */
   .hero-freed {
     position: absolute;
-    left: calc(var(--hero-pad) + 10px);
-    bottom: calc(var(--hero-pad) + 10px);
+    left: 10px;
+    bottom: 10px;
     z-index: 4;
     padding: 4px 8px;
     background: rgba(6, 6, 9, 0.82);
@@ -317,8 +274,8 @@
        translucide, qui a besoin de l'image derrière lui pour se détacher.
        Posées sur la bande de fond du cadre, elles devenaient quasi invisibles
        — retour utilisateur. */
-    right: calc(var(--hero-pad) + 10px);
-    bottom: calc(var(--hero-pad) + 10px);
+    right: 10px;
+    bottom: 10px;
     display: flex;
     gap: 6px;
     z-index: 4;
@@ -375,12 +332,12 @@
   }
   .hero-panel {
     position: absolute;
-    right: calc(var(--hero-pad) + 10px);
-    bottom: calc(var(--hero-pad) + 44px);
+    right: 10px;
+    bottom: 44px;
     /* Bornée à la largeur disponible : le panneau porte maintenant une phrase
        et un bouton, et une largeur fixe le faisait déborder sur une fiche
        étroite. */
-    width: min(240px, calc(100% - 2 * var(--hero-pad) - 20px));
+    width: min(240px, calc(100% - 20px));
     padding: 10px 12px 12px;
     background: rgba(8, 8, 12, 0.9);
     border: 1px solid var(--line);
@@ -396,8 +353,8 @@
      assombrir l'image — le showroom s'ouvrira par-dessus l'app. */
   .hero-loading {
     position: absolute;
-    top: calc(var(--hero-pad) + 10px);
-    right: calc(var(--hero-pad) + 10px);
+    top: 10px;
+    right: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
