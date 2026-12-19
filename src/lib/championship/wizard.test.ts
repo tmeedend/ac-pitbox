@@ -1611,3 +1611,96 @@ describe("the 1997 Super Touring season in any library", () => {
     expect(fieldShortfall(eraCars(cars, TOURING, 1997).length, places), "a full field").toBeNull();
   });
 });
+
+// DISC§11.4: the GT1 seasons hold whatever the library: a season depends on no
+// mod, so the wizard must say what is missing rather than fail.
+describe("the GT1 seasons of 1997 and 1998 in any library", () => {
+  const fits: Fits = shippedFits;
+  const gtFit = fits.disciplines.gt;
+  const seasonOf = (id: string) => shippedGt.seasons.find((s) => s.id === id)!;
+  // The places of each class, as fieldPlanOf counts a field by class.
+  const countsOf = (id: string): Record<string, number> =>
+    Object.fromEntries(
+      Object.entries(seasonOf(id).real.field.classes).map(([k, c]) => [
+        k,
+        c.teams * c.cars_per_team + Object.values<number | undefined>(c.others).reduce<number>((a, b) => a + (b ?? 0), 0),
+      ]),
+    );
+  // What the backend's class lookup gives: each car in the season class that
+  // takes its catalogue class, the others in none.
+  const classOfLib = (id: string, cars: ReturnType<typeof car>[]) =>
+    Object.fromEntries(
+      cars.flatMap((c) => {
+        const k = seasonOf(id).car_classes.find((x) => x.classes.includes(c.class_id ?? ""));
+        return k ? [[c.id_interne, k.id]] : [];
+      }),
+    );
+  const baseCars = [
+    car("ks_ferrari_488_gt3", "gt3", 2016),
+    car("ks_mclaren_650_gt3", "gt3", 2015),
+    car("ferrari_458_gt2", "gte", 2011),
+    car("bmw_m3_e30", null, 1986),
+  ];
+  const baseTracks = [
+    "Spa", "Silverstone", "Monza", "Mugello", "Nurburgring", "Red Bull Ring",
+    "Laguna Seca", "Barcelona", "Imola", "Brands Hatch", "Vallelunga", "Zandvoort",
+  ].map((name, i) => circuit(`ks_${i}`, name, ["#circuit"]));
+  const plan = (id: string, tracks: ModCard[]) =>
+    plannedCalendar(
+      seasonOf(id).real.calendar as RealRound[],
+      tracks,
+      seasonOf(id).real.calendar.length,
+      seasonOf(id).season,
+      { fit: gtFit, fits },
+      shippedAliases.aliases,
+    );
+
+  it.each(["world-1997", "world-1998"])("%s on the base game alone: an empty field said so, every round on a track", (id) => {
+    const counts = countsOf(id);
+    const classOf = classOfLib(id, baseCars);
+    expect(classOf, "no GT1 nor GT2 among the base cars").toEqual({});
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    expect(fieldShortfall(0, total - 1)?.kind, "the wizard says the field is empty").toBe("empty");
+    expect(classTotals([], counts, classOf, "ks_ferrari_488_gt3"), "the player alone in the first class").toEqual({
+      gt1: 1,
+      gt2: null,
+    });
+    const rounds = plan(id, baseTracks);
+    expect(rounds.every((r) => r.status !== "missing"), "every round has a track").toBe(true);
+  });
+
+  it("the base game's tracks run the 1997 rounds they host, the others stood in", () => {
+    const rounds = plan("world-1997", baseTracks);
+    expect(rounds.filter((r) => r.status === "installed").map((r) => r.track?.display_name)).toEqual([
+      "Silverstone", "Nurburgring", "Spa", "Red Bull Ring", "Mugello", "Laguna Seca",
+    ]);
+  });
+
+  it.each(["world-1997", "world-1998"])("%s with GT1 cars and no GT2: the GT1 class fills, the GT2 one stays empty", (id) => {
+    const cars = [
+      car("clk_gtr", "gt1", 1997),
+      car("ks_porsche_911_gt1", "gt1", 1998),
+      car("mclaren_f1_gtr", "gt1", 1997),
+      ...baseCars,
+    ];
+    const counts = countsOf(id);
+    const classOf = classOfLib(id, cars);
+    const pool = Object.keys(classOf);
+    expect(classTotals(pool, counts, classOf, "clk_gtr"), "GT1 full, GT2 said empty").toEqual({
+      gt1: counts.gt1,
+      gt2: null,
+    });
+    expect(classRepeats(pool, counts, classOf, "clk_gtr"), "three GT1 cars repeat").toEqual([
+      { id: "gt1", found: 3, places: counts.gt1 - 1 },
+    ]);
+  });
+
+  it.each([
+    ["world-1997", ["Hockenheim", "Silverstone", "Helsinki Thunder", "Nurburgring", "Spa", "A1 Ring", "Suzuka", "Donington Park", "Mugello", "Sebring", "Laguna Seca"]],
+    ["world-1998", ["Oschersleben", "Silverstone", "Hockenheim", "Dijon", "Hungaroring", "Suzuka", "Donington Park", "Red Bull Ring", "Homestead", "Laguna Seca"]],
+  ])("%s finds every circuit in a library that has them", (id, names) => {
+    const rounds = plan(id, names.map((name, i) => circuit(`t${i}`, name, ["#circuit"])));
+    expect(rounds.map((r) => r.track?.display_name)).toEqual(names);
+    expect(rounds.every((r) => r.status === "installed"), "none stood in").toBe(true);
+  });
+});

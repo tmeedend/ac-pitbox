@@ -3,6 +3,7 @@
     "GT rulesets (docs/SPEC-disciplines.md, DISC§11): `formats` are the current championships (sprint, endurance), `seasons` the past ones, each a ruleset as written with its own sources and real season. Written in the ruleset's own vocabulary: `judged.params` are those of `JudgedParams`, an event's `params` go over its season's.",
     "1997 and 1998 share the variant gt_world_gt1 (the GT1 period, its own sheet). Field rule for both: a car entered in at least half the rounds by the Wikipedia entry list (1997: 6 of 11, 1998: 5 of 10), counted by race number; an entrant's cars go in pairs, an odd one alone (Gulf Team Davidoff, AMG-Mercedes, Lotus in 1997 GT1, Roock in both GT2: a pair and a car alone).",
     "1997: no sporting regulations found. The scale (10-6-4-3-2-1 to the first six of each class) and the team rule (every car that finishes scores) are the Wikipedia points section, citing Speedsport Magazine; no pole point is mentioned. Lengths are the race names: four hours, three at Helsinki, Sebring and Laguna Seca, the Suzuka 1000 km; Silverstone is the 4 Hours by its race page; the German page's 4 hours at Sebring loses to the English race page (423 km covered, three hours). Crews of two or three drivers: the results of Hockenheim and Helsinki show no car driven alone and none by four. The weekend keeps only what is sourced: a qualifying (a pole is recorded) and the race; neither the practices, nor the session lengths, nor the start, nor a safety car were found; the start is rolling all the same, the series rule (DISC§6.3) and that of the 1998 regulations, which replaced the earlier ones: a standing start would be no less a claim, and a wrong one. The advised weekend (one qualifying, the grid on it) is Pit Box's choice. Restrictors and driving times are not listed as unjudged: no 1997 source says what they were.",
+    "1998: the sporting regulations of 1 January 1998 (archived), articles in brackets. Scale 10-6-4-3-2-1 for both titles of each class (art. 14), no pole point; a team scores with two cars at most (art. 13 b), read as its two best in each race; a driver scores having driven 20 % of his car's distance (art. 13 a). Races of 500 km at least and 1000 km at most (art. 11): every round 500 km but the Suzuka 1000 km (Wikipedia schedule). Three free practices of one hour, two qualifying sessions the day before the race, each 15 minutes for one class, 30 for both, 15 for the other: 45 minutes on track for each class, written so; the grid on each car's fastest time (art. 102, 115); the 30-minute warm-up is left out. Rolling start (art. 129), safety car (art. 137). At most three drivers a car (art. 46); at least two, since no driver may drive more than 55 % of the distance in a row nor more than two thirds of the race (art. 48): these driving limits are a share of a distance and of a duration the model does not hold, hence unjudged. Each car's intake restrictors, set by its engine size, valves and weight (art. 59 e): unjudged. The two-group practice when the field outnumbers the circuit's places (art. 103) is left out. GT1 was thin: ten cars entered in half the rounds, as written.",
     "2003: the success ballast existed (+40/+30/+20 kg GT, +20/+15/+10 kg N-GT to the first three, none at Spa) but the rule that takes it off was not found and the model holds one scale per season: not judged. The three consecutive hours at Spa are one article's passing mention: not judged. Each class scores its own title, both cars of a team score, no pole point.",
     "2016: two seasons with a title each, the general classification adding both cups being left to a season of mixed weekend formats. Sprint: the pit window (25 to 35 min) is deduced, not sourced, from the 25 minutes each of the two drivers had to drive to score, and the sheet says so; no minimum stop time was found; the knockout qualifying is one session of 40 minutes; the main race starts on the qualifying race's finish. Endurance: the grid is the best lap of the three sessions, one per driver; the pole point goes to the car on it.",
     "2016 entry lists (Misano 39 cars, Monza 57): the category counts are exact; the teams are 13 pairs of the Pro cars, fewer than ran, every other car alone. The stint limit and the mandatory stops of the 3 h and 1000 km were not found for 2016: not judged. The minimum time of a full stop, new in 2016 and set before each event, was found for Monza (95 s), Silverstone (90 s) and Paul Ricard (94 s), not for Spa nor the Nurburgring: not judged either, Pit Box timing a mandatory stop only and these three races having none judged. The technical stop of the 24 h is 5 minutes (4 from 2020).",
@@ -218,6 +219,67 @@
           { "track": "Mugello Circuit", "date": "1997-09-28" },
           { "track": "Sebring International Raceway", "date": "1997-10-18", "race_minutes": 180 },
           { "track": "Laguna Seca Raceway", "date": "1997-10-26", "race_minutes": 180 }
+        ]
+      }
+    },
+    {
+      "id": "world-1998",
+      "name": "GT World 1998",
+      "variant": "gt_world_gt1",
+      "season": 1998,
+      "car_classes": [
+        { "id": "gt1", "name": "GT1", "classes": ["gt1"] },
+        { "id": "gt2", "name": "GT2", "classes": ["gt2"] }
+      ],
+      "overall_classification": false,
+      "crew": { "min": 2, "max": 3 },
+      "points": [10, 6, 4, 3, 2, 1],
+      "team": { "best_per_session": 2 },
+      "recommended": {
+        "format": "grand_prix_two_qualifying",
+        "grid": "best_of_two_qualifying",
+        "race_km": 500,
+        "tyre_blankets": false
+      },
+      "judged": {
+        "track_limits": true,
+        "jump_start": true,
+        "rolling_start": true,
+        "pit_lane_speed": true,
+        "safety_car": true
+      },
+      "unjudged": ["restrictors", "driving_times"],
+      "sources": [
+        "https://web.archive.org/web/19980214231850/http://www3.fia.com/regle/reg_spt/GT-a.htm",
+        "https://en.wikipedia.org/wiki/1998_FIA_GT_Championship",
+        "https://de.wikipedia.org/wiki/FIA-GT-Meisterschaft_1998"
+      ],
+      "real": {
+        "weekend": [
+          { "kind": "practice", "minutes": 60 },
+          { "kind": "practice", "minutes": 60 },
+          { "kind": "practice", "minutes": 60 },
+          { "kind": "qualifying", "minutes": 45 },
+          { "kind": "qualifying", "minutes": 45 },
+          { "kind": "race", "km": [500, 500] }
+        ],
+        "field": {
+          "classes": {
+            "gt1": { "teams": 4, "cars_per_team": 2, "others": { "independent": 2 } },
+            "gt2": { "teams": 5, "cars_per_team": 2, "others": { "independent": 6 } }
+          }
+        },
+        "calendar": [
+          { "track": "Motopark Oschersleben", "date": "1998-04-12" },
+          { "track": "Silverstone Circuit", "date": "1998-05-17" },
+          { "track": "Hockenheimring", "date": "1998-06-28" },
+          { "track": "Dijon-Prenois", "date": "1998-07-12" },
+          { "track": "Hungaroring", "date": "1998-07-19" },
+          { "track": "Suzuka Circuit", "date": "1998-08-23", "race_km": 1000 },
+          { "track": "Donington Park", "date": "1998-09-06" },
+          { "track": "A1-Ring", "date": "1998-09-20" },
+          { "track": "Homestead-Miami Speedway", "date": "1998-10-18" },
+          { "track": "Laguna Seca Raceway", "date": "1998-10-25" }
         ]
       }
     },

@@ -1129,6 +1129,52 @@ mod tests {
         );
     }
 
+    /// DISC§11.4: the 1998 season as its regulations ran it — 500 km but
+    /// Suzuka, two cars a team, a thin GT1 field left thin.
+    #[test]
+    fn the_gt_world_season_of_1998_is_shipped_as_it_ran() {
+        let r = builtin_by_id("builtin-gt-world-1998").unwrap();
+        assert_eq!((r.season, r.variant.as_deref()), (Some(1998), Some("gt_world_gt1")));
+        let classes: Vec<&str> = r.car_classes.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(classes, ["gt1", "gt2"], "GT1 and GT2");
+        assert!(!r.overall_classification, "each class has its title, no overall");
+        assert_eq!(r.points, [10.0, 6.0, 4.0, 3.0, 2.0, 1.0], "art. 14");
+        assert_eq!((r.pole_points, r.qualifying_points), (0, 0), "nothing for pole");
+        assert_eq!(r.team.best_per_session, Some(2), "two cars a team, art. 13 b");
+        let crew = r.crew.as_ref().unwrap();
+        assert_eq!((crew.min, crew.max), (2, 3), "art. 46 and 48");
+        assert!(r.judged.rolling_start, "art. 129");
+        assert_eq!(r.recommended.as_ref().unwrap().grid, "best_of_two_qualifying");
+
+        let real = r.real.as_ref().unwrap();
+        let kinds: Vec<_> = real.weekend.iter().map(|s| (s.kind, s.minutes, s.km)).collect();
+        assert_eq!(
+            kinds,
+            [
+                (crate::format::SessionKind::Practice, Some(60), None),
+                (crate::format::SessionKind::Practice, Some(60), None),
+                (crate::format::SessionKind::Practice, Some(60), None),
+                (crate::format::SessionKind::Qualifying, Some(45), None),
+                (crate::format::SessionKind::Qualifying, Some(45), None),
+                (crate::format::SessionKind::Race, None, Some((500, 500))),
+            ],
+            "three practices, two qualifyings, 500 km"
+        );
+        let own: Vec<(&str, Option<u32>)> = real
+            .calendar
+            .iter()
+            .filter(|c| c.race_km.is_some() || c.race_minutes.is_some())
+            .map(|c| (c.track.as_str(), c.race_km))
+            .collect();
+        assert_eq!(own, [("Suzuka Circuit", Some(1000))], "the Suzuka 1000 km alone");
+        assert_eq!(real.calendar.len(), 10, "ten rounds");
+        assert_eq!(
+            class_cars(&r),
+            [("gt1".to_string(), 10), ("gt2".to_string(), 16)],
+            "the cars entered in at least five rounds"
+        );
+    }
+
     // DISC§11.4: two seasons with a title each, their lengths, scales and fields.
     #[test]
     fn the_gt_europe_seasons_of_2016_are_shipped_as_they_ran() {

@@ -10,6 +10,8 @@
     "Circuit Gilles Villeneuve": ["Montreal"],
     "Circuit de Barcelona-Catalunya": ["Montmelo"],
     "Red Bull Ring": ["Spielberg"],
+    "A1-Ring": ["Red Bull Ring", "Spielberg"],
+    "Hockenheimring": ["Hockenheim"],
     "Madring": ["Madrid"],
     "Marina Bay Street Circuit": ["Singapore"],
     "Sochi Autodrom": ["Sochi"],

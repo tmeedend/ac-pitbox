@@ -5187,7 +5187,7 @@
       "leMansStart": "Départ en épi, pilotes courant vers leur voiture (départ arrêté à la place)",
       "hillClimbs": "Courses de côte (laissées hors du calendrier)",
       "successBallast": "Lest au succès",
-      "restrictors": "Brides et poids de chaque voiture, fixés selon sa cylindrée",
+      "restrictors": "Brides de chaque voiture, selon sa cylindrée, ses soupapes et son poids",
       "drivingTimes": "Temps de conduite des pilotes",
       "enduranceStops": "Arrêts obligatoires des courses de 3 h et de 1000 km",
       "minStopTime": "Temps minimum d'arrêt au stand",
@@ -5535,7 +5535,7 @@
         "title": "GT1 et GT2 (1997–1998)",
         "story": "En 1997, la série GT de la BPR devient un championnat du monde, et la classe GT1 attire les constructeurs : Mercedes, Porsche, McLaren avec BMW, Panoz, Lotus. Bernd Schneider et AMG-Mercedes prennent les titres GT1 de 1997 au bout d'un duel d'une saison avec les McLaren de BMW ; en 1998, Klaus Ludwig et Ricardo Zonta les gardent à Mercedes sur une CLK-LM, devant un plateau qui s'amenuise. Les Viper d'Oreca prennent les titres GT2 les deux années. Faute d'engagés, le GT1 disparaît après 1998.",
         "cars": "En GT1 : Mercedes-Benz CLK GTR puis CLK-LM, Porsche 911 GT1, McLaren F1 GTR, Panoz GTR-1, Lotus Elise GT1. En GT2 : Chrysler Viper GTS-R, Porsche 911 GT2, Marcos LM600.",
-        "different": "Le barème ne paie que six places : dix points au vainqueur, six au deuxième. En 1997, les courses se courent à la montre, quatre heures pour la plupart ; en 1998, à la distance, 500 km. En 1998, chaque voiture court avec des brides et un poids fixés selon sa cylindrée : Pit Box ne les reproduit pas."
+        "different": "Le barème ne paie que six places : dix points au vainqueur, six au deuxième. En 1997, les courses se courent à la montre, quatre heures pour la plupart ; en 1998, à la distance, 500 km. En 1998, chaque voiture court avec des brides fixées selon sa cylindrée, ses soupapes et son poids : Pit Box ne les reproduit pas."
       },
       "gt_world": {
         "title": "GT et N-GT (2003)",

@@ -5187,7 +5187,7 @@
       "leMansStart": "Le Mans-style start, drivers running to their cars (a standing start instead)",
       "hillClimbs": "Hill climbs (left out of the calendar)",
       "successBallast": "Success ballast",
-      "restrictors": "Each car's intake restrictors and weight, set by its engine size",
+      "restrictors": "Each car's intake restrictors, by its engine size, valves and weight",
       "drivingTimes": "Driver time limits",
       "enduranceStops": "Mandatory stops of the 3 h and 1000 km races",
       "minStopTime": "Minimum pit stop time",
@@ -5535,7 +5535,7 @@
         "title": "GT1 and GT2 (1997–1998)",
         "story": "In 1997 the BPR's GT series became a world championship, and the GT1 class drew the manufacturers: Mercedes, Porsche, McLaren with BMW, Panoz, Lotus. Bernd Schneider and AMG-Mercedes won the GT1 titles in 1997 after a season-long duel with BMW's McLarens; in 1998 Klaus Ludwig and Ricardo Zonta kept them for Mercedes in a CLK-LM, against a thinning field. Oreca's Vipers took the GT2 titles both years. Short of entries, GT1 was dropped after 1998.",
         "cars": "GT1: Mercedes-Benz CLK GTR then CLK-LM, Porsche 911 GT1, McLaren F1 GTR, Panoz GTR-1, Lotus Elise GT1. GT2: Chrysler Viper GTS-R, Porsche 911 GT2, Marcos LM600.",
-        "different": "The scale paid only six places: ten points to the winner, six to the second. In 1997 the races ran against the clock, four hours for most; in 1998 to a distance, 500 km. In 1998 each car raced with intake restrictors and a weight set by its engine size: Pit Box does not reproduce them."
+        "different": "The scale paid only six places: ten points to the winner, six to the second. In 1997 the races ran against the clock, four hours for most; in 1998 to a distance, 500 km. In 1998 each car raced with intake restrictors set by its engine size, valves and weight: Pit Box does not reproduce them."
       },
       "gt_world": {
         "title": "GT and N-GT (2003)",
