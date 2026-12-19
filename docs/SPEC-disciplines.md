@@ -572,11 +572,15 @@ la fenêtre du mode test, outil de développement, garde celle de CSP.
 
 **La taille se règle par une échelle, pas en étirant** : une fenêtre garde
 ses proportions ; une échelle commune agrandit ou réduit toutes les fenêtres de
-Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %).
+Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %),
+**100 % par défaut** : le joueur règle la sienne, comme pour toute app (et
+Content Manager a sa propre échelle de l'interface).
 **Une disposition par défaut**, posée d'elle-même la première fois et
-rechargée d'un geste depuis la fenêtre de réglages, ouvre et place toutes les
-fenêtres dont la course a besoin, pour un écran 16:9 ramené à celui du
-joueur : il n'en ouvre aucune lui-même. Il peut ensuite les déplacer et garder
+rechargée d'un geste depuis la fenêtre de réglages — qui remet aussi toutes
+les échelles à 100 % —, ouvre et place toutes les fenêtres dont la course a
+besoin, pour un écran 16:9 ramené à celui du joueur : il n'en ouvre aucune
+lui-même. À 100 %, aucune fenêtre n'y en recouvre une autre qui s'affiche en
+même temps, Result compris. Il peut ensuite les déplacer et garder
 sa propre disposition. Une fenêtre que le joueur ferme reste fermée jusqu'à la
 phase suivante ; une case des réglages rend l'ouverture et la fermeture à la
 main.
@@ -608,7 +612,8 @@ seulement pour une saison qui a une époque).
 **Les moments TV d'époque** (immersion *TV d'époque*, en course) se posent
 sur toute l'image, et **seulement quand le joueur regarde** — un replay, une
 caméra de piste, une autre voiture suivie —, jamais quand il conduit depuis
-sa voiture. Ce sont des pièces à nous, dans les codes de la télévision de
+sa voiture. **La caméra de piste compte comme un moment spectateur même si le
+joueur conduit** : un parti pris, sans exception. Ce sont des pièces à nous, dans les codes de la télévision de
 l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 
 - *Grand Prix 1994–2003* : au passage de la ligne de la voiture suivie, un
@@ -627,6 +632,30 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   de retard) ; puis ce que Pit Box ajoutera à la course du joueur et les
   points que paie sa place au barème de la saison (avant les secondes à
   ajouter, qui peuvent la changer).
+
+**Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
+d'époque*, dans toute séance) :
+
+- **Les fenêtres de Pit Box s'effacent** — direction de course, championnat,
+  qualification, arrêt obligatoire, panneau, allure ; l'alerte et le résultat
+  laissent la place au bandeau et à la feuille de l'époque —, avant comme
+  après le drapeau, et reviennent quand la caméra revient dans la
+  voiture, à la place qu'elles avaient, dans un fondu de 0,3 s ; une fenêtre
+  que le joueur avait fermée ne revient pas. Un réglage, *Hide my windows
+  during TV* (activé par défaut), les laisse en place. Seules les fenêtres de
+  Pit Box sont concernées : jamais les apps du jeu ni celles des autres mods.
+- **Ce qui ne peut pas attendre** — une pénalité, un drapeau (feu vert, tour de
+  formation, voiture de sécurité, neutralisation), un appel au stand — passe
+  dans un **bandeau de régie** du style de l'époque plutôt que dans l'alerte :
+  « YOU · 10 S STOP-GO » pour ce qui touche le joueur, le drapeau seul pour ce
+  qui touche tout le monde ; le dernier tour pour commencer l'arrêt
+  obligatoire y reste affiché (« YOU · BOX THIS LAP ») tant qu'il dure. Les
+  autres alertes attendent la fin du moment, dans leur ordre ; une alerte qui
+  peut attendre, à l'écran quand le moment commence, reprend sa place en tête
+  de file.
+
+Une saison sans époque, ou l'immersion *Pilote*, ne connaît pas de moment
+spectateur : rien de tout cela ne s'y applique.
 
 Ce que montre chaque fenêtre :
 
@@ -664,7 +693,8 @@ Ce que montre chaque fenêtre :
   entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
   de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
   et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
-  produit**, le drive-through restant appelé à la sortie.
+  produit**, le drive-through restant appelé à la sortie. Elle se ferme
+  quand le joueur passe sous le drapeau.
 - **Qualification** (en qualification) : le temps restant de la séance, où
   en est le tour (lancement, lancé, valide ou non), ce qui compte — le
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
@@ -687,7 +717,15 @@ Ce que montre chaque fenêtre :
   plusieurs (les indépendants). Une projection : ni meilleur tour ni abandon ;
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
   faites) ne marque rien et ne prend la place de personne.
-- **Panneau** (en course) : au passage de la ligne, dix secondes, le tour,
+- **Résultat** (en course, une fois le joueur passé sous le drapeau, toute
+  saison) : le résultat final depuis la voiture — les six premiers et le
+  joueur, le temps du vainqueur et les écarts, ce que Pit Box ajoutera et les
+  points de sa place. Pendant un moment spectateur, la feuille de l'époque le
+  remplace : **jamais les deux à la fois**. Sa place par défaut, au pied du
+  bord droit, ne chevauche aucune autre fenêtre de la disposition par défaut.
+  Les écarts sont ceux des passages de la ligne d'arrivée, jamais des sommes
+  de tours.
+- **Panneau** (en course, jusqu'au drapeau du joueur) : au passage de la ligne, dix secondes, le tour,
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le
   passage précédent —, les tours restants,

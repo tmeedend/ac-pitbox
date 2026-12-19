@@ -301,8 +301,13 @@ function toy.race(path, stand_in, profile, driver, opts)
     seenEvents = #events
   end
 
+  -- A car under the flag stops on the line: kept at it, in the order they
+  -- crossed it, as the game keeps them (a later one, stopped a little
+  -- further, came out ahead: the result's gaps at +0.000).
   local function progress(i)
-    return w.cars[i].lapCount + w.cars[i].splinePosition
+    local c = w.cars[i]
+    if c.isRaceFinished and m[i].flagged then return c.lapCount + 1 - m[i].flagged * 1e-6 end
+    return c.lapCount + c.splinePosition
   end
   race.progress = progress
   -- The nearest car ahead on the track, more than a car's length ahead;
@@ -375,6 +380,159 @@ function toy.race(path, stand_in, profile, driver, opts)
   end
 
   local lastLap = 0
+  -- Car `i`'s speed this frame, in m/s: on the grid, over the line, in its
+  -- box (served there), in the lane, stopped on the track, or at its pace.
+  local function speedOf(i, c, k, started, over, now)
+    local v = 0
+    if not started then
+      if i == 0 then c.splinePosition = c.splinePosition + driver.creep(race) / TRACK_M end
+    elseif c.isRaceFinished then
+      v = 0
+    elseif k.pit == 'box' then
+      -- Out of the pits in a timed session: the player when their driver
+      -- goes, an AI at its time (`setAITimeToStart`); none once it is over.
+      if not racing and i == 0 and driver.leave(race) then k.hold = 0 end
+      if over then k.hold = math.huge end
+      k.hold = k.hold - DT
+      if k.hold <= 0 and not racing then
+        c.isInPit, k.pit, k.lapStart, k.outLap, k.ran = false, 'out', now, true, true
+      elseif k.hold <= 0 then
+        -- The service: fuel and four new tyres; the player's compound changes.
+        c.isInPit, k.pit = false, 'out'
+        if i == 0 then
+          c.fuel = c.fuel + REFUEL_L
+          c.compoundIndex = c.compoundIndex + 1
+        else
+          c.fuel = math.max(c.fuel, k.request or c.fuel + 30)
+        end
+        for q = 0, 3 do c.wheels[q].tyreVirtualKM = 0 end
+      end
+    elseif k.pit then
+      v = (i == 0 and laneKmh() or toy.LANE_KMH) / 3.6
+    elseif k.stopped then
+      k.stopped = k.stopped - DT
+      if k.stopped <= 0 then k.stopped = false end
+    else
+      v = k.base
+      -- A timed lap is never quite the one before.
+      if not racing then v = v * (1 + 0.004 * math.sin(c.lapCount * 1.7 + i * 2.3)) end
+      if i == 0 then
+        v = driver.speed(race, v)
+      else
+        v = math.min(v, k.top)
+      end
+    end
+    -- An AI stops on the track past half the race.
+    if i == STOPPER and not stopperDone and not k.pit and race.raceStart and c.lapCount >= laps * STOP_SHARE
+      and c.splinePosition > 0.6 then
+      stopperDone, k.stopped, v = true, STOP_S, 0
+    end
+    return v
+  end
+
+  -- Car `i` over the line (a lap counts from the second crossing, the first
+  -- being the start's — the trial in the game says whether AC counts so):
+  -- its lap, the flag, into its box from the lane.
+  local function crossLine(i, c, k, over, leaderDone)
+    if k.armed then
+      c.lapCount = c.lapCount + 1
+      c.previousLapTimeMs = w.sim.currentSessionTime - k.lapStart
+      -- The lap out of the pits never counts, nor one with wheels off.
+      c.isLastLapValid = not (k.cut or k.outLap)
+      if c.isLastLapValid and (c.bestLapTimeMs == 0 or c.previousLapTimeMs < c.bestLapTimeMs) then
+        c.bestLapTimeMs = c.previousLapTimeMs
+      end
+      k.cut, k.outLap = false, false
+      if not c.isRaceFinished and (over or racing and (leaderDone or c.lapCount >= laps)) then
+        c.isRaceFinished = true
+        race.flagged = (race.flagged or 0) + 1
+        k.flagged = race.flagged
+      end
+    end
+    k.armed, k.lapStart = true, w.sim.currentSessionTime
+    if k.pit == 'in' then
+      if i == 0 and k.through then
+        k.pit, k.through = 'out', false
+      else
+        k.pit, c.isInPit, c.speedKmh = 'box', true, 0
+        -- A run over: in the box until the player drives out again.
+        if not racing then
+          k.hold = math.huge
+        elseif i == 0 then
+          k.hold = playerHold()
+        else
+          k.hold = math.max(k.hold, 3)
+        end
+      end
+    end
+  end
+
+  -- Into the pit lane: owing a penalty or its own stop due (the player,
+  -- as its driver decides), called or low on fuel (an AI).
+  local function enterLane(i, c, k)
+    local go = false
+    if i == 0 then
+      local ask = race.ask
+      go = ask ~= nil or driver.pits(race)
+      local stopping = not ask or ask.stop
+      if ask then
+        race.ask, k.limiter = nil, ask.lim
+        -- Back in its box in a timed session: the scripted player goes out again.
+        if not racing and ask.stop then k.ran = false end
+      end
+      -- Penalties and stops are a race's: a timed run only comes in.
+      if racing and go and race.dtPending > 0 then
+        race.dtPending = race.dtPending - 1
+        k.through = not race.sgPending[1]
+      elseif racing and go and stopping then
+        race.stopsDone, k.speeding = race.stopsDone + 1, true
+      end
+      if ask then k.through = not ask.stop end
+    elseif not racing then
+      go = c.lapCount >= RUN_LAPS
+    else
+      go = k.want > 0 or c.fuel < 2 * TRACK_M / 1000 * BURN
+      if go then
+        k.want = math.max(0, k.want - 1)
+        k.hold = 0
+      end
+    end
+    -- At the lane's speed from the frame the app first sees the car in it.
+    if go then
+      k.pit, c.isInPitlane = 'in', true
+      c.speedKmh = i == 0 and laneKmh() or toy.LANE_KMH
+    end
+  end
+
+  -- The player on the track: the incidents its driver makes, the
+  -- excursions asked for, counted as the app counts them.
+  local function playerOff(c, k)
+    driver.incidents(race)
+    -- The excursions asked for, one frame out, one back on.
+    if race.offs > 0 and not c.isInPitlane and not c.isRaceFinished then
+      if k.offing then
+        k.offing, race.offs = false, race.offs - 1
+      else
+        c.wheelsOutside, k.offing = 4, true
+      end
+    end
+    -- Counted as the app counts them: in a race, back on the track.
+    local out = c.wheelsOutside >= 4
+    if racing and k.wasOut and not out then race.excursions = race.excursions + 1 end
+    k.wasOut = out
+  end
+
+  -- DRS: an AI close behind another opens it in the zone, unless shut.
+  local function aiDrs(i, c, k, v)
+    local inZone = c.splinePosition >= DRS_FROM and c.splinePosition < DRS_TO
+    if not inZone then
+      c.drsActive, k.drsShut = false, false
+    elseif not c.drsActive and not k.drsShut and v > 0 then
+      local _, gap = race.ahead(i)
+      c.drsActive = gap / v < DRS_GAP_S
+    end
+  end
+
   function race.step()
     race.frames = race.frames + 1
     local now = w.sim.currentSessionTime
@@ -392,51 +550,8 @@ function toy.race(path, stand_in, profile, driver, opts)
     end
     for i = 0, n - 1 do
       local c, k = w.cars[i], m[i]
-      local v = 0
       if i == 0 then jumpStart(started) end
-      if not started then
-        if i == 0 then c.splinePosition = c.splinePosition + driver.creep(race) / TRACK_M end
-      elseif c.isRaceFinished then
-        v = 0
-      elseif k.pit == 'box' then
-        -- Out of the pits in a timed session: the player when their driver
-        -- goes, an AI at its time (`setAITimeToStart`); none once it is over.
-        if not racing and i == 0 and driver.leave(race) then k.hold = 0 end
-        if over then k.hold = math.huge end
-        k.hold = k.hold - DT
-        if k.hold <= 0 and not racing then
-          c.isInPit, k.pit, k.lapStart, k.outLap, k.ran = false, 'out', now, true, true
-        elseif k.hold <= 0 then
-          -- The service: fuel and four new tyres; the player's compound changes.
-          c.isInPit, k.pit = false, 'out'
-          if i == 0 then
-            c.fuel = c.fuel + REFUEL_L
-            c.compoundIndex = c.compoundIndex + 1
-          else
-            c.fuel = math.max(c.fuel, k.request or c.fuel + 30)
-          end
-          for q = 0, 3 do c.wheels[q].tyreVirtualKM = 0 end
-        end
-      elseif k.pit then
-        v = (i == 0 and laneKmh() or toy.LANE_KMH) / 3.6
-      elseif k.stopped then
-        k.stopped = k.stopped - DT
-        if k.stopped <= 0 then k.stopped = false end
-      else
-        v = k.base
-        -- A timed lap is never quite the one before.
-        if not racing then v = v * (1 + 0.004 * math.sin(c.lapCount * 1.7 + i * 2.3)) end
-        if i == 0 then
-          v = driver.speed(race, v)
-        else
-          v = math.min(v, k.top)
-        end
-      end
-      -- An AI stops on the track past half the race.
-      if i == STOPPER and not stopperDone and not k.pit and race.raceStart and c.lapCount >= laps * STOP_SHARE
-        and c.splinePosition > 0.6 then
-        stopperDone, k.stopped, v = true, STOP_S, 0
-      end
+      local v = speedOf(i, c, k, started, over, now)
 
       local before = c.splinePosition
       local moved = v * DT
@@ -445,106 +560,19 @@ function toy.race(path, stand_in, profile, driver, opts)
       c.fuel = math.max(0, c.fuel - moved / 1000 * BURN)
       for q = 0, 3 do c.wheels[q].tyreVirtualKM = c.wheels[q].tyreVirtualKM + moved / 1000 end
 
-      -- The line: a lap counts from the second crossing, the first being
-      -- the start's (the trial in the game says whether AC counts so).
-      if before > 0.9 and c.splinePosition < 0.1 then
-        if k.armed then
-          c.lapCount = c.lapCount + 1
-          c.previousLapTimeMs = w.sim.currentSessionTime - k.lapStart
-          -- The lap out of the pits never counts, nor one with wheels off.
-          c.isLastLapValid = not (k.cut or k.outLap)
-          if c.isLastLapValid and (c.bestLapTimeMs == 0 or c.previousLapTimeMs < c.bestLapTimeMs) then
-            c.bestLapTimeMs = c.previousLapTimeMs
-          end
-          k.cut, k.outLap = false, false
-          if racing and (leaderDone or c.lapCount >= laps) then c.isRaceFinished = true end
-          if over then c.isRaceFinished = true end
-        end
-        k.armed, k.lapStart = true, w.sim.currentSessionTime
-        if k.pit == 'in' then
-          if i == 0 and k.through then
-            k.pit, k.through = 'out', false
-          else
-            k.pit, c.isInPit, c.speedKmh = 'box', true, 0
-            -- A run over: in the box until the player drives out again.
-            if not racing then
-              k.hold = math.huge
-            elseif i == 0 then
-              k.hold = playerHold()
-            else
-              k.hold = math.max(k.hold, 3)
-            end
-          end
-        end
-      end
+      if before > 0.9 and c.splinePosition < 0.1 then crossLine(i, c, k, over, leaderDone) end
       if k.pit == 'out' and c.splinePosition >= LANE_OUT and c.splinePosition < 0.5 then
         k.pit, c.isInPitlane, k.speeding, k.limiter = nil, false, false, nil
       end
-      -- Into the pit lane: owing a penalty or its own stop due (the player,
-      -- as its driver decides), called or low on fuel (an AI).
       if not k.pit and not c.isRaceFinished and before < LANE_IN and c.splinePosition >= LANE_IN then
-        local go = false
-        if i == 0 then
-          local ask = race.ask
-          go = ask ~= nil or driver.pits(race)
-          local stopping = not ask or ask.stop
-          if ask then
-            race.ask, k.limiter = nil, ask.lim
-            -- Back in its box in a timed session: the scripted player goes out again.
-            if not racing and ask.stop then k.ran = false end
-          end
-          -- Penalties and stops are a race's: a timed run only comes in.
-          if racing and go and race.dtPending > 0 then
-            race.dtPending = race.dtPending - 1
-            k.through = not race.sgPending[1]
-          elseif racing and go and stopping then
-            race.stopsDone, k.speeding = race.stopsDone + 1, true
-          end
-          if ask then k.through = not ask.stop end
-        elseif not racing then
-          go = c.lapCount >= RUN_LAPS
-        else
-          go = k.want > 0 or c.fuel < 2 * TRACK_M / 1000 * BURN
-          if go then
-            k.want = math.max(0, k.want - 1)
-            k.hold = 0
-          end
-        end
-        -- At the lane's speed from the frame the app first sees the car in it.
-        if go then
-          k.pit, c.isInPitlane = 'in', true
-          c.speedKmh = i == 0 and laneKmh() or toy.LANE_KMH
-        end
+        enterLane(i, c, k)
       end
 
-      if i == 0 and started then
-        driver.incidents(race)
-        -- The excursions asked for, one frame out, one back on.
-        if race.offs > 0 and not c.isInPitlane and not c.isRaceFinished then
-          if k.offing then
-            k.offing, race.offs = false, race.offs - 1
-          else
-            c.wheelsOutside, k.offing = 4, true
-          end
-        end
-        -- Counted as the app counts them: in a race, back on the track.
-        local out = c.wheelsOutside >= 4
-        if racing and k.wasOut and not out then race.excursions = race.excursions + 1 end
-        k.wasOut = out
-      end
+      if i == 0 and started then playerOff(c, k) end
       -- A cut, as the game counts one: once a lap.
       if c.wheelsOutside > WHEELS_OFF and not k.cut then k.cut, c.lapCutsCount = true, c.lapCutsCount + 1 end
 
-      -- DRS: an AI close behind another opens it in the zone, unless shut.
-      if i ~= 0 then
-        local inZone = c.splinePosition >= DRS_FROM and c.splinePosition < DRS_TO
-        if not inZone then
-          c.drsActive, k.drsShut = false, false
-        elseif not c.drsActive and not k.drsShut and v > 0 then
-          local _, gap = race.ahead(i)
-          c.drsActive = gap / v < DRS_GAP_S
-        end
-      end
+      if i ~= 0 then aiDrs(i, c, k, v) end
     end
 
     -- The order: laps and progress, the finished first in their order; in

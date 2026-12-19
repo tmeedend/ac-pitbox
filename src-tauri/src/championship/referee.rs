@@ -50,6 +50,14 @@ const APP: LuaApp = LuaApp {
         ),
         ("tv.lua", include_bytes!("../../resources/csp/pitbox_referee/tv.lua")),
         (
+            "alerts.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/alerts.lua"),
+        ),
+        (
+            "layout.lua",
+            include_bytes!("../../resources/csp/pitbox_referee/layout.lua"),
+        ),
+        (
             "theme.lua",
             include_bytes!("../../resources/csp/pitbox_referee/theme.lua"),
         ),

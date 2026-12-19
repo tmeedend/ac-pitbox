@@ -23,11 +23,14 @@
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
 --   camera car|tv                           the player's car from inside, or a track camera (the race watched)
+--   duel                                    the car next to the one followed put within 2 s of it, just
+--                                           before the line (a TV duel, which lasts too little to wait for)
 --   open <window id> <0|1>                  the player opens or closes a window
 --   move <window id> <x> <y>                the player moves one of the app's own windows
 --   press <window id> <label>               the player presses a button or a checkbox of a window
---   look <discipline> <season>              the next loads are of that discipline and season (the
---                                           ruleset's, which choose the windows' look)
+--   look <discipline> <season> <points|->   the next loads are of that discipline and season (the
+--                                           ruleset's, which choose the windows' look), the race paid
+--                                           on its scale ("10,6,4,3,2,1")
 --   carry                                   the next load goes on in the same game, as the weekend's
 --                                           next session (`Next session`): the app keeps what it knows
 --   control <name>                          the player presses one of the app's controls this frame
@@ -243,6 +246,12 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
   race.job.context.discipline, race.job.context.season = look.discipline, look.season
+  -- The race paid as the chosen season pays it (the toy's own scale else).
+  if look.points and #look.points > 0 then
+    for _, pay in ipairs(race.job.context.pay) do
+      if pay.lap_led > 0 then pay.places, pay.lap_led = look.points, 0 end
+    end
+  end
   race.w.sim.cameraMode = camera == 'tv' and 3 or 0
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
   announce()
@@ -322,6 +331,22 @@ end
 
 local commands = {
   load = load,
+  duel = function()
+    local w = race.w
+    local me = w.cars[math.max(w.sim.focusedCar or 0, 0)]
+    local ahead, behind
+    for i = 0, race.n - 1 do
+      local c = w.cars[i]
+      if c.racePosition == me.racePosition - 1 then ahead = c end
+      if c.racePosition == me.racePosition + 1 then behind = c end
+    end
+    local other, sign = ahead or behind, ahead and 1 or -1
+    if not other then return end
+    -- Both before the line, 25 m apart (about half a second at speed).
+    local m = w.sim.trackLengthM
+    me.splinePosition = 1 - 120 / m
+    other.splinePosition = me.splinePosition + sign * 25 / m
+  end,
   camera = function(m)
     camera = m == 'tv' and 'tv' or 'car'
     if race then race.w.sim.cameraMode = camera == 'tv' and 3 or 0 end
@@ -348,7 +373,11 @@ local commands = {
   press = function(id, ...) press[id] = table.concat({ ... }, ' ') end,
   pit = function(lim, stop) race.ask = { lim = lim ~= '0', stop = stop ~= '0' } end,
   carry = function() carryNext = true end,
-  look = function(discipline, season) look = { discipline = discipline, season = (tonumber(season) or 0) > 0 and tonumber(season) or nil } end,
+  look = function(discipline, season, points)
+    local scale = {}
+    for p in (points or ''):gmatch('[%d.]+') do scale[#scale + 1] = tonumber(p) end
+    look = { discipline = discipline, season = (tonumber(season) or 0) > 0 and tonumber(season) or nil, points = scale }
+  end,
   control = function(...) race.w.pressed[table.concat({ ... }, ' ')] = true end,
   fault = function(kind)
     if kind == 'limits' then
@@ -374,8 +403,15 @@ local commands = {
   end,
   tick = function(n)
     for _ = 1, math.max(1, math.min(600, tonumber(n) or 1)) do
-      if race.finished or race.frames >= race.limit then break end
-      race.step()
+      if race.frames >= race.limit then break end
+      -- After the flag the cars stop, but the game goes on running the app
+      -- (its windows, the camera switched): so does the bench.
+      if race.finished then
+        race.w.sim.currentSessionTime = race.w.sim.currentSessionTime + toy.DT * 1000
+        script.update(toy.DT)
+      else
+        race.step()
+      end
     end
   end,
 }

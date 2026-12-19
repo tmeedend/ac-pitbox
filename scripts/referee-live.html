@@ -97,6 +97,7 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
 </div>
 <div class="bar small">
   <button id="box">Box next lap</button>
+  <button id="duel" title="The car next to the one followed, within 2 s of it just before the line: a TV duel (a period season, Period TV, the TV camera)">Force a duel</button>
   <label><input id="boxlim" type="checkbox" checked> on the limiter</label>
   <label><input id="boxstop" type="checkbox" checked> stop at the box</label>
   <span class="muted">· a fault now:</span>
@@ -244,7 +245,7 @@ async function startSession(then, carry) {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `look ${r.discipline} ${r.season ?? 0}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `look ${r.discipline} ${r.season ?? 0} ${(r.points ?? []).join(",") || "-"}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
     ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
@@ -604,7 +605,8 @@ function loop(at) {
   const gone = Math.min(250, at - lastAt);
   lastAt = at;
   const speed = Number($("speed").value);
-  if (playing && cur && !cur.finished && !away) owed += gone * speed;
+  // After the flag too: the game goes on running the app (its windows, the camera switched).
+  if (playing && cur && !away) owed += gone * speed;
   // The race on screen runs a frame or so behind the newest, at the speed
   // asked, a little faster or slower to keep that lag: never past the newest.
   if (cur && playing) {
@@ -636,6 +638,7 @@ $("step").onclick = () => { const c = controls(); cmd(`input ${c.thr} ${c.brk} $
 $("restart").onclick = () => startSession();
 // The bench's asks (referee-live.lua, `pit` and `fault`), the keyboard given back to the road.
 $("box").onclick = () => { cmd(`pit ${$("boxlim").checked ? 1 : 0} ${$("boxstop").checked ? 1 : 0}`); $("screen").focus(); };
+$("duel").onclick = () => { cmd("duel"); $("screen").focus(); };
 for (const b of document.querySelectorAll("[data-fault]")) b.onclick = () => { cmd(`fault ${b.dataset.fault}`); $("screen").focus(); };
 $("jump").onclick = () => startSession(["fault jump"]);
 $("discipline").onchange = () => { fillRulesets(); fillTracks(); fillSessions(); startSession(); };

@@ -10,7 +10,8 @@
 //!   for the simulated race of `scripts/referee-toy.lua` — a Lua table, as
 //!   plain LuaJIT reads no JSON;
 //! - `<profiles>/rulesets.json`: each ruleset and event, its discipline, its
-//!   season, its real calendar, its weekend and its profile, for the live
+//!   season, its real calendar, its weekend, its profile and its race's
+//!   points scale, for the live
 //!   bench to choose a discipline, its circuit and a session
 //!   (`scripts/referee-live.mjs`).
 //!
@@ -54,6 +55,8 @@ struct Entry<'a> {
     calendar: &'a [RealRound],
     weekend: Vec<WeekendSession>,
     profile: String,
+    /// The race's points scale, for the bench's result to pay as the season.
+    points: &'a [f64],
 }
 
 /// A session of the weekend the live bench offers: its kind, and its length
@@ -166,6 +169,7 @@ fn main() {
             calendar: ruleset.real.as_ref().map_or(&[][..], |r| &r.calendar[..]),
             weekend: weekend_of(ruleset),
             profile: id_of[key].clone(),
+            points: &ruleset.points,
         })
         .collect();
     let path = dir.join("rulesets.json");

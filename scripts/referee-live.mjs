@@ -49,6 +49,7 @@ const rulesets = JSON.parse(readFileSync(join(profiles, "rulesets.json"), "utf8"
   season: r.season,
   profile: r.profile,
   weekend: r.weekend,
+  points: r.points ?? [],
   rounds: r.calendar
     .map((round) => {
       const hit = matchRound(round, tracks, r.season, aliases);
