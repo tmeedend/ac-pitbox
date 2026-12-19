@@ -1103,12 +1103,28 @@ Superpole, et la fiche le dit.
 ### 11.4 Les saisons passées
 
 Chaque saison est un règlement, avec son calendrier, son plateau et son
-week-end réels, sous un nom neutre (§2) : **GT mondial 2003, GT européen —
-sprint 2016 et GT européen — endurance 2016**. Aucun règlement ne couvre une
-ère, le barème et les points de Spa ayant changé presque chaque année de 2000 à
-2004. Une saison n'a qu'un format de week-end, d'où deux saisons pour 2016,
+week-end réels, sous un nom neutre (§2) : **GT mondial 1997, GT mondial 1998,
+GT mondial 2003, GT européen — sprint 2016 et GT européen — endurance 2016**.
+Aucun règlement ne couvre une ère, le barème et les points de Spa ayant changé
+presque chaque année de 2000 à 2004. 1997 et 1998 partagent une variante,
+« GT mondial — GT1 1997–1998 », et sa fiche : celle de 2003 ne leur convient
+pas. Une saison n'a qu'un format de week-end, d'où deux saisons pour 2016,
 chacune avec son titre : le classement général qui additionnait les deux coupes
 n'est pas calculé.
+
+| Point | 1997 | 1998 |
+| --- | --- | --- |
+| Classes | GT1 (`gt1` du catalogue) et GT2 (`gt2`), chacune son titre pilotes et écuries, pas de général | les mêmes |
+| Barème | 10-6-4-3-2-1 aux six premiers de chaque classe, rien pour la pole ; toutes les voitures d'une écurie marquent | le même ; une écurie marque avec deux voitures au plus (ses deux meilleures de chaque course) |
+| Manches | onze : courses de 4 h, de 3 h à Helsinki, Sebring et Laguna Seca, les 1000 km de Suzuka | dix : 500 km, les 1000 km de Suzuka ; Homestead et Laguna Seca hors d'Europe |
+| Week-end | une qualification, la course ; essais, durées et voiture de sécurité **non sourcés** ; départ lancé, la règle de la série, non sourcé pour 1997 | trois essais d'une heure, deux qualifications (45 min de piste par classe), la grille au meilleur temps de chaque voiture ; départ lancé, voiture de sécurité |
+| Équipages | deux ou trois pilotes, lus aux résultats (aucune voiture à un seul pilote) | deux ou trois : trois au plus, et nul ne conduit plus de 55 % de la distance d'affilée |
+| Plateau | 24 GT1 (7 écuries de deux, 10 seules), 18 GT2 (3 de deux, 12 seules) | 10 GT1 (4 de deux, 2 seules), 16 GT2 (5 de deux, 6 seules) : le GT1 maigre est livré tel quel |
+| Non arbitré | rien d'écrit : aucune source sur les brides ni les temps de conduite de 1997 | les brides de chaque voiture (cylindrée, soupapes, poids) ; les temps de conduite, part d'une distance et d'une durée |
+
+Le plateau de ces deux saisons compte les voitures engagées à au moins la
+moitié des manches (liste des engagés), par numéro ; les voitures d'un engagé
+vont par deux, une impaire seule.
 
 | Point | 2003 |
 | --- | --- |

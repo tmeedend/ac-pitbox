@@ -608,7 +608,7 @@ règlement les montre ; le bandeau du plateau dit la forme réelle à côté de
 celle de la saison, ou, pour une saison réelle qui n'en a pas, qu'elle n'est
 pas sourcée. Aujourd'hui : le Super Tourisme 1997 à 1999, le championnat
 allemand 1991 et 1992, le Grand Prix 1990, 1991, 2021 et 2026, le GT mondial
-2003 et européen 2016 (sprint et endurance), l'endurance mondiale 2024 et le
+1997, 1998 et 2003 et européen 2016 (sprint et endurance), l'endurance mondiale 2024 et le
 Groupe C 1989.
 
 **En saison multiclasse, le plateau réel se donne par classe de voitures** :
