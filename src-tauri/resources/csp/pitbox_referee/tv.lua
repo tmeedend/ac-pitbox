@@ -367,10 +367,17 @@ end
 -- winner — or `{ i, place, down }` — laps behind —; then the laps, what
 -- Pit Box adds to the player's race (`verdict`) and the points the place
 -- pays in the season's scale. Read by the TV sheet and the cockpit window.
+-- A player disqualified who drove on is not who ends the race: the sheet
+-- waits for the first car classified over the line, whoever the game
+-- flagged first (seen on the bench: « DQ You » alone).
 function M.result()
-  if not (app and app.job and race and isRace() and race.done[0]) then return nil end
+  if not (app and app.job and race and isRace()) then return nil end
+  local out = app.out()
+  if not (race.done[0] or out) then return nil end
   local over = {}
   for _, i in ipairs(race.order) do over[#over + 1] = i end
+  -- Out at the black flag before the line: on the sheet all the same, last.
+  if not race.done[0] then over[#over + 1] = 0 end
   table.sort(over, function(a, b) return ac.getCar(a).racePosition < ac.getCar(b).racePosition end)
   local pen = {}
   for _, i in ipairs(over) do
@@ -379,6 +386,15 @@ function M.result()
   end
   local order, at = corrected(over, pen)
   local winner = order[1]
+  -- The disqualified last in the order: none classified over the line yet,
+  -- the sheet waits while one still runs.
+  if not winner then return nil end
+  if pen[winner].dq then
+    for i = 0, app.sim.carsCount - 1 do
+      local o = not race.done[i] and app.owed(i)
+      if o and not o.dq then return nil end
+    end
+  end
   local leader = ac.getCar(winner)
   local rows, mine = {}, nil
   for n, i in ipairs(order) do
@@ -413,7 +429,7 @@ function M.result()
     verdict = 'Your race: no penalty'
   end
   local pay = app.pay()
-  local card = (own.dq or own.s > 0) and app.sim.currentSessionTime - (race.doneAt[0] or 0) < CARD_MS
+  local card = (own.dq or own.s > 0) and app.sim.currentSessionTime - (race.doneAt[0] or race.doneAt[winner] or 0) < CARD_MS
   return {
     rows = rows,
     laps = leader.lapCount,

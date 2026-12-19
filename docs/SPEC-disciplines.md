@@ -865,7 +865,11 @@ Le détail saison par saison, généré depuis les données :
   qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
   champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
   et la direction de course l'affiche. Disqualifiée, elle n'est plus jugée :
-  ni pénalité ni message après. Toutes les disciplines l'appliquent,
+  ni pénalité ni message après, ni fenêtre Pace (voie des stands, voiture de
+  sécurité). Si elle roule quand même (le jeu ne la retient pas toujours),
+  ce n'est pas elle qui finit la course pour l'app : le résultat attend le
+  premier classé sur la ligne, ses tours font la distance, et elle y figure
+  en dernier, disqualifiée. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
 - **L'amende** se dit dans la direction de course, à la sortie de la voie

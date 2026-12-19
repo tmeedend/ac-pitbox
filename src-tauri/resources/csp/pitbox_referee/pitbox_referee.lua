@@ -1914,7 +1914,8 @@ end
 -- followed (ahead) or, leading the file, the one behind; nil otherwise.
 local function paceInfo()
   local car = ac.getCar(0)
-  if not car then return nil end
+  -- Out at the black flag: nothing more to drive by (DISC§6.6).
+  if not car or playerOut then return nil end
   -- The limit in every session it holds: a fine outside the race (DISC§6.6).
   if car.isInPitlane and rules.pit_lane_speed and (isRace() or rules.pit_lane_fine) then
     return {
@@ -1963,6 +1964,8 @@ end
 windows.install({
   -- What speeding in the pit lane costs now, as the alert says it.
   pitPenalty = pitPenaltyWord,
+  -- The player out at the black flag, this session.
+  out = function() return playerOut end,
   job = job,
   rules = rules,
   sim = sim,

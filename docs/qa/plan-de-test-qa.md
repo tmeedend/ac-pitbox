@@ -211,6 +211,7 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] « Pit lane too fast » : « Speeding in the pit lane: stop-go 10 s ».
    - [ ] Ne pas purger ce stop-go pendant trois tours : « Black flag: disqualified, pit lane speed not served », la voiture revient à son stand et y reste, « BLACK FLAG: DISQUALIFIED » dans Race control. Même chose avec **The scripted player drives** et « don't serve penalties » coché.
    - [ ] Après le drapeau noir, plus aucun message ni pénalité pour le joueur.
+   - [ ] Continuer de rouler malgré le drapeau noir (You drive car 0) : ni fenêtre Safety car ni fenêtre Pit lane ; passer la ligne en tête : Result ne s’ouvre pas. Il s’ouvre quand le premier classé passe la ligne, avec ses tours (5 sur 5) et « DQ You » en dernier.
    - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
 3. **Hors course** (session **Qualifying**)
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans Race control, sans alerte ni pénalité.

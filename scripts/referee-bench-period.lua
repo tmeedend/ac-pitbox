@@ -153,6 +153,35 @@ case('a penalty unserved three laps after its call shows the black flag', functi
   check(#late.events('black_flag', 0) == 0, 'the flag first: too late, time at the finish instead')
 end)
 
+-- DISC§6.6: a player disqualified who drives on anyway (physics refused,
+-- or the game not holding the car) ends nothing: the result waits for the
+-- first car classified over the line, and nothing more is shown to drive by
+-- (seen on the bench: « DQ You » alone, then 5 laps down to 4).
+case('a disqualified player who drives on neither ends the race nor gets a pace window', function()
+  local w = game({ sessions = { { 'race', 10 } }, sanctions = { pit_lane_speed = true, black_flag = true },
+    context = { cars = { { name = 'Me', points = 0, position = 1 }, { name = 'Leader', points = 0, position = 2 } },
+      pay = { { places = { 10, 6 }, lap_led = 0 } } } },
+    { sessions = race, cars = { {}, { name = 'Leader' } }, windows = true })
+  w.start()
+  through(w, 120)
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  check(#w.events('black_flag', 0) == 1, 'flagged')
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+  check(window(windowPace) == '', 'in the pit lane: no pace window, no sanction shown')
+  w.frame(function() w.cars[0].isInPitlane = false end)
+  w.frame(function()
+    w.cars[0].racePosition, w.cars[1].racePosition = 1, 2
+    w.cars[0].lapCount, w.cars[0].isRaceFinished = 10, true
+  end)
+  w.wait(5)
+  check(window(windowResult) == '', 'the disqualified over the line first: no result yet')
+  w.frame(function() w.cars[1].lapCount, w.cars[1].previousLapTimeMs, w.cars[1].isRaceFinished = 10, 90000, true end)
+  w.wait(5)
+  local sheet = window(windowResult)
+  check(sheet:find('Leader', 1, true) and sheet:find('10 LAPS', 1, true), 'the first classified ends it, its laps: ' .. sheet)
+  check(sheet:find('Leader', 1, true) < (sheet:find('DQ', 1, true) or 0), 'the player last, disqualified: ' .. sheet)
+end)
+
 case('an AI that leaves its stop-and-go unserved is black-flagged and parked', function()
   local w = game({ sanctions = { jump_start = 'stop_and_go', black_flag = true } }, { sessions = race, cars = { {}, {} } })
   w.cars[1].splinePosition = 0.5
