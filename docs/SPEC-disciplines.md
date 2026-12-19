@@ -632,8 +632,10 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
 **Pendant un moment spectateur** (une saison qui a une époque, immersion *TV
 d'époque*, dans toute séance) :
 
-- **Les fenêtres qui servent à piloter s'effacent** — qualification, arrêt
-  obligatoire, panneau, allure — et reviennent quand la caméra revient dans la
+- **Les fenêtres de Pit Box s'effacent** — direction de course, championnat,
+  qualification, arrêt obligatoire, panneau, allure ; l'alerte et le résultat
+  laissent la place au bandeau et à la feuille de l'époque —, avant comme
+  après le drapeau, et reviennent quand la caméra revient dans la
   voiture, à la place qu'elles avaient, dans un fondu de 0,3 s ; une fenêtre
   que le joueur avait fermée ne revient pas. Un réglage, *Hide my windows
   during TV* (activé par défaut), les laisse en place. Seules les fenêtres de
@@ -687,7 +689,8 @@ Ce que montre chaque fenêtre :
   entier passant au rouge au-delà —, l'écart à la voiture suivie ou, en tête
   de file, à celle de derrière avec ce qui est permis, la ligne qui approche,
   et ce qu'il faut faire. **Un excès dans la voie des stands est dit au moment où il se
-  produit**, le drive-through restant appelé à la sortie.
+  produit**, le drive-through restant appelé à la sortie. Elle se ferme
+  quand le joueur passe sous le drapeau.
 - **Qualification** (en qualification) : le temps restant de la séance, où
   en est le tour (lancement, lancé, valide ou non), ce qui compte — le
   meilleur tour, ou le seul tour lancé de la qualification sur un tour
@@ -714,8 +717,11 @@ Ce que montre chaque fenêtre :
   saison) : le résultat final depuis la voiture — les six premiers et le
   joueur, le temps du vainqueur et les écarts, ce que Pit Box ajoutera et les
   points de sa place. Pendant un moment spectateur, la feuille de l'époque le
-  remplace : **jamais les deux à la fois**.
-- **Panneau** (en course) : au passage de la ligne, dix secondes, le tour,
+  remplace : **jamais les deux à la fois**. Sa place par défaut, au pied du
+  bord droit, ne chevauche aucune autre fenêtre de la disposition par défaut.
+  Les écarts sont ceux des passages de la ligne d'arrivée, jamais des sommes
+  de tours.
+- **Panneau** (en course, jusqu'au drapeau du joueur) : au passage de la ligne, dix secondes, le tour,
   la place, l'écart à la voiture de devant et à celle de derrière pris au
   passage — celui de devant dit « closing » quand il a fondu depuis le
   passage précédent —, les tours restants,

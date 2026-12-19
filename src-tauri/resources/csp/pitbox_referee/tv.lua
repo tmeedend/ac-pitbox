@@ -31,7 +31,7 @@ local ORDER_ROWS = 6
 -- (`done`) and the order they crossed it in (`order`).
 local race = nil
 local function reset(session)
-  race = { session = session, laps = {}, total = {}, done = {}, order = {}, fastest = nil, leaderLap = nil,
+  race = { session = session, laps = {}, total = {}, done = {}, doneAt = {}, order = {}, fastest = nil, leaderLap = nil,
     focused = nil, watched = false }
   -- The pieces on screen, by slot, each `{ kind, t, ms, ... }`: `main` the
   -- duel or the running order — never both —, `right` the fastest lap,
@@ -179,6 +179,7 @@ function M.update(t)
       race.laps[i] = car.lapCount
       if car.isRaceFinished and not race.done[i] then
         race.done[i] = true
+        race.doneAt[i] = sim.currentSessionTime
         race.order[#race.order + 1] = i
       end
       local best = car.bestLapTimeMs or 0
@@ -353,7 +354,10 @@ function M.result()
       elseif car.lapCount < leader.lapCount then
         row.down = leader.lapCount - car.lapCount
       else
-        row.gap = math.max((race.total[i] or 0) - (race.total[winner] or 0), 0)
+        -- Between the two crossings of the line, as the TV timed it: summed
+        -- lap times do not give it, the first lap of each car counting from
+        -- its own place on the grid (seen on the bench: P3 to P5 at +0.000).
+        row.gap = math.max((race.doneAt[i] or 0) - (race.doneAt[winner] or 0), 0)
       end
       rows[#rows + 1] = row
     end

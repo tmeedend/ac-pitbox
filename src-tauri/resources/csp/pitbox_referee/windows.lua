@@ -162,11 +162,14 @@ local WINDOWS = {
   { id = 'alert', title = 'Pit Box - Alert', w = 300, h = 90, at = { 'tc', 0, 170 }, added = true },
   -- Once the player is over the line, from the car (the period's TV shows
   -- its own while the player watches).
-  { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'tc', 0, 300 }, added = true },
+  -- At the foot of the right edge, under the pit board: over no other
+  -- window of the default layout up to 167 % (`placeOf`).
+  { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'br', 18, 40 }, added = true },
 }
--- The windows the player drives by, away during a TV moment and back, at
--- their place, when the camera comes back to the car (`store.tv_hide`).
-local DRIVING = { qualifying = true, stop = true, pitboard = true, pace = true }
+-- The windows away during a TV moment and back, at their place, when the
+-- camera comes back to the car (`store.tv_hide`): every one but the alert
+-- and the result, which the TV replaces (its band, its sheet).
+local AWAY = { race = true, qualifying = true, standings = true, pitboard = true, stop = true, pace = true }
 local FADE_MS = 300
 local byId = {}
 for _, def in ipairs(WINDOWS) do byId[def.id] = def end
@@ -326,9 +329,11 @@ local function wanted(def)
   if def.id == 'standings' then
     return #app.job.context.cars > 0 and kind ~= 'practice' and kind ~= nil and (not qualifying or paysPoints())
   end
-  if def.id == 'pitboard' then return race end
+  -- Over the line, nothing more to drive by: the result takes their place.
+  local over = race and ac.getCar(0).isRaceFinished
+  if def.id == 'pitboard' then return race and not over end
   if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
-  if def.id == 'pace' then return app.pace() ~= nil end
+  if def.id == 'pace' then return app.pace() ~= nil and not over end
   if def.id == 'alert' then return alertOn() and not tv.moment() end
   -- Never with the period's sheet, which shows while the player watches.
   if def.id == 'result' then return tv.result() ~= nil and not tv.moment() end
@@ -453,7 +458,7 @@ function M.update()
         store['placed_' .. def.id] = true
       end
       local on = wanted(def)
-      if DRIVING[def.id] then away(def, a, on) end
+      if AWAY[def.id] then away(def, a, on) end
       if not def.away then
         if store.auto and on ~= def.open then a:setVisible(on) end
         def.open = on

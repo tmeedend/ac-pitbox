@@ -1753,10 +1753,10 @@ case('a TV moment hides the driver\'s windows, which come back at their place, f
   stop.x, stop.y = 640, 410
   camera(w, 3)
   check(not stop.open and not board.open, 'the track camera: the driving windows away')
-  check(rc.open, 'race control stays')
+  check(not rc.open and not w.windows.standings.open, 'race control and the championship away too')
   w.wait(2)
   camera(w, 0)
-  check(stop.open and board.open, 'the camera back in the car: they are back')
+  check(stop.open and board.open and rc.open, 'the camera back in the car: they are back')
   check(stop.x == 640 and stop.y == 410, 'at the place the player gave: ' .. stop.x .. ',' .. stop.y)
   local first = opacity(stand_in.draw(windowStop))
   w.wait(0.5)
@@ -1822,6 +1822,48 @@ case('the final result from the car in a window, from the TV on the period sheet
   check(not w.windows.result.open and screenTexts():find('FINAL RESULT', 1, true), 'from the TV, the period sheet only')
   camera(w, 0)
   check(w.windows.result.open, 'back in the car, the window again')
+end)
+
+-- The bench's own trouble (seen there): after the flag the windows were no
+-- longer hidden, the period sheet and the cockpit's result side by side.
+case('over the line, the track camera still hides every window and the cockpit\'s result', function()
+  local w = broadcast(1998, { camera = 0 })
+  local function finish(i, ms) w.frame(function()
+    w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 10, ms, true
+  end) end
+  finish(1, 90000)
+  w.wait(1.1)
+  finish(0, 90000)
+  w.wait(0.5)
+  finish(2, 90000)
+  w.frame()
+  check(w.windows.result.open and not w.windows.pitboard.open, 'over the line: the result, the pit board closed')
+  local sheet = window(windowResult)
+  check(sheet:find('+1.1', 1, true) ~= nil, 'the gap between the two crossings: ' .. sheet)
+  check(sheet:find('+1.6', 1, true) ~= nil, 'the third behind the second, never before: ' .. sheet)
+  package.loaded.windows.tell('Race over: P2 on the road', 'info')
+  w.frame()
+  camera(w, 3)
+  local open = {}
+  for id, s in pairs(w.windows) do if s.open and id ~= 'settings' then open[#open + 1] = id end end
+  check(#open == 0, 'the track camera after the flag: no window, found ' .. table.concat(open, ', '))
+  check(screenTexts():find('FINAL RESULT', 1, true) ~= nil, 'the period sheet alone')
+end)
+
+case('the result\'s default place is over no other window of the default layout, at 167 %', function()
+  local w = broadcast(2021, { camera = 0, stored = { scale = 1.67 } })
+  for _, i in ipairs({ 1, 0, 2 }) do
+    w.frame(function() w.cars[i].lapCount, w.cars[i].isRaceFinished = 10, true end)
+  end
+  package.loaded.windows.layout()
+  w.frame()
+  local r = w.windows.result
+  for id, o in pairs(w.windows) do
+    if id ~= 'result' and id ~= 'settings' and id ~= 'main' and id ~= 'test' then
+      local apart = r.x >= o.x + o.w or o.x >= r.x + r.w or r.y >= o.y + o.h or o.y >= r.y + r.h
+      check(apart, string.format('result %d,%d %dx%d over %s %d,%d %dx%d', r.x, r.y, r.w, r.h, id, o.x, o.y, o.w, o.h))
+    end
+  end
 end)
 
 print(('referee bench: %d passed, %d failed'):format(passed, failures))
