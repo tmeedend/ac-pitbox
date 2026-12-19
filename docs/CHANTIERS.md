@@ -4669,6 +4669,19 @@ abandonné le même jour : en qualification, le jeu juge seul.
   avant 1998 (le stop-go de 1998 repris), la vitesse dans la voie et les limites de piste
   de la série allemande, son faux départ en 1992–1993, le nombre de sorties
   tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
+- [ ] **Séries américaines, vocabulaire et voie des stands** (fait le
+  2026-12-19, vu sur le banc seulement : `scripts/referee-bench-us.lua`).
+  Restent : la **queue de peloton** sous le jaune (proposée, non codée :
+  consigne au joueur puis pass-through au vert s'il n'y est pas) ; la fin
+  d'étape anticipée de 2026 ne déplace pas le tour du barème (`scoring.rs`) ;
+  le ralentissement insuffisant sous jaune d'IndyCar (« warning and a lap
+  removed ») n'est pas jugé ; la limite de vitesse par circuit vient du jeu,
+  pas des données.
+- [ ] **Grand Prix de GT 1997–1998 et séries américaines** : périodes avec
+  la valeur du Grand Prix et un astérisque. Le règlement sportif 1998 archivé
+  de la FIA GT n'a pas pu être lu (page d'archive refusée) : à reprendre
+  sur son texte. Les autres disciplines FIA (prototypes, formules de
+  promotion) sanctionnent encore comme aujourd'hui.
 - [ ] **Chicane coupée** : une coupe comptée par le jeu seulement après le
   retour sur la piste serait punie deux fois (stop-go et limites de piste) ;
   à observer en jeu.

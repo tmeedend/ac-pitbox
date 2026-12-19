@@ -875,6 +875,29 @@ Le détail saison par saison, généré depuis les données :
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
   façon fiable. Pas de drapeau rouge, ni en option : avant l'époque de la
   voiture de sécurité, la neutralisation reste les drapeaux jaunes.
+- **Le vocabulaire et les unités des séries américaines** (stock-car et
+  monoplaces américaines) : l'app dit *Caution*, *Pace car*, *Pass-through*,
+  *Pit road closed / open*, *Free pass* et *Stage 1 over* à la place de
+  *Safety car*, *Drive-through* et *Pit lane*, et affiche les vitesses en
+  mph, avec la limite de la voie des stands du circuit (celle du jeu, 80 km/h
+  sans elle). Une fenêtre ne donne jamais plus qu'une ligne à Race control :
+  un message plus long est un défaut, et le banc le vérifie.
+- **La voie des stands sous neutralisation, à l'américaine** : fermée d'abord
+  (au moins un tour, le temps de ranger le peloton), puis ouverte aux
+  voitures du tour du premier, puis aux voitures à un tour ou plus. Elle
+  s'ouvre dès que le peloton est regroupé derrière la voiture de sécurité, au
+  plus tard au deuxième tour. Une fin d'étape l'ouvre tout de suite : on peut
+  s'y arrêter. Sous le drapeau vert, elle ferme deux tours avant la fin d'une
+  étape (stock-car 2017–2026). Y entrer fermée, comme y rouler trop vite, est
+  une faute de la voie des stands : pass-through sous le drapeau vert ; sous
+  le jaune, la règle réelle est le départ en queue de peloton, que l'app
+  n'applique pas encore (CHANTIERS).
+- **Une étape qui finit tôt** (stock-car 2026) : une neutralisation à dix
+  tours ou moins de la fin d'une étape la termine, et l'app l'annonce comme
+  telle. Le barème (§4.8) garde le tour prévu de l'étape.
+- **Le tableau de bord ne compte pas le tour de formation** d'un départ
+  lancé : « LAP 2 / 12 » pour 12 tours de course. La pénalité à purger dit sa
+  raison (« Pass-through: pit road speeding, within 3 laps »).
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

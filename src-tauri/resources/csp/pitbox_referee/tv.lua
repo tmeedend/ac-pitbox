@@ -209,10 +209,9 @@ end
 local function lapLine(withTotal)
   local leader = atPlace(1)
   if not leader then return nil end
-  local lap = leader.lapCount + 1
-  local left = withTotal and app.lapsLeft(leader)
-  if left then return string.format('LAP %d / %d', math.min(lap, leader.lapCount + left), leader.lapCount + left) end
-  return 'LAP ' .. lap
+  local lap, laps = app.racing(leader)
+  if withTotal and laps then return string.format('LAP %d / %d', lap, laps) end
+  return 'LAP ' .. (leader.lapCount + 1 - app.formation())
 end
 
 -- The duel at the line (from 1994): two numbered tiles at the edges, the

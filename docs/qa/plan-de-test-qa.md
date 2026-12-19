@@ -286,6 +286,18 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 - [ ] Sur la feuille TV et le duel : numéros de voiture, nationalités et noms corrects pour le mod de voitures utilisé.
 - [ ] Un nom long ou finissant par un chiffre s’affiche sans déborder.
 
+### B8ter — Séries américaines sur le banc (8 min)
+
+Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**), session **Race**, **12** tours, départ lancé, **You drive car 0**.
+
+- [ ] Tout est dit en vocabulaire américain : « Caution », « Pace car », « Pass-through », « Pit road » ; jamais « Safety car » ni « Pit lane ». Les vitesses sont en mph (« LIMIT 50 MPH » pour 80 km/h).
+- [ ] Le tableau de bord dit « LAP 1 / 12 » au premier tour de course, pas « LAP 2 / 13 » : le tour de formation ne compte pas.
+- [ ] Appeler une caution : « Caution », puis « Pit road closed ». Entrer dans la voie des stands : « Pass-through: pit road closed », la raison est écrite sous le BOX du tableau de bord, sans coupure.
+- [ ] La voie ouvre quand le peloton est regroupé (« Pit road open »), d'abord aux voitures du tour du premier, puis aux voitures à un tour.
+- [ ] Une fin d'étape : « Stage 1 over, pit road open », et on peut s'arrêter. Deux tours avant la fin d'une étape sous le drapeau vert, la voie ferme.
+- [ ] Stock-car 2026 : une caution à dix tours ou moins de la fin de l'étape 1 la termine (« Stage 1 over »).
+- [ ] Monoplaces américaines : « Two dry compounds: fit the other one » tient sur une ligne de Race control à 100 %.
+
 ### J6 — Pénalités vues par le vrai jeu (10 min)
 
 - [ ] Faux départ : « Stop-and-go: stop 10 s at your box » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.

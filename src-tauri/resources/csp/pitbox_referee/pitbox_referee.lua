@@ -79,6 +79,8 @@ local sim = ac.getSim()
 local windows = require('windows')
 local onelap = require('onelap')
 local rules = job and job.sanctions or {}
+local lex = require('lexicon')
+lex.set(rules.american)
 -- The sanctions the player drives under (DISC§6.6): the period's, or today's
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
@@ -848,7 +850,7 @@ local function tyresAtEntry(car, s)
   if rules.tyre_change_banned and not s.tyresChanged then
     tell(car, string.format('No tyre changes: a change costs +%d s at the finish', TYRE_CHANGE_S), 'warn')
   end
-  if compoundsOwed(s) then tell(car, 'Two dry compounds: fit the other compound at this stop', 'warn') end
+  if compoundsOwed(s) then tell(car, 'Two dry compounds: fit the other one', 'warn') end
 end
 
 local function tyresAtExit(car, s)
@@ -1117,14 +1119,30 @@ local function safetyCar(reason, laps)
   local order, shift = queueOrder(variant.lapped)
   local leader = ac.getCar(order[1])
   startPacing('safety_car', leader.lapCount + laps, 1, order, shift)
-  paced.pitsClosedUntil = variant.pits_closed and leader.lapCount + 1 or nil
+  -- A stage break leaves the pits open: the stop is the point of it
+  -- (DISC§16); any other caution closes them until the field is in order.
+  local stage = reason == 'stage'
+  paced.pitsClosedUntil = (variant.pits_closed and not stage) and leader.lapCount + 1 or nil
   if order[1] == 0 then paced.lead = { time = sim.currentSessionTime, progress = progress(leader) } end
-  note(ac.getCar(0), 'safety_car', { reason = reason, green_lap = paced.green, order = order })
-  local flag = (reason == 'stage' and 'Caution' or 'Safety car') .. (paced.pitsClosedUntil and ', pits closed' or '')
-  tell(ac.getCar(0), (reason == 'stage' and 'Caution: stage over' or 'Safety car')
-    .. (paced.pitsClosedUntil and ', pits closed' or '')
-    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'), 'warn',
-    { said = flag, all = true })
+  note(ac.getCar(0), 'safety_car', {
+    reason = reason,
+    green_lap = paced.green,
+    order = order,
+    stage = stage and stagesDone or nil,
+    lap = leader.lapCount,
+  })
+  local american = lex.american()
+  local head = stage and (american and string.format('Stage %d over', stagesDone) or 'Caution: stage over')
+    or (american and 'Caution' or 'Safety car')
+  tell(ac.getCar(0), head
+    .. (paced.pitsClosedUntil and ', pits closed' or (stage and ', pits open' or ''))
+    .. (paced.lead and ': you lead, hold ' .. lex.speed(PACE_KMH) .. ' ' .. lex.unit() or ': hold your place'), 'warn',
+    { said = (stage or american) and 'Caution' or 'Safety car', all = true })
+  -- A lapped car that takes its lap back goes round to the back of the queue.
+  if shift[0] == nil and order[1] ~= 0 and order[#order] == 0 and variant.lapped and variant.lapped ~= 'stay' then
+    tell(ac.getCar(0), american and 'Free pass: go round to the back of the field'
+      or 'Lap back: go round to the back of the queue', 'warn', { said = american and 'free pass' or 'lap back' })
+  end
 end
 
 -- The player past the car they follow under the safety car: a drive-through,
@@ -1159,19 +1177,20 @@ local function watchPasses()
   end
 end
 
--- A car entering the pit lane while the safety car keeps it closed.
-local function pitsClosed()
-  return paced and paced.pitsClosedUntil and ac.getCar(paced.order[1]).lapCount < paced.pitsClosedUntil
+-- The next stage's lap and the race's laps; nil with no stage left.
+local function nextStageLap()
+  local share = rules.stages and rules.stages[stagesDone + 1]
+  local session = ac.getSession(sim.currentSessionIndex)
+  local laps = session and session.laps or 0
+  if not share or laps <= 0 then return nil end
+  return stageLap(share, laps), laps
 end
 
 -- The next stage, once the leader has reached its lap: that lap and the
 -- race's laps; nil before it, or with no stage left.
 local function stageReached()
-  local share = rules.stages and rules.stages[stagesDone + 1]
-  local session = ac.getSession(sim.currentSessionIndex)
-  local laps = session and session.laps or 0
-  if not share or laps <= 0 then return nil end
-  local lap = stageLap(share, laps)
+  local lap, laps = nextStageLap()
+  if not lap then return nil end
   local leader = ac.getCar(runningOrder()[1])
   if leader and leader.lapCount >= lap then return lap, laps end
   return nil
@@ -1197,6 +1216,74 @@ local function leaderLaps()
   return 0
 end
 
+-- The field is bunched behind the safety car when every car running is within
+-- this of the one it follows (DISC§6.4): then the pit road may open.
+local BUNCH_M = 4 * PACE_GAP_M
+
+local function bunched()
+  for k, i in ipairs(paced.order) do
+    local f = followedBy(k)
+    -- A car going round to take its lap back (no `shift`) is not waited for.
+    if f and paced.shift[i] and running(ac.getCar(i)) and (queued(f) - queued(i)) * sim.trackLengthM > BUNCH_M then
+      return false
+    end
+  end
+  return true
+end
+
+-- A lap or more behind the leader in the queue.
+local function lappedBy(car, leader)
+  return progress(leader) - progress(car) >= 1
+end
+
+-- The pit road, for `car` (DISC§6.4, DISC§16): 'open', or why not.
+-- 'closed': behind the safety car, until the leader has run a lap and the
+-- field is bunched — the second lap opens it anyway. 'lapped': open, but to
+-- the cars on the leader's lap first (stock car). 'stage': under green, the
+-- laps before the end of a stage.
+local function pitRoad(car)
+  if paced then
+    if not paced.pitsClosedUntil then return 'open' end
+    local leader = ac.getCar(paced.order[1])
+    if not paced.pitsOpenAt and leader.lapCount >= paced.pitsClosedUntil
+        and (bunched() or leader.lapCount > paced.pitsClosedUntil) then
+      paced.pitsOpenAt = leader.lapCount
+    end
+    if not paced.pitsOpenAt then return 'closed' end
+    if (rules.safety_car or {}).lapped_wait and lappedBy(car, leader) then
+      for _, i in ipairs(paced.order) do
+        local other = ac.getCar(i)
+        if not gone(i) and not lappedBy(other, leader) and other.lapCount < paced.pitsOpenAt then return 'lapped' end
+      end
+    end
+    return 'open'
+  end
+  local lap = nextStageLap()
+  if rules.stage_pits_closed_laps and lap and leaderLaps() >= lap - rules.stage_pits_closed_laps then
+    return 'stage'
+  end
+  return 'open'
+end
+
+-- What the player is told as the pit road changes (the caution's own message
+-- says it closed).
+local pitRoadShown = 'open'
+local function announcePitRoad()
+  local me = ac.getCar(0)
+  local state = pitRoad(me)
+  if state == pitRoadShown then return end
+  if state == 'open' and paced then
+    tell(me, 'Pits open', 'info', { said = 'pits open', all = true })
+  elseif state == 'lapped' then
+    tell(me, 'Pits open: lead lap first', 'info', { said = 'pits open · lead lap first', all = true })
+  elseif state == 'stage' then
+    tell(me, string.format('Pits closed: stage ends in %d laps', rules.stage_pits_closed_laps), 'warn',
+      { said = 'pits closed', all = true })
+  end
+  note(me, 'pit_road', { state = state })
+  pitRoadShown = state
+end
+
 -- The yellow flags out at an incident or the player's call, and in again
 -- once the leader has run their lap (DISC§6.6). Said only: nothing to hold.
 local function yellowFlags()
@@ -1216,6 +1303,7 @@ end
 
 -- Once a frame of a race under way: pace, release, or start pacing.
 local function pace()
+  announcePitRoad()
   if paced then
     incident, requested = false, false
     -- A stage that ends under the safety car ends under it, as in the real
@@ -1243,6 +1331,14 @@ local function pace()
   end
   -- Nobody to hold without physics access: no safety car then.
   if rules.safety_car and canAct and (incident or requested) then
+    -- A natural caution this close to the end of a stage ends it there
+    -- (DISC§16, Cup Series from August 2026): the caution is the stage break.
+    local ends, total = nextStageLap()
+    if incident and ends and rules.stage_ends_at_caution_laps
+        and ends - leaderLaps() <= rules.stage_ends_at_caution_laps and ends + CAUTION_LAPS < total then
+      stagesDone = stagesDone + 1
+      return safetyCar('stage', CAUTION_LAPS)
+    end
     safetyCar(incident and 'incident' or 'request', SAFETY_CAR_LAPS)
   end
   if rules.yellow_flags then yellowFlags() end
@@ -1492,12 +1588,21 @@ local function pitLaneFine(car, over)
   tell(car, amount and string.format('Pit lane speeding: €%d fine', amount) or 'Pit lane speeding: fine')
 end
 
+local PIT_ROAD_CLOSED = {
+  closed = 'Pits closed under the safety car',
+  lapped = 'Pits closed to lapped cars: lead lap first',
+  stage = 'Pits closed: stage ending',
+}
 local function watchPitLane(i, car, s, race)
   -- Pits closed: the player only, the AI do not know, and the app itself
   -- calls them in.
-  if i == 0 and car.isInPitlane and not s.inPitlane and race and pitsClosed() then
-    s.enteredClosed = true
-    tell(car, 'Pits closed under the safety car', 'bad', { said = 'pits closed' })
+  if i == 0 and car.isInPitlane and not s.inPitlane and race then
+    local state = pitRoad(car)
+    if state ~= 'open' then
+      -- Under green a pass-through; behind the safety car, as it was.
+      s.enteredClosed = state == 'stage' and 'pit_lane_closed' or 'safety_car'
+      tell(car, PIT_ROAD_CLOSED[state], 'bad', { said = 'pits closed' })
+    end
   end
   -- What was owed on the way in: a penalty called while already in the lane
   -- is served by a later passage, not by this one.
@@ -1531,8 +1636,8 @@ local function watchPitLane(i, car, s, race)
       end
     end
     -- Called on the way out, so that this passage does not serve it.
-    if s.enteredClosed then driveThrough(car, 'safety_car') end
-    s.enteredClosed = false
+    if s.enteredClosed then driveThrough(car, s.enteredClosed) end
+    s.enteredClosed = nil
     s.pitlaneTop, s.speeding = 0, false
   end
   s.inPitlane = car.isInPitlane
@@ -1553,6 +1658,30 @@ function blackFlag(car, rule, text)
   physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
   if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
   parked[#parked + 1] = car.index
+end
+
+-- What called a penalty, as the call says it.
+local REASON_SAID = {
+  pit_lane_speed = 'pit lane speeding',
+  pit_lane_closed = 'pit lane closed',
+  safety_car = 'safety car breach',
+  jump_start = 'jump start',
+  track_limits = 'track limits',
+  mandatory_stop = 'mandatory stop',
+}
+
+-- The penalty to serve first, with its reason and the laps left before the
+-- black flag: « Drive-through: pit lane speeding, within 3 laps »; nil
+-- with none.
+local function dueText(car)
+  local s = was[car.index]
+  local due, kind = s.pendingDue[1], 'Drive-through'
+  local sg = s.stopAndGoDue[1]
+  if sg and (not due or sg.lap < due.lap) then due, kind = sg, string.format('Stop-and-go %d s', s.stopAndGo[1]) end
+  if not due then return nil end
+  local left = math.max(1, due.lap + BLACK_FLAG_LAPS - car.lapCount)
+  local why = REASON_SAID[due.rule] or (due.rule:gsub('_', ' '))
+  return string.format('%s: %s, within %d lap%s', kind, why, left, left == 1 and '' or 's')
 end
 
 local function watchBlackFlag(car, s)
@@ -1690,15 +1819,15 @@ local function watchEnd()
     local unserved = s.pending * DRIVE_THROUGH_S
     for _, sec in ipairs(s.stopAndGo) do unserved = unserved + DRIVE_THROUGH_S + sec end
     if s.blackFlag then
-      text = text .. ', disqualified: black flag'
+      text = text .. ', DQ: black flag'
     elseif dq then
-      text = text .. ', disqualified: mandatory stop missed'
+      text = text .. ', DQ: stop missed'
     elseif compoundsOwed(s) then
       dq = true
-      text = text .. ', disqualified: one dry compound raced'
+      text = text .. ', DQ: one dry compound'
     elseif seconds > 0 then
-      text = text .. string.format(', +%d s to add', seconds)
-      if unserved > 0 then text = text .. string.format(' (+%d s for penalties not served)', unserved) end
+      text = text .. string.format(', +%d s', seconds)
+      if unserved > 0 then text = text .. string.format(' (+%d s unserved)', unserved) end
     end
     tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info', dq and { said = 'disqualified' } or nil)
     return
@@ -1736,7 +1865,7 @@ function script.update(dt)
   if sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
     raceStart, windowClosed = nil, false
-    paced, formationDone, stagesDone = nil, false, 0
+    paced, formationDone, stagesDone, pitRoadShown = nil, false, 0, 'open'
     incident, requested = false, false
     endSaid, timeUp = false, nil
     letParkedGo()
@@ -1987,12 +2116,21 @@ windows.install({
     end
     return nil
   end,
-  lapsLeft = function(car)
-    local laps = ac.getSession(sim.currentSessionIndex).laps or 0
-    return laps > 0 and math.max(0, laps - car.lapCount) or nil
+  -- The race's lap the car is on, and the race's laps, the formation lap of
+  -- a rolling start counted in neither (the game counts it); nil laps in a
+  -- race on time.
+  racing = function(car)
+    local laps = (ac.getSession(sim.currentSessionIndex).laps or 0) - formationLaps()
+    local lap = math.max(1, car.lapCount + 1 - formationLaps())
+    if laps <= 0 then return lap, nil end
+    return math.min(lap, laps), laps
   end,
+  formation = formationLaps,
   -- The player is to come in: a penalty to serve, or a mandatory stop in
   -- its window and not made.
+  dueText = function(car)
+    return was[car.index] and dueText(car)
+  end,
   stopDue = function(car)
     local s = was[car.index]
     if not s then return false end
