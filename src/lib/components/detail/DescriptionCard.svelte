@@ -65,9 +65,8 @@
 </script>
 
 <section class="text-zone">
-  <!-- Largeur de mesure, marges automatiques : les sous-onglets partagent le
-       même conteneur que le texte, sans quoi la bande courrait sur toute la
-       page au-dessus d'un paragraphe de 430 px. -->
+  <!-- Reading measure: the sub-tabs share the text's box, or their strip
+       would run the column's width over a narrower paragraph. -->
   <div class="reading">
     <Tabs
       gamepad={false}
@@ -126,31 +125,17 @@
 </section>
 
 <style>
-  /* ZONE 2 — le bloc de lecture.
-     Pleine largeur pour le fond et le filet qui le sépare de la rangée, mais
-     contenu ramené à une largeur de mesure et centré. */
+  /* The reading column of the detail page (REFONTE§7.2): no card background,
+     the same top rule as the sections of the data column beside it. */
   .text-zone {
     border-top: 1px solid var(--line);
-    background: var(--card);
-    padding: 22px 32px 30px;
   }
-  /* Largeur du bloc de lecture : **des paliers, pas un pourcentage** — le
-     `.container` de Bootstrap, et pour les mêmes raisons.
-     Un `%` donne une largeur différente à chaque résolution, donc un rendu
-     qu'on ne peut régler pour personne : correct sur l'écran où on l'a
-     choisi, étalé sur le suivant. Une largeur fixe, elle, déborde dès que la
-     fenêtre rétrécit. Les paliers prennent les deux : **100 % tant que la
-     place manque**, puis une largeur arrêtée qui laisse la marge croître à
-     gauche et à droite — ce sont les valeurs de Bootstrap, éprouvées et
-     reconnaissables.
-     **Requêtes de conteneur et non de média** (§13, same reason as
-     DetailPage's `.row.top`) : le seuil doit se mesurer sur la largeur qui
-     reste à la fiche, rail et colonne de session déduits, et le zoom
-     d'interface déplace un seuil de média sans déplacer cette largeur-là.
-     The `detail` container is declared by DetailPage's `.page`. */
+  /* **A reading measure, not the column's width.** A paragraph running over
+     ~200 characters reads badly — the eye loses the start of the next line;
+     about 70 is the usual measure. In `ch` of the prose's own size, so the
+     measure stays the same at every UI zoom and in every column width. */
   .reading {
-    width: 100%;
-    margin: 0 auto;
+    max-width: 70ch;
     /* Le corps de l'interface, comme partout ailleurs sur la fiche : un bloc
        plus large n'est pas une raison d'écrire plus gros. Défini ici plutôt
        que sur le paragraphe, pour que description et note — deux contenus du
@@ -158,48 +143,19 @@
     font-size: 11px;
     line-height: 1.55;
   }
-  @container detail (min-width: 576px) {
-    .reading {
-      max-width: 540px;
-    }
-  }
-  @container detail (min-width: 768px) {
-    .reading {
-      max-width: 720px;
-    }
-  }
-  @container detail (min-width: 992px) {
-    .reading {
-      max-width: 960px;
-    }
-  }
-  @container detail (min-width: 1200px) {
-    .reading {
-      max-width: 1140px;
-    }
-  }
-  @container detail (min-width: 1400px) {
-    .reading {
-      max-width: 1320px;
-    }
-  }
   .reading :global(.tabs) {
     margin-bottom: 0;
   }
-  /* **Plus de hauteur minimale.** Elle valait 150 px pour qu'une description de
-     trois mots ne fasse pas sauter la colonne d'à côté en changeant de
-     sous-onglet — mais il n'y a plus de colonne à côté : le bloc est seul sur
-     sa rangée, donc une ligne de texte occupe une ligne. */
+  /* **No minimum height**: a missing or one-line description takes one line
+     (REFONTE§7.2). The column beside it may end lower: the two columns are
+     allowed different heights, and without card backgrounds the difference
+     does not show as a hole. */
   .text-body {
     min-width: 0;
   }
-  /* La boîte du texte : bord supérieur absent, c'est celui de la bande
-     d'onglets qui la ferme — les deux se lisent comme un seul panneau. */
+  /* The text under its sub-tabs, without a box of its own. */
   .read-box {
-    border: 1px solid var(--line);
-    border-top: none;
-    background: var(--panel2);
-    padding: 12px 14px 14px;
+    padding: 12px 0 16px;
   }
   /* La note reprend la taille de la prose : dans la même boîte, sous le même
      onglet, deux corps différents se verraient. Imposé d'ici plutôt que dans

@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Tech sheet and power curve of a car's detail page, side by side (§6,
-  // FICHE§7.1): the curve drops below when the row runs out of room.
+  // Tech sheet and power curve of a car's detail page (§6, FICHE§7.1): the
+  // sheet without the key figures, which the page shows in its row under the
+  // scene (REFONTE§7.2), then the curve across the column's width.
   //
   // The sheet opens into its edit mode here (FICHE§8), through the pencil of
   // its banner — the same pencil as every other value of the page one can take
@@ -9,7 +10,7 @@
   import type { ModDetail } from "$lib/library/library";
   import { errorText } from "$lib/errors";
   import { t } from "$lib/i18n/index.svelte";
-  import { saveTechSheet, type TechEdit } from "$lib/detail/techSheet";
+  import { HEADLINE_FIGURES, saveTechSheet, type TechEdit } from "$lib/detail/techSheet";
   import Pencil from "$lib/components/ui/Pencil.svelte";
   import TechSheet from "./TechSheet.svelte";
   import TechSheetEdit from "./TechSheetEdit.svelte";
@@ -71,7 +72,7 @@
     {#if editing}
       <TechSheetEdit {sheet} {busy} onsave={save} oncancel={() => (editing = false)} />
     {:else}
-      <TechSheet {sheet} />
+      <TechSheet {sheet} omit={HEADLINE_FIGURES} />
     {/if}
   </section>
   {#if hasCurve}
@@ -88,25 +89,12 @@
 </div>
 
 <style>
-  /* Fiche technique + courbe carrée côte à côte (§6). */
+  /* The sheet, then the curve under it, each the column's full width. */
   .tech-curve {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: flex-start;
-    margin-bottom: 12px;
+    flex-direction: column;
   }
-  /* The sheet asks for more room than the former cell grid did: its key
-     figures are three wide, and its sentences read badly under 280px. Below
-     that, the curve drops under it. */
-  .tech-curve .fiche {
-    flex: 1 1 280px;
-    min-width: 0;
-    margin-bottom: 0;
-  }
-  .curve-col {
-    flex: 1 1 200px;
-    max-width: 260px;
+  .tech-curve > :global(*) {
     min-width: 0;
   }
   .lg-pow {

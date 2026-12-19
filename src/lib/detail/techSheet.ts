@@ -60,6 +60,11 @@ export const KEY_FIGURES = [
   { field: "acceleration", unit: "s" },
 ] as const;
 
+/** The key figures the detail page lifts out of the sheet into its row under
+ * the scene (REFONTE§7.2), always shown — an absent one in grey — and shown
+ * nowhere else on the tab. The others stay in the sheet. */
+export const HEADLINE_FIGURES = ["power", "torque", "weight", "topspeed"] as const;
+
 /** The closed lists (FICHE§8): the rules' codes, which are also what the
  * library filters and sorts on. */
 export const CHOICES: Record<string, readonly string[]> = {

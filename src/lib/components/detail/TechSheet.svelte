@@ -13,14 +13,20 @@
   import SheetRow from "./SheetRow.svelte";
   import SourceMark from "./SourceMark.svelte";
 
-  let { sheet }: { sheet: TechSheet } = $props();
+  interface Props {
+    sheet: TechSheet;
+    /** Key figures the page shows elsewhere (its row under the scene). */
+    omit?: readonly string[];
+  }
+  let { sheet, omit = [] }: Props = $props();
 
   // Idempotent: the filter bar may already have loaded the flags.
   $effect(() => {
     void loadFlags();
   });
 
-  const figures = $derived(keyFigures(sheet, i18n.locale));
+  const allFigures = $derived(keyFigures(sheet, i18n.locale));
+  const figures = $derived(allFigures.filter((f) => !omit.includes(f.field)));
   const rows = $derived(mechanicsRows(sheet, { locale: i18n.locale, countryLabel, flagFor }));
   const chips = $derived(aidChips(sheet));
 </script>
@@ -68,7 +74,7 @@
   </div>
 {/if}
 
-{#if !figures.length && !rows.length && !chips.length}
+{#if !allFigures.length && !rows.length && !chips.length}
   <p class="empty">{t("techsheet.empty")}</p>
 {/if}
 

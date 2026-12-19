@@ -21,32 +21,34 @@
   let { skins, active, loading, busy, ontoggle }: Props = $props();
 </script>
 
+<!-- None at all: the title and a grey "none" on one line, no body — an empty
+     state does not take a block's height (REFONTE§7.2). -->
 <section class="blk">
   <header class="blk-h">
     <span class="blk-t">{t("detail.trackSkinsLabelPlain")}</span>
-    {#if !loading}<span class="blk-n">{skins.length}</span>{/if}
+    {#if !loading}<span class="blk-n">{skins.length ? skins.length : t("detail.trackSkinsNone")}</span>{/if}
   </header>
-  <div class="blk-b">
-    {#if loading}
-      <div class="muted small loading-inline"><span class="spinner-sm"></span>{t("common.loading")}</div>
-    {:else if skins.length}
-      <ul class="tsk-list">
-        {#each skins as sk (sk.id)}
-          {@const on = active.includes(sk.name)}
-          <li class:inactive={!on}>
-            <label class="tog" title={on ? t("detail.trackSkinActiveOn") : t("detail.trackSkinActiveOff")}>
-              <input type="checkbox" checked={on} disabled={busy} onchange={() => ontoggle(sk.name)} />
-            </label>
-            <span class="tsk-name">{sk.name}</span>
-            {#if sk.source_archive}<span class="tsk-src mono">{sk.source_archive}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-      <div class="muted small">{t("detail.trackSkinsNote")}</div>
-    {:else}
-      <div class="muted small">{t("detail.noTrackSkins")}</div>
-    {/if}
-  </div>
+  {#if loading || skins.length}
+    <div class="blk-b">
+      {#if loading}
+        <div class="muted small loading-inline"><span class="spinner-sm"></span>{t("common.loading")}</div>
+      {:else if skins.length}
+        <ul class="tsk-list">
+          {#each skins as sk (sk.id)}
+            {@const on = active.includes(sk.name)}
+            <li class:inactive={!on}>
+              <label class="tog" title={on ? t("detail.trackSkinActiveOn") : t("detail.trackSkinActiveOff")}>
+                <input type="checkbox" checked={on} disabled={busy} onchange={() => ontoggle(sk.name)} />
+              </label>
+              <span class="tsk-name">{sk.name}</span>
+              {#if sk.source_archive}<span class="tsk-src mono">{sk.source_archive}</span>{/if}
+            </li>
+          {/each}
+        </ul>
+        <div class="muted small">{t("detail.trackSkinsNote")}</div>
+      {/if}
+    </div>
+  {/if}
 </section>
 
 <style>

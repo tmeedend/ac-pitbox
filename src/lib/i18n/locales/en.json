@@ -780,7 +780,6 @@
     "reinstallSuccess": "✓ Mod reinstalled from its source archive.",
     "techSheet": "Tech sheet",
     "curve": "Curve",
-    "trackInfo": "Track info",
     "pitBoxes": "Pit boxes",
     "pitBoxesHint": "The most cars this layout can start.",
     "position": {
@@ -801,9 +800,7 @@
       "remove": "Back to the track's files",
       "save": "Save"
     },
-    "layoutCount": "{count} layouts",
     "layoutsLabel": "Layouts",
-    "layoutsAdded": "incl. {count} added",
     "layoutFromLayer": "LAYER",
     "layoutFromLayerTip": "Brought by the layer {layer}",
     "defaultLayout": "(default)",
@@ -840,7 +837,7 @@
     "trackSkinsLabel": "Track skins · {count}",
     "trackSkinsLabelPlain": "Track skins",
     "trackSkinsNote": "Several can be active at once — checked = visible in game.",
-    "noTrackSkins": "No track skin imported.",
+    "trackSkinsNone": "none",
     "trackSkinActiveOn": "Skin active (visible in game)",
     "trackSkinActiveOff": "Skin inactive",
     "tagsLabel": "Tags",

@@ -1,15 +1,14 @@
 <script lang="ts">
-  // The first tab of a car's or a track's detail page (§7.1): the preview, the
-  // picker that drives it, the data cards and the text block.
+  // The first tab of a car's or a track's detail page (§7.1), as a fixed frame
+  // (REFONTE§7.2): the scene, the selection strip against it, the key figures,
+  // then two columns — reading on the left, the rest of the data on the right.
+  // Whatever a mod brings or lacks, only these columns change height; each
+  // piece of information appears once on the tab.
   //
   // It only lays out: the page (`DetailPage`) owns the data, the selection and
   // what gets pushed to the session, because this tab is unmounted on every
   // tab switch and state kept here would be lost each time.
-  import {
-    previewSrc,
-    type ModDetail,
-    type LayoutOrigin,
-  } from "$lib/library/library";
+  import { previewSrc, type ModDetail, type LayoutOrigin } from "$lib/library/library";
   import type { SkinItem } from "$lib/launch/launch";
   import type { WikiPanel } from "$lib/wiki/wiki";
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
@@ -23,7 +22,8 @@
   import CarSpecsBlock from "./CarSpecsBlock.svelte";
   import EngineSoundBlock from "./EngineSoundBlock.svelte";
   import SelectionStrip from "./SelectionStrip.svelte";
-  import TrackInfoBlock from "./TrackInfoBlock.svelte";
+  import CarFigures from "./CarFigures.svelte";
+  import TrackFigures from "./TrackFigures.svelte";
   import TrackSkinsBlock from "./TrackSkinsBlock.svelte";
   import DescriptionCard, { type TextTab } from "./DescriptionCard.svelte";
 
@@ -163,10 +163,29 @@
         itemTitle={t("detail.chooseLayoutTooltip")}
       />
     {/if}
+    {#if isCar}
+      <CarFigures sheet={d.tech ?? { values: {}, edited: [], fallback: {} }} />
+    {:else}
+      <TrackFigures detail={d} layout={d.track?.layouts[layoutIndex]} />
+    {/if}
   </div>
 </div>
 
-<div class="row">
+<div class="cols">
+  <!-- Reading column: its length is anyone's guess, and nothing is below it. -->
+  <DescriptionCard
+    car={isCar}
+    modKey={d.id_interne}
+    text={isCar ? (d.specs?.description ?? null) : (d.track?.description ?? null)}
+    overridden={!!d.description_user}
+    notes={d.notes_user ?? null}
+    {wikiPanel}
+    bind:tab={textTab}
+    {ondescription}
+    {onnote}
+    {onreloadwiki}
+  />
+
   <div class="data">
     {#if isCar}
       <!-- Keyed on the car: another car opened under an open edit form
@@ -183,7 +202,6 @@
       <!-- The car as driven (RESULTAT§10): with its data. -->
       <MyTimes modId={d.id_interne} isCar={true} />
     {:else}
-      <TrackInfoBlock detail={d} layout={d.track?.layouts[layoutIndex]} addedLayouts={layoutOrigins.length} />
       <TrackSkinsBlock
         skins={trackSkins.list}
         active={trackSkins.active}
@@ -200,26 +218,6 @@
     {/if}
   </div>
 </div>
-
-<!-- ZONE 2 — le bloc de lecture, pleine largeur mais **contenu centré sur
-     une largeur de mesure**. Il occupait jusqu'ici le bas de la colonne de
-     gauche, où une description de trois mots laissait la colonne de droite
-     courir seule sur toute la hauteur de la page. Sorti de la rangée, il la
-     laisse se refermer sur la hauteur de l'aperçu, et gagne au passage une
-     ligne lisible : un paragraphe qui court sur 900 px se relit mal, l'œil
-     perdant le début de la ligne suivante. -->
-<DescriptionCard
-  car={isCar}
-  modKey={d.id_interne}
-  text={isCar ? (d.specs?.description ?? null) : (d.track?.description ?? null)}
-  overridden={!!d.description_user}
-  notes={d.notes_user ?? null}
-  {wikiPanel}
-  bind:tab={textTab}
-  {ondescription}
-  {onnote}
-  {onreloadwiki}
-/>
 
 {#if skinMenu}
   <ContextMenu
@@ -256,16 +254,42 @@
   .over {
     position: relative;
   }
+  /* Two columns under the frame, **without card backgrounds**: they may end
+     at different heights, and what showed as a hole was the cards' fill, not
+     the difference. Below the threshold only they stack — the scene, the
+     strip and the figures above never move. A container query, not a media
+     one: the zoom and what the rail and the session column take move a
+     window threshold without moving the width left to the sheet. The
+     `detail` container is declared by DetailPage's `.page`. */
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 40px;
+    align-items: start;
+    padding: 0 32px 32px;
+  }
+  @container detail (max-width: 1100px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .data {
-    background: var(--card);
-    padding: 14px;
     min-width: 0;
   }
-  /* La rangée se refermant sur son contenu, la marge basse de la dernière
-     carte se lirait comme un reste de l'ancien fond qui courait jusqu'en bas.
-     `:global` because the cards are now child components, whose root elements
-     do not carry this component's scoping class. */
-  .data > :global(:last-child) {
-    margin-bottom: 0;
+  /* The cards of the data column become sections: the one title style (red,
+     mono, capitals) and the one rule above it, no box and no fill. `:global`
+     because the cards are child components. */
+  .data :global(.blk) {
+    background: none;
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 0;
+  }
+  .data :global(.blk > .blk-h) {
+    padding: 12px 0 10px;
+    border-bottom: none;
+  }
+  .data :global(.blk > .blk-b) {
+    padding: 0 0 16px;
   }
 </style>

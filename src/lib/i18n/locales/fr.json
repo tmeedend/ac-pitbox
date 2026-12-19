@@ -780,7 +780,6 @@
     "reinstallSuccess": "✓ Mod réinstallé depuis l'archive source.",
     "techSheet": "Fiche technique",
     "curve": "Courbe",
-    "trackInfo": "Infos circuit",
     "pitBoxes": "Stands",
     "pitBoxesHint": "Le nombre maximal de voitures au départ sur ce tracé.",
     "position": {
@@ -801,9 +800,7 @@
       "remove": "Revenir aux fichiers du circuit",
       "save": "Enregistrer"
     },
-    "layoutCount": "{count} tracés",
     "layoutsLabel": "Tracés",
-    "layoutsAdded": "dont {count} ajouté",
     "layoutFromLayer": "COUCHE",
     "layoutFromLayerTip": "Apporté par la couche {layer}",
     "defaultLayout": "(défaut)",
@@ -840,7 +837,7 @@
     "trackSkinsLabel": "Skins de circuit · {count}",
     "trackSkinsLabelPlain": "Skins de circuit",
     "trackSkinsNote": "Plusieurs actifs à la fois possible — coché = visible en jeu.",
-    "noTrackSkins": "Aucun skin de circuit importé.",
+    "trackSkinsNone": "aucun",
     "trackSkinActiveOn": "Skin actif (visible en jeu)",
     "trackSkinActiveOff": "Skin inactif",
     "tagsLabel": "Tags",

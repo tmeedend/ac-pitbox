@@ -61,7 +61,7 @@
     getThumbnailSkin,
   } from "$lib/preferred";
   import { t } from "$lib/i18n/index.svelte";
-  import { trackLength } from "$lib/detail/trackLength";
+  import { countryLabel } from "$lib/flags.svelte";
   import LayersBlock from "./LayersBlock.svelte";
   import ResourcesBlock from "./ResourcesBlock.svelte";
   import DecisionsBlock from "./DecisionsBlock.svelte";
@@ -773,18 +773,15 @@
   const subtitle = $derived.by(() => {
     const d = detail;
     if (!d) return "";
-    // Un circuit n'a ni marque ni classe : sa ligne d'identité se réduisait à
-    // son auteur. Ce qui l'identifie, c'est sa longueur, le nombre de tracés
-    // qu'il porte (maquette écran 7) et son année quand on la connaît. Le
-    // décompte ne s'affiche qu'à partir de deux — « 1 tracé » n'apprend rien,
-    // et c'est aussi ce qui évite un pluriel que l'i18n ne sait pas accorder.
-    const layouts = d.track?.layouts ?? [];
+    // A track has neither brand nor class: its country, its level and its
+    // year say what it is. Not its length nor its number of layouts — the
+    // key figures and the selection strip say those, and each piece of
+    // information appears once on the tab (REFONTE§7.2).
     const parts = isCar
       ? [d.brand, d.year ? String(d.year) : null, d.car_class ? d.car_class.toUpperCase() : null]
       : [
-          trackLength(layouts[previewLayout]?.length),
+          d.country ? countryLabel(d.country) : null,
           d.track_level ? trackLevelLabel(d.track_level) : null,
-          layouts.length > 1 ? t("detail.layoutCount", { count: layouts.length }) : null,
           d.year ? String(d.year) : null,
         ];
     parts.push(d.author ? t("detail.byAuthor", { author: d.author }) : null);
@@ -1012,8 +1009,8 @@
     min-height: 100%;
     background: var(--card);
     /* Conteneur de référence des requêtes ci-dessous : c'est cette largeur-là,
-       celle qui reste à la fiche, qui décide de la mise en colonnes. Also
-       the container of `DescriptionCard`'s reading widths. */
+       celle qui reste à la fiche, qui décide de la mise en colonnes
+       (`DetailMainTab`). */
     container: detail / inline-size;
   }
   .empty {
