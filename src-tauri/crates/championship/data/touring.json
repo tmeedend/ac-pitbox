@@ -4,7 +4,7 @@
     "Shipped names are i18n keys (disciplines.touring.season, disciplines.touring.sheet.super_touring, disciplines.touring.note.y<year>): no real championship, manufacturer or mod name reaches a ruleset's name. A mod maker's period cars are named only in `suggested_cars`, by their own names, with a link to its shop.",
     "Scales, pole points and the lap led point are those of the season pages. The pole point is per race: each race has its own qualifying.",
     "Retained results: the real seasons count races (1997: the 20 best of 24; 1999: the 22 best of 26, the four worst dropped). Pit Box retains rounds, at the same share: 10 of 12, 11 of 13. 1996 and 1998 are not sourced: every result counts.",
-    "1994: race 2 starts on race 1's finish (sourced). 1995 and 1996: two races per round, each from its own qualifying, as 1997 - the pages do not say how their grids were set: Pit Box's choice.",
+    "1994: race 2 starts on race 1's finish (sourced). 1995 to 1997: two races per round, each from its own qualifying - the 1990s regulations on 1990sbtcc.com: 'From 1995 to 1997, each qualifying session counted towards only one of the races', the first session for race 1, the second for race 2. Their length (two 30-minute sessions) is the same page's general one; the races' length, 'two races of equal length', has no figure.",
     "1998: the feature race has one mandatory stop changing two tyres, begun between 15 and 70 % of the distance (summary of the regulations on 1990sbtcc.com, BTCC Regulations). 1999 ran the same format. No minimum time at the stop; the sanctions are the shared ones (DISC§6.1).",
     "1998: the sprint grid is a one-lap shoot-out, each driver alone, in the order of feature qualifying, fastest first (season page). 1999: the page does not describe the grids; the same weekend is kept.",
     "Manufacturers: only 1999 says that the two best cars of a make score for it. The other seasons count every car, unsourced.",
@@ -24,9 +24,9 @@
   ],
   "sources": {
     "1994": ["https://en.wikipedia.org/wiki/1994_British_Touring_Car_Championship"],
-    "1995": ["https://en.wikipedia.org/wiki/1995_British_Touring_Car_Championship"],
-    "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship"],
-    "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship"],
+    "1995": ["https://en.wikipedia.org/wiki/1995_British_Touring_Car_Championship", "https://1990sbtcc.com/btcc-regulations/"],
+    "1996": ["https://en.wikipedia.org/wiki/1996_British_Touring_Car_Championship", "https://1990sbtcc.com/btcc-regulations/"],
+    "1997": ["https://en.wikipedia.org/wiki/1997_British_Touring_Car_Championship", "https://1990sbtcc.com/btcc-regulations/"],
     "1998": ["https://en.wikipedia.org/wiki/1998_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
     "1999": ["https://en.wikipedia.org/wiki/1999_British_Touring_Car_Championship", "https://1990sbtcc.com/", "https://1990sbtcc.com/btcc-regulations/"],
     "ta2": [
