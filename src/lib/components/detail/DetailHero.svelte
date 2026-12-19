@@ -77,6 +77,24 @@
   // à l'usage plutôt que de garder un bouton de dépannage sur un écran qui n'en
   // a pas besoin. `regenerateGridThumb` reste, un `{#if}` de le ramener.
 
+  // **The wheel scrolls the page, Ctrl + wheel zooms the camera**
+  // (REFONTE§7.2). The scene now spans the sheet: a wheel that zoomed the car
+  // whenever the pointer crossed it stopped the page dead halfway down. The
+  // plain wheel is stopped here, in the capture phase, before it reaches the
+  // canvas — the orbit controls and the cockpit's field of view then never
+  // see it, and the page scrolls as it would anywhere else. Nothing is
+  // cancelled, so the listener stays passive.
+  let hero = $state<HTMLDivElement | null>(null);
+  $effect(() => {
+    const el = hero;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) e.stopPropagation();
+    };
+    el.addEventListener("wheel", wheel, { capture: true, passive: true });
+    return () => el.removeEventListener("wheel", wheel, { capture: true });
+  });
+
   function togglePreview3d() {
     setPreview3dEnabled(!preview3d);
     // Enregistré sur-le-champ, contrairement aux curseurs de l'écran Réglages :
@@ -86,7 +104,7 @@
   }
 </script>
 
-<div class="hero">
+<div class="hero" bind:this={hero}>
   <!-- Photo et aperçu 3D partagent le même cadre (§ correctif marge) :
        la photo est un enfant normal, `CarPreview3D` se pose en absolu
        `inset:0` — sans ce conteneur commun, chacun résolvait sa marge
