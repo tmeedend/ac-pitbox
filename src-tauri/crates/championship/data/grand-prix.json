@@ -7,7 +7,8 @@
     "Real season (`real`, CHAMP§7), 2021 only for now, sources under `2021` (a year key: that season's alone, unlike the topic keys every season cites). Weekend: three one-hour free practices (FP1 and FP2 cut from 90 to 60 minutes in 2021, FP3 unchanged); qualifying as its track time, Q1 18 + Q2 15 + Q3 12 = 45 minutes, one knockout session read as one qualifying; the race the fewest laps past 305 km (Monaco: 260 km, kept out of the range, which is the season's). The three sprint-qualifying weekends (Silverstone, Monza, Interlagos: one practice, qualifying, a 100 km sprint, a second practice, the race) are not a second weekend: `recommended.sprint_km` carries them. Field: ten teams of two cars, the entry list; no other category. Calendar: the Wikipedia rounds table, circuits as it names them, no layout given; Austria (round 9) left blank by the table is the Red Bull Ring of round 8. Names an installed mod may spell otherwise: Lusail (often Losail), Algarve (Portimão), Hermanos Rodríguez (Mexico City), Circuit of the Americas (COTA).",
     "Real season 2026 (`real`, sources under `2026`): the 23 rounds as run. Saudi Arabia cancelled (Iran war) and not reinstated; Bahrain postponed in April and run at Sepang on 4 October as 'Bahrain Grand Prix in Malaysia', so the round names Sepang; Azerbaijan on a Saturday (26 September), Las Vegas on a Saturday (21 November). Rounds 20-23 checked against their race results (the stored Wikipedia copy predated them). Weekend: three one-hour practices; qualifying as its track time, Q1 18 + Q2 15 + Q3 13 = 46 minutes (Q3 lengthened by one minute for 2026; some previews still say 12); the race past 305 km (Monaco 260). Six sprint weekends (China, Miami, Canada, Britain, Netherlands, Singapore) carried by `recommended.sprint_km`. Field: eleven teams of two cars with Cadillac. Calendar names as for 2021, no layout; Madring and the Las Vegas Strip Circuit are new and rarely modded.",
     "Real seasons 1990 and 1991 (`real`, sources under `1990` and `1991`). Weekend: a free practice and a one-hour qualifying on Friday, the same on Saturday (qualifying 13:00-14:00 local both days until 1996, the grid on the best of the two), the race past 305 km; the practices' length is not sourced, so they carry none; the Sunday warm-up and the Friday-morning pre-qualifying (the back of the field only, abolished in 1992) are left out. Field: sixteen two-car teams; the one-car entries (1990: Osella, Coloni, Life; 1991: Fondmetal, Coloni) are left out, since a field has no place for single cars outside a driver category: 32 cars of 35 (1990) and 34 (1991) entered. Calendar: the Wikipedia rounds tables, circuits as they name them, no layout; Phoenix, Adelaide, Jerez, Paul Ricard (1990) and Magny-Cours (1991) are the rounds a modern library is likeliest to miss.",
-    "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry."
+    "Real season 2000 (`real`, sources under `2000`). Calendar: the Wikipedia rounds table, 17 rounds from 12 March to 22 October, circuits as it names them. Layouts: Hockenheim is still the old long circuit (6.825 km on the race's page, whose caption says 'last modified in 1994'; the circuit's page calls it the old layout, used until 2001): `Old`, the one word a mod's layout name has to say, since a layout is matched by its words; Indianapolis is the road course the race's page names ('IMS road course'): `Road`. The page names no layout for the others, the Nürburgring (European Grand Prix) included. The A1-Ring is today's Red Bull Ring (track_aliases.json, both ways). Weekend: four free practices, two of one hour on Friday and two of 45 minutes on Saturday morning, then a one-hour qualifying on Saturday afternoon (each driver limited to twelve laps, which the model has no place for), then the race the fewest laps past 305 km. Those lengths are the Australian Grand Prix page's, read as the season's; no FIA text of 2000 was found online, and the 305 km is the ruleset's own `recommended` (round 1: 58 laps, 307.574 km). Monaco's shorter race is not on any page read: it keeps the range, as in 2021. The Sunday warm-up (half an hour) is left out, as in 1990. Field: eleven teams of two cars, the entrants table; Burti replacing the ill Irvine at the Austrian round is still one entry.",
+    "Real season 2004 (`real`, sources under `2004`). Calendar: the Wikipedia rounds table, 18 rounds from 7 March to 24 October, circuits as it names them, no layout (Indianapolis' road course is not named on the page read, so not carried); Bahrain (Sakhir) and Shanghai are new, Interlagos closes the season. Weekend: four free practices, Friday 11:00-12:00 and 14:00-15:00, Saturday 10:00-10:45 and 11:15-12:00 (the FIA timetable of the 2004 sporting regulations), the Sunday warm-up abolished; then qualifying on Saturday afternoon, one flying lap per driver in two parts that follow each other, the first setting the order of the second and the second the grid (Wikipedia: two sessions; the FIA text: one session in two parts two minutes apart). Written as ONE `qualifying` with no length, as the knockout of 2013 is read as one: the ruleset's format has one qualifying, `grid` is `qualifying`, `single_lap_qualifying` is already unjudged, and a second entry would match nothing in the format; the length is not sourced (a secondary source says 90 minutes, Wikipedia none). The race: the fewest laps past 305 km, the ruleset's own `recommended`, as no FIA text of the year stating it was found online. Field: ten teams of two cars, the entrants table. The Friday third drivers, granted to the teams classified from fifth in the 2003 constructors' championship, do not race and are not in the field."
   ],
   "sources": {
     "points": [
@@ -85,6 +86,12 @@
       "https://en.wikipedia.org/wiki/2000_German_Grand_Prix",
       "https://en.wikipedia.org/wiki/2000_United_States_Grand_Prix",
       "https://en.wikipedia.org/wiki/Hockenheimring"
+    ],
+    "2004": [
+      "https://en.wikipedia.org/wiki/2004_Formula_One_World_Championship",
+      "https://en.wikipedia.org/wiki/2004_Australian_Grand_Prix",
+      "https://www.formula1.it/news/1035/1/regolamento-sportivo-2004-inglese",
+      "https://www.autosport.com/general/news/fia-approves-revised-f1-event-timetable-5021348/5021348/"
     ]
   },
   "seasons": [
@@ -2714,7 +2721,116 @@
       "unjudged": [
         "single_lap_qualifying"
       ],
-      "has_note": false
+      "has_note": false,
+      "real": {
+        "weekend": [
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 60
+          },
+          {
+            "kind": "practice",
+            "minutes": 45
+          },
+          {
+            "kind": "practice",
+            "minutes": 45
+          },
+          {
+            "kind": "qualifying"
+          },
+          {
+            "kind": "race",
+            "km": [
+              305,
+              305
+            ]
+          }
+        ],
+        "field": {
+          "teams": 10,
+          "cars_per_team": 2,
+          "others": {}
+        },
+        "calendar": [
+          {
+            "track": "Albert Park Circuit",
+            "date": "2004-03-07"
+          },
+          {
+            "track": "Sepang International Circuit",
+            "date": "2004-03-21"
+          },
+          {
+            "track": "Bahrain International Circuit",
+            "date": "2004-04-04"
+          },
+          {
+            "track": "Autodromo Enzo e Dino Ferrari",
+            "date": "2004-04-25"
+          },
+          {
+            "track": "Circuit de Barcelona-Catalunya",
+            "date": "2004-05-09"
+          },
+          {
+            "track": "Circuit de Monaco",
+            "date": "2004-05-23"
+          },
+          {
+            "track": "Nürburgring",
+            "date": "2004-05-30"
+          },
+          {
+            "track": "Circuit Gilles Villeneuve",
+            "date": "2004-06-13"
+          },
+          {
+            "track": "Indianapolis Motor Speedway",
+            "date": "2004-06-20"
+          },
+          {
+            "track": "Circuit de Nevers Magny-Cours",
+            "date": "2004-07-04"
+          },
+          {
+            "track": "Silverstone Circuit",
+            "date": "2004-07-11"
+          },
+          {
+            "track": "Hockenheimring",
+            "date": "2004-07-25"
+          },
+          {
+            "track": "Hungaroring",
+            "date": "2004-08-15"
+          },
+          {
+            "track": "Circuit de Spa-Francorchamps",
+            "date": "2004-08-29"
+          },
+          {
+            "track": "Autodromo Nazionale di Monza",
+            "date": "2004-09-12"
+          },
+          {
+            "track": "Shanghai International Circuit",
+            "date": "2004-09-26"
+          },
+          {
+            "track": "Suzuka Circuit",
+            "date": "2004-10-10"
+          },
+          {
+            "track": "Autódromo José Carlos Pace",
+            "date": "2004-10-24"
+          }
+        ]
+      }
     },
     {
       "year": 2005,

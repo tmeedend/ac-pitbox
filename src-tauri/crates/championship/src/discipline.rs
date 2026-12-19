@@ -1685,6 +1685,47 @@ mod tests {
         );
     }
 
+    /// CHAMP§7, DISC§2: the 2004 Grand Prix ran four free practices and a
+    /// single-lap qualifying in two parts, read as ONE qualifying without a
+    /// length (none is sourced); 18 rounds, ten teams of two cars.
+    #[test]
+    fn the_2004_grand_prix_reads_its_two_part_single_lap_qualifying_as_one_without_a_length() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2004);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, None, None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let tracks: Vec<_> = real.calendar.iter().map(|c| c.track.as_str()).collect();
+        assert_eq!(tracks.len(), 18, "eighteen rounds");
+        assert_eq!(tracks[0], "Albert Park Circuit", "Melbourne first");
+        assert_eq!(tracks[17], "Autódromo José Carlos Pace", "Interlagos last");
+        for new in ["Bahrain International Circuit", "Shanghai International Circuit"] {
+            assert!(tracks.contains(&new), "{new} is on the calendar");
+        }
+        assert!(real.calendar.iter().all(|c| c.layout.is_none()), "no layout named");
+        let field = real.field.expect("field");
+        assert_eq!(
+            (field.teams, field.cars_per_team),
+            (10, 2),
+            "ten teams of two, no Friday driver"
+        );
+        assert!(field.others.is_empty(), "no other category");
+        let ruleset = builtin_by_id("builtin-gp-2004").unwrap();
+        assert!(
+            ruleset.unjudged.iter().any(|u| u == "single_lap_qualifying"),
+            "the single lap stays unjudged"
+        );
+    }
+
     /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
     #[test]
     fn every_shipped_real_calendar_is_dated_in_order() {
