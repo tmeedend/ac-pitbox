@@ -1298,7 +1298,15 @@ championnat créé s'ouvre sur son premier onglet.
   pour « Circuit de Monaco ») ; un mot générique seul ne rapproche jamais
   deux circuits. **Un circuit renommé se reconnaît aussi par ses autres
   noms**, une table livrée (`track_aliases.json` de la crate : Lusail et
-  Losail, Algarve et Portimão…). La Nordschleife est un autre circuit que le
+  Losail, Algarve et Portimão…), **et par le nom qu'un créateur de mods
+  donne à sa reproduction** (`mod_names`, à part des vrais noms : VRC publie des
+  reproductions sous des noms inventés). **Une
+  entrée n'y entre que si le créateur dit lui-même quel circuit son mod
+  reproduit** — la description de son `ui_track.json`, la page de son mod à la
+  boutique —, avec cette source et le créateur à côté ; jamais une
+  ressemblance devinée sur un tracé, un nom de lieu ou des coordonnées. Le
+  rapprochement ne change pas : la table lue par l'assistant porte les deux
+  sortes de noms. La Nordschleife est un autre circuit que le
   Nürburgring : l'un ne répond jamais pour l'autre. Une manche réelle dont le circuit n'est
   pas installé propose une recherche web de ce circuit, comme le contenu
   manquant (§5.2) : Pit Box ne tient aucun lien de circuit. Parmi plusieurs éditions installées, la

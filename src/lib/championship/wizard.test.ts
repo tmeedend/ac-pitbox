@@ -623,6 +623,21 @@ describe("a real round's circuit among the installed tracks (CHAMP§14.1bis)", (
     ).toBe("losail");
   });
 
+  // The table the wizard reads holds the creators' own names for their mods
+  // beside the real aliases (`mod_names`, merged by the crate).
+  it("a circuit installed under the name its mod's creator gave it is found with the entry, and not without", () => {
+    const alabama = track("vrc_alabama", "Alabama Racing Course", 2018);
+    expect(found("Barber Motorsports Park", [alabama]), "no entry: not recognised").toBeNull();
+    expect(
+      found("Barber Motorsports Park", [alabama], { "Barber Motorsports Park": ["Alabama Racing Course"] }),
+    ).toBe("vrc_alabama");
+    expect(
+      recognizedCircuits(["Barber Motorsports Park"], { "Barber Motorsports Park": ["Alabama Racing Course"] })(alabama),
+      "and the circuit goes with its discipline",
+    ).toBe(true);
+    expect(recognizedCircuits(["Barber Motorsports Park"])(alabama), "not without the entry").toBe(false);
+  });
+
   it("a mod named Dijon is found for Dijon-Prenois", () => {
     expect(found("Dijon-Prenois", [track("dijon", "Dijon", 1989)], shippedAliases.aliases)).toBe("dijon");
   });
