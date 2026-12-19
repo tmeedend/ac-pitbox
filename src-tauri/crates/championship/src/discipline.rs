@@ -63,7 +63,52 @@ struct Data {
     /// Source addresses by topic, which every season of the file cites; a
     /// key that is a year is that season's alone (its real season, CHAMP§7).
     sources: std::collections::BTreeMap<String, Vec<String>>,
+    sanctions: SeasonSanctions,
     seasons: Vec<Season>,
+}
+
+/// How each period of a discipline sanctioned, and the events apart
+/// (DISC§6.6).
+#[derive(Deserialize)]
+struct SeasonSanctions {
+    periods: Vec<PeriodRow>,
+    #[serde(default)]
+    exceptions: Vec<PeriodException>,
+}
+
+#[derive(Deserialize)]
+struct PeriodRow {
+    from: u16,
+    to: u16,
+    /// The series ran a safety car (Touring; the Grand Prix's is by season).
+    #[serde(default)]
+    safety_car: bool,
+    #[serde(flatten)]
+    period: crate::stewarding::Period,
+}
+
+#[derive(Deserialize)]
+struct PeriodException {
+    season: u16,
+    pit_lane_from_round: u32,
+}
+
+impl SeasonSanctions {
+    fn row(&self, year: u16) -> Option<&PeriodRow> {
+        self.periods.iter().find(|p| (p.from..=p.to).contains(&year))
+    }
+
+    fn safety_car(&self, year: u16) -> bool {
+        self.row(year).is_some_and(|r| r.safety_car)
+    }
+
+    fn of(&self, year: u16) -> Option<crate::stewarding::Period> {
+        let mut period = self.row(year)?.period;
+        if let Some(e) = self.exceptions.iter().find(|e| e.season == year) {
+            period.pit_lane_from_round = Some(e.pit_lane_from_round);
+        }
+        Some(period)
+    }
 }
 
 #[derive(Deserialize)]
@@ -135,7 +180,7 @@ fn retained(kept: &Kept, races: Option<u32>) -> Retained {
     }
 }
 
-fn ruleset(s: Season, sources: &[String]) -> Ruleset {
+fn ruleset(s: Season, sources: &[String], period: Option<crate::stewarding::Period>) -> Ruleset {
     let (fastest_lap_points, fastest_lap_within) = s.fastest_lap.map_or((0, None), |f| (f.points, f.within));
     Ruleset {
         id: format!("{BUILTIN_PREFIX}gp-{}", s.year),
@@ -159,7 +204,7 @@ fn ruleset(s: Season, sources: &[String]) -> Ruleset {
         era: Some(s.era),
         has_note: s.has_note,
         recommended: Some(s.recommended),
-        judged: s.judged,
+        judged: Judged { period, ..s.judged },
         unjudged: s.unjudged,
         sources: sources.to_vec(),
         real: s.real,
@@ -550,6 +595,8 @@ struct TouringData {
     categories: Vec<crate::classes::DriverCategory>,
     suggested_years_back: u16,
     suggested_cars: Vec<DatedCar>,
+    /// The Super Touring periods (DISC§6.6).
+    sanctions: SeasonSanctions,
     seasons: Vec<TouringSeason>,
     german: GermanData,
     /// The American muscle cars (DISC§13.4), a ruleset as written.
@@ -592,11 +639,19 @@ struct GermanSeason {
 
 #[derive(Deserialize)]
 struct GermanData {
+    sanctions: SeasonSanctions,
     sources: std::collections::BTreeMap<String, Vec<String>>,
     scales: std::collections::BTreeMap<String, Vec<f64>>,
     ballasts: std::collections::BTreeMap<String, crate::ruleset::SuccessBallast>,
     suggested_cars: Vec<SeasonCar>,
     seasons: Vec<GermanSeason>,
+}
+
+/// A season's sources, then those of the period's sanctions (DISC§6.6).
+fn with_sanctions(sources: &std::collections::BTreeMap<String, Vec<String>>, year: u16) -> Vec<String> {
+    let mut out = sources.get(&year.to_string()).cloned().unwrap_or_default();
+    out.extend(sources.get("sanctions").into_iter().flatten().cloned());
+    out
 }
 
 fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
@@ -606,7 +661,7 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
         id: format!("{BUILTIN_PREFIX}german-touring-{}", s.year),
         // Named on screen from its season, as a Grand Prix one.
         name: format!("German Touring {}", s.year),
-        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        sources: with_sanctions(&data.sources, s.year),
         points_by_race: if s.half_in_two_races {
             vec![half.clone(), half]
         } else {
@@ -649,6 +704,8 @@ fn german_ruleset(s: &GermanSeason, data: &GermanData) -> Ruleset {
             track_limits: true,
             jump_start: true,
             pit_lane_speed: true,
+            safety_car: data.sanctions.safety_car(s.year),
+            period: data.sanctions.of(s.year),
             ..Judged::default()
         },
         unjudged: s.unjudged.clone(),
@@ -670,7 +727,7 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
         id: format!("{BUILTIN_PREFIX}touring-{}", s.year),
         // Named on screen from its season, as a Grand Prix one.
         name: format!("Super Touring {}", s.year),
-        sources: data.sources.get(&s.year.to_string()).cloned().unwrap_or_default(),
+        sources: with_sanctions(&data.sources, s.year),
         points: s.points,
         qualifying_points: s.qualifying_points,
         lap_led_points: s.lap_led_points,
@@ -704,6 +761,8 @@ fn touring_ruleset(s: TouringSeason, data: &TouringData) -> Ruleset {
             pit_lane_speed: true,
             mandatory_stop: s.tyre_stop,
             params: if s.tyre_stop { stop } else { Default::default() },
+            safety_car: data.sanctions.safety_car(s.year),
+            period: data.sanctions.of(s.year),
             ..Judged::default()
         },
         real: s.real,
@@ -777,6 +836,52 @@ fn formula_ruleset(f: FormulaFormat, data: &FormulaData) -> Ruleset {
 struct PlainData {
     sources: std::collections::BTreeMap<String, Vec<String>>,
     rulesets: Vec<Ruleset>,
+    /// Real seasons attached to one of the rulesets above (CHAMP§7).
+    #[serde(default)]
+    seasons: Vec<DatedSeason>,
+}
+
+/// A real season of a plain discipline (DISC§15, DISC§16): it takes
+/// everything from the ruleset it `inherits` — its scale, its stages, its
+/// final phase — and carries only what that year changed, and its real
+/// season. As a world championship season does of the `world` format
+/// (`world_season_ruleset`); the factoring of the two is in CHANTIERS.
+#[derive(Deserialize)]
+struct DatedSeason {
+    year: u16,
+    /// The id, in the data, of the ruleset it takes the rest from.
+    inherits: String,
+    /// What the season is called in the ids and the English name.
+    id: String,
+    name: String,
+    /// Its own variant (name, sheet) when the year differs from the
+    /// inherited ruleset; else the inherited one's, which is what files the
+    /// season under that period on the frieze (CHAMP§14.1bis).
+    #[serde(default)]
+    variant: Option<String>,
+    /// The events of the year, in place of the inherited ones (DISC§15.2).
+    #[serde(default)]
+    events: Option<Vec<crate::ruleset::EventScale>>,
+    /// Beside those of the inherited ruleset.
+    #[serde(default)]
+    sources: Vec<String>,
+    real: crate::ruleset::RealSeason,
+}
+
+/// A dated season from the ruleset it inherits: a season of its own, its
+/// years those of no period.
+fn dated_ruleset(s: &DatedSeason, base: &Ruleset, prefix: &str) -> Ruleset {
+    Ruleset {
+        id: format!("{BUILTIN_PREFIX}{prefix}-{}", s.id),
+        name: s.name.clone(),
+        variant: s.variant.clone().or_else(|| base.variant.clone()),
+        season: Some(s.year),
+        years: None,
+        events: s.events.clone().unwrap_or_else(|| base.events.clone()),
+        sources: base.sources.iter().chain(&s.sources).cloned().collect(),
+        real: Some(s.real.clone()),
+        ..base.clone()
+    }
 }
 
 fn plain_rulesets(data: &str, discipline: &str, prefix: &str) -> Vec<Ruleset> {
@@ -787,10 +892,23 @@ fn plain_rulesets(data: &str, discipline: &str, prefix: &str) -> Vec<Ruleset> {
             .flat_map(|k| data.sources.get(*k).cloned().unwrap_or_default())
             .collect()
     };
-    data.rulesets
+    let rulesets: Vec<Ruleset> = data
+        .rulesets
         .iter()
         .map(|r| plain(r.clone(), discipline, prefix, cited(&r.id)))
-        .collect()
+        .collect();
+    let seasons: Vec<Ruleset> = data
+        .seasons
+        .iter()
+        .map(|s| {
+            let base = rulesets
+                .iter()
+                .find(|r| r.variant.as_deref() == Some(s.inherits.as_str()))
+                .unwrap_or_else(|| panic!("{prefix} season {}: no ruleset {}", s.year, s.inherits));
+            dated_ruleset(s, base, prefix)
+        })
+        .collect();
+    rulesets.into_iter().chain(seasons).collect()
 }
 
 /// A ruleset of the data, built in: named on screen from its variant, its id.
@@ -868,7 +986,8 @@ fn shipped() -> Vec<Ruleset> {
         .into_iter()
         .map(|s| {
             let sources = sources_of(s.year);
-            ruleset(s, &sources)
+            let period = data.sanctions.of(s.year);
+            ruleset(s, &sources, period)
         })
         .chain(cups.formats.into_iter().map(|f| cup_ruleset(f, &cups.sources)))
         .chain(gt_formats.into_iter().map(|f| gt_ruleset(f, &gt)))
@@ -1701,6 +1820,300 @@ mod tests {
         );
     }
 
+    /// A Grand Prix season's real part, which the test expects shipped.
+    fn gp_real(year: u32) -> crate::ruleset::RealSeason {
+        builtin_by_id(&format!("builtin-gp-{year}"))
+            .unwrap()
+            .real
+            .unwrap_or_else(|| panic!("{year} is sourced"))
+    }
+
+    /// A real session as (kind, minutes, km range).
+    type Row = (crate::format::SessionKind, Option<u32>, Option<(u32, u32)>);
+
+    /// The real weekend, session by session.
+    fn weekend_of(real: &crate::ruleset::RealSeason) -> Vec<Row> {
+        real.weekend.iter().map(|s| (s.kind, s.minutes, s.km)).collect()
+    }
+
+    /// CHAMP§7, DISC§2: the 2000 Grand Prix ran four free practices (two
+    /// hours on Friday, two 45 minutes on Saturday), a one-hour qualifying
+    /// and 17 rounds, Hockenheim still on its old circuit and Indianapolis on
+    /// its road course; eleven teams of two cars.
+    #[test]
+    fn the_2000_grand_prix_has_four_practices_an_hour_of_qualifying_and_the_old_hockenheim() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2000);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, Some(60), None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref(), c.date.as_str()))
+            .collect();
+        assert_eq!(rounds.len(), 17, "seventeen rounds");
+        assert_eq!(
+            rounds[0],
+            ("Albert Park Circuit", None, "2000-03-12"),
+            "Melbourne first"
+        );
+        assert_eq!(
+            rounds[16],
+            ("Sepang International Circuit", None, "2000-10-22"),
+            "Sepang last"
+        );
+        assert_eq!(
+            rounds
+                .iter()
+                .filter(|r| r.1.is_some())
+                .map(|r| (r.0, r.1))
+                .collect::<Vec<_>>(),
+            [
+                ("Hockenheimring", Some("Old")),
+                ("Indianapolis Motor Speedway", Some("Road"))
+            ],
+            "the two rounds whose circuit the source tells apart"
+        );
+        assert!(
+            rounds.iter().any(|r| r.0 == "A1-Ring"),
+            "the A1-Ring, not the Red Bull Ring"
+        );
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
+        let gp = builtin_by_id("builtin-gp-2000").unwrap();
+        let own = "https://en.wikipedia.org/wiki/2000_Formula_One_World_Championship";
+        assert!(gp.sources.iter().any(|s| s == own), "2000 cites its own sources");
+        assert!(
+            !builtin_by_id("builtin-gp-2001")
+                .unwrap()
+                .sources
+                .iter()
+                .any(|s| s == own),
+            "2001 does not"
+        );
+    }
+
+    /// CHAMP§7, DISC§2: the 2004 Grand Prix ran four free practices and a
+    /// single-lap qualifying in two parts, read as ONE qualifying without a
+    /// length (none is sourced); 18 rounds, ten teams of two cars.
+    #[test]
+    fn the_2004_grand_prix_reads_its_two_part_single_lap_qualifying_as_one_without_a_length() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2004);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, None, None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let tracks: Vec<_> = real.calendar.iter().map(|c| c.track.as_str()).collect();
+        assert_eq!(tracks.len(), 18, "eighteen rounds");
+        assert_eq!(tracks[0], "Albert Park Circuit", "Melbourne first");
+        assert_eq!(tracks[17], "Autódromo José Carlos Pace", "Interlagos last");
+        for new in ["Bahrain International Circuit", "Shanghai International Circuit"] {
+            assert!(tracks.contains(&new), "{new} is on the calendar");
+        }
+        assert!(real.calendar.iter().all(|c| c.layout.is_none()), "no layout named");
+        let field = real.field.expect("field");
+        assert_eq!(
+            (field.teams, field.cars_per_team),
+            (10, 2),
+            "ten teams of two, no Friday driver"
+        );
+        assert!(field.others.is_empty(), "no other category");
+        let ruleset = builtin_by_id("builtin-gp-2004").unwrap();
+        assert!(
+            ruleset.unjudged.iter().any(|u| u == "single_lap_qualifying"),
+            "the single lap stays unjudged"
+        );
+    }
+
+    /// CHAMP§7, DISC§2: the 2005 Grand Prix carries the weekend of its last
+    /// 13 rounds (one lap on Saturday), its 19 rounds from Melbourne to
+    /// Shanghai with Istanbul Park, ten teams of two cars, and its one set of
+    /// tyres, told by its sheet.
+    #[test]
+    fn the_2005_grand_prix_carries_the_single_saturday_lap_and_nineteen_rounds() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2005);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(60), None),
+                (Practice, Some(60), None),
+                (Practice, Some(45), None),
+                (Practice, Some(45), None),
+                (Qualifying, None, None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend of the European Grand Prix on"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.date.as_str()))
+            .collect();
+        assert_eq!(rounds.len(), 19, "nineteen rounds");
+        assert_eq!(rounds[0], ("Albert Park Circuit", "2005-03-06"), "Melbourne first");
+        assert_eq!(
+            rounds[6],
+            ("Nürburgring", "2005-05-29"),
+            "the European Grand Prix, round 7"
+        );
+        assert_eq!(
+            rounds[18],
+            ("Shanghai International Circuit", "2005-10-16"),
+            "Shanghai last"
+        );
+        assert!(rounds.iter().any(|r| r.0 == "Istanbul Park"), "Istanbul Park is new");
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (10, 2), "ten teams of two");
+        let ruleset = builtin_by_id("builtin-gp-2005").unwrap();
+        assert!(
+            ruleset.judged.tyre_change_banned && ruleset.has_note,
+            "one set of tyres, and the sheet says so"
+        );
+    }
+
+    /// CHAMP§7, DISC§2: the 2013 Grand Prix ran two 90-minute and one
+    /// 60-minute practice, a knockout qualifying of 18 + 15 + 12 minutes read
+    /// as one, 19 rounds with the three a modern library lacks, 22 cars.
+    #[test]
+    fn the_2013_grand_prix_has_a_forty_five_minute_knockout_and_nineteen_rounds() {
+        use crate::format::SessionKind::*;
+        let real = gp_real(2013);
+        assert_eq!(
+            weekend_of(&real),
+            [
+                (Practice, Some(90), None),
+                (Practice, Some(90), None),
+                (Practice, Some(60), None),
+                (Qualifying, Some(45), None),
+                (Race, None, Some((305, 305))),
+            ],
+            "the weekend as read"
+        );
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref()))
+            .collect();
+        assert_eq!(rounds.len(), 19, "nineteen rounds");
+        assert_eq!(rounds[0].0, "Albert Park Circuit", "Melbourne first");
+        assert_eq!(rounds[18].0, "Autódromo José Carlos Pace", "Interlagos last");
+        for far in ["Buddh International Circuit", "Korea International Circuit"] {
+            assert!(rounds.iter().any(|r| r.0 == far), "{far} is on the calendar");
+        }
+        assert_eq!(
+            rounds[8],
+            ("Nürburgring", Some("Grand Prix")),
+            "the German round on the GP-Strecke"
+        );
+        let field = real.field.expect("field");
+        assert_eq!((field.teams, field.cars_per_team), (11, 2), "eleven teams of two");
+    }
+
+    /// CHAMP§7, DISC§2: the 1967 Grand Prix ships its 11 rounds with the race
+    /// length of each, the circuits that no longer exist as they were told
+    /// apart, and neither a weekend nor a field: no source says them.
+    #[test]
+    fn the_1967_grand_prix_has_eleven_rounds_of_their_own_length_and_no_weekend_or_field() {
+        let real = gp_real(1967);
+        assert!(real.weekend.is_empty(), "the practice sessions are not sourced");
+        assert!(real.field.is_none(), "the field is not sourced as a shape");
+        let rounds: Vec<_> = real
+            .calendar
+            .iter()
+            .map(|c| (c.track.as_str(), c.layout.as_deref(), c.date.as_str(), c.race_km))
+            .collect();
+        assert_eq!(rounds.len(), 11, "eleven rounds");
+        assert_eq!(rounds[0].0, "Kyalami Grand Prix Circuit", "Kyalami first");
+        assert_eq!(rounds[0].2, "1967-01-02", "on 2 January");
+        assert_eq!(rounds[10].2, "1967-10-22", "Mexico City last");
+        assert!(
+            rounds.iter().all(|r| r.3.is_some_and(|km| km != 300)),
+            "none ran the regulations' 300 km: each carries its own"
+        );
+        assert_eq!(rounds[1].3, Some(315), "Monaco, 100 laps of 3.145 km");
+        assert_eq!(
+            rounds[6],
+            ("Nordschleife", None, "1967-08-06", Some(343)),
+            "15 laps of the Nordschleife"
+        );
+        let layouts: Vec<_> = rounds.iter().filter(|r| r.1.is_some()).map(|r| (r.0, r.1)).collect();
+        assert_eq!(
+            layouts,
+            [
+                ("Circuit de Spa-Francorchamps", Some("Old")),
+                ("Circuit de la Sarthe", Some("Bugatti")),
+            ],
+            "the circuits the sources tell apart"
+        );
+        assert!(
+            builtin_by_id("builtin-gp-1967")
+                .unwrap()
+                .sources
+                .iter()
+                .any(|s| s.ends_with("1967_Formula_One_season")),
+            "1967 cites its own sources"
+        );
+    }
+
+    /// CHAMP§7: every shipped real calendar is dated `YYYY-MM-DD`, in order.
+    #[test]
+    fn every_shipped_real_calendar_is_dated_in_order() {
+        for r in rulesets() {
+            let Some(real) = &r.real else { continue };
+            let dates: Vec<_> = real
+                .calendar
+                .iter()
+                .map(|c| {
+                    assert_eq!(c.date.len(), 10, "{}: {} is not YYYY-MM-DD", r.id, c.date);
+                    chrono::NaiveDate::parse_from_str(&c.date, "%Y-%m-%d")
+                        .unwrap_or_else(|_| panic!("{}: {} is not a date", r.id, c.date))
+                })
+                .collect();
+            assert!(dates.windows(2).all(|w| w[0] <= w[1]), "{}: dates out of order", r.id);
+        }
+    }
+
+    /// CHAMP§7: a Grand Prix season that ships its calendar ships as many
+    /// rounds as the season ran (`races`), no more, no fewer.
+    #[test]
+    fn every_shipped_grand_prix_calendar_has_as_many_rounds_as_the_season_ran() {
+        let data: serde_json::Value = serde_json::from_str(GRAND_PRIX_DATA).unwrap();
+        let mut sourced = 0;
+        for s in data["seasons"].as_array().unwrap() {
+            let Some(calendar) = s["real"]["calendar"].as_array().filter(|c| !c.is_empty()) else {
+                continue;
+            };
+            sourced += 1;
+            assert_eq!(
+                Some(calendar.len() as u64),
+                s["races"].as_u64(),
+                "{}: rounds of the calendar against `races`",
+                s["year"]
+            );
+        }
+        assert!(sourced >= 4, "the calendars were read");
+    }
+
     /// DISC§2: a season's real weekend, field and calendar are shipped
     /// sourced, or not at all (CHAMP§7): the 1997 to 1999 Super Touring have
     /// them, the seasons before none.
@@ -2144,7 +2557,11 @@ mod tests {
             .iter()
             .filter(|r| matches!(r.discipline.as_deref(), Some(AMERICAN_OPENWHEEL | STOCK_CAR)))
             .collect();
-        assert_eq!(ours.len(), 2 + 8, "season, 500 miles; short oval and seven periods");
+        assert_eq!(
+            ours.len(),
+            2 + 8 + 2,
+            "season, 500 miles; short oval, seven periods; the two 2021 seasons"
+        );
         for r in ours
             .iter()
             .copied()
@@ -2177,6 +2594,243 @@ mod tests {
         let five = builtin_by_id("builtin-american-indianapolis").unwrap();
         assert_eq!((five.pole_points, five.qualifying_scale.len()), (0, 12));
         assert_eq!(five.recommended.unwrap().template(), crate::format::Template::Oval);
+    }
+
+    /// DISC§15.2, CHAMP§7: the 2021 open-wheel season is the season's ruleset
+    /// with the 500 miles of its year (finish points doubled, bonuses not,
+    /// the Fast Nine in place of the pole), and the 16 rounds that were run.
+    #[test]
+    fn the_2021_open_wheel_season_doubles_the_500_miles_finish_and_ships_its_calendar() {
+        use crate::format::SessionKind::Race;
+        let period = builtin_by_id("builtin-american-indycar").unwrap();
+        let season = builtin_by_id("builtin-american-2021").unwrap();
+        assert_eq!(
+            (season.season, season.variant.as_deref()),
+            (Some(2021), Some("indycar_2021"))
+        );
+        assert_eq!(
+            (
+                &season.points,
+                season.pole_points,
+                season.lap_led_points,
+                season.most_laps_led_points,
+                &season.reach
+            ),
+            (
+                &period.points,
+                period.pole_points,
+                period.lap_led_points,
+                period.most_laps_led_points,
+                &period.reach
+            ),
+            "the season's scale and bonuses are the ruleset's"
+        );
+        let indy = season.event(Some("indianapolis")).unwrap();
+        assert_eq!(indy.race_km, Some(805));
+        assert_eq!(
+            season.finish_points(Race, Some(indy), 0, 1, 1, 33),
+            100.0,
+            "the winner of the 500"
+        );
+        assert_eq!(season.finish_points(Race, Some(indy), 0, 1, 25, 33), 10.0, "the 25th");
+        assert_eq!(
+            season.finish_points(Race, Some(indy), 0, 1, 33, 33),
+            10.0,
+            "the 33rd keeps the last value"
+        );
+        assert_eq!(
+            season.finish_points(Race, None, 0, 1, 1, 24),
+            50.0,
+            "an ordinary round: the season's scale"
+        );
+        assert_eq!(
+            indy.qualifying_scale,
+            [9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+            "the Fast Nine"
+        );
+        assert!(
+            indy.points_factor.is_none(),
+            "a factor would double the laps-led bonuses too"
+        );
+        // Whoever does not choose 2021 finds the ruleset of 2023 on as it was.
+        let kept = period.event(Some("indianapolis")).unwrap();
+        assert_eq!((kept.points.is_empty(), kept.qualifying_scale.len()), (true, 12));
+
+        let real = season.real.as_ref().unwrap();
+        let cal = &real.calendar;
+        assert_eq!(cal.len(), 16, "Toronto was cancelled");
+        assert!(
+            cal.iter().all(|r| r.race_km.is_some()),
+            "every round carries its distance"
+        );
+        assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
+        let km = |track: &str, layout: Option<&str>| -> Vec<u32> {
+            cal.iter()
+                .filter(|r| r.track == track && r.layout.as_deref() == layout)
+                .map(|r| r.race_km.unwrap())
+                .collect()
+        };
+        assert_eq!(
+            km("Indianapolis Motor Speedway", Some("Oval")),
+            [805],
+            "the round that finds the event"
+        );
+        assert_eq!(km("Indianapolis Motor Speedway", Some("Road")), [334, 334]);
+        assert_eq!(
+            km("Texas Motor Speedway", None),
+            [483, 604],
+            "a doubleheader is two rounds"
+        );
+        assert_eq!(km("Belle Isle Street Circuit", None), [265, 265]);
+        let field = real.field.as_ref().unwrap();
+        assert_eq!(
+            field.teams * field.cars_per_team + field.others.values().sum::<u32>(),
+            25
+        );
+        let ids: Vec<&str> = season
+            .suggested_cars
+            .iter()
+            .flat_map(|c| c.ids.iter().map(String::as_str))
+            .collect();
+        assert_eq!(
+            ids,
+            ["rss_formula_americas_2020", "rss_formula_americas_2020_oval"],
+            "the ruleset's suggested cars"
+        );
+    }
+
+    /// CHAMP§7: a dated season takes the whole of the ruleset it inherits —
+    /// scale, stages, final phase, years aside — and carries its own real
+    /// season, and the events of its year when it has some.
+    #[test]
+    fn a_dated_season_inherits_its_period_and_carries_what_its_year_changed() {
+        let base = builtin_by_id("builtin-stock-car-y2017_2025").unwrap();
+        let season: DatedSeason = serde_json::from_value(serde_json::json!({
+            "year": 2021, "inherits": "y2017_2025", "id": "2021", "name": "Stock car — 2021",
+            "sources": ["https://example.test/2021"],
+            "events": [{ "id": "long", "race_km": 960 }],
+            "real": { "calendar": [{ "track": "Somewhere", "date": "2021-02-14" }] }
+        }))
+        .unwrap();
+        let r = dated_ruleset(&season, &base, "stock-car");
+        assert_eq!(
+            (r.id.as_str(), r.season, r.years),
+            ("builtin-stock-car-2021", Some(2021), None)
+        );
+        assert_eq!(r.variant, base.variant, "filed under the period's band");
+        assert_eq!(
+            (&r.points, &r.stages, &r.playoffs, &r.recommended),
+            (&base.points, &base.stages, &base.playoffs, &base.recommended),
+            "scale, stages, final phase, advice"
+        );
+        assert_eq!(r.events.len(), 1, "the year's events replace the period's");
+        assert!(
+            r.sources.len() == base.sources.len() + 1 && r.sources.contains(&"https://example.test/2021".to_string())
+        );
+        assert_eq!(r.real.unwrap().calendar.len(), 1);
+        let kept: DatedSeason = serde_json::from_value(serde_json::json!({
+            "year": 2021, "inherits": "y2017_2025", "id": "2021", "name": "n", "real": {}
+        }))
+        .unwrap();
+        assert_eq!(
+            dated_ruleset(&kept, &base, "stock-car").events,
+            base.events,
+            "no events of its own: the period's"
+        );
+    }
+
+    /// DISC§16, CHAMP§7: the 2021 stock-car season is its period's ruleset and
+    /// a sourced calendar, nothing else; the period itself stays as it was.
+    #[test]
+    fn the_2021_stock_car_season_inherits_its_period_and_ships_its_real_calendar() {
+        let period = builtin_by_id("builtin-stock-car-y2017_2025").unwrap();
+        let season = builtin_by_id("builtin-stock-car-2021").unwrap();
+        assert_eq!(
+            (season.season, season.years, season.variant.as_deref()),
+            (Some(2021), None, Some("y2017_2025")),
+            "a season of the 2017-2025 band"
+        );
+        assert_eq!(
+            (
+                &season.points,
+                &season.stages,
+                &season.playoffs,
+                &season.reach,
+                &season.recommended
+            ),
+            (
+                &period.points,
+                &period.stages,
+                &period.playoffs,
+                &period.reach,
+                &period.recommended
+            ),
+            "its scale, stages and final phase are its period's"
+        );
+        assert!(
+            period.real.is_none() && period.season.is_none(),
+            "the period is unchanged for whoever does not choose 2021"
+        );
+
+        let real = season.real.as_ref().unwrap();
+        let cal = &real.calendar;
+        assert_eq!(cal.len(), 36, "the 36 points races");
+        assert_eq!(
+            season.playoffs.as_ref().unwrap().regular_rounds,
+            26,
+            "26 regular rounds of 36"
+        );
+        assert!(
+            cal.iter().all(|r| r.race_km.is_some() && r.race_minutes.is_none()),
+            "every round carries its distance"
+        );
+        assert!(cal.windows(2).all(|w| w[0].date <= w[1].date), "in date order");
+        let at = |track: &str| -> Vec<(&str, Option<&str>, u32)> {
+            cal.iter()
+                .filter(|r| r.track == track)
+                .map(|r| (r.date.as_str(), r.layout.as_deref(), r.race_km.unwrap()))
+                .collect()
+        };
+        assert_eq!(
+            at("Daytona International Speedway"),
+            [
+                ("2021-02-14", Some("Oval"), 805),
+                ("2021-02-21", Some("Road"), 407),
+                ("2021-08-28", Some("Oval"), 644)
+            ],
+            "the 500 miles, the road course, the 400 miles"
+        );
+        assert_eq!(
+            at("Charlotte Motor Speedway"),
+            [("2021-05-30", Some("Oval"), 966), ("2021-10-10", Some("Roval"), 400)]
+        );
+        assert_eq!(
+            at("Bristol Motor Speedway"),
+            [("2021-03-29", Some("Dirt"), 214), ("2021-09-18", Some("Oval"), 429)]
+        );
+        assert_eq!(
+            at("Phoenix Raceway").iter().map(|r| r.2).collect::<Vec<_>>(),
+            [499, 499],
+            "one figure for the two 312-lap races"
+        );
+        assert_eq!(at("Pocono Raceway").len(), 2, "the doubleheader is two rounds");
+        let field = real.field.as_ref().unwrap();
+        assert_eq!(
+            field.teams * field.cars_per_team + field.others.values().sum::<u32>(),
+            38,
+            "the cars that ran at least half the races"
+        );
+        assert_eq!(real.weekend.len(), 1, "a race: the source gives no session length");
+        let ids: Vec<&str> = season
+            .suggested_cars
+            .iter()
+            .flat_map(|c| c.ids.iter().map(String::as_str))
+            .collect();
+        assert_eq!(
+            ids,
+            ["rss_hyperion_2020"],
+            "the period's suggested car, so an installed one comes first"
+        );
     }
 
     /// DISC§16: the scale of each period, and its final phase.

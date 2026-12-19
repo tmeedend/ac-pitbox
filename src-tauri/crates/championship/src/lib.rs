@@ -49,6 +49,8 @@ pub mod model;
 pub mod playoffs;
 pub mod recommended;
 pub mod ruleset;
+#[cfg(test)]
+mod sanctions_table;
 pub mod scoring;
 pub mod session_rules;
 pub mod simulate;

@@ -1,0 +1,151 @@
+//! The table of `docs/rules/sanctions-par-saison.md`, season by season, from
+//! the shipped rulesets (DISC§6.6): a test keeps the document true to the
+//! data. After a change of the data, rewrite it with
+//! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
+
+use crate::stewarding::{sanctions, Fine, JumpStart, PitLanePenalty, Sanctions};
+
+const DOC: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../docs/rules/sanctions-par-saison.md"
+);
+const BEGIN: &str = "<!-- generated: begin -->";
+const END: &str = "<!-- generated: end -->";
+
+fn jump_start(s: &Sanctions) -> &'static str {
+    match s.jump_start {
+        None => "non jugé",
+        Some(JumpStart::MinuteAdded) => "une minute ajoutée",
+        Some(JumpStart::StopAndGo) => "stop-go de 10 s",
+        Some(JumpStart::DriveThrough) => "drive-through",
+        Some(JumpStart::Graduated) => "5 ou 10 s selon l'avance",
+    }
+}
+
+fn pit_lane(s: &Sanctions) -> &'static str {
+    match (s.pit_lane_speed, s.pit_lane_penalty) {
+        (false, _) => "aucune limite",
+        (true, PitLanePenalty::DriveThrough) => "drive-through",
+        (true, PitLanePenalty::StopAndGo) => "stop-go de 10 s",
+        (true, PitLanePenalty::Graduated) => "selon l'excès",
+    }
+}
+
+fn outside_race(s: &Sanctions) -> String {
+    match s.pit_lane_fine {
+        _ if !s.pit_lane_speed => "aucune limite".into(),
+        None => "rien".into(),
+        Some(Fine {
+            per_kmh: Some(per),
+            max: Some(max),
+        }) => format!("amende de {per} € par km/h, {max} € au plus"),
+        Some(_) => "amende, sans montant".into(),
+    }
+}
+
+fn track_limits(s: &Sanctions) -> String {
+    if s.track_gain {
+        return "place gagnée à rendre, sinon la sanction du faux départ".into();
+    }
+    let counted = s.track_limits.map_or("rien de compté".into(), |t| {
+        format!("{} avertissements, puis {} s", t.warnings, t.seconds)
+    });
+    if s.cut_stop_and_go {
+        format!("{counted} ; chicane coupée : stop-go de 10 s")
+    } else {
+        counted
+    }
+}
+
+fn neutralised(s: &Sanctions) -> &'static str {
+    if s.restart_disqualifies {
+        "voiture de sécurité ; un départ anticipé à la relance disqualifie"
+    } else if s.safety_car.is_some() {
+        "voiture de sécurité"
+    } else if s.yellow_flags {
+        "drapeaux jaunes"
+    } else {
+        "aucune"
+    }
+}
+
+/// One line of a season, its name apart: the same line for consecutive
+/// seasons groups them.
+fn line(r: &crate::ruleset::Ruleset) -> String {
+    let s = sanctions(&r.judged, r.season);
+    let sourced = match r.judged.period {
+        None => "pas de période",
+        Some(p) if p.sourced => "oui",
+        Some(_) => "non",
+    };
+    let exception = r
+        .judged
+        .period
+        .and_then(|p| p.pit_lane_from_round)
+        .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
+    format!(
+        "{} | {}{exception} | {} | {} | {} | {} | {}",
+        jump_start(&s),
+        pit_lane(&s),
+        outside_race(&s),
+        track_limits(&s),
+        if s.black_flag { "oui" } else { "non" },
+        neutralised(&s),
+        sourced,
+    )
+}
+
+fn table(title: &str, prefix: &str) -> String {
+    let mut seasons: Vec<_> = crate::discipline::rulesets()
+        .iter()
+        .filter(|r| r.id.starts_with(prefix) && r.season.is_some())
+        .collect();
+    seasons.sort_by_key(|r| r.season);
+    let mut rows: Vec<(u16, u16, String)> = Vec::new();
+    for r in seasons {
+        let (year, l) = (r.season.unwrap_or_default(), line(r));
+        match rows.last_mut() {
+            Some((_, to, last)) if *last == l && *to + 1 == year => *to = year,
+            _ => rows.push((year, year, l)),
+        }
+    }
+    let mut out = format!(
+        "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
+         Limites de piste, en course | Drapeau noir | Neutralisation | Sourcé |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+    );
+    for (from, to, l) in rows {
+        let years = if from == to {
+            from.to_string()
+        } else {
+            format!("{from}–{to}")
+        };
+        out.push_str(&format!("| {years} | {l} |\n"));
+    }
+    out
+}
+
+fn generated() -> String {
+    [
+        table("Grand Prix", "builtin-gp-"),
+        table("Super Touring", "builtin-touring-"),
+        table("Série allemande", "builtin-german-touring-"),
+    ]
+    .join("\n")
+}
+
+/// The document's table is the shipped data's (DISC§6.6).
+#[test]
+fn the_sanctions_table_in_the_docs_is_the_data() {
+    let doc = std::fs::read_to_string(DOC).expect("docs/rules/sanctions-par-saison.md");
+    let (head, rest) = doc.split_once(BEGIN).expect("its begin marker");
+    let (_, tail) = rest.split_once(END).expect("its end marker");
+    let want = format!("{head}{BEGIN}\n{}{END}{tail}", generated());
+    if std::env::var("PITBOX_UPDATE_DOCS").is_ok() {
+        std::fs::write(DOC, &want).expect("rewritten");
+        return;
+    }
+    assert!(
+        doc == want,
+        "docs/rules/sanctions-par-saison.md is not the data: rewrite it (see the head of sanctions_table.rs)"
+    );
+}

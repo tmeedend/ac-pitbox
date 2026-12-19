@@ -38,6 +38,8 @@ local store = ac.storage({
   -- What the windows show of the period (DISC§6.5): 'driver', what the
   -- driver saw; 'tv', the period's TV moments on top.
   immersion = 'driver',
+  -- The sanctions (DISC§6.6): 'period', the season's own; 'modern', today's.
+  penalties = 'period',
   -- The driver's windows step aside during a TV moment (DISC§6.5).
   tv_hide = true,
 })
@@ -202,6 +204,7 @@ local function owedItems(s)
     if s.pending > 0 then add(s.pending > 1 and ('DRIVE-THROUGH x' .. s.pending) or 'DRIVE-THROUGH', C.badText) end
     for _, sec in ipairs(s.stopAndGo) do add('STOP-AND-GO ' .. sec .. ' S', C.badText) end
   end
+  if s.blackFlag then add('BLACK FLAG: DISQUALIFIED', C.badText) end
   if (s.jumpSeconds or 0) > 0 then add('JUMP START +' .. s.jumpSeconds .. ' S', C.badText) end
   if (s.dueSeconds or 0) > 0 then add('+' .. s.dueSeconds .. ' S AT THE FINISH', C.badText) end
   local stop = app.rules.mandatory_stop
@@ -775,6 +778,13 @@ function windowResult()
   local W, y = begin('result', 'Final result')
   aside(r.laps .. ' LAPS', W)
   local x = G.side
+  -- The player's penalty alone first, then the corrected sheet (DISC§6.6).
+  if r.card then
+    label('Your penalty', x, y)
+    figure(r.card, Z.huge, x, y + 16, C.badText)
+    fit('result', y + 16 + Z.huge * 1.2 + G.gap)
+    return
+  end
   for _, row in ipairs(r.rows) do
     local me = row.i == 0
     if me then rect(0, y - 2, W, y + 18, C.mine) end
@@ -807,6 +817,13 @@ function windowSettings()
   if ui.radioButton('Driver', store.immersion ~= 'tv') then store.immersion = 'driver' end
   if ui.radioButton('Period TV', store.immersion == 'tv') then store.immersion = 'tv' end
   if ui.checkbox('Hide my windows during TV', store.tv_hide) then store.tv_hide = not store.tv_hide end
+  -- Only where the period sanctions apart from today (DISC§6.6); taken at
+  -- the next session's start.
+  if app and app.rules.modern then
+    ui.text('Penalties')
+    if ui.radioButton('Period', store.penalties ~= 'modern') then store.penalties = 'period' end
+    if ui.radioButton('Modern', store.penalties == 'modern') then store.penalties = 'modern' end
+  end
   ui.text('Look: ' .. T.name)
   if ui.button('Load the default layout') then
     -- At the default scale too, 100 %: the layout is laid for it (DISC§6.5).
@@ -820,6 +837,11 @@ end
 -- `[UI_CALLBACKS]`). CSP's own Lua apps name the callback on `script`.
 function script.fullscreenTV()
   tv.draw()
+end
+
+-- Whether the player chose today's sanctions over the period's (DISC§6.6).
+function M.modernPenalties()
+  return store.penalties == 'modern'
 end
 
 -- `a`: what the referee knows, read by the windows (`pitbox_referee.lua`).

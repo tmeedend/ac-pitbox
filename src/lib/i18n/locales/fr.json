@@ -5380,6 +5380,7 @@
     },
     "americanOpenwheel": {
       "name": "Monoplaces américaines",
+      "season": "Monoplaces américaines — {year}",
       "about": "Les monoplaces du championnat américain : circuits routiers, circuits urbains et ovales sur un même calendrier, les 500 miles d'Indianapolis pour sommet. Le départ est lancé.",
       "variant": {
         "indycar": "Monoplaces américaines — saison",
@@ -5387,7 +5388,8 @@
       },
       "sheet": {
         "indycar": "Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. Personne ne repart les mains vides, alors chaque place se défend jusqu'au bout. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Une manche peut choisir l'épreuve de 805 km, les 500 miles d'Indianapolis, et la qualification elle-même rapporte des points — 12 au plus rapide, un de moins par place jusqu'au 12e — à la place du point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit.",
-        "indianapolis": "Les 500 miles d'Indianapolis comme une course à part : 805 km sur l'ovale. Le barème de la saison, où tous les partants marquent, plus des points de qualification : 12 au plus rapide, 11 au deuxième… 1 au douzième. 1 point à chaque pilote qui a mené un tour, 2 de plus à celui qui en a mené le plus. La vraie qualification se joue sur la moyenne de quatre tours : Pit Box garde une séance de qualification ordinaire."
+        "indianapolis": "Les 500 miles d'Indianapolis comme une course à part : 805 km sur l'ovale. Le barème de la saison, où tous les partants marquent, plus des points de qualification : 12 au plus rapide, 11 au deuxième… 1 au douzième. 1 point à chaque pilote qui a mené un tour, 2 de plus à celui qui en a mené le plus. La vraie qualification se joue sur la moyenne de quatre tours : Pit Box garde une séance de qualification ordinaire.",
+        "indycar_2021": "La saison 2021, sourcée sur le règlement de l'année. Tous les partants marquent : 50 au vainqueur, puis 40, 35, 32, 30… jusqu'à 5 au 25e, et chaque place suivante marque encore 5. En bonus : 1 point pour la pole, 1 à chaque pilote qui a mené au moins un tour, 2 de plus à celui qui en a mené le plus. Les 500 miles comptent double à l'arrivée : 100 au vainqueur, 80, 70, 64, 60… jusqu'à 10 au 25e et au-delà ; les points de tours menés, eux, ne doublent pas. Sa qualification marque 9 points au plus rapide des neuf de la Fast Nine, un de moins par place jusqu'à 1 au neuvième, à la place du point de pole. À Texas, sans qualification, pas de point de pole. Deux gommes sèches imposées en course. Le push-to-pass n'est pas reproduit."
       },
       "short": {
         "indycar": "Saison",
@@ -5396,6 +5398,7 @@
     },
     "stockCar": {
       "name": "Stock-car",
+      "season": "Stock-car — {year}",
       "about": "Les courses américaines sur ovale, pas le stock-car français où l'on se percute : ici, le contact se paie. Des voitures à l'allure de berlines de série, des pelotons de 40 et des courses longues, avec un départ lancé.",
       "variant": {
         "legends": "Stock-car — ovale court",
