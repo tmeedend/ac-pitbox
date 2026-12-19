@@ -359,7 +359,9 @@ end
 
 -- The final result, once the player is over the line (nil before, and out
 -- of a race): the first six over it in the game's order, and the player's
--- line when further back — not the order they crossed it in, which a car
+-- line when further back, with the car just ahead of them — a penalty that
+-- drops the player behind a car would otherwise leave a hole in the places
+-- (seen on the bench) —; not the order they crossed it in, which a car
 -- the game finishes on time upsets (seen on the bench). Each row `{ i,
 -- place, ms }` — the winner's race time — or `{ i, place, gap }` — to the
 -- winner — or `{ i, place, down }` — laps behind —; then the laps, what
@@ -381,7 +383,9 @@ function M.result()
   local rows, mine = {}, nil
   for n, i in ipairs(order) do
     if i == 0 then mine = n end
-    if #rows < ORDER_ROWS or i == 0 then
+  end
+  for n, i in ipairs(order) do
+    if n <= ORDER_ROWS or mine and n >= mine - 1 and n <= mine then
       local car = ac.getCar(i)
       local row = { i = i, place = n }
       if pen[i].dq then

@@ -281,7 +281,7 @@ function toy.race(path, stand_in, profile, driver, opts)
     for k = seenSaid + 1, #said do
       local text = said[k].text
       add('message', 0, text)
-      local sg = text:match('^Stop%-and%-go: stop (%d+) s')
+      local sg = text:match('^Stop%-go (%d+) s: box')
       if sg then race.sgPending[#race.sgPending + 1] = tonumber(sg) end
     end
     for k = seenMessages + 1, #w.messages do
@@ -713,9 +713,12 @@ toy.scripted = {
     return race.m[0].speeding and PLAYER.lane_kmh or toy.LANE_KMH
   end,
   -- Owing a penalty, or its own stop due, or called in by the app (a
-  -- teammate's stint ending); in a timed session, its run done.
+  -- teammate's stint ending); in a timed session, its run done. Told to
+  -- serve none (`noServe`), it stays out while it owes one: any passage
+  -- through the lane would serve it.
   pits = function(race)
     if not race.racing then return toy.runDone(race) end
+    if race.noServe and race.dtPending > 0 then return false end
     return race.dtPending > 0 or race.stopDue() or toy.called(race)
   end,
   -- At every stop of a crew: hands over, or takes the wheel back.

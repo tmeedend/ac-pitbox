@@ -22,6 +22,8 @@
 --   driver live|script                      car 0 driven by the player, or by the script of referee-toy.lua
 --   input <throttle> <brake> <steer> <0|1>  0..1, 0..1, -1..1, the pit limiter
 --   test <0|1>                              the test mode (a development build of Pit Box)
+--   serve <0|1>                             whether the scripted player serves its penalties (0: the
+--                                           black flag three laps on)
 --   camera car|tv                           the player's car from inside, or a track camera (the race watched)
 --   duel                                    the car next to the one followed put within 2 s of it, just
 --                                           before the line (a TV duel, which lasts too little to wait for)
@@ -72,6 +74,8 @@ for k, def in ipairs(WINDOWS) do windows[k] = { id = def.id, name = def.title, w
 -- (the app opens its own itself).
 local input = { thr = 0, brk = 0, steer = 0, lim = false }
 local mode, test = 'live', false
+-- Whether the scripted player goes in to serve its penalties.
+local serve = true
 -- The game's camera: the player's car from inside, or a track camera, the
 -- race watched (the period TV moments show then).
 local camera = 'car'
@@ -246,6 +250,7 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
     weekend = weekend, session = weekend and tonumber(session) or nil, carry = carry,
   })
   race.pit_side = tonumber(side) == 1 and 1 or -1
+  race.noServe = not serve
   race.job.context.discipline, race.job.context.season = look.discipline, look.season
   -- The race paid as the chosen season pays it (the toy's own scale else).
   if look.points and #look.points > 0 then
@@ -362,6 +367,10 @@ local commands = {
     input.steer, input.lim = tonumber(steer) or 0, lim == '1'
   end,
   test = function(v) test = v == '1' end,
+  serve = function(v)
+    serve = v ~= '0'
+    if race then race.noServe = not serve end
+  end,
   open = function(id, v)
     local place = race and race.w.windows[id]
     -- The player closing one of the app's own windows, as in CSP's app bar.

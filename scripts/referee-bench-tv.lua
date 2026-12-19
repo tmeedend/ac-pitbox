@@ -188,7 +188,7 @@ case('during a TV moment a penalty shows in the period band, what can wait waits
   w.wait(4)
   local windows = package.loaded.windows
   windows.tell('Mandatory stop: window open, 1 stop(s)', 'warn')
-  windows.tell('Stop-and-go: stop 10 s at your box', 'bad', { said = '10 s stop-go' })
+  windows.tell('Stop-go 10 s: box within 3 laps', 'bad', { said = '10 s stop-go' })
   w.frame()
   local screen = screenTexts()
   check(screen:find('YOU', 1, true) and screen:find('10 S STOP-GO', 1, true), 'the band: ' .. screen)
@@ -204,7 +204,7 @@ case('during a TV moment a penalty shows in the period band, what can wait waits
     'back in the car, what waited shows: ' .. window(windowAlert))
   local modern = broadcast(2021)
   modern.wait(4)
-  package.loaded.windows.tell('Stop-and-go: stop 10 s at your box', 'bad', { said = '10 s stop-go' })
+  package.loaded.windows.tell('Stop-go 10 s: box within 3 laps', 'bad', { said = '10 s stop-go' })
   modern.frame()
   check(screenTexts() == '' and modern.windows.alert.open, 'a season of today: the alert as ever')
 end)
@@ -291,6 +291,35 @@ case('over the line, the penalty card first, then the order corrected by it', fu
   check(screenTexts():find('FINAL RESULT', 1, true) ~= nil, 'then the period sheet')
 end)
 
+-- DISC§6.6: a player dropped behind the first six by a penalty sees the car
+-- just ahead of them too: no hole in the places (seen on the bench, AI 6
+-- missing at P7 every race).
+case('over the line, a player beyond the first six sees the car just ahead', function()
+  local cars, names = { {} }, { { name = 'Me', points = 0, position = 1 } }
+  for i = 1, 7 do
+    cars[#cars + 1] = { name = 'Car ' .. i }
+    names[#names + 1] = { name = 'Car ' .. i, points = 0, position = i + 1 }
+  end
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { track_limits = { warnings = 0, seconds = 60 } },
+    context = { cars = names, pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } }, discipline = 'grand_prix', season = 1998 } },
+    { sessions = race, cars = cars, windows = true, stored = { immersion = 'tv' } })
+  w.start()
+  w.frame(function() for i = 0, 7 do w.cars[i].racePosition, w.cars[i].speedKmh = i + 1, 200 end end)
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside = 0 end)
+  for i = 0, 7 do
+    w.frame(function()
+      w.cars[i].lapCount, w.cars[i].previousLapTimeMs, w.cars[i].isRaceFinished = 10, 90000, true
+    end)
+    w.wait(0.5)
+  end
+  w.wait(5)
+  local sheet = window(windowResult)
+  check(sheet:find('Car 6', 1, true) and sheet:find('Car 7', 1, true) and sheet:find('You', 1, true),
+    'the sixth, the car ahead, the player: ' .. sheet)
+  check(sheet:find('Car 7', 1, true) < sheet:find('You', 1, true), 'in their order: ' .. sheet)
+end)
+
 -- DISC§6.5: the default layout, at the default scale (100 %, the player
 -- choosing their own as for any app): no window over another that shows at
 -- the same time, each at the size of what it draws.
@@ -340,7 +369,7 @@ case('at 100 %, the default layout puts no window over another, each as tall as 
   w.start()
   local windows = package.loaded.windows
   windows.tell('Track limits: warning 1 of 3', 'warn')
-  windows.tell('Drive-through: jump start', 'bad')
+  windows.tell('Drive-through: box within 3 laps', 'bad')
   windows.tell('Mandatory stop: window open, 1 stop(s)')
   w.frame(function() w.cars[0].lapCount = 3 end)
   w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)

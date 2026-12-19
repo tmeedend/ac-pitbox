@@ -3,7 +3,9 @@
 //! data. After a change of the data, rewrite it with
 //! `PITBOX_UPDATE_DOCS=1 cargo test -p pitbox-championship sanctions_table`.
 
-use crate::stewarding::{sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, Unsourced, JUMP_HEAVY_M};
+use crate::stewarding::{
+    sanctions, Cell, Fine, JumpStart, PitLanePenalty, Sanctions, StopSanction, Unsourced, JUMP_HEAVY_M,
+};
 
 const DOC: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -73,8 +75,8 @@ fn track_limits(s: &Sanctions, u: Unsourced, gain_sourced: bool) -> String {
     }
 }
 
-fn neutralised(s: &Sanctions) -> &'static str {
-    if s.restart_disqualifies {
+fn neutralised(s: &Sanctions, u: Unsourced) -> String {
+    let base = if s.restart_disqualifies {
         "voiture de sécurité ; un départ anticipé à la relance disqualifie"
     } else if s.safety_car.is_some() {
         "voiture de sécurité"
@@ -82,7 +84,41 @@ fn neutralised(s: &Sanctions) -> &'static str {
         "drapeaux jaunes"
     } else {
         "aucune"
+    };
+    let base = star(base.into(), u, Cell::Neutralised);
+    if s.safety_car.is_none() {
+        return base;
     }
+    let pass = if s.safety_car_stop_and_go {
+        "stop-go de 10 s"
+    } else {
+        "drive-through"
+    };
+    format!("{base} ; dépassement : {}", star(pass.into(), u, Cell::SafetyCarPass))
+}
+
+fn seconds_of(s: StopSanction) -> String {
+    match s {
+        StopSanction::None => "rien".into(),
+        StopSanction::Seconds { seconds } => format!("+{seconds} s"),
+        StopSanction::SecondsPlusMissing { seconds } => format!("+{seconds} s et le temps manquant"),
+        StopSanction::StopAndGo { seconds } => format!("stop-go de {seconds} s"),
+        StopSanction::StopAndGoOfMissing => "stop-go du temps manquant".into(),
+    }
+}
+
+/// The mandatory stop's sanctions; those the ruleset does not set are the
+/// one-make cup's (DISC§6.1), not the season's: marked.
+fn mandatory_stop(s: &Sanctions, sourced: bool) -> String {
+    let Some(stop) = &s.mandatory_stop else {
+        return "aucun".into();
+    };
+    let mark = if sourced { "" } else { "*" };
+    format!(
+        "hors fenêtre {}{mark}, trop court {}{mark}",
+        seconds_of(stop.sanctions.outside),
+        seconds_of(stop.sanctions.short)
+    )
 }
 
 /// A value not found in the season's sources, marked.
@@ -105,13 +141,14 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         .and_then(|p| p.pit_lane_from_round)
         .map_or(String::new(), |n| format!(" (limite dès la manche {n})"));
     format!(
-        "{} | {}{exception} | {} | {} | {} | {}",
+        "{} | {}{exception} | {} | {} | {} | {} | {}",
         star(jump_start(&s), u, Cell::JumpStart),
         star(pit_lane(&s).into(), u, Cell::PitLane),
         star(outside_race(&s), u, Cell::PitLaneFine),
         track_limits(&s, u, r.judged.period.is_some_and(|p| p.track_gain_seconds.is_some())),
-        star(neutralised(&s).into(), u, Cell::Neutralised),
+        neutralised(&s, u),
         star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
+        mandatory_stop(&s, r.judged.params.stop_sanctions.is_some()),
     )
 }
 
@@ -131,7 +168,7 @@ fn table(title: &str, prefix: &str) -> String {
     }
     let mut out = format!(
         "### {title}\n\n| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | \
-         Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+         Limites de piste, en course | Neutralisation | Pénalité tombée trop tard | Arrêt obligatoire |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n"
     );
     for (from, to, l) in rows {
         let years = if from == to {

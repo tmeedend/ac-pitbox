@@ -53,6 +53,7 @@ Sous l’horloge, des boutons pour provoquer une situation sans piloter :
 | Bouton | Effet |
 | --- | --- |
 | Box next lap | Le joueur rentre au stand au prochain tour. Cases : « on the limiter », « stop at the box ». |
+| don't serve penalties (case) | Le pilote scripté ne rentre plus purger ses pénalités, et reste dehors tant qu’il en doit une : le drapeau noir trois tours plus tard. |
 | Force a duel | Place une voiture à moins de 2 s du joueur juste avant la ligne. |
 | Wheels off | Quatre roues hors piste, une fois. |
 | Wheels off until +5 s | Hors piste jusqu’à la pénalité ; refusé quand l’époque ne compte pas les limites de piste. |
@@ -101,7 +102,7 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
    - [ ] Cinq feux rouges s’allument un par seconde puis s’éteignent.
    - [ ] Race control, Championship, Pit board et Pit stop sont ouvertes ; Qualifying ne l’est pas.
 2. **Départ anticipé** (bouton « Jump start »)
-   - [ ] « Stop-and-go: stop 10 s at your box », et « STOP-AND-GO 10 S » en attente dans Race control.
+   - [ ] « Stop-go 10 s: box within 3 laps », et « STOP-AND-GO 10 S » en attente dans Race control.
    - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.
 3. **Limites de piste** (« Wheels off » quatre fois)
    - [ ] « Track limits: warning 1 of 3 », puis 2, puis 3.
@@ -109,13 +110,16 @@ Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d
 4. **Plusieurs alertes d’affilée**
    - [ ] Deux fautes rapprochées : les deux alertes passent l’une après l’autre, aucune n’est perdue.
 5. **Arrêt obligatoire** (« Box next lap », case « on the limiter » cochée)
+   - [ ] Avant l’ouverture, Pit stop dit « Opens this lap », « Opens next lap » ou « Opens in N laps », jamais « Opens in 0 laps ».
    - [ ] Pit stop affiche « BOX » quand la fenêtre d’arrêt est ouverte.
    - [ ] Pace s’ouvre dans la voie et montre la vitesse autour de la limite ; pas de pénalité.
 6. **Vitesse dans la voie** (« Pit lane too fast »)
-   - [ ] « Speeding in the pit lane: 10 s stop-go at the exit ».
+   - [ ] « Speeding in the pit lane: stop-go 10 s », et Pace dit la même sanction : « Too fast: stop-go 10 s ».
+   - [ ] À la sortie : « Stop-go 10 s: box within 3 laps ».
 7. **Fin**
    - [ ] « Race over: Pn on the road » dans Race control.
-   - [ ] Pit board et Pit lane se ferment ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
+   - [ ] Pit board, Pit stop et Pit lane se ferment ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
+   - [ ] Le joueur classé au-delà des six premiers (après une pénalité) : la voiture juste devant lui figure aussi dans Result, aucune place ne manque à huit voitures.
    - [ ] Result : écarts qui croissent de place en place, ligne « Your race » avec les pénalités, points au barème de la saison.
 
 ### B3 — Qualification sur un tour (8 min)
@@ -192,7 +196,7 @@ Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player
 - [ ] Même chose avec TV camera cochée : le carton « YOU · +30 S » sur la TV, puis la feuille de résultat d’époque corrigée.
 - [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
 
-### B8bis — Sanctions d’époque (19 min)
+### B8bis — Sanctions d’époque (22 min)
 
 Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, la saison dite à chaque bloc.
 
@@ -200,35 +204,37 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] « Jump start » : « Jump start: +1 min at the finish », et « JUMP START +60 S » en attente dans Race control ; aucun drive-through.
    - [ ] « Wheels off » quatre fois : aucun avertissement, rien en attente.
    - [ ] Entrer au stand, même trop vite : ni fenêtre Pit lane, ni message, ni sanction.
-   - [ ] La fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » : « Yellow flags: slow down, no overtaking », puis « Track clear » un tour du premier plus tard ; personne n’est retenu.
+   - [ ] La fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » : « Yellow flags: slow down, no overtaking », puis « Track clear » un tour complet du premier plus tard (pas à son prochain passage sur la ligne) ; personne n’est retenu.
 2. **Grand Prix 1998**
-   - [ ] « Jump start » : « Stop-and-go: stop 10 s at your box », « STOP-AND-GO 10 S » en attente.
+   - [ ] « Jump start » : « Stop-go 10 s: box within 3 laps », « STOP-AND-GO 10 S » en attente.
    - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.
-   - [ ] « Pit lane too fast » : « Speeding in the pit lane: 10 s stop-go at the exit ».
-   - [ ] Ne pas purger ce stop-go pendant trois tours : « Black flag: disqualified, pit lane speed not served », la voiture revient à son stand et y reste, « BLACK FLAG: DISQUALIFIED » dans Race control.
+   - [ ] « Pit lane too fast » : « Speeding in the pit lane: stop-go 10 s ».
+   - [ ] Ne pas purger ce stop-go pendant trois tours : « Black flag: disqualified, pit lane speed not served », la voiture revient à son stand et y reste, « BLACK FLAG: DISQUALIFIED » dans Race control. Même chose avec **The scripted player drives** et « don't serve penalties » coché.
+   - [ ] Après le drapeau noir, plus aucun message ni pénalité pour le joueur.
+   - [ ] « Call the safety car », puis doubler deux voitures sous elle : un seul « Stop-go 10 s: box within 3 laps ». En Grand Prix 2005, un seul « Drive-through: box within 3 laps ».
 3. **Hors course** (session **Qualifying**)
    - [ ] Grand Prix 2015, « Pit lane too fast » : la fenêtre Pit lane montre la limite ; à la sortie, « Pit lane speeding: €N fine » dans Race control, sans alerte ni pénalité.
    - [ ] Grand Prix 1998, même chose : « Pit lane speeding: fine », sans montant.
 4. **Penalties: modern**
    - [ ] Settings montre « Penalties », sur **Period** ; une saison Trans-Am TA2 ne le montre pas.
-   - [ ] **Modern**, puis **Restart** en Grand Prix 1998 : « Jump start » donne « Drive-through: jump start », et « Wheels off » compte de nouveau trois avertissements.
+   - [ ] **Modern**, puis **Restart** en Grand Prix 1998 : « Jump start » donne « Drive-through: box within 3 laps », et « Wheels off » compte de nouveau trois avertissements.
 
 5. **Tourisme**
    - [ ] Série allemande 1988, « Jump start » : « Jump start: +1 min at the finish » ; la fenêtre de l’app propose « Show yellow flags ».
    - [ ] Série allemande 1991, « Call the safety car », puis doubler la voiture devant pendant le dernier tour derrière elle : « Black flag: disqualified, passed at the restart », la voiture revient à son stand et y reste. Doubler plus tôt sous la voiture de sécurité donne un drive-through.
-   - [ ] Super Touring 1995 : la fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » (pas de voiture de sécurité connue, les drapeaux jaunes ont existé à toutes les époques) ; « Pit lane too fast » donne « Speeding in the pit lane: 10 s stop-go at the exit ».
+   - [ ] Super Touring 1995 : la fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » (pas de voiture de sécurité connue, les drapeaux jaunes ont existé à toutes les époques) ; « Pit lane too fast » donne « Speeding in the pit lane: stop-go 10 s ».
 6. **Place gagnée hors de la piste** (« Gain a place off track » : quatre roues dehors, retour devant la voiture qui précédait)
    - [ ] Grand Prix 1998, en conduisant : « Track limits: place gained, give it back ». Lever le pied pour laisser repasser la voiture : « Place given back », rien en attente.
-   - [ ] Même chose avec **The scripted player drives** : si la voiture ne repasse pas, un tour plus tard « Stop-and-go: stop 10 s at your box ». Si elle repasse d’elle-même, « Place given back ».
+   - [ ] Même chose avec **The scripted player drives** : si la voiture ne repasse pas, un tour plus tard « Stop-go 10 s: box within 3 laps ». Si elle repasse d’elle-même, « Place given back ».
    - [ ] Grand Prix 1975 : une place non rendue un tour plus tard donne « Place not given back: +1 min at the finish ».
    - [ ] Grand Prix 2021 : « Track limits: warning 1 of 3 » et « Track limits: place gained, give it back » ; rendue, « Place given back », rien en attente ; gardée un tour, « Place not given back: +5 s ».
    - [ ] Grand Prix 2024 : la même place gardée donne « Place not given back: +10 s ».
    - [ ] Super Touring 1998 : la place gardée donne « Place not given back: +10 s », la sortie comptée à côté (« Track limits: warning 1 of 3 »).
 7. **Chicane coupée, série allemande 1995**
-   - [ ] « Wheels off » en course (le banc compte une coupe du jeu) : « Stop-and-go: stop 10 s at your box », sans « Track limits: warning » en plus.
+   - [ ] « Wheels off » en course (le banc compte une coupe du jeu) : « Stop-go 10 s: box within 3 laps », sans « Track limits: warning » en plus.
    - [ ] Même chose en série allemande 1994 : « Track limits: warning 1 of 3 », aucun stop-go.
 8. **Faux départ selon l’avance** (le banc s’élance d’un mètre)
-   - [ ] Grand Prix 2005 : « Drive-through: jump start ».
+   - [ ] Grand Prix 2005 : « Drive-through: box within 3 laps ».
    - [ ] Grand Prix 2021 : « Jump start: +5 s at the finish ».
 
 ### B9 — Réglages et mémoire des fenêtres (5 min)
@@ -288,16 +294,16 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 
 ### J6 — Pénalités vues par le vrai jeu (10 min)
 
-- [ ] Faux départ : « Stop-and-go: stop 10 s at your box » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
-- [ ] Excès de vitesse dans la voie des stands : « Speeding in the pit lane: 10 s stop-go at the exit ».
+- [ ] Faux départ : « Stop-go 10 s: box within 3 laps » ; le jeu impose le passage au stand, et 10 s à l’arrêt le purgent.
+- [ ] Excès de vitesse dans la voie des stands : « Speeding in the pit lane: stop-go 10 s ».
 - [ ] Rouler les quatre roues sur un large vibreur, au-delà de la ligne blanche : ni Pit Box ni le jeu ne disent rien (le vibreur compte comme piste).
 - [ ] Quatre roues dans l’herbe ou le gravier, en course, saison qui compte les sorties (2016 et après) : « Track limits: warning 1 of 3 », et le jeu signale la coupe.
 - [ ] Même chose en doublant une voiture : « Track limits: place gained, give it back », avant 2016 comme en saison récente (2016 et après, avec « Track limits: warning 1 of 3 » en plus). Gardée un tour en saison récente : « Place not given back: +5 s » (2016–2023) ou « +10 s » (2024 et après).
 - [ ] Sortir quatre roues sans doubler personne, avant 2016 : aucun avertissement, rien en attente.
-- [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-and-go: stop 10 s at your box ».
+- [ ] Doubler une voiture en coupant une chicane, quatre roues dehors : « Track limits: place gained, give it back » ; la laisser repasser : « Place given back ». Recommencer sans la rendre : un tour plus tard, « Stop-go 10 s: box within 3 laps ».
 - [ ] Sortir quatre roues pendant qu’une voiture devant entre dans la voie des stands, et rejoindre devant elle : aucune place à rendre.
 - [ ] Pénalité appelée dans les deux derniers tours et non purgée : Result la montre en temps (+30 s pour un stop-go), sans drapeau noir.
-- [ ] Série allemande 1995 : couper une chicane en course (le jeu compte la coupe) : « Stop-and-go: stop 10 s at your box », sans avertissement de limites de piste en plus.
+- [ ] Série allemande 1995 : couper une chicane en course (le jeu compte la coupe) : « Stop-go 10 s: box within 3 laps », sans avertissement de limites de piste en plus.
 - [ ] Drapeau noir : la voiture revient au stand et ne repart pas, le joueur comme une IA.
 - [ ] Amende en qualification : le signe « € » s’affiche correctement dans Race control.
 - [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.

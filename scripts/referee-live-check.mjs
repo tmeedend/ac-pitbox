@@ -34,7 +34,7 @@ function check(ok, what) {
 
 // The engine fed `lines`, then closed: its JSON lines, the state file it kept.
 function run(luajit, dir, lines) {
-  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1", "T2", "T3", "T4"], {
+  const out = spawnSync(luajit, ["scripts/referee-live.lua", APP, dir, join(dir, "state.lua"), "T1", "T2", "T3", "T4", "T5"], {
     input: lines.join("\n") + "\n",
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -57,6 +57,8 @@ export function checkLiveBench(luajit) {
     writeFileSync(join(dir, "T1.lua"), PROFILE);
     writeFileSync(join(dir, "T2.lua"), STOP);
     // T1 with a grid from the best of the qualifyings.
+    // T1 with the black flag, for the scripted player who serves nothing.
+    writeFileSync(join(dir, "T5.lua"), PROFILE.replace('"T1"', '"T5"').replace("sanctions = {", "sanctions = { black_flag = true,"));
     writeFileSync(join(dir, "T3.lua"), PROFILE.replace('"T1"', '"T3"').replace("sanctions = {", "sanctions = { best_of_qualifying = true,"));
     // T1 before excursions were counted: a place gained to give back.
     writeFileSync(join(dir, "T4.lua"), PROFILE.replace('"T1"', '"T4"').replace("track_limits = { warnings = 3, seconds = 5 }", "track_gain = true"));
@@ -87,7 +89,10 @@ export function checkLiveBench(luajit) {
     const gain = run(luajit, dir, ["driver script", "load T4 0 0 0 1", ...ticks(1), "fault gain", ...ticks(3)]);
     check(said(gain, "place gained, give it back"), "a place gained off the track: to give back");
     const jump = run(luajit, dir, [load, "fault jump", ...ticks(1)]);
-    check(said(jump, "Drive-through: jump start"), "a jump start asked for: called");
+    check(said(jump, "Drive-through: box within 3 laps"), "a jump start asked for: called");
+    // The scripted player told to serve nothing: the black flag three laps on.
+    const unserved = run(luajit, dir, ["serve 0", "driver script", "load T5 0 0 0 1", ...ticks(1), "fault speeding", ...ticks(12)]);
+    check(noted(unserved, "black_flag"), "penalties left unserved: the black flag");
 
     // A race twice the profile's laps: its stop window twice as long, as
     // Pit Box brings it to the race it launches.

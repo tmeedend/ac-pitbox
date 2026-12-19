@@ -44,7 +44,7 @@ case('in the 1990s a jump start is a 10 s stop-and-go, served by a stop that lon
   local w = jumped({ jump_start = 'stop_and_go' })
   local called = w.events('stop_and_go', 0)[1]
   check(called and called.seconds == 10 and called.rule == 'jump_start', 'a 10 s stop-and-go for the jump start')
-  check(w.said('Stop%-and%-go: stop 10 s at your box'), 'the player told')
+  check(w.said('Stop%-go 10 s: box within 3 laps'), 'the player told')
   local car = w.cars[0]
   w.frame(function() car.isInPitlane = true end)
   w.frame(function() car.isInPit = true end)
@@ -91,6 +91,24 @@ case('speeding in the pit lane in qualifying is a fine, its amount only where so
   check(not none.said('Pit lane speeding'), 'no fine in the period: nothing said')
 end)
 
+-- DISC§6.6: the pace window says the period's sanction, as the alert does.
+case('too fast in the pit lane, the pace window says the period\'s sanction', function()
+  local function pace(kind, sanctions)
+    local w = game({ sessions = { { kind, 4 } }, sanctions = sanctions },
+      { sessions = kind == 'race' and race or qualifying, cars = { {} }, windows = true })
+    if kind == 'race' then w.start() else w.frame() end
+    w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+    w.frame()
+    return window(windowPace), w
+  end
+  local texts, w = pace('race', { pit_lane_speed = true, pit_lane_penalty = 'stop_and_go' })
+  check(texts:find('Too fast: stop-go 10 s', 1, true) ~= nil, '1998: ' .. texts)
+  check(w.said('Speeding in the pit lane: stop%-go 10 s'), 'the alert the same')
+  check(pace('race', { pit_lane_speed = true }):find('Too fast: drive-through', 1, true) ~= nil, 'a drive-through')
+  texts = pace('qualifying', { pit_lane_speed = true, pit_lane_fine = {} })
+  check(texts:find('Too fast: fine', 1, true) ~= nil, 'outside the race: ' .. texts)
+end)
+
 case('the pace window shows the pit lane limit in qualifying only where it holds', function()
   local function pace(sanctions)
     local w = game({ sessions = { { 'qualifying', 4 } }, sanctions = sanctions },
@@ -121,6 +139,13 @@ case('a penalty unserved three laps after its call shows the black flag', functi
   w.frame(function() w.cars[0].lapCount = 6 end)
   check(#w.events('black_flag', 0) == 1, 'once')
   check(window(windowRace):find('BLACK FLAG: DISQUALIFIED', 1, true) ~= nil, 'race control says it')
+  -- Out: judged no more, nothing said about it.
+  local before = #package.loaded.windows.said
+  through(w, 120)
+  w.frame(function() w.cars[0].wheelsOutside = 4 end)
+  w.frame(function() w.cars[0].wheelsOutside = 0 end)
+  check(#w.events('speeding', 0) == 1 and #w.events('off_track', 0) == 0, 'disqualified: judged no more, the speeding before the flag only')
+  check(#package.loaded.windows.said == before, 'nothing said after the flag')
   local late = game({ sanctions = { pit_lane_speed = true, black_flag = true } }, { sessions = race, cars = { {} } })
   late.start()
   through(late, 120)
@@ -180,6 +205,16 @@ case('before the safety car, an incident or the player shows yellow flags for a 
   check(buttons:find('Show yellow flags', 1, true) == nil, 'no second call while out')
   w.frame(function() w.cars[0].racePosition, w.cars[0].lapCount = 1, 1 end)
   check(w.said('Track clear'), 'in again a lap of the leader on')
+  -- Called with the leader near the line: its crossing is not the lap.
+  local near = game({ sanctions = { yellow_flags = true } }, { sessions = race, cars = { {}, {} } })
+  near.start()
+  near.frame(function() near.cars[0].racePosition, near.cars[1].racePosition, near.cars[0].splinePosition = 1, 2, 0.95 end)
+  window(windowMain, 'Show yellow flags')
+  near.frame()
+  near.frame(function() near.cars[0].lapCount, near.cars[0].splinePosition = 1, 0.0 end)
+  check(#near.events('track_clear', 0) == 0, 'the line crossed: not yet')
+  near.frame(function() near.cars[0].splinePosition = 0.96 end)
+  check(#near.events('track_clear', 0) == 1, 'a whole lap of the leader: clear')
 
   local stopped = game({ sanctions = { yellow_flags = true } }, { sessions = race, cars = { {}, {} } })
   stopped.start()
@@ -318,6 +353,26 @@ case('a jump start takes the heavier sanction of its scale from 5 m of lead', fu
   check(#lead('graduated', 8).events('drive_through', 0) == 1, 'from 2020, a long one: a drive-through')
   local further = jumped({ jump_start = 'graduated', jump_heavy_m = 10 }, nil, 8)
   check(#further.events('drive_through', 0) == 0 and further.said('%+10 s'), 'the line the data sets')
+end)
+
+-- DISC§6.6: a pass under the safety car costs the period's sanction, once a
+-- neutralisation however many cars the player passes.
+case('passes under the safety car cost one period sanction a neutralisation', function()
+  local function two(extra)
+    local w = B.underway({}, { { 2, 0.48, 3 }, { 2, 0.5, 2 }, { 2, 0.6, 1 } }, nil, extra)
+    w.call()
+    w.frame()
+    w.frame(function() w.cars[0].splinePosition = 0.51 end)
+    w.frame()
+    w.frame(function() w.cars[0].splinePosition = 0.61 end)
+    w.frame()
+    return w
+  end
+  local w = two({ safety_car_stop_and_go = true })
+  local sg = w.events('stop_and_go', 0)
+  check(#sg == 1 and sg[1].rule == 'safety_car' and #w.events('drive_through', 0) == 0, '1994-2001: one stop-and-go')
+  w = two({})
+  check(#w.events('drive_through', 0) == 1, 'after: one drive-through for two cars')
 end)
 
 -- DISC§6.6, German touring from 1991: a jump or a pass at the restart

@@ -803,6 +803,11 @@ local STOP_1998 = {
   from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 15, to_percent = 70, min_tyres = 2,
   sanctions = { outside = { type = 'seconds', seconds = 5 } },
 }
+-- Opening in the first lap's run: 5 % of 10 laps.
+local STOP_SOON = {
+  from_ms = 0, to_ms = 0, min_ms = 0, count = 1, from_percent = 5, to_percent = 70, min_tyres = 0,
+  sanctions = { outside = { type = 'seconds', seconds = 5 } },
+}
 local CONTEXT = {
   cars = { { name = 'Me', points = 18, position = 2 }, { name = 'Rival', points = 20, position = 1 } },
   pay = { { places = { 15, 12 }, lap_led = 1 } },
@@ -1021,7 +1026,7 @@ case('the green flag does not wipe the penalty given at it off the screen', func
     if alert ~= '' and alert ~= shown[#shown] then shown[#shown + 1] = alert end
   end
   local order = table.concat(shown, ' | ')
-  local penalty, green = order:find('DRIVE-THROUGH jump start', 1, true), order:find('Green flag', 1, true)
+  local penalty, green = order:find('DRIVE-THROUGH box within 3 laps', 1, true), order:find('Green flag', 1, true)
   check(penalty ~= nil and green ~= nil and penalty < green, 'the penalty, then the green: ' .. order)
 end)
 
@@ -1351,6 +1356,12 @@ case('the stop window says when the stop is due and when it is made', function()
     'lap 6: the last lap to start it')
   w.tyreStop(0, 4, 2)
   check(window(windowStop):find('DONE', 1, true) ~= nil, 'two tyres changed in it: done')
+  w.frame(function() w.cars[0].lapCount, w.cars[0].isRaceFinished = 10, true end)
+  check(not w.windows.stop.open, 'over the line: closed')
+  local soon = game({ sessions = { { 'race', 4 } }, sanctions = { mandatory_stop = STOP_SOON } },
+    { sessions = race, cars = { {} }, windows = true })
+  soon.start()
+  check(window(windowStop):find('Opens this lap', 1, true) ~= nil, 'opening in the lap run: ' .. window(windowStop))
 end)
 
 case('the stop window says missed when the race ends without the stop', function()

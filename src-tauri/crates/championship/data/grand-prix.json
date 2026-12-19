@@ -152,6 +152,7 @@
       "How each period sanctioned (DISC§6.6), from the research of 19 December 2026 (sources under `sanctions`). A field the research leaves to be confirmed keeps today's value and is listed under `unsourced`: track limits from 2016 (three warnings, then 5 s).",
       "Jump start: a minute added before 1991 (Andretti 1978, Pironi 1980, Berger 1990); a 10 s stop-and-go from 1991 (Prost, Monaco 1993; 1995); from 2002 a drive-through or a 10 s stop-and-go (Malaysia 2002); from 2020 5 s, 10 s or a drive-through by the size of the jump (RaceFans, 11 November 2019; Autosport 2025, Piastri at Baku). Where the stewards' line falls between the light and the heavy sanction is Pit Box's, `jump_heavy_m`, never sourced: 5 m of lead.",
       "A place gained off the track is a fault apart from the excursions it is one of: to give back within the lap, else, where excursions are counted, 5 s from 2016 and 10 s from 2024 (The Race, 2024: the 10-second penalty replaces the five-second one for going off track and gaining a lasting advantage; Hamilton, Mexico 2025, 10 s). Before 2016, the jump start's sanction.",
+      "A pass under the safety car: a 10 s stop-and-go to 2001, as every penalty to serve then, a drive-through after; once a neutralisation, however many cars passed.",
       "A penalty called too late to be served (the last laps, or after the flag): 20 s for a drive-through, 30 s for a 10 s stop-and-go (rtrsports.com, the FIA rules of recent F1), sourced from 2014 only: before, `late_penalty` is listed as unsourced.",
       "Pit lane, in the race: a 10 s stop-and-go from 1994 (Comas, Canada 1994), a drive-through from 2002, by the excess from 2014 (the 2025 scale). In practice and qualifying a fine: its amount sourced from 2014 only (100 euros per km/h, 1,000 at the most).",
       "Track limits counted in the race from 2016 only; before, only the qualifying lap is lost.",
@@ -159,7 +160,7 @@
     ],
     "periods": [
       { "from": 1950, "to": 1990, "jump_start": "minute_added", "track_limits_counted": false, "unsourced": ["late_penalty"] },
-      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "track_limits_counted": false, "unsourced": ["late_penalty"] },
+      { "from": 1991, "to": 2001, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "pit_lane_fine": {}, "safety_car_stop_and_go": true, "track_limits_counted": false, "unsourced": ["late_penalty"] },
       { "from": 2002, "to": 2013, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "drive_through", "pit_lane_fine": {}, "track_limits_counted": false, "unsourced": ["late_penalty"] },
       { "from": 2014, "to": 2015, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": false },
       { "from": 2016, "to": 2019, "jump_start": "drive_through_or_stop_and_go", "jump_heavy_m": 5, "pit_lane": "graduated", "pit_lane_fine": { "per_kmh": 100, "max": 1000 }, "track_limits_counted": true, "track_gain_seconds": 5, "unsourced": ["track_limits"] },

@@ -592,8 +592,9 @@ function windowStop()
   else
     state, fill, ink = 'NOT YET', C.idle, C.onIdle
     local n = laps and lapOf(from) - car.lapCount - 1
-    figure(n and string.format('Opens in %d lap%s', n, n == 1 and '' or 's') or ('Opens at ' .. clock(from)), big, x, y,
-      C.txt)
+    local opens = not n and ('Opens at ' .. clock(from)) or n <= 0 and 'Opens this lap' or n == 1 and 'Opens next lap'
+      or string.format('Opens in %d laps', n)
+    figure(opens, big, x, y, C.txt)
   end
   chipRight(state, W - G.side, (F.header - CHIP_H) / 2, fill, ink)
   y = y + big * 1.35
@@ -688,8 +689,10 @@ end
 -- What the player should do now, and how urgent: the pace window's last line.
 local function paceHint(p)
   if p.kind == 'pit' then
-    if p.over then return 'Too fast: drive-through at the exit', C.badText end
-    if p.called then return 'Speeding noted: drive-through at the exit', C.badText end
+    -- The sanction the alert says, the period's (DISC§6.6).
+    local what = app.pitPenalty() or 'penalty'
+    if p.over then return 'Too fast: ' .. what, C.badText end
+    if p.called then return 'Speeding noted: ' .. what, C.badText end
     return string.format('Pit lane: %d km/h at most', p.target), C.muted
   end
   local formation = p.kind == 'formation'

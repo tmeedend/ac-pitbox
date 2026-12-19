@@ -83,7 +83,8 @@ local rules = job and job.sanctions or {}
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
 local PERIOD_KEYS = { 'jump_start', 'jump_heavy_m', 'track_limits', 'pit_lane_speed', 'pit_lane_penalty', 'pit_lane_fine',
-  'black_flag', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'restart_disqualifies' }
+  'black_flag', 'yellow_flags', 'track_gain', 'track_gain_seconds', 'cut_stop_and_go', 'safety_car_stop_and_go',
+  'restart_disqualifies' }
 local period = {}
 for _, k in ipairs(PERIOD_KEYS) do period[k] = rules[k] end
 local journal = job and {
@@ -143,8 +144,12 @@ end
 -- and in the middle of the screen with a level ('bad', 'warn', 'good').
 -- `band`, what cannot wait for the end of a TV moment (DISC§6.5): its words
 -- in the broadcast's band, `{ said, all }` — `all` for a flag, everyone's.
+-- The player out at the black flag, this session (DISC§6.6).
+local playerOut = false
 local function tell(car, text, level, band)
   if car.index ~= 0 then return end
+  -- Disqualified: nothing more about the player, the whole field's news only.
+  if playerOut and not (band and band.all) then return end
   windows.tell(text, level, band)
 end
 
@@ -230,6 +235,7 @@ local blackFlag
 
 local function driveThrough(car, rule)
   local s = was[car.index]
+  if s.blackFlag then return end
   s.pending = s.pending + 1
   s.pendingRules[#s.pendingRules + 1] = rule
   s.pendingDue[#s.pendingDue + 1] = { lap = car.lapCount, rule = rule }
@@ -238,7 +244,8 @@ local function driveThrough(car, rule)
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
     local said = rule:gsub('_', ' ')
-    tell(car, 'Drive-through: ' .. said, 'bad', { said = 'drive-through · ' .. said })
+    tell(car, string.format('Drive-through: box within %d laps', BLACK_FLAG_LAPS), 'bad',
+      { said = 'drive-through · ' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -383,6 +390,7 @@ end
 -- `rule`: what called it; absent, the mandatory stop.
 local function stopAndGo(car, seconds, rule)
   local s = was[car.index]
+  if s.blackFlag then return end
   s.stopAndGo[#s.stopAndGo + 1] = seconds
   s.stopAndGoDue[#s.stopAndGoDue + 1] = { lap = car.lapCount, rule = rule or 'mandatory_stop' }
   note(car, 'stop_and_go', { seconds = seconds, rule = rule })
@@ -390,7 +398,8 @@ local function stopAndGo(car, seconds, rule)
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
     local said = rule and (' · ' .. rule:gsub('_', ' ')) or ''
-    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad', { said = seconds .. ' s stop-go' .. said })
+    tell(car, string.format('Stop-go %d s: box within %d laps', seconds, BLACK_FLAG_LAPS), 'bad',
+      { said = seconds .. ' s stop-go' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -1127,10 +1136,11 @@ local function safetyCar(reason, laps)
     { said = flag, all = true })
 end
 
--- The player past the car they follow under the safety car: a drive-through,
--- once for that car, which then follows them. Passing a car stopped or in the
--- pit lane is free; a pass shows as the gap forward jumping from under half a
--- lap to over it.
+-- The player past the car they follow under the safety car: the period's
+-- sanction — a 10 s stop-and-go to 2001, a drive-through after (DISC§6.6) —,
+-- once a neutralisation however many cars they pass; each car passed then
+-- follows them. Passing a car stopped or in the pit lane is free; a pass
+-- shows as the gap forward jumping from under half a lap to over it.
 -- A pass on the restart lap, behind the safety car, where it disqualifies
 -- (DISC§6.6).
 local function restartLap()
@@ -1148,7 +1158,14 @@ local function watchPasses()
       if passed and rules.restart_disqualifies and restartLap() then
         blackFlag(car, 'safety_car', 'Black flag: disqualified, passed at the restart')
       elseif passed then
-        driveThrough(car, 'safety_car')
+        if not paced.passCalled then
+          paced.passCalled = true
+          if rules.safety_car_stop_and_go then
+            stopAndGo(car, PERIOD_STOP_AND_GO_S, 'safety_car')
+          else
+            driveThrough(car, 'safety_car')
+          end
+        end
         paced.order[k - 1], paced.order[k] = 0, paced.order[k - 1]
         -- The car followed has changed: its gap is read afresh next frame.
         gap = nil
@@ -1197,19 +1214,35 @@ local function leaderLaps()
   return 0
 end
 
+-- The leader's laps run, the one under way as its share: a lap from now is
+-- a whole lap, not the next crossing of the line (seen on the bench: the
+-- track clear seconds after the call, the leader near the line).
+local function leaderProgress()
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and car.racePosition == 1 then
+      local share = (car.splinePosition - (line or 0)) % 1
+      -- On the line itself a rounding below it reads as the whole lap.
+      if share > 1 - 1e-4 then share = 0 end
+      return car.lapCount + share
+    end
+  end
+  return 0
+end
+
 -- The yellow flags out at an incident or the player's call, and in again
 -- once the leader has run their lap (DISC§6.6). Said only: nothing to hold.
 local function yellowFlags()
   local me = ac.getCar(0)
   if yellowUntil then
-    if leaderLaps() >= yellowUntil then
+    if leaderProgress() >= yellowUntil then
       yellowUntil = nil
       note(me, 'track_clear', {})
       tell(me, 'Track clear', 'info', { said = 'track clear', all = true })
     end
   elseif incident or requested then
-    yellowUntil = leaderLaps() + YELLOW_LAPS
-    note(me, 'yellow_flags', { reason = incident and 'incident' or 'request', clear_lap = yellowUntil })
+    yellowUntil = leaderProgress() + YELLOW_LAPS
+    note(me, 'yellow_flags', { reason = incident and 'incident' or 'request', clear_lap = math.ceil(yellowUntil) })
     tell(me, 'Yellow flags: slow down, no overtaking', 'warn', { said = 'yellow flags', all = true })
   end
 end
@@ -1469,7 +1502,16 @@ end
 -- called before it.
 -- What speeding in the pit lane costs in the race (DISC§6.6), by the
 -- period: a drive-through, a stop-and-go, or the 2025 scale by the excess.
-local PIT_PENALTY_SAID = { stop_and_go = '10 s stop-go', graduated = 'penalty' }
+local PIT_PENALTY_SAID = { stop_and_go = 'stop-go 10 s', graduated = 'penalty' }
+-- What speeding in the pit lane costs this session, as the alert and the
+-- pace window both say it: the period's penalty in the race, its fine
+-- outside; nil where nothing is judged.
+local function pitPenaltyWord()
+  if isRace() then
+    return rules.pit_lane_speed and (PIT_PENALTY_SAID[rules.pit_lane_penalty] or 'drive-through') or nil
+  end
+  return rules.pit_lane_fine and 'fine' or nil
+end
 local function pitLanePenalty(car, s, over)
   local kind = rules.pit_lane_penalty
   if kind == 'stop_and_go' or kind == 'graduated' and over > GRADUATED_STOP_AND_GO_KMH then
@@ -1507,8 +1549,8 @@ local function watchPitLane(i, car, s, race)
     if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
       -- Said as it happens; the drive-through itself is called on the way out.
       if not s.speeding and race and rules.pit_lane_speed and canAct then
-        local what = PIT_PENALTY_SAID[rules.pit_lane_penalty] or 'drive-through'
-        tell(car, 'Speeding in the pit lane: ' .. what .. ' at the exit', 'bad', { said = what .. ' · pit speeding' })
+        local what = pitPenaltyWord()
+        tell(car, 'Speeding in the pit lane: ' .. what, 'bad', { said = what .. ' · pit speeding' })
       end
       s.speeding = true
     end
@@ -1549,6 +1591,7 @@ function blackFlag(car, rule, text)
   s.blackFlag = rule
   note(car, 'black_flag', { rule = rule })
   tell(car, text, 'bad', { said = 'black flag · ' .. rule:gsub('_', ' ') })
+  if car.index == 0 then playerOut = true end
   if not canAct then return end
   physics.teleportCarTo(car.index, ac.SpawnSet.Pits)
   if car.index == 0 then physics.setCarNoInput(true) else physics.setAINoInput(car.index, true) end
@@ -1581,6 +1624,8 @@ local function watch(i)
     s.seated = true
     seatForSession(i, car, s)
   end
+  -- Out at the black flag: judged no more (DISC§6.6).
+  if s.blackFlag then return end
   if race then watchStart(i, car, s) end
   local out = watchExcursion(car, s, race)
   watchLap(i, car, s, race, out)
@@ -1726,7 +1771,7 @@ local function choosePenalties()
     -- The black flag and the yellow flags are today's too.
     rules.pit_lane_penalty, rules.pit_lane_fine, rules.jump_heavy_m = nil, nil, nil
     rules.track_gain_seconds = m.track_gain_seconds
-    rules.cut_stop_and_go, rules.restart_disqualifies = false, false
+    rules.cut_stop_and_go, rules.safety_car_stop_and_go, rules.restart_disqualifies = false, false, false
   end
   if rules.modern then note(ac.getCar(0), 'penalties', { modern = m ~= nil }) end
 end
@@ -1735,6 +1780,7 @@ function script.update(dt)
   if not journal or sim.isReplayActive then return end
   if sim.currentSessionIndex ~= session then
     session, was, started, wetNoted = sim.currentSessionIndex, {}, false, false
+    playerOut = false
     raceStart, windowClosed = nil, false
     paced, formationDone, stagesDone = nil, false, 0
     incident, requested = false, false
@@ -1915,6 +1961,8 @@ if job then
   job.context.pay = job.context.pay or {}
 end
 windows.install({
+  -- What speeding in the pit lane costs now, as the alert says it.
+  pitPenalty = pitPenaltyWord,
   job = job,
   rules = rules,
   sim = sim,

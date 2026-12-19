@@ -65,9 +65,9 @@
       "The safety car: there in 1998 (Mansell, Donington); not found for the seasons before, so the yellow flags, which every period had. No fine in practice found in any season. A penalty called too late to be served costs the time of recent F1 (20 s, 30 s for a stop-and-go), unsourced here."
     ],
     "periods": [
-      { "from": 1994, "to": 1997, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty"] },
-      { "from": 1998, "to": 1998, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "unsourced": ["pit_lane_fine", "track_limits", "late_penalty"] },
-      { "from": 1999, "to": 1999, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty"] }
+      { "from": 1994, "to": 1997, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty", "safety_car_pass"] },
+      { "from": 1998, "to": 1998, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "unsourced": ["pit_lane_fine", "track_limits", "late_penalty", "safety_car_pass"] },
+      { "from": 1999, "to": 1999, "jump_start": "stop_and_go", "pit_lane": "stop_and_go", "track_limits_counted": true, "track_limits_seconds": 30, "safety_car": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty", "safety_car_pass"] }
     ]
   },
   "seasons": [
@@ -163,11 +163,11 @@
         "Pit lane speeding, the fine in practice and track limits: not found, today's kept, unsourced."
       ],
       "periods": [
-        { "from": 1984, "to": 1990, "jump_start": "minute_added", "track_limits_counted": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty"] },
-        { "from": 1991, "to": 1991, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] },
-        { "from": 1992, "to": 1993, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty"] },
-        { "from": 1994, "to": 1994, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] },
-        { "from": 1995, "to": 1996, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "cut_stop_and_go": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty"] }
+        { "from": 1984, "to": 1990, "jump_start": "minute_added", "track_limits_counted": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty", "safety_car_pass"] },
+        { "from": 1991, "to": 1991, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty", "safety_car_pass"] },
+        { "from": 1992, "to": 1993, "jump_start": "minute_added", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["jump_start", "pit_lane", "pit_lane_fine", "track_limits", "neutralised", "late_penalty", "safety_car_pass"] },
+        { "from": 1994, "to": 1994, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty", "safety_car_pass"] },
+        { "from": 1995, "to": 1996, "jump_start": "stop_and_go", "track_limits_counted": true, "restart_disqualifies": true, "cut_stop_and_go": true, "safety_car": true, "unsourced": ["pit_lane", "pit_lane_fine", "track_limits", "late_penalty", "safety_car_pass"] }
       ]
     },
     "sources": {

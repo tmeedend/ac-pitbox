@@ -107,7 +107,7 @@ local function wanted(def)
   -- Over the line, nothing more to drive by: the result takes their place.
   local over = race and ac.getCar(0).isRaceFinished
   if def.id == 'pitboard' then return race and not over end
-  if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil end
+  if def.id == 'stop' then return race and app.rules.mandatory_stop ~= nil and not over end
   if def.id == 'pace' then return app.pace() ~= nil and not over end
   if def.id == 'alert' then return alerts.on() and not tv.moment() end
   -- Never with the period's sheet, which shows while the player watches.

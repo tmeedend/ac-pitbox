@@ -125,6 +125,10 @@ pub struct Period {
     /// A cut the game counts, in the race: a 10 s stop-and-go.
     #[serde(default)]
     pub cut_stop_and_go: bool,
+    /// A pass under the safety car: a 10 s stop-and-go; otherwise a
+    /// drive-through.
+    #[serde(default)]
+    pub safety_car_stop_and_go: bool,
     /// The lead from which a jump start takes the heavier sanction of its
     /// scale, in metres; absent, `JUMP_HEAVY_M`. Never sourced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -154,6 +158,8 @@ pub enum Cell {
     Neutralised,
     /// The time a penalty called too late to be served costs.
     LatePenalty,
+    /// What a pass under the safety car costs.
+    SafetyCarPass,
 }
 
 /// The values of a period not sourced, a list in the data.
@@ -161,13 +167,14 @@ pub enum Cell {
 #[serde(from = "Vec<Cell>", into = "Vec<Cell>")]
 pub struct Unsourced(u8);
 
-const CELLS: [Cell; 6] = [
+const CELLS: [Cell; 7] = [
     Cell::JumpStart,
     Cell::PitLane,
     Cell::PitLaneFine,
     Cell::TrackLimits,
     Cell::Neutralised,
     Cell::LatePenalty,
+    Cell::SafetyCarPass,
 ];
 
 impl Unsourced {
@@ -400,6 +407,10 @@ pub struct Sanctions {
     pub track_gain_seconds: Option<u32>,
     /// A cut the game counts, in the race: a 10 s stop-and-go (DISC§6.6).
     pub cut_stop_and_go: bool,
+    /// A pass under the safety car, once a neutralisation: a 10 s
+    /// stop-and-go; otherwise a drive-through (DISC§6.6).
+    #[serde(default)]
+    pub safety_car_stop_and_go: bool,
     /// A jump at the restart behind the safety car: the black flag
     /// (DISC§6.6).
     pub restart_disqualifies: bool,
@@ -579,6 +590,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
         track_gain: judged.track_limits,
         track_gain_seconds: judged.track_limits.then_some(TRACK_GAIN_SECONDS),
         cut_stop_and_go: false,
+        safety_car_stop_and_go: false,
         restart_disqualifies: false,
         yellow_flags: !judged.safety_car,
         modern: None,
@@ -646,6 +658,7 @@ impl Sanctions {
             self.track_limits = self.track_limits.map(|t| TrackLimits { seconds, ..t });
         }
         self.cut_stop_and_go = period.cut_stop_and_go;
+        self.safety_car_stop_and_go = period.safety_car_stop_and_go && self.safety_car.is_some();
         self.jump_heavy_m = period.jump_heavy_m.map(f64::from);
         self.restart_disqualifies = period.restart_disqualifies && self.safety_car.is_some();
         self.pit_lane_penalty = period.pit_lane.unwrap_or_default();
@@ -660,6 +673,7 @@ impl Sanctions {
             || self.pit_lane_penalty != PitLanePenalty::default()
             || self.pit_lane_fine.is_some()
             || self.cut_stop_and_go
+            || self.safety_car_stop_and_go
             || self.restart_disqualifies;
         self.modern = differs.then_some(modern);
         self
@@ -697,6 +711,7 @@ impl Sanctions {
             pit_lane_fine: None,
             track_gain_seconds: m.track_gain_seconds,
             cut_stop_and_go: false,
+            safety_car_stop_and_go: false,
             restart_disqualifies: false,
             modern: None,
             ..self.clone()
@@ -2071,7 +2086,8 @@ mod tests {
                 Cell::PitLaneFine,
                 Cell::TrackLimits,
                 Cell::Neutralised,
-                Cell::LatePenalty
+                Cell::LatePenalty,
+                Cell::SafetyCarPass
             ],
             "German 1984-1990: only the minute sourced"
         );
@@ -2158,6 +2174,19 @@ mod tests {
         let v = judge(&gp(2024), &WEEKEND, &light);
         assert_eq!(v.len(), 1, "only the light excess is time: {v:?}");
         assert_eq!((v[0].car, v[0].kind), (0, PenaltyKind::TimeAdded { seconds: 5 }));
+    }
+
+    /// DISC§6.6: a pass under the safety car costs a 10 s stop-and-go to
+    /// 2001, a drive-through after; today's under « Penalties: modern ».
+    #[test]
+    fn a_pass_under_the_safety_car_costs_the_periods_sanction() {
+        assert!(gp(1998).safety_car_stop_and_go, "1998: a stop-and-go");
+        assert!(!gp(1992).safety_car_stop_and_go, "1992: no safety car yet");
+        assert!(!gp(2005).safety_car_stop_and_go, "2005: a drive-through");
+        assert!(
+            !gp(1998).chosen(true).safety_car_stop_and_go,
+            "today's: a drive-through"
+        );
     }
 
     /// DISC§6.6: a place gained off the track is to give back; kept, it

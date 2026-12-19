@@ -528,7 +528,7 @@ imposée, sans modèle 3D. Elle tient les IA avec la mécanique du départ lanc�
 | Stands | ouverts, ou fermés jusqu'au premier passage du premier sur la ligne : le joueur qui y entre est averti et prend un drive-through, que ce passage ne purge pas ; les IA, que l'app appelle elle-même au stand, ne sont pas jugées |
 | Retardés | ils gardent leur place ; ou tous reprennent leur tour ; ou seul le premier d'entre eux. Celui qui reprend son tour fait le tour pour rejoindre la fin de la file |
 | Relance | lancée : les IA relâchées ensemble quand le premier passe la ligne ; dépasser y est permis, et la relance ne juge pas de faux départ. Le joueur qui mène la file tient lui-même l'allure : plus loin que 90 km/h ne le permet depuis la sortie (un dixième et 50 m de marge), il prend un drive-through à la relance |
-| Dépassement | le joueur qui passe la voiture qu'il suit prend un drive-through, une fois par voiture passée ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
+| Dépassement | le joueur qui passe la voiture qu'il suit prend la sanction de la période (un drive-through ; un stop-go de 10 s au Grand Prix jusqu'en 2001, §6.6), une seule fois par neutralisation, quel que soit le nombre de voitures passées ; passer une voiture arrêtée ou dans la voie des stands est libre. Les IA, tenues, ne sont pas jugées |
 
 Sans accès à la physique, un incident ou un appel ne la fait pas sortir, et
 personne n'est tenu ni jugé à une fin d'étape. Une étape trop proche de
@@ -636,7 +636,8 @@ l'époque : jamais un logo, une marque ni la copie d'une incrustation réelle.
   tour** quand il tombe ; le **pilote filmé** (sa place, son nom, son numéro)
   quand la caméra vient à lui.
 - *Résultat final*, une fois le joueur passé sous le drapeau : les six
-  premiers, et la ligne du joueur s'il est plus loin, le temps de course du
+  premiers, et s'il est plus loin la ligne du joueur et celle de la voiture
+  juste devant lui, le temps de course du
   vainqueur et l'écart des autres (ou leurs tours de retard) ; puis ce que
   Pit Box ajoute à la course du joueur et les points que paie sa place au
   barème de la saison. L'ordre est celui que Pit Box classera, pénalités
@@ -735,8 +736,8 @@ Ce que montre chaque fenêtre :
   une voiture que Pit Box disqualifiera (arrêt manqué, deux gommes non
   faites) ne marque rien et ne prend la place de personne.
 - **Résultat** (en course, une fois le joueur passé sous le drapeau, toute
-  saison) : le résultat final depuis la voiture — les six premiers et le
-  joueur, le temps du vainqueur et les écarts, ce que Pit Box ajoutera et les
+  saison) : le résultat final depuis la voiture — les six premiers, le
+  joueur et la voiture juste devant lui, le temps du vainqueur et les écarts, ce que Pit Box ajoutera et les
   points de sa place. Pendant un moment spectateur, la feuille de l'époque le
   remplace : **jamais les deux à la fois**. Sa place par défaut, au pied du
   bord droit, ne chevauche aucune autre fenêtre de la disposition par défaut.
@@ -854,12 +855,17 @@ Le détail saison par saison, généré depuis les données :
 
 **En jeu**, l'app applique la période de la saison :
 
+- **Une pénalité à purger** se dit avec son délai : « Stop-go 10 s: box
+  within 3 laps », « Drive-through: box within 3 laps » ; la fenêtre Pit
+  lane dit, pour un excès dans la voie, la même sanction que l'alerte (celle
+  de la période en course, l'amende hors course).
 - **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans
   toute course, arrêt obligatoire ou non (§6.1).
 - **Le drapeau noir** : une pénalité à purger (drive-through ou stop-go)
   qui ne l'est pas trois tours après son appel disqualifie la voiture sur le
   champ. Elle est renvoyée à son stand et y reste ; le joueur est prévenu,
-  et la direction de course l'affiche. Toutes les disciplines l'appliquent,
+  et la direction de course l'affiche. Disqualifiée, elle n'est plus jugée :
+  ni pénalité ni message après. Toutes les disciplines l'appliquent,
   sous la période comme aujourd'hui ; seule une pénalité tombée trop tard
   devient du temps à l'arrivée (ci-dessus).
 - **L'amende** se dit dans la direction de course, à la sortie de la voie
@@ -871,7 +877,8 @@ Le détail saison par saison, généré depuis les données :
   aujourd'hui (ils ont existé à toutes les époques), une voiture arrêtée en piste ou l'appel du joueur (« Show
   yellow flags », dans la fenêtre de l'app) sortent les drapeaux jaunes
   au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
-  tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
+  tour complet depuis leur sortie (pas jusqu'à son prochain passage sur la
+  ligne). L'app le dit à tous (« no overtaking ») mais ne retient ni
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
   façon fiable. Pas de drapeau rouge, ni en option : avant l'époque de la
   voiture de sécurité, la neutralisation reste les drapeaux jaunes.
