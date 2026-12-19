@@ -196,6 +196,7 @@ Réglages : **Grand Prix**, session **Race**, **5** tours, **You drive car 0**, 
    - [ ] « Jump start » : « Jump start: +1 min at the finish », et « JUMP START +60 S » en attente dans Race control ; aucun drive-through.
    - [ ] « Wheels off » quatre fois : aucun avertissement, rien en attente.
    - [ ] Entrer au stand, même trop vite : ni fenêtre Pit lane, ni message, ni sanction.
+   - [ ] La fenêtre de l’app propose « Show yellow flags », pas « Call the safety car » : « Yellow flags: slow down, no overtaking », puis « Track clear » un tour du premier plus tard ; personne n’est retenu.
 2. **Grand Prix 1998**
    - [ ] « Jump start » : « Stop-and-go: stop 10 s at your box », « STOP-AND-GO 10 S » en attente.
    - [ ] « Box next lap » avec « stop at the box », rester 10 s à l’arrêt : « Stop-and-go served », l’attente disparaît.

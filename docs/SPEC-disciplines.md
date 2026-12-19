@@ -538,7 +538,8 @@ neutralisation de plus. Les tours courus derrière elle comptent comme les autre
 | Monoplaces américaines, prototypes nord-américains | fermés | gardent leur place |
 | Endurance (prototypes et GT actuels, championnat du monde 2014–2016), Formules de promotion, muscle cars | ouverts | gardent leur place |
 
-Aucune voiture de sécurité avant 1993 en Grand Prix, en Groupe C, en
+Aucune voiture de sécurité avant 1993 en Grand Prix (des drapeaux jaunes à
+la place, §6.6), en Groupe C, en
 sport-prototypes historiques, en Tourisme d'avant les muscle cars, en coupe
 de marque ni en karting. La voiture de sécurité virtuelle (Grand Prix dès
 2015) reste hors v1 (§19).
@@ -797,6 +798,13 @@ sans période sanctionne comme aujourd'hui.
   des stands, en essais et en qualification. Là où la limite vaut hors
   course, la fenêtre Pit lane montre la limite dans ces séances aussi ;
   sans limite à l'époque, ni fenêtre, ni message, ni sanction.
+- **Les drapeaux jaunes avant la voiture de sécurité** : là où la période
+  n'en a pas, une voiture arrêtée en piste ou l'appel du joueur (« Show
+  yellow flags », dans la fenêtre de l'app) sortent les drapeaux jaunes
+  au lieu de la voiture de sécurité, jusqu'à ce que le premier ait couru un
+  tour de plus. L'app le dit à tous (« no overtaking ») mais ne retient ni
+  ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
+  façon fiable. Le Tourisme, non sourcé, n'en a pas.
 - **« Penalties: period / modern »**, dans les réglages de l'app,
   `period` par défaut, ne paraît que là où la période sanctionne autrement
   qu'aujourd'hui. Le choix vaut dès la séance suivante. L'app le note dans

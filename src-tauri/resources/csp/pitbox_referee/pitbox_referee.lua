@@ -887,6 +887,11 @@ local stagesDone = 0
 -- A serious incident seen, or the player's call, waiting for the safety car.
 local incident = false
 local requested = false
+-- No safety car in the period (DISC§6.6): an incident or the player's call
+-- shows yellow flags instead, until the leader has run `YELLOW_LAPS` more;
+-- nobody is held nor judged. The leader's lap count that clears them.
+local YELLOW_LAPS = 1
+local yellowUntil = nil
 
 local function progress(car)
   return car.lapCount + (car.splinePosition - (line or 0)) % 1
@@ -1157,6 +1162,31 @@ local function greenDue()
   return false
 end
 
+local function leaderLaps()
+  for i = 0, sim.carsCount - 1 do
+    local car = ac.getCar(i)
+    if car and car.racePosition == 1 then return car.lapCount end
+  end
+  return 0
+end
+
+-- The yellow flags out at an incident or the player's call, and in again
+-- once the leader has run their lap (DISC§6.6). Said only: nothing to hold.
+local function yellowFlags()
+  local me = ac.getCar(0)
+  if yellowUntil then
+    if leaderLaps() >= yellowUntil then
+      yellowUntil = nil
+      note(me, 'track_clear', {})
+      tell(me, 'Track clear', 'info', { said = 'track clear', all = true })
+    end
+  elseif incident or requested then
+    yellowUntil = leaderLaps() + YELLOW_LAPS
+    note(me, 'yellow_flags', { reason = incident and 'incident' or 'request', clear_lap = yellowUntil })
+    tell(me, 'Yellow flags: slow down, no overtaking', 'warn', { said = 'yellow flags', all = true })
+  end
+end
+
 -- Once a frame of a race under way: pace, release, or start pacing.
 local function pace()
   if paced then
@@ -1188,6 +1218,7 @@ local function pace()
   if rules.safety_car and canAct and (incident or requested) then
     safetyCar(incident and 'incident' or 'request', SAFETY_CAR_LAPS)
   end
+  if rules.yellow_flags then yellowFlags() end
   incident, requested = false, false
 end
 
@@ -1283,7 +1314,8 @@ local function watchTrack(car, s, race)
   if race and sim.isSessionStarted and not car.isInPitlane and not car.isRaceFinished
     and car.speedKmh < STOPPED_KMH then
     s.stoppedSince = s.stoppedSince or sim.currentSessionTime
-    if rules.safety_car and not s.stoppedNoted and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS then
+    if (rules.safety_car or rules.yellow_flags) and not s.stoppedNoted
+      and sim.currentSessionTime - s.stoppedSince >= STOPPED_MS then
       s.stoppedNoted = true
       incident = true
       note(car, 'stopped', {})
@@ -1586,6 +1618,7 @@ function script.update(dt)
     incident, requested = false, false
     endSaid, timeUp = false, nil
     letParkedGo()
+    yellowUntil = nil
     choosePenalties()
   end
   if canAct then
@@ -1694,6 +1727,10 @@ function windowMain()
     -- DISC§6.4: the player may call the safety car out.
     if rules.safety_car and canAct and isRace() and sim.isSessionStarted and not paced and not requested then
       if ui.button('Call the safety car') then requested = true end
+    end
+    -- DISC§6.6: before the safety car's period, yellow flags instead.
+    if rules.yellow_flags and isRace() and sim.isSessionStarted and not yellowUntil and not requested then
+      if ui.button('Show yellow flags') then requested = true end
     end
   end
 end
