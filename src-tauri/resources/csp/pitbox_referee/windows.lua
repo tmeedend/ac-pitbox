@@ -236,36 +236,13 @@ local function alertOn()
   return age ~= nil and age < levelOf(M.alert.level).ms
 end
 
--- What cannot wait for the end of a TV moment (DISC§6.5): a penalty, a
--- flag, the safety car, a call to the box. The rest waits in line.
-local FLAGS = { 'Safety car', 'Caution', 'Green flag', 'Formation lap' }
-local function urgent(q)
-  if q.level == 'bad' or q.text:find('box', 1, true) then return true end
-  for _, f in ipairs(FLAGS) do
-    if q.text:find(f, 1, true) == 1 then return true end
-  end
-  return false
-end
+-- What cannot wait for the end of a TV moment (DISC§6.5): what the referee
+-- gave its band's words (`M.tell`). The rest waits in line.
+local function urgent(q) return q.band ~= nil end
 
--- The broadcast band's words: short, in capitals; the player's own after a
--- tile "YOU", a flag for everyone without it.
-local SHORT = {
-  { '^Stop%-and%-go: stop (%d+) s.*$', '%1 s stop-go' },
-  { '^Speeding in the pit lane.*$', 'drive-through · pit speeding' },
-  { '^Drive%-through: (.+)$', 'drive-through · %1' },
-  { '^Track limits: %+(%d+) s.*$', '+%1 s track limits' },
-  { '^Jump start: %+(%d+) s.*$', '+%1 s jump start' },
-  { '^Driving time: (.+)$', '%1' },
-}
+-- The band's words: in capitals, the player's own after a tile "YOU".
 local function bandOf(q)
-  for _, f in ipairs(FLAGS) do
-    if q.text:find(f, 1, true) == 1 then return { text = q.text:match('^([^:]+)'):upper(), you = false } end
-  end
-  for _, s in ipairs(SHORT) do
-    local said, n = q.text:gsub(s[1], s[2])
-    if n > 0 then return { text = said:upper(), you = true } end
-  end
-  return { text = q.text:gsub(': ', ' · '):upper(), you = true }
+  return { text = q.band.said:upper(), you = not q.band.all }
 end
 
 -- The next alert and the next banner, when the one shown has had its time.
@@ -276,7 +253,7 @@ local function advance()
   local moment = tv.moment()
   local a = M.alert
   if moment and a and alertOn() and not urgent(a) then
-    table.insert(waiting, 1, { text = a.text, level = a.level })
+    table.insert(waiting, 1, { text = a.text, level = a.level, band = a.band })
     M.alert, a = nil, nil
   end
   local age = a and shownFor(a.t)
@@ -293,7 +270,7 @@ local function advance()
     end
     if best then
       local q = table.remove(waiting, best)
-      M.alert = { t = now(), text = q.text, level = q.level }
+      M.alert = { t = now(), text = q.text, level = q.level, band = q.band }
       if moment then
         local band = bandOf(q)
         band.t, band.ms = now(), levelOf(q.level).ms
@@ -473,16 +450,17 @@ function M.update()
   end
 end
 
+M.lapTime = lapTime
+
 -- A message for the player: on the race control window when it is open, else
 -- in the game's banner. With a `level` ('bad', 'warn', 'good', 'info') it
 -- takes the alert window instead of the banner. Either waits its turn
--- (`advance`).
-M.lapTime = lapTime
-
-function M.tell(text, level)
+-- (`advance`). With a `band`, `{ said, all }`, it cannot wait for the end of
+-- a TV moment and shows there in the broadcast's band.
+function M.tell(text, level, band)
   M.said[#M.said + 1] = { t = now(), text = text, level = level }
   if level then
-    waiting[#waiting + 1] = { text = text, level = level }
+    waiting[#waiting + 1] = { text = text, level = level, band = band }
     local a = byId.alert.access
     if a and (store.auto or a:visible()) then return advance() end
     -- No alert window to show it: the banner instead.

@@ -121,9 +121,11 @@ end
 
 -- Said to the player only: the AI hears nothing. On the race control window,
 -- and in the middle of the screen with a level ('bad', 'warn', 'good').
-local function tell(car, text, level)
+-- `band`, what cannot wait for the end of a TV moment (DISC§6.5): its words
+-- in the broadcast's band, `{ said, all }` — `all` for a flag, everyone's.
+local function tell(car, text, level, band)
   if car.index ~= 0 then return end
-  windows.tell(text, level)
+  windows.tell(text, level, band)
 end
 
 -- What each car was doing at the previous frame, for the current session.
@@ -207,7 +209,8 @@ local function driveThrough(car, rule)
   if not canAct then return end
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
-    tell(car, 'Drive-through: ' .. rule:gsub('_', ' '), 'bad')
+    local said = rule:gsub('_', ' ')
+    tell(car, 'Drive-through: ' .. said, 'bad', { said = 'drive-through · ' .. said })
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -356,7 +359,7 @@ local function stopAndGo(car, seconds)
   if not canAct then return end
   if car.index == 0 then
     physics.setCarPenalty(ac.PenaltyType.MandatoryPits, 3)
-    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad')
+    tell(car, string.format('Stop-and-go: stop %d s at your box', seconds), 'bad', { said = seconds .. ' s stop-go' })
   else
     physics.setAIPitStopRequest(car.index, true)
   end
@@ -373,7 +376,8 @@ local function sanction(car, which, shortMs)
     local added = which.seconds + (t == 'seconds_plus_missing' and missing or 0)
     local s = was[car.index]
     s.dueSeconds = s.dueSeconds + added
-    tell(car, string.format('Mandatory stop: +%d s at the finish', added), 'bad')
+    tell(car, string.format('Mandatory stop: +%d s at the finish', added), 'bad',
+      { said = string.format('mandatory stop · +%d s', added) })
   end
 end
 
@@ -546,7 +550,8 @@ local function endStint(car, s)
   end
   if cost > 0 then
     s.dueSeconds = s.dueSeconds + cost
-    tell(car, string.format('Driving time: over the maximum, +%d s at the finish', cost), 'bad')
+    tell(car, string.format('Driving time: over the maximum, +%d s at the finish', cost), 'bad',
+      { said = string.format('over the maximum · +%d s', cost) })
   end
 end
 
@@ -621,7 +626,7 @@ local function watchRelay(i, car, s, crew)
   local boxing = car.isInPitlane
   if left and left < 0 and not s.overSaid and not boxing then
     s.overSaid = true
-    tell(car, 'Driving time: over the maximum, box now', 'bad')
+    tell(car, 'Driving time: over the maximum, box now', 'bad', { said = 'box now' })
   end
   -- A limit too short to drive a lap and come in by (a 24 h's stint brought
   -- to a short race): no call, which would box the car every lap; the time
@@ -630,10 +635,10 @@ local function watchRelay(i, car, s, crew)
   if reachable and left < CALL_LAPS * lap and not s.relayCalled and not boxing then
     s.relayCalled = true
     if i == 0 and s.seat == 1 then
-      tell(car, 'Driving time: box within two laps', 'warn')
+      tell(car, 'Driving time: box within two laps', 'warn', { said = 'box within two laps' })
     elseif canAct then
       physics.setAIPitStopRequest(i, true)
-      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap', 'warn') end
+      if i == 0 then tell(car, 'Driving time: your teammate boxes this lap', 'warn', { said = 'teammate boxes this lap' }) end
     end
   end
   if car.isInPit and not s.inPit then
@@ -767,9 +772,10 @@ local function jumped(car, distance)
   elseif rules.jump_start == 'graduated' then
     local s = was[car.index]
     s.jumpSeconds = math.max(s.jumpSeconds or 0, distance < 2 and 5 or 10)
-    tell(car, string.format('Jump start: +%d s at the finish', s.jumpSeconds), 'bad')
+    tell(car, string.format('Jump start: +%d s at the finish', s.jumpSeconds), 'bad',
+      { said = string.format('+%d s jump start', s.jumpSeconds) })
   else
-    tell(car, 'Jump start: time added at the finish', 'bad')
+    tell(car, 'Jump start: time added at the finish', 'bad', { said = 'jump start' })
   end
 end
 
@@ -798,7 +804,8 @@ local function tyresAtExit(car, s)
   if rules.tyre_change_banned and car.compoundIndex ~= s.compound and not s.tyresChanged then
     s.tyresChanged = true
     s.dueSeconds = s.dueSeconds + TYRE_CHANGE_S
-    tell(car, string.format('Tyres changed: +%d s at the finish', TYRE_CHANGE_S), 'bad')
+    tell(car, string.format('Tyres changed: +%d s at the finish', TYRE_CHANGE_S), 'bad',
+      { said = string.format('+%d s tyre change', TYRE_CHANGE_S) })
   end
 end
 
@@ -1026,7 +1033,7 @@ local function green()
   end
   if paced.kind == 'formation' then raceStart = sim.currentSessionTime end
   note(ac.getCar(0), 'green', {})
-  tell(ac.getCar(0), 'Green flag', 'info')
+  tell(ac.getCar(0), 'Green flag', 'info', { said = 'green flag', all = true })
   paced = nil
 end
 
@@ -1034,7 +1041,7 @@ local function formation()
   formationDone = true
   startPacing('formation', FORMATION_LAPS, 2, runningOrder())
   note(ac.getCar(0), 'formation', { green_lap = FORMATION_LAPS })
-  tell(ac.getCar(0), 'Formation lap: hold your place, green on the line', 'warn')
+  tell(ac.getCar(0), 'Formation lap: hold your place, green on the line', 'warn', { said = 'formation lap', all = true })
 end
 
 -- The safety car out, for `laps` of the leader, in the ruleset's variant; a
@@ -1047,9 +1054,11 @@ local function safetyCar(reason, laps)
   paced.pitsClosedUntil = variant.pits_closed and leader.lapCount + 1 or nil
   if order[1] == 0 then paced.lead = { time = sim.currentSessionTime, progress = progress(leader) } end
   note(ac.getCar(0), 'safety_car', { reason = reason, green_lap = paced.green, order = order })
+  local flag = (reason == 'stage' and 'Caution' or 'Safety car') .. (paced.pitsClosedUntil and ', pits closed' or '')
   tell(ac.getCar(0), (reason == 'stage' and 'Caution: stage over' or 'Safety car')
     .. (paced.pitsClosedUntil and ', pits closed' or '')
-    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'), 'warn')
+    .. (paced.lead and ': you lead, hold ' .. PACE_KMH .. ' km/h' or ': hold your place'), 'warn',
+    { said = flag, all = true })
 end
 
 -- The player past the car they follow under the safety car: a drive-through,
@@ -1175,7 +1184,8 @@ local function watch(i)
         tell(car, string.format('Track limits: warning %d of %d', s.excursions, limits.warnings), 'warn')
       else
         s.dueSeconds = s.dueSeconds + limits.seconds
-        tell(car, string.format('Track limits: +%d s', limits.seconds), 'bad')
+        tell(car, string.format('Track limits: +%d s', limits.seconds), 'bad',
+          { said = string.format('+%d s track limits', limits.seconds) })
       end
     end
   end
@@ -1283,7 +1293,7 @@ local function watch(i)
   -- The player only: the AI do not know, and the app itself calls them in.
   if i == 0 and car.isInPitlane and not s.inPitlane and race and pitsClosed() then
     s.enteredClosed = true
-    tell(car, 'Pits closed under the safety car', 'bad')
+    tell(car, 'Pits closed under the safety car', 'bad', { said = 'pits closed' })
   end
   -- What was owed on the way in: a penalty called while already in the lane
   -- is served by a later passage, not by this one.
@@ -1293,7 +1303,7 @@ local function watch(i)
     if car.speedKmh > pitLimit() + PIT_MARGIN_KMH then
       -- Said as it happens; the drive-through itself is called on the way out.
       if not s.speeding and race and rules.pit_lane_speed and canAct then
-        tell(car, 'Speeding in the pit lane: drive-through at the exit', 'bad')
+        tell(car, 'Speeding in the pit lane: drive-through at the exit', 'bad', { said = 'drive-through · pit speeding' })
       end
       s.speeding = true
     end
@@ -1406,7 +1416,7 @@ local function watchEnd()
       text = text .. string.format(', +%d s to add', seconds)
       if unserved > 0 then text = text .. string.format(' (+%d s for penalties not served)', unserved) end
     end
-    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info')
+    tell(car, text, dq and 'bad' or seconds > 0 and 'warn' or 'info', dq and { said = 'disqualified' } or nil)
     return
   end
   -- The one lap says its own end (`onelap.lua`); the time left is CSP's.
@@ -1452,7 +1462,7 @@ function script.update(dt)
       -- As `judge_stops`: a stop still missing once the window has closed disqualifies.
       if s.inside + s.judgedOutside < (stop.count or 1) then
         s.missedStop = true
-        tell(car, 'Mandatory stop missed: disqualified at the finish', 'bad')
+        tell(car, 'Mandatory stop missed: disqualified at the finish', 'bad', { said = 'stop missed · disqualified' })
       end
     end
   end
