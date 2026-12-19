@@ -6,6 +6,7 @@
 local h = ...
 local CONTEXT, STOP_1998, case, check = h.CONTEXT, h.STOP_1998, h.case, h.check
 local game, race, stand_in, window = h.game, h.race, h.stand_in, h.window
+local SessionType = stand_in.SessionType
 
 case('the windows take the look of the season, and the player chooses the immersion', function()
   local function look(discipline, season)
@@ -254,18 +255,80 @@ case('over the line, the track camera still hides every window and the cockpit\'
   check(screenTexts():find('FINAL RESULT', 1, true) ~= nil, 'the period sheet alone')
 end)
 
-case('the result\'s default place is over no other window of the default layout, at 167 %', function()
-  local w = broadcast(2021, { camera = 0, stored = { scale = 1.67 } })
-  for _, i in ipairs({ 1, 0, 2 }) do
-    w.frame(function() w.cars[i].lapCount, w.cars[i].isRaceFinished = 10, true end)
+-- DISC§6.5: the default layout, at the default scale (100 %, the player
+-- choosing their own as for any app): no window over another that shows at
+-- the same time, each at the size of what it draws.
+local function overlaps(w)
+  local found, ids = {}, {}
+  for id, s in pairs(w.windows) do
+    if s.open and id ~= 'settings' and id ~= 'main' and id ~= 'test' then ids[#ids + 1] = id end
   end
-  package.loaded.windows.layout()
-  w.frame()
-  local r = w.windows.result
-  for id, o in pairs(w.windows) do
-    if id ~= 'result' and id ~= 'settings' and id ~= 'main' and id ~= 'test' then
-      local apart = r.x >= o.x + o.w or o.x >= r.x + r.w or r.y >= o.y + o.h or o.y >= r.y + r.h
-      check(apart, string.format('result %d,%d %dx%d over %s %d,%d %dx%d', r.x, r.y, r.w, r.h, id, o.x, o.y, o.w, o.h))
+  table.sort(ids)
+  for a = 1, #ids do
+    for b = a + 1, #ids do
+      local r, o = w.windows[ids[a]], w.windows[ids[b]]
+      if not (r.x >= o.x + o.w or o.x >= r.x + r.w or r.y >= o.y + o.h or o.y >= r.y + r.h) then
+        found[#found + 1] = string.format('%s %d,%d %dx%d over %s %d,%d %dx%d', ids[a], r.x, r.y, r.w, r.h,
+          ids[b], o.x, o.y, o.w, o.h)
+      end
     end
   end
+  return table.concat(found, '; '), table.concat(ids, ' ')
+end
+case('the default layout loaded from the settings brings every scale back to 100 %', function()
+  local w = broadcast(2021, { camera = 0, stored = { scale = 1.67, scale_race = 1.5 } })
+  local race0 = w.windows.race.w
+  window(windowSettings, 'Load the default layout')
+  w.frame()
+  check(w.storage.scale == 1 and w.storage.scale_race == 1, 'scales at 100 %: ' .. w.storage.scale .. ', ' .. w.storage.scale_race)
+  check(w.windows.race.w < race0, 'race control back to its size: ' .. race0 .. ' then ' .. w.windows.race.w)
+end)
+
+-- Every window drawn, then a frame to size them.
+local function drawAll(w)
+  for _, fn in ipairs({ windowRace, windowQualifying, windowStandings, windowPitboard, windowStop, windowPace,
+    windowAlert, windowResult }) do window(fn) end
+  w.frame()
+end
+
+case('at 100 %, the default layout puts no window over another, each as tall as it draws', function()
+  local cars, entries = {}, {}
+  for k = 1, 12 do
+    cars[k] = { name = 'Driver ' .. k, points = 60 - 4 * k, position = k }
+    entries[k] = k == 1 and {} or { name = 'Driver ' .. k }
+  end
+  local context = { cars = cars, pay = { { places = { 10, 6, 4, 3, 2, 1 }, lap_led = 0 } } }
+  local w = game({ sessions = { { 'race', 4 } }, context = context,
+    sanctions = { mandatory_stop = STOP_1998, pit_lane_speed = true, track_limits = { warnings = 3, seconds = 5 } } },
+    { sessions = race, cars = entries, windows = true })
+  w.start()
+  local windows = package.loaded.windows
+  windows.tell('Track limits: warning 1 of 3', 'warn')
+  windows.tell('Drive-through: jump start', 'bad')
+  windows.tell('Mandatory stop: window open, 1 stop(s)')
+  w.frame(function() w.cars[0].lapCount = 3 end)
+  w.frame(function() w.cars[0].isInPitlane, w.cars[0].speedKmh = true, 120 end)
+  drawAll(w)
+  drawAll(w)
+  local over, open = overlaps(w)
+  check(open == 'alert pace pitboard race standings stop', 'the race\'s windows all open: ' .. open)
+  check(over == '', 'in a race: ' .. over)
+
+  -- Over the line: the result with what stays.
+  for k = 0, 11 do
+    w.frame(function() w.cars[k].isInPitlane, w.cars[k].lapCount, w.cars[k].isRaceFinished = false, 10, true end)
+  end
+  drawAll(w)
+  drawAll(w)
+  over, open = overlaps(w)
+  check(open:find('result', 1, true) ~= nil, 'the result open: ' .. open)
+  check(over == '', 'over the line: ' .. over)
+
+  local q = game({ sessions = { { 'qualifying', 2 } }, context = context, sanctions = {} },
+    { sessions = { { type = SessionType.Qualify } }, cars = entries, windows = true })
+  q.frame()
+  drawAll(q)
+  drawAll(q)
+  over, open = overlaps(q)
+  check(over == '', 'in a qualifying (' .. open .. '): ' .. over)
 end)

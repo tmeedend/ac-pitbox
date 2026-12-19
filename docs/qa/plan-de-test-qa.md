@@ -1,0 +1,281 @@
+# Plan de test QA — fenêtres Pit Box en jeu (v2)
+
+## Avant de commencer
+
+Ce plan vérifie que chaque fenêtre de Pit Box s’ouvre au bon moment, dit la bonne chose et se lit en roulant. Il se joue en deux temps : d’abord sur le banc d’essai, puis dans le vrai jeu.
+
+Pit Box est un gestionnaire de mods pour Assetto Corsa. Pendant une manche de championnat, une app Pit Box tourne dans le jeu : elle fait respecter le règlement de la saison et l’affiche au pilote dans ses propres fenêtres.
+
+|  | Banc d’essai | Vrai jeu |
+| --- | --- | --- |
+| Où | http://localhost:4173, lancé avec `npm run referee:live` | Assetto Corsa avec CSP, par Content Manager |
+| Ce qu’on vérifie | La logique : quand une fenêtre s’ouvre, ce qu’elle dit, l’ordre des messages | Le rendu : affichage par-dessus l’image, masquage, place des fenêtres, vraies données |
+| Durée | Environ 70 minutes pour les neuf scénarios | Environ 60 minutes pour les huit scénarios |
+| Matériel | Clavier ou manette Xbox | Volant ou manette |
+
+**Une seule page de banc à la fois** : la dernière page ouverte prend la course, les autres s’arrêtent. Ne garder qu’un onglet.
+
+**Ce qui est nouveau depuis la version 1**
+
+- Immersion « Period TV » en Grand Prix : duel, ordre de course, résultat final dans le style de l’époque, bandeau de régie pour les alertes urgentes.
+- Fenêtres Pit Box masquées pendant un moment TV, puis revenues à leur place.
+- Fenêtre Result en cockpit après le drapeau.
+- Boutons du banc pour provoquer une faute, un arrêt ou un duel sans piloter.
+- Points au barème réel de la saison, et aucun point pour un pilote disqualifié.
+- Scénarios dans le vrai jeu.
+
+## Préparation
+
+Avant chaque scénario : ouvrir « Pit Box - Settings » par la barre rouge et cliquer **Load the default layout**. Les fenêtres reviennent à leur place d’origine, à l’échelle par défaut (100 %).
+
+### Les commandes du banc
+
+Cliquer une fois sur l’image de la route avant de piloter.
+
+| Action | Clavier | Manette Xbox |
+| --- | --- | --- |
+| Accélérer | Flèche haut (ou Z en AZERTY) | RT |
+| Freiner | Flèche bas (ou S) | LT |
+| Tourner | Flèches gauche/droite (ou Q/D) | Stick gauche |
+| Limiteur de la voie des stands | L | Y |
+| Passer le volant (endurance) | Ctrl+H | — |
+
+En haut de la page :
+
+- **Discipline**, **saison**, **circuit**, **session** et sa **durée** (minutes, ou tours pour une course). **Restart** recommence, **Next session** passe à la session suivante.
+- **Pause**, **+0.1 s** et la vitesse de ×1 à ×60. ×5 ou ×10 sautent les tours sans intérêt ; les éléments TV ne se lisent qu’à ×1.
+- **You drive car 0** ou **The scripted player drives** (une voiture pilotée par script, qui commet exprès des fautes).
+- **test mode** : à laisser coché.
+- **TV camera** : la course est regardée, comme en caméra TV dans le jeu. Les moments TV d’époque s’affichent.
+
+Sous l’horloge, des boutons pour provoquer une situation sans piloter :
+
+| Bouton | Effet |
+| --- | --- |
+| Box next lap | Le joueur rentre au stand au prochain tour. Cases : « on the limiter », « stop at the box ». |
+| Force a duel | Place une voiture à moins de 2 s du joueur juste avant la ligne. |
+| Wheels off | Quatre roues hors piste, une fois. |
+| Wheels off until +5 s | Hors piste jusqu’à la pénalité. |
+| Pit lane too fast | Excès de vitesse dans la voie des stands. |
+| Jump start | Départ anticipé ; recommence la séance. |
+
+### Les fenêtres à reconnaître
+
+Les fenêtres s’ouvrent et se ferment d’elles-mêmes : le testeur n’a normalement rien à ouvrir.
+
+| Fenêtre | Quand elle est ouverte | Ce qu’elle montre |
+| --- | --- | --- |
+| Race control | En course | Messages de la direction de course ; pénalités en attente en bas |
+| Qualifying | En qualification | Type de qualification, meilleur tour, place, écart à la pole |
+| Championship | Hors essais libres | Classement du championnat « if it ended now » |
+| Pit board | En course | Le panneau du stand, au passage de la ligne |
+| Pit stop | Quand un arrêt est demandé ou obligatoire | La fenêtre d’arrêt, « BOX » quand il faut rentrer |
+| Pace | Voie des stands, tour de formation, voiture de sécurité | La vitesse à tenir |
+| Alert | Quelques secondes, au centre | Ce qu’il ne faut pas manquer |
+| Result | Après le drapeau, en cockpit | Le résultat final, la ligne « Your race », les points |
+| Settings | Si on l’ouvre | Tailles, immersion (Driver ou Period TV), « Hide my windows during TV », disposition par défaut |
+| Pit Box Referee | Par défaut | L’état de l’app, « Call the safety car » |
+
+En immersion **Period TV**, des éléments sans fenêtre s’affichent par-dessus l’image pendant un moment TV : duel, ordre de course, meilleur tour, pilote filmé, feuille de résultat, et bandeau de régie « YOU · … ».
+
+## Scénarios sur le banc
+
+Neuf scénarios, environ 70 minutes. Chaque case cochée est un ✅ ; une case qui ne se coche pas est un ❌ avec sa fiche (dernière section).
+
+### B1 — Prise en main (5 min)
+
+Réglages : **Touring**, **Super Touring 1998**, **Silverstone**, session **Race**, **5** tours, **You drive car 0**.
+
+- [ ] Survoler la barre rouge : la liste des fenêtres Pit Box apparaît. Fermer puis rouvrir « Championship » : elle revient au même endroit.
+- [ ] Faire glisser une fenêtre : elle reste où on la lâche.
+- [ ] Dans Settings, monter l’échelle commune à 150 %, puis **Load the default layout** : l’échelle revient à 100 % et aucune fenêtre n’en recouvre une autre.
+- [ ] Cliquer sur l’image, accélérer, tourner : la voiture répond au clavier ou à la manette.
+- [ ] Pause puis lecture, puis ×5 : la course s’arrête, repart sans saut, puis accélère.
+
+### B2 — Course Super Touring 1998 (12 min)
+
+Mêmes réglages que B1, puis **Restart**. Règlement : départ anticipé puni d’un drive-through, 3 avertissements de limites de piste puis +5 s, vitesse limitée dans la voie des stands, un arrêt obligatoire entre 15 % et 70 % de la course.
+
+1. **Départ**
+   - [ ] Cinq feux rouges s’allument un par seconde puis s’éteignent.
+   - [ ] Race control, Championship, Pit board et Pit stop sont ouvertes ; Qualifying ne l’est pas.
+2. **Départ anticipé** (bouton « Jump start »)
+   - [ ] « Drive-through: jump start », et « DRIVE-THROUGH » en attente dans Race control.
+   - [ ] Entrer au stand avec le limiteur : « Drive-through served: jump start », l’attente disparaît.
+3. **Limites de piste** (« Wheels off » quatre fois)
+   - [ ] « Track limits: warning 1 of 3 », puis 2, puis 3.
+   - [ ] À la quatrième, « Track limits: +5 s » en grand au centre (Alert), puis « +5 S AT THE FINISH » en attente.
+4. **Plusieurs alertes d’affilée**
+   - [ ] Deux fautes rapprochées : les deux alertes passent l’une après l’autre, aucune n’est perdue.
+5. **Arrêt obligatoire** (« Box next lap », case « on the limiter » cochée)
+   - [ ] Pit stop affiche « BOX » quand la fenêtre d’arrêt est ouverte.
+   - [ ] Pace s’ouvre dans la voie et montre la vitesse autour de la limite ; pas de pénalité.
+6. **Vitesse dans la voie** (« Pit lane too fast »)
+   - [ ] « Speeding in the pit lane: drive-through at the exit ».
+7. **Fin**
+   - [ ] « Race over: Pn on the road » dans Race control.
+   - [ ] Pit board et Pit lane se ferment ; Result s’ouvre en bas à droite, sans recouvrir d’autre fenêtre.
+   - [ ] Result : écarts qui croissent de place en place, ligne « Your race » avec les pénalités, points au barème de la saison.
+
+### B3 — Qualification sur un tour (8 min)
+
+Réglages : **Super Touring 1998**, session **One-lap qualifying**, **10** min, **You drive car 0**.
+
+- [ ] La voiture part de son stand, sans feux ; les IA restent dans leurs garages toute la séance.
+- [ ] Qualifying affiche « ONE FLYING LAP » ; Race control, Pit board et Pit stop sont fermées.
+- [ ] Au passage de la ligne, l’alerte « Flying lap » arrive aussitôt.
+- [ ] Le tour fini, le temps s’affiche et la fenêtre quitte l’état « Flying lap ».
+- [ ] Refaire en sortant de la piste pendant le tour lancé : le tour est annoncé invalide, et un message de fin de séance arrive quand même.
+- [ ] À 10:00, « Qualifying over ».
+- [ ] Entrer au stand trop vite (« Pit lane too fast ») : en qualification, Pit Box ne dit rien et ne sanctionne rien, et la fenêtre Pit lane ne s’ouvre pas (la sanction hors course reste à décider).
+
+### B4 — Qualification en plusieurs parties (6 min)
+
+Réglages : une saison à Q1, Q2 (GT ou Grand Prix récent), session **Qualifying**, ×5.
+
+- [ ] Qualifying affiche « BEST LAP COUNTS », votre meilleur tour, votre place, l’écart à la pole.
+- [ ] **Next session** vers Q2 : le meilleur tour de Q1 reste affiché (« YOUR BEST · Q1 »).
+- [ ] Le bouton Next session se grise à la dernière session du week-end.
+
+### B5 — Endurance : départ lancé, voiture de sécurité, relais (12 min)
+
+Réglages : **GT**, **GT — endurance**, session de course, **8** tours, ×5.
+
+- [ ] Tour de formation : « Formation lap: hold your place, green on the line », Pace montre la vitesse.
+- [ ] Au passage de la ligne : « Green flag » en grand au centre.
+- [ ] Pit stop ouverte ; le compte des tours restants ne dépasse jamais la fin de course.
+- [ ] **Call the safety car** (fenêtre Pit Box Referee) : « Safety car », Pace s’ouvre, puis retour au vert.
+- [ ] L’horloge du relais démarre au vert, pas pendant le tour de formation.
+- [ ] Ctrl+H : le relais passe au coéquipier, les messages de temps de conduite restent lisibles.
+
+### B6 — Grand Prix 1998 en TV d’époque (12 min)
+
+Réglages : **Grand Prix**, **Grand Prix 1998**, **Monza**, session **Race**, **3** tours, **The scripted player drives**, ×1. Dans Settings : immersion **Period TV**, « Hide my windows during TV » coché.
+
+1. **En cockpit** (TV camera décochée)
+   - [ ] Aucun élément TV ne s’affiche.
+2. **Masquage** (« Box next lap », attendre que Pit board et Pit stop s’ouvrent, puis cocher TV camera)
+   - [ ] Toutes les fenêtres Pit Box s’effacent, Race control et Championship comprises.
+   - [ ] Décocher TV camera : elles reviennent à la même place.
+   - [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
+3. **Duel et ordre de course** (TV camera cochée, « Force a duel »)
+   - [ ] Le duel s’affiche : deux carrés jaunes numérotés, noms sur bandeau bleu nuit, écart en jaune au centre.
+   - [ ] L’ordre des six premiers s’affiche avec « LAP n / N », jamais en même temps que le duel.
+4. **Bandeau de régie** (TV camera cochée, « Wheels off until +5 s »)
+   - [ ] « YOU · +5 S TRACK LIMITS » s’affiche en style d’époque ; aucune fenêtre moderne ne s’ouvre.
+   - [ ] Les autres messages attendent le retour en cockpit.
+5. **Fin**
+   - [ ] TV camera cochée après le drapeau : seule la feuille de résultat d’époque s’affiche, aucune fenêtre.
+   - [ ] TV camera décochée : seule la fenêtre Result s’affiche.
+   - [ ] Points au barème 1998 : 10-6-4-3-2-1 (P6 = +1, P7 = 0).
+6. **Réglages**
+   - [ ] Restart avec « Hide my windows during TV » décoché : les fenêtres restent en TV.
+   - [ ] Restart en immersion **Driver** : aucun élément TV, même TV camera cochée.
+
+### B7 — Grand Prix 1991 en TV d’époque (8 min)
+
+Mêmes réglages que B6, saison **Grand Prix 1991**.
+
+- [ ] Pas d’écart en direct : l’ordre de course montre le tour et les noms seuls.
+- [ ] Le meilleur tour s’affiche quand il tombe ; le pilote filmé montre sa place dans un carré blanc, son nom, son numéro.
+- [ ] Feuille de résultat finale au style 1991, points 10-6-4-3-2-1.
+- [ ] Une saison moderne (Grand Prix 2021) n’affiche aucun élément TV.
+
+### B8 — Pénalités qui changent le classement (6 min)
+
+Réglages : **Super Touring 1998**, course de **3** tours, **The scripted player drives**.
+
+- [ ] « Jump start » puis ne pas purger le drive-through : à l’arrivée, la ligne « Your race » explique la sanction.
+- [ ] Un arrêt obligatoire manqué donne « disqualified at the finish », et Championship ne donne aucun point au pilote disqualifié.
+
+### B9 — Réglages et mémoire des fenêtres (5 min)
+
+- [ ] Premier curseur de Settings à 150 % : toutes les fenêtres grandissent, sans flou.
+- [ ] Curseur d’une seule fenêtre : seule celle-ci change.
+- [ ] Déplacer deux fenêtres, **Restart**, recharger la page : elles sont restées à leur place et à leur taille.
+- [ ] Changer de discipline puis **Restart** : aucune fenêtre ne se retrouve empilée en haut à gauche.
+- [ ] **Load the default layout** : tout revient à sa place d’origine.
+
+## Scénarios dans le vrai jeu
+
+Huit scénarios, environ 60 minutes. Ils vérifient ce que le banc ne peut pas montrer. Les quatre premiers sont prioritaires : si J1 échoue, la TV d’époque ne s’affiche pas du tout.
+
+Avant de commencer, noter la version de CSP, la résolution de l’écran et si le jeu est en plein écran. Séance type : **Grand Prix 1998, Monza, course de 3 tours contre l’IA**, immersion **Period TV**, puis **Load the default layout** dans Settings.
+
+### J1 — Le calque TV s’affiche (bloquant, 10 min)
+
+- [ ] En course, passer en caméra TV (F3) : l’ordre de course apparaît par-dessus l’image à chaque tour du leader.
+- [ ] Regarder une autre voiture qui se bat à moins de 2 s : le duel s’affiche au passage de la ligne.
+- [ ] Pendant qu’un élément TV est affiché, cliquer sur la barre d’apps et déplacer une fenêtre : le calque ne bloque pas la souris.
+- [ ] Les éléments TV restent lisibles : rien de coupé, rien hors de l’écran.
+
+### J2 — Masquage des fenêtres (10 min)
+
+- [ ] Demander un arrêt pour ouvrir Pit board ou Pit stop, puis passer en F3 : toutes les fenêtres Pit Box disparaissent, Race control et Championship comprises.
+- [ ] Revenir dans le cockpit : elles reviennent au même endroit, avec un fondu court visible.
+- [ ] Fermer une fenêtre à la main, passer en TV puis revenir : elle reste fermée.
+- [ ] Les apps d’Assetto Corsa et des autres mods ne bougent pas.
+
+### J3 — Ce qui compte comme « regarder la course » (10 min)
+
+Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
+
+| Vue | TV attendue | Observé |
+| --- | --- | --- |
+| Cockpit | Non |  |
+| Capot ou pare-chocs | Non |  |
+| Poursuite (F1) | Non |  |
+| Caméra TV (F3) | Oui |  |
+| Caméra libre (F5) ; caméras embarquées (F6) à observer | Oui |  |
+| Autre voiture regardée | Oui |  |
+| Replay | À observer : Assetto Corsa met la course en pause |  |
+
+### J4 — Fin de course et résultat (10 min)
+
+- [ ] Passer la ligne derrière une ou deux IA : la feuille donne l’ordre de passage de la ligne, avec des écarts croissants et crédibles.
+- [ ] Rester dans le cockpit : Result s’ouvre en bas à droite sans recouvrir les apps du jeu ; Pit board et Pit lane se ferment.
+- [ ] Passer en F3 : seule la feuille TV d’époque reste.
+- [ ] P6 donne +1 point (barème 1998).
+- [ ] Deuxième course avec une pénalité non purgée : la ligne « Your race » l’explique.
+
+### J5 — Vraies données des voitures (5 min)
+
+- [ ] Sur la feuille TV et le duel : numéros de voiture, nationalités et noms corrects pour le mod de voitures utilisé.
+- [ ] Un nom long ou finissant par un chiffre s’affiche sans déborder.
+
+### J6 — Pénalités vues par le vrai jeu (10 min)
+
+- [ ] Départ anticipé : pénalité annoncée, drive-through reconnu comme purgé au passage dans la voie.
+- [ ] Excès de vitesse dans la voie des stands : pénalité annoncée.
+- [ ] Quatre sorties de piste : trois avertissements puis +5 s.
+- [ ] Drive-through non purgé à l’arrivée : expliqué dans Result.
+- [ ] Une pénalité en caméra F3 : le bandeau « YOU · … » apparaît au bon moment.
+
+### J7 — Disposition et lisibilité (5 min)
+
+- [ ] Après Load the default layout, à 100 %, puis avec l’échelle de l’interface réglée dans Content Manager : aucune fenêtre ne couvre la barre d’apps, le tableau de bord du cockpit ou les rétroviseurs virtuels.
+- [ ] Aucun texte coupé, surtout dans Result, Race control et le bandeau.
+- [ ] Si possible, refaire dans une autre résolution (1440p, ultra-large) et noter l’échelle qui semble juste.
+
+### J8 — Endurance (plus tard, 10 min)
+
+Séance : **GT — endurance**, course courte avec voiture de sécurité.
+
+- [ ] Tour de formation et drapeau vert au bon moment.
+- [ ] Ctrl+H : passage de relais reconnu par le jeu.
+- [ ] L’horloge du relais ne compte pas le tour de formation.
+
+## Signaler un problème
+
+Pour chaque ❌, une fiche :
+
+- **Où** : banc ou jeu, avec le scénario et l’étape (ex. « B6, étape 3 » ou « J2 »).
+- **Réglages** : discipline, saison, circuit, session, durée, qui pilote, vitesse de lecture ou caméra.
+- **Dans le jeu** : version de CSP, résolution, échelle des fenêtres.
+- **Attendu / observé**, en une phrase chacun.
+- **Capture d’écran** de l’écran entier, avec l’heure de course (ex. « 4:12 · lap 3 / 5 »).
+- **Reproductible ?** Après Restart ou une nouvelle séance, le problème revient-il ?
+
+À signaler aussi, même sans ❌ : un texte coupé ou illisible, une fenêtre qui en masque une autre, un message qui arrive trop tard ou disparaît trop vite, un terme incompris, un élément TV qui jure avec l’époque.
+
+Ce que le banc ne montre pas, et qui n’est pas à signaler sur le banc : la physique des voitures, la caméra (le banc reste derrière la voiture même en « TV camera »), l’aspect exact de la bannière jaune, les vraies nationalités et numéros des pilotes, la grille de départ.

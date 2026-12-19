@@ -34,7 +34,7 @@ L.WINDOWS = {
   -- Once the player is over the line, from the car (the period's TV shows
   -- its own while the player watches).
   -- At the foot of the right edge, under the pit board: over no other
-  -- window of the default layout up to 167 % (`placeOf`).
+  -- window of the default layout at 100 %, the default scale (`placeOf`).
   { id = 'result', title = 'Pit Box - Result', w = 380, h = 220, at = { 'br', 18, 40 }, added = true },
 }
 -- The windows away during a TV moment and back, at their place, when the

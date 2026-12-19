@@ -572,11 +572,15 @@ la fenêtre du mode test, outil de développement, garde celle de CSP.
 
 **La taille se règle par une échelle, pas en étirant** : une fenêtre garde
 ses proportions ; une échelle commune agrandit ou réduit toutes les fenêtres de
-Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %).
+Pit Box d'un geste, et chaque fenêtre a en plus la sienne (de 50 à 200 %),
+**100 % par défaut** : le joueur règle la sienne, comme pour toute app (et
+Content Manager a sa propre échelle de l'interface).
 **Une disposition par défaut**, posée d'elle-même la première fois et
-rechargée d'un geste depuis la fenêtre de réglages, ouvre et place toutes les
-fenêtres dont la course a besoin, pour un écran 16:9 ramené à celui du
-joueur : il n'en ouvre aucune lui-même. Il peut ensuite les déplacer et garder
+rechargée d'un geste depuis la fenêtre de réglages — qui remet aussi toutes
+les échelles à 100 % —, ouvre et place toutes les fenêtres dont la course a
+besoin, pour un écran 16:9 ramené à celui du joueur : il n'en ouvre aucune
+lui-même. À 100 %, aucune fenêtre n'y en recouvre une autre qui s'affiche en
+même temps, Result compris. Il peut ensuite les déplacer et garder
 sa propre disposition. Une fenêtre que le joueur ferme reste fermée jusqu'à la
 phase suivante ; une case des réglages rend l'ouverture et la fermeture à la
 main.
