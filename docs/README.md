@@ -406,6 +406,9 @@ dans un commentaire de code.
 - **`qa/plan-de-test-qa.md`** — le plan de test QA des fenêtres de l'app en
   jeu : des scénarios sur le banc d'essai (la logique), puis dans le vrai jeu
   (le rendu, le masquage, la place des fenêtres).
+- **`qa/synthese-2026-12-19.md`** — la synthèse des sessions du 19/12 (TV
+  d'époque, sanctions d'époque, échelle, voie des stands) : livré, décidé
+  sans consigne, contradictions, reste à confirmer en jeu.
 - **`rules/sanctions-par-saison.md`** — ce que l'app en jeu juge, saison par
   saison, et comment (DISC§6.6) : un tableau généré depuis les données
   livrées et tenu par un test, qui ne s'écrit pas à la main.
