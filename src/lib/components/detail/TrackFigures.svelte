@@ -75,14 +75,20 @@
   </div>
   <div>
     <div class="lbl-key">{t("detail.odometer")}</div>
-    <div class="fig-v" class:absent={detail.distance_km == null}>{odometerText(detail)}</div>
+    <div
+      class="fig-v"
+      class:words={detail.distance_km == null}
+      class:absent={detail.distance_km == null && !detail.tried}
+    >
+      {odometerText(detail)}
+    </div>
   </div>
   <div>
     <div class="lbl-key pos-k">
       {t("detail.position.label")}
       {#if position}<Pencil label={t("detail.position.edit")} onclick={() => (editing = true)} />{/if}
     </div>
-    <div class="fig-v place" class:absent={!position}>
+    <div class="fig-v words" class:absent={!position}>
       {#if !position}—
       {:else if placed}
         <span>{position.place ?? t("detail.position.placedByHand")}</span>
@@ -114,14 +120,16 @@
     align-items: center;
     gap: 6px;
   }
-  /* A place is words, not a figure: the size of the body, in the row's line. */
-  .fig-v.place {
+  /* A place, or an odometer without a distance ("Tried ✓", "Never tried"),
+     is words, not a figure: the size of the body, in the row's line. Faint
+     only when it says nothing: no place, never tried. */
+  .fig-v.words {
     font-family: inherit;
     font-size: 13px;
     color: var(--txt2);
     line-height: 25px;
   }
-  .fig-v.place.absent {
+  .fig-v.words.absent {
     color: var(--faint);
   }
   /* Same weight as the values: a link, not a button. */
