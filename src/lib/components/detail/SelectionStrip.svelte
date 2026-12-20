@@ -131,7 +131,8 @@
     gap: 6px;
     overflow-x: auto;
     overflow-y: hidden;
-    scrollbar-width: thin;
+    /* No `scrollbar-width` here: Chromium then drops the app's
+       `::-webkit-scrollbar` styling (global.css) for a white native bar. */
     padding: 2px 0 4px;
   }
   .cell {
