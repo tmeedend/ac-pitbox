@@ -129,6 +129,9 @@ pub fn on_game_running(app: &AppHandle, running: bool) {
                 if let Err(e) = crate::championship::results::complete_one_lap(conn, &dir, &c.launch) {
                     log::warn!("results: the one-lap qualifying not completed ({e})");
                 }
+                if let Err(e) = crate::championship::results::complete_stages(conn, &dir, &c.launch) {
+                    log::warn!("results: the stage laps not read from the journal ({e})");
+                }
             }
         });
         if let Some(c) = closed.filter(|c| LaunchKind::is_recorded(&c.launch.kind)) {

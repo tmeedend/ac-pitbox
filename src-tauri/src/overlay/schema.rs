@@ -202,6 +202,8 @@ pub(super) fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     // (DISC§4.5); none for the rows written before.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN event TEXT", []);
     let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN lap_ends TEXT", []);
+    // The lap each stage of a race ended on (DISC§4.8); the scheduled one for the rows before.
+    let _ = conn.execute("ALTER TABLE championship_result ADD COLUMN stage_laps TEXT", []);
     // How the player's AI teammate qualifies at a round (DISC§11.3); the
     // season's choice for the rows before.
     let _ = conn.execute("ALTER TABLE championship_round ADD COLUMN teammate_qualifying TEXT", []);

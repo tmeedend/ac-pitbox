@@ -271,6 +271,9 @@ des étapes ; le vainqueur d'une étape est compté pour la phase finale (§4.9)
 réelle les fixe tour par tour, circuit par circuit, et une part suit une
 course raccourcie.
 
+**Une étape que la neutralisation termine plus tôt** (§6.6, stock-car 2026)
+compte à ce tour-là, pas au tour prévu.
+
 ### 4.9 La phase finale
 
 **Après une saison régulière, une phase finale décide du titre** (Stock-car
@@ -899,7 +902,9 @@ Le détail saison par saison, généré depuis les données :
   sanctionnées** pour cette faute : l'app les appelle elle-même au stand.
 - **Une étape qui finit tôt** (stock-car 2026) : une neutralisation à dix
   tours ou moins de la fin d'une étape la termine, et l'app l'annonce comme
-  telle. Le barème (§4.8) garde le tour prévu de l'étape.
+  telle. Les points d'étape (§4.8) se prennent à ce tour-là, celui du premier
+  quand la caution sort, que le journal de l'app donne ; sans journal, au tour
+  prévu.
 - **Le tableau de bord ne compte pas le tour de formation** d'un départ
   lancé : « LAP 2 / 12 » pour 12 tours de course. La pénalité à purger dit sa
   raison (« Pass-through: pit road speeding, within 3 laps »).

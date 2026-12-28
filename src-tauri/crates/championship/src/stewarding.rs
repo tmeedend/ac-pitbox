@@ -861,6 +861,14 @@ pub enum Fact {
     /// The mandatory-stop window has closed in this race: a car that has
     /// not stopped by the finish is judged.
     StopWindowClosed,
+    /// The pace car out (or a stage ended, `stage` its number, on the leader's
+    /// `stage_lap`).
+    SafetyCar {
+        #[serde(default)]
+        stage: Option<u32>,
+        #[serde(default)]
+        stage_lap: Option<u32>,
+    },
     /// The player's one flying lap in a one-lap qualifying (DISC§13.2): its
     /// time, and whether it counts.
     OneLap {

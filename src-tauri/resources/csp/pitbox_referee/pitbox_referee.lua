@@ -1148,7 +1148,8 @@ local function safetyCar(reason, laps)
     green_lap = paced.green,
     order = order,
     stage = stage and stagesDone or nil,
-    lap = leader.lapCount,
+    -- `lap` is the player's: the leader's is where a stage ended (DISC§4.8).
+    stage_lap = leader.lapCount,
   })
   local american = lex.american()
   local head = stage and (american and string.format('Stage %d over', stagesDone) or 'Caution: stage over')

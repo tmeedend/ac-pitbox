@@ -532,6 +532,28 @@ pub fn one_laps(
     Some(player_one_laps(&journal))
 }
 
+/// The leader's lap each stage of a launch's races ended on, by the session's
+/// rank in the round (DISC§4.8): a caution near the end of a stage ends it
+/// where it comes out. `None` without a journal.
+pub fn stage_laps(
+    data_dir: &Path,
+    championship_id: &str,
+    round_id: &str,
+    first: usize,
+    since_ms: i64,
+) -> Option<BTreeMap<usize, Vec<u32>>> {
+    let journal = latest_journal(data_dir, championship_id, round_id, first, since_ms)?;
+    let sessions = &journal.job.sessions;
+    let mut out: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
+    // Events come in the order they happened, and the app notes a stage once.
+    for e in journal.events.iter().filter(|e| e.car == 0) {
+        if let (Fact::SafetyCar { stage: Some(_), stage_lap: Some(lap) }, Some((_, rank))) = (&e.fact, sessions.get(e.session)) {
+            out.entry(*rank).or_default().push(*lap);
+        }
+    }
+    Some(out)
+}
+
 fn player_one_laps(journal: &Journal) -> BTreeMap<usize, Option<u32>> {
     let sessions = &journal.job.sessions;
     let mut out: BTreeMap<usize, Option<u32>> = sessions
@@ -858,6 +880,7 @@ mod tests {
                 laps_led: 10,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             },
             session_id: None,
             launch_seed: None,

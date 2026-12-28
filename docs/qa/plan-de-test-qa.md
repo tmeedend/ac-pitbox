@@ -296,7 +296,7 @@ Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**)
 - [ ] La voie ouvre quand le peloton est regroupé (« Pit road open »), d'abord aux voitures du tour du premier, puis aux voitures à un tour.
 - [ ] Sous caution, entrer dans la voie fermée ou y rouler trop vite, avec des voitures derrière soi dans le tour : « Go to the tail of the field: let N cars by », pas de pass-through. Les laisser passer avant le vert : rien. Les garder derrière soi au vert : « Pass-through: tail of field ».
 - [ ] Une fin d'étape : « Stage 1 over, pit road open », et on peut s'arrêter. Deux tours avant la fin d'une étape sous le drapeau vert, la voie ferme.
-- [ ] Stock-car 2026 : une caution à dix tours ou moins de la fin de l'étape 1 la termine (« Stage 1 over »).
+- [ ] Stock-car 2026 : une caution à dix tours ou moins de la fin de l'étape 1 la termine (« Stage 1 over »), et les points d'étape se prennent à ce tour-là dans le classement de la manche.
 - [ ] Monoplaces américaines : « Two dry compounds: fit the other one » tient sur une ligne de Race control à 100 %.
 
 ### J6 — Pénalités vues par le vrai jeu (10 min)

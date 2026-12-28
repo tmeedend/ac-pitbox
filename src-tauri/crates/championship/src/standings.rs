@@ -519,6 +519,7 @@ pub(crate) mod tests {
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             })
             .collect()
     }
@@ -818,6 +819,7 @@ pub(crate) mod tests {
                 laps_led: 0,
                 lap_ends_ms: Vec::new(),
                 second_best_lap_ms: None,
+                stage_laps: Vec::new(),
             });
         }
         let r = Ruleset {
@@ -1390,6 +1392,36 @@ pub(crate) mod tests {
         assert_eq!(points_of(&s, "a"), 10.0);
         assert_eq!(points_of(&s, "c"), 9.0, "a lap down, third");
         assert_eq!(s.sessions[0].stage_winners, ["b"], "the stage's first named");
+    }
+
+    /// DISC§4.8: a stage a caution ended early scores the order at that lap, not
+    /// at the scheduled one.
+    #[test]
+    fn a_stage_ended_early_scores_the_order_on_the_lap_the_caution_ended_it() {
+        let mut lines = race("r1", &["a", "b", "c"]);
+        lines[0].lap_ends_ms = vec![100_000, 200_000, 300_000, 400_000];
+        lines[1].lap_ends_ms = vec![90_000, 180_000, 330_000, 480_000];
+        lines[2].lap_ends_ms = vec![150_000, 300_000, 450_000];
+        let r = Ruleset {
+            points: vec![1.0, 1.0, 1.0],
+            stages: vec![crate::ruleset::Intermediate {
+                at_share: 0.5,
+                points: vec![10.0, 9.0, 8.0],
+            }],
+            ..Ruleset::default()
+        };
+        for l in &mut lines {
+            l.stage_laps = vec![3];
+        }
+        let s = scored(&lines, &r);
+        assert_eq!(s.sessions[0].stage_winners, ["a"], "the stage ended on lap 3, not on the scheduled lap 2");
+        assert_eq!(points_of(&s, "a"), 11.0, "first at the end of lap 3");
+        assert_eq!(points_of(&s, "b"), 10.0, "then b, a lap down, who finished lap 2 first");
+        assert_eq!(points_of(&s, "c"), 9.0);
+        for l in &mut lines {
+            l.stage_laps = Vec::new();
+        }
+        assert_eq!(scored(&lines, &r).sessions[0].stage_winners, ["b"], "no lap from the referee: the scheduled one");
     }
 
     /// DISC§15.2: an event that scores every place of its qualifying gives no
