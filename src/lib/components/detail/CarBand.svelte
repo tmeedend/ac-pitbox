@@ -173,7 +173,7 @@
 {#if editing}
   <!-- Keyed by its caller on the car: another car opened under the form closes
        it, rather than carrying one car's draft onto the next. -->
-  <Modal title={t("detail.techSheet")} width="820px" onclose={busy ? undefined : () => (editing = false)}>
+  <Modal title={t("detail.techSheet")} width="820px" trapFocus onclose={busy ? undefined : () => (editing = false)}>
     {#if error}<div class="errbox">{error}</div>{/if}
     <TechSheetEdit {sheet} {busy} onsave={save} oncancel={() => (editing = false)} />
   </Modal>
@@ -338,18 +338,27 @@
       text-align: left;
     }
   }
-  /* Narrow (the fourth mockup): one column of aids, everything tighter, so that
-     the three groups still hold on one row. */
-  @container detail (max-width: 1000px) {
-    .perf,
-    .mech {
-      gap: 12px;
+  /* Narrow (the fourth mockup): one column of aids, everything tighter, the
+     curve under the figures, so that the three groups hold on one row. */
+  @container detail (max-width: 1180px) {
+    .perf {
+      flex-direction: column;
+      gap: 6px;
+    }
+    .perf > :global(.thumb) {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+    }
+    .figs {
+      gap: 8px;
     }
     .line {
       gap: 8px 14px;
     }
-    .perf {
-      --thumb: 72px;
+    .mech {
+      gap: 12px;
     }
     .chassis {
       --size: 44px;
@@ -362,7 +371,7 @@
     .aids {
       grid-auto-flow: row;
       grid-template-rows: none;
-      gap: 3px;
+      gap: 3px 14px;
     }
     .aids li {
       --size: 18px;
@@ -373,7 +382,7 @@
   }
   /* Down to there the words fold rather than a group going to a second row;
      the figures, which cannot fold, keep their width. */
-  @container detail (min-width: 800px) and (max-width: 1000px) {
+  @container detail (min-width: 800px) and (max-width: 1180px) {
     .groups {
       flex-wrap: nowrap;
     }
@@ -383,6 +392,23 @@
     .mech li {
       white-space: normal;
       line-height: 1.25;
+    }
+  }
+  /* Narrower still, the aids do go to a second row: across, not down. */
+  @container detail (max-width: 799px) {
+    .perf {
+      flex-direction: row;
+      gap: 20px;
+    }
+    .figs {
+      flex: none;
+    }
+    .perf > :global(.thumb) {
+      flex: 1 1 200px;
+      min-width: 180px;
+    }
+    .aids {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     }
   }
 </style>

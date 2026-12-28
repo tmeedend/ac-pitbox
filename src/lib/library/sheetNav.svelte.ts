@@ -32,6 +32,8 @@ export function useSheetNavigation(order: () => string[]): void {
     // (§7.4), takes the inputs for itself - otherwise one press would scroll
     // the images AND change the mod.
     if (!nav.openFull || nav.openPack || nav.inputCapture) return;
+    // Nor under an open window: a form half filled would be lost with its mod.
+    if (document.querySelector('[aria-modal="true"]')) return;
     const ids = order();
     const idx = ids.indexOf(nav.openFull);
     if (idx === -1 || ids.length < 2) return;

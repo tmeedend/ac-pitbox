@@ -3,7 +3,7 @@ import { curvePath, niceMax } from "./curve";
 
 describe("engine curve", () => {
   it("ends an axis on a round number, never below the maximum", () => {
-    expect([0, 7, 324, 777, 1000, 17950].map(niceMax)).toEqual([1, 10, 500, 1000, 1000, 20000]);
+    expect([0, 7, 510, 777, 1000, 8250, 17950].map(niceMax)).toEqual([1, 8, 600, 800, 1000, 10000, 20000]);
   });
   it("puts the origin at the lower left and the maximum at the upper right", () => {
     const box = { left: 10, bottom: 100, width: 200, height: 80 };

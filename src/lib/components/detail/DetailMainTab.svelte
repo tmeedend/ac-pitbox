@@ -357,12 +357,12 @@
      below its minimum the page scrolls. The identity, the grid and the
      controls hold three corners; the car or the picture takes the room they
      leave, its description under it or at its left (`sceneLayout`). Every
-     other threshold is a container query, on the width left to the sheet (`detail`, declared by
-     DetailPage's `.page`). */
+     other threshold is a container query, on the width left to the sheet
+     (`detail`, declared by DetailPage's `.page`). */
   .scene {
     position: relative;
     flex: 1;
-    min-height: 440px;
+    min-height: 380px;
     overflow: hidden;
     display: grid;
     grid-template: "identity choices" auto ". choices" 1fr "commands choices" auto / minmax(0, 1fr) auto;
@@ -387,7 +387,8 @@
   /* Only as wide as what they hold: beside them, the pointer turns the car. */
   .identity {
     grid-area: identity;
-    justify-self: start;
+    /* Not stretched when the grid beside it is the taller of the two. */
+    place-self: start;
     max-width: 100%;
   }
   .commands {

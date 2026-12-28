@@ -46,7 +46,7 @@
 {/if}
 
 {#if open}
-  <Modal title={t("detail.trackSkinsLabelPlain")} width="560px" onclose={() => (open = false)}>
+  <Modal title={t("detail.trackSkinsLabelPlain")} width="560px" trapFocus onclose={() => (open = false)}>
     {@render list(skins.list)}
     {#snippet footer()}
       <button class="btn" type="button" onclick={() => (open = false)}>{t("common.close")}</button>

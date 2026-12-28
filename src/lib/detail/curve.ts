@@ -1,15 +1,17 @@
-// The points of an engine curve as an SVG path, shared by the curve with its
-// axes and its thumbnail in the band (REFONTE§7.2).
+// The geometry of an engine curve: where its axes end, its points as an SVG
+// path.
 
 export type Curve = [number, number][];
+
+/** Where an axis may end: close enough to each other for the curve to fill its
+ * box, and each with a round half, which is the middle tick. */
+const ENDS = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10];
 
 /** The round number above a maximum: where an axis ends. */
 export function niceMax(v: number): number {
   if (v <= 0) return 1;
   const e = Math.floor(Math.log10(v));
-  const f = v / 10 ** e;
-  const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
-  return nf * 10 ** e;
+  return Math.round((ENDS.find((n) => v / 10 ** e <= n) ?? 10) * 10 ** e);
 }
 
 /** `points` in a box whose lower left corner is (`left`, `bottom`), each axis

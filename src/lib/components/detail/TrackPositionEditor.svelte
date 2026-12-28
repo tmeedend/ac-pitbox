@@ -77,7 +77,7 @@
   }
 </script>
 
-<Modal title={t("detail.position.editTitle")} {onclose} width="480px">
+<Modal title={t("detail.position.editTitle")} {onclose} width="480px" trapFocus>
   <div class="part">
     <span class="lbl">{t("detail.position.searchLabel")}</span>
     <form

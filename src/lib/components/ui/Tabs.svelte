@@ -117,6 +117,16 @@
     color: var(--faint);
     cursor: default;
   }
+  /* A sheet in a small window: the labels on two lines at most. */
+  @container detail (max-width: 700px) {
+    .tabs.flush {
+      padding: 0 12px;
+    }
+    .tabs.flush button {
+      padding: 8px;
+      line-height: 1.25;
+    }
+  }
   /* Décompte : plus discret que le libellé, jamais au point de disparaître. */
   .tabs button .n {
     color: var(--muted2);

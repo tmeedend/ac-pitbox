@@ -13,16 +13,21 @@
   // accent by rule), its own title size (`BulkImport`). Bringing them here is
   // a visual decision, one at a time.
   import type { Snippet } from "svelte";
+  import { trapFocus as trap } from "$lib/shell/trapFocus";
 
   interface Props {
     title: string;
     onclose?: () => void;
     /** CSS width of the panel. */
     width?: string;
+    /** The keyboard's focus and the gamepad's cursor stay inside while it is
+     * open. The windows of the car and track sheets do; the others are to be
+     * tried one by one (SPEC §7.4bis). */
+    trapFocus?: boolean;
     children: Snippet;
     footer?: Snippet;
   }
-  let { title, onclose, width = "520px", children, footer }: Props = $props();
+  let { title, onclose, width = "520px", trapFocus = false, children, footer }: Props = $props();
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Escape" && onclose) onclose();
@@ -32,7 +37,15 @@
 <svelte:window {onkeydown} />
 
 <div class="backdrop">
-  <div class="modal" role="dialog" aria-modal="true" style:width>
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+    style:width
+    data-gp-overlay={trapFocus ? "" : undefined}
+    {@attach trapFocus && trap}
+  >
     <header><h2>{title}</h2></header>
     <div class="body">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}

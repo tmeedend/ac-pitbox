@@ -836,7 +836,7 @@ WebView2 donne ces boutons à **son** historique, qui quitterait la page : ils s
 
 **Ce que les raccourcis déclenchent appartient à l'écran** (`screenActions.ts`) : un registre en **pile**, où l'écran le plus récent répond ; `Tabs.svelte` s'y inscrit tout seul.
 
-**Les panneaux flottants prennent la navigation à eux** (`data-gp-overlay` : popover d'un filtre, menu d'ajout, menu contextuel) : le curseur y entre, n'en sort pas tant qu'il est ouvert, et Annuler le referme (par un Échap synthétisé) en rendant le curseur à l'élément d'origine. La manette n'y entre d'autorité que si elle pilotait déjà. Les modales restent hors périmètre.
+**Les panneaux flottants prennent la navigation à eux** (`data-gp-overlay` : popover d'un filtre, menu d'ajout, menu contextuel) : le curseur y entre, n'en sort pas tant qu'il est ouvert, et Annuler le referme (par un Échap synthétisé) en rendant le curseur à l'élément d'origine. La manette n'y entre d'autorité que si elle pilotait déjà. Les modales restent hors périmètre, **sauf celles des fiches voiture et circuit** (fiche technique, courbe, skins de circuit, position) : même règle que les panneaux, au clavier comme à la manette, et on ne passe pas au mod suivant tant que l'une d'elles est ouverte.
 
 **Tout champ porteur d'une valeur se laisse « entrer »** (`needsEntry`) — liste déroulante, champ numérique et curseur : non entré, gauche/droite déplace le curseur ; entré, gauche/droite règle la valeur, et annuler (ou valider) en ressort, cette pression-là ne faisant rien d'autre. `.gp-editing` (anneau rouge) distingue l'entré du simple ciblage `.gp-focus` (jaune). **Le survol à la croix ne change jamais une valeur.**
 

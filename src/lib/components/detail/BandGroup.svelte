@@ -38,12 +38,12 @@
     min-height: 20px;
     margin-bottom: 10px;
   }
-  @container detail (max-width: 1080px) {
+  @container detail (max-width: 1300px) {
     .group {
       padding: 0 24px;
     }
   }
-  @container detail (max-width: 1000px) {
+  @container detail (max-width: 1180px) {
     .group {
       padding: 0 16px;
     }

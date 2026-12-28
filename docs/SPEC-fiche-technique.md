@@ -165,7 +165,7 @@ Une seule fonction, `techsheet::effective(mod_id)`, applique R2 et rend la fiche
 
 La fiche technique est **le bandeau sous la scène** (`REFONTE§7.2`), en trois groupes côte à côte :
 
-1. **Performances** : puissance, couple et poids en grand ; dessous, plus petits, rapport poids/puissance, vitesse max, 0-100, autonomie. La **courbe** y est en miniature ; un clic l'ouvre avec ses axes et ses valeurs.
+1. **Performances** : puissance, couple et poids en grand ; dessous, plus petits, rapport poids/puissance, vitesse max, 0-100, autonomie. La **courbe** y est en petit, **toujours avec ses axes chiffrés** (couple à gauche, puissance à droite, régime en bas) ; un clic l'ouvre en grand.
 2. **Mécanique** : le **châssis vu de dessus**, avant à droite, roues motrices en rouge, moteur à sa place, et les mots dessous. Position du moteur inconnue : pas de moteur dessiné. À côté, une ligne par information : architecture, suralimentation, boîte et nombre de rapports, réservoir. Le régime maximal suit la première information connue sur le moteur.
 3. **Électronique** : un pictogramme et un libellé par aide ; une absence affichée (§5) est grisée, barrée **et dite en mots** (« Pas d'ABS »).
 
@@ -175,7 +175,7 @@ La fiche technique est **le bandeau sous la scène** (`REFONTE§7.2`), en trois 
 
 **Quand l'auteur a écrit autre chose qu'un nombre**, le bandeau montre le nombre lu en tête, avec son unité, et le texte d'origine au survol (`510 kg* Incl' Driver` → 510 kg). Quand ce premier nombre n'est pas la valeur — une somme `(837+160)Bhp`, une plage `233-245 km/h`, un `6.8s 0-60` qui n'est pas un 0-100 —, le texte s'affiche tel quel, réduit.
 
-**Quand la largeur manque**, les aides passent en colonne, puis les libellés se plient ; un groupe ne passe sur une deuxième rangée qu'en dernier recours.
+**Quand la largeur manque**, les aides passent en colonne, la courbe sous les chiffres, puis les libellés se plient ; un groupe ne passe sur une deuxième rangée qu'en dernier recours.
 
 ## 7.2 La frontière avec Wikipédia
 

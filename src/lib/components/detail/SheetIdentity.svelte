@@ -169,11 +169,20 @@
   .id:focus-within .more {
     opacity: 1;
   }
-  .why {
+  /* One line high whatever it says: hidden, a long explanation pushed the name
+     down in a small window. Shown, it runs over what is below. */
+  .line .why {
     flex: 1;
     min-width: 0;
+    height: 24px;
+    padding: 0;
+    background: none;
+    position: relative;
+    z-index: 1;
   }
   .why :global(.why) {
+    padding: 4px 8px;
+    background: rgb(8 8 12 / 90%);
     color: var(--txt2);
     line-height: 1.3;
   }

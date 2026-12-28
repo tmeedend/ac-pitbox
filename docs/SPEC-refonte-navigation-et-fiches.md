@@ -339,8 +339,8 @@ fermer n'arrête pas le moteur, et le bouton reste allumé tant qu'il tourne. Pa
 un circuit ni une voiture en vitrine.
 
 **Le bandeau** : des groupes côte à côte, séparés par un filet, chacun avec son titre. Un groupe
-sans contenu n'est pas là. **Rien d'autre sous le bandeau** : à une taille de fenêtre normale,
-l'onglet ne défile pas.
+sans contenu n'est pas là. **Rien d'autre sous le bandeau** : l'onglet ne
+défile pas à la taille d'ouverture de l'app ; il peut défiler dans une fenêtre plus petite.
 
 - **Voiture** : la fiche technique (`FICHE§7.1`).
 - **Circuit** : la longueur du tracé choisi, ses stands et le lieu (carte et crayon) ; puis les

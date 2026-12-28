@@ -206,6 +206,15 @@
   .cells:has(.outline) {
     --row: 85px;
   }
+  /* One column is wider than each of two. */
+  @container detail (max-width: 620px) {
+    .cells {
+      --row: 66px;
+    }
+    .cells:has(.outline) {
+      --row: 91px;
+    }
+  }
   .open .cells {
     grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
     max-height: none;
