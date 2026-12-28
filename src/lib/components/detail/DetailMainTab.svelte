@@ -10,13 +10,11 @@
   // tab switch and state kept here would be lost each time.
   import { previewSrc, type ModDetail, type LayoutOrigin } from "$lib/library/library";
   import type { SkinItem } from "$lib/launch/launch";
-  import type { WikiPanel } from "$lib/wiki/wiki";
   import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
   import type { SheetTrackSkins } from "$lib/detail/sheetTrackSkins.svelte";
   import { setThumbnailSkin } from "$lib/preferred";
   import { t } from "$lib/i18n/index.svelte";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
-  import MyTimes from "$lib/components/results/MyTimes.svelte";
   import TrackOnline from "$lib/components/online/TrackOnline.svelte";
   import DetailHero from "./DetailHero.svelte";
   import CarSpecsBlock from "./CarSpecsBlock.svelte";
@@ -25,7 +23,7 @@
   import CarFigures from "./CarFigures.svelte";
   import TrackFigures from "./TrackFigures.svelte";
   import TrackSkinsBlock from "./TrackSkinsBlock.svelte";
-  import DescriptionCard, { type TextTab } from "./DescriptionCard.svelte";
+  import DescriptionCard from "./DescriptionCard.svelte";
 
   interface Props {
     detail: ModDetail;
@@ -46,11 +44,7 @@
     onpicklayout: (index: number) => void;
     sounds: SheetSounds;
     trackSkins: SheetTrackSkins;
-    textTab: TextTab;
-    wikiPanel: WikiPanel | null;
-    onreloadwiki: (lang?: string) => void;
     ondescription: (value: string | null) => void;
-    onnote: (value: string | null) => void;
     ontechsaved: () => void | Promise<void>;
   }
   let {
@@ -68,11 +62,7 @@
     onpicklayout,
     sounds,
     trackSkins,
-    textTab = $bindable(),
-    wikiPanel,
-    onreloadwiki,
     ondescription,
-    onnote,
     ontechsaved,
   }: Props = $props();
 
@@ -174,16 +164,9 @@
 <div class="cols">
   <!-- Reading column: its length is anyone's guess, and nothing is below it. -->
   <DescriptionCard
-    car={isCar}
-    modKey={d.id_interne}
     text={isCar ? (d.specs?.description ?? null) : (d.track?.description ?? null)}
     overridden={!!d.description_user}
-    notes={d.notes_user ?? null}
-    {wikiPanel}
-    bind:tab={textTab}
-    {ondescription}
-    {onnote}
-    {onreloadwiki}
+    onsave={ondescription}
   />
 
   <div class="data">
@@ -199,8 +182,6 @@
         onpick={(subId) => sounds.pick(subId)}
         onlisten={(subId) => sounds.listen(subId)}
       />
-      <!-- The car as driven (RESULTAT§10): with its data. -->
-      <MyTimes modId={d.id_interne} isCar={true} />
     {:else}
       <TrackSkinsBlock
         skins={trackSkins.list}
@@ -208,11 +189,6 @@
         loading={trackSkins.loading}
         busy={trackSkins.busy}
         ontoggle={(name) => trackSkins.toggle(name)}
-      />
-      <MyTimes
-        modId={d.id_interne}
-        isCar={false}
-        layoutNames={Object.fromEntries((d.track?.layouts ?? []).map((l) => [l.id, l.name]))}
       />
       <TrackOnline trackId={d.id_interne} layouts={d.track?.layouts.map((l) => l.id) ?? []} />
     {/if}

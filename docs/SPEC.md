@@ -454,7 +454,7 @@ Les caractéristiques mécaniques ne sont **pas** des tags : un tag filtre et gr
 
 **La fiche pleine page (`DetailPage.svelte`) est la seule fiche.** Trois onglets (§6.3bis) : **La voiture / Le circuit**, **Médias et documents** — avec son décompte entre parenthèses dès qu'il est connu, récupéré en fond sans retarder l'affichage —, et **Installation**, sans décompte : c'est une section, pas une collection. Les actions secondaires de l'en-tête (activer/désactiver, exporter, réinstaller, supprimer, aperçu natif, ouvrir le dossier) sont dans un menu **⋮** ; le cœur et le badge « Contenu de base » restent visibles.
 
-**Un seul curseur** (`ui/Slider.svelte`) et **un seul composant d'onglets** (`ui/Tabs.svelte`) pour toute l'app : le remplissage d'un curseur se calcule dans le composant, à partir de ses bornes ; un composant d'onglets s'inscrit tout seul auprès de la manette (§7.4bis), sauf une bande imbriquée dans un onglet (les sous-onglets du bloc textuel), qui s'en retire. Variante `flush` pour la fiche.
+**Un seul curseur** (`ui/Slider.svelte`) et **un seul composant d'onglets** (`ui/Tabs.svelte`) pour toute l'app : le remplissage d'un curseur se calcule dans le composant, à partir de ses bornes ; un composant d'onglets s'inscrit tout seul auprès de la manette (§7.4bis). Variante `flush` pour la fiche.
 
 ### 6.1 Onglet Médias et documents (fiche voiture/circuit)
 
@@ -499,11 +499,13 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 **Un seul vocabulaire d'état** (`StateBadge.svelte`), dans l'en-tête et dans la colonne « État » du tableau : **Actif** (vert), **Inactif** (orange), **En attente** (jaune — actif mais perdant l'arbitrage sur un emplacement disputé), **De base** (bleu), **Non géré** (gris), et **En vitrine** (ESPACE§).
 
-### 6.3bis Les trois onglets de la fiche voiture/circuit (REFONTE§7)
+### 6.3bis Les onglets de la fiche voiture/circuit (REFONTE§7)
 
 | Onglet | Contenu |
 |---|---|
-| **La voiture** / **Le circuit** | scène, bande de sélection, chiffres clés, bloc textuel, fiche technique, courbe, son, « My times » (RESULTAT§10) |
+| **Aperçu** | scène, bande de sélection, chiffres clés, description, fiche technique, courbe, son |
+| **Mes temps et notes** | meilleurs temps (RESULTAT§10) et note de l'utilisateur (REFONTE§7.4) |
+| **Page Wikipédia** | l'article, seulement quand il y en a un (WIKI§7.1) |
 | **Médias et documents** | Screenshots, Replays, Ressources, Backgrounds (§6.1) |
 | **Installation** | ajouts au jeu, décisions d'import, origine, historique, couches, étiquettes, extensions CSP |
 
@@ -511,11 +513,9 @@ L'écran de réglages (SESSION§3) garde le fond neutre de l'app. Screenshots et
 
 **Le premier onglet est un cadre fixe, seul le bas grandit** (REFONTE§7.2, essai sur la branche `claude/essai-fiche-scene`) : la **scène** (l'aperçu en pleine largeur, haut d'une part de la fenêtre et non de sa largeur, l'image floutée derrière), la **bande de sélection** collée dessous (vignettes qui défilent, nom, « n / N », flèches ; absente à une seule livrée ou un seul tracé, REFONTE§7.3), les **chiffres clés** (voiture : puissance, couple, poids, vitesse de pointe ; circuit : longueur du tracé choisi, stands, odomètre, position, §6.5), puis **deux colonnes sans fond de carte** — la lecture à gauche, bornée à ~70 caractères, le reste des données à droite. **Une information n'apparaît qu'une fois sur l'onglet.** Sous ~1 100 px de largeur **disponible**, seules les deux colonnes s'empilent. **Tous les seuils de cette mise en page sont des requêtes de conteneur**, jamais de média. La molette au-dessus de la scène fait défiler la page ; Ctrl + molette zoome la 3D.
 
-**« My times »** (RESULTAT§10) est une section de la colonne de droite, masquée tant que le mod n'a jamais été roulé.
-
 **La longueur d'un circuit porte son unité** : un entier est en mètres, une valeur sous 100 est lue en **kilomètres**, une valeur qui porte déjà une unité est rendue telle quelle (`trackLength.ts`). Le sous-titre de l'en-tête : marque et année pour une voiture ; pays, niveau et année pour un circuit.
 
-**Le bloc textuel est à sous-onglets** : Description | Notes | l'article Wikipédia (« Le modèle réel » sur une voiture, « Le circuit » sur un circuit). Notes n'est jamais l'onglet par défaut et porte une pastille quand une note existe. **L'onglet Wikipédia est toujours présent** : sans article, il dit lequel des cinq cas s'applique (recherche en cours, rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et propose d'en associer un à la main — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
+**L'onglet Wikipédia n'existe qu'avec un article** (WIKI§7.1). Sans article, le menu ⋮ propose « Associer un article Wikipédia… » : la fenêtre dit pourquoi il n'y en a pas (rien trouvé, ambiguïté, entité sans article lisible, enrichissement désactivé), sans ton d'erreur, et ouvre la recherche — choix enregistré en `manual`, que rien d'automatique n'écrase. L'article est cherché à l'ouverture de la fiche, jamais en masse, affiché **en entier, reconstruit depuis une liste blanche** (jamais le HTML de Wikipédia injecté tel quel), avec les seules images de Commons dont l'auteur et la licence sont connus, chacune créditée, ouvertes dans la visionneuse de l'app. **Le texte n'est jamais fondu dans la description ni reformulé ou traduit**, et l'attribution en pied (titre, lien, CC BY-SA) est obligatoire ; « Voir sur Wikipédia » ouvre le navigateur du système. Détail : `SPEC-wikipedia-fiche-detail.md`. L'enrichissement se coupe (`wiki_online`, §11) : coupé, aucune requête ne sort, le cache reste consultable.
 
 ### 6.3bis (suite) Tracés apportés par une couche (REFONTE§7.7)
 

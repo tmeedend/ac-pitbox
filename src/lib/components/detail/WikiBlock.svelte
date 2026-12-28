@@ -1,18 +1,11 @@
 <script lang="ts">
   // L'onglet Wikipédia de la fiche (docs/SPEC-wikipedia-fiche-detail.md WIKI§7).
   //
-  // **L'onglet est permanent**, et c'est un écart assumé avec la WIKI§7.1, décidé
-  // avec l'utilisateur : un onglet absent ne se distingue ni d'une recherche en
-  // cours, ni d'une fonctionnalité qui n'existe pas. Or le cas où l'utilisateur
-  // a le plus besoin d'agir est précisément celui où rien n'a été trouvé — et
-  // il n'avait alors nulle part où aller.
-  //
-  // Ce que la WIKI§1 garde, et qui compte : **aucun de ces états n'est une
-  // erreur.** Pas d'icône d'alerte, pas d'encart rouge, pas de ton d'échec. Une
-  // phrase qui dit ce qui s'est passé, et une proposition d'agir.
+  // The tab exists only with an article (WIKI§7.1): what is said when there is
+  // none, and the way to link one, are `WikiLinkDialog`'s.
   //
   // **Contrainte juridique** (WIKI§2), elle non négociable : le texte n'est jamais
-  // fondu dans la description du mod (deux sous-onglets, deux blocs), il est
+  // fondu dans la description du mod (deux onglets), il est
   // affiché tel que l'API le rend — pas de reformulation, pas de résumé, pas de
   // traduction — et l'attribution en pied est obligatoire.
   //
@@ -30,21 +23,19 @@
   import Lightbox, { type LightboxItem } from "$lib/components/ui/Lightbox.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { pinShell } from "$lib/shell/shellScroll";
-  import {
-    articleLang,
-    clearWikiLink,
-    type WikiPanel,
-  } from "$lib/wiki/wiki";
+  import { articleLang, type WikiPanel } from "$lib/wiki/wiki";
 
   interface Props {
     modKey: string;
-    panel: WikiPanel | null;
-    /** Rechargement demandé au parent (langue changée, article associé). */
-    onreload: (lang?: string) => void;
+    panel: WikiPanel;
+    /** The pairing changed: read again. */
+    onreload: () => void;
+    /** Another reading language. */
+    onlang: (lang: string) => Promise<void>;
   }
-  const { modKey, panel, onreload }: Props = $props();
+  const { modKey, panel, onreload, onlang }: Props = $props();
 
-  const article = $derived(panel?.article ?? null);
+  const article = $derived(panel.article);
   const shown = $derived(article ? articleLang(article) : null);
 
   // Repli en texte brut : utilisé seulement quand le rendu HTML n'a pas pu
@@ -223,32 +214,10 @@
     searching = false;
     onreload();
   }
-
-  /** La phrase qui dit ce qui s'est passé. Une phrase, pas un diagnostic : ce
-   * qui compte pour l'utilisateur, c'est de savoir s'il peut agir. */
-  const explanation = $derived.by(() => {
-    switch (panel?.state) {
-      case "ambiguous":
-        return t("wiki.stateAmbiguous");
-      case "noArticle":
-        return t("wiki.stateNoArticle");
-      case "offline":
-        return t("wiki.stateOffline");
-      case "unavailable":
-        return t("wiki.stateUnavailable");
-      default:
-        return panel?.query ? t("wiki.stateNoneFound", { query: panel.query }) : t("wiki.stateNoneFoundPlain");
-    }
-  });
 </script>
 
 <div class="wiki">
-  {#if !panel}
-    <!-- Le seul état qui n'est pas un verdict : la recherche tourne encore.
-         Le dire est tout l'intérêt d'un onglet permanent — sans ça, « je
-         cherche » et « il n'y a rien » sont le même vide. -->
-    <p class="muted">{t("wiki.searching")}</p>
-  {:else if searching}
+  {#if searching}
     <WikiSearch {modKey} {panel} onlinked={linked}>
       {#snippet trailing()}
         <button class="btn" type="button" onclick={() => (searching = false)}>{t("common.cancel")}</button>
@@ -317,7 +286,13 @@
           <select
             class="input"
             value={shown ?? article.lang}
-            onchange={(e) => onreload((e.currentTarget as HTMLSelectElement).value)}
+            onchange={async (e) => {
+              const select = e.currentTarget;
+              await onlang(select.value);
+              // A language whose article could not be read: the list goes back
+              // to the one on screen.
+              select.value = shown ?? article.lang;
+            }}
           >
             {#each langs as code (code)}
               <option value={code}>{localeNames[code] ?? code.toUpperCase()}</option>
@@ -348,17 +323,6 @@
         }}>{t("wiki.license")}</a
       >
     </p>
-  {:else}
-    <!-- L'état vide : une phrase et une porte, jamais une alerte (WIKI§1). -->
-    <div class="empty">
-      <p class="muted">{explanation}</p>
-      <div class="foot">
-        <button class="btn" type="button" onclick={() => (searching = true)}>{t("wiki.associate")}</button>
-        {#if panel.entityId}
-          <button class="btn link" type="button" onclick={() => void clearWikiLink(modKey).then(linked)}>{t("wiki.detach")}</button>
-        {/if}
-      </div>
-    </div>
   {/if}
 </div>
 
@@ -653,11 +617,6 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-  }
-  .empty {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
   /* Action secondaire : elle existe, elle ne se dispute pas l'attention. */
   .btn.link {

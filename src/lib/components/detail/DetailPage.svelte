@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Full-page detail sheet of a car or a track (§6.3): header, three tabs, and
+  // Full-page detail sheet of a car or a track (§6.3): header, tabs, and
   // the sheets that open over it (a layer, an attached mod).
   //
   // This component owns the data and the gestures — loading, reloading when
@@ -35,6 +35,7 @@
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
   import Tabs from "$lib/components/ui/Tabs.svelte";
   import { SheetWiki } from "$lib/wiki/sheetWiki.svelte";
+  import { myTimes, onSessionEnded, type ComboTimes } from "$lib/results/results";
   import FicheHeader from "./FicheHeader.svelte";
   import { usageLine } from "$lib/detail/odometer";
   import { setEntityNote } from "$lib/detail/userMeta";
@@ -76,8 +77,10 @@
   import MediaThumbnails from "./MediaThumbnails.svelte";
   import MediaReplays from "./MediaReplays.svelte";
   import MediaBackgrounds from "./MediaBackgrounds.svelte";
-  import type { TextTab } from "./DescriptionCard.svelte";
   import DetailMainTab from "./DetailMainTab.svelte";
+  import TimesTab from "./TimesTab.svelte";
+  import WikiBlock from "./WikiBlock.svelte";
+  import WikiLinkDialog from "./WikiLinkDialog.svelte";
   import AttachedBlock from "./AttachedBlock.svelte";
   import AttachedModSheet from "./AttachedModSheet.svelte";
 
@@ -92,14 +95,28 @@
   const isCar = $derived(kind === "Car");
 
   let detail = $state<ModDetail | null>(null);
-  // Onglets de premier niveau de la fiche (§6.1) — réinitialisé à "fiche" à
-  // chaque changement d'entité (voir le $effect suivant `id`).
-  /** Trois onglets (REFONTE§7.1) : ce que l'objet EST, ce qu'il a produit ou
-   * apporté, et ce que son installation a fait. Les six d'avant exposaient la
-   * mécanique — Ressources et Ajouts au jeu étaient vides la plupart du temps,
-   * et il fallait cliquer pour le découvrir. */
-  type DetailTab = "content" | "media" | "install";
-  let activeTab = $state<DetailTab>("content");
+  /** The article of the Wikipedia tab: `$lib/wiki/sheetWiki`. */
+  const wiki = new SheetWiki({
+    get loadedId() {
+      return detail?.id_interne ?? null;
+    },
+  });
+  let linkingArticle = $state(false);
+  async function articleLinked() {
+    await wiki.reload();
+    if (!wiki.panel?.article) return;
+    linkingArticle = false;
+    wantedTab = "wiki";
+  }
+
+  /** The tabs (REFONTE§7.1), back on the overview whenever another mod is
+   * opened. What the object IS, what the user did with it, the article when
+   * there is one, what it produced or came with, what installing it did. */
+  type DetailTab = "overview" | "times" | "wiki" | "media" | "install";
+  let wantedTab = $state<DetailTab>("overview");
+  /** The Wikipedia tab goes with its article (WIKI§7.1): unlinked while it is
+   * read, the sheet falls back on the overview. */
+  const activeTab = $derived(wantedTab === "wiki" && !wiki.panel?.article ? "overview" : wantedTab);
 
   /** Fiche d'une couche ouverte par-dessus celle de l'hôte (REFONTE§8.4) : la fermer
    * y ramène, au lieu de renvoyer à la liste — même règle que la fiche d'un
@@ -168,15 +185,28 @@
         if (current === id) layoutOrigins = [];
       });
   });
-  /** Sub-tab of the text block (§7.4), back on the description whenever
-   * another mod is opened. */
-  let textTab = $state<TextTab>("desc");
-
-  /** The article of the Wikipedia tab: `$lib/wiki/sheetWiki`. */
-  const wiki = new SheetWiki({
-    get loadedId() {
-      return detail?.id_interne ?? null;
-    },
+  /** The best times of this car or on this track (RESULTAT§10). Read with the
+   * sheet: the tab says how many there are. Again after a session, the sheet
+   * may have stayed open behind the game. */
+  let times = $state<ComboTimes[]>([]);
+  let sessionsEnded = $state(0);
+  $effect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void onSessionEnded(() => (sessionsEnded += 1)).then((off) => (gone ? off() : (stop = off)));
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  });
+  $effect(() => {
+    void sessionsEnded;
+    const [current, car] = [id, isCar];
+    myTimes(current, car)
+      .then((rows) => {
+        if (current === id) times = rows;
+      })
+      .catch((e) => console.warn("my_times", e));
   });
   // Chiffres affichés entre parenthèses sur les onglets Médias/Ressources —
   // mêmes appels que ceux faits à l'ouverture de l'onglet (media.rs parcourt
@@ -230,7 +260,10 @@
   const tabItems = $derived.by(() => {
     const count = (n: number | null) => (n !== null ? ` (${n})` : "");
     return [
-      { id: "content", label: isCar ? t("detail.tabCar") : t("detail.tabTrack") },
+      { id: "overview", label: t("detail.tabOverview") },
+      // The dot says a note is there (REFONTE§7.4).
+      { id: "times", label: t("detail.tabTimes") + count(times.length || null), marker: !!detail?.notes_user },
+      ...(wiki.panel?.article ? [{ id: "wiki", label: t("wiki.tab") }] : []),
       { id: "media", label: t("detail.tabMedia") + count(mediaCount) },
       // Pas de décompte sur Installation : l'onglet n'est pas une collection
       // mais une section — origine, couches, étiquettes, ajouts au jeu. Y
@@ -290,6 +323,10 @@
     get packSiblings() {
       return siblings.length;
     },
+    get noArticle() {
+      return !wiki.panel?.article;
+    },
+    linkArticle: () => (linkingArticle = true),
     activeSound() {
       const on = isCar ? sounds.list.find((s) => s.is_active) : undefined;
       return on ? { id: on.id, name: on.display_name_user ?? on.name } : null;
@@ -499,7 +536,7 @@
     if (!wanted) return;
     untrack(() => {
       if (detail?.id_interne !== current) return;
-      activeTab = wanted;
+      wantedTab = wanted;
       nav.openTab = null;
     });
   });
@@ -509,12 +546,13 @@
     actionError = "";
     // The tab a link asked for, consumed like `openSkin` below: a one-off
     // intention, not a dependency of this effect.
-    activeTab = untrack(() => {
+    wantedTab = untrack(() => {
       const wanted = nav.openTab;
       nav.openTab = null;
-      return wanted ?? "content";
+      return wanted ?? "overview";
     });
-    textTab = "desc";
+    linkingArticle = false;
+    times = [];
     siblings = [];
     previewLayout = 0;
     trackSkins.loading = true;
@@ -820,7 +858,7 @@
       actions={menuItems}
     />
 
-    <Tabs flush tabs={tabItems} active={activeTab} onselect={(v) => (activeTab = v as DetailTab)} />
+    <Tabs flush tabs={tabItems} active={activeTab} onselect={(v) => (wantedTab = v as DetailTab)} />
 
     <UpdateBanner kind={isCar ? "Car" : "Track"} id={d.id_interne} />
     <CorrectionsBlock id={d.id_interne} />
@@ -849,7 +887,7 @@
       </div>
     {/if}
 
-    {#if activeTab === "content"}
+    {#if activeTab === "overview"}
       <DetailMainTab
         detail={d}
         {isCar}
@@ -865,13 +903,20 @@
         onpicklayout={selectLayout}
         {sounds}
         {trackSkins}
-        bind:textTab
-        wikiPanel={wiki.panel}
-        onreloadwiki={(lang) => void wiki.reload(lang)}
         ondescription={(v) => saveOverride("description_user", v)}
-        onnote={saveNote}
         ontechsaved={techSaved}
       />
+    {:else if activeTab === "times"}
+      <TimesTab detail={d} {isCar} {times} onnote={saveNote} />
+    {:else if activeTab === "wiki" && wiki.panel}
+      <div class="tab-body">
+        <WikiBlock
+          modKey={d.id_interne}
+          panel={wiki.panel}
+          onreload={() => void wiki.reload()}
+          onlang={(lang) => wiki.setLang(lang)}
+        />
+      </div>
     {:else if activeTab === "media"}
       <!-- Quatre blocs, deux groupes (REFONTE§7.8) : ce que TU as produit (captures,
            replays), puis ce qui est LIVRÉ avec le mod (ressources, fonds).
@@ -966,6 +1011,14 @@
           {/if}
         </div>
       </div>
+    {/if}
+    {#if linkingArticle}
+      <WikiLinkDialog
+        modKey={d.id_interne}
+        {wiki}
+        onlinked={() => void articleLinked()}
+        onclose={() => (linkingArticle = false)}
+      />
     {/if}
   {/if}
 </div>

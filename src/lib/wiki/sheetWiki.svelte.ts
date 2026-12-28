@@ -18,6 +18,9 @@ export class SheetWiki {
 
   /** `null` while the search is still running. */
   panel = $state<WikiPanel | null>(null);
+  /** Read again after a change: the panel keeps the previous answer meanwhile,
+   * or the tab would vanish under its reader (WIKI§7.1). */
+  loading = $state(false);
 
   /** Must be built while the page initialises: it registers the effect that
    * reads the article. */
@@ -42,13 +45,28 @@ export class SheetWiki {
     });
   }
 
-  /** Read again: another reading language (WIKI§5.4, remembered for the whole
-   * app and not per mod), or an article paired by hand (WIKI§7.6). */
-  async reload(lang?: string) {
+  /** Read again after the pairing changed by hand (WIKI§7.6). */
+  async reload() {
+    const p = await this.#read();
+    if (p) this.panel = p;
+  }
+
+  /** Another reading language (WIKI§5.4), remembered for the whole app and not
+   * per mod. The article on screen stays when that one cannot be read. */
+  async setLang(lang: string) {
+    const p = await this.#read(lang);
+    if (!p?.article) return;
+    this.panel = p;
+    await setWikiLang(lang);
+  }
+
+  /** `null` when the sheet moved to another mod meanwhile. */
+  async #read(lang?: string): Promise<WikiPanel | null> {
     const key = this.#host.loadedId;
-    if (!key) return;
-    if (lang) await setWikiLang(lang);
-    this.panel = null;
-    this.panel = await getWikiPanel(key, lang);
+    if (!key) return null;
+    this.loading = true;
+    const p = await getWikiPanel(key, lang);
+    this.loading = false;
+    return key === this.#host.loadedId ? p : null;
   }
 }

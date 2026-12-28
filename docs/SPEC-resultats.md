@@ -296,18 +296,19 @@ sources confondues, tours valides seulement. **Aucun record : rien**, pas même
 une ligne vide. Un clic ouvre l'historique filtré sur ce couple. La ligne se met
 à jour au retour du jeu.
 
-## 10. « My times » dans les fiches
+## 10. Les meilleurs temps dans les fiches
 
-Dans l'onglet Contenu, **dans le panneau des données du mod, sous le sélecteur
-de skins ou de tracés** : ce sont des données du mod tel que l'utilisateur l'a
-roulé, et elles se consultent avec ses caractéristiques, pas avec les fichiers
-de l'onglet Médias. Le contenu Kunos de base a le bloc aussi. **Masqué quand il
-est vide.**
+Dans l'onglet **« Mes temps et notes »** des fiches voiture et circuit (REFONTE§7.4),
+à côté de la note de l'utilisateur : ce qu'il a fait du mod, à part de ce que le mod est.
+Le contenu Kunos de base l'a aussi. L'onglet dit le nombre de lignes, omis à zéro ; sans
+aucun temps, une phrase le dit.
 
-- **Voiture** : une ligne par circuit et tracé roulés — meilleur tour, sa date,
-  nombre de sessions —, les plus récemment roulés en premier.
-- **Circuit** : une ligne par voiture, groupées par tracé quand il y en a
+- **Voiture** : une ligne par circuit et tracé roulés — vignette du tracé, meilleur tour,
+  sa date, nombre de sessions —, les plus récemment roulés en premier.
+- **Circuit** : une ligne par voiture (sa vignette), groupées par tracé quand il y en a
   plusieurs, les plus rapides en premier.
+- **Un champ de recherche** apparaît au-delà de dix lignes ; il cherche aussi dans le nom
+  du tracé.
 
 Un clic sur une ligne ouvre l'historique filtré sur ce couple.
 

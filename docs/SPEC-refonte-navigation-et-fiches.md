@@ -249,13 +249,17 @@ différentes, c'est voulu — le vide se voyait à cause des fonds, pas de la ha
 
 ## 7. Fiche voiture et fiche circuit
 
-### 7.1 Trois onglets
+### 7.1 Les onglets
 
-| Onglet | Contenu |
-|---|---|
-| **La voiture** / **Le circuit** | Aperçu, sélecteur, fiche technique, courbe, son, bloc textuel |
-| **Médias et documents** | Screenshots, Replays, Backgrounds, Ressources |
-| **Installation** | Origine, couches, décisions d'import, ajouts au jeu, étiquettes, extensions CSP |
+| Onglet | Quand | Contenu |
+|---|---|---|
+| **Aperçu** | toujours | ce que le mod est (§7.2) |
+| **Mes temps et notes (n)** | toujours ; `n` = nombre de temps, omis à zéro ; une pastille quand une note existe | meilleurs temps (RESULTAT§10) et note (§7.4) |
+| **Page Wikipédia** | seulement quand un article est associé (WIKI§7.1) | l'article |
+| **Médias et documents (n)** | toujours | Screenshots, Replays, Backgrounds, Ressources |
+| **Installation** | toujours | Origine, couches, décisions d'import, ajouts au jeu, étiquettes, extensions CSP |
+
+Mêmes libellés pour une voiture et pour un circuit.
 
 Suppression des onglets de premier niveau **Ressources** et **Ajouts au jeu** : le plus
 souvent vides, et il fallait cliquer pour le découvrir. Ajouts au jeu ne redescend pas en
@@ -330,21 +334,15 @@ et sur ce qui partira en session. Elle ne doit jamais exiger de faire défiler.
 Identique pour le tracé d'un circuit (son tracé en vignette, la marque d'un tracé apporté
 par une couche, §7.7), qui change en outre la miniature et la longueur.
 
-### 7.4 Bloc textuel à sous-onglets
+### 7.4 Onglet « Mes temps et notes »
 
-**Amende** : SPEC-wikipedia §7.1, qui prévoyait deux onglets.
+Ce que l'utilisateur a fait du mod et ce qu'il veut en retenir, à part de ce que le mod est.
 
-```
-Description   |   Le modèle réel   |   Notes ●
-```
+- **Les meilleurs temps** à gauche (RESULTAT§10), **la note** à droite (§9), dessous quand la
+  place manque.
+- **Aucun temps** : une phrase le dit, et la note prend la place.
 
-- Hauteur constante, c'est le contenu qui change. La longueur de l'article Wikipédia cesse
-  d'être un problème de mise en page.
-- L'onglet Wikipédia est **absent** si aucun article n'est apparié (inchangé).
-- L'onglet Notes porte un **marqueur** quand une note existe.
-- **Notes n'est jamais l'onglet par défaut.**
-- La règle des 150 caractères (§7.2 de SPEC-wikipedia) reste ; noter qu'elle s'appliquera à
-  la majorité des circuits du jeu de base, dont la description tient en trois mots.
+La description reste sur l'aperçu : elle dit ce qu'est le mod.
 
 ### 7.5 Étiquettes et extensions CSP
 
@@ -462,7 +460,8 @@ une économie nulle. Ce qui varie n'est pas le droit d'en avoir, c'est la place 
 
 | Type | Présentation |
 |---|---|
-| Voiture, circuit, app, modèle de pilote | Sous-onglet permanent du bloc textuel |
+| Voiture, circuit | Onglet « Mes temps et notes » (§7.4) |
+| App, modèle de pilote | Sous-onglet permanent du bloc textuel |
 | Tous les autres (police, config, couche, ressource…) | Bouton « Ajouter une note », déplie le champ |
 
 ### 9.2 Sémantique

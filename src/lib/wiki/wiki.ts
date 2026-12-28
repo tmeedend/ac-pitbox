@@ -1,10 +1,8 @@
 // Onglet Wikipédia de la fiche (docs/SPEC-wikipedia-fiche-detail.md WIKI§7).
 //
-// **L'onglet est permanent**, écart assumé avec la WIKI§7.1 et décidé avec
-// l'utilisateur : un onglet absent ne se distingue ni d'une recherche en cours,
-// ni d'une fonctionnalité inexistante — et le moment où l'on a le plus besoin
-// d'agir est justement celui où rien n'a été trouvé. D'où `WikiPanel`, qui
-// porte un **état** et non un simple `article | null`.
+// The tab exists only with an article (WIKI§7.1); `WikiPanel` still carries a
+// **state** and not a bare `article | null`, for the dialog that links one by
+// hand to say why there is none.
 //
 // Ce que la WIKI§1 garde : aucun de ces états n'est une erreur. Rien ici ne
 // propage ; tout échec rend un panneau ou une liste vide.
@@ -52,7 +50,7 @@ export interface WikiImage {
   height: number;
 }
 
-/** Pourquoi l'onglet montre ce qu'il montre. Aucun n'est une erreur. */
+/** Pourquoi il y a un article, ou pourquoi il n'y en a pas. Aucun n'est une erreur. */
 export type WikiState = "article" | "offline" | "ambiguous" | "noCandidate" | "noArticle" | "unavailable";
 
 export interface WikiPanel {
@@ -95,7 +93,7 @@ export async function loadWikiLang(): Promise<void> {
  * Peut prendre quelques secondes au premier appel (appariement + article), et
  * c'est assumé : la WIKI§7.5 veut que la fiche s'affiche **complète et
  * immédiatement**, le contenu de l'onglet arrivant ensuite. `null` pendant ce
- * temps-là, ce que l'onglet dit explicitement.
+ * temps-là.
  */
 export async function getWikiPanel(modKey: string, lang = wikiLang()): Promise<WikiPanel> {
   try {

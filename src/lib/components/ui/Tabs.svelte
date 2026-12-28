@@ -45,21 +45,14 @@
      * la largeur, et l'alignement vertical est celui des onglets par
      * construction. */
     trailing?: Snippet;
-    /** Bande **imbriquée** dans un onglet (les sous-onglets du bloc textuel) :
-     * elle ne s'inscrit pas auprès de `screenActions`. Le registre est une
-     * pile dont la dernière inscription gagne — sans ce retrait, « onglet
-     * suivant » à la manette ferait défiler Description/Notes au lieu des
-     * onglets de la fiche, et la bande principale deviendrait injoignable. */
-    gamepad?: boolean;
   }
-  let { tabs, active, onselect, flush = false, trailing, gamepad = true }: Props = $props();
+  let { tabs, active, onselect, flush = false, trailing }: Props = $props();
 
   // Boucle plutôt que butée : avec deux onglets, une butée rendrait l'un des
   // deux boutons de la manette inerte la moitié du temps. Les onglets
   // désactivés sont sautés — la manette ne montre pas qu'un onglet est grisé,
   // elle le traverserait sans que rien ne change à l'écran.
   $effect(() => {
-    if (!gamepad) return;
     return registerTabStrip((delta) => {
       const reachable = tabs.filter((tab) => !tab.disabled);
       const i = reachable.findIndex((tab) => tab.id === active);

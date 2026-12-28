@@ -187,27 +187,35 @@ au-delà du backoff.
 
 ### 7.1 Structure
 
-Le bloc textuel de la fiche a trois sous-onglets : `Description`, `Notes`, et l'article —
-`Le modèle réel` (voitures) ou `Le circuit` (circuits).
+L'article a **son onglet**, « Page Wikipédia », le même libellé pour une voiture et pour un
+circuit. **L'onglet n'existe que si un article est associé.**
 
-**L'onglet est permanent** : un onglet absent ne se distingue ni d'une recherche en cours,
-ni d'une fonctionnalité qui n'existe pas, et il priverait l'utilisateur de tout recours
-au moment où l'appariement est raté — ce que §7.6 lui permet de corriger. L'état vide n'est
-donc **jamais un cadre vide, jamais une alerte** : une phrase qui dit ce qui s'est passé,
-et une proposition d'agir. Six états, tous non-erreurs :
+Il était permanent, pour que l'utilisateur garde un recours quand l'appariement échoue. Ce
+recours est désormais dans le menu ⋮ : **« Associer un article Wikipédia… »**, présent tant
+qu'aucun article n'est associé. Il ouvre la même recherche (§7.6) dans une fenêtre qui dit
+d'abord pourquoi il n'y a pas d'article, en une phrase et jamais en alerte :
 
-| État | Ce que l'onglet dit |
+| État | Ce que dit la fenêtre |
 |---|---|
-| recherche en cours | qu'il cherche — le seul état qui n'est pas un verdict |
-| article trouvé | l'article (§7.3) |
-| rien trouvé | ce qui a été cherché, et « Associer un article… » |
-| ambiguïté | que plusieurs articles se valaient, et la même proposition |
+| recherche en cours | qu'elle cherche — le seul état qui n'est pas un verdict |
+| rien trouvé | ce qui a été cherché |
+| ambiguïté | que plusieurs articles se valaient |
 | entité sans article lisible | qu'aucune langue lue n'a d'article |
 | enrichissement désactivé | le réglage, sans reproche (§8) |
+| Wikipédia muet | qu'il n'a pas répondu |
 
-### 7.2 Onglet par défaut
+La raison du changement : la plupart des mods n'ont pas d'article, et un onglet qui ne dit
+que « rien » se rouvre à chaque fiche pour rien.
 
-`Description`, toujours, à chaque ouverture de fiche.
+### 7.2 Quand l'onglet change
+
+- **Un article qui arrive** pendant qu'on lit la fiche ajoute l'onglet sans changer celui qui
+  est ouvert.
+- **Associer un article à la main** fait apparaître l'onglet et l'ouvre.
+- **Détacher l'article** depuis l'onglet ramène à l'aperçu.
+- **Changer de langue** garde l'article à l'écran tant que l'autre n'est pas lu, et s'il ne
+  peut pas l'être.
+- À l'ouverture d'une fiche, c'est toujours l'aperçu qui s'affiche.
 
 ### 7.3 Contenu de l'onglet
 
@@ -249,8 +257,8 @@ transition pour éviter tout décalage de mise en page à l'arrivée du contenu.
 
 ### 7.6 Correction manuelle
 
-**Dans l'onglet lui-même** : quand rien n'a été trouvé, l'onglet ne contient que ça, et
-quand un article est affiché, « Ce n'est pas le bon article ? » est en pied. **Pas un
+**Deux portes** : « Ce n'est pas le bon article ? » en pied d'article, et l'entrée du menu ⋮
+quand il n'y en a pas (§7.1). **Pas un
 assistant, pas de validation au premier affichage** : l'utilisateur vient corriger s'il le
 veut, on ne lui demande rien.
 

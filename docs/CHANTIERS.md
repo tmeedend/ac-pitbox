@@ -3977,13 +3977,8 @@ captures avant/après dans `Claude outputs/essai-fiche-scene/`.
       **Quatre écarts assumés avec la spec, tous décidés avec l'utilisateur
       après l'avoir vu à l'écran** — ils sont écrits dans le SPEC de la
       fonctionnalité, pas seulement ici :
-      - **L'onglet est permanent** (contre la WIKI§7.1). Un onglet absent ne se
-        distingue ni d'une recherche en cours, ni d'une fonctionnalité qui
-        n'existe pas — constaté en vrai, sur un circuit qui s'appariait
-        pendant qu'on regardait la fiche. Il porte donc six états, dont aucun
-        n'est une erreur, et la correction manuelle avec eux : la WIKI§7.6
-        l'accrochait à un onglet qui n'existait pas dans le seul cas où elle
-        sert.
+      - **L'onglet était permanent** ; il ne l'est plus depuis l'essai « fiche en
+        showroom » : sans article, le recours est dans le menu ⋮ (WIKI§7.1).
       - **L'article entier et rendu** (contre la WIKI§7.3, qui n'en voulait que
         l'introduction en texte brut) : sections, sommaire, tableaux, infobox.
         Le HTML n'est jamais injecté tel quel — `wikiHtml.ts` **reconstruit**
