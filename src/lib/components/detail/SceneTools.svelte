@@ -1,7 +1,7 @@
 <script lang="ts">
   // The controls of the scene, at its lower left (REFONTE§7.2): 3D or Image,
-  // then what only a 3D model has. Without a 3D model there is no switch: the
-  // sentence that says why takes its place.
+  // what only a 3D model has, and the engine sound. Without a 3D model there is
+  // no switch: the sentence that says why takes its place.
   import Seg from "$lib/components/ui/Seg.svelte";
   import {
     preview3dPrefs,
@@ -11,6 +11,9 @@
   } from "$lib/preview3d/preview3dPrefs.svelte";
   import { nav } from "$lib/shell/nav.svelte";
   import { cockpitSeatAvailable, interiorView, setInteriorView } from "$lib/detail/interiorView.svelte";
+  import { engineRunning } from "$lib/detail/enginePlayer.svelte";
+  import type { SheetSounds } from "$lib/detail/sheetSounds.svelte";
+  import EngineSoundPanel from "./EngineSoundPanel.svelte";
   import { t } from "$lib/i18n/index.svelte";
 
   interface Props {
@@ -18,13 +21,23 @@
     has3d: boolean;
     /** Why it has none, `null` when there is nothing to say (a track). */
     why: string | null;
+    modId: string;
+    /** `null` when nothing can be heard: a track, a car whose files are gone. */
+    sounds: SheetSounds | null;
     /** The native showroom is starting. */
     showroomBusy: boolean;
   }
-  let { has3d, why, showroomBusy }: Props = $props();
+  let { has3d, why, modId, sounds, showroomBusy }: Props = $props();
 
   const in3d = $derived(preview3dPrefs().enabled);
   const inside = $derived(interiorView());
+
+  let soundOpen = $state(false);
+  let soundButton = $state<HTMLElement | null>(null);
+  function closeSound() {
+    soundOpen = false;
+    soundButton?.focus({ preventScroll: true });
+  }
 
   function setMode(mode: string) {
     setPreview3dEnabled(mode === "3d");
@@ -98,6 +111,24 @@
     {/if}
   {:else if why}
     <p title={why}>{why}</p>
+  {/if}
+  {#if sounds}
+    <!-- Lit while an engine runs: closing the panel does not stop it. -->
+    <button
+      class:on={engineRunning()}
+      type="button"
+      bind:this={soundButton}
+      onclick={() => (soundOpen ? closeSound() : (soundOpen = true))}
+      title={t("detail.engineSound")}
+      aria-label={t("detail.engineSound")}
+      aria-expanded={soundOpen}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2 6.2 H4.6 L8 3.2 V12.8 L4.6 9.8 H2 Z" />
+        <path d="M10.4 6 A3 3 0 0 1 10.4 10 M12.2 4.2 A5.6 5.6 0 0 1 12.2 11.8" />
+      </svg>
+    </button>
+    {#if soundOpen}<EngineSoundPanel {modId} {sounds} onclose={closeSound} />{/if}
   {/if}
   {#if showroomBusy}
     <!-- acShowroom opens over the app: a sign for the time it takes to start. -->

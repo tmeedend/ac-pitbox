@@ -3,8 +3,8 @@
 // restorable — and listening to one without deploying anything.
 //
 // Out of `DetailPage.svelte`, like `actions.svelte.ts`: the page keeps what is
-// shown, this keeps the sound gestures and their state. `EngineSoundBlock`
-// only draws what it is given — it is unmounted on every tab switch.
+// shown, this keeps the sound gestures and their state. `EngineSoundPanel`
+// only draws them — it is unmounted on every tab switch.
 import { errorText } from "$lib/errors";
 import { activateSound, listSubMods, restoreSound, type SubModRow } from "$lib/inventory/submods";
 import { stopEngine, toggleEngine } from "$lib/detail/enginePlayer.svelte";

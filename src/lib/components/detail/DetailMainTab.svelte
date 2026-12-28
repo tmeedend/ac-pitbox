@@ -36,7 +36,6 @@
   import SheetDescription from "./SheetDescription.svelte";
   import SheetIdentity from "./SheetIdentity.svelte";
   import CarSpecsBlock from "./CarSpecsBlock.svelte";
-  import EngineSoundBlock from "./EngineSoundBlock.svelte";
   import SelectionGrid from "./SelectionGrid.svelte";
   import CarFigures from "./CarFigures.svelte";
   import TrackFigures from "./TrackFigures.svelte";
@@ -314,7 +313,12 @@
         />
       </div></div>
     {/if}
-    <div class="commands"><SceneTools {has3d} {why} {showroomBusy} /></div>
+    <div class="commands" style:--room="{size.height - 90}px">
+      <!-- Keyed on the car: the sounds of one do not stay open on the next. -->
+      {#key d.id_interne}
+        <SceneTools {has3d} {why} modId={d.id_interne} sounds={isCar && !d.showcase ? sounds : null} {showroomBusy} />
+      {/key}
+    </div>
   </section>
 
   <div class="band">
@@ -326,22 +330,13 @@
   </div>
 
   <!-- shortcut: until the band holds the tech sheet, the track skins and the
-       servers (trial's lot 4) and the scene its sound panel (lot 3), they stay
-       under the fold; no height of their own, so the scene already has its final
-       one. -->
+       servers (trial's lot 4), they stay under the fold; no height of their
+       own, so the scene already has its final one. -->
   <div class="below"><div class="data">
     {#if isCar}
       <!-- Keyed on the car: another car opened under an open edit form
            closes it, rather than carrying one car's draft onto the next. -->
       {#key d.id_interne}<CarSpecsBlock detail={d} onchanged={ontechsaved} />{/key}
-      <EngineSoundBlock
-        modId={d.id_interne}
-        sounds={sounds.list}
-        busy={sounds.busy}
-        freed={d.showcase}
-        onpick={(subId) => sounds.pick(subId)}
-        onlisten={(subId) => sounds.listen(subId)}
-      />
     {:else}
       <TrackSkinsBlock
         skins={trackSkins.list}

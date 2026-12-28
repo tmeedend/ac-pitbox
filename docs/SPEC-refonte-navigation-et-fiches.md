@@ -331,6 +331,13 @@ propre défilement, fermé par Échap. La description s'efface dans la vue inté
   vitrine, un modèle protégé ou illisible ; dans ces deux derniers cas, une phrase dit pourquoi
   à la place de la bascule. Sans image, le fond uni de la page, sans cadre.
 
+**Les commandes, en bas à gauche** : la bascule 3D / Image, puis, en 3D, replacer la vue, la vue
+intérieure et les réglages de l'aperçu ; puis le son du moteur (§8.3 du SPEC), dans les deux
+modes. Il s'ouvre dans un panneau au-dessus des commandes, **qui reste ouvert jusqu'à ce qu'on
+le ferme** (Échap, ×, son bouton) : le son suit la vue, on tourne la voiture pour l'écouter. Le
+fermer n'arrête pas le moteur, et le bouton reste allumé tant qu'il tourne. Pas de bouton pour
+un circuit ni une voiture en vitrine.
+
 **Le texte reste lisible sur une image blanche** : un voile sombre est posé derrière l'identité,
 la grille et la description.
 

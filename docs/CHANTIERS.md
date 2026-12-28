@@ -66,7 +66,7 @@ et le détail plus bas) dès qu'elle est faite.
 | **Performances** | première passe faite (cartes à 0,66 s au lieu de 1,15 s), banc `npm run bench:startup` en place ; restent une mesure sur une plus grosse bibliothèque, le premier lancement après une mise à jour (3,4 s), deux lectures de ressources et le saut « initiales → logo » des marques | `docs/CHANTIERS.md` |
 | **Son d'une voiture Kunos** | solution provisoire en place (bascule d'un seul geste et filet au démarrage, hors `gamebackup.rs`) ; le passage par `gamebackup.rs` est étudié et écarté pour l'instant | `docs/CHANTIERS.md` |
 | **Sanctions d'époque** | données, application en jeu, amendes, drapeau noir et drapeaux jaunes dans toutes les disciplines, réglage period/modern et carton d'après l'arrivée faits (2026-12-19) ; « gain net » par les places fait ; « sourcé » case par case ; restent les règlements du Tourisme et les essais en jeu | DISC§6.6, `docs/rules/sanctions-par-saison.md`, `docs/CHANTIERS.md` |
-| **Essai fiche en showroom, branche `claude/essai-fiche-scene`** | deuxième version de l'essai de mise en page des fiches voiture et circuit (la première est au tag local `essai-fiche-v1`) ; lots 1 et 2 sur 5 faits ; retouches du 2026-12-28 faites (image centrée, description dessous, « Tout voir », voiture 3D jamais coupée) ; **attend ton avis** avant la fin du lot 3 et les lots 4 et 5, et avant toute fusion dans `main` | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
+| **Essai fiche en showroom, branche `claude/essai-fiche-scene`** | deuxième version de l'essai de mise en page des fiches voiture et circuit (la première est au tag local `essai-fiche-v1`) ; lots 1 à 3 sur 5 faits ; retouches du 2026-12-28 faites (image centrée, description dessous, « Tout voir », voiture 3D jamais coupée) ; **attend ton avis** avant toute fusion dans `main` | REFONTE§7.2, REFONTE§7.3, `docs/CHANTIERS.md` |
 | **Refactorings reportés** | la suite d'`importer.rs` (`file_extracted`, `import_one_folder`, `file_tail`), deux longues fonctions d'import de `submods/` (`import_skin_pack`, `import_sound`), et trois des championnats (`stewarding::judge`, deux étapes de l'assistant de création, `grid::order_for`) | `docs/CHANTIERS.md` |
 
 ---
@@ -78,13 +78,12 @@ et le détail plus bas) dès qu'elle est faite.
       `git switch main`, puis supprimer la branche.
 
 **Fait** : lot 1 (onglets, « Mes temps et notes », « Page Wikipédia » et son recours dans le
-⋮), lot 2 (scène, identité, grille, mode Image). Reste :
+⋮), lot 2 (scène, identité, grille, mode Image), lot 3 (la voiture cadrée dans la place
+libre : `detail/sceneLayout.ts` choisit la place, `preview3d/framing.ts` y cale la caméra par
+`setViewOffset` ; la molette zoome ; le panneau du son). Reste :
 
-- [ ] **Lot 3** : il reste le bouton et le panneau du son. Faits avec les retouches du lot 2 :
-      la voiture cadrée dans la place libre (`detail/sceneLayout.ts` choisit la place,
-      `preview3d/framing.ts` y cale la caméra par `setViewOffset`) et la molette, qui zoome.
 - [ ] **Lot 4** : bandeau en trois groupes, pictogrammes (et le test qui vérifie que chaque
-      valeur a le sien), skins de circuit et serveurs. D'ici là, la fiche technique, le son,
+      valeur a le sien), skins de circuit et serveurs. D'ici là, la fiche technique,
       les skins de circuit et les serveurs sont **sous le pli**, dans un bloc sans hauteur
       (`.below` de `DetailMainTab`), pour que la scène ait déjà sa taille finale.
 - [ ] **Lot 5** : écran étroit, manette, nettoyage (`FigureRow`, `HEADLINE_FIGURES`), le reste
