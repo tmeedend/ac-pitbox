@@ -689,6 +689,20 @@ pub(super) fn init(conn: &Connection) -> rusqlite::Result<()> {
             PRIMARY KEY (mod_id, field)
         );
 
+        -- The mods' own descriptions in other languages (section 5bis.3),
+        -- written by the AI connector. `source`: the mod's text each was made
+        -- from, kept whole - when the mod says something else, the row no
+        -- longer stands. `text` NULL: the mod's text already is in `lang`.
+        -- No foreign key, deliberately: `source` makes a row safe to find
+        -- again after a deletion followed by a reimport.
+        CREATE TABLE IF NOT EXISTS description_translations (
+            mod_id TEXT NOT NULL,
+            lang   TEXT NOT NULL,
+            source TEXT NOT NULL,
+            text   TEXT,
+            PRIMARY KEY (mod_id, lang)
+        );
+
         CREATE TABLE IF NOT EXISTS wiki_no_match (
             mod_key      TEXT PRIMARY KEY,
             attempted_at TEXT NOT NULL

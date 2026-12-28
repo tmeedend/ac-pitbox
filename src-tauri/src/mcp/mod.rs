@@ -9,6 +9,7 @@
 //!
 //! - `catalog`: the faceted reads (MCP§4).
 //! - `classification`, `explain`: how the library is classified, read (MCP§9, lot 5).
+//! - `descriptions`: translate the mods' descriptions (MCP§9, lot 7).
 //! - `drafts`: validate, create and rewrite a draft (MCP§5).
 //! - `grids`: create and rewrite a saved grid (MCP§9, lot 3).
 //! - `sessions`: create and rewrite a saved session (MCP§9, lot 3).
@@ -21,13 +22,15 @@
 //! - `winsec`: the pipe's name and access list, shared with the bridge.
 //!
 //! What leaves the machine is decided here too (MCP§6): no path, no player
-//! name, no user note, no author's free text. Every output type is built field
+//! name, no user note, and no author's free text but the descriptions
+//! `descriptions` hands out to be translated. Every output type is built field
 //! by field for that reason, never by serialising an internal struct whole.
 
 pub mod catalog;
 pub mod classification;
 pub mod closest;
 pub mod defaulted;
+pub mod descriptions;
 pub mod drafts;
 pub mod explain;
 pub mod grids;
@@ -64,6 +67,8 @@ pub struct Context<'a> {
     /// where the connector writes one (MCP§9). Passed in, so that a test
     /// never writes into the user's Content Manager folder.
     pub sessions_dir: &'a Path,
+    /// The language the window is in (`descriptions::shown_language`).
+    pub shown_language: &'static str,
 }
 
 /// A refusal the assistant can act on: a code and what it is about, never a

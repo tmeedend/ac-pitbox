@@ -22,6 +22,8 @@
   import ControllerSetup from "$lib/components/settings/ControllerSetup.svelte";
   import { nav, inSessionZone, rememberScreen, tabGroupOf, SORTING_TABS, FILES_TABS } from "$lib/shell/nav.svelte";
   import { recordScreen } from "$lib/shell/navHistory";
+  import { i18n } from "$lib/i18n/index.svelte";
+  import { reportLanguage } from "$lib/mcp/connector";
   import { startShellServices } from "$lib/shell/shellServices";
   import { controllers } from "$lib/shell/gamepadDevices.svelte";
   import { bigPictureState } from "$lib/shell/bigpicture.svelte";
@@ -49,6 +51,7 @@
   // the column read. Everything the shell merely keeps running in the
   // background is started by `startShellServices`.
   onMount(() => startShellServices());
+  $effect(() => reportLanguage(i18n.locale));
 
   /** Chemins cassés : Assetto Corsa ou son dossier `content` introuvable. La
    * colonne de session en fait un troisième état de ses emplacements

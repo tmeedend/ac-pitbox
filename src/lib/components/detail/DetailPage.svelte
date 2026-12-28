@@ -62,7 +62,7 @@
     setThumbnailSkin,
   } from "$lib/preferred";
   import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import { i18n, t } from "$lib/i18n/index.svelte";
   import { trackLength } from "$lib/detail/trackLength";
   import LayersBlock from "./LayersBlock.svelte";
   import MyTimes from "$lib/components/results/MyTimes.svelte";
@@ -86,6 +86,7 @@
   import TrackInfoBlock from "./TrackInfoBlock.svelte";
   import TrackOnline from "$lib/components/online/TrackOnline.svelte";
   import TrackSkinsBlock from "./TrackSkinsBlock.svelte";
+  import { shownDescription } from "$lib/detail/description";
   import DescriptionCard, { type TextTab } from "./DescriptionCard.svelte";
   import AttachedBlock from "./AttachedBlock.svelte";
   import AttachedModSheet from "./AttachedModSheet.svelte";
@@ -1044,10 +1045,12 @@
          laisse se refermer sur la hauteur de l'aperçu, et gagne au passage une
          ligne lisible : un paragraphe qui court sur 900 px se relit mal, l'œil
          perdant le début de la ligne suivante. -->
+    {@const description = shownDescription(d, i18n.locale)}
     <DescriptionCard
       car={isCar}
       modKey={d.id_interne}
-      text={isCar ? (d.specs?.description ?? null) : (d.track?.description ?? null)}
+      text={description.text}
+      original={description.original}
       overridden={!!d.description_user}
       notes={d.notes_user ?? null}
       {wikiPanel}

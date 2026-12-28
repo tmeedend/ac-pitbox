@@ -25,8 +25,11 @@
     car: boolean;
     /** Mod id, the key of its Wikipedia pairing. */
     modKey: string;
-    /** Description shown: the user's own when there is one, else the mod's. */
+    /** Description shown: the user's own when there is one, else a
+     * translation of the mod's, else the mod's (`shownDescription`). */
     text: string | null;
+    /** The mod's own text when `text` is a translation of it. */
+    original: string | null;
     /** The description is the user's, not the mod's. */
     overridden: boolean;
     notes: string | null;
@@ -41,6 +44,7 @@
     car,
     modKey,
     text,
+    original,
     overridden,
     notes,
     wikiPanel,
@@ -49,6 +53,12 @@
     onnote,
     onreloadwiki,
   }: Props = $props();
+
+  /** The mod whose original is shown instead of its translation: another mod
+   * opens on its translation again. */
+  let originalOf = $state<string | null>(null);
+  const showOriginal = $derived(original !== null && originalOf === modKey);
+  const shown = $derived(showOriginal ? original : text);
 
   function decodeDescription(html: string): string {
     return html
@@ -90,9 +100,17 @@
     >
       {#snippet trailing()}
         {#if tab === "desc"}
+          {#if original !== null}
+            <span class="translation">
+              {#if !showOriginal}{t("detail.translated")} ·{/if}
+              <button type="button" class="link" onclick={() => (originalOf = showOriginal ? null : modKey)}>
+                {showOriginal ? t("detail.showTranslation") : t("detail.showOriginal")}
+              </button>
+            </span>
+          {/if}
           <InlineEdit
-            value={text}
-            original={overridden ? null : text}
+            value={shown}
+            original={overridden ? null : (original ?? text)}
             {overridden}
             multiline
             label={t("detail.editDescriptionLabel")}
@@ -104,8 +122,8 @@
     </Tabs>
     <div class="text-body">
       {#if tab === "desc"}
-        <div class="read-box desc-body" class:empty-desc={!text}>
-          {text ? decodeDescription(text) : t("detail.noDescription")}
+        <div class="read-box desc-body" class:empty-desc={!shown}>
+          {shown ? decodeDescription(shown) : t("detail.noDescription")}
         </div>
       {:else if tab === "wiki"}
         <!-- Même boîte que les deux autres : le texte de Wikipédia est un
@@ -126,6 +144,22 @@
 </section>
 
 <style>
+  .translation {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--txt2);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--txt);
+  }
   /* ZONE 2 — le bloc de lecture.
      Pleine largeur pour le fond et le filet qui le sépare de la rangée, mais
      contenu ramené à une largeur de mesure et centré. */

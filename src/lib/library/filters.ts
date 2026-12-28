@@ -957,7 +957,9 @@ export function buildCardIndex(
   const lookup = familyLookup(families);
   for (const c of cards) {
     if (families.length) familyIndex.set(c.id_interne, familiesOrResidual(familyTagsOf(c), c.car_class, lookup, families, c.class_family));
-    if (c.description) descIndex.set(c.id_interne, c.description.replace(/<[^>]*>/g, " ").toLowerCase());
+    // The mod's text and its translations: a word seen in either finds it.
+    const desc = [c.description, ...Object.values(c.translations ?? {})].filter(Boolean).join("\n");
+    if (desc) descIndex.set(c.id_interne, desc.replace(/<[^>]*>/g, " ").toLowerCase());
     if (c.notes_user) noteIndex.set(c.id_interne, c.notes_user.toLowerCase());
     if (!isCar) continue;
     const perf = carPerf(c.bhp, c.weight);

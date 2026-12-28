@@ -21,9 +21,9 @@ export interface ModCard {
    * a une surcharge (pré-remplir le champ d'édition, proposer d'y renoncer) —
    * jamais à l'affichage, `display_name` le porte déjà. */
   display_name_user: string | null;
-  /** Description saisie par l'utilisateur, `null` si aucune. Même rôle : la
-   * description affichée est déjà arbitrée côté Rust (`specs.description` /
-   * `track.description`). */
+  /** Description saisie par l'utilisateur, `null` si aucune. Même rôle : `description`
+   * la porte déjà. Celle qui s'affiche se choisit selon la langue
+   * (`shownDescription`). */
   description_user: string | null;
   /** Nom annoncé par le fichier du mod, que `display_name` masque dès qu'une
    * surcharge existe — à montrer à qui hésite à y renoncer. */
@@ -135,6 +135,9 @@ export interface ModCard {
    * the card so the description filter runs client-side, with no backend
    * round-trip per keystroke. */
   description: string | null;
+  /** The mod's own description by language, `null` for the one it already is
+   * in (§5bis.3). Absent when there is none, or under a text of the user's. */
+  translations?: Record<string, string | null>;
   /** Badge/logo de la marque (ui/badge.png, voitures), à la place des initiales. */
   badge: string | null;
   /** Note libre (REFONTE§9), `null` quand il n'y en a pas. Portée par la carte

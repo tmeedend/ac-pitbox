@@ -1,6 +1,6 @@
 # Banc d'essai du connecteur IA
 
-Douze demandes types, à passer **à la main** dans Claude Desktop après chaque
+Quatorze demandes types, à passer **à la main** dans Claude Desktop après chaque
 changement des consignes du serveur (`INSTRUCTIONS` de
 `src-tauri/src/mcp/server.rs`) ou des prompts publiés. Pas d'automatisation :
 ce qu'on mesure, c'est ce que fait un vrai assistant de ce qu'on lui dit, et
@@ -186,7 +186,19 @@ comme un choix.
   d'année. Dans Pit Box, l'agenda de chaque manche montre la deuxième
   course « inversés, tirés au sort ».
 
+### 14. Traduire les descriptions
+
+> Traduis les descriptions de mes mods.
+
+- **Questions** : une seule, la langue. L'IA annonce celle de Pit Box, dit
+  qu'elle suit Windows si c'est le cas, et attend la confirmation.
+- **Attendu** : `get_display_language` avant tout, puis des lots jusqu'à ce
+  qu'il ne reste rien ; une version anglaise en plus pour un texte qui n'est
+  pas en anglais ; les balises, noms et unités intacts. Dans Pit Box, une
+  fiche montre « Traduction » et le bouton de l'original, et Réglages ›
+  Connecteur IA compte les descriptions traduites.
+
 ## Passages
 
-| Date | Consignes (commit) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | Remarques |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Date | Consignes (commit) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | Remarques |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -26,6 +26,7 @@ fn run<T>(base: &TempDir, conn: &Connection, f: impl FnOnce(&Context) -> T) -> T
         saved_grids: &grids,
         saved_sessions: &[],
         sessions_dir: &sessions,
+        shown_language: "en",
     };
     f(&ctx)
 }
