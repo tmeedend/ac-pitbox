@@ -9,19 +9,24 @@ vi.mock("$lib/i18n/index.svelte", () => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-const { aidChips, draftOf, isDerived, isEdited, keyFigures, mechanicsRows, nextAidState, parseInput, reportLines } =
-  await import("./techSheet");
+const {
+  aidChips,
+  aidLabel,
+  draftOf,
+  isDerived,
+  isEdited,
+  keyFigures,
+  mechanicsRows,
+  nextAidState,
+  parseInput,
+  performance,
+  reportLines,
+} = await import("./techSheet");
 import type { TechSheet } from "./techSheet";
 
 function sheet(values: TechSheet["values"]): TechSheet {
   return { values, edited: [], fallback: {} };
 }
-
-const deps = {
-  locale: "fr",
-  countryLabel: (n: string) => `label:${n}`,
-  flagFor: (n: string) => `flag:${n}`,
-};
 
 describe("key figures", () => {
   it("formats numbers in the user's language and keeps the author's plus", () => {
@@ -35,37 +40,99 @@ describe("key figures", () => {
     );
     // Strip order, whatever the order of the values.
     expect(f.map((x) => x.field)).toEqual(["power", "weight", "topspeed"]);
-    expect(f[0].text).toBe("(544+120)Bhp");
+    expect(f[0]).toMatchObject({ author: "(544+120)Bhp" });
+    expect(f[0].num).toBeUndefined();
     expect(f[1].num).toBe((1245).toLocaleString("fr"));
     expect(f[2]).toMatchObject({ num: "270+", unit: "km/h" });
+  });
+
+  // Every one of these is a real `ui_car.json`.
+  it.each([
+    ["power", "263bhp/8500rpm", "263", "bhp"],
+    ["torque", "239Nm/7150rpm", "239", "Nm"],
+    ["weight", "510 kg* Incl' Driver & 25kg", "510", "kg"],
+    ["pwratio", "4.21kg/whp", "4.21", "kg/whp"],
+    ["topspeed", "~200 km/h", "~200", "km/h"],
+    ["topspeed", "280 km/h (maybe?)", "280", "km/h"],
+    ["acceleration", "<3.0s 0-100", "<3.0", "s"],
+    ["acceleration", "4.1s 0-62mph", "4.1", "s"],
+    ["acceleration", "18 0-100", "18", "s"],
+  ])("reads the number a text starts with, and keeps the text: %s %s", (field, text, num, unit) => {
+    const [f] = keyFigures(sheet({ [field]: { value: text, source: "ui" } }), "en");
+    expect(f).toMatchObject({ num, unit, author: text });
+  });
+
+  it.each([
+    ["power", "(837+160)Bhp"],
+    ["topspeed", "233-245 km/h"],
+    ["topspeed", "175-190km/h"],
+    ["acceleration", "0-100 | 3.93 сек"],
+    ["acceleration", "0 - 100 kph in fast"],
+    ["acceleration", "6.8s 0-60"],
+  ])("shows the text alone when its first number is not the value: %s %s", (field, text) => {
+    const [f] = keyFigures(sheet({ [field]: { value: text, source: "ui" } }), "en");
+    expect(f.num, "a wrong number is worse than a text").toBeUndefined();
+    expect(f.author).toBe(text);
+  });
+
+  it("puts power, torque and weight first, the range last, the unknown nowhere (R4)", () => {
+    const p = performance(
+      sheet({
+        range: { value: 93.4, source: "physics" },
+        acceleration: { value: { n: 5.3, unit: "s" }, source: "ui" },
+        weight: { value: { n: 1608, unit: "kg" }, source: "ui" },
+        power: { value: { n: 285, unit: "whp" }, source: "ui" },
+      }),
+      "en",
+    );
+    expect(p.main.map((f) => f.field)).toEqual(["power", "weight"]);
+    expect(p.more.map((f) => [f.field, f.num, f.unit])).toEqual([
+      ["acceleration", "5.3", "s"],
+      ["range", "93", "km"],
+    ]);
   });
 });
 
 describe("mechanics rows", () => {
-  it("runs the values of a row into one sentence, each part with its source", () => {
+  it("gives each piece of information its line, each part with its source", () => {
     const rows = mechanicsRows(
       sheet({
-        drivetrain: { value: "RWD", source: "physics" },
+        engine_config: { value: "V8", source: "rules" },
+        aspiration: { value: "TURBO", source: "physics" },
+        rpm_limit: { value: 9000, source: "physics" },
         gearbox: { value: "SEQUENTIAL", source: "rules" },
         gears: { value: 6, source: "physics" },
-        country: { value: "Italy", source: "ui" },
-        year: { value: 2011, source: "ui" },
       }),
-      deps,
+      "fr",
     );
-    expect(rows.map((r) => r.key)).toEqual(["transmission", "origin"]);
-    expect(rows[0].parts.map((p) => [p.text, p.source])).toEqual([
-      // The stub has no translation: a code without a label shows as itself.
-      ["RWD", "physics"],
-      ["SEQUENTIAL", "rules"],
-      ["techsheet.gears(6)", "physics"],
-    ]);
-    expect(rows[1].parts[0]).toMatchObject({ text: "label:Italy", flag: "flag:Italy" });
-    expect(rows[1].parts[1].text).toBe("2011");
+    expect(rows.map((r) => r.picto)).toEqual(["engine_config.V8", "aspiration.TURBO", "gearbox.SEQUENTIAL"]);
+    // The rev limit goes with the engine, once.
+    expect(rows.map((r) => r.figure !== null)).toEqual([true, false, true]);
+    // The stub has no translation: a code without a label shows as itself.
+    expect(rows[2]).toMatchObject({
+      label: { text: "SEQUENTIAL", source: "rules" },
+      figure: { source: "physics" },
+    });
   });
 
-  it("leaves out a row with nothing to say (R4)", () => {
-    expect(mechanicsRows(sheet({}), deps)).toEqual([]);
+  it("keeps the rev limit, the gears and the tank of a car nothing else is known of", () => {
+    const rows = mechanicsRows(
+      sheet({
+        rpm_limit: { value: 7000, source: "physics" },
+        gears: { value: 5, source: "physics" },
+        fuel_tank: { value: 60, source: "physics" },
+      }),
+      "en",
+    );
+    expect(rows.map((r) => [r.key, r.figure !== null])).toEqual([
+      ["aspiration", true],
+      ["gearbox", true],
+      ["fuel_tank", true],
+    ]);
+  });
+
+  it("leaves out a line with nothing to say (R4)", () => {
+    expect(mechanicsRows(sheet({}), "en")).toEqual([]);
   });
 });
 
@@ -84,6 +151,11 @@ describe("electronics", () => {
       ["aid.ers", true],
     ]);
     expect(chips[1].sub).toBe("MGU-K + MGU-H");
+  });
+
+  it("says an absence in words, not only with a strike", () => {
+    expect(aidLabel({ field: "aid.abs", present: false })).toBe("techsheet.without.abs");
+    expect(aidLabel({ field: "aid.abs", present: true })).not.toContain("without");
   });
 
   it("cycles present, absent, unknown", () => {

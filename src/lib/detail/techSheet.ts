@@ -60,11 +60,6 @@ export const KEY_FIGURES = [
   { field: "acceleration", unit: "s" },
 ] as const;
 
-/** The key figures the detail page lifts out of the sheet into its row under
- * the scene (REFONTE§7.2), always shown — an absent one in grey — and shown
- * nowhere else on the tab. The others stay in the sheet. */
-export const HEADLINE_FIGURES = ["power", "torque", "weight", "topspeed"] as const;
-
 /** The closed lists (FICHE§8): the rules' codes, which are also what the
  * library filters and sorts on. */
 export const CHOICES: Record<string, readonly string[]> = {
@@ -111,14 +106,28 @@ export function isQuantity(v: unknown): v is Quantity {
   return typeof v === "object" && v !== null && typeof (v as Quantity).n === "number";
 }
 
-/** A key figure as the strip shows it: the number, the unit in small, the
- * author's `+` — or the author's text, when it was not a number. */
+/** A figure as the band shows it: the number, the unit in small, the author's
+ * `+`. When the author wrote something else than a number, `author` is what
+ * they wrote, and `num` what it starts with, if it starts with one. */
 export interface Figure {
   field: string;
   source: TechSource;
   num?: string;
   unit?: string;
-  text?: string;
+  author?: string;
+}
+
+/** The number a text starts with, and its unit: "263bhp/8500rpm", "<3.0s
+ * 0-100". Not a sum or a range ("233-245 km/h", "0-100 | 3.9"), whose first
+ * number is not the value. */
+const HEAD = /^([~≈<>]?\s*\d+(?:[.,\s]\d{3})*(?:[.,]\d+)?\+?)(?!\s*[-–+]\s*\d)(?![\d.,])\s*([a-z]+(?:\/[a-z]+)?)?/i;
+
+function readAuthor(field: string, text: string): { num?: string; unit?: string } {
+  // Timed to 60 mph: not the 0-100 the field is named after.
+  if (field === "acceleration" && /0\s*[-–]\s*60/.test(text)) return {};
+  const m = HEAD.exec(text.trim());
+  if (!m || !/[1-9]/.test(m[1])) return {};
+  return { num: m[1], unit: m[2] ?? (field === "acceleration" ? "s" : undefined) };
 }
 
 export function keyFigures(sheet: TechSheet, locale: string): Figure[] {
@@ -134,83 +143,68 @@ export function keyFigures(sheet: TechSheet, locale: string): Figure[] {
         unit: r.value.unit,
       });
     } else if (typeof r.value === "string") {
-      out.push({ field, source: r.source, text: r.value });
+      out.push({ field, source: r.source, author: r.value, ...readAuthor(field, r.value) });
     }
   }
   return out;
 }
 
-// --- Mechanics: short sentences ------------------------------------------------
+/** The figures of the Performance group: the three one looks for first, then
+ * the others, smaller. Unknown ones are left out (R4). */
+export function performance(sheet: TechSheet, locale: string): { main: Figure[]; more: Figure[] } {
+  const figures = keyFigures(sheet, locale);
+  const main = ["power", "torque", "weight"];
+  const range = sheet.values.range;
+  return {
+    main: figures.filter((f) => main.includes(f.field)),
+    more: [
+      ...figures.filter((f) => !main.includes(f.field)),
+      ...(typeof range?.value === "number"
+        ? [{ field: "range", source: range.source, num: formatNumber(range.value, locale, 0), unit: "km" }]
+        : []),
+    ],
+  };
+}
 
-/** One piece of a row's sentence, with its own provenance. */
+// --- Mechanics: a line per piece of information ----------------------------------
+
+/** A value in words, with its own provenance. */
 export interface Part {
   text: string;
   source: TechSource;
-  /** A country's flag, found by the caller. */
-  flag?: string | null;
 }
 
-export interface Row {
-  key: "engine" | "transmission" | "fuel" | "origin";
-  parts: Part[];
+export interface MechanicsRow {
+  key: "engine_config" | "aspiration" | "gearbox" | "fuel_tank";
+  /** Key of `pictograms.ts`; a value it does not know has none. */
+  picto: string;
+  label: Part;
+  figure: Part | null;
 }
 
-export interface RowDeps {
-  locale: string;
-  /** The country in the user's language, and its flag (`flags.svelte.ts`). */
-  countryLabel: (name: string) => string;
-  flagFor: (name: string) => string | null;
-}
-
-/** The four rows of the Mechanics block, empty ones left out (R4). */
-export function mechanicsRows(sheet: TechSheet, deps: RowDeps): Row[] {
+/** The lines beside the chassis, empty ones left out (R4). The rev limit goes
+ * with the first thing known of the engine. */
+export function mechanicsRows(sheet: TechSheet, locale: string): MechanicsRow[] {
   const v = sheet.values;
-  const num = (f: string) => (typeof v[f]?.value === "number" ? (v[f].value as number) : null);
-  const part = (f: string, text: string): Part => ({ text, source: v[f].source });
-  const choice = (f: string): Part | null =>
-    typeof v[f]?.value === "string" ? part(f, choiceLabel(f, v[f].value as string)) : null;
-  const numbered = (f: string, key: string, name = "n"): Part | null => {
-    const n = num(f);
-    return n == null ? null : part(f, t(key, { [name]: formatNumber(n, deps.locale, 0) }));
+  const number = (f: string, text: (n: number) => string): Part | null =>
+    typeof v[f]?.value === "number" ? { text: text(v[f].value as number), source: v[f].source } : null;
+  const choice = (f: MechanicsRow["key"], figure: Part | null): MechanicsRow | null => {
+    const code = v[f]?.value;
+    if (typeof code !== "string") return null;
+    return { key: f, picto: `${f}.${code}`, label: { text: choiceLabel(f, code), source: v[f].source }, figure };
   };
-  const gears = num("gears");
-  const country = typeof v.country?.value === "string" ? (v.country.value as string) : null;
+  const named = (key: MechanicsRow["key"], field: string, figure: Part | null): MechanicsRow | null =>
+    figure && { key, picto: key, label: { text: fieldLabel(field), source: "ui" }, figure };
 
-  const rows: Row[] = [
-    {
-      key: "engine",
-      parts: [
-        choice("engine_config"),
-        choice("aspiration"),
-        choice("engine_pos"),
-        numbered("rpm_limit", "techsheet.rpm"),
-      ].filter((p): p is Part => p !== null),
-    },
-    {
-      key: "transmission",
-      parts: [
-        choice("drivetrain"),
-        choice("gearbox"),
-        gears == null
-          ? null
-          : part("gears", gears === 1 ? t("techsheet.gearsOne") : t("techsheet.gears", { count: gears })),
-      ].filter((p): p is Part => p !== null),
-    },
-    {
-      key: "fuel",
-      parts: [numbered("fuel_tank", "techsheet.tank"), numbered("range", "techsheet.range")].filter(
-        (p): p is Part => p !== null,
-      ),
-    },
-    {
-      key: "origin",
-      parts: [
-        country ? { ...part("country", deps.countryLabel(country)), flag: deps.flagFor(country) } : null,
-        num("year") == null ? null : part("year", String(num("year"))),
-      ].filter((p): p is Part => p !== null),
-    },
-  ];
-  return rows.filter((r) => r.parts.length > 0);
+  const rpm = number("rpm_limit", (n) => t("techsheet.rpm", { n: formatNumber(n, locale, 0) }));
+  const gears = number("gears", (n) => (n === 1 ? t("techsheet.gearsOne") : t("techsheet.gears", { count: n })));
+  const config = choice("engine_config", rpm);
+  return [
+    config,
+    choice("aspiration", config ? null : rpm) ?? (config ? null : named("aspiration", "rpm_limit", rpm)),
+    choice("gearbox", gears) ?? named("gearbox", "gearbox", gears),
+    named("fuel_tank", "fuel_tank", number("fuel_tank", (n) => `${formatNumber(n, locale, 0)} L`)),
+  ].filter((r): r is MechanicsRow => r !== null);
 }
 
 // --- Electronics -------------------------------------------------------------
@@ -221,6 +215,11 @@ export interface Chip {
   source: TechSource;
   /** "MGU-K + MGU-H" on an ERS that has both. */
   sub?: string;
+}
+
+/** An aid in words: its name, or its absence ("No ABS"). */
+export function aidLabel(chip: Pick<Chip, "field" | "present">): string {
+  return chip.present ? fieldLabel(chip.field) : t(`techsheet.without.${chip.field.slice("aid.".length)}`);
 }
 
 /** Present aids, and the absences worth saying; unknown ones are no chip. */

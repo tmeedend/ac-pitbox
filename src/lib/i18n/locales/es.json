@@ -770,7 +770,6 @@
     "reinstalling": "Reinstalando…",
     "reinstallSuccess": "✓ Mod reinstalado desde su archivo de origen.",
     "techSheet": "Ficha técnica",
-    "curve": "Curva",
     "layoutsLabel": "Layouts",
     "layoutFromLayer": "CAPA",
     "layoutFromLayerTip": "Aportado por la capa {layer}",
@@ -805,8 +804,9 @@
     "modTag": "MOD",
     "chooseLayoutTooltip": "Elegir este layout para la sesión",
     "trackSkinsLabel": "Skins del circuito · {count}",
+    "curveTitle": "Curva de potencia y par",
+    "trackGroup": "Circuito",
     "trackSkinsLabelPlain": "Skins del circuito",
-    "trackSkinsNote": "Puede haber varios activos a la vez — marcado = visible en el juego.",
     "trackSkinActiveOn": "Skin activo (visible en el juego)",
     "trackSkinActiveOff": "Skin inactivo",
     "tagsLabel": "Tags",
@@ -2570,10 +2570,14 @@
   },
   "techsheet": {
     "edit": "Editar la ficha técnica",
-    "editing": "Edición",
+    "performance": "Prestaciones",
     "mechanics": "Mecánica",
     "electronics": "Electrónica",
     "empty": "Sin datos técnicos",
+    "without": {
+      "abs": "Sin ABS",
+      "tc": "Sin control de tracción"
+    },
     "aidPresent": "presente",
     "aidAbsent": "ausente",
     "aidUnknown": "desconocido",
@@ -2585,8 +2589,6 @@
     "rpm": "{n} rpm",
     "gears": "{count} marchas",
     "gearsOne": "1 marcha",
-    "tank": "depósito {n} L",
-    "range": "autonomía {n} km",
     "unit": {
       "rpm": "rpm"
     },

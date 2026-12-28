@@ -338,6 +338,15 @@ le ferme** (Échap, ×, son bouton) : le son suit la vue, on tourne la voiture p
 fermer n'arrête pas le moteur, et le bouton reste allumé tant qu'il tourne. Pas de bouton pour
 un circuit ni une voiture en vitrine.
 
+**Le bandeau** : des groupes côte à côte, séparés par un filet, chacun avec son titre. Un groupe
+sans contenu n'est pas là. **Rien d'autre sous le bandeau** : à une taille de fenêtre normale,
+l'onglet ne défile pas.
+
+- **Voiture** : la fiche technique (`FICHE§7.1`).
+- **Circuit** : la longueur du tracé choisi, ses stands et le lieu (carte et crayon) ; puis les
+  skins de circuit avec leur interrupteur, **s'il y en a** — les quatre premières, et une
+  fenêtre pour toutes au-delà ; puis les serveurs qui le font tourner, s'il y en a.
+
 **Le texte reste lisible sur une image blanche** : un voile sombre est posé derrière l'identité,
 la grille et la description.
 

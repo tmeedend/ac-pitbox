@@ -107,13 +107,13 @@ Une valeur modifiée par l'utilisateur vit dans une table à elle (§6), que rie
 
 # 5. L'électronique
 
-Des **puces**, chacune dans un de trois états :
+Une aide est dans un de trois états (l'affichage : §7.1 ; en édition, des puces) :
 
 | État | Affichage |
 |---|---|
-| présente | puce pleine |
-| absente | puce en pointillés, nom barré |
-| inconnue | **pas de puce** |
+| présente | pictogramme et nom |
+| absente | pictogramme grisé et barré, l'absence en mots |
+| inconnue | **rien** |
 
 | Aide | Présente si | Affichée absente ? |
 |---|---|---|
@@ -163,15 +163,19 @@ Une seule fonction, `techsheet::effective(mod_id)`, applique R2 et rend la fiche
 
 ## 7.1 La page de la voiture
 
-L'aperçu à gauche ; à sa droite, la fiche technique **et la courbe à côté d'elle** (dessous quand la place manque) ; sous le tout, la description puis Wikipédia :
+La fiche technique est **le bandeau sous la scène** (`REFONTE§7.2`), en trois groupes côte à côte :
 
-1. **En-tête** : nom, marque, année, badges de classe et de catégorie ; le crayon du nom ouvre aussi la marque, la catégorie et l'année (§5bis.3), l'année étant la décision `year` de ce mode édition. En dessous, une ligne **d'usage** : odomètre et « déjà essayée ». L'odomètre sort de la fiche technique : c'est l'usage de l'utilisateur, pas une caractéristique de la voiture.
-2. **À droite de l'aperçu**, la fiche technique, de haut en bas :
-   - **les chiffres clés** (puissance, couple, poids, rapport P/P, vitesse max, 0-100), grands chiffres et unités en petit, les absents disparaissant ;
-   - **Mécanique** : moteur, transmission, carburant, origine, en phrases courtes (« atmosphérique · 8 300 tr/min », « propulsion · ≈ séquentielle · 6 rapports ») ;
-   - **Électronique** : les puces de §5.
-3. **À droite de la fiche**, la courbe.
-4. **Description, puis Wikipédia.** Le nombre de lancements n'est pas affiché.
+1. **Performances** : puissance, couple et poids en grand ; dessous, plus petits, rapport poids/puissance, vitesse max, 0-100, autonomie. La **courbe** y est en miniature ; un clic l'ouvre avec ses axes et ses valeurs.
+2. **Mécanique** : le **châssis vu de dessus**, avant à droite, roues motrices en rouge, moteur à sa place, et les mots dessous. Position du moteur inconnue : pas de moteur dessiné. À côté, une ligne par information : architecture, suralimentation, boîte et nombre de rapports, réservoir. Le régime maximal suit la première information connue sur le moteur.
+3. **Électronique** : un pictogramme et un libellé par aide ; une absence affichée (§5) est grisée, barrée **et dite en mots** (« Pas d'ABS »).
+
+**Une valeur inconnue disparaît, un groupe vide aussi** (R4), et les autres prennent sa place. Un seul crayon pour les trois groupes, sur le premier : il ouvre l'édition de toute la fiche (§8) dans une fenêtre. Pays, année et odomètre sont dans l'identité, pas ici.
+
+**Un pictogramme n'est jamais seul** : son libellé est toujours écrit. Chaque valeur des listes fermées (§8) et chaque aide a le sien ; une valeur sans pictogramme s'affiche en texte.
+
+**Quand l'auteur a écrit autre chose qu'un nombre**, le bandeau montre le nombre lu en tête, avec son unité, et le texte d'origine au survol (`510 kg* Incl' Driver` → 510 kg). Quand ce premier nombre n'est pas la valeur — une somme `(837+160)Bhp`, une plage `233-245 km/h`, un `6.8s 0-60` qui n'est pas un 0-100 —, le texte s'affiche tel quel, réduit.
+
+**Quand la largeur manque**, les aides passent en colonne, puis les libellés se plient ; un groupe ne passe sur une deuxième rangée qu'en dernier recours.
 
 ## 7.2 La frontière avec Wikipédia
 
@@ -185,7 +189,7 @@ Rien de particulier : la fiche est en base (R1). Un mod en vitrine montre la mê
 
 # 8. L'édition
 
-- **« ✎ Modifier »** dans l'en-tête du bloc, joignable à la manette comme tout bouton. Pas d'édition cellule par cellule au clic : une fiche où chaque valeur est un champ se lit mal et se manipule mal à la croix.
+- **Le crayon** du bandeau (§7.1) ouvre une fenêtre, joignable à la manette comme tout bouton. Pas d'édition cellule par cellule au clic : une fiche où chaque valeur est un champ se lit mal et se manipule mal à la croix.
 - **En mode édition**, chaque champ montre sa valeur effective et, dessous, **sa source en toutes lettres** (« lu dans la physique du mod », « déduit des tags », « modifié par vous », « absent du fichier »). Un champ modifié porte **« ↺ revenir »**, qui supprime la ligne de `tech_user`.
 - **Types de champ** : nombres avec unité fixe pour les chiffres clés, le régime, le réservoir, les rapports, l'année ; **listes fermées** pour l'architecture, la suralimentation (atmosphérique, turbo, biturbo, compresseur), la position, les roues motrices, la boîte (mêmes valeurs que les filtres), et **le pays** (la liste des pays du jeu, avec leur drapeau, celle de l'onglet Pays de Classement) ; **puce à trois états** pour chaque aide (un clic : présente → absente → inconnue).
 - **Le pays saisi passe devant toute l'harmonisation** (`harmonize::store`) : choisi dans la liste des pays du jeu, il est déjà normalisé, et la réharmonisation qui suit un changement de règles ne le touche pas. L'index par pays et le filtre pays suivent la saisie.
@@ -210,7 +214,7 @@ Rien de particulier : la fiche est en base (R1). Un mod en vitrine montre la mê
 
 ## 9.2 Frontend
 
-`TechSheet.svelte` et `CarSpecsBlock.svelte` (§7.1), le mode édition (§8), et le sens des signes de R5 repris des clés de provenance du mode édition (`techsheet.source.*`).
+`CarBand.svelte` et `pictograms.ts` (§7.1), le mode édition (§8), et le sens des signes de R5 repris des clés de provenance du mode édition (`techsheet.source.*`).
 
 ## 9.3 Remplissage de l'existant
 

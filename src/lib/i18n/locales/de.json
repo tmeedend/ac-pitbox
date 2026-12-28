@@ -770,7 +770,6 @@
     "reinstalling": "Wird neu installiert…",
     "reinstallSuccess": "✓ Mod aus ihrem Quellarchiv neu installiert.",
     "techSheet": "Technische Daten",
-    "curve": "Kurve",
     "layoutsLabel": "Layouts",
     "layoutFromLayer": "LAYER",
     "layoutFromLayerTip": "Vom Layer {layer} mitgebracht",
@@ -805,8 +804,9 @@
     "modTag": "MOD",
     "chooseLayoutTooltip": "Dieses Layout für die Session wählen",
     "trackSkinsLabel": "Streckenskins · {count}",
+    "curveTitle": "Leistungs- und Drehmomentkurve",
+    "trackGroup": "Strecke",
     "trackSkinsLabelPlain": "Streckenskins",
-    "trackSkinsNote": "Mehrere können gleichzeitig aktiv sein — angehakt = im Spiel sichtbar.",
     "trackSkinActiveOn": "Skin aktiv (im Spiel sichtbar)",
     "trackSkinActiveOff": "Skin inaktiv",
     "tagsLabel": "Tags",
@@ -2570,10 +2570,14 @@
   },
   "techsheet": {
     "edit": "Technische Daten bearbeiten",
-    "editing": "Bearbeitung",
+    "performance": "Leistung",
     "mechanics": "Mechanik",
     "electronics": "Elektronik",
     "empty": "Keine technischen Daten",
+    "without": {
+      "abs": "Kein ABS",
+      "tc": "Keine Traktionskontrolle"
+    },
     "aidPresent": "vorhanden",
     "aidAbsent": "nicht vorhanden",
     "aidUnknown": "unbekannt",
@@ -2585,8 +2589,6 @@
     "rpm": "{n} U/min",
     "gears": "{count} Gänge",
     "gearsOne": "1 Gang",
-    "tank": "Tank {n} L",
-    "range": "Reichweite {n} km",
     "unit": {
       "rpm": "U/min"
     },

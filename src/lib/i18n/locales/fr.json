@@ -781,7 +781,6 @@
     "reinstalling": "Réinstallation…",
     "reinstallSuccess": "✓ Mod réinstallé depuis l'archive source.",
     "techSheet": "Fiche technique",
-    "curve": "Courbe",
     "pitBoxes": "Stands",
     "pitBoxesHint": "Le nombre maximal de voitures au départ sur ce tracé.",
     "position": {
@@ -836,9 +835,9 @@
     "modTag": "MOD",
     "chooseLayoutTooltip": "Choisir ce layout pour la session",
     "trackSkinsLabel": "Skins de circuit · {count}",
+    "curveTitle": "Courbe de puissance et de couple",
+    "trackGroup": "Circuit",
     "trackSkinsLabelPlain": "Skins de circuit",
-    "trackSkinsNote": "Plusieurs actifs à la fois possible — coché = visible en jeu.",
-    "trackSkinsNone": "aucun",
     "trackSkinActiveOn": "Skin actif (visible en jeu)",
     "trackSkinActiveOff": "Skin inactif",
     "tagsLabel": "Tags",
@@ -2805,10 +2804,14 @@
   },
   "techsheet": {
     "edit": "Modifier la fiche technique",
-    "editing": "Mode édition",
+    "performance": "Performances",
     "mechanics": "Mécanique",
     "electronics": "Électronique",
     "empty": "Aucune donnée technique",
+    "without": {
+      "abs": "Pas d'ABS",
+      "tc": "Pas d'antipatinage"
+    },
     "aidPresent": "présent",
     "aidAbsent": "absent",
     "aidUnknown": "inconnu",
@@ -2820,8 +2823,6 @@
     "rpm": "{n} tr/min",
     "gears": "{count} rapports",
     "gearsOne": "1 rapport",
-    "tank": "réservoir {n} L",
-    "range": "autonomie {n} km",
     "unit": {
       "rpm": "tr/min"
     },

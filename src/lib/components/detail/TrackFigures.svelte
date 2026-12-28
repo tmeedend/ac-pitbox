@@ -1,15 +1,16 @@
 <script lang="ts">
-  // A track's key figures under the scene (REFONTE§7.2): the length of the
+  // The first group of a track's band (REFONTE§7.2): the length of the
   // selected layout, its pit boxes, and where the track is, with its map link
-  // (§6.5). The number of layouts is the grid's, the country and the odometer
-  // are the identity's: each appears once on the tab.
+  // (§6.5). What is unknown is left out, except the place, which one can give.
+  // The number of layouts is the grid's, the country and the odometer are the
+  // identity's: each appears once on the tab.
   import type { LayoutItem, ModDetail } from "$lib/library/library";
   import { trackLength } from "$lib/detail/trackLength";
   import { t } from "$lib/i18n/index.svelte";
   import { untrack } from "svelte";
   import Pencil from "$lib/components/ui/Pencil.svelte";
   import TrackPositionEditor from "./TrackPositionEditor.svelte";
-  import FigureRow from "./FigureRow.svelte";
+  import BandGroup from "./BandGroup.svelte";
   import { mapUrl, trackPosition, type TrackPosition } from "$lib/detail/trackPosition";
   import { positionRequest } from "$lib/detail/positionRequest.svelte";
   import { openExternal } from "$lib/links";
@@ -62,36 +63,43 @@
   });
 </script>
 
-<FigureRow>
-  <div>
-    <div class="lbl-key">{t("detail.lengthLabel")}</div>
-    <div class="fig-v" class:absent={!length}>{length ?? "—"}</div>
+<BandGroup title={t("detail.trackGroup")}>
+  <div class="figs">
+    {#if length}
+      <div>
+        <div class="lbl-key">{t("detail.lengthLabel")}</div>
+        <div class="v">{length}</div>
+      </div>
+    {/if}
+    {#if layout?.pit_boxes != null}
+      <div title={t("detail.pitBoxesHint")}>
+        <div class="lbl-key">{t("detail.pitBoxes")}</div>
+        <div class="v">{layout.pit_boxes}</div>
+      </div>
+    {/if}
+    {#if position}
+      <div>
+        <div class="lbl-key pos-k">
+          {t("detail.position.label")}
+          <Pencil label={t("detail.position.edit")} onclick={() => (editing = true)} />
+        </div>
+        <div class="v words">
+          {#if placed}
+            <span>{position.place ?? t("detail.position.placedByHand")}</span>
+            <button
+              class="map"
+              type="button"
+              onclick={() => openExternal(mapUrl(position!.latitude!, position!.longitude!))}
+            >
+              {t("detail.position.map")}
+            </button>
+          {:else}<span class="unknown">{t("detail.position.unknown")}</span>
+          {/if}
+        </div>
+      </div>
+    {/if}
   </div>
-  <div title={t("detail.pitBoxesHint")}>
-    <div class="lbl-key">{t("detail.pitBoxes")}</div>
-    <div class="fig-v" class:absent={layout?.pit_boxes == null}>{layout?.pit_boxes ?? "—"}</div>
-  </div>
-  <div>
-    <div class="lbl-key pos-k">
-      {t("detail.position.label")}
-      {#if position}<Pencil label={t("detail.position.edit")} onclick={() => (editing = true)} />{/if}
-    </div>
-    <div class="fig-v words" class:absent={!position}>
-      {#if !position}—
-      {:else if placed}
-        <span>{position.place ?? t("detail.position.placedByHand")}</span>
-        <button
-          class="map"
-          type="button"
-          onclick={() => openExternal(mapUrl(position!.latitude!, position!.longitude!))}
-        >
-          {t("detail.position.map")}
-        </button>
-      {:else}<span class="unknown">{t("detail.position.unknown")}</span>
-      {/if}
-    </div>
-  </div>
-</FigureRow>
+</BandGroup>
 
 {#if editing && position}
   <TrackPositionEditor
@@ -103,20 +111,32 @@
 {/if}
 
 <style>
+  .figs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 40px;
+  }
+  .lbl-key {
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .v {
+    font-family: var(--mono);
+    font-size: 25px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .pos-k {
     display: flex;
     align-items: center;
     gap: 6px;
   }
   /* A place is words, not a figure: the size of the body, in the row's line. */
-  .fig-v.words {
+  .v.words {
     font-family: inherit;
-    font-size: 13px;
-    color: var(--txt2);
-    line-height: 25px;
-  }
-  .fig-v.words.absent {
-    color: var(--faint);
+    font-size: 14px;
+    line-height: 27px;
   }
   /* Same weight as the values: a link, not a button. */
   .map {
@@ -125,7 +145,7 @@
     background: none;
     border: none;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     text-decoration: underline;
     cursor: pointer;
   }

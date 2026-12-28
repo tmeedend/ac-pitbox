@@ -19,7 +19,6 @@ export class SheetTrackSkins {
   list = $state<SubModRow[]>([]);
   /** Names of the active skins. */
   active = $state<string[]>([]);
-  loading = $state(true);
   /** A switch is being applied: one at a time. */
   busy = $state(false);
 
@@ -28,18 +27,14 @@ export class SheetTrackSkins {
   }
 
   async load(parent: string) {
-    try {
-      // First recognise the skins bundled with the mod (§8) — otherwise they
-      // would not be in the `listSubMods` that follows yet.
-      await syncTrackSkins(parent);
-      if (parent !== this.#host.id) return;
-      const [all, active] = await Promise.all([listSubMods(parent), listActiveTrackSkins(parent)]);
-      if (parent !== this.#host.id) return;
-      this.list = all.filter((s) => s.sub_type === "TRACK_SKIN");
-      this.active = active;
-    } finally {
-      if (parent === this.#host.id) this.loading = false;
-    }
+    // First recognise the skins bundled with the mod (§8) — otherwise they
+    // would not be in the `listSubMods` that follows yet.
+    await syncTrackSkins(parent);
+    if (parent !== this.#host.id) return;
+    const [all, active] = await Promise.all([listSubMods(parent), listActiveTrackSkins(parent)]);
+    if (parent !== this.#host.id) return;
+    this.list = all.filter((s) => s.sub_type === "TRACK_SKIN");
+    this.active = active;
   }
 
   async toggle(name: string) {

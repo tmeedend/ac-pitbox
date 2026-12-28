@@ -781,7 +781,6 @@
     "reinstalling": "Reinstalling…",
     "reinstallSuccess": "✓ Mod reinstalled from its source archive.",
     "techSheet": "Tech sheet",
-    "curve": "Curve",
     "pitBoxes": "Pit boxes",
     "pitBoxesHint": "The most cars this layout can start.",
     "position": {
@@ -836,9 +835,9 @@
     "modTag": "MOD",
     "chooseLayoutTooltip": "Choose this layout for the session",
     "trackSkinsLabel": "Track skins · {count}",
+    "curveTitle": "Power and torque curve",
+    "trackGroup": "Track",
     "trackSkinsLabelPlain": "Track skins",
-    "trackSkinsNote": "Several can be active at once — checked = visible in game.",
-    "trackSkinsNone": "none",
     "trackSkinActiveOn": "Skin active (visible in game)",
     "trackSkinActiveOff": "Skin inactive",
     "tagsLabel": "Tags",
@@ -2805,10 +2804,14 @@
   },
   "techsheet": {
     "edit": "Edit the tech sheet",
-    "editing": "Editing",
+    "performance": "Performance",
     "mechanics": "Mechanics",
     "electronics": "Electronics",
     "empty": "No technical data",
+    "without": {
+      "abs": "No ABS",
+      "tc": "No traction control"
+    },
     "aidPresent": "present",
     "aidAbsent": "absent",
     "aidUnknown": "unknown",
@@ -2820,8 +2823,6 @@
     "rpm": "{n} rpm",
     "gears": "{count} gears",
     "gearsOne": "1 gear",
-    "tank": "{n} L tank",
-    "range": "{n} km range",
     "unit": {
       "rpm": "rpm"
     },

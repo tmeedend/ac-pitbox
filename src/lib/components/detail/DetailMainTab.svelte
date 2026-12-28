@@ -30,16 +30,15 @@
   import ImageBackdrop from "$lib/components/ui/ImageBackdrop.svelte";
   import TrackOnline from "$lib/components/online/TrackOnline.svelte";
   import type { FicheCategoryEdit } from "./ClassChip.svelte";
+  import CarBand from "./CarBand.svelte";
   import CarPreview3D from "./CarPreview3D.svelte";
   import SceneImage from "./SceneImage.svelte";
   import SceneTools from "./SceneTools.svelte";
   import SheetDescription from "./SheetDescription.svelte";
   import SheetIdentity from "./SheetIdentity.svelte";
-  import CarSpecsBlock from "./CarSpecsBlock.svelte";
   import SelectionGrid from "./SelectionGrid.svelte";
-  import CarFigures from "./CarFigures.svelte";
   import TrackFigures from "./TrackFigures.svelte";
-  import TrackSkinsBlock from "./TrackSkinsBlock.svelte";
+  import TrackSkinsGroup from "./TrackSkinsGroup.svelte";
 
   interface Props {
     detail: ModDetail;
@@ -322,32 +321,20 @@
   </section>
 
   <div class="band">
-    {#if isCar}
-      <CarFigures sheet={d.tech ?? { values: {}, edited: [], fallback: {} }} />
-    {:else}
-      <TrackFigures detail={d} layout={d.track?.layouts[layoutIndex]} />
-    {/if}
+    <!-- Keyed on the mod: another one opened under an open form or window
+         closes it, rather than carrying one's draft onto the next. -->
+    {#key d.id_interne}
+      {#if isCar}
+        <CarBand detail={d} onchanged={ontechsaved} />
+      {:else}
+        <div class="track">
+          <TrackFigures detail={d} layout={d.track?.layouts[layoutIndex]} />
+          <TrackSkinsGroup skins={trackSkins} />
+          <TrackOnline trackId={d.id_interne} layouts={d.track?.layouts.map((l) => l.id) ?? []} />
+        </div>
+      {/if}
+    {/key}
   </div>
-
-  <!-- shortcut: until the band holds the tech sheet, the track skins and the
-       servers (trial's lot 4), they stay under the fold; no height of their
-       own, so the scene already has its final one. -->
-  <div class="below"><div class="data">
-    {#if isCar}
-      <!-- Keyed on the car: another car opened under an open edit form
-           closes it, rather than carrying one car's draft onto the next. -->
-      {#key d.id_interne}<CarSpecsBlock detail={d} onchanged={ontechsaved} />{/key}
-    {:else}
-      <TrackSkinsBlock
-        skins={trackSkins.list}
-        active={trackSkins.active}
-        loading={trackSkins.loading}
-        busy={trackSkins.busy}
-        ontoggle={(name) => trackSkins.toggle(name)}
-      />
-      <TrackOnline trackId={d.id_interne} layouts={d.track?.layouts.map((l) => l.id) ?? []} />
-    {/if}
-  </div></div>
 </div>
 
 {#if skinMenu}
@@ -478,39 +465,16 @@
   .band {
     flex: none;
     min-height: calc(22 * var(--vh));
+    /* The rule before each group is pushed out of the frame when the group
+       starts a row (`BandGroup`). */
+    overflow: hidden;
+    padding: 16px 0 20px;
     border-top: 1px solid var(--line);
     background: var(--panel);
   }
-  .below {
-    flex: none;
-    height: 0;
-  }
-  .data {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 0 40px;
-    padding: 0 32px 32px;
-    background: var(--panel);
-  }
-  @container detail (max-width: 1000px) {
-    .data {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  /* The cards become sections: the one title style and the one rule above it,
-     no box and no fill. `:global` because the cards are child components. */
-  .data :global(.blk) {
-    background: none;
-    border: none;
-    border-top: 1px solid var(--line);
-    margin: 0;
-  }
-  .data :global(.blk > .blk-h) {
-    padding: 12px 0 10px;
-    border-bottom: none;
-  }
-  .data :global(.blk > .blk-b) {
-    padding: 0 0 16px;
+  .track {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 18px;
   }
 </style>

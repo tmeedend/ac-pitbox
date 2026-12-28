@@ -3,7 +3,7 @@
   // v2: the library leading to the Online page, case 5 — the tracks one
   // drives). Counted by the backend on the raw lobby list it shares with the
   // Online page (`online/lobby_cache.rs`): no library, no disk, no server.
-  // The sheet does not wait for it: the card appears when the count is
+  // The sheet does not wait for it: the group appears when the count is
   // there, and its button opens the Online page on this track.
   //
   // Nothing at all when the lobby cannot be reached or nobody drives here:
@@ -12,6 +12,7 @@
   import { t } from "$lib/i18n/index.svelte";
   import { trackActivity, type TrackActivity } from "$lib/online/online";
   import { openOnline } from "$lib/online/intent.svelte";
+  import BandGroup from "$lib/components/detail/BandGroup.svelte";
 
   interface Props {
     /** The track's folder. */
@@ -29,34 +30,26 @@
   });
 </script>
 
-<!-- A card of the column like its neighbours (reported: as a bare line
-     between two cards it read as dropped there by chance), and the last of
-     them: it speaks of the track elsewhere, not of the track here. -->
+<!-- A group of the track's band like its neighbours, and the last of them: it
+     speaks of the track elsewhere, not of the track here. -->
 {#if activity && activity.servers > 0}
   {@const layouts = activity.layouts}
-  <section class="blk">
-    <header class="blk-h">
-      <span class="blk-t">{t("nav.online")}</span>
-      <span class="blk-n">{t("online.trackActivityPlayers", { count: activity.players })}</span>
-    </header>
-    <div class="blk-b online">
-      <span>{t("online.trackActivityServers", { count: activity.servers })}</span>
-      <button class="btn" type="button" onclick={() => openOnline({ kind: "track", layouts })}>
-        {t("online.trackActivityOpen")}
-      </button>
-    </div>
-  </section>
+  <BandGroup title={t("nav.online")}>
+    <p>{t("online.trackActivityServers", { count: activity.servers })}</p>
+    <p class="players">{t("online.trackActivityPlayers", { count: activity.players })}</p>
+    <button class="btn" type="button" onclick={() => openOnline({ kind: "track", layouts })}>
+      {t("online.trackActivityOpen")}
+    </button>
+  </BandGroup>
 {/if}
 
 <style>
-  .online {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 12px;
+  p {
+    font-size: 13px;
     color: var(--txt2);
   }
-  .online .btn {
-    margin-left: auto;
+  .players {
+    margin: 2px 0 10px;
+    color: var(--muted);
   }
 </style>

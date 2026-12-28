@@ -553,7 +553,8 @@
     times = [];
     siblings = [];
     previewLayout = 0;
-    trackSkins.loading = true;
+    // Not the previous track's while this one's load.
+    trackSkins.list = [];
     getModDetail(current).then((d) => {
       if (current !== id) return;
       detail = d;
