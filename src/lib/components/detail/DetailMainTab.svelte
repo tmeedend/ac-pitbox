@@ -120,22 +120,32 @@
    * name, a zoom, a window or a number of skins changes the room the blocks
    * laid over the scene leave. In pixels before the interface's zoom. */
   let sceneEl = $state<HTMLElement | null>(null);
-  let size = $state({ width: 1, height: 1 });
+  let bandEl = $state<HTMLElement | null>(null);
+  let size = $state({ width: 1, height: Infinity });
   const nowhere: Rect = { left: 0, top: 0, right: 1, bottom: 1 };
-  let layout = $state<Layout>({ picture: nowhere, words: nowhere, beside: false, whole: 3, lines: 3 });
+  let layout = $state<Layout>({ picture: nowhere, words: nowhere, beside: false, whole: 3, lines: 3, slack: 0 });
   /** The picture's own, once it is loaded; `widest` in pixels of the window. */
   let shown = $state({ ratio: 16 / 9, widest: Infinity });
   /** About what a turning car needs, and the ratio of the game's previews. */
   const CAR = { ratio: 16 / 9, widest: Infinity, framed: false };
+  /** The scene is never lower; the page scrolls instead. */
+  const LEAST = 380;
+  /** The controls at their widest, in 3D. */
+  const CONTROLS = 260;
   const description = $derived((isCar ? d.specs?.description : d.track?.description) ?? null);
-  const length = $derived(description ? descriptionText(description).length : 0);
+  const words = $derived(description ? descriptionText(description) : "");
   $effect(() => {
     const picture = in3d ? CAR : { ...shown, framed: true };
-    const text = length;
+    const text = words;
+    // The scene is as high in both modes, or the switch would move under the
+    // pointer: a car's height is that of the game's previews.
+    const reference = has3d ? { ...CAR, framed: true } : picture;
     // What makes a block come and go.
     void [d.id_interne, d.display_name, why, skins.length, d.track?.layouts.length];
     const el = sceneEl;
-    if (!el) return;
+    const band = bandEl;
+    const overview = el?.parentElement;
+    if (!el || !band || !overview) return;
     const identity = el.querySelector(".identity");
     const commands = el.querySelector(".commands");
     const blocks = [identity, commands, el.querySelector(".sel-grid")].filter((b) => b !== null);
@@ -146,7 +156,9 @@
       if (!s.width || !s.height) return;
       const zoom = untrack(zoomFactor);
       const width = s.width / zoom;
-      const height = s.height / zoom;
+      const drawn = s.height / zoom;
+      /** All the height there is for the scene. */
+      const full = (overview.getBoundingClientRect().height - band.getBoundingClientRect().height) / zoom;
       const GAP = 24;
       /** A block and the space around it, by what it always shows: the rest of
        * the identity comes on hover. */
@@ -160,20 +172,36 @@
           bottom: (Math.max(...rects.map((r) => r.bottom)) - s.top) / zoom + GAP,
         };
       };
-      const taken = blocks.map(place).filter((r) => r.right - r.left > 2 * GAP && r.bottom - r.top > 2 * GAP);
-      const left = identity ? place(identity).left + GAP : GAP;
-      const column = {
-        left,
-        top: identity ? place(identity).bottom : GAP,
-        right: left + Math.min(460, Math.max(280, width * 0.24)) + GAP,
-        bottom: commands ? place(commands).top : height - GAP,
+      /** The layout in a scene of another height: the controls follow its
+       * bottom, and so does a grid that reaches it. */
+      const layoutAt = (height: number, of: typeof picture) => {
+        const taken = blocks
+          .map((b) => {
+            const r = place(b);
+            if (b === commands) {
+              r.top += height - drawn;
+              r.bottom += height - drawn;
+              if (has3d) r.right = Math.max(r.right, r.left + CONTROLS + 2 * GAP);
+            } else if (r.bottom >= drawn - GAP) r.bottom = height;
+            return r;
+          })
+          .filter((r) => r.right - r.left > 2 * GAP && r.bottom - r.top > 2 * GAP);
+        const left = identity ? place(identity).left + GAP : GAP;
+        const column = {
+          left,
+          top: identity ? place(identity).bottom : GAP,
+          right: left + Math.min(460, Math.max(280, width * 0.24)) + GAP,
+          bottom: commands ? place(commands).top + height - drawn : height - GAP,
+        };
+        const within = { left: GAP, top: GAP, right: width - GAP, bottom: height - GAP };
+        return sceneLayout(within, taken, { ...of, widest: of.widest / zoom }, text, column);
       };
-      const within = { left: GAP, top: GAP, right: width - GAP, bottom: height - GAP };
+      const height = Math.max(LEAST, Math.ceil(full - layoutAt(full, reference).slack));
       size = { width, height };
-      layout = sceneLayout(within, taken, { ...picture, widest: picture.widest / zoom }, text, column);
+      layout = layoutAt(height, picture);
     };
     const watch = new ResizeObserver(measure);
-    for (const b of [el, ...blocks]) watch.observe(b);
+    for (const b of [overview, band, el, ...blocks]) watch.observe(b);
     return () => watch.disconnect();
   });
   /** As shares of the scene: how the camera reads it. */
@@ -210,7 +238,7 @@
 </script>
 
 <div class="overview">
-  <section class="scene" bind:this={sceneEl}>
+  <section class="scene" style:min-height="{LEAST}px" style:max-height="{size.height}px" bind:this={sceneEl}>
     {#if in3d}
       <div class="model">
         <CarPreview3D
@@ -320,7 +348,7 @@
     </div>
   </section>
 
-  <div class="band">
+  <div class="band" bind:this={bandEl}>
     <!-- Keyed on the mod: another one opened under an open form or window
          closes it, rather than carrying one's draft onto the next. -->
     {#key d.id_interne}
@@ -352,9 +380,11 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+    /* What the scene leaves goes on with the band. */
+    background: var(--panel);
   }
-  /* All the height the tabs and the band leave, never a share of the window;
-     below its minimum the page scrolls. The identity, the grid and the
+  /* The height the tabs and the band leave, as far as the picture and the text
+     use it (`slack`), never a share of the window. The identity, the grid and the
      controls hold three corners; the car or the picture takes the room they
      leave, its description under it or at its left (`sceneLayout`). Every
      other threshold is a container query, on the width left to the sheet
@@ -362,8 +392,8 @@
   .scene {
     position: relative;
     flex: 1;
-    min-height: 380px;
     overflow: hidden;
+    background: var(--bg);
     display: grid;
     grid-template: "identity choices" auto ". choices" 1fr "commands choices" auto / minmax(0, 1fr) auto;
     column-gap: 28px;

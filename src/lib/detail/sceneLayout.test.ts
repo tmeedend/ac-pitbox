@@ -30,28 +30,33 @@ describe("the room left to the car or the track", () => {
 });
 
 describe("the layout of the scene", () => {
+  const words = (length: number) => "x".repeat(length);
   const picture = { ratio: 16 / 9, widest: Infinity, framed: true };
   const name = { left: 0, top: 0, right: 520, bottom: 160 };
   const column = { left: 0, top: 160, right: 440, bottom: 740 };
   const skins = { left: 1350, top: 0, right: 1600, bottom: 300 };
-  const at = (text: number, blocks = [name, skins]) => sceneLayout(scene, blocks, picture, text, column);
+  const at = (text: string, blocks = [name, skins]) => sceneLayout(scene, blocks, picture, text, column);
 
   it("puts a real description at the left when there is the width for it", () => {
-    const l = at(1200);
+    const l = at(words(1200));
     expect(l.beside).toBe(true);
     expect(l.words.left, "under the name").toBe(column.left);
     expect(l.words.bottom, "no lower than the picture").toBeLessThanOrEqual(l.picture.bottom);
     expect(l.lines, "as many lines as the column holds").toBeGreaterThan(20);
     expect([name, skins, column].filter((b) => overlap(b, l.picture))).toEqual([]);
   });
+  it("puts the picture beside a description level with the controls, not above them", () => {
+    const controls = { left: 0, top: 740, right: 320, bottom: 800 };
+    expect(at(words(1200), [name, skins, controls]).picture.bottom).toBe(800);
+  });
   it("lets the description down to the controls beside a car in 3D, which has no edge", () => {
-    const l = sceneLayout(scene, [name, skins], { ...picture, framed: false }, 1200, column);
+    const l = sceneLayout(scene, [name, skins], { ...picture, framed: false }, words(1200), column);
     expect(l.words).toEqual(column);
     expect(l.whole, "a text that holds keeps no line for Read more").toBeGreaterThan(l.lines);
   });
   it("centres the picture in the scene when the description is short or missing", () => {
     for (const text of [0, 60]) {
-      const l = at(text);
+      const l = at(words(text));
       expect(l.beside).toBe(false);
       expect(centre(l.picture).x, `${text} characters`).toBe(800);
     }
@@ -62,21 +67,48 @@ describe("the layout of the scene", () => {
       { left: 0, top: 0, right: 420, bottom: 200 },
       { left: 580, top: 0, right: 820, bottom: 260 },
     ];
-    const l = sceneLayout(within, blocks, picture, 1200, { left: 0, top: 200, right: 300, bottom: 840 });
+    const l = sceneLayout(within, blocks, picture, words(1200), { left: 0, top: 200, right: 300, bottom: 840 });
     expect(l.beside).toBe(false);
     expect(l.lines, "the height the picture leaves goes to the text").toBeGreaterThan(2);
   });
   it("brings the picture as near to mid-height as the name allows", () => {
     const wide = { left: 0, top: 0, right: 1200, bottom: 160 };
     const small = { ...picture, widest: 800 };
-    const l = sceneLayout(scene, [wide], small, 0, column);
+    const l = sceneLayout(scene, [wide], small, "", column);
     expect(l.picture.top, "450 high: centred at 400, it clears the name").toBe(175);
-    const taller = sceneLayout(scene, [{ ...wide, bottom: 250 }], small, 0, column);
+    const taller = sceneLayout(scene, [{ ...wide, bottom: 250 }], small, "", column);
     expect(taller.picture.top).toBe(250);
   });
   it("leaves the middle when standing there would cost the picture too much", () => {
     const within = { left: 0, top: 0, right: 820, bottom: 500 };
-    const l = sceneLayout(within, [{ left: 580, top: 0, right: 820, bottom: 320 }], picture, 0, column);
+    const l = sceneLayout(within, [{ left: 580, top: 0, right: 820, bottom: 320 }], picture, "", column);
     expect(pictureHeight(l.picture, { ...picture, under: 0 })).toBeGreaterThan(300);
+  });
+  it("cut by what it does not need, shows the same picture, level with the bottom", () => {
+    const high = { ...scene, bottom: 1000 };
+    const tall = { ...column, bottom: 940 };
+    const side = { ...skins, bottom: 1000 };
+    for (const text of ["", words(600)]) {
+      const l = sceneLayout(high, [name, side], picture, text, tall);
+      expect(l.slack).toBeGreaterThan(0);
+      const cut = { ...high, bottom: high.bottom - l.slack };
+      const after = sceneLayout(cut, [name, side], picture, text, { ...tall, bottom: tall.bottom - l.slack });
+      const seen = (r: Rect) => pictureHeight(r, { ...picture, under: 0 });
+      expect(seen(after.picture)).toBeCloseTo(seen(l.picture));
+      expect((after.beside ? after.picture : after.words).bottom).toBeCloseTo(cut.bottom);
+      expect(after.slack).toBeCloseTo(0);
+    }
+  });
+  it("is as high for a short name as for a long one", () => {
+    const slack = (right: number) =>
+      sceneLayout({ ...scene, bottom: 1000 }, [{ ...name, right }, skins], picture, words(1200), { ...column, bottom: 940 }).slack;
+    expect(slack(200)).toBeCloseTo(slack(1000));
+    expect(slack(200)).toBeGreaterThan(0);
+  });
+  it("keeps the height a long description needs, rather than cut it", () => {
+    const short = at(words(600)).slack;
+    const long = at(words(1500)).slack;
+    expect(long).toBeLessThan(short);
+    expect(at(words(5000)).slack).toBe(0);
   });
 });

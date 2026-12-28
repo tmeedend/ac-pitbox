@@ -27,12 +27,18 @@ export interface Layout {
    * `lines`, with "Read more" under them. */
   whole: number;
   lines: number;
+  /** The height nothing here needs: a scene shorter by as much shows the same,
+   * the controls level with the bottom of the picture. */
+  slack: number;
 }
 
 /** A line of the description, and what goes with a text: the space over it and
  * the line of "Read more". */
 const LINE = 20.15;
 const AROUND = 36;
+/** The width of a character in the column at the left, on the wide side: a
+ * scene a line too high is better than a text cut for a line. */
+const CHARACTER = 8;
 /** Up to this many characters, a description is a caption: beside the picture
  * it would leave a hole under itself. */
 const CAPTION = 200;
@@ -93,27 +99,40 @@ function settled(room: Rect, height: number, middle: number): Rect {
   return { ...room, top, bottom: top + h };
 }
 
+/** A room carried on down to what is under it. */
+function toBottom(room: Rect | null, within: Rect, taken: Rect[]): Rect | null {
+  if (!room) return null;
+  const under = taken.filter((t) => t.left < room.right && t.right > room.left && t.top >= room.bottom);
+  return { ...room, bottom: Math.min(within.bottom, ...under.map((t) => t.top)) };
+}
+
+/** The height a whole text takes in the column, blank lines included. */
+function wholeText(text: string, width: number): number {
+  const perLine = width / CHARACTER;
+  return LINE * text.split("\n").reduce((n, p) => n + Math.max(1, Math.ceil(p.length / perLine)), 0);
+}
+
 /**
  * The layout of a scene: the picture in the middle and its description under
  * it, or, where there is the width for it, the description at the left, under
  * the identity, and the picture beside.
  *
  * `framed`: the picture has an edge one sees, where a car in 3D stands in the
- * whole scene. `text` is the description's length; `column`, the place it would have at the
+ * whole scene. `text` is the description; `column`, the place it would have at the
  * left.
  */
 export function sceneLayout(
   within: Rect,
   taken: Rect[],
   picture: Omit<Content, "under"> & { framed: boolean },
-  text: number,
+  text: string,
   column: Rect,
 ): Layout {
   const mid = (within.top + within.bottom) / 2;
   const alone = { ...picture, under: 0 };
   const roomy = within.right - within.left >= ROOMY;
   const least = roomy ? 3 : 2;
-  const linesIn = (r: Rect) => Math.ceil(text / Math.min(75, (r.right - r.left) / 7));
+  const linesIn = (r: Rect) => Math.ceil(text.length / Math.min(75, (r.right - r.left) / 7));
   const caption = { ...picture, under: text ? AROUND + LINE * Math.min(least, linesIn(within)) : 0 };
   const size = (r: Rect | null, content: Content) => (r ? pictureHeight(r, content) : 0);
 
@@ -121,24 +140,43 @@ export function sceneLayout(
   const middle = freeArea(within, taken, caption, true);
   const centred = size(middle, caption) >= FOR_LAYOUT * size(largest, caption) ? middle : largest;
 
-  if (roomy && text > CAPTION) {
-    const beside = freeArea(within, [...taken, column], alone);
+  if (roomy && text.length > CAPTION) {
+    const beside = toBottom(freeArea(within, [...taken, column], alone), within, taken);
     if (beside && size(beside, alone) >= FOR_LAYOUT * size(centred, caption)) {
-      const at = settled(beside, pictureHeight(beside, alone), mid);
-      // No lower than the picture: past it, the text is the longer of the two.
-      const words = picture.framed ? { ...column, bottom: Math.min(column.bottom, at.bottom) } : column;
-      const height = words.bottom - words.top;
+      const high = pictureHeight(beside, alone);
+      // A picture's edge is level with the controls; a car has none.
+      const at = settled(beside, high, picture.framed ? Infinity : mid);
+      const height = column.bottom - column.top;
       const lines = Math.floor((height - AROUND) / LINE);
-      if (lines >= 4) return { picture: at, words, beside: true, whole: Math.floor(height / LINE), lines };
+      // Never higher than under the name, even where a short one leaves room
+      // beside it: the band would move from one car to the next.
+      const top = Math.max(beside.top, column.top);
+      const slack = Math.min(beside.bottom - top - high, height - wholeText(text, column.right - column.left));
+      if (lines >= 4)
+        return {
+          picture: at,
+          words: column,
+          beside: true,
+          whole: Math.floor(height / LINE),
+          lines,
+          slack: Math.max(0, slack),
+        };
     }
   }
 
   const room = centred ?? within;
   // The height the picture does not use goes to the text.
   const spare = room.bottom - room.top - pictureHeight(room, alone) - AROUND;
-  const lines = Math.max(least, Math.min(MOST_UNDER, Math.floor(spare / LINE)));
+  const lines = Math.max(least, Math.min(MOST_UNDER, Math.floor(spare / LINE + 1e-6)));
   const under = text ? AROUND + LINE * Math.min(lines, linesIn(room)) : 0;
   const both = settled(room, pictureHeight(room, { ...picture, under }) + under, mid);
   const edge = both.bottom - under;
-  return { picture: { ...both, bottom: edge }, words: { ...both, top: edge }, beside: false, whole: lines + 1, lines };
+  return {
+    picture: { ...both, bottom: edge },
+    words: { ...both, top: edge },
+    beside: false,
+    whole: lines + 1,
+    lines,
+    slack: room.bottom - room.top - (both.bottom - both.top),
+  };
 }

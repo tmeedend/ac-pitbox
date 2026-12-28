@@ -283,7 +283,10 @@ vaut pas pour ces deux fiches** : `←`, l'état, le favori et le ⋮ sont dans 
 le nom est dans la scène. Les autres onglets le rappellent en une ligne (drapeau, nom, année,
 auteur).
 
-**La scène prend toute la hauteur que laissent les onglets et le bandeau.** Sous sa hauteur
+**La scène prend la hauteur que laissent les onglets et le bandeau, tant que l'image ou la
+description s'en sert** ; au-delà elle s'arrête, et le bandeau remonte. Description à gauche, le
+bas de l'image est au niveau des commandes. Sa hauteur est la même en 3D et en Image, et ne
+dépend pas de la longueur du nom tant qu'il tient sur une ligne. Sous sa hauteur
 minimale, la page défile. Les bandeaux d'information (mise à jour, corrections, vitrine,
 erreurs) lui prennent leur hauteur, ils ne la recouvrent pas.
 
@@ -314,8 +317,8 @@ met à mi-hauteur (tant que ça lui coûte moins de 10 % de sa taille) et au mil
   gauche. Deux à six lignes, selon la hauteur que l'aperçu n'utilise pas ;
 - **vide**, l'aperçu est seul au milieu de la scène.
 
-**« Lire la suite » n'apparaît que si le texte ne tient pas** : à gauche, s'il descendait plus
-bas que l'image, ou en 3D jusqu'aux commandes. Il déplie le texte par-dessus la scène, avec son
+**« Lire la suite » n'apparaît que si le texte ne tient pas** : à gauche, s'il descendait
+jusqu'aux commandes. Il déplie le texte par-dessus la scène, avec son
 propre défilement, fermé par Échap. La description s'efface dans la vue intérieure.
 
 **Deux modes, 3D et Image** ; la bascule ne déplace ni l'identité, ni la grille, ni elle-même.
