@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { curvePath, niceMax } from "./curve";
+
+describe("engine curve", () => {
+  it("ends an axis on a round number, never below the maximum", () => {
+    expect([0, 7, 324, 777, 1000, 17950].map(niceMax)).toEqual([1, 10, 500, 1000, 1000, 20000]);
+  });
+  it("puts the origin at the lower left and the maximum at the upper right", () => {
+    const box = { left: 10, bottom: 100, width: 200, height: 80 };
+    expect(curvePath([[0, 0], [50, 20]], { x: 50, y: 20 }, box)).toBe("M10.0,100.0 L210.0,20.0");
+  });
+  it("draws nothing from a single point", () => {
+    expect(curvePath([[1, 1]], { x: 1, y: 1 }, { left: 0, bottom: 1, width: 1, height: 1 })).toBe("");
+  });
+});

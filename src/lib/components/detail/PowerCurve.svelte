@@ -4,9 +4,11 @@
   // graduations. The plot is as wide as the column it is given and of a fixed
   // height: the drawing follows the box's width in CSS pixels, so the ticks
   // keep their size instead of growing with a stretched picture.
+  import { curvePath, niceMax, type Curve } from "$lib/detail/curve";
+
   interface Props {
-    power: [number, number][];
-    torque: [number, number][];
+    power: Curve;
+    torque: Curve;
   }
   let { power, torque }: Props = $props();
 
@@ -22,26 +24,13 @@
   const W = $derived(L + PLOT_W + R);
   const H = T + PLOT_H + B;
 
-  function niceMax(v: number): number {
-    if (v <= 0) return 1;
-    const e = Math.floor(Math.log10(v));
-    const f = v / 10 ** e;
-    const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
-    return nf * 10 ** e;
-  }
-
   const xMax = $derived(niceMax(Math.max(...power.map((p) => p[0]), ...torque.map((p) => p[0]), 1)));
   const pMax = $derived(niceMax(Math.max(...power.map((p) => p[1]), 1)));
   const tMax = $derived(niceMax(Math.max(...torque.map((p) => p[1]), 1)));
 
-  const sx = (x: number) => L + (x / xMax) * PLOT_W;
-  function path(points: [number, number][], yMax: number): string {
-    if (points.length < 2) return "";
-    const sy = (y: number) => T + PLOT_H - (y / yMax) * PLOT_H;
-    return points.map((p, i) => `${i ? "L" : "M"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
-  }
-  const powerPath = $derived(path(power, pMax));
-  const torquePath = $derived(path(torque, tMax));
+  const box = $derived({ left: L, bottom: T + PLOT_H, width: PLOT_W, height: PLOT_H });
+  const powerPath = $derived(curvePath(power, { x: xMax, y: pMax }, box));
+  const torquePath = $derived(curvePath(torque, { x: xMax, y: tMax }, box));
 
   const fracs = [0, 0.5, 1];
   const yAt = (f: number) => T + PLOT_H - f * PLOT_H;
