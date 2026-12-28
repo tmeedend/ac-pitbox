@@ -110,6 +110,7 @@ measured by the browser, in the game by DirectWrite: widths may differ a little.
 </div>
 <div class="bar small">
   <label><input id="test" type="checkbox" checked> test mode (a development build of Pit Box)</label>
+  <label title="The game's speed unit, Options > General: the app's windows and messages follow it"><input id="mph" type="checkbox"> mph (game setting)</label>
   <label><input id="tvcam" type="checkbox"> TV camera (the race watched: the period TV moments show)</label>
   <label><input id="only" type="checkbox"> the player's messages only, below</label>
 </div>
@@ -157,7 +158,7 @@ function savePrefs() {
     prefs = {
       discipline: $("discipline").value, ruleset: $("ruleset").value, track: $("track").value,
       session: $("session").value, length: $("length").value,
-      speed: $("speed").value, driver: $("driver").value, test: $("test").checked, noserve: $("noserve").checked, tvcam: $("tvcam").checked, only: $("only").checked,
+      speed: $("speed").value, driver: $("driver").value, test: $("test").checked, noserve: $("noserve").checked, tvcam: $("tvcam").checked, mph: $("mph").checked, only: $("only").checked,
       pos: ui.pos, folded: [...ui.folded],
     };
     fetch("/prefs", { method: "POST", body: JSON.stringify(prefs) }).catch((e) => showError(`settings not kept: ${e}`));
@@ -247,7 +248,7 @@ async function startSession(then, carry) {
   const at = Number($("session").value);
   const spec = weekendOf().map((s, i) => `${s.kind}:${i === at ? Math.max(1, Number($("length").value) || lengthOf(s)) : lengthOf(s)}`).join(",");
   const track = shape.toy ? "0 0 0" : `${shape.length} ${pit.lane_in} ${pit.lane_out}`;
-  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `serve ${$("noserve").checked ? 0 : 1}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `look ${r.discipline} ${r.season ?? 0} ${(r.points ?? []).join(",") || "-"}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
+  cmd(`driver ${$("driver").value}`, `test ${$("test").checked ? 1 : 0}`, `serve ${$("noserve").checked ? 0 : 1}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `mph ${$("mph").checked ? 1 : 0}`, `look ${r.discipline} ${r.season ?? 0} ${(r.points ?? []).join(",") || "-"}`, ...(carry ? ["carry"] : []), `load ${r.profile} ${track} ${pit.side} ${at} ${spec}`,
     ...(Array.isArray(then) ? then : []));
   savePrefs();
   $("screen").focus();
@@ -267,6 +268,7 @@ async function init() {
   if (prefs.test != null) $("test").checked = prefs.test;
   if (prefs.noserve != null) $("noserve").checked = prefs.noserve;
   if (prefs.tvcam != null) $("tvcam").checked = prefs.tvcam;
+  if (prefs.mph != null) $("mph").checked = prefs.mph;
   if (prefs.only != null) $("only").checked = prefs.only;
   document.body.classList.toggle("player", $("only").checked);
   ui.pos = prefs.pos || {};
@@ -288,7 +290,7 @@ function listen() {
       hello = o;
       buildBar();
       // A page that connects mid-race: everything again.
-      cmd(`test ${$("test").checked ? 1 : 0}`, `serve ${$("noserve").checked ? 0 : 1}`, `driver ${$("driver").value}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, "sync");
+      cmd(`test ${$("test").checked ? 1 : 0}`, `serve ${$("noserve").checked ? 0 : 1}`, `driver ${$("driver").value}`, `camera ${$("tvcam").checked ? "tv" : "car"}`, `mph ${$("mph").checked ? 1 : 0}`, "sync");
     } else if (o.type === "idle") {
       startSession();
     } else if (o.type === "loaded") {
@@ -655,6 +657,7 @@ $("speed").onchange = savePrefs;
 $("driver").onchange = (e) => { cmd(`driver ${e.target.value}`); savePrefs(); };
 $("test").onchange = (e) => { cmd(`test ${e.target.checked ? 1 : 0}`); savePrefs(); };
 $("noserve").onchange = (e) => { cmd(`serve ${e.target.checked ? 0 : 1}`); savePrefs(); };
+$("mph").onchange = (e) => { cmd(`mph ${e.target.checked ? 1 : 0}`); savePrefs(); };
 $("tvcam").onchange = (e) => { cmd(`camera ${e.target.checked ? "tv" : "car"}`); savePrefs(); };
 $("only").onchange = (e) => { document.body.classList.toggle("player", e.target.checked); savePrefs(); };
 fit();

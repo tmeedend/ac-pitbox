@@ -527,7 +527,7 @@ case('a car stopped on the track brings the safety car out, released three laps 
   check(#w.events('stopped', 2) == 1, 'the stop noted')
   local sc = w.events('safety_car', 0)[1]
   check(sc and sc.reason == 'incident' and sc.green_lap == 5, 'out on lap 2 for three laps')
-  check(w.said('Safety car: you lead, hold 90 km/h'), 'the player, leading, told the pace')
+  check(w.said('Safety car: lead, hold 90 km/h'), 'the player, leading, told the pace')
   w.frame()
   local second = w.calledWith('setAITopSpeed', 1)
   check(second[#second] > 90, 'the second, 500 m behind the leader, closes up')

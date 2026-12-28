@@ -69,8 +69,8 @@ main. Des saisons consécutives identiques sont regroupées.
 
 | Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard | Arrêt obligatoire |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| American open-wheel — season | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; dépassement : pass-through | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
-| American open-wheel — 500 miles | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through* | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; dépassement : pass-through | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
+| American open-wheel — season | 5 ou 10 s selon l'avance, drive-through dès 5 m** | drive-through* | rien* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s* | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; dépassement : drive-through | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
+| American open-wheel — 500 miles | 5 ou 10 s selon l'avance, drive-through dès 5 m** | drive-through* | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement ; dépassement : drive-through | 20 s ; 30 s pour un stop-go de 10 s* | aucun |
 
 ### Stock car
 

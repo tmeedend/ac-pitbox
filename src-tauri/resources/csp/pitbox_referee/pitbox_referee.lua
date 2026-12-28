@@ -80,7 +80,9 @@ local windows = require('windows')
 local onelap = require('onelap')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
-lex.set(rules.american)
+lex.set(rules.american, rules.stock_car)
+-- The game's own speed unit, Options > General: CSP's `useImperialUnits`.
+lex.setUnits(function() return ac.getUI().useImperialUnits end)
 -- The sanctions the player drives under (DISC§6.6): the period's, or today's
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
@@ -1165,12 +1167,13 @@ local function safetyCar(reason, laps)
     or (american and 'Caution' or 'Safety car')
   tell(ac.getCar(0), head
     .. (paced.pitsClosedUntil and ', pits closed' or (stage and ', pits open' or ''))
-    .. (paced.lead and ': you lead, hold ' .. lex.speed(PACE_KMH) .. ' ' .. lex.unit() or ': hold your place'), 'warn',
+    .. (paced.lead and ': lead, hold ' .. table.concat({ lex.speedText(PACE_KMH) }) or ': hold your place'), 'warn',
     { said = (stage or american) and 'Caution' or 'Safety car', all = true })
   -- A lapped car that takes its lap back goes round to the back of the queue.
   if shift[0] == nil and order[1] ~= 0 and order[#order] == 0 and variant.lapped and variant.lapped ~= 'stay' then
-    tell(ac.getCar(0), american and 'Free pass: go round to the back of the field'
-      or 'Lap back: go round to the back of the queue', 'warn', { said = american and 'free pass' or 'lap back' })
+    local free = lex.stock_car()
+    tell(ac.getCar(0), free and 'Free pass: go round to the back of the field'
+      or 'Lap back: go round to the back of the queue', 'warn', { said = free and 'free pass' or 'lap back' })
   end
 end
 
@@ -1622,8 +1625,15 @@ local PIT_PENALTY_SAID = { stop_and_go = 'stop-go 10 s', graduated = 'penalty' }
 -- What speeding in the pit lane costs this session, as the alert and the
 -- pace window both say it: the period's penalty in the race, its fine
 -- outside; nil where nothing is judged.
+-- A fault on the pit road under the caution costs the place, not a penalty
+-- to serve (DISC§6.6): in the American series, behind the pace car.
+local function underCaution()
+  return paced ~= nil and paced.kind == 'safety_car' and lex.american()
+end
+
 local function pitPenaltyWord()
   if isRace() then
+    if underCaution() then return rules.pit_lane_speed and 'tail of the field' or nil end
     return rules.pit_lane_speed and (PIT_PENALTY_SAID[rules.pit_lane_penalty] or 'drive-through') or nil
   end
   return rules.pit_lane_fine and 'fine' or nil
@@ -1704,7 +1714,7 @@ local function watchPitLane(i, car, s, race)
     if s.speeding and rules.pit_lane_speed then
       local over = s.pitlaneTop - pitLimit()
       note(car, 'speeding', { over_kmh = over })
-      if race and paced and paced.kind == 'safety_car' and lex.american() then
+      if race and underCaution() then
         s.enteredClosed = 'tail_of_field' -- under caution: the tail of the field, not a pass-through
       elseif race then
         pitLanePenalty(car, s, over)

@@ -392,9 +392,13 @@ pub struct Sanctions {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safety_car: Option<SafetyCar>,
     /// The series' words and units (DISC§6.5): stock car and American
-    /// open-wheel say pass-through, pit road, pace car, caution, in mph.
+    /// open-wheel say pace car and caution, in mph.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub american: bool,
+    /// Stock car alone says pass-through and pit road; IndyCar keeps
+    /// drive-through and pit lane.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stock_car: bool,
     /// The pit road closes this many laps before the end of each stage, in
     /// the race under green (DISC§16, NASCAR rule 10.9.1.1).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -600,6 +604,7 @@ pub fn sanctions(judged: &Judged, season: Option<u16>) -> Sanctions {
             lapped_wait: p.safety_car_lapped_wait.unwrap_or(false),
         }),
         american: judged.american,
+        stock_car: judged.stock_car,
         stage_pits_closed_laps: p.stage_pits_closed_laps,
         stage_ends_at_caution_laps: p.stage_ends_at_caution_laps,
         pit_lane_speed: judged.pit_lane_speed,
