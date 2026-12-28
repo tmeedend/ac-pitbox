@@ -103,7 +103,11 @@
     if (root && !root.contains(e.target as Node)) open = false;
   }
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") open = false;
+    if (e.key !== "Escape") return;
+    // This Escape closed the list: a window around it, which listens further
+    // up, must not close too and lose what was typed in it.
+    e.stopPropagation();
+    open = false;
   }
 
   $effect(() => {

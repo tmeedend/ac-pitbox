@@ -275,8 +275,6 @@ donc Médias et documents, pas Installation.
 
 ### 7.2 L'aperçu : une scène et un bandeau
 
-*Essai sur la branche `claude/essai-fiche-scene`, en attente d'avis.*
-
 La voiture ou le circuit est le fond de l'écran, ce qui l'identifie est posé dessus. De haut
 en bas : la barre d'onglets, la scène, le bandeau de chiffres. **L'en-tête commun (§6.1) ne
 vaut pas pour ces deux fiches** : `←`, l'état, le favori et le ⋮ sont dans la barre d'onglets,

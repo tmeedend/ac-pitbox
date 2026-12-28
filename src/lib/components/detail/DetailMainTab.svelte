@@ -304,49 +304,53 @@
         />
       {/key}
     </div>
-    {#if isCar && skins.length > 1}
-      <div class="choices"><div class="fit">
-        <SelectionGrid
-          label={t("detail.skinsLabel")}
-          total={t("detail.skinsTotal", { count: skins.length })}
-          items={skins.map((sk) => ({
-            id: sk.id,
-            name: sk.name,
-            image: previewSrc(sk.preview, revision),
-            mark: sk.id === thumbSkinId ? t("detail.thumbnailSkin") : null,
-          }))}
-          index={skinIndex}
-          onpick={onpickskin}
-          oncontext={(index, e) => (skinMenu = { x: e.clientX, y: e.clientY, index })}
-          itemTitle={t("detail.chooseSkinTooltip")}
-        />
-      </div></div>
-    {:else if !isCar && (d.track?.layouts.length ?? 0) > 1}
-      <div class="choices"><div class="fit">
-        <SelectionGrid
-          label={t("detail.layoutsLabel")}
-          total={t("detail.layoutsTotal", { count: d.track?.layouts.length ?? 0 })}
-          items={(d.track?.layouts ?? []).map((l, i) => {
-            const from = originOf(l.id);
-            return {
-              id: l.id || String(i),
-              name: l.name,
-              under: layoutNames[i],
-              image: previewSrc(l.outline),
-              origin: from
-                ? {
-                    label: t("detail.layoutFromLayer"),
-                    title: t("detail.layoutFromLayerTip", { layer: from.layer_name }),
-                  }
-                : null,
-            };
-          })}
-          index={layoutIndex}
-          onpick={onpicklayout}
-          itemTitle={t("detail.chooseLayoutTooltip")}
-        />
-      </div></div>
-    {/if}
+    <!-- Keyed on the mod: unfolded on one, the grid does not stay so on the
+         next, where it would also hold back the layout of the scene. -->
+    {#key d.id_interne}
+      {#if isCar && skins.length > 1}
+        <div class="choices"><div class="fit">
+          <SelectionGrid
+            label={t("detail.skinsLabel")}
+            total={t("detail.skinsTotal", { count: skins.length })}
+            items={skins.map((sk) => ({
+              id: sk.id,
+              name: sk.name,
+              image: previewSrc(sk.preview, revision),
+              mark: sk.id === thumbSkinId ? t("detail.thumbnailSkin") : null,
+            }))}
+            index={skinIndex}
+            onpick={onpickskin}
+            oncontext={(index, e) => (skinMenu = { x: e.clientX, y: e.clientY, index })}
+            itemTitle={t("detail.chooseSkinTooltip")}
+          />
+        </div></div>
+      {:else if !isCar && (d.track?.layouts.length ?? 0) > 1}
+        <div class="choices"><div class="fit">
+          <SelectionGrid
+            label={t("detail.layoutsLabel")}
+            total={t("detail.layoutsTotal", { count: d.track?.layouts.length ?? 0 })}
+            items={(d.track?.layouts ?? []).map((l, i) => {
+              const from = originOf(l.id);
+              return {
+                id: l.id || String(i),
+                name: l.name,
+                under: layoutNames[i],
+                image: previewSrc(l.outline),
+                origin: from
+                  ? {
+                      label: t("detail.layoutFromLayer"),
+                      title: t("detail.layoutFromLayerTip", { layer: from.layer_name }),
+                    }
+                  : null,
+              };
+            })}
+            index={layoutIndex}
+            onpick={onpicklayout}
+            itemTitle={t("detail.chooseLayoutTooltip")}
+          />
+        </div></div>
+      {/if}
+    {/key}
     <div class="commands" style:--room="{size.height - 90}px">
       <!-- Keyed on the car: the sounds of one do not stay open on the next. -->
       {#key d.id_interne}

@@ -21,6 +21,9 @@ export class SheetWiki {
   /** Read again after a change: the panel keeps the previous answer meanwhile,
    * or the article would vanish under its reader (WIKI§7.2). */
   loading = $state(false);
+  /** Number of the latest reading asked: an earlier one that answers after it
+   * is dropped, or a slow language would replace the one chosen since. */
+  #asked = 0;
 
   /** Must be built while the page initialises: it registers the effect that
    * reads the article. */
@@ -60,12 +63,15 @@ export class SheetWiki {
     await setWikiLang(lang);
   }
 
-  /** `null` when the sheet moved to another mod meanwhile. */
+  /** `null` when the sheet moved to another mod meanwhile, or when another
+   * reading was asked since. */
   async #read(lang?: string): Promise<WikiPanel | null> {
     const key = this.#host.loadedId;
     if (!key) return null;
+    const asked = ++this.#asked;
     this.loading = true;
     const p = await getWikiPanel(key, lang);
+    if (asked !== this.#asked) return null;
     this.loading = false;
     return key === this.#host.loadedId ? p : null;
   }
