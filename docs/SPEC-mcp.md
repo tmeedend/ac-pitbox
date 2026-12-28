@@ -645,6 +645,9 @@ assistant de traduire les descriptions ; elles arrivent sur les fiches
   sans rien à traduire, est noté comme tel et n'est plus proposé. Un texte qui
   n'est pas en anglais reçoit aussi une version anglaise, qui sert de repli
   aux autres langues.
+- **Une traduction ne s'enregistre que sur le texte lu** : un mod mis à jour
+  entre la lecture et l'enregistrement refuse la ligne, et revient dans la
+  liste.
 - **Une ligne refusée revient avec son code**, ses voisines sont gardées ; au
   plus 50 mods par appel, et le plafond d'écritures du §5.
 - **Aucune traduction ne porte le nom de l'assistant.** Une seule notification

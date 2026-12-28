@@ -666,12 +666,13 @@ pub fn tools() -> Vec<ToolSpec> {
         ToolSpec {
             name: "save_description_translations",
             title: "Save translated descriptions",
-            description: "Saves translations of mod descriptions, shown in Pit Box at once. The mod's own text is kept, and a text the user wrote stays on top. Per mod: `source_lang`, the language you recognise the description to be in, and `texts` in the confirmed language — plus in English when the description is not in English. A description already in the target language, or with nothing to translate (a bare name or number): give the target as source_lang and leave `texts` out, it will not be listed again. Keep line breaks, HTML tags, names, numbers and units; do not translate Assetto Corsa terms (skin, layout, pack, showroom, hotlap); add nothing. A refused line comes back with its code (UnknownId, NoDescription, UnknownLanguage, AlreadyInLanguage, EmptyText, TextTooLong), the others are saved.",
+            description: "Saves translations of mod descriptions, shown in Pit Box at once. The mod's own text is kept, and a text the user wrote stays on top. Per mod: `source_lang`, the language you recognise the description to be in, and `texts` in the confirmed language — plus in English when the description is not in English. A description already in the target language, or with nothing to translate (a bare name or number): give the target as source_lang and leave `texts` out, it will not be listed again. Keep line breaks, HTML tags, names, numbers and units; do not translate Assetto Corsa terms (skin, layout, pack, showroom, hotlap); add nothing. A refused line comes back with its code (UnknownId, NoDescription, TextChanged — the mod was updated since: list it again —, UnknownLanguage, AlreadyInLanguage, EmptyText, TextTooLong), the others are saved.",
             schema: object(
                 json!({ "translations": { "type": "array", "minItems": 1, "maxItems": descriptions::MAX_BATCH, "items": {
                     "type": "object",
                     "properties": {
                         "id": { "type": "string", "description": "From list_descriptions_to_translate." },
+                        "text_mark": { "type": "string", "description": "As listed with the text you translated." },
                         "source_lang": { "type": "string", "description": "ISO 639-1 code, any language: en, ja, ru…" },
                         "texts": {
                             "type": "object",
@@ -679,7 +680,7 @@ pub fn tools() -> Vec<ToolSpec> {
                             "additionalProperties": false
                         }
                     },
-                    "required": ["id", "source_lang"],
+                    "required": ["id", "text_mark", "source_lang"],
                     "additionalProperties": false
                 } } }),
                 &["translations"],

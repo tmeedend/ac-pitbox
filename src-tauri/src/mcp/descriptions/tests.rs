@@ -56,7 +56,15 @@ fn left(ctx: &Context, lang: &str) -> Vec<String> {
     ids
 }
 
-fn save(ctx: &Context, translations: Value) -> Value {
+/// Saves lines, each with the mark of the text its mod gives now unless the
+/// line has its own.
+fn save(ctx: &Context, mut translations: Value) -> Value {
+    for line in translations.as_array_mut().unwrap() {
+        if line.get("text_mark").is_none() {
+            let m = overlay::get_mod(ctx.conn, line["id"].as_str().unwrap()).unwrap();
+            line["text_mark"] = json!(mark_of(&m.and_then(|m| text_of(ctx, &m)).unwrap_or_default()));
+        }
+    }
     dispatch(
         ctx,
         "test",
@@ -166,6 +174,28 @@ fn the_users_text_stays_on_top_of_a_translation() {
     });
 }
 
+/// MCP§9, lot 7: a mod updated while its text was being translated refuses the
+/// translation - it is of a text the mod no longer gives.
+#[test]
+fn a_text_changed_since_it_was_listed_is_refused() {
+    run(None, |ctx, ac| {
+        let input = ListInput {
+            lang: "fr".into(),
+            limit: 0,
+        };
+        let batch = list_descriptions_to_translate(ctx, &input).unwrap();
+        let listed = batch.items.iter().find(|i| i.id == "lanzo").unwrap();
+        let line = json!([{ "id": "lanzo", "text_mark": listed.text_mark, "source_lang": "en",
+            "texts": { "fr": "Une voiture rapide." } }]);
+        describe(ac, "lanzo", "A slow car.");
+        let out = save(ctx, line.clone());
+        assert_eq!(out["refused"][0]["code"], "TextChanged", "refused: {out}");
+        assert_eq!(left(ctx, "fr"), ["ae86", "lanzo"], "still to translate");
+        describe(ac, "lanzo", "A fast car.");
+        assert_eq!(save(ctx, line)["saved"], 1, "the text it was made from is accepted");
+    });
+}
+
 /// MCP§9, lot 7: a wrong line is refused with its code and writes nothing;
 /// its neighbours are saved.
 #[test]
@@ -254,6 +284,21 @@ fn the_display_language_is_a_real_one() {
         "en",
         "a language Pit Box is not written in shows in English"
     );
+}
+
+/// A base written before the translations existed opens and lists its mods.
+#[test]
+fn an_older_base_reads_without_translations() {
+    let base = crate::testutil::temp_dir("mcp-descriptions-old");
+    let path = base.join("overlay.sqlite");
+    let conn = overlay::open(&path).unwrap();
+    overlay::upsert_stock_mod(&conn, "lanzo", "Car", None, Some("Lanzo"), "2026-01-01", false).unwrap();
+    conn.execute("DROP TABLE description_translations", []).unwrap();
+    drop(conn);
+    let conn = overlay::open(&path).unwrap();
+    let cards = crate::library::list_cards(&conn, &AppConfig::default()).unwrap();
+    assert_eq!(cards.len(), 1, "the library is still there");
+    assert!(cards[0].translations.is_empty(), "nothing translated yet");
 }
 
 /// The languages offered are those the interface is written in.

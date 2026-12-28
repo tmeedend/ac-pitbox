@@ -145,6 +145,7 @@
 
 <style>
   .translation {
+    white-space: nowrap;
     font-size: 11.5px;
     color: var(--muted);
   }

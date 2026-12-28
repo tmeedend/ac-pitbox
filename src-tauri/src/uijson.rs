@@ -456,14 +456,24 @@ fn layout_dirs(track_dir: &Path) -> Vec<(PathBuf, String)> {
     out
 }
 
-/// Native description of a track, **without** the image scan of
-/// `read_track_detail`: the first layout that carries one (same arbitration as
-/// the detail view). Called for every track of the library list (description
-/// filter, §6.1), where also scanning each layout's previews would cost one
-/// directory walk per track for nothing.
-pub fn read_track_description(track_dir: &Path) -> Option<String> {
-    layout_dirs(track_dir).into_iter().find_map(|(dir, _)| {
-        read_ui_json(&dir.join("ui_track.json"))?
+/// Native description of a track over its composition stack, **without** the
+/// image scan of `read_track_detail`: the first layout that carries one, each
+/// read in the topmost folder that has it (same arbitration as the detail
+/// view: a layer that adds a layout does not speak for the whole track).
+/// Called for every track of the library list (description filter, §6.1), where
+/// also scanning each layout's previews would cost one directory walk per track
+/// for nothing.
+pub fn read_track_description(dirs: &[PathBuf]) -> Option<String> {
+    // Sorted by layout id, the root (an empty id) first.
+    let mut layouts: std::collections::BTreeMap<String, Vec<PathBuf>> = Default::default();
+    for d in dirs {
+        for (dir, id) in layout_dirs(d) {
+            layouts.entry(id).or_default().push(dir);
+        }
+    }
+    layouts.values().find_map(|dirs| {
+        dirs.iter()
+            .find_map(|d| read_ui_json(&d.join("ui_track.json")))?
             .get("description")
             .and_then(as_string)
     })

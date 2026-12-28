@@ -21,8 +21,8 @@ export interface ModCard {
    * a une surcharge (pré-remplir le champ d'édition, proposer d'y renoncer) —
    * jamais à l'affichage, `display_name` le porte déjà. */
   display_name_user: string | null;
-  /** Description saisie par l'utilisateur, `null` si aucune. Même rôle : `description`
-   * la porte déjà. Celle qui s'affiche se choisit selon la langue
+  /** Description written by the user, `null` if none. Same role: `description`
+   * already holds it. The one on screen depends on the language
    * (`shownDescription`). */
   description_user: string | null;
   /** Nom annoncé par le fichier du mod, que `display_name` masque dès qu'une

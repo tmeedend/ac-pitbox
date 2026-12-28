@@ -152,7 +152,7 @@ fn description_in(m: &ModRow, stack: &[PathBuf], native: Option<&NativeSpecs>) -
     }
     match ModKind::from_column(&m.kind) {
         ModKind::Car => native.and_then(|s| s.description.clone()),
-        ModKind::Track => layered(stack, uijson::read_track_description),
+        ModKind::Track => uijson::read_track_description(stack),
     }
 }
 
@@ -162,7 +162,7 @@ pub fn native_description(conn: &Connection, cfg: &AppConfig, m: &ModRow) -> Opt
     let dirs = entity_dirs(conn, cfg, m);
     match ModKind::from_column(&m.kind) {
         ModKind::Car => layered(&dirs, uijson::read_car_specs).and_then(|s| s.description),
-        ModKind::Track => layered(&dirs, uijson::read_track_description),
+        ModKind::Track => uijson::read_track_description(&dirs),
     }
 }
 
@@ -975,6 +975,30 @@ mod tests {
             described("spa").as_deref(),
             Some("My favourite track"),
             "same for a track"
+        );
+    }
+
+    /// Bug (review of MCP§9, lot 7): the card and the detail of a track read
+    /// its description by two rules. With a layer that only adds a layout, the
+    /// card took the layer's text and the page the track's.
+    #[test]
+    fn a_layer_adding_a_layout_does_not_speak_for_the_track() {
+        let base = crate::testutil::temp_dir("desc-layer");
+        let (track, layer) = (base.join("spa"), base.join("layer"));
+        for (dir, text) in [
+            (track.join("ui"), "Ardennes."),
+            (layer.join("ui").join("drift"), "Drift."),
+        ] {
+            std::fs::create_dir_all(&dir).unwrap();
+            let json = serde_json::json!({ "name": "Spa", "description": text }).to_string();
+            std::fs::write(dir.join("ui_track.json"), json).unwrap();
+        }
+        let stack = [layer, track];
+        assert_eq!(uijson::read_track_description(&stack).as_deref(), Some("Ardennes."));
+        assert_eq!(
+            uijson::read_track_description(&stack),
+            uijson::read_track_detail(&stack).description,
+            "the card and the page say the same"
         );
     }
 

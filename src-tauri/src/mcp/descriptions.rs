@@ -89,6 +89,7 @@ pub struct ListInput {
 #[derive(Debug, Serialize)]
 pub struct ToTranslate {
     pub id: String,
+    pub text_mark: String,
     pub kind: String,
     pub name: Option<String>,
     pub description: String,
@@ -105,6 +106,17 @@ pub struct Batch {
 /// The mod's own text, `None` when it says nothing.
 fn text_of(ctx: &Context, m: &ModRow) -> Option<String> {
     native_description(ctx.conn, ctx.cfg, m).filter(|t| !t.trim().is_empty())
+}
+
+/// A short mark of a text, handed out with it and taken back with its
+/// translation: a mod updated in between must not have the old text's
+/// translation filed under its new one. Never stored, so the hash may change
+/// from one build to the next.
+fn mark_of(text: &str) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut h);
+    format!("{:08x}", h.finish() as u32)
 }
 
 /// The next descriptions with nothing in `lang`: neither a translation of
@@ -134,6 +146,7 @@ pub fn list_descriptions_to_translate(ctx: &Context, input: &ListInput) -> Resul
         if items.len() < limit && (items.is_empty() || chars <= MAX_BATCH_CHARS) {
             items.push(ToTranslate {
                 id: m.id_interne,
+                text_mark: mark_of(&description),
                 kind: m.kind,
                 name: m.display_name.as_deref().map(short),
                 description,
@@ -146,6 +159,8 @@ pub fn list_descriptions_to_translate(ctx: &Context, input: &ListInput) -> Resul
 #[derive(Debug, Deserialize)]
 pub struct TranslationInput {
     pub id: String,
+    /// The mark listed with the text (`mark_of`).
+    pub text_mark: String,
     /// The language the mod's text is written in, as recognised by the
     /// assistant - any language, not only those of the interface.
     pub source_lang: String,
@@ -173,6 +188,9 @@ fn rows_of(ctx: &Context, input: &TranslationInput) -> Result<Vec<DescriptionTra
         .map_err(ToolError::internal)?
         .ok_or_else(|| ToolError::about("UnknownId", short(&input.id)))?;
     let source = text_of(ctx, &m).ok_or_else(|| ToolError::about("NoDescription", short(&input.id)))?;
+    if input.text_mark != mark_of(&source) {
+        return Err(ToolError::about("TextChanged", short(&input.id)));
+    }
     // "pt-BR" is Portuguese here, as for the interface.
     let source_lang = input.source_lang.split(['-', '_']).next().unwrap_or("").to_lowercase();
     if source_lang.is_empty() {
