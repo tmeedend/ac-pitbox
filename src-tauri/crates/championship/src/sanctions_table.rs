@@ -170,8 +170,8 @@ fn line(r: &crate::ruleset::Ruleset) -> String {
         star("20 s ; 30 s pour un stop-go de 10 s".into(), u, Cell::LatePenalty),
         mandatory_stop(&s, r.judged.params.stop_sanctions.is_some()),
     );
-    // The series' own word for a drive-through (DISC§16).
-    if s.american {
+    // The series' own word for a drive-through (DISC§16): stock car's.
+    if s.stock_car {
         row.replace("drive-through", "pass-through")
     } else {
         row

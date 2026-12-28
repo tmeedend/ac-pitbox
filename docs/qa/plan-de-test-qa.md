@@ -297,7 +297,8 @@ Pour chaque vue, noter si la TV s’affiche et si les fenêtres s’effacent.
 
 Réglages : **Stock-car — 2021** (puis **Monoplaces américaines — saison**), session **Race**, **12** tours, départ lancé, **You drive car 0**.
 
-- [ ] Tout est dit en vocabulaire américain : « Caution », « Pace car », « Pass-through », « Pit road » ; jamais « Safety car » ni « Pit lane ». Les vitesses sont en mph (« LIMIT 50 MPH » pour 80 km/h).
+- [ ] Stock-car : tout est dit en vocabulaire NASCAR : « Caution », « Pace car », « Pass-through », « Pit road », « Speeding on pit road » ; jamais « Safety car » ni « Pit lane ». Monoplaces américaines : « Caution » et « Pace car », mais « Drive-through », « Pit lane » et « Speeding in the pit lane ». Les vitesses sont en mph dans les deux (« LIMIT 50 MPH » pour 80 km/h).
+- [ ] Stock-car, vitesse excessive dans la voie des stands sous caution (même à la fin d'une étape) : l'alerte dit « Speeding on pit road: tail of the field », puis « Go to the tail of the field: let N cars by » à la sortie, et jamais de pass-through ; entrer avant l'ouverture de la voie : même chose.
 - [ ] Le tableau de bord dit « LAP 1 / 12 » au premier tour de course, pas « LAP 2 / 13 » : le tour de formation ne compte pas.
 - [ ] Appeler une caution : « Caution », puis « Pit road closed ». Entrer dans la voie des stands : « Pass-through: pit road closed », la raison est écrite sous le BOX du tableau de bord, sans coupure.
 - [ ] La voie ouvre quand le peloton est regroupé (« Pit road open »), d'abord aux voitures du tour du premier, puis aux voitures à un tour.

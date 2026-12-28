@@ -109,10 +109,14 @@ pub struct Judged {
     pub two_dry_compounds: bool,
     pub drs_one_second: bool,
     pub pit_lane_speed: bool,
-    /// The series says pass-through, pit road and mph (DISC§6.5): set from
-    /// the ruleset's discipline by `Ruleset::judged_for`, never stored.
+    /// The series says caution and mph (DISC§6.5): stock car and American
+    /// open-wheel. Set from the ruleset's discipline by `Ruleset::judged_for`,
+    /// never stored.
     #[serde(skip)]
     pub american: bool,
+    /// And, of stock car alone, pass-through and pit road.
+    #[serde(skip)]
+    pub stock_car: bool,
     /// Stops in a window of the race, of a minimum length (DISC§6.1).
     pub mandatory_stop: bool,
     /// The relays of a crew and its drivers' times at the wheel (DISC§6.2).
@@ -747,6 +751,7 @@ impl Ruleset {
             self.discipline.as_deref(),
             Some(crate::discipline::STOCK_CAR | crate::discipline::AMERICAN_OPENWHEEL)
         );
+        judged.stock_car = self.discipline.as_deref() == Some(crate::discipline::STOCK_CAR);
         if let Some(e) = self.event(event) {
             judged.mandatory_stop = e.mandatory_stop.unwrap_or(judged.mandatory_stop);
             judged.params = e.params.over(&self.judged.params);

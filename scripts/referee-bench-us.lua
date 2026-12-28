@@ -22,7 +22,7 @@ end
 local STOCK = { pits_closed = true, lapped_wait = true, lapped = 'lucky_dog' }
 
 case('the series says pass-through, pit road and mph, the others drive-through, pit lane and km/h', function()
-  local sanctions = { pit_lane_speed = true, american = true }
+  local sanctions = { pit_lane_speed = true, american = true, stock_car = true }
   local w = game({ sessions = { { 'race', 4 } }, sanctions = sanctions },
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
@@ -51,7 +51,7 @@ end)
 
 case('a caution is said as the series says it, a lapped car takes a free pass', function()
   local cars = { { 4, 0.45, 3 }, { 5, 0.5, 1 }, { 5, 0.3, 2 } }
-  local w = underway({ lapped = 'lucky_dog' }, cars, nil, { american = true })
+  local w = underway({ lapped = 'lucky_dog' }, cars, nil, { american = true, stock_car = true })
   w.call()
   check(w.said('^Caution'), 'a caution, not a safety car')
   check(not w.said('[Ss]afety car'), 'no safety car said')
@@ -59,7 +59,7 @@ case('a caution is said as the series says it, a lapped car takes a free pass', 
 end)
 
 case('the pit road closes two laps before a stage ends, a pass-through for the car that enters', function()
-  local sanctions = { stages = { 0.3 }, safety_car = STOCK, stage_pits_closed_laps = 2, american = true }
+  local sanctions = { stages = { 0.3 }, safety_car = STOCK, stage_pits_closed_laps = 2, american = true, stock_car = true }
   local w = game({ sanctions = sanctions }, { sessions = race, cars = { {}, {} } })
   w.start()
   pit(w)
@@ -81,7 +81,7 @@ end)
 case('a caution closes the pit road, open to the lead lap first, then to the lapped cars', function()
   -- The player a lap down, close behind the second; the leader and the second on the lead lap.
   local cars = { { 4, 0.498, 3 }, { 5, 0.5, 1 }, { 5, 0.4995, 2 } }
-  local w = underway(STOCK, cars, nil, { american = true })
+  local w = underway(STOCK, cars, nil, { american = true, stock_car = true })
   w.call()
   -- The leader over the line (the counter ticks at the spline's start) with the pack on its tail.
   w.frame(function()
@@ -100,9 +100,69 @@ case('a caution closes the pit road, open to the lead lap first, then to the lap
   check(#w.events('drive_through', 0) == 0, 'the lead lap over the line: no penalty')
 end)
 
+case('IndyCar keeps drive-through and pit lane in mph, the stock car says pass-through and pit road', function()
+  local function said(series)
+    local more = { american = true, stock_car = series == 'stock' or nil, pit_lane_speed = true }
+    local w = game({ sessions = { { 'race', 4 } }, sanctions = more }, { sessions = race, cars = { {}, {} }, windows = true })
+    w.start()
+    through(w, 120)
+    -- What was said, kept: the next game replaces the app's windows.
+    local texts = {}
+    for _, m in ipairs(package.loaded.windows.said) do texts[#texts + 1] = m.text end
+    return function(pattern)
+      for _, t in ipairs(texts) do
+        if t:find(pattern) then return true end
+      end
+      return false
+    end
+  end
+  local indy, stock = said('indy'), said('stock')
+  check(indy('Speeding in the pit lane: drive%-through') and indy('^Drive%-through: box within'),
+    'IndyCar: speeding in the pit lane, a drive-through')
+  check(not indy('[Pp]it road') and not indy('[Pp]ass%-through'), 'IndyCar: neither pit road nor pass-through')
+  check(stock('Speeding on pit road: pass%-through'), 'stock car: speeding on pit road, a pass-through')
+  check(not stock('in the pit') and not stock('Pit lane'), 'stock car: no pit lane said')
+  local board = game({ sessions = { { 'race', 4 } }, sanctions = { american = true, pit_lane_speed = true } },
+    { sessions = race, cars = { {} }, windows = true })
+  board.start()
+  board.frame(function() board.cars[0].isInPitlane, board.cars[0].speedKmh = true, 60 end)
+  board.frame()
+  local pace = window(windowPace)
+  check(pace:find('LIMIT 50 MPH', 1, true) and pace:find('Pit lane', 1, true), 'IndyCar: mph, the pit lane window: ' .. pace)
+  -- Both say a caution and a pace car.
+  local cars = { { 5, 0.5, 2 }, { 5, 0.6, 1 }, { 5, 0.4, 3 } }
+  local w = underway({}, cars, nil, { american = true })
+  w.call()
+  check(w.said('^Caution') and not w.said('[Ss]afety car'), 'IndyCar: a caution')
+end)
+
+case('speeding on the pit road at a stage break, or entering it before it opens: the tail of the field', function()
+  local cars = { { 2, 0.5, 2 }, { 2, 0.6, 1 }, { 2, 0.4, 3 }, { 2, 0.3, 4 } }
+  local stage = { stages = { 0.3 }, safety_car = STOCK, stage_ends_at_caution_laps = 2, pit_lane_speed = true,
+    american = true, stock_car = true }
+  local w = underway(STOCK, cars, nil, stage)
+  w.frame(function() w.cars[3].speedKmh = 0 end)
+  w.frame(function() w.sim.currentSessionTime = w.sim.currentSessionTime + 11000 end)
+  check(w.said('Stage 1 over'), 'the stage ended by the caution')
+  through(w, 120)
+  check(w.said('Speeding on pit road: tail of the field'), 'the alert says the tail, not a pass-through')
+  check(not w.said('Speeding on pit road: pass'), 'no pass-through in the alert')
+  check(w.said('Go to the tail of the field: let 1 car by'), 'told how many cars to let by, the stopped one not counted')
+  check(#w.events('drive_through', 0) == 0, 'nothing to serve')
+
+  -- Into the pit road before it opens, behind the pace car.
+  local closed = underway(STOCK, { { 5, 0.5, 2 }, { 5, 0.6, 1 }, { 5, 0.4, 3 } }, nil,
+    { american = true, stock_car = true })
+  closed.call()
+  pit(closed)
+  check(closed.said('Pit road closed under the pace car'), 'the road is closed: told')
+  check(closed.said('Go to the tail of the field: let 1 car by'), 'and sent to the tail')
+  check(#closed.events('drive_through', 0) == 0, 'no pass-through for it')
+end)
+
 -- DISC§6.6: under caution a pit road fault costs the place, not a pass-through.
 case('a pit road fault under caution: the tail of the field, a pass-through at the green if not taken', function()
-  local more = { american = true, pit_lane_speed = true }
+  local more = { american = true, stock_car = true, pit_lane_speed = true }
   -- The player second, behind the leader; two cars behind them on the lap, one a lap down.
   local cars = { { 5, 0.5, 2 }, { 5, 0.6, 1 }, { 5, 0.4, 3 }, { 5, 0.3, 4 }, { 4, 0.2, 5 } }
   local function fault()
@@ -141,7 +201,7 @@ case('a pit road fault under caution: the tail of the field, a pass-through at t
 end)
 
 case('a natural caution within the last laps of a stage ends it where it comes out', function()
-  local sanctions = { stages = { 0.3 }, safety_car = STOCK, stage_ends_at_caution_laps = 2, american = true }
+  local sanctions = { stages = { 0.3 }, safety_car = STOCK, stage_ends_at_caution_laps = 2, american = true, stock_car = true }
   local function incident(laps)
     local w = underway(STOCK, { { laps, 0.5, 1 }, { laps, 0.4, 2 }, { laps, 0.3, 3 } }, nil, sanctions)
     w.frame(function() w.cars[2].speedKmh = 0 end)
@@ -157,7 +217,7 @@ case('a natural caution within the last laps of a stage ends it where it comes o
 end)
 
 case('a penalty on the pit board says what it is for and how many laps remain', function()
-  local w = game({ sessions = { { 'race', 4 } }, sanctions = { pit_lane_speed = true, black_flag = true, american = true } },
+  local w = game({ sessions = { { 'race', 4 } }, sanctions = { pit_lane_speed = true, black_flag = true, american = true, stock_car = true } },
     { sessions = race, cars = { {}, {} }, windows = true })
   w.start()
   through(w, 120)

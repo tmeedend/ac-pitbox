@@ -38,6 +38,7 @@ fn all() -> Sanctions {
             drs_one_second: true,
             pit_lane_speed: true,
             american: false,
+            stock_car: false,
             mandatory_stop: false,
             params: Default::default(),
             driving_times: false,
@@ -929,4 +930,24 @@ fn a_stop_and_go_noted_without_its_rule_still_reads() {
             rule: None
         }
     );
+}
+
+/// DISC§6.5: stock car says pass-through and pit road, IndyCar keeps
+/// drive-through and pit lane; both say caution and read mph.
+#[test]
+fn only_stock_car_says_pass_through_and_pit_road() {
+    use crate::ruleset::builtin_by_id;
+    let of = |id: &str| {
+        let r = builtin_by_id(id).unwrap_or_else(|| panic!("{id}"));
+        sanctions(&r.judged_for(None), r.season)
+    };
+    let indy = of("builtin-american-indycar");
+    assert!(
+        indy.american && !indy.stock_car,
+        "IndyCar: mph and caution, not pit road"
+    );
+    let stock = of("builtin-stock-car-2021");
+    assert!(stock.american && stock.stock_car, "stock car: both");
+    let gp = of("builtin-gp-2021");
+    assert!(!gp.american && !gp.stock_car, "elsewhere: neither");
 }

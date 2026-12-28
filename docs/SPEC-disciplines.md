@@ -896,12 +896,13 @@ couvre plusieurs années prend celle de la première.
   ne juge personne : un dépassement sous drapeau jaune n'est pas détecté de
   façon fiable. Pas de drapeau rouge, ni en option : avant l'époque de la
   voiture de sécurité, la neutralisation reste les drapeaux jaunes.
-- **Le vocabulaire et les unités des séries américaines** (stock-car et
-  monoplaces américaines) : l'app dit *Caution*, *Pace car*, *Pass-through*,
-  *Pit road closed / open*, *Free pass* et *Stage 1 over* à la place de
-  *Safety car*, *Drive-through* et *Pit lane*, et affiche les vitesses en
-  mph, avec la limite de la voie des stands du circuit (celle du jeu, 80 km/h
-  sans elle). Une fenêtre ne donne jamais plus qu'une ligne à Race control :
+- **Le vocabulaire et les unités des séries américaines.** Le stock-car et
+  les monoplaces américaines disent *Caution* et *Pace car* à la place de
+  *Safety car*, et affichent les vitesses en mph, avec la limite de la voie
+  des stands du circuit (celle du jeu, 80 km/h sans elle). **Le stock-car
+  seul** dit *Pass-through*, *Pit road closed / open*, *Speeding on pit road*,
+  *Free pass* et *Stage 1 over* ; **les monoplaces américaines** gardent
+  *Drive-through*, *Pit lane* et *Speeding in the pit lane*. Une fenêtre ne donne jamais plus qu'une ligne à Race control :
   un message plus long est un défaut, et le banc le vérifie.
 - **La voie des stands sous neutralisation, à l'américaine** : fermée d'abord
   (au moins un tour, le temps de ranger le peloton), puis ouverte aux
