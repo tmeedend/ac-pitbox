@@ -34,7 +34,7 @@
   import { listMediaScreenshots, listMediaReplays, listMediaBackgrounds } from "$lib/detail/media";
   import { listModSkins, type SkinItem } from "$lib/launch/launch";
   import Tabs from "$lib/components/ui/Tabs.svelte";
-  import { getWikiPanel, setWikiLang, wikiLang, type WikiPanel } from "$lib/wiki/wiki";
+  import { SheetWiki } from "$lib/wiki/sheetWiki.svelte";
   import FicheHeader from "./FicheHeader.svelte";
   import { usageLine } from "$lib/detail/odometer";
   import { setEntityNote } from "$lib/detail/userMeta";
@@ -172,43 +172,12 @@
    * another mod is opened. */
   let textTab = $state<TextTab>("desc");
 
-  /** Ce que l'onglet Wikipédia affiche (§7). `null` = la recherche tourne
-   * encore, ce que l'onglet dit lui-même — un onglet absent ne se distinguait
-   * ni d'un chargement ni d'une fonctionnalité inexistante, d'où l'écart
-   * assumé avec la §7.1 : **l'onglet est permanent**. */
-  let wikiPanel = $state<WikiPanel | null>(null);
-
-  /** Charge l'article à l'ouverture de la fiche, et à chaque changement de mod.
-   *
-   * Deux pièges du projet évités ici, tous deux documentés dans CLAUDE.md :
-   * l'identifiant est lu **en tête**, avant toute sortie, sans quoi l'effet ne
-   * s'abonnerait à rien au premier passage ; et `wikiLang()` passe par
-   * `peekUiPref`, dont le cache est un `$state` global — le lire sans
-   * `untrack` abonnerait cet effet à *toutes* les préférences de l'app, et
-   * bouger un curseur de l'aperçu 3D relancerait la requête réseau. */
-  $effect(() => {
-    const key = detail?.id_interne ?? null;
-    wikiPanel = null;
-    if (!key) return;
-    const lang = untrack(() => wikiLang());
-    let cancelled = false;
-    void getWikiPanel(key, lang).then((p) => {
-      if (!cancelled) wikiPanel = p;
-    });
-    return () => {
-      cancelled = true;
-    };
+  /** The article of the Wikipedia tab: `$lib/wiki/sheetWiki`. */
+  const wiki = new SheetWiki({
+    get loadedId() {
+      return detail?.id_interne ?? null;
+    },
   });
-
-  /** Recharge l'onglet : changement de langue de lecture (WIKI§5.4, mémorisée
-   * globalement et non par mod), ou article associé à la main (WIKI§7.6). */
-  async function reloadWiki(lang?: string) {
-    const key = detail?.id_interne;
-    if (!key) return;
-    if (lang) await setWikiLang(lang);
-    wikiPanel = null;
-    wikiPanel = await getWikiPanel(key, lang);
-  }
   // Chiffres affichés entre parenthèses sur les onglets Médias/Ressources —
   // mêmes appels que ceux faits à l'ouverture de l'onglet (media.rs parcourt
   // en direct `screens/`/`replay/`, potentiellement coûteux), mais lancés ici
@@ -897,8 +866,8 @@
         {sounds}
         {trackSkins}
         bind:textTab
-        {wikiPanel}
-        onreloadwiki={reloadWiki}
+        wikiPanel={wiki.panel}
+        onreloadwiki={(lang) => void wiki.reload(lang)}
         ondescription={(v) => saveOverride("description_user", v)}
         onnote={saveNote}
         ontechsaved={techSaved}

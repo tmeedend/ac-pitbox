@@ -23,51 +23,12 @@
   // autres (§6.3) : une rangée de boutons dans un en-tête coûte toute la
   // largeur du titre pour des gestes qu'on fait une fois par mod.
   import type { Snippet } from "svelte";
-  import ContextMenu from "$lib/components/ui/ContextMenu.svelte";
   import InlineEdit from "$lib/components/ui/InlineEdit.svelte";
   import IdentityEdit from "./IdentityEdit.svelte";
   import type { FicheIdentity } from "$lib/detail/identityEdit";
-  import StateBadge from "$lib/components/ui/StateBadge.svelte";
-  import ManualMark from "$lib/components/ui/ManualMark.svelte";
-  import CategoryPicker from "./CategoryPicker.svelte";
+  import FicheActions, { type FicheAction, type FicheDeployment } from "./FicheActions.svelte";
+  import ClassChip, { type FicheCategoryEdit } from "./ClassChip.svelte";
   import { t } from "$lib/i18n/index.svelte";
-
-  export interface FicheAction {
-    label: string;
-    onclick: () => void;
-    disabled?: boolean;
-    danger?: boolean;
-  }
-
-  /** Déploiement (§12), la seule des deux notions d'état qui vit dans
-   * l'en-tête — la provenance (contenu de base, importé le…) appartient à la
-   * carte Origine. Nommée `deployment` et pas `state` : Svelte 5 refuse un
-   * `state` local, qu'il confondrait avec la rune `$state`. */
-  export interface FicheDeployment {
-    active: boolean;
-    stock?: boolean;
-    unmanaged?: boolean;
-    pending?: boolean;
-    /** In the showcase (ESPACE§4.3). */
-    showcase?: boolean;
-  }
-
-  /** The category chip of a car, made a list (REGLES§3 level 4). */
-  export interface FicheCategoryEdit {
-    choices: () => Promise<string[]>;
-    /** The id of the class shown, marked in the list; the chip shows its name. */
-    current: string | null;
-    /** The name of a class, and what a typed text means as one. */
-    labelOf: (id: string) => string;
-    parseNew: (draft: string, ids: string[]) => string;
-    /** The user forced it. */
-    forced: boolean;
-    /** What the rules compute, `null` for none. */
-    computed: string | null;
-    onpick: (tag: string) => void;
-    /** Back to the computed one. */
-    onreset: () => void;
-  }
 
   export interface FicheRename {
     /** Nom tel que l'annonce le fichier, pour proposer d'y revenir. */
@@ -143,22 +104,6 @@
   /** The identity form is open: it is the title for the time it takes. */
   let identityOpen = $state(false);
 
-  let menuPos = $state<{ x: number; y: number } | null>(null);
-
-  function openMenu(e: MouseEvent) {
-    // Sans ça, ce même clic bulle jusqu'à `document` juste après le montage de
-    // `ContextMenu` (son propre listener `click` de fermeture) et referme le
-    // menu dans la foulée — il s'ouvrait et se refermait dans le même geste,
-    // invisible à l'œil (bug réel : le survol fonctionnait, le clic semblait
-    // « ne rien faire »).
-    e.stopPropagation();
-    // Ancré sous le bouton, pas au curseur : un menu d'en-tête se rattache à
-    // ce qui l'ouvre. `ContextMenu` attend des pixels réels de fenêtre et
-    // divise lui-même par le zoom — `getBoundingClientRect` en rend, comme
-    // `clientX` (voir `zoom.svelte.ts`).
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menuPos = { x: rect.left, y: rect.bottom + 4 };
-  }
 </script>
 
 <header class="head" class:flush>
@@ -186,34 +131,7 @@
         />
       {/if}
       {#if categoryEdit && !identityOpen}
-        <CategoryPicker
-          choices={categoryEdit.choices}
-          current={categoryEdit.current}
-          labelOf={categoryEdit.labelOf}
-          parseNew={categoryEdit.parseNew}
-          newKey="classDecision.new"
-          placeholderKey="classDecision.newPlaceholder"
-          onpick={categoryEdit.onpick}
-        >
-          {#snippet trigger(toggle)}
-            <button
-              class="cat cat-btn"
-              class:none={!category}
-              type="button"
-              onclick={toggle}
-              title={t("classDecision.set")}>{category ?? "+"}</button
-            >
-          {/snippet}
-        </CategoryPicker>
-        {#if categoryEdit.forced}
-          <ManualMark
-            flagTitle={t("categoryDecision.manual")}
-            resetTitle={t("categoryDecision.computed", {
-              value: categoryEdit.computed ?? t("categoryDecision.computedNone"),
-            })}
-            onreset={categoryEdit.onreset}
-          />
-        {/if}
+        <ClassChip {category} edit={categoryEdit} />
       {:else if category && !identityOpen}<span class="cat">{category}</span>{/if}
     </div>
     {#if subtitle && !identityOpen}<div class="t-meta mono">{subtitle}</div>{/if}
@@ -221,31 +139,9 @@
   </div>
   <div class="actions">
     {#if control}{@render control()}{/if}
-    {#if deployment}
-      <StateBadge
-        active={deployment.active}
-        stock={deployment.stock ?? false}
-        unmanaged={deployment.unmanaged ?? false}
-        pending={deployment.pending ?? false}
-        showcase={deployment.showcase ?? false}
-      />
-    {/if}
-    {#if favorite}
-      <button class="fav" class:on={favorite.on} type="button" onclick={favorite.ontoggle} title={t("common.favorite")}>
-        {favorite.on ? "♥" : "♡"}
-      </button>
-    {/if}
-    {#if actions?.length}
-      <button class="kebab" type="button" onclick={openMenu} title={t("detail.moreActions")}>
-        <span class="kebab-dot"></span><span class="kebab-dot"></span><span class="kebab-dot"></span>
-      </button>
-    {/if}
+    <FicheActions {deployment} {favorite} {actions} />
   </div>
 </header>
-
-{#if menuPos && actions?.length}
-  <ContextMenu x={menuPos.x} y={menuPos.y} items={actions} onclose={() => (menuPos = null)} />
-{/if}
 
 <style>
   .head {
@@ -327,19 +223,6 @@
     letter-spacing: 0.5px;
     flex: none;
   }
-  /* The category as a button: the same mono chip, no frame of its own. */
-  .cat-btn {
-    background: transparent;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-  .cat-btn:hover {
-    text-decoration: underline;
-  }
-  .cat-btn.none {
-    color: var(--faint);
-  }
   .t-meta {
     color: var(--muted);
     font-size: 10px;
@@ -353,36 +236,5 @@
     display: flex;
     align-items: center;
     gap: 10px;
-  }
-  .fav {
-    background: transparent;
-    color: var(--txt2);
-    font-size: 18px;
-    line-height: 1;
-  }
-  .fav:hover,
-  .fav.on {
-    color: var(--rosso-bright);
-  }
-  /* Icône construite en CSS (3 carrés empilés) plutôt qu'un glyphe Unicode —
-     le rendu du caractère « ⋮ » dépend trop de la police (fin, peu lisible,
-     cible de clic minuscule dans certains cas). */
-  .kebab {
-    background: transparent;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px 7px;
-  }
-  .kebab-dot {
-    width: 4px;
-    height: 4px;
-    background: var(--txt2);
-    border-radius: 1px;
-  }
-  .kebab:hover .kebab-dot {
-    background: var(--rosso-bright);
   }
 </style>

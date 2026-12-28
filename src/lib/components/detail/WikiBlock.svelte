@@ -26,16 +26,14 @@
   import { localeNames } from "$lib/i18n/index.svelte";
   import { parseExtract } from "$lib/wiki/wikiText";
   import { largerImage, renderArticle } from "$lib/wiki/wikiHtml";
+  import WikiSearch from "./WikiSearch.svelte";
   import Lightbox, { type LightboxItem } from "$lib/components/ui/Lightbox.svelte";
   import { zoomFactor } from "$lib/shell/zoom.svelte";
   import { pinShell } from "$lib/shell/shellScroll";
   import {
     articleLang,
     clearWikiLink,
-    searchWikiCandidates,
-    setWikiLink,
     type WikiPanel,
-    type WikiSuggestion,
   } from "$lib/wiki/wiki";
 
   interface Props {
@@ -220,40 +218,9 @@
   });
 
   let searching = $state(false);
-  let query = $state("");
-  let results = $state<WikiSuggestion[] | null>(null);
-  let busy = $state(false);
-
-  /** Ouvre le panneau de recherche, pré-rempli avec ce qui a été cherché —
-   * l'utilisateur corrige des mots-clés, il ne repart pas d'une case vide. */
-  function openSearch() {
-    query = panel?.query ?? "";
-    results = null;
-    searching = true;
-  }
-
-  async function runSearch() {
-    if (!query.trim()) return;
-    busy = true;
-    results = await searchWikiCandidates(query);
-    busy = false;
-  }
-
-  async function choose(entityId: string) {
-    busy = true;
-    await setWikiLink(modKey, entityId);
+  /** The pairing changed: back to the article, read again. */
+  function linked() {
     searching = false;
-    results = null;
-    busy = false;
-    onreload();
-  }
-
-  async function detach() {
-    busy = true;
-    await clearWikiLink(modKey);
-    searching = false;
-    results = null;
-    busy = false;
     onreload();
   }
 
@@ -282,47 +249,11 @@
          cherche » et « il n'y a rien » sont le même vide. -->
     <p class="muted">{t("wiki.searching")}</p>
   {:else if searching}
-    <div class="search">
-      <div class="row">
-        <input
-          class="input"
-          bind:value={query}
-          placeholder={t("wiki.searchPlaceholder")}
-          onkeydown={(e) => e.key === "Enter" && runSearch()}
-        />
-        <button class="btn" type="button" onclick={runSearch} disabled={busy}>{t("wiki.searchAction")}</button>
+    <WikiSearch {modKey} {panel} onlinked={linked}>
+      {#snippet trailing()}
         <button class="btn" type="button" onclick={() => (searching = false)}>{t("common.cancel")}</button>
-      </div>
-
-      {#if panel.entityId}
-        <!-- « Aucun de ceux-ci » (WIKI§7.6). Il manquait ici : depuis un article
-             affiché, on ne pouvait que **remplacer** l'appariement, jamais le
-             retirer — alors qu'un mod sans article est une réponse valable
-             (WIKI§1), et que c'est la seule façon de dire « celui-ci est faux et
-             je n'en connais pas de bon ». -->
-        <button class="btn link detach" type="button" onclick={detach} disabled={busy}>{t("wiki.detach")}</button>
-      {/if}
-
-      {#if busy}
-        <p class="muted">{t("wiki.searching")}</p>
-      {:else if results && results.length === 0}
-        <p class="muted">{t("wiki.noResults")}</p>
-      {:else if results}
-        <!-- La description courte de Wikidata est ce qui lève l'ambiguïté d'un
-             coup d'œil (WIKI§7.6) : « modèle d'automobile Toyota, 1983-1987 » en
-             dit plus qu'un score. -->
-        <ul class="results">
-          {#each results as r (r.entityId)}
-            <li>
-              <button class="hit" type="button" onclick={() => choose(r.entityId)} disabled={busy}>
-                <span class="hit-label">{r.label}</span>
-                {#if r.description}<span class="hit-desc">{r.description}</span>{/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
+      {/snippet}
+    </WikiSearch>
   {:else if article}
     {#if article.parentEntity}
       <!-- WIKI§7.3 : affichée UNIQUEMENT en cas de repli parent. L'utilisateur lit
@@ -400,7 +331,7 @@
       <button class="btn" type="button" onclick={() => openUrl(article.articleUrl).catch(() => {})}>
         {t("wiki.readFull")}
       </button>
-      <button class="btn link" type="button" onclick={openSearch}>{t("wiki.wrongArticle")}</button>
+      <button class="btn link" type="button" onclick={() => (searching = true)}>{t("wiki.wrongArticle")}</button>
     </div>
 
     {#if viewerIndex !== null && viewerItems.length > 0}
@@ -422,9 +353,9 @@
     <div class="empty">
       <p class="muted">{explanation}</p>
       <div class="foot">
-        <button class="btn" type="button" onclick={openSearch}>{t("wiki.associate")}</button>
+        <button class="btn" type="button" onclick={() => (searching = true)}>{t("wiki.associate")}</button>
         {#if panel.entityId}
-          <button class="btn link" type="button" onclick={detach}>{t("wiki.detach")}</button>
+          <button class="btn link" type="button" onclick={() => void clearWikiLink(modKey).then(linked)}>{t("wiki.detach")}</button>
         {/if}
       </div>
     </div>
@@ -727,58 +658,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-  }
-  .search {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .row {
-    display: flex;
-    gap: 6px;
-  }
-  .detach {
-    align-self: flex-start;
-  }
-  .row .input {
-    flex: 1;
-  }
-  .results {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    /* Le seul ascenseur restant du bloc, et il est borné : une liste de dix
-       candidats ne doit pas allonger la page de la fiche. */
-    max-height: 320px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .hit {
-    width: 100%;
-    text-align: left;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 5px 7px;
-    cursor: pointer;
-    color: inherit;
-    font: inherit;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .hit:hover {
-    border-color: var(--line);
-    background: var(--hover, rgba(255, 255, 255, 0.04));
-  }
-  .hit-label {
-    font-size: 13px;
-  }
-  .hit-desc {
-    font-size: 11px;
-    color: var(--muted);
   }
   /* Action secondaire : elle existe, elle ne se dispute pas l'attention. */
   .btn.link {
