@@ -291,6 +291,8 @@ local function game(path, job, opts)
     SpawnSet = { Pits = 'PIT' },
     getFolder = function() return 'documents' end,
     getSim = function() return w.sim end,
+    -- The game's own speed unit (Options > General): `opts.imperial`, MPH.
+    getUI = function() return { useImperialUnits = w.imperial or opts.imperial == true } end,
     getCar = function(i) return w.cars[i] end,
     getSession = function(i) return w.sessions[i + 1] end,
     getDriverName = function(i) return w.cars[i].name end,

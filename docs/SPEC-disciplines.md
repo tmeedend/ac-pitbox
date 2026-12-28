@@ -898,8 +898,15 @@ couvre plusieurs années prend celle de la première.
   voiture de sécurité, la neutralisation reste les drapeaux jaunes.
 - **Le vocabulaire et les unités des séries américaines.** Le stock-car et
   les monoplaces américaines disent *Caution* et *Pace car* à la place de
-  *Safety car*, et affichent les vitesses en mph, avec la limite de la voie
-  des stands du circuit (celle du jeu, 80 km/h sans elle). **Le stock-car
+  *Safety car*. **Les unités sont celles du joueur**, pas de la série : le
+  réglage de vitesse d'Assetto Corsa (Options > General, MPH ou KM/H), lu par
+  l'app CSP dans `ac.getUI().useImperialUnits` ; km/h si rien n'est lisible.
+  Les fenêtres (Pit lane, Pace) y affichent limite, vitesse et distances
+  (mètres ou pieds) ; les messages de la direction de course la disent dans
+  cette unité, suivie de celle de la série entre parenthèses quand elle
+  diffère (« Pit road: 80 km/h at most (50 mph) » ; km/h pour les séries
+  hors États-Unis, mph pour les séries américaines). La limite est celle de la
+  voie des stands du circuit (celle du jeu, 80 km/h sans elle). **Le stock-car
   seul** dit *Pass-through*, *Pit road closed / open*, *Speeding on pit road*,
   *Free pass* et *Stage 1 over* ; **les monoplaces américaines** gardent
   *Drive-through*, *Pit lane* et *Speeding in the pit lane*. Une fenêtre ne donne jamais plus qu'une ligne à Race control :

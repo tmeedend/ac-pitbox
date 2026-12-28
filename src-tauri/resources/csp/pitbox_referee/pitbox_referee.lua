@@ -81,6 +81,8 @@ local onelap = require('onelap')
 local rules = job and job.sanctions or {}
 local lex = require('lexicon')
 lex.set(rules.american, rules.stock_car)
+-- The game's own speed unit, Options > General: CSP's `useImperialUnits`.
+lex.setUnits(function() return ac.getUI().useImperialUnits end)
 -- The sanctions the player drives under (DISC§6.6): the period's, or today's
 -- (`rules.modern`) under « Penalties: modern », chosen as each session starts
 -- and noted, for Pit Box to judge by the same on the way back.
@@ -1165,7 +1167,7 @@ local function safetyCar(reason, laps)
     or (american and 'Caution' or 'Safety car')
   tell(ac.getCar(0), head
     .. (paced.pitsClosedUntil and ', pits closed' or (stage and ', pits open' or ''))
-    .. (paced.lead and ': you lead, hold ' .. lex.speed(PACE_KMH) .. ' ' .. lex.unit() or ': hold your place'), 'warn',
+    .. (paced.lead and ': lead, hold ' .. table.concat({ lex.speedText(PACE_KMH) }) or ': hold your place'), 'warn',
     { said = (stage or american) and 'Caution' or 'Safety car', all = true })
   -- A lapped car that takes its lap back goes round to the back of the queue.
   if shift[0] == nil and order[1] ~= 0 and order[#order] == 0 and variant.lapped and variant.lapped ~= 'stay' then

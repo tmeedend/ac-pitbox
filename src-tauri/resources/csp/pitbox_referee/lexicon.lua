@@ -3,11 +3,17 @@
 -- mph; stock car alone says pass-through and pit road, IndyCar keeps
 -- drive-through and pit lane. The app writes its messages in the common
 -- words; what the player reads goes through `say`, once, where it is shown.
+-- The units are the player's, from the game's own setting (Options > General,
+-- MPH or KM/H), read through `setUnits`: the series' unit follows in
+-- brackets where it differs.
 
 local M = {}
 
 local american, stock = false, false
 local KMH_TO_MPH = 0.621371
+local M_TO_FT = 3.28084
+-- Whether the player reads imperial units; km/h until a reader says otherwise.
+local reader = function() return false end
 -- The patterns do not overlap, but for « in the pit lane », said first.
 local AMERICAN = {
   { 'Safety car', 'Pace car' },
@@ -50,13 +56,45 @@ function M.say(text)
   return text
 end
 
-function M.unit()
-  return american and 'mph' or 'km/h'
+-- `fn`: true when the player reads imperial units. An error or anything but
+-- `true` reads as metric.
+function M.setUnits(fn)
+  reader = fn
 end
 
--- A speed in km/h, in the series' unit, whole.
+local function imperial()
+  local ok, v = pcall(reader)
+  return ok and v == true
+end
+
+-- The player's speed unit, and a speed in km/h in it, whole.
+function M.unit()
+  return imperial() and 'mph' or 'km/h'
+end
+
 function M.speed(kmh)
-  return math.floor((american and kmh * KMH_TO_MPH or kmh) + 0.5)
+  return math.floor((imperial() and kmh * KMH_TO_MPH or kmh) + 0.5)
+end
+
+-- A speed in the player's unit, then the series' own in brackets where the
+-- two differ: « 80 km/h », « (50 mph) » (empty where they agree).
+function M.speedText(kmh)
+  local text = string.format('%d %s', M.speed(kmh), M.unit())
+  if american == imperial() then return text, '' end
+  return text, string.format(' (%d %s)', math.floor((american and kmh * KMH_TO_MPH or kmh) + 0.5), american and 'mph' or 'km/h')
+end
+
+-- A distance in metres, in the player's unit: metres, or feet.
+function M.distance(m)
+  return math.floor((imperial() and m * M_TO_FT or m) + 0.5)
+end
+
+function M.distanceUnit()
+  return imperial() and 'ft' or 'm'
+end
+
+function M.distanceText(m)
+  return M.distance(m) .. ' ' .. M.distanceUnit()
 end
 
 return M

@@ -21,7 +21,7 @@ end
 
 local STOCK = { pits_closed = true, lapped_wait = true, lapped = 'lucky_dog' }
 
-case('the series says pass-through, pit road and mph, the others drive-through, pit lane and km/h', function()
+case('the series says pass-through and pit road, the others drive-through and pit lane', function()
   local sanctions = { pit_lane_speed = true, american = true, stock_car = true }
   local w = game({ sessions = { { 'race', 4 } }, sanctions = sanctions },
     { sessions = race, cars = { {}, {} }, windows = true })
@@ -36,17 +36,65 @@ case('the series says pass-through, pit road and mph, the others drive-through, 
   through(plain, 120)
   check(plain.said('Drive%-through: box within'), 'elsewhere: as before')
 
-  local function pace(s)
-    local g = game({ sessions = { { 'race', 4 } }, sanctions = s }, { sessions = race, cars = { {} }, windows = true })
+  local function pace(s, imperial)
+    local g = game({ sessions = { { 'race', 4 } }, sanctions = s },
+      { sessions = race, cars = { {} }, windows = true, imperial = imperial })
     g.start()
     g.frame(function() g.cars[0].isInPitlane, g.cars[0].speedKmh = true, 60 end)
     g.frame()
     return window(windowPace)
   end
   local us = pace(sanctions)
-  check(us:find('LIMIT 50 MPH', 1, true) and not us:find('KM/H', 1, true), 'the circuit\'s 80 km/h as 50 mph: ' .. us)
   check(us:find('Pit road', 1, true) ~= nil, 'the window named after it')
   check(pace({ pit_lane_speed = true }):find('LIMIT 80 KM/H', 1, true) ~= nil, 'elsewhere: km/h')
+end)
+
+-- DISC§6.5: the units are the player's, from the game's setting; the series
+-- only adds its own in brackets in a message.
+case('speeds and distances follow the game\'s unit setting, the series\' in brackets', function()
+  local function window_of(s, imperial, behind)
+    local g = game({ sessions = { { 'race', 4 } }, sanctions = s },
+      { sessions = race, cars = { {} }, windows = true, imperial = imperial })
+    g.start()
+    g.frame(function() g.cars[0].isInPitlane, g.cars[0].speedKmh = true, 60 end)
+    g.frame()
+    return window(windowPace)
+  end
+  local us = { pit_lane_speed = true, american = true, stock_car = true }
+  local metric = window_of(us, false)
+  check(metric:find('LIMIT 80 KM/H', 1, true) and not metric:find('MPH', 1, true), 'metric setting, American series: km/h: ' .. metric)
+  check(metric:find('Pit road: 80 km/h at most (50 mph)', 1, true), 'and the series\' own in brackets: ' .. metric)
+  local mph = window_of(us, true)
+  check(mph:find('LIMIT 50 MPH', 1, true) and not mph:find('KM/H', 1, true), 'mph setting, American series: mph: ' .. mph)
+  check(mph:find('Pit road: 50 mph at most', 1, true) and not mph:find('50 mph at most (', 1, true), 'no bracket where the units agree')
+  local gp = window_of({ pit_lane_speed = true }, true)
+  check(gp:find('LIMIT 50 MPH', 1, true), 'mph setting, a series in km/h: mph: ' .. gp)
+  check(gp:find('Pit lane: 50 mph at most (80 km/h)', 1, true), 'and its own in brackets: ' .. gp)
+  check(window_of({ pit_lane_speed = true }, nil):find('LIMIT 80 KM/H', 1, true), 'no setting readable: km/h')
+
+  -- The pace car's speed in the message, the distance in the window.
+  local function pace_car(imperial)
+    local w = game({ sanctions = { safety_car = {}, american = true } },
+      { sessions = race, cars = { {}, {} }, windows = true, imperial = imperial })
+    w.start()
+    w.frame(function()
+      for i = 0, 1 do
+        local car = w.cars[i]
+        car.lapCount, car.splinePosition, car.racePosition, car.speedKmh = 2, 0.5 - 0.1 * i, i + 1, 150
+      end
+    end)
+    ui.button = function() return true end
+    windowMain()
+    ui.button = nil
+    w.frame()
+    return w
+  end
+  local metric_car = pace_car(false)
+  check(metric_car.said('lead, hold 90 km/h %(56 mph%)'), 'the pace car message: km/h, the series\' mph in brackets')
+  local mph_car = pace_car(true)
+  check(mph_car.said('lead, hold 56 mph') and not mph_car.said('lead, hold 56 mph %('), 'mph: no bracket')
+  local text = window(windowPace)
+  check(text:find(' ft', 1, true) and not text:find(' m ', 1, true), 'the gap in feet: ' .. text)
 end)
 
 case('a caution is said as the series says it, a lapped car takes a free pass', function()
@@ -123,7 +171,7 @@ case('IndyCar keeps drive-through and pit lane in mph, the stock car says pass-t
   check(stock('Speeding on pit road: pass%-through'), 'stock car: speeding on pit road, a pass-through')
   check(not stock('in the pit') and not stock('Pit lane'), 'stock car: no pit lane said')
   local board = game({ sessions = { { 'race', 4 } }, sanctions = { american = true, pit_lane_speed = true } },
-    { sessions = race, cars = { {} }, windows = true })
+    { sessions = race, cars = { {} }, windows = true, imperial = true })
   board.start()
   board.frame(function() board.cars[0].isInPitlane, board.cars[0].speedKmh = true, 60 end)
   board.frame()

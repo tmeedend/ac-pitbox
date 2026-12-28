@@ -24,6 +24,7 @@
 --   test <0|1>                              the test mode (a development build of Pit Box)
 --   serve <0|1>                             whether the scripted player serves its penalties (0: the
 --                                           black flag three laps on)
+--   mph <0|1>                               the game's speed unit (Options > General): MPH or KM/H
 --   camera car|tv                           the player's car from inside, or a track camera (the race watched)
 --   duel                                    the car next to the one followed put within 2 s of it, just
 --                                           before the line (a TV duel, which lasts too little to wait for)
@@ -79,6 +80,8 @@ local serve = true
 -- The game's camera: the player's car from inside, or a track camera, the
 -- race watched (the period TV moments show then).
 local camera = 'car'
+-- The game's speed unit setting, Options > General: MPH or KM/H.
+local mph = false
 local press = {}
 
 -- A plain value as a Lua literal, for the state file.
@@ -259,6 +262,7 @@ local function load(id, m, lane_in, lane_out, side, session, spec)
     end
   end
   race.w.sim.cameraMode = camera == 'tv' and 3 or 0
+  race.w.imperial = mph
   seenRows, seenEvents, phase, sent, press = 0, 0, nil, {}, {}
   announce()
 end
@@ -356,6 +360,10 @@ local commands = {
   camera = function(m)
     camera = m == 'tv' and 'tv' or 'car'
     if race then race.w.sim.cameraMode = camera == 'tv' and 3 or 0 end
+  end,
+  mph = function(v)
+    mph = v == '1'
+    if race then race.w.imperial = mph end
   end,
   driver = function(m)
     mode = m == 'script' and 'script' or 'live'

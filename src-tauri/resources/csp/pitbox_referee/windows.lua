@@ -713,13 +713,14 @@ end
 
 -- What the player should do now, and how urgent: the pace window's last line.
 local function hintOf(p)
-  local unit, target = lex.unit(), lex.speed(p.target)
+  local target, series = lex.speedText(p.target)
+  local gap = lex.distanceText(15)
   if p.kind == 'pit' then
     -- The sanction the alert says, the period's (DISC§6.6).
     local what = app.pitPenalty() or 'penalty'
     if p.over then return 'Too fast: ' .. what, C.badText end
     if p.called then return 'Speeding noted: ' .. what, C.badText end
-    return string.format('Pit lane: %d %s at most', target, unit), C.muted
+    return string.format('Pit lane: %s at most%s', target, series), C.muted
   end
   local formation = p.kind == 'formation'
   if p.ahead then
@@ -730,15 +731,15 @@ local function hintOf(p)
     if p.gap < 8 then
       return 'Too close: passing ' .. name .. (formation and ' is a jump start' or ' is a drive-through'), C.warnText
     end
-    if p.gap > 30 then return 'Close up: 15 m behind ' .. name, C.warnText end
-    return string.format('Hold %d %s, 15 m behind %s', target, unit, name), C.muted
+    if p.gap > 30 then return string.format('Close up: %s behind %s', gap, name), C.warnText end
+    return string.format('Hold %s%s, %s behind %s', target, series, gap, name), C.muted
   end
   if formation and p.behind and p.gap > p.most then return 'Too far ahead: this is a jump start', C.badText end
   if formation and p.behind and p.gap > p.most - 15 then return 'Wait for the field', C.warnText end
   if p.kind == 'safety_car' and not p.leads then
-    return string.format('Nobody to follow on the track: hold %d %s', target, unit), C.muted
+    return string.format('Nobody to follow on the track: hold %s%s', target, series), C.muted
   end
-  return string.format('You lead: hold %d %s', target, unit), C.muted
+  return string.format('You lead: hold %s%s', target, series), C.muted
 end
 
 local function paceHint(p)
@@ -761,7 +762,7 @@ function windowPace()
   local x = G.side
   local said = string.format(pit and 'LIMIT %d %s' or 'TARGET %d %s', lex.speed(p.target), lex.unit():upper())
   if p.line and p.line > 0 and p.line < 500 then
-    said = string.format('LINE IN %d M · ', math.floor(p.line / 10) * 10) .. said
+    said = string.format('LINE IN %d %s · ', lex.distance(math.floor(p.line / 10) * 10), lex.distanceUnit():upper()) .. said
   end
   aside(said, W, fast and C.white or C.txt2)
   local off = math.abs(p.speed - p.target)
@@ -778,12 +779,13 @@ function windowPace()
   -- The gap, on the right of the speed.
   if p.ahead then
     labelRight('Behind ' .. nameOf(p.ahead), W - G.side, y + 4)
-    figureRight(string.format('%d m', math.floor(p.gap + 0.5)), Z.big * 0.75, W - G.side, y + 16,
+    figureRight(lex.distanceText(math.max(0, p.gap)), Z.big * 0.75, W - G.side, y + 16,
       p.gap < 8 and C.badText or C.txt)
   elseif p.behind then
     labelRight('Ahead of ' .. nameOf(p.behind), W - G.side, y + 4)
     local over = p.most and p.gap > p.most
-    local gap = string.format(p.most and '%d m / %d' or '%d m', math.floor(math.max(0, p.gap) + 0.5), p.most)
+    local gap = p.most and string.format('%s / %d', lex.distanceText(math.max(0, p.gap)), lex.distance(p.most))
+      or lex.distanceText(math.max(0, p.gap))
     figureRight(gap, Z.big * 0.75, W - G.side, y + 16, over and C.badText or C.txt)
   end
   y = y + Z.huge * 1.05
