@@ -295,12 +295,12 @@ erreurs) lui prennent leur hauteur, ils ne la recouvrent pas.
 - drapeau, pays, année, puis la classe (voiture) ou le niveau (circuit) en rouge ;
 - **le nom, plus gros texte de l'app** : deux lignes au plus, puis le corps se réduit, puis le
   nom se coupe, entier au survol. Il ne passe jamais sous la grille (§7.3) ;
-- l'auteur.
+- l'auteur, la marque avec son logo et l'usage (odomètre, « essayée » ou « jamais essayée »),
+  toujours visibles.
 
 Ce qui est inconnu disparaît, sans séparateur ni trou. **Ce qui agit apparaît au survol et au
 focus**, sur la ligne concernée, à une place toujours réservée : « Pourquoi cette classe ? »
-près de la classe, le crayon d'identité près du nom, la marque et l'usage (odomètre, « jamais
-essayée ») près de l'auteur, le crayon de la description sous elle. Sans description, « Ajouter
+près de la classe, le crayon d'identité près du nom, le crayon de la description sous elle. Sans description, « Ajouter
 une description » est sur la ligne de l'auteur.
 
 **La voiture ou l'image prend la plus grande place que laissent l'identité, la grille et les
@@ -341,7 +341,7 @@ le ferme** (Échap, ×, son bouton) : le son suit la vue, on tourne la voiture p
 fermer n'arrête pas le moteur, et le bouton reste allumé tant qu'il tourne. Pas de bouton pour
 un circuit ni une voiture en vitrine.
 
-**Le bandeau** : des groupes côte à côte, séparés par un filet, chacun avec son titre. Un groupe
+**Le bandeau** : des groupes côte à côte, chacun dans une carte titrée comme celles des réglages de session. Un groupe
 sans contenu n'est pas là. **Rien d'autre sous le bandeau** : l'onglet ne
 défile pas à la taille d'ouverture de l'app ; il peut défiler dans une fenêtre plus petite.
 

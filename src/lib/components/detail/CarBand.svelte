@@ -183,7 +183,7 @@
   .groups {
     display: flex;
     flex-wrap: wrap;
-    row-gap: 18px;
+    gap: var(--between);
   }
   ul {
     list-style: none;

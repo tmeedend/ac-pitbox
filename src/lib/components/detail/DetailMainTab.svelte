@@ -380,8 +380,6 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    /* What the scene leaves goes on with the band. */
-    background: var(--panel);
   }
   /* The height the tabs and the band leave, as far as the picture and the text
      use it (`slack`), never a share of the window. The identity, the grid and the
@@ -393,7 +391,6 @@
     position: relative;
     flex: 1;
     overflow: hidden;
-    background: var(--bg);
     display: grid;
     grid-template: "identity choices" auto ". choices" 1fr "commands choices" auto / minmax(0, 1fr) auto;
     column-gap: 28px;
@@ -496,16 +493,20 @@
   .band {
     flex: none;
     min-height: calc(22 * var(--vh));
-    /* The rule before each group is pushed out of the frame when the group
-       starts a row (`BandGroup`). */
-    overflow: hidden;
-    padding: 16px 0 20px;
+    padding: 14px 32px;
     border-top: 1px solid var(--line);
-    background: var(--panel);
+    /* Between two cards, here and in `CarBand`. */
+    --between: 14px;
   }
   .track {
     display: flex;
     flex-wrap: wrap;
-    row-gap: 18px;
+    gap: var(--between);
+  }
+  @container detail (max-width: 1180px) {
+    .band {
+      padding: 10px 24px;
+      --between: 10px;
+    }
   }
 </style>

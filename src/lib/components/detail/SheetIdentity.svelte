@@ -1,13 +1,12 @@
 <script lang="ts">
   // What the car or the track is, over the scene (REFONTE§7.2): where and when
   // it is from and its class, its name — the largest text of the app —, who
-  // made it. A part nobody knows is left out, with no orphan separator.
+  // made it, its brand and the use made of it. A part nobody knows is left out, with no orphan separator.
   //
   // What acts on these, and what is worth knowing without being worth reading
   // each time, shows when the block is pointed at or focused, on the line it
   // belongs to: "Why this class?" after the class, the pencil after the name,
-  // the brand and the use made of the car after its author. Their room is
-  // always kept, so nothing moves — but the car or the picture may stand in it:
+  // the way to write a missing description. Their room is always kept, so nothing moves — but the car or the picture may stand in it:
   // only what is marked `data-takes` pushes it aside (`DetailMainTab`).
   import type { ModDetail } from "$lib/library/library";
   import type { CategoryOp } from "$lib/library/categoryDecision";
@@ -87,17 +86,15 @@
   {#if !editing}
     <div class="line by">
       {#if d.author}<span data-takes>{t("detail.byAuthor", { author: d.author })}</span>{/if}
-      <div class="more facts">
-        {#if d.brand}
-          <span class="brand">
-            {#if emblem}<Emblem src={previewSrc(emblem.path) ?? ""} plaque={emblem.plaque} size={16} />{/if}{d.brand}
-          </span>
-        {/if}
-        <span>{usageLine(d)}</span>
-        {#if ondescribe}
-          <button type="button" onclick={ondescribe}>{t("detail.addDescription")}</button>
-        {/if}
-      </div>
+      {#if d.brand}
+        <span class="fact" data-takes>
+          {#if emblem}<Emblem src={previewSrc(emblem.path) ?? ""} plaque={emblem.plaque} size={16} />{/if}{d.brand}
+        </span>
+      {/if}
+      <span class="fact" data-takes>{usageLine(d)}</span>
+      {#if ondescribe}
+        <button class="more" type="button" onclick={ondescribe}>{t("detail.addDescription")}</button>
+      {/if}
     </div>
   {/if}
 </div>
@@ -153,6 +150,8 @@
     letter-spacing: -0.01em;
   }
   .by {
+    flex-wrap: wrap;
+    gap: 0 16px;
     font-size: 16px;
     color: var(--txt2);
   }
@@ -186,20 +185,13 @@
     color: var(--txt2);
     line-height: 1.3;
   }
-  .facts {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 12px;
-  }
-  .brand {
+  .fact {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-size: 13px;
   }
-  .facts button {
-    padding: 0;
-    background: none;
+  .by button {
     color: var(--txt2);
     font-size: 12px;
     text-decoration: underline;

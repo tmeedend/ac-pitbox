@@ -5,15 +5,26 @@
   import type { Curve } from "$lib/detail/curve";
   import Modal from "$lib/components/ui/Modal.svelte";
   import { t } from "$lib/i18n/index.svelte";
+  import { zoomFactor } from "$lib/shell/zoom.svelte";
   import PowerCurve from "./PowerCurve.svelte";
 
   let { power, torque }: { power: Curve; torque: Curve } = $props();
 
   let open = $state(false);
+
+  /** As high as the window allows without taking the scene's room, and only as
+   * wide as that height bears: stretched, a curve reads flat (reported on
+   * screen). */
+  let windowHeight = $state(900);
+  const height = $derived(Math.round(Math.min(130, Math.max(72, (0.1 * windowHeight) / zoomFactor()))));
+  /** The plot, and around it its axes and the button's margins. */
+  const width = $derived(Math.round(1.7 * height) + 76);
 </script>
 
-<button class="thumb" type="button" onclick={() => (open = true)} title={t("detail.curveTitle")} aria-label={t("detail.curveTitle")}>
-  <PowerCurve {power} {torque} height={72} />
+<svelte:window bind:innerHeight={windowHeight} />
+
+<button class="thumb" style:max-width="{width}px" type="button" onclick={() => (open = true)} title={t("detail.curveTitle")} aria-label={t("detail.curveTitle")}>
+  <PowerCurve {power} {torque} {height} />
 </button>
 
 {#if open}
@@ -29,7 +40,6 @@
   .thumb {
     flex: 1 1 200px;
     min-width: 180px;
-    max-width: 320px;
     align-self: flex-start;
     padding: 4px;
     background: none;
