@@ -890,8 +890,13 @@ Le détail saison par saison, généré depuis les données :
   s'y arrêter. Sous le drapeau vert, elle ferme deux tours avant la fin d'une
   étape (stock-car 2017–2026). Y entrer fermée, comme y rouler trop vite, est
   une faute de la voie des stands : pass-through sous le drapeau vert ; sous
-  le jaune, la règle réelle est le départ en queue de peloton, que l'app
-  n'applique pas encore (CHANTIERS).
+  le jaune, le départ en queue de peloton. L'app ne peut pas déplacer la
+  voiture : elle dit au joueur combien de voitures laisser passer (« Go to the
+  tail of the field: let 5 cars by », celles qui le suivent dans son tour, en
+  piste, ni arrêtées ni dans la voie des stands), puis, au drapeau vert, s'il
+  en reste une derrière lui, lui donne le pass-through. Un joueur déjà en
+  queue, ou en retard d'un tour, n'a rien à rendre. **Les IA ne sont jamais
+  sanctionnées** pour cette faute : l'app les appelle elle-même au stand.
 - **Une étape qui finit tôt** (stock-car 2026) : une neutralisation à dix
   tours ou moins de la fin d'une étape la termine, et l'app l'annonce comme
   telle. Le barème (§4.8) garde le tour prévu de l'étape.

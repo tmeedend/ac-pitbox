@@ -4671,8 +4671,7 @@ abandonné le même jour : en qualification, le jeu juge seul.
   tolérées en 1998, et l'arrêt incomplet du BTCC 1998 (10 s, à confirmer).
 - [ ] **Séries américaines, vocabulaire et voie des stands** (fait le
   2026-12-19, vu sur le banc seulement : `scripts/referee-bench-us.lua`).
-  Restent : la **queue de peloton** sous le jaune (proposée, non codée :
-  consigne au joueur puis pass-through au vert s'il n'y est pas) ; la fin
+  Restent : la fin
   d'étape anticipée de 2026 ne déplace pas le tour du barème (`scoring.rs`) ;
   le ralentissement insuffisant sous jaune d'IndyCar (« warning and a lap
   removed ») n'est pas jugé ; la limite de vitesse par circuit vient du jeu,

@@ -1081,6 +1081,18 @@ local function ranAway()
   return (progress(ac.getCar(0)) - lead.progress) * sim.trackLengthM > allowed
 end
 
+-- The cars the player has to let by to be at the tail of the field: those
+-- behind them on their lap, under way and on the track, not in the pit road
+-- and not stopped (DISC§6.6). Under the pace car only.
+local function carsBehind()
+  local me, n = queued(0), 0
+  for _, i in ipairs(paced.order) do
+    local gap = me - queued(i)
+    if i ~= 0 and running(ac.getCar(i)) and gap > 0 and gap < 1 then n = n + 1 end
+  end
+  return n
+end
+
 local function green()
   -- After the safety car, passing is free from the line: only a rolling
   -- start judges the green itself.
@@ -1094,6 +1106,13 @@ local function green()
     else
       driveThrough(ac.getCar(0), 'safety_car')
     end
+  end
+  -- Told to go to the tail of the field and still ahead of cars on the lead
+  -- lap: the pass-through the series gives. The AI are never judged.
+  local me = was[0]
+  if me and me.tail then
+    me.tail = nil
+    if canAct and not ac.getCar(0).isInPitlane and carsBehind() > 0 then driveThrough(ac.getCar(0), 'tail_of_field') end
   end
   for _, i in ipairs(paced.order) do
     setPace(i, NO_LIMIT_KMH)
@@ -1588,6 +1607,19 @@ local function pitLaneFine(car, over)
   tell(car, amount and string.format('Pit lane speeding: €%d fine', amount) or 'Pit lane speeding: fine')
 end
 
+-- A pit road fault under caution costs the place, not a pass-through
+-- (DISC§6.6): the player is told how many cars to let by, and the green
+-- judges whether they did. Not told twice for one passage, nor with no one behind.
+local function tailOfField(car, s)
+  if s.tail or not paced or paced.kind ~= 'safety_car' or not canAct then return end
+  local n = carsBehind()
+  if n == 0 then return end
+  s.tail = true
+  note(car, 'tail_of_field', { cars = n })
+  tell(car, string.format('Go to the tail of the field: let %d car%s by', n, n == 1 and '' or 's'), 'bad',
+    { said = 'tail of the field' })
+end
+
 local PIT_ROAD_CLOSED = {
   closed = 'Pits closed under the safety car',
   lapped = 'Pits closed to lapped cars: lead lap first',
@@ -1600,7 +1632,7 @@ local function watchPitLane(i, car, s, race)
     local state = pitRoad(car)
     if state ~= 'open' then
       -- Under green a pass-through; behind the safety car, as it was.
-      s.enteredClosed = state == 'stage' and 'pit_lane_closed' or 'safety_car'
+      s.enteredClosed = state == 'stage' and 'pit_lane_closed' or (lex.american() and 'tail_of_field' or 'safety_car')
       tell(car, PIT_ROAD_CLOSED[state], 'bad', { said = 'pits closed' })
     end
   end
@@ -1629,14 +1661,20 @@ local function watchPitLane(i, car, s, race)
     if s.speeding and rules.pit_lane_speed then
       local over = s.pitlaneTop - pitLimit()
       note(car, 'speeding', { over_kmh = over })
-      if race then
+      if race and paced and paced.kind == 'safety_car' and lex.american() then
+        s.enteredClosed = 'tail_of_field' -- under caution: the tail of the field, not a pass-through
+      elseif race then
         pitLanePenalty(car, s, over)
       elseif rules.pit_lane_fine then
         pitLaneFine(car, over)
       end
     end
     -- Called on the way out, so that this passage does not serve it.
-    if s.enteredClosed then driveThrough(car, s.enteredClosed) end
+    if s.enteredClosed == 'tail_of_field' then
+      if i == 0 then tailOfField(car, s) end
+    elseif s.enteredClosed then
+      driveThrough(car, s.enteredClosed)
+    end
     s.enteredClosed = nil
     s.pitlaneTop, s.speeding = 0, false
   end

@@ -91,13 +91,53 @@ case('a caution closes the pit road, open to the lead lap first, then to the lap
   w.frame()
   check(w.said('Pit road open: lead lap first'), 'the player told: open, the lead lap first')
   pit(w)
-  local called = w.events('drive_through', 0)[1]
-  check(called and called.rule == 'safety_car', 'a lapped car in before the lead lap: a penalty')
+  -- Under caution the penalty is the tail of the field: a lapped car is there already.
+  check(w.said('Pit road closed to lapped cars') and #w.events('drive_through', 0) == 0, 'a lapped car in before the lead lap: told, nothing to give back')
   w.frame(function() w.cars[2].lapCount, w.cars[2].splinePosition = 6, 0.0005 end)
   w.frame()
   check(w.said('Pit road open$'), 'then open to all')
   pit(w)
-  check(#w.events('drive_through', 0) == 1, 'the lead lap over the line: no further penalty')
+  check(#w.events('drive_through', 0) == 0, 'the lead lap over the line: no penalty')
+end)
+
+-- DISC§6.6: under caution a pit road fault costs the place, not a pass-through.
+case('a pit road fault under caution: the tail of the field, a pass-through at the green if not taken', function()
+  local more = { american = true, pit_lane_speed = true }
+  -- The player second, behind the leader; two cars behind them on the lap, one a lap down.
+  local cars = { { 5, 0.5, 2 }, { 5, 0.6, 1 }, { 5, 0.4, 3 }, { 5, 0.3, 4 }, { 4, 0.2, 5 } }
+  local function fault()
+    local w = underway(STOCK, cars, nil, more)
+    w.call()
+    through(w, 120)
+    return w
+  end
+  local function green(w) w.frame(function() w.cars[1].lapCount = 8 end) end
+  local w = fault()
+  check(w.said('Go to the tail of the field: let 2 cars by'), 'told how many cars to let by, the lapped one not counted')
+  check(#w.events('drive_through', 0) == 0, 'no pass-through under caution')
+  check(#w.events('tail_of_field', 0) == 1, 'the order is noted')
+  green(w)
+  local called = w.events('drive_through', 0)[1]
+  check(#w.events('green', 0) == 1 and called and called.rule == 'tail_of_field', 'two cars still behind at the green: a pass-through')
+
+  -- Let by: the player behind both.
+  local ok = fault()
+  ok.frame(function() ok.cars[0].splinePosition = 0.25 end)
+  green(ok)
+  check(#ok.events('green', 0) == 1 and #ok.events('drive_through', 0) == 0, 'at the tail at the green: free')
+
+  -- A car stopped on the track and one in the pit road are not counted.
+  local out = fault()
+  out.frame(function() out.cars[2].speedKmh, out.cars[3].isInPitlane = 0, true end)
+  green(out)
+  check(#out.events('green', 0) == 1 and #out.events('drive_through', 0) == 0, 'stopped and pitted cars are not counted')
+
+  -- The AI are not judged: none gets a pass-through for the same fault.
+  local ai = underway(STOCK, cars, nil, more)
+  ai.call()
+  ai.frame(function() ai.cars[1].isInPitlane, ai.cars[1].speedKmh = true, 120 end)
+  ai.frame(function() ai.cars[1].isInPitlane, ai.cars[1].speedKmh = false, 150 end)
+  check(#ai.events('drive_through', 1) == 0 and #ai.calledWith('setAIPitStopRequest', 1) == 0, 'the AI are not sanctioned')
 end)
 
 case('a natural caution within the last laps of a stage ends it where it comes out', function()
