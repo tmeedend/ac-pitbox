@@ -855,6 +855,13 @@ astérisque chaque valeur non sourcée.
 Le détail saison par saison, généré depuis les données :
 `docs/rules/sanctions-par-saison.md`.
 
+**Une série de la FIA sans sanctions sourcées** (GT européen, prototypes
+d'endurance, sport-prototypes historiques, formules de promotion) prend la
+période du Grand Prix de son année, chaque valeur marquée d'un astérisque
+(voiture de sécurité ou drapeaux jaunes exceptés : ils viennent du règlement
+de la série). Une série qui a sa propre période la garde. Une série qui
+couvre plusieurs années prend celle de la première.
+
 **En jeu**, l'app applique la période de la saison :
 
 - **Un stop-go** se purge par un arrêt au stand d'au moins sa durée, dans

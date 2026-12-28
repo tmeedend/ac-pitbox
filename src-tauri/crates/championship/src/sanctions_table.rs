@@ -153,7 +153,7 @@ fn table(title: &str, keep: impl Fn(&crate::ruleset::Ruleset) -> bool) -> String
         let (from, to, name) = span(r);
         let l = line(r);
         match rows.last_mut() {
-            Some((_, last_to, None, last)) if name.is_none() && *last == l && *last_to + 1 == from => *last_to = to,
+            Some((_, last_to, None, last)) if name.is_none() && *last == l && from <= *last_to + 1 => *last_to = to.max(*last_to),
             _ => rows.push((from, to, name, l)),
         }
     }
@@ -187,6 +187,22 @@ fn generated() -> String {
             r.id.starts_with("builtin-american-") && r.season.is_none()
         }),
         table("Stock car", |r| r.id.starts_with("builtin-stock-car-") && r.season.is_none()),
+        // The FIA series with no sanctions sourced of their own: the Grand
+        // Prix's period of the year, each value starred.
+        table("GT européen", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::GT)
+                && !r.id.starts_with("builtin-gt-world-")
+                && r.judged.period.is_some()
+        }),
+        table("Prototypes d'endurance", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::PROTOTYPES) && r.judged.period.is_some()
+        }),
+        table("Sport-prototypes historiques", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::SPORT_PROTOTYPES) && r.judged.period.is_some()
+        }),
+        table("Formules de promotion", |r| {
+            r.discipline.as_deref() == Some(crate::discipline::FORMULA) && r.judged.period.is_some()
+        }),
     ]
     .join("\n")
 }

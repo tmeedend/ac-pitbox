@@ -79,4 +79,33 @@ main. Des saisons consécutives identiques sont regroupées.
 | 2014–2016 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord | 20 s ; 30 s pour un stop-go de 10 s* |
 | 2017–2025 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord ; voie fermée 2 tours avant la fin d'une étape, ouverte à la pause | 20 s ; 30 s pour un stop-go de 10 s* |
 | 2026 | 5 ou 10 s selon l'avance, pass-through dès 5 m** | pass-through | rien* | rien de compté | voiture de sécurité, voie des stands fermée jusqu'au regroupement, puis ouverte au tour du leader d'abord ; voie fermée 2 tours avant la fin d'une étape, ouverte à la pause ; une neutralisation à 10 tours ou moins de la fin d'une étape la termine | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### GT européen
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2016 | drive-through, stop-go de 10 s dès 5 m* d'avance* | selon l'excès* | amende de 100 € par km/h, 1000 € au plus* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 5 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### Prototypes d'endurance
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1982–1990 | une minute ajoutée* | aucune limite* | aucune limite* | place gagnée à rendre, sinon la sanction du faux départ* | drapeaux jaunes | 20 s ; 30 s pour un stop-go de 10 s* |
+| 1991–1992 | stop-go de 10 s* | aucune limite* | aucune limite* | place gagnée à rendre, sinon la sanction du faux départ* | drapeaux jaunes | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2014–2016 | drive-through, stop-go de 10 s dès 5 m* d'avance* | selon l'excès* | amende de 100 € par km/h, 1000 € au plus* | place gagnée à rendre, sinon la sanction du faux départ* | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2024 | 5 ou 10 s selon l'avance, drive-through dès 5 m** | selon l'excès* | amende de 100 € par km/h, 1000 € au plus* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 10 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### Sport-prototypes historiques
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1962–1981 | une minute ajoutée* | aucune limite* | aucune limite* | place gagnée à rendre, sinon la sanction du faux départ* | drapeaux jaunes | 20 s ; 30 s pour un stop-go de 10 s* |
+
+### Formules de promotion
+
+| Saisons | Faux départ | Vitesse dans la voie, en course | En essais et en qualification | Limites de piste, en course | Neutralisation | Pénalité tombée trop tard |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2005–2016 | drive-through, stop-go de 10 s dès 5 m* d'avance* | drive-through* | amende, sans montant* | place gagnée à rendre, sinon la sanction du faux départ* | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2016–2020 | drive-through, stop-go de 10 s dès 5 m* d'avance* | selon l'excès* | amende de 100 € par km/h, 1000 € au plus* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 5 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
+| 2021 | 5 ou 10 s selon l'avance, drive-through dès 5 m** | selon l'excès* | amende de 100 € par km/h, 1000 € au plus* | 3 avertissements, puis 5 s* ; place gagnée à rendre, sinon 5 s | voiture de sécurité | 20 s ; 30 s pour un stop-go de 10 s* |
 <!-- generated: end -->
